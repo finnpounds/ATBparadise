@@ -1,0 +1,274 @@
+// Ride-feel and map numbers from the physics and world alone. Run: node check.mjs
+import * as world from './src/world.js';
+import { createBike, stepBike } from './src/physics.js';
+
+const { SURFACES, PATHS, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, roller, treeRadius } = world;
+const DT = 1 / 60;
+const flat = name => ({ SURFACES, HALF: Infinity, height: () => 0, surfaceAt: () => name, blocked: () => null });
+const kmh = b => Math.hypot(b.vx, b.vz) * 3.6;
+const run = (b, input, seconds, w, each) => {
+  for (let t = 0; t < seconds; t += DT) { stepBike(b, input, DT, w); each?.(t); }
+};
+const fail = [];
+const expect = (ok, what) => { if (!ok) fail.push(what); };
+
+console.log('Flat ground, one surface at a time:');
+console.log('surface   top km/h   0-15 km/h s   stop from top m   slip in hard turn m/s');
+for (const name of Object.keys(SURFACES)) {
+  const w = flat(name), b = createBike(0, 0, 0, w);
+  let t15 = NaN;
+  run(b, { pedal: 1, brake: 0, steer: 0 }, 40, w, t => { if (isNaN(t15) && kmh(b) >= 15) t15 = t; });
+  const top = kmh(b);
+
+  const turn = { ...b };
+  let slip = 0;
+  run(turn, { pedal: 1, brake: 0, steer: 1 }, 2, w, () => {
+    slip = Math.max(slip, Math.abs(-turn.vx * Math.cos(turn.heading) + turn.vz * Math.sin(turn.heading)));
+  });
+
+  const z0 = b.z;
+  while (b.vz > 0) stepBike(b, { pedal: 0, brake: 1, steer: 0 }, DT, w);
+  console.log(name.padEnd(9), top.toFixed(1).padStart(8), t15.toFixed(1).padStart(13),
+    (b.z - z0).toFixed(1).padStart(17), slip.toFixed(2).padStart(23));
+}
+
+console.log('\nOne trail roller on flat gravel, entered 8 m out at different speeds:');
+const bump = { ...flat('gravel'), height: (x, z) => roller(x * x + (z - 30) ** 2) };
+for (const v of [4, 6, 8, 12]) {
+  const b = createBike(0, 22, 0, bump);
+  b.vz = v;
+  let air = 0, peak = 0;
+  run(b, { pedal: 1, brake: 0, steer: 0 }, 4, bump, () => {
+    if (!b.grounded) { air += DT; peak = Math.max(peak, b.y - bump.height(b.x, b.z)); }
+  });
+  console.log(`  ${v} m/s (${(v * 3.6).toFixed(0)} km/h): ${air.toFixed(2)} s in the air, ${peak.toFixed(2)} m clear of the ground`);
+}
+
+// The map: real Fells trails, plus the game's buildings, workshops and stashes.
+const { WATERS, WORKSHOPS, STASHES, HALF, trailAt, CREDIT } = world;
+console.log(`\nThe map: ${2 * HALF} m square of the Middlesex Fells. ${CREDIT}`);
+console.log('kind      paths   length km   steepest 10 m   named');
+for (const kind of ['road', 'gravel', 'dirt']) {
+  let km = 0, steep = 0, count = 0;
+  const names = new Set();
+  for (const p of PATHS) if (p.surface === kind) {
+    count++;
+    if (p.name) names.add(p.name);
+    for (let i = 0; i < p.pts.length - 2; i += 2) {
+      const [x1, z1, x2, z2] = p.pts.slice(i, i + 4), len = Math.hypot(x2 - x1, z2 - z1);
+      km += len / 1000;
+      if (len > 6 && Math.max(Math.abs(x1), Math.abs(z1), Math.abs(x2), Math.abs(z2)) < HALF) steep = Math.max(steep, Math.abs(height(x2, z2) - height(x1, z1)) / len);
+    }
+  }
+  console.log(kind.padEnd(8), String(count).padStart(6), km.toFixed(1).padStart(11), ((steep * 100).toFixed(0) + '%').padStart(15), String(names.size).padStart(7));
+}
+let lowest = Infinity, highest = -Infinity;
+for (let x = -HALF; x <= HALF; x += 10) for (let z = -HALF; z <= HALF; z += 10) { lowest = Math.min(lowest, height(x, z)); highest = Math.max(highest, height(x, z)); }
+console.log(`Ground runs from ${lowest.toFixed(1)} to ${highest.toFixed(1)} m above the lowest point. Water: ${WATERS.map(w => `${w.name || 'pond'} at ${w.y} m`).join(', ')}`);
+
+// Buildings sit on level dry ground, clear of every path.
+for (const b of BUILDINGS) {
+  let lo = Infinity, hi = -Infinity;
+  for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += 0.5) {
+    for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += 0.5) {
+      expect(surfaceAt(x, z) === 'grass', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
+      lo = Math.min(lo, height(x, z)); hi = Math.max(hi, height(x, z));
+    }
+  }
+  expect(hi - lo < 0.15, `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
+}
+// Trees stand on plain ground, outside buildings; workshops and stashes can be reached.
+for (const [x, z] of TREES) {
+  expect(surfaceAt(x, z) === 'grass', `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  expect(!BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 1 && Math.abs(z - b.z) < b.d / 2 + 1), `tree in a building at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+}
+for (const w of WORKSHOPS) expect(surfaceAt(w.x, w.z) !== 'water', `${w.name} is in the water`);
+const { PARTS: ALL } = await import('./src/catalogue.js');
+for (const s of STASHES) {
+  expect(surfaceAt(s.x, s.z) === 'grass' && !blocked(s.x, s.z), `stash at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} is not on open ground`);
+  if (s.slot) expect(ALL[s.slot]?.some(p => p.id === s.id), `stash holds an unknown part: ${s.slot} ${s.id}`);
+}
+expect(STASHES.length >= 20, `only ${STASHES.length} stashes could be placed`);
+expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 'spawn is blocked or wet');
+// Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.
+const { ROCKS, LOGS } = world;
+{
+  const [lx, lz, angle] = LOGS[0], ax = Math.cos(angle), az = -Math.sin(angle);     // the way the trail runs across the log
+  const cross = hop => {
+    const b = createBike(lx - ax * 9, lz - az * 9, Math.atan2(ax, az), world);
+    b.vx = ax * 7; b.vz = az * 7;
+    let t = 0, past = false;
+    for (; t < 3; t += DT) {
+      const along = (b.x - lx) * ax + (b.z - lz) * az;
+      stepBike(b, { pedal: 1, brake: 0, steer: 0, hop: hop && along > -2.4 && b.grounded && !past ? 1 : 0 }, DT, world);
+      if (along > 1.5) past = true;
+    }
+    return past;
+  };
+  const ridden = cross(false), hopped = cross(true);
+  const walker = createBike(lx - ax * 4, lz - az * 4, Math.atan2(ax, az), world);
+  run(walker, { pedal: 0, brake: 0, steer: 0, walk: 1 }, 5, world);
+  const walked = (walker.x - lx) * ax + (walker.z - lz) * az;
+  console.log(`${ROCKS.length} rocks and boulders, ${LOGS.length} logs. Riding at a log at 25 km/h: ${ridden ? 'rides through' : 'stopped by it'}; with a bunny hop: ${hopped ? 'clears it' : 'stopped by it'}; walking the bike for 5 s ends ${walked.toFixed(1)} m past it`);
+  expect(!ridden && hopped && walked > 3, 'logs do not behave: riding in should stop the bike; a hop or walking should get past');
+}
+// Things to do: caps on the trails, sprints along named trails, summits to reach.
+const { CAPS, SEGMENTS, SUMMITS, BASE } = world;
+for (const [x, z] of CAPS) expect(!blocked(x, z) && !['grass', 'water', 'road'].includes(surfaceAt(x, z)), `cap off the trail at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+for (const s of SEGMENTS) {
+  let gap = 0;
+  for (let i = 0; i < s.pts.length - 2; i += 2) gap = Math.max(gap, Math.hypot(s.pts[i + 2] - s.pts[i], s.pts[i + 3] - s.pts[i + 1]));
+  expect(s.length >= 200 && gap < 6 && !blocked(s.pts[0], s.pts[1]) && surfaceAt(s.pts[0], s.pts[1]) !== 'water', `${s.name} is not rideable as a sprint`);
+}
+for (const s of SUMMITS) expect(surfaceAt(s.x, s.z) === 'grass' && !blocked(s.x, s.z), `summit at ${s.x}, ${s.z} cannot be reached`);
+let mud = 0;
+for (let x = -HALF; x < HALF; x++) for (let z = -HALF; z < HALF; z++) mud += surfaceAt(x, z) === 'mud';
+console.log(`${CAPS.length} caps; ${SEGMENTS.length} sprints from ${Math.round(Math.min(...SEGMENTS.map(s => s.length)))} to ${Math.round(Math.max(...SEGMENTS.map(s => s.length)))} m; summits at ${SUMMITS.map(s => s.asl).join(', ')} m above sea level (lowest ground ${BASE} m); ${mud} m² of mud`);
+expect(CAPS.length > 200 && SEGMENTS.length >= 6 && SUMMITS.length >= 4, 'too few caps, sprints or summits');
+// Riding out of a reservoir: the bank is a sudden step up, and must not launch the bike.
+{
+  const w0 = WATERS.find(w => w.name === 'Middle Reservoir');
+  let start = null;
+  for (let x = -HALF + 50; x < HALF - 50 && !start; x += 5) for (let z = -HALF + 50; z < HALF - 50; z += 5) {
+    if (surfaceAt(x, z) === 'water' && surfaceAt(x + 15, z) !== 'water' && !blocked(x + 15, z)) { start = [x, z]; break; }
+  }
+  const b = createBike(start[0], start[1], Math.PI / 2, world);
+  let highest = 0;
+  run(b, { pedal: 1, brake: 0, steer: 0 }, 6, world, () => { highest = Math.max(highest, b.y - height(b.x, b.z)); });
+  console.log(`Riding out of the water up the bank: the bike gets at most ${highest.toFixed(2)} m off the ground`);
+  expect(highest < 6 && w0, 'riding out of the water launches the bike');   // a steep bank is a fair ramp; the old bug was 150 m
+}
+console.log(`${TREES.length} trees, ${BUILDINGS.length} buildings, ${WORKSHOPS.length} workshops (${WORKSHOPS.filter(w => w.hidden).map(w => `${w.name} near ${trailAt(w.x, w.z) || 'an unnamed trail'}`).join('; ')}), ${STASHES.length} stashes`);
+
+// Collisions on the real map: ride straight at a tree and at the co-op wall at 6 m/s.
+console.log('\nCollisions at 6 m/s (22 km/h), pedalling the whole time:');
+const tree = TREES.find(([x, z]) => !TREES.some(([ox, oz]) => (ox !== x || oz !== z) && Math.abs(ox - x) < 2.5 && oz > z && oz < z + 12));
+const crash = (label, x, z, gap) => {
+  const b = createBike(x, z, Math.PI, world);
+  b.vz = -6;
+  let closest = Infinity;
+  run(b, { pedal: 1, brake: 0, steer: 0 }, 4, world, () => { closest = Math.min(closest, gap(b)); });
+  const stopped = kmh(b);
+  let freed = 0;                             // a rider would try turning either way
+  for (const steer of [1, -1]) {
+    const c = { ...b };
+    run(c, { pedal: 1, brake: 0, steer }, 3, world, () => { closest = Math.min(closest, gap(c)); freed = Math.max(freed, kmh(c)); });
+  }
+  console.log(`  ${label}: closest ${closest.toFixed(2)} m, speed after 4 s ${stopped.toFixed(1)} km/h, then steering away it reaches ${freed.toFixed(1)} km/h`);
+  expect(closest > 0 && stopped < 0.5, `${label}: bike got through or kept moving`);
+  expect(freed > 5, `${label}: bike stayed stuck when steering away`);
+};
+crash('tree trunk', tree[0], tree[1] + 10, b => Math.hypot(b.x - tree[0], b.z - tree[1]) - treeRadius(tree[2]));
+const coop = BUILDINGS[0];
+crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + coop.d / 2));
+
+// Parts: every part must fit into a build, and every frame with every bar must give a sane bike.
+const { PARTS, PRESETS, STOCK, SLOTS, options, normalise, resolve, withPart, title } = await import('./src/catalogue.js');
+const { layout } = await import('./src/geometry.js');
+const { tuneFor, rideStats } = await import('./src/tune.js');
+let builds = 0;
+for (const slot in SLOTS) for (const part of PARTS[slot]) {
+  for (const frame of PARTS.frame) {
+    const build = withPart(withPart(STOCK, 'frame', frame.id), slot, part.id);
+    const L = layout(resolve(build)), nums = [...Object.values(tuneFor(build)).flat().filter(v => typeof v !== 'boolean'), L.R, L.lean, ...L.front, ...L.hand, ...L.cluster, ...L.bar.line.flat()];
+    expect(nums.every(Number.isFinite), `${title(part)} on ${title(frame)} gives a broken bike`);
+    expect(L.saddle[1] > L.cluster[1] + 0.03, `${title(frame)}: saddle sits below the frame`);
+    builds++;
+  }
+}
+for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).length > 0, `no tyre fits ${title(frame)}`);
+expect(JSON.stringify(normalise({ frame: 'nope', tyres: 'rene-herse-barlow-pass' })) === JSON.stringify(normalise(STOCK)), 'normalise does not repair a bad build');
+
+const row = (name, build) => {
+  const r = rideStats(build), t = tuneFor(build);
+  console.log(name.padEnd(34), r.road.toFixed(1).padStart(6), r.dirt.toFixed(1).padStart(6), r.mud.toFixed(1).padStart(6),
+    (r.climb.toFixed(0) + '%').padStart(8), r.grip.toFixed(2).padStart(6), r.stop.toFixed(1).padStart(7), r.shift.toFixed(2).padStart(7), String(layout(resolve(build)).lean).padStart(6), String(r.comfort).padStart(8), String(r.carry).padStart(6));
+  expect(Object.values(r).every(Number.isFinite), `${name}: ride stats are not numbers`);
+};
+console.log(`\n${builds} part-on-frame combinations checked. How builds ride (km/h flat out; climb is the steepest rideable dirt slope; grip is sideways g on dirt; stop is metres from 30 km/h; shift is seconds per rear shift; lean is the rider's back in degrees):`);
+console.log('build'.padEnd(34), '  road   dirt    mud    climb   grip    stop  shift   lean  comfort  carry');
+for (const name in PRESETS) row(name, PRESETS[name]);
+const worn = { drivetrain: 0.2, brakes: 0.3, tyres: 0.4 }, wornStats = rideStats(STOCK, worn), fresh = rideStats(STOCK);
+console.log(`Stock Karakoram, worn out (drivetrain 20%, brakes 30%, tyres 40%): road ${wornStats.road.toFixed(1)} km/h, stop ${wornStats.stop.toFixed(1)} m, shift ${wornStats.shift.toFixed(2)} s, squeal ${tuneFor(STOCK, worn).squeal}`);
+expect(wornStats.road < fresh.road && wornStats.stop > fresh.stop && wornStats.shift > fresh.shift, 'worn parts do not ride worse');
+console.log('Stock Karakoram with one part changed:');
+for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schwalbe-big-apple'], ['bars', 'nitto-b353-bosco'], ['bars', 'nitto-noodle'],
+  ['drivetrain', 'shimano-xtr-m952'], ['drivetrain', 'shimano-xt-m730'], ['drivetrain', 'single-speed'], ['brakes', 'shimano-xtr-m950-v']]) {
+  row('  ' + title(PARTS[slot].find(p => p.id === id)), withPart(STOCK, slot, id));
+}
+
+// Riding moves, on flat pavement with the neutral bike.
+console.log('\nRiding moves on flat pavement:');
+{
+  const w = flat('road'), go = (extra = {}) => ({ pedal: 1, brake: 0, steer: 0, ...extra });
+  const upTo = (kmhTarget, input, setup) => {            // seconds to reach a speed from rest
+    const b = createBike(0, 0, 0, w); setup?.(b);
+    let t = 0;
+    while (kmh(b) < kmhTarget && t < 60) { stepBike(b, input, DT, w); t += DT; }
+    return t;
+  };
+  const sit = upTo(25, go()), stand = upTo(25, go({ stand: 1 }));
+  console.log(`  0-25 km/h: seated ${sit.toFixed(2)} s, standing ${stand.toFixed(2)} s`);
+  expect(stand < sit, 'standing is not quicker off the line');
+
+  const top = createBike(0, 0, 0, w); run(top, go({ shift: 1 }), 0.2, w);     // shift up to top gear by hand
+  const inTop = upTo(25, go(), b => { b.auto = false; b.cog = 6; }), low = createBike(0, 0, 0, w);
+  low.auto = false; run(low, go(), 20, w);
+  console.log(`  gears by hand: 0-25 km/h stuck in top gear ${inTop.toFixed(2)} s (auto ${sit.toFixed(2)} s); lowest gear spins out at ${kmh(low).toFixed(1)} km/h`);
+  expect(top.cog === 6 && !top.auto && inTop > sit * 2 && kmh(low) < 25, 'manual gears do not behave like gears');
+
+  const hop = createBike(0, 0, 0, w); run(hop, go(), 4, w);
+  let air = 0, peak = 0;
+  stepBike(hop, go({ hop: 1 }), DT, w);
+  run(hop, go(), 2, w, () => { if (!hop.grounded) { air += DT; peak = Math.max(peak, hop.y); } });
+  console.log(`  bunny hop at ${kmh(hop).toFixed(0)} km/h: ${air.toFixed(2)} s in the air, ${peak.toFixed(2)} m high`);
+  expect(air > 0.5 && peak > 0.4 && hop.grounded, 'bunny hop did not leave the ground and land');
+
+  const jump = held => {                       // crouch for `held` seconds, let go, and see how high it goes
+    const b = createBike(0, 0, 0, w); run(b, go(), 3, w);
+    run(b, go({ crouch: true }), held, w);
+    let top = 0;
+    run(b, go(), 1.5, w, () => { top = Math.max(top, b.y); });
+    return top;
+  };
+  console.log(`  wound-up hop: a tap goes ${jump(DT).toFixed(2)} m high, a full 0.35 s crouch ${jump(0.4).toFixed(2)} m`);
+  expect(jump(0.4) > jump(DT) * 1.8, 'holding the hop does not jump higher');
+  const shiftTakes = pedal => {                // seconds for a rear shift to finish on the stock bike at 20 km/h
+    const b = createBike(0, 0, 0, w, tuneFor(STOCK)); b.vz = 20 / 3.6; b.auto = false; b.cog = 3;
+    stepBike(b, { pedal, brake: 0, steer: 0, shift: 1 }, DT, w);
+    let t = 0;
+    while (b.shifting > 0 && t < 5) { stepBike(b, { pedal, brake: 0, steer: 0 }, DT, w); t += DT; }
+    return t;
+  };
+  console.log(`  a rear shift on the stock bike takes ${shiftTakes(1).toFixed(2)} s while pedalling and ${shiftTakes(0).toFixed(2)} s while coasting`);
+  expect(shiftTakes(0) > shiftTakes(1) * 3, 'a shift should hang while coasting');
+  const stopFrom30 = input => { const b = createBike(0, 0, 0, w); b.vz = 30 / 3.6; while (b.vz > 0.1) stepBike(b, input, DT, w); return b.z; };
+  const sk = createBike(0, 0, 0, w); sk.vz = 30 / 3.6;
+  let slide = 0;
+  run(sk, { pedal: 0, brake: 0, steer: 1, skid: 1 }, 1, w, () => { slide = Math.max(slide, Math.abs(-sk.vx * Math.cos(sk.heading) + sk.vz * Math.sin(sk.heading))); });
+  const seated = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1 }), standing = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, stand: 1 });
+  console.log(`  skid from 30 km/h: stops in ${seated.toFixed(1)} m seated, ${standing.toFixed(1)} m standing (brakes ${stopFrom30({ pedal: 0, brake: 1, steer: 0 }).toFixed(1)} m); skid-turning slides sideways at up to ${slide.toFixed(1)} m/s`);
+  expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
+
+  const wh = createBike(0, 0, 0, w); run(wh, go(), 3, w);
+  run(wh, go({ wheelie: 1 }), 0.5, w);
+  const lifted = wh.wheelie;
+  run(wh, go({ wheelie: 1 }), 0.6, w);
+  // Balancing: a simple rider who pedals when the front is low and dabs the rear brake when it is high.
+  const bal = createBike(0, 0, 0, w); run(bal, go(), 3, w);
+  let lowest = 9, highest = 0;
+  for (let t = 0; t < 8; t += DT) {
+    stepBike(bal, go({ lean: 1, pedal: bal.wheelie < 0.7 ? 1 : 0, rear: bal.wheelie > 0.85 ? 0.25 : 0 }), DT, w);
+    if (t > 2) { lowest = Math.min(lowest, bal.wheelie); highest = Math.max(highest, bal.wheelie); }
+  }
+  console.log(`  wheelie balance: feathering pedal and rear brake holds the front between ${(lowest * 57.3).toFixed(0)}° and ${(highest * 57.3).toFixed(0)}° for 6 s (looped out: ${bal.looped > 0 ? 'yes' : 'no'})`);
+  expect(lowest > 0.3 && highest < 1.25 && !bal.looped, 'a wheelie cannot be balanced');
+  const rearOnly = stopFrom30({ pedal: 0, steer: 0, rear: 0.8 }), frontOnly = stopFrom30({ pedal: 0, steer: 0, front: 1 });
+  console.log(`  brakes from 30 km/h: front alone ${frontOnly.toFixed(1)} m, rear alone (not locked) ${rearOnly.toFixed(1)} m`);
+  expect(rearOnly > frontOnly * 1.5, 'the rear brake should stop the bike more slowly than the front');
+  console.log(`  wheelie: front is up ${(lifted * 57.3).toFixed(0)}° after holding 0.5 s; holding 1.1 s loops out (${wh.looped > 0 ? 'yes' : 'no'}), speed drops to ${kmh(wh).toFixed(0)} km/h`);
+  expect(lifted > 0.25 && wh.looped > 0, 'wheelie did not lift and loop out');
+}
+
+console.log(fail.length ? `\nFAILED (${fail.length}):\n  ` + [...new Set(fail)].slice(0, 12).join('\n  ') : '\nAll map and collision checks passed.');
+process.exit(fail.length ? 1 : 0);

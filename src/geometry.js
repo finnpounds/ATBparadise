@@ -1,0 +1,63 @@
+// Where everything on the bike sits, worked out from the chosen parts. Plain numbers, no drawing,
+// so both the 3D model and the ride numbers use the same bike.
+// Bike axes: +z forward, +y up, -x is the rider's right (the drive side). Points are [x, y, z] in metres.
+
+const RIM = { '26': 0.2795, '650b': 0.292, '700c': 0.311 };   // rim radius for each wheel size
+const rad = d => d * Math.PI / 180;
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+// One half of the handlebar: a line of points from the stem clamp out to the +x end, measured from
+// the clamp. gripFrom is the point where the grip (or bar tape) starts; hand is where the palm rests.
+function barShape(b) {
+  const W = b.width / 2000;
+  if (b.type === 'drop') {
+    const f = Math.tan(rad(b.flare));            // flare pushes the drops outwards
+    return {
+      line: [[0, 0, 0], [W, 0, 0], [W, 0, 0.075], [W + 0.045 * f, -0.045, 0.1], [W + 0.105 * f, -0.105, 0.075],
+        [W + 0.125 * f, -0.125, 0], [W + 0.125 * f, -0.125, -0.05]],
+      gripFrom: 1, hand: [W, 0.02, 0.085],       // hands on the hoods
+    };
+  }
+  const a = rad(b.sweep), rise = b.rise / 1000, GRIP = 0.13;
+  const end = [W, rise, -b.back / 1000];
+  const start = [W - GRIP * Math.cos(a), rise, end[2] + GRIP * Math.sin(a)];
+  // A curve from the straight middle section out to where the grip starts. Swept bars bulge
+  // outwards before coming back; flat bars barely bend.
+  const from = [0.05, 0, 0], bend = [from[0] + (start[0] - from[0]) * (0.5 + 0.6 * Math.sin(a)), rise * 0.3, 0];
+  const line = [[0, 0, 0]];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6, u = 1 - t;
+    line.push([0, 1, 2].map(k => u * u * from[k] + 2 * u * t * bend[k] + t * t * start[k]));
+  }
+  line.push(end);
+  return { line, gripFrom: line.length - 2, hand: mul(add(start, end), 0.5) };
+}
+
+// parts is what catalogue.resolve() returns.
+export function layout({ frame: f, tyres, bars }) {
+  const rim = RIM[f.wheel], R = rim + tyres.width / 1000;
+  const bb = [0, R - f.bbDrop, -0.03];
+  const rear = [0, R, bb[2] - Math.sqrt(f.chainstay ** 2 - f.bbDrop ** 2)];
+  const seatDir = [0, Math.sin(rad(73)), -Math.cos(rad(73))];                    // up the seat tube
+  const headTop = [0, bb[1] + f.stack, bb[2] + f.reach];
+  const steerer = [0, -Math.sin(rad(f.headAngle)), Math.cos(rad(f.headAngle))];  // down the head tube
+  const headBot = add(headTop, mul(steerer, f.headTube));
+  const front = [0, R, headBot[2] + (headBot[1] - R) / -steerer[1] * steerer[2] + 0.045];   // 45 mm of fork rake
+  const cluster = add(bb, mul(seatDir, (headTop[1] - 0.02 - f.slope - bb[1]) / seatDir[1])); // top tube meets seat tube
+  const saddle = add(bb, mul(seatDir, 0.68));                // saddle height is set by the rider's legs
+  const stemTop = add(headTop, mul(steerer, -0.07));
+  const clamp = add(stemTop, [0, 0.015, bars.stem / 1000]);
+  const bar = barShape(bars);
+  const hip = add(saddle, [0, 0.05, 0.02]), hand = add(clamp, bar.hand);
+
+  // Lean the rider's back (degrees from upright) until nearly straight arms reach the grips.
+  const shoulderAt = deg => add(hip, [0.17, 0.48 * Math.cos(rad(deg)), 0.48 * Math.sin(rad(deg))]);
+  const miss = deg => Math.abs(dist(shoulderAt(deg), hand) - 0.56);
+  let lean = 10;
+  for (let d = 12; d <= 62; d += 2) if (miss(d) < miss(lean)) lean = d;
+
+  return { R, rim, bb, rear, front, seatDir, steerer, headTop, headBot, cluster, saddle, stemTop, clamp, bar,
+    hip, hand, lean, shoulder: shoulderAt(lean), pivotZ: (headTop[2] + headBot[2]) / 2 };
+}

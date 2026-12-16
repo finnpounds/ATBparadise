@@ -1,0 +1,64 @@
+// Round minimap in the corner: the land around the bike, turned so "ahead" is up.
+import * as world from './world.js';
+
+const SIZE = 170, RANGE = 140;   // CSS pixels across; metres from the centre to the rim
+const css = hex => '#' + hex.toString(16).padStart(6, '0');
+
+// Returns { map, draw(bike, marks) }: map is the picture of the whole world, one pixel per metre.
+// marks are things to show on top: [{ x, z, color, guide }]. A guide mark that is out of range is
+// drawn at the rim, pointing the way.
+export function createMinimap() {
+  // Paint the whole world once, one pixel per metre.
+  const map = document.createElement('canvas');
+  map.width = map.height = 2 * world.HALF;
+  const g = map.getContext('2d');
+  const img = g.createImageData(map.width, map.height);
+  for (let z = 0; z < map.height; z++) {
+    for (let x = 0; x < map.width; x++) {
+      const c = world.SURFACES[world.surfaceAt(x - world.HALF + 0.5, z - world.HALF + 0.5)].color;
+      img.data.set([c >> 16, c >> 8 & 255, c & 255, 255], (z * map.width + x) * 4);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  g.translate(world.HALF, world.HALF);
+  g.fillStyle = '#3f7a44';
+  for (const [x, z] of world.TREES) g.fillRect(x - 1.5, z - 1.5, 3, 3);
+  for (const b of world.BUILDINGS) {
+    g.fillStyle = css(b.color);
+    g.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
+  }
+
+  const el = document.createElement('canvas');
+  const px = SIZE * Math.min(devicePixelRatio, 2), k = px / SIZE;
+  el.id = 'minimap';
+  el.width = el.height = px;
+  document.body.appendChild(el);
+  const ctx = el.getContext('2d');
+
+  const draw = (bike, marks) => {
+    ctx.setTransform(1, 0, 0, 1, px / 2, px / 2);
+    ctx.fillStyle = '#35573a';                       // beyond the edge of the world
+    ctx.fillRect(-px / 2, -px / 2, px, px);
+    ctx.save();
+    ctx.rotate(bike.heading - Math.PI);              // heading pi is north, which is already up
+    ctx.scale(px / (2 * RANGE), px / (2 * RANGE));
+    ctx.drawImage(map, -bike.x - world.HALF, -bike.z - world.HALF);
+    for (const m of marks) {                         // a ringed dot, 7 m across
+      let dx = m.x - bike.x, dz = m.z - bike.z;
+      const far = Math.hypot(dx, dz);
+      if (m.guide && far > RANGE * 0.92) { dx *= RANGE * 0.92 / far; dz *= RANGE * 0.92 / far; }
+      ctx.beginPath();
+      ctx.arc(dx, dz, 7, 0, 6.283);
+      ctx.fillStyle = m.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.beginPath();                                 // the bike: an arrow pointing ahead
+    ctx.moveTo(0, -9 * k); ctx.lineTo(6 * k, 7 * k); ctx.lineTo(0, 3 * k); ctx.lineTo(-6 * k, 7 * k);
+    ctx.closePath();
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5 * k;
+    ctx.fill(); ctx.stroke();
+  };
+  return { map, draw };
+}

@@ -1,0 +1,555 @@
+import * as THREE from 'three';
+import * as world from './world.js';
+import { createBike, stepBike } from './physics.js';
+import { buildBike, poseBike, disposeBike } from './bikeMesh.js';
+import { createMinimap } from './minimap.js';
+import { createBigMap } from './bigmap.js';
+import { PARTS, title } from './catalogue.js';
+import { tuneFor } from './tune.js';
+import { createWorkshop } from './workshop.js';
+import { createSound } from './sound.js';
+import { state, save, conditions } from './game.js';
+
+const SKY = 0xa8d4e6;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 90, 280);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320);   // nothing past the fog gets drawn
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.6));
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
+sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun, sun.target);
+
+const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
+const box = (w, h, d, color, x, y, z) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color));
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  scene.add(m);
+  return m;
+};
+
+// Ground: 100 m tiles of 1 m cells, lifted to the terrain height and coloured by surface. The
+// world is too big to build at once, so tiles are made as the bike gets near and dropped behind it.
+const TILE = 100, tiles = new Map();
+const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
+const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
+const sum = new THREE.Color();
+const LITTER = new THREE.Color(0x7d5a36), MOSS = new THREE.Color(0x5d7a3c), LEDGE = new THREE.Color(0x8c8e89);
+
+function makeTile(tx, tz) {
+  const geo = new THREE.PlaneGeometry(TILE, TILE, TILE, TILE).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
+  geo.deleteAttribute('uv');
+  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, world.height(x, z));
+    // Average the four surface cells around each corner so path edges blend instead of zigzagging.
+    // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
+    sum.setRGB(0, 0, 0);
+    const floor = speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : LITTER;
+    for (const ox of [-0.25, 0.25]) for (const oz of [-0.25, 0.25]) {
+      const name = world.surfaceAt(x + ox, z + oz);
+      sum.add(name === 'grass' && !world.openAt(x + ox, z + oz) ? floor : palette[name]);
+    }
+    sum.multiplyScalar(0.25 * (0.85 + 0.3 * speckle(x, z))).toArray(colors, i * 3);
+  }
+  // Where the ground is steep, bare rock shows through: the Fells is all ledges.
+  const row = TILE + 1;
+  for (let i = 0; i < pos.count - row - 1; i++) {
+    const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i)));
+    if (steep > 0.42 && i % row < TILE) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const tile = new THREE.Mesh(geo, groundMat);
+  tile.receiveShadow = true;
+  scene.add(tile);
+  return tile;
+}
+
+// Makes every missing tile within 150 m at once (the bike needs ground under it), plus one more
+// distant tile per call, nearest first. Drops tiles more than 480 m away.
+function updateTiles(x, z) {
+  const missing = [];
+  for (let tz = Math.floor((z - 330) / TILE) * TILE; tz <= z + 330; tz += TILE) {
+    for (let tx = Math.floor((x - 330) / TILE) * TILE; tx <= x + 330; tx += TILE) {
+      const inWorld = tx >= -world.HALF && tx < world.HALF && tz >= -world.HALF && tz < world.HALF;
+      if (inWorld && !tiles.has(`${tx},${tz}`)) missing.push([Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z), tx, tz]);
+    }
+  }
+  missing.sort((a, b) => a[0] - b[0]);
+  missing.forEach(([far, tx, tz], i) => { if (far < 150 || i === 0) tiles.set(`${tx},${tz}`, makeTile(tx, tz)); });
+  for (const [key, tile] of tiles) {
+    const [tx, tz] = key.split(',').map(Number);
+    if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > 480) { scene.remove(tile); tile.geometry.dispose(); tiles.delete(key); }
+  }
+}
+
+// Water: each pond and reservoir is a flat sheet in the shape of its real shoreline.
+{
+  const mat = new THREE.MeshBasicMaterial({ color: 0x3f8fb0, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+  for (const w of world.WATERS) {
+    const shape = new THREE.Shape();
+    for (let i = 0; i < w.p.length; i += 2) i ? shape.lineTo(w.p[i], w.p[i + 1]) : shape.moveTo(w.p[i], w.p[i + 1]);
+    const sheet = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2), mat);
+    sheet.position.y = w.y - 0.1;
+    scene.add(sheet);
+  }
+}
+
+// Trees and undergrowth, in 250 m blocks so that blocks out of view are skipped. Pines are a trunk
+// and a tall cone; broadleaf trees a trunk and a round crown in autumn colours; bushes a low blob.
+{
+  const BLOCK = 250, blocks = new Map();
+  const blockOf = (x, z) => {
+    const key = `${Math.floor(x / BLOCK)},${Math.floor(z / BLOCK)}`;
+    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [] });
+    return blocks.get(key);
+  };
+  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] ? 'leafy' : 'pines'].push(t);
+  for (const b of world.BUSHES) blockOf(b[0], b[1]).bushes.push(b);
+  const shapes = {
+    pines: [new THREE.CylinderGeometry(0.15, 0.27, 3.4, 5).translate(0, 1.7, 0), new THREE.ConeGeometry(1.5, 6.4, 7).translate(0, 5.9, 0)],
+    leafy: [new THREE.CylinderGeometry(0.1, 0.2, 6.6, 5).translate(0, 3.3, 0), new THREE.IcosahedronGeometry(1, 0).scale(2.5, 2.1, 2.5).translate(0, 7.7, 0)],   // tall thin trunks, canopy overhead
+    bushes: [null, new THREE.IcosahedronGeometry(0.6, 0).scale(1, 0.7, 1).translate(0, 0.3, 0)],
+  };
+  const bark = flat(0x5f4630), white = flat(0xffffff), m = new THREE.Object3D(), tint = new THREE.Color();
+  const needles = [0x2f6b3c, 0x285c36, 0x386f3a], bush = [0x4f7a3a, 0x6b7a35, 0x8a6a35];
+  const autumn = [0xd8b23a, 0xc9a227, 0xe0bb4a, 0x9aa83a, 0x6f8f3a, 0xd9772b, 0xb5482a, 0xd8b23a];   // mostly gold, some green, some rust
+  const pick = (list, x, z) => list[Math.floor(speckle(x, z) * list.length)];
+  for (const block of blocks.values()) {
+    for (const [kind, colors] of [['pines', needles], ['leafy', autumn], ['bushes', bush]]) {
+      const list = block[kind], [trunkShape, crownShape] = shapes[kind];
+      if (!list.length) continue;
+      const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, bark, list.length), crowns = new THREE.InstancedMesh(crownShape, white, list.length);
+      list.forEach(([x, z, size], i) => {
+        m.position.set(x, world.height(x, z) - 0.15, z);
+        m.rotation.y = x + z;
+        m.scale.set(size, size * (0.85 + 0.4 * speckle(z, x)), size);
+        m.updateMatrix();
+        trunks?.setMatrixAt(i, m.matrix);
+        crowns.setMatrixAt(i, m.matrix);
+        crowns.setColorAt(i, tint.setHex(pick(colors, x, z)));
+      });
+      for (const mesh of [trunks, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; mesh.computeBoundingSphere(); scene.add(mesh); }
+    }
+  }
+}
+
+// Buildings: a box with a pyramid roof. Workshops fly an orange flag.
+{
+  const roofShape = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4);   // 1 x 1 base, 1 tall
+  for (const b of world.BUILDINGS) {
+    const y = world.height(b.x, b.z);
+    box(b.w, b.h, b.d, b.color, b.x, y + b.h / 2, b.z).receiveShadow = true;
+    const roof = new THREE.Mesh(roofShape, flat(0x6e4a3a));
+    roof.scale.set(b.w + 1.2, b.h * 0.5, b.d + 1.2);
+    roof.position.set(b.x, y + b.h * 1.25, b.z);
+    roof.castShadow = true;
+    scene.add(roof);
+  }
+  for (const w of world.WORKSHOPS) {
+    const y = world.height(w.x, w.z);
+    box(0.12, 6, 0.12, 0xdddddd, w.x + 4, y + 3, w.z);
+    box(1.1, 0.6, 0.05, 0xe8742c, w.x + 4.6, y + 5.6, w.z);
+  }
+}
+
+// Rocks and fallen logs on the trails.
+{
+  const m = new THREE.Object3D();
+  const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), flat(0x8b8d88), world.ROCKS.length);
+  world.ROCKS.forEach(([x, z, r, h], i) => {
+    m.position.set(x, world.height(x, z) + h * 0.3, z);
+    m.rotation.set(x, z, x + z);
+    m.scale.set(r * 1.15, h, r * 1.15);
+    m.updateMatrix();
+    rocks.setMatrixAt(i, m.matrix);
+  });
+  const logs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.19, 0.22, 1, 7).rotateX(Math.PI / 2), flat(0x5e452f), world.LOGS.length);
+  world.LOGS.forEach(([x, z, angle, len], i) => {
+    m.position.set(x, world.height(x, z) + 0.17, z);
+    m.rotation.set(0, angle, 0);
+    m.scale.set(1, 1, len);
+    m.updateMatrix();
+    logs.setMatrixAt(i, m.matrix);
+  });
+  for (const mesh of [rocks, logs]) { mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
+}
+
+// Stashes: a crate in the woods, gone once emptied.
+const crates = world.STASHES.map((s, i) => state.found.includes(i) ? null
+  : box(0.7, 0.45, 0.5, s.kits ? 0xc9463a : 0xb98a55, s.x, world.height(s.x, s.z) + 0.22, s.z));
+
+// Bottle caps on the trails: one shape drawn once per cap, shrunk to nothing when collected.
+const capMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10).rotateX(Math.PI / 2), flat(0xf2c531), world.CAPS.length);
+{
+  const m = new THREE.Object3D();
+  world.CAPS.forEach(([x, z], i) => {
+    m.position.set(x, world.height(x, z) + 0.7, z);
+    m.rotation.y = x;
+    m.scale.setScalar(state.capsGot.includes(i) ? 0 : 1);
+    m.updateMatrix();
+    capMesh.setMatrixAt(i, m.matrix);
+  });
+  capMesh.frustumCulled = false;
+  scene.add(capMesh);
+}
+const hideCap = i => { capMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); capMesh.instanceMatrix.needsUpdate = true; };
+
+// Sprints: a green start gate and a red finish gate across the trail.
+for (const s of world.SEGMENTS) {
+  const n = s.pts.length;
+  for (const [i, color] of [[0, 0x2e9e5b], [n - 4, 0xc23a3a]]) {
+    const x = s.pts[i], z = s.pts[i + 1], angle = Math.atan2(s.pts[i + 2] - x, s.pts[i + 3] - z), y = world.height(x, z);
+    const ax = Math.cos(angle) * 2.3, az = -Math.sin(angle) * 2.3;                  // across the trail
+    box(0.14, 4.8, 0.14, 0xdddddd, x + ax, y + 2.4, z + az);
+    box(0.14, 4.8, 0.14, 0xdddddd, x - ax, y + 2.4, z - az);
+    box(4.6, 0.6, 0.06, color, x, y + 4.5, z).rotation.y = angle;   // high enough for the camera to pass under
+  }
+}
+
+// Summits: a cairn on each high point.
+for (const s of world.SUMMITS) {
+  const y = world.height(s.x, s.z);
+  [[0.5, 0.3], [0.36, 0.85], [0.24, 1.25]].forEach(([r, up]) => {
+    const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), flat(0x9a9c96));
+    rock.position.set(s.x, y + up, s.z);
+    rock.castShadow = true;
+    scene.add(rock);
+  });
+}
+
+// The waypoint set on the full map shows in the world as a tall beam of light.
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 90, 6), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.5, fog: false }));
+scene.add(beam);
+function setWaypoint(p) {
+  state.waypoint = p;
+  beam.visible = !!p;
+  if (p) beam.position.set(p.x, world.height(p.x, p.z) + 45, p.z);
+  save();
+}
+
+const bike = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneFor(state.build, conditions()));
+let bikeMesh = buildBike(state.build);
+scene.add(bikeMesh);
+updateTiles(bike.x, bike.z);
+const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick);
+setWaypoint(state.waypoint);
+const sound = createSound();
+window.bike = bike;    // for poking at from the browser console
+window.sound = sound;
+
+// Refit the bike after anything changes: a part, its condition, free build.
+function refit() {
+  scene.remove(bikeMesh);
+  disposeBike(bikeMesh);
+  bikeMesh = buildBike(state.build);
+  scene.add(bikeMesh);
+  bike.tune = tuneFor(state.build, conditions());
+  bike.ring = Math.min(bike.ring, bike.tune.rings.length - 1);
+  bike.cog = Math.min(bike.cog, bike.tune.cogs.length - 1);
+  save();
+}
+const workshop = createWorkshop(renderer, {
+  getBuild: () => state.build,
+  setBuild(next) { state.build = next; refit(); },
+  changed: refit,
+  sound,
+});
+
+// Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
+const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
+markGeo.setAttribute('position', new THREE.BufferAttribute(markAt, 3));
+{
+  const marks = new THREE.Mesh(markGeo, new THREE.MeshBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.55, depthWrite: false,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+  marks.frustumCulled = false;
+  scene.add(marks);
+}
+let markNext = 0, markFrom = null;
+function skidMark(x, z) {
+  if (!markFrom) { markFrom = [x, z]; return; }
+  const [x1, z1] = markFrom, len = Math.hypot(x - x1, z - z1);
+  if (len < 0.08) return;
+  const px = -(z - z1) / len * 0.035, pz = (x - x1) / len * 0.035, y1 = world.height(x1, z1) + 0.035, y2 = world.height(x, z) + 0.035;
+  markAt.set([x1 - px, y1, z1 - pz, x1 + px, y1, z1 + pz, x + px, y2, z + pz, x1 - px, y1, z1 - pz, x + px, y2, z + pz, x - px, y2, z - pz], markNext * 18);
+  markNext = (markNext + 1) % MARKS;
+  markGeo.attributes.position.needsUpdate = true;
+  markFrom = [x, z];
+}
+
+// A game controller, if one is connected (PlayStation names). The triggers are the brake levers,
+// as hard as they are squeezed: L2 the front brake, R2 the rear, which locks into a skid when
+// pulled all the way. Cross pedals. The left stick steers, and back or forward shifts the rider's
+// weight (back, with the pedals turning, lifts the front wheel). Circle winds up a hop, Square
+// stands, Triangle walks. L1 and R1 shift at the back, d-pad up and down at the front, R3 hands the
+// gears back to the game. The right stick swings the camera. Options opens the map, Create your parts.
+const padWas = [];
+function readPad() {
+  const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
+  if (!pad) return null;
+  const B = i => pad.buttons[i]?.value ?? 0;
+  const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
+  const curve = v => Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.6;   // dead middle, gentle near it
+  if (hit(9) && !workshop.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
+  if (hit(8) && !bigmap.isOpen()) openParts();
+  if (hit(11)) bike.auto = true;
+  return { pedal: B(0), front: B(6), rear: B(7), steer: curve(pad.axes[0] || 0), lean: curve(pad.axes[1] || 0), crouch: B(1) > 0.5,
+    stand: B(2) > 0.5 ? 1 : 0, walk: B(3) > 0.5 ? 1 : 0, shift: hit(5) - hit(4), shiftFront: hit(12) - hit(13),
+    lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), pad };
+}
+const rumble = (pad, strong, weak, ms) => pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
+
+const hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
+let toastUntil = 0;
+function toast(text, seconds = 4) {
+  toastEl.textContent = text;
+  toastEl.classList.add('show');
+  toastUntil = performance.now() + seconds * 1000;
+}
+
+const describe = p => {
+  const part = PARTS[p.slot].find(q => q.id === p.id), c = p.condition;
+  return `${title(part)} (${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%)`;
+};
+const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+function earn(caps, why) {
+  state.caps += caps;
+  toast(`${why} +${caps} cap${caps === 1 ? '' : 's'}`);
+  sound.coin();
+  save();
+}
+// What both maps show: workshops found, sprint starts (blue; grey once ridden; gold under par),
+// summits reached, and the waypoint. full adds labels, for the big map.
+function mapMarks(full) {
+  const marks = state.known.map(i => ({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#e8742c', label: full && world.WORKSHOPS[i].name }));
+  for (const s of world.SEGMENTS) {
+    marks.push({ x: s.pts[0], z: s.pts[1], color: state.golds.includes(s.name) ? '#f2c531' : s.name in state.best ? '#9ca3af' : '#3b82f6',
+      label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
+  }
+  for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', label: full && `${world.SUMMITS[i].asl} m` });
+  if (state.waypoint) marks.push({ ...state.waypoint, color: '#d946ef', guide: true, label: full && 'Waypoint' });
+  return marks;
+}
+
+// The workshop within reach, if any.
+const nearWorkshop = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.x - bike.x, w.z - bike.z) < world.REACH);
+
+// Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
+function openParts() {
+  if (workshop.isOpen()) return workshop.close();
+  const at = nearWorkshop();
+  workshop.open(at >= 0 ? world.WORKSHOPS[at].name : 'Trailside', at >= 0);
+}
+
+// Fast travel: every marker on the full map is somewhere you can jump to.
+function travelSpots() {
+  const spots = state.known.map(i => ({ x: world.WORKSHOPS[i].x + 2, z: world.WORKSHOPS[i].z + 5, heading: 0, name: world.WORKSHOPS[i].name }));
+  for (const s of world.SEGMENTS) {             // a little way before the start gate, facing down the trail
+    const heading = Math.atan2(s.pts[2] - s.pts[0], s.pts[3] - s.pts[1]);
+    spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name}`, mark: [s.pts[0], s.pts[1]] });
+  }
+  for (const i of state.summits) spots.push({ x: world.SUMMITS[i].x + 3, z: world.SUMMITS[i].z, heading: 0, name: `the ${world.SUMMITS[i].asl} m summit` });
+  return spots;
+}
+// A click on the full map: on a marker it travels there, on the waypoint it clears it, anywhere else it sets one.
+function mapClick(p) {
+  const near = (q, r) => Math.hypot(p.x - q.x, p.z - q.z) < r;
+  const spot = travelSpots().find(s => near(s.mark ? { x: s.mark[0], z: s.mark[1] } : s, 35));
+  if (state.waypoint && near(state.waypoint, 30)) return setWaypoint(null);
+  if (!spot) return setWaypoint(p);
+  let { x, z } = spot;
+  for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = spot.x + r; z = spot.z + r; }   // step clear of any tree
+  Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: spot.heading, wheelie: 0 });
+  sprint = null;
+  firstFrame = true;
+  bigmap.close();
+  toast(`Travelled to ${spot.name}.`);
+}
+
+const keys = {}, tap = { shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
+addEventListener('keydown', e => {
+  sound.start();
+  if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
+  keys[e.code] = true;
+  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen()) openParts();
+  if (e.code === 'KeyM' && !workshop.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
+  if (e.code === 'Escape') { workshop.close(); bigmap.close(); }
+  if (e.repeat) return;                               // the rest act once per press
+  if (e.code === 'KeyQ') tap.shift = -1;
+  if (e.code === 'KeyE') tap.shift = 1;
+  if (e.code === 'Digit1') tap.shiftFront = -1;
+  if (e.code === 'Digit2') tap.shiftFront = 1;
+  if (e.code === 'KeyG') bike.auto = true;
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('pointerdown', () => sound.start());
+const held = (...codes) => codes.some(c => keys[c]) ? 1 : 0;
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+const camGoal = new THREE.Vector3();
+let last = performance.now(), firstFrame = true, wheelieRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
+let camKick = 0, heardLanded = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
+
+renderer.setAnimationLoop(now => {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (now > toastUntil) toastEl.classList.remove('show');
+  const pad = readPad();                              // read every frame, so its buttons work in the menus too
+  if (workshop.isOpen()) return workshop.frame(dt);   // the world waits while you build
+  if (bigmap.isOpen()) {                              // ...and while you read the map
+    const done = Object.keys(state.best).length;
+    return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`);
+  }
+  const input = {
+    pedal: held('KeyW', 'ArrowUp'),
+    brake: held('KeyS', 'ArrowDown'),
+    steer: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
+    front: held('KeyC'), rear: held('KeyX'),          // each brake on its own; X pulled hard is the skid
+    stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), crouch: held('Space'), ...tap,
+  };
+  tap.shift = tap.shiftFront = 0;
+  if (pad) {                                          // whichever of keyboard and controller asks for more wins
+    for (const k of ['pedal', 'front', 'rear', 'stand', 'walk']) input[k] = Math.max(input[k], pad[k]);
+    input.steer = input.steer || pad.steer;
+    input.lean = input.lean || pad.lean;
+    input.crouch = input.crouch || pad.crouch;
+    input.shift = input.shift || pad.shift;
+    input.shiftFront = input.shiftFront || pad.shiftFront;
+  }
+  const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz);
+  stepBike(bike, input, dt, world);
+  if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
+  poseBike(bikeMesh, bike, input.pedal > 0.1, dt);
+  updateTiles(bike.x, bike.z);
+
+  // Sound: the beds follow the bike; shifts and landings are one-off noises.
+  sound.update(bike, input, bike.tune, dt);
+  if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5); }
+  if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront); }   // the chain lands when the cranks have brought it round
+  if (bike.grounded && !wasGrounded) {
+    const hard = Math.min(1, bike.impact / 7);
+    sound.land(hard);
+    rumble(pad?.pad, hard, hard * 0.6, 120);
+    camKick = hard * 0.22;
+    if (airTime >= 0.9) earn(1, `Big air, ${airTime.toFixed(1)} s!`);
+  }
+  airTime = bike.grounded ? 0 : airTime + dt;
+
+  // Stashes: ride up to a crate to take what is in it, if there is room in the pack.
+  const marks = mapMarks(false);
+  world.STASHES.forEach((s, i) => {
+    if (state.found.includes(i)) return;
+    const far = Math.hypot(s.x - bike.x, s.z - bike.z);
+    if (far < 90) marks.push({ x: s.x, z: s.z, color: '#f2c531' });
+    if (far > 2.6) return;
+    state.found.push(i);
+    scene.remove(crates[i]);
+    if (s.kits) { state.kits += s.kits; toast(`Found ${s.kits} tune-up kits.`); }
+    else {                                // straight into your parts; keep the better copy if you already have one
+      state.owned[s.slot][s.id] = Math.max(state.owned[s.slot][s.id] ?? 0, s.condition);
+      toast(`Found: ${describe(s)}. Press I to fit it.`, 6);
+    }
+    sound.pickup();
+    save();
+  });
+
+  // Workshops: hidden ones are discovered by riding up to them.
+  const at = nearWorkshop();
+  if (at >= 0 && !state.known.includes(at)) { state.known.push(at); save(); toast(`Discovered a hidden workshop: ${world.WORKSHOPS[at].name}`, 6); sound.pickup(); }
+
+  // Caps on the trail, and cairns on the summits.
+  world.CAPS.forEach(([x, z], i) => {
+    if (Math.abs(x - bike.x) > 1.8 || Math.abs(z - bike.z) > 1.8 || state.capsGot.includes(i)) return;
+    state.capsGot.push(i);
+    state.caps++;
+    hideCap(i);
+    sound.coin();
+    save();
+  });
+  world.SUMMITS.forEach((s, i) => {
+    if (Math.hypot(s.x - bike.x, s.z - bike.z) > 6 || state.summits.includes(i)) return;
+    state.summits.push(i);
+    earn(5, `Summit: ${s.asl} m above sea level, near ${world.trailAt(s.x, s.z, 400) || 'nowhere in particular'} (${state.summits.length}/${world.SUMMITS.length}).`);
+  });
+
+  // Sprints: ride through a green gate to start the clock, follow the trail, stop it at the red gate.
+  if (!sprint) {
+    const s = world.SEGMENTS.find(s => Math.hypot(s.pts[0] - bike.x, s.pts[1] - bike.z) < 5);
+    if (s && Math.hypot(bike.vx, bike.vz) > 1) { sprint = { s, t: 0, k: 0 }; toast(`${s.name}: go! Par ${clock(s.par)}${s.name in state.best ? `, your best ${clock(state.best[s.name])}` : ''}`); sound.go(); }
+  } else {
+    const p = sprint.s.pts, gap = k => Math.hypot(p[k] - bike.x, p[k + 1] - bike.z);
+    sprint.t += dt;
+    while (sprint.k < p.length - 2 && gap(sprint.k + 2) < gap(sprint.k)) sprint.k += 2;
+    if (gap(sprint.k) > 25) { toast(`${sprint.s.name}: left the course.`); sprint = null; }
+    else if (sprint.k >= p.length - 2 && gap(sprint.k) < 6) {
+      const { s, t } = sprint, best = state.best[s.name], gold = t <= s.par && !state.golds.includes(s.name);
+      if (gold) state.golds.push(s.name);
+      state.best[s.name] = Math.min(best ?? Infinity, t);
+      sprint = null;
+      sound.pickup();
+      earn((best == null ? 5 : t < best ? 2 : 0) + (gold ? 5 : 0) || 1,
+        `${s.name}: ${clock(t)}${t <= s.par ? ', under par!' : ''}${best == null ? '' : t < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
+    }
+  }
+
+  // Chase camera. It follows where the bike is going rather than where it points, looks a little
+  // into each corner, climbs and looks down the hill on descents, and never goes underground.
+  // The right stick swings and tilts it; it settles back behind the bike when let go.
+  const fx = Math.sin(bike.heading), fz = Math.cos(bike.heading), going = Math.hypot(bike.vx, bike.vz);
+  const travel = going > 2 ? Math.atan2(bike.vx, bike.vz) : bike.heading;
+  camSwing += ((pad?.lookX || 0) * 2.6 - camSwing) * Math.min(1, dt * 6);
+  camTilt += ((pad?.lookY || 0) - camTilt) * Math.min(1, dt * 6);
+  let turn = travel - bike.steer * 0.5 - camSwing - camYaw;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
+  camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-3.5 * dt));
+  const down = Math.max(0, -bike.pitch), back = 6 + going * 0.1, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+  camGoal.set(bike.x - cx * back, bike.y + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
+  camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
+  camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+  camera.position.y -= camKick;                      // a landing knocks the camera down for a moment
+  camKick *= Math.exp(-9 * dt);
+  camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
+  if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
+  firstFrame = false;
+
+  sun.position.set(bike.x + 50, bike.y + 80, bike.z + 30);
+  sun.target.position.set(bike.x, bike.y, bike.z);
+
+  const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
+  camera.fov += (58 + 14 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens with speed
+  camera.updateProjectionMatrix();
+  if (bike.wheelie > 0.15) wheelieRun += speed * dt;
+  else {
+    if (wheelieRun >= 25 && !bike.looped) earn(Math.min(3, Math.floor(wheelieRun / 25)), `Wheelie, ${wheelieRun.toFixed(0)} m!`);
+    wheelieRun = 0;
+  }
+  const doing = bike.looped ? bike.crash : !bike.grounded ? 'air!' : wheelieRun ? `wheelie ${wheelieRun.toFixed(0)} m`
+    : bike.walking ? 'walking' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
+  hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${doing && ' · ' + doing}`;
+  if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
+  info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, trail,
+    state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
+    `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && `${world.WORKSHOPS[at].name}: I to buy kits`].filter(Boolean).join(' · ');
+  minimap.draw(bike, marks);
+  renderer.render(scene, camera);
+});

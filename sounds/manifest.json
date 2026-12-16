@@ -1,0 +1,15 @@
+{
+ "shift": [
+  "shift_1",
+  "shift_2",
+  "shift_3",
+  "shift_4",
+  "shift_5"
+ ],
+ "roll": [
+  "roll_trail_1",
+  "roll_trail_2",
+  "roll_coast",
+  "roll_road"
+ ]
+}
