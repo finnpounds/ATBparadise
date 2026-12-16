@@ -22,6 +22,15 @@ const fresh = () => ({
   summits: [],     // summits reached, by index
   waypoint: null,  // { x, z } set on the full map
   settings: { rumble: true, volume: 0.6 },
+  odo: 0,          // metres ridden; shops restock as it grows
+  lube: 0,         // bottles of chain lube carried
+  lubed: 0,        // metres of protection left from the last application
+  boost: 0,        // seconds of coffee left
+  parcels: [],     // deliveries in the saddlebag: { key, to, size, pay }
+  bins: {},        // workshop index -> the restock whose free bin has been taken
+  bought: [],      // shelf items already bought, by key
+  jobsDone: [],    // deliveries made, by key
+  revealed: [],    // stashes shown by a bought map, by index
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };

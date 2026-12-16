@@ -55,6 +55,9 @@
   #workshop .rigs select { width: 100%; padding: 6px; }
   #workshop aside > button:disabled { opacity: .45; cursor: default; }
   #workshop li.locked { opacity: .45; }
+  #workshop li.head { margin-top: 10px; padding: 4px 10px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a4a1c; cursor: default; }
+  #workshop li.head:hover, #workshop li.none:hover { background: none; }
+  #workshop li.none { cursor: default; }
   #workshop li button { float: right; font-size: 12px; padding: 3px 8px; }
   #workshop li button:disabled { opacity: .4; cursor: default; }
   #workshop .rigs div { display: flex; gap: 6px; margin-top: 6px; }
@@ -99,7 +102,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
-<div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc settings<br>C front brake · X rear brake (skid) · Shift stand · Z lean back (wheelie) · Space hop (hold) · F walk<br>Q E rear gears · 1 2 front gears · G auto gears</div>
+<div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc settings<br>C front brake · X rear brake (skid) · Shift stand · Z lean back (wheelie) · Space hop · F walk<br>Q E rear gears · 1 2 front gears · G auto gears</div>
 <div id="hud" class="hud"></div>
 <div id="info" class="hud"></div>
 <div id="toast"></div>

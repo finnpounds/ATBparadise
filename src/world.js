@@ -150,7 +150,8 @@ function beside(x, z, off) {
   const j = Math.min(i, p.pts.length - 4), dx = p.pts[j + 2] - p.pts[j], dz = p.pts[j + 3] - p.pts[j + 1], len = Math.hypot(dx, dz) || 1;
   for (const s of [1, -1]) {
     const sx = p.pts[i] - s * dz / len * off, sz = p.pts[i + 1] + s * dx / len * off;
-    if ([[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].every(([ox, oz]) => dry(sx + ox, sz + oz))) return [sx, sz];
+    if ([[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].every(([ox, oz]) => dry(sx + ox, sz + oz))
+      && [[12, 0], [-12, 0], [0, 12], [0, -12]].every(([ox, oz]) => surfaceAt(sx + ox, sz + oz) !== 'water')) return [sx, sz];   // and not on a shoreline
   }
   return [p.pts[i] + off, p.pts[i + 1]];
 }
@@ -164,12 +165,23 @@ export const BUILDINGS = [
   { x: 722, z: -896, w: 14, d: 10, h: 5,   color: 0xb5533c },   // general store
   { x: 752, z: -896, w: 10, d: 9,  h: 4.5, color: 0xe8dcc0 },
 ];
-// Workshops: the co-op is on the map from the start; the others are sheds in the woods to discover.
-export const WORKSHOPS = [{ name: 'Sheepfold Bike Co-op', x: 712, z: -913, hidden: false }];
-for (const [name, x, z] of [['Causeway Shed', 40, -420], ['Long Pond Hut', -560, -780], ['South Dam Shack', -60, 720], ['East Woods Lean-to', 640, 140]]) {
+// Workshops and shops. The co-op and two others are on the map from the start; the rest are sheds
+// in the woods to discover. Each sells parts from its own specialty (sells); some pour coffee, some
+// sell maps. New ones go at the end of the list: saves refer to workshops by position.
+export const WORKSHOPS = [{ name: 'Sheepfold Bike Co-op', x: 712, z: -913, hidden: false, sells: ['drivetrain', 'brakes', 'hubs', 'frame'], coffee: true, maps: true }];
+for (const [name, x, z, hidden, sells, coffee, maps] of [
+  ['Causeway Shed', 40, -420, true, ['bars', 'grips', 'saddle']],
+  ['Long Pond Hut', -560, -780, true, ['tyres', 'pedals', 'hubs']],
+  ['South Dam Shack', -60, 720, true, ['frame', 'cargo']],
+  ['East Woods Lean-to', 640, 140, true, ['drivetrain', 'bars', 'tyres']],
+  ['North Dam Kiosk', 330, -620, false, ['grips', 'pedals', 'saddle'], true, false],
+  ['West Gate Stall', -650, 300, false, ['tyres', 'cargo', 'brakes'], false, true],
+  ['Nanepashemet Hut', -330, -330, true, ['hubs', 'drivetrain']],
+  ['Hilltop Cabin', 560, 600, true, ['bars', 'frame', 'saddle'], true, false],
+]) {
   const [sx, sz] = beside(x, z, 9);
-  BUILDINGS.push({ x: sx, z: sz, w: 6, d: 5, h: 3, color: 0x7b6a55 });
-  WORKSHOPS.push({ name, x: sx, z: sz, hidden: true });
+  BUILDINGS.push({ x: sx, z: sz, w: 6, d: 5, h: 3, color: hidden ? 0x7b6a55 : 0xa9864f });
+  WORKSHOPS.push({ name, x: sx, z: sz, hidden, sells, coffee: !!coffee, maps: !!maps });
 }
 export const SPAWN = { x: 722, z: -908, heading: Math.PI / 2 };   // outside the co-op, facing east down the street
 export const REACH = 16;                                // metres from a workshop at which it can be used

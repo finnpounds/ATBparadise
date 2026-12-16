@@ -10,6 +10,7 @@ import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions } from './game.js';
+import { wear } from './economy.js';
 
 const SKY = 0xa8d4e6;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -252,7 +253,14 @@ function setWaypoint(p) {
   save();
 }
 
-const bike = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneFor(state.build, conditions()));
+// How the bike rides right now: its parts, their condition, and a coffee if one is still working.
+function tuneNow() {
+  const tune = tuneFor(state.build, conditions());
+  if (state.boost > 0) tune.eff *= 1.12;
+  return tune;
+}
+world.WORKSHOPS.forEach((w, i) => { if (!w.hidden && !state.known.includes(i)) state.known.push(i); });   // shops that are on the map from the start
+const bike = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneNow());
 let bikeMesh = buildBike(state.build);
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
@@ -270,7 +278,7 @@ function refit() {
   disposeBike(bikeMesh);
   bikeMesh = buildBike(state.build);
   scene.add(bikeMesh);
-  bike.tune = tuneFor(state.build, conditions());
+  bike.tune = tuneNow();
   bike.ring = Math.min(bike.ring, bike.tune.rings.length - 1);
   bike.cog = Math.min(bike.cog, bike.tune.cogs.length - 1);
   save();
@@ -280,6 +288,11 @@ const workshop = createWorkshop(renderer, {
   setBuild(next) { state.build = next; refit(); },
   changed: refit,
   sound,
+  // A delivery taken: point the way. A shed not found yet is only marked roughly.
+  onJob(job) {
+    const to = world.WORKSHOPS[job.to], known = state.known.includes(job.to);
+    setWaypoint(known ? { x: to.x, z: to.z } : { x: to.x + 70 * Math.sin(job.to * 2.4), z: to.z + 70 * Math.cos(job.to * 2.4) });
+  },
 });
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
@@ -306,7 +319,7 @@ function skidMark(x, z) {
 // A game controller, if one is connected (PlayStation names). The triggers are the brake levers,
 // as hard as they are squeezed: L2 the front brake, R2 the rear, which locks into a skid when
 // pulled all the way. Cross pedals. The left stick steers, and back or forward shifts the rider's
-// weight (back, with the pedals turning, lifts the front wheel). Circle winds up a hop, Square
+// weight (back, with the pedals turning, lifts the front wheel). Circle hops, Square
 // stands, Triangle walks. L1 and R1 shift at the back, d-pad up and down at the front, R3 hands the
 // gears back to the game. The right stick swings the camera. Create opens your parts, the touchpad
 // the map and Options the settings.
@@ -323,7 +336,8 @@ function readPad() {
   if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (hit(11)) bike.auto = true;
   const up = hit(12), down = hit(13), nav = { up, down, left: hit(14), right: hit(15), cross: hit(0) };
-  return { pedal: B(0), front: B(6), rear: B(7), steer: curve(pad.axes[0] || 0), lean: curve(pad.axes[1] || 0), crouch: B(1) > 0.5,
+  const ay = pad.axes[1] || 0;                        // left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up
+  return { pedal: Math.max(B(0), Math.min(1, (-ay - 0.2) / 0.6)), back: Math.max(0, (ay - 0.4) / 0.6), front: B(6), rear: B(7), steer: curve(pad.axes[0] || 0), lean: curve(ay), hop: hit(1) ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
     stand: B(2) > 0.5 ? 1 : 0, walk: B(3) > 0.5 ? 1 : 0, shift: hit(5) - hit(4), shiftFront: up - down, nav,
     lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), pad };
 }
@@ -357,6 +371,7 @@ function mapMarks(full) {
       label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', label: full && `${world.SUMMITS[i].asl} m` });
+  for (const i of state.revealed) if (!state.found.includes(i)) marks.push({ x: world.STASHES[i].x, z: world.STASHES[i].z, color: '#f2c531', label: full && 'Stash' });
   if (state.waypoint) marks.push({ ...state.waypoint, color: '#d946ef', guide: true, label: full && 'Waypoint' });
   return marks;
 }
@@ -368,7 +383,14 @@ const nearWorkshop = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.x - bike.
 function openParts() {
   if (workshop.isOpen()) return workshop.close();
   const at = nearWorkshop();
-  workshop.open(at >= 0 ? world.WORKSHOPS[at].name : 'Trailside', at >= 0);
+  const here = state.parcels.filter(q => q.to === at);      // parcels for this workshop are handed over at the door
+  if (here.length) {
+    const pay = here.reduce((n, q) => n + q.pay, 0);
+    state.parcels = state.parcels.filter(q => q.to !== at);
+    state.jobsDone.push(...here.map(q => q.key));
+    earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
+  }
+  workshop.open(at >= 0 ? world.WORKSHOPS[at].name : 'Trailside', at);
 }
 
 // Fast travel: every marker on the full map is somewhere you can jump to.
@@ -396,7 +418,7 @@ function mapClick(p) {
   toast(`Travelled to ${spot.name}.`);
 }
 
-const keys = {}, tap = { shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
+const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 addEventListener('keydown', e => {
   sound.start();
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
@@ -408,6 +430,7 @@ addEventListener('keydown', e => {
     else settings.open();
   }
   if (e.repeat) return;                               // the rest act once per press
+  if (e.code === 'Space') tap.hop = 1;
   if (e.code === 'KeyQ') tap.shift = -1;
   if (e.code === 'KeyE') tap.shift = 1;
   if (e.code === 'Digit1') tap.shiftFront = -1;
@@ -428,14 +451,15 @@ resize();
 
 const camGoal = new THREE.Vector3();
 let last = performance.now(), firstFrame = true, wheelieRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
-let camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let sinceTune = 0, sinceSave = 0, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
 
 renderer.setAnimationLoop(now => {
-  const dt = Math.min((now - last) / 1000, 0.05);
+  const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.05));   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
   last = now;
   if (now > toastUntil) toastEl.classList.remove('show');
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
+  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen()) sound.quiet();   // a paused world makes no noise
   if (settings.isOpen()) return settings.frame(pad);
   if (workshop.isOpen()) return workshop.frame(dt);   // the world waits while you build
   if (bigmap.isOpen()) {                              // ...and while you read the map
@@ -447,14 +471,16 @@ renderer.setAnimationLoop(now => {
     brake: held('KeyS', 'ArrowDown'),
     steer: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
     front: held('KeyC'), rear: held('KeyX'),          // each brake on its own; X pulled hard is the skid
-    stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), crouch: held('Space'), ...tap,
+    stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
   };
-  tap.shift = tap.shiftFront = 0;
+  tap.hop = tap.shift = tap.shiftFront = 0;
   if (pad) {                                          // whichever of keyboard and controller asks for more wins
     for (const k of ['pedal', 'front', 'rear', 'stand', 'walk']) input[k] = Math.max(input[k], pad[k]);
+    input.back = pad.back;
     input.steer = input.steer || pad.steer;
     input.lean = input.lean || pad.lean;
-    input.crouch = input.crouch || pad.crouch;
+    input.hop = input.hop || pad.hop;
+    input.hopHeld = input.hopHeld || pad.hopHeld;
     input.shift = input.shift || pad.shift;
     input.shiftFront = input.shiftFront || pad.shiftFront;
   }
@@ -464,12 +490,20 @@ renderer.setAnimationLoop(now => {
   poseBike(bikeMesh, bike, input.pedal > 0.1, dt);
   updateTiles(bike.x, bike.z);
 
+  // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
+  // coffee runs down.
+  wear(state, Math.hypot(bike.vx, bike.vz) * dt, { braking: Math.max(input.brake, input.front, input.rear), skidding: bike.skid, surface: bike.surface });
+  const hadBoost = state.boost > 0;
+  state.boost = Math.max(0, state.boost - dt);
+  if ((sinceTune += dt) > 3 || hadBoost !== state.boost > 0) { sinceTune = 0; bike.tune = tuneNow(); }
+  if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
+
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
   sound.update(bike, input, bike.tune, dt);
-  if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5); }
+  if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto); }
   if (bike.missed !== heardMissed) { heardMissed = bike.missed; sound.deadClick(); }
   if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront); }   // the chain lands when the cranks have brought it round
-  if (bike.grounded && !wasGrounded) {
+  if (bike.grounded && !wasGrounded && airTime > 0.15) {   // a real landing, not a wheel skipping over a lump
     const hard = Math.min(1, bike.impact / 7);
     sound.land(hard);
     rumble(pad?.pad, hard, hard * 0.6, 120);
@@ -549,7 +583,7 @@ renderer.setAnimationLoop(now => {
   let turn = travel - bike.steer * 0.5 - camSwing - camYaw;
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
   camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-3.5 * dt));
-  const down = Math.max(0, -bike.pitch), back = 6 + going * 0.1, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+  const down = Math.max(0, -bike.pitch), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
   camGoal.set(bike.x - cx * back, bike.y + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
   camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
   camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
@@ -563,20 +597,21 @@ renderer.setAnimationLoop(now => {
   sun.target.position.set(bike.x, bike.y, bike.z);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
-  camera.fov += (58 + 14 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens with speed
+  camera.fov += (58 + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed
   camera.updateProjectionMatrix();
   if (bike.wheelie > 0.15) wheelieRun += speed * dt;
   else {
     if (wheelieRun >= 25 && !bike.looped) earn(Math.min(3, Math.floor(wheelieRun / 25)), `Wheelie, ${wheelieRun.toFixed(0)} m!`);
     wheelieRun = 0;
   }
-  const doing = bike.looped ? bike.crash : !bike.grounded ? 'air!' : wheelieRun ? `wheelie ${wheelieRun.toFixed(0)} m`
-    : bike.walking ? 'walking' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
+  const doing = bike.looped ? bike.crash : airTime > 0.15 ? 'air!' : wheelieRun ? `wheelie ${wheelieRun.toFixed(0)} m`
+    : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, trail,
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
-    `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && `${world.WORKSHOPS[at].name}: I to buy kits`].filter(Boolean).join(' · ');
+    state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
+    `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && `${world.WORKSHOPS[at].name}: I for the shop`].filter(Boolean).join(' · ');
   minimap.draw(bike, marks);
   renderer.render(scene, camera);
 });

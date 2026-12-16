@@ -289,10 +289,15 @@ export function poseBike(bike, b, pedalling, dt) {
   bike.position.set(b.x + Math.sin(b.heading) * back, b.y - L.rear[2] * Math.sin(b.wheelie), b.z + Math.cos(b.heading) * back);
   // Out of the saddle and pedalling, the bike rocks from side to side under the rider with each stroke.
   u.stand += (b.stand - u.stand) * Math.min(1, dt * 10);
-  const rock = pedalling && !b.walking ? 0.075 * u.stand * Math.sin(b.crank) : 0;
+  const vf = b.vx * Math.sin(b.heading) + b.vz * Math.cos(b.heading);
+  // Backing up, the rider slides off the saddle, puts both feet down and waddles: one full
+  // left-right pair of steps every 0.7 m, the bike and body swaying with them.
+  u.waddle = (u.waddle || 0) + ((b.backing ? 1 : 0) - (u.waddle || 0)) * Math.min(1, dt * 8);
+  u.step = (u.step || 0) + Math.abs(vf) * dt / 0.7 * Math.PI * 2 * (b.backing ? 1 : 0);
+  const sway = Math.sin(u.step) * u.waddle;
+  const rock = (pedalling && !b.walking ? 0.075 * u.stand * Math.sin(b.crank) : 0) + 0.035 * sway;
   bike.rotation.set(-b.pitch - b.wheelie, b.heading, b.lean + rock, 'YXZ');
 
-  const vf = b.vx * Math.sin(b.heading) + b.vz * Math.cos(b.heading);
   u.spinF += vf * dt / L.R;
   if (!b.skid) u.spinR += vf * dt / L.R;       // a skidding rear wheel is locked
   u.frontWheel.rotation.x = u.spinF;
@@ -305,16 +310,17 @@ export function poseBike(bike, b, pedalling, dt) {
 
   // The rider moves on the bike. The body follows the ground more smoothly than the bike does (the
   // legs soak up the lumps, fully when standing or coasting, a little when seated and pedalling);
-  // it shifts forward on climbs and back on descents, sinks when winding up a hop, tucks in the
-  // air, turns into corners and stays upright while the bike rocks.
+  // it shifts forward on climbs and back on descents, tucks in the air, turns into corners and
+  // stays upright while the bike rocks.
   u.floatY = u.floatY === undefined ? b.y : u.floatY + (b.y - u.floatY) * Math.min(1, dt * 9);
   if (Math.abs(u.floatY - b.y) > 1) u.floatY = b.y;      // a teleport, not a bump
   const legs = 0.3 + 0.7 * Math.max(u.stand, u.level);
   const soak = Math.max(-0.11, Math.min(0.13, u.floatY - b.y)) * legs;
-  const up = 0.11 * u.stand + soak - 0.13 * b.crouch - (b.grounded ? 0 : 0.05);
-  const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35));
+  const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle;
+  const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle;
+  const side = 0.05 * sway;                  // the waddle shifts the rider's weight from foot to foot
   if (u.body) {
-    u.body.position.set(0, up, fwd);
+    u.body.position.set(side, up, fwd);
     u.body.rotation.set(0, -b.steer * 0.5, -rock * 0.8);
   }
 
@@ -325,8 +331,12 @@ export function poseBike(bike, b, pedalling, dt) {
     const limb = u.limbs[i];
 
     // Leg: two bones from hip to pedal, knee bent forward.
-    const hip = v(s * 0.09, L.hip[1] + up, L.hip[2] + fwd);
+    const hip = v(s * 0.09 + side, L.hip[1] + up, L.hip[2] + fwd);
     const foot = v(s * PEDAL_X, L.bb[1] + s * CRANK * Math.cos(crankAngle) + 0.05, L.bb[2] + s * CRANK * Math.sin(crankAngle));
+    if (u.waddle > 0.001) {                    // off the pedal and onto the ground: planted feet slide forward under the bike, then lift and swing back
+      const p = u.step + (s > 0 ? Math.PI : 0);
+      foot.lerp(v(s * 0.25, 0.04 + 0.08 * Math.max(0, Math.sin(p)), L.bb[2] + 0.12 + 0.17 * Math.cos(p)), u.waddle);
+    }
     const dy = foot.y - hip.y, dz = foot.z - hip.z, reach = Math.hypot(dy, dz);
     const d = Math.min(reach, THIGH + SHIN - 0.001);
     const along = (THIGH * THIGH + d * d - SHIN * SHIN) / (2 * d);
@@ -341,7 +351,7 @@ export function poseBike(bike, b, pedalling, dt) {
     // Arm: shoulder to the grip, which swings with the bars.
     const gx = s * (L.hand[0] - 0.02), gz = L.hand[2] - L.pivotZ;
     const grip = v(gx * cs - gz * sn, L.hand[1] + 0.03, L.pivotZ + gx * sn + gz * cs);
-    setTube(limb.arm, v(s * L.shoulder[0], L.shoulder[1] + up, L.shoulder[2] + fwd), grip);
+    setTube(limb.arm, v(s * L.shoulder[0] + side, L.shoulder[1] + up, L.shoulder[2] + fwd), grip);
     limb.hand.position.copy(grip);
   });
 }

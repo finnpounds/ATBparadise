@@ -118,22 +118,22 @@ export function createSound() {
       tyre.gain.gain.setTargetAtTime(loops[use] ? 0 : loud * moving, now, 0.05);
       for (const name in loops) {             // the surface's own loop fades up, the others fade away
         const on = name === use, l = loops[name];
-        l.gain.gain.setTargetAtTime(on ? vol * moving * 1.6 : name === 'roll_coast' && coasting ? 0.35 * moving * Math.min(1, hub.loud + 0.3) : 0, now, 0.12);
+        l.gain.gain.setTargetAtTime(on ? vol * moving * 0.8 : name === 'roll_coast' && coasting ? 0.15 * moving * Math.min(1, hub.loud + 0.3) : 0, now, 0.12);
         if (on) { l.src.playbackRate.setTargetAtTime(rate * (0.75 + 0.5 * Math.min(1, speed / 12)), now, 0.2); l.filter.frequency.setTargetAtTime(bright, now, 0.2); }
         else if (name === 'roll_coast') l.src.playbackRate.setTargetAtTime(0.6 + 0.6 * Math.min(1, speed / 12), now, 0.2);
       }
-      wind.gain.gain.setTargetAtTime(Math.min(0.12, speed * speed / 1800), now, 0.2);
-      skid.gain.gain.setTargetAtTime(b.skid ? 0.3 : 0, now, 0.03);
+      wind.gain.gain.setTargetAtTime(Math.min(0.07, speed * speed / 2600), now, 0.2);
+      skid.gain.gain.setTargetAtTime(b.skid ? 0.18 : 0, now, 0.03);
       skid.filter.frequency.setTargetAtTime(b.surface === 'road' ? 1700 : 900, now, 0.05);
 
       // Brakes: every brake rubs, more the harder it is pulled. Glazed pads also squeal: the pitch
       // wanders and climbs with speed, and a light pull makes it stutter.
       const pull = b.grounded && speed > 1 ? Math.max(input.brake || 0, input.front || 0, input.rear || 0) : 0;
-      scrub.gain.gain.setTargetAtTime(pull * Math.min(1, speed / 8) * 0.1, now, 0.04);
+      scrub.gain.gain.setTargetAtTime(pull * Math.min(1, speed / 8) * 0.06, now, 0.04);
       drift = Math.max(-1, Math.min(1, drift + rnd(-1, 1) * dt * 6));
       for (const osc of squeal) osc.frequency.setTargetAtTime(1650 + speed * 35 + drift * 120, now, 0.03);
       const stutter = 1 - (1 - pull) * 0.5 * (1 + Math.sin(now * 170));
-      squealGain.gain.setTargetAtTime(tune.squeal && speed > 1.5 ? Math.sqrt(pull) * 0.035 * stutter : 0, now, 0.02);
+      squealGain.gain.setTargetAtTime(tune.squeal && speed > 1.5 ? Math.sqrt(pull) * 0.022 * stutter : 0, now, 0.02);
 
       // Freewheel: clicks whenever the bike rolls without pedalling, never quite even. Each hub has
       // its own number of clicks per turn, brightness and loudness; a fine-toothed hub at speed
@@ -141,30 +141,32 @@ export function createSound() {
       const clicks = coasting ? speed / 2.1 * hub.points : 0;        // per second: the wheel is 2.1 m round
       if (clicks && hub.loud) {
         ticks += Math.min(45, clicks) * dt;
-        for (; ticks >= 1; ticks--) blip({ noise: true, freq: hub.pitch * rnd(0.88, 1.14), len: 0.012, vol: rnd(0.04, 0.075) * hub.loud * (clicks > 45 ? 0.5 : 1) });
+        for (; ticks >= 1; ticks--) blip({ noise: true, freq: hub.pitch * rnd(0.88, 1.14), len: 0.012, vol: rnd(0.022, 0.04) * hub.loud * (clicks > 45 ? 0.5 : 1) });
       }
       buzz.frequency.setTargetAtTime(Math.max(30, clicks), now, 0.05);
       buzzTone.frequency.setTargetAtTime(Math.max(500, hub.pitch * 0.5), now, 0.1);
-      buzzGain.gain.setTargetAtTime(hub.loud * 0.03 * Math.max(0, Math.min(1, (clicks - 35) / 40)), now, 0.05);
+      buzzGain.gain.setTargetAtTime(hub.loud * 0.014 * Math.max(0, Math.min(1, (clicks - 35) / 40)), now, 0.05);
     },
 
     setVolume(v) { volume = v; if (out) out.gain.value = v; },
     // A shift asked for while coasting: the lever moves and nothing happens.
     deadClick() { blip({ noise: true, freq: 3200, len: 0.015, vol: 0.08 }); },
-    // The lever click when a shift is asked for. crisp: 1 is a clean click, 0 is a slow grind.
-    shift(front, crisp) {
+    // The lever click when the rider asks for a shift. The game's own automatic shifts make no
+    // click, only the chain landing. crisp: 1 is a clean shift, 0 is a slow grind.
+    shift(front, crisp, byHand) {
       if (!ctx) return;
-      if (shifts.length) click(front ? 0.78 : 1, front ? 0.9 : 0.7);
-      else { blip({ freq: front ? 900 : 1700, to: front ? 300 : 750, len: 0.03 + (1 - crisp) * 0.08, vol: 0.22 }); blip({ noise: true, freq: 2600, len: 0.025, vol: 0.2 }); }
-      if (crisp < 0.65) blip({ at: 0.06, noise: true, freq: rnd(900, 1500), len: 0.1 + (1 - crisp) * 0.25, vol: 0.1 });   // chain grinding across
+      if (byHand && shifts.length) click(front ? 0.78 : 1, front ? 0.5 : 0.4);
+      else if (byHand) blip({ freq: front ? 900 : 1700, to: front ? 300 : 750, len: 0.03, vol: 0.12 });
+      if (crisp < 0.5) blip({ at: 0.06, noise: true, freq: rnd(900, 1500), len: 0.1 + (1 - crisp) * 0.2, vol: 0.05 });   // a worn chain grinding across
     },
-    // The chain landing on the new cog or ring, when the shift finishes.
-    shiftLand(front) {
+    // The chain landing on the new cog or ring, when the shift finishes: one soft clunk.
+    shiftLand(front) { blip({ freq: front ? rnd(420, 560) : rnd(600, 760), to: 240, len: front ? 0.07 : 0.045, vol: front ? 0.09 : 0.06 }); },
+    land(hard = 0.5) { blip({ type: 'sine', freq: 110, to: 45, len: 0.16, vol: 0.12 + 0.3 * hard }); blip({ noise: true, freq: 900, len: 0.05, vol: 0.04 + 0.1 * hard }); },
+    // Everything that plays continuously fades out: called while a menu is open and the world is paused.
+    quiet() {
       if (!ctx) return;
-      if (shifts.length) click(front ? 0.6 : 0.8, 0.45);
-      blip({ freq: front ? rnd(420, 560) : rnd(600, 760), to: 240, len: front ? 0.08 : 0.05, vol: 0.14 });
+      for (const g of [tyre.gain, wind.gain, skid.gain, scrub.gain, squealGain, buzzGain, ...Object.values(loops).map(l => l.gain)]) g.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
     },
-    land(hard = 0.5) { blip({ type: 'sine', freq: 110, to: 45, len: 0.16, vol: 0.25 + 0.4 * hard }); blip({ noise: true, freq: 900, len: 0.05, vol: 0.1 + 0.15 * hard }); },
     pickup() { [660, 880, 1320].forEach((freq, i) => blip({ type: 'sine', at: i * 0.09, freq, len: 0.22, vol: 0.2 })); },
     tuneUp() {      // a ratchet, then a clean ping
       for (let i = 0; i < 7; i++) blip({ at: i * 0.07, noise: true, freq: 3000, len: 0.02, vol: 0.2 });

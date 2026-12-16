@@ -28,7 +28,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
-| `src/workshop.js` | The parts screen (inventory, build, rigs, tune-ups, Play build). |
+| `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
+| `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `cut_sounds.py`. |
@@ -40,12 +41,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Real brand and part names, as text only, no logos.
 - The world is real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
   The OpenStreetMap credit must stay on screen.
-- Found parts go straight to the inventory; it opens anywhere. Workshops only sell tune-up kits.
+- Found and bought parts go straight to the inventory; it opens anywhere. Nothing is hauled back.
+- Shops (Finn, 2026-12-16: "build everything in with the co-ops and shops, perhaps even make more of
+  them"): nine workshops, each selling parts from its own specialty, with a free bin, supplies (kits,
+  lube, coffee at some, stash maps at some), a notice board of parcel deliveries and trade-in. Shelves,
+  bins and jobs restock every 4 km ridden. Only parcels take saddlebag room (the cargo part's carry
+  number). Parts wear as you ride, down to 15% at worst; repaints cost caps at a workshop.
+  Saves refer to workshops by position in `WORKSHOPS`, so add new ones at the end.
 - Steering is left and right, not toward the camera. The camera follows the bike's path.
 - Controller (PlayStation): L2 front brake, R2 rear brake, L1/R1 rear derailleur, d-pad up/down
-  front derailleur, Cross pedal, Circle hop, Square stand, Triangle walk, left stick steer and lean,
+  front derailleur, Cross or left stick forward pedal, Circle hop, Square stand, Triangle walk, left
+  stick steer, back on it leans back (wheelie) or, when stopped, waddles the bike backwards (1 m/s),
   right stick camera, Options settings, touchpad map, Create parts. Keyboard and controller both
   work at once; the settings screen (`src/settings.js`) lists both.
+- The hop leaves the ground on the press; holding Circle makes it a bigger one. Finn likes this (2026-12-16).
 - A shift only happens while pedalling. A bike stalled in too hard a gear shifts itself down.
 - Hubs are a part slot and set the freewheel sound (clicks per turn, pitch, loudness).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
@@ -62,6 +71,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 
 ## Not built yet
 
-Shops and trading, jobs and deliveries (the rack and basket "carries" number is waiting for these),
+Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
+flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
 more of the Fells, a trick list, weather and seasons, menus that work from the controller, and
 putting it online.

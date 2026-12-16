@@ -9,8 +9,9 @@ const CORNER = 7;       // sideways m/s² that full steering asks for; only pave
 const PUSH = 4.2;       // hardest shove on the pedals: m/s² in a 1:1 gear, more in a lower one
 const SPIN = 5.3;       // m/s per unit of gear ratio at the cadence where the legs make full power;
                         // half as fast again and they spin out
-const HOP = 3.4;        // m/s upward from a bunny hop
+const HOP = 3.7;        // m/s upward from a bunny hop
 const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too deep), the rider pushes it
+const WADDLE = 1.0;     // m/s: backing up astride the bike, feet on the ground
 const STROLL = 1.8;     // m/s: walking beside the bike on purpose (input.walk)
 const WHEEL = 0.335;    // wheel radius in metres, for turning road speed into crank speed
 
@@ -38,7 +39,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     stand: 0, skid: false, looped: 0,       // for drawing and the HUD; looped counts down after a loop-out
     crank: 0,           // crank angle in radians; it only turns while pedalling
     shiftsDone: 0,      // counts every shift that has finished, for the sound of the chain landing
-    crouch: 0,          // 0 to 1: how far the rider has wound up for a hop
+    hopping: false,     // in the air from a hop whose button is still held
     impact: 0,          // m/s downward on the step the bike lands; 0 otherwise
     missed: 0,          // counts shifts asked for while coasting, which a derailleur cannot make
     stalled: 0,         // seconds spent pedalling and going nowhere
@@ -49,8 +50,8 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
 // brake on its own, 0..1; the rear locks into a skid when pulled all the way), lean (-1 forward to 1
 // back, for wheelies), and stand, wheelie, skid (held: 0 or 1),
 // walk (held: get off and push; it turns on the spot and steps over logs and small rocks),
-// crouch (held to wind up a hop; letting go jumps, higher the longer it was held), hop (an instant
-// full hop), and shift / shiftFront (-1 or +1 on that frame) for the
+// hop (1 on the frame the button goes down: the bike jumps at once) with hopHeld (still held: letting
+// go on the way up cuts the hop short), and shift / shiftFront (-1 or +1 on that frame) for the
 // rear and front derailleurs.
 export function stepBike(b, input, dt, world) {
   let fx = Math.sin(b.heading), fz = Math.cos(b.heading);
@@ -79,10 +80,10 @@ export function stepBike(b, input, dt, world) {
     b.shifting = Math.max(0, b.shifting - dt * (cadence ? Math.max(0.5, Math.min(1.6, cadence / 8)) : 0.12));
     if (b.shifting === 0) b.shiftsDone++;
   }
-  // Winding up a hop: crouch while the key is held, spring when it is let go.
-  let hop = input.hop ? HOP : 0;
-  if (input.crouch && b.grounded) b.crouch = Math.min(1, b.crouch + dt / 0.35);
-  else if (b.crouch > 0) { if (b.grounded) hop = HOP * (0.85 + 0.55 * b.crouch); b.crouch = 0; }
+  // A hop happens the moment the button goes down. Letting go while still rising cuts it short,
+  // so a tap is a small hop and a held press a full one.
+  const hop = input.hop && b.grounded ? HOP : 0;
+  if (b.hopping && !input.hopHeld && !b.grounded && b.vy > 0) { b.vy *= 0.5; b.hopping = false; }
   // A derailleur only shifts while the chain is moving: no pedalling, no shift.
   if ((input.shift || input.shiftFront) && cadence) { b.auto = false; change(!input.shift, input.shift || input.shiftFront); }
   else if (input.shift || input.shiftFront) b.missed++;
@@ -134,6 +135,7 @@ export function stepBike(b, input, dt, world) {
   const rise = world.height(b.x + fx * 0.5, b.z + fz * 0.5) - world.height(b.x - fx * 0.5, b.z - fz * 0.5);
   let pitchGoal = Math.atan(rise);
 
+  b.backing = false;
   if (walking) {                                       // pushing the bike: forwards, or backwards with the brake held
     b.heading -= input.steer * 2.2 * dt;
     const pace = STROLL * (input.brake ? -1 : 1);
@@ -160,8 +162,10 @@ export function stepBike(b, input, dt, world) {
     const before = vf;
     vf += (input.pedal * drive - G * Math.sin(pitchGoal)) * dt;
 
-    if (braking > 0.1 && vf <= 0 && !input.pedal) {
-      vf = Math.max(vf - 3 * dt, -1.5);                // stopped with the brake held: walk it backwards
+    const back = input.back || 0;                      // the stick pulled back, 0 to 1
+    if ((braking > 0.1 && vf <= 0 || back > 0 && vf <= 1.5) && !input.pedal) {   // at a crawl the stick puts the feet down first
+      vf = Math.max(vf - 3 * dt, -WADDLE * (back || 1));   // stopped, with the stick back or a brake held: waddle it backwards
+      b.backing = vf < -0.05;                          // feet down, for the animation
     } else {
       // Rolling drag, air drag and brakes only ever slow the bike; they never reverse it.
       const resist = (roll + AERO * T.aero * (1 + 0.25 * b.stand) * vf * vf + braking * Math.min(T.brake, grip * G)
@@ -206,5 +210,6 @@ export function stepBike(b, input, dt, world) {
     // bank of a reservoir) lifts the bike onto it instead of firing it into the sky.
     const speed = Math.hypot(b.vx, b.vz), rise = (ground - world.height(b.x - b.vx * dt, b.z - b.vz * dt)) / dt;
     b.vy = Math.max(-speed, Math.min(speed, rise)) + hop;
+    b.hopping = hop > 0;
   }
 }

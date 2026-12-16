@@ -20,20 +20,21 @@ import imageio_ffmpeg
 FOOTAGE = '../../AutoEdit/proxies/newengland_ride'
 SR = 44100
 CUTS = [
-    # Sharp mechanical clicks: the best guesses at shifts. Finn kept shift_5 on 2026-12-16 and asked
-    # for more like it; shift_6 onwards are all from the trailside repair in clip 069, with hands on
+    # Sharp mechanical clicks: the best guesses at shifts. Kind 'shift' is used by the game; kind
+    # 'shift_try' is only on the listening page, waiting for Finn to say yes. Change the word to
+    # promote one. Finn kept shift_5 on 2026-12-16 and asked for more like it; shift_6 onwards are all from the trailside repair in clip 069, with hands on
     # the bike, so they are bike noises but may be brake levers or a quick release, not shifts.
     ('shift_5', 'shift', '069', 232.64, 0.30),
-    ('shift_6', 'shift', '069', 303.39, 0.28),
-    ('shift_7', 'shift', '069', 548.29, 0.28),
-    ('shift_8', 'shift', '069', 720.09, 0.28),
-    ('shift_9', 'shift', '069', 621.84, 0.28),
-    ('shift_10', 'shift', '069', 233.18, 0.28),
-    ('shift_11', 'shift', '069', 568.29, 0.28),
-    ('shift_12', 'shift', '069', 719.48, 0.28),
-    ('shift_13', 'shift', '069', 613.99, 0.28),
-    ('shift_14', 'shift', '069', 611.63, 0.28),
-    ('shift_15', 'shift', '069', 609.07, 0.28),
+    ('shift_6', 'shift_try', '069', 303.39, 0.28),
+    ('shift_7', 'shift_try', '069', 548.29, 0.28),
+    ('shift_8', 'shift_try', '069', 720.09, 0.28),
+    ('shift_9', 'shift_try', '069', 621.84, 0.28),
+    ('shift_10', 'shift_try', '069', 233.18, 0.28),
+    ('shift_11', 'shift_try', '069', 568.29, 0.28),
+    ('shift_12', 'shift_try', '069', 719.48, 0.28),
+    ('shift_13', 'shift_try', '069', 613.99, 0.28),
+    ('shift_14', 'shift_try', '069', 611.63, 0.28),
+    ('shift_15', 'shift_try', '069', 609.07, 0.28),
     # Not used: clip 082 has the cleanest clicks of all, but it is a kendama being played.
     # Rolling: tyres on the ground. The last number takes the highs off above that many Hz, which is
     # where the wind hiss sits. A pavement loop was tried (084 at 203 s) and dropped: it was all wind.

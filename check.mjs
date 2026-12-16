@@ -100,7 +100,7 @@ const { ROCKS, LOGS } = world;
     let t = 0, past = false;
     for (; t < 3; t += DT) {
       const along = (b.x - lx) * ax + (b.z - lz) * az;
-      stepBike(b, { pedal: 1, brake: 0, steer: 0, hop: hop && along > -2.4 && b.grounded && !past ? 1 : 0 }, DT, world);
+      stepBike(b, { pedal: 1, brake: 0, steer: 0, hopHeld: 1, hop: hop && along > -2.4 && b.grounded && !past ? 1 : 0 }, DT, world);
       if (along > 1.5) past = true;
     }
     return past;
@@ -197,6 +197,41 @@ for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schw
   row('  ' + title(PARTS[slot].find(p => p.id === id)), withPart(STOCK, slot, id));
 }
 
+// Backing up: from a standstill the stick pulled back (or a held brake) waddles the bike backwards.
+{
+  const world = flat('road'), stick = createBike(0, 0, 0, world), brake = createBike(0, 0, 0, world), rolling = createBike(0, 0, 0, world);
+  rolling.vz = 4;
+  for (let i = 0; i < 240; i++) { stepBike(stick, { pedal: 0, brake: 0, steer: 0, back: 1 }, 1 / 60, world); stepBike(brake, { pedal: 0, brake: 1, steer: 0 }, 1 / 60, world); stepBike(rolling, { pedal: 0, brake: 0, steer: 0, back: 1 }, 1 / 60, world); }
+  console.log(`\nBacking up for 4 s: stick back ${(-stick.z).toFixed(1)} m (waddling: ${stick.backing}), brake held ${(-brake.z).toFixed(1)} m. At 14 km/h the stick pulled back does not reverse the bike: it rolled ${rolling.z.toFixed(1)} m on.`);
+  expect(stick.z < -3 && stick.z > -4.2 && stick.backing && brake.z < -3 && rolling.z > 8 && !rolling.backing, 'backing up is wrong');
+}
+
+// Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
+{
+  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK } = await import('./src/economy.js');
+  const save = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])), free: false, odo: 0, lubed: 0,
+    parcels: [], bins: {}, bought: [], jobsDone: [], known: [0] });
+  const state = save();
+  let items = 0, posted = 0;
+  WORKSHOPS.forEach((w, i) => {
+    const sale = shelf(i, state), bin = freeBin(i, state), board = jobs(i, state);
+    items += sale.length; posted += board.length;
+    expect(sale.length >= 2 && sale.every(o => w.sells.includes(o.slot) && o.price > 0 && ALL[o.slot].some(q => q.id === o.id)), `${w.name} has a bad shelf`);
+    expect(bin && ALL[bin.slot].some(q => q.id === bin.id), `${w.name} has no free bin`);
+    for (let a = 0; a < 16; a++) for (const r of [6, 10, 14]) expect(surfaceAt(w.x + r * Math.sin(a * Math.PI / 8), w.z + r * Math.cos(a * Math.PI / 8)) !== 'water', `${w.name} is on the water's edge`);
+    expect(board.every(j => j.to !== i && WORKSHOPS[j.to] && j.pay > 0 && j.size >= 1 && j.size <= 3), `${w.name} has a bad job`);
+  });
+  const later = { ...save(), odo: RESTOCK + 1 };
+  expect(JSON.stringify(shelf(0, later)) !== JSON.stringify(shelf(0, state)) && JSON.stringify(shelf(0, state)) === JSON.stringify(shelf(0, save())), 'shelves should hold still, then change at a restock');
+  const dry = save(), oiled = { ...save(), lubed: 1e9 }, muddy = save();
+  wear(dry, 10000, { surface: 'dirt' }); wear(oiled, 10000, { surface: 'dirt' }); wear(muddy, 10000, { surface: 'mud' });
+  const chain = s => Math.round(s.owned.drivetrain[STOCK.drivetrain] * 100);
+  const stopper = save(); wear(stopper, 1000, { braking: 1 });
+  console.log(`\nShops: ${WORKSHOPS.length} workshops, ${items} parts on their shelves, ${posted} delivery jobs posted. A new frame costs ${price('frame', 1)} caps and trades in for ${tradeIn('frame', 1)}; grips ${price('grips', 1)} and ${tradeIn('grips', 1)}.`);
+  console.log(`Wear after 10 km: the chain is at ${chain(dry)}% dry, ${chain(oiled)}% lubed, ${chain(muddy)}% after 10 km of mud. 1 km of solid braking leaves the brakes at ${Math.round(stopper.owned.brakes[STOCK.brakes] * 100)}%.`);
+  expect(chain(oiled) > chain(dry) && chain(dry) > chain(muddy) && dry.odo === 10000, 'wear and lube do not behave');
+}
+
 // Riding moves, on flat pavement with the neutral bike.
 console.log('\nRiding moves on flat pavement:');
 {
@@ -219,20 +254,22 @@ console.log('\nRiding moves on flat pavement:');
 
   const hop = createBike(0, 0, 0, w); run(hop, go(), 4, w);
   let air = 0, peak = 0;
-  stepBike(hop, go({ hop: 1 }), DT, w);
-  run(hop, go(), 2, w, () => { if (!hop.grounded) { air += DT; peak = Math.max(peak, hop.y); } });
+  stepBike(hop, go({ hop: 1, hopHeld: 1 }), DT, w);
+  run(hop, go({ hopHeld: 1 }), 2, w, () => { if (!hop.grounded) { air += DT; peak = Math.max(peak, hop.y); } });
   console.log(`  bunny hop at ${kmh(hop).toFixed(0)} km/h: ${air.toFixed(2)} s in the air, ${peak.toFixed(2)} m high`);
   expect(air > 0.5 && peak > 0.4 && hop.grounded, 'bunny hop did not leave the ground and land');
 
-  const jump = held => {                       // crouch for `held` seconds, let go, and see how high it goes
+  const jump = held => {                       // press hop, hold it for `held` seconds, and see how high it goes
     const b = createBike(0, 0, 0, w); run(b, go(), 3, w);
-    run(b, go({ crouch: true }), held, w);
+    stepBike(b, go({ hop: 1, hopHeld: 1 }), DT, w);
+    const leftGroundAtOnce = b.vy > 3;
     let top = 0;
+    run(b, go({ hopHeld: 1 }), held, w, () => { top = Math.max(top, b.y); });
     run(b, go(), 1.5, w, () => { top = Math.max(top, b.y); });
-    return top;
+    return [top, leftGroundAtOnce];
   };
-  console.log(`  wound-up hop: a tap goes ${jump(DT).toFixed(2)} m high, a full 0.35 s crouch ${jump(0.4).toFixed(2)} m`);
-  expect(jump(0.4) > jump(DT) * 1.8, 'holding the hop does not jump higher');
+  console.log(`  hop: it leaves the ground on the press (${jump(1)[1] ? 'yes' : 'no'}); a tap goes ${jump(0.03)[0].toFixed(2)} m high, a held press ${jump(1)[0].toFixed(2)} m`);
+  expect(jump(1)[1] && jump(1)[0] > jump(0.03)[0] * 1.5, 'the hop should be instant, and higher when held');
   const shiftTakes = pedal => {                // seconds for a rear shift to finish on the stock bike at 20 km/h
     const b = createBike(0, 0, 0, w, tuneFor(STOCK)); b.vz = 20 / 3.6; b.auto = false; b.cog = 3;
     stepBike(b, { pedal, brake: 0, steer: 0, shift: 1 }, DT, w);
