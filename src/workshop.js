@@ -10,7 +10,7 @@ import { state, save, owns, conditions, keepToOwned } from './game.js';
 const RIGS_KEY = 'altbike.rigs', KIT_PRICE = 8;
 // Which way each slot's part flies, in metres from where it belongs.
 // The order here is the order parts arrive in when a build is played back.
-const FLY = { frame: [0, 1.8, 0], tyres: [-1.3, 0.5, 0], drivetrain: [-1.1, 0.2, 0], bars: [0, 0.9, 0.4], grips: [0, 0.6, 0.7],
+const FLY = { frame: [0, 1.8, 0], tyres: [-1.3, 0.5, 0], hubs: [-1.2, 0, 0], drivetrain: [-1.1, 0.2, 0], bars: [0, 0.9, 0.4], grips: [0, 0.6, 0.7],
   saddle: [0, 0.9, -0.3], brakes: [0, 0.8, 0], pedals: [-1, 0.3, 0.5], cargo: [0, 0.5, 1] };
 const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 

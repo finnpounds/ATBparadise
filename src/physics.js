@@ -40,6 +40,8 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     shiftsDone: 0,      // counts every shift that has finished, for the sound of the chain landing
     crouch: 0,          // 0 to 1: how far the rider has wound up for a hop
     impact: 0,          // m/s downward on the step the bike lands; 0 otherwise
+    missed: 0,          // counts shifts asked for while coasting, which a derailleur cannot make
+    stalled: 0,         // seconds spent pedalling and going nowhere
   };
 }
 
@@ -81,8 +83,14 @@ export function stepBike(b, input, dt, world) {
   let hop = input.hop ? HOP : 0;
   if (input.crouch && b.grounded) b.crouch = Math.min(1, b.crouch + dt / 0.35);
   else if (b.crouch > 0) { if (b.grounded) hop = HOP * (0.85 + 0.55 * b.crouch); b.crouch = 0; }
-  if (input.shift || input.shiftFront) { b.auto = false; change(!input.shift, input.shift || input.shiftFront); }
-  if (b.auto && b.shifting === 0) {
+  // A derailleur only shifts while the chain is moving: no pedalling, no shift.
+  if ((input.shift || input.shiftFront) && cadence) { b.auto = false; change(!input.shift, input.shift || input.shiftFront); }
+  else if (input.shift || input.shiftFront) b.missed++;
+  // Stalled in too hard a gear: the rider drops down two cogs at a time (then a chainring) until the
+  // gear is one the bike can pull away in, whoever is doing the shifting. Then the gear is left alone.
+  b.stalled = cadence && vf < 1.5 ? b.stalled + dt : 0;
+  if (b.stalled > 0.4 && b.shifting === 0 && b.ratio > 1.3 && (b.cog > 0 || b.ring > 0)) { change(b.cog === 0, b.cog === 0 ? -1 : -2); b.stalled = 0; }
+  if (b.auto && b.shifting === 0 && cadence) {
     const want = Math.max(vf, 0) / SPIN, now = R[b.ring] / C[b.cog], last = C.length - 1;   // want: the ratio that suits this speed
     // After a front shift the back moves to match in the same motion, as a rider double-shifts.
     const match = () => { for (b.cog = 0; b.cog < last && R[b.ring] / C[b.cog + 1] <= want;) b.cog++; };

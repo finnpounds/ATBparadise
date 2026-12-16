@@ -26,6 +26,7 @@ export function tuneFor(build, condition = {}) {
     aero: 1.15 - 0.3 * (layout(p).lean - 10) / 52,          // sitting upright catches more wind
     brake: p.brakes.power * (0.6 + 0.4 * c('brakes')),
     squeal: c('brakes') < 0.6,                               // glazed pads squeal
+    hub: { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },   // how the freewheel sounds
   };
 }
 

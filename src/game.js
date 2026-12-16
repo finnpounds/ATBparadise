@@ -21,9 +21,11 @@ const fresh = () => ({
   golds: [],       // sprints finished inside the par time
   summits: [],     // summits reached, by index
   waypoint: null,  // { x, z } set on the full map
+  settings: { rumble: true, volume: 0.6 },
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+for (const slot in SLOTS) state.owned[slot] ??= { [STOCK[slot]]: 1 };   // a save from before a slot existed gets its stock part
 state.build = normalise(state.build);
 export const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 

@@ -67,6 +67,21 @@ export const PARTS = {
     { id: 'teravail-sparwood', brand: 'Teravail', name: 'Sparwood', knob: 0.7, wall: 'tan', fit: { '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.2', 56] } },
   ],
 
+  // points is how many clicks the freewheel makes in one turn of the wheel, pitch how bright each
+  // click is (Hz) and loud how loud (0 is a silent clutch hub). Points are from memory; pitch and
+  // loud are game numbers from each hub's reputation.
+  hubs: [
+    { id: 'shimano-fh-m550', brand: 'Shimano', name: 'Deore LX FH-M550', year: 1990, points: 16, pitch: 3000, loud: 0.7, color: 0xb9bdc4 },
+    { id: 'shimano-fh-m730', brand: 'Shimano', name: 'Deore XT FH-M730', year: 1987, points: 16, pitch: 3200, loud: 0.65, color: 0xc9cdd3 },
+    { id: 'shimano-fh-m950', brand: 'Shimano', name: 'XTR FH-M950', year: 1996, points: 16, pitch: 3500, loud: 0.55, color: 0x9a9ea6 },
+    { id: 'suntour-xc-pro-hub', brand: 'SunTour', name: 'XC Pro Grease Guard', year: 1990, points: 20, pitch: 3900, loud: 1, color: 0x77797f },
+    { id: 'white-industries-mi5', brand: 'White Industries', name: 'MI5', points: 24, pitch: 4300, loud: 1.1, color: 0xd8dbe0 },
+    { id: 'dt-swiss-350', brand: 'DT Swiss', name: '350', points: 36, pitch: 4100, loud: 1, color: 0x26262a },
+    { id: 'hope-pro-4', brand: 'Hope', name: 'Pro 4', year: 2016, points: 44, pitch: 4600, loud: 1.5, color: 0xc23a3a },
+    { id: 'chris-king-classic', brand: 'Chris King', name: 'Classic', points: 72, pitch: 5200, loud: 1.2, color: 0x7b3fa0 },
+    { id: 'onyx-vesper', brand: 'Onyx', name: 'Vesper', year: 2019, points: 0, pitch: 0, loud: 0, color: 0x1c1c1e },
+  ],
+
   // width, rise and back in mm; sweep in degrees (which way the grips point: 0 straight across,
   // 90 straight back); stem is the stem length in mm that suits the bar.
   bars: [
@@ -186,12 +201,12 @@ export const PARTS = {
   ],
 };
 
-export const SLOTS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain', brakes: 'Brakes',
+export const SLOTS = { frame: 'Frame', tyres: 'Wheels', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain', brakes: 'Brakes',
   saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
 
 // A build is one part id per slot.
 export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', drivetrain: 'shimano-deore-lx-m550',
-  brakes: 'shimano-xt-m732-canti', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory', grips: 'oury-black', pedals: 'suntour-xc-ii' };
+  brakes: 'shimano-xt-m732-canti', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory', grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550' };
 
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
 export const PRESETS = {
@@ -230,7 +245,7 @@ export const withPart = (build, slot, id) => normalise({ ...build, [slot]: id })
 // The actual part objects for a build. Tyres come back with the size and width for this frame.
 export function resolve(build) {
   const p = {};
-  for (const slot in SLOTS) p[slot] = find(slot, build[slot]);
+  for (const slot in SLOTS) p[slot] = find(slot, build[slot]) ?? find(slot, STOCK[slot]);   // a rig saved before a slot existed gets the stock part
   const [size, width] = p.tyres.fit[p.frame.wheel];
   p.tyres = { ...p.tyres, size, width };
   return p;
@@ -249,6 +264,7 @@ export function detail(slot, p, build) {
     brakes: () => [p.year, p.type === 'v' ? 'V-brake' : 'cantilever'],
     saddle: () => [p.year],
     grips: () => [],
+    hubs: () => [p.year, p.points ? `${p.points} clicks a turn` : 'silent'],
     pedals: () => [p.year],
     cargo: () => [{ none: null, porteur: 'front rack', basket: 'front basket', rear: 'rear rack' }[p.type]],
     paint: () => [],

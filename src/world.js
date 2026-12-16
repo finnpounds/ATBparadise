@@ -329,6 +329,7 @@ const LOOT = [
   ['frame', 'klein-attitude-91', 0.7], ['saddle', 'brooks-b67', 0.6], ['pedals', 'shimano-pd-m324', 0.8], ['bars', 'ritchey-kyote', 0.95],
   ['brakes', 'paul-motolite', 0.85], ['cargo', 'wald-139', 0.7], ['drivetrain', 'sram-esp-9', 0.45], ['frame', 'gary-fisher-hoo-koo-e-koo-92', 0.55],
   ['tyres', 'schwalbe-fat-frank', 0.9], ['bars', 'leker-leks-snackbar', 1], ['grips', 'newbaums-yellow', 1], ['drivetrain', 'shimano-cues-u6000', 1],
+  ['hubs', 'chris-king-classic', 0.9], ['hubs', 'hope-pro-4', 0.8], ['hubs', 'onyx-vesper', 1], ['hubs', 'shimano-fh-m950', 0.6],
   ['kit', 3], ['frame', 'schwinn-high-sierra-86', 0.4], ['saddle', 'selle-anatomica-x1', 0.9], ['tyres', 'panaracer-dart', 0.7],
 ];
 export const STASHES = [];   // { x, z, slot, id, condition } or { x, z, kits }

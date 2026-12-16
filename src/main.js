@@ -4,6 +4,7 @@ import { createBike, stepBike } from './physics.js';
 import { buildBike, poseBike, disposeBike } from './bikeMesh.js';
 import { createMinimap } from './minimap.js';
 import { createBigMap } from './bigmap.js';
+import { createSettings } from './settings.js';
 import { PARTS, title } from './catalogue.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
@@ -248,6 +249,8 @@ const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick);
 setWaypoint(state.waypoint);
 const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
+sound.setVolume(state.settings.volume);
+const settings = createSettings({ bike, sound });
 window.sound = sound;
 
 // Refit the bike after anything changes: a part, its condition, free build.
@@ -294,7 +297,8 @@ function skidMark(x, z) {
 // pulled all the way. Cross pedals. The left stick steers, and back or forward shifts the rider's
 // weight (back, with the pedals turning, lifts the front wheel). Circle winds up a hop, Square
 // stands, Triangle walks. L1 and R1 shift at the back, d-pad up and down at the front, R3 hands the
-// gears back to the game. The right stick swings the camera. Options opens the map, Create your parts.
+// gears back to the game. The right stick swings the camera. Create opens your parts, the touchpad
+// the map and Options the settings.
 const padWas = [];
 function readPad() {
   const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
@@ -302,14 +306,17 @@ function readPad() {
   const B = i => pad.buttons[i]?.value ?? 0;
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
   const curve = v => Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.6;   // dead middle, gentle near it
-  if (hit(9) && !workshop.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
-  if (hit(8) && !bigmap.isOpen()) openParts();
+  const busy = workshop.isOpen() || bigmap.isOpen();
+  if (hit(9) && !busy) settings.isOpen() ? settings.close() : settings.open();
+  if (hit(17) && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
+  if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (hit(11)) bike.auto = true;
+  const up = hit(12), down = hit(13), nav = { up, down, left: hit(14), right: hit(15), cross: hit(0) };
   return { pedal: B(0), front: B(6), rear: B(7), steer: curve(pad.axes[0] || 0), lean: curve(pad.axes[1] || 0), crouch: B(1) > 0.5,
-    stand: B(2) > 0.5 ? 1 : 0, walk: B(3) > 0.5 ? 1 : 0, shift: hit(5) - hit(4), shiftFront: hit(12) - hit(13),
+    stand: B(2) > 0.5 ? 1 : 0, walk: B(3) > 0.5 ? 1 : 0, shift: hit(5) - hit(4), shiftFront: up - down, nav,
     lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), pad };
 }
-const rumble = (pad, strong, weak, ms) => pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
+const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
 
 const hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
 let toastUntil = 0;
@@ -383,9 +390,12 @@ addEventListener('keydown', e => {
   sound.start();
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
   keys[e.code] = true;
-  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen()) openParts();
-  if (e.code === 'KeyM' && !workshop.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
-  if (e.code === 'Escape') { workshop.close(); bigmap.close(); }
+  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
+  if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
+  if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
+    if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
+    else settings.open();
+  }
   if (e.repeat) return;                               // the rest act once per press
   if (e.code === 'KeyQ') tap.shift = -1;
   if (e.code === 'KeyE') tap.shift = 1;
@@ -407,7 +417,7 @@ resize();
 
 const camGoal = new THREE.Vector3();
 let last = performance.now(), firstFrame = true, wheelieRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
-let camKick = 0, heardLanded = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
 
 renderer.setAnimationLoop(now => {
@@ -415,6 +425,7 @@ renderer.setAnimationLoop(now => {
   last = now;
   if (now > toastUntil) toastEl.classList.remove('show');
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
+  if (settings.isOpen()) return settings.frame(pad);
   if (workshop.isOpen()) return workshop.frame(dt);   // the world waits while you build
   if (bigmap.isOpen()) {                              // ...and while you read the map
     const done = Object.keys(state.best).length;
@@ -445,6 +456,7 @@ renderer.setAnimationLoop(now => {
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
   sound.update(bike, input, bike.tune, dt);
   if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5); }
+  if (bike.missed !== heardMissed) { heardMissed = bike.missed; sound.deadClick(); }
   if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront); }   // the chain lands when the cranks have brought it round
   if (bike.grounded && !wasGrounded) {
     const hard = Math.min(1, bike.impact / 7);

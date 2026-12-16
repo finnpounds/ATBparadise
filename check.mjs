@@ -170,7 +170,7 @@ let builds = 0;
 for (const slot in SLOTS) for (const part of PARTS[slot]) {
   for (const frame of PARTS.frame) {
     const build = withPart(withPart(STOCK, 'frame', frame.id), slot, part.id);
-    const L = layout(resolve(build)), nums = [...Object.values(tuneFor(build)).flat().filter(v => typeof v !== 'boolean'), L.R, L.lean, ...L.front, ...L.hand, ...L.cluster, ...L.bar.line.flat()];
+    const L = layout(resolve(build)), nums = [...Object.values(tuneFor(build)).flat().filter(v => typeof v === 'number'), L.R, L.lean, ...L.front, ...L.hand, ...L.cluster, ...L.bar.line.flat()];
     expect(nums.every(Number.isFinite), `${title(part)} on ${title(frame)} gives a broken bike`);
     expect(L.saddle[1] > L.cluster[1] + 0.03, `${title(frame)}: saddle sits below the frame`);
     builds++;
@@ -240,8 +240,13 @@ console.log('\nRiding moves on flat pavement:');
     while (b.shifting > 0 && t < 5) { stepBike(b, { pedal, brake: 0, steer: 0 }, DT, w); t += DT; }
     return t;
   };
-  console.log(`  a rear shift on the stock bike takes ${shiftTakes(1).toFixed(2)} s while pedalling and ${shiftTakes(0).toFixed(2)} s while coasting`);
-  expect(shiftTakes(0) > shiftTakes(1) * 3, 'a shift should hang while coasting');
+  const coast = createBike(0, 0, 0, w, tuneFor(STOCK)); coast.vz = 20 / 3.6; coast.auto = false; coast.cog = 3;
+  stepBike(coast, { pedal: 0, brake: 0, steer: 0, shift: 1 }, DT, w);
+  const stuck = createBike(0, 0, 0, flat('grass'), tuneFor(STOCK)); stuck.auto = false; stuck.ring = 2; stuck.cog = 6;   // stopped in top gear
+  const hard = `${stuck.tune.rings[stuck.ring]}x${stuck.tune.cogs[stuck.cog]}`;
+  run(stuck, go(), 4, flat('grass'));
+  console.log(`  a rear shift on the stock bike takes ${shiftTakes(1).toFixed(2)} s while pedalling; asked for while coasting it is ${coast.cog === 3 ? 'refused' : 'made'}. Setting off stalled in ${hard}, the bike is in ${stuck.tune.rings[stuck.ring]}x${stuck.tune.cogs[stuck.cog]} after 4 s, at ${kmh(stuck).toFixed(0)} km/h`);
+  expect(coast.cog === 3 && coast.missed === 1 && stuck.cog < 6, 'shifting should need pedalling, and a stalled bike should shift down');
   const stopFrom30 = input => { const b = createBike(0, 0, 0, w); b.vz = 30 / 3.6; while (b.vz > 0.1) stepBike(b, input, DT, w); return b.z; };
   const sk = createBike(0, 0, 0, w); sk.vz = 30 / 3.6;
   let slide = 0;

@@ -127,8 +127,9 @@ export function buildBike(build, { rider = true } = {}) {
       tube(g, metal, 0.0016, v(x, 0, 0), v(0, Math.cos(a) * r, Math.sin(a) * r));
       tube(g, metal, 0.0016, v(-x, 0, 0), v(0, -Math.cos(a) * r, -Math.sin(a) * r));
     }
-    tube(g, metal, 0.017, v(-0.045, 0, 0), v(0.045, 0, 0));
-    for (const x of [-0.028, 0.028]) tube(g, metal, 0.028, v(x - 0.003, 0, 0), v(x + 0.003, 0, 0));       // hub flanges
+    const hub = part('hubs', spin), shell = mat(parts.hubs.color);
+    tube(hub, shell, 0.017, v(-0.045, 0, 0), v(0.045, 0, 0));
+    for (const x of [-0.028, 0.028]) tube(hub, shell, 0.028, v(x - 0.003, 0, 0), v(x + 0.003, 0, 0));     // hub flanges
     return spin;
   };
   const rearWheel = wheel(bike, rear), frontWheel = wheel(steer, rel(front));

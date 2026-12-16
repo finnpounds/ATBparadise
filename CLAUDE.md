@@ -29,7 +29,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, build, rigs, tune-ups, Play build). |
-| `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js` | Minimap; full map with waypoints and fast travel; sound; saved progress. |
+| `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `cut_sounds.py`. |
 | `old/` | The first, invented map. Not used. |
@@ -44,12 +44,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Steering is left and right, not toward the camera. The camera follows the bike's path.
 - Controller (PlayStation): L2 front brake, R2 rear brake, L1/R1 rear derailleur, d-pad up/down
   front derailleur, Cross pedal, Circle hop, Square stand, Triangle walk, left stick steer and lean,
-  right stick camera.
+  right stick camera, Options settings, touchpad map, Create parts. Keyboard and controller both
+  work at once; the settings screen (`src/settings.js`) lists both.
+- A shift only happens while pedalling. A bike stalled in too hard a gear shifts itself down.
+- Hubs are a part slot and set the freewheel sound (clicks per turn, pitch, loudness).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
 ## Rules
 
+- In the ride footage, clip 082 is a kendama being played: its clicks are not bike sounds. Check what is on screen before cutting a sample.
 - Samples in `sounds/` come from footage with friends in it. They were picked to hold no voices,
   but Finn has not yet listened to them all: do not publish them, or the game with them, until he has.
 - `AutoEdit/` is another project. Read its footage; never write there.
