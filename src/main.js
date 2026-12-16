@@ -191,6 +191,17 @@ function updateTiles(x, z) {
 // Stashes: a crate in the woods, gone once emptied.
 const crates = world.STASHES.map((s, i) => state.found.includes(i) ? null
   : box(0.7, 0.45, 0.5, s.kits ? 0xc9463a : 0xb98a55, s.x, world.height(s.x, s.z) + 0.22, s.z));
+// A bright marker turns and bobs over each crate, so it can be spotted through the undergrowth:
+// gold over a part, red over tune-up kits. It is unlit, so it glows even in shade.
+const markerShape = new THREE.OctahedronGeometry(0.42);
+const hovers = world.STASHES.map((s, i) => {
+  if (!crates[i]) return null;
+  const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: s.kits ? 0xff5a4a : 0xffd23a }));
+  m.position.set(s.x, world.height(s.x, s.z) + 2.4, s.z);
+  m.userData.y = m.position.y;
+  scene.add(m);
+  return m;
+});
 
 // Bottle caps on the trails: one shape drawn once per cap, shrunk to nothing when collected.
 const capMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10).rotateX(Math.PI / 2), flat(0xf2c531), world.CAPS.length);
@@ -467,6 +478,10 @@ renderer.setAnimationLoop(now => {
   }
   airTime = bike.grounded ? 0 : airTime + dt;
 
+  for (const h of hovers) if (h?.parent) {            // the markers over the crates turn and bob
+    h.rotation.y = now / 650;
+    h.position.y = h.userData.y + Math.sin(now / 480 + h.position.x) * 0.2;
+  }
   // Stashes: ride up to a crate to take what is in it, if there is room in the pack.
   const marks = mapMarks(false);
   world.STASHES.forEach((s, i) => {
@@ -475,7 +490,7 @@ renderer.setAnimationLoop(now => {
     if (far < 90) marks.push({ x: s.x, z: s.z, color: '#f2c531' });
     if (far > 2.6) return;
     state.found.push(i);
-    scene.remove(crates[i]);
+    scene.remove(crates[i], hovers[i]);
     if (s.kits) { state.kits += s.kits; toast(`Found ${s.kits} tune-up kits.`); }
     else {                                // straight into your parts; keep the better copy if you already have one
       state.owned[s.slot][s.id] = Math.max(state.owned[s.slot][s.id] ?? 0, s.condition);
