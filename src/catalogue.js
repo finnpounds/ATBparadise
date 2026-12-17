@@ -20,9 +20,11 @@
 // Romanceür, Evasion, Long Haul Trucker (2016), Clem Smith Jr. (2017), Ridge Runner (1985), Alpina (1989,
 // the plain Alpina), Bridge Club, Stargazer, Privateer (1996), Cinder Cone (1994), Merlin Mountain (1991),
 // Lightning (1995), Ascent (1989), Ogre (2015 legacy), Karate Monkey, Lightning Bolt (2020 canti),
-// Appaloosa (the 2020 Joe Appaloosa) and Piolet. Where it lacks a number, the gap is filled: head tube from
+// Appaloosa (the 2020 Joe Appaloosa), Piolet, and the second batch (2026-12-17): XO-1 (1992), MB-0 and MB-2 (1991),
+// Outback (1989 and the 2020 650b), Troll (2015 legacy), Krampus (2014 rigid) and Atlantis (2017, the 26" 53). Where it lacks a number, the gap is filled: head tube from
 // the typical 90s frame; stack and reach worked back from the wheelbase with a 400 mm rigid fork; seat
-// tube from the frame's size; the M800's head tube and bottom bracket drop on the site are wrong, so those
+// tube from the frame's size (the XO-1's and Atlantis's head tubes are set so the site's stack fits its wheelbase;
+// the 1989 Outback's stack and reach are worked back too, as the site's ignore the head tube); the M800's head tube and bottom bracket drop on the site are wrong, so those
 // are typical too. Every other frame is not on Bike Insights in its era and gets the typical 90s
 // frame below (mtb), with its old guessed tweaks.
 // Everything else is from memory and still wants checking: frame years, frame colours, chainring and cog sizes,
@@ -110,6 +112,14 @@ export const PARTS = {
     { ...mtb, id: 'crust-lightning-bolt', brand: 'Crust', name: 'Lightning Bolt', year: 2019, size: 'M', color: 0x2f8f7f, wheel: '650b', stack: 0.575, reach: 0.374, seatTube: 0.552, seatAngle: 72, headAngle: 73, headTube: 0.173, chainstay: 0.425, bbDrop: 0.064, rake: 0.065 },
     { ...mtb, id: 'rivendell-appaloosa', brand: 'Rivendell', name: 'Appaloosa', year: 2020, size: '54 cm', color: 0x6b7f9e, wheel: '700c', stack: 0.574, reach: 0.406, seatTube: 0.525, seatAngle: 71.5, headAngle: 72, headTube: 0.17, chainstay: 0.525, bbDrop: 0.078, rake: 0.054 },
     { ...mtb, id: 'velo-orange-piolet', brand: 'Velo Orange', name: 'Piolet', year: 2018, size: 'M', color: 0xd9c35a, wheel: '700c', stack: 0.591, reach: 0.408, seatTube: 0.49, seatAngle: 74, headAngle: 71.5, headTube: 0.135, chainstay: 0.46, bbDrop: 0.07, rake: 0.066 },
+    { ...mtb, id: 'bridgestone-xo1-92', brand: 'Bridgestone', name: 'XO-1', year: 1992, size: '55 cm', color: 0xd8642a, stack: 0.559, reach: 0.394, seatTube: 0.55, seatAngle: 73, headAngle: 73, headTube: 0.139, chainstay: 0.425, bbDrop: 0.045, rake: 0.04 },
+    { ...mtb, id: 'bridgestone-mb0-91', brand: 'Bridgestone', name: 'MB-0', year: 1991, size: '49 cm', color: 0x3a7fc4, stack: 0.47, reach: 0.444, seatTube: 0.462, seatAngle: 73.5, headAngle: 72, headTube: 0.057, chainstay: 0.425, bbDrop: 0.04, rake: 0.04 },
+    { ...mtb, id: 'bridgestone-mb2-91', brand: 'Bridgestone', name: 'MB-2', year: 1991, size: '49 cm', color: 0x8a2a3a, stack: 0.519, reach: 0.422, seatTube: 0.473, seatAngle: 73.5, headAngle: 72, headTube: 0.107, chainstay: 0.425, bbDrop: 0.04, rake: 0.04 },
+    { ...mtb, id: 'ritchey-outback-89', brand: 'Ritchey', name: 'Outback', year: 1989, size: '18.5"', color: 0x5a3f8f, stack: 0.511, reach: 0.401, seatTube: 0.455, seatAngle: 73, headAngle: 71.5, headTube: 0.107, chainstay: 0.434, bbDrop: 0.036, rake: 0.046 },
+    { ...mtb, id: 'surly-troll', brand: 'Surly', name: 'Troll', year: 2015, size: 'M', color: 0x7a8a3a, fat: 1.1, stack: 0.57, reach: 0.421, seatTube: 0.443, seatAngle: 73, headAngle: 71, headTube: 0.11, chainstay: 0.419, bbDrop: 0.04, rake: 0.04 },
+    { ...mtb, id: 'ritchey-outback-20', brand: 'Ritchey', name: 'Outback', year: 2020, size: 'M', color: 0x2f4f3f, wheel: '650b', stack: 0.567, reach: 0.383, seatTube: 0.475, seatAngle: 73, headAngle: 70.5, headTube: 0.15, chainstay: 0.453, bbDrop: 0.068, rake: 0.05 },
+    { ...mtb, id: 'surly-krampus', brand: 'Surly', name: 'Krampus', year: 2014, size: 'M', color: 0x5a7a3a, fat: 1.2, wheel: '700c', stack: 0.595, reach: 0.422, seatTube: 0.41, seatAngle: 72.5, headAngle: 69.5, headTube: 0.088, chainstay: 0.446, bbDrop: 0.06, rake: 0.047 },
+    { ...mtb, id: 'rivendell-atlantis', brand: 'Rivendell', name: 'Atlantis', year: 2017, size: '53 cm', color: 0x3a6b4a, stack: 0.554, reach: 0.375, seatTube: 0.515, seatAngle: 72.5, headAngle: 72, headTube: 0.135, chainstay: 0.46, bbDrop: 0.048, rake: 0.04 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -567,8 +577,9 @@ const NOT_STEEL = { 'cannondale-m800-92': 'aluminium', 'cannondale-beast-of-the-
   'gt-zaskar-93': 'aluminium', 'trek-8000-93': 'aluminium', 'merlin-mountain-90': 'titanium' };
 // steerer: the fork's steerer tube, 1 or 1.125 inches, and threaded (quill stems) or not (threadless).
 // By era, from memory: 1" threaded until 1990, 1⅛" threaded to 1995, 1⅛" threadless since; Rivendells
-// keep threaded steerers for quill stems.
-const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false] };
+// keep threaded steerers for quill stems, and Bridgestone kept 1" threaded ones.
+const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'bridgestone-xo1-92': [1, true],
+  'bridgestone-mb0-91': [1, true], 'bridgestone-mb2-91': [1, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false] };
 for (const f of PARTS.frame) {
   f.rear ??= !f.year || f.year >= 1990 ? 135 : f.year >= 1987 ? 130 : 126;
   f.metal ??= NOT_STEEL[f.id] ?? 'steel';
