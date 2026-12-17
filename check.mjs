@@ -131,6 +131,13 @@ for (const s of SUMMITS) expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z)
 let mud = 0;
 for (let x = -HALF; x < HALF; x++) for (let z = -HALF; z < HALF; z++) mud += surfaceAt(x, z) === 'mud';
 console.log(`${CAPS.length} caps; ${SEGMENTS.length} sprints from ${Math.round(Math.min(...SEGMENTS.map(s => s.length)))} to ${Math.round(Math.max(...SEGMENTS.map(s => s.length)))} m; summits at ${SUMMITS.map(s => s.asl).join(', ')} m above sea level (lowest ground ${BASE} m); ${mud} m² of mud`);
+// Chairlifts: you board at the bottom and are set down 6 m past the top, facing on up the line.
+for (const { name, from, to } of world.LIFTS) {
+  const a = Math.atan2(to[0] - from[0], to[1] - from[1]), off = [to[0] + Math.sin(a) * 6, to[1] + Math.cos(a) * 6];
+  for (const [x, z] of [from, off]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
+  expect(height(...to) - height(...from) > 40, `${name} does not climb much`);
+}
+if (world.LIFTS.length) console.log(`Chairlifts: ${world.LIFTS.map(l => `${l.name}, ${(height(...l.to) - height(...l.from)).toFixed(0)} m up in ${Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1]).toFixed(0)} m`).join('; ')}`);
 expect(CAPS.length > 200 && SEGMENTS.length >= 6 && SUMMITS.length >= 4, 'too few caps, sprints or summits');
 // Riding out of a reservoir: the bank is a sudden step up, and must not launch the bike.
 {
