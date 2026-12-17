@@ -3,16 +3,17 @@
 import { state, save } from './game.js';
 import { MAPS, MAP_ID, chooseMap } from './maps.js';
 
-const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper'],
+const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or stopped with a stove: play, shoot, brew'],
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
   ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down (dab) to catch a slide'],
   ['C held hard', 'Stoppie; steer while up on the front wheel to nose-pivot'],
-  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path']];
+  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike']];
 const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal; back to lean back (wheelie, or a manual when coasting), or to back up when stopped'],
   ['Right stick', 'Camera'], ['Square', 'Stand; tap it into a dip to pump; held in the air, steer for a tabletop'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
-  ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper'],
+  ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper; play, shoot, brew'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Create · Touchpad · Options', 'Parts · map · settings (Options also closes them)'],
   ['In the parts', 'D-pad or left stick to move, L1 R1 to change tab, Cross to pick, Triangle to tune up, Square to play the build, right stick to turn the bike, Circle to close'],
+  ['Off the bike', 'Left stick aim · hold Cross to throw · Circle back on the bike'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 

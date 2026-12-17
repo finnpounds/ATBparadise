@@ -1,0 +1,119 @@
+// Places to get off the bike: a disc golf course and a biathlon range, laid out on whatever map is
+// loaded. Plain data and maths, no rendering, so check.mjs can check them. They are found by
+// searching the map, the same on every load.
+import * as world from './world.js';
+
+const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, height, surfaceAt, blocked, openAt } = world;
+const plain = (x, z) => ['grass', 'rock'].includes(surfaceAt(x, z));     // not water, not a path
+const clear = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && plain(x, z) && !blocked(x, z, 0)
+  && BUILDINGS.every(b => Math.hypot(b.x - x, b.z - z) > Math.max(b.w, b.d) / 2 + 12);
+// Every few metres along a straight line from a to b, a disc could fly low over it: no water, no building, no tree trunk.
+const flyable = ([ax, az], [bx, bz]) => {
+  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 3);
+  for (let i = 0; i <= n; i++) {
+    const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
+    if (surfaceAt(x, z) === 'water' || blocked(x, z, 0) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 20) return false;
+  }
+  return true;
+};
+
+// Nothing at all between a and b, checked every half metre: no trunk, and no rise of the ground into the
+// line from an eye 1.55 m up at a to a can 1.1 m up at b. A stone's line.
+const sight = ([ax, az], [bx, bz]) => {
+  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5), from = height(ax, az) + 1.55, to = height(bx, bz) + 1.1;
+  for (let i = 0; i <= n; i++) {
+    const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
+    if (blocked(x, z, 0) || height(x, z) > from + (to - from) * i / n - 0.5) return false;
+  }
+  return true;
+};
+
+// ---- Disc golf: up to six holes, each 40 to 85 m, the next tee a few steps on from the last basket.
+// The course goes where the most open, dry, level ground is, not too far from town. ----
+export const HOLES = [];   // { tee: [x, z], basket: [x, z], length, par }
+{
+  {
+    // The seed: a spot with the most open ground around it, within 900 m of where the rider starts.
+    let best = null;
+    for (let x = -HALF + 80; x < HALF - 80; x += 20) for (let z = -HALF + 80; z < HALF - 80; z += 20) {
+      if (Math.hypot(x - SPAWN.x, z - SPAWN.z) > 900 || !clear(x, z)) continue;
+      let open = 0;
+      for (let dx = -60; dx <= 60; dx += 15) for (let dz = -60; dz <= 60; dz += 15) if (clear(x + dx, z + dz) && openAt(x + dx, z + dz)) open++;
+      const score = open - Math.hypot(x - SPAWN.x, z - SPAWN.z) / 150;
+      if (!best || score > best[0]) best = [score, x, z];
+    }
+    let tee = [best[1], best[2]];
+    const used = [tee];
+    for (let n = 0; n < 6; n++) {
+      let pick = null;
+      for (let a = 0; a < 24; a++) for (const len of [45, 55, 65, 75, 85]) {
+        const ang = a * Math.PI / 12, basket = [tee[0] + Math.sin(ang) * len, tee[1] + Math.cos(ang) * len];
+        if (!clear(...basket) || !flyable(tee, basket) || used.some(u => Math.hypot(u[0] - basket[0], u[1] - basket[1]) < 30)) continue;
+        if (Math.abs(height(...basket) - height(...tee)) > 12) continue;
+        // Keep the course together (near the seed) and the holes varied in length; open ground scores a little more.
+        const score = -Math.hypot(basket[0] - best[1], basket[1] - best[2]) / 40 + (openAt(...basket) ? 1 : 0) - Math.abs(len - [65, 50, 80, 55, 75, 60][n]) / 15;
+        if (!pick || score > pick[0]) pick = [score, basket];
+      }
+      if (!pick) break;
+      HOLES.push(hole(tee, pick[1]));
+      used.push(pick[1]);
+      // The next tee: 8 m on from the basket, on clear ground.
+      const next = [...Array(12).keys()].map(k => [pick[1][0] + Math.sin(k * 0.52) * 8, pick[1][1] + Math.cos(k * 0.52) * 8]).find(p => clear(...p));
+      if (!next) break;
+      tee = next;
+    }
+  }
+}
+function hole(tee, basket) {
+  const length = Math.hypot(basket[0] - tee[0], basket[1] - tee[1]);
+  return { tee, basket, length, par: length > 70 ? 4 : 3 };
+}
+export const COURSE_PAR = HOLES.reduce((n, h) => n + h.par, 0);
+
+// ---- The biathlon range: a shooting mat beside a trail, five tin cans on a rail 18 m out from it,
+// and a flag post about 180 m along the trail to ride round before shooting. ----
+export const RANGE = (() => {
+  const trails = PATHS.filter(p => p.surface === 'dirt' || p.surface === 'gravel');
+  let best = null;
+  for (const p of trails) for (let i = 0; i < p.pts.length - 2; i += 6) {
+    const [x, z] = [p.pts[i], p.pts[i + 1]], far = Math.hypot(x - SPAWN.x, z - SPAWN.z);
+    if (far < 120 || far > 1000) continue;
+    const dx = p.pts[i + 2] - x, dz = p.pts[i + 3] - z, len = Math.hypot(dx, dz) || 1;
+    for (const side of [1, -1]) {
+      const ox = side * dz / len, oz = -side * dx / len;           // straight out from the trail
+      const mat = [x + ox * (p.half + 3), z + oz * (p.half + 3)], rail = [mat[0] + ox * 18, mat[1] + oz * 18];
+      if (!clear(...mat) || !clear(...rail) || !flyable(mat, rail) || !sight(mat, rail)) continue;
+      if ([-2, -1, 1, 2].some(k => !clear(rail[0] + oz * k * 1.2, rail[1] - ox * k * 1.2) || !sight(mat, [rail[0] + oz * k * 0.7, rail[1] - ox * k * 0.7]))) continue;
+      if (Math.abs(height(...rail) - height(...mat)) > 2) continue;
+      // The flag post: 180 m or so along the trail from here, whichever way stays on the map.
+      const turn = along(p, i, 180);
+      if (!turn) continue;
+      const score = -far / 200 - Math.abs(height(...rail) - height(...mat));
+      if (!best || score > best.score) best = { score, mat, rail, facing: Math.atan2(ox, oz), turn, trail: p.name || 'the trail' };
+    }
+  }
+  if (!best) return null;
+  const { mat, rail, facing, turn, trail } = best, cx = Math.cos(facing), cz = -Math.sin(facing);   // across the rail
+  const cans = [-2, -1, 0, 1, 2].map(k => [rail[0] + cx * k * 0.7, height(...rail) + 1.05, rail[1] + cz * k * 0.7]);
+  return { mat, rail, facing, turn, trail, cans };
+})();
+// The point `metres` along path p from corner i, going whichever way has room; null if neither does.
+function along(p, i, metres) {
+  for (const dir of [2, -2]) {
+    let k = i, run = 0;
+    while (k + dir >= 0 && k + dir < p.pts.length - 1 && run < metres) { run += Math.hypot(p.pts[k + dir] - p.pts[k], p.pts[k + dir + 1] - p.pts[k + 1]); k += dir; }
+    const [x, z] = [p.pts[k], p.pts[k + 1]];
+    if (run >= metres * 0.8 && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30) return [x, z];
+  }
+  return null;
+}
+
+// ---- Places for coffee outside: a summit, or the water's edge. Elsewhere a brew is just a brew. ----
+export function viewAt(x, z) {
+  const s = SUMMITS.findIndex(t => Math.hypot(t.x - x, t.z - z) < 30);
+  if (s >= 0) return { summit: s, name: `the ${SUMMITS[s].asl} m summit` };
+  let wet = 0;
+  for (let a = 0; a < 12; a++) if (surfaceAt(x + 14 * Math.cos(a * 0.5236), z + 14 * Math.sin(a * 0.5236)) === 'water') wet++;
+  if (wet >= 2) return { name: 'the water' };
+  return null;
+}

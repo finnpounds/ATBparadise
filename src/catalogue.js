@@ -201,7 +201,9 @@ export const PARTS = {
   ],
 
   // width, rise and back in mm; sweep in degrees (which way the grips point: 0 straight across,
-  // 90 straight back); stem is the stem length in mm that suits the bar.
+  // 90 straight back); stem is the stem length in mm that suits the bar (a Bullmoose bar is its own
+  // stem, so on it this is the real length). clamp: the diameter in mm where the stem grips it, set
+  // below the list (25.4 unless named there; from memory).
   bars: [
     { id: 'answer-hyperlite', brand: 'Answer', name: 'Hyperlite', year: 1990, type: 'sweep', width: 580, rise: 0, sweep: 5, back: 15, stem: 120 },
     { id: 'nitto-b353-bosco', brand: 'Nitto', name: 'B353 Bosco', type: 'sweep', width: 580, rise: 100, sweep: 80, back: 240, stem: 110 },
@@ -482,6 +484,32 @@ export const PARTS = {
     { id: 'neon', brand: '', name: 'Neon yellow', color: 0xc7d32a },
   ],
 
+  // Stems. kind: 'quill' (a wedge inside a threaded steerer) or 'threadless' (clamped round the
+  // outside of a threadless steerer). steerer: the fork steerer it fits, 1 or 1.125 inches. clamp: the bar
+  // diameter it takes, mm. length in mm and rise in degrees (up from square to the steerer); tall: how
+  // much higher than usual a quill can be pulled up, mm. Which stems came in which sizes is from memory.
+  stem: [
+    { id: 'kalloy-quill', brand: 'Kalloy', name: 'AS-007 quill', year: 1990, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 10, color: 0xc4c8cf },
+    { id: 'kalloy-quill-1', brand: 'Kalloy', name: 'AS-007 quill, 1"', year: 1988, kind: 'quill', steerer: 1, clamp: 25.4, length: 110, rise: 10, color: 0xc4c8cf },
+    { id: 'syncros-cattle-prod', brand: 'Syncros', name: 'Cattle Prod', year: 1992, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 135, rise: 5, color: 0x9a9da3 },
+    { id: 'answer-atac', brand: 'Answer', name: 'A.T.A.C.', year: 1992, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 135, rise: 0, color: 0x26262a },
+    { id: 'ritchey-force', brand: 'Ritchey', name: 'Force quill', year: 1991, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 5, color: 0xb9bdc4 },
+    { id: 'salsa-moto', brand: 'Salsa', name: 'Moto quill', year: 1990, kind: 'quill', steerer: 1, clamp: 25.4, length: 130, rise: 15, color: 0xc2312b },
+    { id: 'tioga-t-bone', brand: 'Tioga', name: 'T-Bone', year: 1989, kind: 'quill', steerer: 1, clamp: 25.4, length: 140, rise: 10, color: 0x2a2a2c },
+    { id: 'nitto-technomic', brand: 'Nitto', name: 'Technomic', kind: 'quill', steerer: 1, clamp: 25.4, length: 100, rise: 6, tall: 70, color: 0xd8dbe0 },
+    { id: 'nitto-technomic-26', brand: 'Nitto', name: 'Technomic, 26.0 road', kind: 'quill', steerer: 1, clamp: 26, length: 90, rise: 6, tall: 70, color: 0xd8dbe0 },
+    { id: 'nitto-dirt-drop', brand: 'Nitto', name: 'Dirt Drop', kind: 'quill', steerer: 1.125, clamp: 26, length: 100, rise: -10, tall: 40, color: 0xd8dbe0 },
+    { id: 'velo-orange-quill-31', brand: 'Velo Orange', name: 'Grand Cru quill, 1⅛"', kind: 'quill', steerer: 1.125, clamp: 25.4, length: 90, rise: 17, tall: 30, color: 0xd8dbe0 },
+    { id: 'syncros-hammerhead', brand: 'Syncros', name: 'Hammerhead', year: 1997, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 120, rise: 5, color: 0x9a9da3 },
+    { id: 'velo-orange-threadless', brand: 'Velo Orange', name: 'Grand Cru threadless, 25.4', kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 90, rise: 12, color: 0xd8dbe0 },
+    { id: 'thomson-elite-x4', brand: 'Thomson', name: 'Elite X4', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 90, rise: 0, color: 0xb9bdc4 },
+    { id: 'thomson-elite-x4-short', brand: 'Thomson', name: 'Elite X4, 50 mm', year: 2006, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 50, rise: 0, color: 0x26262a },
+    { id: 'paul-boxcar', brand: 'Paul Component', name: 'Boxcar', year: 2015, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 70, rise: 0, color: 0xd8dbe0 },
+    { id: 'ritchey-4-axis', brand: 'Ritchey', name: '4-Axis', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 80, rise: 6, color: 0x1c1c1e },
+    { id: 'salsa-guide', brand: 'Salsa', name: 'Guide', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, color: 0x1c1c1e },
+    { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 12, color: 0xd8dbe0 },
+  ],
+
   // Cable housing (with its inner cables), shared by two slots: brake housing and shift housing.
   // kind: 'brake' is coiled housing, made to take braking loads but it shortens a little on bends, so
   // indexed shifting through it is vague; 'shift' is compressionless (lengthwise wires), exact for
@@ -537,19 +565,31 @@ export const PARTS = {
 // decides whether a workshop can cold-set (bend) the rear stays to take a different hub: only steel.
 const NOT_STEEL = { 'cannondale-m800-92': 'aluminium', 'cannondale-beast-of-the-east-91': 'aluminium', 'klein-attitude-91': 'aluminium',
   'gt-zaskar-93': 'aluminium', 'trek-8000-93': 'aluminium', 'merlin-mountain-90': 'titanium' };
+// steerer: the fork's steerer tube, 1 or 1.125 inches, and threaded (quill stems) or not (threadless).
+// By era, from memory: 1" threaded until 1990, 1⅛" threaded to 1995, 1⅛" threadless since; Rivendells
+// keep threaded steerers for quill stems.
+const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false] };
 for (const f of PARTS.frame) {
   f.rear ??= !f.year || f.year >= 1990 ? 135 : f.year >= 1987 ? 130 : 126;
   f.metal ??= NOT_STEEL[f.id] ?? 'steel';
+  const [steerer, threaded] = STEERER[f.id] ?? (f.year && f.year <= 1990 ? [1, true] : f.year && f.year <= 1995 ? [1.125, true] : [1.125, false]);
+  f.steerer ??= steerer;
+  f.threaded ??= threaded;
 }
+// Bar clamp diameters other than 25.4 mm: road drops at 26.0, modern oversize bars at 31.8. From memory.
+const BAR_CLAMP = { 'nitto-noodle': 26, 'nitto-randonneur': 26, 'crust-towel-rack': 31.8, 'salsa-cowchipper': 31.8, 'salsa-woodchipper': 31.8,
+  'jones-h-bar': 31.8, 'jones-loop-h-bar': 31.8, 'sklar-pbj': 31.8, 'leker-leks-snackbar': 31.8, 'tumbleweed-persuader': 31.8,
+  'surly-moloko': 31.8, 'surly-truck-stop': 31.8, 'ritchey-kyote': 31.8, 'soma-osprey': 31.8, 'magic-components-moth': 31.8 };
+for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 
 export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Spokes', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
-  cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing',
+  cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem',
   brakes: 'Brakes', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
-export const GROUPS = { tyres: ['tyres', 'rims', 'spokes', 'hubs'], drivetrain: ['cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
+export const GROUPS = { bars: ['bars', 'stem'], tyres: ['tyres', 'rims', 'spokes', 'hubs'], drivetrain: ['cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
   brakes: ['brakes', 'levers', 'brakeHousing'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
 export const WHEEL = ['rims', 'spokes', 'hubs'];
@@ -569,7 +609,7 @@ export const unpack = id => find('drivetrain', id)?.parts ?? {};
 export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', ...unpack('shimano-deore-lx-m550'),
   brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory',
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
-  brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp' };
+  brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill' };
 
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
 // Thumb shifters can't clamp to the Romanceür's drop bars, so it has bar-end shifters here.
@@ -586,16 +626,16 @@ export const PRESETS = {
     brakes: 'paul-neo-retro', levers: 'paul-canti-lever', saddle: 'brooks-b17', cargo: 'wald-137', paint: 'factory', grips: 'oury-olive', pedals: 'mks-lambda' },
   'XTR race bike': { frame: 'fat-chance-yo-eddy-91', tyres: 'wtb-velociraptor', bars: 'answer-hyperlite', drivetrain: 'shimano-xtr-m950', hubs: 'shimano-fh-m950',
     brakes: 'shimano-xtr-m950-v', levers: 'shimano-xtr-m950-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory', grips: 'oury-black', pedals: 'shimano-pd-m737',
-    rims: 'mavic-m231', spokes: 'dt-swiss-competition', lacing: { front: 'radial', rear: '3x' }, brakeHousing: 'gore-ride-on-brake', shiftHousing: 'gore-ride-on-shift' },
+    rims: 'mavic-m231', spokes: 'dt-swiss-competition', stem: 'syncros-cattle-prod', lacing: { front: 'radial', rear: '3x' }, brakeHousing: 'gore-ride-on-brake', shiftHousing: 'gore-ride-on-shift' },
   'Drop-bar tourer': { frame: 'crust-evasion', tyres: 'rene-herse-rat-trap-pass', bars: 'crust-towel-rack', drivetrain: 'microshift-advent-x', shifters: 'rivendell-silver2-barend',
     hubs: 'white-industries-mi5', brakes: 'paul-neo-retro', levers: 'cane-creek-scr5', saddle: 'brooks-c17', cargo: 'tubus-cargo', paint: 'factory', grips: 'cork', pedals: 'mks-sylvan-touring',
     rims: 'velocity-cliffhanger', spokes: 'sapim-race-black', brakeHousing: 'nokon-red', shiftHousing: 'nokon-red' },
   'Freewheel klunker': { frame: 'ross-mt-hood-85', tyres: 'schwalbe-fat-frank', bars: 'velo-orange-klunker', grips: 'odi-mushroom-red', hubs: 'shimano-deore-freewheel-hub',
     drivetrain: 'suntour-xc-comp', cassette: 'suntour-winner-pro-6', shifters: 'suntour-power-ratchet', brakes: 'mafac-cantilever', levers: 'dia-compe-ss5',
-    saddle: 'brooks-b67', pedals: 'mks-gr9', cargo: 'blackburn-mountain', paint: 'factory', rims: 'sun-rhyno-lite', spokes: 'zinc-plated' },
+    saddle: 'brooks-b67', pedals: 'mks-gr9', cargo: 'blackburn-mountain', paint: 'factory', rims: 'sun-rhyno-lite', spokes: 'zinc-plated', stem: 'tioga-t-bone' },
   'Modern 1×12 ripper': { frame: 'surly-karate-monkey', tyres: 'maxxis-ardent', bars: 'jones-loop-h-bar', grips: 'ergon-gp1', hubs: 'industry-nine-hydra',
     drivetrain: 'shimano-deore-m6100', brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory',
-    rims: 'velocity-cliffhanger', spokes: 'dt-swiss-champion-black', brakeHousing: 'yokozuna-reaction', shiftHousing: 'jagwire-lex-blue' },
+    rims: 'velocity-cliffhanger', spokes: 'dt-swiss-champion-black', stem: 'thomson-elite-x4-short', brakeHousing: 'yokozuna-reaction', shiftHousing: 'jagwire-lex-blue' },
 };
 
 // How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), and
@@ -655,15 +695,24 @@ export function why(slot, part, build) {
     return w < lo ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
   }
   if (slot === 'brakeHousing') return part.kind === 'shift' ? 'shift housing: it can burst under a hard brake pull' : null;
+  if (slot === 'stem') {                      // a quill needs a threaded steerer of its size; a threadless stem clamps round one
+    const inch = x => x === 1 ? '1"' : '1⅛"', bar = on('bars');
+    if (part.kind === 'quill' && !frame.threaded) return 'quill stem: the fork has a threadless steerer';
+    if (part.kind === 'quill' && part.steerer !== frame.steerer) return `${inch(part.steerer)} quill: the steerer is ${inch(frame.steerer)}`;
+    if (part.kind === 'threadless' && part.steerer < frame.steerer) return `${inch(part.steerer)} stem: too small for a ${inch(frame.steerer)} steerer`;
+    if (bar.type !== 'bullmoose' && part.clamp < bar.clamp) return `${part.clamp} mm clamp: the bar is ${bar.clamp} mm`;
+    return null;
+  }
   if (slot === 'cassette') return part.fits.some(b => on('hubs').body.includes(b)) ? null : `needs a ${part.fits.map(b => BODY[b]).join(' or ')} hub`;
   if (slot === 'levers') return part.bar === barKind(on('bars')) ? null : part.bar === 'drop' ? 'road levers: need drop bars' : 'needs flat or swept bars';
   if (slot === 'shifters') return part.bar === 'any' || part.bar === barKind(on('bars')) ? null : 'needs flat or swept bars, or bar-end shifters';
   return null;
 }
-// The slots whose part hangs on another's, in the order a build is put right: the rim on the frame,
+// The slots whose part hangs on another's, in the order a build is put right (the stem on the frame's
+// steerer and the bar's clamp, too): the rim on the frame,
 // the hub on the rim and frame, tyres on the frame and rim, the cassette on the hub, levers and
 // shifters on the bars, and brake housing that is safe on brakes.
-const DEPENDS = ['rims', 'hubs', 'tyres', 'cassette', 'levers', 'shifters', 'brakeHousing'];
+const DEPENDS = ['rims', 'hubs', 'tyres', 'cassette', 'stem', 'levers', 'shifters', 'brakeHousing'];
 
 // The parts that can go in a slot on this build.
 export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, build));
@@ -771,7 +820,14 @@ export function gearing(p) {
     shift *= 1 - 0.3 * sh_h.drag;
     if (sh_h.kind === 'brake' && sh.speeds) { shift *= 0.75; notes.push('Coiled brake housing on the gears: it shortens on bends, so index shifts land vaguely'); }
   }
-  const { frame, hubs } = p;                  // a hub a little wider or narrower than the frame
+  const { frame, hubs, stem, bars } = p;      // the cockpit: adapters and shims that make a stem fit
+  if (bars.type === 'bullmoose') notes.push('A Bullmoose bar is its own quill stem: the stem stays in the box');
+  else {
+    if (stem.kind === 'threadless' && frame.threaded) notes.push('A threadless stem on a threaded steerer: it sits on a quill adapter, a little higher');
+    if (stem.kind === 'threadless' && stem.steerer > frame.steerer) notes.push('A 1⅛" stem on a 1" steerer: it clamps on with a shim');
+    if (stem.clamp > bars.clamp) notes.push(`A ${bars.clamp} mm bar in a ${stem.clamp} mm stem: it clamps with a shim`);
+  }
+  // a hub a little wider or narrower than the frame
   if (hubs.width !== frame.rear) notes.push(`The ${hubs.width} mm hub goes in with the ${frame.rear} mm frame's stays ${hubs.width > frame.rear ? 'sprung apart' : 'squeezed in'}: fine on steel, and a workshop can cold-set the frame to match`);
 
   const wants = brakes.type === 'v' ? 'long' : 'short';
@@ -789,10 +845,10 @@ export const title = p => `${p.brand} ${p.name}`.trim();
 export function detail(slot, p, build) {
   const frame = find('frame', build.frame) ?? find('frame', STOCK.frame);
   const bits = p.id === 'none' ? () => [] : {
-    frame: () => [p.year, p.size, `${wheelName(p.wheel)} wheels`, `${+build.cold?.[p.id] || p.rear} mm rear`, p.metal === 'steel' ? null : p.metal],
+    frame: () => [p.year, p.size, `${wheelName(p.wheel)} wheels`, `${+build.cold?.[p.id] || p.rear} mm rear`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
     tyres: () => [p.fit[frame.wheel]?.[0] ?? Object.values(p.fit)[0][0], p.wall === 'tan' ? 'tan wall' : 'black wall'],
-    bars: () => p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
-      : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`],
+    bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
+      : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),
     cranks: () => [p.year, p.rings.join('/')],
     frontMech: () => [p.year, `for ${p.top[0]}–${p.top[1]} big rings`],
     rearMech: () => [p.year, `up to ${p.maxCog} teeth`, PULL[p.pull]],
@@ -803,6 +859,7 @@ export function detail(slot, p, build) {
     levers: () => [p.year, p.type === 'road' ? 'road' : 'flat bar', `${p.pull} pull`],
     saddle: () => [p.year],
     grips: () => [],
+    stem: () => [p.year, p.kind, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, `${p.rise > 0 ? '+' : ''}${p.rise}°`],
     hubs: () => [p.year, p.points ? `${p.points} clicks a turn` : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
     rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, `${p.weight} g`],
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],

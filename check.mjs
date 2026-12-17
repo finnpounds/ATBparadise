@@ -355,6 +355,30 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(WHEEL.every(s => s in SLOTS), 'the wheel builder slots are not slots');
 }
 
+// Stems: a quill needs a threaded steerer of its own size, a threadless stem clamps round a threadless
+// one (or a threaded one, on an adapter), and the bar must not be fatter than the clamp. A short stem
+// pulls the bars back and quickens the steering.
+{
+  const part = (slot, id) => PARTS[slot].find(p => p.id === id);
+  for (const frame of PARTS.frame) for (const bars of PARTS.bars) expect(options('stem', { ...STOCK, frame: frame.id, bars: bars.id }).length > 0, `no stem fits ${title(frame)} with the ${title(bars)}`);
+  const locked = [
+    ['kalloy-quill', { ...STOCK, frame: 'surly-karate-monkey' }, 'a quill stem on a threadless fork'],
+    ['kalloy-quill-1', STOCK, 'a 1" quill in a 1⅛" steerer'],
+    ['velo-orange-threadless-1', { ...STOCK, frame: 'surly-karate-monkey' }, 'a 1" threadless stem on a 1⅛" steerer'],
+    ['kalloy-quill', { ...STOCK, bars: 'jones-h-bar' }, 'a 31.8 mm bar in a 25.4 mm stem'],
+  ];
+  for (const [id, build, what] of locked) expect(why('stem', part('stem', id), build), `not locked: ${what}`);
+  console.log('\nStems locked, as they should be:\n' + locked.map(([id, build, what]) => `  ${what}: ${why('stem', part('stem', id), build)}`).join('\n'));
+  const adapted = gearing(resolve({ ...STOCK, stem: 'thomson-elite-x4' })).notes.filter(n => /adapter|shim/.test(n));
+  console.log(`  a 31.8 threadless stem on the Karakoram's threaded steerer with a 25.4 bar: ${adapted.join('; ')}`);
+  expect(adapted.length === 2, 'a threadless stem on a quill adapter, with a shimmed bar, should say so');
+  const short = { ...STOCK, frame: 'surly-karate-monkey', stem: 'thomson-elite-x4-short', bars: 'jones-h-bar' }, long = { ...short, stem: 'thomson-elite-x4' };
+  const [s, l] = [short, long].map(b => ({ quick: tuneFor(b).quick, lean: layout(resolve(b)).lean, hand: layout(resolve(b)).hand[2] }));
+  console.log(`  50 mm stem vs 90 mm on a Karate Monkey: steering ${s.quick.toFixed(2)} vs ${l.quick.toFixed(2)}, grips ${((l.hand - s.hand) * 1000).toFixed(0)} mm further back, back ${s.lean}° vs ${l.lean}° from upright`);
+  expect(s.quick > l.quick && s.hand < l.hand - 0.03, 'stem length does not change the reach and steering');
+  expect(normalise(PRESETS['Freewheel klunker']).stem === 'tioga-t-bone' && normalise({ ...STOCK, frame: 'ross-mt-hood-85' }).stem === 'kalloy-quill-1', 'a 1" frame should get a 1" quill');
+}
+
 // Fit: the seatpost, stem spacers and bar roll move the saddle and the grips, and stay inside their limits.
 {
   const { layout } = await import('./src/geometry.js');
@@ -499,6 +523,56 @@ console.log('\nRiding moves on flat pavement:');
   expect(rearOnly > frontOnly * 1.5, 'the rear brake should stop the bike more slowly than the front');
   console.log(`  wheelie: front is up ${(lifted * 57.3).toFixed(0)}° after holding 0.5 s; holding 1.1 s loops out (${wh.looped > 0 ? 'yes' : 'no'}), speed drops to ${kmh(wh).toFixed(0)} km/h`);
   expect(lifted > 0.25 && wh.looped > 0, 'wheelie did not lift and loop out');
+}
+
+// Off the bike: the disc golf course can be played in par or close to it by someone who picks the
+// best of a spread of throws each time, and a stone from the range's mat can knock down every can.
+{
+  const { HOLES, COURSE_PAR, RANGE } = await import('./src/venues.js');
+  const { launch, fly, step, passBy } = await import('./src/throws.js');
+  console.log(`\nOff the bike: disc golf, ${HOLES.length} holes, par ${COURSE_PAR}`);
+  expect(HOLES.length >= 3, 'the disc golf course has fewer than three holes');
+  const cleanAt = ([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water';
+  let total = 0;
+  HOLES.forEach((h, i) => {
+    expect(cleanAt(h.tee) && cleanAt(h.basket), `disc golf hole ${i + 1}: tee or basket in a tree or the water`);
+    let lie = h.tee, n = 0, done = false;
+    while (!done && n < 6) {
+      n++;
+      const toward = Math.atan2(h.basket[0] - lie[0], h.basket[1] - lie[1]);
+      let best = null;
+      for (let dy = -0.3; dy <= 0.3; dy += 0.075) for (const pitch of [0, 0.1, 0.2, 0.3, 0.45]) for (let power = 0.04; power <= 1; power += 0.08) {
+        const d = launch('disc', lie[0], height(...lie) + 1.25, lie[1], toward + dy, pitch, power);
+        let inChains = false;
+        const end = fly(d, world, q => { const up = q.y - height(...h.basket); if (Math.hypot(q.x - h.basket[0], q.z - h.basket[1]) < 0.5 && up > 0.35 && up < 1.4) inChains = true; }, 1 / 60);
+        const left = inChains ? 0 : end === 'water' || end === 'gone' ? Infinity : Math.hypot(d.x - h.basket[0], d.z - h.basket[1]);
+        if (!best || left < best[0]) best = [left, [d.x, d.z]];
+      }
+      if (best[0] === 0) done = true;
+      else if (best[0] < 2.5) { n++; done = true; }    // tapped in
+      else lie = best[1];
+    }
+    total += n;
+    console.log(`  hole ${i + 1}: ${h.length.toFixed(0)} m, par ${h.par}, played in ${n}`);
+    expect(done && n <= h.par + 1, `disc golf hole ${i + 1} cannot be played near par`);
+  });
+  console.log(`  a round by the best of 175 throws each time: ${total} (par ${COURSE_PAR})`);
+  expect(!!RANGE, 'no biathlon range on this map');
+  if (RANGE) {
+    const eye = [RANGE.mat[0], height(...RANGE.mat) + 1.55, RANGE.mat[1]];
+    const down = RANGE.cans.map(c => {
+      const yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]);
+      for (let pitch = -0.25; pitch <= 0.25; pitch += 0.0025) {
+        const s = launch('stone', ...eye, yaw, pitch, 1);
+        let hit = false, a = [s.x, s.y, s.z];
+        while (!step(s, 1 / 240, world) && !hit) { if (passBy(a, [s.x, s.y, s.z], [c[0], c[1] + 0.06, c[2]]) < 0.11) hit = true; a = [s.x, s.y, s.z]; }
+        if (hit) return pitch;
+      }
+      return null;
+    });
+    console.log(`  biathlon range by ${RANGE.trail}: cans ${Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]).toFixed(0)} m out, hit at full draw aiming ${down.map(p => p == null ? 'never' : (p * 57.3).toFixed(1) + '°').join(', ')} up; flag ${Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]).toFixed(0)} m away`);
+    expect(down.every(p => p != null), 'a can on the biathlon range cannot be hit');
+  }
 }
 
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
