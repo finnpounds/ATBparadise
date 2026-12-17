@@ -503,15 +503,17 @@ function readPad() {
   }
   if (hit(17) && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
   if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
-  if (hit(11)) bike.auto = true;
+  const r3 = hit(11);
+  if (r3 && !busy) bike.auto = true;
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
     left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
-    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1 };
+    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3 };
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
     doAction();
-    nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened
+    nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened,
+    padRepeat.left = padRepeat.right = Infinity;        // nor, held, a run of them (a slow first frame can outlast the repeat delay)
   }
   // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
   // moves in a circle, so pushed diagonally it reads only 0.7 each way: stretch that out to a square,
@@ -722,7 +724,7 @@ renderer.setAnimationLoop(now => {
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2') || !!aim.b, pad: !!pad });
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2', 'KeyF') || !!aim.b, pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = 0;
     promptEl.classList.remove('show');
     minimap.draw(bike, mapMarks(false), [activities.route()].filter(Boolean));
@@ -816,7 +818,7 @@ renderer.setAnimationLoop(now => {
   world.STASHES.forEach((s, i) => {
     if (state.found.includes(i)) return;
     const far = Math.hypot(s.x - bike.x, s.z - bike.z);
-    if (far < 90) marks.push({ x: s.x, z: s.z, color: '#f2c531' });
+    if (far < world.STASH_SEEN) marks.push({ x: s.x, z: s.z, color: '#f2c531' });   // on the minimap once it's this close
     if (far > 2.6) return;
     state.found.push(i);
     scene.remove(crates[i], hovers[i]);

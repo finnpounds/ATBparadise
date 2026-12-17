@@ -95,7 +95,17 @@ for (const s of STASHES) {
   expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `stash at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} is not on open ground`);
   if (s.slot) expect(ALL[s.slot]?.some(p => p.id === s.id), `stash holds an unknown part: ${s.slot} ${s.id}`);
 }
-expect(STASHES.length >= 20, `only ${STASHES.length} stashes could be placed`);
+expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
+// Stashes can be found from the trails: riding them brings every scattered one within minimap range
+// (the placed ones in deep woods and at giant trees are meant to be hunted for) (Finn, 2026-12-17: "I don't see parts and
+// frames lying around anywhere").
+{
+  const { STASH_SEEN } = world, trailPts = PATHS.filter(p => p.surface !== 'road').flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));
+  let farthest = 0;
+  for (const s of STASHES) if (!s.spot) farthest = Math.max(farthest, Math.min(...trailPts.map(([x, z]) => Math.hypot(x - s.x, z - s.z))));
+  console.log(`Stashes: the farthest scattered one is ${farthest.toFixed(0)} m from a trail; the minimap shows them within ${STASH_SEEN} m.`);
+  expect(farthest < STASH_SEEN, 'a stash is out of minimap range of every trail');
+}
 expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 'spawn is blocked or wet');
 // Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.
 const { ROCKS, LOGS } = world;
@@ -603,6 +613,69 @@ console.log('\nRiding moves on flat pavement:');
   console.log(`\nDominoes: table outside the café, ${tilt.toFixed(2)} m out of level; Dot beats random play in ${Math.round(r / n * 100)}% of ${n} games`);
   expect(ok, 'a dominoes game lost or doubled a tile, broke the line, or never ended');
   expect(r / n > 0.55, 'Dot should beat random play more often than not');
+}
+
+// Kendama: a player who bends the knees to the middle of what can be caught and meets the part on the
+// first frame it can be met lands every move, the named lines are called out, a lighthouse can be held up
+// from the keyboard, and a pull made too early, too hard or with the tama still swinging is missed.
+if (!process.env.MAP) {
+  const K = await import('./src/kendama.js');
+  let seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const k = K.createKendama({ rand }), events = [];
+  const tick = input => { const ev = k.step(DT, { x: 0, y: 0, held: false, alt: false, ...input }); events.push(...ev); return ev; };
+  const wait = s => { for (let t = 0; t < s; t += DT) tick({ x: Math.sign(k.lean + 0.35 * k.leanV) * (Math.abs(k.lean + 0.35 * k.leanV) > 0.02 ? 1 : 0) }); };
+  const STICK = { n: [0, 0], l: [-1, 0], r: [1, 0], u: [0, 1], d: [0, -1] };
+  // One move, as a careful player does it: hold for the middle of the window, then meet it the first frame it can be.
+  function play(dir, { knee, early = false } = {}) {
+    const [x, y] = STICK[dir], id = K.pick(k.state, x, y), w = K.windows(k.state, id, k.y, k.tilt)[0];
+    const want = knee ?? (w ? (w[0] + Math.min(w[1], w[0] + 0.3)) / 2 : 0.5);
+    tick({ held: true });
+    while (k.phase === 'bend' && k.knee + DT / K.FULL <= want) tick({ held: true, x, y });
+    tick({ x, y });
+    for (let i = 0; i < 200 && k.phase === 'fly'; i++) {
+      const go = early ? k.f.vy(k.t) > 1 : K.meet(k.move, k.f, k.t + DT)?.ok;
+      tick({ held: !!go });
+      if (go) { tick({}); break; }
+    }
+    for (let i = 0; i < 200 && k.phase === 'fly'; i++) tick({});
+    const last = events.filter(e => e.type === 'land' || e.type === 'miss').at(-1);
+    return last?.type === 'land' ? last.name : `missed (${last?.why})`;
+  }
+  wait(4);
+  const said = [];
+  const say = (what, got) => said.push(`${what}: ${got}`);
+  say('big cup', play('l')); say('small cup', play('r')); say('spike', play('u'));
+  tick({ alt: true }); tick({});
+  const at0 = events.length;
+  say('Around the World', [play('l'), play('r'), play('d'), play('u')].join(' › '));
+  const atw = events.slice(at0).some(e => e.type === 'line' && e.id === 'world');
+  tick({ alt: true }); tick({});
+  const before = events.length;
+  play('l'); for (let i = 0; i < 10; i++) play('n');
+  const mosh = Math.max(...events.slice(before).filter(e => e.type === 'mosh').map(e => e.n), 0);
+  tick({ alt: true }); tick({});
+  play('l'); play('r'); const japan = play('u'), aj = events.slice(-4).some(e => e.type === 'line' && e.id === 'japan');
+  const earth = play('u');
+  tick({ alt: true }); tick({}); wait(3); tick({ alt: true }); tick({}); wait(2);
+  const gripNow = k.state;
+  play('u'); wait(K.FULL + 2.2);
+  const house = events.filter(e => e.type === 'land').at(-1)?.name;
+  const fall = play('l', {});
+  tick({ alt: true }); tick({}); wait(1); tick({ alt: true }); tick({}); wait(4);
+  const early = play('l', { early: true });
+  wait(4);
+  const hard = play('l', { knee: 1 });
+  wait(1); k.swing = 0.6; k.swingV = 0;
+  const sw = K.windows('ken_grip', 'spike', K.restY('ken_grip'))[0], swung = play('u', { knee: (sw[0] + sw[1]) / 2 });
+  console.log(`\nKendama: ${said.join('; ')}; moshikame count ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${gripNow.replace('_', ' ')}: ${house}, then ${fall};`
+    + ` met while rising ${early}; full knee bend ${hard}; tama swinging ${swung}.`);
+  for (const id of Object.keys(K.MOVES)) {
+    const m = K.MOVES[id], w = K.windows(m.from, id, K.restY(m.from));
+    expect(w.length > 0 && w.some(([a, b]) => (b - a) * K.FULL > 0.08), `kendama: ${id} has less than 80 ms of knee bend that can be caught`);
+  }
+  expect(said.every(s => !s.includes('missed')) && atw && mosh >= 10 && aj && earth === 'Earth turn' && gripNow === 'tama_grip' && house === 'Lighthouse' && fall === 'Fall in'
+    && early.includes('missed') && hard.includes('missed') && swung.includes('missed'), 'kendama: a move cannot be landed, a line is not called, or a bad pull lands');
 }
 
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.

@@ -64,6 +64,11 @@
   #workshop .rigs select { width: 100%; padding: 6px; }
   #workshop aside > button:disabled { opacity: .45; cursor: default; }
   #workshop li.locked { opacity: .45; }
+  #workshop li.peek { border-color: #2b6cb0; background: #eef4fb; }   /* a shop part being tried on */
+  #workshop .padhelp { display: none; font-size: 11px; color: #555; line-height: 1.4; }
+  #workshop.pad .padhelp { display: block; }
+  #workshop.pad li.focus button.sub { outline: 2px solid #2b2b2e; outline-offset: 1px; }   /* the choice Cross will pick on a row of several */
+  #workshop.pad button[data-tune]::before { content: '△ '; }
   #workshop.pad li.focus { outline: 2px solid #2b2b2e; outline-offset: -2px; }   /* where the controller is */
   #workshop li.head { margin-top: 10px; padding: 4px 10px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a4a1c; cursor: default; }
   #workshop li.head:hover, #workshop li.none:hover { background: none; }

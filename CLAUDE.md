@@ -45,6 +45,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
+| `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the tama's flight and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
@@ -114,8 +115,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   work at once; the settings screen (`src/settings.js`) lists both. Every screen works from the controller
   (2026-12-17): Options closes whatever is open, and the settings screen has Map, Parts and "Back to a path"
   buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
-  when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build.
+  when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build,
+  left/right move along a row of choices (lacing) for Cross to pick, L2/R2 step through rigs, R3 switches free build.
+  Naming and saving a rig still needs the keyboard.
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
+- Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
+  Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
+  tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.
 - My parts opens with "Recently acquired" (Finn, 2026-12-17): the last eight parts found, bought or taken
   from a free bin, newest first, with how many km ago (`state.got`, written by `take()` in game.js).
 - The minimap (ahead is up) has N E S W round its rim, turning with it; the full map (north up) has them
@@ -159,8 +165,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Space/1 or Cross, 2 or Triangle; Esc or Circle closes it). The range offers practice (five cans now, no clock) or the biathlon race.
   The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up does not restart until you leave its gate. Aim with A D W S or the left stick, hold Space or
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
-  Kendama by the water: a bench (`KENDAMA` in venues.js); press in the green window three times running to land a trick and
-  open the next of eight. Places to play show on both maps as icons in white discs (`icon` on a mark).
+  Kendama by the water: a bench (`KENDAMA` in venues.js). Redesigned 2026-12-17 ("something feels off about it") after Finn's
+  kendama projects (Trick Space, the journal): the tama flies on its string; hold to bend the knees, let go to pull, the stick
+  picks the cup or spike, press again to meet it as it comes down. Spike and tama-grip catches need the hole the right way
+  round; lighthouse is balanced with the stick. Catches chain into lines (Around Japan, Around the World called out),
+  moshikame is counted, and 11 goals pay once (`state.kendamaDone`; old saves keep the tricks they had). Places to play show on both maps as icons in white discs (`icon` on a mark).
   While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
   ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
