@@ -3,12 +3,12 @@
 import { state, save } from './game.js';
 import { MAPS, MAP_ID, chooseMap } from './maps.js';
 
-const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper'],
+const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or stopped with a stove: play, shoot, brew'],
   ['Shift', 'Stand'], ['Z', 'Lean back (wheelie)'], ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike'],
-  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings']];
+  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike'], ['I · M · Esc', 'Parts · map · settings']];
 const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal; back to lean back, or to back up when stopped'],
-  ['Right stick', 'Camera'], ['Square', 'Stand'], ['Circle', 'Hop (hold for a full one, tap for a small one)'], ['Triangle', 'Walk the bike'], ['D-pad left · right', 'Talk to a shopkeeper'],
-  ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Create · Touchpad · Options', 'Parts · map · settings']];
+  ['Right stick', 'Camera'], ['Square', 'Stand'], ['Circle', 'Hop (hold for a full one, tap for a small one)'], ['Triangle', 'Walk the bike'], ['D-pad left · right', 'Talk to a shopkeeper; play, shoot, brew'],
+  ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Off the bike', 'Left stick aim · hold Cross to throw · Circle back on the bike'], ['Create · Touchpad · Options', 'Parts · map · settings']];
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 
 // bike is the physics bike (for its automatic gears); sound has setVolume(). Returns

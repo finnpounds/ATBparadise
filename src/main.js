@@ -13,6 +13,8 @@ import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
 import { wear } from './economy.js';
 import { MAP_ID } from './maps.js';
+import { createActivities } from './activities.js';
+import { createGhost } from './ghost.js';
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
 const SKY = 0xa8d4e6;
@@ -333,6 +335,21 @@ function refit() {
   bike.cog = Math.min(bike.cog, bike.tune.cogs.length - 1);
   save();
 }
+// Off the bike (disc golf, the biathlon, coffee): the rider gets off and the bike is left standing;
+// park moves it, as if wheeled there.
+function setRider(on) {
+  scene.remove(bikeMesh);
+  disposeBike(bikeMesh);
+  bikeMesh = buildBike(state.build, { rider: on });
+  scene.add(bikeMesh);
+  poseBike(bikeMesh, bike, false, 0.02);
+}
+function park(x, z) {
+  for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
+  Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
+  poseBike(bikeMesh, bike, false, 0.02);
+  updateTiles(x, z);
+}
 const workshop = createWorkshop(renderer, {
   getBuild: () => state.build,
   setBuild(next) { state.build = next; refit(); },
@@ -344,6 +361,10 @@ const workshop = createWorkshop(renderer, {
     setWaypoint(known ? { x: to.x, z: to.z } : { x: to.x + 70 * Math.sin(job.to * 2.4), z: to.z + 70 * Math.cos(job.to * 2.4) });
   },
 });
+
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park });
+const ghost = createGhost(scene, world, state);
+window.scene = scene; window.camera = camera;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -381,12 +402,16 @@ function readPad() {
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
   const curve = v => Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.6;   // dead middle, gentle near it
   const busy = workshop.isOpen() || bigmap.isOpen();
+  if (activities.busy()) {                            // off the bike: Circle gets back on; nothing else here applies
+    if (hit(1)) activities.quit();
+    return { aim: { x: curve(pad.axes[0] || 0), y: -curve(pad.axes[1] || 0), held: B(0) > 0.5 }, pad };
+  }
   if (hit(9) && !busy) settings.isOpen() ? settings.close() : settings.open();
   if (hit(17) && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
   if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (hit(11)) bike.auto = true;
   const up = hit(12), down = hit(13), nav = { up, down, left: hit(14), right: hit(15), cross: hit(0) };
-  if ((nav.left || nav.right) && !busy && !settings.isOpen() && talkTo() >= 0) openParts('shop');   // d-pad left or right: talk to the shopkeeper
+  if ((nav.left || nav.right) && !busy && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : activities.action();   // d-pad left or right: talk to the shopkeeper, or play, shoot or brew
   // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
   // moves in a circle, so pushed diagonally it reads only 0.7 each way: stretch that out to a square,
   // and give full power from a third of the way forward, so steering hard does not let off the pedals.
@@ -434,6 +459,7 @@ function mapMarks(full) {
       label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', label: full && `${world.SUMMITS[i].asl} m` });
+  marks.push(...activities.marks(full));
   for (const i of state.revealed) if (!state.found.includes(i)) marks.push({ x: world.STASHES[i].x, z: world.STASHES[i].z, color: '#f2c531', label: full && 'Stash' });
   if (state.waypoint) marks.push({ ...state.waypoint, color: '#d946ef', guide: true, label: full && 'Waypoint' });
   return marks;
@@ -464,7 +490,7 @@ function travelSpots() {
     spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name}`, mark: [s.pts[0], s.pts[1]] });
   }
   for (const i of state.summits) spots.push({ x: world.SUMMITS[i].x + 3, z: world.SUMMITS[i].z, heading: 0, name: `the ${world.SUMMITS[i].asl} m summit` });
-  return spots;
+  return spots.concat(activities.spots());
 }
 // A click on the full map: on a marker it travels there, on the waypoint it clears it, anywhere else it sets one.
 function mapClick(p) {
@@ -476,6 +502,8 @@ function mapClick(p) {
   for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = spot.x + r; z = spot.z + r; }   // step clear of any tree
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: spot.heading, wheelie: 0 });
   sprint = null;
+  ghost.cancel();
+  activities.cancelRun();
   firstFrame = true;
   bigmap.close();
   toast(`Travelled to ${spot.name}.`);
@@ -487,8 +515,9 @@ addEventListener('keydown', e => {
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
   keys[e.code] = true;
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
-  if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && talkTo() >= 0) openParts('shop');   // talk to the shopkeeper
+  if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : activities.action();   // talk to the shopkeeper, or play, shoot or brew
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
+  if (e.code === 'Escape' && activities.quit()) return;   // off the bike: back on it
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
     if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
     else settings.open();
@@ -529,6 +558,15 @@ renderer.setAnimationLoop(now => {
   if (bigmap.isOpen()) {                              // ...and while you read the map
     const done = Object.keys(state.best).length;
     return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`);
+  }
+  if (activities.busy()) {                            // off the bike: the bike waits, and the keys aim
+    sound.quiet();
+    const aim = pad?.aim || { x: 0, y: 0, held: 0 };
+    activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held });
+    tap.hop = tap.shift = tap.shiftFront = 0;
+    promptEl.classList.remove('show');
+    minimap.draw(bike, mapMarks(false));
+    return renderer.render(scene, camera);
   }
   const input = {
     pedal: held('KeyW', 'ArrowUp'),
@@ -606,9 +644,9 @@ renderer.setAnimationLoop(now => {
     if (far < 160) yards[i] ??= buildYard(i);
     if (far < 20 && yards[i]) yards[i].keeper.rotation.y = Math.atan2(bike.x - w.keeper[0], bike.z - w.keeper[1]);
   });
-  const talk = talkTo();
-  promptEl.textContent = talk >= 0 ? `Enter${pad ? ' or d-pad left/right' : ''}: talk to the shopkeeper` : '';
-  promptEl.classList.toggle('show', talk >= 0);
+  const talk = talkTo(), offer = talk >= 0 ? 'talk to the shopkeeper' : activities.prompt();
+  promptEl.textContent = offer ? `Enter${pad ? ' or d-pad left/right' : ''}: ${offer}` : '';
+  promptEl.classList.toggle('show', !!offer);
 
   // Workshops: hidden ones are discovered by riding up to them.
   const at = nearWorkshop();
@@ -632,16 +670,23 @@ renderer.setAnimationLoop(now => {
   // Sprints: ride through a green gate to start the clock, follow the trail, stop it at the red gate.
   if (!sprint) {
     const s = world.SEGMENTS.find(s => Math.hypot(s.pts[0] - bike.x, s.pts[1] - bike.z) < 5);
-    if (s && Math.hypot(bike.vx, bike.vz) > 1) { sprint = { s, t: 0, k: 0 }; toast(`${s.name}: go! Par ${clock(s.par)}${s.name in state.best ? `, your best ${clock(state.best[s.name])}` : ''}`); sound.go(); }
+    if (s && Math.hypot(bike.vx, bike.vz) > 1) {
+      sprint = { s, t: 0, k: 0 };
+      ghost.start(s.name);
+      toast(`${s.name}: go! Par ${clock(s.par)}${s.name in state.best ? `, your best ${clock(state.best[s.name])}${state.ghosts[s.name] ? ': race your ghost' : ''}` : ''}`);
+      sound.go();
+    }
   } else {
     const p = sprint.s.pts, gap = k => Math.hypot(p[k] - bike.x, p[k + 1] - bike.z);
     sprint.t += dt;
+    ghost.frame(bike, sprint.t, dt);
     while (sprint.k < p.length - 2 && gap(sprint.k + 2) < gap(sprint.k)) sprint.k += 2;
-    if (gap(sprint.k) > 25) { toast(`${sprint.s.name}: left the course.`); sprint = null; }
+    if (gap(sprint.k) > 25) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
     else if (sprint.k >= p.length - 2 && gap(sprint.k) < 6) {
       const { s, t } = sprint, best = state.best[s.name], gold = t <= s.par && !state.golds.includes(s.name);
       if (gold) state.golds.push(s.name);
       state.best[s.name] = Math.min(best ?? Infinity, t);
+      ghost.finish(s.name, best == null || t < best);
       sprint = null;
       sound.pickup();
       earn((best == null ? 5 : t < best ? 2 : 0) + (gold ? 5 : 0) || 1,
@@ -684,7 +729,7 @@ renderer.setAnimationLoop(now => {
     : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
-  info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, trail,
+  info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, activities.ride(dt), trail,
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');

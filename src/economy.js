@@ -12,6 +12,7 @@ export const LUBE_LASTS = 6000;     // metres one application of chain lube last
 const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 10,
   cassette: 9, frontMech: 7, levers: 7, pedals: 8, chain: 4, grips: 5 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6;
+export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
 export const COFFEE_LASTS = 180;    // seconds of extra power from one coffee
 
 // A repeatable run of "random" numbers from a seed, so a shelf is the same every time you look at it.

@@ -33,6 +33,12 @@ const fresh = () => ({
   bought: [],      // shelf items already bought, by key
   jobsDone: [],    // deliveries made, by key
   revealed: [],    // stashes shown by a bought map, by index
+  ghosts: {},      // the best run on each sprint, by name: { f: recorded positions } (ghost.js)
+  discBest: null,  // fewest throws for a full round of disc golf
+  biathlonBest: null,   // fastest biathlon, seconds, penalties included
+  stove: false,    // a camp stove, for coffee outside
+  beans: 0,        // pots of coffee left in the bag of beans
+  brewedAt: [],    // summits where coffee has been made, by index
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
