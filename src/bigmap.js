@@ -56,6 +56,16 @@ export function createBigMap(map, onClick) {
       ctx.fillStyle = '#fff'; ctx.strokeStyle = '#222';
       ctx.fill(); ctx.stroke();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      // The compass: north is up. A letter in the middle of each edge, north in red.
+      ctx.font = `800 ${Math.round(px / 34)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = px / 160; ctx.strokeStyle = 'rgba(20, 24, 22, .8)';
+      const edge = px / 30;
+      for (const [letter, x, y] of [['N', px / 2, edge], ['E', px - edge, px / 2], ['S', px / 2, px - edge], ['W', edge, px / 2]]) {
+        ctx.fillStyle = letter === 'N' ? '#ff5a4a' : '#fff';
+        ctx.strokeText(letter, x, y);
+        ctx.fillText(letter, x, y);
+      }
+      ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
       if (cursor) {                           // the controller's cursor: a ring with a cross through it
         const x = (cursor.x + world.HALF) * k, y = (cursor.z + world.HALF) * k;
         ctx.lineWidth = dot / 2.5;
