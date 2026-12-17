@@ -89,6 +89,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - A locked rear wheel (a skid) cancels pedalling: no drive, cranks still, and the bike stops rather than creeping.
 - A shift only happens while pedalling. A bike stalled in too hard a gear shifts itself down.
 - Hubs are a part slot and set the freewheel sound (clicks per turn, pitch, loudness).
+- Wheels (Finn, 2026-12-17, "you can find rims and spokes and hubs... take them to a wheel builder"): the
+  Wheels tab holds tyres, rims, spokes, hub and lacing (3-cross, 2-cross, radial front). Rims, spokes, hub and
+  lacing change only at a workshop, 4 caps a build; tyres change anywhere. Locked: a rim not made in the frame's
+  wheel size, disc-only rims, a hub whose drilling (28/32/36) no rim shares, a tyre outside the rim width's
+  range (`tyreRange`), a hub more than 5 mm off the frame's rear spacing (or any mismatch on aluminium or titanium).
+  Landings over 4.5 m/s knock the wheels out of true (`knock`, by `wheelStrength`); under 85% true they rub the
+  pads (drag, squeal, weaker brakes, a brushing sound once a turn). Workshops true wheels (1 cap) and cold-set
+  steel frames to 126/130/135 mm (5 caps, kept in `build.cold`). Braking wears rims, much faster in mud.
+- Cables: brake housing and shift housing are two slots sharing one list and one pile of owned housing
+  (`state.owned.shiftHousing` is the same object as `brakeHousing`). Shift (compressionless) housing is locked off
+  the brakes; coiled brake housing on indexed gears shifts vaguely; drag slows shifts and softens brakes; grit
+  wears unsealed cables. Housing is drawn on the bike in its colour, with bare wire between frame stops.
 - The drivetrain is six slots (crankset, front and rear derailleur, cassette, chain, shifters) and brakes
   have a levers slot (2026-12-17). Groupsets still exist as found boxes and rig shorthand (`drivetrain:`);
   they unpack into parts, and old saves are unpacked on load. A part that physically can't go on is locked
@@ -112,8 +124,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 ## Not built yet
 
 A deeper parts stage (Finn, 2026-12-16: "might be fun in the future... but right now, the simplicity of it
-is pretty fun"; drivetrain and brake-lever compatibility came 2026-12-17): more of the bike drawn and choosable: stems,
-cable housing colours, lugged frames, cantilever hangers, headsets. Not now.
+is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came 2026-12-17): more of the bike drawn
+and choosable: stems, lugged frames, cantilever hangers, headsets, front hubs, disc brakes. Not now.
 Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
 more of the Fells, a trick list, weather and seasons, menus that work from the controller, and

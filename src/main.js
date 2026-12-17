@@ -11,7 +11,7 @@ import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
-import { wear } from './economy.js';
+import { wear, knock } from './economy.js';
 import { MAP_ID } from './maps.js';
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
@@ -573,6 +573,11 @@ renderer.setAnimationLoop(now => {
     sound.land(hard);
     rumble(pad?.pad, hard, hard * 0.6, 120);
     camKick = hard * 0.22;
+    const before = state.true ?? 1;              // a hard landing can knock the wheels out of true
+    if (knock(state, bike.impact, bike.tune.wheel) && before >= 0.85 && state.true < 0.85) {
+      toast('That landing bent a wheel: it rubs the brakes now. Any workshop can true it.');
+      bike.tune = tuneNow();
+    }
     if (airTime >= 0.9) earn(1, `Big air, ${airTime.toFixed(1)} s!`);
   }
   airTime = bike.grounded ? 0 : airTime + dt;

@@ -53,6 +53,24 @@ export function partModel(slot, part) {
   else if (slot === 'saddle') g.add(saddle(part, mat));
   else if (slot === 'hubs') g.add(hub(part, mat, { rear: true }));
   else if (slot === 'grips') onBar(() => grip(part, mat), 0.02);
+  else if (slot === 'rims') {           // a bare hoop, valve hole at the top
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.011, 8, 56), mat(part.color ?? SILVER));
+    hoop.rotation.y = Math.PI / 2;
+    hoop.scale.z = (part.inner + 5) / 22;
+    g.add(hoop);
+  } else if (slot === 'spokes') {       // a bundle of spokes, bent heads at one end, tied in the middle
+    for (let i = 0; i < 12; i++) {
+      const y = (i % 4) * 0.004, z = Math.floor(i / 4) * 0.004;
+      tube(g, v(-0.13, y, z), v(0.13, y, z), 0.0011, part.color ?? SILVER);
+      tube(g, v(-0.13, y, z), v(-0.135, y + 0.006, z), 0.0011, part.color ?? SILVER);
+    }
+    g.add(new THREE.Mesh(new THREE.TorusGeometry(0.01, 0.002, 6, 12).rotateY(Math.PI / 2), mat(0xc9463a)));
+  } else if (slot === 'brakeHousing' || slot === 'shiftHousing') {   // a coil of housing with its cable poking out
+    const pts = [];
+    for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 5; pts.push(v(Math.cos(a) * 0.08, i * 0.0006, Math.sin(a) * 0.08)); }
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, part.beads ? 0.0035 : 0.0028, 6), mat(part.color)));
+    tube(g, pts[60], pts[60].clone().add(v(0.05, 0, 0.03)), 0.0008, 0x8d9096);
+  }
   return g;
 }
 // How each part lies on the stump: [x, y, z] turns.
@@ -137,8 +155,16 @@ const MAKE = {
     block(g, 0.14, 0.02, 0.03, SILVER, [0, 0.245, 0]);
     for (const s of [-1, 1]) block(g, 0.02, 0.04, 0.03, SILVER, [s * 0.06, 0.225, 0]);
   },
+  // A bare rim, leaning against a rock.
+  rims(g, part) {
+    const w = partModel('rims', part);
+    w.rotation.set(-1.0, Math.PI / 2, 0);
+    w.position.set(0, 0.2, 0.1);
+    g.add(w);
+    add(g, new THREE.DodecahedronGeometry(0.2), 0x8d8f8a, [0, 0.12, -0.2]);
+  },
   // Parts drawn by partMesh.js, laid down on the stump.
-  ...Object.fromEntries(['hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals']
+  ...Object.fromEntries(['spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals']
     .map(slot => [slot, (g, part) => onStump(g, t => lay(t, partModel(slot, part), LIE[slot]))])),
 };
 

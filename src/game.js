@@ -12,7 +12,8 @@ const fresh = () => ({
   // owned[slot][part id] = condition, 0 to 1. Your old Karakoram has seen some winters: the
   // chain, cogs, rear derailleur and brakes want a tune-up.
   owned: Object.fromEntries(Object.keys(SLOTS).map(slot =>
-    [slot, { [STOCK[slot]]: { chain: 0.55, cassette: 0.6, rearMech: 0.6, brakes: 0.5 }[slot] ?? 1 }])),
+    [slot, { [STOCK[slot]]: { chain: 0.55, cassette: 0.6, rearMech: 0.6, brakes: 0.5, shiftHousing: 0.7 }[slot] ?? 1 }])),
+  true: 1,         // how true the wheels are, 0 to 1: landings knock them out, a workshop trues them
   kits: 1,         // tune-up kits; one makes one part as new
   found: [],       // stashes already emptied, by index
   known: [0],      // workshops discovered, by index
@@ -56,6 +57,10 @@ export function take(slot, id, condition) {
   delete state.owned.drivetrain;
   for (const id in groups ?? {}) take('drivetrain', id, groups[id]);
   for (const slot in SLOTS) if (!Object.keys(state.owned[slot]).length) state.owned[slot][STOCK[slot]] = 1;
+  // Cable housing is one pile for both cable slots: a length found or bought can go on the brakes or
+  // the gears. The two slots share one object (saved twice, joined again here).
+  state.owned.brakeHousing = { ...state.owned.shiftHousing, ...state.owned.brakeHousing };
+  state.owned.shiftHousing = state.owned.brakeHousing;
   // Hubs and cassettes didn't have to match before. If the old group's cassette doesn't go on the
   // old hub, fit a hub that takes it: one you own if there is one, otherwise a worn one, given.
   const cassette = PARTS.cassette.find(c => c.id === unpack(state.build?.drivetrain).cassette);
@@ -70,8 +75,8 @@ export function take(slot, id, condition) {
 }
 
 // How good the fitted part in each slot is, 0 to 1.
-export const conditions = () => Object.fromEntries(Object.keys(SLOTS).map(slot =>
-  [slot, state.free ? 1 : state.owned[slot][state.build[slot]] ?? 1]));
+export const conditions = () => ({ ...Object.fromEntries(Object.keys(SLOTS).map(slot =>
+  [slot, state.free ? 1 : state.owned[slot][state.build[slot]] ?? 1])), true: state.free ? 1 : state.true ?? 1 });
 
 // Leaving free build: any fitted part that isn't owned goes back to one that is.
 export function keepToOwned() {
