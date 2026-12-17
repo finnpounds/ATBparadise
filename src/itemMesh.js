@@ -119,7 +119,7 @@ const MAKE = {
   // A wheel with its tyre on, lying against a rock.
   tyres(g, part) {
     const w = new THREE.Group();
-    ring(w, 0.305, 0.036, RUBBER);
+    ring(w, 0.305, 0.036, part.tread ?? RUBBER);
     if (part.wall === 'tan') ring(w, 0.282, 0.02, TAN);
     ring(w, 0.265, 0.012, SILVER);
     add(w, new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), SILVER, [0, 0, 0], [Math.PI / 2, 0, 0]);

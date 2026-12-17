@@ -174,9 +174,10 @@ export function buildBike(build, { rider = true } = {}) {
       m.rotation.y = Math.PI / 2;
       return m;
     };
-    ring(L.R - w, w, BLACK);
+    const rubber = tyres.tread ?? BLACK;   // coloured tread compounds (grey, red) on some tyres
+    ring(L.R - w, w, rubber);
     if (tyres.wall === 'tan') ring(L.R - w - 0.007, w, TAN).scale.z = 1.07;   // a little wider, so it shows on the sidewalls
-    const knobs = tread(tyres, L.R, w * 2, mat(BLACK));
+    const knobs = tread(tyres, L.R, w * 2, mat(rubber));
     if (knobs) g.add(knobs);
     const valve = shape(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), metal, v(0, L.rim - 0.025, 0));   // valve stem
     valve.rotation.x = Math.PI;

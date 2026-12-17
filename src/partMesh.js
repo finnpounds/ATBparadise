@@ -192,8 +192,9 @@ const LOOK = {
 const look = part => LOOK[part.id] ?? LOOK[part.id.replace(/-(rd|fd|cranks|shifters?)$/, '')] ?? {};
 
 // A flat plate in the y-z plane, extruded along -x from x: points are [z, y] pairs.
-function plateYZ(g, m, pts, x, t = 0.002) {
+function plateYZ(g, m, pts, x, t = 0.002, holes = []) {
   const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+  for (const [z, y, rz, ry, a] of holes) { const h = new THREE.Path(); h.absellipse(z, y, rz, ry, 0, Math.PI * 2, true, a); sh.holes.push(h); }
   const geo = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false });
   geo.rotateY(-Math.PI / 2);
   return put(g, geo, m, [x + t / 2, 0, 0]);
@@ -245,7 +246,12 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
   rings.forEach((teeth, i) => {
     const granny = low && i === n - 1, pitch = teeth * TOOTH;
     const hole = st.arm === 'hollow' ? 0.024 : Math.max((granny ? inner : outer) - 0.007, pitch - (granny ? 0.016 : 0.022));
-    put(g, gearGeometry(teeth, hole, 0.0028), i === 0 && n > 1 ? alloy : M(part.color === 0x26262a ? 0x3a3a3e : STEEL), [ringX(i), 0, 0]);
+    // The big ring is alloy with a bright machined chamfer round its inside edge; the steel middle and small
+    // rings are a darker grey, so the three read apart.
+    const steelRing = part.color === 0x26262a ? 0x3a3a3e : n > 1 ? 0x666a71 : STEEL;
+    put(g, gearGeometry(teeth, hole, 0.0028), i === 0 && n > 1 ? alloy : M(steelRing), [ringX(i), 0, 0]);
+    if (i === 0) hoopX(g, M(part.color === 0x26262a ? 0x55585e : 0xe8ebef), hole + 0.0011, 0.0011, [ringX(0) - 0.0015, 0, 0], 40);
+    if (i === 0) hoopX(g, M(part.color === 0x26262a ? 0x55585e : 0xe8ebef), pitch - 0.0052, 0.0008, [ringX(0) - 0.0015, 0, 0], 48);   // the root of the teeth
     // tabs from the bolt circle out to each ring
     for (let k = 0; k < arms; k++) {
       const a = (k / arms) * Math.PI * 2 + 0.3, r0 = granny ? inner : outer;
@@ -300,11 +306,11 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
       geo.rotateY(Math.PI / 2);
       if (s < 0) geo.rotateX(Math.PI);
       put(g, geo, alloy, [s * armX, 0, 0]);
-      if (st.arm === 'xtr' || st.arm === 'hollow4') {     // the broad flat outer face, polished brighter
-        const face = new THREE.ShapeGeometry(arm, 6);
-        face.scale(0.72, 0.9, 1); face.translate(0, crank * 0.06, 0);
+      if (st.arm !== 'hollow') {     // the flat outer face, polished brighter: broad on XTR, a narrow flat on a forged arm
+        const face = new THREE.ShapeGeometry(arm, 6), broad = st.arm === 'xtr' || st.arm === 'hollow4';
+        face.scale(broad ? 0.72 : 0.5, 0.9, 1); face.translate(0, crank * 0.06, 0);
         face.rotateY(s * Math.PI / 2); if (s < 0) face.rotateX(Math.PI);   // facing outwards on both sides
-        put(g, face, M(0xe4e7ec), [s * (armX + depth / 2 + 0.0021), 0, 0]);
+        put(g, face, M(part.color === 0x26262a ? 0x45474d : broad ? 0xe4e7ec : 0xdadde2), [s * (armX + depth / 2 + 0.0021), 0, 0]);
       }
       if (st.arm === 'hollow') {                 // two-piece crank: a preload cap and two pinch bolts on the left; the right arm's spindle is flush
         if (s > 0) {
@@ -424,7 +430,12 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } =
   }
   // Cage plates round the two pulleys; the outer one has the model's shape.
   const A = [0, 0.002], Z = [lower.z, lower.y], R = { swoop: [0.012, 0.015, 0.42, 0.45], teardrop: [0.0105, 0.014, 0.3, 0], straight: [0.0115, 0.0125, 0.12, 0], shadow: [0.0095, 0.0115, 0.18, 0] }[style];
-  plateYZ(g, c, cagePlate(A, Z, ...R), -0.0075, 0.0022);
+  // A lightening window through the middle of the outer plate (not on the slim Shadow cages), and a pressed
+  // rim round its edge, a shade darker.
+  const cz = (A[0] + Z[0]) / 2, cy = (A[1] + Z[1]) / 2, cl = Math.hypot(Z[0] - A[0], Z[1] - A[1]), ca = Math.atan2(Z[1] - A[1], Z[0] - A[0]);
+  const win = shadow ? [] : [[cz, cy, cl * 0.17, Math.min(R[0], R[1]) * (1 - R[2]) * 0.42, ca]];
+  plateYZ(g, c, cagePlate(A, Z, ...R), -0.0075, 0.0022, win);
+  plateYZ(g, dark, cagePlate(A, Z, R[0] + 0.0012, R[1] + 0.0012, R[2], R[3]), -0.0062, 0.0012);
   plateYZ(g, steel, cagePlate(A, Z, R[0] * 0.8, R[1] * 0.85, 0.15), 0.0095, 0.0016);
   const B = v(-0.014, axleY - 0.022, -0.012), P = shadow ? v(-0.006, 0.016, -0.03) : v(-0.018, 0.014, -0.03);
   const fat = st.fat ? 1.15 : 1;
@@ -448,6 +459,16 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } =
   pg.rotateY(-Math.PI / 2);
   put(g, pg, plate, [mid.x - 0.008, mid.y, mid.z], [-tilt, 0, 0]);
   discX(g, steel, 0.0035, 0.004, mid.x - 0.017, mid.y - 0.004, mid.z + 0.004, 6);   // cable clamp bolt
+  const inner = pg.clone(); inner.scale(1, 0.8, 0.85);                 // the inner link, behind it, darker
+  put(g, inner, dark, [mid.x + 0.006, mid.y, mid.z], [-tilt, 0, 0]);
+  // The four pivot pins of the parallelogram, their heads showing on the outer plate.
+  const nrm = v(0, Math.cos(tilt), -Math.sin(tilt)).multiplyScalar(w * 0.62), half = along.clone().multiplyScalar(0.5 - 0.004 / len);
+  for (const e of [-1, 1]) for (const k of [-1, 1]) {
+    const pin = mid.clone().addScaledVector(half, e).addScaledVector(nrm, k);
+    discX(g, steel, 0.0026, 0.0016, mid.x - 0.0175, pin.y, pin.z, 8);
+  }
+  // The return spring, coiled between the links.
+  for (let k = 0; k < 6; k++) hoopX(g, steel, 0.0032, 0.0007, [mid.x - 0.001, mid.y + (k - 2.5) * 0.0014 * Math.sin(tilt), mid.z + (k - 2.5) * 0.0024], 8);
   // P-knuckle: rounded, with the two limit screws on top, then the cage pivot.
   discX(g, c, 0.011 * fat, 0.018, P.x, P.y, P.z, 12);
   box(g, c, [0.016, 0.014, 0.016], [P.x, P.y - 0.004, P.z + 0.008]);
