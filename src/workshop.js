@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { SLOTS, TABS, GROUPS, slotsIn, PARTS, PRESETS, FIT, fitOf, why, needs, gearing, resolve, withPart, normalise, title, detail } from './catalogue.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
 import { rideStats } from './tune.js';
+import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned } from './game.js';
 import { WORKSHOPS, STASHES } from './world.js';
 import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE } from './economy.js';
@@ -148,9 +149,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + head('Trade in') + (mine.join('') || none('You have nothing spare to sell.'));
     };
     // Fit: three sliders that set the bike up for the rider. They move the bike as they are dragged (see the input listener).
+    // The seatpost goes down only as far as this frame lets it: a tall frame stops it sooner.
+    const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : FIT[k][0], at = k => Math.max(low(k), fitOf(build)[k]);
     const fitRows = () => head('Set the bike up') + FITS.map(([k, label, unit, step]) =>
-      `<li class="none"><b>${label} <i>${fitText(fitOf(build)[k], unit)}</i></b><input type="range" data-fit="${k}" min="${FIT[k][0]}" max="${FIT[k][1]}" step="${step}" value="${fitOf(build)[k]}"></li>`).join('')
-      + none('Seatpost and stem move from the standard position. The bars roll in the stem clamp: up and back, or down and forward.');
+      `<li class="none"><b>${label} <i>${fitText(at(k), unit)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
+      + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward.');
     el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'shop' ? shopList()
       : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + PARTS[of].map(part => row(of, part)).join('')).join('')
       : warnings() + bag() + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(of, part))).join('');
