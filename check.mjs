@@ -1,6 +1,7 @@
 // Ride-feel and map numbers from the physics and world alone. Run: node check.mjs
 import * as world from './src/world.js';
 import { createBike, stepBike } from './src/physics.js';
+import { MAPS, MAP_ID } from './src/maps.js';
 
 const { SURFACES, PATHS, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, roller, treeRadius } = world;
 const DT = 1 / 60;
@@ -10,6 +11,7 @@ const run = (b, input, seconds, w, each) => {
   for (let t = 0; t < seconds; t += DT) { stepBike(b, input, DT, w); each?.(t); }
 };
 const fail = [];
+const plain = s => s === 'grass' || s === 'rock';   // open ground, or bare slickrock
 const expect = (ok, what) => { if (!ok) fail.push(what); };
 
 console.log('Flat ground, one surface at a time:');
@@ -44,20 +46,25 @@ for (const v of [4, 6, 8, 12]) {
   console.log(`  ${v} m/s (${(v * 3.6).toFixed(0)} km/h): ${air.toFixed(2)} s in the air, ${peak.toFixed(2)} m clear of the ground`);
 }
 
-// The map: real Fells trails, plus the game's buildings, workshops and stashes.
+// The map (MAP=paradise for the made-up one): its trails, plus the game's buildings, workshops and stashes.
 const { WATERS, WORKSHOPS, STASHES, HALF, trailAt, CREDIT } = world;
-console.log(`\nThe map: ${2 * HALF} m square of the Middlesex Fells. ${CREDIT}`);
+console.log(`\nThe map: ${MAPS[MAP_ID].name}, ${2 * HALF} m square. ${CREDIT}`);
 console.log('kind      paths   length km   steepest 10 m   named');
-for (const kind of ['road', 'gravel', 'dirt']) {
+for (const kind of ['road', 'gravel', 'dirt', 'rock']) {
   let km = 0, steep = 0, count = 0;
   const names = new Set();
   for (const p of PATHS) if (p.surface === kind) {
     count++;
     if (p.name) names.add(p.name);
+    let back = 0, run = 0;                        // the grade over each 10 m (or longer) stretch of path
+    const s = [0];
     for (let i = 0; i < p.pts.length - 2; i += 2) {
       const [x1, z1, x2, z2] = p.pts.slice(i, i + 4), len = Math.hypot(x2 - x1, z2 - z1);
       km += len / 1000;
-      if (len > 6 && Math.max(Math.abs(x1), Math.abs(z1), Math.abs(x2), Math.abs(z2)) < HALF) steep = Math.max(steep, Math.abs(height(x2, z2) - height(x1, z1)) / len);
+      s.push(run += len);
+      while (s[back + 1] !== undefined && run - s[back + 1] >= 10) back++;
+      const [x0, z0] = p.pts.slice(2 * back, 2 * back + 2);
+      if (run - s[back] >= 10 && Math.max(Math.abs(x0), Math.abs(z0), Math.abs(x2), Math.abs(z2)) < HALF) steep = Math.max(steep, Math.abs(height(x2, z2) - height(x0, z0)) / (run - s[back]));
     }
   }
   console.log(kind.padEnd(8), String(count).padStart(6), km.toFixed(1).padStart(11), ((steep * 100).toFixed(0) + '%').padStart(15), String(names.size).padStart(7));
@@ -71,7 +78,7 @@ for (const b of BUILDINGS) {
   let lo = Infinity, hi = -Infinity;
   for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += 0.5) {
     for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += 0.5) {
-      expect(surfaceAt(x, z) === 'grass', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
+      expect(plain(surfaceAt(x, z)), `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
       lo = Math.min(lo, height(x, z)); hi = Math.max(hi, height(x, z));
     }
   }
@@ -79,13 +86,13 @@ for (const b of BUILDINGS) {
 }
 // Trees stand on plain ground, outside buildings; workshops and stashes can be reached.
 for (const [x, z] of TREES) {
-  expect(surfaceAt(x, z) === 'grass', `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  expect(plain(surfaceAt(x, z)), `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
   expect(!BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 1 && Math.abs(z - b.z) < b.d / 2 + 1), `tree in a building at ${x.toFixed(0)}, ${z.toFixed(0)}`);
 }
 for (const w of WORKSHOPS) expect(surfaceAt(w.x, w.z) !== 'water', `${w.name} is in the water`);
 const { PARTS: ALL } = await import('./src/catalogue.js');
 for (const s of STASHES) {
-  expect(surfaceAt(s.x, s.z) === 'grass' && !blocked(s.x, s.z), `stash at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} is not on open ground`);
+  expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `stash at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} is not on open ground`);
   if (s.slot) expect(ALL[s.slot]?.some(p => p.id === s.id), `stash holds an unknown part: ${s.slot} ${s.id}`);
 }
 expect(STASHES.length >= 20, `only ${STASHES.length} stashes could be placed`);
@@ -120,14 +127,14 @@ for (const s of SEGMENTS) {
   for (let i = 0; i < s.pts.length - 2; i += 2) gap = Math.max(gap, Math.hypot(s.pts[i + 2] - s.pts[i], s.pts[i + 3] - s.pts[i + 1]));
   expect(s.length >= 200 && gap < 6 && !blocked(s.pts[0], s.pts[1]) && surfaceAt(s.pts[0], s.pts[1]) !== 'water', `${s.name} is not rideable as a sprint`);
 }
-for (const s of SUMMITS) expect(surfaceAt(s.x, s.z) === 'grass' && !blocked(s.x, s.z), `summit at ${s.x}, ${s.z} cannot be reached`);
+for (const s of SUMMITS) expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `summit at ${s.x}, ${s.z} cannot be reached`);
 let mud = 0;
 for (let x = -HALF; x < HALF; x++) for (let z = -HALF; z < HALF; z++) mud += surfaceAt(x, z) === 'mud';
 console.log(`${CAPS.length} caps; ${SEGMENTS.length} sprints from ${Math.round(Math.min(...SEGMENTS.map(s => s.length)))} to ${Math.round(Math.max(...SEGMENTS.map(s => s.length)))} m; summits at ${SUMMITS.map(s => s.asl).join(', ')} m above sea level (lowest ground ${BASE} m); ${mud} m² of mud`);
 expect(CAPS.length > 200 && SEGMENTS.length >= 6 && SUMMITS.length >= 4, 'too few caps, sprints or summits');
 // Riding out of a reservoir: the bank is a sudden step up, and must not launch the bike.
 {
-  const w0 = WATERS.find(w => w.name === 'Middle Reservoir');
+  const w0 = WATERS[0];
   let start = null;
   for (let x = -HALF + 50; x < HALF - 50 && !start; x += 5) for (let z = -HALF + 50; z < HALF - 50; z += 5) {
     if (surfaceAt(x, z) === 'water' && surfaceAt(x + 15, z) !== 'water' && !blocked(x + 15, z)) { start = [x, z]; break; }
@@ -137,6 +144,41 @@ expect(CAPS.length > 200 && SEGMENTS.length >= 6 && SUMMITS.length >= 4, 'too fe
   run(b, { pedal: 1, brake: 0, steer: 0 }, 6, world, () => { highest = Math.max(highest, b.y - height(b.x, b.z)); });
   console.log(`Riding out of the water up the bank: the bike gets at most ${highest.toFixed(2)} m off the ground`);
   expect(highest < 6 && w0, 'riding out of the water launches the bike');   // a steep bank is a fair ramp; the old bug was 150 m
+}
+// Bridges, causeways and boardwalks: a named path over water stays above it.
+{
+  const inPoly = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
+  let over = 0;
+  for (const p of PATHS) if (p.name) for (let i = 0; i < p.pts.length; i += 2) {
+    const [x, z] = [p.pts[i], p.pts[i + 1]], w = WATERS.find(w => inPoly(x, z, w.p));
+    if (!w) continue;
+    over++;
+    expect(height(x, z) >= w.y && surfaceAt(x, z) !== 'water', `${p.name} sinks into ${w.name || 'the water'} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  }
+  if (over) console.log(`${over} points of named paths cross water on bridges, causeways or boardwalks, all above it`);
+}
+// Built jumps (a made-up map's tables, drops and pump-track rollers): ride each one straight on at a few
+// speeds, pedalling up to that speed, and time the longest spell in the air.
+const { JUMPS } = world;
+if (JUMPS.length) {
+  const airOff = ([x, z, a, len], speed) => {
+    const fx = Math.sin(a), fz = Math.cos(a), b = createBike(x - fx * (len / 2 + 10), z - fz * (len / 2 + 10), a, world);
+    b.vx = fx * speed; b.vz = fz * speed;
+    let air = 0, longest = 0;
+    for (let t = 0; t < 5 && (b.x - x) * fx + (b.z - z) * fz < len / 2 + 8; t += DT) {
+      stepBike(b, { pedal: kmh(b) < speed * 3.6 ? 1 : 0, brake: 0, steer: 0 }, DT, world);
+      air = b.grounded ? 0 : air + DT;
+      longest = Math.max(longest, air);
+    }
+    return longest;
+  };
+  for (const kind of ['table', 'drop', 'roll']) {
+    const list = JUMPS.filter(j => j[5] === kind);
+    if (!list.length) continue;
+    const row = [5, 7, 9, 11].map(v => { const air = list.map(j => airOff(j, v)).sort((a, b) => a - b); return `${v} m/s ${air[0].toFixed(2)}-${air[air.length - 1].toFixed(2)} s`; });
+    console.log(`${list.length} ${kind === 'roll' ? 'pump-track rollers' : kind + (list.length > 1 ? 's' : '')} (${list.map(j => j[4]).sort()[0]}-${list.map(j => j[4]).sort().pop()} m high), air time from the slowest to the biggest: ${row.join(', ')}`);
+    if (kind !== 'roll') expect(list.every(j => airOff(j, 9) > 0.25), `a ${kind} gives no air at 9 m/s`);
+  }
 }
 console.log(`${TREES.length} trees, ${BUILDINGS.length} buildings, ${WORKSHOPS.length} workshops (${WORKSHOPS.filter(w => w.hidden).map(w => `${w.name} near ${trailAt(w.x, w.z) || 'an unnamed trail'}`).join('; ')}), ${STASHES.length} stashes`);
 
@@ -392,5 +434,14 @@ console.log('\nRiding moves on flat pavement:');
     && Object.keys(SLOTS).every(s => s === 'paint' || b[s] === 'none' || b[s] in state.owned[s]) && !why('cassette', PARTS.cassette.find(c => c.id === b.cassette), b), 'an old save does not carry over');
 }
 
-console.log(fail.length ? `\nFAILED (${fail.length}):\n  ` + [...new Set(fail)].slice(0, 12).join('\n  ') : '\nAll map and collision checks passed.');
-process.exit(fail.length ? 1 : 0);
+console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, 12).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
+// Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
+let failed = fail.length > 0;
+if (!process.env.MAP) {
+  const { spawnSync } = await import('child_process');
+  for (const id in MAPS) if (id !== MAP_ID) {
+    console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
+    failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
+  }
+}
+process.exit(failed ? 1 : 0);
