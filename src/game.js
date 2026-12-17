@@ -1,10 +1,12 @@
 // The player's progress: the build on the bike, the parts they own and what shape each is in,
 // tune-up kits, caps, and what has been found. Kept in the browser between visits.
 import { STOCK, SLOTS, normalise } from './catalogue.js';
+import { MAP_ID } from './maps.js';
 
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
-// touches the real one.
-const KEY = 'altbike.save' + location.search;
+// touches the real one. Each map has its own save (stashes and workshops are counted per map);
+// the Fells keeps the original key.
+const KEY = 'altbike.save' + (MAP_ID === 'fells' ? '' : '.' + MAP_ID) + location.search;
 const fresh = () => ({
   build: normalise(STOCK),
   // owned[slot][part id] = condition, 0 to 1. Your old Karakoram has seen some winters: the

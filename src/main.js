@@ -12,7 +12,9 @@ import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions } from './game.js';
 import { wear } from './economy.js';
+import { MAP_ID } from './maps.js';
 
+if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
 const SKY = 0xa8d4e6;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -209,6 +211,26 @@ const talkTo = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.keeper[0] - bik
     logs.setMatrixAt(i, m.matrix);
   });
   for (const mesh of [rocks, logs]) { mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
+  // A trail over bare slickrock wears no line into it, so it is marked with painted white dashes.
+  const dashes = [];
+  for (const p of world.PATHS) if (p.surface === 'rock') {
+    for (let i = 0, since = 0; i < p.pts.length - 2; i += 2) {
+      const [x, z] = [p.pts[i], p.pts[i + 1]], dx = p.pts[i + 2] - x, dz = p.pts[i + 3] - z;
+      if ((since -= Math.hypot(dx, dz)) > 0) continue;
+      dashes.push([x, z, Math.atan2(dx, dz)]);
+      since = 6;
+    }
+  }
+  const paint = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.05, 0.9), flat(0xf4f1e8), dashes.length);
+  dashes.forEach(([x, z, angle], i) => {
+    m.position.set(x, world.height(x, z) + 0.02, z);
+    m.rotation.set(0, angle, 0);
+    m.scale.set(1, 1, 1);
+    m.updateMatrix();
+    paint.setMatrixAt(i, m.matrix);
+  });
+  paint.frustumCulled = false;
+  scene.add(paint);
 }
 
 // Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.

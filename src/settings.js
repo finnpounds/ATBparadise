@@ -1,6 +1,7 @@
 // The settings screen: whether a controller is connected, both sets of controls, and a few options.
 // Keyboard and controller both work all the time; there is nothing to switch between.
 import { state, save } from './game.js';
+import { MAPS, MAP_ID, chooseMap } from './maps.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper'],
   ['Shift', 'Stand'], ['Z', 'Lean back (wheelie)'], ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike'],
@@ -21,6 +22,8 @@ export function createSettings({ bike, sound }) {
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
+    <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
+      <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
     <button>Back to riding</button>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation)', PAD)}</div>
     <small>On the controller: D-pad up and down to move, Cross to switch, left and right for volume, Options to close.</small>
@@ -44,7 +47,8 @@ export function createSettings({ bike, sound }) {
   };
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
-    if (name) set(name, name === 'volume' ? Number(e.target.value) : e.target.checked);
+    if (name === 'map') chooseMap(e.target.value);
+    else if (name) set(name, name === 'volume' ? Number(e.target.value) : e.target.checked);
   });
 
   const api = {
@@ -58,7 +62,8 @@ export function createSettings({ bike, sound }) {
       const n = pad.nav, row = rows[focus], name = row.dataset.opt;
       if (n.up || n.down) { focus = (focus + (n.down ? 1 : -1) + rows.length) % rows.length; show(); }
       if (n.cross && !name) api.close();
-      if (n.cross && name && name !== 'volume') set(name, !row.checked);
+      if (n.cross && name === 'map') { const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
+      else if (n.cross && name && name !== 'volume') set(name, !row.checked);
       if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
     },
   };

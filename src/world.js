@@ -1,13 +1,15 @@
-// The world: a real 2 km square of the Middlesex Fells (trails, water and elevation, built by
-// tools/build_map.py into fells.js), plus the game's own town, workshops and hidden stashes.
+// The world: the land of the chosen map (src/maps.js) and the game's own town, workshops and hidden
+// stashes on it. The Fells is a real 2 km square of the Middlesex Fells (trails, water and elevation,
+// built by tools/build_map.py into fells.js); Paradise Valley is made up (tools/build_paradise.mjs).
 // Plain data and maths, no rendering, so the physics check can run without a browser.
-import MAP from './fells.js';
+import { MAPS, MAP_ID } from './maps.js';
 import { PARTS, STOCK } from './catalogue.js';
+const { default: MAP } = await import(MAPS[MAP_ID].file);
 
 export const HALF = MAP.size / 2;   // the world spans -HALF..HALF metres; +x is east, +z is south
 export const CREDIT = MAP.credit;
 export const BASE = MAP.base;       // metres above sea level of the lowest point; heights in here are above that
-const STEEPER = 1.25;               // the game's hills are this much taller than the real ones, for the riding
+const STEEPER = MAP.steeper ?? 1.25; // the game's hills are this much taller than the real ones, for the riding
 
 // roll = rolling drag in m/s², grip = share of gravity the tyres can hold sideways
 export const SURFACES = {
@@ -17,6 +19,7 @@ export const SURFACES = {
   dirt:   { roll: 0.4,  grip: 0.7,  color: 0xb08d5e },
   mud:    { roll: 2.2,  grip: 0.35, color: 0x5c4230 },
   water:  { roll: 3.3,  grip: 0.4,  color: 0x6d8c7c },
+  rock:   { roll: 0.3,  grip: 0.95, color: 0xbf8a68 },   // bare slickrock: fast and very grippy
 };
 const NAMES = Object.keys(SURFACES), WATER0 = 10;   // grid values from WATER0 up are water bodies
 
@@ -105,14 +108,15 @@ WATERS.forEach((w, i) => fill(w.p, c => { grid[c] = WATER0 + i; keepClear[c] = 1
 
 // Open ground: car parks are tarmac, parks and meadows have no trees, streets of houses only a few.
 for (const o of MAP.open) {
-  if (o.t === 'residential') fill(o.p, c => { if (!keepClear[c]) keepClear[c] = 2; });
-  else fill(o.p, c => { if (grid[c] < WATER0) { keepClear[c] = 3; if (o.t === 'parking') grid[c] = NAMES.indexOf('road'); } });
+  if (o.t === 'residential' || o.t === 'sparse') fill(o.p, c => { if (!keepClear[c]) keepClear[c] = 2; });
+  else fill(o.p, c => { if (grid[c] < WATER0) { keepClear[c] = 3; if (o.t === 'parking') grid[c] = NAMES.indexOf('road'); if (o.t === 'slickrock') grid[c] = NAMES.indexOf('rock'); if (o.t === 'marsh') grid[c] = NAMES.indexOf('mud'); } });
 }
 
 // Paths: every road, fire road and trail. half = half the width in metres; pts is [x, z, x, z, ...].
-export const PATHS = MAP.paths.map(p => ({ name: p.n, surface: p.k, half: p.w, pts: p.p }));
-const CLEAR = { dirt: 1.4, gravel: 2, road: 2.5 };          // metres kept free of trees beside each kind of path
-for (const surface of ['dirt', 'gravel', 'road']) {          // wider kinds paint over narrower ones
+// A made-up map can mark a path groomed (c: 1): a flow trail or jump line, kept free of rocks, logs and mud.
+export const PATHS = MAP.paths.map(p => ({ name: p.n, surface: p.k, half: p.w, pts: p.p, ...(p.c && { groomed: true }) }));
+const CLEAR = { rock: 1, dirt: 1.4, gravel: 2, road: 2.5 };  // metres kept free of trees beside each kind of path
+for (const surface of ['rock', 'dirt', 'gravel', 'road']) {  // wider kinds paint over narrower ones
   for (const p of PATHS) if (p.surface === surface) {
     const q = p.pts, step = Math.max(0.5, p.half / 2), value = NAMES.indexOf(surface);
     for (let i = 0; i < q.length - 2; i += 2) {
@@ -126,7 +130,7 @@ for (const surface of ['dirt', 'gravel', 'road']) {          // wider kinds pain
 }
 
 // Mud: boggy patches in the flat stretches of singletrack. Narrow slick tyres hate them.
-for (const p of PATHS) if (p.surface === 'dirt') {
+for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
   for (let i = 0; i < p.pts.length - 2; i += 2) {
     const x = p.pts[i], z = p.pts[i + 1], flatHere = Math.abs(ground(p.pts[i + 2], p.pts[i + 3]) - ground(x, z)) < 0.15;
     if (rand() > 0.03 || !flatHere || !inside(x, z)) continue;
@@ -139,7 +143,8 @@ for (const p of PATHS) if (p.surface === 'dirt') {
 
 export const openAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] >= 2;   // meadow, park or garden rather than woods
 export const surfaceAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? 'water' : NAMES[g]; };
-const dry = (x, z) => inside(x, z) && grid[cell(x, z)] === 0;      // plain ground: not water, not a path
+const ROCK = NAMES.indexOf('rock');
+const dry = (x, z) => inside(x, z) && (grid[cell(x, z)] === 0 || grid[cell(x, z)] === ROCK);   // plain ground or bare rock: not water, not a path
 
 // The nearest path to a point: [distance, path, index of its nearest corner].
 function nearestPath(x, z, only = () => true) {
@@ -170,45 +175,59 @@ function beside(x, z, off) {
 }
 
 // ---- The game's own places ----
-// w runs east-west, d north-south, h is wall height. The town sits on the real Sheepfold meadow.
-const TOWN = [728, -910];
-export const BUILDINGS = [
-  { x: 712, z: -922, w: 16, d: 12, h: 5,   color: 0xd9a441 },   // bike co-op
-  { x: 744, z: -918, w: 12, d: 10, h: 4.5, color: 0xc9d6d0 },   // café
-  { x: 722, z: -896, w: 14, d: 10, h: 5,   color: 0xb5533c },   // general store
-  { x: 752, z: -896, w: 10, d: 9,  h: 4.5, color: 0xe8dcc0 },
-];
-// Workshops and shops. The co-op and two others are on the map from the start; the rest are sheds
-// in the woods to discover. Each sells parts from its own specialty (sells); some pour coffee, some
-// sell maps. New ones go at the end of the list: saves refer to workshops by position.
-// Outside each one, by the door on the side facing the trail: a shopkeeper, a repair stand with a
+// w runs east-west, d north-south, h is wall height. In the Fells the town sits on the real Sheepfold
+// meadow. Workshops and shops: the co-op and two others are on the map from the start; the rest are
+// sheds in the woods to discover. Each sells parts from its own specialty (sells); some pour coffee,
+// some sell maps. New ones go at the end of the list: saves refer to workshops by position.
+// A made-up map brings its own places (MAP.places), in the same shape as these.
+const FELLS = {
+  town: [728, -910],
+  buildings: [
+    { x: 712, z: -922, w: 16, d: 12, h: 5,   color: 0xd9a441 },   // bike co-op
+    { x: 744, z: -918, w: 12, d: 10, h: 4.5, color: 0xc9d6d0 },   // café
+    { x: 722, z: -896, w: 14, d: 10, h: 5,   color: 0xb5533c },   // general store
+    { x: 752, z: -896, w: 10, d: 9,  h: 4.5, color: 0xe8dcc0 },
+  ],
+  coop: { name: 'Sheepfold Bike Co-op', x: 712, z: -913, door: [712, -916], face: [0, 1], sells: ['drivetrain', 'brakes', 'hubs', 'frame'], coffee: true, maps: true },
+  sheds: [
+    ['Causeway Shed', 40, -420, true, ['bars', 'grips', 'saddle']],
+    ['Long Pond Hut', -560, -780, true, ['tyres', 'pedals', 'hubs']],
+    ['South Dam Shack', -60, 720, true, ['frame', 'cargo']],
+    ['East Woods Lean-to', 640, 140, true, ['drivetrain', 'bars', 'tyres']],
+    ['North Dam Kiosk', 330, -620, false, ['grips', 'pedals', 'saddle'], true, false],
+    ['West Gate Stall', -650, 300, false, ['tyres', 'cargo', 'brakes'], false, true],
+    ['Nanepashemet Hut', -330, -330, true, ['hubs', 'drivetrain']],
+    ['Hilltop Cabin', 560, 600, true, ['bars', 'frame', 'saddle'], true, false],
+  ],
+  spawn: { x: 722, z: -908, heading: Math.PI / 2 },   // outside the co-op, facing east down the street
+  sprints: ['Reservoir Trail', 'Skyline Trail', 'Nanepashemet Road', 'Middle Road', 'South Dam Road', 'Cranberry Pond Path',
+    'Silver Mine Path', "Molly's Spring Road", 'Chandler Road', 'Brooks Road', 'Gerry Hill Path', 'Red Cross Path'],
+  hides: [[708, -930.5, 'behind the co-op'], [722, -889.5, 'behind the general store']],
+};
+const PLACES = MAP.places || FELLS;
+const TOWN = PLACES.town;
+export const BUILDINGS = PLACES.buildings.map(b => ({ ...b }));
+const TOWN_BUILDINGS = BUILDINGS.length;
+// Outside each workshop, by the door on the side facing the trail: a shopkeeper, a repair stand with a
 // bike in it, and a bike leaning on the wall. door is the middle of that wall, face points out of it.
 const yard = (door, face) => {
   const at = (out, along) => [door[0] + face[0] * out + face[1] * along, door[1] + face[1] * out - face[0] * along];
   return { door, face, keeper: at(1.8, -0.6), stand: at(2.3, 2.0), parked: at(0.45, -2.1) };
 };
-export const WORKSHOPS = [{ name: 'Sheepfold Bike Co-op', x: 712, z: -913, hidden: false, sells: ['drivetrain', 'brakes', 'hubs', 'frame'], coffee: true, maps: true, ...yard([712, -916], [0, 1]) }];
-for (const [name, x, z, hidden, sells, coffee, maps] of [
-  ['Causeway Shed', 40, -420, true, ['bars', 'grips', 'saddle']],
-  ['Long Pond Hut', -560, -780, true, ['tyres', 'pedals', 'hubs']],
-  ['South Dam Shack', -60, 720, true, ['frame', 'cargo']],
-  ['East Woods Lean-to', 640, 140, true, ['drivetrain', 'bars', 'tyres']],
-  ['North Dam Kiosk', 330, -620, false, ['grips', 'pedals', 'saddle'], true, false],
-  ['West Gate Stall', -650, 300, false, ['tyres', 'cargo', 'brakes'], false, true],
-  ['Nanepashemet Hut', -330, -330, true, ['hubs', 'drivetrain']],
-  ['Hilltop Cabin', 560, 600, true, ['bars', 'frame', 'saddle'], true, false],
-]) {
+const { name: coopName, x: coopX, z: coopZ, sells: coopSells, coffee: coopCoffee, maps: coopMaps, door: coopDoor, face: coopFace } = PLACES.coop;
+export const WORKSHOPS = [{ name: coopName, x: coopX, z: coopZ, hidden: false, sells: coopSells, coffee: coopCoffee, maps: coopMaps, ...yard(coopDoor, coopFace) }];
+for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
   const [sx, sz, px, pz] = beside(x, z, 9);
   const face = Math.abs(px - sx) > Math.abs(pz - sz) ? [Math.sign(px - sx), 0] : [0, Math.sign(pz - sz)];
   BUILDINGS.push({ x: sx, z: sz, w: 6, d: 5, h: 3, color: hidden ? 0x7b6a55 : 0xa9864f });
   WORKSHOPS.push({ name, x: sx, z: sz, hidden, sells, coffee: !!coffee, maps: !!maps, ...yard([sx + face[0] * 3, sz + face[1] * 2.5], face) });
 }
-export const SPAWN = { x: 722, z: -908, heading: Math.PI / 2 };   // outside the co-op, facing east down the street
+export const SPAWN = PLACES.spawn;
 export const REACH = 16;                                // metres from a workshop at which it can be used
 
 // Ground is levelled under the town and under each shed. [x, z, flat radius, height]
-const SITES = [[...TOWN, 32, ground(...TOWN)], ...BUILDINGS.slice(4).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
-stamp(keepClear, ...TOWN, 36, 3);
+const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...BUILDINGS.slice(TOWN_BUILDINGS).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
+stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
 BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
 
 // ---- Lumps and hollows: a little made-up roughness on top of the real ground ----
@@ -219,7 +238,7 @@ rough = new Uint8Array(RN * RN);
 for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) {
   const x = i * 2 + 1 - HALF, z = j * 2 + 1 - HALF, g = grid[cell(x, z)];
   rough[j * RN + i] = g >= WATER0 || SITES.some(([sx, sz, flat]) => Math.hypot(x - sx, z - sz) < flat + 8) ? 0
-    : [keepClear[cell(x, z)] >= 2 ? 90 : 255, 0, 65, 150, 110, 0][g];
+    : [keepClear[cell(x, z)] >= 2 ? 90 : 255, 0, 65, 150, 110, 0, 255][g];   // bare rock keeps every edge
 }
 for (let pass = 0; pass < 2; pass++) {
   const next = new Uint8Array(RN * RN);
@@ -263,6 +282,20 @@ const ROLLERS = [];
   }
 }
 
+// Built jumps on a made-up map: [x, z, angle, length, height, kind], angle being the way you ride
+// it (heading: 0 is +z). A table is a kicker that steepens to its lip, a flat deck and a long landing
+// ramp; a drop is a long ramp up and a sudden edge; a roll is a pump-track roller. Both are 3.2 m wide at the top.
+export const JUMPS = MAP.jumps || [];
+const ease = t => t * t * (3 - 2 * t);
+function jumpHeight(x, z, [jx, jz, angle, len, h, kind]) {
+  const dx = x - jx, dz = z - jz, s = (dx * Math.sin(angle) + dz * Math.cos(angle)) / len + 0.5, side = Math.abs(dx * Math.cos(angle) - dz * Math.sin(angle));
+  if (s <= 0 || s >= 1 || side > 2.8) return 0;
+  const across = side < 1.6 ? 1 : ease(1 - (side - 1.6) / 1.2);
+  if (kind === 'roll') return across * h * 0.5 * (1 - Math.cos(2 * Math.PI * s));
+  if (kind === 'drop') return across * h * (s < 0.88 ? ease(Math.min(1, s / 0.6)) : Math.max(0, 1 - (s - 0.88) / 0.03));
+  return across * h * (s < 0.3 ? (s / 0.3) ** 1.7 : s < 0.55 ? 1 : ease(1 - (s - 0.55) / 0.45));
+}
+
 export function height(x, z) {
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
   if (g >= WATER0) return WATERS[g - WATER0].y - 0.6;           // the water is wading depth
@@ -275,6 +308,7 @@ export function height(x, z) {
     const d2 = (x - rx) ** 2 + (z - rz) ** 2;
     if (d2 < 60) h += roller(d2);
   }
+  for (const j of JUMPS) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   return h;
 }
 
@@ -285,6 +319,7 @@ for (let i = 0; i < 105000; i++) {
   const x = (rand() * 2 - 1) * HALF, z = (rand() * 2 - 1) * HALF, clear = keepClear[cell(x, z)];
   if (grid[cell(x, z)] === 0 && (clear === 0 || (clear === 2 && rand() < 0.05))) TREES.push([x, z, 0.8 + rand() ** 2 * 1.3, rand() < 0.42 ? 0 : 1]);
 }
+if (MAP.trees) TREES.push(...MAP.trees.filter(([x, z]) => !BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 2.5 && Math.abs(z - b.z) < b.d / 2 + 2.5)));   // a made-up map can plant its own: hedgerows, giants
 export const treeRadius = size => 0.16 + 0.1 * size;   // trunk radius in metres
 
 // Undergrowth: low bushes right up to the trail edge. They are only for looks. [x, z, size]
@@ -298,8 +333,9 @@ for (let i = 0; i < 40000; i++) {
 // ROCKS are [x, z, radius, height]; LOGS are [x, z, angle, length] and lie across the trail.
 export const ROCKS = [], LOGS = [];
 {
-  const quiet = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) < 60 || WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 30);
-  for (const p of PATHS) if (p.surface === 'dirt') {
+  const quiet = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) < 60 || WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 30)
+    || JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 15);   // nothing in the run-in or the landing of a jump
+  for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
     let since = 20 + rand() * 60;               // metres of trail since the last obstacle
     for (let i = 2; i < p.pts.length - 2; i += 2) {
       const [x, z] = [p.pts[i], p.pts[i + 1]], dx = p.pts[i + 2] - x, dz = p.pts[i + 3] - z, len = Math.hypot(dx, dz) || 1;
@@ -318,6 +354,7 @@ export const ROCKS = [], LOGS = [];
     const x = (rand() * 2 - 1) * HALF, z = (rand() * 2 - 1) * HALF;
     if (keepClear[cell(x, z)] === 0 && !quiet(x, z)) ROCKS.push([x, z, 0.7 + rand() ** 2 * 1.8, 0.6 + rand() * 1.5]);
   }
+  if (MAP.rocks) ROCKS.push(...MAP.rocks.filter(([x, z]) => !quiet(x, z)));   // a made-up map's own boulder fields and rock gardens
 }
 
 // Everything the bike can hit: [x, z, radius, height]. A log is a row of low posts.
@@ -399,8 +436,8 @@ for (const p of PATHS) if (p.surface !== 'road') {
 
 // ---- Sprints: timed runs along real named trails. pts is a point every 4 m or so; par is in seconds. ----
 export const SEGMENTS = [];
-for (const name of ['Reservoir Trail', 'Skyline Trail', 'Nanepashemet Road', 'Middle Road', 'South Dam Road', 'Cranberry Pond Path',
-  'Silver Mine Path', "Molly's Spring Road", 'Chandler Road', 'Brooks Road', 'Gerry Hill Path', 'Red Cross Path']) {
+for (const entry of PLACES.sprints) {
+  const [name, pace] = [].concat(entry);     // a made-up map can give a par speed in m/s: a climb is slower than a flat run
   let best = null;
   for (const p of PATHS) if (p.name === name) {
     const pts = [];                           // the stretch well inside the map, up to 650 m, with points filled in
@@ -411,7 +448,7 @@ for (const name of ['Reservoir Trail', 'Skyline Trail', 'Nanepashemet Road', 'Mi
       for (let k = 0; k < n; k++) pts.push(x1 + (x2 - x1) * k / n, z1 + (z2 - z1) * k / n);
       length += len;
     }
-    if (length >= 200 && (!best || length > best.length)) best = { name: `${name} sprint`, pts, length, par: length / (p.surface === 'dirt' ? 8 : 9.5) };
+    if (length >= 200 && (!best || length > best.length)) best = { name: `${name} sprint`, pts, length, par: length / (pace || (p.surface === 'dirt' ? 8 : 9.5)) };
   }
   if (best && !blocked(best.pts[0], best.pts[1])) SEGMENTS.push(best);
 }
@@ -471,6 +508,5 @@ export const SUMMITS = [];
   best(scan(20, (x, z) => { const v = wet(x, z, 14); return v >= 0.6 ? v : 0; }), 6, 'spit of land', 150);
   best(scan(50, (x, z) => keepClear[cell(x, z)] === 0 ? nearestPath(x, z)[0] - 60 : 0), 5, 'deep woods', 200);
   best([...TREES].sort((a, b) => b[2] - a[2]).slice(0, 300).map(([x, z, size]) => [size, x + treeRadius(size) + 1, z]), 4, 'giant tree', 200);
-  hide(708, -930.5, 'behind the co-op', 30);
-  hide(722, -889.5, 'behind the general store', 30);
+  for (const [x, z, spot] of PLACES.hides) hide(x, z, spot, 30);
 }

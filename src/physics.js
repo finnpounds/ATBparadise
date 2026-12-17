@@ -58,7 +58,7 @@ export function stepBike(b, input, dt, world) {
   let fx = Math.sin(b.heading), fz = Math.cos(b.heading);
   let vf = b.vx * fx + b.vz * fz;                      // speed along the bike
   b.surface = world.surfaceAt(b.x, b.z);
-  const surf = world.SURFACES[b.surface], T = b.tune, hard = b.surface === 'road';
+  const surf = world.SURFACES[b.surface], T = b.tune, hard = b.surface === 'road' || b.surface === 'rock';   // slickrock grips like pavement
   const roll = surf.roll * (hard ? T.rollHard : T.rollLoose), grip = surf.grip * (hard ? T.gripHard : T.gripLoose);
 
   // Two brakes. The front does most of the stopping; the rear is half as strong and locks into a

@@ -5,7 +5,7 @@
 // Browsers only allow sound after a key press or click, so nothing happens until start() is called.
 
 // Made-up tyre noise by surface, for when there are no recordings: [pitch of the rumble in Hz, loudness].
-const TYRE = { road: [1400, 0.05], gravel: [750, 0.17], dirt: [450, 0.1], grass: [300, 0.07], mud: [220, 0.1], water: [600, 0.15] };
+const TYRE = { road: [1400, 0.05], gravel: [750, 0.17], dirt: [450, 0.1], grass: [300, 0.07], mud: [220, 0.1], water: [600, 0.15], rock: [1100, 0.08] };
 // Which recording plays on each surface: [loop, speed it is played at, brightness in Hz, loudness].
 // Pavement has no recording (the one tried was all wind), so it uses the made-up noise.
 const ROLL = {
