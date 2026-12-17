@@ -202,10 +202,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
   fade rolls it hyzer as it slows; airspeed, so wind changes both) and a skid on landing. A throw: aim, aim up/down (W S, stick,
-  d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then hold to draw power and let go with the accuracy needle in
-  the green (it swings wider the harder you throw; past full is a little farther and much wilder). A gold line shows the flight in
+  d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then the throw as in Disc Golf Valley (Finn, 2026-12-17):
+  pull back (right stick down, or drag the mouse down) for power, tip it sideways to curve that way (adds up to 34° of hyzer or
+  anhyzer), flick back to throw; easing the stick back, or dragging back to the start, puts it away. Space or Cross held still
+  draws power, straight. A small random scatter grows with power. A gold line shows the flight in
   still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
-  (Finn asked for a putting view): finer power, steadier needle, camera at eye level zoomed on the basket. Wind is new each hole.
+  (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Wind is new each hole.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
   shows after each hole and at the end; `state.discHoles` keeps each hole's best.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
