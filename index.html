@@ -72,6 +72,10 @@
   #workshop li b i { float: right; font-style: normal; font-weight: 500; opacity: .7; white-space: nowrap; }
   #workshop li button { float: right; font-size: 12px; padding: 3px 8px; }
   #workshop li button:disabled { opacity: .4; cursor: default; }
+  #workshop li.lace { display: flex; align-items: center; gap: 4px; }
+  #workshop li.lace b { flex: 1; }
+  #workshop li.lace button { float: none; }
+  #workshop li.lace button.on { background: var(--orange); border-color: var(--orange); color: #fff; }
   #workshop .rigs div { display: flex; gap: 6px; margin-top: 6px; }
   #workshop .rigs input { flex: 1; min-width: 0; padding: 5px 7px; }
   #workshop button { border: 1px solid #c9cbc6; background: #fff; border-radius: 6px; padding: 5px 9px; cursor: pointer; }

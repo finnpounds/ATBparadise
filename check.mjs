@@ -245,7 +245,7 @@ for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schw
 }
 // A whole groupset on the stock bike, with a rear hub its cassette fits.
 const hubFor = cassette => PARTS.hubs.find(h => PARTS.cassette.find(c => c.id === cassette).fits.some(b => h.body.includes(b))).id;
-const grouped = id => ({ ...STOCK, ...unpack(id), hubs: hubFor(unpack(id).cassette) });
+const grouped = id => ({ ...STOCK, ...unpack(id), hubs: hubFor(unpack(id).cassette), rims: 'mavic-m231', cold: { [STOCK.frame]: PARTS.hubs.find(h => h.id === hubFor(unpack(id).cassette)).width } });
 for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shimano-deore-m6100', 'single-speed']) row('  ' + title(PARTS.drivetrain.find(p => p.id === id)) + ' group', grouped(id));
 
 // Compatibility. Every part can go on some bike, every groupset works on its own, the rigs go
@@ -278,7 +278,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const noFront = ride('front derailleur taken off', { frontMech: 'none' });
   const noRear = ride('rear derailleur taken off', { rearMech: 'none' });
   const ss = ride('single-speed chain', { chain: 'kmc-z1' });
-  const shortRd = ride('MegaRange 14–34 on a 28-tooth derailleur', { hubs: 'shimano-deore-freewheel-hub', cassette: 'shimano-megarange-7' });
+  const shortRd = ride('MegaRange 14–34 on a 28-tooth derailleur', { hubs: 'shimano-deore-freewheel-hub', cassette: 'shimano-megarange-7', cold: { [STOCK.frame]: 126 } });
   const vShort = ride('V-brakes on the short-pull levers', { brakes: 'shimano-xtr-m950-v' });
   const vLong = ride('V-brakes with long-pull levers', { brakes: 'shimano-xtr-m950-v', levers: 'shimano-xtr-m950-levers' });
   expect(base.gears === 21 && ninespeed.shift > thumbs.shift && thumbs.shift > base.shift && silver.shift > base.shift && sram.shift > base.shift, 'mismatched shifters do not shift worse');
@@ -288,6 +288,64 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     && why('tyres', PARTS.tyres.find(t => t.id === 'rene-herse-barlow-pass'), STOCK), 'parts that cannot go on are not locked');
   const drops = withPart(STOCK, 'bars', 'nitto-noodle', (slot, id) => slot !== 'levers' || id === 'cane-creek-scr5');
   expect(drops.levers === 'cane-creek-scr5' && drops.shifters === 'rivendell-silver2-barend', 'drop bars should bring road levers (an owned pair first) and bar-end shifters');
+}
+
+// Wheels and cables. Rims fit the frame's wheel size and need a braking surface; a hub needs a rim
+// with its drilling and must fit the frame's rear spacing; tyres suit a range of rim widths; shift
+// housing is locked off the brakes; brake housing on the gears and gummed cables shift worse; a bent
+// wheel rubs, a workshop-built wheel of better parts holds true longer; mud wears rims and cables.
+{
+  const { holesOf, tyreRange, wheelStrength, WHEEL } = await import('./src/catalogue.js');
+  const { knock, wear } = await import('./src/economy.js');
+  const part = (slot, id) => PARTS[slot].find(p => p.id === id);
+  for (const frame of PARTS.frame) expect(options('rims', { frame: frame.id }).length > 0, `no rim fits ${title(frame)}`);
+  for (const h of PARTS.hubs) expect(PARTS.rims.some(r => r.track !== false && holesOf(r, h)), `no rim is drilled for the ${title(h)}`);
+  for (const r of PARTS.rims) if (r.track !== false) expect(PARTS.frame.some(f => r.sizes.includes(f.wheel)), `no frame takes the ${title(r)}`);
+  for (const t of PARTS.tyres) for (const [wheel, [, w]] of Object.entries(t.fit))
+    expect(PARTS.rims.some(r => r.track !== false && r.sizes.includes(wheel) && w >= tyreRange(r.inner)[0] && w <= tyreRange(r.inner)[1]), `no rim takes the ${title(t)} in ${wheel}`);
+  const locked = [
+    ['rims', 'velocity-dyad', STOCK, 'a 700c rim on a 26" frame'],
+    ['rims', 'stans-flow-mk3', STOCK, 'a disc-only rim'],
+    ['hubs', 'white-industries-mi5', STOCK, 'a 28/32-hole hub on a 36-hole rim'],
+    ['hubs', 'shimano-deore-freewheel-hub', STOCK, 'a 126 mm hub in a 135 mm frame'],
+    ['hubs', 'shimano-fh-m730', { ...STOCK, frame: 'cannondale-m800-92' }, 'a 130 mm hub in a 135 mm aluminium frame'],
+    ['tyres', 'surly-extraterrestrial', { ...STOCK, rims: 'mavic-m231' }, 'a 63 mm tyre on a 17 mm rim'],
+    ['tyres', 'rene-herse-barlow-pass', { ...STOCK, frame: 'black-mountain-monstercross', rims: 'wtb-kom-light-i25' }, 'a 38 mm tyre on a 25 mm rim'],
+    ['brakeHousing', 'shimano-sis-sp', STOCK, 'shift housing on the brakes'],
+  ];
+  for (const [slot, id, build, what] of locked) expect(why(slot, part(slot, id), build), `not locked: ${what}`);
+  console.log('\nLocked, as they should be:\n' + locked.map(([slot, id, build, what]) => `  ${what}: ${why(slot, part(slot, id), build)}`).join('\n'));
+  const sprung = gearing(resolve({ ...STOCK, hubs: 'shimano-fh-m730', cassette: 'shimano-uniglide-6-13-30' })).notes.find(n => n.includes('mm hub'));
+  const coldSet = withPart({ ...STOCK, cold: { [STOCK.frame]: 126 } }, 'hubs', 'shimano-deore-freewheel-hub');
+  console.log(`  a 130 mm hub in the 135 mm Karakoram goes in: "${sprung}"; cold-set to 126 mm, the frame takes the freewheel hub (${coldSet.hubs === 'shimano-deore-freewheel-hub' ? 'yes' : 'no'})`);
+  expect(sprung && coldSet.hubs === 'shimano-deore-freewheel-hub', 'hub spacing: a 5 mm difference should go in with a note, and a cold-set frame should take the hub');
+  const swap = withPart(STOCK, 'rims', 'ritchey-vantage-comp', (s, id) => s !== 'hubs' || id === 'shimano-fh-m950');
+  expect(swap.rims === 'ritchey-vantage-comp' && holesOf(part('rims', swap.rims), part('hubs', swap.hubs)), 'a new rim should keep a hub it fits');
+
+  const shiftOn = h => rideStats({ ...STOCK, shiftHousing: h }).shift;
+  const sis = shiftOn('shimano-sis-sp'), coiled = shiftOn('shimano-brake-housing'), gore = shiftOn('gore-ride-on-shift');
+  const stopOn = (h, c = {}) => rideStats({ ...STOCK, brakeHousing: h }, c).stop;
+  console.log(`  rear shift: ${gore.toFixed(2)} s on Gore Ride-On, ${sis.toFixed(2)} s on SIS-SP, ${coiled.toFixed(2)} s through coiled brake housing; stop from 30: ${stopOn('jagwire-keb-red').toFixed(1)} m (Jagwire), ${stopOn('hardware-store').toFixed(1)} m (hardware store), ${stopOn('shimano-brake-housing', { brakeHousing: 0.2 }).toFixed(1)} m (gummed up)`);
+  expect(gore < sis && sis < coiled && stopOn('hardware-store') > stopOn('jagwire-keb-red') && stopOn('shimano-brake-housing', { brakeHousing: 0.2 }) > stopOn('shimano-brake-housing'), 'cables do not change how the bike shifts and stops');
+
+  const strong = wheelStrength(resolve({ ...STOCK, rims: 'bontrager-clyde', spokes: 'dt-swiss-competition' }));
+  const weak = wheelStrength(resolve({ ...PRESETS['XTR race bike'], rims: 'ritchey-vantage-comp', spokes: 'zinc-plated', hubs: 'white-industries-mi5', cassette: 'shimano-hg-8-11-30' }));
+  const drops = (strength, impact) => { const st = { true: 1 }; for (let i = 0; i < 10; i++) knock(st, impact, strength); return st.true; };
+  const rubbing = tuneFor(STOCK, { true: 0.5 }), trueT = tuneFor(STOCK);
+  console.log(`  wheel strength: stock ${wheelStrength(resolve(STOCK)).toFixed(2)}, Clyde rims on Competition spokes ${strong.toFixed(2)}, 32-hole Vantage Comp on zinc spokes with a radial front ${weak.toFixed(2)}`);
+  console.log(`  ten 7 m/s landings leave the stock wheels ${Math.round(drops(1, 7) * 100)}% true, the strong ones ${Math.round(drops(strong, 7) * 100)}%, the weak ones ${Math.round(drops(weak, 7) * 100)}%; ten 4 m/s ones ${Math.round(drops(1, 4) * 100)}%`);
+  console.log(`  wheels 50% true: road ${rideStats(STOCK, { true: 0.5 }).road.toFixed(1)} km/h (true ${rideStats(STOCK).road.toFixed(1)}), stop ${rideStats(STOCK, { true: 0.5 }).stop.toFixed(1)} m (${rideStats(STOCK).stop.toFixed(1)}), squeal ${rubbing.squeal}`);
+  expect(strong > 1.2 && weak < 0.8 && drops(strong, 7) > drops(1, 7) && drops(1, 7) > drops(weak, 7) && drops(1, 4) === 1, 'wheels do not hold true by their parts');
+  expect(rubbing.rub > 0 && rubbing.squeal && !trueT.squeal && rideStats(STOCK, { true: 0.5 }).road < rideStats(STOCK).road, 'a bent wheel does not rub');
+
+  const fresh = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])), free: false, odo: 0, lubed: 0 });
+  const dry = fresh(), muddy = fresh(), sealedMud = fresh();
+  sealedMud.build.shiftHousing = 'gore-ride-on-shift'; sealedMud.owned.shiftHousing['gore-ride-on-shift'] = 1;
+  for (const [st, surface] of [[dry, 'dirt'], [muddy, 'mud'], [sealedMud, 'mud']]) for (let i = 0; i < 100; i++) wear(st, 100, { surface, braking: 0.2 });
+  const pc = (st, slot) => Math.round(st.owned[slot][st.build[slot]] * 100);
+  console.log(`  10 km with the brakes on a fifth of the time: rims ${pc(dry, 'rims')}% after dirt, ${pc(muddy, 'rims')}% after mud; shift cable ${pc(dry, 'shiftHousing')}% after dirt, ${pc(muddy, 'shiftHousing')}% after mud, ${pc(sealedMud, 'shiftHousing')}% sealed in mud`);
+  expect(pc(muddy, 'rims') < pc(dry, 'rims') && pc(muddy, 'shiftHousing') < pc(dry, 'shiftHousing') && pc(sealedMud, 'shiftHousing') > pc(muddy, 'shiftHousing'), 'mud does not wear rims and cables, or sealed cables wear as fast');
+  expect(WHEEL.every(s => s in SLOTS), 'the wheel builder slots are not slots');
 }
 
 // Fit: the seatpost, stem spacers and bar roll move the saddle and the grips, and stay inside their limits.

@@ -543,15 +543,15 @@ export function saddle(part, M) {
 // ---- wheels ----
 // One hub: shell and flanges, axis along x. The rear hub carries a freehub body on its drive side.
 // Both have a quick-release lever on the left.
-export function hub(part, M, { rear = false, flangeX = 0.026 } = {}) {
+export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes?.[part.holes.length - 1] ?? 28 } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), fr = FLANGE[part.id] ?? 0.027;
   const king = part.id === 'chris-king-classic';
   rod(g, c, king ? 0.013 : 0.016, v(-flangeX, 0, 0), v(0, 0, 0), 10, king ? 0.019 : 0.016);
   rod(g, c, king ? 0.019 : 0.016, v(0, 0, 0), v(flangeX, 0, 0), 10, king ? 0.013 : 0.016);
   for (const x of [-flangeX, flangeX]) {
     discX(g, c, fr, 0.004, x, 0, 0, 16);
-    for (let k = 0; k < 14; k++) {          // spoke holes show as dark dots round the flange
-      const a = k / 14 * Math.PI * 2;
+    for (let k = 0; k < holes / 2; k++) {   // spoke holes show as dark dots round the flange
+      const a = k / (holes / 2) * Math.PI * 2;
       discX(g, M(0x3a3a3e), 0.0016, 0.0045, x, Math.cos(a) * fr * 0.8, Math.sin(a) * fr * 0.8, 4);
     }
   }

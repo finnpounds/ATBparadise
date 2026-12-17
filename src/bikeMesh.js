@@ -1,7 +1,7 @@
 // Draws a bike (and rider) from a build. Every part is made of simple shapes sized from the
 // catalogue's real numbers. Local axes: +z forward, +y up, -x is the rider's right (the drive side).
 import * as THREE from 'three';
-import { resolve } from './catalogue.js';
+import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, tread, orient, bake, TOOTH } from './partMesh.js';
 
@@ -20,8 +20,8 @@ function setTube(mesh, a, b) {
   return mesh;
 }
 
-function tube(parent, mat, radius, a, b) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, 12), mat);
+function tube(parent, mat, radius, a, b, sides = 12) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, sides), mat);
   m.castShadow = true;
   parent.add(m);
   return setTube(m, a, b);
@@ -116,17 +116,24 @@ export function buildBike(build, { rider = true } = {}) {
     };
     ring(L.R - w, w, BLACK);
     if (tyres.wall === 'tan') ring(L.R - w - 0.007, w, TAN).scale.z = 1.07;   // a little wider, so it shows on the sidewalls
-    ring(L.rim - 0.009, 0.011, SILVER);
     const knobs = tread(tyres, L.R, w * 2, mat(BLACK));
     if (knobs) g.add(knobs);
     const valve = shape(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), metal, v(0, L.rim - 0.025, 0));   // valve stem
     valve.rotation.x = Math.PI;
-    for (let i = 0; i < 14; i++) {  // 28 spokes, laced alternately to each hub flange
-      const a = i * Math.PI / 14, r = L.rim - 0.012, x = i % 2 ? 0.026 : -0.026, c = Math.cos(a), sn = Math.sin(a);
-      tube(g, metal, 0.0016, v(x, c * 0.022, sn * 0.022), v(0, c * r, sn * r));        // from the hub flange out to the rim
-      tube(g, metal, 0.0016, v(-x, -c * 0.022, -sn * 0.022), v(0, -c * r, -sn * r));
+    // The rim: a box-section hoop as wide as the rim really is, in its own colour.
+    const rim = shape(part('rims', spin), new THREE.TorusGeometry(L.rim - 0.009, 0.011, 8, 56), mat(parts.rims.color ?? SILVER), v(0, 0, 0));
+    rim.rotation.y = Math.PI / 2;
+    rim.scale.z = (parts.rims.inner + 5) / 22;
+    // Spokes, as many as the rim and hub are drilled for, alternately to each hub flange. Crossed
+    // lacing leaves the hub at an angle (k crossings: k × 720° / n round from the spoke's rim hole),
+    // leading and trailing in turn; radial spokes run straight out.
+    const n = parts.holes, cross = LACING[parts.lacing[at === rear ? 'rear' : 'front']].cross, spokes = part('spokes', spin), sm = mat(parts.spokes.color ?? SILVER);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2 * Math.PI / n, r = L.rim - 0.012, x = i % 2 ? 0.026 : -0.026;
+      const h = a + (Math.floor(i / 2) % 2 ? 1 : -1) * cross * 4 * Math.PI / n;
+      tube(spokes, sm, 0.0012, v(x, Math.cos(h) * 0.022, Math.sin(h) * 0.022), v(x * 0.15, Math.cos(a) * r, Math.sin(a) * r), 4);
     }
-    fit('hubs', spin, hubMesh(parts.hubs, mat, { rear: at === rear }));
+    fit('hubs', spin, hubMesh(parts.hubs, mat, { rear: at === rear, holes: n }));
     return spin;
   };
   const rearWheel = wheel(bike, rear), frontWheel = wheel(steer, rel(front));
@@ -147,6 +154,7 @@ export function buildBike(build, { rider = true } = {}) {
     }
     return { at: line[0].clone(), dir: line[1].clone().sub(line[0]).normalize() };
   };
+  const leverAt = {}, shifterAt = {};       // where each cable leaves the bars, by side, for the cables below
   for (const s of [-1, 1]) {
     const line = L.bar.line.map(p => clamp.clone().add(v(s * p[0], p[1], p[2])));
     for (let i = 0; i < line.length - 1; i++) {
@@ -163,6 +171,8 @@ export function buildBike(build, { rider = true } = {}) {
       ball(tape, wrap, 0.014, end);
       part('grips', steer).add(bake(tape));
       if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), line[2].clone().add(v(0, 0.008, -0.012)));
+      leverAt[s] = line[1].clone().lerp(line[2], 0.6).add(v(0, -0.01, 0));   // road cables run under the tape and come out by the stem
+      shifterAt[s] = leverAt[s];
     } else {
       const a = line[g0], dir = end.clone().sub(a);
       fit('grips', steer, orient(grip(parts.grips, mat, dir.length()), dir, s < 0), a);
@@ -170,15 +180,18 @@ export function buildBike(build, { rider = true } = {}) {
       if (parts.levers.id !== 'none') {             // the lever clamps inboard of the grip (and of a twist shifter)
         const at = back(line, g0, twist ? 0.068 : 0.012);
         fit('levers', steer, orient(lever(parts.levers, mat), dir, s < 0), at.at);   // lined up with the grip, even on a bend
+        leverAt[s] = at.at.clone().add(v(-s * 0.01, 0.012, 0.02));
       }
       if (sh.id !== 'none' && sh.type !== 'barend') {
         const at = back(line, g0, twist ? 0.055 : 0.045);
         fit('shifters', steer, orient(shifter(sh, mat), dir, s < 0), at.at);
+        shifterAt[s] = at.at.clone().add(v(-s * 0.012, 0.005, 0.015));
       }
     }
     if (sh.type === 'barend') {     // a lever plugged into the end of the bar
       const d = end.clone().sub(line[line.length - 2]);
       fit('shifters', steer, orient(shifter(sh, mat), d, s < 0), end);
+      shifterAt[s] = end.clone();
     }
   }
 
@@ -219,8 +232,58 @@ export function buildBike(build, { rider = true } = {}) {
 
   // Brakes: a pair of arms on the fork and on the seat stays, level with the rim.
   const bossY = rear.y + L.rim - 0.03;
-  fit('brakes', steer, brakeSet(brakes, mat), rel(along(front, crown, (bossY - front.y) / (crown.y - front.y))));
-  fit('brakes', bike, brakeSet(brakes, mat), along(rear, stayTop, (bossY - rear.y) / (stayTop.y - rear.y)));
+  const frontBrake = rel(along(front, crown, (bossY - front.y) / (crown.y - front.y))), rearBrake = along(rear, stayTop, (bossY - rear.y) / (stayTop.y - rear.y));
+  fit('brakes', steer, brakeSet(brakes, mat), frontBrake);
+  fit('brakes', bike, brakeSet(brakes, mat), rearBrake);
+
+  // Cables. Housing runs from each lever and shifter in a loop to a stop on the frame; bare wire runs
+  // along the tubes between stops; a last loop of housing reaches the rear brake and derailleur.
+  // Cantilevers stop the housing at a hanger above the brake, V-brakes at the noodle.
+  {
+    const wire = mat(0x8d9096), bare = (g, a, b) => tube(g, wire, 0.0008, a, b, 4);
+    const housing = (g, of, pts) => {
+      const h = parts[of], m = mat(h.color);
+      g.add(Object.assign(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, h.beads ? 0.0032 : 0.0025, 6), m), { castShadow: true }));
+    };
+    const vb = brakes.type !== 'canti', bh = brakes.type === 'mini-v' ? 0.08 : 0.105;
+    const stop = c => c.clone().add(vb ? v(0.05, bh + 0.05, 0) : v(0, 0.21, 0));   // where the housing ends above a brake
+    const lift = (a, b, up) => a.clone().lerp(b, 0.5).add(v(0, up, 0.06));
+    if (leverAt[1] && leverAt[-1]) {
+      const bf = part('brakeHousing', steer), br = part('brakeHousing', bike);
+      // Front: the left lever (rider's left is +x) to the front brake.
+      housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], stop(frontBrake), 0.08), stop(frontBrake)]);
+      // Rear: the right lever, round to a stop on the top tube behind the head tube, bare along it, then down to the brake.
+      const ttFront = along(headTop, cluster, 0.12).add(v(0.012, 0.02, 0)), ttBack = along(headTop, cluster, 0.9).add(v(0.012, 0.02, 0));
+      housing(bf, 'brakeHousing', [leverAt[-1], lift(leverAt[-1], rel(ttFront), 0.1), rel(ttFront).add(v(0.02, 0.03, 0.05)), rel(ttFront)]);
+      bare(br, ttFront, ttBack);
+      const rb = stop(rearBrake);
+      housing(br, 'brakeHousing', [ttBack, ttBack.clone().lerp(rb, 0.5).add(v(0.02, 0.03, -0.03)), rb]);
+      if (!vb) { bare(bf, stop(frontBrake), frontBrake.clone().add(v(0, 0.19, 0))); bare(br, rb, rearBrake.clone().add(v(0, 0.19, 0))); }
+    }
+    // Shift cables: under the down tube to the bottom bracket, then the right one along the chainstay
+    // to the rear derailleur and the left one up to the front derailleur.
+    const dtTop = along(headBot, bb, 0.12);
+    const sideOf = s => v(s * 0.018, -0.012, 0);
+    const toFrame = s => {
+      const g = part('shiftHousing', steer), end = rel(dtTop.clone().add(sideOf(s)));
+      housing(g, 'shiftHousing', [shifterAt[s], lift(shifterAt[s], end, 0.1), end.clone().add(v(s * 0.02, 0.04, 0.03)), end]);
+      const gb = part('shiftHousing', bike);
+      bare(gb, dtTop.clone().add(sideOf(s)), bb.clone().add(v(s * 0.012, -0.03, 0.03)));
+      return gb;
+    };
+    if (sh.id !== 'none' && parts.rearMech.id !== 'none' && shifterAt[-1]) {
+      const gb = toFrame(-1), csStop = along(bb, rear, 0.75).add(v(-0.028, 0.02, 0));
+      bare(gb, bb.clone().add(v(-0.012, -0.03, 0.03)), bb.clone().add(v(-0.028, -0.01, -0.03)));
+      bare(gb, bb.clone().add(v(-0.028, -0.01, -0.03)), csStop);
+      const rd = upper.clone().add(v(-0.012, 0.01, 0.02));
+      housing(gb, 'shiftHousing', [csStop, csStop.clone().lerp(rd, 0.5).add(v(-0.02, 0.05, 0.02)), rd]);
+    }
+    if (sh.id !== 'none' && sh.front && parts.frontMech.id !== 'none' && shifterAt[1]) {
+      const gb = toFrame(1), fd = bb.clone().addScaledVector(seatDir, 0.1).add(v(-0.02, 0, 0.02));
+      bare(gb, bb.clone().add(v(0.012, -0.03, 0.03)), bb.clone().add(v(-0.01, -0.03, -0.02)));
+      bare(gb, bb.clone().add(v(-0.01, -0.03, -0.02)), fd);
+    }
+  }
 
   // Cargo
   const deckY = 2 * L.R + 0.03;

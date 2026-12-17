@@ -1,15 +1,18 @@
 // How a build rides: turns the chosen parts into the numbers the physics uses, and measures the result.
-import { resolve, gearing } from './catalogue.js';
+import { resolve, gearing, wheelStrength } from './catalogue.js';
 import { layout } from './geometry.js';
 import { createBike, stepBike, G_PUSH } from './physics.js';
 import { SURFACES } from './world.js';
 
 const clamp01 = x => Math.max(0, Math.min(1, x));
 
-// condition: how good each fitted part is, 0 to 1, by slot. Missing means as new.
+// condition: how good each fitted part is, 0 to 1, by slot, and how true the wheels are (true). Missing means as new.
 export function tuneFor(build, condition = {}) {
   const p = resolve(build), c = slot => condition[slot] ?? 1, gear = gearing(p);
-  const drive = (c('chain') + c('cassette') + c('rearMech')) / 3;   // how clean and straight the shifting parts are
+  const drive = (c('chain') + c('cassette') + c('rearMech') + c('shiftHousing')) / 4;   // how clean and straight the shifting parts and cable are
+  // A wheel knocked out of true rubs the brake pads once in every turn: drag, a squeal, and brakes
+  // that grab and let go. Under 85% true it starts to rub.
+  const rub = Math.max(0, (0.85 - (condition.true ?? 1)) / 0.85);
   // float: how well the tyre rides on top of soft ground, 0 at 32 mm wide to 1 at 60 mm.
   // The numbers are centred on a 53 mm, fairly knobby tyre.
   // Handling from the frame. Trail (how far the tyre's contact patch sits behind where the steering
@@ -25,8 +28,8 @@ export function tuneFor(build, condition = {}) {
   // it is so soft the rim bottoms out on a hard landing.
   const psi = (p.fit?.psi || 0) / 10;
   return {
-    rollHard: Math.max(0.4, 1 + knob + 0.3 * float) * (1 - 0.15 * psi),        // knobs and width drag on pavement
-    rollLoose: (1 - 0.6 * float - 0.15 * knob) * (1 + 0.12 * psi),            // width floats, knobs dig in a little
+    rollHard: Math.max(0.4, 1 + knob + 0.3 * float) * (1 - 0.15 * psi) * (1 + 0.8 * rub),        // knobs and width drag on pavement
+    rollLoose: (1 - 0.6 * float - 0.15 * knob) * (1 + 0.12 * psi) * (1 + 0.5 * rub),            // width floats, knobs dig in a little
     gripHard: (1 - 0.1 * knob) * (0.85 + 0.15 * c('tyres')) * (1 - 0.04 * psi),              // perished rubber grips less
     gripLoose: (1 + 0.5 * knob + 0.3 * float) * (0.85 + 0.15 * c('tyres')) * (1 - 0.1 * psi),
     rimHit: Math.max(2.5, 3.5 + 2.5 * psi + 4 * clamp01((p.tyres.width - 32) / 28)),   // m/s into the ground that bottoms the rim out
@@ -36,8 +39,11 @@ export function tuneFor(build, condition = {}) {
     shiftTime: 0.06 + 0.5 * (1 - gear.shift * (0.5 + 0.5 * drive)),
     eff: 0.88 + 0.08 * c('chain') + 0.04 * c('cassette'),    // a dirty chain and worn cogs waste effort
     aero: 1.15 - 0.3 * (layout(p).lean - 10) / 52,          // sitting upright catches more wind
-    brake: p.brakes.power * gear.brake * (0.6 + 0.4 * c('brakes')),   // mismatched levers lose power
-    squeal: c('brakes') < 0.6,                               // glazed pads squeal
+    // Mismatched levers lose power, and so do worn pads, a gummed-up cable, a worn rim and a bent wheel.
+    brake: p.brakes.power * gear.brake * (0.6 + 0.4 * c('brakes')) * (0.85 + 0.15 * c('brakeHousing')) * (0.85 + 0.15 * c('rims')) * (1 - 0.3 * rub),
+    squeal: c('brakes') < 0.6 || rub > 0.15,                 // glazed pads squeal, and so does a rim rubbing them
+    rub,                                                     // 0 for true wheels, up to 1
+    wheel: wheelStrength(p),                                 // how well the wheels hold true
     quick: clampTo(0.07 / Math.max(0.03, trail) * 1.07 / wheelbase, 0.7, 1.4),
     lift: clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4),
     wheelbase,

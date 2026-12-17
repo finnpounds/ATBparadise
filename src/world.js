@@ -504,7 +504,7 @@ export const SUMMITS = [];
 // so those keep their numbers (saves remember stashes by number). spot says what kind of place. ----
 {
   const taken = new Set([...LOOT.map(l => l[1]), ...Object.values(STOCK)]);
-  const slots = ['frame', 'bars', 'tyres', 'drivetrain', 'hubs', 'brakes', 'saddle', 'pedals', 'grips', 'cargo'];
+  const slots = ['frame', 'bars', 'tyres', 'drivetrain', 'hubs', 'brakes', 'saddle', 'pedals', 'grips', 'cargo', 'rims', 'spokes', 'brakeHousing'];
   let n = 0;
   // Hides the next thing on the nearest free dry ground within 4 m of (x, z), if no stash is within gap metres.
   const hide = (x, z, spot, gap = 60) => {
