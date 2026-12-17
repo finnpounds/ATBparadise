@@ -3,7 +3,7 @@
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
 import * as THREE from 'three';
-import { SLOTS, TABS, GROUPS, slotsIn, PARTS, PRESETS, FIT, fitOf, why, needs, gearing, resolve, withPart, normalise, title, detail } from './catalogue.js';
+import { SLOTS, TABS, GROUPS, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail } from './catalogue.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
 import { rideStats } from './tune.js';
 import { lowestPost } from './geometry.js';
@@ -92,6 +92,17 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     }
   }
 
+  // The ride numbers under the bike, measured on the build as it stands.
+  function showStats(build) {
+    const s = rideStats(build, conditions()), gear = gearing(resolve(build));
+    el.stats.innerHTML = [
+      ['Road', `${s.road.toFixed(0)} km/h`], ['Dirt', `${s.dirt.toFixed(0)} km/h`], ['Mud', `${s.mud.toFixed(0)} km/h`],
+      ['Dirt grip', `${s.grip.toFixed(2)} g`], ['Steepest climb', `${s.climb.toFixed(0)}%`],
+      ['Stop from 30', `${s.stop.toFixed(1)} m`], ['Gears', `${gear.rings.length * gear.cogs.length}`], ['Shift', `${s.shift.toFixed(2)} s`], ['Comfort', `${s.comfort}/10`], ['Carries', `${s.carry}`],
+      ['Steering', `${s.steering > 1.08 ? 'quick' : s.steering < 0.92 ? 'calm' : 'neutral'} · ${s.trail.toFixed(0)} mm trail`],
+    ].map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
+  }
+
   function refresh() {
     const build = getBuild(), p = resolve(build), s = rideStats(build, conditions()), gear = gearing(p);
     el.title.textContent = [p.frame.year, title(p.frame)].filter(Boolean).join(' ');
@@ -152,16 +163,13 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // The seatpost goes down only as far as this frame lets it: a tall frame stops it sooner.
     const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : FIT[k][0], at = k => Math.max(low(k), fitOf(build)[k]);
     const fitRows = () => head('Set the bike up') + FITS.map(([k, label, unit, step]) =>
-      `<li class="none"><b>${label} <i>${fitText(at(k), unit)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
-      + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward.');
+      `<li class="none"><b>${label} <i>${fitText(at(k), unit, build)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
+      + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward.')
+      + none('Tyre pressure: firm is quick on pavement; soft grips, rolls better over roots and rocks and shakes you less, but a hard landing can bottom the rim out.');
     el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'shop' ? shopList()
       : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + PARTS[of].map(part => row(of, part)).join('')).join('')
       : warnings() + bag() + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(of, part))).join('');
-    el.stats.innerHTML = [
-      ['Road', `${s.road.toFixed(0)} km/h`], ['Dirt', `${s.dirt.toFixed(0)} km/h`], ['Mud', `${s.mud.toFixed(0)} km/h`],
-      ['Dirt grip', `${s.grip.toFixed(2)} g`], ['Steepest climb', `${s.climb.toFixed(0)}%`],
-      ['Stop from 30', `${s.stop.toFixed(1)} m`], ['Gears', `${gear.rings.length * gear.cogs.length}`], ['Shift', `${s.shift.toFixed(2)} s`], ['Comfort', `${s.comfort}/10`], ['Carries', `${s.carry}`],
-    ].map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
+    showStats(build);
     const rigs = { ...PRESETS, ...savedRigs() }, mine = savedRigs();
     const current = Object.keys(rigs).find(n => same(rigs[n], build));
     el.rigs.innerHTML = `<option value="">${current ? '' : 'Unsaved build'}</option>` + Object.keys(rigs).map(n =>
@@ -217,14 +225,16 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     el.chip.classList.add('show');
   }
   // Dragging a fit slider re-builds the bike straight away, without redrawing the list under the pointer.
-  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2]];
-  const fitText = (n, unit) => `${n > 0 ? '+' : ''}${n}${unit === '°' ? '°' : ' mm'}`;
+  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['psi', 'Tyre pressure', 'psi', 1]];
+  const fitText = (n, unit, build) => unit === 'psi' ? `${psiFor(resolve(build).tyres.width, n)} psi`
+    : `${n > 0 ? '+' : ''}${n}${unit === '°' ? '°' : ' mm'}`;
   el.parts.addEventListener('input', e => {
     const k = e.target.dataset.fit;
     if (!k) return;
     setBuild({ ...getBuild(), fit: { ...fitOf(getBuild()), [k]: +e.target.value } });
     rebuild();
-    e.target.parentElement.querySelector('i').textContent = fitText(+e.target.value, FITS.find(f => f[0] === k)[2]);
+    showStats(getBuild());                 // pressure changes the ride numbers
+    e.target.parentElement.querySelector('i').textContent = fitText(+e.target.value, FITS.find(f => f[0] === k)[2], getBuild());
   });
   const showChip = name => say(SLOTS[name], title(resolve(getBuild())[name]));
 
