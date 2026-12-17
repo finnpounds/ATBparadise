@@ -749,6 +749,73 @@ export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes
   return bake(g);
 }
 
+// ---- frames ----
+// How a frame is joined and painted, where its catalogue entry doesn't say. joins: 'lugs' (sleeves with
+// pointed tips round each joint; Bridgestone, Rivendell, Miyata and other Japanese lugged frames, and Trek's
+// bonded aluminium 8000 with bare alloy lugs), 'fillet' (smooth brass fillets: Ritchey, Breezer), 'smooth'
+// (welds sanded smooth: Klein), else 'tig' (a weld bead round each joint). scheme: 'fade' (into second, by
+// height), 'panels' (head tube and a seat-tube band in second: Rivendell's cream), 'splatter' (flecks of second).
+// dropout: 'forged' (vertical, with a hanger; most frames before 2000) or 'plate' (flat plates, later frames).
+// Joins and schemes for the 1980s-90s frames are from photos looked at on 2026-12-17 (Bridgestone MB-1/MB-3/MB-4
+// lugs and white head-tube panels) and from memory; treat them as looks, not history.
+const FRAMELOOK = {
+  'bridgestone-mb1-93': { joins: 'lugs' }, 'bridgestone-mb0-91': { joins: 'lugs' }, 'bridgestone-mb2-91': { joins: 'lugs' },
+  'bridgestone-mb3-92': { joins: 'lugs' }, 'bridgestone-xo1-92': { joins: 'lugs' },
+  'miyata-ridge-runner-87': { joins: 'lugs' }, 'ross-mt-hood-85': { joins: 'lugs' }, 'diamondback-ascent-87': { joins: 'lugs' },
+  'trek-8000-93': { joins: 'lugs', lug: 0xc4c8cf },
+  'rivendell-atlantis': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 }, 'rivendell-sam-hillborne': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 },
+  'rivendell-appaloosa': { scheme: 'panels', second: 0xeee4c8 }, 'rivendell-clem-smith-jr': { scheme: 'panels', second: 0xeee4c8 },
+  'ritchey-p23-91': { joins: 'fillet', scheme: 'fade', second: 0xf0c020 }, 'ritchey-outback-89': { joins: 'fillet' },
+  'breezer-series-1-77': { joins: 'fillet' }, 'breezer-lightning-91': { joins: 'fillet' },
+  'klein-attitude-91': { joins: 'smooth', scheme: 'fade', second: 0x3a2a8a }, 'klein-adroit-95': { joins: 'smooth', scheme: 'fade', second: 0x1f6f9a },
+  'fat-chance-yo-eddy-91': { scheme: 'fade', second: 0x2f9a4a }, 'ibis-mojo-93': { scheme: 'fade', second: 0x2a2a6a },
+  'rocky-mountain-blizzard-92': { scheme: 'splatter', second: 0xf2f2f2 }, 'kona-explosif-93': { scheme: 'splatter', second: 0xe8e0c0 },
+  'gary-fisher-hoo-koo-e-koo-92': { scheme: 'fade', second: 0x1a1a1e },
+};
+export function frameLook(f) {
+  const own = FRAMELOOK[f.id] ?? {};
+  return { joins: own.joins ?? 'tig', scheme: own.scheme ?? 'solid', second: own.second ?? 0xffffff, lug: own.lug,
+    dropout: own.dropout ?? ((f.year ?? 2000) < 2000 ? 'forged' : 'plate') };
+}
+// A joint where tubes meet at `at`, each leaving along a unit vector in dirs with radius r. Lugs are sleeves
+// ending in points; fillets a smooth swelling; TIG welds a bead round each tube; smooth welds a slight swell.
+export function joint(g, m, kind, at, dirs, r) {
+  if (kind === 'lugs') for (const d of dirs) {
+    const len = 0.024, q = new THREE.Quaternion().setFromUnitVectors(UP, d);
+    const sleeve = put(g, new THREE.CylinderGeometry(r * 1.16, r * 1.16, len, 12), m);
+    sleeve.position.copy(at).addScaledVector(d, len / 2); sleeve.quaternion.copy(q);
+    const tip = put(g, new THREE.ConeGeometry(r * 1.12, 0.022, 12, 1, true), m);       // the lug's point, tapering onto the tube
+    tip.position.copy(at).addScaledVector(d, len + 0.011); tip.quaternion.copy(q);
+  } else if (kind === 'fillet' || kind === 'smooth') {
+    const b = put(g, new THREE.SphereGeometry(r * (kind === 'fillet' ? 1.35 : 1.2), 12, 8), m);
+    b.position.copy(at);
+    for (const d of dirs) {
+      const q = new THREE.Quaternion().setFromUnitVectors(UP, d), c = put(g, new THREE.CylinderGeometry(r * 1.02, r * 1.3, 0.02, 12, 1, true), m);
+      c.position.copy(at).addScaledVector(d, 0.01); c.quaternion.copy(q);
+    }
+  } else for (const d of dirs) {
+    const t = put(g, new THREE.TorusGeometry(r * 1.02, 0.0016, 4, 14), m);
+    t.position.copy(at).addScaledVector(d, r * 1.1); t.quaternion.setFromUnitVectors(v(0, 0, 1), d);
+  }
+}
+// A rear dropout at the axle, x = side: a flat plate between the stays' ends, slotted for the axle. forged ones
+// carry a derailleur hanger below on the drive side.
+export function dropout(g, m, at, chain, seat, style, hanger) {
+  const sh = new THREE.Shape(), c2 = [chain.z * 0.035, chain.y * 0.035], s2 = [seat.z * 0.035, seat.y * 0.035];
+  const w = style === 'plate' ? 0.014 : 0.011;
+  sh.moveTo(c2[0] - chain.y * w, c2[1] + chain.z * w);
+  sh.lineTo(c2[0] + chain.y * w, c2[1] - chain.z * w);
+  if (hanger) { sh.lineTo(0.004, -0.02); sh.lineTo(-0.012, -0.03); sh.lineTo(-0.016, -0.016); }
+  sh.absarc(0, 0, w, Math.PI * 1.15, Math.PI * (style === 'plate' ? 0.6 : 0.75), true);
+  sh.lineTo(s2[0] - seat.y * w, s2[1] + seat.z * w);
+  sh.lineTo(s2[0] + seat.y * w, s2[1] - seat.z * w);
+  sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: style === 'plate' ? 0.006 : 0.005, bevelEnabled: false, curveSegments: 5 });
+  geo.translate(0, 0, -0.0025);
+  geo.rotateY(-Math.PI / 2);
+  put(g, geo, m, [at.x, at.y, at.z]);
+}
+
 // ---- disc brakes ----
 export const ROTOR_X = 0.034;     // the rotor's plane, left of the hub's centre (+x), front and rear
 

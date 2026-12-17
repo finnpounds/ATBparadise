@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -35,6 +35,8 @@ function shape(parent, geometry, mat, at) {
   return m;
 }
 const ball = (parent, mat, r, at) => shape(parent, new THREE.SphereGeometry(r, 14, 10), mat, at);
+// A unit vector square to d.
+const perpTo = d => (Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).cross(d).normalize();
 
 // A flat rectangle of tubing, centred on c, w wide (x) and l long (z).
 function rect(parent, mat, r, c, w, l) {
@@ -80,29 +82,84 @@ export function buildBike(build, { rider = true } = {}) {
   bike.add(steer);
   const rel = p => p.clone().sub(pivot);
 
-  // Frame
-  const fr = part('frame', bike), k = f.fat;
+  // Frame: tubes in the frame's paint scheme, joined by lugs, fillets or weld beads (frameLook), with
+  // dropouts, a BB shell, a chainstay bridge, bottle bosses and a seat binder.
+  const fr = part('frame', bike), k = f.fat, look = frameLook(f), factory = parts.paint.color == null;
   const stayTop = f.triple ? along(cluster, headTop, 0.17) : cluster;   // GT's triple triangle: stays run on to the top tube
   const seatTop = cluster.clone().addScaledVector(seatDir, 0.03);
-  tube(fr, paint, 0.016 * k, bb, seatTop);
-  tube(fr, paint, 0.015 * k, cluster, headTop.clone().addScaledVector(steerer, 0.02));
-  tube(fr, paint, 0.018 * k, bb, headBot.clone().addScaledVector(steerer, -0.02));
-  tube(fr, paint, 0.021 * k, headTop, headBot);
-  tube(fr, paint, 0.022 * k, v(-0.035, bb.y, bb.z), v(0.035, bb.y, bb.z));
+  const scheme = factory ? look.scheme : 'solid', second = mat(look.second);
+  const base = new THREE.Color(parts.paint.color ?? f.color), to = new THREE.Color(look.second);
+  const lo = bb.y - 0.05, hi = headTop.y + 0.02;
+  // The paint at a point: a fade runs from the frame's colour low down into the second colour up top, in six bands.
+  const coat = p => scheme !== 'fade' ? paint : mat(base.clone().lerp(to, Math.round(Math.max(0, Math.min(1, (p.y - lo) / (hi - lo))) * 6) / 6 * 0.85).getHex());
+  const ptube = (r, a, b) => {
+    const n = scheme === 'fade' ? Math.max(1, Math.ceil(a.distanceTo(b) / 0.06)) : 1;
+    for (let i = 0; i < n; i++) { const p = a.clone().lerp(b, i / n), q = a.clone().lerp(b, (i + 1) / n); tube(fr, coat(p.clone().lerp(q, 0.5)), r, p, q); }
+  };
+  const ttEnd = headTop.clone().addScaledVector(steerer, 0.02), dtEnd = headBot.clone().addScaledVector(steerer, -0.02);
+  ptube(0.016 * k, bb, seatTop);
+  ptube(0.015 * k, cluster, ttEnd);
+  ptube(0.018 * k, bb, dtEnd);
+  tube(fr, scheme === 'panels' ? second : coat(headTop), 0.021 * k, headTop, headBot);
+  if (scheme === 'panels') tube(fr, second, 0.0165 * k, along(bb, cluster, 0.45), along(bb, cluster, 0.75));   // the seat-tube band
+  tube(fr, coat(bb), 0.021 * k, v(-0.034, bb.y, bb.z), v(0.034, bb.y, bb.z));                              // BB shell, 68 mm
   tube(fr, metal, 0.02 * k, seatTop.clone().addScaledVector(seatDir, -0.012), seatTop);                 // seat collar
+  tube(fr, metal, 0.0035, seatTop.clone().add(v(-0.016 * k, -0.006, -0.02 * k)), seatTop.clone().add(v(0.016 * k, -0.006, -0.02 * k)), 6);   // binder bolt
   for (const end of [headTop, headBot]) tube(fr, metal, 0.024 * k, end.clone().addScaledVector(steerer, -0.008), end.clone().addScaledVector(steerer, 0.008));   // headset cups
+  const chainDir = s => bb.clone().add(v(s * 0.02, 0, 0)).sub(rear.clone().add(side(s))).normalize();
   for (const s of [-1, 1]) {
-    tube(fr, paint, 0.01 * k, rear.clone().add(side(s)), bb.clone().add(v(s * 0.02, 0, 0)));
-    tube(fr, paint, 0.008 * k, rear.clone().add(side(s)), stayTop.clone().add(v(s * (f.triple ? 0.024 : 0.012), 0, 0)));
-    ball(fr, paint, 0.014, rear.clone().add(side(s)));                                                    // dropout
+    const drop = rear.clone().add(side(s)), stayEnd = stayTop.clone().add(v(s * (f.triple ? 0.024 : 0.012), 0, 0));
+    ptube(0.01 * k, drop.clone().addScaledVector(chainDir(s), 0.03), bb.clone().add(v(s * 0.02, 0, 0)));
+    ptube(0.008 * k, drop.clone().addScaledVector(stayEnd.clone().sub(drop).normalize(), 0.03), stayEnd);
+    dropout(fr, coat(rear), drop, chainDir(s).setX(0).normalize(), stayEnd.clone().sub(drop).setX(0).normalize(), look.dropout, s < 0);
   }
+  tube(fr, coat(bb), 0.006 * k, along(bb, rear, 0.17).add(side(-0.38)), along(bb, rear, 0.17).add(side(0.38)), 8);   // chainstay bridge
+  for (const t of [0.42, 0.6]) tube(fr, metal, 0.0028, along(bb, headBot, t).add(v(0, 0.018 * k, 0)), along(bb, headBot, t).add(v(0, 0.023 * k, 0)), 6);   // bottle bosses
+  // Joints, in the paint (or bare alloy lugs).
+  const jm = look.lug != null ? mat(look.lug) : null, dir = (a, b) => b.clone().sub(a).normalize();
+  const j = (at, to, r) => joint(fr, jm ?? coat(at), look.joins, at, [dir(at, to)], r);
+  j(ttEnd, cluster, 0.015 * k); j(dtEnd, bb, 0.018 * k);
+  if (look.joins === 'lugs') { j(headTop, headBot, 0.021 * k); j(headBot, headTop, 0.021 * k); }
+  j(cluster, bb, 0.016 * k); j(cluster, headTop, 0.015 * k);
+  j(bb, cluster, 0.016 * k); j(bb, headBot, 0.018 * k);
+  for (const s of [-1, 1]) {
+    const c = cluster.clone().add(v(s * 0.012, 0, 0));
+    if (!f.triple) j(c, rear.clone().add(side(s)), 0.008 * k);
+    j(bb.clone().add(v(s * 0.02, 0, 0)), rear.clone().add(side(s)), 0.01 * k);
+  }
+  if (scheme === 'splatter') {                 // flecks of a second colour, the same on every build of the frame
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const runs = [[bb, seatTop, 0.016], [cluster, ttEnd, 0.015], [bb, dtEnd, 0.018]];
+    for (let i = 0; i < 90; i++) {
+      const [a0, b0, r] = runs[i % 3], p = a0.clone().lerp(b0, 0.1 + rnd() * 0.8), ang = rnd() * Math.PI * 2;
+      const d = dir(a0, b0), x = perpTo(d), y = d.clone().cross(x);
+      const fleck = ball(fr, second, 0.0022 + rnd() * 0.002, p.addScaledVector(x, Math.cos(ang) * r * k).addScaledVector(y, Math.sin(ang) * r * k));
+      fleck.scale.setScalar(0.5);
+      fleck.geometry = new THREE.SphereGeometry(fleck.geometry.parameters.radius, 5, 3);
+    }
+  }
+  // Fork: a flat crown on lugged and fillet frames, a unicrown on welded ones; blades that run straight down
+  // the steering axis and bend forward to the dropouts (the rake).
   const fork = part('frame', steer), crown = headBot.clone().addScaledVector(steerer, 0.025);
-  const forkPaint = parts.paint.color == null && f.forkColor ? mat(f.forkColor) : paint;   // some frames came with a contrasting fork
-  tube(fork, forkPaint, 0.014, rel(crown).add(side(-1)), rel(crown).add(side(1)));
-  for (const s of [-1, 1]) {
-    tube(fork, forkPaint, 0.012, rel(crown).add(side(s)), rel(front).add(side(s)));
-    ball(fork, forkPaint, 0.014, rel(crown).add(side(s)));
+  const forkPaint = factory && f.forkColor ? mat(f.forkColor) : coat(bb);   // some frames came with a contrasting fork
+  const uni = look.joins === 'tig' || look.joins === 'smooth';
+  if (!uni) {
+    const cb = shape(fork, new THREE.BoxGeometry(0.13, 0.024, 0.034), forkPaint, rel(crown));
+    cb.quaternion.setFromUnitVectors(UP, steerer.clone().negate());
   }
+  for (const s of [-1, 1]) {
+    const top = rel(crown).add(side(s)), tip = rel(front).add(side(s)), down = steerer.clone();
+    const along1 = tip.clone().sub(top).dot(down), bend = top.clone().addScaledVector(down, along1 - 0.09);
+    const mid = bend.clone().lerp(tip, 0.5).addScaledVector(down, 0.012);
+    if (uni) tube(fork, forkPaint, 0.013, rel(crown).add(v(s * 0.018, -0.01, 0)), top);   // the unicrown's shoulders
+    else ball(fork, forkPaint, 0.014, top);
+    tube(fork, forkPaint, 0.013, top, bend, 10);
+    tube(fork, forkPaint, 0.0115, bend, mid, 10);
+    tube(fork, forkPaint, 0.0105, mid, tip, 10);
+    shape(fork, new THREE.BoxGeometry(0.005, 0.03, 0.022), forkPaint, tip.clone().add(v(0, 0.008, 0)));   // fork end
+  }
+  if (uni) tube(fork, forkPaint, 0.016, rel(crown).add(v(0, 0.012, 0)), rel(crown).add(v(0, -0.012, 0)));
 
   // Wheels: tyre (with knobs if it has them), rim, spokes and hub. Each spins about its axle.
   // Disc brakes: a rotor on each hub (the build's rotors, or a plain 160 if it has none) and a caliper behind
