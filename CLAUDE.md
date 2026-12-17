@@ -148,8 +148,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   with the reason (tyre wheel size, cassette vs hub fitting, levers and shifters vs flat or drop bars);
   a part that goes on but doesn't suit the rest is allowed, and `gearing()` says what it costs (lost gears,
   slower or jumpy shifts, weak brakes). Friction shifters work with anything.
-- Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, or stopped with a
-  camp stove starts disc golf, the biathlon or coffee outside. Aim with A D W S or the left stick, hold Space or
+- Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
+  6 m/s), or stopped with a camp stove opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
+  Space/1 or Cross, 2 or Triangle; Esc or Circle closes it). The range offers practice (five cans now, no clock) or the biathlon race.
+  The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up does not restart until you leave its gate. Aim with A D W S or the left stick, hold Space or
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
   Kendama by the water: a bench (`KENDAMA` in venues.js); press in the green window three times running to land a trick and
   open the next of eight. Places to play show on both maps as icons in white discs (`icon` on a mark).
