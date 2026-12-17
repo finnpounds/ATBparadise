@@ -1,5 +1,6 @@
 // The player's progress: the build on the bike, the parts they own and what shape each is in,
 // tune-up kits, caps, and what has been found. Kept in the browser between visits.
+import { freshGear } from './gear.js';
 import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
 import { MAP_ID } from './maps.js';
 
@@ -38,6 +39,7 @@ const fresh = () => ({
   discBest: null,  // fewest throws for a full round of disc golf
   biathlonBest: null,   // fastest biathlon, seconds, penalties included
   stove: false,    // a camp stove, for coffee outside
+  gear: freshGear(),  // discs and slingshots (gear.js)
   beans: 0,        // pots of coffee left in the bag of beans
   brewedAt: [],    // summits where coffee has been made, by index
   kendama: 0,      // how many kendama goals are done (kendama.js GOALS); the first game counted its tricks in order

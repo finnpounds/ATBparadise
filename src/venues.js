@@ -159,3 +159,18 @@ export const CAFE = (() => {
   const out = (fx ? cafe.w : cafe.d) / 2 + 2.8;
   return { x: cafe.x + fx * out, z: cafe.z + fz * out, facing: Math.atan2(fz, -fx) };
 })();
+
+// ---- Lost discs: one in the rough beside each of two holes (the third and the fifth, or the last ones
+// there are), 10 to 16 m off the line from tee to basket, on clear ground. Picked up by riding over. ----
+export const LOST = (() => {
+  const out = [];
+  for (const n of [2, 4]) {
+    const h = HOLES[Math.min(n, HOLES.length - 1)];
+    if (!h || out.some(o => o.hole === HOLES.indexOf(h))) continue;
+    const dx = h.basket[0] - h.tee[0], dz = h.basket[1] - h.tee[1], len = Math.hypot(dx, dz);
+    const spot = [10, 13, 16, -10, -13, -16].flatMap(off => [0.55, 0.7, 0.4].map(t => [h.tee[0] + dx * t + dz / len * off, h.tee[1] + dz * t - dx / len * off]))
+      .find(p => clear(...p));
+    if (spot) out.push({ x: spot[0], z: spot[1], hole: HOLES.indexOf(h) });
+  }
+  return out;
+})();
