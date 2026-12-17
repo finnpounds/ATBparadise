@@ -81,6 +81,37 @@ const MAKE = {
     block(t, 0.03, 0.02, 0.045, part.color ?? 0x8f9399, [0.09, 0.012, -0.03]);
     for (const z of [-0.07, 0.0]) add(t, new THREE.CylinderGeometry(0.014, 0.014, 0.008, 8), RUBBER, [0.1, 0.01, z]);
   }),
+  // The split drivetrain and brake levers: simple stand-ins, one shape each, until they get proper models.
+  cranks: (g, part) => onStump(g, t => {
+    const c = part.color ?? SILVER;
+    (part.rings ?? [40]).forEach((teeth, i) => ring(t, teeth * 0.0018, 0.005, c, [0, 0.012 + i * 0.008, 0], [Math.PI / 2, 0, 0]));
+    block(t, 0.02, 0.012, 0.13, c, [0, 0.03, 0.065]);
+  }),
+  frontMech: (g, part) => onStump(g, t => {
+    block(t, 0.05, 0.035, 0.02, part.color ?? SILVER, [0, 0.03, 0]);
+    ring(t, 0.02, 0.005, part.color ?? SILVER, [0, 0.02, -0.03], [Math.PI / 2, 0, 0]);
+  }),
+  rearMech: (g, part) => onStump(g, t => {
+    block(t, 0.03, 0.02, 0.045, part.color ?? 0x8f9399, [0, 0.012, -0.03]);
+    block(t, 0.012, 0.012, 0.09, part.color ?? 0x8f9399, [0, 0.012, 0.03]);
+    for (const z of [0, 0.07]) add(t, new THREE.CylinderGeometry(0.014, 0.014, 0.008, 8), RUBBER, [0.01, 0.012, z]);
+  }),
+  cassette: (g, part) => onStump(g, t => {
+    const cogs = part.cogs ?? [12, 28];
+    cogs.forEach((teeth, i) => add(t, new THREE.CylinderGeometry(teeth * 0.0019, teeth * 0.0019, 0.004, 16), part.color ?? SILVER, [0, 0.006 + (cogs.length - i) * 0.0055, 0]));
+  }),
+  chain: (g, part) => onStump(g, t => {
+    for (let i = 0; i < 3; i++) ring(t, 0.04 + i * 0.008, 0.004, part.color ?? 0x8d9096, [i * 0.01, 0.006 + i * 0.004, 0], [Math.PI / 2, 0, 0]);
+  }),
+  shifters: (g, part) => onStump(g, t => {
+    for (const s of [-1, 1]) block(t, 0.035, 0.025, 0.035, part.color ?? RUBBER, [s * 0.05, 0.015, 0], [0, s * 0.3, 0]);
+  }),
+  levers: (g, part) => onStump(g, t => {
+    for (const s of [-1, 1]) {
+      block(t, 0.025, 0.025, 0.03, RUBBER, [s * 0.05, 0.015, -0.03]);
+      block(t, 0.012, 0.01, 0.09, part.color ?? SILVER, [s * 0.05, 0.012, 0.03], [0, s * 0.2, 0]);
+    }
+  }),
   brakes: (g, part) => onStump(g, t => {
     for (const s of [-1, 1]) {
       block(t, 0.012, 0.012, 0.085, part.color ?? SILVER, [s * 0.03, 0.012, 0], [0, s * 0.45, 0]);

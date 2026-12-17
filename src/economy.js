@@ -1,7 +1,7 @@
 // Shops, jobs and wear: what each workshop sells, gives away and asks for, what things cost, and
 // how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
-import { PARTS } from './catalogue.js';
+import { PARTS, slotsIn } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 
 export const RESTOCK = 4000;        // metres ridden between restocks of every shelf, bin and notice board
@@ -9,7 +9,8 @@ export const KIT_PRICE = 8, LUBE_PRICE = 4;   // caps
 export const LUBE_LASTS = 6000;     // metres one application of chain lube lasts
 
 // What a part costs new, in caps, by slot.
-const BASE = { frame: 40, drivetrain: 25, hubs: 20, bars: 15, tyres: 15, brakes: 15, saddle: 12, cargo: 12, pedals: 8, grips: 5 };
+const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 10,
+  cassette: 9, frontMech: 7, levers: 7, pedals: 8, chain: 4, grips: 5 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6;
 export const COFFEE_LASTS = 180;    // seconds of extra power from one coffee
 
@@ -25,6 +26,8 @@ function dice(seed) {
 const from = (list, roll) => list[Math.floor(roll() * list.length)];
 
 export const restock = state => Math.floor(state.odo / RESTOCK);   // how many restocks there have been
+// What a workshop sells: its specialties, with Drivetrain and Brakes meaning all of their parts.
+export const sells = shop => WORKSHOPS[shop].sells.flatMap(slotsIn);
 export const price = (slot, condition) => Math.max(1, Math.round(BASE[slot] * (0.4 + 0.6 * condition)));
 export const tradeIn = (slot, condition) => Math.max(1, Math.round(price(slot, condition) * 0.4));
 
@@ -32,8 +35,8 @@ export const tradeIn = (slot, condition) => Math.max(1, Math.round(price(slot, c
 // bought from this shelf. [{ key, slot, id, condition, price }]
 export function shelf(shop, state) {
   const roll = dice(shop * 7919 + restock(state) * 104729 + 13), out = [];
-  for (let tries = 0; out.length < 5 && tries < 80; tries++) {
-    const slot = from(WORKSHOPS[shop].sells, roll), part = from(PARTS[slot], roll), condition = Math.round((0.55 + roll() * 0.45) * 100) / 100;
+  for (let tries = 0; out.length < 5 && tries < 120; tries++) {
+    const slot = from(sells(shop), roll), part = from(PARTS[slot], roll), condition = Math.round((0.55 + roll() * 0.45) * 100) / 100;
     const key = `${restock(state)}-${shop}-${slot}-${part.id}`;
     if (part.id === 'none' || part.id in state.owned[slot] || state.bought.includes(key) || out.some(o => o.key === key)) continue;
     out.push({ key, slot, id: part.id, condition, price: price(slot, condition) });
@@ -45,7 +48,8 @@ export function shelf(shop, state) {
 export function freeBin(shop, state) {
   if (state.bins[shop] === restock(state)) return null;
   const roll = dice(shop * 31 + restock(state) * 977 + 5);
-  const slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'hubs'], roll), part = from(PARTS[slot], roll);
+  let slot, part;
+  do { slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'levers', 'hubs', 'chain', 'shifters', 'frontMech'], roll); part = from(PARTS[slot], roll); } while (part.id === 'none');
   return { slot, id: part.id, condition: Math.round((0.25 + roll() * 0.25) * 100) / 100 };
 }
 
@@ -65,7 +69,8 @@ export function jobs(shop, state) {
 }
 
 // Riding wears the fitted parts. The chain wears with every metre, faster in mud and water and
-// much slower when lubed; brakes only while they are on; tyres barely, unless skidding.
+// much slower when lubed, and takes the cogs, chainrings and rear derailleur with it, slowly;
+// brakes only while they are on; tyres barely, unless skidding.
 // braking is 0 to 1. Nothing wears in free build, and nothing drops below 15%.
 export function wear(state, metres, { braking = 0, skidding = false, surface = 'dirt' } = {}) {
   state.odo += metres;
@@ -75,7 +80,11 @@ export function wear(state, metres, { braking = 0, skidding = false, surface = '
     if (id in state.owned[slot]) state.owned[slot][id] = Math.max(0.15, state.owned[slot][id] - perKm * metres / 1000);
   };
   const grit = surface === 'mud' || surface === 'water' ? 3 : surface === 'road' ? 0.7 : 1;
-  rub('drivetrain', 0.02 * grit * (state.lubed > 0 ? 0.3 : 1));
+  const oil = state.lubed > 0 ? 0.3 : 1;
+  rub('chain', 0.02 * grit * oil);
+  rub('cassette', 0.006 * grit * oil);
+  rub('cranks', 0.003 * grit * oil);
+  rub('rearMech', 0.004 * grit);
   rub('brakes', 0.25 * braking);
   rub('tyres', skidding ? 0.4 : 0.006);
   state.lubed = Math.max(0, state.lubed - metres);

@@ -140,7 +140,8 @@ export function buildBike(build, { rider = true } = {}) {
   ball(cockpit, metal, 0.015, stemTop);
   if (bars.type === 'bullmoose') for (const s of [-1, 1]) tube(cockpit, metal, 0.009, stemTop, clamp.clone().add(v(s * 0.07, 0, 0)));
   else tube(cockpit, metal, 0.013, stemTop, clamp);
-  const wrap = mat(parts.grips.color), grips = part('grips', steer);
+  const wrap = mat(parts.grips.color), grips = part('grips', steer), levers = part('levers', steer), shifters = part('shifters', steer);
+  const lever = mat(parts.levers.color ?? SILVER), pod = mat(parts.shifters.color ?? BLACK);
   for (const s of [-1, 1]) {
     const line = L.bar.line.map(p => clamp.clone().add(v(s * p[0], p[1], p[2])));
     for (let i = 0; i < line.length - 1; i++) {
@@ -152,12 +153,20 @@ export function buildBike(build, { rider = true } = {}) {
     ball(grips, wrap, bars.type === 'drop' ? 0.014 : 0.017, line[line.length - 1]);                      // bar end
     if (bars.type === 'drop') {     // brake hood and lever
       const hood = line[2].clone().add(v(0, 0.02, 0.02));
-      shape(cockpit, new THREE.BoxGeometry(0.03, 0.05, 0.035), mat(BLACK), hood);
-      tube(cockpit, metal, 0.005, hood.clone().add(v(0, -0.01, 0.02)), line[4].clone().add(v(0, 0, 0.035)));
+      shape(levers, new THREE.BoxGeometry(0.03, 0.05, 0.035), mat(BLACK), hood);
+      tube(levers, lever, 0.005, hood.clone().add(v(0, -0.01, 0.02)), line[4].clone().add(v(0, 0, 0.035)));
     } else {                        // lever ahead of the grip, on a clamp
       const a = line[L.bar.gripFrom], b = line[L.bar.gripFrom + 1];
-      ball(cockpit, mat(BLACK), 0.015, a.clone().add(v(0, -0.008, 0.012)));
-      tube(cockpit, metal, 0.005, a.clone().add(v(0, -0.012, 0.03)), along(a, b, 0.7).add(v(0, -0.02, 0.04)));
+      ball(levers, mat(BLACK), 0.015, a.clone().add(v(0, -0.008, 0.012)));
+      tube(levers, lever, 0.005, a.clone().add(v(0, -0.012, 0.03)), along(a, b, 0.7).add(v(0, -0.02, 0.04)));
+    }
+    if (parts.shifters.type === 'barend') {    // a lever plugged into the end of the bar
+      const end = line[line.length - 1];
+      tube(shifters, pod, 0.006, end, end.clone().add(v(s * 0.01, -0.04, -0.01)));
+    } else if (parts.shifters.id !== 'none' && bars.type !== 'drop') {   // a pod or twist grip inboard of the lever
+      const a = line[L.bar.gripFrom], b = line[Math.max(0, L.bar.gripFrom - 1)];
+      if (parts.shifters.type === 'grip') tube(shifters, pod, 0.018, a, along(a, b, 0.5));
+      else shape(shifters, new THREE.BoxGeometry(0.03, 0.02, 0.03), pod, along(a, b, 0.4).add(v(0, -0.018, 0.012)));
     }
   }
 
@@ -168,12 +177,13 @@ export function buildBike(build, { rider = true } = {}) {
   shape(seat, new THREE.SphereGeometry(0.5, 12, 8), leather, top.clone().add(v(0, -0.006, 0.08))).scale.set(saddle.w * 0.42, 0.04, 0.17);
   for (const s of [-1, 1]) tube(seat, metal, 0.003, top.clone().add(v(s * 0.02, -0.03, -0.09)), top.clone().add(v(s * 0.02, -0.03, 0.08)));   // rails
 
-  // Drivetrain: cranks and rings (turn with the pedals), cogs (turn with the wheel), mech and chain.
+  // Drivetrain: cranks and rings (turn with the pedals), cogs (turn with the wheel), derailleurs and
+  // chain. Each is its own slot, so each flies on and off by itself.
   const TOOTH = 0.00202, alloy = mat(dt.color);
   const crank = new THREE.Group();
   crank.position.copy(bb);
   bike.add(crank);
-  const cranks = part('drivetrain', crank), rings = [...dt.rings].sort((a, b) => b - a);
+  const cranks = part('cranks', crank), rings = [...dt.rings].sort((a, b) => b - a);
   const ringX = i => -0.045 - (rings.length - 1 - i) * 0.007;
   rings.forEach((teeth, i) => {     // each chainring is a hoop, held by a five-arm spider
     const hoop = shape(cranks, new THREE.TorusGeometry(teeth * TOOTH - 0.004, 0.005, 6, 44), alloy, v(ringX(i), 0, 0));
@@ -192,20 +202,21 @@ export function buildBike(build, { rider = true } = {}) {
     return shape(platforms, new THREE.BoxGeometry(pedalW, 0.02, pedalL), mat(parts.pedals.color), v(s * PEDAL_X, s * CRANK, 0));
   });
   const [small, big] = dt.cogs.map(t => t * TOOTH);
-  const cogs = shape(part('drivetrain', rearWheel), new THREE.CylinderGeometry(small, big, 0.03, 32), alloy, v(-0.04, 0, 0));
+  const cogs = shape(part('cassette', rearWheel), new THREE.CylinderGeometry(small, big, 0.03, 32), mat(parts.cassette.color), v(-0.04, 0, 0));
   cogs.rotation.z = Math.PI / 2;               // small cog outboard
-  const gears = part('drivetrain', bike), ringR = rings[0] * TOOTH, cx = ringX(0);
-  const chain = mat(0x3a3a3e), cage = dt.cogs[1] > dt.cogs[0] ? 0.05 + dt.cogs[1] * 0.0015 : 0;
+  const links = part('chain', bike), ringR = rings[0] * TOOTH, cx = ringX(0);
+  const chain = mat(parts.chain.color ?? 0x3a3a3e), cage = parts.rearMech.id !== 'none' ? 0.05 + dt.cogs[1] * 0.0015 : 0;
   const lower = rear.clone().add(v(cx, -0.06 - cage, 0.03));
-  tube(gears, chain, 0.004, v(cx, bb.y + ringR, bb.z), v(cx, rear.y + small, rear.z));
-  tube(gears, chain, 0.004, v(cx, bb.y - ringR, bb.z), cage ? lower : v(cx, rear.y - small, rear.z));
+  tube(links, chain, 0.004, v(cx, bb.y + ringR, bb.z), v(cx, rear.y + small, rear.z));
+  tube(links, chain, 0.004, v(cx, bb.y - ringR, bb.z), cage ? lower : v(cx, rear.y - small, rear.z));
   if (cage) {                                  // rear derailleur: body, cage and two jockey wheels
-    shape(gears, new THREE.BoxGeometry(0.03, 0.04, 0.05), alloy, rear.clone().add(v(cx - 0.012, -0.045, 0)));
-    tube(gears, alloy, 0.006, rear.clone().add(v(cx - 0.008, -0.06, 0)), lower.clone().add(v(-0.008, 0, 0)));
+    const gears = part('rearMech', bike), body = mat(parts.rearMech.color);
+    shape(gears, new THREE.BoxGeometry(0.03, 0.04, 0.05), body, rear.clone().add(v(cx - 0.012, -0.045, 0)));
+    tube(gears, body, 0.006, rear.clone().add(v(cx - 0.008, -0.06, 0)), lower.clone().add(v(-0.008, 0, 0)));
     for (const at of [rear.clone().add(v(cx, -0.065, 0)), lower]) tube(gears, mat(BLACK), 0.02, at.clone().add(v(-0.004, 0, 0)), at.clone().add(v(0.004, 0, 0)));
-    tube(gears, chain, 0.004, lower, v(cx, rear.y - small * 0.6, rear.z + 0.01));
+    tube(links, chain, 0.004, lower, v(cx, rear.y - small * 0.6, rear.z + 0.01));
   }
-  if (rings.length > 1) shape(gears, new THREE.BoxGeometry(0.03, 0.035, 0.05), alloy, v(cx, bb.y + ringR + 0.012, bb.z - 0.012));
+  if (parts.frontMech.id !== 'none') shape(part('frontMech', bike), new THREE.BoxGeometry(0.03, 0.035, 0.05), mat(parts.frontMech.color), v(cx, bb.y + ringR + 0.012, bb.z - 0.012));
 
   // Brakes: a pair of arms on the fork and on the seat stays, level with the rim.
   const bossY = rear.y + L.rim - 0.03;
