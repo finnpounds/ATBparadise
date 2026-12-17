@@ -9,7 +9,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - **Run:** the preview server `altbike` (in `Code Projects/.claude/launch.json`, port 5183). It must
   use `/opt/homebrew/bin/python3.13`; macOS blocks the Xcode python from reading Documents.
   There is no build step and no `node_modules`: Three.js is two files in `vendor/`.
-- **Online:** `https://finnpounds.github.io/atbparadise/`. `.github/workflows/pages.yml` publishes it on every push to
+- **Online:** `https://finnpounds.github.io/ATBparadise/` (the path is case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
   `main`, after `node check.mjs` passes. Only `index.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
   the game loads relative and inside those.
 - **Check:** `node check.mjs` in this folder. It rides the physics without a browser and checks
@@ -76,7 +76,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
   card naming it. 50 are scattered; 19 more sit in chosen places (summits, spits of land, deep woods,
   giant trees, behind town buildings) and are added after the scattered ones so stash numbers hold.
-- A build carries a fit: seatpost (-80 to +40 mm), stem height (-20 to +60 mm), bar roll (±30°), set on the Fit tab; those are looks only.
+- A build carries a fit: seatpost (-80 to +200 mm, and no lower than the frame's seat tube allows: `lowestPost` in geometry.js), stem height (-20 to +60 mm), bar roll (±30°), set on the Fit tab; those are looks only.
   The fit also holds tyre pressure (`psi`, -10 soft to +10 firm around a middle pressure for the tyre's width, `psiFor`), which does change
   the ride: firm is quicker on pavement, soft grips and rolls better off-road and shakes less, but bottoms the rim out on hard landings.
 - Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
@@ -84,6 +84,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   grip budget. Landings keep the speed along the ground and lose the part into it (downslope landings are fast, flat ones hurt, cased
   ones lose speed). Pumping: each press of stand is one push of the legs, which gains speed in dips and costs it over crests.
   Chatter: bumps cost a seated rider speed and shake the camera; standing and fat, soft tyres soak most of it up. Short chainstays lift the front easier (`lift`).
+- Frame geometry (stack, reach, seat tube, angles, head tube, chainstay, BB drop, fork rake) comes from Bike Insights where it has the frame (Finn, 2026-12-17); the catalogue header lists which. Drawn wheelbases match the site's within a few mm.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
 - Steering is left and right, not toward the camera. The camera follows the bike's path.

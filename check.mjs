@@ -298,6 +298,16 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   console.log(`\nFit: seatpost +40 mm lifts the saddle ${((up.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; stem +60 mm and bars rolled 30 degrees lift the grips ${((up.hand[1] - base.hand[1]) * 1000).toFixed(0)} mm and bring them back ${((base.hand[2] - up.hand[2]) * 1000).toFixed(0)} mm; rider's back ${base.lean} to ${up.lean} degrees.`);
   expect(up.saddle[1] > base.saddle[1] + 0.03 && up.hand[1] > base.hand[1] + 0.04 && wild.post === FIT.post[1] && wild.stem === FIT.stem[0] && wild.bars === 0, 'fit settings do not move the bike, or are not limited');
   expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, psi: 0 }), 'a build should keep its fit');
+  // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
+  // lowest it goes leaves the saddle clear of the seat collar.
+  const { lowestPost } = await import('./src/geometry.js');
+  const high = at({ post: FIT.post[1] }), tall = PARTS.frame.reduce((a, b) => b.seatTube > a.seatTube ? b : a), short = PARTS.frame.reduce((a, b) => b.seatTube < a.seatTube ? b : a);
+  for (const frame of PARTS.frame) {
+    const L = layout(resolve({ ...withPart(STOCK, 'frame', frame.id), fit: { post: FIT.post[0] } }));
+    expect(Math.hypot(L.saddle[1] - L.cluster[1], L.saddle[2] - L.cluster[2]) > 0.11, `${title(frame)}: a slammed seatpost sinks into the frame`);
+  }
+  console.log(`Seatpost: up to +${FIT.post[1]} mm lifts the saddle ${((high.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; down, it stops at ${lowestPost(short)} mm on the ${title(short)} and ${lowestPost(tall)} mm on the ${title(tall)}, where it meets the frame.`);
+  expect(FIT.post[1] >= 200 && high.saddle[1] > base.saddle[1] + 0.18, 'the seatpost does not go up far enough');
 }
 
 // Backing up: from a standstill the stick pulled back (or a held brake) waddles the bike backwards.
@@ -484,7 +494,7 @@ console.log('\nHandling:');
   const quick = PARTS.frame.map(f => { const t = tuneFor(withPart(STOCK, "frame", f.id)); return [f.name, t.quick, t.trail, t.wheelbase, t.lift]; }).sort((a, b) => b[1] - a[1]);
   const row = ([n, q, tr, wb, l]) => `${n} (steering ${q.toFixed(2)}, trail ${(tr * 1000).toFixed(0)} mm, wheelbase ${(wb * 1000).toFixed(0)} mm, front lifts ${l.toFixed(2)})`;
   console.log(`  quickest-steering frame: ${row(quick[0])}\n  calmest: ${row(quick[quick.length - 1])}`);
-  expect(quick.every(([, q, tr]) => q >= 0.75 && q <= 1.3 && tr > 0.03 && tr < 0.12), 'a frame has odd steering numbers');
+  expect(quick.every(([, q, tr]) => q >= 0.7 && q <= 1.4 && tr > 0.02 && tr < 0.12), 'a frame has odd steering numbers');
 }
 
 // An old save, from before the drivetrain was split: its groupsets unpack into parts, and its bike

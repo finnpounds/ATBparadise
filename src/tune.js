@@ -13,10 +13,10 @@ export function tuneFor(build, condition = {}) {
   // float: how well the tyre rides on top of soft ground, 0 at 32 mm wide to 1 at 60 mm.
   // The numbers are centred on a 53 mm, fairly knobby tyre.
   // Handling from the frame. Trail (how far the tyre's contact patch sits behind where the steering
-  // axis meets the ground) comes from the head angle, the wheel's size and a usual 45 mm of fork rake;
+  // axis meets the ground) comes from the head angle, the wheel's size and the fork's rake (offset);
   // more trail and a longer wheelbase make a calmer, slower-steering bike, less a quicker, twitchier
   // one. Short chainstays put the rider over the back wheel, so the front comes up more easily.
-  const L = layout(p), ha = p.frame.headAngle * Math.PI / 180, trail = (L.R * Math.cos(ha) - 0.045) / Math.sin(ha);
+  const L = layout(p), ha = p.frame.headAngle * Math.PI / 180, trail = (L.R * Math.cos(ha) - (p.frame.rake ?? 0.045)) / Math.sin(ha);
   const wheelbase = L.front[2] - L.rear[2], clampTo = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const float = clamp01((p.tyres.width - 32) / 28) - 0.75, knob = p.tyres.knob - 0.8;
   // Tyre pressure, -1 soft to +1 firm. Firm rolls faster on smooth pavement; soft lets the tyre wrap
