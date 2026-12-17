@@ -205,7 +205,7 @@ const coop = BUILDINGS[0];
 crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + coop.d / 2));
 
 // Parts: every part must fit into a build, and every frame with every bar must give a sane bike.
-const { PARTS, PRESETS, STOCK, SLOTS, options, normalise, resolve, withPart, title } = await import('./src/catalogue.js');
+const { PARTS, PRESETS, STOCK, SLOTS, options, normalise, resolve, withPart, title, unpack, gearing, why } = await import('./src/catalogue.js');
 const { layout } = await import('./src/geometry.js');
 const { tuneFor, rideStats } = await import('./src/tune.js');
 let builds = 0;
@@ -230,13 +230,58 @@ const row = (name, build) => {
 console.log(`\n${builds} part-on-frame combinations checked. How builds ride (km/h flat out; climb is the steepest rideable dirt slope; grip is sideways g on dirt; stop is metres from 30 km/h; shift is seconds per rear shift; lean is the rider's back in degrees):`);
 console.log('build'.padEnd(34), '  road   dirt    mud    climb   grip    stop  shift   lean  comfort  carry');
 for (const name in PRESETS) row(name, PRESETS[name]);
-const worn = { drivetrain: 0.2, brakes: 0.3, tyres: 0.4 }, wornStats = rideStats(STOCK, worn), fresh = rideStats(STOCK);
-console.log(`Stock Karakoram, worn out (drivetrain 20%, brakes 30%, tyres 40%): road ${wornStats.road.toFixed(1)} km/h, stop ${wornStats.stop.toFixed(1)} m, shift ${wornStats.shift.toFixed(2)} s, squeal ${tuneFor(STOCK, worn).squeal}`);
+const worn = { chain: 0.2, cassette: 0.2, rearMech: 0.2, brakes: 0.3, tyres: 0.4 }, wornStats = rideStats(STOCK, worn), fresh = rideStats(STOCK);
+console.log(`Stock Karakoram, worn out (chain, cogs and derailleur 20%, brakes 30%, tyres 40%): road ${wornStats.road.toFixed(1)} km/h, stop ${wornStats.stop.toFixed(1)} m, shift ${wornStats.shift.toFixed(2)} s, squeal ${tuneFor(STOCK, worn).squeal}`);
 expect(wornStats.road < fresh.road && wornStats.stop > fresh.stop && wornStats.shift > fresh.shift, 'worn parts do not ride worse');
 console.log('Stock Karakoram with one part changed:');
-for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schwalbe-big-apple'], ['bars', 'nitto-b353-bosco'], ['bars', 'nitto-noodle'],
-  ['drivetrain', 'shimano-xtr-m952'], ['drivetrain', 'shimano-xt-m730'], ['drivetrain', 'single-speed'], ['brakes', 'shimano-xtr-m950-v']]) {
+for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schwalbe-big-apple'], ['bars', 'nitto-b353-bosco'], ['bars', 'nitto-noodle'], ['brakes', 'shimano-xtr-m950-v']]) {
   row('  ' + title(PARTS[slot].find(p => p.id === id)), withPart(STOCK, slot, id));
+}
+// A whole groupset on the stock bike, with a rear hub its cassette fits.
+const hubFor = cassette => PARTS.hubs.find(h => PARTS.cassette.find(c => c.id === cassette).fits.some(b => h.body.includes(b))).id;
+const grouped = id => ({ ...STOCK, ...unpack(id), hubs: hubFor(unpack(id).cassette) });
+for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shimano-deore-m6100', 'single-speed']) row('  ' + title(PARTS.drivetrain.find(p => p.id === id)) + ' group', grouped(id));
+
+// Compatibility. Every part can go on some bike, every groupset works on its own, the rigs go
+// together as written, and parts that fit but don't suit each other ride worse.
+{
+  for (const c of PARTS.cassette) expect(PARTS.hubs.some(h => c.fits.some(b => h.body.includes(b))), `no hub takes the ${title(c)}`);
+  for (const h of PARTS.hubs) expect(PARTS.cassette.some(c => c.fits.some(b => h.body.includes(b))), `no cassette fits the ${title(h)}`);
+  for (const slot of ['levers', 'shifters']) for (const bars of PARTS.bars) expect(options(slot, { ...STOCK, bars: bars.id }).length > 0, `no ${slot} fit the ${title(bars)}`);
+  for (const g of PARTS.drivetrain) {
+    for (const [slot, id] of Object.entries(g.parts)) expect(PARTS[slot].some(p => p.id === id), `${title(g)} lists an unknown ${slot}: ${id}`);
+    const notes = gearing(resolve(grouped(g.id))).notes;
+    expect(!notes.length, `${title(g)} doesn't work as a group: ${notes.join('; ')}`);
+  }
+  for (const name in PRESETS) {
+    const rig = normalise(PRESETS[name]);
+    for (const slot in PRESETS[name]) if (slot in SLOTS) expect(rig[slot] === PRESETS[name][slot], `${name}: the ${slot} doesn't go on`);
+    for (const note of gearing(resolve(rig)).notes) console.log(`  ${name}: ${note}`);
+  }
+  const ride = (label, change) => {
+    const build = { ...STOCK, ...change }, g = gearing(resolve(build)), r = rideStats(build);
+    console.log(`  ${label.padEnd(44)} ${String(g.rings.length * g.cogs.length).padStart(2)} gears, shift ${r.shift.toFixed(2)} s, stop ${r.stop.toFixed(1)} m${g.notes.length ? ' · ' + g.notes.join('; ') : ''}`);
+    return { ...r, gears: g.rings.length * g.cogs.length };
+  };
+  console.log('Mismatched parts on the stock bike (3 × 7, LX thumb shifters, cantilevers):');
+  const base = ride('as it comes', {});
+  const ninespeed = ride('XTR M952 Rapidfire (9-speed, no friction)', { shifters: 'shimano-xtr-m952-shifters' });
+  const thumbs = ride('XT M730 thumbies (6-speed, friction mode)', { shifters: 'shimano-xt-m730-shifters' });
+  const silver = ride('Silver2 friction shifters', { shifters: 'rivendell-silver2-thumb' });
+  const sram = ride('SRAM ESP Grip Shift (1:1 pull)', { shifters: 'sram-esp-9-shifters' });
+  const noFront = ride('front derailleur taken off', { frontMech: 'none' });
+  const noRear = ride('rear derailleur taken off', { rearMech: 'none' });
+  const ss = ride('single-speed chain', { chain: 'kmc-z1' });
+  const shortRd = ride('MegaRange 14–34 on a 28-tooth derailleur', { hubs: 'shimano-deore-freewheel-hub', cassette: 'shimano-megarange-7' });
+  const vShort = ride('V-brakes on the short-pull levers', { brakes: 'shimano-xtr-m950-v' });
+  const vLong = ride('V-brakes with long-pull levers', { brakes: 'shimano-xtr-m950-v', levers: 'shimano-xtr-m950-levers' });
+  expect(base.gears === 21 && ninespeed.shift > thumbs.shift && thumbs.shift > base.shift && silver.shift > base.shift && sram.shift > base.shift, 'mismatched shifters do not shift worse');
+  expect(noFront.gears === 7 && noRear.gears === 3 && ss.shift > base.shift && shortRd.gears === 18, 'missing or mismatched drivetrain parts do not lose gears');
+  expect(vShort.stop > vLong.stop + 1, 'V-brakes on short-pull levers should stop worse');
+  expect(why('cassette', PARTS.cassette.find(c => c.id === 'shimano-deore-m6100-10-51'), STOCK) && why('levers', PARTS.levers.find(l => l.id === 'tektro-rl340'), STOCK)
+    && why('tyres', PARTS.tyres.find(t => t.id === 'rene-herse-barlow-pass'), STOCK), 'parts that cannot go on are not locked');
+  const drops = withPart(STOCK, 'bars', 'nitto-noodle', (slot, id) => slot !== 'levers' || id === 'cane-creek-scr5');
+  expect(drops.levers === 'cane-creek-scr5' && drops.shifters === 'rivendell-silver2-barend', 'drop bars should bring road levers (an owned pair first) and bar-end shifters');
 }
 
 // Fit: the seatpost, stem spacers and bar roll move the saddle and the grips, and stay inside their limits.
@@ -260,7 +305,7 @@ for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schw
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
 {
-  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK } = await import('./src/economy.js');
+  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells } = await import('./src/economy.js');
   const save = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])), free: false, odo: 0, lubed: 0,
     parcels: [], bins: {}, bought: [], jobsDone: [], known: [0] });
   const state = save();
@@ -268,7 +313,7 @@ for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schw
   WORKSHOPS.forEach((w, i) => {
     const sale = shelf(i, state), bin = freeBin(i, state), board = jobs(i, state);
     items += sale.length; posted += board.length;
-    expect(sale.length >= 2 && sale.every(o => w.sells.includes(o.slot) && o.price > 0 && ALL[o.slot].some(q => q.id === o.id)), `${w.name} has a bad shelf`);
+    expect(sale.length >= 2 && sale.every(o => sells(i).includes(o.slot) && o.price > 0 && ALL[o.slot].some(q => q.id === o.id)), `${w.name} has a bad shelf`);
     expect(bin && ALL[bin.slot].some(q => q.id === bin.id), `${w.name} has no free bin`);
     for (let a = 0; a < 16; a++) for (const r of [6, 10, 14]) expect(surfaceAt(w.x + r * Math.sin(a * Math.PI / 8), w.z + r * Math.cos(a * Math.PI / 8)) !== 'water', `${w.name} is on the water's edge`);
     expect(board.every(j => j.to !== i && WORKSHOPS[j.to] && j.pay > 0 && j.size >= 1 && j.size <= 3), `${w.name} has a bad job`);
@@ -277,7 +322,7 @@ for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schw
   expect(JSON.stringify(shelf(0, later)) !== JSON.stringify(shelf(0, state)) && JSON.stringify(shelf(0, state)) === JSON.stringify(shelf(0, save())), 'shelves should hold still, then change at a restock');
   const dry = save(), oiled = { ...save(), lubed: 1e9 }, muddy = save();
   wear(dry, 10000, { surface: 'dirt' }); wear(oiled, 10000, { surface: 'dirt' }); wear(muddy, 10000, { surface: 'mud' });
-  const chain = s => Math.round(s.owned.drivetrain[STOCK.drivetrain] * 100);
+  const chain = s => Math.round(s.owned.chain[STOCK.chain] * 100);
   const stopper = save(); wear(stopper, 1000, { braking: 1 });
   console.log(`\nShops: ${WORKSHOPS.length} workshops, ${items} parts on their shelves, ${posted} delivery jobs posted. A new frame costs ${price('frame', 1)} caps and trades in for ${tradeIn('frame', 1)}; grips ${price('grips', 1)} and ${tradeIn('grips', 1)}.`);
   console.log(`Wear after 10 km: the chain is at ${chain(dry)}% dry, ${chain(oiled)}% lubed, ${chain(muddy)}% after 10 km of mud. 1 km of solid braking leaves the brakes at ${Math.round(stopper.owned.brakes[STOCK.brakes] * 100)}%.`);
@@ -373,6 +418,20 @@ console.log('\nRiding moves on flat pavement:');
   expect(rearOnly > frontOnly * 1.5, 'the rear brake should stop the bike more slowly than the front');
   console.log(`  wheelie: front is up ${(lifted * 57.3).toFixed(0)}° after holding 0.5 s; holding 1.1 s loops out (${wh.looped > 0 ? 'yes' : 'no'}), speed drops to ${kmh(wh).toFixed(0)} km/h`);
   expect(lifted > 0.25 && wh.looped > 0, 'wheelie did not lift and loop out');
+}
+
+// An old save, from before the drivetrain was split: its groupsets unpack into parts, and its bike
+// (XTR on a 7-speed hub, which can't take an 8-speed cassette) still goes together.
+{
+  const old = { build: { ...STOCK, drivetrain: 'shimano-xtr-m950', cranks: undefined, frontMech: undefined, rearMech: undefined, cassette: undefined, chain: undefined, shifters: undefined, levers: undefined },
+    owned: { frame: { [STOCK.frame]: 1 }, drivetrain: { 'shimano-deore-lx-m550': 0.55, 'shimano-xtr-m950': 0.4 }, hubs: { [STOCK.hubs]: 1 } } };
+  globalThis.location = { search: '?check' };
+  globalThis.localStorage = { getItem: () => JSON.stringify(old), setItem() {} };
+  const { state } = await import('./src/game.js');
+  const b = state.build;
+  console.log(`\nAn old save: XTR M950 group unpacked into ${Object.keys(state.owned).filter(s => Object.keys(state.owned[s]).some(id => id.startsWith('shimano-xtr-m950'))).join(', ')}; its bike now runs the ${b.cassette} cassette on the ${b.hubs} hub.`);
+  expect(!state.owned.drivetrain && state.owned.rearMech['shimano-xtr-m950-rd'] === 0.4 && state.owned.chain['shimano-hg-chain'] === 0.55 && b.rearMech === 'shimano-xtr-m950-rd' && b.cassette === 'shimano-hg-8-11-30'
+    && Object.keys(SLOTS).every(s => s === 'paint' || b[s] === 'none' || b[s] in state.owned[s]) && !why('cassette', PARTS.cassette.find(c => c.id === b.cassette), b), 'an old save does not carry over');
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, 12).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);

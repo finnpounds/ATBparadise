@@ -10,7 +10,7 @@ import { buildItem, buildKeeper, buildStand, CLAMP } from './itemMesh.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
-import { state, save, conditions } from './game.js';
+import { state, save, conditions, take } from './game.js';
 import { wear } from './economy.js';
 import { MAP_ID } from './maps.js';
 
@@ -592,9 +592,9 @@ renderer.setAnimationLoop(now => {
     scene.remove(crates[i], hovers[i]);
     if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
     else {                                // straight into your parts; keep the better copy if you already have one
-      state.owned[s.slot][s.id] = Math.max(state.owned[s.slot][s.id] ?? 0, s.condition);
+      take(s.slot, s.id, s.condition);
       const c = s.condition;
-      found(title(PARTS[s.slot].find(q => q.id === s.id)), `${SLOTS[s.slot]} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}% · press I to fit it`);
+      found(title(PARTS[s.slot].find(q => q.id === s.id)), `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}% · press I to fit it`);
     }
     sound.pickup();
     save();

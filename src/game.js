@@ -1,6 +1,6 @@
 // The player's progress: the build on the bike, the parts they own and what shape each is in,
 // tune-up kits, caps, and what has been found. Kept in the browser between visits.
-import { STOCK, SLOTS, normalise } from './catalogue.js';
+import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
 import { MAP_ID } from './maps.js';
 
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
@@ -10,9 +10,9 @@ const KEY = 'altbike.save' + (MAP_ID === 'fells' ? '' : '.' + MAP_ID) + location
 const fresh = () => ({
   build: normalise(STOCK),
   // owned[slot][part id] = condition, 0 to 1. Your old Karakoram has seen some winters: the
-  // drivetrain and brakes want a tune-up.
+  // chain, cogs, rear derailleur and brakes want a tune-up.
   owned: Object.fromEntries(Object.keys(SLOTS).map(slot =>
-    [slot, { [STOCK[slot]]: slot === 'drivetrain' ? 0.55 : slot === 'brakes' ? 0.5 : 1 }])),
+    [slot, { [STOCK[slot]]: { chain: 0.55, cassette: 0.6, rearMech: 0.6, brakes: 0.5 }[slot] ?? 1 }])),
   kits: 1,         // tune-up kits; one makes one part as new
   found: [],       // stashes already emptied, by index
   known: [0],      // workshops discovered, by index
@@ -36,11 +36,38 @@ const fresh = () => ({
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-for (const slot in SLOTS) state.owned[slot] ??= { [STOCK[slot]]: 1 };   // a save from before a slot existed gets its stock part
-state.build = normalise(state.build);
 export const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
-export const owns = (slot, id) => state.free || slot === 'paint' || id in state.owned[slot];
+export const owns = (slot, id) => state.free || slot === 'paint' || id === 'none' || id in state.owned[slot];
+
+// Take a part into your parts, keeping the better copy if you already have one. A whole groupset
+// (slot 'drivetrain') unpacks into its crankset, derailleurs, cassette, chain and shifters.
+export function take(slot, id, condition) {
+  const parts = slot === 'drivetrain' ? unpack(id) : { [slot]: id };
+  for (const [s, part] of Object.entries(parts)) if (part !== 'none') state.owned[s][part] = Math.max(state.owned[s][part] ?? 0, condition);
+}
+
+// A save from before the drivetrain was split owned whole groupsets: unpack them. Any slot the save
+// doesn't know gets its stock part, and if the old build can't go together under the new rules, the
+// part it is missing is given (worn), so nobody loses their bike.
+{
+  for (const slot in SLOTS) state.owned[slot] ??= {};
+  const groups = state.owned.drivetrain;
+  delete state.owned.drivetrain;
+  for (const id in groups ?? {}) take('drivetrain', id, groups[id]);
+  for (const slot in SLOTS) if (!Object.keys(state.owned[slot]).length) state.owned[slot][STOCK[slot]] = 1;
+  // Hubs and cassettes didn't have to match before. If the old group's cassette doesn't go on the
+  // old hub, fit a hub that takes it: one you own if there is one, otherwise a worn one, given.
+  const cassette = PARTS.cassette.find(c => c.id === unpack(state.build?.drivetrain).cassette);
+  const takes = h => cassette && h && cassette.fits.some(b => h.body.includes(b));
+  if (cassette && !state.build.cassette && !takes(PARTS.hubs.find(h => h.id === state.build.hubs))) {
+    const hub = PARTS.hubs.find(h => takes(h) && owns('hubs', h.id)) ?? PARTS.hubs.find(takes);
+    state.owned.hubs[hub.id] ??= 0.5;
+    state.build.hubs = hub.id;
+  }
+  state.build = normalise(state.build, owns);
+  for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.owned[slot][state.build[slot]] = 0.5;
+}
 
 // How good the fitted part in each slot is, 0 to 1.
 export const conditions = () => Object.fromEntries(Object.keys(SLOTS).map(slot =>
@@ -49,5 +76,6 @@ export const conditions = () => Object.fromEntries(Object.keys(SLOTS).map(slot =
 // Leaving free build: any fitted part that isn't owned goes back to one that is.
 export function keepToOwned() {
   for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.build[slot] = Object.keys(state.owned[slot])[0];
-  state.build = normalise(state.build);
+  state.build = normalise(state.build, owns);
+  for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.owned[slot][state.build[slot]] = 0.5;   // nothing owned fits: the bike keeps what it needs
 }
