@@ -68,7 +68,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   const el = { title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
     chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('.status input') };
 
-  let open = false, where = '', shop = -1, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null;
+  let open = false, where = '', shop = -1, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
 
   const savedRigs = () => JSON.parse(localStorage.getItem(RIGS_KEY) || '{}');
   const same = (a, b) => JSON.stringify(normalise(a)) === JSON.stringify(normalise(b));
@@ -166,6 +166,46 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const current = Object.keys(rigs).find(n => same(rigs[n], build));
     el.rigs.innerHTML = `<option value="">${current ? '' : 'Unsaved build'}</option>` + Object.keys(rigs).map(n =>
       `<option ${n === current ? 'selected' : ''} value="${n.replace(/"/g, '&quot;')}">${n in mine ? '' : '★ '}${n.replace(/</g, '&lt;')}</option>`).join('');
+    showFocus(false);
+  }
+
+  // The controller's place in the list: every row you can pick or slide, not the headings or notes.
+  const rows = () => [...el.parts.querySelectorAll('li')].filter(li => !li.classList.contains('head') && (!li.classList.contains('none') || li.querySelector('input')));
+  function showFocus(scroll) {
+    const list = rows();
+    focus = Math.max(0, Math.min(focus, list.length - 1));
+    list.forEach((li, i) => li.classList.toggle('focus', i === focus));
+    if (scroll) list[focus]?.scrollIntoView({ block: 'nearest' });
+  }
+  // The tabs, in order, for L1 and R1.
+  function nextTab(step) {
+    const tabs = [...el.slots.querySelectorAll('[data-slot]')].map(b => b.dataset.slot);
+    slot = tabs[(tabs.indexOf(slot) + step + tabs.length) % tabs.length];
+    focus = 0;
+    refresh();
+    el.parts.scrollTop = 0;
+    el.slots.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  // The controller, once a frame: d-pad or left stick moves through the list, L1 and R1 change tab
+  // (so do left and right, except on a slider, which they move), Cross picks, Triangle tunes up,
+  // Square plays the build, the right stick turns the bike, Circle closes.
+  function steer(pad) {
+    ui.classList.toggle('pad', !!pad);
+    if (!pad) return;
+    const n = pad.nav;
+    if (play) { if (n.cross || n.circle) stopPlay(); return; }
+    if (n.circle) return api.close();
+    yaw -= pad.lookX * 0.04;
+    const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
+    if (n.up || n.down) { focus += n.down ? 1 : -1; showFocus(true); }
+    if (n.l1 || n.r1) nextTab(n.r1 ? 1 : -1);
+    else if ((n.left || n.right) && slider) {
+      slider.value = +slider.value + (n.right ? 1 : -1) * +slider.step;
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (n.left || n.right) nextTab(n.right ? 1 : -1);
+    if (n.cross && row && !slider) row.click();
+    if (n.triangle) row?.querySelector('[data-tune]:not(:disabled)')?.click();
+    if (n.square) startPlay();
   }
 
   // Pop a message up where the part labels go.
@@ -313,6 +353,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       open = true;
       ui.hidden = false;
       document.body.classList.add('in-workshop');
+      focus = 0;
       rebuild();
       refresh();
     },
@@ -325,7 +366,9 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       document.body.classList.remove('in-workshop');
     },
     toggle() { open ? api.close() : api.open(); },
-    frame(dt) {
+    frame(dt, pad) {
+      steer(pad);
+      if (!open) return;
       if (fly?.leaving) {
         fly.t = Math.min(1, fly.t + dt / 0.28);
         place(movers(fly.name), fly.name, fly.t * fly.t);

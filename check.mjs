@@ -430,6 +430,25 @@ console.log('\nRiding moves on flat pavement:');
   expect(lifted > 0.25 && wh.looped > 0, 'wheelie did not lift and loop out');
 }
 
+// Getting unstuck: from anywhere in the water, and from random spots in the woods, the rescue spot is
+// dry, clear, on a path, and the bike can ride off from it.
+{
+  const from = [];
+  for (let x = -HALF + 5; x < HALF && from.length < 40; x += 37) for (let z = -HALF + 5; z < HALF && from.length < 40; z += 41) if (surfaceAt(x, z) === 'water') from.push([x, z]);
+  for (let k = 0; k < 20; k++) from.push([Math.sin(k * 12.9898) * HALF * 0.9, Math.cos(k * 78.233) * HALF * 0.9]);
+  let worst = 0, stuck = 0;
+  for (const [x, z] of from) {
+    const r = world.rescue(x, z);
+    if (!r || surfaceAt(r.x, r.z) === 'water' || blocked(r.x, r.z)) { stuck++; continue; }
+    worst = Math.max(worst, Math.hypot(r.x - x, r.z - z));
+    const b = createBike(r.x, r.z, r.heading, world);
+    run(b, { pedal: 1, brake: 0, steer: 0 }, 4, world);
+    if (Math.hypot(b.x - r.x, b.z - r.z) < 4) stuck++;
+  }
+  console.log(`\nGetting unstuck: from ${from.length} spots (${from.length - 20} in water), the furthest rescue is ${worst.toFixed(0)} m away; ${stuck} left the bike unable to ride off.`);
+  expect(stuck === 0, 'a rescue spot is wet, blocked, or the bike cannot ride off from it');
+}
+
 // An old save, from before the drivetrain was split: its groupsets unpack into parts, and its bike
 // (XTR on a 7-speed hub, which can't take an 8-speed cassette) still goes together.
 {
