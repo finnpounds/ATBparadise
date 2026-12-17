@@ -143,6 +143,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.owned.shiftHousing` is the same object as `brakeHousing`). Shift (compressionless) housing is locked off
   the brakes; coiled brake housing on indexed gears shifts vaguely; drag slows shifts and softens brakes; grit
   wears unsealed cables. Housing is drawn on the bike in its colour, with bare wire between frame stops.
+  Routing follows the frame's era (`routing` in catalogue.js, looks only): 'top' for 26" frames from 1988 to 1999 (all three
+  cables along the top tube, rear derailleur down the drive-side seat stay, top-pull front derailleur), 'down' otherwise
+  (gear cables under the down tube, round a guide under the bottom bracket, rear along the chain stay), 'internal' for the Klein.
+  Every housing end has a ferrule; stops and guides are brazed on in frame paint; front cantis end at a headset hanger, rear
+  ones at a hanger on the seat-stay bridge. Rear brakes stand square to the seat stays, front ones upright.
 - The drivetrain is six slots (crankset, front and rear derailleur, cassette, chain, shifters) and brakes
   have a levers slot (2026-12-17). Groupsets still exist as found boxes and rig shorthand (`drivetrain:`);
   they unpack into parts, and old saves are unpacked on load. A part that physically can't go on is locked
