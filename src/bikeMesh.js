@@ -341,6 +341,9 @@ export function poseBike(bike, b, pedalling, dt) {
       const p = u.step + (s > 0 ? Math.PI : 0);
       foot.lerp(v(s * 0.25, 0.04 + 0.08 * Math.max(0, Math.sin(p)), L.bb[2] + 0.12 + 0.17 * Math.cos(p)), u.waddle);
     }
+    // A saddle set higher than the legs reach: the hip rocks down towards the low pedal, as a rider's does.
+    const over = hip.distanceTo(foot) - (THIGH + SHIN - 0.002);
+    if (over > 0) hip.lerp(foot, over / hip.distanceTo(foot));
     const dy = foot.y - hip.y, dz = foot.z - hip.z, reach = Math.hypot(dy, dz);
     const d = Math.min(reach, THIGH + SHIN - 0.001);
     const along = (THIGH * THIGH + d * d - SHIN * SHIN) / (2 * d);
