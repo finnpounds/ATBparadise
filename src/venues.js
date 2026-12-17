@@ -151,3 +151,11 @@ export const GEESE = [];
   spots.sort((a, b) => a[0] - b[0]);
   for (const [, x, z] of spots) if (GEESE.length < 5 && GEESE.every(([gx, gz]) => Math.hypot(gx - x, gz - z) > 220) && (!KENDAMA || Math.hypot(KENDAMA.x - x, KENDAMA.z - z) > 25)) GEESE.push([x, z]);
 }
+
+// ---- Dominoes: a table outside the café (the town's second building), on the street side, with a chair
+// at each end along the wall. x, z is the table; facing is the way you look from your chair to the other's. ----
+export const CAFE = (() => {
+  const cafe = world.BUILDINGS[1], [fx, fz] = world.WORKSHOPS[0].face;   // the town's shops all face the street one way
+  const out = (fx ? cafe.w : cafe.d) / 2 + 2.8;
+  return { x: cafe.x + fx * out, z: cafe.z + fz * out, facing: Math.atan2(fz, -fx) };
+})();
