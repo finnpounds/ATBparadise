@@ -37,14 +37,24 @@ export function createBigMap(map, onClick) {
       for (const m of marks) {
         const x = (m.x + world.HALF) * k, y = (m.z + world.HALF) * k;
         ctx.beginPath();
-        ctx.arc(x, y, dot, 0, 6.283);
-        ctx.fillStyle = m.color; ctx.strokeStyle = '#fff';
+        ctx.arc(x, y, m.icon ? dot * 1.9 : dot, 0, 6.283);
+        ctx.fillStyle = m.icon ? '#fff' : m.color; ctx.strokeStyle = m.icon ? m.color : '#fff';
+        if (m.icon) ctx.lineWidth = dot / 2.5;
         ctx.fill(); ctx.stroke();
+        ctx.lineWidth = dot / 4;
+        if (m.icon) {                         // a place to play: its icon in a ringed white disc
+          const font = ctx.font;
+          ctx.font = `${Math.round(dot * 2.2)}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(m.icon, x, y + dot * 0.1);
+          ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+          ctx.font = font;
+        }
         if (m.label) {
           ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = dot / 1.6;
-          ctx.strokeText(m.label, x + dot * 1.5, y + dot / 2);
+          ctx.strokeText(m.label, x + dot * (m.icon ? 2.4 : 1.5), y + dot / 2);
           ctx.fillStyle = '#1d1d1f';
-          ctx.fillText(m.label, x + dot * 1.5, y + dot / 2);
+          ctx.fillText(m.label, x + dot * (m.icon ? 2.4 : 1.5), y + dot / 2);
           ctx.lineWidth = dot / 4;
         }
       }

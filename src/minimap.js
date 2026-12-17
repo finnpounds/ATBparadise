@@ -48,9 +48,18 @@ export function createMinimap() {
       const far = Math.hypot(dx, dz);
       if (m.guide && far > RANGE * 0.92) { dx *= RANGE * 0.92 / far; dz *= RANGE * 0.92 / far; }
       ctx.beginPath();
-      ctx.arc(dx, dz, 7, 0, 6.283);
-      ctx.fillStyle = m.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+      ctx.arc(dx, dz, m.icon ? 12 : 7, 0, 6.283);
+      ctx.fillStyle = m.icon ? '#fff' : m.color; ctx.strokeStyle = m.icon ? m.color : '#fff'; ctx.lineWidth = m.icon ? 3.5 : 2.5;
       ctx.fill(); ctx.stroke();
+      if (m.icon) {                                  // a place to play: its icon, kept upright
+        ctx.save();
+        ctx.translate(dx, dz);
+        ctx.rotate(Math.PI - bike.heading);
+        ctx.font = '15px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(m.icon, 0, 1);
+        ctx.restore();
+      }
     }
     ctx.restore();
 

@@ -117,3 +117,35 @@ export function viewAt(x, z) {
   if (wet >= 2) return { name: 'the water' };
   return null;
 }
+
+// How much of a circle of radius r round (x, z) is water, 0 to 1.
+const wetAround = (x, z, r) => { let k = 0; for (let a = 0; a < 16; a++) if (surfaceAt(x + r * Math.cos(a * 0.3927), z + r * Math.sin(a * 0.3927)) === 'water') k++; return k / 16; };
+
+// ---- Kendama by the lake: a bench on clear ground at the water's edge, the nearest such spot to town. ----
+export const KENDAMA = (() => {
+  let best = null;
+  for (let x = -HALF + 40; x < HALF - 40; x += 6) for (let z = -HALF + 40; z < HALF - 40; z += 6) {
+    const far = Math.hypot(x - SPAWN.x, z - SPAWN.z);
+    if (far > 1200 || (best && far > best.far) || !clear(x, z)) continue;
+    const wet = wetAround(x, z, 9);
+    if (wet < 0.25 || wet > 0.6 || wetAround(x, z, 3) > 0) continue;
+    // Face the water: the way round with the most of it.
+    let face = 0, most = -1;
+    for (let a = 0; a < 16; a++) { const ang = a * Math.PI / 8; let k = 0; for (const r of [6, 10, 14]) if (surfaceAt(x + Math.sin(ang) * r, z + Math.cos(ang) * r) === 'water') k++; if (k > most) { most = k; face = ang; } }
+    best = { x, z, far, facing: face };
+  }
+  return best && { x: best.x, z: best.z, facing: best.facing };
+})();
+
+// ---- Geese: flocks grazing on the grass at the water's edge, spread round the map. [x, z] ----
+export const GEESE = [];
+{
+  const spots = [];
+  for (let x = -HALF + 40; x < HALF - 40; x += 12) for (let z = -HALF + 40; z < HALF - 40; z += 12) {
+    if (!clear(x, z) || surfaceAt(x, z) !== 'grass') continue;
+    const wet = wetAround(x, z, 12);
+    if (wet >= 0.15 && wet <= 0.5) spots.push([Math.hypot(x - SPAWN.x, z - SPAWN.z), x, z]);
+  }
+  spots.sort((a, b) => a[0] - b[0]);
+  for (const [, x, z] of spots) if (GEESE.length < 5 && GEESE.every(([gx, gz]) => Math.hypot(gx - x, gz - z) > 220) && (!KENDAMA || Math.hypot(KENDAMA.x - x, KENDAMA.z - z) > 25)) GEESE.push([x, z]);
+}
