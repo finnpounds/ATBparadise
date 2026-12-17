@@ -590,7 +590,7 @@ console.log('\nRiding moves on flat pavement:');
 // best of a spread of throws each time, and a stone from the range's mat can knock down every can.
 {
   const { HOLES, COURSE_PAR, RANGE } = await import('./src/venues.js');
-  const { launch, fly, step, passBy } = await import('./src/throws.js');
+  const { launch, fly, step, passBy, basket } = await import('./src/throws.js');
   console.log(`\nOff the bike: disc golf, ${HOLES.length} holes, par ${COURSE_PAR}`);
   expect(HOLES.length >= 3, 'the disc golf course has fewer than three holes');
   const cleanAt = ([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water';
@@ -604,13 +604,13 @@ console.log('\nRiding moves on flat pavement:');
       let best = null;
       for (let dy = -0.3; dy <= 0.3; dy += 0.075) for (const pitch of [0, 0.1, 0.2, 0.3, 0.45]) for (let power = 0.04; power <= 1; power += 0.08) {
         const d = launch('disc', lie[0], height(...lie) + 1.25, lie[1], toward + dy, pitch, power);
-        let inChains = false;
-        const end = fly(d, world, q => { const up = q.y - height(...h.basket); if (Math.hypot(q.x - h.basket[0], q.z - h.basket[1]) < 0.5 && up > 0.35 && up < 1.4) inChains = true; }, 1 / 60);
+        let inChains = false, was = [d.x, d.y, d.z], end;
+        while (!(end = step(d, 1 / 60, world)) && !inChains) { if (!d.slide && basket(d, was, h.basket[0], height(...h.basket), h.basket[1]) === 'chains') inChains = true; was = [d.x, d.y, d.z]; }
         const left = inChains ? 0 : end === 'water' || end === 'gone' ? Infinity : Math.hypot(d.x - h.basket[0], d.z - h.basket[1]);
         if (!best || left < best[0]) best = [left, [d.x, d.z]];
       }
       if (best[0] === 0) done = true;
-      else if (best[0] < 2.5) { n++; done = true; }    // tapped in
+      else if (best[0] < 1.5) { n++; done = true; }    // tapped in
       else lie = best[1];
     }
     total += n;
@@ -646,6 +646,26 @@ console.log('\nRiding moves on flat pavement:');
   console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m; slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
   expect(far.every((d, i) => !i || d > far[i - 1]) && drop.every((d, i) => !i || d < drop[i - 1]), 'better gear does not do better');
   expect(LOST.length === 2 && LOST.every(l => cleanAt([l.x, l.z])), 'the lost discs are missing or not on clear ground');
+  // Flight: the disc's numbers shape the flight. On flat calm ground at full power, hyzer finishes left of
+  // flat and flat left of anhyzer (backhand); a forehand is the mirror; a headwind turns an understable disc
+  // over more than still air; the overstable driver finishes left soft or hard, while the understable fairway
+  // turns over when thrown hard and flies straight when soft. The basket catches a
+  // slow putt in the middle and spits out a fast throw that clips the edge of the chains.
+  const ends = (g, o, power = 1) => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, power, g, o); fly(p, flat); return p.x; };
+  const [hy, fl, an] = [0.3, 0, -0.3].map(bank => ends(DISCS.destroyer, { bank }));
+  const fh = ends(DISCS.destroyer, { bank: 0.3, hand: -1 });
+  const calm = ends(DISCS.leopard, {}), head = ends(DISCS.leopard, { wind: [0, -4] });
+  const softD = ends(DISCS.destroyer, {}, 0.6), softL = ends(DISCS.leopard, {}, 0.6);
+  console.log(`  Destroyer at full power finishes ${[hy, fl, an].map(x => `${Math.abs(x).toFixed(0)} m ${x >= 0 ? 'left' : 'right'}`).join(', ')} (hyzer, flat, anhyzer); forehand hyzer ${Math.abs(fh).toFixed(0)} m ${fh >= 0 ? 'left' : 'right'}; Leopard ${(-calm).toFixed(0)} m right in still air, ${(-head).toFixed(0)} m into a 4 m/s headwind; at 60% power Destroyer ${softD.toFixed(1)} m left, Leopard ${(-softL).toFixed(1)} m right`);
+  expect(hy > fl && fl > an, 'hyzer, flat and anhyzer do not curve in order');
+  expect(Math.abs(fh + hy) < 0.5, 'a forehand is not the mirror of a backhand');
+  expect(head < calm, 'a headwind does not turn a disc over');
+  expect(softD > 1 && fl > 1 && calm < -5 && Math.abs(softL) < 2, 'the overstable driver does not fade, or the understable one does not turn over only when thrown hard');
+  const at = (vx, vz, x, z, y = 1.05) => ({ x, y, z, vx, vy: 0, vz, bank: 0 });
+  const putt = at(0, 5, 0, 0), wide = at(0, 20, 0.25, 0), clip = at(0, 11, 0.22, 0);
+  const caught = [basket(putt, [0, 1.05, -0.04], 0, 0, 0), basket(wide, [0.25, 1.05, -0.1], 0, 0, 0), basket(clip, [0.22, 1.05, -0.05], 0, 0, 0)];
+  console.log(`  basket: a 5 m/s putt in the middle ${caught[0]}, 20 m/s off-centre ${caught[1]}, 11 m/s clipping the edge ${caught[2]}`);
+  expect(caught[0] === 'chains' && caught[1] === 'through' && caught[2] === 'spit', 'the basket does not catch and spit out as it should');
 }
 
 // Dominoes at the café (BoneSim's rules): the table stands clear outside the café; games always end, no
