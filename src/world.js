@@ -162,6 +162,22 @@ export function trailAt(x, z, within = 12) {
   const [d, p] = nearestPath(x, z, p => p.name);
   return d < within ? p.name : '';
 }
+// Where to put a bike that is stuck (in a pond, wedged in trees, on a bank too steep to climb): the
+// nearest corner of any path that is dry, clear of trees and rocks, and not on a shoreline. Returns
+// { x, z, heading } with the bike facing along the path.
+export function rescue(x, z) {
+  let best = null, far = Infinity;
+  for (const p of PATHS) for (let i = 0; i < p.pts.length; i += 2) {
+    const px = p.pts[i], pz = p.pts[i + 1], d = Math.hypot(px - x, pz - z);
+    if (d >= far || !inside(px, pz) || [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]]
+      .some(([ox, oz]) => surfaceAt(px + ox, pz + oz) === 'water' || blocked(px + ox, pz + oz))) continue;   // room all round: no rock or tree just ahead
+    const j = Math.min(i, p.pts.length - 4);
+    far = d;
+    best = { x: px, z: pz, heading: Math.atan2(p.pts[j + 2] - p.pts[j], p.pts[j + 3] - p.pts[j + 1]) || 0 };
+  }
+  return best;
+}
+
 // A spot `off` metres to one side of the trail nearest (x, z), on plain dry ground.
 function beside(x, z, off) {
   const [, p, i] = nearestPath(x, z, p => p.surface !== 'road');
