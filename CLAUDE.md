@@ -77,10 +77,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 ## Rules
 
 - In the ride footage, clip 082 is a kendama being played: its clicks are not bike sounds. Check what is on screen before cutting a sample.
-- Samples in `sounds/` come from footage with friends in it. They were picked to hold no voices,
-  but Finn has not yet listened to them all: do not publish them, or the game with them, until he has.
+- Samples in `sounds/` come from Finn's ride footage and were picked to hold no voices. Finn cleared them
+  for publishing on 2026-12-16 ("Sound samples are totally fine. This can be public."). New samples cut
+  from footage with other people in it still need his OK before they are pushed.
 - `AutoEdit/` is another project. Read its footage; never write there.
-- This folder is its own git repository (set up 2026-12-16, no remote). Commit only when Finn asks, and only your own files by path.
+- This folder is its own git repository, public on GitHub as `finnpounds/ATBparadise` (remote `origin`, since 2026-12-16).
+  Commit and push only when Finn asks, and only your own files by path. Everything pushed is public.
 - `tools/cache/` is ignored by git: it holds downloads the map tool can fetch again.
 
 ## Not built yet
