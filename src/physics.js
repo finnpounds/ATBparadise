@@ -86,8 +86,11 @@ export function stepBike(b, input, dt, world) {
   // Two brakes. The front does most of the stopping; the rear is half as strong and locks into a
   // skid when pulled all the way. input.brake pulls both, the rear gently.
   const front = Math.max(input.front || 0, input.brake || 0), rear = Math.max(input.rear || 0, 0.6 * (input.brake || 0));
-  const braking = Math.min(1, front + 0.5 * rear);
-  const locked = (!!input.skid || rear > 0.9) && b.grounded;
+  // Downhill the rider's weight moves onto the front wheel: the rear brake stops less and the rear wheel
+  // locks with a lighter pull (at about 60% on a 15% descent). Uphill it is the other way round.
+  const rearLoad = Math.max(0.35, Math.min(1.4, 1 + 2.5 * b.pitch));
+  const braking = Math.min(1, front + 0.5 * rear * rearLoad);
+  const locked = (!!input.skid || rear > 0.9 || (input.rear || 0) > 0.9 * Math.min(1, rearLoad)) && b.grounded;
   b.skid = locked && Math.abs(vf) > 0.5;               // rear wheel locked and sliding
   const asked = input.pedal;                           // what the rider wants, even if the wheel is locked
   if (locked) input = { ...input, pedal: 0 };          // a locked wheel can't be pedalled: the legs stop
