@@ -54,6 +54,7 @@ export function tuneFor(build, condition = {}) {
     quick: clampTo(0.07 / Math.max(0.03, trail) * 1.07 / wheelbase * clampTo((100 / L.stemLength) ** 0.25, 0.85, 1.2), 0.7, 1.4),
     lift: clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4),
     wheelbase,
+    bbHeight: L.bb[1],                                       // m off the ground: a low bottom bracket strikes its pedals sooner in corners
     knob: p.tyres.knob,                                      // knobs shed mud: wet trails cost them less grip
     soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi),   // fat, soft tyres soak up the chatter
     trail,
