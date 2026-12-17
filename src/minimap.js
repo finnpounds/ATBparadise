@@ -1,4 +1,4 @@
-// Round minimap in the corner: the land around the bike, turned so "ahead" is up.
+// Round minimap in the corner: the land around the bike, turned so "ahead" is up, with N E S W round the rim.
 import * as world from './world.js';
 
 const SIZE = 170, RANGE = 140;   // CSS pixels across; metres from the centre to the rim
@@ -62,6 +62,17 @@ export function createMinimap() {
       }
     }
     ctx.restore();
+
+    // The compass: N, E, S and W just inside the rim, turning with the map but kept upright. North is red.
+    const turn = bike.heading - Math.PI, rim = px / 2 - 11 * k;
+    ctx.font = `800 ${Math.round(13 * k)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3 * k; ctx.strokeStyle = 'rgba(20, 24, 22, .8)';
+    for (const [letter, dx, dz] of [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]]) {
+      const x = (dx * Math.cos(turn) - dz * Math.sin(turn)) * rim, y = (dx * Math.sin(turn) + dz * Math.cos(turn)) * rim;
+      ctx.fillStyle = letter === 'N' ? '#ff5a4a' : '#fff';
+      ctx.strokeText(letter, x, y);
+      ctx.fillText(letter, x, y);
+    }
 
     ctx.beginPath();                                 // the bike: an arrow pointing ahead
     ctx.moveTo(0, -9 * k); ctx.lineTo(6 * k, 7 * k); ctx.lineTo(0, 3 * k); ctx.lineTo(-6 * k, 7 * k);

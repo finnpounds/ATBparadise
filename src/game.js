@@ -44,19 +44,28 @@ const fresh = () => ({
   book: [],        // build book entries done, by id (buildbook.js)
   shooed: [],      // flocks of geese shooed, as "flock:restock", so each pays once a restock
   journal: [],     // past rides, newest first: { date, km, climb, top, mins, trails }
+  got: [],        // the last parts taken in, oldest first: { slot, id, at } with at the odometer then, in metres
   weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-export const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+// Once a save file has been loaded in (settings), the game in memory must not write over it before
+// the page reloads.
+let frozen = false;
+export const freeze = () => { frozen = true; };
+export const save = () => frozen || localStorage.setItem(KEY, JSON.stringify(state));
 
 export const owns = (slot, id) => state.free || slot === 'paint' || id === 'none' || id in state.owned[slot];
 
 // Take a part into your parts, keeping the better copy if you already have one. A whole groupset
-// (slot 'drivetrain') unpacks into its crankset, derailleurs, cassette, chain and shifters.
-export function take(slot, id, condition) {
+// (slot 'drivetrain') unpacks into its crankset, derailleurs, cassette, chain and shifters. Each one
+// goes on the end of the recently acquired list (the last 30), unless remember is false.
+export function take(slot, id, condition, remember = true) {
   const parts = slot === 'drivetrain' ? unpack(id) : { [slot]: id };
-  for (const [s, part] of Object.entries(parts)) if (part !== 'none') state.owned[s][part] = Math.max(state.owned[s][part] ?? 0, condition);
+  for (const [s, part] of Object.entries(parts)) if (part !== 'none') {
+    state.owned[s][part] = Math.max(state.owned[s][part] ?? 0, condition);
+    if (remember) state.got = [...state.got.filter(g => g.slot !== s || g.id !== part), { slot: s, id: part, at: state.odo ?? 0 }].slice(-30);
+  }
 }
 
 // A save from before the drivetrain was split owned whole groupsets: unpack them. Any slot the save
@@ -66,7 +75,7 @@ export function take(slot, id, condition) {
   for (const slot in SLOTS) state.owned[slot] ??= {};
   const groups = state.owned.drivetrain;
   delete state.owned.drivetrain;
-  for (const id in groups ?? {}) take('drivetrain', id, groups[id]);
+  for (const id in groups ?? {}) take('drivetrain', id, groups[id], false);
   for (const slot in SLOTS) if (!Object.keys(state.owned[slot]).length) state.owned[slot][STOCK[slot]] = 1;
   // Cable housing is one pile for both cable slots: a length found or bought can go on the brakes or
   // the gears. The two slots share one object (saved twice, joined again here).

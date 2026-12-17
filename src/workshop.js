@@ -9,7 +9,7 @@ import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, 
 import { buildBike, disposeBike } from './bikeMesh.js';
 import { rideStats } from './tune.js';
 import { lowestPost } from './geometry.js';
-import { state, save, owns, conditions, keepToOwned } from './game.js';
+import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { WORKSHOPS, STASHES } from './world.js';
 import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS } from './economy.js';
 
@@ -134,11 +134,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // bike (wrong wheel size, hub fitting or bar) or would need another part you haven't found; the
     // row says why. Owned parts show their condition and can be tuned up with a kit. In "My parts"
     // each row also says which slot it goes in.
-    const row = (of, part) => {
+    const row = (of, part, when) => {
       const have = owns(of, part.id), wear = state.free || of === 'paint' ? 1 : state.owned[of][part.id] ?? 1;
       const misfit = why(of, part, build), lacking = have && !misfit && build[of] !== part.id ? needs(build, of, part.id, owns) : [];
       const stop = misfit || (lacking.length ? `needs ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found` : '');
-      const notes = [slot === 'mine' && SLOTS[of], detail(of, part, build), stop || (!have ? 'not found yet' : wear < 1 ? `${Math.round(wear * 100)}% condition` : '')];
+      const notes = [slot === 'mine' && SLOTS[of], when, detail(of, part, build), stop || (!have ? 'not found yet' : wear < 1 ? `${Math.round(wear * 100)}% condition` : '')];
       return `
       <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}" class="${build[of] === part.id ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : ''}
@@ -159,8 +159,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       + (trueNow < 0.995 ? none(`Wheels ${Math.round(trueNow * 100)}% true${trueNow < 0.85 ? ': rubbing the brake pads. Any workshop can true them.' : '.'}`) : '')
       + (state.lubed > 0 ? none(`Chain lubed for another ${(state.lubed / 1000).toFixed(1)} km.`)
         : state.lube ? item('data-supply="uselube"', 'Use', true, 'Lube the chain', `Slows chain wear for ${LUBE_LASTS / 1000} km`) : '')
-      + state.parcels.map(q => item('', '', true, `Parcel for ${state.known.includes(q.to) ? WORKSHOPS[q.to].name : 'a shed you have not found yet'}`, `size ${q.size} · pays ${q.pay} caps on delivery`)).join('')
-      + head('Parts');
+      + state.parcels.map(q => item('', '', true, `Parcel for ${state.known.includes(q.to) ? WORKSHOPS[q.to].name : 'a shed you have not found yet'}`, `size ${q.size} · pays ${q.pay} caps on delivery`)).join('');
     // The shop: this workshop's shelf, free bin, supplies, notice board and trade-in counter.
     const shopList = () => {
       const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !state.found.includes(i) && !state.revealed.includes(i));
@@ -193,6 +192,12 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       `<li class="none"><b>${label} <i>${fitText(at(k), unit, build)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
       + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward.')
       + none('Tyre pressure: firm is quick on pavement; soft grips, rolls better over roots and rocks and shakes you less, but a hard landing can bottom the rim out.');
+    // Recently acquired: the last eight parts found, bought or taken from a free bin, newest first,
+    // with how far back down the trail. Ones since sold are left out.
+    const ago = at => { const km = ((state.odo ?? 0) - at) / 1000; return km < 0.1 ? 'just now' : `${km.toFixed(1)} km ago`; };
+    const recent = () => head('Recently acquired') + (state.got.filter(g => g.id in state.owned[g.slot]).slice(-8).reverse()
+      .map(g => [g, PARTS[g.slot].find(q => q.id === g.id)]).filter(([, part]) => part).map(([g, part]) => row(g.slot, part, ago(g.at))).join('')
+      || none('Parts you find, buy or take from a free bin show up here, newest first.'));
     // Wheels: lacing, front and rear, and a word on who builds them.
     // A click on the row itself (or Cross on the controller) moves on to the next lacing.
     const lacing = lacingOf(build), laceRows = () => head('Lacing') + ['front', 'rear'].map(end => {
@@ -203,7 +208,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       + none(`${p.holes} spokes a wheel. ${shop >= 0 || state.free ? `Rims, spokes, hubs and lacing are built here: ${state.free ? 'free in free build' : BUILD_PRICE + ' caps a wheel build'}.` : 'Rims, spokes, hubs and lacing are changed by a wheel builder, at any workshop. Tyres change anywhere.'}`);
     el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'shop' ? shopList() : slot === 'book' ? bookRows(p)
       : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + PARTS[of].map(part => row(of, part)).join('')).join('')
-      : warnings() + bag() + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(of, part))).join('');
+      : warnings() + bag() + recent() + head('All your parts') + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(of, part))).join('');
     showStats(build);
     const rigs = { ...PRESETS, ...savedRigs() }, mine = savedRigs();
     const current = Object.keys(rigs).find(n => same(rigs[n], build));
@@ -314,7 +319,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-service]');
     if (deal) {
       if (deal.classList.contains('locked')) return;
-      const d = deal.dataset, take = (of, id, condition) => { state.owned[of][id] = Math.max(state.owned[of][id] ?? 0, condition); };
+      const d = deal.dataset;
       if (d.buy) { const o = shelf(shop, state).find(q => q.key === d.buy); state.caps -= o.price; take(o.slot, o.id, o.condition); state.bought.push(o.key); }
       if ('bin' in d) { const b = freeBin(shop, state); take(b.slot, b.id, b.condition); state.bins[shop] = restock(state); }
       if (d.supply === 'kit') { state.caps -= KIT_PRICE; state.kits++; }
