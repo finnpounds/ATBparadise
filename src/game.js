@@ -24,6 +24,7 @@ const fresh = () => ({
   best: {},        // best time for each sprint, in seconds, by name
   golds: [],       // sprints finished inside the par time
   summits: [],     // summits reached, by index
+  plates: [],      // race plates taken off the trees, by index (world.PLATES)
   waypoint: null,  // { x, z } set on the full map
   settings: { rumble: true, volume: 0.6 },
   odo: 0,          // metres ridden; shops restock as it grows

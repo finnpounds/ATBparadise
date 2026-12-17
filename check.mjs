@@ -106,6 +106,28 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   console.log(`Stashes: the farthest scattered one is ${farthest.toFixed(0)} m from a trail; the minimap shows them within ${STASH_SEEN} m.`);
   expect(farthest < STASH_SEEN, 'a stash is out of minimap range of every trail');
 }
+// Finds (Finn, 2026-12-17: "more of all of that"): more stashes in rarity tiers, grail frames far from town, lost
+// gear, and race plates on the trees. Every new find is near enough a trail to show on the minimap; each tier is there;
+// gear is real gear; no part is in two stashes; every plate is on a tree by a trail, with clear ground to ride up to it.
+{
+  const { rarity, PLATES, STASH_SEEN, GRAILS } = world, { DISCS, SLINGS } = await import('./src/gear.js');
+  const trailPts = PATHS.filter(p => p.surface !== 'road').flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));
+  const toTrail = (x, z) => Math.min(...trailPts.map(([a, b]) => Math.hypot(a - x, b - z)));
+  const fresh = STASHES.filter(s => ['trail end', 'by the water', 'in the woods', 'far from town'].includes(s.spot));
+  const tiers = {};
+  for (const s of STASHES) tiers[rarity(s)] = (tiers[rarity(s)] ?? 0) + 1;
+  const gear = STASHES.filter(s => s.gear), ids = STASHES.filter(s => s.slot).map(s => s.id);
+  console.log(`Finds: ${STASHES.length} stashes (${fresh.length} new): ${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}; gear ${gear.map(s => s.id).join(', ')}; farthest new one ${Math.max(...fresh.map(s => toTrail(s.x, s.z))).toFixed(0)} m from a trail.`);
+  expect(fresh.length >= 35, `only ${fresh.length} new finds could be placed`);
+  expect(fresh.every(s => toTrail(s.x, s.z) < STASH_SEEN), 'a new find is out of minimap range of every trail');
+  expect(tiers.legendary >= 4 && tiers.rare >= 15 && STASHES.filter(s => s.grail).length === 3, 'a rarity tier is thin, or the grails are missing');
+  expect(STASHES.filter(s => s.grail).every(s => GRAILS.includes(s.id)), 'a grail stash holds a frame that is not a grail');
+  expect(gear.length === 4 && gear.every(s => (s.gear === 'disc' ? DISCS : SLINGS)[s.id]?.found), 'lost gear is missing or unknown');
+  expect(new Set(ids).size === ids.length, 'a part is in two stashes');
+  const near = PLATES.map(p => toTrail(p.x, p.z)), open = p => [0, 1, 2, 3, 4, 5, 6, 7].some(a => { const x = p.x + 1.8 * Math.sin(p.facing + a * 0.3 - 1), z = p.z + 1.8 * Math.cos(p.facing + a * 0.3 - 1); return !blocked(x, z) && surfaceAt(x, z) !== 'water'; });
+  console.log(`Race plates: ${PLATES.length}, ${Math.min(...near).toFixed(1)} to ${Math.max(...near).toFixed(1)} m from a trail. ${PLATES.slice(0, 2).map(p => `#${p.n} ${p.race}`).join('; ')}`);
+  expect(PLATES.length === 12 && Math.max(...near) < 10 && PLATES.every(open), 'race plates are missing, far from the trails, or boxed in');
+}
 expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 'spawn is blocked or wet');
 // Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.
 const { ROCKS, LOGS } = world;
@@ -650,9 +672,12 @@ console.log('\nRiding moves on flat pavement:');
   // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.
   const { DISCS, SLINGS } = await import('./src/gear.js'), { LOST } = await import('./src/venues.js');
   const flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e4 };
-  const far = Object.values(DISCS).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return Math.hypot(p.x, p.z); });
+  // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
+  // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.
+  const far = Object.values(DISCS).filter(g => !g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return Math.hypot(p.x, p.z); });
   const drop = Object.values(SLINGS).map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
-  console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m; slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
+  const side = Object.values(DISCS).filter(g => g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return `${g.name} ${Math.hypot(p.x, p.z).toFixed(0)}`; });
+  console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m (found ones: ${side.join(', ')} m); slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
   expect(far.every((d, i) => !i || d > far[i - 1]) && drop.every((d, i) => !i || d < drop[i - 1]), 'better gear does not do better');
   expect(LOST.length === 2 && LOST.every(l => cleanAt([l.x, l.z])), 'the lost discs are missing or not on clear ground');
   // Flight: the disc's numbers shape the flight. On flat calm ground at full power, hyzer finishes left of

@@ -161,6 +161,20 @@ const MAKE = {
     block(g, 0.14, 0.02, 0.03, SILVER, [0, 0.245, 0]);
     for (const s of [-1, 1]) block(g, 0.02, 0.04, 0.03, SILVER, [s * 0.06, 0.225, 0]);
   },
+  // A golf disc, lost in the leaves: a bright flat dome, tipped up on a root.
+  disc(g, part) {
+    const d = add(g, new THREE.CylinderGeometry(0.105, 0.11, 0.022, 16), part.color ?? 0xff7a1a, [0, 0.06, 0], [0.35, 0, 0.1]);
+    add(d, new THREE.CylinderGeometry(0.06, 0.06, 0.004, 12), 0xffffff, [0, 0.012, 0]);   // the stamp
+    add(g, new THREE.CylinderGeometry(0.03, 0.04, 0.3, 6), 0x5a4330, [0, 0.03, -0.1], [0, 0, Math.PI / 2]);   // the root it rests on
+  },
+  // A slingshot: a forked frame with its band, lying on a stump.
+  sling: (g, part) => onStump(g, t => {
+    const c = part.color ?? 0x2b2b2e;
+    tube(t, v(0, 0.012, 0.09), v(0, 0.012, 0), 0.013, c);
+    for (const s of [-1, 1]) tube(t, v(0, 0.012, 0), v(s * 0.045, 0.012, -0.07), 0.009, c);
+    tube(t, v(-0.045, 0.014, -0.07), v(0, 0.014, -0.12), 0.003, 0xd6a640);
+    tube(t, v(0.045, 0.014, -0.07), v(0, 0.014, -0.12), 0.003, 0xd6a640);
+  }),
   // A bare rim, leaning against a rock.
   rims(g, part) {
     const w = partModel('rims', part);
