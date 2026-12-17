@@ -6,7 +6,7 @@
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import * as THREE from 'three';
 import * as world from './world.js';
-import { HOLES, COURSE_PAR, RANGE, KENDAMA, viewAt } from './venues.js';
+import { HOLES, COURSE_PAR, RANGE, KENDAMA, CAFE, viewAt } from './venues.js';
 import { launch, step, passBy } from './throws.js';
 import { COFFEE_LASTS } from './economy.js';
 
@@ -18,6 +18,7 @@ const BREW = 7;               // seconds to brew a pot
 // row lands one and opens the next.
 export const TRICKS = [['Big cup', 0.3], ['Small cup', 0.26], ['Base cup', 0.22], ['Spike', 0.16], ['Airplane', 0.15], ['Lighthouse', 0.13], ['Around the world', 0.11], ['Bird', 0.09]];
 const IN_A_ROW = 3;
+const RIVAL = 'Dot';         // the café regular who plays dominoes
 
 export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park }) {
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -61,6 +62,37 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const { x, z, facing } = KENDAMA, y = ground(x, z), cx = Math.cos(facing), cz = -Math.sin(facing);
     put(new THREE.BoxGeometry(1.6, 0.06, 0.4), 0x8a6a45, x - Math.sin(facing) * 0.6, y + 0.45, z - Math.cos(facing) * 0.6).rotation.y = facing;
     for (const k of [-0.65, 0.65]) put(new THREE.BoxGeometry(0.08, 0.45, 0.36), 0x6b4f33, x - Math.sin(facing) * 0.6 + cx * k, y + 0.22, z - Math.cos(facing) * 0.6 + cz * k).rotation.y = facing;
+  }
+  // ---- Dominoes outside the café: a round table, a chair each end, and Dot in the far one. ----
+  const fwdX = Math.sin(CAFE.facing), fwdZ = Math.cos(CAFE.facing), cafeY = ground(CAFE.x, CAFE.z);
+  {
+    const { x, z, facing } = CAFE, y = cafeY;
+    put(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16), 0xf2efe6, x, y + 0.74, z);
+    put(new THREE.CylinderGeometry(0.04, 0.05, 0.72, 6), 0x3b3b3b, x, y + 0.36, z);
+    put(new THREE.CylinderGeometry(0.22, 0.24, 0.03, 10), 0x3b3b3b, x, y + 0.015, z);
+    for (const s of [-1, 1]) {                    // the chairs, backs away from the table
+      const cx = x + fwdX * s * 0.8, cz = z + fwdZ * s * 0.8;
+      put(new THREE.BoxGeometry(0.42, 0.04, 0.42), 0x2e5e8c, cx, y + 0.45, cz).rotation.y = facing;
+      put(new THREE.BoxGeometry(0.42, 0.45, 0.04), 0x2e5e8c, cx + fwdX * s * 0.2, y + 0.7, cz + fwdZ * s * 0.2).rotation.y = facing;
+      for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) put(new THREE.BoxGeometry(0.03, 0.45, 0.03), 0x3b3b3b, cx + fwdX * a * 0.18 + fwdZ * b * 0.18, y + 0.22, cz + fwdZ * a * 0.18 - fwdX * b * 0.18);
+    }
+    // Dot: sat in the far chair, facing you, cardigan, grey bun.
+    const dot = new THREE.Group();
+    put(new THREE.CylinderGeometry(0.17, 0.19, 0.55, 8), 0xa0522d, 0, 0.75, 0, dot);
+    put(new THREE.SphereGeometry(0.115, 10, 8), 0xe0b48f, 0, 1.15, 0, dot);
+    put(new THREE.SphereGeometry(0.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xb8b8b8, 0, 1.18, -0.01, dot);
+    put(new THREE.SphereGeometry(0.06, 8, 6), 0xb8b8b8, 0, 1.22, -0.11, dot);
+    for (const k of [-1, 1]) put(new THREE.SphereGeometry(0.014, 6, 4), 0x1c1c1c, k * 0.04, 1.16, 0.105, dot);   // eyes, so you can tell she faces you
+    for (const k of [-1, 1]) {
+      put(new THREE.BoxGeometry(0.11, 0.1, 0.4), 0x3b4252, k * 0.09, 0.5, 0.2, dot);           // thighs, forward
+      put(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 6), 0x3b4252, k * 0.09, 0.25, 0.38, dot); // shins
+      put(new THREE.CylinderGeometry(0.045, 0.04, 0.38, 6).rotateX(-1.1), 0xa0522d, k * 0.2, 0.86, 0.13, dot);   // forearms to the table
+    }
+    dot.position.set(x + fwdX * 0.85, y, z + fwdZ * 0.85);
+    dot.rotation.y = facing + Math.PI;
+    scene.add(dot);
+    // A few tiles left face down on the table, and a short line of them.
+    for (let k = 0; k < 6; k++) put(new THREE.BoxGeometry(0.05, 0.012, 0.1), 0xf4efe2, x - fwdX * 0.05 + fwdZ * (k - 2.5) * 0.06, y + 0.766, z - fwdZ * 0.05 - fwdX * (k - 2.5) * 0.06).rotation.y = facing;
   }
   const setCans = up => cans.forEach((c, i) => { const [x, y, z] = RANGE.cans[i]; c.position.set(x, y + 0.06, z); c.rotation.set(0, 0, 0); c.userData.down = !up; c.userData.fall = 0; });
 
@@ -118,7 +150,18 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(zone.style, { position: 'absolute', top: '0', bottom: '0', background: '#4ade80', opacity: '.8' });
   Object.assign(tick.style, { position: 'absolute', top: '-4px', bottom: '-4px', width: '4px', marginLeft: '-2px', background: '#fff', boxShadow: '0 0 3px #000' });
   kbar.append(zone, tick);
-  document.body.append(panel, bar, cross, kbar);
+  // The controls for whatever is being played, keyboard or controller, along the bottom.
+  const help = document.createElement('div');
+  Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
+    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
+  const CONTROLS = {
+    disc: ['A D aim · W S higher, lower · hold Space, let go near full · Esc back on the bike', 'Left stick aim · hold ✕, let go near full · ◯ back on the bike'],
+    shoot: ['A D aim · W S up, down · hold Space to draw, let go near full · aim a hair above the can · Esc gives up', 'Left stick aim · hold ✕ to draw, let go near full · aim a hair above the can · ◯ gives up'],
+    kendama: ['Space when the marker is in the green · A D pick a trick · Esc back on the bike', '✕ when the marker is in the green · left stick picks a trick · ◯ back on the bike'],
+    brew: ['Esc packs up the stove', '◯ packs up the stove'],
+    dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
+  };
+  document.body.append(panel, bar, cross, kbar, help);
 
   let mode = null;      // what is going on off the bike: { kind: 'disc' | 'shoot' | 'brew', ... }
   let run = null;       // a biathlon being ridden: { t, turned }
@@ -147,7 +190,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   function getOn() {
     me.visible = discMesh.visible = stoneMesh.visible = aimLine.visible = beam.visible = stove.visible = ken.visible = false;
-    panel.style.display = bar.style.display = cross.style.display = kbar.style.display = 'none';
+    menuEl.style.display = 'none';
+    panel.style.display = bar.style.display = cross.style.display = kbar.style.display = help.style.display = 'none';
     mode = null;
     setRider(true);
     save();
@@ -242,17 +286,17 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function startRun() {
     run = { t: 0, turned: false };
     sound.go();
-    toast(`Biathlon: ride round the red flag on ${RANGE.trail} and back, then knock down five cans. Each one left standing adds ${MISS} s.`, 7);
+    toast(`Biathlon: ride round the red flag on ${RANGE.trail} and back, then knock down five cans. Each one left standing adds ${MISS} s. Enter or d-pad ◀ ▶ gives up.`, 7);
   }
-  function startShooting() {
+  function startShooting(practice = false) {
     park(...RANGE.mat);
     setCans(true);
-    getOff('shoot', { yaw: RANGE.facing, pitch: 0.05, stones: [], left: 5, wait: 0 });
+    getOff('shoot', { yaw: RANGE.facing, pitch: 0.05, stones: [], left: 5, wait: 0, practice });
     stand(...RANGE.mat, RANGE.facing);
     cross.style.display = 'block';
   }
   function shootFrame(dt, aim) {
-    run.t += dt;
+    if (run) run.t += dt;
     for (const s of mode.stones) if (!s.done) {
       for (let k = 0; k < 4 && !s.done; k++) {
         const a = [s.x, s.y, s.z];
@@ -280,7 +324,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const ey = me.position.y + 1.55;
       mode.stones.push(launch('stone', me.position.x + Math.sin(mode.yaw) * 0.3, ey, me.position.z + Math.cos(mode.yaw) * 0.3, mode.yaw, mode.pitch, charge));
     }
-    if (mode.left === 0 && !live && (mode.wait += dt) > 0.8) {
+    if (mode.left === 0 && !live && (mode.wait += dt) > 0.8 && mode.practice) {
+      const hit = cans.filter(c => c.userData.down).length;
+      getOn();
+      toast(`${hit}/5 cans down.${hit < 5 ? ' Aim a hair above the can.' : ' Clean!'} Ready for the race? Press again at the mat.`, 6);
+      return;
+    }
+    if (mode.left === 0 && !live && mode.wait > 0.8) {
       const hit = cans.filter(c => c.userData.down).length, missed = 5 - hit, time = run.t + missed * MISS, best = state.biathlonBest;
       state.biathlonBest = Math.min(best ?? Infinity, time);
       run = null;
@@ -294,7 +344,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     camera.position.set(p.x, p.y + 1.55, p.z);
     camera.lookAt(p.x + Math.sin(mode.yaw) * cp * 10, p.y + 1.55 + Math.sin(mode.pitch) * 10, p.z + Math.cos(mode.yaw) * cp * 10);
     me.rotation.y = mode.yaw;
-    panel.textContent = `Biathlon ${clock(run.t)} · stones left ${mode.left} · cans down ${cans.filter(c => c.userData.down).length}/5`;
+    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : 'Practice'} · stones left ${mode.left} · cans down ${cans.filter(c => c.userData.down).length}/5`;
   }
 
   // ---- Coffee outside ----
@@ -376,6 +426,54 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     panel.textContent = `${name} · ${mode.streak}/${IN_A_ROW} in a row · tricks landed ${Math.min(learned, TRICKS.length)}/${TRICKS.length}`;
   }
 
+  // ---- Dominoes: sat at the café table across from Dot. The game itself (dominoTable.js) loads when you sit. ----
+  function startDominoes() {
+    getOff('dominoes', { table: null });
+    panel.style.display = 'none';
+    snap = true;
+    const m = mode;
+    import('./dominoTable.js').then(({ openTable }) => {
+      if (mode !== m) return;                     // got up before it loaded
+      m.table = openTable({ rival: RIVAL, state, earn, toast, sound });
+    }, () => { if (mode === m) { toast('The dominoes would not load.'); getOn(); } });
+  }
+  function dominoesFrame(dt, aim) {
+    // From your chair, looking across the table at Dot.
+    const eye = new THREE.Vector3(CAFE.x - fwdX * 1.2, cafeY + 1.45, CAFE.z - fwdZ * 1.2);
+    if (snap) { camera.position.copy(eye); snap = false; } else camera.position.lerp(eye, 1 - Math.exp(-4 * dt));
+    camera.lookAt(CAFE.x + fwdX * 0.5, cafeY + 0.85, CAFE.z + fwdZ * 0.5);
+    mode.table?.frame(dt, { x: aim.x, held: aim.a });
+  }
+
+  // ---- The start card: what can be done at this spot, one button each, or back on the bike. ----
+  const menuEl = document.createElement('div');
+  Object.assign(menuEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 22px', borderRadius: '14px',
+    background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 16px system-ui, sans-serif', display: 'none', minWidth: '320px', maxWidth: 'min(560px, 86vw)', border: '2px solid #facc15' });
+  document.body.append(menuEl);
+  function openMenu(title, options) {
+    getOff('menu', { options, wait: 0.25 });
+    me.visible = false;
+    setRider(true);                               // still on the bike while choosing
+    panel.style.display = 'none';
+    menuEl.style.display = 'block';
+    mode.title = title;
+  }
+  function menuFrame(dt, aim) {
+    const glyph = aim.pad ? ['✕', '△'] : ['Space or 1', '2'], back = aim.pad ? '◯' : 'Esc';
+    menuEl.innerHTML = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
+      + mode.options.map((o, i) => `<div style="margin:6px 0"><b style="display:inline-block;min-width:96px;color:#facc15">${glyph[i]}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:100px">${o.note || ''}</div></div>`).join('')
+      + `<div style="margin-top:10px;opacity:.8"><b style="display:inline-block;min-width:96px">${back}</b>Not now</div>`;
+    if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; return; }   // a button still held from opening this does not pick
+    const pick = aim.a && !wasA ? 0 : aim.b && !wasB ? 1 : -1;
+    wasA = aim.a; wasB = aim.b;
+    const o = mode.options[pick];
+    if (!o) return;
+    menuEl.style.display = 'none';
+    mode = null;
+    o.go();
+  }
+  let wasA = true, wasB = true;
+
   // ---- Shared ----
   // Turns and raises the aim, and draws the power while the button is held; true on the frame it is let go.
   function aimAndThrow(dt, aim, slow = 1) {
@@ -418,31 +516,67 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   return {
     busy: () => !!mode,
     // What the action button (Enter, or d-pad left/right) would do here, as words for the prompt, or ''.
+    // What the action button would offer here, as words for the prompt, or ''. The spots answer at
+    // up to 6 m/s (pressing stops the bike); the stove only when stopped.
     prompt() {
-      if (mode || speed() > 1.5) return '';
+      if (mode || run || speed() > 6) return '';
       const t = teeHere();
-      if (t >= 0) return `play disc golf${t ? ` from hole ${t + 1}` : ` (${HOLES.length} holes, par ${COURSE_PAR})`}`;
-      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 4)) return `play kendama (${state.kendama ?? 0}/${TRICKS.length} tricks)`;
-      if (RANGE && near(RANGE.mat, 4) && !run) return `start the biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}`;
-      if (state.stove && state.beans > 0) return `brew coffee (${state.beans} left)`;
+      if (t >= 0) return 'disc golf';
+      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5)) return 'kendama';
+      if (RANGE && near(RANGE.mat, 5)) return 'slingshot range';
+      if (near([CAFE.x, CAFE.z], 5)) return 'dominoes';
+      if (state.stove && state.beans > 0 && speed() < 1) return `brew coffee (${state.beans} left)`;
       return '';
     },
+    // The action button: a start card for the spot, saying what can be done and with which button.
     action() {
-      if (mode || speed() > 1.5) return false;
+      if (mode || run || speed() > 6) return false;
       const t = teeHere();
-      if (t >= 0) { startRound(t); return true; }
-      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 4)) { startKendama(); return true; }
-      if (RANGE && near(RANGE.mat, 4) && !run) { startRun(); return true; }
-      if (state.stove && state.beans > 0) { startBrew(); return true; }
+      if (t >= 0) {
+        openMenu(`Disc golf · hole ${t + 1} of ${HOLES.length}`, [
+          { label: t ? `Play from hole ${t + 1}` : `Play the course (par ${COURSE_PAR})`, note: state.discBest ? `Best round ${state.discBest}` : 'Aim, hold to throw, let go near full', go: () => startRound(t) },
+          ...(t ? [{ label: 'Play the whole course from hole 1', note: 'Only a full round counts as a best', go: () => { const h = HOLES[0]; park(h.tee[0] + 1, h.tee[1]); startRound(0); } }] : [])]);
+        return true;
+      }
+      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5)) {
+        openMenu('Kendama by the water', [{ label: 'Play', note: `${state.kendama ?? 0}/${TRICKS.length} tricks landed`, go: startKendama }]);
+        return true;
+      }
+      if (RANGE && near(RANGE.mat, 5)) {
+        openMenu('Slingshot range', [
+          { label: 'Shoot five cans now', note: 'Practice, no clock', go: () => startShooting(true) },
+          { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: startRun }]);
+        return true;
+      }
+      if (near([CAFE.x, CAFE.z], 5)) {
+        const r = state.dominoes;
+        openMenu('Dominoes at the café', [{ label: `Play ${RIVAL}`, note: r ? `Won ${r.won}, lost ${r.lost}${r.drawn ? `, drawn ${r.drawn}` : ''}` : `Draw seven tiles each. First out wins, or close the line.`, go: startDominoes }]);
+        return true;
+      }
+      if (state.stove && state.beans > 0 && speed() < 1) {
+        openMenu('Coffee outside', [{ label: 'Brew a pot', note: `${state.beans} left in the bag${viewAt(bike.x, bike.z) ? ' · a view: it lasts twice as long' : ''}`, go: startBrew }]);
+        return true;
+      }
       return false;
     },
+    // The biathlon being ridden, if any: give it up (the action button does this mid-race).
+    racing: () => !!run,
+    giveUp() { if (!run) return false; run = null; toast('Biathlon given up.'); return true; },
     // Esc or Circle: back on the bike. A round of disc golf or a biathlon is given up.
     quit() {
       if (!mode) return false;
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
+      if (mode.kind === 'menu') { getOn(); return true; }
+      if (mode.kind === 'dominoes') {
+        if (mode.table?.back()) return true;      // only stepped back from choosing an end
+        if (mode.table?.playing()) toast(`Left the game. ${RIVAL} shuffles the tiles back.`);
+        mode.table?.close();
+        getOn();
+        return true;
+      }
       if (mode.kind === 'shoot') run = null;
       if (mode.kind === 'disc') park(me.position.x + 1.5, me.position.z);
-      toast(mode.kind === 'disc' ? 'Round given up.' : mode.kind === 'shoot' ? 'Biathlon given up.' : mode.kind === 'kendama' ? 'Kendama back in the bag.' : 'Packed up the stove.');
+      toast(mode.kind === 'disc' ? 'Round given up.' : mode.kind === 'shoot' ? (run ? 'Biathlon given up.' : 'Practice over.') : mode.kind === 'kendama' ? 'Kendama back in the bag.' : 'Packed up the stove.');
       getOn();
       return true;
     },
@@ -458,9 +592,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
-      if (mode.kind === 'disc') discFrame(dt, aim);
+      help.textContent = CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '';
+      help.style.display = help.textContent ? 'block' : 'none';
+      if (mode.kind === 'menu') menuFrame(dt, aim);
+      else if (mode.kind === 'disc') discFrame(dt, aim);
       else if (mode.kind === 'shoot') shootFrame(dt, aim);
       else if (mode.kind === 'kendama') kendamaFrame(dt, aim);
+      else if (mode.kind === 'dominoes') dominoesFrame(dt, aim);
       else brewFrame(dt);
       return true;
     },
@@ -468,8 +606,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     marks(full) {
       const out = [];
       HOLES.forEach((h, i) => { if (i === 0) out.push({ x: h.tee[0], z: h.tee[1], color: '#16a34a', icon: '🥏', label: full && `Disc golf, ${HOLES.length} holes${state.discBest ? ` (best ${state.discBest})` : ''}` }); });
-      if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', label: full && `Biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
+      if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', label: full && `Slingshot range: practice or biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
       if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', label: full && `Kendama by the water (${state.kendama ?? 0}/${TRICKS.length})` });
+      out.push({ x: CAFE.x, z: CAFE.z, color: '#7c3aed', icon: '🎲', label: full && `Dominoes at the café${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
       if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, label: full && 'Flag' });
       return out;
     },
@@ -477,9 +616,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const out = [];
       if (HOLES.length) { const h = HOLES[0]; out.push({ x: h.tee[0] - 2, z: h.tee[1], heading: Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), name: 'the disc golf course' }); }
       if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], heading: RANGE.facing + Math.PI / 2, name: 'the biathlon range' });
+      out.push({ x: CAFE.x - fwdX * 2.5, z: CAFE.z - fwdZ * 2.5, heading: CAFE.facing, name: 'the café dominoes table' });
       if (KENDAMA) out.push({ x: KENDAMA.x - Math.sin(KENDAMA.facing) * 2, z: KENDAMA.z - Math.cos(KENDAMA.facing) * 2, heading: KENDAMA.facing, name: 'the kendama bench' });
       return out;
     },
     cancelRun() { run = null; },
+    // A line to light up on the minimap: the way to the flag and back in the biathlon, the line to the basket in disc golf.
+    route() {
+      if (run && !mode) return { pts: RANGE.route, color: '#ef4444' };
+      if (mode?.kind === 'disc') return { pts: [...mode.lie, ...HOLES[mode.hole].basket], color: '#facc15' };
+      return null;
+    },
   };
 }

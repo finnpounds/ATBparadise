@@ -35,7 +35,8 @@ export function createMinimap() {
   document.body.appendChild(el);
   const ctx = el.getContext('2d');
 
-  const draw = (bike, marks) => {
+  // routes: lines to light up, such as the sprint being ridden: [{ pts: [x, z, x, z, ...], color }].
+  const draw = (bike, marks, routes = []) => {
     ctx.setTransform(1, 0, 0, 1, px / 2, px / 2);
     ctx.fillStyle = '#35573a';                       // beyond the edge of the world
     ctx.fillRect(-px / 2, -px / 2, px, px);
@@ -43,6 +44,14 @@ export function createMinimap() {
     ctx.rotate(bike.heading - Math.PI);              // heading pi is north, which is already up
     ctx.scale(px / (2 * RANGE), px / (2 * RANGE));
     ctx.drawImage(map, -bike.x - world.HALF, -bike.z - world.HALF);
+    for (const r of routes) {                        // a glowing line: a wide soft stroke under a bright one
+      ctx.beginPath();
+      for (let i = 0; i < r.pts.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](r.pts[i] - bike.x, r.pts[i + 1] - bike.z);
+      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.strokeStyle = r.color; ctx.globalAlpha = 0.35; ctx.lineWidth = 16; ctx.stroke();
+      ctx.globalAlpha = 1; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
     for (const m of marks) {                         // a ringed dot, 7 m across
       let dx = m.x - bike.x, dz = m.z - bike.z;
       const far = Math.hypot(dx, dz);
