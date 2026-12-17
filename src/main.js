@@ -257,15 +257,11 @@ const crates = world.STASHES.map((s, i) => {
   return item;
 });
 // A bright marker turns and bobs over each one, so it can be spotted through the undergrowth:
-// gold over a part, red over tune-up kits. It is unlit, so it glows even in shade. A faint shaft of
-// light rises from it above the treetops, so a stash in the woods can be seen from the trail (stashes
-// lie 7 to 21 m off it, and the trees hid the marker alone).
-const { STASH_SHAFT, STASH_SEEN } = world, markerShape = new THREE.OctahedronGeometry(0.42), shaftShape = new THREE.CylinderGeometry(0.4, 0.4, STASH_SHAFT, 8).translate(0, STASH_SHAFT / 2, 0);
+// gold over a part, red over tune-up kits. It is unlit, so it glows even in shade.
+const markerShape = new THREE.OctahedronGeometry(0.42);
 const hovers = world.STASHES.map((s, i) => {
   if (!crates[i]) return null;
-  const color = s.kits ? 0xff5a4a : 0xffd23a, m = new THREE.Group();
-  m.add(new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color })));
-  m.add(new THREE.Mesh(shaftShape, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, depthWrite: false })));
+  const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: s.kits ? 0xff5a4a : 0xffd23a }));
   m.position.set(s.x, world.height(s.x, s.z) + 2.4, s.z);
   m.userData.y = m.position.y;
   scene.add(m);
@@ -821,7 +817,7 @@ renderer.setAnimationLoop(now => {
   world.STASHES.forEach((s, i) => {
     if (state.found.includes(i)) return;
     const far = Math.hypot(s.x - bike.x, s.z - bike.z);
-    if (far < STASH_SEEN) marks.push({ x: s.x, z: s.z, color: '#f2c531' });   // on the minimap once it's this close
+    if (far < world.STASH_SEEN) marks.push({ x: s.x, z: s.z, color: '#f2c531' });   // on the minimap once it's this close
     if (far > 2.6) return;
     state.found.push(i);
     scene.remove(crates[i], hovers[i]);

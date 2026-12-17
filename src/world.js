@@ -426,9 +426,8 @@ const LOOT = [
   ['kit', 3], ['frame', 'schwinn-high-sierra-86', 0.4], ['saddle', 'selle-anatomica-x1', 0.9], ['tyres', 'panaracer-dart', 0.7],
 ];
 export const STASHES = [];   // { x, z, slot, id, condition } or { x, z, kits }
-// How each one is shown: a shaft of light STASH_SHAFT metres tall rises from its marker (2.4 m up),
-// clear of the treetops, and it goes on the minimap within STASH_SEEN metres. check.mjs holds both to that.
-export const STASH_SHAFT = 40, STASH_SEEN = 150;
+// A stash goes on the minimap within STASH_SEEN metres; check.mjs holds every scattered one that close to a trail.
+export const STASH_SEEN = 150;
 {
   const trails = PATHS.filter(p => p.surface !== 'road');
   for (const [slot, id, condition] of LOOT) {
