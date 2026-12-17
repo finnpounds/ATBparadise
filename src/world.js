@@ -223,10 +223,14 @@ for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
   WORKSHOPS.push({ name, x: sx, z: sz, hidden, sells, coffee: !!coffee, maps: !!maps, ...yard([sx + face[0] * 3, sz + face[1] * 2.5], face) });
 }
 export const SPAWN = PLACES.spawn;
+export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z] }, ridden from the bottom
 export const REACH = 16;                                // metres from a workshop at which it can be used
 
 // Ground is levelled under the town and under each shed. [x, z, flat radius, height]
-const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...BUILDINGS.slice(TOWN_BUILDINGS).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
+// A made-up map's own buildings out beyond the town's level ground (a mill, a ski lodge) get a plot each.
+const outOfTown = MAP.places ? BUILDINGS.slice(0, TOWN_BUILDINGS).filter(b => Math.hypot(b.x - TOWN[0], b.z - TOWN[1]) + Math.hypot(b.w, b.d) / 2 > (PLACES.townFlat ?? 32)) : [];
+const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...outOfTown.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 2, ground(b.x, b.z)]),
+  ...BUILDINGS.slice(TOWN_BUILDINGS).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
 stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
 BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
 
