@@ -722,7 +722,7 @@ renderer.setAnimationLoop(now => {
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2') || !!aim.b, pad: !!pad });
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2', 'KeyF') || !!aim.b, pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = 0;
     promptEl.classList.remove('show');
     minimap.draw(bike, mapMarks(false), [activities.route()].filter(Boolean));

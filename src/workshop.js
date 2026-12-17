@@ -4,7 +4,7 @@
 // a notice board of delivery jobs, and trade-in.
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
-import { TRICKS } from './activities.js';
+import { TRICKS, kendamaDone } from './activities.js';
 import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail } from './catalogue.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
 import { rideStats } from './tune.js';
@@ -115,7 +115,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       + head('Off the bike')
       + li('Disc golf', state.discBest ? `Best full round: ${state.discBest} throws` : 'No full round yet', !!state.discBest)
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
-      + li('Kendama', `${state.kendama}/${TRICKS.length} tricks: ${TRICKS.slice(0, state.kendama).map(t => t[0]).join(', ') || 'none yet'}`, state.kendama >= TRICKS.length)
+      + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
+        + ` · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, state.kendama >= TRICKS.length)
       + li('Dominoes with Dot', state.dominoes ? `Won ${state.dominoes.won}, lost ${state.dominoes.lost}${state.dominoes.drawn ? `, drawn ${state.dominoes.drawn}` : ''}` : 'Not played yet: the table outside the café', state.dominoes?.won > 0)
       + head('Ride journal')
       + state.journal.filter(r => r.km >= 0.05).slice(0, 10).map((r, i) => li(`${i ? r.date : 'Today, this ride'} · ${r.km.toFixed(1)} km`,
