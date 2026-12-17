@@ -162,6 +162,22 @@ export function trailAt(x, z, within = 12) {
   const [d, p] = nearestPath(x, z, p => p.name);
   return d < within ? p.name : '';
 }
+// Where to put a bike that is stuck (in a pond, wedged in trees, on a bank too steep to climb): the
+// nearest corner of any path that is dry, clear of trees and rocks, and not on a shoreline. Returns
+// { x, z, heading } with the bike facing along the path.
+export function rescue(x, z) {
+  let best = null, far = Infinity;
+  for (const p of PATHS) for (let i = 0; i < p.pts.length; i += 2) {
+    const px = p.pts[i], pz = p.pts[i + 1], d = Math.hypot(px - x, pz - z);
+    if (d >= far || !inside(px, pz) || [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]]
+      .some(([ox, oz]) => surfaceAt(px + ox, pz + oz) === 'water' || blocked(px + ox, pz + oz))) continue;   // room all round: no rock or tree just ahead
+    const j = Math.min(i, p.pts.length - 4);
+    far = d;
+    best = { x: px, z: pz, heading: Math.atan2(p.pts[j + 2] - p.pts[j], p.pts[j + 3] - p.pts[j + 1]) || 0 };
+  }
+  return best;
+}
+
 // A spot `off` metres to one side of the trail nearest (x, z), on plain dry ground.
 function beside(x, z, off) {
   const [, p, i] = nearestPath(x, z, p => p.surface !== 'road');
@@ -223,10 +239,14 @@ for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
   WORKSHOPS.push({ name, x: sx, z: sz, hidden, sells, coffee: !!coffee, maps: !!maps, ...yard([sx + face[0] * 3, sz + face[1] * 2.5], face) });
 }
 export const SPAWN = PLACES.spawn;
+export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z] }, ridden from the bottom
 export const REACH = 16;                                // metres from a workshop at which it can be used
 
 // Ground is levelled under the town and under each shed. [x, z, flat radius, height]
-const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...BUILDINGS.slice(TOWN_BUILDINGS).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
+// A made-up map's own buildings out beyond the town's level ground (a mill, a ski lodge) get a plot each.
+const outOfTown = MAP.places ? BUILDINGS.slice(0, TOWN_BUILDINGS).filter(b => Math.hypot(b.x - TOWN[0], b.z - TOWN[1]) + Math.hypot(b.w, b.d) / 2 > (PLACES.townFlat ?? 32)) : [];
+const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...outOfTown.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 2, ground(b.x, b.z)]),
+  ...BUILDINGS.slice(TOWN_BUILDINGS).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
 stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
 BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
 
@@ -452,6 +472,21 @@ for (const entry of PLACES.sprints) {
   }
   if (best && !blocked(best.pts[0], best.pts[1])) SEGMENTS.push(best);
 }
+// A pump track (a ring of rollers on a made-up map) is a lap: from the first roller all the way round
+// and back to it, timed like a sprint. Par is a lap pumped at 6.5 m/s.
+{
+  const ring = JUMPS.filter(j => j[5] === 'roll'), pts = [];
+  let length = 0;
+  if (ring.length > 6 && Math.hypot(ring[0][0] - ring[ring.length - 1][0], ring[0][1] - ring[ring.length - 1][1]) < 15) {
+    for (let i = 0; i < ring.length; i++) {
+      const [x1, z1] = ring[i], [x2, z2] = ring[(i + 1) % ring.length], len = Math.hypot(x2 - x1, z2 - z1), n = Math.ceil(len / 4);
+      for (let k = 0; k < n; k++) pts.push(x1 + (x2 - x1) * k / n, z1 + (z2 - z1) * k / n);
+      length += len;
+    }
+    pts.push(ring[0][0], ring[0][1]);
+    SEGMENTS.push({ name: 'Pump track lap', pts, length, par: length / 6.5, lap: true });
+  }
+}
 
 // ---- Summits: the real high points of the square, each a cairn to ride to. { x, z, asl } ----
 export const SUMMITS = [];
@@ -473,7 +508,7 @@ export const SUMMITS = [];
 // so those keep their numbers (saves remember stashes by number). spot says what kind of place. ----
 {
   const taken = new Set([...LOOT.map(l => l[1]), ...Object.values(STOCK)]);
-  const slots = ['frame', 'bars', 'tyres', 'drivetrain', 'hubs', 'brakes', 'saddle', 'pedals', 'grips', 'cargo'];
+  const slots = ['frame', 'bars', 'tyres', 'drivetrain', 'hubs', 'brakes', 'saddle', 'pedals', 'grips', 'cargo', 'rims', 'spokes', 'brakeHousing', 'stem'];
   let n = 0;
   // Hides the next thing on the nearest free dry ground within 4 m of (x, z), if no stash is within gap metres.
   const hide = (x, z, spot, gap = 60) => {

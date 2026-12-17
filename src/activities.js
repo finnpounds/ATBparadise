@@ -1,0 +1,409 @@
+// Things to do off the bike: disc golf, the biathlon range, and coffee outside. While one is going the
+// bike waits (main.js stops riding it) and this file moves the camera, reads the aim and draws the HUD.
+//
+// Aiming is the same everywhere: left/right (A D, or the left stick) turns, up/down (W S, or the stick)
+// raises and lowers the aim, and holding Space or Cross draws up the power, which rises to full and
+// falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
+import * as THREE from 'three';
+import * as world from './world.js';
+import { HOLES, COURSE_PAR, RANGE, viewAt } from './venues.js';
+import { launch, step, passBy } from './throws.js';
+import { COFFEE_LASTS } from './economy.js';
+
+const MISS = 10;              // seconds added in the biathlon for each can left standing
+const TAP_IN = 2.5;           // a disc this close to the basket is tapped in for one more throw
+const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
+const BREW = 7;               // seconds to brew a pot
+
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park }) {
+  const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
+  const put = (geo, color, x, y, z, parent = scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const ground = (x, z) => world.height(x, z);
+
+  // ---- The disc golf course: a concrete tee pad and a numbered post at each tee, a basket at each hole. ----
+  HOLES.forEach((h, i) => {
+    const [tx, tz] = h.tee, [bx, bz] = h.basket, toward = Math.atan2(bx - tx, bz - tz);
+    put(new THREE.BoxGeometry(1.3, 0.1, 2.6), 0xb9b4a8, tx, ground(tx, tz) + 0.03, tz).rotation.y = toward;
+    const sign = put(new THREE.BoxGeometry(0.5, 0.35, 0.05), 0x2e7d4f, tx + Math.cos(toward) * 1.3, ground(tx, tz) + 1.1, tz - Math.sin(toward) * 1.3);
+    sign.rotation.y = toward;
+    put(new THREE.BoxGeometry(0.06, 1, 0.06), 0x6b4f33, sign.position.x, ground(tx, tz) + 0.5, sign.position.z);
+    // Little white pips on the sign say which hole it is.
+    for (let k = 0; k <= i; k++) put(new THREE.BoxGeometry(0.05, 0.05, 0.06), 0xffffff, sign.position.x + Math.cos(toward) * (k - i / 2) * 0.08, ground(tx, tz) + 1.12, sign.position.z - Math.sin(toward) * (k - i / 2) * 0.08);
+    const y = ground(bx, bz);
+    put(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), 0x9aa0a6, bx, y + 0.75, bz);
+    put(new THREE.CylinderGeometry(0.32, 0.28, 0.2, 12, 1, true), 0xc9ced4, bx, y + 0.62, bz).material.side = THREE.DoubleSide;
+    put(new THREE.CylinderGeometry(0.29, 0.29, 0.02, 12), 0xc9ced4, bx, y + 0.53, bz);
+    put(new THREE.CylinderGeometry(0.3, 0.12, 0.5, 10, 1, true), 0xdfe3e7, bx, y + 1.05, bz).material.wireframe = true;   // the chains
+    put(new THREE.TorusGeometry(0.31, 0.03, 5, 14).rotateX(Math.PI / 2), 0xf2c531, bx, y + 1.32, bz);
+  });
+
+  // ---- The biathlon range: a mat, a rail with five cans, and a flag post round the trail. ----
+  const cans = [];
+  if (RANGE) {
+    const { mat, rail, facing, turn } = RANGE, cx = Math.cos(facing), cz = -Math.sin(facing);
+    put(new THREE.BoxGeometry(1.6, 0.05, 2.2), 0x3f7a4a, mat[0], ground(...mat) + 0.03, mat[1]).rotation.y = facing;
+    const y = ground(...rail);
+    for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.1, 1, 0.1), 0x6b4f33, rail[0] + cx * s * 1.9, y + 0.5, rail[1] + cz * s * 1.9);
+    put(new THREE.BoxGeometry(4, 0.08, 0.16), 0x7a5a3a, rail[0], y + 0.99, rail[1]).rotation.y = facing;
+    // A bank of earth behind the cans stops the stones.
+    put(new THREE.BoxGeometry(6, 1.8, 1.2), 0x6e5a3e, rail[0] + Math.sin(facing) * 4, y + 0.6, rail[1] + Math.cos(facing) * 4).rotation.y = facing;
+    for (const [x, cy, z] of RANGE.cans) cans.push(put(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 8), 0xc23a3a, x, cy + 0.06, z));
+    const ty = ground(...turn);
+    put(new THREE.CylinderGeometry(0.04, 0.04, 3.2, 6), 0xdddddd, turn[0], ty + 1.6, turn[1]);
+    put(new THREE.BoxGeometry(0.03, 0.5, 0.8), 0xdc2626, turn[0], ty + 2.9, turn[1] + 0.4);
+  }
+  const setCans = up => cans.forEach((c, i) => { const [x, y, z] = RANGE.cans[i]; c.position.set(x, y + 0.06, z); c.rotation.set(0, 0, 0); c.userData.down = !up; c.userData.fall = 0; });
+
+  // A beam of light over the basket being played, so it can be found from the tee.
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 40, 6), new THREE.MeshBasicMaterial({ color: 0xf2c531, transparent: true, opacity: 0.45, fog: false }));
+  beam.visible = false;
+  scene.add(beam);
+
+  // ---- You, on foot: boots, legs, a jersey, a helmet, and a right arm that throws. ----
+  const me = new THREE.Group(), arm = new THREE.Group();
+  for (const s of [-1, 1]) { put(new THREE.CylinderGeometry(0.07, 0.06, 0.85, 6), 0x3b4252, s * 0.1, 0.45, 0, me); put(new THREE.BoxGeometry(0.11, 0.08, 0.26), 0x2b2b2b, s * 0.1, 0.04, 0.04, me); }
+  put(new THREE.CylinderGeometry(0.19, 0.17, 0.6, 8), 0x2f6fa8, 0, 1.15, 0, me);
+  put(new THREE.SphereGeometry(0.12, 10, 8), 0xd9a47a, 0, 1.58, 0, me);
+  put(new THREE.SphereGeometry(0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xe8742c, 0, 1.62, 0, me);
+  put(new THREE.CylinderGeometry(0.045, 0.04, 0.6, 6).translate(0, -0.3, 0), 0x2f6fa8, -0.24, 0, 0, me).position.y = 1.4;   // left arm hangs
+  arm.position.set(0.24, 1.4, 0);
+  put(new THREE.CylinderGeometry(0.045, 0.04, 0.6, 6).translate(0, -0.3, 0), 0x2f6fa8, 0, 0, 0, arm);
+  const held = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), 0xf2c531, 0, -0.62, 0.05, arm);   // a disc, or the slingshot's pouch
+  me.add(arm);
+  me.visible = false;
+  scene.add(me);
+
+  // A disc or a stone in the air.
+  const discMesh = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), 0xf2c531, 0, 0, 0);
+  const stoneMesh = put(new THREE.IcosahedronGeometry(0.03, 0), 0x777777, 0, 0, 0);
+  discMesh.visible = stoneMesh.visible = false;
+  // The camp stove and pot, with steam.
+  const stove = new THREE.Group();
+  put(new THREE.CylinderGeometry(0.09, 0.1, 0.1, 10), 0x888c90, 0, 0.05, 0, stove);
+  put(new THREE.CylinderGeometry(0.08, 0.08, 0.13, 10), 0x5b6066, 0, 0.17, 0, stove);
+  const steam = [...Array(8)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })); stove.add(m); return m; });
+  stove.visible = false;
+  scene.add(stove);
+
+  // The HUD for off the bike: what is going on, a power bar and, for the slingshot, a crosshair.
+  const panel = document.createElement('div'), bar = document.createElement('div'), fill = document.createElement('div'), cross = document.createElement('div');
+  Object.assign(panel.style, { position: 'fixed', left: '50%', top: '16px', transform: 'translateX(-50%)', padding: '8px 16px', borderRadius: '10px',
+    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', textAlign: 'center', whiteSpace: 'pre-line' });
+  Object.assign(bar.style, { position: 'fixed', left: '50%', bottom: '140px', width: '260px', height: '14px', transform: 'translateX(-50%)', borderRadius: '7px',
+    background: 'rgba(30,30,32,.7)', border: '2px solid #fff', display: 'none', overflow: 'hidden' });
+  Object.assign(fill.style, { height: '100%', width: '0%', background: 'linear-gradient(90deg, #4ade80, #facc15 70%, #ef4444)' });
+  Object.assign(cross.style, { position: 'fixed', left: '50%', top: '50%', width: '22px', height: '22px', transform: 'translate(-50%, -50%)', display: 'none',
+    background: 'linear-gradient(#fff,#fff) center/2px 100% no-repeat, linear-gradient(#fff,#fff) center/100% 2px no-repeat', filter: 'drop-shadow(0 0 2px #000)' });
+  bar.appendChild(fill);
+  document.body.append(panel, bar, cross);
+
+  let mode = null;      // what is going on off the bike: { kind: 'disc' | 'shoot' | 'brew', ... }
+  let run = null;       // a biathlon being ridden: { t, turned }
+  let charge = 0, rising = true, wasHeld = false, swing = 0;
+  const aimLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([...Array(16)].map(() => new THREE.Vector3())), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.6, gapSize: 0.4 }));
+  aimLine.visible = false;
+  scene.add(aimLine);
+  const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+  const speed = () => Math.hypot(bike.vx, bike.vz);
+  const near = ([x, z], r) => Math.hypot(x - bike.x, z - bike.z) < r;
+  const teeHere = () => HOLES.findIndex(h => near(h.tee, 4));
+
+  // Gets off the bike and stands at (x, z) facing yaw.
+  function stand(x, z, yaw) {
+    me.position.set(x, ground(x, z), z);
+    me.rotation.y = yaw;
+    me.visible = true;
+    snap = true;                                  // the camera cuts straight to the new spot
+  }
+  function getOff(kind, extra) {
+    Object.assign(bike, { vx: 0, vz: 0, vy: 0 });  // off the bike, it stays where it is left
+    setRider(false);
+    charge = 0; rising = true; wasHeld = true;   // a button still held from getting off does not throw
+    mode = { kind, ...extra };
+    panel.style.display = 'block';
+  }
+  function getOn() {
+    me.visible = discMesh.visible = stoneMesh.visible = aimLine.visible = beam.visible = stove.visible = false;
+    panel.style.display = bar.style.display = cross.style.display = 'none';
+    mode = null;
+    setRider(true);
+    save();
+  }
+
+  // ---- Disc golf ----
+  function startRound(first) {
+    const h = HOLES[first];
+    park(h.tee[0] + 2, h.tee[1]);
+    getOff('disc', { first, hole: first, strokes: [], throws: 0, lie: [...h.tee], last: [...h.tee], disc: null, wait: 0 });
+    toHole();
+    toast(`Disc golf: ${HOLES.length - first} hole${HOLES.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${COURSE_PAR}`}. Hold Space or Cross to throw, let go near full.`, 6);
+  }
+  function toHole() {
+    const h = HOLES[mode.hole];
+    mode.yaw = Math.atan2(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
+    mode.pitch = 0.15;
+    stand(...mode.lie, mode.yaw);
+    beam.position.set(h.basket[0], ground(...h.basket) + 20, h.basket[1]);
+    beam.visible = true;
+  }
+  function holed(extra) {
+    const h = HOLES[mode.hole], n = mode.throws + extra, diff = n - h.par;
+    mode.strokes.push(n);
+    sound.chains();
+    const word = n === 1 ? 'An ace!' : ['Albatross!', 'Eagle!', 'Birdie!', 'Par.', 'Bogey.', 'Double bogey.'][diff + 3] ?? `${diff} over.`;
+    toast(`Hole ${mode.hole + 1}: ${n} throw${n > 1 ? 's' : ''}. ${word}`);
+    if (diff < 0) earn(n === 1 ? 10 : 1 - diff, n === 1 ? 'An ace!' : 'Under par.');
+    mode.wait = 1.6;
+    mode.next = mode.hole + 1 < HOLES.length ? 'hole' : 'done';
+  }
+  function finishRound() {
+    const total = mode.strokes.reduce((a, b) => a + b, 0), par = HOLES.slice(mode.first).reduce((n, h) => n + h.par, 0), vs = total - par;
+    const full = mode.first === 0, best = state.discBest;
+    const said = `${total} throws, ${vs === 0 ? 'level par' : vs > 0 ? `${vs} over par` : `${-vs} under par`}`;
+    if (full) {
+      state.discBest = Math.min(best ?? Infinity, total);
+      earn(best == null ? 5 : total < best ? 3 : 1, `Round done: ${said}.${best == null ? '' : total < best ? ' A new best.' : ` Your best is ${best}.`}`);
+    } else toast(`Done: ${said}. Start from hole 1 for a round that counts.`, 6);
+    park(mode.lie[0] + 1.5, mode.lie[1]);
+    getOn();
+  }
+  function discFrame(dt, aim) {
+    const h = HOLES[mode.hole];
+    if (mode.wait > 0) {                          // a pause to see where it went
+      if ((mode.wait -= dt) <= 0) {
+        if (mode.next === 'done') return finishRound();
+        if (mode.next === 'hole') { mode.hole++; mode.throws = 0; mode.lie = [...HOLES[mode.hole].tee]; }
+        mode.next = null;
+        discMesh.visible = false;
+        toHole();
+      }
+    } else if (mode.disc) {
+      const d = mode.disc;
+      for (let k = 0; k < 4 && !d.done; k++) {
+        step(d, dt / 4, world);
+        const up = d.y - ground(...h.basket);
+        if (Math.hypot(d.x - h.basket[0], d.z - h.basket[1]) < 0.5 && up > 0.35 && up < 1.4) { mode.disc = null; discMesh.position.set(h.basket[0], ground(...h.basket) + 0.6, h.basket[1]); return holed(0); }
+      }
+      discMesh.position.set(d.x, d.y + 0.02, d.z);
+      discMesh.rotation.set(0.15, d.t * 30, 0);
+      if (d.done) {
+        mode.disc = null;
+        if (d.done === 'water' || d.done === 'gone') {
+          if (d.done === 'water') sound.splash();
+          mode.throws++;
+          toast(d.done === 'water' ? 'In the water: one throw penalty. Throw again from where you were.' : 'Out of bounds: one throw penalty.');
+        } else {
+          mode.lie = [d.x, d.z];
+          if (Math.hypot(d.x - h.basket[0], d.z - h.basket[1]) < TAP_IN) return holed(1);
+        }
+        mode.wait = 1.1;
+      }
+    } else if (aimAndThrow(dt, aim)) {
+      mode.throws++;
+      mode.disc = launch('disc', me.position.x, me.position.y + 1.25, me.position.z, mode.yaw, mode.pitch, charge);
+      discMesh.visible = true;
+      sound.whoosh();
+    }
+    // The camera: behind your shoulder while you aim, then after the disc.
+    const fx = Math.sin(mode.yaw), fz = Math.cos(mode.yaw), p = me.position;
+    if (mode.disc) follow(mode.disc.x - Math.sin(mode.yaw) * 6, mode.disc.y + 3, mode.disc.z - Math.cos(mode.yaw) * 6, discMesh.position, dt);
+    else follow(p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6, new THREE.Vector3(p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12), dt);
+    aimLine.visible = !mode.disc && mode.wait <= 0;
+    if (aimLine.visible) drawAim(p.x, p.z, mode.yaw, 15);
+    const left = Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]);
+    const sofar = mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.hole).reduce((n, q) => n + q.par, 0);
+    panel.textContent = `Hole ${mode.hole + 1} of ${HOLES.length} · par ${h.par} · ${left.toFixed(0)} m to the basket\nThrow ${mode.throws + 1} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar} · aim ${(mode.pitch * 57.3).toFixed(0)}° up`;
+  }
+
+  // ---- The biathlon: ride round the flag and back, then five stones at five cans. ----
+  function startRun() {
+    run = { t: 0, turned: false };
+    sound.go();
+    toast(`Biathlon: ride round the red flag on ${RANGE.trail} and back, then knock down five cans. Each one left standing adds ${MISS} s.`, 7);
+  }
+  function startShooting() {
+    park(...RANGE.mat);
+    setCans(true);
+    getOff('shoot', { yaw: RANGE.facing, pitch: 0.05, stones: [], left: 5, wait: 0 });
+    stand(...RANGE.mat, RANGE.facing);
+    cross.style.display = 'block';
+  }
+  function shootFrame(dt, aim) {
+    run.t += dt;
+    for (const s of mode.stones) if (!s.done) {
+      for (let k = 0; k < 4 && !s.done; k++) {
+        const a = [s.x, s.y, s.z];
+        step(s, dt / 4, world);
+        cans.forEach((c, i) => {
+          if (c.userData.down || passBy(a, [s.x, s.y, s.z], RANGE.cans[i].map((v, j) => j === 1 ? v + 0.06 : v)) > 0.11) return;
+          c.userData.down = true;
+          s.done = 'can';
+          sound.clank();
+        });
+      }
+    }
+    cans.forEach(c => {                            // a hit can flies back off the rail
+      if (!c.userData.down || c.userData.fall > 1) return;
+      c.userData.fall += dt * 2.5;
+      c.position.x += Math.sin(RANGE.facing) * dt * 2; c.position.z += Math.cos(RANGE.facing) * dt * 2;
+      c.position.y -= dt * 2 * c.userData.fall; c.rotation.x += dt * 9;
+    });
+    const live = mode.stones.find(s => !s.done);
+    stoneMesh.visible = !!live;
+    if (live) stoneMesh.position.set(live.x, live.y, live.z);
+    if (mode.left > 0 && aimAndThrow(dt, aim, 0.35)) {
+      mode.left--;
+      sound.snap();
+      const ey = me.position.y + 1.55;
+      mode.stones.push(launch('stone', me.position.x + Math.sin(mode.yaw) * 0.3, ey, me.position.z + Math.cos(mode.yaw) * 0.3, mode.yaw, mode.pitch, charge));
+    }
+    if (mode.left === 0 && !live && (mode.wait += dt) > 0.8) {
+      const hit = cans.filter(c => c.userData.down).length, missed = 5 - hit, time = run.t + missed * MISS, best = state.biathlonBest;
+      state.biathlonBest = Math.min(best ?? Infinity, time);
+      run = null;
+      getOn();
+      earn((best == null ? 5 : time < best ? 3 : 0) + hit + (hit === 5 ? 3 : 0),
+        `Biathlon: ${clock(time)} (${hit}/5 cans${missed ? `, +${missed * MISS} s` : ', clean!'}).${best == null ? '' : time < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
+      return;
+    }
+    // First person, down the slingshot.
+    const p = me.position, cp = Math.cos(mode.pitch);
+    camera.position.set(p.x, p.y + 1.55, p.z);
+    camera.lookAt(p.x + Math.sin(mode.yaw) * cp * 10, p.y + 1.55 + Math.sin(mode.pitch) * 10, p.z + Math.cos(mode.yaw) * cp * 10);
+    me.rotation.y = mode.yaw;
+    panel.textContent = `Biathlon ${clock(run.t)} · stones left ${mode.left} · cans down ${cans.filter(c => c.userData.down).length}/5`;
+  }
+
+  // ---- Coffee outside ----
+  function startBrew() {
+    const view = viewAt(bike.x, bike.z), side = bike.heading + Math.PI / 2;
+    const sx = bike.x + Math.sin(side) * 1.1, sz = bike.z + Math.cos(side) * 1.1;
+    stove.position.set(sx, ground(sx, sz), sz);
+    stove.visible = true;
+    getOff('brew', { t: 0, view });
+    stand(sx + Math.sin(side) * 0.6, sz + Math.cos(side) * 0.6, side + Math.PI);
+    state.beans--;
+    sound.stove();
+    toast(view ? `Coffee outside, at ${view.name}.` : 'Brewing a pot by the trail.');
+  }
+  function brewFrame(dt) {
+    mode.t += dt;
+    steam.forEach((s, i) => {
+      const k = (mode.t * 0.6 + i / steam.length) % 1;
+      s.position.set(Math.sin(i * 2.1 + mode.t) * 0.05 * k * 4, 0.25 + k * 0.9, Math.cos(i * 1.7) * 0.04);
+      s.material.opacity = Math.min(1, mode.t / 2) * 0.5 * (1 - k);
+      s.scale.setScalar(1 + k * 2);
+    });
+    const a = mode.t * 0.25 + bike.heading, p = stove.position;
+    follow(p.x + Math.sin(a) * 4, p.y + 1.8, p.z + Math.cos(a) * 4, new THREE.Vector3(p.x, p.y + 0.6, p.z), dt);
+    panel.textContent = `Brewing… ${Math.max(0, BREW - mode.t).toFixed(0)} s`;
+    if (mode.t < BREW) return;
+    const view = mode.view, first = view?.summit != null && !(state.brewedAt ??= []).includes(view.summit);
+    state.boost = COFFEE_LASTS * (view ? 2 : 1.25);
+    getOn();
+    if (first) { state.brewedAt.push(view.summit); earn(3, `Coffee outside at ${view.name}. Good for ${Math.round(state.boost / 60)} minutes.`); }
+    else toast(`Coffee's good. ${Math.round(state.boost / 60)} minutes of it${view ? ', with a view' : ''}.`);
+  }
+
+  // ---- Shared ----
+  // Turns and raises the aim, and draws the power while the button is held; true on the frame it is let go.
+  function aimAndThrow(dt, aim, slow = 1) {
+    mode.yaw -= aim.x * dt * 0.9 * slow;          // right on the stick turns right, which is a smaller heading
+    mode.pitch = Math.max(-0.2, Math.min(0.7, mode.pitch + aim.y * dt * 0.45 * slow));
+    me.rotation.y = mode.yaw;
+    bar.style.display = 'block';
+    let threw = false;
+    if (aim.held) {
+      if (!wasHeld) { charge = 0; rising = true; }
+      charge += (rising ? 1 : -1) * dt / 1.1;
+      if (charge >= 1) { charge = 1; rising = false; }
+      if (charge <= 0) { charge = 0; rising = true; }
+      arm.rotation.x = charge * 1.2;              // drawn back
+    } else if (wasHeld && charge > 0.02) { threw = true; swing = 0.25; }
+    if (!aim.held && swing > 0) { swing -= dt; arm.rotation.x = -1.4 * (1 - swing / 0.25); } else if (!aim.held) arm.rotation.x *= 0.9;
+    held.visible = mode.kind !== 'disc' || !mode.disc;
+    wasHeld = aim.held;
+    fill.style.width = `${(threw ? charge : aim.held ? charge : 0) * 100}%`;
+    return threw;
+  }
+  const look = new THREE.Vector3();
+  let snap = false;
+  function follow(x, y, z, at, dt) {
+    camera.position.lerp(new THREE.Vector3(x, Math.max(y, ground(x, z) + 1), z), snap ? 1 : 1 - Math.exp(-4 * dt));
+    look.lerp(at, snap ? 1 : 1 - Math.exp(-6 * dt));
+    snap = false;
+    camera.lookAt(look);
+  }
+  function drawAim(x, z, yaw, len) {
+    const pos = aimLine.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const d = 1 + (len - 1) * i / (pos.count - 1), px = x + Math.sin(yaw) * d, pz = z + Math.cos(yaw) * d;
+      pos.setXYZ(i, px, ground(px, pz) + 0.08, pz);
+    }
+    pos.needsUpdate = true;
+    aimLine.computeLineDistances();
+  }
+
+  return {
+    busy: () => !!mode,
+    // What the action button (Enter, or d-pad left/right) would do here, as words for the prompt, or ''.
+    prompt() {
+      if (mode || speed() > 1.5) return '';
+      const t = teeHere();
+      if (t >= 0) return `play disc golf${t ? ` from hole ${t + 1}` : ` (${HOLES.length} holes, par ${COURSE_PAR})`}`;
+      if (RANGE && near(RANGE.mat, 4) && !run) return `start the biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}`;
+      if (state.stove && state.beans > 0) return `brew coffee (${state.beans} left)`;
+      return '';
+    },
+    action() {
+      if (mode || speed() > 1.5) return false;
+      const t = teeHere();
+      if (t >= 0) { startRound(t); return true; }
+      if (RANGE && near(RANGE.mat, 4) && !run) { startRun(); return true; }
+      if (state.stove && state.beans > 0) { startBrew(); return true; }
+      return false;
+    },
+    // Esc or Circle: back on the bike. A round of disc golf or a biathlon is given up.
+    quit() {
+      if (!mode) return false;
+      if (mode.kind === 'brew') state.beans++;     // the beans were not used
+      if (mode.kind === 'shoot') run = null;
+      if (mode.kind === 'disc') park(me.position.x + 1.5, me.position.z);
+      toast(mode.kind === 'disc' ? 'Round given up.' : mode.kind === 'shoot' ? 'Biathlon given up.' : 'Packed up the stove.');
+      getOn();
+      return true;
+    },
+    // Every frame while riding: the biathlon clock and the flag. Returns words for the HUD, or ''.
+    ride(dt) {
+      if (!run) return '';
+      run.t += dt;
+      if (!run.turned && near(RANGE.turn, TURN)) { run.turned = true; sound.go(); toast('Round the flag. Back to the range!'); }
+      if (run.turned && near(RANGE.mat, 3.5) && speed() < 4) { startShooting(); return ''; }
+      if (!near(RANGE.mat, FAR)) { run = null; toast('Biathlon given up: too far from the range.'); return ''; }
+      return `biathlon ${clock(run.t)}${run.turned ? ' · back to the range' : ' · to the red flag'}`;
+    },
+    // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
+    frame(dt, aim) {
+      if (!mode) return false;
+      if (mode.kind === 'disc') discFrame(dt, aim);
+      else if (mode.kind === 'shoot') shootFrame(dt, aim);
+      else brewFrame(dt);
+      return true;
+    },
+    // Markers for the maps, and places to travel to.
+    marks(full) {
+      const out = [];
+      HOLES.forEach((h, i) => { if (i === 0 || full) out.push({ x: h.tee[0], z: h.tee[1], color: '#16a34a', label: full && (i ? `${i + 1}` : `Disc golf${state.discBest ? ` (best ${state.discBest})` : ''}`) }); });
+      if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', label: full && 'Biathlon range' });
+      if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, label: full && 'Flag' });
+      return out;
+    },
+    spots() {
+      const out = [];
+      if (HOLES.length) { const h = HOLES[0]; out.push({ x: h.tee[0] - 2, z: h.tee[1], heading: Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), name: 'the disc golf course' }); }
+      if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], heading: RANGE.facing + Math.PI / 2, name: 'the biathlon range' });
+      return out;
+    },
+    cancelRun() { run = null; },
+  };
+}

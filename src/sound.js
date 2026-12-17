@@ -35,7 +35,7 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 
 export function createSound() {
   let ctx, out, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain, buzz, buzzTone, buzzGain;
-  let hum, humTone, humGain, whir, whirGain, leaves, lake, lastShift = -1, drift = 0, gust = 0;
+  let hum, humTone, humGain, whir, whirGain, leaves, lake, lastShift = -1, drift = 0, gust = 0, rolled = 0;
   let fwNext = 0, gritNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0, squeakAt = 0;
   let lastSurface = '', hubPitch = 0, env = { water: 0, open: 0, lubed: true };
   const shifts = [], loops = {};      // decoded shift recordings; rolling loops by name: { src, filter, gain }
@@ -325,7 +325,10 @@ export function createSound() {
       // Brakes: every brake rubs, more the harder it is pulled. Glazed pads also squeal: the pitch
       // wanders and climbs with speed, and a light pull makes it stutter.
       const pull = b.grounded && speed > 1 ? Math.max(input.brake || 0, input.front || 0, input.rear || 0) : 0;
-      scrub.gain.gain.setTargetAtTime(pull * Math.min(1, speed / 8) * 0.06, now, 0.04);
+      // A wheel out of true brushes the pads once a turn, brakes on or not.
+      rolled += speed * dt;                       // metres rolled; one turn of the wheel is about 2.1 m
+      const brush = tune.rub > 0 && speed > 1 ? tune.rub * Math.max(0, Math.sin(rolled / 0.34)) ** 8 : 0;
+      scrub.gain.gain.setTargetAtTime(pull * Math.min(1, speed / 8) * 0.06 + brush * 0.05, now, 0.01);
       for (const osc of squeal) osc.frequency.setTargetAtTime(1650 + speed * 35 + drift * 120, now, 0.03);
       const stutter = 1 - (1 - pull) * 0.5 * (1 + Math.sin(now * 170));
       squealGain.gain.setTargetAtTime(tune.squeal && speed > 1.5 ? Math.sqrt(pull) * 0.022 * stutter : 0, now, 0.02);
@@ -429,6 +432,14 @@ export function createSound() {
       blip({ type: 'sine', freq: 160, to: 70, len: 0.1, vol: 0.35, wet: 0.1 });
       if (ctx) { slap(ctx.currentTime, 1); play(pick('ring'), ctx.currentTime + 0.01, { rate: 0.7, vol: 0.06, wet: 0.15 }); }
     },
+    // Off the bike: a disc leaving the hand, a disc in the chains, a stone hitting a tin can, the
+    // slingshot's band, a splash, and a camp stove lighting.
+    whoosh() { blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
+    chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
+    clank() { blip({ type: 'triangle', freq: rnd(1100, 1400), to: 700, len: 0.18, vol: 0.2 }); blip({ noise: true, freq: 2500, len: 0.04, vol: 0.12 }); },
+    snap() { blip({ type: 'sine', freq: 240, to: 90, len: 0.08, vol: 0.25 }); },
+    splash() { blip({ noise: true, freq: 400, len: 0.4, vol: 0.18 }); },
+    stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 
     // How loud the output is right now (0 is silence), for checking that sound is being made.
     level() {

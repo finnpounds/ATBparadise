@@ -12,7 +12,8 @@ const fresh = () => ({
   // owned[slot][part id] = condition, 0 to 1. Your old Karakoram has seen some winters: the
   // chain, cogs, rear derailleur and brakes want a tune-up.
   owned: Object.fromEntries(Object.keys(SLOTS).map(slot =>
-    [slot, { [STOCK[slot]]: { chain: 0.55, cassette: 0.6, rearMech: 0.6, brakes: 0.5 }[slot] ?? 1 }])),
+    [slot, { [STOCK[slot]]: { chain: 0.55, cassette: 0.6, rearMech: 0.6, brakes: 0.5, shiftHousing: 0.7 }[slot] ?? 1 }])),
+  true: 1,         // how true the wheels are, 0 to 1: landings knock them out, a workshop trues them
   kits: 1,         // tune-up kits; one makes one part as new
   found: [],       // stashes already emptied, by index
   known: [0],      // workshops discovered, by index
@@ -33,18 +34,34 @@ const fresh = () => ({
   bought: [],      // shelf items already bought, by key
   jobsDone: [],    // deliveries made, by key
   revealed: [],    // stashes shown by a bought map, by index
+  ghosts: {},      // the best run on each sprint, by name: { f: recorded positions } (ghost.js)
+  discBest: null,  // fewest throws for a full round of disc golf
+  biathlonBest: null,   // fastest biathlon, seconds, penalties included
+  stove: false,    // a camp stove, for coffee outside
+  beans: 0,        // pots of coffee left in the bag of beans
+  brewedAt: [],    // summits where coffee has been made, by index
+  got: [],        // the last parts taken in, oldest first: { slot, id, at } with at the odometer then, in metres
+  weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-export const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+// Once a save file has been loaded in (settings), the game in memory must not write over it before
+// the page reloads.
+let frozen = false;
+export const freeze = () => { frozen = true; };
+export const save = () => frozen || localStorage.setItem(KEY, JSON.stringify(state));
 
 export const owns = (slot, id) => state.free || slot === 'paint' || id === 'none' || id in state.owned[slot];
 
 // Take a part into your parts, keeping the better copy if you already have one. A whole groupset
-// (slot 'drivetrain') unpacks into its crankset, derailleurs, cassette, chain and shifters.
-export function take(slot, id, condition) {
+// (slot 'drivetrain') unpacks into its crankset, derailleurs, cassette, chain and shifters. Each one
+// goes on the end of the recently acquired list (the last 30), unless remember is false.
+export function take(slot, id, condition, remember = true) {
   const parts = slot === 'drivetrain' ? unpack(id) : { [slot]: id };
-  for (const [s, part] of Object.entries(parts)) if (part !== 'none') state.owned[s][part] = Math.max(state.owned[s][part] ?? 0, condition);
+  for (const [s, part] of Object.entries(parts)) if (part !== 'none') {
+    state.owned[s][part] = Math.max(state.owned[s][part] ?? 0, condition);
+    if (remember) state.got = [...state.got.filter(g => g.slot !== s || g.id !== part), { slot: s, id: part, at: state.odo ?? 0 }].slice(-30);
+  }
 }
 
 // A save from before the drivetrain was split owned whole groupsets: unpack them. Any slot the save
@@ -54,8 +71,12 @@ export function take(slot, id, condition) {
   for (const slot in SLOTS) state.owned[slot] ??= {};
   const groups = state.owned.drivetrain;
   delete state.owned.drivetrain;
-  for (const id in groups ?? {}) take('drivetrain', id, groups[id]);
+  for (const id in groups ?? {}) take('drivetrain', id, groups[id], false);
   for (const slot in SLOTS) if (!Object.keys(state.owned[slot]).length) state.owned[slot][STOCK[slot]] = 1;
+  // Cable housing is one pile for both cable slots: a length found or bought can go on the brakes or
+  // the gears. The two slots share one object (saved twice, joined again here).
+  state.owned.brakeHousing = { ...state.owned.shiftHousing, ...state.owned.brakeHousing };
+  state.owned.shiftHousing = state.owned.brakeHousing;
   // Hubs and cassettes didn't have to match before. If the old group's cassette doesn't go on the
   // old hub, fit a hub that takes it: one you own if there is one, otherwise a worn one, given.
   const cassette = PARTS.cassette.find(c => c.id === unpack(state.build?.drivetrain).cassette);
@@ -70,8 +91,8 @@ export function take(slot, id, condition) {
 }
 
 // How good the fitted part in each slot is, 0 to 1.
-export const conditions = () => Object.fromEntries(Object.keys(SLOTS).map(slot =>
-  [slot, state.free ? 1 : state.owned[slot][state.build[slot]] ?? 1]));
+export const conditions = () => ({ ...Object.fromEntries(Object.keys(SLOTS).map(slot =>
+  [slot, state.free ? 1 : state.owned[slot][state.build[slot]] ?? 1])), true: state.free ? 1 : state.true ?? 1 });
 
 // Leaving free build: any fitted part that isn't owned goes back to one that is.
 export function keepToOwned() {

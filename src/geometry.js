@@ -35,20 +35,35 @@ function barShape(b) {
   return { line, gripFrom: line.length - 2, hand: mul(add(start, end), 0.5) };
 }
 
+// The saddle sits this far up the seat tube from the bottom bracket with the seatpost at 0. A seatpost
+// can only go down until its clamp meets the frame's seat collar: on a tall frame that is soon.
+const SADDLE = 0.68, POST_SHOWS = 0.115;   // collar, clamp and a little post between the seat tube's top and the saddle
+export const lowestPost = frame => Math.ceil((frame.seatTube + POST_SHOWS - SADDLE) * 200) * 5;   // mm, in 5 mm steps
+
 // parts is what catalogue.resolve() returns.
-export function layout({ frame: f, tyres, bars, fit = { post: 0, stem: 0, bars: 0 } }) {
+export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, bars: 0 } }) {
   const rim = RIM[f.wheel], R = rim + tyres.width / 1000;
   const bb = [0, R - f.bbDrop, -0.03];
   const rear = [0, R, bb[2] - Math.sqrt(f.chainstay ** 2 - f.bbDrop ** 2)];
-  const seatDir = [0, Math.sin(rad(73)), -Math.cos(rad(73))];                    // up the seat tube
+  const seatDir = [0, Math.sin(rad(f.seatAngle)), -Math.cos(rad(f.seatAngle))];  // up the seat tube
   const headTop = [0, bb[1] + f.stack, bb[2] + f.reach];
   const steerer = [0, -Math.sin(rad(f.headAngle)), Math.cos(rad(f.headAngle))];  // down the head tube
   const headBot = add(headTop, mul(steerer, f.headTube));
-  const front = [0, R, headBot[2] + (headBot[1] - R) / -steerer[1] * steerer[2] + 0.045];   // 45 mm of fork rake
-  const cluster = add(bb, mul(seatDir, (headTop[1] - 0.02 - f.slope - bb[1]) / seatDir[1])); // top tube meets seat tube
-  const saddle = add(bb, mul(seatDir, 0.68 + fit.post / 1000));   // saddle height suits the rider's legs; the seatpost setting moves it from there
-  const stemTop = add(headTop, mul(steerer, -0.07 - fit.stem / 1000));   // spacers raise the stem up the steerer
-  const clamp = add(stemTop, [0, 0.015, bars.stem / 1000]);
+  // The front axle sits at wheel height, the fork's rake (offset) ahead of the steering axis.
+  const ha = rad(f.headAngle), down = (headBot[1] + f.rake * Math.cos(ha) - R) / Math.sin(ha);
+  const front = [0, R, headBot[2] + down * Math.cos(ha) + f.rake * Math.sin(ha)];
+  const cluster = add(bb, mul(seatDir, f.seatTube));                // top tube meets seat tube (seat tube length, centre to centre)
+  const saddle = add(bb, mul(seatDir, SADDLE + Math.max(fit.post, lowestPost(f)) / 1000));   // saddle height suits the rider's legs; the seatpost setting moves it from there
+  // The stem: spacers (or how far a quill is pulled up) raise it up the steerer; tall quills stand
+  // higher, and a threadless stem on a threaded fork sits on a quill adapter. Then it reaches forward
+  // its length, square to the steerer tilted up by its rise. A Bullmoose bar is its own stem.
+  const own = !stem || bars.type === 'bullmoose';
+  const raise = own ? 0 : (stem.tall ?? 0) * 0.6 + (stem.kind === 'threadless' && f.threaded ? 30 : 0);
+  const stemTop = add(headTop, mul(steerer, -0.07 - (fit.stem + raise) / 1000));
+  const up = rad(own ? 0 : stem.rise), sq = [0, Math.cos(ha), Math.sin(ha)], along = mul(steerer, -1);
+  const reachOut = own ? bars.stem / 1000 : stem.length / 1000;
+  const clamp = own ? add(stemTop, [0, 0.015, reachOut])
+    : add(stemTop, add(mul(sq, reachOut * Math.cos(up)), mul(along, reachOut * Math.sin(up))));
   const bar = barShape(bars), roll = rad(fit.bars), turn = ([x, y, z]) => [x, y * Math.cos(roll) + z * Math.sin(roll), z * Math.cos(roll) - y * Math.sin(roll)];
   bar.line = bar.line.map(turn);                             // the bars rolled in the stem clamp
   bar.hand = turn(bar.hand);
@@ -60,6 +75,6 @@ export function layout({ frame: f, tyres, bars, fit = { post: 0, stem: 0, bars: 
   let lean = 10;
   for (let d = 12; d <= 62; d += 2) if (miss(d) < miss(lean)) lean = d;
 
-  return { R, rim, bb, rear, front, seatDir, steerer, headTop, headBot, cluster, saddle, stemTop, clamp, bar,
+  return { R, rim, bb, rear, front, seatDir, steerer, headTop, headBot, cluster, saddle, stemTop, clamp, bar, stemLength: reachOut * 1000,
     hip, hand, lean, shoulder: shoulderAt(lean), pivotZ: (headTop[2] + headBot[2]) / 2 };
 }
