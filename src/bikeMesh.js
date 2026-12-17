@@ -322,7 +322,11 @@ export function poseBike(bike, b, pedalling, dt) {
   if (u.body) {
     u.body.position.set(side, up, fwd);
     u.body.rotation.set(0, -b.steer * 0.5, -rock * 0.8);
+    u.body.updateMatrix();
   }
+  // Limbs join the body where it actually is: its turn and counter-roll swing the shoulders several cm
+  // when standing, so the joints go through the body's whole transform, not just its shift.
+  const onBody = (x, y, z) => v(x, y, z).applyMatrix4(u.body.matrix);   // limbs exist only with a body
 
   const cs = Math.cos(b.steer), sn = Math.sin(b.steer);
   [-1, 1].forEach((s, i) => {
@@ -331,7 +335,7 @@ export function poseBike(bike, b, pedalling, dt) {
     const limb = u.limbs[i];
 
     // Leg: two bones from hip to pedal, knee bent forward.
-    const hip = v(s * 0.09 + side, L.hip[1] + up, L.hip[2] + fwd);
+    const hip = onBody(s * 0.09, L.hip[1], L.hip[2]);
     const foot = v(s * PEDAL_X, L.bb[1] + s * CRANK * Math.cos(crankAngle) + 0.05, L.bb[2] + s * CRANK * Math.sin(crankAngle));
     if (u.waddle > 0.001) {                    // off the pedal and onto the ground: planted feet slide forward under the bike, then lift and swing back
       const p = u.step + (s > 0 ? Math.PI : 0);
@@ -351,7 +355,7 @@ export function poseBike(bike, b, pedalling, dt) {
     // Arm: shoulder to the grip, which swings with the bars.
     const gx = s * (L.hand[0] - 0.02), gz = L.hand[2] - L.pivotZ;
     const grip = v(gx * cs - gz * sn, L.hand[1] + 0.03, L.pivotZ + gx * sn + gz * cs);
-    setTube(limb.arm, v(s * L.shoulder[0] + side, L.shoulder[1] + up, L.shoulder[2] + fwd), grip);
+    setTube(limb.arm, onBody(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]), grip);
     limb.hand.position.copy(grip);
   });
 }
