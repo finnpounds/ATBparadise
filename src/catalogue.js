@@ -28,7 +28,12 @@
 // batch (2026-12-17, read off Bike Insights' model pages): Crust Bombora, Scapegoat, Wombat, Nor'Easter, Dreamer and
 // Malocchio, Crumbworks Chunk, Stridsland Beachcomber, All-City Space Horse, Gorilla Monsoon, Log Lady and Macho King,
 // Sam Hillborne, Cross-Check, Pack Rat, Grappler, Rune Knightwood, Tassajara (1995), Adroit, Fire Mountain (1995),
-// Breezer Series 1 (1977), Crisscross (1994) and Fusion (1992). `mounts` (rim, disc or both) is from the site's brake type. Where it lacks a number, the gap is filled: head tube from
+// Breezer Series 1 (1977), Crisscross (1994) and Fusion (1992); and a fourth (2026-12-17): Eldridge Grade (1993), Commando (1986),
+// Stridsland Barge, Rockhopper (1991 Comp, top tube and angles only), and the 830 from Trek's 1997 spec sheet (the nearest
+// year the site has rigid). From Jim Langley's 1991-99 spec pages (jimlangley.net): Lava Dome, Apex (the 18" tested) and
+// MB-3 (49 cm); from Mountain Bike Action's 1990 test: the Attitude's angles, chainstay and top tube. For those with only a top
+// tube, the head tube is typical for the size, stack follows from it, and reach is the top tube less the seat tube's lean.
+// The Yo Eddy!'s chainstay and rake are from an owner's measurements. `mounts` (rim, disc or both) is from the site's brake type. Where it lacks a number, the gap is filled: head tube from
 // the typical 90s frame; stack and reach worked back from the wheelbase with a 400 mm rigid fork; seat
 // tube from the frame's size (the XO-1's and Atlantis's head tubes are set so the site's stack fits its wheelbase;
 // the 1989 Outback's stack and reach are worked back too, as the site's ignore the head tube); the M800's head tube and bottom bracket drop on the site are wrong, so those
@@ -81,7 +86,7 @@ export const PARTS = {
     { ...mtb, id: 'bridgestone-mb1-93', brand: 'Bridgestone', name: 'MB-1', year: 1993, size: '49 cm', color: 0x2a4d8f, stack: 0.519, reach: 0.422, seatTube: 0.473, seatAngle: 73.5, headAngle: 72, headTube: 0.107, chainstay: 0.425, bbDrop: 0.04, rake: 0.04 },
     { ...mtb, id: 'trek-970-93', brand: 'Trek', name: '970', year: 1993, size: '19.5"', color: 0x4b2a6b, stack: 0.506, reach: 0.433, seatTube: 0.48, seatAngle: 73, headAngle: 71, headTube: 0.107, chainstay: 0.43, bbDrop: 0.03, rake: 0.038 },
     { ...mtb, id: 'kona-explosif-93', brand: 'Kona', name: 'Explosif', year: 1993, size: '19"', color: 0x1f6f78, seatTube: 0.388 },
-    { ...mtb, id: 'fat-chance-yo-eddy-91', brand: 'Fat Chance', name: 'Yo Eddy!', year: 1991, size: '19"', color: 0xc7d32a, seatTube: 0.438 },
+    { ...mtb, id: 'fat-chance-yo-eddy-91', brand: 'Fat Chance', name: 'Yo Eddy!', year: 1991, size: '19"', color: 0xc7d32a, seatTube: 0.438, chainstay: 0.429, rake: 0.038 },
     { ...mtb, id: 'cannondale-m800-92', brand: 'Cannondale', name: 'M800', year: 1992, size: '20"', color: 0x2a6bd8, fat: 1.7, stack: 0.506, reach: 0.447, seatTube: 0.508, seatAngle: 72, headAngle: 71, headTube: 0.107, chainstay: 0.429, bbDrop: 0.033, rake: 0.044 },
     { ...mtb, id: 'ritchey-p23-91', brand: 'Ritchey', name: 'P-23', year: 1991, size: '19"', color: 0xc8102e, seatTube: 0.448 },
     { ...mtb, id: 'fuji-sundance', brand: 'Fuji', name: 'Sundance', year: 1992, size: '19"', color: 0x1f5f3f, seatTube: 0.468 },
@@ -94,21 +99,21 @@ export const PARTS = {
     { ...mtb, id: 'marin-pine-mountain-90', brand: 'Marin', name: 'Pine Mountain', year: 1990, size: '19"', color: 0x1d4e89, seatTube: 0.468 },
     { ...mtb, id: 'rocky-mountain-blizzard-92', brand: 'Rocky Mountain', name: 'Blizzard', year: 1992, size: '19"', color: 0xc8102e, seatTube: 0.438 },
     { ...mtb, id: 'schwinn-high-sierra-86', brand: 'Schwinn', name: 'High Sierra', year: 1986, size: '20"', color: 0x8a8d91, headAngle: 69, chainstay: 0.46, seatTube: 0.468 },
-    { ...mtb, id: 'diamondback-apex-89', brand: 'Diamondback', name: 'Apex', year: 1989, size: '19"', color: 0x2f2f33, seatTube: 0.468 },
+    { ...mtb, id: 'diamondback-apex-89', brand: 'Diamondback', name: 'Apex', year: 1989, size: '18"', color: 0x2f2f33, stack: 0.495, reach: 0.439, seatTube: 0.444, seatAngle: 73, headAngle: 71, headTube: 0.1, chainstay: 0.424, bbDrop: 0.026, rake: 0.041 },
     { ...mtb, id: 'gary-fisher-hoo-koo-e-koo-92', brand: 'Gary Fisher', name: 'Hoo Koo E Koo', year: 1992, size: '19"', color: 0x0f7a6c, seatTube: 0.428 },
     { ...mtb, id: 'miyata-ridge-runner-87', brand: 'Miyata', name: 'Ridge Runner', year: 1987, size: '19.5"', color: 0x7d1f2a, stack: 0.498, reach: 0.378, seatTube: 0.495, seatAngle: 70, headAngle: 69.3, headTube: 0.107, chainstay: 0.465, bbDrop: 0.033, rake: 0.041 },
-    { ...mtb, id: 'klein-attitude-91', brand: 'Klein', name: 'Attitude', year: 1991, size: '19"', color: 0xd43a6a, fat: 1.8, seatTube: 0.418 },
+    { ...mtb, id: 'klein-attitude-91', brand: 'Klein', name: 'Attitude', year: 1991, size: '19"', color: 0xd43a6a, fat: 1.8, stack: 0.51, reach: 0.411, seatTube: 0.468, seatAngle: 72.5, headAngle: 71, chainstay: 0.425 },
     { ...mtb, id: 'univega-alpina-pro-90', brand: 'Univega', name: 'Alpina Pro', year: 1990, size: '18"', color: 0x3d6b4f, stack: 0.506, reach: 0.423, seatTube: 0.442, seatAngle: 74, headAngle: 70.5, headTube: 0.107, chainstay: 0.426, bbDrop: 0.036, rake: 0.044 },
     { ...mtb, id: 'surly-bridge-club', brand: 'Surly', name: 'Bridge Club', year: 2018, size: 'M', color: 0x2f4f7f, wheel: '650b', stack: 0.576, reach: 0.419, seatTube: 0.442, seatAngle: 73, headAngle: 71, headTube: 0.13, chainstay: 0.435, bbDrop: 0.06, rake: 0.043 },
     { ...mtb, id: 'tumbleweed-stargazer', brand: 'Tumbleweed', name: 'Stargazer', year: 2021, size: 'M', color: 0x6b7f5a, wheel: '700c', stack: 0.597, reach: 0.372, seatTube: 0.415, seatAngle: 73, headAngle: 69, headTube: 0.14, chainstay: 0.45, bbDrop: 0.064, rake: 0.055 },
     { ...mtb, id: 'bontrager-privateer-93', brand: 'Bontrager', name: 'Privateer', year: 1993, size: 'M', color: 0x2e6f9e, stack: 0.514, reach: 0.416, seatTube: 0.381, seatAngle: 74, headAngle: 71, headTube: 0.107, chainstay: 0.425, bbDrop: 0.034, rake: 0.032 },
     { ...mtb, id: 'yeti-fro-91', brand: 'Yeti', name: 'FRO', year: 1991, size: '19"', color: 0x1fa3a0, seatTube: 0.438 },
     { ...mtb, id: 'salsa-ala-carte-91', brand: 'Salsa', name: 'Ala Carte', year: 1991, size: '19"', color: 0xc2312b, seatTube: 0.468 },
-    { ...mtb, id: 'specialized-rockhopper-91', brand: 'Specialized', name: 'Rockhopper', year: 1991, size: '19"', color: 0x2c2c30, seatTube: 0.468 },
-    { ...mtb, id: 'trek-830-antelope-93', brand: 'Trek', name: '830 Antelope', year: 1993, size: '19"', color: 0x7a1e2c, seatTube: 0.468 },
+    { ...mtb, id: 'specialized-rockhopper-91', brand: 'Specialized', name: 'Rockhopper', year: 1991, size: '19"', color: 0x2c2c30, stack: 0.51, reach: 0.412, seatTube: 0.468, seatAngle: 73, headAngle: 71, chainstay: 0.429, bbDrop: 0.035, rake: 0.042 },
+    { ...mtb, id: 'trek-830-antelope-93', brand: 'Trek', name: '830 Antelope', year: 1993, size: '19.5"', color: 0x7a1e2c, stack: 0.512, reach: 0.417, seatTube: 0.48, seatAngle: 72.5, headAngle: 70.5, headTube: 0.105, chainstay: 0.43, bbDrop: 0.038, rake: 0.043 },
     { ...mtb, id: 'kona-cinder-cone-93', brand: 'Kona', name: 'Cinder Cone', year: 1993, size: '19"', color: 0xd0a419, stack: 0.507, reach: 0.441, seatTube: 0.468, seatAngle: 74, headAngle: 71, headTube: 0.107, chainstay: 0.426, bbDrop: 0.032, rake: 0.041 },
-    { ...mtb, id: 'kona-lava-dome-92', brand: 'Kona', name: 'Lava Dome', year: 1992, size: '18"', color: 0xb5402a, seatTube: 0.388 },
-    { ...mtb, id: 'bridgestone-mb3-92', brand: 'Bridgestone', name: 'MB-3', year: 1992, size: '20"', color: 0x6b8f3a, seatTube: 0.448 },
+    { ...mtb, id: 'kona-lava-dome-92', brand: 'Kona', name: 'Lava Dome', year: 1992, size: '18"', color: 0xb5402a, stack: 0.509, reach: 0.43, seatTube: 0.445, seatAngle: 73.5, headAngle: 71.5, headTube: 0.1, chainstay: 0.425, bbDrop: 0.038, rake: 0.041 },
+    { ...mtb, id: 'bridgestone-mb3-92', brand: 'Bridgestone', name: 'MB-3', year: 1992, size: '49 cm', color: 0x6b8f3a, stack: 0.524, reach: 0.423, seatTube: 0.48, seatAngle: 73.5, headAngle: 72, headTube: 0.115, chainstay: 0.422, bbDrop: 0.038, rake: 0.041 },
     { ...mtb, id: 'gt-zaskar-93', brand: 'GT', name: 'Zaskar', year: 1993, size: '18"', color: 0xa9adb3, fat: 1.6, triple: true, seatTube: 0.468 },
     { ...mtb, id: 'cannondale-beast-of-the-east-91', brand: 'Cannondale', name: 'Beast of the East', year: 1991, size: '19"', color: 0x2b2b2e, fat: 1.7, seatTube: 0.428 },
     { ...mtb, id: 'merlin-mountain-90', brand: 'Merlin', name: 'Mountain', year: 1990, size: '19"', color: 0xa8acb2, fat: 1.2, stack: 0.557, reach: 0.423, seatTube: 0.483, seatAngle: 72.5, headAngle: 71.5, headTube: 0.152, chainstay: 0.426, bbDrop: 0.031, rake: 0.044 },
@@ -154,6 +159,9 @@ export const PARTS = {
     { ...mtb, id: 'breezer-series-1-77', brand: 'Breezer', name: 'Series 1', year: 1977, size: '56 cm', color: 0xc0a040, stack: 0.517, reach: 0.401, seatTube: 0.541, seatAngle: 70, headAngle: 68, headTube: 0.135, chainstay: 0.47, bbDrop: 0.032, rake: 0.051 },
     { ...mtb, id: 'schwinn-crisscross-94', brand: 'Schwinn', name: 'Crisscross', year: 1994, size: '18"', color: 0x2a3f7a, wheel: '700c', stack: 0.532, reach: 0.404, seatTube: 0.442, seatAngle: 73, headAngle: 72, headTube: 0.1, chainstay: 0.432, bbDrop: 0.059, rake: 0.045 },
     { ...mtb, id: 'rocky-mountain-fusion-92', brand: 'Rocky Mountain', name: 'Fusion', year: 1992, size: '18.5"', color: 0xd02a2a, stack: 0.526, reach: 0.399, seatTube: 0.455, seatAngle: 73, headAngle: 70.5, headTube: 0.127, chainstay: 0.424, bbDrop: 0.038, rake: 0.051 },
+    { ...mtb, id: 'marin-eldridge-grade-93', brand: 'Marin', name: 'Eldridge Grade', year: 1993, size: '19"', color: 0x3a6a8a, stack: 0.525, reach: 0.445, seatTube: 0.448, seatAngle: 74, headAngle: 71, headTube: 0.12, chainstay: 0.427, bbDrop: 0.04, rake: 0.045 },
+    { ...mtb, id: 'ritchey-commando-86', brand: 'Ritchey', name: 'Commando', year: 1986, size: '19"', color: 0x8a2a2a, stack: 0.482, reach: 0.408, seatTube: 0.47, seatAngle: 73, headAngle: 69, headTube: 0.089, chainstay: 0.442, bbDrop: 0.036, rake: 0.051 },
+    { ...mtb, id: 'stridsland-barge', brand: 'Stridsland', name: 'Barge', year: 2025, size: 'M (44)', color: 0x4a5a3a, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.586, reach: 0.48, seatTube: 0.425, seatAngle: 75, headAngle: 65, headTube: 0.17, chainstay: 0.42, bbDrop: 0.05, rake: 0.043 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
