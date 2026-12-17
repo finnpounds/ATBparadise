@@ -646,9 +646,16 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+// What the sound needs of the bike's surroundings: how much lake is near, and whether it is in the open.
+function surroundings() {
+  let water = 0;
+  for (let a = 0; a < 16; a++) water += world.surfaceAt(bike.x + (a < 8 ? 15 : 40) * Math.cos(a * 0.785), bike.z + (a < 8 ? 15 : 40) * Math.sin(a * 0.785)) === 'water' ? 1 : 0;
+  return { water: Math.min(1, water / 5), open: world.openAt(bike.x, bike.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0 };
+}
+
 const camGoal = new THREE.Vector3();
 let last = performance.now(), firstFrame = true, wheelieRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
-let sinceTune = 0, sinceSave = 0, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
@@ -741,6 +748,7 @@ renderer.setAnimationLoop(now => {
 
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
   sound.update(bike, input, bike.tune, dt);
+  if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; sound.setEnv(surroundings()); }
   if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto); }
   if (bike.missed !== heardMissed) { heardMissed = bike.missed; sound.deadClick(); }
   if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront); }   // the chain lands when the cranks have brought it round

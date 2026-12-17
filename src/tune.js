@@ -52,6 +52,8 @@ export function tuneFor(build, condition = {}) {
     soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi),   // fat, soft tyres soak up the chatter
     trail,
     hub: { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },   // how the freewheel sounds
+    tread: { knob: p.tyres.knob, width: p.tyres.width },    // knobby tyres hum on tarmac
+    chain: c('chain'),                                      // a worn chain is noisier
   };
 }
 
