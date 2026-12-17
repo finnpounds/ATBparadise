@@ -348,6 +348,30 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(WHEEL.every(s => s in SLOTS), 'the wheel builder slots are not slots');
 }
 
+// Stems: a quill needs a threaded steerer of its own size, a threadless stem clamps round a threadless
+// one (or a threaded one, on an adapter), and the bar must not be fatter than the clamp. A short stem
+// pulls the bars back and quickens the steering.
+{
+  const part = (slot, id) => PARTS[slot].find(p => p.id === id);
+  for (const frame of PARTS.frame) for (const bars of PARTS.bars) expect(options('stem', { ...STOCK, frame: frame.id, bars: bars.id }).length > 0, `no stem fits ${title(frame)} with the ${title(bars)}`);
+  const locked = [
+    ['kalloy-quill', { ...STOCK, frame: 'surly-karate-monkey' }, 'a quill stem on a threadless fork'],
+    ['kalloy-quill-1', STOCK, 'a 1" quill in a 1⅛" steerer'],
+    ['velo-orange-threadless-1', { ...STOCK, frame: 'surly-karate-monkey' }, 'a 1" threadless stem on a 1⅛" steerer'],
+    ['kalloy-quill', { ...STOCK, bars: 'jones-h-bar' }, 'a 31.8 mm bar in a 25.4 mm stem'],
+  ];
+  for (const [id, build, what] of locked) expect(why('stem', part('stem', id), build), `not locked: ${what}`);
+  console.log('\nStems locked, as they should be:\n' + locked.map(([id, build, what]) => `  ${what}: ${why('stem', part('stem', id), build)}`).join('\n'));
+  const adapted = gearing(resolve({ ...STOCK, stem: 'thomson-elite-x4' })).notes.filter(n => /adapter|shim/.test(n));
+  console.log(`  a 31.8 threadless stem on the Karakoram's threaded steerer with a 25.4 bar: ${adapted.join('; ')}`);
+  expect(adapted.length === 2, 'a threadless stem on a quill adapter, with a shimmed bar, should say so');
+  const short = { ...STOCK, frame: 'surly-karate-monkey', stem: 'thomson-elite-x4-short', bars: 'jones-h-bar' }, long = { ...short, stem: 'thomson-elite-x4' };
+  const [s, l] = [short, long].map(b => ({ quick: tuneFor(b).quick, lean: layout(resolve(b)).lean, hand: layout(resolve(b)).hand[2] }));
+  console.log(`  50 mm stem vs 90 mm on a Karate Monkey: steering ${s.quick.toFixed(2)} vs ${l.quick.toFixed(2)}, grips ${((l.hand - s.hand) * 1000).toFixed(0)} mm further back, back ${s.lean}° vs ${l.lean}° from upright`);
+  expect(s.quick > l.quick && s.hand < l.hand - 0.03, 'stem length does not change the reach and steering');
+  expect(normalise(PRESETS['Freewheel klunker']).stem === 'tioga-t-bone' && normalise({ ...STOCK, frame: 'ross-mt-hood-85' }).stem === 'kalloy-quill-1', 'a 1" frame should get a 1" quill');
+}
+
 // Fit: the seatpost, stem spacers and bar roll move the saddle and the grips, and stay inside their limits.
 {
   const { layout } = await import('./src/geometry.js');

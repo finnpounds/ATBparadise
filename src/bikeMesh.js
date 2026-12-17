@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, tread, orient, bake, TOOTH } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -140,10 +140,11 @@ export function buildBike(build, { rider = true } = {}) {
 
   // Cockpit: stem, bar, brake levers. Grips (or bar tape) are their own slot.
   const cockpit = part('bars', steer), clamp = rel(V(L.clamp)), stemTop = rel(V(L.stemTop));
-  tube(cockpit, metal, 0.012, rel(headTop), stemTop);
-  ball(cockpit, metal, 0.015, stemTop);
-  if (bars.type === 'bullmoose') for (const s of [-1, 1]) tube(cockpit, metal, 0.009, stemTop, clamp.clone().add(v(s * 0.07, 0, 0)));
-  else tube(cockpit, metal, 0.013, stemTop, clamp);
+  if (bars.type === 'bullmoose') {             // the bar is its own quill stem
+    tube(cockpit, metal, 0.012, rel(headTop), stemTop);
+    ball(cockpit, metal, 0.015, stemTop);
+    for (const s of [-1, 1]) tube(cockpit, metal, 0.009, stemTop, clamp.clone().add(v(s * 0.07, 0, 0)));
+  } else fit('stem', steer, stemMesh(parts.stem, mat, { top: stemTop, clamp, axis: steerer.clone().negate(), head: rel(headTop) }));
   const wrap = mat(parts.grips.color), drop = bars.type === 'drop', sh = parts.shifters;
   // Walk back along the bar from point i by d metres: where that is and which way the bar runs there.
   const back = (line, i, d) => {
