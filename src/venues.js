@@ -17,10 +17,14 @@ const flyable = ([ax, az], [bx, bz]) => {
   return true;
 };
 
-// Nothing at all between a and b at head height, checked every half metre: a stone's line.
+// Nothing at all between a and b, checked every half metre: no trunk, and no rise of the ground into the
+// line from an eye 1.55 m up at a to a can 1.1 m up at b. A stone's line.
 const sight = ([ax, az], [bx, bz]) => {
-  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5);
-  for (let i = 0; i <= n; i++) if (blocked(ax + (bx - ax) * i / n, az + (bz - az) * i / n, 0)) return false;
+  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5), from = height(ax, az) + 1.55, to = height(bx, bz) + 1.1;
+  for (let i = 0; i <= n; i++) {
+    const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
+    if (blocked(x, z, 0) || height(x, z) > from + (to - from) * i / n - 0.5) return false;
+  }
   return true;
 };
 

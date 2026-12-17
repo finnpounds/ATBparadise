@@ -304,6 +304,61 @@ for (const s of world.SUMMITS) {
   });
 }
 
+// Chairlifts: towers up the line, a cable each side, and chairs going round at 2.5 m/s. Looks only:
+// the bike rides up by being lifted to the top (Enter or d-pad left/right at the bottom).
+const LIFT_SPEED = 2.5, CHAIR_GAP = 14;
+const lifts = world.LIFTS.map(l => {
+  const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), heading = Math.atan2(bx - ax, bz - az);
+  const sx = Math.cos(heading) * 1.7, sz = -Math.sin(heading) * 1.7;              // from the middle of the line out to each cable
+  const n = Math.max(2, Math.round(len / 40)), tops = [];
+  for (let k = 0; k <= n; k++) {
+    const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, y = world.height(x, z), tall = k === 0 || k === n ? 6 : 9;
+    box(0.45, tall, 0.45, 0x5f646b, x, y + tall / 2, z);
+    box(4.2, 0.3, 0.3, 0x5f646b, x, y + tall, z).rotation.y = heading;
+    if (k === 0 || k === n) {                                                      // the bull wheel at each end
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.25, 16), flat(0x8b8d88));
+      wheel.position.set(x, y + tall + 0.2, z);
+      scene.add(wheel);
+    }
+    tops.push(y + tall - 0.1);
+  }
+  const at = (t, side) => {                                                        // a point on one side's cable, t from 0 (bottom) to 1
+    const f = Math.min(n - 1e-6, t * n), k = Math.floor(f), u = f - k;
+    return [ax + (bx - ax) * t + sx * side, tops[k] + (tops[k + 1] - tops[k]) * u, az + (bz - az) * t + sz * side];
+  };
+  for (const side of [1, -1]) {
+    const pts = [];
+    for (let k = 0; k <= n; k++) pts.push(new THREE.Vector3(...at(k / n, side)));
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x333333 })));
+  }
+  const chairs = [];
+  for (let i = 0; i < Math.floor(2 * len / CHAIR_GAP); i++) {
+    const chair = new THREE.Group();
+    const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2, 0.06), flat(0x444444)); hanger.position.y = -1; chair.add(hanger);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.55), flat(0x2f5d8a)); seat.position.y = -2; chair.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.6, 0.08), flat(0x2f5d8a)); back.position.set(0, -1.7, -0.27); chair.add(back);
+    chair.rotation.y = heading;
+    scene.add(chair);
+    chairs.push(chair);
+  }
+  return { ...l, len, heading, at, chairs };
+});
+const moveChairs = now => lifts.forEach(l => l.chairs.forEach((c, i) => {
+  const s = (now / 1000 * LIFT_SPEED + i * CHAIR_GAP) % (2 * l.len), up = s < l.len;
+  c.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
+  c.rotation.y = l.heading + (up ? 0 : Math.PI);
+}));
+// The lift whose bottom you are standing at, if any.
+const liftHere = () => lifts.findIndex(l => Math.hypot(l.from[0] - bike.x, l.from[1] - bike.z) < 7 && Math.hypot(bike.vx, bike.vz) < 3);
+function rideLift(i) {
+  const l = lifts[i], x = l.to[0] + Math.sin(l.heading) * 6, z = l.to[1] + Math.cos(l.heading) * 6;
+  Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: l.heading, wheelie: 0 });
+  sprint = null;
+  ghost.cancel();
+  firstFrame = true;
+  toast(`Rode the ${l.name} to the top, with the bike hung on the chair.`);
+}
+
 // The waypoint set on the full map shows in the world as a tall beam of light.
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 90, 6), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.5, fog: false }));
 scene.add(beam);
@@ -437,7 +492,7 @@ function readPad() {
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
     left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
     cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1 };
-  if ((left || right) && !busy && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : activities.action();   // d-pad left or right: talk to the shopkeeper, or play, shoot or brew
+  if ((left || right) && !busy && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : liftHere() >= 0 ? rideLift(liftHere()) : activities.action();   // d-pad left or right: talk to the shopkeeper, ride the chairlift up, or play, shoot or brew
   // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
   // moves in a circle, so pushed diagonally it reads only 0.7 each way: stretch that out to a square,
   // and give full power from a third of the way forward, so steering hard does not let off the pedals.
@@ -560,7 +615,7 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (activities.busy() && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
-  if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : activities.action();   // talk to the shopkeeper, or play, shoot or brew
+  if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : liftHere() >= 0 ? rideLift(liftHere()) : activities.action();   // talk to the shopkeeper, ride the chairlift up, or play, shoot or brew
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
   if (e.code === 'Escape' && activities.quit()) return;   // off the bike: back on it
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
@@ -733,10 +788,12 @@ renderer.setAnimationLoop(now => {
   // Stuck: in the water, or trying to go and going nowhere, for a few seconds. Say how to get out.
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
-  const talk = talkTo(), stuck = stuckFor > 3, offer = talk >= 0 ? 'talk to the shopkeeper' : activities.prompt();
+  const talk = talkTo(), stuck = stuckFor > 3, lift = talk < 0 ? liftHere() : -1;
+  const offer = talk >= 0 ? 'talk to the shopkeeper' : lift >= 0 ? `ride the ${lifts[lift].name} up` : activities.prompt();
   promptEl.textContent = offer ? `Enter${pad ? ' or d-pad left/right' : ''}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
+  moveChairs(now);
 
   // Workshops: hidden ones are discovered by riding up to them.
   const at = nearWorkshop();
