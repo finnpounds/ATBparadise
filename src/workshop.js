@@ -10,7 +10,7 @@ import { buildBike, disposeBike } from './bikeMesh.js';
 import { rideStats } from './tune.js';
 import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
-import { WORKSHOPS, STASHES } from './world.js';
+import { WORKSHOPS, STASHES, PLATES, PLATE_SET, rarity, RARITY } from './world.js';
 import { DISCS, SLINGS, sellsGear } from './gear.js';
 import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS } from './economy.js';
 
@@ -129,6 +129,14 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const head = text => `<li class="head">${text}</li>`;
     return head(`Build book · ${state.book.length}/${BOOK.length}`)
       + BOOK.map(e => li(e.name, e.blurb + (!state.book.includes(e.id) && e.test(p) ? (state.free ? ' · this build fits, but not in free build' : ' · this build fits') : ''), state.book.includes(e.id))).join('')
+      + head('Finds')
+      + ['legendary', 'rare', 'common'].map(t => {
+        const all = STASHES.map((st, i) => [st, i]).filter(([st]) => rarity(st) === t), got = all.filter(([, i]) => state.found.includes(i));
+        return li(`${RARITY[t].name} stashes · ${got.length}/${all.length}`, t === 'legendary' ? 'Grail frames, hidden near the trails farthest from town'
+          + (got.length ? ': ' + got.map(([st]) => title(PARTS.frame.find(f => f.id === st.id))).join(', ') : '') : t === 'rare' ? 'Frames, hubs, rims and lost gear' : 'Parts lying in the woods', got.length === all.length);
+      }).join('')
+      + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
+        + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
       + head('Off the bike')
       + li('Disc golf', state.discBest ? `Best full round: ${state.discBest} throws` : 'No full round yet', !!state.discBest)
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
