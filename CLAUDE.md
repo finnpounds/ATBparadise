@@ -92,7 +92,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   front derailleur, Cross or left stick forward pedal, Circle hop, Square stand, Triangle walk, left
   stick steer, back on it leans back (wheelie) or, when stopped, waddles the bike backwards (1 m/s),
   right stick camera, Options settings, touchpad map, Create parts. Keyboard and controller both
-  work at once; the settings screen (`src/settings.js`) lists both.
+  work at once; the settings screen (`src/settings.js`) lists both. Every screen works from the controller
+  (2026-12-17): Options closes whatever is open, and the settings screen has Map, Parts and "Back to a path"
+  buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
+  when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build.
+  The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
+- Stuck (in a pond, in the trees, under a bank): R, or Options › Back to a path, puts the bike on the
+  nearest dry, clear path corner (`world.rescue`). A prompt offers it after 3 s in water or going nowhere.
 - The hop leaves the ground on the press; holding Circle makes it a bigger one. Finn likes this (2026-12-16).
 - A locked rear wheel (a skid) cancels pedalling: no drive, cranks still, and the bike stops rather than creeping.
 - A shift only happens while pedalling. A bike stalled in too hard a gear shifts itself down.
