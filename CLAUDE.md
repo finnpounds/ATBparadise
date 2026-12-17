@@ -79,6 +79,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   ground get their own level plot in world.js.
 - Slickrock is its own surface (`rock`): fast and grippy, ridden like pavement by the tyres. Rock trails
   are marked with white painted dashes, since they wear no line.
+- More to find (Finn, 2026-12-17: "more of all of that"): about 45 more stashes per map, appended after the rest with their
+  own dice (trail dead ends, banks by the water, scattered in the woods, three grail frames near the trails farthest from town),
+  four found-only pieces of gear (Zone, Roc3, River discs; Scout slingshot), and 12 race plates nailed to trees by the trails
+  (`PLATES`, `state.plates`; 2 caps each, 20 for the set). Stashes have a rarity (`rarity()` in world.js): common gold, rare blue
+  (frames, hubs, rims, gear, +2 caps), legendary violet (`GRAILS`, +10 caps), kits red. The Book tab counts each tier and the plates.
 - Found and bought parts go straight to the inventory; it opens anywhere. Nothing is hauled back.
 - Shops (Finn, 2026-12-16: "build everything in with the co-ops and shops, perhaps even make more of
   them"): nine workshops, each selling parts from its own specialty, with a free bin, supplies (kits,
