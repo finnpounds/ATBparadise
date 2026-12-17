@@ -53,6 +53,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     missed: 0,          // counts shifts asked for while coasting, which a derailleur cannot make
     stalled: 0,         // seconds spent pedalling and going nowhere
     pump: 0, standWas: false,   // seconds left in a push of the legs (pumping), and whether stand was held last step
+    drift: 0,           // in a skid, how far the bike points across its path, rad (the back wheel stepped out)
     chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
     table: 0, tableMost: 0,             // a tabletop in the air: how far the bike is laid over (rad), and the most this jump
@@ -197,7 +198,7 @@ export function stepBike(b, input, dt, world) {
   // rad/s, positive = turning right, never tighter than the steering lock allows. Below walking pace
   // the rider can also shuffle the bike round on the spot, the way out after riding into a tree.
   const lockYaw = v * LOCK / WB;
-  const yaw = Math.max(-lockYaw, Math.min(lockYaw, G * Math.tan(b.lean) / Math.max(v, 0.3))) * (b.skid ? 1.6 : 1) * (b.wheelie > 0.05 ? 0.3 : 1)
+  const yaw = Math.max(-lockYaw, Math.min(lockYaw, G * Math.tan(b.lean) / Math.max(v, 0.3))) * (b.wheelie > 0.05 ? 0.3 : 1)
     + input.steer * 1.5 * Math.max(0, 1 - v);
   // The front wheel, for drawing: the angle that makes this turn, less a flick the other way while
   // the bike is tipping in (the countersteer that starts every real turn).
@@ -225,7 +226,21 @@ export function stepBike(b, input, dt, world) {
     b.vx = Math.sin(b.heading) * pace; b.vz = Math.cos(b.heading) * pace;
     b.lean *= 0.8;
   } else if (b.grounded) {
-    b.heading -= yaw * dt;
+    // A skid is a drift, not a spin. With the back wheel locked the front tyre still steers where the
+    // bike goes (a little less sharply, with only one tyre gripping), and the back end steps out only as
+    // far as the rider throws the hips: about 24 degrees seated, 32 standing (lighter on the back
+    // wheel), none when not steering. Straighten up and the back swings in line again.
+    let drift = null;
+    if (b.skid) {
+      const v0 = Math.hypot(b.vx, b.vz);
+      let path = v0 > 0.3 ? Math.atan2(b.vx, b.vz) : b.heading;
+      drift = Math.atan2(Math.sin(b.heading - path), Math.cos(b.heading - path));
+      path -= yaw * 0.8 * dt;
+      const hips = -input.steer * (b.stand ? 0.55 : 0.42) * Math.min(1, v0 / 3);
+      drift += (hips - drift) * Math.min(1, dt * 5);
+      b.heading = path + drift;
+      b.vx = Math.sin(path) * v0; b.vz = Math.cos(path) * v0;
+    } else b.heading -= yaw * dt;
     fx = Math.sin(b.heading); fz = Math.cos(b.heading);
     vf = b.vx * fx + b.vz * fz;
     let vl = -b.vx * fz + b.vz * fx;                   // sideways slip, along right = (-fz, fx)
@@ -234,9 +249,9 @@ export function stepBike(b, input, dt, world) {
     // grip for braking and turning together: braking hard leaves little for the corner, so brake
     // before the turn, not in it.
     const braked = braking * Math.min(brakeMax, grip * G) / (grip * G);
-    const hold = grip * G * dt * (b.skid ? 0.3 : front > 0.7 && !hard ? 0.6 : 1)   // a locked rear wheel lets the back end swing; hard front braking on loose ground makes the front push
+    const hold = grip * G * dt * (front > 0.7 && !hard ? 0.6 : 1)   // hard front braking on loose ground makes the front push
       * Math.sqrt(Math.max(0.2, 1 - braked * braked));
-    vl -= Math.max(-hold, Math.min(hold, vl));
+    if (drift === null) vl -= Math.max(-hold, Math.min(hold, vl));   // (in a skid the hips set the slide instead)
     // A slide that goes on too long (more than half a second crossed up past 22 degrees) washes out, unless the rider dabs a foot to catch it. A skid is
     // on purpose and the rider's weight is on it, so it doesn't count.
     if (dab) { vl *= Math.exp(-10 * dt); b.slide = 0; }
@@ -279,6 +294,8 @@ export function stepBike(b, input, dt, world) {
       if (input.pedal) vf = Math.max(vf, Math.min(WALK, before + 3 * dt));   // hike-a-bike: never stuck
     }
 
+    if (drift !== null) vl = vf * Math.tan(drift);    // the drift angle holds as the skid slows
+    b.drift = drift ?? 0;                              // for drawing: the rider's chest stays facing where the bike is going
     b.vx = fx * vf - fz * vl;
     b.vz = fz * vf + fx * vl;
   } else {
