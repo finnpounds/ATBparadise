@@ -9,7 +9,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - **Run:** the preview server `altbike` (in `Code Projects/.claude/launch.json`, port 5183). It must
   use `/opt/homebrew/bin/python3.13`; macOS blocks the Xcode python from reading Documents.
   There is no build step and no `node_modules`: Three.js is two files in `vendor/`.
-- **Online:** `https://finnpounds.github.io/atbparadise/`. `.github/workflows/pages.yml` publishes it on every push to
+- **Online:** `https://finnpounds.github.io/ATBparadise/` (the path is case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
   `main`, after `node check.mjs` passes. Only `index.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
   the game loads relative and inside those.
 - **Check:** `node check.mjs` in this folder. It rides the physics without a browser and checks
@@ -76,7 +76,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
   card naming it. 50 are scattered; 19 more sit in chosen places (summits, spits of land, deep woods,
   giant trees, behind town buildings) and are added after the scattered ones so stash numbers hold.
-- A build carries a fit: seatpost (-80 to +40 mm), stem height (-20 to +60 mm), bar roll (±30°), set on the Fit tab. Looks only, no effect on the ride.
+- A build carries a fit: seatpost (-80 to +200 mm, and no lower than the frame's seat tube allows: `lowestPost` in geometry.js), stem height (-20 to +60 mm), bar roll (±30°), set on the Fit tab; those are looks only.
+  The fit also holds tyre pressure (`psi`, -10 soft to +10 firm around a middle pressure for the tyre's width, `psiFor`), which does change
+  the ride: firm is quicker on pavement, soft grips and rolls better off-road and shakes less, but bottoms the rim out on hard landings.
+- Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
+  `ROLL` rad/s (scaled by the frame's `quick`, from trail and wheelbase), and the lean sets the turn. Braking and cornering share one
+  grip budget. Landings keep the speed along the ground and lose the part into it (downslope landings are fast, flat ones hurt, cased
+  ones lose speed). Pumping: each press of stand is one push of the legs, which gains speed in dips and costs it over crests.
+  Chatter: bumps cost a seated rider speed and shake the camera; standing and fat, soft tyres soak most of it up. Short chainstays lift the front easier (`lift`).
+- Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
+  the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
+  in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
+  speed and catches a slide; a slide crossed up past 22° for half a second washes out. Tricks pay a cap (`b.trick`).
+- Weather: a shower every 8-14 minutes (`state.weather`), 2-4 minutes long; trails soak in 90 s and dry in 5 minutes. Wet costs grip
+  on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
+- Frame geometry (stack, reach, seat tube, angles, head tube, chainstay, BB drop, fork rake) comes from Bike Insights where it has the frame (Finn, 2026-12-17); the catalogue header lists which. Drawn wheelbases match the site's within a few mm.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
 - Steering is left and right, not toward the camera. The camera follows the bike's path.
@@ -84,7 +98,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   front derailleur, Cross or left stick forward pedal, Circle hop, Square stand, Triangle walk, left
   stick steer, back on it leans back (wheelie) or, when stopped, waddles the bike backwards (1 m/s),
   right stick camera, Options settings, touchpad map, Create parts. Keyboard and controller both
-  work at once; the settings screen (`src/settings.js`) lists both.
+  work at once; the settings screen (`src/settings.js`) lists both. Every screen works from the controller
+  (2026-12-17): Options closes whatever is open, and the settings screen has Map, Parts and "Back to a path"
+  buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
+  when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build.
+  The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
+- Stuck (in a pond, in the trees, under a bank): R, or Options › Back to a path, puts the bike on the
+  nearest dry, clear path corner (`world.rescue`). A prompt offers it after 3 s in water or going nowhere.
 - The hop leaves the ground on the press; holding Circle makes it a bigger one. Finn likes this (2026-12-16).
 - A locked rear wheel (a skid) cancels pedalling: no drive, cranks still, and the bike stops rather than creeping.
 - A shift only happens while pedalling. A bike stalled in too hard a gear shifts itself down.
@@ -128,5 +148,5 @@ is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came
 and choosable: stems, lugged frames, cantilever hangers, headsets, front hubs, disc brakes. Not now.
 Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
-more of the Fells, a trick list, weather and seasons, menus that work from the controller, and
+more of the Fells, a trick list (the moves exist; a list to work through does not), seasons, menus that work from the controller, and
 putting it online.

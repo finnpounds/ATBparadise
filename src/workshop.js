@@ -3,9 +3,10 @@
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
 import * as THREE from 'three';
-import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, why, needs, gearing, resolve, withPart, normalise, title, detail } from './catalogue.js';
+import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail } from './catalogue.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
 import { rideStats } from './tune.js';
+import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned } from './game.js';
 import { WORKSHOPS, STASHES } from './world.js';
 import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE } from './economy.js';
@@ -67,7 +68,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   const el = { title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
     chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('.status input') };
 
-  let open = false, where = '', shop = -1, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null;
+  let open = false, where = '', shop = -1, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
 
   const savedRigs = () => JSON.parse(localStorage.getItem(RIGS_KEY) || '{}');
   const same = (a, b) => JSON.stringify(normalise(a)) === JSON.stringify(normalise(b));
@@ -89,6 +90,17 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       g.position.set(x * amount, y * amount, z * amount);
       g.rotation.set(amount * 0.5, amount * 1.1, 0);
     }
+  }
+
+  // The ride numbers under the bike, measured on the build as it stands.
+  function showStats(build) {
+    const s = rideStats(build, conditions()), gear = gearing(resolve(build));
+    el.stats.innerHTML = [
+      ['Road', `${s.road.toFixed(0)} km/h`], ['Dirt', `${s.dirt.toFixed(0)} km/h`], ['Mud', `${s.mud.toFixed(0)} km/h`],
+      ['Dirt grip', `${s.grip.toFixed(2)} g`], ['Steepest climb', `${s.climb.toFixed(0)}%`],
+      ['Stop from 30', `${s.stop.toFixed(1)} m`], ['Gears', `${gear.rings.length * gear.cogs.length}`], ['Shift', `${s.shift.toFixed(2)} s`], ['Comfort', `${s.comfort}/10`], ['Carries', `${s.carry}`],
+      ['Steering', `${s.steering > 1.08 ? 'quick' : s.steering < 0.92 ? 'calm' : 'neutral'} · ${s.trail.toFixed(0)} mm trail`],
+    ].map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
   }
 
   function refresh() {
@@ -155,26 +167,68 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + head('Trade in') + (mine.join('') || none('You have nothing spare to sell.'));
     };
     // Fit: three sliders that set the bike up for the rider. They move the bike as they are dragged (see the input listener).
+    // The seatpost goes down only as far as this frame lets it: a tall frame stops it sooner.
+    const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : FIT[k][0], at = k => Math.max(low(k), fitOf(build)[k]);
     const fitRows = () => head('Set the bike up') + FITS.map(([k, label, unit, step]) =>
-      `<li class="none"><b>${label} <i>${fitText(fitOf(build)[k], unit)}</i></b><input type="range" data-fit="${k}" min="${FIT[k][0]}" max="${FIT[k][1]}" step="${step}" value="${fitOf(build)[k]}"></li>`).join('')
-      + none('Seatpost and stem move from the standard position. The bars roll in the stem clamp: up and back, or down and forward.');
+      `<li class="none"><b>${label} <i>${fitText(at(k), unit, build)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
+      + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward.')
+      + none('Tyre pressure: firm is quick on pavement; soft grips, rolls better over roots and rocks and shakes you less, but a hard landing can bottom the rim out.');
     // Wheels: lacing, front and rear, and a word on who builds them.
-    const lacing = lacingOf(build), laceRows = () => head('Lacing') + ['front', 'rear'].map(end =>
-      `<li class="none lace"><b>${end === 'front' ? 'Front' : 'Rear'}</b> ${Object.entries(LACING).filter(([, l]) => end === 'front' || !l.front).map(([k, l]) =>
-        `<button data-lace="${end}|${k}" class="${lacing[end] === k ? 'on' : ''}">${l.name}</button>`).join(' ')}</li>`).join('')
+    // A click on the row itself (or Cross on the controller) moves on to the next lacing.
+    const lacing = lacingOf(build), laceRows = () => head('Lacing') + ['front', 'rear'].map(end => {
+      const kinds = Object.keys(LACING).filter(k => end === 'front' || !LACING[k].front), next = kinds[(kinds.indexOf(lacing[end]) + 1) % kinds.length];
+      return `<li class="lace" data-lace="${end}|${next}"><b>${end === 'front' ? 'Front' : 'Rear'}</b> ${kinds.map(k =>
+        `<button data-lace="${end}|${k}" class="${lacing[end] === k ? 'on' : ''}">${LACING[k].name}</button>`).join(' ')}</li>`;
+    }).join('')
       + none(`${p.holes} spokes a wheel. ${shop >= 0 || state.free ? `Rims, spokes, hubs and lacing are built here: ${state.free ? 'free in free build' : BUILD_PRICE + ' caps a wheel build'}.` : 'Rims, spokes, hubs and lacing are changed by a wheel builder, at any workshop. Tyres change anywhere.'}`);
     el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'shop' ? shopList()
       : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + PARTS[of].map(part => row(of, part)).join('')).join('')
       : warnings() + bag() + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(of, part))).join('');
-    el.stats.innerHTML = [
-      ['Road', `${s.road.toFixed(0)} km/h`], ['Dirt', `${s.dirt.toFixed(0)} km/h`], ['Mud', `${s.mud.toFixed(0)} km/h`],
-      ['Dirt grip', `${s.grip.toFixed(2)} g`], ['Steepest climb', `${s.climb.toFixed(0)}%`],
-      ['Stop from 30', `${s.stop.toFixed(1)} m`], ['Gears', `${gear.rings.length * gear.cogs.length}`], ['Shift', `${s.shift.toFixed(2)} s`], ['Comfort', `${s.comfort}/10`], ['Carries', `${s.carry}`],
-    ].map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
+    showStats(build);
     const rigs = { ...PRESETS, ...savedRigs() }, mine = savedRigs();
     const current = Object.keys(rigs).find(n => same(rigs[n], build));
     el.rigs.innerHTML = `<option value="">${current ? '' : 'Unsaved build'}</option>` + Object.keys(rigs).map(n =>
       `<option ${n === current ? 'selected' : ''} value="${n.replace(/"/g, '&quot;')}">${n in mine ? '' : '★ '}${n.replace(/</g, '&lt;')}</option>`).join('');
+    showFocus(false);
+  }
+
+  // The controller's place in the list: every row you can pick or slide, not the headings or notes.
+  const rows = () => [...el.parts.querySelectorAll('li')].filter(li => !li.classList.contains('head') && (!li.classList.contains('none') || li.querySelector('input')));
+  function showFocus(scroll) {
+    const list = rows();
+    focus = Math.max(0, Math.min(focus, list.length - 1));
+    list.forEach((li, i) => li.classList.toggle('focus', i === focus));
+    if (scroll) list[focus]?.scrollIntoView({ block: 'nearest' });
+  }
+  // The tabs, in order, for L1 and R1.
+  function nextTab(step) {
+    const tabs = [...el.slots.querySelectorAll('[data-slot]')].map(b => b.dataset.slot);
+    slot = tabs[(tabs.indexOf(slot) + step + tabs.length) % tabs.length];
+    focus = 0;
+    refresh();
+    el.parts.scrollTop = 0;
+    el.slots.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  // The controller, once a frame: d-pad or left stick moves through the list, L1 and R1 change tab
+  // (so do left and right, except on a slider, which they move), Cross picks, Triangle tunes up,
+  // Square plays the build, the right stick turns the bike, Circle closes.
+  function steer(pad) {
+    ui.classList.toggle('pad', !!pad);
+    if (!pad) return;
+    const n = pad.nav;
+    if (play) { if (n.cross || n.circle) stopPlay(); return; }
+    if (n.circle) return api.close();
+    yaw -= pad.lookX * 0.04;
+    const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
+    if (n.up || n.down) { focus += n.down ? 1 : -1; showFocus(true); }
+    if (n.l1 || n.r1) nextTab(n.r1 ? 1 : -1);
+    else if ((n.left || n.right) && slider) {
+      slider.value = +slider.value + (n.right ? 1 : -1) * +slider.step;
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (n.left || n.right) nextTab(n.right ? 1 : -1);
+    if (n.cross && row && !slider) row.click();
+    if (n.triangle) row?.querySelector('[data-tune]:not(:disabled)')?.click();
+    if (n.square) startPlay();
   }
 
   // Pop a message up where the part labels go.
@@ -186,14 +240,16 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     el.chip.classList.add('show');
   }
   // Dragging a fit slider re-builds the bike straight away, without redrawing the list under the pointer.
-  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2]];
-  const fitText = (n, unit) => `${n > 0 ? '+' : ''}${n}${unit === '°' ? '°' : ' mm'}`;
+  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['psi', 'Tyre pressure', 'psi', 1]];
+  const fitText = (n, unit, build) => unit === 'psi' ? `${psiFor(resolve(build).tyres.width, n)} psi`
+    : `${n > 0 ? '+' : ''}${n}${unit === '°' ? '°' : ' mm'}`;
   el.parts.addEventListener('input', e => {
     const k = e.target.dataset.fit;
     if (!k) return;
     setBuild({ ...getBuild(), fit: { ...fitOf(getBuild()), [k]: +e.target.value } });
     rebuild();
-    e.target.parentElement.querySelector('i').textContent = fitText(+e.target.value, FITS.find(f => f[0] === k)[2]);
+    showStats(getBuild());                 // pressure changes the ride numbers
+    e.target.parentElement.querySelector('i').textContent = fitText(+e.target.value, FITS.find(f => f[0] === k)[2], getBuild());
   });
   const showChip = name => say(SLOTS[name], title(resolve(getBuild())[name]));
 
@@ -355,6 +411,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       open = true;
       ui.hidden = false;
       document.body.classList.add('in-workshop');
+      focus = 0;
       rebuild();
       refresh();
     },
@@ -367,7 +424,9 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       document.body.classList.remove('in-workshop');
     },
     toggle() { open ? api.close() : api.open(); },
-    frame(dt) {
+    frame(dt, pad) {
+      steer(pad);
+      if (!open) return;
       if (fly?.leaving) {
         fly.t = Math.min(1, fly.t + dt / 0.28);
         place(movers(fly.name), fly.name, fly.t * fly.t);
