@@ -8,12 +8,11 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import { HOLES, COURSE_PAR, RANGE, KENDAMA, CAFE, LOST, viewAt } from './venues.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
-import { launch, step, passBy } from './throws.js';
+import { launch, step, passBy, basket, BASKET } from './throws.js';
 import { COFFEE_LASTS } from './economy.js';
 import * as KD from './kendama.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
-const TAP_IN = 2.5;           // a disc this close to the basket is tapped in for one more throw
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
 const BREW = 7;               // seconds to brew a pot
 // Kendama goals, in the order to learn them (kendama.js), as [id, name]. Each pays the first time.
@@ -186,7 +185,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
     background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
   const CONTROLS = {
-    disc: ['A D aim · W S higher, lower · hold Space, let go near full · 2 changes disc · Esc back on the bike', 'Left stick aim · hold ✕, let go near full · △ changes disc · ◯ back on the bike'],
+    disc: ['A D aim · W S aim up, down · Q E hyzer, anhyzer · R backhand or forehand · hold Space, let go with the needle in the green · 2 changes disc · Esc back on the bike',
+      'Left stick or d-pad aim, up and down · L1 R1 hyzer, anhyzer · □ backhand or forehand · hold ✕, let go with the needle in the green · △ changes disc · ◯ back on the bike'],
     shoot: ['A D aim · W S up, down · hold Space to draw, let go near full · aim a hair above the can · Esc gives up', 'Left stick aim · hold ✕ to draw, let go near full · aim a hair above the can · ◯ gives up'],
     kendama: ['Hold Space to bend, let go to pull · A D W S pick the cup or spike · Space again to catch · F or 2 swaps grip, or puts it down · Esc back on the bike',
       'Hold ✕ to bend, let go to pull · stick picks the cup or spike · ✕ again to catch · △ swaps grip, or puts it down · ◯ back on the bike'],
@@ -198,9 +198,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   let mode = null;      // what is going on off the bike: { kind: 'disc' | 'shoot' | 'brew', ... }
   let run = null;       // a biathlon being ridden: { t, turned }
   let charge = 0, rising = true, wasHeld = false, swing = 0;
-  const aimLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([...Array(16)].map(() => new THREE.Vector3())), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.6, gapSize: 0.4 }));
-  aimLine.visible = false;
-  scene.add(aimLine);
   const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
   const speed = () => Math.hypot(bike.vx, bike.vz);
   const near = ([x, z], r) => Math.hypot(x - bike.x, z - bike.z) < r;
@@ -221,7 +218,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     panel.style.display = 'block';
   }
   function getOn() {
-    me.visible = discMesh.visible = stoneMesh.visible = aimLine.visible = beam.visible = stove.visible = kd.visible = false;
+    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = false;
+    hideDisc();
     menuEl.style.display = 'none';
     panel.style.display = bar.style.display = cross.style.display = kbar.style.display = help.style.display = 'none';
     mode = null;
@@ -230,30 +228,101 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
 
   // ---- Disc golf ----
+  // A throw: pick a disc, a line (aim and loft), a release angle (hyzer or anhyzer) and backhand or forehand.
+  // The gold line shows how that disc flies on that line in still air. Then hold to draw the power and let go
+  // while the needle on the accuracy bar is near the middle: it swings wider the harder you throw, and much
+  // wider past full. Within PUTT metres the throw is a putt: a finer power bar and a steadier needle. Wind is
+  // new each hole. The basket catches a disc in the chains, spits out one that comes in fast and off the
+  // middle, and knocks back one that hits the band, cage or pole.
+  const PUTT = 20, PUTT_POWER = 0.85, OVER = 1.15;   // m; a putt's full power; how far past full the bar goes
+  const SWAY = 1.3, AIM_ERR = 0.06, BANK_ERR = 0.15; // Hz of the needle; radians off the aim and release angle at the end of its bar
+  const TAP_IN = 1.5;                               // a disc this close to the basket is tapped in for one more throw
+  function line(n, color, opacity, dashed) {
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const l = new THREE.Line(g, dashed ? new THREE.LineDashedMaterial({ color, dashSize: 0.7, gapSize: 0.45, transparent: true, opacity }) : new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+    l.visible = false; l.frustumCulled = false; l.userData.n = 0;
+    scene.add(l);
+    return l;
+  }
+  const setLine = (l, pts) => {
+    const pos = l.geometry.attributes.position, n = Math.min(pts.length, pos.count);
+    for (let i = 0; i < n; i++) pos.setXYZ(i, ...pts[i]);
+    pos.needsUpdate = true; l.geometry.setDrawRange(0, n); l.userData.n = n;
+    if (l.material.isLineDashedMaterial) l.computeLineDistances();
+  };
+  const trail = line(200, 0xffffff, 0.75), path = line(160, 0xfacc15, 0.95, true);
+  // The accuracy bar over the power bar: a green middle and the needle. On the power bar: a mark at full,
+  // red past it, and for short throws a gold reach at the power that reaches the basket in still air.
+  const acc = document.createElement('div'), sweet = document.createElement('div'), needle = document.createElement('div');
+  Object.assign(acc.style, { position: 'fixed', left: '50%', bottom: '194px', width: '260px', height: '12px', transform: 'translateX(-50%)', borderRadius: '6px',
+    background: 'linear-gradient(90deg, #ef4444, #facc15 30%, #facc15 70%, #ef4444)', border: '2px solid #fff', display: 'none' });
+  Object.assign(sweet.style, { position: 'absolute', left: '44%', width: '12%', top: 0, bottom: 0, background: '#22c55e' });
+  Object.assign(needle.style, { position: 'absolute', left: '50%', top: '-5px', bottom: '-5px', width: '4px', marginLeft: '-2px', background: '#fff', boxShadow: '0 0 3px #000' });
+  acc.append(sweet, needle);
+  const fullMark = document.createElement('div'), reach = document.createElement('div');
+  Object.assign(fullMark.style, { position: 'absolute', left: `${100 / OVER}%`, top: 0, bottom: 0, width: '2px', background: '#fff', display: 'none' });
+  Object.assign(reach.style, { position: 'absolute', top: 0, bottom: 0, width: '4px', marginLeft: '-2px', background: '#fde047', boxShadow: '0 0 0 1px #000', display: 'none' });
+  // The scorecard, shown after each hole and at the end of the round.
+  const card = document.createElement('div');
+  Object.assign(card.style, { position: 'fixed', left: '50%', top: '96px', transform: 'translateX(-50%)', padding: '10px 14px', borderRadius: '10px',
+    background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
+  document.body.append(acc, card);
+  let cardTimer = 0;
+  const discBar = on => { acc.style.display = fullMark.style.display = on ? 'block' : 'none'; if (!on) reach.style.display = 'none'; bar.style.bottom = on ? '172px' : '140px'; };
+  bar.append(fullMark, reach);
+  const hideDisc = () => { trail.visible = path.visible = false; discBar(false); };
+
   function startRound(first) {
     const h = HOLES[first];
     park(h.tee[0] + 2, h.tee[1]);
-    getOff('disc', { first, hole: first, strokes: [], throws: 0, lie: [...h.tee], last: [...h.tee], disc: null, wait: 0 });
-    toHole();
-    toast(`Disc golf: ${HOLES.length - first} hole${HOLES.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${COURSE_PAR}`}. Hold Space or Cross to throw, let go near full.`, 6);
+    getOff('disc', { first, hole: first, strokes: [], throws: 0, lie: [...h.tee], disc: null, wait: 0, hand: 1, bank: 0, wind: [0, 0], needle: 0, phase: 0, said: '' });
+    toHole(true);
+    toast(`Disc golf: ${HOLES.length - first} hole${HOLES.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${COURSE_PAR}`}. Hold to draw, let go with the needle in the green.`, 6);
   }
-  function toHole() {
+  // Stands at the lie, facing the basket. A new hole brings new wind: mostly light, now and then a fair breeze.
+  function toHole(fresh) {
     const h = HOLES[mode.hole];
+    if (fresh) { const w = Math.random() ** 1.5 * 4.5, a = Math.random() * Math.PI * 2; mode.wind = [Math.sin(a) * w, Math.cos(a) * w]; }
     mode.yaw = Math.atan2(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
-    mode.pitch = 0.15;
+    const putt = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]) <= PUTT;
+    // A putt starts aimed a little above the line from your hand to the middle of the chains, so uphill and downhill putts start right.
+    const rise = ground(...h.basket) + 1.05 - (ground(...mode.lie) + 1.25), dist = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
+    mode.pitch = putt ? Math.atan2(rise, Math.max(dist, 1)) + 0.1 : 0.15;
+    if (putt) mode.bank = 0;
+    mode.key = null;
+    mode.puttThrow = false;
     stand(...mode.lie, mode.yaw);
     beam.position.set(h.basket[0], ground(...h.basket) + 20, h.basket[1]);
     beam.visible = true;
+    trail.visible = false;
+    if (!cardTimer) card.style.display = 'none';
   }
-  function holed(extra) {
+  const word = (n, par) => n === 1 ? 'Ace' : ['Albatross', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double bogey'][n - par + 3] ?? `${n - par} over`;
+  function holed(extra, how) {
     const h = HOLES[mode.hole], n = mode.throws + extra, diff = n - h.par;
     mode.strokes.push(n);
-    sound.chains();
-    const word = n === 1 ? 'An ace!' : ['Albatross!', 'Eagle!', 'Birdie!', 'Par.', 'Bogey.', 'Double bogey.'][diff + 3] ?? `${diff} over.`;
-    toast(`Hole ${mode.hole + 1}: ${n} throw${n > 1 ? 's' : ''}. ${word}`);
+    (state.discHoles ??= {})[mode.hole] = Math.min(state.discHoles[mode.hole] ?? Infinity, n);
+    if (how !== 'tap') sound.chains();
+    toast(`${how === 'tap' ? 'Tapped in. ' : how ? `${how} ` : ''}Hole ${mode.hole + 1}: ${n} throw${n > 1 ? 's' : ''}. ${word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
     if (diff < 0) earn(n === 1 ? 10 : 1 - diff, n === 1 ? 'An ace!' : 'Under par.');
-    mode.wait = 1.6;
+    mode.wait = 2.6;
     mode.next = mode.hole + 1 < HOLES.length ? 'hole' : 'done';
+    showCard(false);
+  }
+  function showCard(final) {
+    const holes = HOLES.map((h, i) => i).slice(mode.first), cell = 'padding:3px 7px;text-align:center;min-width:18px;';
+    const colour = (n, par) => n == null ? '' : n === 1 ? 'background:#ca8a04;' : n < par ? 'background:#15803d;border-radius:50%;' : n === par ? '' : n === par + 1 ? 'background:#c2410c;' : 'background:#991b1b;';
+    const row = (name, f, total) => `<tr><td style="${cell}text-align:left;opacity:.8">${name}</td>${holes.map(i => f(i)).join('')}<td style="${cell}border-left:1px solid #666">${total}</td></tr>`;
+    const mine = mode.strokes, total = mine.reduce((a, b) => a + b, 0), par = holes.slice(0, mine.length).reduce((n, i) => n + HOLES[i].par, 0), vs = total - par;
+    card.innerHTML = `<table style="border-collapse:collapse">`
+      + row('Hole', i => `<td style="${cell}opacity:.8">${i + 1}</td>`, 'Tot')
+      + row('Par', i => `<td style="${cell}opacity:.8">${HOLES[i].par}</td>`, holes.reduce((n, i) => n + HOLES[i].par, 0))
+      + row('You', i => { const n = mine[i - mode.first]; return `<td style="${cell}${colour(n, HOLES[i].par)}">${n ?? '·'}</td>`; }, `${total} <span style="opacity:.75">(${vs === 0 ? 'E' : vs > 0 ? '+' + vs : vs})</span>`)
+      + row('Best', i => `<td style="${cell}opacity:.6">${state.discHoles?.[i] ?? '·'}</td>`, state.discBest ?? '·')
+      + `</table>${final ? `<div style="text-align:center;margin-top:6px">${final}</div>` : ''}`;
+    card.style.display = 'block';
+    clearTimeout(cardTimer);
+    cardTimer = final ? setTimeout(() => { card.style.display = 'none'; cardTimer = 0; }, 7000) : 0;
   }
   function finishRound() {
     const total = mode.strokes.reduce((a, b) => a + b, 0), par = HOLES.slice(mode.first).reduce((n, h) => n + h.par, 0), vs = total - par;
@@ -263,60 +332,166 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       state.discBest = Math.min(best ?? Infinity, total);
       earn(best == null ? 5 : total < best ? 3 : 1, `Round done: ${said}.${best == null ? '' : total < best ? ' A new best.' : ` Your best is ${best}.`}`);
     } else toast(`Done: ${said}. Start from hole 1 for a round that counts.`, 6);
+    showCard(full ? (best == null || total < best ? 'A new best round!' : `Round done. Best ${state.discBest}.`) : 'Start from hole 1 for a round that counts.');
     park(mode.lie[0] + 1.5, mode.lie[1]);
     getOn();
   }
+  // How a throw with the current line would fly in still air: the points of its flight, and, for short throws,
+  // the power (0..1 of the bar) at which it reaches the basket's distance at the height of the middle of the chains.
+  function preview(putt, left) {
+    const p = me.position, h = HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank, hand: mode.hand };
+    const chains = ground(...h.basket) + 1.05;
+    const go = (power, pts) => {
+      const d = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw, mode.pitch, power * scale, disc(), o);
+      let at = -Infinity;
+      for (let k = 0; !step(d, 1 / 120, world) && k < 1500; k++) {
+        if (pts && k % 6 === 0) pts.push([d.x, d.y, d.z]);
+        if (at === -Infinity && !d.slide && Math.hypot(d.x - p.x, d.z - p.z) >= left) { at = d.y; if (!pts) break; }
+      }
+      pts?.push([d.x, d.y, d.z]);
+      return at;                                    // its height as it passes the basket's distance
+    };
+    let need = null;
+    if (left <= 40 && go(1) >= chains) {
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (go(mid) < chains) lo = mid; else hi = mid; }
+      need = hi;
+    }
+    const pts = [];
+    go(need ?? 1, pts);
+    return { pts, need };
+  }
   function discFrame(dt, aim) {
-    const h = HOLES[mode.hole];
+    const h = HOLES[mode.hole], by = ground(...h.basket);
     if (aim.b && !mode.wasB && !mode.disc && gear.discs.length > 1) {   // △ or 2: the next disc in the bag
       gear.disc = gear.discs[(gear.discs.indexOf(gear.disc) + 1) % gear.discs.length];
       toast(`${disc().name}: ${disc().kind} (${disc().flight})`, 3);
     }
     mode.wasB = aim.b;
+    const left = Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]), putt = left <= PUTT;
     if (mode.wait > 0) {                          // a pause to see where it went
+      discBar(false);
       if ((mode.wait -= dt) <= 0) {
         if (mode.next === 'done') return finishRound();
-        if (mode.next === 'hole') { mode.hole++; mode.throws = 0; mode.lie = [...HOLES[mode.hole].tee]; }
+        const fresh = mode.next === 'hole';
+        if (fresh) { mode.hole++; mode.throws = 0; mode.lie = [...HOLES[mode.hole].tee]; }
         mode.next = null;
         discMesh.visible = false;
-        toHole();
+        toHole(fresh);
       }
     } else if (mode.disc) {
       const d = mode.disc;
       for (let k = 0; k < 4 && !d.done; k++) {
+        const was = [d.x, d.y, d.z];
         step(d, dt / 4, world);
-        const up = d.y - ground(...h.basket);
-        if (Math.hypot(d.x - h.basket[0], d.z - h.basket[1]) < 0.5 && up > 0.35 && up < 1.4) { mode.disc = null; discMesh.position.set(h.basket[0], ground(...h.basket) + 0.6, h.basket[1]); return holed(0); }
+        const hit = d.done || d.slide ? null : basket(d, was, h.basket[0], by, h.basket[1]);
+        if (hit === 'chains') {
+          mode.disc = null;
+          discMesh.position.set(h.basket[0] + (d.x - h.basket[0]) * 0.5, by + BASKET.tray + 0.05, h.basket[1] + (d.z - h.basket[1]) * 0.5);
+          discMesh.rotation.set(0, 0, 0);
+          const far = Math.hypot(h.basket[0] - mode.from[0], h.basket[1] - mode.from[1]);
+          return holed(0, far > PUTT ? `Chains from ${far.toFixed(0)} m!` : far > 8 ? 'Chains!' : '');
+        }
+        if (hit) {
+          sound.clank();
+          if (hit === 'spit' || hit === 'through') sound.chains();
+          toast({ spit: 'Spit out of the chains!', through: 'Straight through the chains!', band: 'Off the top band.', cage: 'Off the cage.', pole: 'Off the pole.' }[hit], 2);
+        }
       }
       discMesh.position.set(d.x, d.y + 0.02, d.z);
-      discMesh.rotation.set(0.15, d.t * 30, 0);
+      discMesh.rotation.set(0, Math.atan2(d.vx, d.vz), d.slide ? 0 : -d.bank * d.hand, 'YXZ');
+      const n = trail.userData.n, pos = trail.geometry.attributes.position;
+      if (!d.slide && n < pos.count) { pos.setXYZ(n, d.x, d.y, d.z); pos.needsUpdate = true; trail.geometry.setDrawRange(0, n + 1); trail.userData.n = n + 1; }
       if (d.done) {
         mode.disc = null;
+        const far = Math.hypot(d.x - mode.from[0], d.z - mode.from[1]);
         if (d.done === 'water' || d.done === 'gone') {
           if (d.done === 'water') sound.splash();
           mode.throws++;
+          mode.said = `${d.done === 'water' ? 'In the water' : 'Out of bounds'}: one throw penalty`;
           toast(d.done === 'water' ? 'In the water: one throw penalty. Throw again from where you were.' : 'Out of bounds: one throw penalty.');
         } else {
           mode.lie = [d.x, d.z];
-          if (Math.hypot(d.x - h.basket[0], d.z - h.basket[1]) < TAP_IN) return holed(1);
+          mode.said = `${far.toFixed(0)} m${d.landed ? `, skidded ${Math.hypot(d.x - d.landed[0], d.z - d.landed[1]).toFixed(0)} m` : ''} · ${mode.release}`;
+          if (Math.hypot(d.x - h.basket[0], d.z - h.basket[1]) < TAP_IN) return holed(1, 'tap');
         }
-        mode.wait = 1.1;
+        mode.wait = 1.3;
       }
-    } else if (aimAndThrow(dt, aim)) {
+    } else if (discThrow(dt, aim, putt)) {
+      const n = mode.needle, err = putt ? 0.5 : 1, p = me.position;
+      mode.release = Math.abs(n) < 0.12 ? 'clean release' : `${n < 0 ? 'pulled left' : 'pushed right'}${Math.abs(n) > 0.6 ? ', badly' : ''}`;
       mode.throws++;
-      mode.disc = launch('disc', me.position.x, me.position.y + 1.25, me.position.z, mode.yaw, mode.pitch, charge, disc());
-      discMesh.visible = true;
+      mode.from = [p.x, p.z];
+      mode.puttThrow = putt;
+      const power = Math.min(charge, 1) * (putt ? PUTT_POWER : 1) * (1 + Math.max(0, charge - 1));
+      mode.disc = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw - n * AIM_ERR * err, mode.pitch, power, disc(),
+        { bank: mode.bank - n * BANK_ERR * err, hand: mode.hand, wind: mode.wind });
+      discMesh.visible = trail.visible = true;
+      setLine(trail, [[p.x, p.y + 1.25, p.z]]);
+      path.visible = false;
       sound.whoosh();
     }
-    // The camera: behind your shoulder while you aim, then after the disc.
+    // The flight line for the current aim, worked out again when the aim changes (at most ten times a second).
+    if (!mode.disc && mode.wait <= 0) {
+      const key = [mode.yaw, mode.pitch, mode.bank, mode.hand, gear.disc, putt].map(v => typeof v === 'number' ? v.toFixed(3) : v).join();
+      mode.since = (mode.since ?? 0) + dt;
+      if (key !== mode.key && mode.since > 0.1) {
+        mode.key = key; mode.since = 0;
+        const { pts, need } = preview(putt, left);
+        setLine(path, pts);
+        mode.need = need;
+      }
+      path.visible = true;
+      reach.style.display = mode.need != null ? 'block' : 'none';
+      reach.style.left = `${(mode.need ?? 0) / OVER * 100}%`;
+    } else path.visible = false;
+    // The camera: behind your shoulder while you aim, then after the disc. Putting, it drops to your eyes and
+    // zooms in on the basket (the basket about a quarter of the screen high), and stays there while the putt flies.
     const fx = Math.sin(mode.yaw), fz = Math.cos(mode.yaw), p = me.position;
-    if (mode.disc) follow(mode.disc.x - Math.sin(mode.yaw) * 6, mode.disc.y + 3, mode.disc.z - Math.cos(mode.yaw) * 6, discMesh.position, dt);
+    const view = putt && (!mode.disc || mode.puttThrow) && mode.next !== 'hole' && mode.next !== 'done' || mode.puttThrow && mode.wait > 0;
+    me.visible = !view;
+    const fov = view ? Math.max(16, Math.min(58, 4 * Math.atan(1.5 / Math.max(1, left)) * 57.3)) : 58;
+    if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
+    if (view) {
+      const at = Math.max(3, left);
+      follow(p.x - fx * 0.3, p.y + 1.6, p.z - fz * 0.3, new THREE.Vector3(p.x + fx * at, p.y + 1.25 + Math.tan(mode.pitch) * at, p.z + fz * at), dt);
+    } else if (mode.disc) follow(mode.disc.x - Math.sin(mode.yaw) * 6, mode.disc.y + 3, mode.disc.z - Math.cos(mode.yaw) * 6, discMesh.position, dt);
     else follow(p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6, new THREE.Vector3(p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12), dt);
-    aimLine.visible = !mode.disc && mode.wait <= 0;
-    if (aimLine.visible) drawAim(p.x, p.z, mode.yaw, 15);
-    const left = Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]);
-    const sofar = mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.hole).reduce((n, q) => n + q.par, 0);
-    panel.textContent = `Hole ${mode.hole + 1} of ${HOLES.length} · par ${h.par} · ${left.toFixed(0)} m to the basket\nThrow ${mode.throws + 1} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar} · aim ${(mode.pitch * 57.3).toFixed(0)}° up · ${disc().name}${gear.discs.length > 1 ? ` (${aim.pad ? '△' : '2'} changes)` : ''}`;
+    const sofar = mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
+    const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
+    const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
+    const deg = Math.round(Math.abs(mode.bank) * 57.3), angle = deg < 2 ? 'flat' : `${mode.bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`;
+    panel.textContent = `Hole ${mode.hole + 1} of ${HOLES.length} · par ${h.par} · ${left.toFixed(0)} m to the basket · ${ws < 0.5 ? 'calm' : `wind ${ws.toFixed(1)} m/s ${arrow}`}`
+      + `\n${mode.next ? 'Holed' : `Throw ${mode.throws + 1}`} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar} · ${putt ? 'putt' : mode.hand > 0 ? 'backhand' : 'forehand'}, ${angle}, aim ${(mode.pitch * 57.3).toFixed(0)}° ${mode.pitch >= 0 ? 'up' : 'down'}`
+      + `\n${disc().name} (${disc().kind}, ${disc().flight})${gear.discs.length > 1 ? ` · ${aim.pad ? '△' : '2'} changes` : ''}${mode.said ? ` · last: ${mode.said}` : ''}`;
+  }
+  // Aims, sets the release, and draws the power while the button is held; true on the frame it is let go.
+  function discThrow(dt, aim, putt) {
+    const slow = putt ? 0.4 : 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    mode.yaw -= aim.x * dt * 0.9 * slow;
+    mode.pitch = clamp(mode.pitch + aim.y * dt * 0.45 * slow, -0.2, 0.75);   // up and down: W S, the stick or the d-pad
+    mode.bank = clamp(mode.bank + (aim.tilt || 0) * dt * 0.6, -0.7, 0.7);
+    if (aim.style && !mode.wasStyle && !putt) mode.hand = -mode.hand;
+    mode.wasStyle = aim.style;
+    me.rotation.y = mode.yaw;
+    bar.style.display = 'block';
+    discBar(true);
+    let threw = false;
+    if (aim.held && !wasHeld) { charge = 0; mode.phase = Math.random() * Math.PI * 2; mode.armed = true; }
+    if (aim.held && mode.armed) {                 // a button still held from getting off does nothing until it is pressed again
+      charge = Math.min(OVER, charge + dt / (charge < 1 ? 1 : 3));     // a second to full, then slowly on past it
+      mode.phase += dt * SWAY * Math.PI * 2 * (putt ? 0.8 : 1);
+      arm.rotation.x = Math.min(charge, 1) * 1.2;
+    } else if (!aim.held && wasHeld && mode.armed && charge > 0.02) { threw = true; swing = 0.25; mode.armed = false; }
+    const amp = (putt ? 0.4 : 1) * (0.12 + 0.88 * Math.min(1, charge) ** 1.5 + Math.max(0, charge - 1) * 5);
+    if (aim.held && mode.armed) mode.needle = clamp(Math.sin(mode.phase) * amp, -1, 1);
+    else if (!threw) mode.needle *= 0.9;
+    if (!aim.held && swing > 0) { swing -= dt; arm.rotation.x = -1.4 * (1 - swing / 0.25); } else if (!aim.held) arm.rotation.x *= 0.9;
+    held.visible = !mode.disc;
+    wasHeld = aim.held;
+    fill.style.width = `${(threw || (aim.held && mode.armed) ? charge : 0) / OVER * 100}%`;
+    needle.style.left = `${50 + mode.needle * 50}%`;
+    return threw;
   }
 
   // ---- The biathlon: ride round the flag and back, then five stones at five cans. ----
@@ -620,15 +795,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     snap = false;
     camera.lookAt(look);
   }
-  function drawAim(x, z, yaw, len) {
-    const pos = aimLine.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const d = 1 + (len - 1) * i / (pos.count - 1), px = x + Math.sin(yaw) * d, pz = z + Math.cos(yaw) * d;
-      pos.setXYZ(i, px, ground(px, pz) + 0.08, pz);
-    }
-    pos.needsUpdate = true;
-    aimLine.computeLineDistances();
-  }
+
 
   return {
     busy: () => !!mode,
@@ -651,7 +818,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const t = teeHere();
       if (t >= 0) {
         openMenu(`Disc golf · hole ${t + 1} of ${HOLES.length}`, [
-          { label: t ? `Play from hole ${t + 1}` : `Play the course (par ${COURSE_PAR})`, note: state.discBest ? `Best round ${state.discBest}` : 'Aim, hold to throw, let go near full', go: () => startRound(t) },
+          { label: t ? `Play from hole ${t + 1}` : `Play the course (par ${COURSE_PAR})`, note: state.discBest ? `Best round ${state.discBest}` : 'Hold to draw, let go with the needle in the green', go: () => startRound(t) },
           ...(t ? [{ label: 'Play the whole course from hole 1', note: 'Only a full round counts as a best', go: () => { const h = HOLES[0]; park(h.tee[0] + 1, h.tee[1]); startRound(0); } }] : [])]);
         return true;
       }

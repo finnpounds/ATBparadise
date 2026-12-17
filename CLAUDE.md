@@ -181,8 +181,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Gear (Finn, 2026-12-17: "be able to find better slingshots and better discs"): four discs, putter to distance driver (Aviar, Buzzz,
   Leopard, Destroyer), and four slingshots (forked stick, Daisy B52, Wrist-Rocket, Black Widow). Two discs lie lost in the rough by
   the course (`LOST` in venues.js; ride over them), the B52 is the prize for the first clean five at the range, and the rest are sold
-  at every other workshop. △ or 2 changes disc in disc golf; the best slingshot owned is always the one used. Stock gear flies exactly
-  as before, so the course and range checks hold.
+  at every other workshop. △ or 2 changes disc in disc golf; the best slingshot owned is always the one used. Slingshots fly
+  as before; discs fly on their printed flight numbers (below).
+- Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
+  look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
+  fade rolls it hyzer as it slows; airspeed, so wind changes both) and a skid on landing. A throw: aim, aim up/down (W S, stick,
+  d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then hold to draw power and let go with the accuracy needle in
+  the green (it swings wider the harder you throw; past full is a little farther and much wilder). A gold line shows the flight in
+  still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
+  (Finn asked for a putting view): finer power, steadier needle, camera at eye level zoomed on the basket. Wind is new each hole.
+  `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
+  shows after each hole and at the end; `state.discHoles` keeps each hole's best.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:

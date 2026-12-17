@@ -1,15 +1,13 @@
 // Gear for the games off the bike: golf discs and slingshots. Plain data, no rendering.
-// Discs carry their real flight numbers (speed / glide / turn / fade, as printed on the disc) for
-// show; what the game flies is the multipliers beside them, on the throw maths in throws.js:
-// speed scales the release speed at full power, lift the glide, fade how hard it hooks left at the
-// end, turn how far it drifts right while still fast. The stock putter is 1, 1, 1, 0: the disc the
-// course was tuned with. Slingshots: speed scales the stone's speed, spread is how far a shot can
+// Discs carry their real flight numbers (speed / glide / turn / fade, as printed on the disc), and
+// those are what the game flies (throws.js says how each number moves the disc). The stock putter, an
+// Aviar, is the disc the course was tuned with. Slingshots: speed scales the stone's speed, spread is how far a shot can
 // wander off the aim (radians, either way). Real names, as text only.
 export const DISCS = {
-  aviar: { name: 'Innova Aviar', kind: 'putter', flight: '2 / 3 / 0 / 1', speed: 1, lift: 1, fade: 1, turn: 0 },
-  buzzz: { name: 'Discraft Buzzz', kind: 'midrange', flight: '5 / 4 / -1 / 1', speed: 1.06, lift: 1.03, fade: 1, turn: 0.5 },
-  leopard: { name: 'Innova Leopard', kind: 'fairway driver', flight: '6 / 5 / -2 / 1', speed: 1.11, lift: 1.06, fade: 0.9, turn: 1, price: 12 },
-  destroyer: { name: 'Innova Destroyer', kind: 'distance driver', flight: '12 / 5 / -1 / 3', speed: 1.2, lift: 1.05, fade: 2.2, turn: 0.5, price: 25 },
+  aviar: { name: 'Innova Aviar', kind: 'putter', flight: '2 / 3 / 0 / 1' },
+  buzzz: { name: 'Discraft Buzzz', kind: 'midrange', flight: '5 / 4 / -1 / 1' },
+  leopard: { name: 'Innova Leopard', kind: 'fairway driver', flight: '6 / 5 / -2 / 1', price: 12 },
+  destroyer: { name: 'Innova Destroyer', kind: 'distance driver', flight: '12 / 5 / -1 / 3', price: 25 },
 };
 export const SLINGS = {
   fork: { name: 'Forked stick and band', speed: 1, spread: 0.006 },
