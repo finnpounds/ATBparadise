@@ -508,7 +508,11 @@ export const PRESETS = {
 
 // How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), and
 // the bars rolled in the stem (degrees, positive tips them up and back). Limits are [low, high].
-export const FIT = { post: [-80, 40], stem: [-20, 60], bars: [-30, 30] };
+export const FIT = { post: [-80, 40], stem: [-20, 60], bars: [-30, 30], psi: [-10, 10] };
+// Tyre pressure: the fit's psi setting runs from -10 (soft) to +10 (firm) around a middle pressure that
+// suits the tyre's width, roughly what tyre makers suggest for a 75 kg rider: 2.1" MTB about 35 psi,
+// 38 mm gravel about 60, 28 mm road about 75. Each step is 3.5% of it.
+export const psiFor = (width, setting = 0) => Math.round(Math.max(22, Math.min(85, 120 - 1.6 * width)) * (1 + 0.035 * setting));
 export const fitOf = build => Object.fromEntries(Object.entries(FIT).map(([k, [lo, hi]]) => [k, Math.max(lo, Math.min(hi, +build?.fit?.[k] || 0))]));
 
 // ---- Compatibility. A part that physically can't go on is locked; one that goes on but works

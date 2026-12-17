@@ -233,6 +233,12 @@ for (const name in PRESETS) row(name, PRESETS[name]);
 const worn = { chain: 0.2, cassette: 0.2, rearMech: 0.2, brakes: 0.3, tyres: 0.4 }, wornStats = rideStats(STOCK, worn), fresh = rideStats(STOCK);
 console.log(`Stock Karakoram, worn out (chain, cogs and derailleur 20%, brakes 30%, tyres 40%): road ${wornStats.road.toFixed(1)} km/h, stop ${wornStats.stop.toFixed(1)} m, shift ${wornStats.shift.toFixed(2)} s, squeal ${tuneFor(STOCK, worn).squeal}`);
 expect(wornStats.road < fresh.road && wornStats.stop > fresh.stop && wornStats.shift > fresh.shift, 'worn parts do not ride worse');
+{ // Tyre pressure: firm is quicker on pavement, soft quicker and grippier on dirt and comfier.
+  const at = psi => ({ ...rideStats({ ...STOCK, fit: { psi } }), ...tuneFor({ ...STOCK, fit: { psi } }) }), soft = at(-10), mid = at(0), firm = at(10);
+  const row = r => `road ${r.road.toFixed(1)} km/h, dirt ${r.dirt.toFixed(1)} km/h, grip ${r.grip.toFixed(2)} g, comfort ${r.comfort}, rim bottoms out landing at ${r.rimHit.toFixed(1)} m/s`;
+  console.log(`Tyre pressure on the stock bike:\n  soft: ${row(soft)}\n  middle: ${row(mid)}\n  firm: ${row(firm)}`);
+  expect(firm.road > soft.road && soft.dirt > firm.dirt && soft.grip > firm.grip && soft.comfort > firm.comfort && soft.rimHit < firm.rimHit, 'tyre pressure does not trade road speed against dirt grip and comfort');
+}
 console.log('Stock Karakoram with one part changed:');
 for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schwalbe-big-apple'], ['bars', 'nitto-b353-bosco'], ['bars', 'nitto-noodle'], ['brakes', 'shimano-xtr-m950-v']]) {
   row('  ' + title(PARTS[slot].find(p => p.id === id)), withPart(STOCK, slot, id));
@@ -291,7 +297,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const at = fit => layout(resolve({ ...STOCK, fit })), base = at({}), up = at({ post: 40, stem: 60, bars: 30 }), wild = fitOf({ fit: { post: 999, stem: -999, bars: 'x' } });
   console.log(`\nFit: seatpost +40 mm lifts the saddle ${((up.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; stem +60 mm and bars rolled 30 degrees lift the grips ${((up.hand[1] - base.hand[1]) * 1000).toFixed(0)} mm and bring them back ${((base.hand[2] - up.hand[2]) * 1000).toFixed(0)} mm; rider's back ${base.lean} to ${up.lean} degrees.`);
   expect(up.saddle[1] > base.saddle[1] + 0.03 && up.hand[1] > base.hand[1] + 0.04 && wild.post === FIT.post[1] && wild.stem === FIT.stem[0] && wild.bars === 0, 'fit settings do not move the bike, or are not limited');
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0 }), 'a build should keep its fit');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, psi: 0 }), 'a build should keep its fit');
 }
 
 // Backing up: from a standstill the stick pulled back (or a held brake) waddles the bike backwards.
@@ -418,6 +424,67 @@ console.log('\nRiding moves on flat pavement:');
   expect(rearOnly > frontOnly * 1.5, 'the rear brake should stop the bike more slowly than the front');
   console.log(`  wheelie: front is up ${(lifted * 57.3).toFixed(0)}° after holding 0.5 s; holding 1.1 s loops out (${wh.looped > 0 ? 'yes' : 'no'}), speed drops to ${kmh(wh).toFixed(0)} km/h`);
   expect(lifted > 0.25 && wh.looped > 0, 'wheelie did not lift and loop out');
+}
+
+// Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
+console.log('\nHandling:');
+{
+  const at = (surface, kph) => { const w = flat(surface), b = createBike(0, 0, 0, w); b.vz = kph / 3.6; return [b, w]; };
+  const turnRate = b => -b.vx * Math.cos(b.heading) + b.vz * Math.sin(b.heading);
+  // How long a full turn takes to build at 25 km/h, and how tight it gets.
+  const [tb, tw] = at('road', 25);
+  const yaws = [];
+  for (let t = 0; t < 1; t += DT) { const was = tb.heading; stepBike(tb, { pedal: 1, brake: 0, steer: 1 }, DT, tw); yaws.push(Math.abs(tb.heading - was) / DT); }
+  const yawMax = yaws[yaws.length - 1], t90 = yaws.findIndex(y => y >= 0.9 * yawMax) * DT;
+  const radius = kmh(tb) / 3.6 / yawMax;
+  console.log(`  full steer at 25 km/h on pavement: the turn builds to 90% in ${t90.toFixed(2)} s, ${(tb.lean * 57.3).toFixed(0)}° of lean, a ${radius.toFixed(1)} m radius`);
+  expect(t90 > 0.08 && t90 < 0.35 && radius > 5 && radius < 13, 'a full turn should build in about a fifth of a second');
+  // A tap of the key (0.1 s) turns the bike a little, not a lot.
+  const [tap, tapW] = at('dirt', 25);
+  run(tap, { pedal: 1, brake: 0, steer: 1 }, 0.1, tapW); run(tap, { pedal: 1, brake: 0, steer: 0 }, 1, tapW);
+  console.log(`  a 0.1 s tap of steer at 25 km/h turns the bike ${(-(tap.heading) * 57.3).toFixed(0)}°`);
+  expect(Math.abs(tap.heading) > 0.05 && Math.abs(tap.heading) < 0.5, 'a tap of steer should be a small correction');
+  // Grass: full steer asks only a little past what the tyres hold, so it slides a little instead of spinning out.
+  const slide = surface => { const [b, w] = at(surface, 25); let most = 0; run(b, { pedal: 1, brake: 0, steer: 1 }, 1.5, w, () => { most = Math.max(most, Math.abs(turnRate(b))); }); return most; };
+  console.log(`  full steer at 25 km/h slides sideways at most ${slide('road').toFixed(2)} m/s on pavement, ${slide('dirt').toFixed(2)} on dirt, ${slide('grass').toFixed(2)} on grass`);
+  // Grip budget: braking hard in the middle of a dirt corner washes it wide.
+  const corner = brake => { const [b, w] = at('dirt', 25); run(b, { pedal: 0, brake: 0, steer: 1 }, 0.4, w); let most = 0; run(b, { pedal: 0, brake, steer: 1 }, 0.5, w, () => { most = Math.max(most, Math.abs(turnRate(b))); }); return most; };
+  console.log(`  mid-corner on dirt at 25 km/h: sliding ${corner(0).toFixed(2)} m/s off the brakes, ${corner(1).toFixed(2)} m/s with both brakes hard on`);
+  expect(corner(1) > corner(0) + 0.5, 'braking in a corner should cost grip');
+  // Pumping a row of rollers (0.55 m high, 5 m long, like the pump track) without pedalling.
+  const rollers = { ...flat('dirt'), height: (x, z) => z > 0 && z < 60 ? 0.275 * (1 - Math.cos(2 * Math.PI * z / 5)) : 0 };
+  const pumpRun = pump => {
+    const b = createBike(0, -3, 0, rollers); b.vz = 6;
+    let stand = 0;
+    for (let t = 0; b.z < 60 && t < 30; t += DT) {
+      const z = ((b.z % 5) + 5) % 5;
+      if (pump) stand = z > 3.7 && z < 4.2 ? 1 : 0;        // push as the back of each roller bottoms out into the dip
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, stand }, DT, rollers);
+    }
+    return Math.hypot(b.vx, b.vz);
+  };
+  const coasted = pumpRun(false), pumped = pumpRun(true);
+  console.log(`  12 rollers entered at 6.0 m/s, no pedalling: coasting leaves ${coasted.toFixed(1)} m/s, pumping each one leaves ${pumped.toFixed(1)} m/s`);
+  expect(pumped > coasted + 2 && pumped > 4.5, 'pumping rollers should keep the speed up');
+  const held = createBike(0, -3, 0, rollers); held.vz = 6; for (let t = 0; held.z < 60 && t < 30; t += DT) stepBike(held, { pedal: 0, brake: 0, steer: 0, stand: 1 }, DT, rollers);
+  expect(Math.hypot(held.vx, held.vz) < pumped - 0.5, 'just holding stand should not pump');
+  // Landings: off a 1.5 m ledge at 8 m/s, onto flat ground and onto a 35% landing ramp.
+  const land = slope => {
+    const w = { ...flat('dirt'), height: (x, z) => z < 0 ? 1.5 : z < 3 ? 0 : -(z - 3) * slope };
+    const b = createBike(0, -4, 0, w); b.vz = 8;
+    let impact = 0;
+    run(b, { pedal: 0, brake: 0, steer: 0 }, 1.6, w, () => { impact = Math.max(impact, b.impact); });
+    return [Math.hypot(b.vx, b.vz), impact];
+  };
+  const w0 = { ...flat('dirt'), height: (x, z) => z < 0 ? 1.5 : 0 }, ref = createBike(0, -4, 0, w0); ref.vz = 8;
+  const [flatV, flatHit] = land(0), [rampV, rampHit] = land(0.35);
+  console.log(`  off a 1.5 m ledge at 8 m/s: onto flat ground it lands at ${flatHit.toFixed(1)} m/s into the ground and rolls on at ${flatV.toFixed(1)}; onto a 35% ramp ${rampHit.toFixed(1)} m/s and ${rampV.toFixed(1)}`);
+  expect(rampHit < flatHit * 0.7 && rampV > flatV + 1, 'landing on a downslope should be softer and faster than landing flat');
+  // Frames: how quickly each one steers, from its head angle, trail and wheelbase.
+  const quick = PARTS.frame.map(f => { const t = tuneFor(withPart(STOCK, "frame", f.id)); return [f.name, t.quick, t.trail, t.wheelbase, t.lift]; }).sort((a, b) => b[1] - a[1]);
+  const row = ([n, q, tr, wb, l]) => `${n} (steering ${q.toFixed(2)}, trail ${(tr * 1000).toFixed(0)} mm, wheelbase ${(wb * 1000).toFixed(0)} mm, front lifts ${l.toFixed(2)})`;
+  console.log(`  quickest-steering frame: ${row(quick[0])}\n  calmest: ${row(quick[quick.length - 1])}`);
+  expect(quick.every(([, q, tr]) => q >= 0.75 && q <= 1.3 && tr > 0.03 && tr < 0.12), 'a frame has odd steering numbers');
 }
 
 // An old save, from before the drivetrain was split: its groupsets unpack into parts, and its bike

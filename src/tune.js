@@ -12,12 +12,24 @@ export function tuneFor(build, condition = {}) {
   const drive = (c('chain') + c('cassette') + c('rearMech')) / 3;   // how clean and straight the shifting parts are
   // float: how well the tyre rides on top of soft ground, 0 at 32 mm wide to 1 at 60 mm.
   // The numbers are centred on a 53 mm, fairly knobby tyre.
+  // Handling from the frame. Trail (how far the tyre's contact patch sits behind where the steering
+  // axis meets the ground) comes from the head angle, the wheel's size and a usual 45 mm of fork rake;
+  // more trail and a longer wheelbase make a calmer, slower-steering bike, less a quicker, twitchier
+  // one. Short chainstays put the rider over the back wheel, so the front comes up more easily.
+  const L = layout(p), ha = p.frame.headAngle * Math.PI / 180, trail = (L.R * Math.cos(ha) - 0.045) / Math.sin(ha);
+  const wheelbase = L.front[2] - L.rear[2], clampTo = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const float = clamp01((p.tyres.width - 32) / 28) - 0.75, knob = p.tyres.knob - 0.8;
+  // Tyre pressure, -1 soft to +1 firm. Firm rolls faster on smooth pavement; soft lets the tyre wrap
+  // over roots and stones, so off-road it rolls faster, grips more and shakes the rider less (the
+  // casing soaks up what would otherwise be lost lifting the bike and rider over every bump), until
+  // it is so soft the rim bottoms out on a hard landing.
+  const psi = (p.fit?.psi || 0) / 10;
   return {
-    rollHard: Math.max(0.4, 1 + knob + 0.3 * float),        // knobs and width drag on pavement
-    rollLoose: 1 - 0.6 * float - 0.15 * knob,               // width floats, knobs dig in a little
-    gripHard: (1 - 0.1 * knob) * (0.85 + 0.15 * c('tyres')),              // perished rubber grips less
-    gripLoose: (1 + 0.5 * knob + 0.3 * float) * (0.85 + 0.15 * c('tyres')),
+    rollHard: Math.max(0.4, 1 + knob + 0.3 * float) * (1 - 0.15 * psi),        // knobs and width drag on pavement
+    rollLoose: (1 - 0.6 * float - 0.15 * knob) * (1 + 0.12 * psi),            // width floats, knobs dig in a little
+    gripHard: (1 - 0.1 * knob) * (0.85 + 0.15 * c('tyres')) * (1 - 0.04 * psi),              // perished rubber grips less
+    gripLoose: (1 + 0.5 * knob + 0.3 * float) * (0.85 + 0.15 * c('tyres')) * (1 - 0.1 * psi),
+    rimHit: Math.max(2.5, 3.5 + 2.5 * psi + 4 * clamp01((p.tyres.width - 32) / 28)),   // m/s into the ground that bottoms the rim out
     rings: gear.rings,                                       // the ones the rider can actually use
     cogs: gear.cogs,
     // A crisp, clean group shifts in under a tenth of a second; an old gummed-up or mismatched one takes four times that.
@@ -26,6 +38,11 @@ export function tuneFor(build, condition = {}) {
     aero: 1.15 - 0.3 * (layout(p).lean - 10) / 52,          // sitting upright catches more wind
     brake: p.brakes.power * gear.brake * (0.6 + 0.4 * c('brakes')),   // mismatched levers lose power
     squeal: c('brakes') < 0.6,                               // glazed pads squeal
+    quick: clampTo(0.07 / Math.max(0.03, trail) * 1.07 / wheelbase, 0.7, 1.4),
+    lift: clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4),
+    wheelbase,
+    soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi),   // fat, soft tyres soak up the chatter
+    trail,
     hub: { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },   // how the freewheel sounds
   };
 }
@@ -54,7 +71,10 @@ export function rideStats(build, condition) {
     grip: dirtGrip,                           // sideways g the tyres hold on dirt
     stop: stopper.z,                          // metres to stop from 30 km/h on pavement
     shift: tune.shiftTime,                    // seconds a rear shift takes
-    comfort: Math.round(p.saddle.comfort * 0.6 + (62 - layout(p).lean) / 52 * 2 + clamp01((p.tyres.width - 32) / 28) * 2),   // out of 10
+    comfort: Math.round(p.saddle.comfort * 0.6 + (62 - layout(p).lean) / 52 * 2 + clamp01((p.tyres.width - 32) / 28) * 2 - (p.fit?.psi || 0) / 10),   // out of 10; firm tyres are harsher
     carry: p.cargo.carry,
+    steering: tune.quick,                     // how quickly it tips into a turn: 1 is middling, more is quicker
+    trail: tune.trail * 1000,                 // mm
+    wheelbase: tune.wheelbase * 1000,         // mm
   };
 }

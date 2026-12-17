@@ -573,6 +573,7 @@ renderer.setAnimationLoop(now => {
     sound.land(hard);
     rumble(pad?.pad, hard, hard * 0.6, 120);
     camKick = hard * 0.22;
+    if (bike.rimStrike) { sound.bonk(); toast('Rim strike! Too soft for that landing.'); }   // the tyre bottomed out
     if (airTime >= 0.9) earn(1, `Big air, ${airTime.toFixed(1)} s!`);
   }
   airTime = bike.grounded ? 0 : airTime + dt;
@@ -664,6 +665,13 @@ renderer.setAnimationLoop(now => {
   camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
   camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
   camera.position.y -= camKick;                      // a landing knocks the camera down for a moment
+  // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
+  const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
+  if (shake > 0.05) {
+    camera.position.y += (Math.random() - 0.5) * 0.06 * shake;
+    camera.position.x += (Math.random() - 0.5) * 0.03 * shake;
+    if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
+  }
   camKick *= Math.exp(-9 * dt);
   camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
