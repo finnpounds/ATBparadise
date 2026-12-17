@@ -229,76 +229,192 @@ export function buildBike(build, { rider = true } = {}) {
     chainRun(links, chain, upper.clone().add(v(0, 0.022, 0)), v(cx, rear.y - small, rear.z + 0.012));
   }
   bake(links);
+  let fdAnchor = null;                     // the front derailleur's cable bolt, for the cables below
   if (parts.frontMech.id !== 'none') {
     const at = v(cx + 0.002, bb.y + ringR + 0.012, bb.z - 0.012), up = (at.y + 0.03 - bb.y) / seatDir.y;
+    fdAnchor = at.clone().add(v(-0.012, 0.018, 0.006));
     const onTube = bb.clone().addScaledVector(seatDir, up);
     fit('frontMech', bike, frontMech(parts.frontMech, mat, { clamp: onTube.sub(at), seatDir, seatR: 0.016 * k, tilt: Math.asin(0.012 / ringR) }), at);
   }
 
   // Brakes: a pair of arms on the fork and on the seat stays, level with the rim.
   const bossY = rear.y + L.rim - 0.03;
-  const frontBrake = rel(along(front, crown, (bossY - front.y) / (crown.y - front.y))), rearBrake = along(rear, stayTop, (bossY - rear.y) / (stayTop.y - rear.y));
+  const frontBrake = rel(along(front, crown, (bossY - front.y) / (crown.y - front.y)));
+  // The rear bosses sit up the seat stays by the rim's radius, less the pad's reach, so the pads meet the rim.
+  const rearBrake = rear.clone().addScaledVector(stayTop.clone().sub(rear).normalize(), L.rim - 0.04);
+  // The rear pair stands square to the seat stays, as the bosses do; the front one stays upright so its
+  // straddle yoke clears the fork crown, as a real front cantilever's does.
+  const stayUp = stayTop.clone().sub(rear).normalize();
+  const qf = new THREE.Quaternion(), qr = new THREE.Quaternion().setFromUnitVectors(UP, stayUp);
   let frontCaliper, rearCaliper;
-  if (disc) {
+  if (disc) {                       // calipers behind the fork leg and between the stays, astride the rotors
     const R = (disc.size ?? 160) / 2000, turn = (d, a) => v(0, d.y * Math.cos(a) + d.z * Math.sin(a), -d.y * Math.sin(a) + d.z * Math.cos(a));
     const leg = rel(crown).sub(rel(front)).setX(0).normalize(), stay = stayTop.clone().sub(rear).setX(0).normalize();
-    const fd = turn(leg, 0.55), rd = turn(stay, -0.4);   // behind the fork leg; between the stays
+    const fd = turn(leg, 0.55), rd = turn(stay, -0.4);
     fit('brakes', steer, discCaliper(brakes, mat, { R, dir: fd }), rel(front).add(v(ROTOR_X, 0, 0)));
     fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd }), rear.clone().add(v(ROTOR_X, 0, 0)));
     frontCaliper = rel(front).add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
     rearCaliper = rear.clone().add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(rd, R + 0.014);
   } else {
-    fit('brakes', steer, brakeSet(brakes, mat), frontBrake);
-    fit('brakes', bike, brakeSet(brakes, mat), rearBrake);
+    fit('brakes', steer, brakeSet(brakes, mat), frontBrake).quaternion.copy(qf);
+    fit('brakes', bike, brakeSet(brakes, mat), rearBrake).quaternion.copy(qr);
   }
+  const onBrake = (c, q, x, y) => c.clone().add(v(x, y, 0).applyQuaternion(q));   // a point on a brake, in its group
 
-  // Cables. Housing runs from each lever and shifter in a loop to a stop on the frame; bare wire runs
-  // along the tubes between stops; a last loop of housing reaches the rear brake and derailleur.
-  // Cantilevers stop the housing at a hanger above the brake, V-brakes at the noodle.
+  // Cables, routed the way real frames route them. Housing runs from each lever and shifter to a stop
+  // brazed on the frame; bare wire runs between stops (through guides on long tubes); a last loop of
+  // housing reaches the brake or derailleur. Every end of housing wears a ferrule. Where the gear cables
+  // go depends on the frame's era (f.routing, see catalogue.js): along the top tube and down the
+  // drive-side seat stay on 90s mountain bikes, under the down tube and round a guide under the bottom
+  // bracket on older bikes and today's tourers, inside the top tube on a Klein. Cantilevers stop the
+  // front housing at a hanger under the headset locknut and the rear at a hanger on the seat-stay
+  // bridge, with bare wire down to the straddle yoke; V-brakes take the housing into the noodle.
   {
-    const wire = mat(0x8d9096), bare = (g, a, b) => tube(g, wire, 0.0008, a, b, 4);
+    const wire = mat(0x8d9096), dark = mat(BLACK), ferrule = mat(0xd4d7dc);
+    const bare = (g, a, b) => tube(g, wire, 0.0008, a, b, 4);
+    // A run of housing through pts, with a ferrule on each end along the run's direction there.
     const housing = (g, of, pts) => {
-      const h = parts[of], m = mat(h.color);
-      g.add(Object.assign(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, h.beads ? 0.0032 : 0.0025, 6), m), { castShadow: true }));
+      const h = parts[of], r = h.beads ? 0.0032 : 0.0025, curve = new THREE.CatmullRomCurve3(pts);
+      g.add(Object.assign(new THREE.Mesh(new THREE.TubeGeometry(curve, 28, r, 6), mat(h.color)), { castShadow: true }));
+      const t0 = curve.getTangentAt(0), t1 = curve.getTangentAt(1);
+      tube(g, ferrule, r + 0.0008, pts[0], pts[0].clone().addScaledVector(t0, 0.008), 8);
+      tube(g, ferrule, r + 0.0008, pts.at(-1).clone().addScaledVector(t1, -0.008), pts.at(-1), 8);
     };
-    const vb = brakes.type !== 'canti', bh = brakes.type === 'mini-v' ? 0.08 : 0.105;
-    const stop = c => disc ? (c === frontBrake ? frontCaliper : rearCaliper).clone()   // a disc's housing runs all the way to the caliper
-      : c.clone().add(vb ? v(0.05, bh + 0.05, 0) : v(0, 0.21, 0));   // where the housing ends above a brake
+    // A brazed-on stop: a short socket in frame paint lying along dir, on a little foot to the tube.
+    // Housing seats in the end at +dir; wire leaves from the end at -dir.
+    const stopOn = (g, at, dir, foot) => {
+      tube(g, paint, 0.0042, at.clone().addScaledVector(dir, -0.006), at.clone().addScaledVector(dir, 0.006), 8);
+      tube(g, paint, 0.0026, at, at.clone().addScaledVector(foot, -0.006), 6);
+      return { seat: at.clone().addScaledVector(dir, 0.006), exit: at.clone().addScaledVector(dir, -0.006) };
+    };
+    const guideOn = (g, at, dir, foot) => {          // an open guide the bare wire runs through
+      tube(g, paint, 0.0028, at.clone().addScaledVector(dir, -0.004), at.clone().addScaledVector(dir, 0.004), 6);
+      tube(g, paint, 0.002, at, at.clone().addScaledVector(foot, -0.005), 4);
+    };
     const lift = (a, b, up) => a.clone().lerp(b, 0.5).add(v(0, up, 0.06));
-    if (leverAt[1] && leverAt[-1]) {
-      const bf = part('brakeHousing', steer), br = part('brakeHousing', bike);
-      // Front: the left lever (rider's left is +x) to the front brake.
-      housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], stop(frontBrake), 0.08), stop(frontBrake)]);
-      // Rear: the right lever, round to a stop on the top tube behind the head tube, bare along it, then down to the brake.
-      const ttFront = along(headTop, cluster, 0.12).add(v(0.012, 0.02, 0)), ttBack = along(headTop, cluster, 0.9).add(v(0.012, 0.02, 0));
-      housing(bf, 'brakeHousing', [leverAt[-1], lift(leverAt[-1], rel(ttFront), 0.1), rel(ttFront).add(v(0.02, 0.03, 0.05)), rel(ttFront)]);
-      bare(br, ttFront, ttBack);
-      const rb = stop(rearBrake);
-      housing(br, 'brakeHousing', [ttBack, ttBack.clone().lerp(rb, 0.5).add(v(0.02, 0.03, -0.03)), rb]);
-      if (!vb) { bare(bf, stop(frontBrake), frontBrake.clone().add(v(0, 0.19, 0))); bare(br, rb, rearBrake.clone().add(v(0, 0.19, 0))); }
-    }
-    // Shift cables: under the down tube to the bottom bracket, then the right one along the chainstay
-    // to the rear derailleur and the left one up to the front derailleur.
-    const dtTop = along(headBot, bb, 0.12);
-    const sideOf = s => v(s * 0.018, -0.012, 0);
-    const toFrame = s => {
-      const g = part('shiftHousing', steer), end = rel(dtTop.clone().add(sideOf(s)));
-      housing(g, 'shiftHousing', [shifterAt[s], lift(shifterAt[s], end, 0.1), end.clone().add(v(s * 0.02, 0.04, 0.03)), end]);
-      const gb = part('shiftHousing', bike);
-      bare(gb, dtTop.clone().add(sideOf(s)), bb.clone().add(v(s * 0.012, -0.03, 0.03)));
-      return gb;
+    const flat = d => d.clone().normalize();
+    const perp = (d, want) => want.clone().addScaledVector(d, -want.dot(d)).normalize();   // want, square to d
+    const fr2 = part('frame', bike);
+
+    // Top tube: up to three lines along its top, rear brake on the left, then front and rear derailleur.
+    const ttDir = flat(headTop.clone().sub(cluster)), ttUp = perp(ttDir, UP), ttR = 0.015 * k;
+    const onTT = (t, x) => along(cluster, headTop, t).addScaledVector(ttUp, ttR + 0.0035 - Math.abs(x) * 0.25).add(v(x, 0, 0));
+    const ttLine = (x, { inside = false } = {}) => {
+      const front = onTT(0.84, x), back = onTT(0.13, x);
+      if (inside) {                                   // ports: a grommet where the wire goes in and comes out
+        for (const p of [front, back]) tube(fr2, dark, 0.004, p.clone().addScaledVector(ttUp, -0.003), p.clone().addScaledVector(ttUp, 0.001), 8);
+        return { seat: front.clone().addScaledVector(ttDir, 0.004), exit: back.clone().addScaledVector(ttDir, -0.004), wire: false };
+      }
+      const a = stopOn(fr2, front, ttDir, ttUp), b = stopOn(fr2, back, ttDir.clone().negate(), ttUp);
+      for (const t of [0.37, 0.6]) guideOn(fr2, onTT(t, x), ttDir, ttUp);
+      return { seat: a.seat, exit: b.seat, from: a.exit, to: b.exit, wire: true };
     };
-    if (sh.id !== 'none' && parts.rearMech.id !== 'none' && shifterAt[-1]) {
-      const gb = toFrame(-1), csStop = along(bb, rear, 0.75).add(v(-0.028, 0.02, 0));
-      bare(gb, bb.clone().add(v(-0.012, -0.03, 0.03)), bb.clone().add(v(-0.028, -0.01, -0.03)));
-      bare(gb, bb.clone().add(v(-0.028, -0.01, -0.03)), csStop);
-      const rd = upper.clone().add(v(-0.012, 0.01, 0.02));
-      housing(gb, 'shiftHousing', [csStop, csStop.clone().lerp(rd, 0.5).add(v(-0.02, 0.05, 0.02)), rd]);
+    const loopIn = (g, of, from, at, seatDir, up = 0.1) => {    // a lever's loop of housing forward and down into a stop
+      const end = from.clone().lerp(at, 0.45).add(v(0, up * 0.5, 0.1));
+      housing(g, of, [from, end, at.clone().addScaledVector(seatDir, 0.05).add(v(0, 0.015, 0)), at]);
+    };
+
+    const vb = brakes.type !== 'canti', bh = brakes.type === 'mini-v' ? 0.08 : 0.105;
+    const noodle = (c, q) => onBrake(c, q, 0.05, bh + 0.05);
+    if (leverAt[1] && leverAt[-1]) {
+      const bf = part('brakeHousing', steer), br = part('brakeHousing', bike), hw = part('brakes', steer), hwr = part('brakes', bike);
+      // Front.
+      if (disc) housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], frontCaliper, 0.1), frontCaliper.clone().add(v(0, 0.07, 0.02)), frontCaliper]);   // a disc's line runs all the way to the caliper
+      else if (vb) housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], noodle(frontBrake, qf), 0.1), noodle(frontBrake, qf).add(v(0, 0.05, 0.01)), noodle(frontBrake, qf)]);
+      else {
+        // The headset hanger: a plate under the top nut reaching forward, housing in its top, wire out below.
+        const sq = perp(rel(headTop).sub(rel(headBot)).normalize(), v(0, 0, 1)), up = rel(headTop).sub(rel(headBot)).normalize();
+        const base = rel(headTop).addScaledVector(up, 0.012), tip = base.clone().addScaledVector(sq, 0.04);
+        tube(hw, metal, 0.004, base.clone().addScaledVector(sq, 0.012), tip, 6);
+        tube(hw, metal, 0.0045, tip.clone().addScaledVector(up, -0.006), tip.clone().addScaledVector(up, 0.008), 8);
+        const seat = tip.clone().addScaledVector(up, 0.008);
+        housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], seat, 0.08), seat.clone().addScaledVector(up, 0.05), seat]);
+        bare(hw, tip.clone().addScaledVector(up, -0.006), onBrake(frontBrake, qf, 0, 0.19));
+      }
+      // Rear: right lever round to the top tube, bare along it, then down to the brake.
+      const tt = ttLine(0.011);
+      loopIn(bf, 'brakeHousing', leverAt[-1], rel(tt.seat), ttDir.clone(), 0.11);
+      bare(br, tt.from, tt.to);
+      // The seat-stay bridge, a hand above the brake.
+      const t = Math.min(0.9, (rearBrake.distanceTo(rear) + 0.2) / stayTop.distanceTo(rear));
+      const sx = s => along(rear.clone().add(side(s)), stayTop.clone().add(v(s * (f.triple ? 0.024 : 0.012), 0, 0)), t);
+      tube(fr2, paint, 0.0065 * k, sx(-1), sx(1));
+      const out = tt.exit, back2 = out.clone().addScaledVector(ttDir, -0.05).add(v(0.012, -0.01, 0));
+      if (disc) housing(br, 'brakeHousing', [out, back2, rearCaliper.clone().addScaledVector(stayUp, 0.12).add(v(0.01, 0, 0)), rearCaliper]);
+      else if (vb) housing(br, 'brakeHousing', [out, back2, noodle(rearBrake, qr).add(v(0, 0.06, 0.02)), noodle(rearBrake, qr)]);
+      else {
+        // The hanger on the seat-stay bridge, just above the straddle yoke, its tab reaching back.
+        const back = perp(stayUp, v(0, 0, -1));
+        const tab = along(rear, stayTop, t).addScaledVector(back, 0.016), seat = tab.clone().addScaledVector(stayUp, 0.008);
+        tube(hwr, metal, 0.0035, along(rear, stayTop, t), tab, 6);
+        tube(hwr, metal, 0.0045, tab.clone().addScaledVector(stayUp, -0.006), seat, 8);
+        housing(br, 'brakeHousing', [out, back2, seat.clone().addScaledVector(stayUp, 0.06), seat]);
+        bare(hwr, tab.clone().addScaledVector(stayUp, -0.006), onBrake(rearBrake, qr, 0, 0.19));
+      }
     }
-    if (sh.id !== 'none' && sh.front && parts.frontMech.id !== 'none' && shifterAt[1]) {
-      const gb = toFrame(1), fd = bb.clone().addScaledVector(seatDir, 0.1).add(v(-0.02, 0, 0.02));
-      bare(gb, bb.clone().add(v(0.012, -0.03, 0.03)), bb.clone().add(v(-0.01, -0.03, -0.02)));
-      bare(gb, bb.clone().add(v(-0.01, -0.03, -0.02)), fd);
+
+    // Gear cables.
+    const rd = sh.id !== 'none' && parts.rearMech.id !== 'none' && shifterAt[-1];
+    const fd = sh.id !== 'none' && sh.front && parts.frontMech.id !== 'none' && shifterAt[1] && fdAnchor;
+    const rdBarrel = upper.clone().add(v(-0.02, 0.059, 0.012)), rdIn = flat(v(0, 0.006, 0.018));   // the derailleur's barrel adjuster
+    const gs = part('shiftHousing', steer), gb = part('shiftHousing', bike);
+    if (f.routing !== 'down') {
+      const inside = f.routing === 'internal';
+      // Drive-side seat stay: a stop near the top and another above the dropout.
+      const ssDown = flat(rear.clone().add(side(-1)).sub(stayTop.clone().add(v(-0.012, 0, 0))));
+      const ssOut = perp(ssDown, v(-1, 0.6, 0)), onSS = t => along(stayTop.clone().add(v(-0.012, 0, 0)), rear.clone().add(side(-1)), t).addScaledVector(ssOut, 0.008 * k + 0.004);
+      if (rd) {
+        const tt = ttLine(-0.011, { inside });
+        loopIn(gs, 'shiftHousing', shifterAt[-1], rel(tt.seat), ttDir.clone(), 0.12);
+        if (tt.wire) bare(gb, tt.from, tt.to);
+        const a = stopOn(fr2, onSS(0.12), ssDown.clone().negate(), ssOut), b = stopOn(fr2, onSS(0.62), ssDown, ssOut);
+        housing(gb, 'shiftHousing', [tt.exit, tt.exit.clone().addScaledVector(ttDir, -0.05).add(v(-0.02, 0, 0)), a.seat.clone().addScaledVector(ssDown, -0.05).add(v(-0.01, 0, 0)), a.seat]);
+        bare(gb, a.exit, b.exit);
+        housing(gb, 'shiftHousing', [b.seat, b.seat.clone().addScaledVector(ssDown, 0.04).add(v(-0.008, 0, -0.03)), rdBarrel.clone().addScaledVector(rdIn, 0.05).add(v(-0.004, 0.01, 0)), rdBarrel.clone().addScaledVector(rdIn, 0.015), rdBarrel]);
+      }
+      if (fd) {
+        // Top pull: the top tube, then a loop down to a stop on the front of the seat tube, then bare to the clamp.
+        const tt = ttLine(0, { inside });
+        loopIn(gs, 'shiftHousing', shifterAt[1], rel(tt.seat), ttDir.clone(), 0.1);
+        if (tt.wire) bare(gb, tt.from, tt.to);
+        const stFwd = perp(seatDir, v(0, 0, 1)), st = stopOn(fr2, along(bb, cluster, 0.66).addScaledVector(stFwd, 0.016 * k + 0.004).add(v(-0.004, 0, 0)), seatDir.clone(), stFwd);
+        housing(gb, 'shiftHousing', [tt.exit, tt.exit.clone().addScaledVector(ttDir, -0.035).add(v(-0.008, -0.01, 0)), st.seat.clone().addScaledVector(seatDir, 0.04), st.seat]);
+        bare(gb, st.exit, fdAnchor);
+      }
+    } else {
+      // Down tube: a stop each side near the head tube, bare wire along its underside to a guide under the
+      // bottom bracket; the rear wire then runs along the top of the drive-side chain stay to a stop, the
+      // front one up the back of the seat tube to a bottom-pull derailleur.
+      const dtDir = flat(bb.clone().sub(headBot)), dtDown = perp(dtDir, v(0, -1, 0)), dtR = 0.018 * k;
+      const guideY = bb.y - 0.022 * k - 0.005;
+      tube(fr2, dark, 0.004, v(-0.016, guideY, bb.z - 0.012), v(0.016, guideY, bb.z - 0.012), 6);
+      tube(fr2, dark, 0.004, v(-0.016, guideY, bb.z + 0.012), v(0.016, guideY, bb.z + 0.012), 6);
+      const toBB = s => {
+        const at = along(headBot, bb, 0.14).addScaledVector(dtDown, dtR * 0.6).add(v(s * (dtR * 0.8 + 0.004), 0, 0));
+        const st = stopOn(fr2, at, dtDir.clone().negate(), v(s, 0, 0));
+        loopIn(gs, 'shiftHousing', shifterAt[s], rel(st.seat), dtDir.clone().negate(), 0.1);
+        const under = along(headBot, bb, 0.85).addScaledVector(dtDown, dtR + 0.003).add(v(s * 0.006, 0, 0));
+        bare(gb, st.exit, under);
+        const g = v(s * 0.006, guideY - 0.003, bb.z);
+        bare(gb, under, g.clone().add(v(0, 0, 0.012)));
+        return g;
+      };
+      if (rd) {
+        const g = toBB(-1), csFrom = bb.clone().add(v(-0.02, 0, 0)), csTo = rear.clone().add(side(-1));
+        const csDir = flat(csTo.clone().sub(csFrom)), csUp = perp(csDir, UP), onCS = t => along(csFrom, csTo, t).addScaledVector(csUp, 0.01 * k + 0.004).add(v(-0.004, 0, 0));
+        bare(gb, g.clone().add(v(0, 0, 0.012)), g.clone().add(v(-0.012, 0, -0.012)));
+        guideOn(fr2, onCS(0.3), csDir, csUp);
+        const st = stopOn(fr2, onCS(0.68), csDir.clone().negate(), csUp);
+        bare(gb, g.clone().add(v(-0.012, 0, -0.012)), st.exit);
+        housing(gb, 'shiftHousing', [st.seat, st.seat.clone().addScaledVector(csDir, 0.05).add(v(-0.01, 0.03, 0)), rdBarrel.clone().addScaledVector(rdIn, 0.05).add(v(-0.004, 0.015, 0)), rdBarrel.clone().addScaledVector(rdIn, 0.015), rdBarrel]);
+      }
+      if (fd) {
+        const g = toBB(1), stBack = perp(seatDir, v(0, 0, -1));
+        const up = bb.clone().addScaledVector(stBack, 0.016 * k + 0.004).add(v(-0.004, -0.01, 0));
+        bare(gb, g.clone().add(v(0, 0, 0.012)), g.clone().add(v(-0.004, 0, -0.012)));
+        bare(gb, g.clone().add(v(-0.004, 0, -0.012)), up);
+        bare(gb, up, fdAnchor);
+      }
     }
   }
 

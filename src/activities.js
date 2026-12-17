@@ -6,7 +6,8 @@
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import * as THREE from 'three';
 import * as world from './world.js';
-import { HOLES, COURSE_PAR, RANGE, KENDAMA, CAFE, viewAt } from './venues.js';
+import { HOLES, COURSE_PAR, RANGE, KENDAMA, CAFE, LOST, viewAt } from './venues.js';
+import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
 import { launch, step, passBy } from './throws.js';
 import { COFFEE_LASTS } from './economy.js';
 import * as KD from './kendama.js';
@@ -144,6 +145,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const discMesh = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), 0xf2c531, 0, 0, 0);
   const stoneMesh = put(new THREE.IcosahedronGeometry(0.03, 0), 0x777777, 0, 0, 0);
   discMesh.visible = stoneMesh.visible = false;
+  // Your discs and slingshots (gear.js): what you own and what is in your hand.
+  state.gear ??= freshGear();
+  const gear = state.gear, disc = () => DISCS[gear.disc] ?? DISCS.aviar, sling = () => SLINGS[Object.keys(SLINGS).filter(k => gear.slings.includes(k)).pop() ?? 'fork'];   // the best one you own
+  // Lost discs lying in the rough by the course, each a different colour from the stock yellow.
+  const lostMesh = LOST.map((l, i) => {
+    const m = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), [0xe0399a, 0x22b8cf][i % 2], l.x, ground(l.x, l.z) + 0.03, l.z);
+    m.rotation.set(0.25, 0, 0.2);
+    m.visible = !gear.lost.includes(i);
+    return m;
+  });
   // The camp stove and pot, with steam.
   const stove = new THREE.Group();
   put(new THREE.CylinderGeometry(0.09, 0.1, 0.1, 10), 0x888c90, 0, 0.05, 0, stove);
@@ -175,7 +186,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
     background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
   const CONTROLS = {
-    disc: ['A D aim · W S higher, lower · hold Space, let go near full · Esc back on the bike', 'Left stick aim · hold ✕, let go near full · ◯ back on the bike'],
+    disc: ['A D aim · W S higher, lower · hold Space, let go near full · 2 changes disc · Esc back on the bike', 'Left stick aim · hold ✕, let go near full · △ changes disc · ◯ back on the bike'],
     shoot: ['A D aim · W S up, down · hold Space to draw, let go near full · aim a hair above the can · Esc gives up', 'Left stick aim · hold ✕ to draw, let go near full · aim a hair above the can · ◯ gives up'],
     kendama: ['Hold Space to bend, let go to pull · A D W S pick the cup or spike · Space again to catch · F or 2 swaps grip, or puts it down · Esc back on the bike',
       'Hold ✕ to bend, let go to pull · stick picks the cup or spike · ✕ again to catch · △ swaps grip, or puts it down · ◯ back on the bike'],
@@ -257,6 +268,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   function discFrame(dt, aim) {
     const h = HOLES[mode.hole];
+    if (aim.b && !mode.wasB && !mode.disc && gear.discs.length > 1) {   // △ or 2: the next disc in the bag
+      gear.disc = gear.discs[(gear.discs.indexOf(gear.disc) + 1) % gear.discs.length];
+      toast(`${disc().name}: ${disc().kind} (${disc().flight})`, 3);
+    }
+    mode.wasB = aim.b;
     if (mode.wait > 0) {                          // a pause to see where it went
       if ((mode.wait -= dt) <= 0) {
         if (mode.next === 'done') return finishRound();
@@ -288,7 +304,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       }
     } else if (aimAndThrow(dt, aim)) {
       mode.throws++;
-      mode.disc = launch('disc', me.position.x, me.position.y + 1.25, me.position.z, mode.yaw, mode.pitch, charge);
+      mode.disc = launch('disc', me.position.x, me.position.y + 1.25, me.position.z, mode.yaw, mode.pitch, charge, disc());
       discMesh.visible = true;
       sound.whoosh();
     }
@@ -300,7 +316,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (aimLine.visible) drawAim(p.x, p.z, mode.yaw, 15);
     const left = Math.hypot(mode.lie[0] - h.basket[0], mode.lie[1] - h.basket[1]);
     const sofar = mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.hole).reduce((n, q) => n + q.par, 0);
-    panel.textContent = `Hole ${mode.hole + 1} of ${HOLES.length} · par ${h.par} · ${left.toFixed(0)} m to the basket\nThrow ${mode.throws + 1} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar} · aim ${(mode.pitch * 57.3).toFixed(0)}° up`;
+    panel.textContent = `Hole ${mode.hole + 1} of ${HOLES.length} · par ${h.par} · ${left.toFixed(0)} m to the basket\nThrow ${mode.throws + 1} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar} · aim ${(mode.pitch * 57.3).toFixed(0)}° up · ${disc().name}${gear.discs.length > 1 ? ` (${aim.pad ? '△' : '2'} changes)` : ''}`;
   }
 
   // ---- The biathlon: ride round the flag and back, then five stones at five cans. ----
@@ -343,7 +359,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       mode.left--;
       sound.snap();
       const ey = me.position.y + 1.55;
-      mode.stones.push(launch('stone', me.position.x + Math.sin(mode.yaw) * 0.3, ey, me.position.z + Math.cos(mode.yaw) * 0.3, mode.yaw, mode.pitch, charge));
+      const s = sling(), wander = () => (Math.random() * 2 - 1) * s.spread;   // a shot can wander off the aim, less with a better slingshot
+      mode.stones.push(launch('stone', me.position.x + Math.sin(mode.yaw) * 0.3, ey, me.position.z + Math.cos(mode.yaw) * 0.3, mode.yaw + wander(), mode.pitch + wander(), charge, s));
+    }
+    if (mode.left === 0 && !live && mode.wait === 0 && cans.every(c => c.userData.down) && !gear.slings.includes(PRIZE_SLING)) {
+      gear.slings.push(PRIZE_SLING);            // the prize for the first clean five
+      setTimeout(() => toast(`Five for five! The range keeper hands you a ${SLINGS[PRIZE_SLING].name}: faster stones, straighter shots.`, 7), 2500);
     }
     if (mode.left === 0 && !live && (mode.wait += dt) > 0.8 && mode.practice) {
       const hit = cans.filter(c => c.userData.down).length;
@@ -365,7 +386,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     camera.position.set(p.x, p.y + 1.55, p.z);
     camera.lookAt(p.x + Math.sin(mode.yaw) * cp * 10, p.y + 1.55 + Math.sin(mode.pitch) * 10, p.z + Math.cos(mode.yaw) * cp * 10);
     me.rotation.y = mode.yaw;
-    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : 'Practice'} · stones left ${mode.left} · cans down ${cans.filter(c => c.userData.down).length}/5`;
+    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : 'Practice'} · stones left ${mode.left} · cans down ${cans.filter(c => c.userData.down).length}/5 · ${sling().name}`;
   }
 
   // ---- Coffee outside ----
@@ -678,6 +699,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     },
     // Every frame while riding: the biathlon clock and the flag. Returns words for the HUD, or ''.
     ride(dt) {
+      LOST.forEach((l, i) => {                     // a lost disc in the rough: ride over it to pick it up
+        if (gear.lost.includes(i) || !near([l.x, l.z], 1.8)) return;
+        const id = LOST_DISCS[i];
+        gear.lost.push(i);
+        if (!gear.discs.includes(id)) gear.discs.push(id);
+        lostMesh[i].visible = false;
+        sound.pickup?.();
+        toast(`Found a lost disc: ${DISCS[id].name}, a ${DISCS[id].kind} (${DISCS[id].flight}). In disc golf, ${'△ or 2'} changes disc.`, 7);
+        save();
+      });
       if (!run) return '';
       run.t += dt;
       if (!run.turned && near(RANGE.turn, TURN)) { run.turned = true; sound.go(); toast('Round the flag. Back to the range!'); }

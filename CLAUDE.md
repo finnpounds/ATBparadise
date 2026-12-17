@@ -45,6 +45,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
+| `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the tama's flight and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
@@ -149,6 +150,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.owned.shiftHousing` is the same object as `brakeHousing`). Shift (compressionless) housing is locked off
   the brakes; coiled brake housing on indexed gears shifts vaguely; drag slows shifts and softens brakes; grit
   wears unsealed cables. Housing is drawn on the bike in its colour, with bare wire between frame stops.
+  Routing follows the frame's era (`routing` in catalogue.js, looks only): 'top' for 26" frames from 1988 to 1999 (all three
+  cables along the top tube, rear derailleur down the drive-side seat stay, top-pull front derailleur), 'down' otherwise
+  (gear cables under the down tube, round a guide under the bottom bracket, rear along the chain stay), 'internal' for the Klein.
+  Every housing end has a ferrule; stops and guides are brazed on in frame paint; front cantis end at a headset hanger, rear
+  ones at a hanger on the seat-stay bridge. Rear brakes stand square to the seat stays, front ones upright.
 - The drivetrain is six slots (crankset, front and rear derailleur, cassette, chain, shifters) and brakes
   have a levers slot (2026-12-17). Groupsets still exist as found boxes and rig shorthand (`drivetrain:`);
   they unpack into parts, and old saves are unpacked on load. A part that physically can't go on is locked
@@ -172,6 +178,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
   closes the line wins, a blocked game goes to fewer pips. Changes: a deal with no doubles is redealt, and Dot does not see
   your hand (her playouts deal the unseen tiles at random). A win pays 5 caps the first time, 2 after.
+- Gear (Finn, 2026-12-17: "be able to find better slingshots and better discs"): four discs, putter to distance driver (Aviar, Buzzz,
+  Leopard, Destroyer), and four slingshots (forked stick, Daisy B52, Wrist-Rocket, Black Widow). Two discs lie lost in the rough by
+  the course (`LOST` in venues.js; ride over them), the B52 is the prize for the first clean five at the range, and the rest are sold
+  at every other workshop. △ or 2 changes disc in disc golf; the best slingshot owned is always the one used. Stock gear flies exactly
+  as before, so the course and range checks hold.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
