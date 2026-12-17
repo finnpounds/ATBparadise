@@ -178,6 +178,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
   6 m/s), or stopped with a camp stove opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
   Space/1 or Cross, 2 or Triangle; Esc or Circle closes it). The range offers practice (five cans now, no clock) or the biathlon race.
+  Shooting (Finn, 2026-12-17: "make the can shooting better") is first person with a reticle, sighted in for the cans: at full draw a
+  stone crosses the reticle at the rail (`sightIn` in throws.js; check.mjs checks it for every slingshot). Hold to draw (0.7 s, the view
+  closes in), let go to shoot; the aim drifts a little (less with a better slingshot, more after 1.5 s at full draw). Mouse aims once
+  the view is clicked (pointer lock); right stick fine-aims, R2 draws too. Each miss says how far high/low/left/right; hit cans tumble,
+  bounce and rattle; the last one goes in slow motion.
   The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up does not restart until you leave its gate. Aim with A D W S or the left stick, hold Space or
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
   Kendama by the water: a bench (`KENDAMA` in venues.js). Redesigned 2026-12-17 ("something feels off about it") after Finn's
