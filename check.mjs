@@ -95,7 +95,39 @@ for (const s of STASHES) {
   expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `stash at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} is not on open ground`);
   if (s.slot) expect(ALL[s.slot]?.some(p => p.id === s.id), `stash holds an unknown part: ${s.slot} ${s.id}`);
 }
-expect(STASHES.length >= 20, `only ${STASHES.length} stashes could be placed`);
+expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
+// Stashes can be found from the trails: riding them brings every scattered one within minimap range
+// (the placed ones in deep woods and at giant trees are meant to be hunted for) (Finn, 2026-12-17: "I don't see parts and
+// frames lying around anywhere").
+{
+  const { STASH_SEEN } = world, trailPts = PATHS.filter(p => p.surface !== 'road').flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));
+  let farthest = 0;
+  for (const s of STASHES) if (!s.spot) farthest = Math.max(farthest, Math.min(...trailPts.map(([x, z]) => Math.hypot(x - s.x, z - s.z))));
+  console.log(`Stashes: the farthest scattered one is ${farthest.toFixed(0)} m from a trail; the minimap shows them within ${STASH_SEEN} m.`);
+  expect(farthest < STASH_SEEN, 'a stash is out of minimap range of every trail');
+}
+// Finds (Finn, 2026-12-17: "more of all of that"): more stashes in rarity tiers, grail frames far from town, lost
+// gear, and race plates on the trees. Every new find is near enough a trail to show on the minimap; each tier is there;
+// gear is real gear; no part is in two stashes; every plate is on a tree by a trail, with clear ground to ride up to it.
+{
+  const { rarity, PLATES, STASH_SEEN, GRAILS } = world, { DISCS, SLINGS } = await import('./src/gear.js');
+  const trailPts = PATHS.filter(p => p.surface !== 'road').flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));
+  const toTrail = (x, z) => Math.min(...trailPts.map(([a, b]) => Math.hypot(a - x, b - z)));
+  const fresh = STASHES.filter(s => ['trail end', 'by the water', 'in the woods', 'far from town'].includes(s.spot));
+  const tiers = {};
+  for (const s of STASHES) tiers[rarity(s)] = (tiers[rarity(s)] ?? 0) + 1;
+  const gear = STASHES.filter(s => s.gear), ids = STASHES.filter(s => s.slot).map(s => s.id);
+  console.log(`Finds: ${STASHES.length} stashes (${fresh.length} new): ${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}; gear ${gear.map(s => s.id).join(', ')}; farthest new one ${Math.max(...fresh.map(s => toTrail(s.x, s.z))).toFixed(0)} m from a trail.`);
+  expect(fresh.length >= 35, `only ${fresh.length} new finds could be placed`);
+  expect(fresh.every(s => toTrail(s.x, s.z) < STASH_SEEN), 'a new find is out of minimap range of every trail');
+  expect(tiers.legendary >= 4 && tiers.rare >= 15 && STASHES.filter(s => s.grail).length === 3, 'a rarity tier is thin, or the grails are missing');
+  expect(STASHES.filter(s => s.grail).every(s => GRAILS.includes(s.id)), 'a grail stash holds a frame that is not a grail');
+  expect(gear.length === 4 && gear.every(s => (s.gear === 'disc' ? DISCS : SLINGS)[s.id]?.found), 'lost gear is missing or unknown');
+  expect(new Set(ids).size === ids.length, 'a part is in two stashes');
+  const near = PLATES.map(p => toTrail(p.x, p.z)), open = p => [0, 1, 2, 3, 4, 5, 6, 7].some(a => { const x = p.x + 1.8 * Math.sin(p.facing + a * 0.3 - 1), z = p.z + 1.8 * Math.cos(p.facing + a * 0.3 - 1); return !blocked(x, z) && surfaceAt(x, z) !== 'water'; });
+  console.log(`Race plates: ${PLATES.length}, ${Math.min(...near).toFixed(1)} to ${Math.max(...near).toFixed(1)} m from a trail. ${PLATES.slice(0, 2).map(p => `#${p.n} ${p.race}`).join('; ')}`);
+  expect(PLATES.length === 12 && Math.max(...near) < 10 && PLATES.every(open), 'race plates are missing, far from the trails, or boxed in');
+}
 expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 'spawn is blocked or wet');
 // Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.
 const { ROCKS, LOGS } = world;
@@ -263,7 +295,8 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (const slot of ['levers', 'shifters']) for (const bars of PARTS.bars) expect(options(slot, { ...STOCK, bars: bars.id }).length > 0, `no ${slot} fit the ${title(bars)}`);
   for (const g of PARTS.drivetrain) {
     for (const [slot, id] of Object.entries(g.parts)) expect(PARTS[slot].some(p => p.id === id), `${title(g)} lists an unknown ${slot}: ${id}`);
-    const notes = gearing(resolve(grouped(g.id))).notes;
+    // The 1992 XTR group was sold past its rear derailleur's 33T capacity: the chain sags in small-small.
+    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && n.startsWith('More slack')));
     expect(!notes.length, `${title(g)} doesn't work as a group: ${notes.join('; ')}`);
   }
   for (const name in PRESETS) {
@@ -377,6 +410,57 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   console.log(`  50 mm stem vs 90 mm on a Karate Monkey: steering ${s.quick.toFixed(2)} vs ${l.quick.toFixed(2)}, grips ${((l.hand - s.hand) * 1000).toFixed(0)} mm further back, back ${s.lean}° vs ${l.lean}° from upright`);
   expect(s.quick > l.quick && s.hand < l.hand - 0.03, 'stem length does not change the reach and steering');
   expect(normalise(PRESETS['Freewheel klunker']).stem === 'tioga-t-bone' && normalise({ ...STOCK, frame: 'ross-mt-hood-85' }).stem === 'kalloy-quill-1', 'a 1" frame should get a 1" quill');
+}
+
+// Disc brakes, doubles and hardware (Finn, 2026-12-17: "Add disc brakes ... I want also like a 2x situation to
+// be possible ... extractor caps and chainring bolts"). Disc brakes need disc mounts, a hub with a rotor mount and
+// a rotor it takes; hydraulic ones need their own maker's levers; rim brakes need bosses. Every frame with every
+// bar still makes a whole bike. A disc keeps its bite in the rain, a rim brake doesn't. Headsets match the
+// steerer and crank caps the crank. A 2x group shifts both rings.
+{
+  const { createBike, stepBike } = await import('./src/physics.js');
+  const { holesOf } = await import('./src/catalogue.js');
+  const part = (slot, id) => PARTS[slot].find(p => p.id === id);
+  for (const frame of PARTS.frame) for (const bars of PARTS.bars) {
+    const b = normalise({ ...STOCK, frame: frame.id, bars: bars.id });
+    for (const slot in SLOTS) expect(!why(slot, part(slot, b[slot]), b), `${title(frame)} with the ${title(bars)}: the ${slot} can't go on (${why(slot, part(slot, b[slot]), b)})`);
+  }
+  for (const frame of PARTS.frame) expect(options('brakes', { ...STOCK, frame: frame.id }).length > 0, `no brakes fit ${title(frame)}`);
+  for (const r of PARTS.rims) expect(PARTS.hubs.some(h => h.disc && holesOf(r, h)), `no disc hub is drilled for the ${title(r)}`);
+  const KM = 'surly-karate-monkey', disc = { ...STOCK, frame: KM, brakes: 'shimano-xt-m8000-disc', levers: 'shimano-xt-m8000-levers', hubs: 'hope-pro-4', rotors: 'avid-g2-cleansweep-160' };
+  const locked = [
+    ['brakes', 'avid-bb7-mtb', STOCK, 'a disc brake on a frame without disc mounts'],
+    ['brakes', 'paul-neo-retro', { ...STOCK, frame: 'surly-krampus' }, 'a cantilever on a disc-only frame'],
+    ['brakes', 'hope-tech-3-e4', { ...STOCK, frame: KM, bars: 'nitto-noodle' }, 'hydraulic brakes on drop bars'],
+    ['levers', 'hayes-mag-levers', disc, 'Hayes levers on Shimano hydraulic brakes'],
+    ['levers', 'shimano-xtr-m950-levers', disc, 'cable levers on hydraulic brakes'],
+    ['hubs', 'chris-king-classic', disc, 'a hub with no rotor mount under disc brakes'],
+    ['rotors', 'shimano-sm-rt64-160', disc, 'a Center Lock rotor on a 6-bolt hub'],
+    ['rotors', 'avid-g2-cleansweep-160', STOCK, 'a rotor on a bike with cantilevers'],
+    ['headset', 'cane-creek-40', STOCK, 'a threadless headset on a threaded steerer'],
+    ['headset', 'tange-levin', STOCK, 'a 1" headset on a 1⅛" steerer'],
+    ['crankCaps', 'shimano-dust-caps', { ...STOCK, cranks: 'shimano-xt-m8000-2x-cranks' }, 'square-taper dust caps on an external-bearing crank'],
+  ];
+  for (const [slot, id, build, what] of locked) expect(why(slot, part(slot, id), build), `not locked: ${what}`);
+  console.log('\nDisc brakes and hardware locked, as they should be:\n' + locked.map(([slot, id, build, what]) => `  ${what}: ${why(slot, part(slot, id), build)}`).join('\n'));
+  const onDisc = withPart({ ...STOCK, frame: KM }, 'brakes', 'hope-tech-3-e4');
+  console.log(`  Hope Tech 3 brakes put on a Karate Monkey bring: ${['hubs', 'rotors', 'levers'].map(s => `${s} ${onDisc[s]}`).join(', ')}`);
+  expect(part('hubs', onDisc.hubs).disc && onDisc.rotors !== 'none' && onDisc.levers === 'hope-tech-3-levers', 'disc brakes do not bring a disc hub, a rotor and their levers');
+  const wetStop = build => {
+    const road = flat('road'), b = createBike(0, 0, 0, road, tuneFor(build));
+    b.wet = 1; b.vz = 30 / 3.6;
+    while (b.vz > 0) stepBike(b, { pedal: 0, brake: 1, steer: 0 }, 1 / 60, road);
+    return b.z;
+  };
+  const rimRig = { ...STOCK, frame: KM, brakes: 'shimano-xt-m739-v', levers: 'shimano-lx-m570-levers' }, rim = [rideStats(rimRig).stop, wetStop(rimRig)], dsc = [rideStats(disc).stop, wetStop(disc)];
+  const big = rideStats({ ...disc, rotors: 'sram-centerline-203' }).stop;
+  console.log(`  stop from 30 on a Karate Monkey, dry / soaked: XT V-brakes ${rim[0].toFixed(1)} / ${rim[1].toFixed(1)} m, XT M8000 discs ${dsc[0].toFixed(1)} / ${dsc[1].toFixed(1)} m (203 mm rotors ${big.toFixed(1)} m dry)`);
+  expect(rim[1] - rim[0] > 2 * (dsc[1] - dsc[0]) && dsc[1] < rim[1], 'disc brakes should keep their bite in the wet and rim brakes lose it');
+  const bent = tuneFor(disc, { true: 0.5 });
+  expect(bent.rub === 0 && !bent.squeal, 'a wheel out of true should not rub a disc brake');
+  const twoBy = gearing(resolve({ ...STOCK, ...unpack('shimano-xt-m8000-2x'), hubs: 'shimano-fh-m950' }));
+  console.log(`  Deore XT M8000 2×11 on the stock bike: ${twoBy.rings.join('/')} × ${twoBy.cogs.length} cogs; on 3× thumb shifters: ${gearing(resolve({ ...STOCK, cranks: 'sugino-ox601d' })).rings.join('/')}`);
+  expect(twoBy.rings.length === 2 && twoBy.cogs.length === 11 && !twoBy.notes.length, 'a 2x group does not shift both rings');
 }
 
 // Fit: the seatpost, stem spacers and bar roll move the saddle and the grips, and stay inside their limits.
@@ -493,6 +577,15 @@ console.log('\nRiding moves on flat pavement:');
   const seated = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1 }), standing = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, stand: 1 });
   console.log(`  skid from 30 km/h: stops in ${seated.toFixed(1)} m seated, ${standing.toFixed(1)} m standing (brakes ${stopFrom30({ pedal: 0, brake: 1, steer: 0 }).toFixed(1)} m); skid-turning slides sideways at up to ${slide.toFixed(1)} m/s`);
   expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
+  // A skid turn is a drift: the back steps out as far as the hips throw it (20-35 degrees), not sideways, and the front still turns the bike.
+  const drift = (steer, stand = 0) => {
+    const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0;
+    run(d, { pedal: 0, brake: 0, steer, skid: 1, stand }, 1.5, w, () => { const v = Math.hypot(d.vx, d.vz); if (v > 1) most = Math.max(most, Math.abs(Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)))); });
+    return [most * 57.3, Math.abs(Math.atan2(d.vx, d.vz)) * 57.3];
+  };
+  const [seatedAngle, turned] = drift(1), [standAngle] = drift(1, 1), [straightAngle] = drift(0);
+  console.log(`  skid turn from 25 km/h: the back steps out ${seatedAngle.toFixed(0)}° seated, ${standAngle.toFixed(0)}° standing, ${straightAngle.toFixed(0)}° skidding straight; the path turns ${turned.toFixed(0)}° in 1.5 s`);
+  expect(seatedAngle > 15 && seatedAngle < 35 && standAngle > seatedAngle && straightAngle < 2 && turned > 45, 'a skid turn should be a controlled drift, not a spin');
   // Pedalling does nothing while the rear wheel is locked: the skid is the same length and the cranks stay still.
   const pedalled = stopFrom30({ pedal: 1, brake: 0, steer: 0, skid: 1 }), still = createBike(0, 0, 0, w);
   still.vz = 30 / 3.6;
@@ -529,7 +622,7 @@ console.log('\nRiding moves on flat pavement:');
 // best of a spread of throws each time, and a stone from the range's mat can knock down every can.
 {
   const { HOLES, COURSE_PAR, RANGE } = await import('./src/venues.js');
-  const { launch, fly, step, passBy } = await import('./src/throws.js');
+  const { launch, fly, step, passBy, basket } = await import('./src/throws.js');
   console.log(`\nOff the bike: disc golf, ${HOLES.length} holes, par ${COURSE_PAR}`);
   expect(HOLES.length >= 3, 'the disc golf course has fewer than three holes');
   const cleanAt = ([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water';
@@ -543,13 +636,13 @@ console.log('\nRiding moves on flat pavement:');
       let best = null;
       for (let dy = -0.3; dy <= 0.3; dy += 0.075) for (const pitch of [0, 0.1, 0.2, 0.3, 0.45]) for (let power = 0.04; power <= 1; power += 0.08) {
         const d = launch('disc', lie[0], height(...lie) + 1.25, lie[1], toward + dy, pitch, power);
-        let inChains = false;
-        const end = fly(d, world, q => { const up = q.y - height(...h.basket); if (Math.hypot(q.x - h.basket[0], q.z - h.basket[1]) < 0.5 && up > 0.35 && up < 1.4) inChains = true; }, 1 / 60);
+        let inChains = false, was = [d.x, d.y, d.z], end;
+        while (!(end = step(d, 1 / 60, world)) && !inChains) { if (!d.slide && basket(d, was, h.basket[0], height(...h.basket), h.basket[1]) === 'chains') inChains = true; was = [d.x, d.y, d.z]; }
         const left = inChains ? 0 : end === 'water' || end === 'gone' ? Infinity : Math.hypot(d.x - h.basket[0], d.z - h.basket[1]);
         if (!best || left < best[0]) best = [left, [d.x, d.z]];
       }
       if (best[0] === 0) done = true;
-      else if (best[0] < 2.5) { n++; done = true; }    // tapped in
+      else if (best[0] < 1.5) { n++; done = true; }    // tapped in
       else lie = best[1];
     }
     total += n;
@@ -576,6 +669,38 @@ console.log('\nRiding moves on flat pavement:');
     console.log(`  biathlon range by ${RANGE.trail}: cans ${Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]).toFixed(0)} m out, hit at full draw aiming ${down.map(p => p == null ? 'never' : (p * 57.3).toFixed(1) + '°').join(', ')} up; flag ${Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]).toFixed(0)} m away`);
     expect(down.every(p => p != null), 'a can on the biathlon range cannot be hit');
   }
+  // Gear: each better disc flies farther than the last at full power on flat ground, and each better
+  // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.
+  const { DISCS, SLINGS } = await import('./src/gear.js'), { LOST } = await import('./src/venues.js');
+  const flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e4 };
+  // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
+  // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.
+  const far = Object.values(DISCS).filter(g => !g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return Math.hypot(p.x, p.z); });
+  const drop = Object.values(SLINGS).map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
+  const side = Object.values(DISCS).filter(g => g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return `${g.name} ${Math.hypot(p.x, p.z).toFixed(0)}`; });
+  console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m (found ones: ${side.join(', ')} m); slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
+  expect(far.every((d, i) => !i || d > far[i - 1]) && drop.every((d, i) => !i || d < drop[i - 1]), 'better gear does not do better');
+  expect(LOST.length === 2 && LOST.every(l => cleanAt([l.x, l.z])), 'the lost discs are missing or not on clear ground');
+  // Flight: the disc's numbers shape the flight. On flat calm ground at full power, hyzer finishes left of
+  // flat and flat left of anhyzer (backhand); a forehand is the mirror; a headwind turns an understable disc
+  // over more than still air; the overstable driver finishes left soft or hard, while the understable fairway
+  // turns over when thrown hard and flies straight when soft. The basket catches a
+  // slow putt in the middle and spits out a fast throw that clips the edge of the chains.
+  const ends = (g, o, power = 1) => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, power, g, o); fly(p, flat); return p.x; };
+  const [hy, fl, an] = [0.3, 0, -0.3].map(bank => ends(DISCS.destroyer, { bank }));
+  const fh = ends(DISCS.destroyer, { bank: 0.3, hand: -1 });
+  const calm = ends(DISCS.leopard, {}), head = ends(DISCS.leopard, { wind: [0, -4] });
+  const softD = ends(DISCS.destroyer, {}, 0.6), softL = ends(DISCS.leopard, {}, 0.6);
+  console.log(`  Destroyer at full power finishes ${[hy, fl, an].map(x => `${Math.abs(x).toFixed(0)} m ${x >= 0 ? 'left' : 'right'}`).join(', ')} (hyzer, flat, anhyzer); forehand hyzer ${Math.abs(fh).toFixed(0)} m ${fh >= 0 ? 'left' : 'right'}; Leopard ${(-calm).toFixed(0)} m right in still air, ${(-head).toFixed(0)} m into a 4 m/s headwind; at 60% power Destroyer ${softD.toFixed(1)} m left, Leopard ${(-softL).toFixed(1)} m right`);
+  expect(hy > fl && fl > an, 'hyzer, flat and anhyzer do not curve in order');
+  expect(Math.abs(fh + hy) < 0.5, 'a forehand is not the mirror of a backhand');
+  expect(head < calm, 'a headwind does not turn a disc over');
+  expect(softD > 1 && fl > 1 && calm < -5 && Math.abs(softL) < 2, 'the overstable driver does not fade, or the understable one does not turn over only when thrown hard');
+  const at = (vx, vz, x, z, y = 1.05) => ({ x, y, z, vx, vy: 0, vz, bank: 0 });
+  const putt = at(0, 5, 0, 0), wide = at(0, 20, 0.25, 0), clip = at(0, 11, 0.22, 0);
+  const caught = [basket(putt, [0, 1.05, -0.04], 0, 0, 0), basket(wide, [0.25, 1.05, -0.1], 0, 0, 0), basket(clip, [0.22, 1.05, -0.05], 0, 0, 0)];
+  console.log(`  basket: a 5 m/s putt in the middle ${caught[0]}, 20 m/s off-centre ${caught[1]}, 11 m/s clipping the edge ${caught[2]}`);
+  expect(caught[0] === 'chains' && caught[1] === 'through' && caught[2] === 'spit', 'the basket does not catch and spit out as it should');
 }
 
 // Dominoes at the café (BoneSim's rules): the table stands clear outside the café; games always end, no
@@ -605,6 +730,86 @@ console.log('\nRiding moves on flat pavement:');
   expect(r / n > 0.55, 'Dot should beat random play more often than not');
 }
 
+// Kendama: a player who bends the knees to the middle of what can be caught and meets the part on the
+// first frame it can be met lands every move, the named lines are called out, a lighthouse can be held up
+// from the keyboard, and a pull made too early, too hard or with the tama still swinging is missed.
+if (!process.env.MAP) {
+  const K = await import('./src/kendama.js');
+  let seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const k = K.createKendama({ rand }), events = [];
+  const tick = input => { const ev = k.step(DT, { x: 0, y: 0, held: false, alt: false, ...input }); events.push(...ev); return ev; };
+  const wait = s => { for (let t = 0; t < s; t += DT) tick({ x: Math.sign(k.lean + 0.35 * k.leanV) * (Math.abs(k.lean + 0.35 * k.leanV) > 0.02 ? 1 : 0) }); };
+  const STICK = { n: [0, 0], l: [-1, 0], r: [1, 0], u: [0, 1], d: [0, -1] };
+  // One move, as a careful player does it: hold for the middle of the window, then meet it the first frame it can be.
+  function play(dir, { knee, early = false } = {}) {
+    const [x, y] = STICK[dir], id = K.pick(k.state, x, y), w = K.windows(k.state, id, k.y, k.tilt)[0];
+    const want = knee ?? (w ? (w[0] + Math.min(w[1], w[0] + 0.3)) / 2 : 0.5);
+    tick({ held: true });
+    while (k.phase === 'bend' && k.knee + DT / K.FULL <= want) tick({ held: true, x, y });
+    tick({ x, y });
+    for (let i = 0; i < 200 && k.phase === 'fly'; i++) {
+      const go = early ? k.f.vy(k.t) > 1 : K.meet(k.move, k.f, k.t + DT)?.ok;
+      tick({ held: !!go });
+      if (go) { tick({}); break; }
+    }
+    for (let i = 0; i < 200 && k.phase === 'fly'; i++) tick({});
+    const last = events.filter(e => e.type === 'land' || e.type === 'miss').at(-1);
+    return last?.type === 'land' ? last.name : `missed (${last?.why})`;
+  }
+  wait(4);
+  const said = [];
+  const say = (what, got) => said.push(`${what}: ${got}`);
+  say('big cup', play('l')); say('small cup', play('r')); say('spike', play('u'));
+  tick({ alt: true }); tick({});
+  const at0 = events.length;
+  say('Around the World', [play('l'), play('r'), play('d'), play('u')].join(' › '));
+  const atw = events.slice(at0).some(e => e.type === 'line' && e.id === 'world');
+  tick({ alt: true }); tick({});
+  const before = events.length;
+  play('l'); for (let i = 0; i < 10; i++) play('n');
+  const mosh = Math.max(...events.slice(before).filter(e => e.type === 'mosh').map(e => e.n), 0);
+  tick({ alt: true }); tick({});
+  play('l'); play('r'); const japan = play('u'), aj = events.slice(-4).some(e => e.type === 'line' && e.id === 'japan');
+  const earth = play('u');
+  tick({ alt: true }); tick({}); wait(3); tick({ alt: true }); tick({}); wait(2);
+  const gripNow = k.state;
+  play('u'); wait(K.FULL + 2.2);
+  const house = events.filter(e => e.type === 'land').at(-1)?.name;
+  const fall = play('l', {});
+  tick({ alt: true }); tick({}); wait(1); tick({ alt: true }); tick({}); wait(4);
+  const early = play('l', { early: true });
+  wait(4);
+  const hard = play('l', { knee: 1 });
+  wait(1); k.swing = 0.6; k.swingV = 0;
+  const sw = K.windows('ken_grip', 'spike', K.restY('ken_grip'))[0], swung = play('u', { knee: (sw[0] + sw[1]) / 2 });
+  console.log(`\nKendama: ${said.join('; ')}; moshikame count ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${gripNow.replace('_', ' ')}: ${house}, then ${fall};`
+    + ` met while rising ${early}; full knee bend ${hard}; tama swinging ${swung}.`);
+  // How long the catch button can be pressed and still land, at a middle pull (Finn, 2026-12-17: the catches were too hard at 100-130 ms).
+  const pressWindow = id => {
+    const m = K.MOVES[id], [lo, hi] = K.windows(m.from, id, K.restY(m.from))[0], knee = (lo + Math.min(hi, lo + 0.3)) / 2, dir = Object.entries(K.PICK[m.from]).find(([, v]) => v === id)[0];
+    let n = 0;
+    for (let t0 = 0; t0 < 1.5; t0 += 0.005) {
+      const g = K.createKendama({ rand: () => 0.5 }), [x, y] = STICK[dir];
+      Object.assign(g, { state: m.from, y: K.restY(m.from), swing: 0, swingV: 0, tilt: 0, steady: 9, wasHeld: false });
+      while (g.phase !== 'fly' && g.t < 3) g.step(DT, { x, y, held: g.knee + DT / K.FULL <= knee || g.phase === 'rest', alt: false });
+      let pressed = false;
+      for (let i = 0; i < 200 && g.phase === 'fly'; i++) { const go = !pressed && g.t + DT >= t0; pressed ||= go; g.step(DT, { x: 0, y: 0, held: go, alt: false }); }
+      if (pressed && g.state === m.to) n++;
+    }
+    return n * 5;
+  };
+  const pw = ['big_cup', 'small_cup', 'spike', 'moshikame', 'earth_turn'].map(id => [id, pressWindow(id)]);
+  console.log(`  catch press window at a middle pull: ${pw.map(([id, ms]) => `${id.replace('_', ' ')} ${ms} ms`).join(', ')}`);
+  expect(pw.every(([id, ms]) => ms >= (id === 'earth_turn' ? 120 : 250)), 'kendama: a catch window is under 250 ms (an earth turn under 120 ms)');
+  for (const id of Object.keys(K.MOVES)) {
+    const m = K.MOVES[id], w = K.windows(m.from, id, K.restY(m.from));
+    expect(w.length > 0 && w.some(([a, b]) => (b - a) * K.FULL > 0.08), `kendama: ${id} has less than 80 ms of knee bend that can be caught`);
+  }
+  expect(said.every(s => !s.includes('missed')) && atw && mosh >= 10 && aj && earth === 'Earth turn' && gripNow === 'tama_grip' && house === 'Lighthouse' && fall === 'Fall in'
+    && early.includes('missed') && hard.includes('missed') && swung.includes('missed'), 'kendama: a move cannot be landed, a line is not called, or a bad pull lands');
+}
+
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
 console.log('\nHandling:');
 {
@@ -618,6 +823,20 @@ console.log('\nHandling:');
   const radius = kmh(tb) / 3.6 / yawMax;
   console.log(`  full steer at 25 km/h on pavement: the turn builds to 90% in ${t90.toFixed(2)} s, ${(tb.lean * 57.3).toFixed(0)}° of lean, a ${radius.toFixed(1)} m radius`);
   expect(t90 > 0.08 && t90 < 0.35 && radius > 5 && radius < 13, 'a full turn should build in about a fifth of a second');
+  // Flicking from a full right lean to a left one takes longer at speed: the spinning wheels hold the bike up.
+  const flick = kph => { const [f, fw] = at('road', kph); run(f, { pedal: 1, brake: 0, steer: 1 }, 0.6, fw); let t = 0; while (f.lean > -0.45 && t < 2) { stepBike(f, { pedal: 1, brake: 0, steer: -1 }, DT, fw); t += DT; } return t; };
+  console.log(`  flicking from full right lean to left: ${flick(10).toFixed(2)} s at 10 km/h, ${flick(40).toFixed(2)} s at 40 km/h`);
+  expect(flick(40) > flick(10) * 1.1 && flick(40) < 0.5, 'the bike should be slower to flick over at speed, but not sluggish');
+  // Pedal strike: pedalling round a flat-out pavement corner clips the inside pedal now and then; coasting never does.
+  const strikes = pedal => { const [p, pw] = at('road', 25); let n = 0; run(p, { pedal, brake: 0, steer: 1 }, 3, pw, () => { if (p.pedalStrike > 0.39) n++; }); return n; };
+  const bbs = PARTS.frame.map(f => tuneFor(withPart(STOCK, 'frame', f.id)).bbHeight).sort((a, b) => a - b);
+  console.log(`  flat-out pavement corner for 3 s: ${strikes(1)} pedal strikes pedalling, ${strikes(0)} coasting (bottom brackets ${(bbs[0] * 1000).toFixed(0)}-${(bbs[bbs.length - 1] * 1000).toFixed(0)} mm high)`);
+  expect(strikes(1) >= 1 && strikes(0) === 0, 'pedalling through a deep corner should strike a pedal, coasting should not');
+  // Weight transfer: down a 15% slope the rear brake stops less and locks with a lighter pull.
+  const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => -z * slope });
+  const rearOn = (slope, pull) => { const w = slopeW(slope), r = createBike(0, 0, 0, w); r.vz = 20 / 3.6; r.pitch = Math.atan(-slope); let skid = false; run(r, { pedal: 0, brake: 0, steer: 0, rear: pull }, 0.5, w, () => { skid ||= r.skid; }); return skid; };
+  console.log(`  rear brake at 65%: ${rearOn(0, 0.65) ? 'skids' : 'grips'} on the flat, ${rearOn(0.15, 0.65) ? 'skids' : 'grips'} down a 15% slope`);
+  expect(!rearOn(0, 0.65) && rearOn(0.15, 0.65), 'the rear wheel should lock more easily downhill');
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);
   run(tap, { pedal: 1, brake: 0, steer: 1 }, 0.1, tapW); run(tap, { pedal: 1, brake: 0, steer: 0 }, 1, tapW);
@@ -657,6 +876,12 @@ console.log('\nHandling:');
   };
   const w0 = { ...flat('dirt'), height: (x, z) => z < 0 ? 1.5 : 0 }, ref = createBike(0, -4, 0, w0); ref.vz = 8;
   const [flatV, flatHit] = land(0), [rampV, rampHit] = land(0.35);
+  { // standing, the legs soak up a third of the landing
+    const w = { ...flat('dirt'), height: (x, z) => z < 0 ? 1.5 : 0 }, b = createBike(0, -4, 0, w); b.vz = 8; let hit = 0;
+    run(b, { pedal: 0, brake: 0, steer: 0, stand: 1 }, 1.6, w, () => { hit = Math.max(hit, b.impact); });
+    console.log(`  the same flat landing standing: ${hit.toFixed(1)} m/s into the ground (seated ${flatHit.toFixed(1)})`);
+    expect(hit < flatHit * 0.8, 'standing should soften a landing');
+  }
   console.log(`  off a 1.5 m ledge at 8 m/s: onto flat ground it lands at ${flatHit.toFixed(1)} m/s into the ground and rolls on at ${flatV.toFixed(1)}; onto a 35% ramp ${rampHit.toFixed(1)} m/s and ${rampV.toFixed(1)}`);
   expect(rampHit < flatHit * 0.7 && rampV > flatV + 1, 'landing on a downslope should be softer and faster than landing flat');
   // Frames: how quickly each one steers, from its head angle, trail and wheelbase.

@@ -17,6 +17,7 @@ import { createActivities } from './activities.js';
 import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
 import { BOOK } from './buildbook.js';
+import { DISCS, SLINGS, freshGear } from './gear.js';
 import { resolve } from './catalogue.js';
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
@@ -270,18 +271,19 @@ const talkTo = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.keeper[0] - bik
 // Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
 const crates = world.STASHES.map((s, i) => {
   if (state.found.includes(i)) return null;
-  const item = buildItem(s.kits ? 'kit' : s.slot, s.kits ? {} : PARTS[s.slot].find(q => q.id === s.id));
+  const item = buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits || s.gear ? {} : PARTS[s.slot].find(q => q.id === s.id));
   item.position.set(s.x, world.height(s.x, s.z), s.z);
   item.rotation.y = i * 2.4;
   scene.add(item);
   return item;
 });
-// A bright marker turns and bobs over each one, so it can be spotted through the undergrowth:
-// gold over a part, red over tune-up kits. It is unlit, so it glows even in shade.
+// A bright marker turns and bobs over each one, so it can be spotted through the undergrowth, in the
+// colour of what is there (world.RARITY): gold over a common part, blue over a rare one (a frame, hub,
+// rims or gear), violet over a grail frame, red over tune-up kits. Unlit, so it glows even in shade.
 const markerShape = new THREE.OctahedronGeometry(0.42);
 const hovers = world.STASHES.map((s, i) => {
   if (!crates[i]) return null;
-  const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: s.kits ? 0xff5a4a : 0xffd23a }));
+  const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: world.RARITY[world.rarity(s)].color }));
   m.position.set(s.x, world.height(s.x, s.z) + 2.4, s.z);
   m.userData.y = m.position.y;
   scene.add(m);
@@ -302,6 +304,21 @@ const capMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.24, 0
   capMesh.frustumCulled = false;
   scene.add(capMesh);
 }
+// Race plates: an old number plate nailed to a tree beside the trail, its number painted on.
+const plates = world.PLATES.map((p, i) => {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 96;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f4f1e6'; x.fillRect(0, 0, 128, 96);
+  x.fillStyle = ['#c23a3a', '#2a5bd8', '#2e9e5b'][i % 3]; x.fillRect(0, 0, 128, 18);
+  x.fillStyle = '#1c1c1e'; x.font = 'bold 56px sans-serif'; x.textAlign = 'center'; x.fillText(p.n, 64, 76);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.26), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
+  m.position.set(p.x, world.height(p.x, p.z) + 1.5, p.z);
+  m.rotation.set(0, p.facing, 0.08);
+  m.visible = !state.plates.includes(i);
+  scene.add(m);
+  return m;
+});
 const hideCap = i => { capMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); capMesh.instanceMatrix.needsUpdate = true; };
 
 // Sprints: a green start gate and a red finish gate across the trail.
@@ -515,7 +532,7 @@ function readPad() {
     // Back on the bike: this frame rides with no controller input. (Returning the aim here used to hand
     // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
     if (hit(1) | hit(9)) { activities.quit(); return null; }
-    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5 }, pad };
+    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
     if (busy || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
@@ -523,15 +540,17 @@ function readPad() {
   }
   if (hit(17) && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
   if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
-  if (hit(11)) bike.auto = true;
+  const r3 = hit(11);
+  if (r3 && !busy) bike.auto = true;
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
     left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
-    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1 };
+    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3 };
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
     doAction();
-    nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened
+    nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened,
+    padRepeat.left = padRepeat.right = Infinity;        // nor, held, a run of them (a slow first frame can outlast the repeat delay)
   }
   // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
   // moves in a circle, so pushed diagonally it reads only 0.7 each way: stretch that out to a square,
@@ -546,7 +565,7 @@ function readPad() {
 const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
 
 const promptEl = document.getElementById('prompt');
-const hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
+const helpEl = document.getElementById('help'), hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
 let toastUntil = 0;
 // The card that says what was just picked up: its full name, big, with what it is underneath.
 const foundEl = document.getElementById('found');
@@ -582,7 +601,10 @@ function mapMarks(full) {
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', label: full && `${world.SUMMITS[i].asl} m` });
   marks.push(...activities.marks(full), ...critters.marks(full));
-  for (const i of state.revealed) if (!state.found.includes(i)) marks.push({ x: world.STASHES[i].x, z: world.STASHES[i].z, color: '#f2c531', label: full && 'Stash' });
+  for (const i of state.revealed) if (!state.found.includes(i)) {
+    const s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
+    marks.push({ x: s.x, z: s.z, color: '#' + r.color.toString(16).padStart(6, '0'), label: full && (r.caps ? `${r.name} stash` : 'Stash') });
+  }
   if (state.waypoint) marks.push({ ...state.waypoint, color: '#d946ef', guide: true, label: full && 'Waypoint' });
   return marks;
 }
@@ -736,13 +758,15 @@ renderer.setAnimationLoop(now => {
       mapCursor.label = t.spot ? `Cross: travel to ${t.spot.name}` : t.clear ? 'Cross: clear the waypoint' : 'Cross: set a waypoint here';
     }
     const done = Object.keys(state.best).length;
-    return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
+    return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
   }
-  if (activities.busy()) {                            // off the bike: the bike waits, and the keys aim
+  const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
+  helpEl.style.visibility = hud.style.visibility = offBike ? 'hidden' : '';
+  if (offBike) {                                      // off the bike: the bike waits, and the keys aim
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2') || !!aim.b, pad: !!pad });
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || !!aim.style, pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = 0;
     promptEl.classList.remove('show');
     minimap.draw(bike, mapMarks(false), [activities.route()].filter(Boolean));
@@ -784,6 +808,7 @@ renderer.setAnimationLoop(now => {
   }
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
+  if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
   poseBike(bikeMesh, bike, input.pedal > 0.1, dt);
   updateTiles(bike.x, bike.z);
 
@@ -836,15 +861,27 @@ renderer.setAnimationLoop(now => {
   world.STASHES.forEach((s, i) => {
     if (state.found.includes(i)) return;
     const far = Math.hypot(s.x - bike.x, s.z - bike.z);
-    if (far < 90) marks.push({ x: s.x, z: s.z, color: '#f2c531' });
+    const tier = world.rarity(s), dot = '#' + world.RARITY[tier].color.toString(16).padStart(6, '0');
+    if (far < world.STASH_SEEN) marks.push({ x: s.x, z: s.z, color: dot });   // on the minimap once it's this close
     if (far > 2.6) return;
     state.found.push(i);
     scene.remove(crates[i], hovers[i]);
+    const bonus = world.RARITY[tier].caps, paid = bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '';
+    state.caps += bonus;
     if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
+    else if (s.gear) {                    // a lost disc or a slingshot: into the bag, or caps if you have one already
+      state.gear ??= freshGear();
+      const g = (s.gear === 'disc' ? DISCS : SLINGS)[s.id], list = s.gear === 'disc' ? state.gear.discs : state.gear.slings, had = list.includes(s.id);
+      if (!had) list.push(s.id);
+      if (had) state.caps += 3;
+      found(g.name, s.gear === 'disc' ? `Golf disc: ${g.kind}, flight ${g.flight}${had ? ' · you have one, so 3 caps' : ' · in the bag for disc golf'}${paid}`
+        : `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones${had ? ' · you have one, so 3 caps' : ' · the best one you own is the one you shoot'}${paid}`);
+    }
     else {                                // straight into your parts; keep the better copy if you already have one
       take(s.slot, s.id, s.condition);
       const c = s.condition;
-      found(title(PARTS[s.slot].find(q => q.id === s.id)), `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}% · press I to fit it`);
+      found((tier === 'legendary' ? 'Grail! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
+        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${paid} · press I to fit it`);
     }
     sound.pickup();
     save();
@@ -878,6 +915,20 @@ renderer.setAnimationLoop(now => {
     state.caps++;
     hideCap(i);
     sound.coin();
+    save();
+  });
+  // Race plates on the trees: ride up to the trunk to take one down.
+  world.PLATES.forEach((p, i) => {
+    if (state.plates.includes(i)) return;
+    const far = Math.hypot(p.x - bike.x, p.z - bike.z);
+    if (far < 60) marks.push({ x: p.x, z: p.z, color: '#f4f4f0' });
+    if (far > 2.8) return;
+    state.plates.push(i);
+    plates[i].visible = false;
+    const all = state.plates.length === world.PLATES.length, pay = world.PLATE_PAY + (all ? world.PLATE_SET : 0);
+    state.caps += pay;
+    found(`Race plate #${p.n}`, `${p.race} · ${state.plates.length} of ${world.PLATES.length} plates${all ? `, the whole set! +${pay} caps` : ` · +${pay} caps`}`);
+    sound.pickup();
     save();
   });
   world.SUMMITS.forEach((s, i) => {
@@ -969,7 +1020,7 @@ renderer.setAnimationLoop(now => {
     wheelieRun = 0; pedalledUp = false;
   }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
-    : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!'
+    : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.pedalStrike > 0.2 ? 'pedal strike!'
     : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${state.weather.wet > 0.5 ? ', wet' : state.weather.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame

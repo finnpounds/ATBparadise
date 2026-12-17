@@ -4,13 +4,14 @@
 // a notice board of delivery jobs, and trade-in.
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
-import { TRICKS } from './activities.js';
+import { TRICKS, kendamaDone } from './activities.js';
 import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail } from './catalogue.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
 import { rideStats } from './tune.js';
 import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
-import { WORKSHOPS, STASHES } from './world.js';
+import { WORKSHOPS, STASHES, PLATES, PLATE_SET, rarity, RARITY } from './world.js';
+import { DISCS, SLINGS, sellsGear } from './gear.js';
 import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS } from './economy.js';
 
 const RIGS_KEY = 'altbike.rigs';
@@ -18,7 +19,8 @@ const RIGS_KEY = 'altbike.rigs';
 // The order here is the order parts arrive in when a build is played back.
 const FLY = { frame: [0, 1.8, 0], tyres: [-1.3, 0.5, 0], rims: [-1.4, 0.3, 0], spokes: [-1.3, 0.15, 0], hubs: [-1.2, 0, 0], cassette: [-1.3, 0, -0.2], cranks: [-1.1, 0.2, 0], chain: [-1, -0.3, 0],
   frontMech: [-0.9, 0.5, 0], rearMech: [-1.2, -0.2, -0.3], bars: [0, 0.9, 0.4], stem: [0, 1.1, 0.5], grips: [0, 0.6, 0.7], levers: [0, 0.8, 0.6], shifters: [0, 1, 0.5],
-  saddle: [0, 0.9, -0.3], brakes: [0, 0.8, 0], brakeHousing: [0, 1.1, 0.2], shiftHousing: [-0.6, 1, 0], pedals: [-1, 0.3, 0.5], cargo: [0, 0.5, 1] };
+  saddle: [0, 0.9, -0.3], brakes: [0, 0.8, 0], brakeHousing: [0, 1.1, 0.2], shiftHousing: [-0.6, 1, 0], pedals: [-1, 0.3, 0.5], cargo: [0, 0.5, 1],
+  rotors: [0, 0.6, -0.4], headset: [0, 1.2, 0.3], ringBolts: [-1.1, 0.4, 0.2], crankCaps: [-1.2, 0.1, 0.3] };
 const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 
 // changed() is called when something other than the build changes how the bike rides (a tune-up,
@@ -60,14 +62,16 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         <div><input placeholder="Name this rig" maxlength="30"><button data-do="save">Save</button><button data-do="delete">Delete</button></div>
       </div>
       <nav></nav>
+      <div class="subs"></div>
       <ul></ul>
+      <div class="padbar"></div>
     </aside>
     <div class="chip"><span></span><strong></strong></div>
     <dl></dl>
     <button class="play" data-do="play">▶ Play build</button>
     <button class="ride" data-do="ride">Ride it</button>`;
   const $ = q => ui.querySelector(q);
-  const el = { title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
+  const el = { bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
     chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('.status input') };
 
   let open = false, where = '', shop = -1, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
@@ -77,8 +81,22 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
 
   function rebuild() {
     if (bike) { scene.remove(bike); disposeBike(bike); }
-    bike = buildBike(getBuild(), { rider: false });
+    bike = buildBike(shown(), { rider: false });
     scene.add(bike);
+  }
+
+  // Trying a part on in the shop: picking a part for sale (or in the free bin) puts it on the bike on
+  // screen, and the ride numbers, without buying it. Picking it again, or its Buy button, buys it.
+  // peek is { key, slot, id } of the part being tried, or null.
+  let peek = null;
+  const tryOn = () => withPart(getBuild(), peek.slot, peek.id, (of, id) => owns(of, id) || (of === peek.slot && id === peek.id));
+  const shown = () => peek ? tryOn() : getBuild();
+  function unpeek() {
+    if (!peek) return;
+    peek = null;
+    rebuild();
+    showStats(getBuild());
+    el.parts.querySelector('.peek')?.classList.remove('peek');
   }
 
   // The groups that move when a slot changes, each with where it flies to.
@@ -112,10 +130,21 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const head = text => `<li class="head">${text}</li>`;
     return head(`Build book · ${state.book.length}/${BOOK.length}`)
       + BOOK.map(e => li(e.name, e.blurb + (!state.book.includes(e.id) && e.test(p) ? (state.free ? ' · this build fits, but not in free build' : ' · this build fits') : ''), state.book.includes(e.id))).join('')
+      + head('Finds')
+      + ['legendary', 'rare', 'common'].map(t => {
+        const all = STASHES.map((st, i) => [st, i]).filter(([st]) => rarity(st) === t), got = all.filter(([, i]) => state.found.includes(i));
+        return li(`${RARITY[t].name} stashes · ${got.length}/${all.length}`, t === 'legendary' ? 'Grail frames, hidden near the trails farthest from town'
+          + (got.length ? ': ' + got.map(([st]) => title(PARTS.frame.find(f => f.id === st.id))).join(', ') : '') : t === 'rare' ? 'Frames, hubs, rims and lost gear' : 'Parts lying in the woods', got.length === all.length);
+      }).join('')
+      + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
+        + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
       + head('Off the bike')
       + li('Disc golf', state.discBest ? `Best full round: ${state.discBest} throws` : 'No full round yet', !!state.discBest)
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
-      + li('Kendama', `${state.kendama}/${TRICKS.length} tricks: ${TRICKS.slice(0, state.kendama).map(t => t[0]).join(', ') || 'none yet'}`, state.kendama >= TRICKS.length)
+      + li('Disc bag', state.gear.discs.map(id => DISCS[id].name).join(', ') + ` · ${Object.keys(DISCS).length - state.gear.discs.length} more to find or buy`, state.gear.discs.length > 1)
+      + li('Slingshots', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to win or buy`, state.gear.slings.length > 1)
+      + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
+        + ` · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, state.kendama >= TRICKS.length)
       + li('Dominoes with Dot', state.dominoes ? `Won ${state.dominoes.won}, lost ${state.dominoes.lost}${state.dominoes.drawn ? `, drawn ${state.dominoes.drawn}` : ''}` : 'Not played yet: the table outside the café', state.dominoes?.won > 0)
       + head('Ride journal')
       + state.journal.filter(r => r.km >= 0.05).slice(0, 10).map((r, i) => li(`${i ? r.date : 'Today, this ride'} · ${r.km.toFixed(1)} km`,
@@ -124,8 +153,9 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
 
   function refresh() {
     const build = getBuild(), p = resolve(build), s = rideStats(build, conditions()), gear = gearing(p);
-    el.title.textContent = [p.frame.year, title(p.frame)].filter(Boolean).join(' ');
-    el.sub.textContent = `${p.frame.size} frame · ${p.tyres.size} · ${p.drivetrain.speeds}`;
+    const on = peek ? resolve(tryOn()) : p;   // the heading names the bike on screen, tried-on part and all
+    el.title.textContent = [on.frame.year, title(on.frame)].filter(Boolean).join(' ');
+    el.sub.textContent = `${on.frame.size} frame · ${on.tyres.size} · ${on.drivetrain.speeds}`;
     el.status.textContent = `${where} · ${state.kits} kit${state.kits === 1 ? '' : 's'} · ${state.caps} caps`;
     el.free.checked = state.free;
     if (slot === 'shop' && shop < 0) slot = 'mine';
@@ -170,13 +200,16 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && of !== 'shiftHousing').flatMap(of => Object.keys(state.owned[of]).filter(id => build[of] !== id && id !== 'none')
         .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`)));
       return head(`For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
-        + head('Free bin') + (bin ? item('data-bin', 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`) : none('Empty. It fills again after a few kilometres of riding.'))
+        + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`) : none('Empty. It fills again after a few kilometres of riding.'))
         + head('Supplies')
         + item('data-supply="kit"', `Buy · ${KIT_PRICE}`, state.caps >= KIT_PRICE, 'Tune-up kit', 'Makes one part as new')
         + item('data-supply="lube"', `Buy · ${LUBE_PRICE}`, state.caps >= LUBE_PRICE, 'Chain lube', `One use slows chain wear for ${LUBE_LASTS / 1000} km`)
         + (W.coffee ? item('data-supply="coffee"', `Buy · ${COFFEE_PRICE}`, state.caps >= COFFEE_PRICE, 'Coffee', `12% more power for ${COFFEE_LASTS / 60} minutes`) : '')
         + (W.coffee && !state.stove ? item('data-supply="stove"', `Buy · ${STOVE_PRICE}`, state.caps >= STOVE_PRICE, 'Camp stove and pot', 'For coffee outside: stop anywhere and press Enter. Twice as long at a summit or by the water') : '')
         + (W.coffee ? item('data-supply="beans"', `Buy · ${BEANS_PRICE}`, state.caps >= BEANS_PRICE, 'Bag of coffee beans', `${BEANS_POTS} pots${state.stove ? '' : ', for a camp stove'} · ${state.beans} in the bag`) : '')
+        + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
+          ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very straight' : 'straighter'} shots`, state.gear.slings.includes(id)])]
+          .filter(([, , g, , owned]) => g.price && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
         + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Stash map', 'Marks the five nearest stashes you have not found') : '')
         + head('Wheel builder')
         + item('data-service="true"', `True · ${TRUE_PRICE}`, state.caps >= TRUE_PRICE && trueNow < 0.995, 'True the wheels', `They are ${Math.round(trueNow * 100)}% true`)
@@ -215,29 +248,97 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const current = Object.keys(rigs).find(n => same(rigs[n], build));
     el.rigs.innerHTML = `<option value="">${current ? '' : 'Unsaved build'}</option>` + Object.keys(rigs).map(n =>
       `<option ${n === current ? 'selected' : ''} value="${n.replace(/"/g, '&quot;')}">${n in mine ? '' : '★ '}${n.replace(/</g, '&lt;')}</option>`).join('');
+    if (peek) { el.parts.querySelector(`[data-buy="${peek.key}"], [data-bin="${peek.key}"]`)?.classList.add('peek'); showStats(tryOn()); }
     showFocus(false);
   }
 
   // The controller's place in the list: every row you can pick or slide, not the headings or notes.
   const rows = () => [...el.parts.querySelectorAll('li')].filter(li => !li.classList.contains('head') && (!li.classList.contains('none') || li.querySelector('input')));
+  // A row with several choices on it (the lacing for each wheel) has its own highlight, moved with
+  // left and right: sub is its place among the row's choice buttons, starting on the one in use.
+  let sub = -1, rigAt = -1;
+  const choices = row => [...(row?.querySelectorAll('button:not([data-tune])') || [])];
   function showFocus(scroll) {
     const list = rows();
     focus = Math.max(0, Math.min(focus, list.length - 1));
     list.forEach((li, i) => li.classList.toggle('focus', i === focus));
+    const many = choices(list[focus]);
+    if (many.length < 2) sub = -1;
+    else if (sub < 0 || sub >= many.length) sub = Math.max(0, many.findIndex(b => b.classList.contains('on')));
+    el.parts.querySelectorAll('.sub').forEach(b => b.classList.remove('sub'));
+    if (sub >= 0) many[sub].classList.add('sub');
     if (scroll) list[focus]?.scrollIntoView({ block: 'nearest' });
+    showSubs(list);
+    showBar(list[focus], many);
+  }
+
+  // Subcategories: the headings inside a tab (Drivetrain: crankset, derailleurs, cassette, chain...).
+  // Each is { name, at }, at being the place of its first row in rows(). A strip under the tabs names
+  // them, the one the highlight is in lit; left and right on the controller jump between them.
+  function sections(list = rows()) {
+    const out = [];
+    for (const h of el.parts.querySelectorAll('li.head')) {
+      let next = h.nextElementSibling;
+      while (next && !list.includes(next) && !next.classList.contains('head')) next = next.nextElementSibling;
+      if (next && list.includes(next)) out.push({ name: h.textContent.replace(/ ·.*/, ''), at: list.indexOf(next) });
+    }
+    return out;
+  }
+  const sectionAt = (secs, i) => secs.reduce((k, s, j) => s.at <= i ? j : k, 0);
+  function showSubs(list) {
+    const secs = sections(list), now = sectionAt(secs, focus);
+    el.subs.hidden = secs.length < 2;
+    el.subs.innerHTML = secs.length < 2 ? '' : secs.map((s, j) => `<button data-sec="${s.at}" class="${j === now ? 'on' : ''}">${s.name}</button>`).join('');
+    el.subs.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function jumpSection(step) {
+    const list = rows(), secs = sections(list);
+    if (secs.length < 2) return false;
+    const j = Math.max(0, Math.min(secs.length - 1, sectionAt(secs, focus) + step)), end = secs[j + 1]?.at ?? list.length;
+    const fitted = list.slice(secs[j].at, end).findIndex(li => li.classList.contains('on'));
+    focus = secs[j].at + Math.max(0, fitted);          // on the part fitted in that slot, if there is one
+    sub = -1;
+    unpeek();
+    showFocus(true);
+    return true;
+  }
+
+  // The controller's button bar: what each button does for the row under the highlight, so nothing
+  // has to be remembered. Shown only while a controller is connected.
+  function showBar(row, many) {
+    const key = (k, what, off) => `<span class="${off ? 'off' : ''}"><kbd>${k}</kbd>${what}</span>`;
+    const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]'), tune = row?.querySelector('[data-tune]');
+    const button = row?.querySelector('button:not([data-tune])');
+    let cross = '';
+    if (slider) cross = '';
+    else if (many.length > 1 && sub >= 0) cross = many[sub].textContent.trim();
+    else if (d.buy || 'bin' in d) cross = peek?.key === (d.buy ?? d.bin) ? (button?.textContent.trim() ?? 'Buy') : 'Try it on';
+    else if (button) cross = button.textContent.trim();
+    else if (d.part) cross = row.classList.contains('on') ? '' : row.classList.contains('locked') ? 'Why not?' : 'Fit it';
+    else if (d.lace) cross = 'Next lacing';
+    const secs = sections();
+    el.bar.innerHTML = [
+      cross && key('✕', cross, row?.classList.contains('locked') && !d.part),
+      tune ? key('△', tune.disabled ? 'Tune up: no kits' : `Tune up (${state.kits} kit${state.kits === 1 ? '' : 's'})`, tune.disabled) : '',
+      key('← →', slider ? 'Adjust' : many.length > 1 ? 'Choose' : secs.length > 1 ? 'Subcategory' : 'Tab'),
+      key('L1 R1', 'Tab'), key('L2 R2', 'Rig'), key('R3', 'Free build'), key('□', 'Play build'), key('○', 'Close'),
+    ].filter(Boolean).join('');
   }
   // The tabs, in order, for L1 and R1.
   function nextTab(step) {
     const tabs = [...el.slots.querySelectorAll('[data-slot]')].map(b => b.dataset.slot);
     slot = tabs[(tabs.indexOf(slot) + step + tabs.length) % tabs.length];
     focus = 0;
+    peek = null;
+    rebuild();
     refresh();
     el.parts.scrollTop = 0;
     el.slots.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  // The controller, once a frame: d-pad or left stick moves through the list, L1 and R1 change tab
-  // (so do left and right, except on a slider, which they move), Cross picks, Triangle tunes up,
-  // Square plays the build, the right stick turns the bike, Circle closes.
+  // The controller, once a frame: d-pad or left stick moves through the list, L1 and R1 change tab,
+  // left and right jump between a tab's subcategories (or move a slider, or along a row of choices,
+  // or change tab where there are no subcategories), Cross picks, Triangle tunes up, Square plays the
+  // build, the right stick turns the bike, Circle closes. The button bar spells it out.
   function steer(pad) {
     ui.classList.toggle('pad', !!pad);
     if (!pad) return;
@@ -246,14 +347,30 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     if (n.circle) return api.close();
     yaw -= pad.lookX * 0.04;
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
-    if (n.up || n.down) { focus += n.down ? 1 : -1; showFocus(true); }
+    const many = choices(row);
+    if (n.up || n.down) { focus += n.down ? 1 : -1; sub = -1; unpeek(); showFocus(true); }
     if (n.l1 || n.r1) nextTab(n.r1 ? 1 : -1);
     else if ((n.left || n.right) && slider) {
       slider.value = +slider.value + (n.right ? 1 : -1) * +slider.step;
       slider.dispatchEvent(new Event('input', { bubbles: true }));
-    } else if (n.left || n.right) nextTab(n.right ? 1 : -1);
-    if (n.cross && row && !slider) row.click();
-    if (n.triangle) row?.querySelector('[data-tune]:not(:disabled)')?.click();
+    } else if ((n.left || n.right) && many.length > 1) {   // move along the row's choices; Cross picks one
+      sub = Math.max(0, Math.min(many.length - 1, sub + (n.right ? 1 : -1)));
+      showFocus(false);
+    } else if ((n.left || n.right) && !jumpSection(n.right ? 1 : -1)) nextTab(n.right ? 1 : -1);
+    if (n.cross && row && !slider) (many.length > 1 && sub >= 0 ? many[sub] : row).click();
+    // L2 and R2 step through the rigs (saved and stock), R3 switches free build.
+    if (n.l2 || n.r2) {
+      const opts = [...el.rigs.options].filter(o => o.value), at = opts.findIndex(o => o.selected) >= 0 ? opts.findIndex(o => o.selected) : rigAt;
+      rigAt = ((at < 0 ? (n.r2 ? -1 : 0) : at) + (n.r2 ? 1 : -1) + opts.length * 2) % opts.length;   // kept, since a rig you can't build yet leaves nothing selected
+      const to = opts[rigAt];
+      if (to) { say('Rig', to.textContent); el.rigs.value = to.value; el.rigs.dispatchEvent(new Event('change')); }
+    }
+    if (n.r3) { el.free.checked = !el.free.checked; el.free.dispatchEvent(new Event('change')); say('Free build', el.free.checked ? 'On: every part, as new' : 'Off: only what you own'); }
+    if (n.triangle) {                     // tune up the part under the highlight, or say why not
+      const tune = row?.querySelector('[data-tune]');
+      if (tune && !tune.disabled) tune.click();
+      else say('Tune up', tune ? 'You have no tune-up kits: buy one at a workshop' : 'Pick a worn part you own to tune it up');
+    }
     if (n.square) startPlay();
   }
 
@@ -318,8 +435,20 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     if (play) return stopPlay();
     // The shop counter: buying, the free bin, supplies, jobs and selling.
     const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-service]');
+    // A part for sale, picked on its row rather than its button, is tried on first.
+    const offer = deal?.dataset.buy ? shelf(shop, state).find(q => q.key === deal.dataset.buy) : deal && 'bin' in deal.dataset ? freeBin(shop, state) : null;
+    const key = deal?.dataset.buy ?? (offer && deal.dataset.bin);
+    if (offer && !e.target.closest('button') && peek?.key !== key) {
+      peek = { key, slot: offer.slot, id: offer.id };
+      rebuild();
+      refresh();
+      const misfit = why(offer.slot, PARTS[offer.slot].find(q => q.id === offer.id), getBuild());
+      return say(misfit ? `Trying it on · won't fit: ${misfit}` : `Trying it on · ${SLOTS[offer.slot]}`, deal.classList.contains('locked') ? `${title(PARTS[offer.slot].find(q => q.id === offer.id))} · not enough caps`
+        : `${title(PARTS[offer.slot].find(q => q.id === offer.id))} · pick it again to ${offer.price ? 'buy, ' + offer.price + ' caps' : 'take it'}`);
+    }
     if (deal) {
       if (deal.classList.contains('locked')) return;
+      if (offer) peek = null;               // bought: it is on the bike only if you fit it
       const d = deal.dataset;
       if (d.buy) { const o = shelf(shop, state).find(q => q.key === d.buy); state.caps -= o.price; take(o.slot, o.id, o.condition); state.bought.push(o.key); }
       if ('bin' in d) { const b = freeBin(shop, state); take(b.slot, b.id, b.condition); state.bins[shop] = restock(state); }
@@ -328,6 +457,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.supply === 'coffee') { state.caps -= COFFEE_PRICE; state.boost = COFFEE_LASTS; }
       if (d.supply === 'stove') { state.caps -= STOVE_PRICE; state.stove = true; }
       if (d.supply === 'beans') { state.caps -= BEANS_PRICE; state.beans += BEANS_POTS; }
+      if (d.gear) {                           // a disc goes in the bag and into your hand; the best slingshot is always the one used
+        const [kind, id] = d.gear.split('|'), g = (kind === 'disc' ? DISCS : SLINGS)[id];
+        state.caps -= g.price;
+        if (kind === 'disc') { state.gear.discs.push(id); state.gear.disc = id; } else state.gear.slings.push(id);
+      }
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }
       if (d.supply === 'map') {             // the five nearest stashes not yet found or shown
         state.caps -= MAP_PRICE;
@@ -337,6 +471,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.job) { const j = jobs(shop, state).find(q => q.key === d.job); state.parcels.push({ key: j.key, to: j.to, size: j.size, pay: j.pay }); onJob(j); }
       if (d.sell) { const [of, id] = d.sell.split('|'); state.caps += tradeIn(of, state.owned[of][id]); delete state.owned[of][id]; }
       if (d.service === 'true') { state.caps -= TRUE_PRICE; state.true = 1; }
+      if (offer) { rebuild(); say(d.buy ? `Bought · ${Math.round(offer.condition * 100)}% condition · in My parts` : 'Taken from the free bin', title(PARTS[offer.slot].find(q => q.id === offer.id))); }
       if (d.service === 'cold') {           // bend the stays: the frame now takes hubs of the new width
         state.caps -= COLDSET_PRICE;
         const b = getBuild();
@@ -348,6 +483,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       refresh();
       return;
     }
+    const sec = e.target.closest('[data-sec]');
+    if (sec) { focus = +sec.dataset.sec; sub = -1; showFocus(false); rows()[focus]?.scrollIntoView({ block: 'start' }); return; }
     const t = e.target.closest('[data-tune], [data-slot], [data-part], [data-do], [data-lace]');
     if (!t) return;
     const of = t.dataset.in || slot;      // the slot the clicked part belongs to
@@ -381,7 +518,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       return;
     }
     if (t.dataset.do === 'play') startPlay();
-    if (t.dataset.slot) { slot = t.dataset.slot; refresh(); }
+    if (t.dataset.slot) { slot = t.dataset.slot; if (peek) { peek = null; rebuild(); } refresh(); }
     if (t.dataset.part && of === 'paint' && !state.free && getBuild().paint !== t.dataset.part) {   // the paint booth
       if (shop < 0) return say('Paint booth', 'Repaints are done at a workshop');
       if (state.caps < PAINT_PRICE) return say('Paint booth', `A repaint costs ${PAINT_PRICE} caps`);
@@ -445,6 +582,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     },
     close() {
       if (play) stopPlay();
+      peek = null;
       if (fly?.next) setBuild(fly.next);   // don't lose a swap that was mid-flight
       fly = null;
       open = false;

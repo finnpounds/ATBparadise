@@ -426,6 +426,8 @@ const LOOT = [
   ['kit', 3], ['frame', 'schwinn-high-sierra-86', 0.4], ['saddle', 'selle-anatomica-x1', 0.9], ['tyres', 'panaracer-dart', 0.7],
 ];
 export const STASHES = [];   // { x, z, slot, id, condition } or { x, z, kits }
+// A stash goes on the minimap within STASH_SEEN metres; check.mjs holds every scattered one that close to a trail.
+export const STASH_SEEN = 150;
 {
   const trails = PATHS.filter(p => p.surface !== 'road');
   for (const [slot, id, condition] of LOOT) {
@@ -544,4 +546,143 @@ export const SUMMITS = [];
   best(scan(50, (x, z) => keepClear[cell(x, z)] === 0 ? nearestPath(x, z)[0] - 60 : 0), 5, 'deep woods', 200);
   best([...TREES].sort((a, b) => b[2] - a[2]).slice(0, 300).map(([x, z, size]) => [size, x + treeRadius(size) + 1, z]), 4, 'giant tree', 200);
   for (const [x, z, spot] of PLACES.hides) hide(x, z, spot, 30);
+}
+
+// ---- Finds (2026-12-17): more to come across, on every map. Appended after every other stash, with
+// their own dice, so no stash, cap or tree before them moves. Scattered parts in the woods (a third of
+// them frames), parts left at the dead ends of trails and on banks beside the water, lost golf discs and a slingshot
+// (gear.js FOUND_GEAR), and on each map three grail frames, as far from town as the trails go. ----
+// Grails: the frames collectors chase. A stash holding one is legendary; any other frame, a hub, a rim
+// set or a piece of gear is rare; the rest is common (rarity() below). Each tier has its own marker colour.
+export const GRAILS = ['fat-chance-yo-eddy-91', 'ritchey-p23-91', 'yeti-fro-91', 'bridgestone-xo1-92', 'bridgestone-mb0-91', 'breezer-series-1-77',
+  'salsa-ala-carte-91', 'merlin-mountain-90', 'ibis-mojo-93', 'bontrager-privateer-93', 'cannondale-beast-of-the-east-91', 'klein-attitude-91'];
+export const rarity = s => s.kits ? 'kit' : GRAILS.includes(s.id) ? 'legendary' : s.gear || ['frame', 'hubs', 'rims'].includes(s.slot) ? 'rare' : 'common';
+export const RARITY = { common: { name: 'Common', color: 0xffd23a, caps: 0 }, rare: { name: 'Rare', color: 0x3fa9ff, caps: 2 },
+  legendary: { name: 'Legendary', color: 0xc45cff, caps: 10 }, kit: { name: 'Kits', color: 0xff5a4a, caps: 0 } };
+const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sling', 'scout']];
+{
+  let seed2 = 2600 + Object.keys(MAPS).indexOf(MAP_ID) * 101;
+  const dice = () => {
+    let t = seed2 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const first = STASHES.length, mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  const taken = new Set([...STASHES.map(s => s.id), ...Object.values(STOCK)]);
+  // Each map starts the frame list at a different place, so the three maps hide different frames.
+  const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id)), grails = GRAILS.filter(id => !taken.has(id));
+  const frameAt = k => frames[(k + mapNo * 19) % frames.length];
+  let nextFrame = 0;
+  const frame = () => { for (let k = 0; k < frames.length; k++) { const f = frameAt(nextFrame++); if (!taken.has(f.id)) return f.id; } return null; };
+  const slots = ['tyres', 'bars', 'cranks', 'saddle', 'hubs', 'rearMech', 'pedals', 'rims', 'stem', 'brakes', 'grips', 'shifters', 'cassette', 'levers', 'cargo', 'headset', 'rotors', 'frontMech'];
+  let nextSlot = mapNo * 5;
+  const part = () => {
+    for (let k = 0; k < slots.length; k++) {
+      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !taken.has(q.id));
+      if (list.length) return [slot, list[(mapNo * 3 + nextSlot) % list.length].id];
+    }
+    return null;
+  };
+  let n = 0, gear = 0;
+  // What the next find holds: every third a frame, every eighth a piece of gear while any is left, every ninth kits.
+  const fill = (x, z, spot) => {
+    const condition = Math.round((0.35 + dice() * 0.6) * 100) / 100;
+    let s;
+    if (n % 8 === 3 && gear < FOUND_GEAR.length) { const [kind, id] = FOUND_GEAR[gear++]; s = { x, z, gear: kind, id, spot }; }
+    else if (n % 9 === 8) s = { x, z, kits: 3, spot };
+    else {
+      const id = n % 3 === 0 && frame(), pick = id ? ['frame', id] : part();
+      s = pick ? { x, z, slot: pick[0], id: pick[1], condition, spot } : { x, z, kits: 2, spot };
+    }
+    if (s.slot) taken.add(s.id);
+    STASHES.push(s);
+    n++;
+  };
+  const open = (x, z, gap) => dry(x, z) && !blocked(x, z) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30
+    && STASHES.every(t => Math.hypot(t.x - x, t.z - z) > gap) && Math.hypot(x - SPAWN.x, z - SPAWN.z) > 120;
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
+
+  // At the dead ends of trails: a few metres on past where the trail gives out.
+  const ends = [];
+  for (const p of trails) for (const end of [0, p.pts.length - 2]) {
+    const x = p.pts[end], z = p.pts[end + 1], back = end ? end - 2 : 2, dx = x - p.pts[back], dz = z - p.pts[back + 1], len = Math.hypot(dx, dz) || 1;
+    const alone = PATHS.every(q => q === p || q.pts.every((v, i) => i % 2 || Math.hypot(v - x, q.pts[i + 1] - z) > 15));
+    if (alone) ends.push([x + dx / len * 6, z + dz / len * 6]);
+  }
+  let got = 0;
+  for (const [x, z] of ends) if (got < 6 && open(x, z, 80)) { fill(x, z, 'trail end'); got++; }
+  // By the water: just off a trail that runs along a pond, lake or stream, on the bank.
+  got = 0;
+  const wetBy = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(x + 5 * Math.cos(a * 0.785), z + 5 * Math.sin(a * 0.785)) === 'water');
+  for (const p of trails) for (let i = 0; i < p.pts.length && got < 5; i += 6) {
+    const x = p.pts[i], z = p.pts[i + 1];
+    for (let a = 0; a < 8; a++) {
+      const sx = x + 6 * Math.cos(a * 0.785), sz = z + 6 * Math.sin(a * 0.785);
+      if (wetBy(sx, sz) && open(sx, sz, 70) && STASHES.slice(first).every(t => t.spot !== 'by the water' || Math.hypot(t.x - sx, t.z - sz) > 250)) { fill(sx, sz, 'by the water'); got++; break; }
+    }
+  }
+  // Scattered in the woods, 6 to 16 m off a trail, well apart from every other stash.
+  for (let k = 0; k < 34; k++) {
+    for (let tries = 0; tries < 300; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 6 + dice() * 10;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (open(x, z, 90)) { fill(x, z, 'in the woods'); break; }
+    }
+  }
+  while (gear < FOUND_GEAR.length) {                 // any gear not yet hidden goes deep in the scattered ones' woods
+    for (let tries = 0; tries < 300; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283;
+      const x = p.pts[i] + Math.cos(a) * 10, z = p.pts[i + 1] + Math.sin(a) * 10;
+      if (open(x, z, 60)) { const [kind, id] = FOUND_GEAR[gear]; STASHES.push({ x, z, gear: kind, id, spot: 'in the woods' }); break; }
+    }
+    gear++;
+  }
+  // The grails: three per map, near a trail as far from the town as the trails reach, far apart.
+  const far = trails.flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]))
+    .map(([x, z]) => [Math.hypot(x - TOWN[0], z - TOWN[1]), x, z]).sort((a, b) => b[0] - a[0]);
+  got = 0;
+  for (const [, x, z] of far) {
+    if (got >= 3 || got >= grails.length) break;
+    if (STASHES.slice(first).some(t => t.grail && Math.hypot(t.x - x, t.z - z) < 500)) continue;
+    for (let a = 0; a < 8; a++) {
+      const sx = x + 9 * Math.cos(a * 0.785), sz = z + 9 * Math.sin(a * 0.785);
+      if (open(sx, sz, 50)) {
+        const id = grails[(mapNo * 3 + got) % grails.length];
+        taken.add(id);
+        STASHES.push({ x: sx, z: sz, slot: 'frame', id, condition: 0.5 + 0.15 * got, spot: 'far from town', grail: true });
+        got++;
+        break;
+      }
+    }
+  }
+}
+
+// ---- Race plates: number plates from old races, nailed to trees beside the trails. A collectible:
+// each pays a couple of caps, and the whole set pays more. [{ x, z, facing, n, race }] where x, z is
+// the plate on the trunk, facing is the way it looks (toward the trail). ----
+const RACES = ['Fat Tire Classic', 'Mud Bog', 'Spring Thaw XC', 'Hammerfest', 'Enduro 50', 'Dual Slalom', 'Grassroots XC', 'Hill Climb',
+  'Night Ride', 'Kamikaze Downhill', 'Rock Garden Rumble', 'Leaf Peeper 30'];
+export const PLATE_PAY = 2, PLATE_SET = 20;
+export const PLATES = [];
+{
+  let seed3 = 4100 + Object.keys(MAPS).indexOf(MAP_ID) * 53;
+  const dice = () => {
+    let t = seed3 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const where = MAPS[MAP_ID].name.split(' ')[MAP_ID === 'fells' ? 1 : 0];
+  const order = [...TREES.keys()].map(i => [dice(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+  for (const i of order) {
+    if (PLATES.length >= RACES.length) break;
+    const [tx, tz, size] = TREES[i];
+    if (Math.max(Math.abs(tx), Math.abs(tz)) > HALF - 40) continue;
+    const [d, p, k] = nearestPath(tx, tz, p => p.surface !== 'road');
+    if (d < 3 || d > 8 || PLATES.some(q => Math.hypot(q.x - tx, q.z - tz) < 200)) continue;
+    const dx = p.pts[k] - tx, dz = p.pts[k + 1] - tz, len = Math.hypot(dx, dz), r = treeRadius(size) + 0.05;
+    const n = PLATES.length, year = 1988 + (n * 7 + Object.keys(MAPS).indexOf(MAP_ID) * 3) % 12;
+    PLATES.push({ x: tx + dx / len * r, z: tz + dz / len * r, facing: Math.atan2(dx, dz), n: 100 + Math.floor(dice() * 800), race: `${year} ${where} ${RACES[n]}` });
+  }
 }

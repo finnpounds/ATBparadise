@@ -12,7 +12,8 @@ export function tuneFor(build, condition = {}) {
   const drive = (c('chain') + c('cassette') + c('rearMech') + c('shiftHousing')) / 4;   // how clean and straight the shifting parts and cable are
   // A wheel knocked out of true rubs the brake pads once in every turn: drag, a squeal, and brakes
   // that grab and let go. Under 85% true it starts to rub.
-  const rub = Math.max(0, (0.85 - (condition.true ?? 1)) / 0.85);
+  // Disc brakes grip a rotor on the hub, so a wobbly rim rubs nothing.
+  const disc = p.brakes.type === 'disc', rub = disc ? 0 : Math.max(0, (0.85 - (condition.true ?? 1)) / 0.85);
   // float: how well the tyre rides on top of soft ground, 0 at 32 mm wide to 1 at 60 mm.
   // The numbers are centred on a 53 mm, fairly knobby tyre.
   // Handling from the frame. Trail (how far the tyre's contact patch sits behind where the steering
@@ -40,7 +41,12 @@ export function tuneFor(build, condition = {}) {
     eff: 0.88 + 0.08 * c('chain') + 0.04 * c('cassette'),    // a dirty chain and worn cogs waste effort
     aero: 1.15 - 0.3 * (layout(p).lean - 10) / 52,          // sitting upright catches more wind
     // Mismatched levers lose power, and so do worn pads, a gummed-up cable, a worn rim and a bent wheel.
-    brake: p.brakes.power * gear.brake * (0.6 + 0.4 * c('brakes')) * (0.85 + 0.15 * c('brakeHousing')) * (0.85 + 0.15 * c('rims')) * (1 - 0.3 * rub),
+    // A disc brake's power grows with its rotor (160 mm is the reference); it never touches the rim, and a
+    // hydraulic one has no cable to gum up.
+    brake: p.brakes.power * gear.brake * (0.6 + 0.4 * c('brakes')) * (p.brakes.hydraulic ? 1 : 0.85 + 0.15 * c('brakeHousing'))
+      * (disc ? (p.rotors.size / 160) * (0.85 + 0.15 * c('rotors')) : (0.85 + 0.15 * c('rims')) * (1 - 0.3 * rub)),
+    // Wet rims lose much of a rim brake's bite until the pads wipe them; a rotor sheds water and keeps it.
+    wetBrake: disc ? 0.05 : 0.4,
     squeal: c('brakes') < 0.6 || rub > 0.15,                 // glazed pads squeal, and so does a rim rubbing them
     rub,                                                     // 0 for true wheels, up to 1
     wheel: wheelStrength(p),                                 // how well the wheels hold true
@@ -48,6 +54,7 @@ export function tuneFor(build, condition = {}) {
     quick: clampTo(0.07 / Math.max(0.03, trail) * 1.07 / wheelbase * clampTo((100 / L.stemLength) ** 0.25, 0.85, 1.2), 0.7, 1.4),
     lift: clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4),
     wheelbase,
+    bbHeight: L.bb[1],                                       // m off the ground: a low bottom bracket strikes its pedals sooner in corners
     knob: p.tyres.knob,                                      // knobs shed mud: wet trails cost them less grip
     soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi),   // fat, soft tyres soak up the chatter
     trail,

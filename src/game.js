@@ -1,5 +1,6 @@
 // The player's progress: the build on the bike, the parts they own and what shape each is in,
 // tune-up kits, caps, and what has been found. Kept in the browser between visits.
+import { freshGear } from './gear.js';
 import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
 import { MAP_ID } from './maps.js';
 
@@ -23,6 +24,7 @@ const fresh = () => ({
   best: {},        // best time for each sprint, in seconds, by name
   golds: [],       // sprints finished inside the par time
   summits: [],     // summits reached, by index
+  plates: [],      // race plates taken off the trees, by index (world.PLATES)
   waypoint: null,  // { x, z } set on the full map
   settings: { rumble: true, volume: 0.6, view: 'normal' },   // view: near, normal or far (main.js VIEWS)
   odo: 0,          // metres ridden; shops restock as it grows
@@ -38,9 +40,13 @@ const fresh = () => ({
   discBest: null,  // fewest throws for a full round of disc golf
   biathlonBest: null,   // fastest biathlon, seconds, penalties included
   stove: false,    // a camp stove, for coffee outside
+  gear: freshGear(),  // discs and slingshots (gear.js)
   beans: 0,        // pots of coffee left in the bag of beans
   brewedAt: [],    // summits where coffee has been made, by index
-  kendama: 0,      // kendama tricks landed, in order (activities.js TRICKS)
+  kendama: 0,      // how many kendama goals are done (kendama.js GOALS); the first game counted its tricks in order
+  kendamaDone: null,   // the kendama goals done, by id (made from the count above for old saves)
+  kendamaTut: 0,       // big cups caught with the first-visit cues showing (they stop at 3)
+  kendamaBest: null,   // { line, mosh }: the longest clean kendama line, the most moshikame in a row
   book: [],        // build book entries done, by id (buildbook.js)
   shooed: [],      // flocks of geese shooed, as "flock:restock", so each pays once a restock
   journal: [],     // past rides, newest first: { date, km, climb, top, mins, trails }
@@ -73,6 +79,12 @@ export function take(slot, id, condition, remember = true) {
 // part it is missing is given (worn), so nobody loses their bike.
 {
   for (const slot in SLOTS) state.owned[slot] ??= {};
+  // Parts whose id changed when a spec was corrected (2026-12-17: 105 R7000 is made up to 11-32, not 11-34).
+  for (const [slot, from, to] of [['cassette', 'shimano-105-r7000-11-34', 'shimano-105-r7000-11-32']]) {
+    if (from in state.owned[slot]) { state.owned[slot][to] = state.owned[slot][from]; delete state.owned[slot][from]; }
+    if (state.build?.[slot] === from) state.build[slot] = to;
+    for (const g of state.got ?? []) if (g.slot === slot && g.id === from) g.id = to;
+  }
   const groups = state.owned.drivetrain;
   delete state.owned.drivetrain;
   for (const id in groups ?? {}) take('drivetrain', id, groups[id], false);

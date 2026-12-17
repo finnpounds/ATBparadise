@@ -8,13 +8,14 @@ const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped,
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
   ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down (dab) to catch a slide'],
   ['C held hard', 'Stoppie; steer while up on the front wheel to nose-pivot'],
-  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike']];
+  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike'], ['Disc golf', 'Q E hyzer, anhyzer · R backhand or forehand · 2 changes disc · let go with the needle in the green']];
 const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal; back to lean back (wheelie, or a manual when coasting), or to back up when stopped'],
   ['Right stick', 'Camera'], ['Square', 'Stand; tap it into a dip to pump; held in the air, steer for a tabletop'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
   ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper; at a minigame: a start card (Cross · Triangle · Circle); in a race: give it up'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Create · Touchpad · Options', 'Parts · map · settings (Options also closes them)'],
-  ['In the parts', 'D-pad or left stick to move, L1 R1 to change tab, Cross to pick, Triangle to tune up, Square to play the build, right stick to turn the bike, Circle to close'],
-  ['Off the bike', 'Left stick aim · hold Cross to throw · Circle or Options back on the bike'],
+  ['In the parts', 'D-pad or left stick to move, L1 R1 to change tab, left and right to jump between subcategories (or along a row of choices, like lacing), Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, L2 R2 rigs, R3 free build, right stick to turn the bike, Circle to close'],
+  ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options back on the bike'],
+  ['Disc golf', 'L1 R1 hyzer, anhyzer · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;

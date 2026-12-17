@@ -39,12 +39,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
-| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?still`, `?size=400`, `?view=front`, `?zoom=4&at=x,y,z`. |
+| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
+| `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
+| `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the tama's flight and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
@@ -77,6 +79,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   ground get their own level plot in world.js.
 - Slickrock is its own surface (`rock`): fast and grippy, ridden like pavement by the tyres. Rock trails
   are marked with white painted dashes, since they wear no line.
+- More to find (Finn, 2026-12-17: "more of all of that"): about 45 more stashes per map, appended after the rest with their
+  own dice (trail dead ends, banks by the water, scattered in the woods, three grail frames near the trails farthest from town),
+  four found-only pieces of gear (Zone, Roc3, River discs; Scout slingshot), and 12 race plates nailed to trees by the trails
+  (`PLATES`, `state.plates`; 2 caps each, 20 for the set). Stashes have a rarity (`rarity()` in world.js): common gold, rare blue
+  (frames, hubs, rims, gear, +2 caps), legendary violet (`GRAILS`, +10 caps), kits red. The Book tab counts each tier and the plates.
 - Found and bought parts go straight to the inventory; it opens anywhere. Nothing is hauled back.
 - Shops (Finn, 2026-12-16: "build everything in with the co-ops and shops, perhaps even make more of
   them"): nine workshops, each selling parts from its own specialty, with a free bin, supplies (kits,
@@ -114,8 +121,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   work at once; the settings screen (`src/settings.js`) lists both. Every screen works from the controller
   (2026-12-17): Options closes whatever is open, and the settings screen has Map, Parts and "Back to a path"
   buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
-  when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build.
+  when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build,
+  left/right jump between a tab's subcategories (shown as a strip under the tabs; landing on the fitted part), or move
+  along a row of choices (lacing) for Cross to pick, L2/R2 step through rigs, R3 switches free build. With a controller
+  connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
+  Naming and saving a rig still needs the keyboard.
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
+- Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
+  Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
+  tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.
 - My parts opens with "Recently acquired" (Finn, 2026-12-17): the last eight parts found, bought or taken
   from a free bin, newest first, with how many km ago (`state.got`, written by `take()` in game.js).
 - The minimap (ahead is up) has N E S W round its rim, turning with it; the full map (north up) has them
@@ -146,19 +160,36 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.owned.shiftHousing` is the same object as `brakeHousing`). Shift (compressionless) housing is locked off
   the brakes; coiled brake housing on indexed gears shifts vaguely; drag slows shifts and softens brakes; grit
   wears unsealed cables. Housing is drawn on the bike in its colour, with bare wire between frame stops.
+  Routing follows the frame's era (`routing` in catalogue.js, looks only): 'top' for 26" frames from 1988 to 1999 (all three
+  cables along the top tube, rear derailleur down the drive-side seat stay, top-pull front derailleur), 'down' otherwise
+  (gear cables under the down tube, round a guide under the bottom bracket, rear along the chain stay), 'internal' for the Klein.
+  Every housing end has a ferrule; stops and guides are brazed on in frame paint; front cantis end at a headset hanger, rear
+  ones at a hanger on the seat-stay bridge. Rear brakes stand square to the seat stays, front ones upright.
 - The drivetrain is six slots (crankset, front and rear derailleur, cassette, chain, shifters) and brakes
   have a levers slot (2026-12-17). Groupsets still exist as found boxes and rig shorthand (`drivetrain:`);
   they unpack into parts, and old saves are unpacked on load. A part that physically can't go on is locked
   with the reason (tyre wheel size, cassette vs hub fitting, levers and shifters vs flat or drop bars);
   a part that goes on but doesn't suit the rest is allowed, and `gearing()` says what it costs (lost gears,
   slower or jumpy shifts, weak brakes). Friction shifters work with anything.
+- Disc brakes, doubles and hardware (Finn, 2026-12-17: "Add disc brakes ... a 2x situation ... extractor caps and chainring
+  bolts"). Brakes of `type: 'disc'` need frame `mounts` of 'disc' or 'both' (rim brakes need 'rim' or 'both'), a hub with a
+  `disc` mount and a rotor (the Rotors slot, on the Brakes tab; Center Lock rotors only on Center Lock hubs). Hydraulic brakes
+  need their own maker's levers (`hose`) and flat bars; cable discs have a lever pull like rim brakes. Discs don't rub on a
+  bent wheel, wear rotors instead of rims, and keep their bite in the wet (`wetBrake`). Doubles are cranks with two rings and
+  2x front derailleurs (small `capacity`). Headset (Cockpit tab) matches the steerer; chainring bolts and crank caps (Drivetrain
+  tab; caps match the crank's `spindle`) are looks only.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
   6 m/s), or stopped with a camp stove opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
   Space/1 or Cross, 2 or Triangle; Esc or Circle closes it). The range offers practice (five cans now, no clock) or the biathlon race.
   The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up does not restart until you leave its gate. Aim with A D W S or the left stick, hold Space or
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
-  Kendama by the water: a bench (`KENDAMA` in venues.js); press in the green window three times running to land a trick and
-  open the next of eight. Places to play show on both maps as icons in white discs (`icon` on a mark).
+  Kendama by the water: a bench (`KENDAMA` in venues.js). Redesigned 2026-12-17 ("something feels off about it") after Finn's
+  kendama projects (Trick Space, the journal): the tama flies on its string; hold to bend the knees, let go to pull, the stick
+  picks the cup or spike, press again to meet it as it comes down. Spike and tama-grip catches need the hole the right way
+  round; lighthouse is balanced with the stick. Catches chain into lines (Around Japan, Around the World called out),
+  moshikame is counted, and 11 goals pay once (`state.kendamaDone`; old saves keep the tricks they had). Finn found the first
+  catch windows (100-130 ms) too hard: they are now about 400 ms at a middle pull (check.mjs holds them at 250 ms or more). A ring
+  round the target lights green when pressing now would land; first-visit cues run until three big cups (`state.kendamaTut`). Places to play show on both maps as icons in white discs (`icon` on a mark).
   While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
   ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
@@ -166,6 +197,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
   closes the line wins, a blocked game goes to fewer pips. Changes: a deal with no doubles is redealt, and Dot does not see
   your hand (her playouts deal the unseen tiles at random). A win pays 5 caps the first time, 2 after.
+- Gear (Finn, 2026-12-17: "be able to find better slingshots and better discs"): four discs, putter to distance driver (Aviar, Buzzz,
+  Leopard, Destroyer), and four slingshots (forked stick, Daisy B52, Wrist-Rocket, Black Widow). Two discs lie lost in the rough by
+  the course (`LOST` in venues.js; ride over them), the B52 is the prize for the first clean five at the range, and the rest are sold
+  at every other workshop. △ or 2 changes disc in disc golf; the best slingshot owned is always the one used. Slingshots fly
+  as before; discs fly on their printed flight numbers (below).
+- Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
+  look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
+  fade rolls it hyzer as it slows; airspeed, so wind changes both) and a skid on landing. A throw: aim, aim up/down (W S, stick,
+  d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then hold to draw power and let go with the accuracy needle in
+  the green (it swings wider the harder you throw; past full is a little farther and much wilder). A gold line shows the flight in
+  still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
+  (Finn asked for a putting view): finer power, steadier needle, camera at eye level zoomed on the basket. Wind is new each hole.
+  `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
+  shows after each hole and at the end; `state.discHoles` keeps each hole's best.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
@@ -186,7 +231,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 
 A deeper parts stage (Finn, 2026-12-16: "might be fun in the future... but right now, the simplicity of it
 is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came 2026-12-17): more of the bike drawn
-and choosable: lugged frames, cantilever hangers, headsets, front hubs, disc brakes. Not now.
+and choosable: lugged frames, cantilever hangers, front hubs. Not now.
 Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
 more of the Fells, a trick list (the moves exist; a list to work through does not), seasons, menus that work from the controller, and
