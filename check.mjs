@@ -668,6 +668,18 @@ console.log('\nRiding moves on flat pavement:');
     });
     console.log(`  biathlon range by ${RANGE.trail}: cans ${Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]).toFixed(0)} m out, hit at full draw aiming ${down.map(p => p == null ? 'never' : (p * 57.3).toFixed(1) + '°').join(', ')} up; flag ${Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]).toFixed(0)} m away`);
     expect(down.every(p => p != null), 'a can on the biathlon range cannot be hit');
+    // Sighted in: with every slingshot, a full-draw stone with the reticle dead on a can hits it.
+    const { sightIn } = await import('./src/throws.js'), { SLINGS } = await import('./src/gear.js');
+    const dist = Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]);
+    const dead = Object.values(SLINGS).map(g => RANGE.cans.filter(c => {
+      const yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]), pitch = Math.atan2(c[1] + 0.06 - eye[1], Math.hypot(c[0] - eye[0], c[2] - eye[2]));
+      const s = launch('stone', ...eye, yaw, sightIn(pitch, g, dist), 1, g);
+      let a = [s.x, s.y, s.z], best = 9;
+      while (!step(s, 1 / 240, world)) { best = Math.min(best, passBy(a, [s.x, s.y, s.z], [c[0], c[1] + 0.06, c[2]])); a = [s.x, s.y, s.z]; }
+      return best < 0.03;
+    }).length);
+    console.log(`  reticle dead on at full draw: ${dead.join(', ')} of 5 cans hit, by slingshot`);
+    expect(dead.every(n => n === 5), 'the slingshot is not sighted in on the cans');
   }
   // Gear: each better disc flies farther than the last at full power on flat ground, and each better
   // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.

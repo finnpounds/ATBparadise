@@ -140,3 +140,17 @@ export function basket(p, [px, py, pz], bx, by, bz) {
   if (r < 0.06 && up < BASKET.tray) { bounce(0.15); return 'pole'; }
   return null;
 }
+
+// The slingshot is sighted in for the cans: the launch pitch that puts a full-draw stone from g on the
+// line of sight (pitch, from the eye) dist metres out.
+const nowhere = { height: () => -1e4, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e6 };
+export function sightIn(pitch, g, dist) {
+  const want = Math.tan(pitch) * dist;
+  let lo = pitch - 0.05, hi = pitch + 0.2;
+  for (let i = 0; i < 20; i++) {
+    const m = (lo + hi) / 2, q = launch('stone', 0, 0, 0, 0, m, 1, g);
+    while (q.z < dist && !step(q, 1 / 240, nowhere));
+    if (q.y < want) lo = m; else hi = m;
+  }
+  return (lo + hi) / 2;
+}
