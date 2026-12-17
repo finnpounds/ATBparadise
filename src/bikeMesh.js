@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -105,6 +105,9 @@ export function buildBike(build, { rider = true } = {}) {
   }
 
   // Wheels: tyre (with knobs if it has them), rim, spokes and hub. Each spins about its axle.
+  // Disc brakes: a rotor on each hub (the build's rotors, or a plain 160 if it has none) and a caliper behind
+  // the fork leg and on the seat stay.
+  const disc = brakes.type === 'disc' ? (parts.rotors && parts.rotors.id !== 'none' ? parts.rotors : { size: 160, mount: '6-bolt', style: 'round' }) : null;
   const wheel = (parent, at) => {
     const spin = new THREE.Group();
     spin.position.copy(at);
@@ -134,6 +137,7 @@ export function buildBike(build, { rider = true } = {}) {
       tube(spokes, sm, 0.0012, v(x, Math.cos(h) * 0.022, Math.sin(h) * 0.022), v(x * 0.15, Math.cos(a) * r, Math.sin(a) * r), 4);
     }
     fit('hubs', spin, hubMesh(parts.hubs, mat, { rear: at === rear, holes: n }));
+    if (disc) fit('rotors', spin, rotorMesh(disc, mat), v(ROTOR_X, 0, 0));
     return spin;
   };
   const rearWheel = wheel(bike, rear), frontWheel = wheel(steer, rel(front));
@@ -206,7 +210,7 @@ export function buildBike(build, { rider = true } = {}) {
   const crank = new THREE.Group();
   crank.position.copy(bb);
   bike.add(crank);
-  fit('cranks', crank, crankset(parts.cranks, mat, { crank: CRANK, armX: 0.072 }));
+  fit('cranks', crank, crankset(parts.cranks, mat, { crank: CRANK, armX: 0.072, bolts: parts.ringBolts, caps: parts.crankCaps }));
   const rings = [...dt.rings].sort((a, b) => b - a), ringX = i => -0.045 - (rings.length - 1 - i) * 0.007;
   const pedals = [-1, 1].map(s => {            // s = -1 is the right side; its crank starts pointing down
     tube(part('pedals', crank), metal, 0.005, v(s * 0.075, s * CRANK, 0), v(s * PEDAL_X, s * CRANK, 0));   // pedal axle
@@ -242,8 +246,19 @@ export function buildBike(build, { rider = true } = {}) {
   // straddle yoke clears the fork crown, as a real front cantilever's does.
   const stayUp = stayTop.clone().sub(rear).normalize();
   const qf = new THREE.Quaternion(), qr = new THREE.Quaternion().setFromUnitVectors(UP, stayUp);
-  fit('brakes', steer, brakeSet(brakes, mat), frontBrake).quaternion.copy(qf);
-  fit('brakes', bike, brakeSet(brakes, mat), rearBrake).quaternion.copy(qr);
+  let frontCaliper, rearCaliper;
+  if (disc) {                       // calipers behind the fork leg and between the stays, astride the rotors
+    const R = (disc.size ?? 160) / 2000, turn = (d, a) => v(0, d.y * Math.cos(a) + d.z * Math.sin(a), -d.y * Math.sin(a) + d.z * Math.cos(a));
+    const leg = rel(crown).sub(rel(front)).setX(0).normalize(), stay = stayTop.clone().sub(rear).setX(0).normalize();
+    const fd = turn(leg, 0.55), rd = turn(stay, -0.4);
+    fit('brakes', steer, discCaliper(brakes, mat, { R, dir: fd }), rel(front).add(v(ROTOR_X, 0, 0)));
+    fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd }), rear.clone().add(v(ROTOR_X, 0, 0)));
+    frontCaliper = rel(front).add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
+    rearCaliper = rear.clone().add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(rd, R + 0.014);
+  } else {
+    fit('brakes', steer, brakeSet(brakes, mat), frontBrake).quaternion.copy(qf);
+    fit('brakes', bike, brakeSet(brakes, mat), rearBrake).quaternion.copy(qr);
+  }
   const onBrake = (c, q, x, y) => c.clone().add(v(x, y, 0).applyQuaternion(q));   // a point on a brake, in its group
 
   // Cables, routed the way real frames route them. Housing runs from each lever and shifter to a stop
@@ -304,7 +319,8 @@ export function buildBike(build, { rider = true } = {}) {
     if (leverAt[1] && leverAt[-1]) {
       const bf = part('brakeHousing', steer), br = part('brakeHousing', bike), hw = part('brakes', steer), hwr = part('brakes', bike);
       // Front.
-      if (vb) housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], noodle(frontBrake, qf), 0.1), noodle(frontBrake, qf).add(v(0, 0.05, 0.01)), noodle(frontBrake, qf)]);
+      if (disc) housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], frontCaliper, 0.1), frontCaliper.clone().add(v(0, 0.07, 0.02)), frontCaliper]);   // a disc's line runs all the way to the caliper
+      else if (vb) housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], noodle(frontBrake, qf), 0.1), noodle(frontBrake, qf).add(v(0, 0.05, 0.01)), noodle(frontBrake, qf)]);
       else {
         // The headset hanger: a plate under the top nut reaching forward, housing in its top, wire out below.
         const sq = perp(rel(headTop).sub(rel(headBot)).normalize(), v(0, 0, 1)), up = rel(headTop).sub(rel(headBot)).normalize();
@@ -324,7 +340,8 @@ export function buildBike(build, { rider = true } = {}) {
       const sx = s => along(rear.clone().add(side(s)), stayTop.clone().add(v(s * (f.triple ? 0.024 : 0.012), 0, 0)), t);
       tube(fr2, paint, 0.0065 * k, sx(-1), sx(1));
       const out = tt.exit, back2 = out.clone().addScaledVector(ttDir, -0.05).add(v(0.012, -0.01, 0));
-      if (vb) housing(br, 'brakeHousing', [out, back2, noodle(rearBrake, qr).add(v(0, 0.06, 0.02)), noodle(rearBrake, qr)]);
+      if (disc) housing(br, 'brakeHousing', [out, back2, rearCaliper.clone().addScaledVector(stayUp, 0.12).add(v(0.01, 0, 0)), rearCaliper]);
+      else if (vb) housing(br, 'brakeHousing', [out, back2, noodle(rearBrake, qr).add(v(0, 0.06, 0.02)), noodle(rearBrake, qr)]);
       else {
         // The hanger on the seat-stay bridge, just above the straddle yoke, its tab reaching back.
         const back = perp(stayUp, v(0, 0, -1));

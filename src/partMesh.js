@@ -217,22 +217,44 @@ function cagePlate(a, b, ra, rb, pinch = 0.2, wave = 0) {
 // ---- drivetrain ----
 
 // Chainrings, spider and both arms. Origin on the axle. The right arm points down (-y) at x = -armX.
-export function crankset(part, M, { crank = 0.17, armX = 0.072 } = {}) {
+// bolts and caps are the build's chainring bolts and crank caps (Hardware tab), when it has them.
+export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, caps = null } = {}) {
   const g = new THREE.Group(), alloy = M(part.color ?? SILVER), bolt = M(STEEL), st = look(part);
   const rings = [...(part.rings ?? [40])].sort((a, b) => b - a), n = rings.length, arms = part.arms ?? 5;
   const ringX = i => -0.045 - (n - 1 - i) * 0.007;
   const modern = arms === 4 && (part.year ?? 0) >= 2010 || part.color === 0x26262a;
   // Bolt circles: 110/74 on the early triples, 94/58 once the granny went to 22 or less, 104/64 on 4-arm cranks.
-  const outer = Math.min(rings[n - 1] * TOOTH - 0.012, arms === 4 ? 0.052 : n > 1 && rings[n - 1] <= 22 ? 0.047 : n === 1 ? 0.065 : 0.055);
+  // The smallest ring of a triple, or of a double whose small ring is too small for the outer circle, bolts to
+  // the inner circle behind the spider.
+  const std = arms === 4 ? 0.052 : n > 1 && rings[n - 1] <= 22 ? 0.047 : n === 1 ? 0.065 : 0.055;
+  const low = n > 1 && rings[n - 1] * TOOTH < std + 0.012, onOuter = low ? rings.slice(0, n - 1) : rings;
+  const outer = Math.min(onOuter[onOuter.length - 1] * TOOTH - 0.012, std);
   const inner = arms === 4 ? 0.032 : n > 1 && rings[n - 1] <= 22 ? 0.029 : 0.037;
+  const dark = M(BLACK), hardware = M(bolts?.color ?? STEEL), capKind = { extractor: 'pins', dust: 'dust', bolt: 'hex' }[caps?.style];
+  const capM = caps?.color != null ? M(caps.color) : hardware;
+  // The extractor cap in each arm's boss: threads for the crank puller, closed by a dust cap with two pin holes
+  // (older Shimano and SunTour) or a self-extracting cap with an 8 mm hex socket (XTR, later XT, Cook Bros).
+  const cap = (s, x, kind) => {
+    discX(g, dark, 0.0118, 0.0012, s * (x - 0.0004), 0, 0, 14);          // the shadow line round the recess
+    kind = capKind ?? kind;
+    discX(g, capM, 0.0105, 0.0026, s * x, 0, 0, 14);
+    if (kind === 'hex') discX(g, dark, 0.0046, 0.0012, s * (x + 0.0009), 0, 0, 6);
+    else if (kind === 'dust') box(g, dark, [0.0012, 0.012, 0.0018], [s * (x + 0.0009), 0, 0]);   // a plain dust cap with a coin slot
+    else for (const k of [-1, 1]) discX(g, dark, 0.0016, 0.0012, s * (x + 0.0009), k * 0.0055, 0, 5);
+  };
   rings.forEach((teeth, i) => {
-    const granny = n === 3 && i === 2, pitch = teeth * TOOTH;
+    const granny = low && i === n - 1, pitch = teeth * TOOTH;
     const hole = st.arm === 'hollow' ? 0.024 : Math.max((granny ? inner : outer) - 0.007, pitch - (granny ? 0.016 : 0.022));
     put(g, gearGeometry(teeth, hole, 0.0028), i === 0 && n > 1 ? alloy : M(part.color === 0x26262a ? 0x3a3a3e : STEEL), [ringX(i), 0, 0]);
     // tabs from the bolt circle out to each ring
     for (let k = 0; k < arms; k++) {
       const a = (k / arms) * Math.PI * 2 + 0.3, r0 = granny ? inner : outer;
       if (hole > r0) bar(g, M(STEEL), 0.012, 0.0028, v(ringX(i), Math.cos(a) * (r0 - 0.003), Math.sin(a) * (r0 - 0.003)), v(ringX(i), Math.cos(a) * (hole + 0.003), Math.sin(a) * (hole + 0.003)));
+    }
+    // Shift pins and ramps on the inside of a Hyperglide-era big ring, to lift the chain up.
+    if (i === 0 && n > 1 && (part.year ?? 2000) >= 1990) for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + 0.9;
+      discX(g, hardware, 0.0013, 0.004, ringX(0) + 0.002, Math.cos(a) * (pitch - 0.008), Math.sin(a) * (pitch - 0.008), 5);
     }
   });
   const sx = n > 1 ? ringX(1) : ringX(0) - 0.003;
@@ -242,19 +264,28 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072 } = {}) {
     const sw = st.arm === 'xtr' || st.arm === 'hollow4' ? 0.015 : st.arm === 'cook' ? 0.008 : 0.011;
     bar(g, st.arm === 'cook' ? M(0x9a9ea6) : alloy, sw, 0.006, v(sx, c * 0.016, s * 0.016), v(sx, c * outer, s * outer));
     if (st.arm === 'cook') discX(g, M(0x9a9ea6), 0.006, 0.006, sx, c * outer, s * outer, 8);   // Cook's separate star spider
-    discX(g, bolt, 0.0042, (n - 1) * 0.007 + 0.006, ringX(0) + (n - 1) * 0.0035, c * outer, s * outer, 6);
-    if (n === 3) discX(g, bolt, 0.0035, 0.008, ringX(2), c * inner, s * inner, 6);
+    // Chainring bolts: a sleeve nut through the rings, a domed head with a hex socket outside, a slotted nut behind.
+    const last = low ? n - 2 : n - 1;
+    discX(g, bolt, 0.0042, (ringX(last) - ringX(0)) + 0.006, (ringX(0) + ringX(last)) / 2, c * outer, s * outer, 6);
+    discX(g, hardware, 0.0054, 0.0022, ringX(0) - 0.0027, c * outer, s * outer, 10);
+    discX(g, dark, 0.002, 0.0012, ringX(0) - 0.0039, c * outer, s * outer, 6);
+    discX(g, hardware, 0.0048, 0.0022, Math.max(sx, ringX(last)) + 0.0042, c * outer, s * outer, 6);
+    if (low) {                                   // the small ring's bolts go in from behind
+      discX(g, bolt, 0.0035, 0.008, ringX(n - 1), c * inner, s * inner, 6);
+      discX(g, hardware, 0.0045, 0.002, ringX(n - 1) + 0.0035, c * inner, s * inner, 10);
+      discX(g, dark, 0.0017, 0.001, ringX(n - 1) + 0.0046, c * inner, s * inner, 6);
+    }
   }
-  if (n === 3) for (let k = 0; k < arms; k++) {  // the granny ring's own little bolt circle
+  if (low) for (let k = 0; k < arms; k++) {      // the small ring's own little bolt circle
     const a = (k / arms) * Math.PI * 2 + 0.3;
-    bar(g, alloy, 0.008, 0.005, v(ringX(2), 0, 0), v(ringX(2), Math.cos(a) * inner, Math.sin(a) * inner));
+    bar(g, alloy, 0.008, 0.005, v(ringX(n - 1), 0, 0), v(ringX(n - 1), Math.cos(a) * inner, Math.sin(a) * inner));
   }
   // Arms, by style (LOOK): a flat taper from a round boss to the pedal eye, or Cook Bros' round tubes.
   if (st.arm === 'cook') for (const s of [-1, 1]) {
     rod(g, alloy, 0.0105, v(s * armX, 0, 0), v(s * armX, s * crank, 0), 10, 0.0088);
     discX(g, alloy, 0.018, 0.019, s * armX, 0, 0, 14);
     discX(g, alloy, 0.013, 0.016, s * armX, s * crank, 0, 10);
-    discX(g, M(STEEL), 0.009, 0.004, s * (armX + 0.009), 0, 0, 10);
+    cap(s, armX + 0.0095, 'hex');
   } else {
     const wide = { xtr: [0.019, 0.011, 0.012], hollow4: [0.02, 0.012, 0.015], hollow: [0.022, 0.013, 0.017] }[st.arm] ?? (modern ? [0.019, 0.012, 0.013] : [0.016, 0.009, 0.013]);
     const [w0, w1, depth] = wide, arm = new THREE.Shape();
@@ -275,12 +306,25 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072 } = {}) {
         face.rotateY(s * Math.PI / 2); if (s < 0) face.rotateX(Math.PI);   // facing outwards on both sides
         put(g, face, M(0xe4e7ec), [s * (armX + depth / 2 + 0.0021), 0, 0]);
       }
-      discX(g, M(STEEL), 0.009, 0.004, s * (armX + depth / 2 + 0.003), 0, 0, 10);   // crank bolt cap
+      if (st.arm === 'hollow') {                 // two-piece crank: a preload cap and two pinch bolts on the left; the right arm's spindle is flush
+        if (s > 0) {
+          discX(g, caps?.color != null ? capM : dark, 0.0105, 0.003, armX + depth / 2 + 0.003, 0, 0, 12);
+          for (const k of [-1, 1]) discX(g, dark, 0.0018, 0.001, armX + depth / 2 + 0.0047, k * 0.004, 0, 5);
+          for (const y of [0.026, 0.036]) {
+            rod(g, hardware, 0.0022, v(armX, y, -w0 - 0.003), v(armX, y, w0 + 0.003), 6);
+            discX(g, hardware, 0.0032, 0.004, armX, y, w0 + 0.004, 6).rotation.set(Math.PI / 2, 0, 0);
+          }
+        } else discX(g, M(STEEL), 0.011, 0.002, -(armX + depth / 2 + 0.002), 0, 0, 12);
+      } else cap(s, armX + depth / 2 + 0.0028, st.arm === 'xtr' || st.arm === 'hollow4' ? 'hex' : 'pins');
       discX(g, M(STEEL), w1 * 0.55, 0.002, s * (armX + depth / 2 + 0.002), s * crank, 0, 8);   // pedal thread insert
     }
   }
   bar(g, alloy, 0.016, 0.006, v(-0.064, 0, 0), v(sx, 0, 0));          // the arm's root, out to the spider
   discX(g, M(STEEL), 0.008, armX * 2, 0, 0, 0, 8);                     // the bottom-bracket spindle (hidden in the frame on a bike)
+  if (st.arm === 'hollow') for (const s of [-1, 1]) {                   // external bearing cups, outside the 68 mm shell
+    discX(g, dark, 0.0205, 0.011, s * 0.0405, 0, 0, 16);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box(g, dark, [0.009, 0.003, 0.003], [s * 0.0405, Math.cos(a) * 0.0215, Math.sin(a) * 0.0215], [a, 0, 0]); }
+  }
   return bake(g);
 }
 
@@ -693,11 +737,88 @@ export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes
   discX(g, steel, 0.007, 0.02, flangeX + 0.017, 0, 0, 8);                  // locknut and axle end, left
   discX(g, steel, 0.007, 0.012, -flangeX - 0.012, 0, 0, 8);
   if (rear) discX(g, M(0x3a3a3e), 0.0165, 0.036, -flangeX - 0.018, 0, 0, 12);   // freehub body (the cassette sits on it)
+  if (part.disc === '6-bolt') {                 // the rotor mount: a six-lobed boss on the left
+    discX(g, c, 0.017, 0.005, ROTOR_X - 0.003, 0, 0, 12);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; discX(g, c, 0.006, 0.005, ROTOR_X - 0.003, Math.cos(a) * 0.022, Math.sin(a) * 0.022, 8); }
+  } else if (part.disc === 'centerlock') discX(g, M(0x3a3a3e), 0.0175, 0.009, ROTOR_X - 0.004, 0, 0, 20);   // splined centre lock
   // quick release: a cam lever on the left, a nut on the right
   const qx = flangeX + 0.03;
   discX(g, steel, 0.009, 0.008, qx, 0, 0, 10);
   bar(g, steel, 0.012, 0.005, v(qx + 0.003, 0, 0), v(qx + 0.008, 0.012, -0.06), v(1, 0, 0));
   discX(g, steel, 0.008, 0.008, -flangeX - (rear ? 0.045 : 0.022), 0, 0, 8);
+  return bake(g);
+}
+
+// ---- disc brakes ----
+export const ROTOR_X = 0.034;     // the rotor's plane, left of the hub's centre (+x), front and rear
+
+// A rotor: origin on the hub axle, in the plane x = 0. part.size is its diameter in mm; style 'wave' has a
+// scalloped edge, 'round' curved arms, 'spoked' straight ones; mount '6-bolt' or 'centerlock'.
+export function rotor(part, M) {
+  const g = new THREE.Group(), c = M(part.color ?? 0xb9bcc2), dark = M(BLACK), steel = M(STEEL);
+  const R = (part.size ?? 160) / 2000, band = 0.016, r1 = 0.027, arms = 6, style = part.style ?? 'round';
+  const sh = new THREE.Shape(), N = 96;
+  for (let i = 0; i <= N; i++) {
+    const a = i / N * Math.PI * 2, r = style === 'wave' ? R - 0.0018 + 0.0018 * Math.cos(a * 18) : R;
+    if (i === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  const hole = (x, y, r) => { const p = new THREE.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); sh.holes.push(p); };
+  hole(0, 0, 0.0125);
+  // Windows between the arms; curved arms sweep round as they go out.
+  const twist = style === 'spoked' ? 0 : 0.5, half = style === 'spoked' ? 0.12 : 0.17, r2 = R - band;
+  for (let k = 0; k < arms; k++) {
+    const a0 = k / arms * Math.PI * 2, p = new THREE.Path(), at = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], tw = r => twist * (r - r1) / (r2 - r1);
+    const span = Math.PI * 2 / arms - 2 * half;
+    p.moveTo(...at(r1, a0 + half));
+    for (let i = 1; i <= 4; i++) { const r = r1 + (r2 - r1) * i / 4; p.lineTo(...at(r, a0 + half + tw(r) * 0.4)); }
+    for (let i = 0; i <= 6; i++) p.lineTo(...at(r2, a0 + half + tw(r2) * 0.4 + span * i / 6));
+    for (let i = 3; i >= 0; i--) { const r = r1 + (r2 - r1) * i / 4; p.lineTo(...at(r, a0 + half + span + tw(r) * 0.4)); }
+    sh.holes.push(p);
+  }
+  for (let k = 0; k < 24; k++) { const a = (k + 0.5) / 24 * Math.PI * 2; hole(Math.cos(a) * (R - band * 0.45), Math.sin(a) * (R - band * 0.45), 0.0017); }   // drilled braking band
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.0018, bevelEnabled: false, curveSegments: 4 });
+  geo.translate(0, 0, -0.0009);
+  geo.rotateY(Math.PI / 2);
+  put(g, geo, c);
+  if (part.mount === 'centerlock') {            // a lockring with notches round it
+    hoopX(g, dark, 0.0175, 0.0035, [0.003, 0, 0], 16);
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; box(g, dark, [0.005, 0.003, 0.003], [0.003, Math.cos(a) * 0.021, Math.sin(a) * 0.021], [a, 0, 0]); }
+  } else for (let k = 0; k < 6; k++) {           // six T25 rotor bolts on a 44 mm circle
+    const a = k / 6 * Math.PI * 2;
+    discX(g, steel, 0.0036, 0.0022, 0.002, Math.cos(a) * 0.022, Math.sin(a) * 0.022, 10);
+    discX(g, dark, 0.0014, 0.001, 0.0032, Math.cos(a) * 0.022, Math.sin(a) * 0.022, 6);
+  }
+  return bake(g);
+}
+
+// A disc caliper astride a rotor of radius R, on the side dir points (a unit Vector3 in the y-z plane, from
+// the axle out to where the caliper sits). Origin on the axle in the rotor's plane; the frame side is -x.
+// Hydraulic calipers have round piston caps and a hose fitting; cable ones an arm and barrel adjuster.
+export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87) } = {}) {
+  const g = new THREE.Group(), c = M(part.color ?? 0x2a2a2e), dark = M(BLACK), steel = M(STEEL);
+  const k = new THREE.Group();
+  k.rotation.x = Math.atan2(dir.z, dir.y);       // local y runs out along dir, z along the rotor's edge
+  g.add(k);
+  const y = R - 0.007, low = part.caliper === 'flat';
+  box(k, c, [0.011, 0.024, 0.05], [0.0085, y, 0]);          // outer half
+  box(k, c, [0.011, 0.024, 0.05], [-0.0085, y, 0]);         // inner half
+  box(k, c, [0.028, 0.008, 0.042], [0, y + 0.014, 0]);      // the bridge over the rotor's edge
+  for (const z of [-0.013, 0.013]) discX(k, steel, 0.0025, 0.03, 0, y + 0.007, z, 6);   // the bolts that hold the halves
+  if (part.hydraulic) {
+    for (const z of [-0.012, 0.012]) discX(k, c, 0.0085, 0.004, 0.015, y - 0.002, z, 12);   // piston caps
+    discX(k, steel, 0.0035, 0.008, 0.006, y + 0.02, 0.016, 6);                              // hose fitting and bleed nipple
+    discX(k, steel, 0.0022, 0.006, 0.006, y + 0.02, -0.016, 6);
+  } else {
+    discX(k, dark, 0.009, 0.006, 0.017, y, -0.006, 12);                                      // the pad adjust dial
+    bar(k, c, 0.008, 0.004, v(0.016, y + 0.004, 0.008), v(0.017, y + 0.022, 0.028));          // cable arm
+    rod(k, steel, 0.003, v(0.012, y + 0.012, 0.026), v(0.012, y + 0.014, 0.04), 6);           // barrel adjuster
+  }
+  // The mount on the frame side: a post-mount adapter, or IS tabs, or bolts up through a flat mount.
+  if (low) for (const z of [-0.017, 0.017]) rod(k, steel, 0.0028, v(-0.0085, y - 0.012, z), v(-0.0085, y - 0.03, z), 6);
+  else {
+    box(k, dark, [0.006, 0.03, 0.06], [-0.017, y - 0.012, 0]);
+    for (const z of [-0.022, 0.022]) discX(k, steel, 0.004, 0.012, -0.018, y - 0.004, z, 6);
+  }
   return bake(g);
 }
 
