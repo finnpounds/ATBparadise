@@ -192,7 +192,9 @@ export function stepBike(b, input, dt, world) {
   const want = input.steer * Math.min(CORNER, grip * G * 1.2, v * v * LOCK / WB) / G;   // tan of the lean asked for
   const leanWas = b.lean;
   if (b.grounded && !walking) {
-    const goal = Math.atan(want), most = ROLL * T.quick * dt;
+    // A rolling wheel holds itself upright more the faster it spins, so at speed the bike is slower to
+    // tip over and back (about a fifth slower at 40 km/h than at 10); at a crawl it flops over quickly.
+    const goal = Math.atan(want), most = ROLL * T.quick * Math.max(0.75, Math.min(1.2, 1.3 - v / 25)) * dt;
     b.lean += Math.max(-most, Math.min(most, (goal - b.lean) * Math.min(1, dt * 14)));
   }
   // rad/s, positive = turning right, never tighter than the steering lock allows. Below walking pace

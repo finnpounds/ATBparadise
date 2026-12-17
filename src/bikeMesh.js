@@ -519,7 +519,8 @@ export function poseBike(bike, b, pedalling, dt) {
   const side = 0.05 * sway;                  // the waddle shifts the rider's weight from foot to foot
   if (u.body) {
     u.body.position.set(side, up, fwd);
-    u.body.rotation.set(0, -b.steer * 0.5 - (b.drift || 0) * 0.6, -rock * 0.8);   // in a skid the hips are thrown out and the chest faces the way the bike is going
+    // At a crawl a rider keeps the body upright and leans the bike under it; at speed body and bike lean together.
+    u.body.rotation.set(0, -b.steer * 0.5 - (b.drift || 0) * 0.6, -rock * 0.8 - b.lean * 0.6 * Math.max(0, 1 - Math.abs(vf) / 5));   // in a skid the hips are thrown out and the chest faces the way the bike is going
     u.body.updateMatrix();
   }
   // Limbs join the body where it actually is: its turn and counter-roll swing the shoulders several cm

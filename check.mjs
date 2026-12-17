@@ -797,6 +797,10 @@ console.log('\nHandling:');
   const radius = kmh(tb) / 3.6 / yawMax;
   console.log(`  full steer at 25 km/h on pavement: the turn builds to 90% in ${t90.toFixed(2)} s, ${(tb.lean * 57.3).toFixed(0)}° of lean, a ${radius.toFixed(1)} m radius`);
   expect(t90 > 0.08 && t90 < 0.35 && radius > 5 && radius < 13, 'a full turn should build in about a fifth of a second');
+  // Flicking from a full right lean to a left one takes longer at speed: the spinning wheels hold the bike up.
+  const flick = kph => { const [f, fw] = at('road', kph); run(f, { pedal: 1, brake: 0, steer: 1 }, 0.6, fw); let t = 0; while (f.lean > -0.45 && t < 2) { stepBike(f, { pedal: 1, brake: 0, steer: -1 }, DT, fw); t += DT; } return t; };
+  console.log(`  flicking from full right lean to left: ${flick(10).toFixed(2)} s at 10 km/h, ${flick(40).toFixed(2)} s at 40 km/h`);
+  expect(flick(40) > flick(10) * 1.1 && flick(40) < 0.5, 'the bike should be slower to flick over at speed, but not sluggish');
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);
   run(tap, { pedal: 1, brake: 0, steer: 1 }, 0.1, tapW); run(tap, { pedal: 1, brake: 0, steer: 0 }, 1, tapW);
