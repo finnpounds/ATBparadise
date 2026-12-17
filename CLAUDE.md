@@ -124,6 +124,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Landings over 4.5 m/s knock the wheels out of true (`knock`, by `wheelStrength`); under 85% true they rub the
   pads (drag, squeal, weaker brakes, a brushing sound once a turn). Workshops true wheels (1 cap) and cold-set
   steel frames to 126/130/135 mm (5 caps, kept in `build.cold`). Braking wears rims, much faster in mud.
+- Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
+  steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
+  stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
+  than the stem's clamp (25.4, 26.0, 31.8). Length and rise move the grips (`layout`); a short stem quickens the steering.
+  A Bullmoose bar is its own stem.
 - Cables: brake housing and shift housing are two slots sharing one list and one pile of owned housing
   (`state.owned.shiftHousing` is the same object as `brakeHousing`). Shift (compressionless) housing is locked off
   the brakes; coiled brake housing on indexed gears shifts vaguely; drag slows shifts and softens brakes; grit
@@ -152,7 +157,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 
 A deeper parts stage (Finn, 2026-12-16: "might be fun in the future... but right now, the simplicity of it
 is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came 2026-12-17): more of the bike drawn
-and choosable: stems, lugged frames, cantilever hangers, headsets, front hubs, disc brakes. Not now.
+and choosable: lugged frames, cantilever hangers, headsets, front hubs, disc brakes. Not now.
 Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
 more of the Fells, a trick list (the moves exist; a list to work through does not), seasons, menus that work from the controller, and

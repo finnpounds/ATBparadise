@@ -44,7 +44,8 @@ export function tuneFor(build, condition = {}) {
     squeal: c('brakes') < 0.6 || rub > 0.15,                 // glazed pads squeal, and so does a rim rubbing them
     rub,                                                     // 0 for true wheels, up to 1
     wheel: wheelStrength(p),                                 // how well the wheels hold true
-    quick: clampTo(0.07 / Math.max(0.03, trail) * 1.07 / wheelbase, 0.7, 1.4),
+    // A short stem quickens the steering and a long one calms it (a 100 mm stem is neutral).
+    quick: clampTo(0.07 / Math.max(0.03, trail) * 1.07 / wheelbase * clampTo((100 / L.stemLength) ** 0.25, 0.85, 1.2), 0.7, 1.4),
     lift: clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4),
     wheelbase,
     knob: p.tyres.knob,                                      // knobs shed mud: wet trails cost them less grip
