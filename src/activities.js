@@ -135,7 +135,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   put(new THREE.CylinderGeometry(0.009, 0.009, 0.004, 10), 0x1b1b1b, 0, -0.0285, 0, tamaG);                    // the hole, down when it is not turned
   const stringLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([...Array(14)].map(() => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: 0xf1efe8 }));
   stringLine.frustumCulled = false;
-  kd.add(kenG, tamaG, stringLine);
+  // A ring round the cup or spike being aimed at: faint while it is picked, bright green once the tama can be met.
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.034, 0.042, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthTest: false, side: THREE.DoubleSide }));
+  ring.renderOrder = 5;
+  // Wood dust thrown up by a catch.
+  const dust = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), new THREE.MeshBasicMaterial({ color: 0xe9dcc0, transparent: true })); m.visible = false; m.userData.v = new THREE.Vector3(); return m; });
+  const rope = [...Array(14)].map(() => ({ p: new THREE.Vector3(), o: new THREE.Vector3() }));   // the string, as points that fall and are held apart
+  kd.add(kenG, tamaG, stringLine, ring, ...dust);
   kd.visible = false;
   scene.add(kd);
   me.visible = false;
@@ -181,6 +187,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(tick.style, { position: 'absolute', left: '-4px', right: '-4px', height: '4px', marginTop: '-2px', background: '#fff', boxShadow: '0 0 3px #000' });
   kbar.append(tick);
   const zones = [];
+  const cue = document.createElement('div');
+  Object.assign(cue.style, { position: 'fixed', left: '50%', top: '30%', transform: 'translate(-50%, -50%)', color: '#fff', font: '800 30px system-ui, sans-serif',
+    textShadow: '0 2px 6px rgba(0,0,0,.7)', display: 'none', pointerEvents: 'none', textAlign: 'center', transition: 'transform .12s' });
+  document.body.append(cue);
   // The controls for whatever is being played, keyboard or controller, along the bottom.
   const help = document.createElement('div');
   Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
@@ -222,6 +232,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   function getOn() {
     me.visible = discMesh.visible = stoneMesh.visible = aimLine.visible = beam.visible = stove.visible = kd.visible = false;
+    cue.style.display = 'none';
     menuEl.style.display = 'none';
     panel.style.display = bar.style.display = cross.style.display = kbar.style.display = help.style.display = 'none';
     mode = null;
@@ -427,12 +438,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     kendamaDone(state);
     state.kendamaBest ??= { line: 0, mosh: 0 };
     kdm = window.kendama = KD.createKendama();   // window: for poking at from the browser console
-    getOff('kendama', { hx: 0, turn: 0, said: '', saidT: 0 });
+    getOff('kendama', { hx: 0, turn: 0, said: '', saidT: 0, sink: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false });
     stand(x, z, facing);
     kd.visible = true;
     held.visible = false;
     kbar.style.display = 'block';
-    toast('Kendama: hold Space or ✕ to bend your knees, let go to pull up, and press again as it comes down to catch it. The stick (A D W S) picks the cup or the spike.', 8);
+    cue.style.display = 'block';
+    if ((state.kendamaTut ?? 0) >= 3) toast('Kendama: hold to bend, let go to pull, press again as it comes down. The stick picks the cup or the spike.', 5);
   }
   const kSay = (what, long = 1.6) => { mode.said = what; mode.saidT = long; };
   function goal(id, name) {
@@ -443,17 +455,26 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const next = KD.GOALS.find(g => !done.includes(g[0]));
     earn(done.length === KD.GOALS.length ? 8 : 2, `Kendama: ${name} for the first time.${next ? ` Next: ${next[1]}.` : ' That is every one.'}`);
   }
+  const pop = (text, long, color = '#fff') => { mode.pop = text; mode.popT = long; cue.style.color = color; cue.style.transform = 'translate(-50%, -50%) scale(1.25)'; };
   function kendamaFrame(dt, aim) {
     const k = kdm, best = state.kendamaBest;
-    for (const e of k.step(dt, { x: aim.x, y: aim.y, held: !!aim.held, alt: !!aim.b })) {
+    let puff = false;
+    // A catch holds everything still for a moment (the input is still read, so a press is not lost).
+    const stepDt = mode.pause > 0 ? 0 : dt;
+    mode.pause -= dt;
+    for (const e of k.step(stepDt, { x: aim.x, y: aim.y, held: !!aim.held, alt: !!aim.b })) {
       if (e.type === 'land') {
-        sound.clack();
+        const spot = KD.MOVES[e.move]?.spot ?? KD.STATES[k.state].spot;
+        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9 }[spot] ?? 1);
+        mode.pause = 0.07; mode.sink = 1; puff = true;
+        if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
+        if (k.state === 'on_big' && !kendamaDone(state).includes('small_cup')) state.kendamaTut = (state.kendamaTut ?? 0) + 1;
         kSay(e.turns > 1 ? `${e.turns === 2 ? 'Double' : `${e.turns}×`} ${e.name.toLowerCase()}!` : e.name);
         goal(e.goal, e.name);
         if (e.turns > 1) goal('earth_turn', e.name);
-      } else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.4); }
-      else if (e.type === 'taut') sound.bonk();
-      else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); goal(e.id, e.name); }
+      } else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.4); mode.shake = 0.25; }
+      else if (e.type === 'taut') { sound.whip(); mode.shake = 0.2; }
+      else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); pop(`${e.name}!`, 1.8, '#facc15'); goal(e.id, e.name); }
       else if (e.type === 'mosh') {
         if (e.n >= 10) goal('mosh10', 'Moshikame ×10');
         if (e.n > best.mosh) { best.mosh = e.n; if (e.n % 10 === 0) kSay(`Moshikame ${e.n}, a new best`); }
@@ -467,7 +488,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const f = KENDAMA.facing, R = new THREE.Vector3(Math.cos(f), 0, -Math.sin(f)), F = new THREE.Vector3(Math.sin(f), 0, Math.cos(f)), U = new THREE.Vector3(0, 1, 0);
     me.position.y = ground(me.position.x, me.position.z) - 0.1 * k.knee;
     // (The right arm, 0.6 m from the shoulder, reaches forward and down to it.)
-    const H0 = me.position.clone().addScaledVector(U, 1.1 + 0.1 * k.knee).addScaledVector(F, 0.5).addScaledVector(R, 0.24), H = H0.clone().addScaledVector(U, -0.1 * k.knee);
+    const H0 = me.position.clone().addScaledVector(U, 1.1 + 0.1 * k.knee).addScaledVector(F, 0.5).addScaledVector(R, 0.24);
+    mode.sink = Math.max(0, mode.sink - dt / 0.3);
+    const H = H0.clone().addScaledVector(U, -0.1 * k.knee - 0.035 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0));   // knees soak up a catch
     const at = (base, x, y) => base.clone().addScaledVector(R, x).addScaledVector(U, y);
     const st = KD.STATES[k.state], flying = k.phase === 'fly', target = flying ? k.move.spot : st.spot, tamaHeld = st.grip === 'tama';
     const spinTo = (a, b, rate) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, rate * dt);
@@ -501,13 +524,23 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       kenG.rotation.set(0, f, turn, 'YXZ');
       tie = at(base, -Math.sin(turn) * 0.05, Math.cos(turn) * 0.05);
     }
-    // The string, sagging when it is slack.
-    const pts = stringLine.geometry.attributes.position, gap = tie.distanceTo(tamaAt), sag = Math.sqrt(Math.max(0, KD.STRING ** 2 - gap ** 2)) * 0.5;
-    for (let i = 0; i < pts.count; i++) {
-      const u = i / (pts.count - 1), p = tie.clone().lerp(tamaAt, u);
-      pts.setXYZ(i, p.x, p.y - sag * 4 * u * (1 - u), p.z);
+    // The string: points that fall and swing, held no further apart than their share of its length.
+    const pts = stringLine.geometry.attributes.position, seg = KD.STRING / (rope.length - 1), h = Math.min(dt, 1 / 30);
+    if (!mode.rope) { rope.forEach((r, i) => { r.p.copy(tie).lerp(tamaAt, i / (rope.length - 1)); r.o.copy(r.p); }); mode.rope = true; }
+    for (const r of rope) { const v = r.p.clone().sub(r.o).multiplyScalar(0.985); r.o.copy(r.p); r.p.add(v); r.p.y -= 9.8 * h * h; }
+    for (let it = 0; it < 12; it++) {
+      rope[0].p.copy(tie); rope.at(-1).p.copy(tamaAt);
+      for (let i = 1; i < rope.length; i++) {
+        const a = rope[i - 1].p, b = rope[i].p, d = b.clone().sub(a), len = d.length();
+        if (len <= seg) continue;                 // slack: a string pushes nothing apart
+        const fix = d.multiplyScalar((len - seg) / len / 2);
+        if (i > 1) a.add(fix); if (i < rope.length - 1) b.sub(fix); else a.add(fix);
+      }
     }
+    rope[0].p.copy(tie); rope.at(-1).p.copy(tamaAt);
+    rope.forEach((r, i) => pts.setXYZ(i, r.p.x, r.p.y, r.p.z));
     pts.needsUpdate = true;
+    stringLine.geometry.computeBoundingSphere();
     me.rotation.y = f;
     arm.rotation.x = -1.03;
 
@@ -528,10 +561,50 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     tick.style.top = `${(1 - k.knee) * 100}%`;
     tick.style.display = k.phase === 'bend' ? 'block' : 'none';
 
-    // The camera: in front of you, close in on the kendama.
-    const focus = at(H0, 0, 0.05);
-    const eye = focus.clone().addScaledVector(F, 0.78).addScaledVector(R, 0.22).addScaledVector(U, 0.1);
+    // The ring round what is aimed at, lit when the tama (or the ken) can be met now.
+    const aimSpot = flying ? k.move.spot : id ? KD.MOVES[id].spot : null;
+    let canMeet = null;
+    if (flying && !k.fate) for (let e = 0; e <= 0.12 && !canMeet?.ok; e += 0.02) { const r = KD.meet(k.move, k.f, k.t + e); if (r && (r.ok || !canMeet)) canMeet = r; }
+    ring.visible = !!aimSpot;
+    if (aimSpot) {
+      const s = KD.SPOTS[aimSpot], [sx, sy] = KD.spotAt(aimSpot);
+      ring.position.copy(s.ken ? at(H, 0, sy) : at(H, mode.hx + sx, sy));
+      ring.quaternion.copy(camera.quaternion);
+      ring.material.color.set(canMeet?.ok ? 0x4ade80 : canMeet ? 0xf59e0b : 0xffffff);
+      ring.material.opacity = canMeet ? 0.95 : flying ? 0.55 : 0.3;
+      ring.scale.setScalar(canMeet?.ok ? 1.25 : 1);
+    }
+    // Dust off a catch.
+    if (puff) dust.forEach(d => { d.visible = true; d.position.copy(tamaAt); d.userData.v.set((Math.random() - 0.5) * 0.6, Math.random() * 0.5 + 0.1, (Math.random() - 0.5) * 0.6); d.userData.life = 0.45; });
+    for (const d of dust) if (d.visible) {
+      d.userData.life -= dt;
+      d.position.addScaledVector(d.userData.v, dt); d.userData.v.y -= 1.5 * dt;
+      d.material.opacity = Math.max(0, d.userData.life / 0.45);
+      if (d.userData.life <= 0) d.visible = false;
+    }
+
+    // The camera: in front of you, close in on the kendama, rising a little to follow what flies.
+    const up = flying ? Math.max(0, k.y - 0.05) * 0.7 : 0;
+    mode.camUp = (mode.camUp ?? 0) + (up - (mode.camUp ?? 0)) * Math.min(1, 5 * dt);
+    const focus = at(H0, 0, 0.02 + mode.camUp);
+    const eye = focus.clone().addScaledVector(F, 0.75).addScaledVector(R, 0.2).addScaledVector(U, 0.06);
+    if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.02).addScaledVector(U, (Math.random() - 0.5) * 0.02); }
     follow(eye.x, eye.y, eye.z, focus, dt);
+
+    // The big cue: on the first visit, what to do now; after that, combo counts and called lines.
+    const tut = (state.kendamaTut ?? 0) < 3 && k.state !== 'tama_grip' && !tamaHeld;
+    const win = id && k.phase === 'bend' ? KD.windows(k.state, id, k.y).some(([a, b]) => k.knee >= a && k.knee <= b) : false;
+    const btn = aim.pad ? '✕' : 'Space';
+    mode.popT -= dt;
+    cue.style.transform = 'translate(-50%, -50%) scale(1)';
+    if (mode.popT > 0) cue.textContent = mode.pop;
+    else if (tut) {
+      cue.style.color = '#fff';
+      cue.textContent = k.phase === 'rest' ? (st.spot ? `Nice! ${btn} again: pass it on, or ${aim.pad ? '△' : 'F'} to put it down` : `Hold ${btn}…`)
+        : k.phase === 'bend' ? (win ? 'Let go!' : 'Hold…') : flying ? (canMeet?.ok ? `Now! ${btn}` : 'Watch it…') : '';
+      if (k.phase === 'bend' && win) cue.style.color = '#4ade80';
+      if (flying && canMeet?.ok) cue.style.color = '#4ade80';
+    } else cue.textContent = '';
 
     mode.saidT -= dt;
     const done = kendamaDone(state), next = KD.GOALS.find(g => !done.includes(g[0]));

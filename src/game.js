@@ -44,6 +44,7 @@ const fresh = () => ({
   brewedAt: [],    // summits where coffee has been made, by index
   kendama: 0,      // how many kendama goals are done (kendama.js GOALS); the first game counted its tricks in order
   kendamaDone: null,   // the kendama goals done, by id (made from the count above for old saves)
+  kendamaTut: 0,       // big cups caught with the first-visit cues showing (they stop at 3)
   kendamaBest: null,   // { line, mosh }: the longest clean kendama line, the most moshikame in a row
   book: [],        // build book entries done, by id (buildbook.js)
   shooed: [],      // flocks of geese shooed, as "flock:restock", so each pays once a restock
