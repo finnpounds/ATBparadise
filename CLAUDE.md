@@ -177,7 +177,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   kendama projects (Trick Space, the journal): the tama flies on its string; hold to bend the knees, let go to pull, the stick
   picks the cup or spike, press again to meet it as it comes down. Spike and tama-grip catches need the hole the right way
   round; lighthouse is balanced with the stick. Catches chain into lines (Around Japan, Around the World called out),
-  moshikame is counted, and 11 goals pay once (`state.kendamaDone`; old saves keep the tricks they had). Places to play show on both maps as icons in white discs (`icon` on a mark).
+  moshikame is counted, and 11 goals pay once (`state.kendamaDone`; old saves keep the tricks they had). Finn found the first
+  catch windows (100-130 ms) too hard: they are now about 400 ms at a middle pull (check.mjs holds them at 250 ms or more). A ring
+  round the target lights green when pressing now would land; first-visit cues run until three big cups (`state.kendamaTut`). Places to play show on both maps as icons in white discs (`icon` on a mark).
   While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
   ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café

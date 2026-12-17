@@ -18,9 +18,10 @@ export const FULL = 0.8;                          // seconds of holding to bend 
 export const popHeight = knee => 0.04 + 0.96 * knee;   // how far above where it starts a pull or pop sends it
 const G = 9.8;
 const TIE = 0.05;                                 // the string is tied at the sarado, 5 cm above the hand
-const RISING = 0.6;                               // m/s: meeting a part still rising this fast knocks it away
-const EARLY = 0.06;                               // seconds: a press this much before it is in reach still meets it
-const SOFT = 1.0;                                 // m/s: falling slower than this, a cup catches it uncushioned
+const RISING = 1.0;                               // m/s: meeting a part still rising this fast knocks it away
+const EARLY = 0.12;                               // seconds: a press this much before it is in reach still meets it
+const LATE = 0.04;                                // m: it can sink this far past the spot and still be met (the hand gives)
+const SOFT = 1.4;                                 // m/s: falling slower than this, a cup catches it uncushioned
 const TAP = 0.08;                                 // knees bent less than this when let go: no pull
 const SETTLE = 2;                                 // seconds a lighthouse has to stand before it counts
 
@@ -32,13 +33,13 @@ const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) +
 // spot on top; `reach` how far above the spot it can be met; `hole` which way round the flying part must
 // be (turns, whole or half) and `tol` how far off that it may be.
 export const SPOTS = {
-  big:   { local: [-0.068, TIE], turn: -Math.PI / 2, reach: 0.10 },
-  small: { local: [0.058, TIE], turn: Math.PI / 2, reach: 0.08 },
-  base:  { local: [0, -0.10], turn: Math.PI, reach: 0.08 },
-  spike: { local: [0, 0.15], turn: 0, reach: 0.10, hole: 0, tol: 0.09 },
+  big:   { local: [-0.068, TIE], turn: -Math.PI / 2, reach: 0.22 },
+  small: { local: [0.058, TIE], turn: Math.PI / 2, reach: 0.18 },
+  base:  { local: [0, -0.10], turn: Math.PI, reach: 0.20 },
+  spike: { local: [0, 0.15], turn: 0, reach: 0.18, hole: 0, tol: 0.13 },
   // In tama grip the ken flies; these are where the hand end of the ken comes to rest over the held tama.
-  lighthouse: { local: [0, 0.11], turn: 0, reach: 0.08, hole: 0, tol: 0.08, ken: true },
-  airplane:   { local: [0, 0.17], turn: 0, reach: 0.10, hole: 0.5, tol: 0.12, ken: true },
+  lighthouse: { local: [0, 0.11], turn: 0, reach: 0.18, hole: 0, tol: 0.12, ken: true },
+  airplane:   { local: [0, 0.17], turn: 0, reach: 0.20, hole: 0.5, tol: 0.15, ken: true },
 };
 export const spotAt = name => { const s = SPOTS[name]; return s.ken ? s.local : rot(s.local, s.turn); };
 
@@ -125,7 +126,7 @@ export function flight(move, y0, knee, tilt0 = 0) {
 // What meeting the part at time t would do: null if it is out of reach, else { ok, why }.
 export function meet(move, f, t) {
   const s = SPOTS[move.spot], at = spotAt(move.spot)[1], rel = f.y(t) - at, vy = f.vy(t);
-  if (rel > s.reach || rel < -0.01) return null;
+  if (rel > s.reach || rel < -LATE) return null;
   if (vy > RISING) return { ok: false, why: 'knocked it, still rising' };
   if (move.spin === 'flick' && Math.round(f.tilt(t)) < 1) return { ok: false, why: 'no turn in it' };
   if (s.hole != null && Math.abs(wrap(f.tilt(t) - s.hole)) > s.tol) return { ok: false, why: s.ken ? 'came in crooked' : 'hole not round' };
@@ -141,7 +142,7 @@ export function windows(state, moveId, start, tilt0 = 0) {
     let ok = false;
     for (let t = 0; t < 2 * f.up + 0.5 && !ok; t += 0.002) {
       if (f.y(t) > LIMIT[grip]) break;              // the string snaps taut first
-      if (f.vy(t) < 0 && f.y(t) < spotAt(move.spot)[1] - 0.01) break;
+      if (f.vy(t) < 0 && f.y(t) < spotAt(move.spot)[1] - LATE) break;
       ok = meet(move, f, t)?.ok;
     }
     if (ok && open == null) open = k;
@@ -255,9 +256,9 @@ export function createKendama({ rand = Math.random } = {}) {
         return ev;
       }
       // Not met: past the spot it either settles in (a soft drop into a cup) or is gone.
-      if (f.vy(t) < 0 && k.y < spotAt(m.spot)[1] - 0.01) {
+      if (f.vy(t) < 0 && k.y < spotAt(m.spot)[1] - LATE) {
         const s = SPOTS[m.spot];
-        if (k.y > spotAt(m.spot)[1] - 0.05 && s.hole == null && -f.vy(t) < SOFT && f.apex >= spotAt(m.spot)[1]) land(ev, true);
+        if (s.hole == null && -f.vy(t) < SOFT && f.apex >= spotAt(m.spot)[1]) land(ev, true);
         else drop(ev, f.apex < spotAt(m.spot)[1] ? 'too short' : 'not met');
       }
     }

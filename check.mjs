@@ -730,6 +730,23 @@ if (!process.env.MAP) {
   const sw = K.windows('ken_grip', 'spike', K.restY('ken_grip'))[0], swung = play('u', { knee: (sw[0] + sw[1]) / 2 });
   console.log(`\nKendama: ${said.join('; ')}; moshikame count ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${gripNow.replace('_', ' ')}: ${house}, then ${fall};`
     + ` met while rising ${early}; full knee bend ${hard}; tama swinging ${swung}.`);
+  // How long the catch button can be pressed and still land, at a middle pull (Finn, 2026-12-17: the catches were too hard at 100-130 ms).
+  const pressWindow = id => {
+    const m = K.MOVES[id], [lo, hi] = K.windows(m.from, id, K.restY(m.from))[0], knee = (lo + Math.min(hi, lo + 0.3)) / 2, dir = Object.entries(K.PICK[m.from]).find(([, v]) => v === id)[0];
+    let n = 0;
+    for (let t0 = 0; t0 < 1.5; t0 += 0.005) {
+      const g = K.createKendama({ rand: () => 0.5 }), [x, y] = STICK[dir];
+      Object.assign(g, { state: m.from, y: K.restY(m.from), swing: 0, swingV: 0, tilt: 0, steady: 9, wasHeld: false });
+      while (g.phase !== 'fly' && g.t < 3) g.step(DT, { x, y, held: g.knee + DT / K.FULL <= knee || g.phase === 'rest', alt: false });
+      let pressed = false;
+      for (let i = 0; i < 200 && g.phase === 'fly'; i++) { const go = !pressed && g.t + DT >= t0; pressed ||= go; g.step(DT, { x: 0, y: 0, held: go, alt: false }); }
+      if (pressed && g.state === m.to) n++;
+    }
+    return n * 5;
+  };
+  const pw = ['big_cup', 'small_cup', 'spike', 'moshikame', 'earth_turn'].map(id => [id, pressWindow(id)]);
+  console.log(`  catch press window at a middle pull: ${pw.map(([id, ms]) => `${id.replace('_', ' ')} ${ms} ms`).join(', ')}`);
+  expect(pw.every(([id, ms]) => ms >= (id === 'earth_turn' ? 120 : 250)), 'kendama: a catch window is under 250 ms (an earth turn under 120 ms)');
   for (const id of Object.keys(K.MOVES)) {
     const m = K.MOVES[id], w = K.windows(m.from, id, K.restY(m.from));
     expect(w.length > 0 && w.some(([a, b]) => (b - a) * K.FULL > 0.08), `kendama: ${id} has less than 80 ms of knee bend that can be caught`);
