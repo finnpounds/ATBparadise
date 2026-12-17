@@ -62,15 +62,16 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         <div><input placeholder="Name this rig" maxlength="30"><button data-do="save">Save</button><button data-do="delete">Delete</button></div>
       </div>
       <nav></nav>
+      <div class="subs"></div>
       <ul></ul>
-      <small class="padhelp">✕ pick · in the shop ✕ tries a part on, ✕ again buys · ← → choose on a row with choices (lacing), or move a slider · △ tune up · □ play build · L1 R1 tab · L2 R2 rigs · R3 free build · ○ close</small>
+      <div class="padbar"></div>
     </aside>
     <div class="chip"><span></span><strong></strong></div>
     <dl></dl>
     <button class="play" data-do="play">▶ Play build</button>
     <button class="ride" data-do="ride">Ride it</button>`;
   const $ = q => ui.querySelector(q);
-  const el = { title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
+  const el = { bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
     chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('.status input') };
 
   let open = false, where = '', shop = -1, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
@@ -267,6 +268,61 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     el.parts.querySelectorAll('.sub').forEach(b => b.classList.remove('sub'));
     if (sub >= 0) many[sub].classList.add('sub');
     if (scroll) list[focus]?.scrollIntoView({ block: 'nearest' });
+    showSubs(list);
+    showBar(list[focus], many);
+  }
+
+  // Subcategories: the headings inside a tab (Drivetrain: crankset, derailleurs, cassette, chain...).
+  // Each is { name, at }, at being the place of its first row in rows(). A strip under the tabs names
+  // them, the one the highlight is in lit; left and right on the controller jump between them.
+  function sections(list = rows()) {
+    const out = [];
+    for (const h of el.parts.querySelectorAll('li.head')) {
+      let next = h.nextElementSibling;
+      while (next && !list.includes(next) && !next.classList.contains('head')) next = next.nextElementSibling;
+      if (next && list.includes(next)) out.push({ name: h.textContent.replace(/ ·.*/, ''), at: list.indexOf(next) });
+    }
+    return out;
+  }
+  const sectionAt = (secs, i) => secs.reduce((k, s, j) => s.at <= i ? j : k, 0);
+  function showSubs(list) {
+    const secs = sections(list), now = sectionAt(secs, focus);
+    el.subs.hidden = secs.length < 2;
+    el.subs.innerHTML = secs.length < 2 ? '' : secs.map((s, j) => `<button data-sec="${s.at}" class="${j === now ? 'on' : ''}">${s.name}</button>`).join('');
+    el.subs.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function jumpSection(step) {
+    const list = rows(), secs = sections(list);
+    if (secs.length < 2) return false;
+    const j = Math.max(0, Math.min(secs.length - 1, sectionAt(secs, focus) + step)), end = secs[j + 1]?.at ?? list.length;
+    const fitted = list.slice(secs[j].at, end).findIndex(li => li.classList.contains('on'));
+    focus = secs[j].at + Math.max(0, fitted);          // on the part fitted in that slot, if there is one
+    sub = -1;
+    unpeek();
+    showFocus(true);
+    return true;
+  }
+
+  // The controller's button bar: what each button does for the row under the highlight, so nothing
+  // has to be remembered. Shown only while a controller is connected.
+  function showBar(row, many) {
+    const key = (k, what, off) => `<span class="${off ? 'off' : ''}"><kbd>${k}</kbd>${what}</span>`;
+    const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]'), tune = row?.querySelector('[data-tune]');
+    const button = row?.querySelector('button:not([data-tune])');
+    let cross = '';
+    if (slider) cross = '';
+    else if (many.length > 1 && sub >= 0) cross = many[sub].textContent.trim();
+    else if (d.buy || 'bin' in d) cross = peek?.key === (d.buy ?? d.bin) ? (button?.textContent.trim() ?? 'Buy') : 'Try it on';
+    else if (button) cross = button.textContent.trim();
+    else if (d.part) cross = row.classList.contains('on') ? '' : row.classList.contains('locked') ? 'Why not?' : 'Fit it';
+    else if (d.lace) cross = 'Next lacing';
+    const secs = sections();
+    el.bar.innerHTML = [
+      cross && key('✕', cross, row?.classList.contains('locked') && !d.part),
+      tune ? key('△', tune.disabled ? 'Tune up: no kits' : `Tune up (${state.kits} kit${state.kits === 1 ? '' : 's'})`, tune.disabled) : '',
+      key('← →', slider ? 'Adjust' : many.length > 1 ? 'Choose' : secs.length > 1 ? 'Subcategory' : 'Tab'),
+      key('L1 R1', 'Tab'), key('L2 R2', 'Rig'), key('R3', 'Free build'), key('□', 'Play build'), key('○', 'Close'),
+    ].filter(Boolean).join('');
   }
   // The tabs, in order, for L1 and R1.
   function nextTab(step) {
@@ -279,9 +335,10 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     el.parts.scrollTop = 0;
     el.slots.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  // The controller, once a frame: d-pad or left stick moves through the list, L1 and R1 change tab
-  // (so do left and right, except on a slider, which they move), Cross picks, Triangle tunes up,
-  // Square plays the build, the right stick turns the bike, Circle closes.
+  // The controller, once a frame: d-pad or left stick moves through the list, L1 and R1 change tab,
+  // left and right jump between a tab's subcategories (or move a slider, or along a row of choices,
+  // or change tab where there are no subcategories), Cross picks, Triangle tunes up, Square plays the
+  // build, the right stick turns the bike, Circle closes. The button bar spells it out.
   function steer(pad) {
     ui.classList.toggle('pad', !!pad);
     if (!pad) return;
@@ -299,7 +356,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     } else if ((n.left || n.right) && many.length > 1) {   // move along the row's choices; Cross picks one
       sub = Math.max(0, Math.min(many.length - 1, sub + (n.right ? 1 : -1)));
       showFocus(false);
-    } else if (n.left || n.right) nextTab(n.right ? 1 : -1);
+    } else if ((n.left || n.right) && !jumpSection(n.right ? 1 : -1)) nextTab(n.right ? 1 : -1);
     if (n.cross && row && !slider) (many.length > 1 && sub >= 0 ? many[sub] : row).click();
     // L2 and R2 step through the rigs (saved and stock), R3 switches free build.
     if (n.l2 || n.r2) {
@@ -426,6 +483,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       refresh();
       return;
     }
+    const sec = e.target.closest('[data-sec]');
+    if (sec) { focus = +sec.dataset.sec; sub = -1; showFocus(false); rows()[focus]?.scrollIntoView({ block: 'start' }); return; }
     const t = e.target.closest('[data-tune], [data-slot], [data-part], [data-do], [data-lace]');
     if (!t) return;
     const of = t.dataset.in || slot;      // the slot the clicked part belongs to
