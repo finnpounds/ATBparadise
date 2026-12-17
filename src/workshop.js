@@ -9,7 +9,7 @@ import { rideStats } from './tune.js';
 import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned } from './game.js';
 import { WORKSHOPS, STASHES } from './world.js';
-import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE } from './economy.js';
+import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS } from './economy.js';
 
 const RIGS_KEY = 'altbike.rigs';
 // Which way each slot's part flies, in metres from where it belongs.
@@ -157,6 +157,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + item('data-supply="kit"', `Buy · ${KIT_PRICE}`, state.caps >= KIT_PRICE, 'Tune-up kit', 'Makes one part as new')
         + item('data-supply="lube"', `Buy · ${LUBE_PRICE}`, state.caps >= LUBE_PRICE, 'Chain lube', `One use slows chain wear for ${LUBE_LASTS / 1000} km`)
         + (W.coffee ? item('data-supply="coffee"', `Buy · ${COFFEE_PRICE}`, state.caps >= COFFEE_PRICE, 'Coffee', `12% more power for ${COFFEE_LASTS / 60} minutes`) : '')
+        + (W.coffee && !state.stove ? item('data-supply="stove"', `Buy · ${STOVE_PRICE}`, state.caps >= STOVE_PRICE, 'Camp stove and pot', 'For coffee outside: stop anywhere and press Enter. Twice as long at a summit or by the water') : '')
+        + (W.coffee ? item('data-supply="beans"', `Buy · ${BEANS_PRICE}`, state.caps >= BEANS_PRICE, 'Bag of coffee beans', `${BEANS_POTS} pots${state.stove ? '' : ', for a camp stove'} · ${state.beans} in the bag`) : '')
         + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Stash map', 'Marks the five nearest stashes you have not found') : '')
         + head('Wheel builder')
         + item('data-service="true"', `True · ${TRUE_PRICE}`, state.caps >= TRUE_PRICE && trueNow < 0.995, 'True the wheels', `They are ${Math.round(trueNow * 100)}% true`)
@@ -300,6 +302,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.supply === 'kit') { state.caps -= KIT_PRICE; state.kits++; }
       if (d.supply === 'lube') { state.caps -= LUBE_PRICE; state.lube++; }
       if (d.supply === 'coffee') { state.caps -= COFFEE_PRICE; state.boost = COFFEE_LASTS; }
+      if (d.supply === 'stove') { state.caps -= STOVE_PRICE; state.stove = true; }
+      if (d.supply === 'beans') { state.caps -= BEANS_PRICE; state.beans += BEANS_POTS; }
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }
       if (d.supply === 'map') {             // the five nearest stashes not yet found or shown
         state.caps -= MAP_PRICE;
