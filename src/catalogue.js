@@ -233,8 +233,13 @@ export const options = (slot, build) => slot === 'tyres'
   : PARTS[slot];
 
 // Fill any missing or unknown part with the stock one, and swap tyres that don't fit the frame.
+// How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), and
+// the bars rolled in the stem (degrees, positive tips them up and back). Limits are [low, high].
+export const FIT = { post: [-80, 40], stem: [-20, 60], bars: [-30, 30] };
+export const fitOf = build => Object.fromEntries(Object.entries(FIT).map(([k, [lo, hi]]) => [k, Math.max(lo, Math.min(hi, +build?.fit?.[k] || 0))]));
+
 export function normalise(build) {
-  const out = {};
+  const out = { fit: fitOf(build) };
   for (const slot in SLOTS) out[slot] = find(slot, build?.[slot]) ? build[slot] : STOCK[slot];
   if (!options('tyres', out).some(t => t.id === out.tyres)) out.tyres = options('tyres', out)[0].id;
   return out;
@@ -244,7 +249,7 @@ export const withPart = (build, slot, id) => normalise({ ...build, [slot]: id })
 
 // The actual part objects for a build. Tyres come back with the size and width for this frame.
 export function resolve(build) {
-  const p = {};
+  const p = { fit: fitOf(build) };
   for (const slot in SLOTS) p[slot] = find(slot, build[slot]) ?? find(slot, STOCK[slot]);   // a rig saved before a slot existed gets the stock part
   const [size, width] = p.tyres.fit[p.frame.wheel];
   p.tyres = { ...p.tyres, size, width };

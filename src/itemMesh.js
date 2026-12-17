@@ -1,0 +1,164 @@
+// Things that sit in the world: a found part lying where it was stashed, the shopkeeper outside
+// each workshop, and the repair stand beside them. All low-poly, built from a few primitives.
+// Every group's origin is on the ground; +z is its front.
+import * as THREE from 'three';
+
+const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b;
+const mats = {};
+const mat = color => mats[color] ??= new THREE.MeshLambertMaterial({ color });
+const v = (x, y, z) => new THREE.Vector3(x, y, z);
+const add = (g, geometry, color, at = [0, 0, 0], turn = [0, 0, 0]) => {
+  const m = new THREE.Mesh(geometry, mat(color));
+  m.position.set(...at); m.rotation.set(...turn); m.castShadow = true;
+  g.add(m);
+  return m;
+};
+const UP = v(0, 1, 0);
+// A round tube from a to b.
+const tube = (g, a, b, r, color) => {
+  const m = add(g, new THREE.CylinderGeometry(r, r, a.distanceTo(b), 8), color);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize());
+  return m;
+};
+const ring = (g, R, r, color, at, turn) => add(g, new THREE.TorusGeometry(R, r, 8, 20), color, at, turn);
+const block = (g, w, h, d, color, at, turn) => add(g, new THREE.BoxGeometry(w, h, d), color, at, turn);
+
+// Small parts are set on a sawn stump so they can be seen; big ones lie on the ground.
+function onStump(g, build) {
+  add(g, new THREE.CylinderGeometry(0.2, 0.24, 0.3, 9), 0x6b4a2f, [0, 0.15, 0]);
+  add(g, new THREE.CylinderGeometry(0.19, 0.19, 0.02, 9), 0xc8a877, [0, 0.305, 0]);
+  const top = new THREE.Group();
+  top.position.y = 0.32;
+  top.scale.setScalar(1.5);            // a little bigger than life, so a pedal reads from the saddle
+  g.add(top);
+  build(top);
+}
+
+const MAKE = {
+  // A bare frame and fork, dropped on its side.
+  frame(g, part) {
+    const f = new THREE.Group(), c = part.color ?? 0x3f4f2c, fork = part.forkColor ?? c;
+    const bb = v(0, 0, 0), seat = v(0, 0.5, -0.16), headTop = v(0, 0.52, 0.42), headBot = v(0, 0.38, 0.46), rear = v(0, 0.05, -0.42);
+    for (const [a, b, r] of [[bb, seat, 0.016], [seat, headTop, 0.015], [bb, headBot, 0.018], [headTop, headBot, 0.02], [bb, rear, 0.011], [seat, rear, 0.009]]) tube(f, a, b, r, c);
+    for (const s of [-1, 1]) tube(f, v(s * 0.045, 0.36, 0.47), v(s * 0.05, 0.04, 0.62), 0.012, fork);
+    f.rotation.z = 1.25;               // lying nearly flat
+    f.position.set(0.22, 0.05, 0);
+    g.add(f);
+  },
+  // A wheel with its tyre on, lying against a rock.
+  tyres(g, part) {
+    const w = new THREE.Group();
+    ring(w, 0.305, 0.036, RUBBER);
+    if (part.wall === 'tan') ring(w, 0.282, 0.02, TAN);
+    ring(w, 0.265, 0.012, SILVER);
+    add(w, new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), SILVER, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    for (let i = 0; i < 8; i++) tube(w, v(0, 0, 0), v(0.265 * Math.cos(i * 0.785), 0.265 * Math.sin(i * 0.785), 0), 0.003, SILVER);
+    w.rotation.set(-1.0, 0, 0);       // leaning back on the rock
+    w.position.set(0, 0.2, 0.1);
+    g.add(w);
+    add(g, new THREE.DodecahedronGeometry(0.2), 0x8d8f8a, [0, 0.12, -0.2]);
+  },
+  hubs: (g, part) => onStump(g, t => {
+    const c = part.color ?? SILVER;
+    add(t, new THREE.CylinderGeometry(0.022, 0.022, 0.13, 10), c, [0, 0.045, 0], [0, 0, Math.PI / 2]);
+    for (const s of [-1, 1]) add(t, new THREE.CylinderGeometry(0.045, 0.045, 0.008, 12), c, [s * 0.04, 0.045, 0], [0, 0, Math.PI / 2]);
+  }),
+  bars: (g, part) => onStump(g, t => {
+    const c = part.color ?? SILVER, half = Math.min(0.2, (part.width ?? 600) / 3000), rise = (part.rise ?? 0) / 1000 + 0.015, back = part.type === 'drop' ? 0.09 : -0.05;
+    const pts = [v(-half, rise + 0.02, back), v(-half * 0.45, 0.02, 0), v(half * 0.45, 0.02, 0), v(half, rise + 0.02, back)];
+    for (let i = 0; i < 3; i++) tube(t, pts[i], pts[i + 1], 0.009, c);
+    block(t, 0.03, 0.03, 0.07, RUBBER, [0, 0.02, 0.03]);      // the stem clamp
+  }),
+  grips: (g, part) => onStump(g, t => {
+    for (const s of [-1, 1]) add(t, new THREE.CylinderGeometry(0.017, 0.017, 0.12, 10), part.color ?? RUBBER, [s * 0.035, 0.017, 0], [Math.PI / 2, 0, s * 0.3]);
+  }),
+  // A crankset with its chainring, and a rear derailleur beside it.
+  drivetrain: (g, part) => onStump(g, t => {
+    ring(t, 0.075, 0.006, SILVER, [-0.02, 0.012, 0], [Math.PI / 2, 0, 0]);
+    for (let i = 0; i < 5; i++) block(t, 0.075, 0.006, 0.012, SILVER, [-0.02 + 0.037 * Math.cos(i * 1.2566), 0.012, 0.037 * Math.sin(i * 1.2566)], [0, -i * 1.2566, 0]);
+    block(t, 0.02, 0.012, 0.13, SILVER, [-0.02, 0.02, 0.065]);
+    block(t, 0.03, 0.02, 0.045, part.color ?? 0x8f9399, [0.09, 0.012, -0.03]);
+    for (const z of [-0.07, 0.0]) add(t, new THREE.CylinderGeometry(0.014, 0.014, 0.008, 8), RUBBER, [0.1, 0.01, z]);
+  }),
+  brakes: (g, part) => onStump(g, t => {
+    for (const s of [-1, 1]) {
+      block(t, 0.012, 0.012, 0.085, part.color ?? SILVER, [s * 0.03, 0.012, 0], [0, s * 0.45, 0]);
+      block(t, 0.035, 0.012, 0.012, 0x5a2a22, [s * 0.045, 0.012, -0.04]);
+    }
+  }),
+  saddle: (g, part) => onStump(g, t => {
+    const top = add(t, new THREE.SphereGeometry(0.07, 10, 6), part.color ?? 0x5a3b22, [0, 0.06, 0]);
+    top.scale.set(1, 0.35, 1.9);
+    for (const s of [-1, 1]) tube(t, v(s * 0.025, 0.02, -0.08), v(s * 0.02, 0.02, 0.08), 0.004, SILVER);
+  }),
+  pedals: (g, part) => onStump(g, t => {
+    for (const s of [-1, 1]) {
+      block(t, 0.085, 0.02, 0.065, part.color ?? 0x2a2a2e, [s * 0.065, 0.014, s * 0.02], [0, s * 0.3, 0]);
+      add(t, new THREE.CylinderGeometry(0.006, 0.006, 0.05, 6), SILVER, [s * 0.065 - s * 0.06, 0.014, s * 0.02], [0, 0, Math.PI / 2]);
+    }
+  }),
+  // A basket or a rack: an open wire box.
+  cargo(g, part) {
+    const w = 0.36, h = part.type === 'rack' ? 0.03 : 0.22, d = 0.26, c = part.color ?? 0x55585c;
+    for (const y of [0.02, h]) for (const s of [-1, 1]) {
+      tube(g, v(-w / 2, y, s * d / 2), v(w / 2, y, s * d / 2), 0.008, c);
+      tube(g, v(s * w / 2, y, -d / 2), v(s * w / 2, y, d / 2), 0.008, c);
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) tube(g, v(sx * w / 2, 0.02, sz * d / 2), v(sx * w / 2, h, sz * d / 2), 0.008, c);
+    for (let i = -2; i <= 2; i++) tube(g, v(i * w / 6, 0.02, -d / 2), v(i * w / 6, 0.02, d / 2), 0.004, c);
+    g.rotation.z = 0.12;
+  },
+  // Tune-up kits: a red toolbox.
+  kit(g) {
+    block(g, 0.4, 0.2, 0.2, 0xc9463a, [0, 0.1, 0]);
+    block(g, 0.42, 0.03, 0.22, 0x8f2f27, [0, 0.2, 0]);
+    block(g, 0.14, 0.02, 0.03, SILVER, [0, 0.245, 0]);
+    for (const s of [-1, 1]) block(g, 0.02, 0.04, 0.03, SILVER, [s * 0.06, 0.225, 0]);
+  },
+};
+
+// The thing found at a stash: slot is a part slot or 'kit'; part is its catalogue entry.
+export function buildItem(slot, part = {}) {
+  const g = new THREE.Group();
+  (MAKE[slot] || MAKE.kit)(g, part);
+  return g;
+}
+
+// The shopkeeper: beard, beanie, apron, and a tyre slung over one shoulder. About 1.75 m tall.
+// apron is the colour of the apron, so each shop's keeper looks a little different.
+export function buildKeeper(apron = 0x3f6b4f) {
+  const g = new THREE.Group(), skin = 0xd9a47a, hair = 0x6b4226;
+  for (const s of [-1, 1]) {
+    tube(g, v(s * 0.1, 0.08, 0), v(s * 0.1, 0.85, 0), 0.075, 0x3b4a66);                 // legs
+    block(g, 0.11, 0.08, 0.26, 0x4a3324, [s * 0.1, 0.04, 0.04]);                         // boots
+  }
+  tube(g, v(0, 0.82, 0), v(0, 1.42, 0), 0.2, 0xb5533c);                                   // flannel shirt
+  block(g, 0.34, 0.62, 0.03, apron, [0, 1.05, 0.19]);                                     // apron, down to the knees
+  add(g, new THREE.SphereGeometry(0.13, 12, 9), skin, [0, 1.62, 0]);
+  const beard = add(g, new THREE.SphereGeometry(0.125, 10, 8), hair, [0, 1.545, 0.045]);
+  beard.scale.set(1, 0.95, 0.85);
+  const hat = add(g, new THREE.SphereGeometry(0.135, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x2f5d8a, [0, 1.65, 0]);
+  hat.scale.y = 1.1;
+  for (const s of [-1, 1]) add(g, new THREE.SphereGeometry(0.016, 6, 5), 0x1c1c1e, [s * 0.05, 1.65, 0.118]);   // eyes
+  // Left hand on the hip; right arm crooked through the tyre hanging from that shoulder.
+  tube(g, v(-0.21, 1.38, 0), v(-0.3, 1.1, 0.02), 0.05, 0xb5533c);
+  tube(g, v(-0.3, 1.1, 0.02), v(-0.2, 0.95, 0.1), 0.045, skin);
+  tube(g, v(0.21, 1.38, 0), v(0.27, 1.1, 0.06), 0.05, 0xb5533c);
+  tube(g, v(0.27, 1.1, 0.06), v(0.24, 1.0, 0.24), 0.045, skin);
+  ring(g, 0.31, 0.036, RUBBER, [0.25, 1.1, 0.02], [0, Math.PI / 2, 0.12]);
+  ring(g, 0.288, 0.018, TAN, [0.25, 1.1, 0.02], [0, Math.PI / 2, 0.12]);
+  return g;
+}
+
+// A repair stand: a foot, a post and an arm ending in a clamp. A bike lifted CLAMP.y off the ground
+// with its seat tube at the clamp hangs in it; the post stands to the bike's left.
+export const CLAMP = { y: 0.42 };
+export function buildStand() {
+  const g = new THREE.Group();
+  add(g, new THREE.CylinderGeometry(0.3, 0.32, 0.03, 10), 0x33363a, [0.36, 0.015, -0.2]);
+  tube(g, v(0.36, 0.03, -0.2), v(0.36, 1.3, -0.2), 0.025, 0x2f5d8a);
+  tube(g, v(0.36, 1.27, -0.2), v(0.04, 1.27, -0.2), 0.022, 0x2f5d8a);
+  block(g, 0.07, 0.09, 0.07, 0x1c1c1e, [0.03, 1.27, -0.2]);
+  return g;
+}

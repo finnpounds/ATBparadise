@@ -2,11 +2,11 @@
 // Keyboard and controller both work all the time; there is nothing to switch between.
 import { state, save } from './game.js';
 
-const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'],
+const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper'],
   ['Shift', 'Stand'], ['Z', 'Lean back (wheelie)'], ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike'],
   ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings']];
 const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal; back to lean back, or to back up when stopped'],
-  ['Right stick', 'Camera'], ['Square', 'Stand'], ['Circle', 'Hop (hold for a full one, tap for a small one)'], ['Triangle', 'Walk the bike'],
+  ['Right stick', 'Camera'], ['Square', 'Stand'], ['Circle', 'Hop (hold for a full one, tap for a small one)'], ['Triangle', 'Walk the bike'], ['D-pad left · right', 'Talk to a shopkeeper'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Create · Touchpad · Options', 'Parts · map · settings']];
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 

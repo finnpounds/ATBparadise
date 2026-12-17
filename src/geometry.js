@@ -36,7 +36,7 @@ function barShape(b) {
 }
 
 // parts is what catalogue.resolve() returns.
-export function layout({ frame: f, tyres, bars }) {
+export function layout({ frame: f, tyres, bars, fit = { post: 0, stem: 0, bars: 0 } }) {
   const rim = RIM[f.wheel], R = rim + tyres.width / 1000;
   const bb = [0, R - f.bbDrop, -0.03];
   const rear = [0, R, bb[2] - Math.sqrt(f.chainstay ** 2 - f.bbDrop ** 2)];
@@ -46,10 +46,12 @@ export function layout({ frame: f, tyres, bars }) {
   const headBot = add(headTop, mul(steerer, f.headTube));
   const front = [0, R, headBot[2] + (headBot[1] - R) / -steerer[1] * steerer[2] + 0.045];   // 45 mm of fork rake
   const cluster = add(bb, mul(seatDir, (headTop[1] - 0.02 - f.slope - bb[1]) / seatDir[1])); // top tube meets seat tube
-  const saddle = add(bb, mul(seatDir, 0.68));                // saddle height is set by the rider's legs
-  const stemTop = add(headTop, mul(steerer, -0.07));
+  const saddle = add(bb, mul(seatDir, 0.68 + fit.post / 1000));   // saddle height suits the rider's legs; the seatpost setting moves it from there
+  const stemTop = add(headTop, mul(steerer, -0.07 - fit.stem / 1000));   // spacers raise the stem up the steerer
   const clamp = add(stemTop, [0, 0.015, bars.stem / 1000]);
-  const bar = barShape(bars);
+  const bar = barShape(bars), roll = rad(fit.bars), turn = ([x, y, z]) => [x, y * Math.cos(roll) + z * Math.sin(roll), z * Math.cos(roll) - y * Math.sin(roll)];
+  bar.line = bar.line.map(turn);                             // the bars rolled in the stem clamp
+  bar.hand = turn(bar.hand);
   const hip = add(saddle, [0, 0.05, 0.02]), hand = add(clamp, bar.hand);
 
   // Lean the rider's back (degrees from upright) until nearly straight arms reach the grips.

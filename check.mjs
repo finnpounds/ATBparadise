@@ -197,6 +197,16 @@ for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schw
   row('  ' + title(PARTS[slot].find(p => p.id === id)), withPart(STOCK, slot, id));
 }
 
+// Fit: the seatpost, stem spacers and bar roll move the saddle and the grips, and stay inside their limits.
+{
+  const { layout } = await import('./src/geometry.js');
+  const { resolve, normalise, fitOf, FIT } = await import('./src/catalogue.js');
+  const at = fit => layout(resolve({ ...STOCK, fit })), base = at({}), up = at({ post: 40, stem: 60, bars: 30 }), wild = fitOf({ fit: { post: 999, stem: -999, bars: 'x' } });
+  console.log(`\nFit: seatpost +40 mm lifts the saddle ${((up.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; stem +60 mm and bars rolled 30 degrees lift the grips ${((up.hand[1] - base.hand[1]) * 1000).toFixed(0)} mm and bring them back ${((base.hand[2] - up.hand[2]) * 1000).toFixed(0)} mm; rider's back ${base.lean} to ${up.lean} degrees.`);
+  expect(up.saddle[1] > base.saddle[1] + 0.03 && up.hand[1] > base.hand[1] + 0.04 && wild.post === FIT.post[1] && wild.stem === FIT.stem[0] && wild.bars === 0, 'fit settings do not move the bike, or are not limited');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0 }), 'a build should keep its fit');
+}
+
 // Backing up: from a standstill the stick pulled back (or a held brake) waddles the bike backwards.
 {
   const world = flat('road'), stick = createBike(0, 0, 0, world), brake = createBike(0, 0, 0, world), rolling = createBike(0, 0, 0, world);
@@ -291,6 +301,17 @@ console.log('\nRiding moves on flat pavement:');
   const seated = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1 }), standing = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, stand: 1 });
   console.log(`  skid from 30 km/h: stops in ${seated.toFixed(1)} m seated, ${standing.toFixed(1)} m standing (brakes ${stopFrom30({ pedal: 0, brake: 1, steer: 0 }).toFixed(1)} m); skid-turning slides sideways at up to ${slide.toFixed(1)} m/s`);
   expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
+  // Pedalling does nothing while the rear wheel is locked: the skid is the same length and the cranks stay still.
+  const pedalled = stopFrom30({ pedal: 1, brake: 0, steer: 0, skid: 1 }), still = createBike(0, 0, 0, w);
+  still.vz = 30 / 3.6;
+  const crank0 = still.crank;
+  run(still, { pedal: 1, brake: 0, steer: 0, skid: 1 }, 0.5, w);
+  console.log(`  skidding with the pedal held: stops in ${pedalled.toFixed(1)} m, cranks turned ${(still.crank - crank0).toFixed(2)} rad, pedalling ${still.pedalling}`);
+  run(still, { pedal: 1, brake: 0, steer: 0, skid: 1 }, 5, w);        // ...and once stopped it stays put, it does not back up
+  const xOnly = createBike(0, 0, 0, w);
+  run(xOnly, { pedal: 0, brake: 0, steer: 0, rear: 1 }, 2, w);        // rear brake alone at a standstill backs up, without counting as a skid
+  expect(Math.abs(pedalled - seated) < 0.05 && still.crank === crank0 && !still.pedalling && Math.hypot(still.vx, still.vz) < 0.01 && !still.backing, 'pedalling while skidding should do nothing');
+  expect(xOnly.backing && !xOnly.skid, 'backing up with the rear brake should not be a skid');
 
   const wh = createBike(0, 0, 0, w); run(wh, go(), 3, w);
   run(wh, go({ wheelie: 1 }), 0.5, w);

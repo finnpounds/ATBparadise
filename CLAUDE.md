@@ -15,6 +15,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - **Test in the browser at `http://localhost:5183/?test`.** Anything after `?` uses a separate
   save, so Finn's real save (`localStorage['altbike.save']`) is never touched. Use a second tab,
   not the one he is playing in. Send key events to `document.body`. One script call may run 45 s.
+- Finn's real controller also drives a background test tab. Before a test, set `navigator.getGamepads`
+  to return nothing (or a fake pad), close the settings screen if it opened, and move the bike to open trail.
+- The browser can serve a stale copy of a file that had not changed for a long time (it happened with
+  `catalogue.js`: "does not provide an export"). Re-fetch the changed files with `fetch(url, { cache: 'reload' })`, then reload.
 - Sound cannot be checked by ear from here: measure `window.sound.level()` and say so.
 
 ## Layout
@@ -27,6 +31,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/catalogue.js` | Real frames and parts, by slot. Its header says which facts were checked against a source. |
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
+| `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube. |
@@ -48,6 +53,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bins and jobs restock every 4 km ridden. Only parcels take saddlebag room (the cargo part's carry
   number). Parts wear as you ride, down to 15% at worst; repaints cost caps at a workshop.
   Saves refer to workshops by position in `WORKSHOPS`, so add new ones at the end.
+- Each workshop has a yard on its trail side: a bearded shopkeeper holding a tyre, a bike in a repair
+  stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I still opens parts anywhere.
+- Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
+  card naming it. 50 are scattered; 19 more sit in chosen places (summits, spits of land, deep woods,
+  giant trees, behind town buildings) and are added after the scattered ones so stash numbers hold.
+- A build carries a fit: seatpost (-80 to +40 mm), stem height (-20 to +60 mm), bar roll (±30°), set on the Fit tab. Looks only, no effect on the ride.
+- The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
+  every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
 - Steering is left and right, not toward the camera. The camera follows the bike's path.
 - Controller (PlayStation): L2 front brake, R2 rear brake, L1/R1 rear derailleur, d-pad up/down
   front derailleur, Cross or left stick forward pedal, Circle hop, Square stand, Triangle walk, left
@@ -55,6 +68,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   right stick camera, Options settings, touchpad map, Create parts. Keyboard and controller both
   work at once; the settings screen (`src/settings.js`) lists both.
 - The hop leaves the ground on the press; holding Circle makes it a bigger one. Finn likes this (2026-12-16).
+- A locked rear wheel (a skid) cancels pedalling: no drive, cranks still, and the bike stops rather than creeping.
 - A shift only happens while pedalling. A bike stalled in too hard a gear shifts itself down.
 - Hubs are a part slot and set the freewheel sound (clicks per turn, pitch, loudness).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
@@ -71,6 +85,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 
 ## Not built yet
 
+A deeper parts stage (Finn, 2026-12-16: "might be fun in the future... but right now, the simplicity of it
+is pretty fun"): real compatibility between parts, and more of the bike drawn and choosable: stems,
+brake levers, cable housing colours, lugged frames, cantilever hangers, headsets. Not now.
 Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
 more of the Fells, a trick list, weather and seasons, menus that work from the controller, and

@@ -11,6 +11,7 @@ const SPIN = 5.3;       // m/s per unit of gear ratio at the cadence where the l
                         // half as fast again and they spin out
 const HOP = 3.7;        // m/s upward from a bunny hop
 const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too deep), the rider pushes it
+const HUG = 0.06;       // m: how far the ground can drop away from a rolling bike before it counts as airborne
 const WADDLE = 1.0;     // m/s: backing up astride the bike, feet on the ground
 const STROLL = 1.8;     // m/s: walking beside the bike on purpose (input.walk)
 const WHEEL = 0.335;    // wheel radius in metres, for turning road speed into crank speed
@@ -60,6 +61,16 @@ export function stepBike(b, input, dt, world) {
   const surf = world.SURFACES[b.surface], T = b.tune, hard = b.surface === 'road';
   const roll = surf.roll * (hard ? T.rollHard : T.rollLoose), grip = surf.grip * (hard ? T.gripHard : T.gripLoose);
 
+  // Two brakes. The front does most of the stopping; the rear is half as strong and locks into a
+  // skid when pulled all the way. input.brake pulls both, the rear gently.
+  const front = Math.max(input.front || 0, input.brake || 0), rear = Math.max(input.rear || 0, 0.6 * (input.brake || 0));
+  const braking = Math.min(1, front + 0.5 * rear);
+  const locked = (!!input.skid || rear > 0.9) && b.grounded;
+  b.skid = locked && Math.abs(vf) > 0.5;               // rear wheel locked and sliding
+  const asked = input.pedal;                           // what the rider wants, even if the wheel is locked
+  if (locked) input = { ...input, pedal: 0 };          // a locked wheel can't be pedalled: the legs stop
+  b.pedalling = input.pedal > 0.1;                     // for the animation and the sound
+
   // Steering lock shrinks with speed so full lock always asks for the same cornering force.
   // Gears. A change takes shiftTime, during which the legs soft-pedal. Shifting by hand turns the
   // automatic off; the automatic works the back first and only reaches for the front derailleur at
@@ -104,11 +115,6 @@ export function stepBike(b, input, dt, world) {
   const walking = !!input.walk && b.grounded;
   b.walking = walking;
   b.stand = input.stand || walking ? 1 : 0;
-  // Two brakes. The front does most of the stopping; the rear is half as strong and locks into a
-  // skid when pulled all the way. input.brake pulls both, the rear gently.
-  const front = Math.max(input.front || 0, input.brake || 0), rear = Math.max(input.rear || 0, 0.6 * (input.brake || 0));
-  const braking = Math.min(1, front + 0.5 * rear);
-  b.skid = (!!input.skid || rear > 0.9) && b.grounded && Math.abs(vf) > 0.5;      // rear wheel locked and sliding
   b.looped = Math.max(0, b.looped - dt);
 
   // Wheelie: there is a balance point, about 45 degrees up. Below it the front wants to drop; past
@@ -163,9 +169,10 @@ export function stepBike(b, input, dt, world) {
     vf += (input.pedal * drive - G * Math.sin(pitchGoal)) * dt;
 
     const back = input.back || 0;                      // the stick pulled back, 0 to 1
-    if ((braking > 0.1 && vf <= 0 || back > 0 && vf <= 1.5) && !input.pedal) {   // at a crawl the stick puts the feet down first
+    if ((braking > 0.1 && vf <= 0 || back > 0 && vf <= 1.5) && !asked) {   // at a crawl the stick puts the feet down first
       vf = Math.max(vf - 3 * dt, -WADDLE * (back || 1));   // stopped, with the stick back or a brake held: waddle it backwards
       b.backing = vf < -0.05;                          // feet down, for the animation
+      b.skid = false;                                  // stepping it back is not a slide
     } else {
       // Rolling drag, air drag and brakes only ever slow the bike; they never reverse it.
       const resist = (roll + AERO * T.aero * (1 + 0.25 * b.stand) * vf * vf + braking * Math.min(T.brake, grip * G)
@@ -201,15 +208,21 @@ export function stepBike(b, input, dt, world) {
   const ground = world.height(b.x, b.z), wasAir = !b.grounded;
   b.vy -= G * dt;
   b.y += b.vy * dt;
-  b.grounded = b.y <= ground;
+  // Tyres and legs keep the wheels down over a small crease: a rolling bike still counts as on the
+  // ground until it has floated HUG clear of it. A real crest carries it past that and it flies.
+  const contact = b.y <= ground;
+  b.grounded = contact || (!wasAir && !b.hopping && b.y - ground < HUG);
   b.impact = b.grounded && wasAir ? Math.max(0, -b.vy) : 0;
   if (b.impact > 5.5) { b.vx *= 0.88; b.vz *= 0.88; }     // a heavy landing scrubs speed
-  if (b.grounded) {
+  if (contact) {
     b.y = ground;
     // The ground's rise rate, but never steeper than 45 degrees' worth: a sudden step (a kerb, the
     // bank of a reservoir) lifts the bike onto it instead of firing it into the sky.
     const speed = Math.hypot(b.vx, b.vz), rise = (ground - world.height(b.x - b.vx * dt, b.z - b.vz * dt)) / dt;
     b.vy = Math.max(-speed, Math.min(speed, rise)) + hop;
     b.hopping = hop > 0;
+  } else if (b.grounded && hop) {                      // a hop from that light contact
+    b.vy = Math.max(b.vy, 0) + hop;
+    b.hopping = true;
   }
 }

@@ -3,7 +3,7 @@
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
 import * as THREE from 'three';
-import { SLOTS, PARTS, PRESETS, options, resolve, withPart, normalise, title, detail } from './catalogue.js';
+import { SLOTS, PARTS, PRESETS, FIT, fitOf, options, resolve, withPart, normalise, title, detail } from './catalogue.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
 import { rideStats } from './tune.js';
 import { state, save, owns, conditions, keepToOwned } from './game.js';
@@ -97,7 +97,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     el.status.textContent = `${where} · ${state.kits} kit${state.kits === 1 ? '' : 's'} · ${state.caps} caps`;
     el.free.checked = state.free;
     if (slot === 'shop' && shop < 0) slot = 'mine';
-    el.slots.innerHTML = [['mine', 'My parts'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...Object.entries(SLOTS)].map(([id, label]) =>
+    el.slots.innerHTML = [['mine', 'My parts'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...Object.entries(SLOTS), ['fit', 'Fit']].map(([id, label]) =>
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
     // One row of the list. Parts not found yet are greyed out; owned parts show their condition and
     // can be tuned up with a kit. In "My parts" each row also says which slot it goes in.
@@ -140,7 +140,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + head(`Notice board · saddlebag ${used}/${carry}`) + (board.join('') || none('Nothing needs carrying just now.'))
         + head('Trade in') + (mine.join('') || none('You have nothing spare to sell.'));
     };
-    el.parts.innerHTML = slot === 'shop' ? shopList() : slot !== 'mine' ? options(slot, build).map(part => row(slot, part)).join('')
+    // Fit: three sliders that set the bike up for the rider. They move the bike as they are dragged (see the input listener).
+    const fitRows = () => head('Set the bike up') + FITS.map(([k, label, unit, step]) =>
+      `<li class="none"><b>${label} <i>${fitText(fitOf(build)[k], unit)}</i></b><input type="range" data-fit="${k}" min="${FIT[k][0]}" max="${FIT[k][1]}" step="${step}" value="${fitOf(build)[k]}"></li>`).join('')
+      + none('Seatpost and stem move from the standard position. The bars roll in the stem clamp: up and back, or down and forward.');
+    el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'shop' ? shopList() : slot !== 'mine' ? options(slot, build).map(part => row(slot, part)).join('')
       : bag() + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => {
         const part = options(of, build).find(q => q.id === id) || PARTS[of].find(q => q.id === id);
         return row(of, part, options(of, build).includes(part));
@@ -164,6 +168,16 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     void el.chip.offsetWidth;           // restart the pop-in animation
     el.chip.classList.add('show');
   }
+  // Dragging a fit slider re-builds the bike straight away, without redrawing the list under the pointer.
+  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2]];
+  const fitText = (n, unit) => `${n > 0 ? '+' : ''}${n}${unit === '°' ? '°' : ' mm'}`;
+  el.parts.addEventListener('input', e => {
+    const k = e.target.dataset.fit;
+    if (!k) return;
+    setBuild({ ...getBuild(), fit: { ...fitOf(getBuild()), [k]: +e.target.value } });
+    rebuild();
+    e.target.parentElement.querySelector('i').textContent = fitText(+e.target.value, FITS.find(f => f[0] === k)[2]);
+  });
   const showChip = name => say(SLOTS[name], title(resolve(getBuild())[name]));
 
   function apply(next, name) {
@@ -284,9 +298,10 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
 
   const api = {
     isOpen: () => open,
-    open(name, atWorkshop) {       // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail
+    open(name, atWorkshop, tab) {  // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail; tab: the tab to start on
       where = name;
       shop = atWorkshop;
+      if (tab) slot = tab;
       open = true;
       ui.hidden = false;
       document.body.classList.add('in-workshop');

@@ -5,7 +5,8 @@ import { buildBike, poseBike, disposeBike } from './bikeMesh.js';
 import { createMinimap } from './minimap.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
-import { PARTS, title } from './catalogue.js';
+import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
+import { buildItem, buildKeeper, buildStand, CLAMP } from './itemMesh.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
@@ -167,6 +168,27 @@ function updateTiles(x, z) {
   }
 }
 
+// Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.
+// A yard is built when the rider first comes near, since each bike is a few hundred pieces.
+const RIGS = Object.values(PRESETS), APRONS = [0x3f6b4f, 0x7a4b8a, 0x2f5d8a, 0x8a6a2f, 0x8a3b3b];
+const yards = world.WORKSHOPS.map(() => null);
+function buildYard(i) {
+  const w = world.WORKSHOPS[i], along = Math.atan2(w.face[1], -w.face[0]), g = new THREE.Group();   // along: the heading that runs along the wall
+  const put = (thing, [x, z], turn) => { thing.position.set(x, world.height(x, z), z); thing.rotation.y = turn; g.add(thing); return thing; };
+  const stand = put(buildStand(), w.stand, along), hung = buildBike(RIGS[i % RIGS.length], { rider: false });
+  hung.position.y = CLAMP.y;
+  stand.add(hung);
+  const parked = put(buildBike(RIGS[(i + 3) % RIGS.length], { rider: false }), w.parked, along);
+  parked.rotation.order = 'YXZ';
+  parked.rotation.z = -0.2;                             // leaning on the wall
+  g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });   // none of that moves again
+  const keeper = put(buildKeeper(APRONS[i % APRONS.length]), w.keeper, Math.atan2(w.face[0], w.face[1]));
+  scene.add(g);
+  return { keeper };
+}
+// The workshop whose shopkeeper is within talking distance, or -1.
+const talkTo = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.keeper[0] - bike.x, w.keeper[1] - bike.z) < 4.5);
+
 // Rocks and fallen logs on the trails.
 {
   const m = new THREE.Object3D();
@@ -189,10 +211,16 @@ function updateTiles(x, z) {
   for (const mesh of [rocks, logs]) { mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
 }
 
-// Stashes: a crate in the woods, gone once emptied.
-const crates = world.STASHES.map((s, i) => state.found.includes(i) ? null
-  : box(0.7, 0.45, 0.5, s.kits ? 0xc9463a : 0xb98a55, s.x, world.height(s.x, s.z) + 0.22, s.z));
-// A bright marker turns and bobs over each crate, so it can be spotted through the undergrowth:
+// Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
+const crates = world.STASHES.map((s, i) => {
+  if (state.found.includes(i)) return null;
+  const item = buildItem(s.kits ? 'kit' : s.slot, s.kits ? {} : PARTS[s.slot].find(q => q.id === s.id));
+  item.position.set(s.x, world.height(s.x, s.z), s.z);
+  item.rotation.y = i * 2.4;
+  scene.add(item);
+  return item;
+});
+// A bright marker turns and bobs over each one, so it can be spotted through the undergrowth:
 // gold over a part, red over tune-up kits. It is unlit, so it glows even in shade.
 const markerShape = new THREE.OctahedronGeometry(0.42);
 const hovers = world.STASHES.map((s, i) => {
@@ -336,25 +364,38 @@ function readPad() {
   if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (hit(11)) bike.auto = true;
   const up = hit(12), down = hit(13), nav = { up, down, left: hit(14), right: hit(15), cross: hit(0) };
-  const ay = pad.axes[1] || 0;                        // left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up
-  return { pedal: Math.max(B(0), Math.min(1, (-ay - 0.2) / 0.6)), back: Math.max(0, (ay - 0.4) / 0.6), front: B(6), rear: B(7), steer: curve(pad.axes[0] || 0), lean: curve(ay), hop: hit(1) ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
+  if ((nav.left || nav.right) && !busy && !settings.isOpen() && talkTo() >= 0) openParts('shop');   // d-pad left or right: talk to the shopkeeper
+  // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
+  // moves in a circle, so pushed diagonally it reads only 0.7 each way: stretch that out to a square,
+  // and give full power from a third of the way forward, so steering hard does not let off the pedals.
+  const rx = pad.axes[0] || 0, ry = pad.axes[1] || 0, big = Math.max(Math.abs(rx), Math.abs(ry));
+  const stretch = big > 0.05 ? Math.hypot(rx, ry) / big : 1, ax = Math.max(-1, Math.min(1, rx * stretch)), ay = Math.max(-1, Math.min(1, ry * stretch));
+  return { pedal: Math.max(B(0), Math.min(1, (-ay - 0.2) / 0.35)), back: Math.max(0, (ay - 0.4) / 0.6), front: B(6), rear: B(7), steer: curve(ax), lean: curve(ay), hop: hit(1) ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
     stand: B(2) > 0.5 ? 1 : 0, walk: B(3) > 0.5 ? 1 : 0, shift: hit(5) - hit(4), shiftFront: up - down, nav,
     lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), pad };
 }
 const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
 
+const promptEl = document.getElementById('prompt');
 const hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
 let toastUntil = 0;
+// The card that says what was just picked up: its full name, big, with what it is underneath.
+const foundEl = document.getElementById('found');
+let foundTimer = 0;
+function found(name, note) {
+  foundEl.innerHTML = '<small>You found</small><b></b><span></span>';
+  foundEl.querySelector('b').textContent = name;
+  foundEl.querySelector('span').textContent = note;
+  foundEl.classList.add('show');
+  clearTimeout(foundTimer);
+  foundTimer = setTimeout(() => foundEl.classList.remove('show'), 6000);
+}
 function toast(text, seconds = 4) {
   toastEl.textContent = text;
   toastEl.classList.add('show');
   toastUntil = performance.now() + seconds * 1000;
 }
 
-const describe = p => {
-  const part = PARTS[p.slot].find(q => q.id === p.id), c = p.condition;
-  return `${title(part)} (${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%)`;
-};
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function earn(caps, why) {
   state.caps += caps;
@@ -380,7 +421,7 @@ function mapMarks(full) {
 const nearWorkshop = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.x - bike.x, w.z - bike.z) < world.REACH);
 
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
-function openParts() {
+function openParts(tab) {
   if (workshop.isOpen()) return workshop.close();
   const at = nearWorkshop();
   const here = state.parcels.filter(q => q.to === at);      // parcels for this workshop are handed over at the door
@@ -390,12 +431,12 @@ function openParts() {
     state.jobsDone.push(...here.map(q => q.key));
     earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
   }
-  workshop.open(at >= 0 ? world.WORKSHOPS[at].name : 'Trailside', at);
+  workshop.open(at >= 0 ? world.WORKSHOPS[at].name : 'Trailside', at, tab);
 }
 
 // Fast travel: every marker on the full map is somewhere you can jump to.
 function travelSpots() {
-  const spots = state.known.map(i => ({ x: world.WORKSHOPS[i].x + 2, z: world.WORKSHOPS[i].z + 5, heading: 0, name: world.WORKSHOPS[i].name }));
+  const spots = state.known.map(i => world.WORKSHOPS[i]).map(w => ({ x: w.door[0] + w.face[0] * 6, z: w.door[1] + w.face[1] * 6, heading: Math.atan2(-w.face[0], -w.face[1]), name: w.name }));   // in the yard, facing the door
   for (const s of world.SEGMENTS) {             // a little way before the start gate, facing down the trail
     const heading = Math.atan2(s.pts[2] - s.pts[0], s.pts[3] - s.pts[1]);
     spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name}`, mark: [s.pts[0], s.pts[1]] });
@@ -424,6 +465,7 @@ addEventListener('keydown', e => {
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
   keys[e.code] = true;
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
+  if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && talkTo() >= 0) openParts('shop');   // talk to the shopkeeper
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
     if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
@@ -486,6 +528,7 @@ renderer.setAnimationLoop(now => {
   }
   const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz);
   stepBike(bike, input, dt, world);
+  if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   poseBike(bikeMesh, bike, input.pedal > 0.1, dt);
   updateTiles(bike.x, bike.z);
@@ -525,14 +568,25 @@ renderer.setAnimationLoop(now => {
     if (far > 2.6) return;
     state.found.push(i);
     scene.remove(crates[i], hovers[i]);
-    if (s.kits) { state.kits += s.kits; toast(`Found ${s.kits} tune-up kits.`); }
+    if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
     else {                                // straight into your parts; keep the better copy if you already have one
       state.owned[s.slot][s.id] = Math.max(state.owned[s.slot][s.id] ?? 0, s.condition);
-      toast(`Found: ${describe(s)}. Press I to fit it.`, 6);
+      const c = s.condition;
+      found(title(PARTS[s.slot].find(q => q.id === s.id)), `${SLOTS[s.slot]} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}% · press I to fit it`);
     }
     sound.pickup();
     save();
   });
+
+  // Workshop yards appear as the rider nears; the shopkeeper turns to watch the bike go by.
+  world.WORKSHOPS.forEach((w, i) => {
+    const far = Math.hypot(w.x - bike.x, w.z - bike.z);
+    if (far < 160) yards[i] ??= buildYard(i);
+    if (far < 20 && yards[i]) yards[i].keeper.rotation.y = Math.atan2(bike.x - w.keeper[0], bike.z - w.keeper[1]);
+  });
+  const talk = talkTo();
+  promptEl.textContent = talk >= 0 ? `Enter${pad ? ' or d-pad left/right' : ''}: talk to the shopkeeper` : '';
+  promptEl.classList.toggle('show', talk >= 0);
 
   // Workshops: hidden ones are discovered by riding up to them.
   const at = nearWorkshop();
@@ -611,7 +665,7 @@ renderer.setAnimationLoop(now => {
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, trail,
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
-    `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && `${world.WORKSHOPS[at].name}: I for the shop`].filter(Boolean).join(' · ');
+    `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
   minimap.draw(bike, marks);
   renderer.render(scene, camera);
 });

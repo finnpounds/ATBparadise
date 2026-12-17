@@ -2,6 +2,7 @@
 // tools/build_map.py into fells.js), plus the game's own town, workshops and hidden stashes.
 // Plain data and maths, no rendering, so the physics check can run without a browser.
 import MAP from './fells.js';
+import { PARTS, STOCK } from './catalogue.js';
 
 export const HALF = MAP.size / 2;   // the world spans -HALF..HALF metres; +x is east, +z is south
 export const CREDIT = MAP.credit;
@@ -45,13 +46,25 @@ for (let pass = 0; pass < 2; pass++) {
     }
   }
 }
+// The real ground again with only its sharpest edges softened (each 2 m cell averaged with its
+// neighbours). Trails use this instead of the raw lidar, so a ledge is still a ledge but not a kerb.
+const MID = new Float32Array(DEM.length);
+for (let k = 0; k < DEM.length; k++) {
+  const i = k % COLS, j = Math.floor(k / COLS);
+  let sum = 0, n = 0;
+  for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+    if (i + di >= 0 && i + di < COLS && j + dj >= 0 && j + dj < COLS) { sum += DEM[k + dj * COLS + di]; n++; }
+  }
+  MID[k] = sum / n;
+}
 let rough = null;                    // how much fine detail the ground keeps at each spot; filled in further down
 function ground(x, z) {
   const fx = Math.max(0, Math.min(COLS - 1.001, (x + HALF) / CELL)), fz = Math.max(0, Math.min(COLS - 1.001, (z + HALF) / CELL));
   const i = Math.floor(fx), j = Math.floor(fz), ax = fx - i, az = fz - j, k = j * COLS + i;
   const mix = a => (a[k] * (1 - ax) + a[k + 1] * ax) * (1 - az) + (a[k + COLS] * (1 - ax) + a[k + COLS + 1] * ax) * az;
-  const flat = mix(SMOOTH);
-  return (flat + (mix(DEM) - flat) * (rough ? detail(x, z) : 1)) / 10 * STEEPER;
+  const flat = mix(SMOOTH), d = rough ? detail(x, z) : 1;
+  const soft = mix(MID), sharp = soft + (mix(DEM) - soft) * Math.max(0, Math.min(1, (d - 0.6) / 0.3));   // raw lidar only well off the trails
+  return (flat + (sharp - flat) * d) / 10 * STEEPER;
 }
 
 // ---- Surfaces: painted once into a grid of half-metre cells; later paint covers earlier paint ----
@@ -151,9 +164,9 @@ function beside(x, z, off) {
   for (const s of [1, -1]) {
     const sx = p.pts[i] - s * dz / len * off, sz = p.pts[i + 1] + s * dx / len * off;
     if ([[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].every(([ox, oz]) => dry(sx + ox, sz + oz))
-      && [[12, 0], [-12, 0], [0, 12], [0, -12]].every(([ox, oz]) => surfaceAt(sx + ox, sz + oz) !== 'water')) return [sx, sz];   // and not on a shoreline
+      && [[12, 0], [-12, 0], [0, 12], [0, -12]].every(([ox, oz]) => surfaceAt(sx + ox, sz + oz) !== 'water')) return [sx, sz, p.pts[i], p.pts[i + 1]];   // and not on a shoreline
   }
-  return [p.pts[i] + off, p.pts[i + 1]];
+  return [p.pts[i] + off, p.pts[i + 1], p.pts[i], p.pts[i + 1]];
 }
 
 // ---- The game's own places ----
@@ -168,7 +181,13 @@ export const BUILDINGS = [
 // Workshops and shops. The co-op and two others are on the map from the start; the rest are sheds
 // in the woods to discover. Each sells parts from its own specialty (sells); some pour coffee, some
 // sell maps. New ones go at the end of the list: saves refer to workshops by position.
-export const WORKSHOPS = [{ name: 'Sheepfold Bike Co-op', x: 712, z: -913, hidden: false, sells: ['drivetrain', 'brakes', 'hubs', 'frame'], coffee: true, maps: true }];
+// Outside each one, by the door on the side facing the trail: a shopkeeper, a repair stand with a
+// bike in it, and a bike leaning on the wall. door is the middle of that wall, face points out of it.
+const yard = (door, face) => {
+  const at = (out, along) => [door[0] + face[0] * out + face[1] * along, door[1] + face[1] * out - face[0] * along];
+  return { door, face, keeper: at(1.8, -0.6), stand: at(2.3, 2.0), parked: at(0.45, -2.1) };
+};
+export const WORKSHOPS = [{ name: 'Sheepfold Bike Co-op', x: 712, z: -913, hidden: false, sells: ['drivetrain', 'brakes', 'hubs', 'frame'], coffee: true, maps: true, ...yard([712, -916], [0, 1]) }];
 for (const [name, x, z, hidden, sells, coffee, maps] of [
   ['Causeway Shed', 40, -420, true, ['bars', 'grips', 'saddle']],
   ['Long Pond Hut', -560, -780, true, ['tyres', 'pedals', 'hubs']],
@@ -179,9 +198,10 @@ for (const [name, x, z, hidden, sells, coffee, maps] of [
   ['Nanepashemet Hut', -330, -330, true, ['hubs', 'drivetrain']],
   ['Hilltop Cabin', 560, 600, true, ['bars', 'frame', 'saddle'], true, false],
 ]) {
-  const [sx, sz] = beside(x, z, 9);
+  const [sx, sz, px, pz] = beside(x, z, 9);
+  const face = Math.abs(px - sx) > Math.abs(pz - sz) ? [Math.sign(px - sx), 0] : [0, Math.sign(pz - sz)];
   BUILDINGS.push({ x: sx, z: sz, w: 6, d: 5, h: 3, color: hidden ? 0x7b6a55 : 0xa9864f });
-  WORKSHOPS.push({ name, x: sx, z: sz, hidden, sells, coffee: !!coffee, maps: !!maps });
+  WORKSHOPS.push({ name, x: sx, z: sz, hidden, sells, coffee: !!coffee, maps: !!maps, ...yard([sx + face[0] * 3, sz + face[1] * 2.5], face) });
 }
 export const SPAWN = { x: 722, z: -908, heading: Math.PI / 2 };   // outside the co-op, facing east down the street
 export const REACH = 16;                                // metres from a workshop at which it can be used
@@ -223,10 +243,13 @@ function detail(x, z) {
   const i = Math.floor(fx), j = Math.floor(fz), ax = fx - i, az = fz - j, k = j * RN + i;
   return ((rough[k] * (1 - ax) + rough[k + 1] * ax) * (1 - az) + (rough[k + RN] * (1 - ax) + rough[k + RN + 1] * ax) * az) / 255;
 }
+const FINE = amount => amount * amount;   // share of the short bumps kept: all of them in the woods (1), a third on singletrack (0.59)
 // Height to add at (x, z): rises and dips about 13 m across, 5 m bumps on top, and 3 m chatter.
+// The short bumps fade faster than the long ones as the ground gets smoother, so a trail keeps its
+// rollers but does not rattle the bike off the ground the way the open woods do.
 function lumps(x, z) {
   const amount = detail(x, z);
-  return amount ? 0.6 * amount * ((wobble(x, z, 13) - 0.5) * 1.3 + (wobble(x + 40, z - 17, 5) - 0.5) * 0.5 + (wobble(x - 9, z + 23, 3) - 0.5) * 0.16) : 0;
+  return amount ? 0.6 * amount * ((wobble(x, z, 13) - 0.5) * 1.3 + FINE(amount) * ((wobble(x + 40, z - 17, 5) - 0.5) * 0.5 + (wobble(x - 9, z + 23, 3) - 0.5) * 0.16)) : 0;
 }
 
 // A few dirt jumps on the trails. roller = bump height at distance² from its top.
@@ -299,7 +322,8 @@ export const ROCKS = [], LOGS = [];
 
 // Everything the bike can hit: [x, z, radius, height]. A log is a row of low posts.
 const BIKE = 0.55;                              // how much room the bike needs around its centre
-const solids = [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...ROCKS];
+const solids = [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...ROCKS,
+  ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]])];   // the shopkeeper and the repair stand
 for (const [x, z, angle, len] of LOGS) {
   for (let t = -len / 2; t <= len / 2; t += 0.45) solids.push([x + Math.sin(angle) * t, z + Math.cos(angle) * t, 0.18, 0.34]);
 }
@@ -404,4 +428,49 @@ export const SUMMITS = [];
   }
   tops.sort((a, b) => b.asl - a.asl);
   for (const t of tops) if (SUMMITS.length < 6 && SUMMITS.every(s => Math.hypot(s.x - t.x, s.z - t.z) > 250)) SUMMITS.push(t);
+}
+
+// ---- More stashes, hidden in particular places rather than scattered: on the summits, on spits
+// of land in the reservoirs (this square has no islands), in the deepest woods, at the foot of the biggest trees and
+// round the back of the town. They hold parts no other stash has. Added after the scattered ones,
+// so those keep their numbers (saves remember stashes by number). spot says what kind of place. ----
+{
+  const taken = new Set([...LOOT.map(l => l[1]), ...Object.values(STOCK)]);
+  const slots = ['frame', 'bars', 'tyres', 'drivetrain', 'hubs', 'brakes', 'saddle', 'pedals', 'grips', 'cargo'];
+  let n = 0;
+  // Hides the next thing on the nearest free dry ground within 4 m of (x, z), if no stash is within gap metres.
+  const hide = (x, z, spot, gap = 60) => {
+    for (let r = 0; r <= 4; r++) for (let a = 0; a < 8; a++) {
+      const sx = x + r * Math.cos(a * 0.785), sz = z + r * Math.sin(a * 0.785);
+      if (!dry(sx, sz) || blocked(sx, sz) || STASHES.some(t => Math.hypot(t.x - sx, t.z - sz) < gap)) continue;
+      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !taken.has(part.id)));
+      if (n % 5 === 4 || !slot) STASHES.push({ x: sx, z: sz, kits: 2, spot });
+      else {
+        const part = PARTS[slot].find(q => q.id !== 'none' && !taken.has(q.id));
+        taken.add(part.id);
+        STASHES.push({ x: sx, z: sz, slot, id: part.id, condition: 0.45 + (n * 37 % 50) / 100, spot });
+      }
+      n++;
+      return true;
+    }
+    return false;
+  };
+  const wet = (x, z, r) => { let k = 0; for (let a = 0; a < 12; a++) if (surfaceAt(x + r * Math.cos(a * 0.5236), z + r * Math.sin(a * 0.5236)) === 'water') k++; return k / 12; };
+  const scan = (step, score) => {              // every spot on a grid with a score above zero, best first
+    const out = [];
+    for (let z = -HALF + 40; z < HALF - 40; z += step) for (let x = -HALF + 40; x < HALF - 40; x += step) {
+      if (!dry(x, z)) continue;
+      const v = score(x, z);
+      if (v > 0) out.push([v, x, z]);
+    }
+    return out.sort((a, b) => b[0] - a[0]);
+  };
+  const best = (list, count, spot, gap) => { let got = 0; for (const [, x, z] of list) if (got < count && hide(x, z, spot, gap)) got++; };
+
+  for (const t of SUMMITS) hide(t.x + 2, t.z + 2, 'summit');
+  best(scan(20, (x, z) => { const v = wet(x, z, 14); return v >= 0.6 ? v : 0; }), 6, 'spit of land', 150);
+  best(scan(50, (x, z) => keepClear[cell(x, z)] === 0 ? nearestPath(x, z)[0] - 60 : 0), 5, 'deep woods', 200);
+  best([...TREES].sort((a, b) => b[2] - a[2]).slice(0, 300).map(([x, z, size]) => [size, x + treeRadius(size) + 1, z]), 4, 'giant tree', 200);
+  hide(708, -930.5, 'behind the co-op', 30);
+  hide(722, -889.5, 'behind the general store', 30);
 }
