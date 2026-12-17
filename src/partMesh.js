@@ -167,20 +167,20 @@ const FLANGE = { 'hope-pro-4': 0.031, 'chris-king-classic': 0.024, 'industry-nin
 // (round tubes with a separate star spider), 'hollow4' (wide, four arms), 'hollow' (chunky, direct-mount ring).
 // thumb: 'shimano' | 'suntour' (a round ratchet dome) | 'silver' (a round barrel body); indicator: Rapidfire's gear window.
 const LOOK = {
-  'shimano-xt-m730': { rd: 'swoop', plate: BLACK, knuckle: 'round', arm: 'forged', thumb: 'shimano' },
-  'shimano-lx-m550': { rd: 'teardrop', plate: 0x55585e, knuckle: 'round', arm: 'forged', thumb: 'shimano' },
-  'shimano-dx-m650': { rd: 'teardrop', plate: BLACK, knuckle: 'round', arm: 'forged', thumb: 'shimano', fat: true },
-  'shimano-xt-m735': { rd: 'swoop', plate: BLACK, knuckle: 'round', arm: 'forged', indicator: true },
-  'shimano-xt-m737': { rd: 'teardrop', plate: BLACK, knuckle: 'round', arm: 'xtr', indicator: true },
-  'shimano-xt-m739': { rd: 'teardrop', plate: 0x2a2a2e, knuckle: 'round', arm: 'xtr', indicator: true },
-  'shimano-xtr-m900': { rd: 'teardrop', plate: 0x56657a, knuckle: 'round', arm: 'xtr', indicator: true, fat: true },
+  'shimano-xt-m730': { rd: 'swoop', plate: BLACK, label: true, knuckle: 'round', arm: 'forged', thumb: 'shimano' },
+  'shimano-lx-m550': { rd: 'teardrop', plate: BLACK, label: true, knuckle: 'round', arm: 'forged', thumb: 'shimano' },
+  'shimano-dx-m650': { rd: 'teardrop', plate: BLACK, label: true, knuckle: 'round', arm: 'forged', thumb: 'shimano', fat: true },
+  'shimano-xt-m735': { rd: 'swoop', plate: BLACK, label: true, knuckle: 'round', arm: 'forged', indicator: true },
+  'shimano-xt-m737': { rd: 'teardrop', plate: BLACK, label: true, knuckle: 'round', arm: 'xtr', indicator: true },
+  'shimano-xt-m739': { rd: 'teardrop', plate: 0x2a2a2e, label: true, knuckle: 'round', arm: 'xtr', indicator: true },
+  'shimano-xtr-m900': { rd: 'teardrop', plate: 0x56657a, label: true, knuckle: 'round', arm: 'xtr', indicator: true, fat: true },
   'shimano-xtr-m950': { rd: 'straight', plate: 0x44474f, knuckle: 'square', arm: 'xtr', indicator: true },
   'shimano-xtr-m952': { rd: 'straight', plate: 0x34373d, knuckle: 'square', arm: 'hollow4' },
   'shimano-xt-m750': { rd: 'straight', plate: 0x6a6e76, knuckle: 'square', arm: 'hollow4' },
   'shimano-xt-m772': { rd: 'shadow', plate: BLACK, knuckle: 'square' },
-  'shimano-stx-rc': { rd: 'teardrop', plate: 0x2c2c30, knuckle: 'round', arm: 'forged', indicator: true },
-  'suntour-xc-pro': { rd: 'swoop', plate: BLACK, knuckle: 'round', pulley: 0x8e2b2b, arm: 'forged', thumb: 'suntour', fat: true },
-  'suntour-xc-comp': { rd: 'swoop', plate: BLACK, knuckle: 'round', arm: 'forged', thumb: 'suntour' },
+  'shimano-stx-rc': { rd: 'teardrop', plate: 0x2c2c30, label: true, knuckle: 'round', arm: 'forged', indicator: true },
+  'suntour-xc-pro': { rd: 'swoop', plate: BLACK, label: true, body: 0xc9cdd3, knuckle: 'round', pulley: 0xa9adb3, arm: 'forged', thumb: 'suntour', fat: true, tall: true },
+  'suntour-xc-comp': { rd: 'swoop', plate: BLACK, label: true, knuckle: 'round', arm: 'forged', thumb: 'suntour', tall: true },
   'suntour-power-ratchet': { thumb: 'suntour' },
   'sram-esp-9': { rd: 'straight', plate: 0xb9bcc2, knuckle: 'square' },
   'microshift-advent-x': { rd: 'shadow', plate: 0x8a8d93, knuckle: 'square', clutch: true },
@@ -420,7 +420,7 @@ export function cassette(part, M) {
 // The rear derailleur. Origin at the centre of the upper jockey wheel; lower is the lower jockey's
 // offset from it (a Vector3). The hanger is above and behind, under the rear axle at (0, axleY, 0).
 export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } = {}) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), st = look(part);
+  const g = new THREE.Group(), st = look(part), c = M(st.body ?? part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL);
   const style = st.rd ?? (part.cage === 'shadow' ? 'shadow' : 'teardrop'), shadow = style === 'shadow';
   const plate = M(st.plate ?? part.color ?? SILVER), pulley = M(st.pulley ?? BLACK);
   for (const at of [v(0, 0, 0), lower]) {        // jockey wheels, with a bushing and a bolt through each
@@ -457,7 +457,13 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } =
   pl.lineTo(-len / 2 - 0.004, w); pl.quadraticCurveTo(-len / 2 - 0.01, 0, -len / 2 - 0.004, -w);
   const pg = new THREE.ExtrudeGeometry(pl, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 1, curveSegments: 4 });
   pg.rotateY(-Math.PI / 2);
-  put(g, pg, plate, [mid.x - 0.008, mid.y, mid.z], [-tilt, 0, 0]);
+  // Late-80s and 90s Shimano and SunTour: a polished alloy link with the model's black label set into its face
+  // (no lettering here); later ones are one colour all over.
+  put(g, pg, st.label ? c : plate, [mid.x - 0.008, mid.y, mid.z], [-tilt, 0, 0]);
+  if (st.label) {
+    const lab = new THREE.ShapeGeometry(pl, 4); lab.scale(0.86, 0.72, 1); lab.rotateY(-Math.PI / 2);
+    put(g, lab, plate, [mid.x - 0.0156, mid.y, mid.z], [-tilt, 0, 0]);
+  }
   discX(g, steel, 0.0035, 0.004, mid.x - 0.017, mid.y - 0.004, mid.z + 0.004, 6);   // cable clamp bolt
   const inner = pg.clone(); inner.scale(1, 0.8, 0.85);                 // the inner link, behind it, darker
   put(g, inner, dark, [mid.x + 0.006, mid.y, mid.z], [-tilt, 0, 0]);
@@ -472,6 +478,12 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } =
   // P-knuckle: rounded, with the two limit screws on top, then the cage pivot.
   discX(g, c, 0.011 * fat, 0.018, P.x, P.y, P.z, 12);
   box(g, c, [0.016, 0.014, 0.016], [P.x, P.y - 0.004, P.z + 0.008]);
+  if (!shadow) {                                                       // the round pivot boss on top, its bolt's hex socket facing out
+    const top = P.clone().add(v(0, st.tall ? 0.014 : 0.008, -0.002));
+    discX(g, c, 0.0085, 0.016, top.x, top.y, top.z, 14);
+    discX(g, M(0xe2e5ea), 0.006, 0.0025, top.x - 0.0085, top.y, top.z, 14);
+    discX(g, dark, 0.0028, 0.0015, top.x - 0.0098, top.y, top.z, 6);
+  }
   for (const z of [-0.004, 0.004]) rod(g, steel, 0.0018, P.clone().add(v(-0.004, 0.009, z)), P.clone().add(v(-0.004, 0.017, z)), 5);
   rod(g, c, 0.005, P, v(-0.002, 0.006, -0.003), 8);
   discX(g, c, 0.008, 0.016, -0.002, 0.006, -0.003, 10);              // cage pivot drum
@@ -482,7 +494,8 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } =
   // Cable barrel adjuster with its knurled collar.
   const b0 = B.clone().add(v(-0.006, 0.01, 0.006)), b1 = B.clone().add(v(-0.006, 0.016, 0.024));
   rod(g, steel, 0.0032, b0, b1, 6);
-  rod(g, shadow || st.clutch ? dark : steel, 0.0048, b0.clone().lerp(b1, 0.55), b1, 8);
+  rod(g, shadow || st.clutch || st.label ? dark : steel, 0.0048, b0.clone().lerp(b1, 0.55), b1, 8);   // a black plastic knurled barrel on the 90s ones
+  if (st.label) for (let k = 0; k < 5; k++) rod(g, dark, 0.0054, b0.clone().lerp(b1, 0.6 + k * 0.08), b0.clone().lerp(b1, 0.62 + k * 0.08), 8);
   return bake(g);
 }
 
@@ -502,15 +515,28 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
     for (let i = 8; i >= 0; i--) { const z = z0 + (z1 - z0) * i / 8, h = h0 + (h1 - h0) * Math.sin(Math.PI * i / 8 * 0.5 + 0.0); pts.push([z, arc(z) - 0.011 + h]); }
     return pts;
   };
-  plateYZ(cage, c, crescent(-0.042, 0.032, 0.016, 0.026, 0.008), -0.008, 0.0022);   // outer plate: a long tail behind
-  plateYZ(cage, steel, crescent(-0.026, 0.028, 0.012, 0.02, 0.004), 0.0095, 0.0018);
+  // The cage is polished steel on the old ones (photos of the M735 and its kin), one colour on the black modern ones.
+  const black = part.color === 0x26262a || part.color === BLACK, shine = black ? c : M(0xd9dce1);
+  plateYZ(cage, shine, crescent(-0.05, 0.032, 0.01, 0.032, 0.008), -0.008, 0.0022);   // outer plate: tall in front, a long tail behind
+  plateYZ(cage, black ? c : steel, crescent(-0.03, 0.028, 0.012, 0.024, 0.004), 0.0095, 0.0018);
+  plateYZ(cage, black ? c : steel, [[-0.03, arc(-0.03) + 0.006], [0.02, arc(0.02) + 0.008], [0.02, arc(0.02) + 0.011], [-0.03, arc(-0.03) + 0.009]], -0.0102, 0.0012);   // the pressed rib along the outer plate
   for (const z of [-0.034, 0.024]) box(cage, c, [0.019, 0.004, 0.007], [0.0005, arc(z) + (z < 0 ? 0.004 : 0.012), z]);   // bridges
   discX(cage, steel, 0.0025, 0.022, 0.0005, arc(-0.034) + 0.004, -0.034, 6);
-  const band = put(g, new THREE.TorusGeometry(seatR + 0.004, 0.004, 5, 14), c, [clamp.x, clamp.y, clamp.z]);
-  band.quaternion.setFromUnitVectors(v(0, 0, 1), seatDir.clone().normalize());
+  // The band clamp: a flat strap round the seat tube, with its two ears and bolt behind.
+  const up = seatDir.clone().normalize();
+  const band = put(g, new THREE.CylinderGeometry(seatR + 0.0025, seatR + 0.0025, 0.013, 18, 1, true), c, [clamp.x, clamp.y, clamp.z]);
+  band.quaternion.setFromUnitVectors(v(0, 1, 0), up);
+  const ears = clamp.clone().add(v(0, 0, -seatR - 0.006));
+  box(g, c, [0.012, 0.012, 0.008], [ears.x, ears.y, ears.z]);
+  discX(g, steel, 0.003, 0.016, ears.x, ears.y, ears.z - 0.001, 6);
   const reach = clamp.clone().add(v(-seatR - 0.004, 0, 0));
   for (const z of [-0.012, 0.012]) rod(g, c, 0.0042, v(-0.002, 0.014, z), reach.clone().add(v(0, -0.004, z * 0.5)), 6);   // the swing links
-  box(g, plate, [0.014, 0.022, 0.024], [reach.x + 0.004, reach.y - 0.004, reach.z]);    // the body, in its group's plate colour
+  box(g, c, [0.014, 0.022, 0.024], [reach.x + 0.004, reach.y - 0.004, reach.z]);        // the body
+  // The outer link: an arm rising up the front of the clamp to the cable anchor, with the model's label on it.
+  const a0 = v(-0.0115, 0.012, 0.004), a1 = v(-0.0115, 0.05, -0.004);
+  bar(g, st.label ? plate : c, 0.011, 0.005, a0, a1);
+  discX(g, c, 0.0055, 0.008, a1.x + 0.002, a1.y, a1.z, 10);
+  discX(g, steel, 0.0032, 0.004, a1.x - 0.0035, a1.y, a1.z, 6);                         // the anchor bolt at its top
   discX(g, steel, 0.0045, 0.006, reach.x - 0.004, reach.y + 0.002, reach.z + 0.008, 6);  // clamp bolt
   discX(g, steel, 0.0035, 0.005, -0.012, 0.018, 0.006, 6);                                // cable anchor bolt
   for (const z of [-0.006, 0.0]) rod(g, steel, 0.0016, v(reach.x * 0.5, 0.02, z), v(reach.x * 0.5, 0.028, z), 5);   // limit screws
@@ -539,25 +565,59 @@ export function orient(group, dir, mirror = dir.x < 0, up = UP) {
 }
 
 // A flat-bar brake lever: clamp at the origin, the blade reaching out over the grip in front of it.
+// From photos of the XT M732, XTR M950 and Deore hydraulic levers: a band clamp with its bolt underneath,
+// a rounded body running forward to the blade's pivot, the barrel adjuster with its knurled locknut on the
+// inboard side, a long four-finger blade (two-finger on V-brake levers) that bows out and down and ends in
+// a ball; hydraulic levers carry a master cylinder and a reservoir with a cap on top.
 export function lever(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK);
-  hoopX(g, c, 0.0125, 0.0035);
-  box(g, c, [0.022, 0.022, 0.03], [0, 0.002, 0.022]);
-  const len = part.pull === 'long' ? 0.085 : 0.11, p = v(0.006, -0.004, 0.036);
-  bar(g, c, 0.012, 0.006, p, v(len * 0.6, -0.014, 0.05), v(0, 1, 0));                           // blade, curving back at the tip
-  bar(g, c, 0.011, 0.006, v(len * 0.6, -0.014, 0.05), v(len, -0.022, 0.042), v(0, 1, 0));
-  rod(g, M(STEEL), 0.0045, v(-0.004, 0.012, 0.03), v(-0.016, 0.022, 0.02), 6);                  // cable barrel adjuster
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), bright = M(0xd8dbe0);
+  put(g, new THREE.CylinderGeometry(0.0128, 0.0128, 0.014, 14, 1, true), c, [0, 0, 0], [0, 0, Math.PI / 2]);   // the band round the bar
+  box(g, c, [0.012, 0.01, 0.01], [0, -0.014, 0.004]);                                            // its ears, and the clamp bolt
+  discX(g, steel, 0.0026, 0.016, 0, -0.016, 0.004, 6);
+  const body = box(g, c, [0.02, 0.02, 0.03], [0.002, 0.002, 0.024]);                            // the body, out to the pivot
+  ball(g, c, 0.011, [0.002, 0.003, 0.038]).scale.set(1, 0.9, 0.8);
+  put(g, new THREE.CylinderGeometry(0.004, 0.004, 0.024, 8), steel, [0.006, -0.002, 0.04]);      // the pivot pin
+  // The blade: a bowed strip, wider at its root, out over the grip and ending in a ball.
+  const len = part.pull === 'long' ? 0.085 : 0.11, pts = [];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    pts.push(v(0.006 + len * t, -0.004 - 0.02 * t * t, 0.04 + 0.022 * Math.sin(Math.PI * t * 0.8) - 0.004 * t));
+  }
+  for (let i = 0; i < 6; i++) bar(g, c, 0.014 - 0.005 * i / 6, 0.006, pts[i], pts[i + 1], v(0, 1, 0));
+  ball(g, c, 0.0055, [pts[6].x, pts[6].y, pts[6].z]);
+  if (part.hose) {                                                                               // master cylinder and reservoir
+    put(g, new THREE.CylinderGeometry(0.0075, 0.0075, 0.038, 12), c, [-0.012, 0.012, 0.022], [0, 0, Math.PI / 2]);
+    box(g, c, [0.03, 0.01, 0.02], [-0.008, 0.022, 0.018]);
+    box(g, dark, [0.026, 0.003, 0.016], [-0.008, 0.0285, 0.018]);                                // the reservoir cap
+    for (const x of [-0.019, 0.003]) discX(g, steel, 0.0018, 0.002, x, 0.03, 0.018, 6).rotation.set(0, 0, 0);
+    rod(g, steel, 0.003, v(-0.03, 0.012, 0.022), v(-0.036, 0.012, 0.02), 6);                    // the banjo for the hose
+    rod(g, steel, 0.0016, v(0.012, -0.004, 0.032), v(0.024, -0.004, 0.03), 5);                 // reach adjust screw
+  } else {
+    // Cable barrel adjuster, inboard and pointing back toward the rider, with a knurled locknut.
+    const b0 = v(-0.008, 0.004, 0.03), b1 = v(-0.022, 0.012, 0.018);
+    rod(g, steel, 0.0045, b0, b1, 8);
+    for (let k = 0; k < 4; k++) rod(g, bright, 0.0062, b0.clone().lerp(b1, 0.15 + k * 0.08), b0.clone().lerp(b1, 0.19 + k * 0.08), 10);
+    rod(g, steel, 0.0016, v(0.01, -0.003, 0.03), v(0.02, -0.003, 0.03), 5);                    // reach adjust screw
+  }
   if (part.id === 'avid-speed-dial-7') discX(g, dark, 0.008, 0.004, -0.012, 0.004, 0.024, 10);   // the Speed Dial
   return bake(g);
 }
 
 // A drop-bar brake lever: hood and blade, in bike space with the hood's base at the origin.
 export function roadLever(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), hood = M(BLACK);
-  box(g, hood, [0.026, 0.03, 0.05], [0, 0.006, 0.022]);
-  ball(g, hood, 0.016, [0, 0.022, 0.044]).scale.set(0.85, 1, 0.9);                                // the hood's horn
-  bar(g, c, 0.012, 0.006, v(0, 0.002, 0.048), v(0, -0.05, 0.058), v(0, 0, 1));
-  bar(g, c, 0.011, 0.006, v(0, -0.05, 0.058), v(0, -0.095, 0.035), v(0, 0, 1));
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), hood = M(BLACK), steel = M(STEEL);
+  // The rubber hood over the body: a rounded block that rises to a horn in front, with a ridge along its top.
+  box(g, hood, [0.026, 0.028, 0.046], [0, 0.006, 0.02]);
+  ball(g, hood, 0.016, [0, 0.022, 0.044], 10).scale.set(0.82, 1, 0.9);
+  ball(g, hood, 0.013, [0, 0.012, 0.0], 10).scale.set(1, 0.9, 1.2);
+  bar(g, hood, 0.006, 0.006, v(0, 0.021, 0.0), v(0, 0.03, 0.04), v(1, 0, 0));
+  put(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), steel, [0, 0.004, 0.046], [0, 0, Math.PI / 2]);   // the pivot
+  // The blade: down from the pivot, curving back toward the bar's drop, wider at the top; aero levers have a
+  // long smooth one, the older ones a drilled look we leave to the imagination.
+  const pts = [];
+  for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(v(0, 0.002 - 0.1 * t, 0.05 + 0.014 * Math.sin(Math.PI * t * 0.9) - 0.02 * t * t)); }
+  for (let i = 0; i < 6; i++) bar(g, c, 0.013 - 0.004 * i / 6, 0.006, pts[i], pts[i + 1], v(0, 0, 1));
+  ball(g, c, 0.005, [pts[6].x, pts[6].y, pts[6].z]);
   return bake(g);
 }
 
@@ -641,39 +701,84 @@ export function grip(part, M, len = 0.13, r = 0.016) {
 }
 
 // ---- brakes ----
+// Rim-brake looks from product photos: XT M732 cantis are triangular plates with a window and a big round
+// spring housing at the boss; XTR M950 and XT M739 V-brakes push the pad on a parallel link; every V-brake
+// arm is broad round its spring cup and tapers up to a cable clamp on one side and the noodle's hook on
+// the other; pads are long cartridges in a metal holder on a stack of concave washers.
+const PARALLEL = { 'shimano-xtr-m950-v': true, 'shimano-xt-m739-v': true };
+const NOWINDOW = { 'mafac-cantilever': true, 'tektro-cr720': true, 'dia-compe-986': true };
+
+// A flat plate in the x-y plane (points [x, y]), t thick along z, centred on z, with optional holes.
+function plateXY(g, m, pts, z, t, holes = []) {
+  const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const h of holes) sh.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 1 });
+  geo.translate(0, 0, z - t / 2);
+  return put(g, geo, m);
+}
+const shrink = (pts, k) => {               // a polygon pulled in toward its centre, for a window
+  const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  return pts.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]).reverse();
+};
+
 // One brake: both arms, pads and cable. Origin midway between the bosses; the rim's braking surface
-// is at y = 0.03, its middle at x = 0.
+// is at y = 0.03, its middle at x = 0. A disc brake (only in the gallery and at stashes; the bike draws
+// its own caliper) comes as a caliper on a rotor.
 export function brakeSet(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), wire = M(0x55585e);
-  const fin = TSECTION[part.id];
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), wire = M(0x55585e), bright = M(0xd8dbe0);
+  if (part.type === 'disc') {
+    g.add(rotor({ size: 160, mount: '6-bolt', style: 'round' }, M));
+    g.add(discCaliper(part, M, { R: 0.08 }));
+    return g;
+  }
+  const fin = TSECTION[part.id], canti = part.type === 'canti', wide = CANTI[part.id] === 'wide';
+  const h = part.type === 'mini-v' ? 0.08 : 0.105;
   for (const s of [-1, 1]) {
     const boss = v(s * 0.045, 0, 0), padAt = v(s * 0.03, 0.03, 0);
-    put(g, new THREE.CylinderGeometry(0.006, 0.006, 0.018, 8), steel, [boss.x, boss.y, boss.z], [Math.PI / 2, 0, 0]);   // boss
-    box(g, dark, [0.01, 0.012, 0.038], [padAt.x, padAt.y, padAt.z]);                                                     // pad
-    rod(g, steel, 0.0025, padAt, padAt.clone().add(v(s * 0.018, 0, 0)), 5);                                               // pad post
-    if (part.type === 'canti') {
-      const wide = CANTI[part.id] === 'wide', tip = wide ? v(s * 0.1, 0.05, 0) : v(s * 0.062, 0.085, 0);
-      bar(g, c, 0.014, 0.008, boss, tip, v(0, 0, 1));
-      if (fin) bar(g, c, 0.004, 0.012, boss.clone().add(v(0, 0, 0.004)), tip.clone().add(v(0, 0, 0.004)), v(0, 0, 1));
-      ball(g, c, 0.007, [tip.x, tip.y, tip.z]);
+    put(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.02, 8), steel, [boss.x, boss.y, boss.z - 0.004], [Math.PI / 2, 0, 0]);   // the boss
+    // The pad: a long black block in a holder, on a post through a stack of washers to the arm's eye.
+    const longPad = !canti;
+    box(g, dark, [0.007, 0.011, longPad ? 0.052 : 0.04], [padAt.x, padAt.y, 0.004]);
+    if (longPad) box(g, bright, [0.004, 0.012, 0.056], [padAt.x + s * 0.0055, padAt.y, 0.004]);              // cartridge holder
+    rod(g, steel, 0.0025, padAt, padAt.clone().add(v(s * 0.02, 0, 0)), 6);
+    for (const k of [0.009, 0.012]) rod(g, bright, 0.0055, padAt.clone().add(v(s * k, 0, 0)), padAt.clone().add(v(s * (k + 0.002), 0, 0)), 10);   // concave washers
+    if (canti) {
+      const tip = wide ? v(s * 0.1, 0.05, 0) : v(s * 0.074, 0.082, 0), eye = v(s * (wide ? 0.05 : 0.046), 0.03, 0);
+      // Spring housing: a big round cup on the boss, its fixing bolt in front.
+      put(g, new THREE.CylinderGeometry(0.0105, 0.0105, 0.014, 14), c, [boss.x, boss.y, 0.003], [Math.PI / 2, 0, 0]);
+      put(g, new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 6), steel, [boss.x, boss.y, 0.012], [Math.PI / 2, 0, 0]);
+      const out = [[boss.x - s * 0.006, -0.008], [boss.x + s * 0.016, -0.002], [tip.x + s * 0.007, tip.y - 0.004], [tip.x - s * 0.002, tip.y + 0.006], [eye.x - s * 0.006, eye.y + 0.008], [eye.x - s * 0.007, eye.y - 0.006]];
+      const tri = [[boss.x + s * 0.008, 0.008], [tip.x - s * 0.003, tip.y - 0.01], [eye.x + s * 0.002, eye.y + 0.006]];
+      plateXY(g, c, out, 0.004, 0.006, NOWINDOW[part.id] || wide ? [] : [shrink(tri, 0.72)]);
+      if (fin) bar(g, c, 0.004, 0.01, boss.clone().add(v(0, 0, 0.01)), tip.clone().add(v(0, 0, 0.01)), v(0, 0, 1));
+      put(g, new THREE.CylinderGeometry(0.0055, 0.0055, 0.012, 10), steel, [eye.x, eye.y, 0.004], [0, 0, Math.PI / 2]);   // the pad eye bolt
+      ball(g, steel, 0.0045, [tip.x, tip.y, tip.z]);                                                                     // straddle wire's end
       rod(g, wire, 0.0015, tip, v(0, wide ? 0.11 : 0.12, 0), 4);   // straddle wire up to the yoke
     } else {
-      const h = part.type === 'mini-v' ? 0.08 : 0.105, top = v(s * 0.045, h, 0);
-      bar(g, c, 0.014, 0.008, boss, v(s * 0.05, h * 0.45, 0), v(0, 0, 1));
-      bar(g, c, 0.012, 0.008, v(s * 0.05, h * 0.45, 0), top, v(0, 0, 1));
-      if (fin) bar(g, c, 0.004, 0.012, boss.clone().add(v(0, 0, 0.004)), top.clone().add(v(0, 0, 0.004)), v(0, 0, 1));
-      put(g, new THREE.CylinderGeometry(0.007, 0.007, 0.012, 8), steel, [boss.x, boss.y + 0.008, boss.z], [Math.PI / 2, 0, 0]);   // spring
+      // Spring cup (a black cover over the spring) and the fixing bolt.
+      put(g, new THREE.CylinderGeometry(0.0105, 0.0105, 0.012, 14), dark, [boss.x, boss.y, 0.004], [Math.PI / 2, 0, 0]);
+      put(g, new THREE.CylinderGeometry(0.005, 0.005, 0.004, 6), steel, [boss.x, boss.y, 0.012], [Math.PI / 2, 0, 0]);
+      const top = h + 0.006;
+      const arm = [[boss.x - s * 0.007, -0.01], [boss.x + s * 0.013, -0.006], [s * 0.059, 0.04], [s * 0.054, top], [s * 0.041, top], [s * 0.041, 0.05], [s * 0.037, 0.014]];
+      plateXY(g, c, arm, 0.004, 0.008);
+      if (fin) bar(g, c, 0.004, 0.01, boss.clone().add(v(0, 0, 0.01)), v(s * 0.048, h, 0.01), v(0, 0, 1));
+      if (PARALLEL[part.id]) for (const z of [-0.012, 0.012])                                                         // the parallel link
+        bar(g, bright, 0.006, 0.003, v(s * 0.05, 0.016, z + 0.004), v(s * 0.044, 0.036, z + 0.004), v(0, 0, 1));
+      if (s < 0) {                                                                                                    // cable clamp
+        put(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 6), steel, [s * 0.048, h, 0.006], [Math.PI / 2, 0, 0]);
+        put(g, new THREE.CylinderGeometry(0.006, 0.006, 0.002, 10), bright, [s * 0.048, h, 0.0105], [Math.PI / 2, 0, 0]);
+      } else box(g, bright, [0.012, 0.008, 0.012], [0.046, h + 0.002, 0.004]);                                   // the noodle's hook
     }
   }
-  if (part.type === 'canti') {
-    const y = CANTI[part.id] === 'wide' ? 0.11 : 0.12;
+  if (canti) {
+    const y = wide ? 0.11 : 0.12;
     box(g, steel, [0.014, 0.012, 0.006], [0, y, 0]);                  // the straddle yoke
     rod(g, wire, 0.0018, v(0, y, 0), v(0, y + 0.07, 0), 4);
   } else {
-    const h = part.type === 'mini-v' ? 0.08 : 0.105;
     rod(g, steel, 0.0035, v(0.05, h + 0.05, 0), v(0.05, h + 0.02, 0), 6);      // the noodle, down and bending in
     rod(g, steel, 0.0035, v(0.05, h + 0.02, 0), v(0.036, h + 0.003, 0), 6);
     rod(g, dark, 0.005, v(0.034, h, 0), v(0.016, h, 0), 6);                     // its rubber boot
+    for (let k = 0; k < 4; k++) rod(g, dark, 0.0058, v(0.032 - k * 0.0045, h, 0), v(0.030 - k * 0.0045, h, 0), 8);   // the boot's ribs
     rod(g, wire, 0.0015, v(0.016, h, 0), v(-0.045, h, 0), 4);
   }
   return bake(g);
