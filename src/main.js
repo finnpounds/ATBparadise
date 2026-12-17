@@ -519,12 +519,13 @@ function readPad() {
   const B = i => pad.buttons[i]?.value ?? 0;
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
   const curve = v => Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.6;   // dead middle, gentle near it
-  const repeat = (key, down) => {        // true on the press, then after 0.4 s every 0.09 s while held
+  const repeat = (key, down) => {        // true on the press, then after 0.4 s every 0.09 s while held, quickening to 0.035 s
     const now = performance.now(), next = padRepeat[key];
-    if (!down) { delete padRepeat[key]; return false; }
-    if (next === undefined) { padRepeat[key] = now + 400; return true; }
+    if (!down) { delete padRepeat[key]; delete padRepeat[key + 'Since']; return false; }
+    if (next === undefined) { padRepeat[key] = now + 400; padRepeat[key + 'Since'] = now; return true; }
     if (now < next) return false;
-    padRepeat[key] = now + 90;
+    const held = now - padRepeat[key + 'Since'];
+    padRepeat[key] = now + (held > 1600 ? 35 : held > 900 ? 60 : 90);
     return true;
   };
   const busy = workshop.isOpen() || bigmap.isOpen();
@@ -546,7 +547,7 @@ function readPad() {
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
     left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
-    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3 };
+    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3, l3: hit(10) };
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
     doAction();
     nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened,

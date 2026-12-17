@@ -60,7 +60,7 @@
   #workshop aside { position: absolute; left: 0; top: 0; bottom: 0; width: 280px; box-sizing: border-box; padding: 14px;
     background: rgba(255, 255, 255, .92); border-right: 1px solid #d5d7d2; display: flex; flex-direction: column; gap: 12px; }
   #workshop select, #workshop input, #workshop button { font: inherit; }
-  #workshop .status { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #444; }
+  #workshop .status { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: #444; }
   #workshop .rigs select { width: 100%; padding: 6px; }
   #workshop aside > button:disabled { opacity: .45; cursor: default; }
   #workshop li.locked { opacity: .45; }
@@ -69,6 +69,7 @@
   #workshop.pad .padbar { display: flex; }   /* what each controller button does for the highlighted row */
   #workshop .padbar span { white-space: nowrap; }
   #workshop .padbar span.off { opacity: .45; }
+  #workshop .padbar .count { font-weight: 700; color: #8a4a1c; margin-right: auto; }   /* the highlight's place in the list */
   #workshop .padbar kbd { display: inline-block; min-width: 16px; margin-right: 4px; padding: 1px 5px; border-radius: 5px; background: #2b2b2e; color: #fff; font: 700 11px/16px inherit; text-align: center; }
   #workshop .subs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-top: -4px; }   /* the headings inside a tab */
   #workshop .subs[hidden] { display: none; }

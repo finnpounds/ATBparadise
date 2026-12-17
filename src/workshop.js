@@ -56,7 +56,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   ui.innerHTML = `
     <header><h1></h1><p></p></header>
     <aside>
-      <div class="status"><span></span><label><input type="checkbox"> Free build</label></div>
+      <div class="status"><span></span><label><input type="checkbox" data-mine> Owned only</label><label><input type="checkbox" data-free> Free build</label></div>
       <div class="rigs">
         <select aria-label="My rigs"></select>
         <div><input placeholder="Name this rig" maxlength="30"><button data-do="save">Save</button><button data-do="delete">Delete</button></div>
@@ -72,7 +72,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     <button class="ride" data-do="ride">Ride it</button>`;
   const $ = q => ui.querySelector(q);
   const el = { bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
-    chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('.status input') };
+    chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('[data-free]'), mine: $('[data-mine]') };
 
   let open = false, where = '', shop = -1, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
 
@@ -241,7 +241,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     }).join('')
       + none(`${p.holes} spokes a wheel. ${shop >= 0 || state.free ? `Rims, spokes, hubs and lacing are built here: ${state.free ? 'free in free build' : BUILD_PRICE + ' caps a wheel build'}.` : 'Rims, spokes, hubs and lacing are changed by a wheel builder, at any workshop. Tyres change anywhere.'}`);
     el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'shop' ? shopList() : slot === 'book' ? bookRows(p)
-      : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + PARTS[of].map(part => row(of, part)).join('')).join('')
+      : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + (PARTS[of].filter(part => !mineOnly || owns(of, part.id) || build[of] === part.id).map(part => row(of, part)).join('') || none('None found yet'))).join('')
       : warnings() + bag() + recent() + head('All your parts') + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(of, part))).join('');
     showStats(build);
     const rigs = { ...PRESETS, ...savedRigs() }, mine = savedRigs();
@@ -256,7 +256,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   const rows = () => [...el.parts.querySelectorAll('li')].filter(li => !li.classList.contains('head') && (!li.classList.contains('none') || li.querySelector('input')));
   // A row with several choices on it (the lacing for each wheel) has its own highlight, moved with
   // left and right: sub is its place among the row's choice buttons, starting on the one in use.
-  let sub = -1, rigAt = -1;
+  let sub = -1, rigAt = -1, fast = 0, mineOnly = false;   // fast: rows the right stick has run through but not yet moved; mineOnly: hide parts not found
   const choices = row => [...(row?.querySelectorAll('button:not([data-tune])') || [])];
   function showFocus(scroll) {
     const list = rows();
@@ -267,7 +267,10 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     else if (sub < 0 || sub >= many.length) sub = Math.max(0, many.findIndex(b => b.classList.contains('on')));
     el.parts.querySelectorAll('.sub').forEach(b => b.classList.remove('sub'));
     if (sub >= 0) many[sub].classList.add('sub');
-    if (scroll) list[focus]?.scrollIntoView({ block: 'nearest' });
+    if (scroll && list[focus]) {            // glide the list so the highlight sits in the middle
+      const box = el.parts.getBoundingClientRect(), at = list[focus].getBoundingClientRect();
+      el.parts.scrollTo({ top: el.parts.scrollTop + at.top - box.top - el.parts.clientHeight / 2 + at.height / 2, behavior: 'smooth' });
+    }
     showSubs(list);
     showBar(list[focus], many);
   }
@@ -317,11 +320,13 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     else if (d.part) cross = row.classList.contains('on') ? '' : row.classList.contains('locked') ? 'Why not?' : 'Fit it';
     else if (d.lace) cross = 'Next lacing';
     const secs = sections();
+    const list = rows();
     el.bar.innerHTML = [
+      list.length > 1 && `<span class="count">${focus + 1} / ${list.length}</span>`,
       cross && key('✕', cross, row?.classList.contains('locked') && !d.part),
       tune ? key('△', tune.disabled ? 'Tune up: no kits' : `Tune up (${state.kits} kit${state.kits === 1 ? '' : 's'})`, tune.disabled) : '',
       key('← →', slider ? 'Adjust' : many.length > 1 ? 'Choose' : secs.length > 1 ? 'Subcategory' : 'Tab'),
-      key('L1 R1', 'Tab'), key('L2 R2', 'Rig'), key('R3', 'Free build'), key('□', 'Play build'), key('○', 'Close'),
+      key('R stick', 'Scroll fast'), key('L1 R1', 'Tab'), key('L2 R2', 'Rig'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Free build'), key('□', 'Play build'), key('○', 'Close'),
     ].filter(Boolean).join('');
   }
   // The tabs, in order, for L1 and R1.
@@ -339,13 +344,17 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   // left and right jump between a tab's subcategories (or move a slider, or along a row of choices,
   // or change tab where there are no subcategories), Cross picks, Triangle tunes up, Square plays the
   // build, the right stick turns the bike, Circle closes. The button bar spells it out.
-  function steer(pad) {
+  function steer(pad, dt) {
     ui.classList.toggle('pad', !!pad);
     if (!pad) return;
     const n = pad.nav;
     if (play) { if (n.cross || n.circle) stopPlay(); return; }
     if (n.circle) return api.close();
     yaw -= pad.lookX * 0.04;
+    // The right stick, up or down, runs through the list fast: up to 30 rows a second, by how far it is pushed.
+    fast = pad.lookY ? fast + pad.lookY * 30 * dt : 0;
+    if (Math.abs(fast) >= 1) { focus += Math.trunc(fast); fast -= Math.trunc(fast); sub = -1; unpeek(); showFocus(true); }
+    if (n.l3) { mineOnly = el.mine.checked = !mineOnly; focus = 0; refresh(); el.parts.scrollTop = 0; say('Showing', mineOnly ? 'Only parts you own' : 'Every part, found or not'); }
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
     if (n.up || n.down) { focus += n.down ? 1 : -1; sub = -1; unpeek(); showFocus(true); }
@@ -554,6 +563,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     else change('frame', () => normalise(rig, owns));
   });
   // Free build unlocks every part, as new. Switching it off puts back only what you own.
+  el.mine.addEventListener('change', () => { mineOnly = el.mine.checked; focus = 0; refresh(); el.parts.scrollTop = 0; });
   el.free.addEventListener('change', () => {
     state.free = el.free.checked;
     if (!state.free) keepToOwned();
@@ -591,7 +601,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     },
     toggle() { open ? api.close() : api.open(); },
     frame(dt, pad) {
-      steer(pad);
+      steer(pad, dt);
       if (!open) return;
       if (fly?.leaving) {
         fly.t = Math.min(1, fly.t + dt / 0.28);
