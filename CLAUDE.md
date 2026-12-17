@@ -125,6 +125,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   left/right jump between a tab's subcategories (shown as a strip under the tabs; landing on the fitted part), or move
   along a row of choices (lacing) for Cross to pick, L2/R2 step through rigs, R3 switches free build. With a controller
   connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
+  The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls fast (up to 30 rows/s);
+  the bar shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
   Naming and saving a rig still needs the keyboard.
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
