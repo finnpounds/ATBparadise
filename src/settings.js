@@ -13,7 +13,7 @@ const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', '
   ['Right stick', 'Camera'], ['Square', 'Stand; tap it into a dip to pump; held in the air, steer for a tabletop'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
   ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper; at a minigame: a start card (Cross · Triangle · Circle); in a race: give it up'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Create · Touchpad · Options', 'Parts · map · settings (Options also closes them)'],
-  ['In the parts', 'D-pad or left stick to move, L1 R1 to change tab, left and right along a row of choices (lacing), Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, L2 R2 rigs, R3 free build, right stick to turn the bike, Circle to close'],
+  ['In the parts', 'D-pad or left stick to move, L1 R1 to change tab, left and right to jump between subcategories (or along a row of choices, like lacing), Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, L2 R2 rigs, R3 free build, right stick to turn the bike, Circle to close'],
   ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options back on the bike'],
   ['Disc golf', 'L1 R1 hyzer, anhyzer · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
