@@ -89,21 +89,23 @@ export const RANGE = (() => {
       const turn = along(p, i, 180);
       if (!turn) continue;
       const score = -far / 200 - Math.abs(height(...rail) - height(...mat));
-      if (!best || score > best.score) best = { score, mat, rail, facing: Math.atan2(ox, oz), turn, trail: p.name || 'the trail' };
+      if (!best || score > best.score) best = { score, mat, rail, facing: Math.atan2(ox, oz), turn: turn.end, route: [...mat, ...turn.pts], trail: p.name || 'the trail' };
     }
   }
   if (!best) return null;
-  const { mat, rail, facing, turn, trail } = best, cx = Math.cos(facing), cz = -Math.sin(facing);   // across the rail
+  const { mat, rail, facing, turn, route, trail } = best, cx = Math.cos(facing), cz = -Math.sin(facing);   // across the rail
   const cans = [-2, -1, 0, 1, 2].map(k => [rail[0] + cx * k * 0.7, height(...rail) + 1.05, rail[1] + cz * k * 0.7]);
-  return { mat, rail, facing, turn, trail, cans };
+  return { mat, rail, facing, turn, route, trail, cans };   // route: the way out to the flag, [x, z, x, z, ...]
 })();
-// The point `metres` along path p from corner i, going whichever way has room; null if neither does.
+// The point `metres` along path p from corner i, going whichever way has room, and the corners on the way:
+// { end: [x, z], pts: [x, z, ...] }, or null if neither way has room.
 function along(p, i, metres) {
   for (const dir of [2, -2]) {
     let k = i, run = 0;
-    while (k + dir >= 0 && k + dir < p.pts.length - 1 && run < metres) { run += Math.hypot(p.pts[k + dir] - p.pts[k], p.pts[k + dir + 1] - p.pts[k + 1]); k += dir; }
+    const pts = [p.pts[k], p.pts[k + 1]];
+    while (k + dir >= 0 && k + dir < p.pts.length - 1 && run < metres) { run += Math.hypot(p.pts[k + dir] - p.pts[k], p.pts[k + dir + 1] - p.pts[k + 1]); k += dir; pts.push(p.pts[k], p.pts[k + 1]); }
     const [x, z] = [p.pts[k], p.pts[k + 1]];
-    if (run >= metres * 0.8 && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30) return [x, z];
+    if (run >= metres * 0.8 && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30) return { end: [x, z], pts };
   }
   return null;
 }

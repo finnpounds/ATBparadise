@@ -708,10 +708,10 @@ renderer.setAnimationLoop(now => {
   if (activities.busy()) {                            // off the bike: the bike waits, and the keys aim
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
-    activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held });
+    activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held, pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = 0;
     promptEl.classList.remove('show');
-    minimap.draw(bike, mapMarks(false));
+    minimap.draw(bike, mapMarks(false), [activities.route()].filter(Boolean));
     return renderer.render(scene, camera);
   }
   const input = {
@@ -940,6 +940,6 @@ renderer.setAnimationLoop(now => {
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
-  minimap.draw(bike, marks);
+  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route()].filter(Boolean));   // the race being ridden, lit up
   renderer.render(scene, camera);
 });

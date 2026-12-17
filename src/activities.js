@@ -118,7 +118,17 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(zone.style, { position: 'absolute', top: '0', bottom: '0', background: '#4ade80', opacity: '.8' });
   Object.assign(tick.style, { position: 'absolute', top: '-4px', bottom: '-4px', width: '4px', marginLeft: '-2px', background: '#fff', boxShadow: '0 0 3px #000' });
   kbar.append(zone, tick);
-  document.body.append(panel, bar, cross, kbar);
+  // The controls for whatever is being played, keyboard or controller, along the bottom.
+  const help = document.createElement('div');
+  Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
+    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
+  const CONTROLS = {
+    disc: ['A D aim · W S higher, lower · hold Space, let go near full · Esc back on the bike', 'Left stick aim · hold ✕, let go near full · ◯ back on the bike'],
+    shoot: ['A D aim · W S up, down · hold Space to draw, let go near full · aim a hair above the can · Esc gives up', 'Left stick aim · hold ✕ to draw, let go near full · aim a hair above the can · ◯ gives up'],
+    kendama: ['Space when the marker is in the green · A D pick a trick · Esc back on the bike', '✕ when the marker is in the green · left stick picks a trick · ◯ back on the bike'],
+    brew: ['Esc packs up the stove', '◯ packs up the stove'],
+  };
+  document.body.append(panel, bar, cross, kbar, help);
 
   let mode = null;      // what is going on off the bike: { kind: 'disc' | 'shoot' | 'brew', ... }
   let run = null;       // a biathlon being ridden: { t, turned }
@@ -147,7 +157,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   function getOn() {
     me.visible = discMesh.visible = stoneMesh.visible = aimLine.visible = beam.visible = stove.visible = ken.visible = false;
-    panel.style.display = bar.style.display = cross.style.display = kbar.style.display = 'none';
+    panel.style.display = bar.style.display = cross.style.display = kbar.style.display = help.style.display = 'none';
     mode = null;
     setRider(true);
     save();
@@ -458,6 +468,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
+      help.textContent = CONTROLS[mode.kind][aim.pad ? 1 : 0];
+      help.style.display = 'block';
       if (mode.kind === 'disc') discFrame(dt, aim);
       else if (mode.kind === 'shoot') shootFrame(dt, aim);
       else if (mode.kind === 'kendama') kendamaFrame(dt, aim);
@@ -481,5 +493,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       return out;
     },
     cancelRun() { run = null; },
+    // A line to light up on the minimap: the way to the flag and back in the biathlon, the line to the basket in disc golf.
+    route() {
+      if (run && !mode) return { pts: RANGE.route, color: '#ef4444' };
+      if (mode?.kind === 'disc') return { pts: [...mode.lie, ...HOLES[mode.hole].basket], color: '#facc15' };
+      return null;
+    },
   };
 }

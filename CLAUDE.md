@@ -153,6 +153,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
   Kendama by the water: a bench (`KENDAMA` in venues.js); press in the green window three times running to land a trick and
   open the next of eight. Places to play show on both maps as icons in white discs (`icon` on a mark).
+  While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
+  ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
