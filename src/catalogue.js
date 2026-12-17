@@ -580,7 +580,14 @@ const NOT_STEEL = { 'cannondale-m800-92': 'aluminium', 'cannondale-beast-of-the-
 // keep threaded steerers for quill stems, and Bridgestone kept 1" threaded ones.
 const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'bridgestone-xo1-92': [1, true],
   'bridgestone-mb0-91': [1, true], 'bridgestone-mb2-91': [1, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false] };
+// routing: where the gear cables run (looks only). 'top': late-80s and 90s mountain bikes ran all three
+// cables along the top of the top tube, with a top-pull front derailleur and the rear cable down the
+// drive-side seat stay. 'down': earlier mountain bikes and today's tourers and monstercross frames run
+// the gear cables under the down tube, round a guide under the bottom bracket. 'internal': Klein ran
+// them inside the top tube. The rear brake cable runs along the top tube on all of them. From memory.
+const ROUTING = { 'klein-attitude-91': 'internal' };
 for (const f of PARTS.frame) {
+  f.routing ??= ROUTING[f.id] ?? (f.wheel === '26' && f.year >= 1988 && f.year <= 1999 ? 'top' : 'down');
   f.rear ??= !f.year || f.year >= 1990 ? 135 : f.year >= 1987 ? 130 : 126;
   f.metal ??= NOT_STEEL[f.id] ?? 'steel';
   const [steerer, threaded] = STEERER[f.id] ?? (f.year && f.year <= 1990 ? [1, true] : f.year && f.year <= 1995 ? [1.125, true] : [1.125, false]);
