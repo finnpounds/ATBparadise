@@ -27,6 +27,8 @@ export function tuneFor(build, condition = {}) {
     brake: p.brakes.power * gear.brake * (0.6 + 0.4 * c('brakes')),   // mismatched levers lose power
     squeal: c('brakes') < 0.6,                               // glazed pads squeal
     hub: { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },   // how the freewheel sounds
+    tread: { knob: p.tyres.knob, width: p.tyres.width },    // knobby tyres hum on tarmac
+    chain: c('chain'),                                      // a worn chain is noisier
   };
 }
 
