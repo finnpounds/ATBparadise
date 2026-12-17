@@ -492,7 +492,10 @@ function readPad() {
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
     left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
     cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1 };
-  if ((left || right) && !busy && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : liftHere() >= 0 ? rideLift(liftHere()) : activities.action();   // d-pad left or right: talk to the shopkeeper, ride the chairlift up, or play, shoot or brew
+  if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: talk to the shopkeeper, ride the chairlift up, or play, shoot or brew
+    talkTo() >= 0 ? openParts('shop') : liftHere() >= 0 ? rideLift(liftHere()) : activities.action();
+    nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened
+  }
   // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
   // moves in a circle, so pushed diagonally it reads only 0.7 each way: stretch that out to a square,
   // and give full power from a third of the way forward, so steering hard does not let off the pedals.

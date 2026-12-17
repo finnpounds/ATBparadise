@@ -113,6 +113,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
   when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build.
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
+- My parts opens with "Recently acquired" (Finn, 2026-12-17): the last eight parts found, bought or taken
+  from a free bin, newest first, with how many km ago (`state.got`, written by `take()` in game.js).
+- The minimap (ahead is up) has N E S W round its rim, turning with it; the full map (north up) has them
+  on its edges. North is red.
 - Stuck (in a pond, in the trees, under a bank): R, or Options › Back to a path, puts the bike on the
   nearest dry, clear path corner (`world.rescue`). A prompt offers it after 3 s in water or going nowhere.
 - The hop leaves the ground on the press; holding Circle makes it a bigger one. Finn likes this (2026-12-16).
