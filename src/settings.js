@@ -1,6 +1,7 @@
 // The settings screen: whether a controller is connected, both sets of controls, and a few options.
 // Keyboard and controller both work all the time; there is nothing to switch between.
-import { state, save } from './game.js';
+import { state, save, freeze } from './game.js';
+import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import { MAPS, MAP_ID, chooseMap } from './maps.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper'],
@@ -31,6 +32,9 @@ export function createSettings({ bike, sound, actions }) {
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
+    <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button></div>
+    <small class="saves">Progress is kept in this browser. Export writes every map's progress and your saved rigs to a file, to back up or to load on another computer or browser.</small>
+    <input type="file" accept=".json,application/json" hidden>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation)', PAD)}</div>
     <small>On the controller: D-pad up and down to move, Cross to choose, left and right for volume, Circle or Options to close.</small>
   </div>`;
@@ -74,8 +78,38 @@ export function createSettings({ bike, sound, actions }) {
       if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
     },
   };
+  // Saves as a file. The file picker may not open from a controller press (browsers want a click or
+  // a key for that), so the note says to use the mouse if nothing happens.
+  const note = el.querySelector('.saves'), picker = el.querySelector('input[type=file]');
+  const exportFile = () => {
+    save();
+    const blob = new Blob([JSON.stringify(exportSaves(localStorage, location.search), null, 1)], { type: 'application/json' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `altbike-save-${new Date().toISOString().slice(0, 10)}.json` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    note.textContent = `Saved ${a.download} to your downloads.`;
+  };
+  picker.addEventListener('change', async () => {
+    const file = picker.files[0];
+    picker.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 5e6) throw new Error('That file is too big to be an AltBike save.');
+      const read = readSaveFile(await file.text());
+      if (!confirm(`Load this save? It replaces your progress here on:\n\n${read.summary.join('\n')}${read.rigs ? '\n\nand your saved rigs' : ''}.\n\nMaps not in the file keep their progress. Export first if you want to keep what you have.`)) return;
+      freeze();
+      importSaves(localStorage, read, location.search);
+      location.reload();
+    } catch (e) { note.textContent = e.message; }
+  });
+  const importFile = () => { note.textContent = 'Pick the save file. (If no window opens, click Import save with the mouse.)'; picker.click(); };
+
   // The buttons at the top: back to riding, the map, the parts, and out of a pond or a thicket.
-  const act = what => { api.close(); if (what !== 'close') actions[what](); };
+  const act = what => {
+    if (what === 'export') return exportFile();
+    if (what === 'import') return importFile();
+    api.close(); if (what !== 'close') actions[what]();
+  };
   el.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => act(b.dataset.do)));
   return api;
 }

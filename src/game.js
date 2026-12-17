@@ -38,7 +38,11 @@ const fresh = () => ({
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-export const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+// Once a save file has been loaded in (settings), the game in memory must not write over it before
+// the page reloads.
+let frozen = false;
+export const freeze = () => { frozen = true; };
+export const save = () => frozen || localStorage.setItem(KEY, JSON.stringify(state));
 
 export const owns = (slot, id) => state.free || slot === 'paint' || id === 'none' || id in state.owned[slot];
 
