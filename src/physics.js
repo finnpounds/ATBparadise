@@ -80,6 +80,7 @@ export function stepBike(b, input, dt, world) {
   const wet = b.wet || 0;
   const roll = surf.roll * (hard ? T.rollHard : T.rollLoose) * (1 + wet * (b.surface === 'mud' || b.surface === 'grass' ? 0.5 : hard ? 0 : 0.2));
   const grip = surf.grip * (hard ? T.gripHard : T.gripLoose) * (1 - wet * (hard ? 0.15 : 0.38 - 0.2 * (T.knob ?? 0.8)));
+  const brakeMax = T.brake * (1 - wet * (T.wetBrake ?? 0));   // rim brakes lose bite in the wet
 
   // Two brakes. The front does most of the stopping; the rear is half as strong and locks into a
   // skid when pulled all the way. input.brake pulls both, the rear gently.
@@ -170,7 +171,7 @@ export function stepBike(b, input, dt, world) {
   // downhill). Leaning forward (the stick pushed past full pedal) tips it further. Held up after the bike
   // stops, steering pivots it round on the front wheel: a nose-pivot. Too far and it's over the bars.
   if (b.grounded && !walking && !b.wheelie) {
-    const decel = front * Math.min(T.brake, grip * G), tip = G * 0.62 * T.wheelbase / 1.1 * (1 + 2 * Math.min(0, b.pitch));
+    const decel = front * Math.min(brakeMax, grip * G), tip = G * 0.62 * T.wheelbase / 1.1 * (1 + 2 * Math.min(0, b.pitch));
     const holding = front > 0.6 && (vf > 0.5 || b.nose > 0.08);
     const forward = Math.max(0, -lean, front > 0.9 && rear < 0.1 ? 0.7 : 0);   // the front brake alone, pulled hard, is the rider asking for it
     const target = holding ? Math.min(0.75, Math.max(0, (decel - tip) / 6) + (vf < 0.5 ? b.nose * (1 - 0.8 * dt) : 0) + forward * 0.4) : 0;
@@ -232,7 +233,7 @@ export function stepBike(b, input, dt, world) {
     // Tyres cancel sideways slip, but only as fast as the surface can hold. A tyre has one budget of
     // grip for braking and turning together: braking hard leaves little for the corner, so brake
     // before the turn, not in it.
-    const braked = braking * Math.min(T.brake, grip * G) / (grip * G);
+    const braked = braking * Math.min(brakeMax, grip * G) / (grip * G);
     const hold = grip * G * dt * (b.skid ? 0.3 : front > 0.7 && !hard ? 0.6 : 1)   // a locked rear wheel lets the back end swing; hard front braking on loose ground makes the front push
       * Math.sqrt(Math.max(0.2, 1 - braked * braked));
     vl -= Math.max(-hold, Math.min(hold, vl));
@@ -272,7 +273,7 @@ export function stepBike(b, input, dt, world) {
       b.skid = false;                                  // stepping it back is not a slide
     } else {
       // Rolling drag, air drag and brakes only ever slow the bike; they never reverse it.
-      const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + CHATTER * b.chatter * Math.abs(vf) + AERO * T.aero * (1 + 0.25 * b.stand) * vf * vf + braking * Math.min(T.brake, grip * G)
+      const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + CHATTER * b.chatter * Math.abs(vf) + AERO * T.aero * (1 + 0.25 * b.stand) * vf * vf + braking * Math.min(brakeMax, grip * G)
         + (b.skid ? (b.stand ? 0.28 : 0.5) * grip * G : 0)) * dt;   // standing takes weight off the locked wheel, so it slides farther
       vf = Math.abs(vf) <= resist ? 0 : vf - Math.sign(vf) * resist;
       if (input.pedal) vf = Math.max(vf, Math.min(WALK, before + 3 * dt));   // hike-a-bike: never stuck
