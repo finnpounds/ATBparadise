@@ -95,7 +95,17 @@ for (const s of STASHES) {
   expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `stash at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} is not on open ground`);
   if (s.slot) expect(ALL[s.slot]?.some(p => p.id === s.id), `stash holds an unknown part: ${s.slot} ${s.id}`);
 }
-expect(STASHES.length >= 20, `only ${STASHES.length} stashes could be placed`);
+expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
+// Stashes can be found from the trails: riding them brings every scattered one within minimap range
+// (the placed ones in deep woods and at giant trees are meant to be hunted for) (Finn, 2026-12-17: "I don't see parts and
+// frames lying around anywhere").
+{
+  const { STASH_SEEN } = world, trailPts = PATHS.filter(p => p.surface !== 'road').flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));
+  let farthest = 0;
+  for (const s of STASHES) if (!s.spot) farthest = Math.max(farthest, Math.min(...trailPts.map(([x, z]) => Math.hypot(x - s.x, z - s.z))));
+  console.log(`Stashes: the farthest scattered one is ${farthest.toFixed(0)} m from a trail; the minimap shows them within ${STASH_SEEN} m.`);
+  expect(farthest < STASH_SEEN, 'a stash is out of minimap range of every trail');
+}
 expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 'spawn is blocked or wet');
 // Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.
 const { ROCKS, LOGS } = world;

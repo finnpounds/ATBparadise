@@ -817,7 +817,7 @@ renderer.setAnimationLoop(now => {
   world.STASHES.forEach((s, i) => {
     if (state.found.includes(i)) return;
     const far = Math.hypot(s.x - bike.x, s.z - bike.z);
-    if (far < 90) marks.push({ x: s.x, z: s.z, color: '#f2c531' });
+    if (far < world.STASH_SEEN) marks.push({ x: s.x, z: s.z, color: '#f2c531' });   // on the minimap once it's this close
     if (far > 2.6) return;
     state.found.push(i);
     scene.remove(crates[i], hovers[i]);
