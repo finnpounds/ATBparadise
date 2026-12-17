@@ -195,9 +195,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
     background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
   const CONTROLS = {
-    disc: ['A D aim · W S aim up, down · Q E hyzer, anhyzer · R backhand or forehand · hold Space, let go with the needle in the green · 2 changes disc · Esc back on the bike',
-      'Left stick or d-pad aim, up and down · L1 R1 hyzer, anhyzer · □ backhand or forehand · hold ✕, let go with the needle in the green · △ changes disc · ◯ back on the bike'],
-    shoot: ['A D W S or the mouse aim · hold Space or a mouse button to draw all the way, let go with the reticle on the can · Esc gives up', 'Left stick aim, right stick fine aim · hold ✕ or R2 to draw all the way, let go with the reticle on the can · ◯ gives up'],
+    disc: ['A D aim · W S aim up, down · drag the mouse down to pull back, sideways to curve, let go to throw (or hold Space) · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
+      'Left stick or d-pad aim, up and down · right stick: pull down for power, tip left or right to curve, flick back to throw · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike'],
+    shoot: ['A D W S or the mouse aim · hold Space or a mouse button to draw all the way, let go with the reticle on the can · Esc gives up', 'Left stick aim · hold ✕ or R2, or pull the right stick down, to draw all the way; let go with the reticle on the can · ◯ gives up'],
     kendama: ['Hold Space to bend, let go to pull · A D W S pick the cup or spike · Space again to catch · F or 2 swaps grip, or puts it down · Esc back on the bike',
       'Hold ✕ to bend, let go to pull · stick picks the cup or spike · ✕ again to catch · △ swaps grip, or puts it down · ◯ back on the bike'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
@@ -241,13 +241,21 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
 
   // ---- Disc golf ----
   // A throw: pick a disc, a line (aim and loft), a release angle (hyzer or anhyzer) and backhand or forehand.
-  // The gold line shows how that disc flies on that line in still air. Then hold to draw the power and let go
-  // while the needle on the accuracy bar is near the middle: it swings wider the harder you throw, and much
-  // wider past full. Within PUTT metres the throw is a putt: a finer power bar and a steadier needle. Wind is
+  // The gold line shows how that disc flies on that line in still air. Then the throw, Disc Golf Valley's way:
+  // pull back (right stick down, or drag the mouse down) as far as the power you want, tip it left or right to
+  // curve the throw that way (hyzer or anhyzer, on top of the release angle), and flick it back to throw. Easing
+  // the stick back slowly, or dragging back to where you started, puts the throw away. Holding Space or Cross
+  // also draws the power, straight. Within PUTT metres the throw is a putt, with a finer power range. Wind is
   // new each hole. The basket catches a disc in the chains, spits out one that comes in fast and off the
   // middle, and knocks back one that hits the band, cage or pole.
-  const PUTT = 20, PUTT_POWER = 0.85, OVER = 1.15;   // m; a putt's full power; how far past full the bar goes
-  const SWAY = 1.3, AIM_ERR = 0.06, BANK_ERR = 0.15; // Hz of the needle; radians off the aim and release angle at the end of its bar
+  const PUTT = 20, PUTT_POWER = 0.85, OVER = 1;     // m; a putt's full power; the power bar's top
+  const TIP = 0.6, SCATTER = 0.012;                 // radians of release angle with the pull tipped all the way; aim scatter at full power
+  const FLICK = 0.25;                               // s: a pull let go faster than this throws; slower puts it away
+  // The mouse pull: press anywhere on the game, drag down for power and sideways to tip, let go to throw.
+  const drag = { on: false, x: 0, y: 0, dx: 0, dy: 0 };
+  addEventListener('pointerdown', e => { if (mode?.kind === 'disc' && e.button === 0 && !e.target.closest?.('button, input, select')) Object.assign(drag, { on: true, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); });
+  addEventListener('pointermove', e => { if (drag.on) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });
+  addEventListener('pointerup', () => { drag.on = false; });
   const TAP_IN = 1.5;                               // a disc this close to the basket is tapped in for one more throw
   function line(n, color, opacity, dashed) {
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -263,16 +271,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (l.material.isLineDashedMaterial) l.computeLineDistances();
   };
   const trail = line(200, 0xffffff, 0.75), path = line(160, 0xfacc15, 0.95, true);
-  // The accuracy bar over the power bar: a green middle and the needle. On the power bar: a mark at full,
+  // The tip gauge over the power bar: where the pull is tipped, hyzer one side, anhyzer the other. On the power bar,
   // red past it, and for short throws a gold reach at the power that reaches the basket in still air.
   const acc = document.createElement('div'), sweet = document.createElement('div'), needle = document.createElement('div');
-  Object.assign(acc.style, { position: 'fixed', left: '50%', bottom: '194px', width: '260px', height: '12px', transform: 'translateX(-50%)', borderRadius: '6px',
-    background: 'linear-gradient(90deg, #ef4444, #facc15 30%, #facc15 70%, #ef4444)', border: '2px solid #fff', display: 'none' });
-  Object.assign(sweet.style, { position: 'absolute', left: '44%', width: '12%', top: 0, bottom: 0, background: '#22c55e' });
+  Object.assign(acc.style, { position: 'fixed', left: '50%', bottom: '202px', width: '260px', height: '12px', transform: 'translateX(-50%)', borderRadius: '6px',
+    background: 'linear-gradient(90deg, #60a5fa, rgba(30,30,32,.7) 45%, rgba(30,30,32,.7) 55%, #f472b6)', border: '2px solid #fff', display: 'none' });
+  Object.assign(sweet.style, { position: 'absolute', left: '50%', width: '2px', marginLeft: '-1px', top: 0, bottom: 0, background: '#fff' });
   Object.assign(needle.style, { position: 'absolute', left: '50%', top: '-5px', bottom: '-5px', width: '4px', marginLeft: '-2px', background: '#fff', boxShadow: '0 0 3px #000' });
   acc.append(sweet, needle);
-  const fullMark = document.createElement('div'), reach = document.createElement('div');
-  Object.assign(fullMark.style, { position: 'absolute', left: `${100 / OVER}%`, top: 0, bottom: 0, width: '2px', background: '#fff', display: 'none' });
+  const reach = document.createElement('div');
   Object.assign(reach.style, { position: 'absolute', top: 0, bottom: 0, width: '4px', marginLeft: '-2px', background: '#fde047', boxShadow: '0 0 0 1px #000', display: 'none' });
   // The scorecard, shown after each hole and at the end of the round.
   const card = document.createElement('div');
@@ -280,16 +287,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
   document.body.append(acc, card);
   let cardTimer = 0;
-  const discBar = on => { acc.style.display = fullMark.style.display = on ? 'block' : 'none'; if (!on) reach.style.display = 'none'; bar.style.bottom = on ? '172px' : '140px'; };
-  bar.append(fullMark, reach);
+  const discBar = on => { acc.style.display = on ? 'block' : 'none'; if (!on) reach.style.display = 'none'; bar.style.bottom = on ? '180px' : '140px'; };
+  bar.append(reach);
   const hideDisc = () => { trail.visible = path.visible = false; discBar(false); };
 
   function startRound(first) {
     const h = HOLES[first];
     park(h.tee[0] + 2, h.tee[1]);
-    getOff('disc', { first, hole: first, strokes: [], throws: 0, lie: [...h.tee], disc: null, wait: 0, hand: 1, bank: 0, wind: [0, 0], needle: 0, phase: 0, said: '' });
+    getOff('disc', { first, hole: first, strokes: [], throws: 0, lie: [...h.tee], disc: null, wait: 0, hand: 1, bank: 0, wind: [0, 0], said: '', pull: null, tip: 0, pullPower: 0 });
     toHole(true);
-    toast(`Disc golf: ${HOLES.length - first} hole${HOLES.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${COURSE_PAR}`}. Hold to draw, let go with the needle in the green.`, 6);
+    toast(`Disc golf: ${HOLES.length - first} hole${HOLES.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${COURSE_PAR}`}. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 6);
   }
   // Stands at the lie, facing the basket. A new hole brings new wind: mostly light, now and then a fair breeze.
   function toHole(fresh) {
@@ -351,7 +358,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // How a throw with the current line would fly in still air: the points of its flight, and, for short throws,
   // the power (0..1 of the bar) at which it reaches the basket's distance at the height of the middle of the chains.
   function preview(putt, left) {
-    const p = me.position, h = HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank, hand: mode.hand };
+    const p = me.position, h = HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand };
     const chains = ground(...h.basket) + 1.05;
     const go = (power, pts) => {
       const d = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw, mode.pitch, power * scale, disc(), o);
@@ -370,7 +377,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       need = hi;
     }
     const pts = [];
-    go(need ?? 1, pts);
+    go(mode.pull ? Math.max(0.02, mode.pullPower) : need ?? 1, pts);
     return { pts, need };
   }
   function discFrame(dt, aim) {
@@ -430,14 +437,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         mode.wait = 1.3;
       }
     } else if (discThrow(dt, aim, putt)) {
-      const n = mode.needle, err = putt ? 0.5 : 1, p = me.position;
-      mode.release = Math.abs(n) < 0.12 ? 'clean release' : `${n < 0 ? 'pulled left' : 'pushed right'}${Math.abs(n) > 0.6 ? ', badly' : ''}`;
+      const { power: pull, tip } = mode.threw, p = me.position, bank = mode.bank - tip * TIP * mode.hand;
+      const deg = Math.round(Math.abs(bank) * 57.3);
+      mode.release = `${Math.round(pull * 100)}% power, ${deg < 2 ? 'flat' : `${bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`}`;
       mode.throws++;
       mode.from = [p.x, p.z];
       mode.puttThrow = putt;
-      const power = Math.min(charge, 1) * (putt ? PUTT_POWER : 1) * (1 + Math.max(0, charge - 1));
-      mode.disc = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw - n * AIM_ERR * err, mode.pitch, power, disc(),
-        { bank: mode.bank - n * BANK_ERR * err, hand: mode.hand, wind: mode.wind });
+      // A little scatter off the aim, more the harder you throw.
+      const off = (Math.random() + Math.random() - 1) * SCATTER * pull * (putt ? 0.5 : 1);
+      mode.disc = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), disc(),
+        { bank, hand: mode.hand, wind: mode.wind });
       discMesh.visible = trail.visible = true;
       setLine(trail, [[p.x, p.y + 1.25, p.z]]);
       path.visible = false;
@@ -445,7 +454,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     // The flight line for the current aim, worked out again when the aim changes (at most ten times a second).
     if (!mode.disc && mode.wait <= 0) {
-      const key = [mode.yaw, mode.pitch, mode.bank, mode.hand, gear.disc, putt].map(v => typeof v === 'number' ? v.toFixed(3) : v).join();
+      const key = [mode.yaw, mode.pitch, mode.bank, mode.hand, gear.disc, putt, Math.round(mode.tip * 25), mode.pull ? Math.round(mode.pullPower * 40) : -1].map(v => typeof v === 'number' ? v.toFixed(3) : v).join();
       mode.since = (mode.since ?? 0) + dt;
       if (key !== mode.key && mode.since > 0.1) {
         mode.key = key; mode.since = 0;
@@ -472,7 +481,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const sofar = mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
     const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
-    const deg = Math.round(Math.abs(mode.bank) * 57.3), angle = deg < 2 ? 'flat' : `${mode.bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`;
+    const bank = mode.bank - mode.tip * TIP * mode.hand, deg = Math.round(Math.abs(bank) * 57.3), angle = deg < 2 ? 'flat' : `${bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`;
     panel.textContent = `Hole ${mode.hole + 1} of ${HOLES.length} · par ${h.par} · ${left.toFixed(0)} m to the basket · ${ws < 0.5 ? 'calm' : `wind ${ws.toFixed(1)} m/s ${arrow}`}`
       + `\n${mode.next ? 'Holed' : `Throw ${mode.throws + 1}`} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar} · ${putt ? 'putt' : mode.hand > 0 ? 'backhand' : 'forehand'}, ${angle}, aim ${(mode.pitch * 57.3).toFixed(0)}° ${mode.pitch >= 0 ? 'up' : 'down'}`
       + `\n${disc().name} (${disc().kind}, ${disc().flight})${gear.discs.length > 1 ? ` · ${aim.pad ? '△' : '2'} changes` : ''}${mode.said ? ` · last: ${mode.said}` : ''}`;
@@ -488,21 +497,40 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     me.rotation.y = mode.yaw;
     bar.style.display = 'block';
     discBar(true);
+    // The pull this frame: the right stick pulled down, a mouse drag, or Space or Cross held (power only).
+    let pull = null;
+    if ((aim.ry || 0) > 0.2) pull = { power: clamp((aim.ry - 0.2) / 0.75, 0, 1), tip: clamp(aim.rx || 0, -1, 1), how: 'stick' };
+    else if (drag.on) pull = drag.dy > 6 ? { power: clamp(drag.dy / 220, 0, 1), tip: clamp(drag.dx / 160, -1, 1), how: 'mouse' } : null;
+    else if (aim.held && (mode.pull?.how === 'button' || !wasHeld)) {
+      charge = mode.pull?.how === 'button' ? Math.min(1, charge + dt) : 0;   // a second to full
+      pull = { power: charge, tip: 0, how: 'button' };
+    }
     let threw = false;
-    if (aim.held && !wasHeld) { charge = 0; mode.phase = Math.random() * Math.PI * 2; mode.armed = true; }
-    if (aim.held && mode.armed) {                 // a button still held from getting off does nothing until it is pressed again
-      charge = Math.min(OVER, charge + dt / (charge < 1 ? 1 : 3));     // a second to full, then slowly on past it
-      mode.phase += dt * SWAY * Math.PI * 2 * (putt ? 0.8 : 1);
-      arm.rotation.x = Math.min(charge, 1) * 1.2;
-    } else if (!aim.held && wasHeld && mode.armed && charge > 0.02) { threw = true; swing = 0.25; mode.armed = false; }
-    const amp = (putt ? 0.4 : 1) * (0.12 + 0.88 * Math.min(1, charge) ** 1.5 + Math.max(0, charge - 1) * 5);
-    if (aim.held && mode.armed) mode.needle = clamp(Math.sin(mode.phase) * amp, -1, 1);
-    else if (!threw) mode.needle *= 0.9;
-    if (!aim.held && swing > 0) { swing -= dt; arm.rotation.x = -1.4 * (1 - swing / 0.25); } else if (!aim.held) arm.rotation.x *= 0.9;
-    held.visible = !mode.disc;
+    if (pull) {
+      const now = performance.now();
+      mode.hist = (mode.hist ?? []).filter(h => now - h.t < 300).concat({ ...pull, t: now });
+      mode.pull = pull;
+    } else if (mode.pull) {
+      // Let go. Thrown with the strongest pull of the last 80 ms (the stick passes through weaker ones on its
+      // way back); a stick eased back from its peak over more than FLICK seconds, or a drag back to the start,
+      // puts the throw away instead.
+      const now = performance.now(), hist = mode.hist ?? [], top = Math.max(0, ...hist.map(h => h.power));
+      const recent = hist.filter(h => now - h.t < 80).reduce((a, h) => (h.power >= a.power ? h : a), mode.pull);
+      const lastFull = hist.filter(h => h.power >= top * 0.8).pop();   // the last moment the pull was near its strongest
+      const eased = mode.pull.how === 'stick' && (!lastFull || now - lastFull.t > FLICK * 1000);
+      const back = mode.pull.how === 'mouse' && !drag.on && drag.dy <= 6;
+      if (!eased && !back && recent.power > 0.03) { threw = true; swing = 0.25; mode.threw = recent; }
+      else toast('Throw put away.', 1.5);
+      mode.pull = null; mode.hist = [];
+    }
+    mode.pullPower = mode.pull?.power ?? 0;
+    mode.tip = mode.pull?.tip ?? 0;
     wasHeld = aim.held;
-    fill.style.width = `${(threw || (aim.held && mode.armed) ? charge : 0) / OVER * 100}%`;
-    needle.style.left = `${50 + mode.needle * 50}%`;
+    if (mode.pull) arm.rotation.x = mode.pullPower * 1.2;            // drawn back
+    else if (swing > 0) { swing -= dt; arm.rotation.x = -1.4 * (1 - swing / 0.25); } else arm.rotation.x *= 0.9;
+    held.visible = !mode.disc;
+    fill.style.width = `${(threw ? mode.threw.power : mode.pullPower) * 100}%`;
+    needle.style.left = `${50 + mode.tip * 50}%`;
     return threw;
   }
 
@@ -517,7 +545,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // go to shoot. The aim drifts a little all the time, less with a better slingshot and least just after
   // full draw; held at full past HOLD s the arm starts to shake. Half drawn, the stone falls short and low.
   // Mouse: click the view to aim with the mouse (Esc frees it), hold a button to draw. Controller: left
-  // stick aims, right stick fine-aims, ✕ or R2 draws.
+  // stick aims; ✕, R2 or the right stick pulled down draws.
   const SIGHT = RANGE ? Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]) : 18;
   const DRAW = 0.7, HOLD = 1.5, EYE = 1.55;
   const zero = (pitch, g) => sightIn(pitch, g, SIGHT);
@@ -665,11 +693,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
 
     // Aim: stick or keys, fine aim on the right stick, the mouse once the view is clicked.
-    mode.yaw -= (aim.x * 0.35 + (aim.fx || 0) * 0.08) * realDt + mouseDX * 0.0011;
-    mode.pitch = Math.max(-0.25, Math.min(0.35, mode.pitch + (aim.y * 0.25 - (aim.fy || 0) * 0.06) * realDt - mouseDY * 0.0011));
+    mode.yaw -= aim.x * 0.35 * realDt + mouseDX * 0.0011;
+    mode.pitch = Math.max(-0.25, Math.min(0.35, mode.pitch + aim.y * 0.25 * realDt - mouseDY * 0.0011));
     mouseDX = mouseDY = 0;
     // Draw: a fresh press of Space, ✕, R2 or a mouse button; let go to shoot.
-    const pull = !!(aim.held || aim.r2 || mouseHeld);
+    const pull = !!(aim.held || aim.r2 || mouseHeld || (aim.ry || 0) > 0.5);   // as in disc golf, pulling the right stick down draws
     if (pull && !wasHeld && mode.left > 0 && !live) mode.armed = true;
     if (pull && mode.armed) { mode.draw = Math.min(DRAW, mode.draw + realDt); if (mode.draw >= DRAW) mode.full += realDt; }
     const drawn = mode.draw / DRAW;
@@ -1054,7 +1082,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const t = teeHere();
       if (t >= 0) {
         openMenu(`Disc golf · hole ${t + 1} of ${HOLES.length}`, [
-          { label: t ? `Play from hole ${t + 1}` : `Play the course (par ${COURSE_PAR})`, note: state.discBest ? `Best round ${state.discBest}` : 'Hold to draw, let go with the needle in the green', go: () => startRound(t) },
+          { label: t ? `Play from hole ${t + 1}` : `Play the course (par ${COURSE_PAR})`, note: state.discBest ? `Best round ${state.discBest}` : 'Pull back, tip to curve, flick to throw', go: () => startRound(t) },
           ...(t ? [{ label: 'Play the whole course from hole 1', note: 'Only a full round counts as a best', go: () => { const h = HOLES[0]; park(h.tee[0] + 1, h.tee[1]); startRound(0); } }] : [])]);
         return true;
       }

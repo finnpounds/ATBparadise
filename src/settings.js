@@ -8,15 +8,16 @@ const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped,
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
   ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down (dab) to catch a slide'],
   ['C held hard', 'Stoppie; steer while up on the front wheel to nose-pivot'],
-  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike'], ['Disc golf', 'Q E hyzer, anhyzer · R backhand or forehand · 2 changes disc · let go with the needle in the green'], ['Slingshot', 'Click the view to aim with the mouse · hold Space or a mouse button to draw all the way · Esc frees the mouse']];
+  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike'], ['Disc golf', 'Drag the mouse down to pull back, sideways to curve, let go to throw · Q E release angle · R backhand or forehand · 2 changes disc'], ['Slingshot', 'Click the view to aim with the mouse · hold Space or a mouse button to draw all the way · Esc frees the mouse']];
 const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal; back to lean back (wheelie, or a manual when coasting), or to back up when stopped'],
   ['Right stick', 'Camera'], ['Square', 'Stand; tap it into a dip to pump; held in the air, steer for a tabletop'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
   ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper; at a minigame: a start card (Cross · Triangle · Circle); in a race: give it up'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Create · Touchpad · Options', 'Parts · map · settings (Options also closes them)'],
   ['In the parts', 'D-pad or left stick to move, L1 R1 to change tab, left and right to jump between subcategories (or along a row of choices, like lacing), Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, L2 R2 rigs, R3 free build, right stick to turn the bike, Circle to close'],
-  ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options back on the bike'], ['Slingshot', 'Right stick fine aim · hold Cross or R2 to draw'],
-  ['Disc golf', 'L1 R1 hyzer, anhyzer · Square backhand or forehand · Triangle changes disc'],
+  ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options back on the bike'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
+  ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
+const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 
 // bike is the physics bike (for its automatic gears); sound has setVolume(); actions has map(), parts()
@@ -32,13 +33,15 @@ export function createSettings({ bike, sound, actions }) {
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
+    <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>How far you can see before the haze. Far asks more of the computer.</small></label>
     <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button></div>
     <small class="saves">Progress is kept in this browser. Export writes every map's progress and your saved rigs to a file, to back up or to load on another computer or browser.</small>
     <input type="file" accept=".json,application/json" hidden>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation)', PAD)}</div>
-    <small>On the controller: D-pad up and down to move, Cross to choose, left and right for volume, Circle or Options to close.</small>
+    <small>On the controller: D-pad up and down to move, Cross to choose, left and right for volume and view distance, Circle or Options to close.</small>
   </div>`;
   const status = el.querySelector('.pad'), rows = [...el.querySelectorAll('[data-opt], button')];
   const opt = name => el.querySelector(`[data-opt=${name}]`);
@@ -48,6 +51,7 @@ export function createSettings({ bike, sound, actions }) {
     opt('auto').checked = bike.auto;
     opt('rumble').checked = state.settings.rumble;
     opt('volume').value = state.settings.volume;
+    opt('view').value = state.settings.view ?? 'normal';
     rows.forEach((r, i) => (r.closest('label') || r).classList.toggle('focus', i === focus));
   };
   const set = (name, value) => {
@@ -60,6 +64,7 @@ export function createSettings({ bike, sound, actions }) {
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
     if (name === 'map') chooseMap(e.target.value);
+    else if (name === 'view') set('view', e.target.value);
     else if (name) set(name, name === 'volume' ? Number(e.target.value) : e.target.checked);
   });
 
@@ -76,6 +81,10 @@ export function createSettings({ bike, sound, actions }) {
       if (n.circle) return api.close();
       if (n.cross && row.dataset.do) return act(row.dataset.do);
       if (n.cross && name === 'map') { const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
+      else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
+        const ids = Object.keys(VIEWS), at = ids.indexOf(state.settings.view ?? 'normal');
+        set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
+      }
       else if (n.cross && name && name !== 'volume') set(name, !row.checked);
       if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
     },

@@ -134,6 +134,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   from a free bin, newest first, with how many km ago (`state.got`, written by `take()` in game.js).
 - The minimap (ahead is up) has N E S W round its rim, turning with it; the full map (north up) has them
   on its edges. North is red.
+- View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
+  first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
+  6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
 - Stuck (in a pond, in the trees, under a bank): R, or Options › Back to a path, puts the bike on the
   nearest dry, clear path corner (`world.rescue`). A prompt offers it after 3 s in water or going nowhere.
 - The hop leaves the ground on the press; holding Circle makes it a bigger one. Finn likes this (2026-12-16).
@@ -181,7 +184,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Shooting (Finn, 2026-12-17: "make the can shooting better") is first person with a reticle, sighted in for the cans: at full draw a
   stone crosses the reticle at the rail (`sightIn` in throws.js; check.mjs checks it for every slingshot). Hold to draw (0.7 s, the view
   closes in), let go to shoot; the aim drifts a little (less with a better slingshot, more after 1.5 s at full draw). Mouse aims once
-  the view is clicked (pointer lock); right stick fine-aims, R2 draws too. Each miss says how far high/low/left/right; hit cans tumble,
+  the view is clicked (pointer lock); R2 or the right stick pulled down (as in disc golf) draws too. Each miss says how far high/low/left/right; hit cans tumble,
   bounce and rattle; the last one goes in slow motion.
   The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up does not restart until you leave its gate. Aim with A D W S or the left stick, hold Space or
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
@@ -207,10 +210,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
   fade rolls it hyzer as it slows; airspeed, so wind changes both) and a skid on landing. A throw: aim, aim up/down (W S, stick,
-  d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then hold to draw power and let go with the accuracy needle in
-  the green (it swings wider the harder you throw; past full is a little farther and much wilder). A gold line shows the flight in
+  d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then the throw as in Disc Golf Valley (Finn, 2026-12-17):
+  pull back (right stick down, or drag the mouse down) for power, tip it sideways to curve that way (adds up to 34° of hyzer or
+  anhyzer), flick back to throw; easing the stick back, or dragging back to the start, puts it away. Space or Cross held still
+  draws power, straight. A small random scatter grows with power. A gold line shows the flight in
   still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
-  (Finn asked for a putting view): finer power, steadier needle, camera at eye level zoomed on the basket. Wind is new each hole.
+  (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Wind is new each hole.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
   shows after each hole and at the end; `state.discHoles` keeps each hole's best.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
