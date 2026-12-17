@@ -4,7 +4,7 @@
 // a notice board of delivery jobs, and trade-in.
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
-import { TRICKS } from './activities.js';
+import { TRICKS, kendamaDone } from './activities.js';
 import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail } from './catalogue.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
 import { rideStats } from './tune.js';
@@ -62,7 +62,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       </div>
       <nav></nav>
       <ul></ul>
-      <small class="padhelp">✕ pick · in the shop ✕ tries a part on, ✕ again buys · △ tune up · □ play build · L1 R1 tab · ○ close</small>
+      <small class="padhelp">✕ pick · in the shop ✕ tries a part on, ✕ again buys · ← → choose on a row with choices (lacing), or move a slider · △ tune up · □ play build · L1 R1 tab · L2 R2 rigs · R3 free build · ○ close</small>
     </aside>
     <div class="chip"><span></span><strong></strong></div>
     <dl></dl>
@@ -133,7 +133,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
       + li('Disc bag', state.gear.discs.map(id => DISCS[id].name).join(', ') + ` · ${Object.keys(DISCS).length - state.gear.discs.length} more to find or buy`, state.gear.discs.length > 1)
       + li('Slingshots', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to win or buy`, state.gear.slings.length > 1)
-      + li('Kendama', `${state.kendama}/${TRICKS.length} tricks: ${TRICKS.slice(0, state.kendama).map(t => t[0]).join(', ') || 'none yet'}`, state.kendama >= TRICKS.length)
+      + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
+        + ` · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, state.kendama >= TRICKS.length)
       + li('Dominoes with Dot', state.dominoes ? `Won ${state.dominoes.won}, lost ${state.dominoes.lost}${state.dominoes.drawn ? `, drawn ${state.dominoes.drawn}` : ''}` : 'Not played yet: the table outside the café', state.dominoes?.won > 0)
       + head('Ride journal')
       + state.journal.filter(r => r.km >= 0.05).slice(0, 10).map((r, i) => li(`${i ? r.date : 'Today, this ride'} · ${r.km.toFixed(1)} km`,
@@ -243,10 +244,19 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
 
   // The controller's place in the list: every row you can pick or slide, not the headings or notes.
   const rows = () => [...el.parts.querySelectorAll('li')].filter(li => !li.classList.contains('head') && (!li.classList.contains('none') || li.querySelector('input')));
+  // A row with several choices on it (the lacing for each wheel) has its own highlight, moved with
+  // left and right: sub is its place among the row's choice buttons, starting on the one in use.
+  let sub = -1, rigAt = -1;
+  const choices = row => [...(row?.querySelectorAll('button:not([data-tune])') || [])];
   function showFocus(scroll) {
     const list = rows();
     focus = Math.max(0, Math.min(focus, list.length - 1));
     list.forEach((li, i) => li.classList.toggle('focus', i === focus));
+    const many = choices(list[focus]);
+    if (many.length < 2) sub = -1;
+    else if (sub < 0 || sub >= many.length) sub = Math.max(0, many.findIndex(b => b.classList.contains('on')));
+    el.parts.querySelectorAll('.sub').forEach(b => b.classList.remove('sub'));
+    if (sub >= 0) many[sub].classList.add('sub');
     if (scroll) list[focus]?.scrollIntoView({ block: 'nearest' });
   }
   // The tabs, in order, for L1 and R1.
@@ -271,13 +281,25 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     if (n.circle) return api.close();
     yaw -= pad.lookX * 0.04;
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
-    if (n.up || n.down) { focus += n.down ? 1 : -1; unpeek(); showFocus(true); }
+    const many = choices(row);
+    if (n.up || n.down) { focus += n.down ? 1 : -1; sub = -1; unpeek(); showFocus(true); }
     if (n.l1 || n.r1) nextTab(n.r1 ? 1 : -1);
     else if ((n.left || n.right) && slider) {
       slider.value = +slider.value + (n.right ? 1 : -1) * +slider.step;
       slider.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if ((n.left || n.right) && many.length > 1) {   // move along the row's choices; Cross picks one
+      sub = Math.max(0, Math.min(many.length - 1, sub + (n.right ? 1 : -1)));
+      showFocus(false);
     } else if (n.left || n.right) nextTab(n.right ? 1 : -1);
-    if (n.cross && row && !slider) row.click();
+    if (n.cross && row && !slider) (many.length > 1 && sub >= 0 ? many[sub] : row).click();
+    // L2 and R2 step through the rigs (saved and stock), R3 switches free build.
+    if (n.l2 || n.r2) {
+      const opts = [...el.rigs.options].filter(o => o.value), at = opts.findIndex(o => o.selected) >= 0 ? opts.findIndex(o => o.selected) : rigAt;
+      rigAt = ((at < 0 ? (n.r2 ? -1 : 0) : at) + (n.r2 ? 1 : -1) + opts.length * 2) % opts.length;   // kept, since a rig you can't build yet leaves nothing selected
+      const to = opts[rigAt];
+      if (to) { say('Rig', to.textContent); el.rigs.value = to.value; el.rigs.dispatchEvent(new Event('change')); }
+    }
+    if (n.r3) { el.free.checked = !el.free.checked; el.free.dispatchEvent(new Event('change')); say('Free build', el.free.checked ? 'On: every part, as new' : 'Off: only what you own'); }
     if (n.triangle) {                     // tune up the part under the highlight, or say why not
       const tune = row?.querySelector('[data-tune]');
       if (tune && !tune.disabled) tune.click();
