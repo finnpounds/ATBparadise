@@ -14,6 +14,9 @@
 // one needs Micro Spline; SunTour XC Pro rear hubs take only SunTour MicroDrive cassettes (Retrobike).
 // The third batch (everything after the Tumbleweed Stargazer, Teravail Sparwood, Ritchey Kyote, Selle
 // Anatomica X1 and so on, and all of the split drivetrain and brake-lever parts) is from memory otherwise.
+// The fourth batch (2026-12-17): disc brakes, rotors, disc hubs, the doubles (2x) and their derailleurs,
+// shifters, cassettes and groups, headsets, chainring bolts and crank caps. All from memory: derailleur
+// ranges and capacities, brake powers and years want checking.
 // Frame geometry, checked on 2026-12-17 against Bike Insights (bikeinsights.com), which gathers it
 // from makers' catalogues and owners' measurements. Where it has the frame, its numbers are used, for the
 // size listed here and the nearest model year it has: Karakoram (1995), MB-1, 970 (1995), M800 (1993),
@@ -34,8 +37,12 @@
 //
 // For drawing: a part's slot says what it is, and these fields say how it looks.
 //   frame: color, forkColor, fat (tube size), triple (GT stays), wheel.  tyres: knob, wall.
-//   bars: type ('sweep' | 'bullmoose' | 'drop').  brakes: type ('canti' | 'v' | 'mini-v').
-//   cranks: rings, arms (spider arms).  frontMech / rearMech: cage ('short' | 'medium' | 'long' | 'shadow').
+//   bars: type ('sweep' | 'bullmoose' | 'drop').  brakes: type ('canti' | 'v' | 'mini-v' | 'disc'), hydraulic,
+//   caliper ('is' | 'post' | 'flat' mount).  rotors: size (mm), mount ('6-bolt' | 'centerlock'), style.
+//   hubs: disc ('6-bolt' | 'centerlock', or none).  frame: mounts ('rim' | 'disc' | 'both').
+//   cranks: rings, arms (spider arms), bcd, spindle ('square' | 'external'), direct (no spider, no ring bolts).
+//   headset: cups ('threaded' | 'threadless'), size, style ('plain' | 'king' | 'stack').  ringBolts: material.
+//   crankCaps: style ('dust' | 'extractor' | 'bolt', the preload cap).  frontMech / rearMech: cage ('short' | 'medium' | 'long' | 'shadow').
 //   cassette: kind ('cassette' | 'freewheel' | 'cog'), cogs.  shifters: type ('thumb' | 'rapidfire' |
 //   'grip' | 'trigger' | 'barend').  levers: type ('mtb' | 'road').  Every metal part has a color.
 //   An id of 'none' means the slot is empty.
@@ -175,6 +182,10 @@ export const PARTS = {
     { id: 'shimano-fh-m770', brand: 'Shimano', name: 'Deore XT FH-M770', year: 2007, points: 16, pitch: 3400, loud: 0.6, color: 0x8b8f97, body: ['hg'], holes: [32, 36], width: 135 },
     { id: 'shimano-fh-m6100', brand: 'Shimano', name: 'Deore FH-M6100', year: 2020, points: 18, pitch: 3500, loud: 0.6, color: 0x26262a, body: ['microspline'], holes: [32], width: 135 },
     { id: 'industry-nine-hydra', brand: 'Industry Nine', name: 'Hydra', year: 2018, points: 690, pitch: 6000, loud: 0.9, color: 0x2f7fd0, body: ['hg', 'microspline'], holes: [28, 32], width: 135 },
+    { id: 'shimano-fh-m525', brand: 'Shimano', name: 'Deore FH-M525 disc', year: 2003, points: 16, pitch: 3300, loud: 0.65, color: 0x9a9ea6, body: ['hg'], holes: [32, 36], width: 135, disc: '6-bolt' },
+    { id: 'hope-pro-2-evo', brand: 'Hope', name: 'Pro 2 Evo', year: 2010, points: 24, pitch: 4400, loud: 1.4, color: 0x2a5bc0, body: ['hg'], holes: [28, 32, 36], width: 135, disc: '6-bolt' },
+    { id: 'chris-king-iso-disc', brand: 'Chris King', name: 'ISO Disc', points: 72, pitch: 5200, loud: 1.2, color: 0xc02a24, body: ['hg', 'microspline'], holes: [28, 32, 36], width: 135, disc: '6-bolt' },
+    { id: 'white-industries-xmr', brand: 'White Industries', name: 'XMR', points: 24, pitch: 4300, loud: 1.1, color: 0xd8dbe0, body: ['hg', 'microspline'], holes: [28, 32], width: 135, disc: '6-bolt' },
   ],
 
   // Rims. sizes: the wheel sizes it is made in. holes: its spoke drillings. inner: width between the
@@ -298,6 +309,15 @@ export const PARTS = {
     { id: 'shimano-cues-u6000-cranks', brand: 'Shimano', name: 'CUES U6000 crankset', year: 2023, rings: [32], arms: 4, color: 0x26262a },
     { id: 'shimano-deore-m6100-cranks', brand: 'Shimano', name: 'Deore M6100 crankset', year: 2020, rings: [32], arms: 4, color: 0x26262a },
     { id: 'single-ring-36', brand: '', name: 'Single-ring crankset, 36', rings: [36], arms: 5, color: 0xc9cdd3 },
+    // Doubles (2x). bcd: the bolt circle of the big ring, mm.
+    { id: 'shimano-deore-m6000-2x-cranks', brand: 'Shimano', name: 'Deore M6000 double crankset', year: 2015, rings: [36, 26], arms: 4, bcd: 96, spindle: 'external', color: 0x26262a },
+    { id: 'shimano-xt-m8000-2x-cranks', brand: 'Shimano', name: 'Deore XT M8000 double crankset', year: 2015, rings: [36, 26], arms: 4, bcd: 96, spindle: 'external', color: 0x55585e },
+    { id: 'shimano-grx-rx810-cranks', brand: 'Shimano', name: 'GRX RX810 crankset', year: 2019, rings: [48, 31], arms: 4, bcd: 110, spindle: 'external', color: 0x26262a },
+    { id: 'shimano-grx-rx600-cranks', brand: 'Shimano', name: 'GRX RX600 crankset', year: 2019, rings: [46, 30], arms: 4, bcd: 110, spindle: 'external', color: 0x26262a },
+    { id: 'sugino-ox601d', brand: 'Sugino', name: 'OX601D subcompact double', year: 2014, rings: [46, 30], arms: 5, bcd: 110, color: 0xc9cdd3 },
+    { id: 'white-industries-vbc-46-30', brand: 'White Industries', name: 'VBC double, 46/30', year: 2014, rings: [46, 30], arms: 5, bcd: 110, spindle: 'external', color: 0xd8dbe0 },
+    { id: 'shimano-105-r7000-cranks', brand: 'Shimano', name: '105 R7000 compact crankset', year: 2018, rings: [50, 34], arms: 4, bcd: 110, spindle: 'external', color: 0x26262a },
+    { id: 'suntour-xc-pro-double', brand: 'SunTour', name: 'XC Pro crankset, 44/32 double', year: 1992, rings: [44, 32], arms: 5, bcd: 110, color: 0x77797f },
   ],
 
   // top: the biggest chainrings the cage is shaped for; capacity: the most teeth between the
@@ -317,6 +337,10 @@ export const PARTS = {
     { id: 'shimano-stx-rc-fd', brand: 'Shimano', name: 'STX-RC front derailleur', year: 1995, top: [40, 44], capacity: 20, color: 0x8b8f97 },
     { id: 'suntour-xc-pro-fd', brand: 'SunTour', name: 'XC Pro front derailleur', year: 1992, top: [40, 44], capacity: 22, color: 0x77797f },
     { id: 'suntour-xc-comp-fd', brand: 'SunTour', name: 'XC Comp front derailleur', year: 1990, top: [44, 48], capacity: 22, color: 0xb9bdc4 },
+    { id: 'shimano-deore-m6025-fd', brand: 'Shimano', name: 'Deore M6025 double front derailleur', year: 2015, top: [34, 38], capacity: 10, color: 0x26262a },
+    { id: 'shimano-xt-m8025-fd', brand: 'Shimano', name: 'Deore XT M8025 double front derailleur', year: 2015, top: [34, 38], capacity: 10, color: 0x55585e },
+    { id: 'shimano-grx-rx810-fd', brand: 'Shimano', name: 'GRX RX810 front derailleur', year: 2019, top: [46, 48], capacity: 17, color: 0x26262a },
+    { id: 'shimano-105-r7000-fd', brand: 'Shimano', name: '105 R7000 front derailleur', year: 2018, top: [46, 53], capacity: 16, color: 0x26262a },
   ],
 
   // pull: which shifters index it (they must share a pull). maxCog: the biggest cog it reaches
@@ -342,6 +366,9 @@ export const PARTS = {
     { id: 'microshift-advent-x-rd', brand: 'microSHIFT', name: 'Advent X rear derailleur', year: 2020, pull: 'advent', maxCog: 48, capacity: 37, cage: 'long', shift: 0.9, color: 0x26262a },
     { id: 'shimano-cues-u6000-rd', brand: 'Shimano', name: 'CUES U6000 rear derailleur', year: 2023, pull: 'cues', maxCog: 50, capacity: 39, cage: 'long', shift: 0.93, color: 0x26262a },
     { id: 'shimano-deore-m6100-rd', brand: 'Shimano', name: 'Deore M6100 rear derailleur', year: 2020, pull: 'shimano12', maxCog: 51, capacity: 41, cage: 'shadow', shift: 0.94, color: 0x26262a },
+    { id: 'shimano-deore-m6000-rd', brand: 'Shimano', name: 'Deore M6000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 41, cage: 'shadow', shift: 0.9, color: 0x26262a },
+    { id: 'shimano-xt-m8000-rd', brand: 'Shimano', name: 'Deore XT M8000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 46, capacity: 47, cage: 'shadow', shift: 0.95, color: 0x55585e },
+    { id: 'shimano-grx-rx810-rd', brand: 'Shimano', name: 'GRX RX810 rear derailleur', year: 2019, pull: 'road11', maxCog: 34, capacity: 40, cage: 'shadow', shift: 0.93, color: 0x26262a },
   ],
 
   // cogs: every cog's tooth count, smallest first. fits: the hub fittings it goes on (see BODY).
@@ -362,6 +389,9 @@ export const PARTS = {
     { id: 'shimano-cues-lg400-11-50', brand: 'Shimano', name: 'CUES LG400 11-speed 11–50', year: 2023, kind: 'cassette', cogs: [11, 13, 15, 17, 20, 23, 26, 30, 36, 43, 50], fits: ['hg'], color: 0x55585e },
     { id: 'shimano-deore-m6100-10-51', brand: 'Shimano', name: 'Deore M6100 12-speed 10–51', year: 2020, kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 51], fits: ['microspline'], color: 0x55585e },
     { id: 'single-cog-18', brand: '', name: 'Single cog, 18', kind: 'cog', cogs: [18], fits: ['uniglide', 'hg7', 'hg', 'freewheel'], color: 0xc9cdd3 },
+    { id: 'shimano-hg50-10-11-36', brand: 'Shimano', name: 'HG50 10-speed 11–36', year: 2013, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 24, 28, 32, 36], fits: ['hg'], color: 0xaeb2b8 },
+    { id: 'shimano-xt-m8000-11-40', brand: 'Shimano', name: 'Deore XT M8000 11-speed 11–40', year: 2015, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 24, 27, 31, 35, 40], fits: ['hg'], color: 0x8b8f97 },
+    { id: 'shimano-105-r7000-11-34', brand: 'Shimano', name: '105 R7000 11-speed 11–34', year: 2018, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 23, 25, 27, 30, 34], fits: ['hg'], color: 0x8b8f97 },
   ],
 
   // speeds: the most cogs the chain is narrow enough for (8 covers 5- to 8-speed; 1 is a wide
@@ -406,6 +436,9 @@ export const PARTS = {
     { id: 'rivendell-silver2-thumb', brand: 'Rivendell', name: 'Silver2 thumb shifters', type: 'thumb', speeds: 0, front: 3, friction: true, bar: 'flat', shift: 0.85, color: 0xd8dbe0 },
     { id: 'rivendell-silver2-barend', brand: 'Rivendell', name: 'Silver2 bar-end shifters', type: 'barend', speeds: 0, front: 3, friction: true, bar: 'any', shift: 0.85, color: 0xd8dbe0 },
     { id: 'shimano-dura-ace-bs77', brand: 'Shimano', name: 'Dura-Ace SL-BS77 bar-end shifters', year: 2004, type: 'barend', speeds: 9, front: 3, pull: 'shimano', friction: true, bar: 'any', shift: 0.9, color: 0xc4c8cf },
+    { id: 'shimano-deore-m6000-shifters', brand: 'Shimano', name: 'Deore M6000 Rapidfire Plus', year: 2015, type: 'trigger', speeds: 10, front: 3, pull: 'dynasys', bar: 'flat', shift: 0.9, color: 0x26262a },
+    { id: 'shimano-xt-m8000-shifters', brand: 'Shimano', name: 'Deore XT M8000 Rapidfire Plus', year: 2015, type: 'trigger', speeds: 11, front: 2, pull: 'dynasys', bar: 'flat', shift: 0.95, color: 0x55585e },
+    { id: 'microshift-bs-r11-barend', brand: 'microSHIFT', name: 'BS-R11 bar-end shifters', year: 2016, type: 'barend', speeds: 11, front: 3, pull: 'road11', friction: true, bar: 'any', shift: 0.88, color: 0x26262a },
   ],
 
   // power is the hardest the brakes can slow the bike, in m/s². Cantilevers and mini V-brakes want
@@ -425,6 +458,19 @@ export const PARTS = {
     { id: 'shimano-xt-m739-v', brand: 'Shimano', name: 'Deore XT M739 V-Brake', year: 1997, type: 'v', power: 7.4, color: 0xaeb2b8 },
     { id: 'paul-mini-moto', brand: 'Paul Component', name: 'Mini Moto', type: 'mini-v', power: 7, color: 0xd8dbe0 },
     { id: 'tektro-926al', brand: 'Tektro', name: '926AL mini V-brake', type: 'mini-v', power: 6.6, color: 0x26262a },
+    // Disc brakes: a caliper on mounts on the frame and fork squeezes a rotor bolted to the hub (see rotors).
+    // hydraulic ones push oil down a hose from their own levers (hose says whose: levers must match); cable
+    // ones are pulled like a rim brake, long pull for the mountain-bike versions, short for the road ones.
+    { id: 'avid-bb7-mtb', brand: 'Avid', name: 'BB7 MTB mechanical disc', year: 2003, type: 'disc', hydraulic: false, pull: 'long', caliper: 'is', power: 8.4, color: 0x55585e },
+    { id: 'avid-bb7-road', brand: 'Avid', name: 'BB7 Road mechanical disc', year: 2005, type: 'disc', hydraulic: false, pull: 'short', caliper: 'is', power: 8.2, color: 0x9a9ea6 },
+    { id: 'trp-spyre', brand: 'TRP', name: 'Spyre mechanical disc', year: 2013, type: 'disc', hydraulic: false, pull: 'short', caliper: 'post', power: 8.3, color: 0x26262a },
+    { id: 'paul-klamper', brand: 'Paul Component', name: 'Klamper mechanical disc', year: 2016, type: 'disc', hydraulic: false, pull: 'long', caliper: 'post', power: 8.6, color: 0xd8dbe0 },
+    { id: 'trp-hy-rd', brand: 'TRP', name: 'HY/RD cable-hydraulic disc', year: 2012, type: 'disc', hydraulic: false, pull: 'short', caliper: 'post', power: 8.8, color: 0x26262a },
+    { id: 'hayes-mag', brand: 'Hayes', name: 'Mag hydraulic disc', year: 2001, type: 'disc', hydraulic: true, hose: 'hayes', caliper: 'is', power: 8.8, color: 0x9a9ea6 },
+    { id: 'shimano-xt-m755-disc', brand: 'Shimano', name: 'Deore XT M755 hydraulic disc', year: 2003, type: 'disc', hydraulic: true, hose: 'shimano', caliper: 'is', power: 9, color: 0xaeb2b8 },
+    { id: 'shimano-mt200', brand: 'Shimano', name: 'MT200 hydraulic disc', year: 2016, type: 'disc', hydraulic: true, hose: 'shimano', caliper: 'post', power: 8.7, color: 0x26262a },
+    { id: 'shimano-xt-m8000-disc', brand: 'Shimano', name: 'Deore XT M8000 hydraulic disc', year: 2015, type: 'disc', hydraulic: true, hose: 'shimano', caliper: 'post', power: 9.5, color: 0x55585e },
+    { id: 'hope-tech-3-e4', brand: 'Hope', name: 'Tech 3 E4 hydraulic disc', year: 2016, type: 'disc', hydraulic: true, hose: 'hope', caliper: 'post', power: 9.8, color: 0x7b3fa0 },
   ],
 
   // pull: 'short' for cantilevers and mini V-brakes, 'long' for V-brakes. bar: 'flat' or 'drop'.
@@ -441,6 +487,12 @@ export const PARTS = {
     { id: 'cane-creek-scr5', brand: 'Cane Creek', name: 'SCR-5 road levers', type: 'road', bar: 'drop', pull: 'short', color: 0x26262a },
     { id: 'tektro-rl520', brand: 'Tektro', name: 'RL520 road levers', type: 'road', bar: 'drop', pull: 'long', color: 0x26262a },
     { id: 'dia-compe-287v', brand: 'Dia-Compe', name: '287-V aero levers', type: 'road', bar: 'drop', pull: 'long', color: 0xc4c8cf },
+    // Hydraulic levers: each pushes oil to its own maker's calipers (hose).
+    { id: 'hayes-mag-levers', brand: 'Hayes', name: 'Mag hydraulic levers', year: 2001, type: 'mtb', bar: 'flat', hose: 'hayes', color: 0x9a9ea6 },
+    { id: 'shimano-xt-m755-levers', brand: 'Shimano', name: 'Deore XT M755 hydraulic levers', year: 2003, type: 'mtb', bar: 'flat', hose: 'shimano', color: 0xaeb2b8 },
+    { id: 'shimano-mt200-levers', brand: 'Shimano', name: 'MT200 hydraulic levers', year: 2016, type: 'mtb', bar: 'flat', hose: 'shimano', color: 0x26262a },
+    { id: 'shimano-xt-m8000-levers', brand: 'Shimano', name: 'Deore XT M8000 hydraulic levers', year: 2015, type: 'mtb', bar: 'flat', hose: 'shimano', color: 0x55585e },
+    { id: 'hope-tech-3-levers', brand: 'Hope', name: 'Tech 3 levers', year: 2016, type: 'mtb', bar: 'flat', hose: 'hope', color: 0x7b3fa0 },
   ],
 
   // w is the width in metres; comfort is a game score out of 10.
@@ -498,6 +550,64 @@ export const PARTS = {
   // outside of a threadless steerer). steerer: the fork steerer it fits, 1 or 1.125 inches. clamp: the bar
   // diameter it takes, mm. length in mm and rise in degrees (up from square to the steerer); tall: how
   // much higher than usual a quill can be pulled up, mm. Which stems came in which sizes is from memory.
+  // Rotors, front and rear the same. size in mm; mount: how it fixes to the hub ('6-bolt' or Shimano's
+  // 'centerlock' splines). A 6-bolt rotor goes on a Center Lock hub with an adapter; not the other way round.
+  // style is how it looks. A bigger rotor gives the caliper more leverage. From memory.
+  rotors: [
+    { id: 'none', brand: '', name: 'No rotors' },
+    { id: 'avid-g2-cleansweep-160', brand: 'Avid', name: 'G2 CleanSweep 160', year: 2009, size: 160, mount: '6-bolt', style: 'spoked', color: 0xc4c8cf },
+    { id: 'avid-roundagain-160', brand: 'Avid', name: 'Roundagain 160', year: 2003, size: 160, mount: '6-bolt', style: 'round', color: 0xc4c8cf },
+    { id: 'hayes-v6-160', brand: 'Hayes', name: 'V6 160', year: 2008, size: 160, mount: '6-bolt', style: 'spoked', color: 0xb9bdc4 },
+    { id: 'galfer-wave-180', brand: 'Galfer', name: 'Wave 180', size: 180, mount: '6-bolt', style: 'wave', color: 0xc4c8cf },
+    { id: 'hope-floating-183', brand: 'Hope', name: 'Floating rotor 183', size: 183, mount: '6-bolt', style: 'floating', color: 0x7b3fa0 },
+    { id: 'shimano-sm-rt56-160', brand: 'Shimano', name: 'SM-RT56 160', year: 2012, size: 160, mount: '6-bolt', style: 'spoked', color: 0xb9bdc4 },
+    { id: 'shimano-sm-rt86-180', brand: 'Shimano', name: 'SM-RT86 Ice-Tech 180', year: 2015, size: 180, mount: 'centerlock', style: 'ice', color: 0x55585e },
+    { id: 'shimano-sm-rt64-160', brand: 'Shimano', name: 'SM-RT64 Center Lock 160', year: 2010, size: 160, mount: 'centerlock', style: 'spoked', color: 0xb9bdc4 },
+    { id: 'sram-centerline-203', brand: 'SRAM', name: 'CenterLine 203', year: 2012, size: 203, mount: '6-bolt', style: 'spoked', color: 0xc4c8cf },
+  ],
+
+  // ---- Small hardware. ----
+  // Headsets: cups ('threaded' for a threaded steerer and quill stem, 'threadless' for a stem clamped round the
+  // steerer) and size (the steerer, inches) must match the fork. style is how it looks. From memory.
+  headset: [
+    { id: 'tange-levin', brand: 'Tange', name: 'Levin CDS', year: 1985, cups: 'threaded', size: 1, style: 'plain', color: 0xc4c8cf },
+    { id: 'shimano-xt-hp-m730', brand: 'Shimano', name: 'Deore XT HP-M730', year: 1986, cups: 'threaded', size: 1, style: 'plain', color: 0xc9cdd3 },
+    { id: 'stronglight-a9', brand: 'Stronglight', name: 'A9 roller bearing', year: 1990, cups: 'threaded', size: 1, style: 'plain', color: 0xd8dbe0 },
+    { id: 'tange-passage', brand: 'Tange', name: 'Passage', year: 1991, cups: 'threaded', size: 1.125, style: 'plain', color: 0xb9bdc4 },
+    { id: 'chris-king-gripnut', brand: 'Chris King', name: 'GripNut', cups: 'threaded', size: 1.125, style: 'king', color: 0xc4c8cf },
+    { id: 'chris-king-gripnut-1-red', brand: 'Chris King', name: 'GripNut 1", red', cups: 'threaded', size: 1, style: 'king', color: 0xc02a24 },
+    { id: 'velo-orange-grand-cru-threaded', brand: 'Velo Orange', name: 'Grand Cru threaded', year: 2012, cups: 'threaded', size: 1.125, style: 'plain', color: 0xd8dbe0 },
+    { id: 'dia-compe-aheadset-1', brand: 'Dia-Compe', name: 'Aheadset, 1"', year: 1992, cups: 'threadless', size: 1, style: 'stack', color: 0x26262a },
+    { id: 'cane-creek-40', brand: 'Cane Creek', name: '40 Series', year: 2012, cups: 'threadless', size: 1.125, style: 'stack', color: 0x26262a },
+    { id: 'chris-king-nothreadset', brand: 'Chris King', name: 'NoThreadSet', cups: 'threadless', size: 1.125, style: 'king', color: 0xc4c8cf },
+    { id: 'chris-king-nothreadset-purple', brand: 'Chris King', name: 'NoThreadSet, purple', cups: 'threadless', size: 1.125, style: 'king', color: 0x7b3fa0 },
+  ],
+
+  // Chainring bolts. They hold the rings to the spider; a direct-mount ring has none, so on those they stay in
+  // the box. Looks only.
+  ringBolts: [
+    { id: 'steel-ring-bolts', brand: '', name: 'Steel chainring bolts', material: 'steel', color: 0xb9bdc4 },
+    { id: 'shimano-ring-bolts', brand: 'Shimano', name: 'chainring bolts', material: 'steel', color: 0x8b8f97 },
+    { id: 'black-ring-bolts', brand: '', name: 'Black steel chainring bolts', material: 'steel', color: 0x26262a },
+    { id: 'wolf-tooth-ring-bolts-red', brand: 'Wolf Tooth', name: 'aluminium chainring bolts, red', material: 'alloy', color: 0xc02a24 },
+    { id: 'wolf-tooth-ring-bolts-purple', brand: 'Wolf Tooth', name: 'aluminium chainring bolts, purple', material: 'alloy', color: 0x7b3fa0 },
+    { id: 'wolf-tooth-ring-bolts-gold', brand: 'Wolf Tooth', name: 'aluminium chainring bolts, gold', material: 'alloy', color: 0xd4a73a },
+    { id: 'titanium-ring-bolts', brand: '', name: 'Titanium chainring bolts', material: 'titanium', color: 0x9a9da3 },
+  ],
+
+  // What covers the crank bolt. On a square-taper crank: a plain dust cap over the bolt (take it off and
+  // thread in an extractor to pull the arm), or a self-extracting cap that does that job itself. On an
+  // external-bearing crank (Hollowtech II and the like): a small preload cap. spindle says which crank it suits.
+  crankCaps: [
+    { id: 'shimano-dust-caps', brand: 'Shimano', name: 'crank dust caps', spindle: 'square', style: 'dust', color: 0xb9bdc4 },
+    { id: 'sugino-dust-caps', brand: 'Sugino', name: 'alloy dust caps', spindle: 'square', style: 'dust', color: 0xd8dbe0 },
+    { id: 'black-dust-caps', brand: '', name: 'Black plastic dust caps', spindle: 'square', style: 'dust', color: 0x1c1c1e },
+    { id: 'self-extracting-bolts', brand: '', name: 'Self-extracting crank bolts', spindle: 'square', style: 'extractor', color: 0xc4c8cf },
+    { id: 'self-extracting-bolts-red', brand: '', name: 'Self-extracting crank bolts, red', spindle: 'square', style: 'extractor', color: 0xc02a24 },
+    { id: 'shimano-preload-cap', brand: 'Shimano', name: 'Hollowtech II preload cap', spindle: 'external', style: 'bolt', color: 0x1c1c1e },
+    { id: 'anodised-preload-cap-blue', brand: '', name: 'Anodised preload cap, blue', spindle: 'external', style: 'bolt', color: 0x2a5bc0 },
+  ],
+
   stem: [
     { id: 'kalloy-quill', brand: 'Kalloy', name: 'AS-007 quill', year: 1990, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 10, color: 0xc4c8cf },
     { id: 'kalloy-quill-1', brand: 'Kalloy', name: 'AS-007 quill, 1"', year: 1988, kind: 'quill', steerer: 1, clamp: 25.4, length: 110, rise: 10, color: 0xc4c8cf },
@@ -567,6 +677,12 @@ export const PARTS = {
       parts: { cranks: 'single-ring-36', frontMech: 'none', rearMech: 'none', cassette: 'single-cog-18', chain: 'kmc-z1', shifters: 'none' } },
     { id: 'shimano-deore-m6100', brand: 'Shimano', name: 'Deore M6100', year: 2020, color: 0x26262a,
       parts: { cranks: 'shimano-deore-m6100-cranks', frontMech: 'none', rearMech: 'shimano-deore-m6100-rd', cassette: 'shimano-deore-m6100-10-51', chain: 'shimano-m6100-chain', shifters: 'shimano-deore-m6100-shifter' } },
+    { id: 'shimano-deore-m6000-2x', brand: 'Shimano', name: 'Deore M6000 2×10', year: 2015, color: 0x26262a,
+      parts: { cranks: 'shimano-deore-m6000-2x-cranks', frontMech: 'shimano-deore-m6025-fd', rearMech: 'shimano-deore-m6000-rd', cassette: 'shimano-hg50-10-11-36', chain: 'kmc-x10', shifters: 'shimano-deore-m6000-shifters' } },
+    { id: 'shimano-xt-m8000-2x', brand: 'Shimano', name: 'Deore XT M8000 2×11', year: 2015, color: 0x55585e,
+      parts: { cranks: 'shimano-xt-m8000-2x-cranks', frontMech: 'shimano-xt-m8025-fd', rearMech: 'shimano-xt-m8000-rd', cassette: 'shimano-xt-m8000-11-40', chain: 'kmc-x11', shifters: 'shimano-xt-m8000-shifters' } },
+    { id: 'shimano-grx-rx810-2x', brand: 'Shimano', name: 'GRX RX810 2×11 (bar-end shifters)', year: 2019, color: 0x26262a,
+      parts: { cranks: 'shimano-grx-rx810-cranks', frontMech: 'shimano-grx-rx810-fd', rearMech: 'shimano-grx-rx810-rd', cassette: 'shimano-105-r7000-11-34', chain: 'kmc-x11', shifters: 'microshift-bs-r11-barend' } },
   ],
 };
 
@@ -586,8 +702,13 @@ const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis'
 // the gear cables under the down tube, round a guide under the bottom bracket. 'internal': Klein ran
 // them inside the top tube. The rear brake cable runs along the top tube on all of them. From memory.
 const ROUTING = { 'klein-attitude-91': 'internal' };
+// mounts: what brakes the frame and fork take: 'rim' (cantilever or V-brake bosses), 'disc' (caliper
+// mounts only) or 'both'. From memory; the rest are rim.
+const MOUNTS = { 'surly-krampus': 'disc', 'surly-bridge-club': 'disc', 'tumbleweed-stargazer': 'disc', 'velo-orange-piolet': 'disc',
+  'ritchey-outback-20': 'disc', 'surly-ogre': 'both', 'surly-troll': 'both', 'surly-karate-monkey': 'both' };
 for (const f of PARTS.frame) {
   f.routing ??= ROUTING[f.id] ?? (f.wheel === '26' && f.year >= 1988 && f.year <= 1999 ? 'top' : 'down');
+  f.mounts ??= MOUNTS[f.id] ?? 'rim';
   f.rear ??= !f.year || f.year >= 1990 ? 135 : f.year >= 1987 ? 130 : 126;
   f.metal ??= NOT_STEEL[f.id] ?? 'steel';
   const [steerer, threaded] = STEERER[f.id] ?? (f.year && f.year <= 1990 ? [1, true] : f.year && f.year <= 1995 ? [1.125, true] : [1.125, false]);
@@ -599,16 +720,27 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'nitto-randonneur': 26, 'crust-towel-rac
   'jones-h-bar': 31.8, 'jones-loop-h-bar': 31.8, 'sklar-pbj': 31.8, 'leker-leks-snackbar': 31.8, 'tumbleweed-persuader': 31.8,
   'surly-moloko': 31.8, 'surly-truck-stop': 31.8, 'ritchey-kyote': 31.8, 'soma-osprey': 31.8, 'magic-components-moth': 31.8 };
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
+// Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
+// which takes the same bolt, cap and extractor), 'external' for a spindle fixed to the arm, running in
+// bearings outside the shell (Hollowtech II and the like). direct: the ring mounts straight to the arm,
+// with no spider and no chainring bolts.
+const EXTERNAL = ['shimano-cues-u6000-cranks', 'shimano-deore-m6100-cranks', 'white-industries-mr30'];
+const DIRECT = ['shimano-cues-u6000-cranks', 'shimano-deore-m6100-cranks', 'white-industries-mr30'];
+for (const c of PARTS.cranks) {
+  c.spindle ??= EXTERNAL.includes(c.id) ? 'external' : 'square';
+  c.direct ??= DIRECT.includes(c.id);
+}
 
 export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Spokes', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
-  cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem',
-  brakes: 'Brakes', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
+  cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
+  ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
-export const GROUPS = { bars: ['bars', 'stem'], tyres: ['tyres', 'rims', 'spokes', 'hubs'], drivetrain: ['cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
-  brakes: ['brakes', 'levers', 'brakeHousing'] };
+export const GROUPS = { bars: ['bars', 'stem', 'headset'], tyres: ['tyres', 'rims', 'spokes', 'hubs'],
+  drivetrain: ['cranks', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
+  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
 export const WHEEL = ['rims', 'spokes', 'hubs'];
 export const slotsIn = tab => GROUPS[tab] ?? [tab];
@@ -617,7 +749,8 @@ export const slotsIn = tab => GROUPS[tab] ?? [tab];
 export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hyperglide', microspline: 'Micro Spline',
   microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel' };
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
-export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed' };
+export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
+  dynasys: 'Shimano 10/11-speed mountain', road11: 'Shimano 11-speed road' };
 
 const find = (slot, id) => PARTS[slot].find(p => p.id === id);
 // The parts in a groupset, by slot ({} for anything else).
@@ -627,7 +760,8 @@ export const unpack = id => find('drivetrain', id)?.parts ?? {};
 export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', ...unpack('shimano-deore-lx-m550'),
   brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory',
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
-  brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill' };
+  brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
+  ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps' };
 
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
 // Thumb shifters can't clamp to the Romanceür's drop bars, so it has bar-end shifters here.
@@ -654,6 +788,10 @@ export const PRESETS = {
   'Modern 1×12 ripper': { frame: 'surly-karate-monkey', tyres: 'maxxis-ardent', bars: 'jones-loop-h-bar', grips: 'ergon-gp1', hubs: 'industry-nine-hydra',
     drivetrain: 'shimano-deore-m6100', brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory',
     rims: 'velocity-cliffhanger', spokes: 'dt-swiss-champion-black', stem: 'thomson-elite-x4-short', brakeHousing: 'yokozuna-reaction', shiftHousing: 'jagwire-lex-blue' },
+  'Disc 2× monstercross': { frame: 'surly-ogre', tyres: 'rene-herse-barlow-pass', bars: 'nitto-noodle', grips: 'cork', drivetrain: 'shimano-grx-rx810-2x',
+    brakes: 'trp-hy-rd', rotors: 'shimano-sm-rt56-160', levers: 'cane-creek-scr5', hubs: 'hope-pro-2-evo', rims: 'velocity-dyad', spokes: 'dt-swiss-competition',
+    headset: 'chris-king-nothreadset-purple', ringBolts: 'wolf-tooth-ring-bolts-purple', crankCaps: 'shimano-preload-cap',
+    saddle: 'brooks-c17', pedals: 'mks-sylvan-touring', cargo: 'none', paint: 'factory' },
 };
 
 // How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), and
@@ -697,11 +835,18 @@ const wheelName = w => w === '26' ? '26"' : w;
 // widths; cassettes need the right hub fitting; brake levers and shifters clamp to flat bars or drop
 // bars; and shift housing is not safe on brakes.
 export function why(slot, part, build) {
-  const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame');
+  const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
+  if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
+    if (part.type === 'disc' && frame.mounts === 'rim') return 'disc brake: the frame has no disc mounts';
+    if (part.type !== 'disc' && frame.mounts === 'disc') return 'rim brake: the frame has disc mounts only';
+    if (part.hydraulic && barKind(on('bars')) === 'drop') return 'hydraulic: its levers are for flat bars';
+    return null;
+  }
   if (slot === 'rims') return !part.sizes.includes(frame.wheel) ? `not made in ${wheelName(frame.wheel)}`
-    : part.track === false ? 'disc-only: no braking surface for rim brakes' : null;
+    : part.track === false && !disc ? 'disc-only: no braking surface for rim brakes' : null;
   if (slot === 'hubs') {
     if (!holesOf(on('rims'), part)) return `needs a ${part.holes.join(' or ')}-hole rim`;
+    if (disc && !part.disc) return 'no rotor mount: the disc brakes need one';
     const rear = rearOf(frame, build), gap = part.width - rear;
     if (gap && frame.metal !== 'steel') return `${part.width} mm wide: the ${frame.metal} frame is ${rear} mm and can't be bent to fit`;
     if (Math.abs(gap) > 5) return `${part.width} mm wide: the frame is ${rear} mm (a workshop can cold-set a steel frame)`;
@@ -712,9 +857,20 @@ export function why(slot, part, build) {
     const w = part.fit[frame.wheel][1], inner = on('rims').inner, [lo, hi] = tyreRange(inner);
     return w < lo ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
   }
+  if (slot === 'rotors') {
+    if (!disc) return part.id === 'none' ? null : 'nothing to squeeze it: the brakes grip the rim';
+    if (part.id === 'none') return 'the disc brakes need a rotor';
+    return part.mount === 'centerlock' && on('hubs').disc !== 'centerlock' ? 'Center Lock rotor: the hub takes 6-bolt' : null;
+  }
+  if (slot === 'headset') {
+    if ((part.cups === 'threaded') !== frame.threaded) return `${part.cups} headset: the fork's steerer is ${frame.threaded ? 'threaded' : 'threadless'}`;
+    return part.size !== frame.steerer ? `${inch(part.size)} headset: the steerer is ${inch(frame.steerer)}` : null;
+  }
+  if (slot === 'crankCaps') return part.spindle === on('cranks').spindle ? null
+    : part.spindle === 'square' ? 'for a square-taper crank bolt: this crankset has an external-bearing spindle' : 'for an external-bearing crank: this one bolts onto a square taper';
   if (slot === 'brakeHousing') return part.kind === 'shift' ? 'shift housing: it can burst under a hard brake pull' : null;
   if (slot === 'stem') {                      // a quill needs a threaded steerer of its size; a threadless stem clamps round one
-    const inch = x => x === 1 ? '1"' : '1⅛"', bar = on('bars');
+    const bar = on('bars');
     if (part.kind === 'quill' && !frame.threaded) return 'quill stem: the fork has a threadless steerer';
     if (part.kind === 'quill' && part.steerer !== frame.steerer) return `${inch(part.steerer)} quill: the steerer is ${inch(frame.steerer)}`;
     if (part.kind === 'threadless' && part.steerer < frame.steerer) return `${inch(part.steerer)} stem: too small for a ${inch(frame.steerer)} steerer`;
@@ -722,15 +878,22 @@ export function why(slot, part, build) {
     return null;
   }
   if (slot === 'cassette') return part.fits.some(b => on('hubs').body.includes(b)) ? null : `needs a ${part.fits.map(b => BODY[b]).join(' or ')} hub`;
-  if (slot === 'levers') return part.bar === barKind(on('bars')) ? null : part.bar === 'drop' ? 'road levers: need drop bars' : 'needs flat or swept bars';
+  if (slot === 'levers') {
+    const brakes = on('brakes');
+    if (part.bar !== barKind(on('bars'))) return part.bar === 'drop' ? 'road levers: need drop bars' : 'needs flat or swept bars';
+    if (brakes.hydraulic && part.hose !== brakes.hose) return `the ${brakes.brand} brakes need ${brakes.brand} hydraulic levers`;
+    if (!brakes.hydraulic && part.hose) return 'hydraulic levers: the brakes are cable-pulled';
+    return null;
+  }
   if (slot === 'shifters') return part.bar === 'any' || part.bar === barKind(on('bars')) ? null : 'needs flat or swept bars, or bar-end shifters';
   return null;
 }
 // The slots whose part hangs on another's, in the order a build is put right (the stem on the frame's
 // steerer and the bar's clamp, too): the rim on the frame,
 // the hub on the rim and frame, tyres on the frame and rim, the cassette on the hub, levers and
-// shifters on the bars, and brake housing that is safe on brakes.
-const DEPENDS = ['rims', 'hubs', 'tyres', 'cassette', 'stem', 'levers', 'shifters', 'brakeHousing'];
+// shifters on the bars, and brake housing that is safe on brakes. Brakes come first (on the frame's
+// mounts), since rims, hubs, rotors and levers hang on them; the headset on the steerer; crank caps on the crank.
+const DEPENDS = ['brakes', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'headset', 'levers', 'shifters', 'brakeHousing', 'crankCaps'];
 
 // The parts that can go in a slot on this build.
 export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, build));
@@ -848,12 +1011,16 @@ export function gearing(p) {
   // a hub a little wider or narrower than the frame
   if (hubs.width !== frame.rear) notes.push(`The ${hubs.width} mm hub goes in with the ${frame.rear} mm frame's stays ${hubs.width > frame.rear ? 'sprung apart' : 'squeezed in'}: fine on steel, and a workshop can cold-set the frame to match`);
 
-  const wants = brakes.type === 'v' ? 'long' : 'short';
-  let brake = 1 - 0.2 * br_h.drag;
-  if (levers.pull !== wants) {
-    brake *= 0.6;
-    notes.push(wants === 'long' ? 'V-brakes on short-pull levers: the levers bottom out before the pads bite' : 'Cantilevers on long-pull levers: spongy and weak');
+  let brake = brakes.hydraulic ? 1 : 1 - 0.2 * br_h.drag;   // a hydraulic brake runs in a sealed hose, not the cable
+  if (!brakes.hydraulic) {
+    const wants = brakes.pull ?? (brakes.type === 'v' ? 'long' : 'short'), what = { v: 'V-brakes', disc: 'Cable disc brakes' }[brakes.type] ?? 'Cantilevers';
+    if (levers.pull !== wants) {
+      brake *= 0.6;
+      notes.push(wants === 'long' ? `${what} on short-pull levers: the levers bottom out before the pads bite` : `${what} on long-pull levers: spongy and weak`);
+    }
   }
+  const { rotors } = p;
+  if (rotors?.mount === '6-bolt' && hubs.disc === 'centerlock') notes.push('A 6-bolt rotor on a Center Lock hub: it goes on with an adapter');
   return { rings, cogs, shift, brake, notes };
 }
 
@@ -863,22 +1030,27 @@ export const title = p => `${p.brand} ${p.name}`.trim();
 export function detail(slot, p, build) {
   const frame = find('frame', build.frame) ?? find('frame', STOCK.frame);
   const bits = p.id === 'none' ? () => [] : {
-    frame: () => [p.year, p.size, `${wheelName(p.wheel)} wheels`, `${+build.cold?.[p.id] || p.rear} mm rear`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
+    frame: () => [p.year, p.size, p.mounts === 'disc' ? 'disc only' : p.mounts === 'both' ? 'disc or rim brakes' : null, `${wheelName(p.wheel)} wheels`, `${+build.cold?.[p.id] || p.rear} mm rear`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
     tyres: () => [p.fit[frame.wheel]?.[0] ?? Object.values(p.fit)[0][0], p.wall === 'tan' ? 'tan wall' : 'black wall'],
     bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),
-    cranks: () => [p.year, p.rings.join('/')],
+    cranks: () => [p.year, p.rings.join('/'), p.spindle === 'external' ? 'external bearings' : 'square taper'],
     frontMech: () => [p.year, `for ${p.top[0]}–${p.top[1]} big rings`],
     rearMech: () => [p.year, `up to ${p.maxCog} teeth`, PULL[p.pull]],
     cassette: () => [p.year, `${p.cogs.length}-speed`, `${p.cogs[0]}–${p.cogs[p.cogs.length - 1]}`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`],
     chain: () => [p.year, p.speeds === 1 ? 'single speed' : p.speeds === 8 ? '5–8-speed' : `${p.speeds}-speed`],
     shifters: () => [p.year, p.speeds ? `${p.speeds}-speed ${PULL[p.pull]}` : 'friction', p.speeds && p.friction ? 'friction mode' : null, p.type === 'barend' ? 'bar-end' : p.type],
-    brakes: () => [p.year, { v: 'V-brake', 'mini-v': 'mini V-brake', canti: 'cantilever' }[p.type]],
-    levers: () => [p.year, p.type === 'road' ? 'road' : 'flat bar', `${p.pull} pull`],
+    brakes: () => [p.year, { v: 'V-brake', 'mini-v': 'mini V-brake', canti: 'cantilever', disc: p.hydraulic ? 'hydraulic disc' : 'cable disc' }[p.type],
+      p.type === 'disc' && !p.hydraulic ? `${p.pull} pull` : null],
+    rotors: () => [p.year, `${p.size} mm`, p.mount === 'centerlock' ? 'Center Lock' : '6-bolt'],
+    headset: () => [p.year, `${p.size === 1 ? '1"' : '1⅛"'} ${p.cups}`],
+    ringBolts: () => [p.material === 'alloy' ? 'aluminium' : p.material],
+    crankCaps: () => [p.spindle === 'square' ? 'square taper' : 'external bearing', { dust: 'dust cap', extractor: 'self-extracting', bolt: 'preload cap' }[p.style]],
+    levers: () => [p.year, p.type === 'road' ? 'road' : 'flat bar', p.hose ? `${p.brand} hydraulic` : `${p.pull} pull`],
     saddle: () => [p.year],
     grips: () => [],
     stem: () => [p.year, p.kind, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, `${p.rise > 0 ? '+' : ''}${p.rise}°`],
-    hubs: () => [p.year, p.points ? `${p.points} clicks a turn` : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
+    hubs: () => [p.year, p.disc ? `${p.disc === 'centerlock' ? 'Center Lock' : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
     rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, `${p.weight} g`],
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],

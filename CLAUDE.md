@@ -161,6 +161,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   with the reason (tyre wheel size, cassette vs hub fitting, levers and shifters vs flat or drop bars);
   a part that goes on but doesn't suit the rest is allowed, and `gearing()` says what it costs (lost gears,
   slower or jumpy shifts, weak brakes). Friction shifters work with anything.
+- Disc brakes, doubles and hardware (Finn, 2026-12-17: "Add disc brakes ... a 2x situation ... extractor caps and chainring
+  bolts"). Brakes of `type: 'disc'` need frame `mounts` of 'disc' or 'both' (rim brakes need 'rim' or 'both'), a hub with a
+  `disc` mount and a rotor (the Rotors slot, on the Brakes tab; Center Lock rotors only on Center Lock hubs). Hydraulic brakes
+  need their own maker's levers (`hose`) and flat bars; cable discs have a lever pull like rim brakes. Discs don't rub on a
+  bent wheel, wear rotors instead of rims, and keep their bite in the wet (`wetBrake`). Doubles are cranks with two rings and
+  2x front derailleurs (small `capacity`). Headset (Cockpit tab) matches the steerer; chainring bolts and crank caps (Drivetrain
+  tab; caps match the crank's `spindle`) are looks only.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
   6 m/s), or stopped with a camp stove opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
   Space/1 or Cross, 2 or Triangle; Esc or Circle closes it). The range offers practice (five cans now, no clock) or the biathlon race.
@@ -203,7 +210,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 
 A deeper parts stage (Finn, 2026-12-16: "might be fun in the future... but right now, the simplicity of it
 is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came 2026-12-17): more of the bike drawn
-and choosable: lugged frames, cantilever hangers, headsets, front hubs, disc brakes. Not now.
+and choosable: lugged frames, cantilever hangers, front hubs. Not now.
 Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
 more of the Fells, a trick list (the moves exist; a list to work through does not), seasons, menus that work from the controller, and
