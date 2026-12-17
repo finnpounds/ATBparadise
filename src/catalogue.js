@@ -24,7 +24,11 @@
 // the plain Alpina), Bridge Club, Stargazer, Privateer (1996), Cinder Cone (1994), Merlin Mountain (1991),
 // Lightning (1995), Ascent (1989), Ogre (2015 legacy), Karate Monkey, Lightning Bolt (2020 canti),
 // Appaloosa (the 2020 Joe Appaloosa), Piolet, and the second batch (2026-12-17): XO-1 (1992), MB-0 and MB-2 (1991),
-// Outback (1989 and the 2020 650b), Troll (2015 legacy), Krampus (2014 rigid) and Atlantis (2017, the 26" 53). Where it lacks a number, the gap is filled: head tube from
+// Outback (1989 and the 2020 650b), Troll (2015 legacy), Krampus (2014 rigid) and Atlantis (2017, the 26" 53); and the third
+// batch (2026-12-17, read off Bike Insights' model pages): Crust Bombora, Scapegoat, Wombat, Nor'Easter, Dreamer and
+// Malocchio, Crumbworks Chunk, Stridsland Beachcomber, All-City Space Horse, Gorilla Monsoon, Log Lady and Macho King,
+// Sam Hillborne, Cross-Check, Pack Rat, Grappler, Rune Knightwood, Tassajara (1995), Adroit, Fire Mountain (1995),
+// Breezer Series 1 (1977), Crisscross (1994) and Fusion (1992). `mounts` (rim, disc or both) is from the site's brake type. Where it lacks a number, the gap is filled: head tube from
 // the typical 90s frame; stack and reach worked back from the wheelbase with a 400 mm rigid fork; seat
 // tube from the frame's size (the XO-1's and Atlantis's head tubes are set so the site's stack fits its wheelbase;
 // the 1989 Outback's stack and reach are worked back too, as the site's ignore the head tube); the M800's head tube and bottom bracket drop on the site are wrong, so those
@@ -127,6 +131,29 @@ export const PARTS = {
     { ...mtb, id: 'ritchey-outback-20', brand: 'Ritchey', name: 'Outback', year: 2020, size: 'M', color: 0x2f4f3f, wheel: '650b', stack: 0.567, reach: 0.383, seatTube: 0.475, seatAngle: 73, headAngle: 70.5, headTube: 0.15, chainstay: 0.453, bbDrop: 0.068, rake: 0.05 },
     { ...mtb, id: 'surly-krampus', brand: 'Surly', name: 'Krampus', year: 2014, size: 'M', color: 0x5a7a3a, fat: 1.2, wheel: '700c', stack: 0.595, reach: 0.422, seatTube: 0.41, seatAngle: 72.5, headAngle: 69.5, headTube: 0.088, chainstay: 0.446, bbDrop: 0.06, rake: 0.047 },
     { ...mtb, id: 'rivendell-atlantis', brand: 'Rivendell', name: 'Atlantis', year: 2017, size: '53 cm', color: 0x3a6b4a, stack: 0.554, reach: 0.375, seatTube: 0.515, seatAngle: 72.5, headAngle: 72, headTube: 0.135, chainstay: 0.46, bbDrop: 0.048, rake: 0.04 },
+    { ...mtb, id: 'crust-bombora', brand: 'Crust', name: 'Bombora', year: 2025, size: 'M', color: 0x3b5e8c, wheel: '650b', mounts: 'disc', stack: 0.576, reach: 0.382, seatTube: 0.494, seatAngle: 73, headAngle: 71, headTube: 0.153, chainstay: 0.425, bbDrop: 0.064, rake: 0.048 },
+    { ...mtb, id: 'crust-scapegoat', brand: 'Crust', name: 'Scapegoat', year: 2019, size: 'M', color: 0xc9b98a, wheel: '650b', mounts: 'disc', stack: 0.606, reach: 0.419, seatTube: 0.395, seatAngle: 72, headAngle: 69, headTube: 0.143, chainstay: 0.441, bbDrop: 0.073, rake: 0.048 },
+    { ...mtb, id: 'crust-wombat', brand: 'Crust', name: 'Wombat', year: 2026, size: 'M', color: 0x8a5a3a, stack: 0.539, reach: 0.406, seatTube: 0.465, seatAngle: 72, headAngle: 69, headTube: 0.134, chainstay: 0.425, bbDrop: 0.052, rake: 0.053 },
+    { ...mtb, id: 'crust-noreaster', brand: 'Crust', name: 'Nor\'Easter', year: 2023, size: 'M', color: 0x1f3f5f, wheel: '650b', mounts: 'disc', stack: 0.559, reach: 0.393, seatTube: 0.55, seatAngle: 73, headAngle: 72, headTube: 0.123, chainstay: 0.46, bbDrop: 0.073, rake: 0.065 },
+    { ...mtb, id: 'crust-dreamer', brand: 'Crust', name: 'Dreamer', year: 2021, size: 'M', color: 0xd4a5c0, wheel: '650b', mounts: 'disc', stack: 0.572, reach: 0.378, seatTube: 0.505, seatAngle: 73, headAngle: 71.5, headTube: 0.136, chainstay: 0.43, bbDrop: 0.068, rake: 0.047 },
+    { ...mtb, id: 'crust-malocchio', brand: 'Crust', name: 'Malocchio', year: 2022, size: '55 cm', color: 0x2b2b2e, wheel: '700c', stack: 0.553, reach: 0.376, seatTube: 0.55, seatAngle: 73, headAngle: 72.5, headTube: 0.119, chainstay: 0.43, bbDrop: 0.08, rake: 0.052 },
+    { ...mtb, id: 'crumbworks-chunk', brand: 'Crumbworks', name: 'Chunk', year: 2024, size: 'M', color: 0xe0a020, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.617, reach: 0.399, seatTube: 0.485, seatAngle: 71, headAngle: 69, headTube: 0.2, chainstay: 0.47, bbDrop: 0.05, rake: 0.05 },
+    { ...mtb, id: 'stridsland-beachcomber', brand: 'Stridsland', name: 'Beachcomber', year: 2026, size: 'M (54)', color: 0xb04a2a, mounts: 'disc', fat: 1.1, stack: 0.555, reach: 0.425, seatTube: 0.49, seatAngle: 74, headAngle: 70, headTube: 0.16, chainstay: 0.415, bbDrop: 0.035, rake: 0.043 },
+    { ...mtb, id: 'all-city-space-horse', brand: 'All-City', name: 'Space Horse', year: 2022, size: '55 cm', color: 0x2f6f6f, wheel: '700c', mounts: 'disc', stack: 0.589, reach: 0.38, seatTube: 0.525, seatAngle: 73, headAngle: 72, headTube: 0.15, chainstay: 0.44, bbDrop: 0.075, rake: 0.047 },
+    { ...mtb, id: 'all-city-gorilla-monsoon', brand: 'All-City', name: 'Gorilla Monsoon', year: 2024, size: '55 cm', color: 0x4a6b3a, wheel: '650b', mounts: 'disc', stack: 0.598, reach: 0.382, seatTube: 0.525, seatAngle: 73, headAngle: 71.5, headTube: 0.175, chainstay: 0.43, bbDrop: 0.0625, rake: 0.047 },
+    { ...mtb, id: 'all-city-log-lady', brand: 'All-City', name: 'Log Lady', year: 2017, size: 'M', color: 0x6f3f2f, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.571, reach: 0.42, seatTube: 0.43, seatAngle: 72.5, headAngle: 70.5, headTube: 0.1, chainstay: 0.415, bbDrop: 0.04, rake: 0.042 },
+    { ...mtb, id: 'all-city-macho-king', brand: 'All-City', name: 'Macho King', year: 2019, size: '55 cm', color: 0xc0392b, wheel: '700c', mounts: 'disc', stack: 0.589, reach: 0.386, seatTube: 0.525, seatAngle: 73, headAngle: 72, headTube: 0.155, chainstay: 0.425, bbDrop: 0.0665, rake: 0.047 },
+    { ...mtb, id: 'rivendell-sam-hillborne', brand: 'Rivendell', name: 'Sam Hillborne', year: 2022, size: '54 cm', color: 0xc8572a, wheel: '700c', stack: 0.602, reach: 0.379, seatTube: 0.525, seatAngle: 71.5, headAngle: 72, headTube: 0.157, chainstay: 0.46, bbDrop: 0.08, rake: 0.052 },
+    { ...mtb, id: 'surly-cross-check', brand: 'Surly', name: 'Cross-Check', year: 2022, size: '56 cm', color: 0x7a2a4a, wheel: '700c', stack: 0.557, reach: 0.394, seatTube: 0.545, seatAngle: 72.5, headAngle: 72, headTube: 0.121, chainstay: 0.425, bbDrop: 0.066, rake: 0.044 },
+    { ...mtb, id: 'surly-pack-rat', brand: 'Surly', name: 'Pack Rat', year: 2020, size: '54 cm', color: 0x9c3f2a, wheel: '650b', stack: 0.566, reach: 0.392, seatTube: 0.525, seatAngle: 73, headAngle: 74, headTube: 0.145, chainstay: 0.415, bbDrop: 0.055, rake: 0.044 },
+    { ...mtb, id: 'surly-grappler', brand: 'Surly', name: 'Grappler', year: 2025, size: 'M', color: 0x3f4f6f, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.623, reach: 0.42, seatTube: 0.422, seatAngle: 73, headAngle: 69.5, headTube: 0.2, chainstay: 0.425, bbDrop: 0.05, rake: 0.05 },
+    { ...mtb, id: 'rune-knightwood', brand: 'Rune', name: 'Knightwood', year: 2025, size: 'M', color: 0x6b7a3a, wheel: '650b', stack: 0.57, reach: 0.37, seatTube: 0.55, seatAngle: 72, headAngle: 73, headTube: 0.155, chainstay: 0.425, bbDrop: 0.065, rake: 0.055 },
+    { ...mtb, id: 'gary-fisher-tassajara-95', brand: 'Gary Fisher', name: 'Tassajara', year: 1995, size: '18"', color: 0x2a6f9a, stack: 0.551, reach: 0.417, seatTube: 0.442, seatAngle: 73.5, headAngle: 71.5, headTube: 0.145, chainstay: 0.42, bbDrop: 0.037, rake: 0.038 },
+    { ...mtb, id: 'klein-adroit-95', brand: 'Klein', name: 'Adroit', year: 1995, size: '18"', color: 0x7a3ab0, fat: 1.8, stack: 0.531, reach: 0.397, seatTube: 0.442, seatAngle: 73.2, headAngle: 71, headTube: 0.111, chainstay: 0.417, bbDrop: 0.05, rake: 0.035 },
+    { ...mtb, id: 'kona-fire-mountain-95', brand: 'Kona', name: 'Fire Mountain', year: 1995, size: '18"', color: 0x2f8f4f, stack: 0.509, reach: 0.43, seatTube: 0.457, seatAngle: 74, headAngle: 71, headTube: 0.107, chainstay: 0.419, bbDrop: 0.033, rake: 0.041 },
+    { ...mtb, id: 'breezer-series-1-77', brand: 'Breezer', name: 'Series 1', year: 1977, size: '56 cm', color: 0xc0a040, stack: 0.517, reach: 0.401, seatTube: 0.541, seatAngle: 70, headAngle: 68, headTube: 0.135, chainstay: 0.47, bbDrop: 0.032, rake: 0.051 },
+    { ...mtb, id: 'schwinn-crisscross-94', brand: 'Schwinn', name: 'Crisscross', year: 1994, size: '18"', color: 0x2a3f7a, wheel: '700c', stack: 0.532, reach: 0.404, seatTube: 0.442, seatAngle: 73, headAngle: 72, headTube: 0.1, chainstay: 0.432, bbDrop: 0.059, rake: 0.045 },
+    { ...mtb, id: 'rocky-mountain-fusion-92', brand: 'Rocky Mountain', name: 'Fusion', year: 1992, size: '18.5"', color: 0xd02a2a, stack: 0.526, reach: 0.399, seatTube: 0.455, seatAngle: 73, headAngle: 70.5, headTube: 0.127, chainstay: 0.424, bbDrop: 0.038, rake: 0.051 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -690,11 +717,11 @@ export const PARTS = {
 // in the late 80s; the years used here (126 to 1986, 130 to 1989, then 135) are from memory. metal
 // decides whether a workshop can cold-set (bend) the rear stays to take a different hub: only steel.
 const NOT_STEEL = { 'cannondale-m800-92': 'aluminium', 'cannondale-beast-of-the-east-91': 'aluminium', 'klein-attitude-91': 'aluminium',
-  'gt-zaskar-93': 'aluminium', 'trek-8000-93': 'aluminium', 'merlin-mountain-90': 'titanium' };
+  'gt-zaskar-93': 'aluminium', 'klein-adroit-95': 'aluminium', 'trek-8000-93': 'aluminium', 'merlin-mountain-90': 'titanium' };
 // steerer: the fork's steerer tube, 1 or 1.125 inches, and threaded (quill stems) or not (threadless).
 // By era, from memory: 1" threaded until 1990, 1⅛" threaded to 1995, 1⅛" threadless since; Rivendells
 // keep threaded steerers for quill stems, and Bridgestone kept 1" threaded ones.
-const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'bridgestone-xo1-92': [1, true],
+const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'rivendell-sam-hillborne': [1.125, true], 'bridgestone-xo1-92': [1, true],
   'bridgestone-mb0-91': [1, true], 'bridgestone-mb2-91': [1, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false] };
 // routing: where the gear cables run (looks only). 'top': late-80s and 90s mountain bikes ran all three
 // cables along the top of the top tube, with a top-pull front derailleur and the rear cable down the
