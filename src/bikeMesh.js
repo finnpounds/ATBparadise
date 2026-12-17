@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -105,6 +105,9 @@ export function buildBike(build, { rider = true } = {}) {
   }
 
   // Wheels: tyre (with knobs if it has them), rim, spokes and hub. Each spins about its axle.
+  // Disc brakes: a rotor on each hub (the build's rotors, or a plain 160 if it has none) and a caliper behind
+  // the fork leg and on the seat stay.
+  const disc = brakes.type === 'disc' ? (parts.rotors && parts.rotors.id !== 'none' ? parts.rotors : { size: 160, mount: '6-bolt', style: 'round' }) : null;
   const wheel = (parent, at) => {
     const spin = new THREE.Group();
     spin.position.copy(at);
@@ -134,6 +137,7 @@ export function buildBike(build, { rider = true } = {}) {
       tube(spokes, sm, 0.0012, v(x, Math.cos(h) * 0.022, Math.sin(h) * 0.022), v(x * 0.15, Math.cos(a) * r, Math.sin(a) * r), 4);
     }
     fit('hubs', spin, hubMesh(parts.hubs, mat, { rear: at === rear, holes: n }));
+    if (disc) fit('rotors', spin, rotorMesh(disc, mat), v(ROTOR_X, 0, 0));
     return spin;
   };
   const rearWheel = wheel(bike, rear), frontWheel = wheel(steer, rel(front));
@@ -206,7 +210,7 @@ export function buildBike(build, { rider = true } = {}) {
   const crank = new THREE.Group();
   crank.position.copy(bb);
   bike.add(crank);
-  fit('cranks', crank, crankset(parts.cranks, mat, { crank: CRANK, armX: 0.072 }));
+  fit('cranks', crank, crankset(parts.cranks, mat, { crank: CRANK, armX: 0.072, bolts: parts.ringBolts, caps: parts.crankCaps }));
   const rings = [...dt.rings].sort((a, b) => b - a), ringX = i => -0.045 - (rings.length - 1 - i) * 0.007;
   const pedals = [-1, 1].map(s => {            // s = -1 is the right side; its crank starts pointing down
     tube(part('pedals', crank), metal, 0.005, v(s * 0.075, s * CRANK, 0), v(s * PEDAL_X, s * CRANK, 0));   // pedal axle
@@ -234,8 +238,19 @@ export function buildBike(build, { rider = true } = {}) {
   // Brakes: a pair of arms on the fork and on the seat stays, level with the rim.
   const bossY = rear.y + L.rim - 0.03;
   const frontBrake = rel(along(front, crown, (bossY - front.y) / (crown.y - front.y))), rearBrake = along(rear, stayTop, (bossY - rear.y) / (stayTop.y - rear.y));
-  fit('brakes', steer, brakeSet(brakes, mat), frontBrake);
-  fit('brakes', bike, brakeSet(brakes, mat), rearBrake);
+  let frontCaliper, rearCaliper;
+  if (disc) {
+    const R = (disc.size ?? 160) / 2000, turn = (d, a) => v(0, d.y * Math.cos(a) + d.z * Math.sin(a), -d.y * Math.sin(a) + d.z * Math.cos(a));
+    const leg = rel(crown).sub(rel(front)).setX(0).normalize(), stay = stayTop.clone().sub(rear).setX(0).normalize();
+    const fd = turn(leg, 0.55), rd = turn(stay, -0.4);   // behind the fork leg; between the stays
+    fit('brakes', steer, discCaliper(brakes, mat, { R, dir: fd }), rel(front).add(v(ROTOR_X, 0, 0)));
+    fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd }), rear.clone().add(v(ROTOR_X, 0, 0)));
+    frontCaliper = rel(front).add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
+    rearCaliper = rear.clone().add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(rd, R + 0.014);
+  } else {
+    fit('brakes', steer, brakeSet(brakes, mat), frontBrake);
+    fit('brakes', bike, brakeSet(brakes, mat), rearBrake);
+  }
 
   // Cables. Housing runs from each lever and shifter in a loop to a stop on the frame; bare wire runs
   // along the tubes between stops; a last loop of housing reaches the rear brake and derailleur.
@@ -247,7 +262,8 @@ export function buildBike(build, { rider = true } = {}) {
       g.add(Object.assign(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, h.beads ? 0.0032 : 0.0025, 6), m), { castShadow: true }));
     };
     const vb = brakes.type !== 'canti', bh = brakes.type === 'mini-v' ? 0.08 : 0.105;
-    const stop = c => c.clone().add(vb ? v(0.05, bh + 0.05, 0) : v(0, 0.21, 0));   // where the housing ends above a brake
+    const stop = c => disc ? (c === frontBrake ? frontCaliper : rearCaliper).clone()   // a disc's housing runs all the way to the caliper
+      : c.clone().add(vb ? v(0.05, bh + 0.05, 0) : v(0, 0.21, 0));   // where the housing ends above a brake
     const lift = (a, b, up) => a.clone().lerp(b, 0.5).add(v(0, up, 0.06));
     if (leverAt[1] && leverAt[-1]) {
       const bf = part('brakeHousing', steer), br = part('brakeHousing', bike);
