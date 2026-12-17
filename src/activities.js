@@ -157,6 +157,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   function getOn() {
     me.visible = discMesh.visible = stoneMesh.visible = aimLine.visible = beam.visible = stove.visible = ken.visible = false;
+    menuEl.style.display = 'none';
     panel.style.display = bar.style.display = cross.style.display = kbar.style.display = help.style.display = 'none';
     mode = null;
     setRider(true);
@@ -252,17 +253,17 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function startRun() {
     run = { t: 0, turned: false };
     sound.go();
-    toast(`Biathlon: ride round the red flag on ${RANGE.trail} and back, then knock down five cans. Each one left standing adds ${MISS} s.`, 7);
+    toast(`Biathlon: ride round the red flag on ${RANGE.trail} and back, then knock down five cans. Each one left standing adds ${MISS} s. Enter or d-pad ◀ ▶ gives up.`, 7);
   }
-  function startShooting() {
+  function startShooting(practice = false) {
     park(...RANGE.mat);
     setCans(true);
-    getOff('shoot', { yaw: RANGE.facing, pitch: 0.05, stones: [], left: 5, wait: 0 });
+    getOff('shoot', { yaw: RANGE.facing, pitch: 0.05, stones: [], left: 5, wait: 0, practice });
     stand(...RANGE.mat, RANGE.facing);
     cross.style.display = 'block';
   }
   function shootFrame(dt, aim) {
-    run.t += dt;
+    if (run) run.t += dt;
     for (const s of mode.stones) if (!s.done) {
       for (let k = 0; k < 4 && !s.done; k++) {
         const a = [s.x, s.y, s.z];
@@ -290,7 +291,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const ey = me.position.y + 1.55;
       mode.stones.push(launch('stone', me.position.x + Math.sin(mode.yaw) * 0.3, ey, me.position.z + Math.cos(mode.yaw) * 0.3, mode.yaw, mode.pitch, charge));
     }
-    if (mode.left === 0 && !live && (mode.wait += dt) > 0.8) {
+    if (mode.left === 0 && !live && (mode.wait += dt) > 0.8 && mode.practice) {
+      const hit = cans.filter(c => c.userData.down).length;
+      getOn();
+      toast(`${hit}/5 cans down.${hit < 5 ? ' Aim a hair above the can.' : ' Clean!'} Ready for the race? Press again at the mat.`, 6);
+      return;
+    }
+    if (mode.left === 0 && !live && mode.wait > 0.8) {
       const hit = cans.filter(c => c.userData.down).length, missed = 5 - hit, time = run.t + missed * MISS, best = state.biathlonBest;
       state.biathlonBest = Math.min(best ?? Infinity, time);
       run = null;
@@ -304,7 +311,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     camera.position.set(p.x, p.y + 1.55, p.z);
     camera.lookAt(p.x + Math.sin(mode.yaw) * cp * 10, p.y + 1.55 + Math.sin(mode.pitch) * 10, p.z + Math.cos(mode.yaw) * cp * 10);
     me.rotation.y = mode.yaw;
-    panel.textContent = `Biathlon ${clock(run.t)} · stones left ${mode.left} · cans down ${cans.filter(c => c.userData.down).length}/5`;
+    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : 'Practice'} · stones left ${mode.left} · cans down ${cans.filter(c => c.userData.down).length}/5`;
   }
 
   // ---- Coffee outside ----
@@ -386,6 +393,35 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     panel.textContent = `${name} · ${mode.streak}/${IN_A_ROW} in a row · tricks landed ${Math.min(learned, TRICKS.length)}/${TRICKS.length}`;
   }
 
+  // ---- The start card: what can be done at this spot, one button each, or back on the bike. ----
+  const menuEl = document.createElement('div');
+  Object.assign(menuEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 22px', borderRadius: '14px',
+    background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 16px system-ui, sans-serif', display: 'none', minWidth: '320px', maxWidth: 'min(560px, 86vw)', border: '2px solid #facc15' });
+  document.body.append(menuEl);
+  function openMenu(title, options) {
+    getOff('menu', { options, wait: 0.25 });
+    me.visible = false;
+    setRider(true);                               // still on the bike while choosing
+    panel.style.display = 'none';
+    menuEl.style.display = 'block';
+    mode.title = title;
+  }
+  function menuFrame(dt, aim) {
+    const glyph = aim.pad ? ['✕', '△'] : ['Space or 1', '2'], back = aim.pad ? '◯' : 'Esc';
+    menuEl.innerHTML = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
+      + mode.options.map((o, i) => `<div style="margin:6px 0"><b style="display:inline-block;min-width:96px;color:#facc15">${glyph[i]}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:100px">${o.note || ''}</div></div>`).join('')
+      + `<div style="margin-top:10px;opacity:.8"><b style="display:inline-block;min-width:96px">${back}</b>Not now</div>`;
+    if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; return; }   // a button still held from opening this does not pick
+    const pick = aim.a && !wasA ? 0 : aim.b && !wasB ? 1 : -1;
+    wasA = aim.a; wasB = aim.b;
+    const o = mode.options[pick];
+    if (!o) return;
+    menuEl.style.display = 'none';
+    mode = null;
+    o.go();
+  }
+  let wasA = true, wasB = true;
+
   // ---- Shared ----
   // Turns and raises the aim, and draws the power while the button is held; true on the frame it is let go.
   function aimAndThrow(dt, aim, slow = 1) {
@@ -428,31 +464,54 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   return {
     busy: () => !!mode,
     // What the action button (Enter, or d-pad left/right) would do here, as words for the prompt, or ''.
+    // What the action button would offer here, as words for the prompt, or ''. The spots answer at
+    // up to 6 m/s (pressing stops the bike); the stove only when stopped.
     prompt() {
-      if (mode || speed() > 1.5) return '';
+      if (mode || run || speed() > 6) return '';
       const t = teeHere();
-      if (t >= 0) return `play disc golf${t ? ` from hole ${t + 1}` : ` (${HOLES.length} holes, par ${COURSE_PAR})`}`;
-      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 4)) return `play kendama (${state.kendama ?? 0}/${TRICKS.length} tricks)`;
-      if (RANGE && near(RANGE.mat, 4) && !run) return `start the biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}`;
-      if (state.stove && state.beans > 0) return `brew coffee (${state.beans} left)`;
+      if (t >= 0) return 'disc golf';
+      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5)) return 'kendama';
+      if (RANGE && near(RANGE.mat, 5)) return 'slingshot range';
+      if (state.stove && state.beans > 0 && speed() < 1) return `brew coffee (${state.beans} left)`;
       return '';
     },
+    // The action button: a start card for the spot, saying what can be done and with which button.
     action() {
-      if (mode || speed() > 1.5) return false;
+      if (mode || run || speed() > 6) return false;
       const t = teeHere();
-      if (t >= 0) { startRound(t); return true; }
-      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 4)) { startKendama(); return true; }
-      if (RANGE && near(RANGE.mat, 4) && !run) { startRun(); return true; }
-      if (state.stove && state.beans > 0) { startBrew(); return true; }
+      if (t >= 0) {
+        openMenu(`Disc golf · hole ${t + 1} of ${HOLES.length}`, [
+          { label: t ? `Play from hole ${t + 1}` : `Play the course (par ${COURSE_PAR})`, note: state.discBest ? `Best round ${state.discBest}` : 'Aim, hold to throw, let go near full', go: () => startRound(t) },
+          ...(t ? [{ label: 'Play the whole course from hole 1', note: 'Only a full round counts as a best', go: () => { const h = HOLES[0]; park(h.tee[0] + 1, h.tee[1]); startRound(0); } }] : [])]);
+        return true;
+      }
+      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5)) {
+        openMenu('Kendama by the water', [{ label: 'Play', note: `${state.kendama ?? 0}/${TRICKS.length} tricks landed`, go: startKendama }]);
+        return true;
+      }
+      if (RANGE && near(RANGE.mat, 5)) {
+        openMenu('Slingshot range', [
+          { label: 'Shoot five cans now', note: 'Practice, no clock', go: () => startShooting(true) },
+          { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: startRun }]);
+        return true;
+      }
+      if (state.stove && state.beans > 0 && speed() < 1) {
+        openMenu('Coffee outside', [{ label: 'Brew a pot', note: `${state.beans} left in the bag${viewAt(bike.x, bike.z) ? ' · a view: it lasts twice as long' : ''}`, go: startBrew }]);
+        return true;
+      }
       return false;
     },
+    // The biathlon being ridden, if any: give it up (the action button does this mid-race).
+    racing: () => !!run,
+    giveUp() { if (!run) return false; run = null; toast('Biathlon given up.'); return true; },
     // Esc or Circle: back on the bike. A round of disc golf or a biathlon is given up.
     quit() {
       if (!mode) return false;
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
+      if (mode.kind === 'menu') { getOn(); return true; }
       if (mode.kind === 'shoot') run = null;
       if (mode.kind === 'disc') park(me.position.x + 1.5, me.position.z);
-      toast(mode.kind === 'disc' ? 'Round given up.' : mode.kind === 'shoot' ? 'Biathlon given up.' : mode.kind === 'kendama' ? 'Kendama back in the bag.' : 'Packed up the stove.');
+      toast(mode.kind === 'disc' ? 'Round given up.' : mode.kind === 'shoot' ? (run ? 'Biathlon given up.' : 'Practice over.') : mode.kind === 'kendama' ? 'Kendama back in the bag.' : 'Packed up the stove.');
       getOn();
       return true;
     },
@@ -468,9 +527,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
-      help.textContent = CONTROLS[mode.kind][aim.pad ? 1 : 0];
-      help.style.display = 'block';
-      if (mode.kind === 'disc') discFrame(dt, aim);
+      help.textContent = CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '';
+      help.style.display = help.textContent ? 'block' : 'none';
+      if (mode.kind === 'menu') menuFrame(dt, aim);
+      else if (mode.kind === 'disc') discFrame(dt, aim);
       else if (mode.kind === 'shoot') shootFrame(dt, aim);
       else if (mode.kind === 'kendama') kendamaFrame(dt, aim);
       else brewFrame(dt);
@@ -480,7 +540,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     marks(full) {
       const out = [];
       HOLES.forEach((h, i) => { if (i === 0) out.push({ x: h.tee[0], z: h.tee[1], color: '#16a34a', icon: '🥏', label: full && `Disc golf, ${HOLES.length} holes${state.discBest ? ` (best ${state.discBest})` : ''}` }); });
-      if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', label: full && `Biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
+      if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', label: full && `Slingshot range: practice or biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
       if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', label: full && `Kendama by the water (${state.kendama ?? 0}/${TRICKS.length})` });
       if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, label: full && 'Flag' });
       return out;

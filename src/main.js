@@ -491,9 +491,11 @@ function readPad() {
     return true;
   };
   const busy = workshop.isOpen() || bigmap.isOpen();
-  if (activities.busy()) {                            // off the bike: Circle gets back on; nothing else here applies
-    if (hit(1)) activities.quit();
-    return { aim: { x: curve(pad.axes[0] || 0), y: -curve(pad.axes[1] || 0), held: B(0) > 0.5 }, pad };
+  if (activities.busy()) {                            // off the bike: Circle or Options gets back on; nothing else here applies
+    // Back on the bike: this frame rides with no controller input. (Returning the aim here used to hand
+    // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
+    if (hit(1) | hit(9)) { activities.quit(); return null; }
+    return { aim: { x: curve(pad.axes[0] || 0), y: -curve(pad.axes[1] || 0), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
     if (busy || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
@@ -507,8 +509,8 @@ function readPad() {
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
     left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
     cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1 };
-  if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: talk to the shopkeeper, ride the chairlift up, or play, shoot or brew
-    talkTo() >= 0 ? openParts('shop') : liftHere() >= 0 ? rideLift(liftHere()) : activities.action();
+  if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
+    doAction();
     nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened
   }
   // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
@@ -633,7 +635,7 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (activities.busy() && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
-  if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : liftHere() >= 0 ? rideLift(liftHere()) : activities.action();   // talk to the shopkeeper, ride the chairlift up, or play, shoot or brew
+  if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
   if (e.code === 'Escape' && activities.quit()) return;   // off the bike: back on it
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
@@ -674,6 +676,17 @@ let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, he
 let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
+let declined = null; // the sprint just given up, which does not start again until you have left its gate
+
+// The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
+// give up the race being ridden, or open the start card for the minigame here.
+function doAction() {
+  if (talkTo() >= 0) return openParts('shop');
+  if (liftHere() >= 0) return rideLift(liftHere());
+  if (sprint) { toast(`${sprint.s.name}: given up.`); declined = sprint.s; sprint = null; ghost.cancel(); return; }
+  if (activities.giveUp()) return;
+  activities.action();
+}
 
 renderer.setAnimationLoop(now => {
   const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.05));   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
@@ -708,7 +721,8 @@ renderer.setAnimationLoop(now => {
   if (activities.busy()) {                            // off the bike: the bike waits, and the keys aim
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
-    activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held, pad: !!pad });
+    activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2') || !!aim.b, pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = 0;
     promptEl.classList.remove('show');
     minimap.draw(bike, mapMarks(false), [activities.route()].filter(Boolean));
@@ -826,8 +840,9 @@ renderer.setAnimationLoop(now => {
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
   const talk = talkTo(), stuck = stuckFor > 3, lift = talk < 0 ? liftHere() : -1;
-  const offer = talk >= 0 ? 'talk to the shopkeeper' : lift >= 0 ? `ride the ${lifts[lift].name} up` : activities.prompt();
-  promptEl.textContent = offer ? `Enter${pad ? ' or d-pad left/right' : ''}: ${offer}`
+  const offer = talk >= 0 ? 'talk to the shopkeeper' : lift >= 0 ? `ride the ${lifts[lift].name} up`
+    : sprint || activities.racing() ? 'give up the race' : activities.prompt();
+  promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
   moveChairs(now);
@@ -854,10 +869,11 @@ renderer.setAnimationLoop(now => {
   // Sprints: ride through a green gate to start the clock, follow the trail, stop it at the red gate.
   if (!sprint) {
     const s = world.SEGMENTS.find(s => Math.hypot(s.pts[0] - bike.x, s.pts[1] - bike.z) < 5);
-    if (s && Math.hypot(bike.vx, bike.vz) > 1) {
+    if (!s) declined = null;                          // a gate given up on starts again once you have left it
+    if (s && s !== declined && Math.hypot(bike.vx, bike.vz) > 1) {
       sprint = { s, t: 0, k: 0 };
       ghost.start(s.name);
-      toast(`${s.name}: go! Par ${clock(s.par)}${s.name in state.best ? `, your best ${clock(state.best[s.name])}${state.ghosts[s.name] ? ': race your ghost' : ''}` : ''}`);
+      toast(`${s.name}: go! Par ${clock(s.par)}${s.name in state.best ? `, your best ${clock(state.best[s.name])}${state.ghosts[s.name] ? ': race your ghost' : ''}` : ''}. Enter or d-pad ◀ ▶ gives up.`);
       sound.go();
     }
   } else {
