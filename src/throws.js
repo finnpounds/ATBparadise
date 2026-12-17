@@ -7,21 +7,27 @@ export const STONE = { speed: 44, min: 16, drag: 0.0011 };
 
 // A throw leaving (x, y, z) towards yaw (0 is +z, as the bike's heading) and pitch (up, radians), at
 // power 0..1. A disc's speed goes with the square root of the power, so the distance grows about evenly with it.
-export function launch(kind, x, y, z, yaw, pitch, power) {
-  const speed = kind === 'disc' ? DISC.speed * Math.sqrt(power) : STONE.min + (STONE.speed - STONE.min) * power;
+// g is the disc or slingshot (gear.js); without one it is the stock putter or forked stick.
+const STOCK = { speed: 1, lift: 1, fade: 1, turn: 0 };
+export function launch(kind, x, y, z, yaw, pitch, power, g = STOCK) {
+  const speed = (kind === 'disc' ? DISC.speed * Math.sqrt(power) : STONE.min + (STONE.speed - STONE.min) * power) * g.speed;
   const c = Math.cos(pitch);
-  return { kind, x, y, z, vx: Math.sin(yaw) * c * speed, vy: Math.sin(pitch) * speed, vz: Math.cos(yaw) * c * speed, t: 0, done: null, hitTree: false };
+  return { kind, x, y, z, vx: Math.sin(yaw) * c * speed, vy: Math.sin(pitch) * speed, vz: Math.cos(yaw) * c * speed, t: 0, done: null, hitTree: false, g };
 }
 
 // One step. A disc glides: lift grows with the square of its speed, so a fast disc holds its line
-// and a slow one sinks; as it slows it fades left (a right-hander's backhand). A stone just falls.
+// and a slow one sinks; as it slows it fades left (a right-hander's backhand). A faster disc fades
+// sooner, and one with turn drifts right while it is still near its top speed. A stone just falls.
 export function step(p, dt, world) {
   if (p.done) return p.done;
   const v = Math.hypot(p.vx, p.vy, p.vz), h = Math.hypot(p.vx, p.vz) || 1;
   if (p.kind === 'disc') {
-    const drag = DISC.drag * v, lift = DISC.lift * h * h, fade = DISC.fade * Math.max(0, 1 - h / 22);
-    p.vx += (-drag * p.vx + fade * p.vz / h) * dt;       // left of travel, seen from behind, is (vz, -vx)
-    p.vz += (-drag * p.vz - fade * p.vx / h) * dt;
+    const g = p.g ?? STOCK, top = 22 * g.speed;
+    const drag = DISC.drag * v, lift = DISC.lift * g.lift * h * h, fade = DISC.fade * g.fade * Math.max(0, 1 - h / top);
+    const turn = 3 * g.turn * Math.max(0, h / top - 0.8);
+    const left = fade - turn;                             // left of travel, seen from behind, is (vz, -vx)
+    p.vx += (-drag * p.vx + left * p.vz / h) * dt;
+    p.vz += (-drag * p.vz - left * p.vx / h) * dt;
     p.vy += (Math.min(lift, G * 0.85) - G - drag * p.vy) * dt;
   } else {
     const drag = STONE.drag * v;
