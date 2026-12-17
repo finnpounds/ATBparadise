@@ -511,7 +511,8 @@ function readPad() {
     cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1 };
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
     doAction();
-    nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened
+    nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened,
+    padRepeat.left = padRepeat.right = Infinity;        // nor, held, a run of them (a slow first frame can outlast the repeat delay)
   }
   // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
   // moves in a circle, so pushed diagonally it reads only 0.7 each way: stretch that out to a square,

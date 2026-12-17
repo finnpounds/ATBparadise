@@ -117,6 +117,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
   when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build.
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
+- Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
+  Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
+  tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.
 - My parts opens with "Recently acquired" (Finn, 2026-12-17): the last eight parts found, bought or taken
   from a free bin, newest first, with how many km ago (`state.got`, written by `take()` in game.js).
 - The minimap (ahead is up) has N E S W round its rim, turning with it; the full map (north up) has them
