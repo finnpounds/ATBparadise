@@ -116,6 +116,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       + li('Disc golf', state.discBest ? `Best full round: ${state.discBest} throws` : 'No full round yet', !!state.discBest)
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
       + li('Kendama', `${state.kendama}/${TRICKS.length} tricks: ${TRICKS.slice(0, state.kendama).map(t => t[0]).join(', ') || 'none yet'}`, state.kendama >= TRICKS.length)
+      + li('Dominoes with Dot', state.dominoes ? `Won ${state.dominoes.won}, lost ${state.dominoes.lost}${state.dominoes.drawn ? `, drawn ${state.dominoes.drawn}` : ''}` : 'Not played yet: the table outside the café', state.dominoes?.won > 0)
       + head('Ride journal')
       + state.journal.filter(r => r.km >= 0.05).slice(0, 10).map((r, i) => li(`${i ? r.date : 'Today, this ride'} · ${r.km.toFixed(1)} km`,
         `${Math.round(r.climb)} m climbed · top ${Math.round(r.top)} km/h · ${Math.round(r.mins)} min moving${r.trails.length ? ' · ' + r.trails.slice(0, 6).join(', ') + (r.trails.length > 6 ? ` and ${r.trails.length - 6} more` : '') : ''}`, null)).join('');

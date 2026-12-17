@@ -578,6 +578,33 @@ console.log('\nRiding moves on flat pavement:');
   }
 }
 
+// Dominoes at the café (BoneSim's rules): the table stands clear outside the café; games always end, no
+// tile is lost or doubled, and Dot (playing out 50 random games per move, without seeing your hand) beats
+// someone who lays a random legal tile well over half the time.
+{
+  const { CAFE } = await import('./src/venues.js');
+  const D = await import('./src/dominoes.js');
+  const seats = [-0.8, 0, 0.8].map(k => [CAFE.x + Math.sin(CAFE.facing) * k, CAFE.z + Math.cos(CAFE.facing) * k]);
+  const tilt = Math.max(...seats.map(p => Math.abs(height(...p) - height(CAFE.x, CAFE.z))));
+  expect(seats.every(([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water') && tilt < 0.15, 'the dominoes table or a chair is in a wall, a tree or the water, or on a slope');
+  let r = 0, n = 200, ok = true;
+  const key = t => Math.min(...t) * 7 + Math.max(...t);
+  for (let i = 0; i < n; i++) {
+    const g = D.deal();
+    for (let k = 0; k < 300 && !g.over; k++) {
+      if (g.turn === 1) D.theirTurn(g, 50);
+      else { const ms = D.moves(g.you, g.line); ms.length ? D.yourMove(g, ms[Math.floor(Math.random() * ms.length)]) : D.yourDraw(g); }
+      for (let j = 1; j < g.line.length; j++) if (g.line[j - 1][1] !== g.line[j][0]) ok = false;
+    }
+    const all = new Set([...g.line, ...g.you, ...g.them, ...g.yard].map(key));
+    if (!g.over || all.size !== 28 || g.line.length + g.you.length + g.them.length + g.yard.length !== 28) ok = false;
+    if (g.winner === 'them') r++;
+  }
+  console.log(`\nDominoes: table outside the café, ${tilt.toFixed(2)} m out of level; Dot beats random play in ${Math.round(r / n * 100)}% of ${n} games`);
+  expect(ok, 'a dominoes game lost or doubled a tile, broke the line, or never ended');
+  expect(r / n > 0.55, 'Dot should beat random play more often than not');
+}
+
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
 console.log('\nHandling:');
 {
