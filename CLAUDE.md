@@ -115,7 +115,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   work at once; the settings screen (`src/settings.js`) lists both. Every screen works from the controller
   (2026-12-17): Options closes whatever is open, and the settings screen has Map, Parts and "Back to a path"
   buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
-  when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build.
+  when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build,
+  left/right move along a row of choices (lacing) for Cross to pick, L2/R2 step through rigs, R3 switches free build.
+  Naming and saving a rig still needs the keyboard.
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
