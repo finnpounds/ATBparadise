@@ -84,6 +84,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   grip budget. Landings keep the speed along the ground and lose the part into it (downslope landings are fast, flat ones hurt, cased
   ones lose speed). Pumping: each press of stand is one push of the legs, which gains speed in dips and costs it over crests.
   Chatter: bumps cost a seated rider speed and shake the camera; standing and fat, soft tyres soak most of it up. Short chainstays lift the front easier (`lift`).
+- Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
+  the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
+  in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
+  speed and catches a slide; a slide crossed up past 22° for half a second washes out. Tricks pay a cap (`b.trick`).
+- Weather: a shower every 8-14 minutes (`state.weather`), 2-4 minutes long; trails soak in 90 s and dry in 5 minutes. Wet costs grip
+  on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
 - Frame geometry (stack, reach, seat tube, angles, head tube, chainstay, BB drop, fork rake) comes from Bike Insights where it has the frame (Finn, 2026-12-17); the catalogue header lists which. Drawn wheelbases match the site's within a few mm.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
@@ -130,5 +136,5 @@ is pretty fun"; drivetrain and brake-lever compatibility came 2026-12-17): more 
 cable housing colours, lugged frames, cantilever hangers, headsets. Not now.
 Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
-more of the Fells, a trick list, weather and seasons, menus that work from the controller, and
+more of the Fells, a trick list (the moves exist; a list to work through does not), seasons, menus that work from the controller, and
 putting it online.

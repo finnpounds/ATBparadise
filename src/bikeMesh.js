@@ -284,9 +284,11 @@ export function buildBike(build, { rider = true } = {}) {
 // Put the bike where the physics says it is and animate wheels, cranks and the rider.
 export function poseBike(bike, b, pedalling, dt) {
   const u = bike.userData, L = u.L;
-  // A wheelie tips the bike back about the rear tyre's contact patch, not its middle.
-  const back = L.rear[2] * (1 - Math.cos(b.wheelie));
-  bike.position.set(b.x + Math.sin(b.heading) * back, b.y - L.rear[2] * Math.sin(b.wheelie), b.z + Math.cos(b.heading) * back);
+  // A wheelie tips the bike back about the rear tyre's contact patch, not its middle; a stoppie
+  // tips it forward about the front tyre's.
+  const tip = b.wheelie - (b.nose || 0), pz = tip >= 0 ? L.rear[2] : L.front[2];
+  const back = pz * (1 - Math.cos(tip));
+  bike.position.set(b.x + Math.sin(b.heading) * back, b.y - pz * Math.sin(tip), b.z + Math.cos(b.heading) * back);
   // Out of the saddle and pedalling, the bike rocks from side to side under the rider with each stroke.
   u.stand += (b.stand - u.stand) * Math.min(1, dt * 10);
   const vf = b.vx * Math.sin(b.heading) + b.vz * Math.cos(b.heading);
@@ -296,7 +298,7 @@ export function poseBike(bike, b, pedalling, dt) {
   u.step = (u.step || 0) + Math.abs(vf) * dt / 0.7 * Math.PI * 2 * (b.backing ? 1 : 0);
   const sway = Math.sin(u.step) * u.waddle;
   const rock = (pedalling && !b.walking ? 0.075 * u.stand * Math.sin(b.crank) : 0) + 0.035 * sway;
-  bike.rotation.set(-b.pitch - b.wheelie, b.heading, b.lean + rock, 'YXZ');
+  bike.rotation.set(-b.pitch - tip, b.heading, b.lean + (b.table || 0) + rock, 'YXZ');   // table: laid over in a tabletop
 
   u.spinF += vf * dt / L.R;
   if (!b.skid) u.spinR += vf * dt / L.R;       // a skidding rear wheel is locked
