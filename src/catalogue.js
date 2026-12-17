@@ -9,10 +9,24 @@
 // the Fuji and Hardrock years are guesses; the Romanceür is listed as a 650b frameset for 2022 (Bike Insights).
 // The second batch of parts (Marin Pine Mountain onwards in each list) is from memory apart from the SnackBar,
 // Losco and Osprey numbers and the Dart Classic size.
+// Checked on 2026-12-17: the cog sizes of the CUES LG400 11-50 (SJS Cycles), Advent X 11-48 (Campfire
+// Cycling) and Deore M6100 10-51 (Rose) cassettes; the Advent X cassette fits an HG freehub; the M6100
+// one needs Micro Spline; SunTour XC Pro rear hubs take only SunTour MicroDrive cassettes (Retrobike).
+// The third batch (everything after the Tumbleweed Stargazer, Teravail Sparwood, Ritchey Kyote, Selle
+// Anatomica X1 and so on, and all of the split drivetrain and brake-lever parts) is from memory otherwise.
 // Everything else is from memory and still wants checking: frame years, frame
 // geometry (generic for the type, not from catalogues), frame colours, chainring and cog sizes,
 // the other tyres, saddles, grips, pedals and racks. `back` on a bar (how far the grips sit behind the clamp, mm)
-// is an estimate except on the Bosco.
+// is an estimate except on the Bosco. Derailleur capacities and largest cogs, and every `shift` score,
+// are game numbers in the right neighbourhood, not the makers' specifications.
+//
+// For drawing: a part's slot says what it is, and these fields say how it looks.
+//   frame: color, forkColor, fat (tube size), triple (GT stays), wheel.  tyres: knob, wall.
+//   bars: type ('sweep' | 'bullmoose' | 'drop').  brakes: type ('canti' | 'v' | 'mini-v').
+//   cranks: rings, arms (spider arms).  frontMech / rearMech: cage ('short' | 'medium' | 'long' | 'shadow').
+//   cassette: kind ('cassette' | 'freewheel' | 'cog'), cogs.  shifters: type ('thumb' | 'rapidfire' |
+//   'grip' | 'trigger' | 'barend').  levers: type ('mtb' | 'road').  Every metal part has a color.
+//   An id of 'none' means the slot is empty.
 
 const mtb = { wheel: '26', stack: 0.58, reach: 0.40, slope: 0, headAngle: 71, headTube: 0.12, chainstay: 0.43, bbDrop: 0.04, fat: 1 };
 
@@ -43,6 +57,28 @@ export const PARTS = {
     { ...mtb, id: 'univega-alpina-pro-90', brand: 'Univega', name: 'Alpina Pro', year: 1990, size: '19"', color: 0x3d6b4f },
     { ...mtb, id: 'surly-bridge-club', brand: 'Surly', name: 'Bridge Club', year: 2018, size: 'M', color: 0x2f4f7f, wheel: '650b', stack: 0.62, reach: 0.40, slope: 0.08, chainstay: 0.44, bbDrop: 0.06 },
     { ...mtb, id: 'tumbleweed-stargazer', brand: 'Tumbleweed', name: 'Stargazer', year: 2021, size: 'M', color: 0x6b7f5a, wheel: '700c', stack: 0.62, reach: 0.38, slope: 0.08, chainstay: 0.45, bbDrop: 0.07 },
+    { ...mtb, id: 'bontrager-privateer-93', brand: 'Bontrager', name: 'Privateer', year: 1993, size: '18"', color: 0x2e6f9e, slope: 0.04 },
+    { ...mtb, id: 'yeti-fro-91', brand: 'Yeti', name: 'FRO', year: 1991, size: '19"', color: 0x1fa3a0, slope: 0.03 },
+    { ...mtb, id: 'salsa-ala-carte-91', brand: 'Salsa', name: 'Ala Carte', year: 1991, size: '19"', color: 0xc2312b },
+    { ...mtb, id: 'specialized-rockhopper-91', brand: 'Specialized', name: 'Rockhopper', year: 1991, size: '19"', color: 0x2c2c30 },
+    { ...mtb, id: 'trek-830-antelope-93', brand: 'Trek', name: '830 Antelope', year: 1993, size: '19"', color: 0x7a1e2c },
+    { ...mtb, id: 'kona-cinder-cone-93', brand: 'Kona', name: 'Cinder Cone', year: 1993, size: '19"', color: 0xd0a419, slope: 0.08 },
+    { ...mtb, id: 'kona-lava-dome-92', brand: 'Kona', name: 'Lava Dome', year: 1992, size: '18"', color: 0xb5402a, slope: 0.08 },
+    { ...mtb, id: 'bridgestone-mb3-92', brand: 'Bridgestone', name: 'MB-3', year: 1992, size: '20"', color: 0x6b8f3a, slope: 0.02 },
+    { ...mtb, id: 'gt-zaskar-93', brand: 'GT', name: 'Zaskar', year: 1993, size: '18"', color: 0xa9adb3, fat: 1.6, triple: true },
+    { ...mtb, id: 'cannondale-beast-of-the-east-91', brand: 'Cannondale', name: 'Beast of the East', year: 1991, size: '19"', color: 0x2b2b2e, fat: 1.7, slope: 0.04 },
+    { ...mtb, id: 'merlin-mountain-90', brand: 'Merlin', name: 'Mountain', year: 1990, size: '19"', color: 0xa8acb2, fat: 1.2 },
+    { ...mtb, id: 'ibis-mojo-93', brand: 'Ibis', name: 'Mojo', year: 1993, size: '19"', color: 0x7e3f98, slope: 0.04 },
+    { ...mtb, id: 'breezer-lightning-91', brand: 'Breezer', name: 'Lightning', year: 1991, size: '19"', color: 0x2d5a87 },
+    { ...mtb, id: 'marin-bear-valley-93', brand: 'Marin', name: 'Bear Valley', year: 1993, size: '19"', color: 0x3c6e47 },
+    { ...mtb, id: 'diamondback-ascent-87', brand: 'Diamondback', name: 'Ascent', year: 1987, size: '20"', color: 0xb03a2e, headAngle: 69, chainstay: 0.46 },
+    { ...mtb, id: 'ross-mt-hood-85', brand: 'Ross', name: 'Mt. Hood', year: 1985, size: '21"', color: 0x7a6a4f, headAngle: 68.5, chainstay: 0.47, bbDrop: 0.03 },
+    { ...mtb, id: 'trek-8000-93', brand: 'Trek', name: '8000', year: 1993, size: '19.5"', color: 0x1e3b6b, fat: 1.3 },
+    { ...mtb, id: 'surly-ogre', brand: 'Surly', name: 'Ogre', year: 2011, size: 'M', color: 0x4a5a3a, wheel: '700c', stack: 0.63, reach: 0.40, slope: 0.08, headAngle: 70, chainstay: 0.46, bbDrop: 0.065 },
+    { ...mtb, id: 'surly-karate-monkey', brand: 'Surly', name: 'Karate Monkey', year: 2004, size: 'M', color: 0x9a1f2e, wheel: '700c', stack: 0.62, reach: 0.41, slope: 0.08, headAngle: 71, chainstay: 0.45, bbDrop: 0.065 },
+    { ...mtb, id: 'crust-lightning-bolt', brand: 'Crust', name: 'Lightning Bolt', year: 2019, size: 'M', color: 0x2f8f7f, wheel: '650b', stack: 0.61, reach: 0.40, slope: 0.08, headAngle: 69, chainstay: 0.43, bbDrop: 0.05 },
+    { ...mtb, id: 'rivendell-appaloosa', brand: 'Rivendell', name: 'Appaloosa', year: 2020, size: '55 cm', color: 0x6b7f9e, wheel: '700c', stack: 0.66, reach: 0.37, slope: 0.10, headAngle: 70, chainstay: 0.48, bbDrop: 0.07 },
+    { ...mtb, id: 'velo-orange-piolet', brand: 'Velo Orange', name: 'Piolet', year: 2018, size: 'M', color: 0xd9c35a, wheel: '700c', stack: 0.62, reach: 0.40, slope: 0.08, headAngle: 69, chainstay: 0.45, bbDrop: 0.065 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -65,21 +101,38 @@ export const PARTS = {
     { id: 'schwalbe-fat-frank', brand: 'Schwalbe', name: 'Fat Frank', knob: 0.1, wall: 'tan', fit: { '26': ['26 × 2.35', 60] } },
     { id: 'ultradynamico-mars', brand: 'Ultradynamico', name: 'Mars', knob: 0.95, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
     { id: 'teravail-sparwood', brand: 'Teravail', name: 'Sparwood', knob: 0.7, wall: 'tan', fit: { '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.2', 56] } },
+    { id: 'ritchey-megabite', brand: 'Ritchey', name: 'Megabite', year: 1990, knob: 1, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'tioga-psycho', brand: 'Tioga', name: 'Psycho', year: 1991, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'irc-kujo', brand: 'IRC', name: 'Kujo', year: 1994, knob: 0.85, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'onza-porcupine', brand: 'Onza', name: 'Porcupine', year: 1993, knob: 1, wall: 'black', fit: { '26': ['26 × 2.25', 56] } },
+    { id: 'panaracer-fire-xc', brand: 'Panaracer', name: 'Fire XC Pro', year: 1995, knob: 0.95, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'wtb-nano', brand: 'WTB', name: 'Nano', knob: 0.6, wall: 'black', fit: { '26': ['26 × 2.1', 53], '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.1', 53] } },
+    { id: 'schwalbe-smart-sam', brand: 'Schwalbe', name: 'Smart Sam', knob: 0.65, wall: 'black', fit: { '26': ['26 × 2.1', 54], '700c': ['700 × 40', 40] } },
+    { id: 'maxxis-ardent', brand: 'Maxxis', name: 'Ardent', knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.25', 57], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.25', 57] } },
+    { id: 'continental-race-king', brand: 'Continental', name: 'Race King', knob: 0.45, wall: 'black', fit: { '26': ['26 × 2.2', 55], '650b': ['27.5 × 2.2', 55], '700c': ['29 × 2.2', 55] } },
+    { id: 'rene-herse-snoqualmie-pass', brand: 'Rene Herse', name: 'Snoqualmie Pass', knob: 0.05, wall: 'tan', fit: { '700c': ['700 × 44', 44] } },
+    { id: 'teravail-rutland', brand: 'Teravail', name: 'Rutland', knob: 0.5, wall: 'tan', fit: { '650b': ['650b × 47', 47], '700c': ['700 × 42', 42] } },
+    { id: 'surly-extraterrestrial', brand: 'Surly', name: 'ExtraTerrestrial', knob: 0.4, wall: 'black', fit: { '26': ['26 × 2.5', 63], '700c': ['700 × 46', 46] } },
   ],
 
   // points is how many clicks the freewheel makes in one turn of the wheel, pitch how bright each
   // click is (Hz) and loud how loud (0 is a silent clutch hub). Points are from memory; pitch and
-  // loud are game numbers from each hub's reputation.
+  // loud are game numbers from each hub's reputation. body lists the cassette fittings the hub
+  // can take (modern hubs swap driver bodies): see BODY below.
   hubs: [
-    { id: 'shimano-fh-m550', brand: 'Shimano', name: 'Deore LX FH-M550', year: 1990, points: 16, pitch: 3000, loud: 0.7, color: 0xb9bdc4 },
-    { id: 'shimano-fh-m730', brand: 'Shimano', name: 'Deore XT FH-M730', year: 1987, points: 16, pitch: 3200, loud: 0.65, color: 0xc9cdd3 },
-    { id: 'shimano-fh-m950', brand: 'Shimano', name: 'XTR FH-M950', year: 1996, points: 16, pitch: 3500, loud: 0.55, color: 0x9a9ea6 },
-    { id: 'suntour-xc-pro-hub', brand: 'SunTour', name: 'XC Pro Grease Guard', year: 1990, points: 20, pitch: 3900, loud: 1, color: 0x77797f },
-    { id: 'white-industries-mi5', brand: 'White Industries', name: 'MI5', points: 24, pitch: 4300, loud: 1.1, color: 0xd8dbe0 },
-    { id: 'dt-swiss-350', brand: 'DT Swiss', name: '350', points: 36, pitch: 4100, loud: 1, color: 0x26262a },
-    { id: 'hope-pro-4', brand: 'Hope', name: 'Pro 4', year: 2016, points: 44, pitch: 4600, loud: 1.5, color: 0xc23a3a },
-    { id: 'chris-king-classic', brand: 'Chris King', name: 'Classic', points: 72, pitch: 5200, loud: 1.2, color: 0x7b3fa0 },
-    { id: 'onyx-vesper', brand: 'Onyx', name: 'Vesper', year: 2019, points: 0, pitch: 0, loud: 0, color: 0x1c1c1e },
+    { id: 'shimano-fh-m550', brand: 'Shimano', name: 'Deore LX FH-M550', year: 1990, points: 16, pitch: 3000, loud: 0.7, color: 0xb9bdc4, body: ['hg7'] },
+    { id: 'shimano-fh-m730', brand: 'Shimano', name: 'Deore XT FH-M730', year: 1987, points: 16, pitch: 3200, loud: 0.65, color: 0xc9cdd3, body: ['uniglide'] },
+    { id: 'shimano-fh-m950', brand: 'Shimano', name: 'XTR FH-M950', year: 1996, points: 16, pitch: 3500, loud: 0.55, color: 0x9a9ea6, body: ['hg'] },
+    { id: 'suntour-xc-pro-hub', brand: 'SunTour', name: 'XC Pro Grease Guard', year: 1990, points: 20, pitch: 3900, loud: 1, color: 0x77797f, body: ['microdrive'] },
+    { id: 'white-industries-mi5', brand: 'White Industries', name: 'MI5', points: 24, pitch: 4300, loud: 1.1, color: 0xd8dbe0, body: ['hg', 'microspline'] },
+    { id: 'dt-swiss-350', brand: 'DT Swiss', name: '350', points: 36, pitch: 4100, loud: 1, color: 0x26262a, body: ['hg', 'microspline'] },
+    { id: 'hope-pro-4', brand: 'Hope', name: 'Pro 4', year: 2016, points: 44, pitch: 4600, loud: 1.5, color: 0xc23a3a, body: ['hg', 'microspline'] },
+    { id: 'chris-king-classic', brand: 'Chris King', name: 'Classic', points: 72, pitch: 5200, loud: 1.2, color: 0x7b3fa0, body: ['hg', 'microspline'] },
+    { id: 'onyx-vesper', brand: 'Onyx', name: 'Vesper', year: 2019, points: 0, pitch: 0, loud: 0, color: 0x1c1c1e, body: ['hg', 'microspline'] },
+    { id: 'shimano-deore-freewheel-hub', brand: 'Shimano', name: 'Deore freewheel hub', year: 1984, points: 18, pitch: 3300, loud: 0.85, color: 0xc9cdd3, body: ['freewheel'] },
+    { id: 'shimano-fh-m770', brand: 'Shimano', name: 'Deore XT FH-M770', year: 2007, points: 16, pitch: 3400, loud: 0.6, color: 0x8b8f97, body: ['hg'] },
+    { id: 'shimano-fh-m6100', brand: 'Shimano', name: 'Deore FH-M6100', year: 2020, points: 18, pitch: 3500, loud: 0.6, color: 0x26262a, body: ['microspline'] },
+    { id: 'industry-nine-hydra', brand: 'Industry Nine', name: 'Hydra', year: 2018, points: 690, pitch: 6000, loud: 0.9, color: 0x2f7fd0, body: ['hg', 'microspline'] },
   ],
 
   // width, rise and back in mm; sweep in degrees (which way the grips point: 0 straight across,
@@ -102,6 +155,14 @@ export const PARTS = {
     { id: 'velo-orange-klunker', brand: 'Velo Orange', name: 'Klunker Bar', type: 'sweep', width: 680, rise: 75, sweep: 25, back: 90, stem: 80 },
     { id: 'tumbleweed-persuader', brand: 'Tumbleweed', name: 'Persuader', type: 'sweep', width: 800, rise: 20, sweep: 20, back: 75, stem: 60 },
     { id: 'ritchey-kyote', brand: 'Ritchey', name: 'Classic Kyote', type: 'sweep', width: 800, rise: 35, sweep: 27, back: 100, stem: 60 },
+    { id: 'surly-moloko', brand: 'Surly', name: 'Moloko', type: 'sweep', width: 730, rise: 0, sweep: 34, back: 130, stem: 80 },
+    { id: 'surly-truck-stop', brand: 'Surly', name: 'Truck Stop', type: 'sweep', width: 730, rise: 50, sweep: 17, back: 60, stem: 70 },
+    { id: 'velo-orange-crazy', brand: 'Velo Orange', name: 'Crazy Bar', type: 'sweep', width: 640, rise: 30, sweep: 45, back: 140, stem: 90 },
+    { id: 'velo-orange-tourist', brand: 'Velo Orange', name: 'Tourist Bar', type: 'sweep', width: 590, rise: 60, sweep: 55, back: 160, stem: 100 },
+    { id: 'jones-loop-h-bar', brand: 'Jones', name: 'Loop H-Bar', type: 'sweep', width: 710, rise: 50, sweep: 45, back: 150, stem: 80 },
+    { id: 'nitto-randonneur', brand: 'Nitto', name: 'Randonneur', type: 'drop', width: 440, flare: 8, stem: 100 },
+    { id: 'salsa-cowchipper', brand: 'Salsa', name: 'Cowchipper', type: 'drop', width: 460, flare: 24, stem: 90 },
+    { id: 'salsa-woodchipper', brand: 'Salsa', name: 'Woodchipper', type: 'drop', width: 480, flare: 25, stem: 80 },
   ],
 
   // On drop bars the grip colour is the bar tape.
@@ -114,6 +175,12 @@ export const PARTS = {
     { id: 'odi-mushroom-red', brand: 'ODI', name: 'Mushroom, red', color: 0xb3261e },
     { id: 'ergon-gc1', brand: 'Ergon', name: 'GC1', color: 0x3a3a3a },
     { id: 'newbaums-yellow', brand: "Newbaum's", name: 'Cloth tape, yellow', color: 0xe2b93b },
+    { id: 'ritchey-true-grip', brand: 'Ritchey', name: 'True Grip', color: 0x2a2a2e },
+    { id: 'grab-on-foam', brand: 'Grab On', name: 'Foam grips', color: 0x2a3a5a },
+    { id: 'brooks-slender', brand: 'Brooks', name: 'Slender leather grips', color: 0xa8672c },
+    { id: 'ergon-gp1', brand: 'Ergon', name: 'GP1', color: 0x2c2c2e },
+    { id: 'odi-ruffian-blue', brand: 'ODI', name: 'Ruffian, blue', color: 0x2f5fb0 },
+    { id: 'velo-orange-cloth-green', brand: 'Velo Orange', name: 'Cloth tape, green', color: 0x3f6b4f },
   ],
 
   // size is [width, length] of the platform in metres.
@@ -125,31 +192,147 @@ export const PARTS = {
     { id: 'shimano-pd-m324', brand: 'Shimano', name: 'PD-M324', size: [0.09, 0.08], color: 0x55585e },
     { id: 'mks-allways', brand: 'MKS', name: 'Allways', size: [0.1, 0.1], color: 0xc4c8cf },
     { id: 'wellgo-mg1', brand: 'Wellgo', name: 'MG-1', size: [0.1, 0.095], color: 0x1c1c1e },
+    { id: 'shimano-pd-m520', brand: 'Shimano', name: 'PD-M520 SPD', size: [0.055, 0.06], color: 0x55585e },
+    { id: 'time-atac', brand: 'Time', name: 'ATAC', year: 1994, size: [0.05, 0.06], color: 0x2a2a2e },
+    { id: 'onza-ho', brand: 'Onza', name: 'H.O.', year: 1993, size: [0.05, 0.055], color: 0x3a3a3e },
+    { id: 'mks-gr9', brand: 'MKS', name: 'GR-9', size: [0.1, 0.09], color: 0xc4c8cf },
+    { id: 'crank-brothers-stamp', brand: 'Crank Brothers', name: 'Stamp 1', size: [0.1, 0.1], color: 0x1c1c1e },
   ],
 
-  // rings and cogs are tooth counts: every chainring, then the smallest and largest cog.
-  // shift is how crisply the group changes gear, 0 to 1 (a game score, from each group's reputation).
-  drivetrain: [
-    { id: 'shimano-deore-lx-m550', shift: 0.72, brand: 'Shimano', name: 'Deore LX M550', year: 1990, speeds: '3 × 7', rings: [46, 36, 24], cogs: [12, 28], color: 0xb9bdc4 },
-    { id: 'shimano-xt-m730', shift: 0.62, brand: 'Shimano', name: 'Deore XT M730', year: 1986, speeds: '3 × 6', rings: [48, 38, 28], cogs: [13, 30], color: 0xc9cdd3 },
-    { id: 'shimano-xt-m735', shift: 0.8, brand: 'Shimano', name: 'Deore XT M735', year: 1991, speeds: '3 × 7', rings: [46, 36, 24], cogs: [12, 28], color: 0xc9cdd3 },
-    { id: 'shimano-xt-m737', shift: 0.85, brand: 'Shimano', name: 'Deore XT M737', year: 1994, speeds: '3 × 8', rings: [42, 32, 22], cogs: [11, 28], color: 0xaeb2b8 },
-    { id: 'shimano-xt-m739', shift: 0.87, brand: 'Shimano', name: 'Deore XT M739', year: 1996, speeds: '3 × 8', rings: [42, 32, 22], cogs: [11, 30], color: 0xaeb2b8 },
-    { id: 'shimano-xtr-m900', shift: 0.92, brand: 'Shimano', name: 'XTR M900', year: 1991, speeds: '3 × 8', rings: [46, 36, 26], cogs: [12, 32], color: 0x8b8f97 },
-    { id: 'shimano-xtr-m950', shift: 0.95, brand: 'Shimano', name: 'XTR M950', year: 1996, speeds: '3 × 8', rings: [46, 34, 24], cogs: [11, 30], color: 0x9a9ea6 },
-    { id: 'shimano-xtr-m952', shift: 0.96, brand: 'Shimano', name: 'XTR M952', year: 1999, speeds: '3 × 9', rings: [44, 32, 22], cogs: [11, 34], color: 0x9a9ea6 },
-    { id: 'suntour-xc-pro', shift: 0.78, brand: 'SunTour', name: 'XC Pro MicroDrive', year: 1992, speeds: '3 × 7', rings: [42, 32, 20], cogs: [11, 28], color: 0x77797f },
-    { id: 'microshift-advent-x', shift: 0.9, brand: 'microSHIFT', name: 'Advent X', year: 2020, speeds: '1 × 10', rings: [38], cogs: [11, 48], color: 0x26262a },
-    { id: 'shimano-deore-dx-m650', shift: 0.76, brand: 'Shimano', name: 'Deore DX M650', year: 1990, speeds: '3 × 7', rings: [46, 36, 26], cogs: [12, 28], color: 0xc9cdd3 },
-    { id: 'shimano-stx-rc-m370', shift: 0.7, brand: 'Shimano', name: 'STX-RC M370', year: 1995, speeds: '3 × 7', rings: [42, 32, 22], cogs: [11, 28], color: 0x8b8f97 },
-    { id: 'shimano-xt-m750', shift: 0.9, brand: 'Shimano', name: 'Deore XT M750', year: 1999, speeds: '3 × 9', rings: [44, 32, 22], cogs: [11, 32], color: 0xaeb2b8 },
-    { id: 'suntour-xc-comp', shift: 0.68, brand: 'SunTour', name: 'XC Comp', year: 1990, speeds: '3 × 7', rings: [46, 36, 24], cogs: [12, 28], color: 0xb9bdc4 },
-    { id: 'sram-esp-9', shift: 0.82, brand: 'SRAM', name: 'ESP 9.0 Grip Shift', year: 1997, speeds: '3 × 8', rings: [42, 32, 22], cogs: [11, 30], color: 0x26262a },
-    { id: 'shimano-cues-u6000', shift: 0.93, brand: 'Shimano', name: 'CUES U6000', year: 2023, speeds: '1 × 11', rings: [32], cogs: [11, 50], color: 0x26262a },
-    { id: 'single-speed', shift: 1, brand: '', name: 'Single speed 36 × 18', speeds: '1 × 1', rings: [36], cogs: [18, 18], color: 0xc9cdd3 },
+  // ---- The drivetrain, part by part. ----
+  // rings: tooth counts of every chainring. arms: spider arms.
+  cranks: [
+    { id: 'shimano-xt-m730-cranks', brand: 'Shimano', name: 'Deore XT M730 crankset', year: 1986, rings: [48, 38, 28], arms: 5, color: 0xc9cdd3 },
+    { id: 'shimano-lx-m550-cranks', brand: 'Shimano', name: 'Deore LX M550 crankset', year: 1990, rings: [46, 36, 24], arms: 5, color: 0xb9bdc4 },
+    { id: 'shimano-dx-m650-cranks', brand: 'Shimano', name: 'Deore DX M650 crankset', year: 1990, rings: [46, 36, 26], arms: 5, color: 0xc9cdd3 },
+    { id: 'shimano-xt-m735-cranks', brand: 'Shimano', name: 'Deore XT M735 crankset', year: 1991, rings: [46, 36, 24], arms: 5, color: 0xc9cdd3 },
+    { id: 'shimano-xt-m737-cranks', brand: 'Shimano', name: 'Deore XT M737 crankset', year: 1994, rings: [42, 32, 22], arms: 5, color: 0xaeb2b8 },
+    { id: 'shimano-xt-m739-cranks', brand: 'Shimano', name: 'Deore XT M739 crankset', year: 1996, rings: [42, 32, 22], arms: 5, color: 0xaeb2b8 },
+    { id: 'shimano-xtr-m900-cranks', brand: 'Shimano', name: 'XTR M900 crankset', year: 1991, rings: [46, 36, 26], arms: 5, color: 0x8b8f97 },
+    { id: 'shimano-xtr-m950-cranks', brand: 'Shimano', name: 'XTR M950 crankset', year: 1996, rings: [46, 34, 24], arms: 5, color: 0x9a9ea6 },
+    { id: 'shimano-xtr-m952-cranks', brand: 'Shimano', name: 'XTR M952 crankset', year: 1999, rings: [44, 32, 22], arms: 4, color: 0x9a9ea6 },
+    { id: 'shimano-xt-m750-cranks', brand: 'Shimano', name: 'Deore XT M750 crankset', year: 1999, rings: [44, 32, 22], arms: 4, color: 0xaeb2b8 },
+    { id: 'shimano-stx-rc-cranks', brand: 'Shimano', name: 'STX-RC crankset', year: 1995, rings: [42, 32, 22], arms: 5, color: 0x8b8f97 },
+    { id: 'suntour-xc-pro-cranks', brand: 'SunTour', name: 'XC Pro MicroDrive crankset', year: 1992, rings: [42, 32, 20], arms: 5, color: 0x77797f },
+    { id: 'suntour-xc-comp-cranks', brand: 'SunTour', name: 'XC Comp crankset', year: 1990, rings: [46, 36, 24], arms: 5, color: 0xb9bdc4 },
+    { id: 'cook-bros-e-cranks', brand: 'Cook Bros. Racing', name: 'E-Cranks', year: 1994, rings: [46, 36, 24], arms: 5, color: 0xb9bdc4 },
+    { id: 'sugino-xd2', brand: 'Sugino', name: 'XD2 triple', rings: [46, 34, 24], arms: 5, color: 0xc4c8cf },
+    { id: 'white-industries-mr30', brand: 'White Industries', name: 'MR30, 38 ring', rings: [38], arms: 4, color: 0x26262a },
+    { id: 'shimano-cues-u6000-cranks', brand: 'Shimano', name: 'CUES U6000 crankset', year: 2023, rings: [32], arms: 4, color: 0x26262a },
+    { id: 'shimano-deore-m6100-cranks', brand: 'Shimano', name: 'Deore M6100 crankset', year: 2020, rings: [32], arms: 4, color: 0x26262a },
+    { id: 'single-ring-36', brand: '', name: 'Single-ring crankset, 36', rings: [36], arms: 5, color: 0xc9cdd3 },
   ],
 
-  // power is the hardest the brakes can slow the bike, in m/s².
+  // top: the biggest chainrings the cage is shaped for; capacity: the most teeth between the
+  // biggest and smallest ring it can shift across.
+  frontMech: [
+    { id: 'none', brand: '', name: 'No front derailleur' },
+    { id: 'shimano-xt-m730-fd', brand: 'Shimano', name: 'Deore XT M730 front derailleur', year: 1986, top: [46, 50], capacity: 22, color: 0xc9cdd3 },
+    { id: 'shimano-lx-m550-fd', brand: 'Shimano', name: 'Deore LX M550 front derailleur', year: 1990, top: [44, 48], capacity: 22, color: 0xb9bdc4 },
+    { id: 'shimano-dx-m650-fd', brand: 'Shimano', name: 'Deore DX M650 front derailleur', year: 1990, top: [44, 48], capacity: 22, color: 0xc9cdd3 },
+    { id: 'shimano-xt-m735-fd', brand: 'Shimano', name: 'Deore XT M735 front derailleur', year: 1991, top: [44, 48], capacity: 22, color: 0xc9cdd3 },
+    { id: 'shimano-xt-m737-fd', brand: 'Shimano', name: 'Deore XT M737 front derailleur', year: 1994, top: [40, 44], capacity: 20, color: 0xaeb2b8 },
+    { id: 'shimano-xt-m739-fd', brand: 'Shimano', name: 'Deore XT M739 front derailleur', year: 1996, top: [40, 44], capacity: 20, color: 0xaeb2b8 },
+    { id: 'shimano-xtr-m900-fd', brand: 'Shimano', name: 'XTR M900 front derailleur', year: 1991, top: [44, 48], capacity: 22, color: 0x8b8f97 },
+    { id: 'shimano-xtr-m950-fd', brand: 'Shimano', name: 'XTR M950 front derailleur', year: 1996, top: [44, 48], capacity: 22, color: 0x9a9ea6 },
+    { id: 'shimano-xtr-m952-fd', brand: 'Shimano', name: 'XTR M952 front derailleur', year: 1999, top: [42, 46], capacity: 22, color: 0x9a9ea6 },
+    { id: 'shimano-xt-m750-fd', brand: 'Shimano', name: 'Deore XT M750 front derailleur', year: 1999, top: [42, 46], capacity: 22, color: 0xaeb2b8 },
+    { id: 'shimano-stx-rc-fd', brand: 'Shimano', name: 'STX-RC front derailleur', year: 1995, top: [40, 44], capacity: 20, color: 0x8b8f97 },
+    { id: 'suntour-xc-pro-fd', brand: 'SunTour', name: 'XC Pro front derailleur', year: 1992, top: [40, 44], capacity: 22, color: 0x77797f },
+    { id: 'suntour-xc-comp-fd', brand: 'SunTour', name: 'XC Comp front derailleur', year: 1990, top: [44, 48], capacity: 22, color: 0xb9bdc4 },
+  ],
+
+  // pull: which shifters index it (they must share a pull). maxCog: the biggest cog it reaches
+  // cleanly (two teeth more still works); capacity: the slack it can take up, big-ring-to-small-ring
+  // plus big-cog-to-small-cog. shift: how crisp it is, 0 to 1.
+  rearMech: [
+    { id: 'none', brand: '', name: 'No rear derailleur', shift: 1 },
+    { id: 'shimano-xt-m730-rd', brand: 'Shimano', name: 'Deore XT M730 rear derailleur', year: 1986, pull: 'shimano', maxCog: 30, capacity: 40, cage: 'long', shift: 0.62, color: 0xc9cdd3 },
+    { id: 'shimano-lx-m550-rd', brand: 'Shimano', name: 'Deore LX M550 rear derailleur', year: 1990, pull: 'shimano', maxCog: 28, capacity: 38, cage: 'long', shift: 0.72, color: 0xb9bdc4 },
+    { id: 'shimano-dx-m650-rd', brand: 'Shimano', name: 'Deore DX M650 rear derailleur', year: 1990, pull: 'shimano', maxCog: 30, capacity: 40, cage: 'long', shift: 0.76, color: 0xc9cdd3 },
+    { id: 'shimano-xt-m735-rd', brand: 'Shimano', name: 'Deore XT M735 rear derailleur', year: 1991, pull: 'shimano', maxCog: 30, capacity: 43, cage: 'long', shift: 0.8, color: 0xc9cdd3 },
+    { id: 'shimano-xt-m737-rd', brand: 'Shimano', name: 'Deore XT M737 rear derailleur', year: 1994, pull: 'shimano', maxCog: 32, capacity: 43, cage: 'long', shift: 0.85, color: 0xaeb2b8 },
+    { id: 'shimano-xt-m739-rd', brand: 'Shimano', name: 'Deore XT M739 rear derailleur', year: 1996, pull: 'shimano', maxCog: 32, capacity: 43, cage: 'long', shift: 0.87, color: 0xaeb2b8 },
+    { id: 'shimano-xtr-m900-rd', brand: 'Shimano', name: 'XTR M900 rear derailleur', year: 1991, pull: 'shimano', maxCog: 32, capacity: 43, cage: 'long', shift: 0.92, color: 0x8b8f97 },
+    { id: 'shimano-xtr-m950-rd', brand: 'Shimano', name: 'XTR M950 rear derailleur', year: 1996, pull: 'shimano', maxCog: 32, capacity: 43, cage: 'medium', shift: 0.95, color: 0x9a9ea6 },
+    { id: 'shimano-xtr-m952-rd', brand: 'Shimano', name: 'XTR M952 rear derailleur', year: 1999, pull: 'shimano', maxCog: 34, capacity: 45, cage: 'long', shift: 0.96, color: 0x9a9ea6 },
+    { id: 'shimano-xt-m750-rd', brand: 'Shimano', name: 'Deore XT M750 rear derailleur', year: 1999, pull: 'shimano', maxCog: 34, capacity: 45, cage: 'long', shift: 0.9, color: 0xaeb2b8 },
+    { id: 'shimano-xt-m772-rd', brand: 'Shimano', name: 'Deore XT M772 Shadow rear derailleur', year: 2008, pull: 'shimano', maxCog: 34, capacity: 45, cage: 'shadow', shift: 0.92, color: 0x8b8f97 },
+    { id: 'shimano-stx-rc-rd', brand: 'Shimano', name: 'STX-RC rear derailleur', year: 1995, pull: 'shimano', maxCog: 30, capacity: 40, cage: 'long', shift: 0.7, color: 0x8b8f97 },
+    { id: 'suntour-xc-pro-rd', brand: 'SunTour', name: 'XC Pro rear derailleur', year: 1992, pull: 'suntour', maxCog: 30, capacity: 40, cage: 'long', shift: 0.78, color: 0x77797f },
+    { id: 'suntour-xc-comp-rd', brand: 'SunTour', name: 'XC Comp rear derailleur', year: 1990, pull: 'suntour', maxCog: 28, capacity: 38, cage: 'long', shift: 0.68, color: 0xb9bdc4 },
+    { id: 'sram-esp-9-rd', brand: 'SRAM', name: 'ESP 9.0 rear derailleur', year: 1997, pull: 'sram', maxCog: 34, capacity: 43, cage: 'long', shift: 0.82, color: 0x26262a },
+    { id: 'microshift-advent-x-rd', brand: 'microSHIFT', name: 'Advent X rear derailleur', year: 2020, pull: 'advent', maxCog: 48, capacity: 37, cage: 'long', shift: 0.9, color: 0x26262a },
+    { id: 'shimano-cues-u6000-rd', brand: 'Shimano', name: 'CUES U6000 rear derailleur', year: 2023, pull: 'cues', maxCog: 50, capacity: 39, cage: 'long', shift: 0.93, color: 0x26262a },
+    { id: 'shimano-deore-m6100-rd', brand: 'Shimano', name: 'Deore M6100 rear derailleur', year: 2020, pull: 'shimano12', maxCog: 51, capacity: 41, cage: 'shadow', shift: 0.94, color: 0x26262a },
+  ],
+
+  // cogs: every cog's tooth count, smallest first. fits: the hub fittings it goes on (see BODY).
+  cassette: [
+    { id: 'shimano-uniglide-6-13-30', brand: 'Shimano', name: 'Uniglide 6-speed 13–30', year: 1986, kind: 'cassette', cogs: [13, 15, 18, 21, 26, 30], fits: ['uniglide'], color: 0xc9cdd3 },
+    { id: 'shimano-hg-7-12-28', brand: 'Shimano', name: 'HG 7-speed 12–28', year: 1990, kind: 'cassette', cogs: [12, 13, 15, 17, 20, 24, 28], fits: ['hg7', 'hg'], color: 0xb9bdc4 },
+    { id: 'shimano-hg-7-11-28', brand: 'Shimano', name: 'HG 7-speed 11–28', year: 1995, kind: 'cassette', cogs: [11, 13, 15, 17, 20, 24, 28], fits: ['hg7', 'hg'], color: 0xb9bdc4 },
+    { id: 'shimano-hg-8-11-28', brand: 'Shimano', name: 'HG 8-speed 11–28', year: 1994, kind: 'cassette', cogs: [11, 12, 14, 16, 18, 21, 24, 28], fits: ['hg'], color: 0xaeb2b8 },
+    { id: 'shimano-hg-8-11-30', brand: 'Shimano', name: 'HG 8-speed 11–30', year: 1996, kind: 'cassette', cogs: [11, 13, 15, 17, 20, 23, 26, 30], fits: ['hg'], color: 0xaeb2b8 },
+    { id: 'shimano-hg-8-12-32', brand: 'Shimano', name: 'HG 8-speed 12–32', year: 1993, kind: 'cassette', cogs: [12, 14, 16, 18, 21, 24, 28, 32], fits: ['hg'], color: 0x8b8f97 },
+    { id: 'shimano-hg-9-11-32', brand: 'Shimano', name: 'HG 9-speed 11–32', year: 1999, kind: 'cassette', cogs: [11, 12, 14, 16, 18, 21, 24, 28, 32], fits: ['hg'], color: 0xaeb2b8 },
+    { id: 'shimano-hg-9-11-34', brand: 'Shimano', name: 'HG 9-speed 11–34', year: 1999, kind: 'cassette', cogs: [11, 13, 15, 17, 20, 23, 26, 30, 34], fits: ['hg'], color: 0x9a9ea6 },
+    { id: 'suntour-microdrive-7-11-28', brand: 'SunTour', name: 'XC Pro MicroDrive 7-speed 11–28', year: 1992, kind: 'cassette', cogs: [11, 12, 14, 16, 19, 23, 28], fits: ['microdrive'], color: 0x77797f },
+    { id: 'suntour-winner-pro-6', brand: 'SunTour', name: 'Winner Pro 6-speed freewheel 14–28', year: 1985, kind: 'freewheel', cogs: [14, 16, 18, 21, 24, 28], fits: ['freewheel'], color: 0xc4c8cf },
+    { id: 'suntour-7-freewheel-13-28', brand: 'SunTour', name: '7-speed freewheel 13–28', year: 1990, kind: 'freewheel', cogs: [13, 14, 16, 18, 21, 24, 28], fits: ['freewheel'], color: 0xb9bdc4 },
+    { id: 'shimano-megarange-7', brand: 'Shimano', name: 'MegaRange 7-speed freewheel 14–34', kind: 'freewheel', cogs: [14, 16, 18, 20, 22, 24, 34], fits: ['freewheel'], color: 0x8b8f97 },
+    { id: 'microshift-advent-x-11-48', brand: 'microSHIFT', name: 'Advent X 10-speed 11–48', year: 2020, kind: 'cassette', cogs: [11, 13, 15, 18, 21, 24, 28, 34, 40, 48], fits: ['hg'], color: 0x26262a },
+    { id: 'shimano-cues-lg400-11-50', brand: 'Shimano', name: 'CUES LG400 11-speed 11–50', year: 2023, kind: 'cassette', cogs: [11, 13, 15, 17, 20, 23, 26, 30, 36, 43, 50], fits: ['hg'], color: 0x55585e },
+    { id: 'shimano-deore-m6100-10-51', brand: 'Shimano', name: 'Deore M6100 12-speed 10–51', year: 2020, kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 51], fits: ['microspline'], color: 0x55585e },
+    { id: 'single-cog-18', brand: '', name: 'Single cog, 18', kind: 'cog', cogs: [18], fits: ['uniglide', 'hg7', 'hg', 'freewheel'], color: 0xc9cdd3 },
+  ],
+
+  // speeds: the most cogs the chain is narrow enough for (8 covers 5- to 8-speed; 1 is a wide
+  // single-speed chain).
+  chain: [
+    { id: 'shimano-uniglide-chain', brand: 'Shimano', name: 'Uniglide chain', year: 1984, speeds: 8, color: 0x8d9096 },
+    { id: 'sedisport', brand: 'Sedis', name: 'Sedisport', year: 1980, speeds: 8, color: 0x9a9da2 },
+    { id: 'shimano-hg-chain', brand: 'Shimano', name: 'Hyperglide chain', year: 1990, speeds: 8, color: 0x8d9096 },
+    { id: 'wippermann-connex-808', brand: 'Wippermann', name: 'Connex 808', speeds: 8, color: 0xa8acb2 },
+    { id: 'shimano-hg-9-chain', brand: 'Shimano', name: 'Hyperglide 9-speed chain', year: 1997, speeds: 9, color: 0x8d9096 },
+    { id: 'kmc-x9', brand: 'KMC', name: 'X9', speeds: 9, color: 0xa8acb2 },
+    { id: 'kmc-x10', brand: 'KMC', name: 'X10', speeds: 10, color: 0xa8acb2 },
+    { id: 'kmc-x11', brand: 'KMC', name: 'X11', speeds: 11, color: 0xa8acb2 },
+    { id: 'shimano-linkglide-chain', brand: 'Shimano', name: 'Linkglide chain', year: 2023, speeds: 11, color: 0x55585e },
+    { id: 'shimano-m6100-chain', brand: 'Shimano', name: 'Deore M6100 12-speed chain', year: 2020, speeds: 12, color: 0x55585e },
+    { id: 'kmc-z1', brand: 'KMC', name: 'Z1 single-speed chain', speeds: 1, color: 0x3a3a3e },
+  ],
+
+  // speeds: rear clicks (0 for friction only); front: front positions; pull must match the rear
+  // derailleur's; friction: can shift without clicks, so it works with anything (more slowly).
+  // bar: 'flat' clamps to flat and swept bars, 'drop' to drop bars, 'any' plugs into a bar end.
+  shifters: [
+    { id: 'none', brand: '', name: 'No shifters', speeds: 0, front: 0, shift: 1, bar: 'any' },
+    { id: 'shimano-xt-m730-shifters', brand: 'Shimano', name: 'Deore XT M730 thumb shifters', year: 1986, type: 'thumb', speeds: 6, front: 3, pull: 'shimano', friction: true, bar: 'flat', shift: 0.62, color: 0xc9cdd3 },
+    { id: 'shimano-lx-m550-shifters', brand: 'Shimano', name: 'Deore LX M550 thumb shifters', year: 1990, type: 'thumb', speeds: 7, front: 3, pull: 'shimano', friction: true, bar: 'flat', shift: 0.72, color: 0xb9bdc4 },
+    { id: 'shimano-dx-m650-shifters', brand: 'Shimano', name: 'Deore DX M650 thumb shifters', year: 1990, type: 'thumb', speeds: 7, front: 3, pull: 'shimano', friction: true, bar: 'flat', shift: 0.76, color: 0xc9cdd3 },
+    { id: 'shimano-xt-m735-shifters', brand: 'Shimano', name: 'Deore XT M735 Rapidfire', year: 1991, type: 'rapidfire', speeds: 7, front: 3, pull: 'shimano', bar: 'flat', shift: 0.8, color: 0x3a3c42 },
+    { id: 'shimano-xt-m737-shifters', brand: 'Shimano', name: 'Deore XT M737 Rapidfire Plus', year: 1994, type: 'rapidfire', speeds: 8, front: 3, pull: 'shimano', bar: 'flat', shift: 0.85, color: 0x3a3c42 },
+    { id: 'shimano-xt-m739-shifters', brand: 'Shimano', name: 'Deore XT M739 Rapidfire Plus', year: 1996, type: 'rapidfire', speeds: 8, front: 3, pull: 'shimano', bar: 'flat', shift: 0.87, color: 0x3a3c42 },
+    { id: 'shimano-xtr-m900-shifters', brand: 'Shimano', name: 'XTR M900 Rapidfire Plus', year: 1991, type: 'rapidfire', speeds: 8, front: 3, pull: 'shimano', bar: 'flat', shift: 0.92, color: 0x8b8f97 },
+    { id: 'shimano-xtr-m950-shifters', brand: 'Shimano', name: 'XTR M950 Rapidfire Plus', year: 1996, type: 'rapidfire', speeds: 8, front: 3, pull: 'shimano', bar: 'flat', shift: 0.95, color: 0x9a9ea6 },
+    { id: 'shimano-xtr-m952-shifters', brand: 'Shimano', name: 'XTR M952 Rapidfire Plus', year: 1999, type: 'rapidfire', speeds: 9, front: 3, pull: 'shimano', bar: 'flat', shift: 0.96, color: 0x9a9ea6 },
+    { id: 'shimano-xt-m750-shifters', brand: 'Shimano', name: 'Deore XT M750 Rapidfire Plus', year: 1999, type: 'rapidfire', speeds: 9, front: 3, pull: 'shimano', bar: 'flat', shift: 0.9, color: 0xaeb2b8 },
+    { id: 'shimano-stx-rc-shifters', brand: 'Shimano', name: 'STX-RC Rapidfire Plus', year: 1995, type: 'rapidfire', speeds: 7, front: 3, pull: 'shimano', bar: 'flat', shift: 0.7, color: 0x3a3c42 },
+    { id: 'suntour-xc-pro-shifters', brand: 'SunTour', name: 'XC Pro thumb shifters', year: 1992, type: 'thumb', speeds: 7, front: 3, pull: 'suntour', friction: true, bar: 'flat', shift: 0.78, color: 0x77797f },
+    { id: 'suntour-xc-comp-shifters', brand: 'SunTour', name: 'XC Comp thumb shifters', year: 1990, type: 'thumb', speeds: 7, front: 3, pull: 'suntour', friction: true, bar: 'flat', shift: 0.68, color: 0xb9bdc4 },
+    { id: 'suntour-power-ratchet', brand: 'SunTour', name: 'Power Ratchet thumb shifters', year: 1983, type: 'thumb', speeds: 0, front: 3, friction: true, bar: 'flat', shift: 0.7, color: 0xc4c8cf },
+    { id: 'sram-esp-9-shifters', brand: 'SRAM', name: 'ESP 9.0 Grip Shift', year: 1997, type: 'grip', speeds: 8, front: 3, pull: 'sram', bar: 'flat', shift: 0.82, color: 0x26262a },
+    { id: 'microshift-advent-x-shifter', brand: 'microSHIFT', name: 'Advent X trigger', year: 2020, type: 'trigger', speeds: 10, front: 0, pull: 'advent', bar: 'flat', shift: 0.9, color: 0x26262a },
+    { id: 'shimano-cues-u6000-shifter', brand: 'Shimano', name: 'CUES U6000 trigger', year: 2023, type: 'trigger', speeds: 11, front: 0, pull: 'cues', bar: 'flat', shift: 0.93, color: 0x26262a },
+    { id: 'shimano-deore-m6100-shifter', brand: 'Shimano', name: 'Deore M6100 trigger', year: 2020, type: 'trigger', speeds: 12, front: 0, pull: 'shimano12', bar: 'flat', shift: 0.94, color: 0x26262a },
+    { id: 'rivendell-silver2-thumb', brand: 'Rivendell', name: 'Silver2 thumb shifters', type: 'thumb', speeds: 0, front: 3, friction: true, bar: 'flat', shift: 0.85, color: 0xd8dbe0 },
+    { id: 'rivendell-silver2-barend', brand: 'Rivendell', name: 'Silver2 bar-end shifters', type: 'barend', speeds: 0, front: 3, friction: true, bar: 'any', shift: 0.85, color: 0xd8dbe0 },
+    { id: 'shimano-dura-ace-bs77', brand: 'Shimano', name: 'Dura-Ace SL-BS77 bar-end shifters', year: 2004, type: 'barend', speeds: 9, front: 3, pull: 'shimano', friction: true, bar: 'any', shift: 0.9, color: 0xc4c8cf },
+  ],
+
+  // power is the hardest the brakes can slow the bike, in m/s². Cantilevers and mini V-brakes want
+  // short-pull levers; full V-brakes want long-pull ones.
   brakes: [
     { id: 'shimano-xt-m732-canti', brand: 'Shimano', name: 'Deore XT M732 cantilever', year: 1989, type: 'canti', power: 6, color: 0xc9cdd3 },
     { id: 'shimano-xtr-m950-v', brand: 'Shimano', name: 'XTR M950 V-Brake', year: 1996, type: 'v', power: 7.5, color: 0x9a9ea6 },
@@ -159,6 +342,28 @@ export const PARTS = {
     { id: 'tektro-cr720', brand: 'Tektro', name: 'CR720 cantilever', type: 'canti', power: 6.3, color: 0x26262a },
     { id: 'paul-motolite', brand: 'Paul Component', name: 'Motolite', type: 'v', power: 7.6, color: 0xd8dbe0 },
     { id: 'shimano-deore-lx-m570-v', brand: 'Shimano', name: 'Deore LX M570 V-Brake', year: 1999, type: 'v', power: 7.3, color: 0xaeb2b8 },
+    { id: 'tektro-oryx', brand: 'Tektro', name: 'Oryx cantilever', type: 'canti', power: 6.1, color: 0xc9cdd3 },
+    { id: 'suntour-xc-pro-canti', brand: 'SunTour', name: 'XC Pro cantilever', year: 1990, type: 'canti', power: 6.2, color: 0x77797f },
+    { id: 'mafac-cantilever', brand: 'Mafac', name: 'Cantilever', year: 1975, type: 'canti', power: 5.4, color: 0xc4c8cf },
+    { id: 'shimano-xt-m739-v', brand: 'Shimano', name: 'Deore XT M739 V-Brake', year: 1997, type: 'v', power: 7.4, color: 0xaeb2b8 },
+    { id: 'paul-mini-moto', brand: 'Paul Component', name: 'Mini Moto', type: 'mini-v', power: 7, color: 0xd8dbe0 },
+    { id: 'tektro-926al', brand: 'Tektro', name: '926AL mini V-brake', type: 'mini-v', power: 6.6, color: 0x26262a },
+  ],
+
+  // pull: 'short' for cantilevers and mini V-brakes, 'long' for V-brakes. bar: 'flat' or 'drop'.
+  levers: [
+    { id: 'shimano-xt-m732-levers', brand: 'Shimano', name: 'Deore XT M732 brake levers', year: 1989, type: 'mtb', bar: 'flat', pull: 'short', color: 0xc9cdd3 },
+    { id: 'dia-compe-ss5', brand: 'Dia-Compe', name: 'SS-5 brake levers', year: 1984, type: 'mtb', bar: 'flat', pull: 'short', color: 0xc4c8cf },
+    { id: 'suntour-xc-pro-levers', brand: 'SunTour', name: 'XC Pro brake levers', year: 1990, type: 'mtb', bar: 'flat', pull: 'short', color: 0x77797f },
+    { id: 'paul-canti-lever', brand: 'Paul Component', name: 'Canti Lever', type: 'mtb', bar: 'flat', pull: 'short', color: 0xd8dbe0 },
+    { id: 'shimano-xtr-m950-levers', brand: 'Shimano', name: 'XTR M950 brake levers', year: 1996, type: 'mtb', bar: 'flat', pull: 'long', color: 0x9a9ea6 },
+    { id: 'shimano-lx-m570-levers', brand: 'Shimano', name: 'Deore LX M570 brake levers', year: 1999, type: 'mtb', bar: 'flat', pull: 'long', color: 0xaeb2b8 },
+    { id: 'avid-speed-dial-7', brand: 'Avid', name: 'Speed Dial 7', year: 2000, type: 'mtb', bar: 'flat', pull: 'long', color: 0x26262a },
+    { id: 'paul-love-lever', brand: 'Paul Component', name: 'Love Lever', type: 'mtb', bar: 'flat', pull: 'long', color: 0xd8dbe0 },
+    { id: 'tektro-rl340', brand: 'Tektro', name: 'RL340 road levers', type: 'road', bar: 'drop', pull: 'short', color: 0xc4c8cf },
+    { id: 'cane-creek-scr5', brand: 'Cane Creek', name: 'SCR-5 road levers', type: 'road', bar: 'drop', pull: 'short', color: 0x26262a },
+    { id: 'tektro-rl520', brand: 'Tektro', name: 'RL520 road levers', type: 'road', bar: 'drop', pull: 'long', color: 0x26262a },
+    { id: 'dia-compe-287v', brand: 'Dia-Compe', name: '287-V aero levers', type: 'road', bar: 'drop', pull: 'long', color: 0xc4c8cf },
   ],
 
   // w is the width in metres; comfort is a game score out of 10.
@@ -172,6 +377,12 @@ export const PARTS = {
     { id: 'brooks-b67', brand: 'Brooks', name: 'B67', color: 0xa8672c, w: 0.21, comfort: 9 },
     { id: 'wtb-rocket-v', brand: 'WTB', name: 'Rocket V', year: 1999, color: 0x2a2a30, w: 0.135, comfort: 6 },
     { id: 'selle-anatomica-x1', brand: 'Selle Anatomica', name: 'X1', color: 0x9a6a3a, w: 0.165, comfort: 9 },
+    { id: 'selle-san-marco-rolls', brand: 'Selle San Marco', name: 'Rolls', year: 1985, color: 0x5a3b22, w: 0.145, comfort: 7 },
+    { id: 'selle-san-marco-regal', brand: 'Selle San Marco', name: 'Regal', color: 0x8a5a2e, w: 0.15, comfort: 7 },
+    { id: 'wtb-speed-v', brand: 'WTB', name: 'Speed V', year: 1998, color: 0x2a2a30, w: 0.143, comfort: 7 },
+    { id: 'brooks-flyer', brand: 'Brooks', name: 'Flyer', color: 0x6b3f22, w: 0.175, comfort: 9 },
+    { id: 'brooks-swift', brand: 'Brooks', name: 'Swift', color: 0xa8672c, w: 0.15, comfort: 7 },
+    { id: 'gilles-berthoud-aspin', brand: 'Gilles Berthoud', name: 'Aspin', color: 0x3b2a1e, w: 0.155, comfort: 8 },
   ],
 
   // carry is how many found parts fit, a game number.
@@ -183,6 +394,9 @@ export const PARTS = {
     { id: 'wald-139', brand: 'Wald', name: '139 Basket', type: 'basket', carry: 4 },
     { id: 'surly-8-pack', brand: 'Surly', name: '8-Pack Rack', type: 'porteur', carry: 3 },
     { id: 'jandd-expedition', brand: 'Jandd', name: 'Expedition rear rack', type: 'rear', carry: 5 },
+    { id: 'nitto-m18', brand: 'Nitto', name: 'M18 front rack', type: 'porteur', carry: 2 },
+    { id: 'pass-and-stow', brand: 'Pass & Stow', name: 'Porteur rack', type: 'porteur', carry: 4 },
+    { id: 'blackburn-mountain', brand: 'Blackburn', name: 'Mountain rear rack', type: 'rear', carry: 4 },
   ],
 
   paint: [
@@ -198,81 +412,249 @@ export const PARTS = {
     { id: 'cream', brand: '', name: 'Cream', color: 0xe8dcc0 },
     { id: 'black', brand: '', name: 'Black', color: 0x232326 },
     { id: 'raw', brand: '', name: 'Raw steel', color: 0x8d9096 },
+    { id: 'turquoise', brand: '', name: 'Turquoise', color: 0x1fa3a0 },
+    { id: 'pink', brand: '', name: 'Hot pink', color: 0xd9627a },
+    { id: 'neon', brand: '', name: 'Neon yellow', color: 0xc7d32a },
+  ],
+
+  // Groupsets are not a slot: a whole group found in a box, or named in a rig, unpacks into its parts.
+  drivetrain: [
+    { id: 'shimano-deore-lx-m550', brand: 'Shimano', name: 'Deore LX M550', year: 1990, color: 0xb9bdc4,
+      parts: { cranks: 'shimano-lx-m550-cranks', frontMech: 'shimano-lx-m550-fd', rearMech: 'shimano-lx-m550-rd', cassette: 'shimano-hg-7-12-28', chain: 'shimano-hg-chain', shifters: 'shimano-lx-m550-shifters' } },
+    { id: 'shimano-xt-m730', brand: 'Shimano', name: 'Deore XT M730', year: 1986, color: 0xc9cdd3,
+      parts: { cranks: 'shimano-xt-m730-cranks', frontMech: 'shimano-xt-m730-fd', rearMech: 'shimano-xt-m730-rd', cassette: 'shimano-uniglide-6-13-30', chain: 'shimano-uniglide-chain', shifters: 'shimano-xt-m730-shifters' } },
+    { id: 'shimano-xt-m735', brand: 'Shimano', name: 'Deore XT M735', year: 1991, color: 0xc9cdd3,
+      parts: { cranks: 'shimano-xt-m735-cranks', frontMech: 'shimano-xt-m735-fd', rearMech: 'shimano-xt-m735-rd', cassette: 'shimano-hg-7-12-28', chain: 'shimano-hg-chain', shifters: 'shimano-xt-m735-shifters' } },
+    { id: 'shimano-xt-m737', brand: 'Shimano', name: 'Deore XT M737', year: 1994, color: 0xaeb2b8,
+      parts: { cranks: 'shimano-xt-m737-cranks', frontMech: 'shimano-xt-m737-fd', rearMech: 'shimano-xt-m737-rd', cassette: 'shimano-hg-8-11-28', chain: 'shimano-hg-chain', shifters: 'shimano-xt-m737-shifters' } },
+    { id: 'shimano-xt-m739', brand: 'Shimano', name: 'Deore XT M739', year: 1996, color: 0xaeb2b8,
+      parts: { cranks: 'shimano-xt-m739-cranks', frontMech: 'shimano-xt-m739-fd', rearMech: 'shimano-xt-m739-rd', cassette: 'shimano-hg-8-11-30', chain: 'shimano-hg-chain', shifters: 'shimano-xt-m739-shifters' } },
+    { id: 'shimano-xtr-m900', brand: 'Shimano', name: 'XTR M900', year: 1991, color: 0x8b8f97,
+      parts: { cranks: 'shimano-xtr-m900-cranks', frontMech: 'shimano-xtr-m900-fd', rearMech: 'shimano-xtr-m900-rd', cassette: 'shimano-hg-8-12-32', chain: 'shimano-hg-chain', shifters: 'shimano-xtr-m900-shifters' } },
+    { id: 'shimano-xtr-m950', brand: 'Shimano', name: 'XTR M950', year: 1996, color: 0x9a9ea6,
+      parts: { cranks: 'shimano-xtr-m950-cranks', frontMech: 'shimano-xtr-m950-fd', rearMech: 'shimano-xtr-m950-rd', cassette: 'shimano-hg-8-11-30', chain: 'shimano-hg-chain', shifters: 'shimano-xtr-m950-shifters' } },
+    { id: 'shimano-xtr-m952', brand: 'Shimano', name: 'XTR M952', year: 1999, color: 0x9a9ea6,
+      parts: { cranks: 'shimano-xtr-m952-cranks', frontMech: 'shimano-xtr-m952-fd', rearMech: 'shimano-xtr-m952-rd', cassette: 'shimano-hg-9-11-34', chain: 'shimano-hg-9-chain', shifters: 'shimano-xtr-m952-shifters' } },
+    { id: 'suntour-xc-pro', brand: 'SunTour', name: 'XC Pro MicroDrive', year: 1992, color: 0x77797f,
+      parts: { cranks: 'suntour-xc-pro-cranks', frontMech: 'suntour-xc-pro-fd', rearMech: 'suntour-xc-pro-rd', cassette: 'suntour-microdrive-7-11-28', chain: 'sedisport', shifters: 'suntour-xc-pro-shifters' } },
+    { id: 'microshift-advent-x', brand: 'microSHIFT', name: 'Advent X', year: 2020, color: 0x26262a,
+      parts: { cranks: 'white-industries-mr30', frontMech: 'none', rearMech: 'microshift-advent-x-rd', cassette: 'microshift-advent-x-11-48', chain: 'kmc-x10', shifters: 'microshift-advent-x-shifter' } },
+    { id: 'shimano-deore-dx-m650', brand: 'Shimano', name: 'Deore DX M650', year: 1990, color: 0xc9cdd3,
+      parts: { cranks: 'shimano-dx-m650-cranks', frontMech: 'shimano-dx-m650-fd', rearMech: 'shimano-dx-m650-rd', cassette: 'shimano-hg-7-12-28', chain: 'shimano-hg-chain', shifters: 'shimano-dx-m650-shifters' } },
+    { id: 'shimano-stx-rc-m370', brand: 'Shimano', name: 'STX-RC', year: 1995, color: 0x8b8f97,
+      parts: { cranks: 'shimano-stx-rc-cranks', frontMech: 'shimano-stx-rc-fd', rearMech: 'shimano-stx-rc-rd', cassette: 'shimano-hg-7-11-28', chain: 'shimano-hg-chain', shifters: 'shimano-stx-rc-shifters' } },
+    { id: 'shimano-xt-m750', brand: 'Shimano', name: 'Deore XT M750', year: 1999, color: 0xaeb2b8,
+      parts: { cranks: 'shimano-xt-m750-cranks', frontMech: 'shimano-xt-m750-fd', rearMech: 'shimano-xt-m750-rd', cassette: 'shimano-hg-9-11-32', chain: 'shimano-hg-9-chain', shifters: 'shimano-xt-m750-shifters' } },
+    { id: 'suntour-xc-comp', brand: 'SunTour', name: 'XC Comp', year: 1990, color: 0xb9bdc4,
+      parts: { cranks: 'suntour-xc-comp-cranks', frontMech: 'suntour-xc-comp-fd', rearMech: 'suntour-xc-comp-rd', cassette: 'suntour-7-freewheel-13-28', chain: 'sedisport', shifters: 'suntour-xc-comp-shifters' } },
+    { id: 'sram-esp-9', brand: 'SRAM', name: 'ESP 9.0 Grip Shift', year: 1997, color: 0x26262a,
+      parts: { cranks: 'shimano-xt-m737-cranks', frontMech: 'shimano-xt-m737-fd', rearMech: 'sram-esp-9-rd', cassette: 'shimano-hg-8-11-30', chain: 'shimano-hg-chain', shifters: 'sram-esp-9-shifters' } },
+    { id: 'shimano-cues-u6000', brand: 'Shimano', name: 'CUES U6000', year: 2023, color: 0x26262a,
+      parts: { cranks: 'shimano-cues-u6000-cranks', frontMech: 'none', rearMech: 'shimano-cues-u6000-rd', cassette: 'shimano-cues-lg400-11-50', chain: 'shimano-linkglide-chain', shifters: 'shimano-cues-u6000-shifter' } },
+    { id: 'single-speed', brand: '', name: 'Single speed 36 × 18', color: 0xc9cdd3,
+      parts: { cranks: 'single-ring-36', frontMech: 'none', rearMech: 'none', cassette: 'single-cog-18', chain: 'kmc-z1', shifters: 'none' } },
+    { id: 'shimano-deore-m6100', brand: 'Shimano', name: 'Deore M6100', year: 2020, color: 0x26262a,
+      parts: { cranks: 'shimano-deore-m6100-cranks', frontMech: 'none', rearMech: 'shimano-deore-m6100-rd', cassette: 'shimano-deore-m6100-10-51', chain: 'shimano-m6100-chain', shifters: 'shimano-deore-m6100-shifter' } },
   ],
 };
 
-export const SLOTS = { frame: 'Frame', tyres: 'Wheels', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain', brakes: 'Brakes',
-  saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
+export const SLOTS = { frame: 'Frame', tyres: 'Wheels', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
+  cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters',
+  brakes: 'Brakes', levers: 'Brake levers', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
 
-// A build is one part id per slot.
-export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', drivetrain: 'shimano-deore-lx-m550',
-  brakes: 'shimano-xt-m732-canti', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory', grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550' };
+// The workshop's tabs. Most hold one slot; Drivetrain and Brakes hold several.
+export const TABS = { frame: 'Frame', tyres: 'Wheels', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
+  brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
+export const GROUPS = { drivetrain: ['cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters'], brakes: ['brakes', 'levers'] };
+export const slotsIn = tab => GROUPS[tab] ?? [tab];
 
-// The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
-export const PRESETS = {
-  'My Fuji Sundance': { frame: 'fuji-sundance', tyres: 'specialized-ground-control', bars: 'nitto-b352-albatross', grips: 'oury-black',
-    drivetrain: 'shimano-deore-lx-m550', brakes: 'shimano-xt-m732-canti', saddle: 'brooks-b17-black', pedals: 'mks-sylvan-touring', cargo: 'wald-137', paint: 'factory' },
-  'My Hardrock': { frame: 'specialized-hardrock', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', grips: 'oury-black',
-    drivetrain: 'shimano-deore-lx-m550', brakes: 'shimano-xt-m732-canti', saddle: 'selle-italia-flite', pedals: 'suntour-xc-ii', cargo: 'none', paint: 'factory' },
-  'My Crust Romanceür': { frame: 'crust-romanceur', tyres: 'panaracer-gravelking-sk', bars: 'nitto-noodle', grips: 'pdw-whiskey',
-    drivetrain: 'shimano-deore-lx-m550', brakes: 'shimano-xt-m732-canti', saddle: 'selle-italia-flite', pedals: 'suntour-xc-ii', cargo: 'none', paint: 'factory' },
-  "Stock '92 Karakoram": STOCK,
-  'Basket bike': { frame: 'bridgestone-mb1-93', tyres: 'maxxis-dth', bars: 'magic-components-moth', drivetrain: 'shimano-xt-m735',
-    brakes: 'paul-neo-retro', saddle: 'brooks-b17', cargo: 'wald-137', paint: 'factory', grips: 'oury-olive', pedals: 'mks-lambda' },
-  'XTR race bike': { frame: 'fat-chance-yo-eddy-91', tyres: 'wtb-velociraptor', bars: 'answer-hyperlite', drivetrain: 'shimano-xtr-m950',
-    brakes: 'shimano-xtr-m950-v', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory', grips: 'oury-black', pedals: 'shimano-pd-m737' },
-  'Drop-bar tourer': { frame: 'crust-evasion', tyres: 'rene-herse-rat-trap-pass', bars: 'crust-towel-rack', drivetrain: 'microshift-advent-x',
-    brakes: 'paul-neo-retro', saddle: 'brooks-c17', cargo: 'tubus-cargo', paint: 'factory', grips: 'cork', pedals: 'mks-sylvan-touring' },
-};
+// How a cassette fits a hub. A hub lists the fittings it takes; a cassette lists the ones it goes on.
+export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hyperglide', microspline: 'Micro Spline',
+  microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel' };
+// How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
+export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed' };
 
 const find = (slot, id) => PARTS[slot].find(p => p.id === id);
+// The parts in a groupset, by slot ({} for anything else).
+export const unpack = id => find('drivetrain', id)?.parts ?? {};
 
-// The parts that can go in a slot on this build: tyres must come in the frame's wheel size.
-export const options = (slot, build) => slot === 'tyres'
-  ? PARTS.tyres.filter(t => find('frame', build.frame).wheel in t.fit)
-  : PARTS[slot];
+// A build is one part id per slot. A build may name a groupset as `drivetrain` instead of its six parts.
+export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', ...unpack('shimano-deore-lx-m550'),
+  brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory',
+  grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550' };
 
-// Fill any missing or unknown part with the stock one, and swap tyres that don't fit the frame.
+// The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
+// Thumb shifters can't clamp to the Romanceür's drop bars, so it has bar-end shifters here.
+export const PRESETS = {
+  'My Fuji Sundance': { frame: 'fuji-sundance', tyres: 'specialized-ground-control', bars: 'nitto-b352-albatross', grips: 'oury-black',
+    drivetrain: 'shimano-deore-lx-m550', brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'brooks-b17-black', pedals: 'mks-sylvan-touring', cargo: 'wald-137', paint: 'factory' },
+  'My Hardrock': { frame: 'specialized-hardrock', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', grips: 'oury-black',
+    drivetrain: 'shimano-deore-lx-m550', brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'selle-italia-flite', pedals: 'suntour-xc-ii', cargo: 'none', paint: 'factory' },
+  'My Crust Romanceür': { frame: 'crust-romanceur', tyres: 'panaracer-gravelking-sk', bars: 'nitto-noodle', grips: 'pdw-whiskey',
+    drivetrain: 'shimano-deore-lx-m550', shifters: 'rivendell-silver2-barend', brakes: 'shimano-xt-m732-canti', levers: 'tektro-rl340', saddle: 'selle-italia-flite', pedals: 'suntour-xc-ii', cargo: 'none', paint: 'factory' },
+  "Stock '92 Karakoram": STOCK,
+  'Basket bike': { frame: 'bridgestone-mb1-93', tyres: 'maxxis-dth', bars: 'magic-components-moth', drivetrain: 'shimano-xt-m735',
+    brakes: 'paul-neo-retro', levers: 'paul-canti-lever', saddle: 'brooks-b17', cargo: 'wald-137', paint: 'factory', grips: 'oury-olive', pedals: 'mks-lambda' },
+  'XTR race bike': { frame: 'fat-chance-yo-eddy-91', tyres: 'wtb-velociraptor', bars: 'answer-hyperlite', drivetrain: 'shimano-xtr-m950', hubs: 'shimano-fh-m950',
+    brakes: 'shimano-xtr-m950-v', levers: 'shimano-xtr-m950-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory', grips: 'oury-black', pedals: 'shimano-pd-m737' },
+  'Drop-bar tourer': { frame: 'crust-evasion', tyres: 'rene-herse-rat-trap-pass', bars: 'crust-towel-rack', drivetrain: 'microshift-advent-x', shifters: 'rivendell-silver2-barend',
+    hubs: 'white-industries-mi5', brakes: 'paul-neo-retro', levers: 'cane-creek-scr5', saddle: 'brooks-c17', cargo: 'tubus-cargo', paint: 'factory', grips: 'cork', pedals: 'mks-sylvan-touring' },
+  'Freewheel klunker': { frame: 'ross-mt-hood-85', tyres: 'schwalbe-fat-frank', bars: 'velo-orange-klunker', grips: 'odi-mushroom-red', hubs: 'shimano-deore-freewheel-hub',
+    drivetrain: 'suntour-xc-comp', cassette: 'suntour-winner-pro-6', shifters: 'suntour-power-ratchet', brakes: 'mafac-cantilever', levers: 'dia-compe-ss5',
+    saddle: 'brooks-b67', pedals: 'mks-gr9', cargo: 'blackburn-mountain', paint: 'factory' },
+  'Modern 1×12 ripper': { frame: 'surly-karate-monkey', tyres: 'maxxis-ardent', bars: 'jones-loop-h-bar', grips: 'ergon-gp1', hubs: 'industry-nine-hydra',
+    drivetrain: 'shimano-deore-m6100', brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory' },
+};
+
 // How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), and
 // the bars rolled in the stem (degrees, positive tips them up and back). Limits are [low, high].
 export const FIT = { post: [-80, 40], stem: [-20, 60], bars: [-30, 30] };
 export const fitOf = build => Object.fromEntries(Object.entries(FIT).map(([k, [lo, hi]]) => [k, Math.max(lo, Math.min(hi, +build?.fit?.[k] || 0))]));
 
-export function normalise(build) {
-  const out = { fit: fitOf(build) };
-  for (const slot in SLOTS) out[slot] = find(slot, build?.[slot]) ? build[slot] : STOCK[slot];
-  if (!options('tyres', out).some(t => t.id === out.tyres)) out.tyres = options('tyres', out)[0].id;
+// ---- Compatibility. A part that physically can't go on is locked; one that goes on but works
+// badly is allowed, and gearing() says what goes wrong. ----
+const barKind = bars => bars.type === 'drop' ? 'drop' : 'flat';
+const wheelName = w => w === '26' ? '26"' : w;
+
+// Why this part can't go on this build, or null if it can. Tyres come in wheel sizes, cassettes
+// need the right hub fitting, and brake levers and shifters clamp to flat bars or drop bars.
+export function why(slot, part, build) {
+  const on = s => find(s, build[s]) ?? find(s, STOCK[s]);
+  if (slot === 'tyres') return on('frame').wheel in part.fit ? null : `not made in ${wheelName(on('frame').wheel)}`;
+  if (slot === 'cassette') return part.fits.some(b => on('hubs').body.includes(b)) ? null : `needs a ${part.fits.map(b => BODY[b]).join(' or ')} hub`;
+  if (slot === 'levers') return part.bar === barKind(on('bars')) ? null : part.bar === 'drop' ? 'road levers: need drop bars' : 'needs flat or swept bars';
+  if (slot === 'shifters') return part.bar === 'any' || part.bar === barKind(on('bars')) ? null : 'needs flat or swept bars, or bar-end shifters';
+  return null;
+}
+// The slots whose part hangs on another's, in the order a build is put right: tyres on the frame,
+// the cassette on the hub, levers and shifters on the bars.
+const DEPENDS = ['tyres', 'cassette', 'levers', 'shifters'];
+
+// The parts that can go in a slot on this build.
+export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, build));
+
+// Fill any missing or unknown part with the stock one, and swap a part that can't go on for one
+// that can, preferring parts for which has(slot, id) is true (the ones the player owns).
+export function normalise(build, has = () => true) {
+  const out = { fit: fitOf(build) }, group = unpack(build?.drivetrain);
+  for (const slot in SLOTS) {
+    const id = build?.[slot] ?? group[slot];
+    out[slot] = find(slot, id) ? id : STOCK[slot];
+  }
+  for (const slot of DEPENDS) if (why(slot, find(slot, out[slot]), out)) {
+    const ok = options(slot, out), real = ok.filter(p => p.id !== 'none');   // an empty slot only as a last resort
+    out[slot] = (real.find(p => has(slot, p.id)) ?? real[0] ?? ok[0]).id;
+  }
   return out;
 }
 
-export const withPart = (build, slot, id) => normalise({ ...build, [slot]: id });
+export const withPart = (build, slot, id, has) => normalise({ ...build, [slot]: id }, has);
 
-// The actual part objects for a build. Tyres come back with the size and width for this frame.
+// The other slots that would need a part the player doesn't own if this part went on.
+export function needs(build, slot, id, has) {
+  const next = withPart(build, slot, id, has);
+  return Object.keys(SLOTS).filter(s => s !== slot && next[s] !== build[s] && !has(s, next[s]));
+}
+
+// The actual part objects for a build. Tyres come back with the size and width for this frame, and
+// drivetrain sums up the gearing for drawing: { rings, cogs: [smallest, biggest], color, speeds }.
 export function resolve(build) {
-  const p = { fit: fitOf(build) };
-  for (const slot in SLOTS) p[slot] = find(slot, build[slot]) ?? find(slot, STOCK[slot]);   // a rig saved before a slot existed gets the stock part
+  const b = normalise(build), p = { fit: b.fit };
+  for (const slot in SLOTS) p[slot] = find(slot, b[slot]);
   const [size, width] = p.tyres.fit[p.frame.wheel];
   p.tyres = { ...p.tyres, size, width };
+  const cogs = p.cassette.cogs;
+  p.drivetrain = { rings: p.cranks.rings, cogs: [cogs[0], cogs[cogs.length - 1]], color: p.cranks.color, speeds: `${p.cranks.rings.length} × ${cogs.length}` };
   return p;
+}
+
+// What the parts add up to: the chainrings (smallest first) and cogs (largest first) the rider can
+// actually use, how crisply it shifts (0 to 1), how much of the brakes' power gets through (0 to 1),
+// and a note for everything that fits but works badly. p is what resolve() returns.
+export function gearing(p) {
+  const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, levers, brakes } = p, notes = [];
+  let rings = [...cranks.rings].sort((a, b) => a - b), cogs = [...cs.cogs].sort((a, b) => b - a);
+  let shift = rd.id === 'none' ? sh.shift : (rd.shift + sh.shift) / 2;
+  const n = cs.cogs.length, middle = list => list[Math.floor(list.length / 2)];
+
+  if (rings.length > 1) {                     // the front
+    if (fd.id === 'none' || !sh.front) {
+      rings = [middle(rings)];
+      notes.push(`${fd.id === 'none' ? 'No front derailleur' : 'No front shifter'}: the chain stays on the ${rings[0]} ring`);
+    } else {
+      const top = rings[rings.length - 1], lost = [];
+      if (top < fd.top[0] || top > fd.top[1]) {
+        shift *= 0.9;
+        notes.push(`The front derailleur is shaped for ${fd.top[0]}–${fd.top[1]} big rings, not ${top}: front shifts are rough`);
+      }
+      while (rings.length > 1 && (rings[rings.length - 1] - rings[0] > fd.capacity || rings.length > sh.front)) lost.push(rings.shift());
+      if (lost.length) notes.push(`The ${lost.join(' and ')} ring${lost.length > 1 ? 's are' : ' is'} out of the front derailleur's reach`);
+    }
+  } else if (fd.id !== 'none') notes.push('The front derailleur has nothing to do on a single ring');
+
+  if (n > 1) {                                // the back
+    if (rd.id === 'none' || (!sh.speeds && !sh.friction)) {
+      cogs = [middle(cogs)];
+      notes.push(rd.id === 'none' ? `No rear derailleur: one cog only, the ${cogs[0]}` : `No shifters: stuck on the ${cogs[0]} cog`);
+    } else {
+      const far = cogs.filter(c => c > rd.maxCog + 2);
+      if (far.length) {
+        cogs = cogs.filter(c => c <= rd.maxCog + 2);
+        notes.push(`The rear derailleur can't reach the ${far.join(' or ')} cog`);
+      }
+      if ((rings[rings.length - 1] - rings[0]) + (cogs[0] - cogs[cogs.length - 1]) > rd.capacity) notes.push('More slack than the derailleur can take up: the chain sags in the small ring and small cogs');
+      if (!sh.speeds) {
+        shift *= 0.8;
+        notes.push('Friction shifting: works with anything, but you find each gear by feel');
+      } else if (sh.pull !== rd.pull || sh.speeds !== n) {
+        const what = sh.pull !== rd.pull ? `${PULL[sh.pull]} shifters don't index a ${PULL[rd.pull]} derailleur` : `${sh.speeds}-speed shifters on ${n}-speed cogs`;
+        if (sh.friction) { shift *= 0.8; notes.push(`${what}: shifting in friction mode`); }
+        else {
+          shift *= 0.45;
+          if (sh.speeds < cogs.length) cogs = cogs.slice(0, sh.speeds);
+          notes.push(`${what}: shifts land between cogs`);
+        }
+      }
+    }
+  }
+
+  const width = s => s <= 8 ? 8 : s;          // 5- to 8-speed chains are all one width
+  if (chain.speeds === 1 && n > 1) { shift *= 0.4; notes.push('A single-speed chain is too wide for these cogs: it rubs and skips'); }
+  else if (chain.speeds > 1 && width(chain.speeds) < width(n)) { shift *= 0.7; notes.push(`A ${chain.speeds === 8 ? '5–8' : chain.speeds}-speed chain is too wide for ${n}-speed cogs: it rubs`); }
+
+  const wants = brakes.type === 'v' ? 'long' : 'short';
+  let brake = 1;
+  if (levers.pull !== wants) {
+    brake = 0.6;
+    notes.push(wants === 'long' ? 'V-brakes on short-pull levers: the levers bottom out before the pads bite' : 'Cantilevers on long-pull levers: spongy and weak');
+  }
+  return { rings, cogs, shift, brake, notes };
 }
 
 export const title = p => `${p.brand} ${p.name}`.trim();
 
 // One line of detail for the parts list.
 export function detail(slot, p, build) {
-  const bits = {
-    frame: () => [p.year, p.size, `${p.wheel === '26' ? '26"' : p.wheel} wheels`],
-    tyres: () => [p.fit[find('frame', build.frame).wheel][0], p.wall === 'tan' ? 'tan wall' : 'black wall'],
+  const frame = find('frame', build.frame) ?? find('frame', STOCK.frame);
+  const bits = p.id === 'none' ? () => [] : {
+    frame: () => [p.year, p.size, `${wheelName(p.wheel)} wheels`],
+    tyres: () => [p.fit[frame.wheel]?.[0] ?? Object.values(p.fit)[0][0], p.wall === 'tan' ? 'tan wall' : 'black wall'],
     bars: () => p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`],
-    drivetrain: () => [p.year, p.speeds, `${[...p.rings].reverse().join('/')} × ${p.cogs[0]}–${p.cogs[1]}`],
-    brakes: () => [p.year, p.type === 'v' ? 'V-brake' : 'cantilever'],
+    cranks: () => [p.year, p.rings.join('/')],
+    frontMech: () => [p.year, `for ${p.top[0]}–${p.top[1]} big rings`],
+    rearMech: () => [p.year, `up to ${p.maxCog} teeth`, PULL[p.pull]],
+    cassette: () => [p.year, `${p.cogs.length}-speed`, `${p.cogs[0]}–${p.cogs[p.cogs.length - 1]}`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`],
+    chain: () => [p.year, p.speeds === 1 ? 'single speed' : p.speeds === 8 ? '5–8-speed' : `${p.speeds}-speed`],
+    shifters: () => [p.year, p.speeds ? `${p.speeds}-speed ${PULL[p.pull]}` : 'friction', p.speeds && p.friction ? 'friction mode' : null, p.type === 'barend' ? 'bar-end' : p.type],
+    brakes: () => [p.year, { v: 'V-brake', 'mini-v': 'mini V-brake', canti: 'cantilever' }[p.type]],
+    levers: () => [p.year, p.type === 'road' ? 'road' : 'flat bar', `${p.pull} pull`],
     saddle: () => [p.year],
     grips: () => [],
-    hubs: () => [p.year, p.points ? `${p.points} clicks a turn` : 'silent'],
+    hubs: () => [p.year, p.points ? `${p.points} clicks a turn` : 'silent', p.body.map(b => BODY[b]).join(' or ')],
     pedals: () => [p.year],
     cargo: () => [{ none: null, porteur: 'front rack', basket: 'front basket', rear: 'rear rack' }[p.type]],
     paint: () => [],
-  }[slot]();
-  return bits.filter(Boolean).join(' · ');
+  }[slot];
+  return bits().filter(Boolean).join(' · ');
 }

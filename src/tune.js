@@ -1,5 +1,5 @@
 // How a build rides: turns the chosen parts into the numbers the physics uses, and measures the result.
-import { resolve } from './catalogue.js';
+import { resolve, gearing } from './catalogue.js';
 import { layout } from './geometry.js';
 import { createBike, stepBike, G_PUSH } from './physics.js';
 import { SURFACES } from './world.js';
@@ -8,8 +8,8 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 
 // condition: how good each fitted part is, 0 to 1, by slot. Missing means as new.
 export function tuneFor(build, condition = {}) {
-  const p = resolve(build), c = slot => condition[slot] ?? 1;
-  const dt = p.drivetrain, n = Number(dt.speeds.split('×')[1]);   // one cog per speed at the back
+  const p = resolve(build), c = slot => condition[slot] ?? 1, gear = gearing(p);
+  const drive = (c('chain') + c('cassette') + c('rearMech')) / 3;   // how clean and straight the shifting parts are
   // float: how well the tyre rides on top of soft ground, 0 at 32 mm wide to 1 at 60 mm.
   // The numbers are centred on a 53 mm, fairly knobby tyre.
   const float = clamp01((p.tyres.width - 32) / 28) - 0.75, knob = p.tyres.knob - 0.8;
@@ -18,13 +18,13 @@ export function tuneFor(build, condition = {}) {
     rollLoose: 1 - 0.6 * float - 0.15 * knob,               // width floats, knobs dig in a little
     gripHard: (1 - 0.1 * knob) * (0.85 + 0.15 * c('tyres')),              // perished rubber grips less
     gripLoose: (1 + 0.5 * knob + 0.3 * float) * (0.85 + 0.15 * c('tyres')),
-    rings: [...dt.rings].sort((a, b) => a - b),
-    cogs: Array.from({ length: n }, (_, i) => Math.round(dt.cogs[1] * (dt.cogs[0] / dt.cogs[1]) ** (n > 1 ? i / (n - 1) : 0))),
-    // A crisp, clean group shifts in under a tenth of a second; an old gummed-up one takes four times that.
-    shiftTime: 0.06 + 0.5 * (1 - dt.shift * (0.5 + 0.5 * c('drivetrain'))),
-    eff: 0.88 + 0.12 * c('drivetrain'),                      // a dirty chain wastes effort
+    rings: gear.rings,                                       // the ones the rider can actually use
+    cogs: gear.cogs,
+    // A crisp, clean group shifts in under a tenth of a second; an old gummed-up or mismatched one takes four times that.
+    shiftTime: 0.06 + 0.5 * (1 - gear.shift * (0.5 + 0.5 * drive)),
+    eff: 0.88 + 0.08 * c('chain') + 0.04 * c('cassette'),    // a dirty chain and worn cogs waste effort
     aero: 1.15 - 0.3 * (layout(p).lean - 10) / 52,          // sitting upright catches more wind
-    brake: p.brakes.power * (0.6 + 0.4 * c('brakes')),
+    brake: p.brakes.power * gear.brake * (0.6 + 0.4 * c('brakes')),   // mismatched levers lose power
     squeal: c('brakes') < 0.6,                               // glazed pads squeal
     hub: { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },   // how the freewheel sounds
   };
