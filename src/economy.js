@@ -9,10 +9,13 @@ export const KIT_PRICE = 8, LUBE_PRICE = 4;   // caps
 export const LUBE_LASTS = 6000;     // metres one application of chain lube lasts
 
 // What a part costs new, in caps, by slot.
-const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 10,
-  cassette: 9, frontMech: 7, levers: 7, pedals: 8, chain: 4, grips: 5 };
+const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 10,
+  cassette: 9, frontMech: 7, levers: 7, pedals: 8, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6;
 export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
+// The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing), truing the wheels,
+// and cold-setting a steel frame's rear end to a new width.
+export const BUILD_PRICE = 4, TRUE_PRICE = 1, COLDSET_PRICE = 5;
 export const COFFEE_LASTS = 180;    // seconds of extra power from one coffee
 
 // A repeatable run of "random" numbers from a seed, so a shelf is the same every time you look at it.
@@ -50,7 +53,7 @@ export function freeBin(shop, state) {
   if (state.bins[shop] === restock(state)) return null;
   const roll = dice(shop * 31 + restock(state) * 977 + 5);
   let slot, part;
-  do { slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'levers', 'hubs', 'chain', 'shifters', 'frontMech'], roll); part = from(PARTS[slot], roll); } while (part.id === 'none');
+  do { slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'levers', 'hubs', 'chain', 'shifters', 'frontMech', 'rims', 'spokes', 'brakeHousing'], roll); part = from(PARTS[slot], roll); } while (part.id === 'none');
   return { slot, id: part.id, condition: Math.round((0.25 + roll() * 0.25) * 100) / 100 };
 }
 
@@ -71,7 +74,8 @@ export function jobs(shop, state) {
 
 // Riding wears the fitted parts. The chain wears with every metre, faster in mud and water and
 // much slower when lubed, and takes the cogs, chainrings and rear derailleur with it, slowly;
-// brakes only while they are on; tyres barely, unless skidding.
+// brakes only while they are on, and the pads grind the rims' braking surface too, much faster with
+// grit on it; tyres barely, unless skidding. Grit gets into cables unless they are sealed.
 // braking is 0 to 1. Nothing wears in free build, and nothing drops below 15%.
 export function wear(state, metres, { braking = 0, skidding = false, surface = 'dirt' } = {}) {
   state.odo += metres;
@@ -87,6 +91,19 @@ export function wear(state, metres, { braking = 0, skidding = false, surface = '
   rub('cranks', 0.003 * grit * oil);
   rub('rearMech', 0.004 * grit);
   rub('brakes', 0.25 * braking);
+  rub('rims', 0.02 * braking * grit * grit);
   rub('tyres', skidding ? 0.4 : 0.006);
+  const sealed = slot => PARTS[slot].find(p => p.id === state.build[slot])?.sealed ? 0.15 : 1;
+  rub('shiftHousing', 0.008 * grit * grit * sealed('shiftHousing'));
+  rub('brakeHousing', 0.008 * grit * grit * sealed('brakeHousing'));
   state.lubed = Math.max(0, state.lubed - metres);
+}
+
+// A landing knocks the wheels out of true: nothing under 4.5 m/s, and a big drop takes a few percent (about 2% at 7 m/s)
+// off a sound wheel. strength is wheelStrength() of the build; true never drops below 30%.
+export function knock(state, impact, strength) {
+  if (state.free || impact < 4.5) return 0;
+  const loss = 0.006 * (impact - 4.5) ** 1.5 / strength;
+  state.true = Math.max(0.3, (state.true ?? 1) - loss);
+  return loss;
 }

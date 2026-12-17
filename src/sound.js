@@ -15,7 +15,7 @@ const ROLL = {
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
 
 export function createSound() {
-  let ctx, out, probe, hiss, tyre, wind, skid, scrub, squeal, squealGain, buzz, buzzTone, buzzGain, ticks = 0, lastShift = -1, drift = 0;
+  let ctx, out, probe, hiss, tyre, wind, skid, scrub, squeal, squealGain, buzz, buzzTone, buzzGain, ticks = 0, lastShift = -1, drift = 0, rolled = 0;
   const shifts = [], loops = {};      // decoded shift recordings; rolling loops by name: { src, filter, gain }
   let volume = 0.6;
 
@@ -129,7 +129,10 @@ export function createSound() {
       // Brakes: every brake rubs, more the harder it is pulled. Glazed pads also squeal: the pitch
       // wanders and climbs with speed, and a light pull makes it stutter.
       const pull = b.grounded && speed > 1 ? Math.max(input.brake || 0, input.front || 0, input.rear || 0) : 0;
-      scrub.gain.gain.setTargetAtTime(pull * Math.min(1, speed / 8) * 0.06, now, 0.04);
+      // A wheel out of true brushes the pads once a turn, brakes on or not.
+      rolled += speed * dt;                       // metres rolled; one turn of the wheel is about 2.1 m
+      const brush = tune.rub > 0 && speed > 1 ? tune.rub * Math.max(0, Math.sin(rolled / 0.34)) ** 8 : 0;
+      scrub.gain.gain.setTargetAtTime(pull * Math.min(1, speed / 8) * 0.06 + brush * 0.05, now, 0.01);
       drift = Math.max(-1, Math.min(1, drift + rnd(-1, 1) * dt * 6));
       for (const osc of squeal) osc.frequency.setTargetAtTime(1650 + speed * 35 + drift * 120, now, 0.03);
       const stutter = 1 - (1 - pull) * 0.5 * (1 + Math.sin(now * 170));

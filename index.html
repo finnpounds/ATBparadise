@@ -64,6 +64,7 @@
   #workshop .rigs select { width: 100%; padding: 6px; }
   #workshop aside > button:disabled { opacity: .45; cursor: default; }
   #workshop li.locked { opacity: .45; }
+  #workshop.pad li.focus { outline: 2px solid #2b2b2e; outline-offset: -2px; }   /* where the controller is */
   #workshop li.head { margin-top: 10px; padding: 4px 10px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a4a1c; cursor: default; }
   #workshop li.head:hover, #workshop li.none:hover { background: none; }
   #workshop li.none { cursor: default; }
@@ -71,6 +72,10 @@
   #workshop li b i { float: right; font-style: normal; font-weight: 500; opacity: .7; white-space: nowrap; }
   #workshop li button { float: right; font-size: 12px; padding: 3px 8px; }
   #workshop li button:disabled { opacity: .4; cursor: default; }
+  #workshop li.lace { display: flex; align-items: center; gap: 4px; }
+  #workshop li.lace b { flex: 1; }
+  #workshop li.lace button { float: none; }
+  #workshop li.lace button.on { background: var(--orange); border-color: var(--orange); color: #fff; }
   #workshop .rigs div { display: flex; gap: 6px; margin-top: 6px; }
   #workshop .rigs input { flex: 1; min-width: 0; padding: 5px 7px; }
   #workshop button { border: 1px solid #c9cbc6; background: #fff; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
@@ -113,7 +118,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
-<div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc settings<br>C front brake · X rear brake (skid) · Shift stand · Z lean back (wheelie) · Space hop · F walk<br>Q E rear gears · 1 2 front gears · G auto gears</div>
+<div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc settings<br>C front brake · X rear brake (skid) · Shift stand, pump · Z lean back (wheelie, manual) · Space hop · F walk, dab<br>Q E rear gears · 1 2 front gears · G auto gears · R stuck? back to a path</div>
 <div id="hud" class="hud"></div>
 <div id="info" class="hud"></div>
 <div id="toast"></div>

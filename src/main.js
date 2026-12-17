@@ -11,7 +11,7 @@ import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
-import { wear } from './economy.js';
+import { wear, knock } from './economy.js';
 import { MAP_ID } from './maps.js';
 import { createActivities } from './activities.js';
 import { createGhost } from './ghost.js';
@@ -30,6 +30,15 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320);   // nothing past t
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.6));
 const sun = new THREE.DirectionalLight(0xfff0d0, 2.4);
+// Rain: streaks that fall in a box around the camera, shown as the shower comes in.
+const RAIN_N = 700, rainPos = new Float32Array(RAIN_N * 6);
+for (let i = 0; i < RAIN_N; i++) { const x = (Math.random() - 0.5) * 40, y = Math.random() * 20, z = (Math.random() - 0.5) * 40; rainPos.set([x, y, z, x + 0.05, y - 0.5, z], i * 6); }
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xc8d4dc, transparent: true, opacity: 0 }));
+rain.frustumCulled = false; rain.visible = false;
+scene.add(rain);
+const SKY_RAIN = new THREE.Color(0x8c979e), SKY_CLEAR = new THREE.Color(SKY);
+let shower = 0;     // how much of the rain is showing, 0 to 1, eased in and out
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
@@ -321,7 +330,8 @@ setWaypoint(state.waypoint);
 const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
-const settings = createSettings({ bike, sound });
+const settings = createSettings({ bike, sound, actions: {
+  map: () => bigmap.open(), parts: () => openParts(), unstick } });
 window.sound = sound;
 
 // Refit the bike after anything changes: a part, its condition, free build.
@@ -393,32 +403,49 @@ function skidMark(x, z) {
 // weight (back, with the pedals turning, lifts the front wheel). Circle hops, Square
 // stands, Triangle walks. L1 and R1 shift at the back, d-pad up and down at the front, R3 hands the
 // gears back to the game. The right stick swings the camera. Create opens your parts, the touchpad
-// the map and Options the settings.
-const padWas = [];
+// the map and Options the settings (which also open the map and parts, and get a stuck bike out).
+// In a menu, nav says what moves the focus: the d-pad or the left stick, repeating while held.
+const padWas = [], padRepeat = {};
 function readPad() {
   const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
   if (!pad) return null;
   const B = i => pad.buttons[i]?.value ?? 0;
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
   const curve = v => Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.6;   // dead middle, gentle near it
+  const repeat = (key, down) => {        // true on the press, then after 0.4 s every 0.09 s while held
+    const now = performance.now(), next = padRepeat[key];
+    if (!down) { delete padRepeat[key]; return false; }
+    if (next === undefined) { padRepeat[key] = now + 400; return true; }
+    if (now < next) return false;
+    padRepeat[key] = now + 90;
+    return true;
+  };
   const busy = workshop.isOpen() || bigmap.isOpen();
   if (activities.busy()) {                            // off the bike: Circle gets back on; nothing else here applies
     if (hit(1)) activities.quit();
     return { aim: { x: curve(pad.axes[0] || 0), y: -curve(pad.axes[1] || 0), held: B(0) > 0.5 }, pad };
   }
-  if (hit(9) && !busy) settings.isOpen() ? settings.close() : settings.open();
+  if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
+    if (busy || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
+    else settings.open();
+  }
   if (hit(17) && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
   if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (hit(11)) bike.auto = true;
-  const up = hit(12), down = hit(13), nav = { up, down, left: hit(14), right: hit(15), cross: hit(0) };
-  if ((nav.left || nav.right) && !busy && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : activities.action();   // d-pad left or right: talk to the shopkeeper, or play, shoot or brew
+  const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
+  const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
+  const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
+    left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
+    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1 };
+  if ((left || right) && !busy && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : activities.action();   // d-pad left or right: talk to the shopkeeper, or play, shoot or brew
   // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
   // moves in a circle, so pushed diagonally it reads only 0.7 each way: stretch that out to a square,
   // and give full power from a third of the way forward, so steering hard does not let off the pedals.
-  const rx = pad.axes[0] || 0, ry = pad.axes[1] || 0, big = Math.max(Math.abs(rx), Math.abs(ry));
+  const rx = sx, ry = sy, big = Math.max(Math.abs(rx), Math.abs(ry));
   const stretch = big > 0.05 ? Math.hypot(rx, ry) / big : 1, ax = Math.max(-1, Math.min(1, rx * stretch)), ay = Math.max(-1, Math.min(1, ry * stretch));
-  return { pedal: Math.max(B(0), Math.min(1, (-ay - 0.2) / 0.35)), back: Math.max(0, (ay - 0.4) / 0.6), front: B(6), rear: B(7), steer: curve(ax), lean: curve(ay), hop: hit(1) ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
-    stand: B(2) > 0.5 ? 1 : 0, walk: B(3) > 0.5 ? 1 : 0, shift: hit(5) - hit(4), shiftFront: up - down, nav,
+  return { pedal: Math.max(B(0), Math.min(1, (-ay - 0.2) / 0.35)), back: Math.max(0, (ay - 0.4) / 0.6), front: B(6), rear: B(7), steer: curve(ax), lean: curve(ay), hop: circle ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
+    stand: B(2) > 0.5 ? 1 : 0, walk: B(3) > 0.5 ? 1 : 0, shift: r1 - l1, shiftFront: up - down, nav,
+    move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
     lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), pad };
 }
 const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
@@ -492,28 +519,46 @@ function travelSpots() {
   for (const i of state.summits) spots.push({ x: world.SUMMITS[i].x + 3, z: world.SUMMITS[i].z, heading: 0, name: `the ${world.SUMMITS[i].asl} m summit` });
   return spots.concat(activities.spots());
 }
-// A click on the full map: on a marker it travels there, on the waypoint it clears it, anywhere else it sets one.
-function mapClick(p) {
+// What a click on the full map does: on a marker it travels there, on the waypoint it clears it,
+// anywhere else it sets one. Returns { spot } (somewhere to travel to), { clear: true } or { set: true }.
+function mapTarget(p) {
   const near = (q, r) => Math.hypot(p.x - q.x, p.z - q.z) < r;
+  if (state.waypoint && near(state.waypoint, 30)) return { clear: true };
   const spot = travelSpots().find(s => near(s.mark ? { x: s.mark[0], z: s.mark[1] } : s, 35));
-  if (state.waypoint && near(state.waypoint, 30)) return setWaypoint(null);
+  return spot ? { spot } : { set: true };
+}
+function mapClick(p) {
+  const { spot, clear } = mapTarget(p);
+  if (clear) return setWaypoint(null);
   if (!spot) return setWaypoint(p);
-  let { x, z } = spot;
-  for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = spot.x + r; z = spot.z + r; }   // step clear of any tree
-  Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: spot.heading, wheelie: 0 });
+  putBike(spot.x, spot.z, spot.heading);
+  bigmap.close();
+  toast(`Travelled to ${spot.name}.`);
+}
+// Puts the bike down at (x, z), stopped, stepping clear of any tree.
+function putBike(x0, z0, heading) {
+  let x = x0, z = z0;
+  for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = x0 + r; z = z0 + r; }
+  Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading, steer: 0, wheelie: 0, wheelieRate: 0, grounded: true, walking: false });
   sprint = null;
   ghost.cancel();
   activities.cancelRun();
   firstFrame = true;
-  bigmap.close();
-  toast(`Travelled to ${spot.name}.`);
 }
-
+// Stuck in a pond, wedged in the trees or at the foot of a bank too steep to climb: back to the nearest clear path.
+function unstick() {
+  const r = world.rescue(bike.x, bike.z);
+  if (!r) return toast('There is no path to go back to.');
+  putBike(r.x, r.z, r.heading);
+  stuckFor = 0;
+  toast(`Back on ${world.trailAt(r.x, r.z, 30) || 'the nearest path'}.`);
+}
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 addEventListener('keydown', e => {
   sound.start();
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
   keys[e.code] = true;
+  if (activities.busy() && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) talkTo() >= 0 ? openParts('shop') : activities.action();   // talk to the shopkeeper, or play, shoot or brew
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
@@ -529,6 +574,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit1') tap.shiftFront = -1;
   if (e.code === 'Digit2') tap.shiftFront = 1;
   if (e.code === 'KeyG') bike.auto = true;
+  if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) unstick();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('pointerdown', () => sound.start());
@@ -545,6 +591,8 @@ resize();
 const camGoal = new THREE.Vector3();
 let last = performance.now(), firstFrame = true, wheelieRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
 let sinceTune = 0, sinceSave = 0, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
+let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
 
 renderer.setAnimationLoop(now => {
@@ -554,10 +602,28 @@ renderer.setAnimationLoop(now => {
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen()) sound.quiet();   // a paused world makes no noise
   if (settings.isOpen()) return settings.frame(pad);
-  if (workshop.isOpen()) return workshop.frame(dt);   // the world waits while you build
-  if (bigmap.isOpen()) {                              // ...and while you read the map
+  if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
+  if (!bigmap.isOpen()) mapCursor = null;
+  else {                                              // ...and while you read the map
+    if (pad) {                                        // on the controller a cursor stands in for the mouse
+      mapCursor ??= { x: bike.x, z: bike.z };
+      const k = world.HALF * 0.9 * dt;                // full stick crosses the map in a little over two seconds
+      mapCursor.x = Math.max(-world.HALF, Math.min(world.HALF, mapCursor.x + pad.move[0] * k));
+      mapCursor.z = Math.max(-world.HALF, Math.min(world.HALF, mapCursor.z + pad.move[1] * k));
+      if (pad.nav.l1 || pad.nav.r1) {                 // L1 and R1 jump between the places you can travel to
+        const spots = travelSpots().map(s => s.mark ? { x: s.mark[0], z: s.mark[1] } : s);
+        const now = spots.findIndex(s => Math.hypot(s.x - mapCursor.x, s.z - mapCursor.z) < 1);
+        const to = spots[((now < 0 ? (pad.nav.r1 ? -1 : 0) : now) + (pad.nav.r1 ? 1 : -1) + spots.length) % spots.length];
+        if (to) mapCursor = { x: to.x, z: to.z };
+      }
+      if (pad.nav.cross) mapClick({ ...mapCursor });
+      if (pad.nav.circle) bigmap.close();
+      if (!bigmap.isOpen()) return;
+      const t = mapTarget(mapCursor);
+      mapCursor.label = t.spot ? `Cross: travel to ${t.spot.name}` : t.clear ? 'Cross: clear the waypoint' : 'Cross: set a waypoint here';
+    }
     const done = Object.keys(state.best).length;
-    return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`);
+    return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
   }
   if (activities.busy()) {                            // off the bike: the bike waits, and the keys aim
     sound.quiet();
@@ -587,7 +653,21 @@ renderer.setAnimationLoop(now => {
     input.shiftFront = input.shiftFront || pad.shiftFront;
   }
   const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz);
+  // Weather: a shower every eight to fourteen minutes, two to four minutes long. Rain soaks the trails
+  // in a minute and a half; they take five minutes to dry. ?rain starts one at once (for testing).
+  const W = state.weather;
+  if ((W.next -= dt) <= 0 || (firstFrame && /rain/.test(location.search) && !W.raining)) {
+    W.raining = !W.raining;
+    W.next = W.raining ? 120 + Math.random() * 120 : 480 + Math.random() * 360;
+    toast(W.raining ? 'Rain is coming in. The trails will get slick: knobby tyres help.' : 'The rain has stopped. The trails will dry out.');
+  }
+  W.wet = Math.max(0, Math.min(1, W.wet + dt * (W.raining ? 1 / 90 : -1 / 300)));
+  bike.wet = W.wet;
   stepBike(bike, input, dt, world);
+  if (bike.trick) {                                   // a trick landed: a cap for each
+    earn(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick);
+    bike.trick = '';
+  }
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   poseBike(bikeMesh, bike, input.pedal > 0.1, dt);
@@ -611,6 +691,12 @@ renderer.setAnimationLoop(now => {
     sound.land(hard);
     rumble(pad?.pad, hard, hard * 0.6, 120);
     camKick = hard * 0.22;
+    if (bike.rimStrike) { sound.bonk(); toast('Rim strike! Too soft for that landing.'); }   // the tyre bottomed out
+    const before = state.true ?? 1;              // a hard landing (or a rim strike) can knock the wheels out of true
+    if (knock(state, bike.impact + (bike.rimStrike ? 2 : 0), bike.tune.wheel) && before >= 0.85 && state.true < 0.85) {
+      toast('That landing bent a wheel: it rubs the brakes now. Any workshop can true it.');
+      bike.tune = tuneNow();
+    }
     if (airTime >= 0.9) earn(1, `Big air, ${airTime.toFixed(1)} s!`);
   }
   airTime = bike.grounded ? 0 : airTime + dt;
@@ -644,9 +730,13 @@ renderer.setAnimationLoop(now => {
     if (far < 160) yards[i] ??= buildYard(i);
     if (far < 20 && yards[i]) yards[i].keeper.rotation.y = Math.atan2(bike.x - w.keeper[0], bike.z - w.keeper[1]);
   });
-  const talk = talkTo(), offer = talk >= 0 ? 'talk to the shopkeeper' : activities.prompt();
-  promptEl.textContent = offer ? `Enter${pad ? ' or d-pad left/right' : ''}: ${offer}` : '';
-  promptEl.classList.toggle('show', !!offer);
+  // Stuck: in the water, or trying to go and going nowhere, for a few seconds. Say how to get out.
+  const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
+  stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
+  const talk = talkTo(), stuck = stuckFor > 3, offer = talk >= 0 ? 'talk to the shopkeeper' : activities.prompt();
+  promptEl.textContent = offer ? `Enter${pad ? ' or d-pad left/right' : ''}: ${offer}`
+    : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
+  promptEl.classList.toggle('show', !!offer || stuck);
 
   // Workshops: hidden ones are discovered by riding up to them.
   const at = nearWorkshop();
@@ -709,6 +799,13 @@ renderer.setAnimationLoop(now => {
   camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
   camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
   camera.position.y -= camKick;                      // a landing knocks the camera down for a moment
+  // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
+  const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
+  if (shake > 0.05) {
+    camera.position.y += (Math.random() - 0.5) * 0.06 * shake;
+    camera.position.x += (Math.random() - 0.5) * 0.03 * shake;
+    if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
+  }
   camKick *= Math.exp(-9 * dt);
   camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
@@ -716,18 +813,34 @@ renderer.setAnimationLoop(now => {
 
   sun.position.set(bike.x + 50, bike.y + 80, bike.z + 30);
   sun.target.position.set(bike.x, bike.y, bike.z);
+  shower += ((state.weather.raining ? 1 : 0) - shower) * Math.min(1, dt / 8);
+  rain.visible = shower > 0.02;
+  if (rain.visible) {
+    const P = rainGeo.attributes.position.array, fall = dt * 14;
+    for (let i = 0; i < P.length; i += 6) { P[i + 1] -= fall; P[i + 4] -= fall; if (P[i + 1] < 0) { P[i + 1] += 20; P[i + 4] += 20; } }
+    rainGeo.attributes.position.needsUpdate = true;
+    rain.position.set(camera.position.x, camera.position.y - 8, camera.position.z);
+    rain.material.opacity = 0.55 * shower;
+  }
+  scene.background.copy(SKY_CLEAR).lerp(SKY_RAIN, shower * 0.8);
+  scene.fog.color.copy(scene.background);
+  scene.fog.near = 90 - 40 * shower; scene.fog.far = 280 - 90 * shower;
+  sun.intensity = 2.4 - 1.2 * shower;
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
   camera.fov += (58 + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed
   camera.updateProjectionMatrix();
-  if (bike.wheelie > 0.15) wheelieRun += speed * dt;
+  if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
-    if (wheelieRun >= 25 && !bike.looped) earn(Math.min(3, Math.floor(wheelieRun / 25)), `Wheelie, ${wheelieRun.toFixed(0)} m!`);
-    wheelieRun = 0;
+    // A manual (front up with no pedalling the whole way) pays every 15 m; a wheelie every 25 m.
+    const each = pedalledUp ? 25 : 15, kind = pedalledUp ? 'Wheelie' : 'Manual';
+    if (wheelieRun >= each && !bike.looped) earn(Math.min(3, Math.floor(wheelieRun / each)), `${kind}, ${wheelieRun.toFixed(0)} m!`);
+    wheelieRun = 0; pedalledUp = false;
   }
-  const doing = bike.looped ? bike.crash : airTime > 0.15 ? 'air!' : wheelieRun ? `wheelie ${wheelieRun.toFixed(0)} m`
+  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
+    : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!'
     : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
-  hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${doing && ' · ' + doing}`;
+  hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${state.weather.wet > 0.5 ? ', wet' : state.weather.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, activities.ride(dt), trail,
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,

@@ -4,29 +4,36 @@ import { state, save } from './game.js';
 import { MAPS, MAP_ID, chooseMap } from './maps.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or stopped with a stove: play, shoot, brew'],
-  ['Shift', 'Stand'], ['Z', 'Lean back (wheelie)'], ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike'],
-  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike'], ['I · M · Esc', 'Parts · map · settings']];
-const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal; back to lean back, or to back up when stopped'],
-  ['Right stick', 'Camera'], ['Square', 'Stand'], ['Circle', 'Hop (hold for a full one, tap for a small one)'], ['Triangle', 'Walk the bike'], ['D-pad left · right', 'Talk to a shopkeeper; play, shoot, brew'],
-  ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Off the bike', 'Left stick aim · hold Cross to throw · Circle back on the bike'], ['Create · Touchpad · Options', 'Parts · map · settings']];
+  ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
+  ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down (dab) to catch a slide'],
+  ['C held hard', 'Stoppie; steer while up on the front wheel to nose-pivot'],
+  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike']];
+const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal; back to lean back (wheelie, or a manual when coasting), or to back up when stopped'],
+  ['Right stick', 'Camera'], ['Square', 'Stand; tap it into a dip to pump; held in the air, steer for a tabletop'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
+  ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper; play, shoot, brew'],
+  ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Create · Touchpad · Options', 'Parts · map · settings (Options also closes them)'],
+  ['In the parts', 'D-pad or left stick to move, L1 R1 to change tab, Cross to pick, Triangle to tune up, Square to play the build, right stick to turn the bike, Circle to close'],
+  ['Off the bike', 'Left stick aim · hold Cross to throw · Circle back on the bike'],
+  ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 
-// bike is the physics bike (for its automatic gears); sound has setVolume(). Returns
+// bike is the physics bike (for its automatic gears); sound has setVolume(); actions has map(), parts()
+// and unstick(), for the buttons at the top that the controller can reach. Returns
 // { isOpen, open, close, frame(pad) }: frame is called every frame while open, with the controller's
 // state (or null), so the screen can be worked from the controller.
-export function createSettings({ bike, sound }) {
+export function createSettings({ bike, sound, actions }) {
   const el = document.getElementById('settings');
   el.innerHTML = `<div>
     <h2>Settings</h2>
     <p class="pad"></p>
+    <div class="do"><button data-do="close">Back to riding</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="unstick">Stuck? Back to a path</button></div>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
-    <button>Back to riding</button>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation)', PAD)}</div>
-    <small>On the controller: D-pad up and down to move, Cross to switch, left and right for volume, Options to close.</small>
+    <small>On the controller: D-pad up and down to move, Cross to choose, left and right for volume, Circle or Options to close.</small>
   </div>`;
   const status = el.querySelector('.pad'), rows = [...el.querySelectorAll('[data-opt], button')];
   const opt = name => el.querySelector(`[data-opt=${name}]`);
@@ -61,12 +68,15 @@ export function createSettings({ bike, sound }) {
       if (!pad) return;
       const n = pad.nav, row = rows[focus], name = row.dataset.opt;
       if (n.up || n.down) { focus = (focus + (n.down ? 1 : -1) + rows.length) % rows.length; show(); }
-      if (n.cross && !name) api.close();
+      if (n.circle) return api.close();
+      if (n.cross && row.dataset.do) return act(row.dataset.do);
       if (n.cross && name === 'map') { const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
       else if (n.cross && name && name !== 'volume') set(name, !row.checked);
       if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
     },
   };
-  el.querySelector('button').addEventListener('click', api.close);
+  // The buttons at the top: back to riding, the map, the parts, and out of a pond or a thicket.
+  const act = what => { api.close(); if (what !== 'close') actions[what](); };
+  el.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => act(b.dataset.do)));
   return api;
 }

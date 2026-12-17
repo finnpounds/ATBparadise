@@ -1,13 +1,14 @@
 // The full map: the whole world north-up, opened with M. Click a marker to travel to it, click
-// elsewhere to drop a waypoint, and point at a trail to see its name.
+// elsewhere to drop a waypoint, and point at a trail to see its name. On a controller a cursor does the pointing.
 import * as world from './world.js';
 
 // map is the minimap's picture of the world (one pixel per metre). onClick is called with the
-// { x, z } clicked. Returns { isOpen, open, close, draw(bike, marks, waypoint, summary) }.
+// { x, z } clicked. Returns { isOpen, open, close, draw(bike, marks, waypoint, summary, cursor) }: cursor,
+// when a controller is in use, is { x, z, label }, label saying what Cross would do there.
 export function createBigMap(map, onClick) {
   const el = document.getElementById('bigmap');
-  el.innerHTML = '<canvas></canvas><p></p><small>Click a marker to travel there · click anywhere else to set a waypoint, and again to clear it · M or Esc to close</small>';
-  const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), ctx = canvas.getContext('2d');
+  el.innerHTML = '<canvas></canvas><p></p><small></small>';
+  const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), help = el.querySelector('small'), ctx = canvas.getContext('2d');
   let open = false, size = 0, hover = '';
 
   // Where on the world a mouse event points.
@@ -25,7 +26,7 @@ export function createBigMap(map, onClick) {
     isOpen: () => open,
     open() { open = true; el.hidden = false; },
     close() { open = false; el.hidden = true; },
-    draw(bike, marks, waypoint, summary) {
+    draw(bike, marks, waypoint, summary, cursor) {
       const css = Math.min(innerWidth - 32, innerHeight - 110), px = Math.round(css * Math.min(devicePixelRatio, 2));
       if (px !== size) { size = canvas.width = canvas.height = px; canvas.style.width = canvas.style.height = css + 'px'; }
       const k = px / (2 * world.HALF), dot = px / 110;        // pixels per metre; the size of a marker
@@ -54,7 +55,22 @@ export function createBigMap(map, onClick) {
       ctx.closePath();
       ctx.fillStyle = '#fff'; ctx.strokeStyle = '#222';
       ctx.fill(); ctx.stroke();
-      caption.textContent = [hover, summary].filter(Boolean).join(' · ');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (cursor) {                           // the controller's cursor: a ring with a cross through it
+        const x = (cursor.x + world.HALF) * k, y = (cursor.z + world.HALF) * k;
+        ctx.lineWidth = dot / 2.5;
+        for (const [color, w] of [['#1d1d1f', 1.8], ['#fff', 1]]) {
+          ctx.strokeStyle = color; ctx.lineWidth = dot / 2.5 * w;
+          ctx.beginPath();
+          ctx.arc(x, y, dot * 2.2, 0, 6.283);
+          ctx.moveTo(x - dot * 3.4, y); ctx.lineTo(x - dot * 1.2, y); ctx.moveTo(x + dot * 1.2, y); ctx.lineTo(x + dot * 3.4, y);
+          ctx.moveTo(x, y - dot * 3.4); ctx.lineTo(x, y - dot * 1.2); ctx.moveTo(x, y + dot * 1.2); ctx.lineTo(x, y + dot * 3.4);
+          ctx.stroke();
+        }
+      }
+      caption.textContent = [cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover, cursor?.label, summary].filter(Boolean).join(' · ');
+      help.textContent = cursor ? 'Left stick or d-pad moves the cursor · L1 R1 jump between places · Cross travels or sets a waypoint · Circle closes'
+        : 'Click a marker to travel there · click anywhere else to set a waypoint, and again to clear it · M or Esc to close';
     },
   };
 }

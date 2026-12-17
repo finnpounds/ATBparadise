@@ -15,6 +15,10 @@ const HUG = 0.06;       // m: how far the ground can drop away from a rolling bi
 const WADDLE = 1.0;     // m/s: backing up astride the bike, feet on the ground
 const STROLL = 1.8;     // m/s: walking beside the bike on purpose (input.walk)
 const WHEEL = 0.335;    // wheel radius in metres, for turning road speed into crank speed
+const ROLL = 3.6;       // rad/s: how fast the rider can tip the bike into a lean (and out of it)
+const PUMP = 0.45;      // share of the extra weight in a dip that a well-timed push turns into speed
+const PUMP_TIME = 0.35; // s: one push of the legs, from pressing stand
+const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses to bumps (per v² per 1/m of curvature)
 
 // What the parts on the bike change. This one rides like the bike before parts existed.
 // roll and grip multiply the surface's numbers (hard = pavement, loose = everything else);
@@ -24,7 +28,11 @@ const WHEEL = 0.335;    // wheel radius in metres, for turning road speed into c
 // aero scales air drag; brake is m/s².
 export const G_PUSH = { G, PUSH };
 export const NEUTRAL = { rollHard: 1, rollLoose: 1, gripHard: 1, gripLoose: 1, rings: [38],
-  cogs: [47.5, 36.63, 28.25, 21.79, 16.81, 12.96, 10], shiftTime: 0, eff: 1, aero: 1, brake: 7 };
+  cogs: [47.5, 36.63, 28.25, 21.79, 16.81, 12.96, 10], shiftTime: 0, eff: 1, aero: 1, brake: 7,
+  quick: 1, lift: 1, wheelbase: WHEELBASE, soft: 1, rimHit: 7, knob: 0.8 };
+// quick scales how fast the bike tips into a turn (steep head angle, little trail, short wheelbase: quick);
+// lift how easily the front comes up (short chainstays: easy); soft how much of the trail's chatter reaches
+// the rider (fat tyres: less).
 
 export function createBike(x, z, heading, world, tune = NEUTRAL) {
   return {
@@ -44,6 +52,14 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     impact: 0,          // m/s downward on the step the bike lands; 0 otherwise
     missed: 0,          // counts shifts asked for while coasting, which a derailleur cannot make
     stalled: 0,         // seconds spent pedalling and going nowhere
+    pump: 0, standWas: false,   // seconds left in a push of the legs (pumping), and whether stand was held last step
+    chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
+    nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
+    table: 0, tableMost: 0,             // a tabletop in the air: how far the bike is laid over (rad), and the most this jump
+    slide: 0, dab: false,               // seconds the tyres have been sliding sideways; a foot down to save it
+    manual: false,                      // the front is up with the pedals still: a manual, not a wheelie
+    trick: '',          // set on the step a trick is finished ('tabletop', 'nose-pivot'); the game reads and clears it
+    wet: 0,             // how wet the trails are, 0 dry to 1 soaked; the game sets it
   };
 }
 
@@ -59,7 +75,11 @@ export function stepBike(b, input, dt, world) {
   let vf = b.vx * fx + b.vz * fz;                      // speed along the bike
   b.surface = world.surfaceAt(b.x, b.z);
   const surf = world.SURFACES[b.surface], T = b.tune, hard = b.surface === 'road' || b.surface === 'rock';   // slickrock grips like pavement
-  const roll = surf.roll * (hard ? T.rollHard : T.rollLoose), grip = surf.grip * (hard ? T.gripHard : T.gripLoose);
+  // Wet trails: loose ground loses grip (knobby tyres shed the mud and keep more of it), pavement and
+  // rock a little, and everything soft drags more; mud most of all.
+  const wet = b.wet || 0;
+  const roll = surf.roll * (hard ? T.rollHard : T.rollLoose) * (1 + wet * (b.surface === 'mud' || b.surface === 'grass' ? 0.5 : hard ? 0 : 0.2));
+  const grip = surf.grip * (hard ? T.gripHard : T.gripLoose) * (1 - wet * (hard ? 0.15 : 0.38 - 0.2 * (T.knob ?? 0.8)));
 
   // Two brakes. The front does most of the stopping; the rear is half as strong and locks into a
   // skid when pulled all the way. input.brake pulls both, the rear gently.
@@ -112,7 +132,11 @@ export function stepBike(b, input, dt, world) {
     else if (now > want * 1.08 && b.ring > 0) { change(true, -1); match(); }
   }
   b.ratio = R[b.ring] / C[b.cog];
-  const walking = !!input.walk && b.grounded;
+  // Walk at speed and the rider puts a foot down instead: a dab, which drags speed off and catches a
+  // slide. Below a jog it is getting off and walking.
+  const dab = !!input.walk && b.grounded && Math.abs(vf) > 2.5 && !b.walking;
+  b.dab = dab;
+  const walking = !!input.walk && b.grounded && !dab;
   b.walking = walking;
   b.stand = input.stand || walking ? 1 : 0;
   b.looped = Math.max(0, b.looped - dt);
@@ -121,9 +145,19 @@ export function stepBike(b, input, dt, world) {
   // it the bike wants to go over backwards. Pedalling with the weight back lifts the front, the
   // rear brake brings it down, and leaning trims it. Too far and the rider loops out off the back.
   const lean = input.lean ?? (input.wheelie ? 1 : 0);
-  if (b.grounded && (b.wheelie > 0 || (lean > 0.3 && input.pedal && vf > 1))) {
+  // A manual: coasting, the rider shoves the bike forward and hangs the hips back, and the front comes
+  // up with no pedalling. Its balance point is lower (about 25 degrees, held by how far back the rider
+  // leans), bumps knock it about, and it dies as the speed bleeds away.
+  b.manual = b.grounded && !input.pedal && (b.wheelie > 0 || (lean > 0.5 && vf > 2.5 && !b.nose));
+  if (b.manual) {
+    const target = 0.45 * Math.max(0, lean) * T.lift * Math.max(0, Math.min(1, (vf - 1.5) / 2));
+    const push = 30 * (target - b.wheelie) - 7 * b.wheelieRate - rear * 14;
+    b.wheelieRate += push * dt;
+    b.wheelie = Math.max(0, b.wheelie + b.wheelieRate * dt);
+    if (b.wheelie === 0) b.wheelieRate = 0;
+  } else if (b.grounded && (b.wheelie > 0 || (lean > 0.3 && input.pedal && vf > 1))) {
     const off = b.wheelie - 0.8;        // the pull away from the balance point is gentle near it and strong far from it
-    const push = Math.max(-3.5, off * Math.abs(off) * 12) + (lean > 0.3 ? input.pedal * 6 * lean : 0) + lean * 1.2 - rear * 14 - b.wheelieRate * 2.5;
+    const push = Math.max(-3.5, off * Math.abs(off) * 12) + (lean > 0.3 ? input.pedal * 6 * lean * T.lift : 0) + lean * 1.2 - rear * 14 - b.wheelieRate * 2.5;
     b.wheelieRate += push * dt;
     b.wheelie = Math.max(0, b.wheelie + b.wheelieRate * dt);
     if (b.wheelie === 0) b.wheelieRate = 0;
@@ -131,12 +165,54 @@ export function stepBike(b, input, dt, world) {
   if (b.wheelie > 1.25) { b.wheelie = b.wheelieRate = 0; b.looped = 1.5; b.crash = 'looped out!'; b.vx *= 0.4; b.vz *= 0.4; vf *= 0.4; }
   // Grabbing a fistful of front brake on a steep descent sends the rider over the bars.
   if (front > 0.95 && b.pitch < -0.22 && vf > 5 && b.grounded && !b.looped) { b.looped = 1.5; b.crash = 'over the bars!'; b.vx *= 0.3; b.vz *= 0.3; vf *= 0.3; }
+  // A stoppie (endo): hard on the front brake, the bike pitches up onto its front wheel once the
+  // braking outweighs the rider's weight behind the front axle (about 0.6 g; less on a short bike, more
+  // downhill). Leaning forward (the stick pushed past full pedal) tips it further. Held up after the bike
+  // stops, steering pivots it round on the front wheel: a nose-pivot. Too far and it's over the bars.
+  if (b.grounded && !walking && !b.wheelie) {
+    const decel = front * Math.min(T.brake, grip * G), tip = G * 0.62 * T.wheelbase / 1.1 * (1 + 2 * Math.min(0, b.pitch));
+    const holding = front > 0.6 && (vf > 0.5 || b.nose > 0.08);
+    const forward = Math.max(0, -lean, front > 0.9 && rear < 0.1 ? 0.7 : 0);   // the front brake alone, pulled hard, is the rider asking for it
+    const target = holding ? Math.min(0.75, Math.max(0, (decel - tip) / 6) + (vf < 0.5 ? b.nose * (1 - 0.8 * dt) : 0) + forward * 0.4) : 0;
+    b.noseRate += (40 * (target - b.nose) - 9 * b.noseRate) * dt;
+    b.nose = Math.max(0, b.nose + b.noseRate * dt);
+    if (b.nose === 0) b.noseRate = Math.max(0, b.noseRate);
+    if (b.nose > 0.85 && !b.looped) { b.looped = 1.5; b.crash = 'over the bars!'; b.nose = b.noseRate = 0; b.vx *= 0.3; b.vz *= 0.3; vf *= 0.3; }
+  } else { b.nose = Math.max(0, b.nose - dt * 3); b.noseRate = 0; }
 
-  const maxSteer = Math.min(0.6, Math.atan(CORNER * WHEELBASE / (vf * vf))) * (b.wheelie > 0.05 ? 0.3 : 1);
-  b.steer += (input.steer * maxSteer - b.steer) * Math.min(1, dt * 8);
-  // rad/s, positive = turning right. Below walking pace the rider can also shuffle the bike
-  // round on the spot, which is the way out after riding into a wall or a tree.
-  const yaw = vf * Math.tan(b.steer) / WHEELBASE * (b.skid ? 1.6 : 1) + input.steer * 1.5 * Math.max(0, 1 - Math.abs(vf));
+  // Steering is leaning. The stick (or key) asks for a lean; the rider tips the bike over at no more
+  // than ROLL rad/s (faster on a quick-handling frame), and the lean sets the turn: tan(lean) = sideways
+  // g. So a turn builds over a fifth of a second instead of snapping, a tap is a gentle correction,
+  // and a quick flick the other way is a real change of direction. At low speed the steering lock
+  // limits the turn instead (asking for less lean), and the rider asks for little more than the tyres
+  // on this surface can hold, so overcooking a corner on grass gives a slide, not a spin.
+  const v = Math.abs(vf), WB = T.wheelbase, LOCK = Math.tan(0.6);
+  const want = input.steer * Math.min(CORNER, grip * G * 1.2, v * v * LOCK / WB) / G;   // tan of the lean asked for
+  const leanWas = b.lean;
+  if (b.grounded && !walking) {
+    const goal = Math.atan(want), most = ROLL * T.quick * dt;
+    b.lean += Math.max(-most, Math.min(most, (goal - b.lean) * Math.min(1, dt * 14)));
+  }
+  // rad/s, positive = turning right, never tighter than the steering lock allows. Below walking pace
+  // the rider can also shuffle the bike round on the spot, the way out after riding into a tree.
+  const lockYaw = v * LOCK / WB;
+  const yaw = Math.max(-lockYaw, Math.min(lockYaw, G * Math.tan(b.lean) / Math.max(v, 0.3))) * (b.skid ? 1.6 : 1) * (b.wheelie > 0.05 ? 0.3 : 1)
+    + input.steer * 1.5 * Math.max(0, 1 - v);
+  // The front wheel, for drawing: the angle that makes this turn, less a flick the other way while
+  // the bike is tipping in (the countersteer that starts every real turn).
+  b.steer = v > 0.3 ? Math.atan(yaw * WB / v) - 0.03 * (b.lean - leanWas) / dt : input.steer * 0.6;
+  // Nose-pivot: up on the front wheel and nearly stopped, steering swings the back round the front
+  // tyre. The bike's middle sits half a wheelbase behind it, so it moves as the bike turns.
+  let pivot = 0;
+  if (b.nose > 0.08 && v < 1.5 && b.grounded) {
+    pivot = input.steer * 2.6 * dt;
+    const half = WB / 2, cx = b.x + fx * half, cz = b.z + fz * half;
+    b.heading -= pivot;
+    b.x = cx - Math.sin(b.heading) * half; b.z = cz - Math.cos(b.heading) * half;
+    fx = Math.sin(b.heading); fz = Math.cos(b.heading);
+    b.pivoted += Math.abs(pivot);
+  }
+  if (b.nose < 0.05) { if (b.pivoted > 1.4) b.trick = 'nose-pivot'; b.pivoted = 0; }
 
   const rise = world.height(b.x + fx * 0.5, b.z + fz * 0.5) - world.height(b.x - fx * 0.5, b.z - fz * 0.5);
   let pitchGoal = Math.atan(rise);
@@ -153,9 +229,18 @@ export function stepBike(b, input, dt, world) {
     vf = b.vx * fx + b.vz * fz;
     let vl = -b.vx * fz + b.vz * fx;                   // sideways slip, along right = (-fz, fx)
 
-    // Tyres cancel sideways slip, but only as fast as the surface can hold.
-    const hold = grip * G * dt * (b.skid ? 0.3 : front > 0.7 && !hard ? 0.6 : 1);   // a locked rear wheel lets the back end swing; hard front braking on loose ground makes the front push
+    // Tyres cancel sideways slip, but only as fast as the surface can hold. A tyre has one budget of
+    // grip for braking and turning together: braking hard leaves little for the corner, so brake
+    // before the turn, not in it.
+    const braked = braking * Math.min(T.brake, grip * G) / (grip * G);
+    const hold = grip * G * dt * (b.skid ? 0.3 : front > 0.7 && !hard ? 0.6 : 1)   // a locked rear wheel lets the back end swing; hard front braking on loose ground makes the front push
+      * Math.sqrt(Math.max(0.2, 1 - braked * braked));
     vl -= Math.max(-hold, Math.min(hold, vl));
+    // A slide that goes on too long (more than half a second crossed up past 22 degrees) washes out, unless the rider dabs a foot to catch it. A skid is
+    // on purpose and the rider's weight is on it, so it doesn't count.
+    if (dab) { vl *= Math.exp(-10 * dt); b.slide = 0; }
+    b.slide = Math.abs(vl) > 0.4 * Math.hypot(vf, vl) && Math.hypot(vf, vl) > 3 && !b.skid ? b.slide + dt : Math.max(0, b.slide - 2 * dt);   // sliding at over 22 degrees
+    if (b.slide > 0.45 && !b.looped) { b.looped = 1.5; b.crash = 'washed out!'; b.slide = 0; vl *= 0.2; vf *= 0.3; }
 
     // Drive is limited by power, by how hard the lowest gear lets the rider push, and by traction.
     // Past the speed where the top gear spins out, pedalling adds nothing.
@@ -165,17 +250,29 @@ export function stepBike(b, input, dt, world) {
           grip * G * (b.stand && !hard ? 0.75 : 1) / T.eff)        // out of the saddle the back tyre bites less on loose ground
         * T.eff * (b.shifting ? 0.3 : 1)
         * (1 + (b.stand ? 0.25 : 0.12) * Math.cos(2 * b.crank)) : 0;   // power comes in two surges per turn of the cranks
+    // The shape of the ground under the bike: curvature along the way it points, 1/m, positive in a dip.
+    const h0 = world.height(b.x, b.z), bend = (world.height(b.x + fx * 1.5, b.z + fz * 1.5) - 2 * h0 + world.height(b.x - fx * 1.5, b.z - fz * 1.5)) / 2.25;
+    const press = Math.max(-G, Math.min(G, vf * vf * bend));   // extra weight (or lightness) the dip (or crest) puts on the bike, m/s²
+    // Pumping: a push of the legs (pressing stand) as the bike drops into a dip turns that extra weight
+    // into speed, as on a pump track; the same push over a crest costs speed. Holding stand does not
+    // keep pushing: each push is one stroke of the legs.
+    if (input.stand && !b.standWas && !walking) b.pump = PUMP_TIME;
+    const pumped = b.pump > 0 ? PUMP * press : 0;
+    // Chatter: on a rigid bike every bump costs a little speed and shakes the rider. Standing lets the
+    // legs soak most of it up; fat soft tyres soak up some.
+    b.chatter = Math.abs(press) * (b.stand ? 0.35 : 1) * T.soft;
     const before = vf;
-    vf += (input.pedal * drive - G * Math.sin(pitchGoal)) * dt;
+    if (dab) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3.5 * dt);   // a dragged foot
+    vf += (input.pedal * drive - G * Math.sin(pitchGoal) + pumped) * dt;
 
     const back = input.back || 0;                      // the stick pulled back, 0 to 1
-    if ((braking > 0.1 && vf <= 0 || back > 0 && vf <= 1.5) && !asked) {   // at a crawl the stick puts the feet down first
+    if ((braking > 0.1 && vf <= 0 || back > 0 && vf <= 1.5) && !asked && b.nose < 0.05) {   // at a crawl the stick puts the feet down first
       vf = Math.max(vf - 3 * dt, -WADDLE * (back || 1));   // stopped, with the stick back or a brake held: waddle it backwards
       b.backing = vf < -0.05;                          // feet down, for the animation
       b.skid = false;                                  // stepping it back is not a slide
     } else {
       // Rolling drag, air drag and brakes only ever slow the bike; they never reverse it.
-      const resist = (roll + AERO * T.aero * (1 + 0.25 * b.stand) * vf * vf + braking * Math.min(T.brake, grip * G)
+      const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + CHATTER * b.chatter * Math.abs(vf) + AERO * T.aero * (1 + 0.25 * b.stand) * vf * vf + braking * Math.min(T.brake, grip * G)
         + (b.skid ? (b.stand ? 0.28 : 0.5) * grip * G : 0)) * dt;   // standing takes weight off the locked wheel, so it slides farther
       vf = Math.abs(vf) <= resist ? 0 : vf - Math.sign(vf) * resist;
       if (input.pedal) vf = Math.max(vf, Math.min(WALK, before + 3 * dt));   // hike-a-bike: never stuck
@@ -183,10 +280,19 @@ export function stepBike(b, input, dt, world) {
 
     b.vx = fx * vf - fz * vl;
     b.vz = fz * vf + fx * vl;
-    b.lean += (Math.max(-0.6, Math.min(0.6, Math.atan(vf * yaw / G))) - b.lean) * Math.min(1, dt * 6);
   } else {
     pitchGoal = Math.atan2(b.vy, Math.hypot(b.vx, b.vz)); // in the air the nose follows the arc
+    // In the air the rider can twist the bike to line up the landing, but not change where it is
+    // going: land crossed up and the tyres have to scrub the difference off.
+    // Holding stand in the air turns the steer into a tabletop instead: the bike laid flat sideways.
+    const goal = input.stand ? input.steer * 1.2 : 0;
+    b.table += (goal - b.table) * Math.min(1, dt * (goal ? 6 : 12));
+    b.tableMost = Math.max(b.tableMost, Math.abs(b.table));
+    if (!input.stand) b.heading -= input.steer * 1.4 * dt;
+    b.chatter = 0;
   }
+  b.pump = Math.max(0, b.pump - dt);
+  b.standWas = !!input.stand;
   b.pitch += (pitchGoal - b.pitch) * Math.min(1, dt * 12);
 
   // Move, and stop at the edge of the world.
@@ -212,8 +318,23 @@ export function stepBike(b, input, dt, world) {
   // ground until it has floated HUG clear of it. A real crest carries it past that and it flies.
   const contact = b.y <= ground;
   b.grounded = contact || (!wasAir && !b.hopping && b.y - ground < HUG);
-  b.impact = b.grounded && wasAir ? Math.max(0, -b.vy) : 0;
-  if (b.impact > 5.5) { b.vx *= 0.88; b.vz *= 0.88; }     // a heavy landing scrubs speed
+  b.impact = 0;
+  if (b.grounded && wasAir) {
+    // Landing: the part of the speed square to the ground is the impact; the part along it is kept.
+    // Touching down on a downslope (the landing ramp, the back of a roller) keeps nearly all of it and
+    // can even add some; landing flat hurts; landing on an upslope (casing it) throws speed away.
+    const vh = Math.hypot(b.vx, b.vz), ux = vh > 0.1 ? b.vx / vh : fx, uz = vh > 0.1 ? b.vz / vh : fz;
+    const s = world.height(b.x + ux * 0.5, b.z + uz * 0.5) - world.height(b.x - ux * 0.5, b.z - uz * 0.5), n = Math.hypot(1, s);
+    const along = (vh + b.vy * s) / n;
+    b.impact = Math.max(0, (s * vh - b.vy) / n);
+    // A landing harder than the tyres can take bottoms the rim out (soft tyres sooner): it costs more speed.
+    b.rimStrike = b.impact > T.rimHit;
+    // Land still laid over from a tabletop and the bike washes out; land it straight and it's a trick.
+    if (Math.abs(b.table) > 0.45 && !b.looped) { b.looped = 1.5; b.crash = 'landed sideways!'; b.vx *= 0.4; b.vz *= 0.4; }
+    else if (b.tableMost > 0.7) b.trick = 'tabletop';
+    b.table = 0; b.tableMost = 0;
+    if (vh > 0.1) { const k = Math.max(0, along) / vh * (b.rimStrike ? 0.8 : b.impact > 5.5 ? 0.88 : 1); b.vx *= k; b.vz *= k; }   // a heavy landing scrubs speed too
+  }
   if (contact) {
     b.y = ground;
     // The ground's rise rate, but never steeper than 45 degrees' worth: a sudden step (a kerb, the
