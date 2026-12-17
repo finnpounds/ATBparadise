@@ -178,6 +178,14 @@ export function createSound() {
     coin() { blip({ type: 'sine', freq: 1320, to: 1980, len: 0.12, vol: 0.16 }); },
     go() { [0, 0.14].forEach(at => blip({ type: 'square', at, freq: 880, len: 0.09, vol: 0.12 })); },
     bonk() { blip({ type: 'sine', freq: 160, to: 70, len: 0.1, vol: 0.35 }); },
+    // Off the bike: a disc leaving the hand, a disc in the chains, a stone hitting a tin can, the
+    // slingshot's band, a splash, and a camp stove lighting.
+    whoosh() { blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
+    chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
+    clank() { blip({ type: 'triangle', freq: rnd(1100, 1400), to: 700, len: 0.18, vol: 0.2 }); blip({ noise: true, freq: 2500, len: 0.04, vol: 0.12 }); },
+    snap() { blip({ type: 'sine', freq: 240, to: 90, len: 0.08, vol: 0.25 }); },
+    splash() { blip({ noise: true, freq: 400, len: 0.4, vol: 0.18 }); },
+    stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 
     // How loud the output is right now (0 is silence), for checking that sound is being made.
     level() {

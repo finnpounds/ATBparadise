@@ -44,6 +44,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube. |
+| `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
+| `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
+| `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs` and `build_ridgegap.mjs` (the made-up maps; the second copies the first's noise, shapes and path router), `cut_sounds.py`. |
@@ -124,6 +127,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Landings over 4.5 m/s knock the wheels out of true (`knock`, by `wheelStrength`); under 85% true they rub the
   pads (drag, squeal, weaker brakes, a brushing sound once a turn). Workshops true wheels (1 cap) and cold-set
   steel frames to 126/130/135 mm (5 caps, kept in `build.cold`). Braking wears rims, much faster in mud.
+- Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
+  steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
+  stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
+  than the stem's clamp (25.4, 26.0, 31.8). Length and rise move the grips (`layout`); a short stem quickens the steering.
+  A Bullmoose bar is its own stem.
 - Cables: brake housing and shift housing are two slots sharing one list and one pile of owned housing
   (`state.owned.shiftHousing` is the same object as `brakeHousing`). Shift (compressionless) housing is locked off
   the brakes; coiled brake housing on indexed gears shifts vaguely; drag slows shifts and softens brakes; grit
@@ -134,6 +142,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   with the reason (tyre wheel size, cassette vs hub fitting, levers and shifters vs flat or drop bars);
   a part that goes on but doesn't suit the rest is allowed, and `gearing()` says what it costs (lost gears,
   slower or jumpy shifts, weak brakes). Friction shifters work with anything.
+- Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, or stopped with a
+  camp stove starts disc golf, the biathlon or coffee outside. Aim with A D W S or the left stick, hold Space or
+  Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
@@ -152,7 +163,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 
 A deeper parts stage (Finn, 2026-12-16: "might be fun in the future... but right now, the simplicity of it
 is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came 2026-12-17): more of the bike drawn
-and choosable: stems, lugged frames, cantilever hangers, headsets, front hubs, disc brakes. Not now.
+and choosable: lugged frames, cantilever hangers, headsets, front hubs, disc brakes. Not now.
 Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
 more of the Fells, a trick list (the moves exist; a list to work through does not), seasons, menus that work from the controller, and

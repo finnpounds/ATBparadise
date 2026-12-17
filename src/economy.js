@@ -10,8 +10,9 @@ export const LUBE_LASTS = 6000;     // metres one application of chain lube last
 
 // What a part costs new, in caps, by slot.
 const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 10,
-  cassette: 9, frontMech: 7, levers: 7, pedals: 8, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3 };
+  cassette: 9, frontMech: 7, levers: 7, pedals: 8, stem: 9, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6;
+export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
 // The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing), truing the wheels,
 // and cold-setting a steel frame's rear end to a new width.
 export const BUILD_PRICE = 4, TRUE_PRICE = 1, COLDSET_PRICE = 5;
@@ -52,7 +53,7 @@ export function freeBin(shop, state) {
   if (state.bins[shop] === restock(state)) return null;
   const roll = dice(shop * 31 + restock(state) * 977 + 5);
   let slot, part;
-  do { slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'levers', 'hubs', 'chain', 'shifters', 'frontMech', 'rims', 'spokes', 'brakeHousing'], roll); part = from(PARTS[slot], roll); } while (part.id === 'none');
+  do { slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'levers', 'hubs', 'chain', 'shifters', 'frontMech', 'rims', 'spokes', 'brakeHousing', 'stem'], roll); part = from(PARTS[slot], roll); } while (part.id === 'none');
   return { slot, id: part.id, condition: Math.round((0.25 + roll() * 0.25) * 100) / 100 };
 }
 

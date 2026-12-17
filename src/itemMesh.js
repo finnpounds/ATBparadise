@@ -2,7 +2,7 @@
 // each workshop, and the repair stand beside them. All low-poly, built from a few primitives.
 // Every group's origin is on the ground; +z is its front.
 import * as THREE from 'three';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, orient } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, stem as stemModel, orient } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b;
 const mats = {};
@@ -53,6 +53,12 @@ export function partModel(slot, part) {
   else if (slot === 'saddle') g.add(saddle(part, mat));
   else if (slot === 'hubs') g.add(hub(part, mat, { rear: true }));
   else if (slot === 'grips') onBar(() => grip(part, mat), 0.02);
+  else if (slot === 'stem') {           // stood up as on a 71° head tube, with a stub of bar in it
+    const axis = v(0, Math.sin(1.24), -Math.cos(1.24)), sq = v(0, Math.cos(1.24), Math.sin(1.24)), up = part.rise * Math.PI / 180;
+    const clamp = sq.clone().multiplyScalar(part.length / 1000 * Math.cos(up)).addScaledVector(axis, part.length / 1000 * Math.sin(up));
+    g.add(stemModel(part, mat, { top: v(0, 0, 0), clamp, axis, head: axis.clone().multiplyScalar(-0.07) }));
+    tube(g, clamp.clone().add(v(-0.07, 0, 0)), clamp.clone().add(v(0.07, 0, 0)), part.clamp / 2000, SILVER);
+  }
   else if (slot === 'rims') {           // a bare hoop, valve hole at the top
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.011, 8, 56), mat(part.color ?? SILVER));
     hoop.rotation.y = Math.PI / 2;
@@ -164,7 +170,7 @@ const MAKE = {
     add(g, new THREE.DodecahedronGeometry(0.2), 0x8d8f8a, [0, 0.12, -0.2]);
   },
   // Parts drawn by partMesh.js, laid down on the stump.
-  ...Object.fromEntries(['spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals']
+  ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals']
     .map(slot => [slot, (g, part) => onStump(g, t => lay(t, partModel(slot, part), LIE[slot]))])),
 };
 

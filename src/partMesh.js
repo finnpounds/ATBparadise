@@ -594,3 +594,33 @@ export function tread(tyre, R, w, m) {
   mesh.castShadow = true;
   return mesh;
 }
+
+// ---- stem ----
+// A stem from `top` (where it meets the steerer, the axis running up the steerer along `axis`) out to
+// the bar clamp at `clamp`. A quill dives down into the steerer to the headset at `head` and has a
+// small round clamp; a threadless stem wraps the steerer, which stands up through it with spacers
+// and a top cap, and holds the bar with a bolted faceplate, bigger for a 31.8 mm bar.
+export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0) } = {}) {
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), dark = M(BLACK);
+  const barR = part.clamp / 2000 + 0.004;
+  const out = clamp.clone().sub(top).normalize();
+  if (part.kind === 'quill') {
+    rod(g, c, 0.0105, head, top.clone().addScaledVector(axis, 0.01), 10);                          // the quill, down into the steerer
+    rod(g, steel, 0.017, head, head.clone().addScaledVector(axis, 0.012), 12);                       // headset locknut
+    ball(g, c, 0.013, top, 10);
+    rod(g, c, 0.011, top, clamp.clone().addScaledVector(out, -barR * 0.6), 10, 0.012);               // the extension
+    put(g, new THREE.CylinderGeometry(barR, barR, 0.032, 12), c, [clamp.x, clamp.y, clamp.z], [0, 0, Math.PI / 2]);   // bar clamp
+    rod(g, steel, 0.0035, top.clone().addScaledVector(axis, 0.012), top.clone().addScaledVector(axis, 0.02), 6);       // the expander bolt head
+  } else {
+    const h = 0.04;
+    rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
+    for (let k = 0; k < 2; k++) rod(g, dark, 0.017, head.clone().lerp(top, 0.3 + k * 0.3), head.clone().lerp(top, 0.3 + k * 0.3).addScaledVector(axis, 0.008), 12);   // spacers
+    rod(g, c, 0.019, top.clone().addScaledVector(axis, -h / 2), top.clone().addScaledVector(axis, h / 2), 14);   // the clamp round the steerer
+    rod(g, dark, 0.016, top.clone().addScaledVector(axis, h / 2), top.clone().addScaledVector(axis, h / 2 + 0.006), 12);   // top cap
+    rod(g, c, 0.014, top, clamp.clone().addScaledVector(out, -barR), 10, 0.016);                     // the extension
+    put(g, new THREE.CylinderGeometry(barR + 0.002, barR + 0.002, 0.04, 14), c, [clamp.x, clamp.y, clamp.z], [0, 0, Math.PI / 2]);
+    const face = clamp.clone().addScaledVector(out, barR + 0.002);
+    box(g, c, [part.clamp > 30 ? 0.05 : 0.04, 0.03, 0.006], [face.x, face.y, face.z]);                // faceplate
+  }
+  return bake(g);
+}
