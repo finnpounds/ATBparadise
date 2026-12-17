@@ -9,6 +9,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - **Run:** the preview server `altbike` (in `Code Projects/.claude/launch.json`, port 5183). It must
   use `/opt/homebrew/bin/python3.13`; macOS blocks the Xcode python from reading Documents.
   There is no build step and no `node_modules`: Three.js is two files in `vendor/`.
+- **Online:** `https://finnpounds.github.io/atbparadise/`. `.github/workflows/pages.yml` publishes it on every push to
+  `main`, after `node check.mjs` passes. Only `index.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
+  the game loads relative and inside those.
 - **Check:** `node check.mjs` in this folder. It rides the physics without a browser and checks
   the map, collisions, every part on every frame, and each riding move. Run it after any change to
   `world.js`, `physics.js`, `catalogue.js` or `tune.js`, and add a line when you add a mechanic.
