@@ -295,7 +295,8 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (const slot of ['levers', 'shifters']) for (const bars of PARTS.bars) expect(options(slot, { ...STOCK, bars: bars.id }).length > 0, `no ${slot} fit the ${title(bars)}`);
   for (const g of PARTS.drivetrain) {
     for (const [slot, id] of Object.entries(g.parts)) expect(PARTS[slot].some(p => p.id === id), `${title(g)} lists an unknown ${slot}: ${id}`);
-    const notes = gearing(resolve(grouped(g.id))).notes;
+    // The 1992 XTR group was sold past its rear derailleur's 33T capacity: the chain sags in small-small.
+    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && n.startsWith('More slack')));
     expect(!notes.length, `${title(g)} doesn't work as a group: ${notes.join('; ')}`);
   }
   for (const name in PRESETS) {
@@ -434,7 +435,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     ['levers', 'hayes-mag-levers', disc, 'Hayes levers on Shimano hydraulic brakes'],
     ['levers', 'shimano-xtr-m950-levers', disc, 'cable levers on hydraulic brakes'],
     ['hubs', 'chris-king-classic', disc, 'a hub with no rotor mount under disc brakes'],
-    ['rotors', 'shimano-sm-rt86-180', disc, 'a Center Lock rotor on a 6-bolt hub'],
+    ['rotors', 'shimano-sm-rt64-160', disc, 'a Center Lock rotor on a 6-bolt hub'],
     ['rotors', 'avid-g2-cleansweep-160', STOCK, 'a rotor on a bike with cantilevers'],
     ['headset', 'cane-creek-40', STOCK, 'a threadless headset on a threaded steerer'],
     ['headset', 'tange-levin', STOCK, 'a 1" headset on a 1⅛" steerer'],
