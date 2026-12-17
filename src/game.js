@@ -33,6 +33,7 @@ const fresh = () => ({
   bought: [],      // shelf items already bought, by key
   jobsDone: [],    // deliveries made, by key
   revealed: [],    // stashes shown by a bought map, by index
+  weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };

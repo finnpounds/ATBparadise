@@ -28,6 +28,15 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320);   // nothing past t
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.6));
 const sun = new THREE.DirectionalLight(0xfff0d0, 2.4);
+// Rain: streaks that fall in a box around the camera, shown as the shower comes in.
+const RAIN_N = 700, rainPos = new Float32Array(RAIN_N * 6);
+for (let i = 0; i < RAIN_N; i++) { const x = (Math.random() - 0.5) * 40, y = Math.random() * 20, z = (Math.random() - 0.5) * 40; rainPos.set([x, y, z, x + 0.05, y - 0.5, z], i * 6); }
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xc8d4dc, transparent: true, opacity: 0 }));
+rain.frustumCulled = false; rain.visible = false;
+scene.add(rain);
+const SKY_RAIN = new THREE.Color(0x8c979e), SKY_CLEAR = new THREE.Color(SKY);
+let shower = 0;     // how much of the rain is showing, 0 to 1, eased in and out
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
@@ -553,6 +562,7 @@ const camGoal = new THREE.Vector3();
 let last = performance.now(), firstFrame = true, wheelieRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
 let sinceTune = 0, sinceSave = 0, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
+let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
 
 renderer.setAnimationLoop(now => {
@@ -604,7 +614,21 @@ renderer.setAnimationLoop(now => {
     input.shiftFront = input.shiftFront || pad.shiftFront;
   }
   const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz);
+  // Weather: a shower every eight to fourteen minutes, two to four minutes long. Rain soaks the trails
+  // in a minute and a half; they take five minutes to dry. ?rain starts one at once (for testing).
+  const W = state.weather;
+  if ((W.next -= dt) <= 0 || (firstFrame && /rain/.test(location.search) && !W.raining)) {
+    W.raining = !W.raining;
+    W.next = W.raining ? 120 + Math.random() * 120 : 480 + Math.random() * 360;
+    toast(W.raining ? 'Rain is coming in. The trails will get slick: knobby tyres help.' : 'The rain has stopped. The trails will dry out.');
+  }
+  W.wet = Math.max(0, Math.min(1, W.wet + dt * (W.raining ? 1 / 90 : -1 / 300)));
+  bike.wet = W.wet;
   stepBike(bike, input, dt, world);
+  if (bike.trick) {                                   // a trick landed: a cap for each
+    earn(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick);
+    bike.trick = '';
+  }
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   poseBike(bikeMesh, bike, input.pedal > 0.1, dt);
@@ -738,18 +762,34 @@ renderer.setAnimationLoop(now => {
 
   sun.position.set(bike.x + 50, bike.y + 80, bike.z + 30);
   sun.target.position.set(bike.x, bike.y, bike.z);
+  shower += ((state.weather.raining ? 1 : 0) - shower) * Math.min(1, dt / 8);
+  rain.visible = shower > 0.02;
+  if (rain.visible) {
+    const P = rainGeo.attributes.position.array, fall = dt * 14;
+    for (let i = 0; i < P.length; i += 6) { P[i + 1] -= fall; P[i + 4] -= fall; if (P[i + 1] < 0) { P[i + 1] += 20; P[i + 4] += 20; } }
+    rainGeo.attributes.position.needsUpdate = true;
+    rain.position.set(camera.position.x, camera.position.y - 8, camera.position.z);
+    rain.material.opacity = 0.55 * shower;
+  }
+  scene.background.copy(SKY_CLEAR).lerp(SKY_RAIN, shower * 0.8);
+  scene.fog.color.copy(scene.background);
+  scene.fog.near = 90 - 40 * shower; scene.fog.far = 280 - 90 * shower;
+  sun.intensity = 2.4 - 1.2 * shower;
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
   camera.fov += (58 + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed
   camera.updateProjectionMatrix();
-  if (bike.wheelie > 0.15) wheelieRun += speed * dt;
+  if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
-    if (wheelieRun >= 25 && !bike.looped) earn(Math.min(3, Math.floor(wheelieRun / 25)), `Wheelie, ${wheelieRun.toFixed(0)} m!`);
-    wheelieRun = 0;
+    // A manual (front up with no pedalling the whole way) pays every 15 m; a wheelie every 25 m.
+    const each = pedalledUp ? 25 : 15, kind = pedalledUp ? 'Wheelie' : 'Manual';
+    if (wheelieRun >= each && !bike.looped) earn(Math.min(3, Math.floor(wheelieRun / each)), `${kind}, ${wheelieRun.toFixed(0)} m!`);
+    wheelieRun = 0; pedalledUp = false;
   }
-  const doing = bike.looped ? bike.crash : airTime > 0.15 ? 'air!' : wheelieRun ? `wheelie ${wheelieRun.toFixed(0)} m`
+  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
+    : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!'
     : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
-  hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${doing && ' · ' + doing}`;
+  hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${state.weather.wet > 0.5 ? ', wet' : state.weather.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, trail,
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,

@@ -125,7 +125,7 @@ for (const [x, z] of CAPS) expect(!blocked(x, z) && !['grass', 'water', 'road'].
 for (const s of SEGMENTS) {
   let gap = 0;
   for (let i = 0; i < s.pts.length - 2; i += 2) gap = Math.max(gap, Math.hypot(s.pts[i + 2] - s.pts[i], s.pts[i + 3] - s.pts[i + 1]));
-  expect(s.length >= 200 && gap < 6 && !blocked(s.pts[0], s.pts[1]) && surfaceAt(s.pts[0], s.pts[1]) !== 'water', `${s.name} is not rideable as a sprint`);
+  expect(s.length >= (s.lap ? 100 : 200) && gap < 6 && !blocked(s.pts[0], s.pts[1]) && surfaceAt(s.pts[0], s.pts[1]) !== 'water', `${s.name} is not rideable as a sprint`);
 }
 for (const s of SUMMITS) expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `summit at ${s.x}, ${s.z} cannot be reached`);
 let mud = 0;
@@ -495,6 +495,46 @@ console.log('\nHandling:');
   const row = ([n, q, tr, wb, l]) => `${n} (steering ${q.toFixed(2)}, trail ${(tr * 1000).toFixed(0)} mm, wheelbase ${(wb * 1000).toFixed(0)} mm, front lifts ${l.toFixed(2)})`;
   console.log(`  quickest-steering frame: ${row(quick[0])}\n  calmest: ${row(quick[quick.length - 1])}`);
   expect(quick.every(([, q, tr]) => q >= 0.7 && q <= 1.4 && tr > 0.02 && tr < 0.12), 'a frame has odd steering numbers');
+  // Manual: coasting from 25 km/h with the weight back, the front comes up with no pedalling and stays up until the speed runs out.
+  const [mb, mw] = at('road', 25);
+  let manualled = 0, manualTop = 0; const mz = mb.z;
+  run(mb, { pedal: 0, brake: 0, steer: 0, lean: 1 }, 15, mw, () => { if (mb.wheelie > 0.15) manualled = mb.z - mz; manualTop = Math.max(manualTop, mb.wheelie); });
+  const [nb, nw] = at('road', 25); run(nb, { pedal: 0, brake: 0, steer: 0, lean: 0 }, 1, nw);
+  console.log(`  manual from 25 km/h, coasting with the weight back: front up to ${(manualTop * 57.3).toFixed(0)}°, held for ${manualled.toFixed(0)} m${mb.looped ? ', looped out' : ''}`);
+  expect(manualTop > 0.3 && manualTop < 0.7 && manualled > 15 && !mb.looped && nb.wheelie === 0, 'a manual should lift the front with no pedalling and hold it a while');
+  // Stoppie and nose-pivot: front brake hard from 15 km/h, then steer once stopped.
+  const [sb, sw] = at('road', 15); let noseTop = 0;
+  run(sb, { pedal: 0, brake: 0, steer: 0, front: 1, lean: -1 }, 0.9, sw, () => { noseTop = Math.max(noseTop, sb.nose); });
+  const h0 = sb.heading; let pivotTrick = '';
+  run(sb, { pedal: 0, brake: 0, steer: 1, front: 1, lean: -1 }, 1, sw, () => { pivotTrick ||= sb.trick; });
+  run(sb, { pedal: 0, brake: 0, steer: 0 }, 0.6, sw, () => { pivotTrick ||= sb.trick; });
+  console.log(`  stoppie from 15 km/h, front brake and weight forward: back wheel up ${(noseTop * 57.3).toFixed(0)}°; steering pivots it ${(Math.abs(sb.heading - h0) * 57.3).toFixed(0)}° round the front wheel (${pivotTrick || 'no trick'})`);
+  expect(noseTop > 0.15 && Math.abs(sb.heading - h0) > 1.4 && pivotTrick === 'nose-pivot' && !sb.looped, 'a stoppie should lift the back wheel and pivot on the front');
+  const [bb, bw] = at('road', 30); run(bb, { pedal: 0, brake: 1, steer: 0 }, 3, bw);
+  expect(!bb.looped, 'an ordinary hard stop on the flat should not throw the rider over the bars');
+  // Tabletop: off a 1.5 m ledge at 8 m/s, lay it over with stand and steer, then straighten it before landing (or don't).
+  const table = straighten => {
+    const w = { ...flat('dirt'), height: (x, z) => z < 0 ? 1.5 : -(z) * 0.35 };
+    const b = createBike(0, -4, 0, w); b.vz = 8; let trick = '', most = 0;
+    for (let t = 0; t < 1.6; t += DT) {
+      const air = !b.grounded && t > 0.3, lateAir = air && b.y - w.height(b.x, b.z) < 1.1;
+      stepBike(b, { pedal: 0, brake: 0, steer: air && !(straighten && lateAir) ? 1 : 0, stand: air ? 1 : 0 }, DT, w);
+      trick ||= b.trick; most = Math.max(most, b.tableMost);
+    }
+    return [trick, b.looped > 0, most];
+  };
+  const [clean, , tableMost] = table(true), [, sideways] = table(false);
+  console.log(`  tabletop off a 1.5 m ledge: laid over ${(tableMost * 57.3).toFixed(0)}°; straightened in time it lands as a ${clean || 'nothing'}, left laid over it ${sideways ? 'washes out' : 'lands fine'}`);
+  expect(clean === 'tabletop' && sideways, 'tabletops should land straight or wash out');
+  // Dab: hard braking mid-corner on dirt slides; holding it washes out, a foot down saves it.
+  const slideOut = dabIt => { const [b, w] = at('dirt', 40); run(b, { pedal: 0, brake: 0, steer: 1 }, 0.4, w); run(b, { pedal: 0, brake: 1, steer: 1, walk: dabIt ? 1 : 0 }, 1.5, w); return b; };
+  const washed = slideOut(false), saved = slideOut(true);
+  console.log(`  braking hard mid-corner on dirt from 40 km/h: held on, ${washed.looped ? washed.crash : 'it holds'}; with a foot dabbed, ${saved.looped ? saved.crash : 'saved'}`);
+  expect(washed.looped && !saved.looped, 'a long slide should wash out and a dab should save it');
+  // Wet trails: less grip on dirt, more drag in mud; knobby tyres keep more of it.
+  const wetGrip = (wet, knob) => { const w = flat('dirt'), b = createBike(0, 0, 0, w, { ...createBike(0, 0, 0, w).tune, knob }); b.wet = wet; b.vz = 25 / 3.6; let most = 0, h = Math.atan2(b.vx, b.vz); run(b, { pedal: 0, brake: 0, steer: 1 }, 1, w, () => { const d = Math.atan2(b.vx, b.vz); most = Math.max(most, Math.hypot(b.vx, b.vz) * Math.abs(d - h) / DT); h = d; }); return most / 9.8; };   // how hard the path actually bends
+  console.log(`  wet dirt, full steer at 25 km/h: corners at up to ${wetGrip(0, 0.8).toFixed(2)} g dry, ${wetGrip(1, 0.95).toFixed(2)} g soaked on knobbies, ${wetGrip(1, 0.1).toFixed(2)} g soaked on slicks`);
+  expect(wetGrip(1, 0.1) < wetGrip(1, 0.95) && wetGrip(1, 0.95) < wetGrip(0, 0.8) - 0.1, 'wet trails should cost grip, slicks most');
 }
 
 // Getting unstuck: from anywhere in the water, and from random spots in the woods, the rescue spot is

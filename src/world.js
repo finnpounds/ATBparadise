@@ -468,6 +468,21 @@ for (const entry of PLACES.sprints) {
   }
   if (best && !blocked(best.pts[0], best.pts[1])) SEGMENTS.push(best);
 }
+// A pump track (a ring of rollers on a made-up map) is a lap: from the first roller all the way round
+// and back to it, timed like a sprint. Par is a lap pumped at 6.5 m/s.
+{
+  const ring = JUMPS.filter(j => j[5] === 'roll'), pts = [];
+  let length = 0;
+  if (ring.length > 6 && Math.hypot(ring[0][0] - ring[ring.length - 1][0], ring[0][1] - ring[ring.length - 1][1]) < 15) {
+    for (let i = 0; i < ring.length; i++) {
+      const [x1, z1] = ring[i], [x2, z2] = ring[(i + 1) % ring.length], len = Math.hypot(x2 - x1, z2 - z1), n = Math.ceil(len / 4);
+      for (let k = 0; k < n; k++) pts.push(x1 + (x2 - x1) * k / n, z1 + (z2 - z1) * k / n);
+      length += len;
+    }
+    pts.push(ring[0][0], ring[0][1]);
+    SEGMENTS.push({ name: 'Pump track lap', pts, length, par: length / 6.5, lap: true });
+  }
+}
 
 // ---- Summits: the real high points of the square, each a cairn to ride to. { x, z, asl } ----
 export const SUMMITS = [];
