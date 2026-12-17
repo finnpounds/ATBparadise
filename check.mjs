@@ -709,6 +709,20 @@ console.log('\nHandling:');
     && Object.keys(SLOTS).every(s => s === 'paint' || b[s] === 'none' || b[s] in state.owned[s]) && !why('cassette', PARTS.cassette.find(c => c.id === b.cassette), b), 'an old save does not carry over');
 }
 
+// A save file: what one browser exports, another reads back the same, and bad files are refused.
+{
+  const { exportSaves, readSaveFile, importSaves } = await import('./src/saves.js');
+  const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; } });
+  const a = store({ 'altbike.save?x': JSON.stringify({ build: { frame: 'f' }, owned: {}, caps: 7, found: [1, 2], odo: 3200 }),
+    'altbike.save.paradise?x': JSON.stringify({ build: {}, owned: {}, caps: 2 }), 'altbike.save': '{"build":{},"owned":{},"caps":99}', 'altbike.rigs': '{"Mine":{}}' });
+  const text = JSON.stringify(exportSaves(a, '?x')), read = readSaveFile(text), b = store({ 'altbike.save.ridgegap': '{"build":{},"owned":{},"caps":5}' });
+  importSaves(b, read, '');
+  const refused = ['nope', '{"game":"other","saves":{}}', '{"game":"altbike","saves":{"fells":{"caps":1}}}', '{"game":"altbike","saves":{}}'].filter(t => { try { readSaveFile(t); } catch { return true; } });
+  console.log(`\nA save file: ${Object.keys(read.saves).join(', ')} exported; ${read.summary[0]}; ${refused.length} of 4 bad files refused.`);
+  expect(JSON.parse(b.m['altbike.save']).caps === 7 && JSON.parse(b.m['altbike.save.paradise']).caps === 2 && JSON.parse(b.m['altbike.save.ridgegap']).caps === 5
+    && b.m['altbike.rigs'] === '{"Mine":{}}' && !('ridgegap' in read.saves) && refused.length === 4, 'a save file does not carry progress across, or a bad one is let in');
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, 12).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
