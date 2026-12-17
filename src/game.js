@@ -24,7 +24,7 @@ const fresh = () => ({
   golds: [],       // sprints finished inside the par time
   summits: [],     // summits reached, by index
   waypoint: null,  // { x, z } set on the full map
-  settings: { rumble: true, volume: 0.6 },
+  settings: { rumble: true, volume: 0.6, view: 'normal' },   // view: near, normal or far (main.js VIEWS)
   odo: 0,          // metres ridden; shops restock as it grows
   lube: 0,         // bottles of chain lube carried
   lubed: 0,        // metres of protection left from the last application

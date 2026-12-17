@@ -28,8 +28,13 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(SKY);
-scene.fog = new THREE.Fog(SKY, 90, 280);
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320);   // nothing past the fog gets drawn
+// How far you can see, from the settings screen: the fog, the far end of the camera and the ground
+// all scale with it. Normal sees 40% farther than the game first did; far ground is drawn coarse, so
+// it costs about what the old view did.
+const VIEWS = { near: 0.75, normal: 1.4, far: 2 };
+const view = () => VIEWS[state.settings.view] ?? VIEWS.normal;
+scene.fog = new THREE.Fog(SKY, 90 * view(), 280 * view());
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view());   // nothing past the fog gets drawn
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.6));
 const sun = new THREE.DirectionalLight(0xfff0d0, 2.4);
@@ -57,60 +62,75 @@ const box = (w, h, d, color, x, y, z) => {
   return m;
 };
 
-// Ground: 100 m tiles of 1 m cells, lifted to the terrain height and coloured by surface. The
-// world is too big to build at once, so tiles are made as the bike gets near and dropped behind it.
-const TILE = 100, tiles = new Map();
+// Ground: 100 m tiles lifted to the terrain height and coloured by surface. The world is too big to
+// build at once, so tiles are made as the bike gets near and dropped behind it. Near tiles have 1 m
+// cells; far ones 4 m cells (a sixteenth of the triangles) and a skirt hanging 6 m down round the
+// edge, so where a coarse tile meets a fine one there is ground, not sky, in the crack.
+const TILE = 100, FINE = 200, tiles = new Map();
 const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 const sum = new THREE.Color();
 const LITTER = new THREE.Color(0x7d5a36), MOSS = new THREE.Color(0x5d7a3c), LEDGE = new THREE.Color(0x8c8e89);
 
-function makeTile(tx, tz) {
-  const geo = new THREE.PlaneGeometry(TILE, TILE, TILE, TILE).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
+function makeTile(tx, tz, cell) {
+  const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
+  const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
   geo.deleteAttribute('uv');
-  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
+  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), d = cell / 4;
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    pos.setY(i, world.height(x, z));
+    let x = pos.getX(i), z = pos.getZ(i);
+    const edge = x < tx || x > tx + TILE || z < tz || z > tz + TILE;   // a skirt vertex: under the tile's edge
+    if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
+    pos.setY(i, world.height(x, z) - (edge ? 6 : 0));
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
     const floor = speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : LITTER;
-    for (const ox of [-0.25, 0.25]) for (const oz of [-0.25, 0.25]) {
+    for (const ox of [-d, d]) for (const oz of [-d, d]) {
       const name = world.surfaceAt(x + ox, z + oz);
       sum.add(name === 'grass' && !world.openAt(x + ox, z + oz) ? floor : palette[name]);
     }
     sum.multiplyScalar(0.25 * (0.85 + 0.3 * speckle(x, z))).toArray(colors, i * 3);
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges.
-  const row = TILE + 1;
+  const row = n + 1;
   for (let i = 0; i < pos.count - row - 1; i++) {
-    const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i)));
-    if (steep > 0.42 && i % row < TILE) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
+    const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
+    if (steep > 0.42 && i % row < n) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
+  tile.cell = cell;
   scene.add(tile);
   return tile;
 }
 
 // Makes every missing tile within 150 m at once (the bike needs ground under it), plus one more
-// distant tile per call, nearest first. Drops tiles more than 480 m away.
+// tile per call, nearest first: a distant one, or one swapped between fine and coarse as the bike
+// comes near or goes away (fine within 200 m of its middle; it stays fine out to 240 m, so a tile on
+// the line is not rebuilt back and forth). Drops tiles well past the fog.
 function updateTiles(x, z) {
-  const missing = [];
-  for (let tz = Math.floor((z - 330) / TILE) * TILE; tz <= z + 330; tz += TILE) {
-    for (let tx = Math.floor((x - 330) / TILE) * TILE; tx <= x + 330; tx += TILE) {
-      const inWorld = tx >= -world.HALF && tx < world.HALF && tz >= -world.HALF && tz < world.HALF;
-      if (inWorld && !tiles.has(`${tx},${tz}`)) missing.push([Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z), tx, tz]);
+  const reach = 330 * view(), todo = [];
+  const build = (key, tx, tz, cell) => {
+    const old = tiles.get(key);
+    if (old) { scene.remove(old); old.geometry.dispose(); }
+    tiles.set(key, makeTile(tx, tz, cell));
+  };
+  for (let tz = Math.floor((z - reach) / TILE) * TILE; tz <= z + reach; tz += TILE) {
+    for (let tx = Math.floor((x - reach) / TILE) * TILE; tx <= x + reach; tx += TILE) {
+      if (tx < -world.HALF || tx >= world.HALF || tz < -world.HALF || tz >= world.HALF) continue;
+      const key = `${tx},${tz}`, have = tiles.get(key)?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z);
+      const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : 4;
+      if (have !== cell) todo.push([far, key, tx, tz, cell]);
     }
   }
-  missing.sort((a, b) => a[0] - b[0]);
-  missing.forEach(([far, tx, tz], i) => { if (far < 150 || i === 0) tiles.set(`${tx},${tz}`, makeTile(tx, tz)); });
+  todo.sort((a, b) => a[0] - b[0]);
+  todo.forEach(([far, key, tx, tz, cell], i) => { if ((far < 150 && cell === 1) || i === 0) build(key, tx, tz, cell); });
   for (const [key, tile] of tiles) {
     const [tx, tz] = key.split(',').map(Number);
-    if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > 480) { scene.remove(tile); tile.geometry.dispose(); tiles.delete(key); }
+    if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > reach + 150) { scene.remove(tile); tile.geometry.dispose(); tiles.delete(key); }
   }
 }
 
@@ -918,7 +938,8 @@ renderer.setAnimationLoop(now => {
   }
   scene.background.copy(SKY_CLEAR).lerp(SKY_RAIN, shower * 0.8);
   scene.fog.color.copy(scene.background);
-  scene.fog.near = 90 - 40 * shower; scene.fog.far = 280 - 90 * shower;
+  scene.fog.near = (90 - 40 * shower) * view(); scene.fog.far = (280 - 90 * shower) * view();
+  camera.far = 320 * view();
   sun.intensity = 2.4 - 1.2 * shower;
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
