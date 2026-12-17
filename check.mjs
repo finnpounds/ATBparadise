@@ -95,7 +95,22 @@ for (const s of STASHES) {
   expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `stash at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} is not on open ground`);
   if (s.slot) expect(ALL[s.slot]?.some(p => p.id === s.id), `stash holds an unknown part: ${s.slot} ${s.id}`);
 }
-expect(STASHES.length >= 20, `only ${STASHES.length} stashes could be placed`);
+expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
+// Stashes can be found from the trails: each one's shaft of light clears the treetops around it,
+// and riding the trails brings every scattered one within minimap range (the placed ones in deep
+// woods and at giant trees are meant to be ridden off to, by their light) (Finn, 2026-12-17: "I don't see parts and
+// frames lying around anywhere"). Tree tops as main.js draws them: crown top 9.8 m × size, up to 1.25 × taller.
+{
+  const { STASH_SHAFT, STASH_SEEN } = world, trailPts = PATHS.filter(p => p.surface !== 'road').flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));
+  let canopy = 0, farthest = 0;
+  for (const s of STASHES) {
+    const g = height(s.x, s.z);
+    for (const t of TREES) if (Math.abs(t[0] - s.x) < 8 && Math.abs(t[1] - s.z) < 8 && Math.hypot(t[0] - s.x, t[1] - s.z) < 8) canopy = Math.max(canopy, height(t[0], t[1]) - 0.15 + 9.8 * t[2] * 1.25 - g);
+    if (!s.spot) farthest = Math.max(farthest, Math.min(...trailPts.map(([x, z]) => Math.hypot(x - s.x, z - s.z))));
+  }
+  console.log(`Stashes: the tallest tree within 8 m of one reaches ${canopy.toFixed(1)} m above it; its light reaches ${(2.4 + STASH_SHAFT).toFixed(1)} m. The farthest scattered one is ${farthest.toFixed(0)} m from a trail; the minimap shows them within ${STASH_SEEN} m.`);
+  expect(2.4 + STASH_SHAFT > canopy && farthest < STASH_SEEN, 'a stash cannot be seen from the trails');
+}
 expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 'spawn is blocked or wet');
 // Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.
 const { ROCKS, LOGS } = world;
