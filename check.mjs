@@ -389,6 +389,57 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(normalise(PRESETS['Freewheel klunker']).stem === 'tioga-t-bone' && normalise({ ...STOCK, frame: 'ross-mt-hood-85' }).stem === 'kalloy-quill-1', 'a 1" frame should get a 1" quill');
 }
 
+// Disc brakes, doubles and hardware (Finn, 2026-12-17: "Add disc brakes ... I want also like a 2x situation to
+// be possible ... extractor caps and chainring bolts"). Disc brakes need disc mounts, a hub with a rotor mount and
+// a rotor it takes; hydraulic ones need their own maker's levers; rim brakes need bosses. Every frame with every
+// bar still makes a whole bike. A disc keeps its bite in the rain, a rim brake doesn't. Headsets match the
+// steerer and crank caps the crank. A 2x group shifts both rings.
+{
+  const { createBike, stepBike } = await import('./src/physics.js');
+  const { holesOf } = await import('./src/catalogue.js');
+  const part = (slot, id) => PARTS[slot].find(p => p.id === id);
+  for (const frame of PARTS.frame) for (const bars of PARTS.bars) {
+    const b = normalise({ ...STOCK, frame: frame.id, bars: bars.id });
+    for (const slot in SLOTS) expect(!why(slot, part(slot, b[slot]), b), `${title(frame)} with the ${title(bars)}: the ${slot} can't go on (${why(slot, part(slot, b[slot]), b)})`);
+  }
+  for (const frame of PARTS.frame) expect(options('brakes', { ...STOCK, frame: frame.id }).length > 0, `no brakes fit ${title(frame)}`);
+  for (const r of PARTS.rims) expect(PARTS.hubs.some(h => h.disc && holesOf(r, h)), `no disc hub is drilled for the ${title(r)}`);
+  const KM = 'surly-karate-monkey', disc = { ...STOCK, frame: KM, brakes: 'shimano-xt-m8000-disc', levers: 'shimano-xt-m8000-levers', hubs: 'hope-pro-4', rotors: 'avid-g2-cleansweep-160' };
+  const locked = [
+    ['brakes', 'avid-bb7-mtb', STOCK, 'a disc brake on a frame without disc mounts'],
+    ['brakes', 'paul-neo-retro', { ...STOCK, frame: 'surly-krampus' }, 'a cantilever on a disc-only frame'],
+    ['brakes', 'hope-tech-3-e4', { ...STOCK, frame: KM, bars: 'nitto-noodle' }, 'hydraulic brakes on drop bars'],
+    ['levers', 'hayes-mag-levers', disc, 'Hayes levers on Shimano hydraulic brakes'],
+    ['levers', 'shimano-xtr-m950-levers', disc, 'cable levers on hydraulic brakes'],
+    ['hubs', 'chris-king-classic', disc, 'a hub with no rotor mount under disc brakes'],
+    ['rotors', 'shimano-sm-rt86-180', disc, 'a Center Lock rotor on a 6-bolt hub'],
+    ['rotors', 'avid-g2-cleansweep-160', STOCK, 'a rotor on a bike with cantilevers'],
+    ['headset', 'cane-creek-40', STOCK, 'a threadless headset on a threaded steerer'],
+    ['headset', 'tange-levin', STOCK, 'a 1" headset on a 1⅛" steerer'],
+    ['crankCaps', 'shimano-dust-caps', { ...STOCK, cranks: 'shimano-xt-m8000-2x-cranks' }, 'square-taper dust caps on an external-bearing crank'],
+  ];
+  for (const [slot, id, build, what] of locked) expect(why(slot, part(slot, id), build), `not locked: ${what}`);
+  console.log('\nDisc brakes and hardware locked, as they should be:\n' + locked.map(([slot, id, build, what]) => `  ${what}: ${why(slot, part(slot, id), build)}`).join('\n'));
+  const onDisc = withPart({ ...STOCK, frame: KM }, 'brakes', 'hope-tech-3-e4');
+  console.log(`  Hope Tech 3 brakes put on a Karate Monkey bring: ${['hubs', 'rotors', 'levers'].map(s => `${s} ${onDisc[s]}`).join(', ')}`);
+  expect(part('hubs', onDisc.hubs).disc && onDisc.rotors !== 'none' && onDisc.levers === 'hope-tech-3-levers', 'disc brakes do not bring a disc hub, a rotor and their levers');
+  const wetStop = build => {
+    const road = flat('road'), b = createBike(0, 0, 0, road, tuneFor(build));
+    b.wet = 1; b.vz = 30 / 3.6;
+    while (b.vz > 0) stepBike(b, { pedal: 0, brake: 1, steer: 0 }, 1 / 60, road);
+    return b.z;
+  };
+  const rimRig = { ...STOCK, frame: KM, brakes: 'shimano-xt-m739-v', levers: 'shimano-lx-m570-levers' }, rim = [rideStats(rimRig).stop, wetStop(rimRig)], dsc = [rideStats(disc).stop, wetStop(disc)];
+  const big = rideStats({ ...disc, rotors: 'sram-centerline-203' }).stop;
+  console.log(`  stop from 30 on a Karate Monkey, dry / soaked: XT V-brakes ${rim[0].toFixed(1)} / ${rim[1].toFixed(1)} m, XT M8000 discs ${dsc[0].toFixed(1)} / ${dsc[1].toFixed(1)} m (203 mm rotors ${big.toFixed(1)} m dry)`);
+  expect(rim[1] - rim[0] > 2 * (dsc[1] - dsc[0]) && dsc[1] < rim[1], 'disc brakes should keep their bite in the wet and rim brakes lose it');
+  const bent = tuneFor(disc, { true: 0.5 });
+  expect(bent.rub === 0 && !bent.squeal, 'a wheel out of true should not rub a disc brake');
+  const twoBy = gearing(resolve({ ...STOCK, ...unpack('shimano-xt-m8000-2x'), hubs: 'shimano-fh-m950' }));
+  console.log(`  Deore XT M8000 2×11 on the stock bike: ${twoBy.rings.join('/')} × ${twoBy.cogs.length} cogs; on 3× thumb shifters: ${gearing(resolve({ ...STOCK, cranks: 'sugino-ox601d' })).rings.join('/')}`);
+  expect(twoBy.rings.length === 2 && twoBy.cogs.length === 11 && !twoBy.notes.length, 'a 2x group does not shift both rings');
+}
+
 // Fit: the seatpost, stem spacers and bar roll move the saddle and the grips, and stay inside their limits.
 {
   const { layout } = await import('./src/geometry.js');
@@ -699,6 +750,23 @@ if (!process.env.MAP) {
   const sw = K.windows('ken_grip', 'spike', K.restY('ken_grip'))[0], swung = play('u', { knee: (sw[0] + sw[1]) / 2 });
   console.log(`\nKendama: ${said.join('; ')}; moshikame count ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${gripNow.replace('_', ' ')}: ${house}, then ${fall};`
     + ` met while rising ${early}; full knee bend ${hard}; tama swinging ${swung}.`);
+  // How long the catch button can be pressed and still land, at a middle pull (Finn, 2026-12-17: the catches were too hard at 100-130 ms).
+  const pressWindow = id => {
+    const m = K.MOVES[id], [lo, hi] = K.windows(m.from, id, K.restY(m.from))[0], knee = (lo + Math.min(hi, lo + 0.3)) / 2, dir = Object.entries(K.PICK[m.from]).find(([, v]) => v === id)[0];
+    let n = 0;
+    for (let t0 = 0; t0 < 1.5; t0 += 0.005) {
+      const g = K.createKendama({ rand: () => 0.5 }), [x, y] = STICK[dir];
+      Object.assign(g, { state: m.from, y: K.restY(m.from), swing: 0, swingV: 0, tilt: 0, steady: 9, wasHeld: false });
+      while (g.phase !== 'fly' && g.t < 3) g.step(DT, { x, y, held: g.knee + DT / K.FULL <= knee || g.phase === 'rest', alt: false });
+      let pressed = false;
+      for (let i = 0; i < 200 && g.phase === 'fly'; i++) { const go = !pressed && g.t + DT >= t0; pressed ||= go; g.step(DT, { x: 0, y: 0, held: go, alt: false }); }
+      if (pressed && g.state === m.to) n++;
+    }
+    return n * 5;
+  };
+  const pw = ['big_cup', 'small_cup', 'spike', 'moshikame', 'earth_turn'].map(id => [id, pressWindow(id)]);
+  console.log(`  catch press window at a middle pull: ${pw.map(([id, ms]) => `${id.replace('_', ' ')} ${ms} ms`).join(', ')}`);
+  expect(pw.every(([id, ms]) => ms >= (id === 'earth_turn' ? 120 : 250)), 'kendama: a catch window is under 250 ms (an earth turn under 120 ms)');
   for (const id of Object.keys(K.MOVES)) {
     const m = K.MOVES[id], w = K.windows(m.from, id, K.restY(m.from));
     expect(w.length > 0 && w.some(([a, b]) => (b - a) * K.FULL > 0.08), `kendama: ${id} has less than 80 ms of knee bend that can be caught`);

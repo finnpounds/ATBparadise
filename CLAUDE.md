@@ -39,7 +39,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
-| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?still`, `?size=400`, `?view=front`, `?zoom=4&at=x,y,z`. |
+| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
@@ -161,6 +161,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   with the reason (tyre wheel size, cassette vs hub fitting, levers and shifters vs flat or drop bars);
   a part that goes on but doesn't suit the rest is allowed, and `gearing()` says what it costs (lost gears,
   slower or jumpy shifts, weak brakes). Friction shifters work with anything.
+- Disc brakes, doubles and hardware (Finn, 2026-12-17: "Add disc brakes ... a 2x situation ... extractor caps and chainring
+  bolts"). Brakes of `type: 'disc'` need frame `mounts` of 'disc' or 'both' (rim brakes need 'rim' or 'both'), a hub with a
+  `disc` mount and a rotor (the Rotors slot, on the Brakes tab; Center Lock rotors only on Center Lock hubs). Hydraulic brakes
+  need their own maker's levers (`hose`) and flat bars; cable discs have a lever pull like rim brakes. Discs don't rub on a
+  bent wheel, wear rotors instead of rims, and keep their bite in the wet (`wetBrake`). Doubles are cranks with two rings and
+  2x front derailleurs (small `capacity`). Headset (Cockpit tab) matches the steerer; chainring bolts and crank caps (Drivetrain
+  tab; caps match the crank's `spindle`) are looks only.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
   6 m/s), or stopped with a camp stove opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
   Space/1 or Cross, 2 or Triangle; Esc or Circle closes it). The range offers practice (five cans now, no clock) or the biathlon race.
@@ -170,7 +177,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   kendama projects (Trick Space, the journal): the tama flies on its string; hold to bend the knees, let go to pull, the stick
   picks the cup or spike, press again to meet it as it comes down. Spike and tama-grip catches need the hole the right way
   round; lighthouse is balanced with the stick. Catches chain into lines (Around Japan, Around the World called out),
-  moshikame is counted, and 11 goals pay once (`state.kendamaDone`; old saves keep the tricks they had). Places to play show on both maps as icons in white discs (`icon` on a mark).
+  moshikame is counted, and 11 goals pay once (`state.kendamaDone`; old saves keep the tricks they had). Finn found the first
+  catch windows (100-130 ms) too hard: they are now about 400 ms at a middle pull (check.mjs holds them at 250 ms or more). A ring
+  round the target lights green when pressing now would land; first-visit cues run until three big cups (`state.kendamaTut`). Places to play show on both maps as icons in white discs (`icon` on a mark).
   While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
   ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
@@ -212,7 +221,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 
 A deeper parts stage (Finn, 2026-12-16: "might be fun in the future... but right now, the simplicity of it
 is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came 2026-12-17): more of the bike drawn
-and choosable: lugged frames, cantilever hangers, headsets, front hubs, disc brakes. Not now.
+and choosable: lugged frames, cantilever hangers, front hubs. Not now.
 Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
 more of the Fells, a trick list (the moves exist; a list to work through does not), seasons, menus that work from the controller, and
