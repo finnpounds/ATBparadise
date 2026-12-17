@@ -15,6 +15,9 @@ import { wear, knock } from './economy.js';
 import { MAP_ID } from './maps.js';
 import { createActivities } from './activities.js';
 import { createGhost } from './ghost.js';
+import { createCritters } from './critters.js';
+import { BOOK } from './buildbook.js';
+import { resolve } from './catalogue.js';
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
 const SKY = 0xa8d4e6;
@@ -398,8 +401,19 @@ function refit() {
   bike.tune = tuneNow();
   bike.ring = Math.min(bike.ring, bike.tune.rings.length - 1);
   bike.cog = Math.min(bike.cog, bike.tune.cogs.length - 1);
+  checkBook();
   save();
 }
+// The build book: the first time the bike fits an entry (with parts you own, not in free build), it goes in.
+function checkBook() {
+  if (state.free) return;
+  const p = resolve(state.build);
+  for (const e of BOOK) if (!state.book.includes(e.id) && e.test(p)) { state.book.push(e.id); earn(4, `Build book: ${e.name}. ${state.book.length}/${BOOK.length} built.`); }
+}
+// This ride, for the journal: started when the page opens, kept as the first entry.
+const ride = { date: new Date().toISOString().slice(0, 10), km: 0, climb: 0, top: 0, mins: 0, trails: [] };
+state.journal = state.journal.filter(r => r.km >= 0.1).slice(0, 19);
+state.journal.unshift(ride);
 // Off the bike (disc golf, the biathlon, coffee): the rider gets off and the bike is left standing;
 // park moves it, as if wheeled there.
 function setRider(on) {
@@ -429,6 +443,7 @@ const workshop = createWorkshop(renderer, {
 
 const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park });
 const ghost = createGhost(scene, world, state);
+const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 window.scene = scene; window.camera = camera;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
@@ -544,7 +559,7 @@ function mapMarks(full) {
       label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', label: full && `${world.SUMMITS[i].asl} m` });
-  marks.push(...activities.marks(full));
+  marks.push(...activities.marks(full), ...critters.marks(full));
   for (const i of state.revealed) if (!state.found.includes(i)) marks.push({ x: world.STASHES[i].x, z: world.STASHES[i].z, color: '#f2c531', label: full && 'Stash' });
   if (state.waypoint) marks.push({ ...state.waypoint, color: '#d946ef', guide: true, label: full && 'Waypoint' });
   return marks;
@@ -767,6 +782,17 @@ renderer.setAnimationLoop(now => {
   }
   airTime = bike.grounded ? 0 : airTime + dt;
 
+  critters.frame(dt, now);
+  // The journal: distance, climbing, top speed, time and trails of this ride.
+  {
+    const v = Math.hypot(bike.vx, bike.vz);
+    ride.km += v * dt / 1000;
+    if (bike.grounded) ride.climb += Math.max(0, Math.min(0.5, bike.y - (ride.y ?? bike.y)));
+    ride.y = bike.y;
+    if (bike.grounded) ride.top = Math.max(ride.top, v * 3.6);
+    if (v > 0.5) ride.mins += dt / 60;
+    if (trail && !ride.trails.includes(trail) && ride.trails.length < 30) ride.trails.push(trail);
+  }
   for (const h of hovers) if (h?.parent) {            // the markers over the crates turn and bob
     h.rotation.y = now / 650;
     h.position.y = h.userData.y + Math.sin(now / 480 + h.position.x) * 0.2;

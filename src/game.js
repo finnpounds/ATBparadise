@@ -40,6 +40,10 @@ const fresh = () => ({
   stove: false,    // a camp stove, for coffee outside
   beans: 0,        // pots of coffee left in the bag of beans
   brewedAt: [],    // summits where coffee has been made, by index
+  kendama: 0,      // kendama tricks landed, in order (activities.js TRICKS)
+  book: [],        // build book entries done, by id (buildbook.js)
+  shooed: [],      // flocks of geese shooed, as "flock:restock", so each pays once a restock
+  journal: [],     // past rides, newest first: { date, km, climb, top, mins, trails }
   got: [],        // the last parts taken in, oldest first: { slot, id, at } with at the odometer then, in metres
   weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
 });

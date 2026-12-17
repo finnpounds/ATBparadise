@@ -438,6 +438,8 @@ export function createSound() {
     chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
     clank() { blip({ type: 'triangle', freq: rnd(1100, 1400), to: 700, len: 0.18, vol: 0.2 }); blip({ noise: true, freq: 2500, len: 0.04, vol: 0.12 }); },
     snap() { blip({ type: 'sine', freq: 240, to: 90, len: 0.08, vol: 0.25 }); },
+    clack() { blip({ type: 'triangle', freq: rnd(1500, 1900), to: 1100, len: 0.05, vol: 0.22 }); blip({ type: 'sine', at: 0.01, freq: 700, to: 500, len: 0.08, vol: 0.12 }); },   // a kendama ball landing in a wooden cup
+    honk() { for (let i = 0; i < 5; i++) blip({ type: 'sawtooth', at: i * 0.13 + Math.random() * 0.05, freq: rnd(330, 420), to: 260, len: 0.16, vol: 0.07 }); },   // geese
     splash() { blip({ noise: true, freq: 400, len: 0.4, vol: 0.18 }); },
     stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 

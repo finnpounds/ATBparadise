@@ -6,7 +6,7 @@
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import * as THREE from 'three';
 import * as world from './world.js';
-import { HOLES, COURSE_PAR, RANGE, viewAt } from './venues.js';
+import { HOLES, COURSE_PAR, RANGE, KENDAMA, viewAt } from './venues.js';
 import { launch, step, passBy } from './throws.js';
 import { COFFEE_LASTS } from './economy.js';
 
@@ -14,6 +14,10 @@ const MISS = 10;              // seconds added in the biathlon for each can left
 const TAP_IN = 2.5;           // a disc this close to the basket is tapped in for one more throw
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
 const BREW = 7;               // seconds to brew a pot
+// Kendama tricks, easiest first, and how wide the timing window is (a share of the bar). Three in a
+// row lands one and opens the next.
+export const TRICKS = [['Big cup', 0.3], ['Small cup', 0.26], ['Base cup', 0.22], ['Spike', 0.16], ['Airplane', 0.15], ['Lighthouse', 0.13], ['Around the world', 0.11], ['Bird', 0.09]];
+const IN_A_ROW = 3;
 
 export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park }) {
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -52,6 +56,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     put(new THREE.CylinderGeometry(0.04, 0.04, 3.2, 6), 0xdddddd, turn[0], ty + 1.6, turn[1]);
     put(new THREE.BoxGeometry(0.03, 0.5, 0.8), 0xdc2626, turn[0], ty + 2.9, turn[1] + 0.4);
   }
+  // ---- Kendama by the lake: a bench at the water's edge. ----
+  if (KENDAMA) {
+    const { x, z, facing } = KENDAMA, y = ground(x, z), cx = Math.cos(facing), cz = -Math.sin(facing);
+    put(new THREE.BoxGeometry(1.6, 0.06, 0.4), 0x8a6a45, x - Math.sin(facing) * 0.6, y + 0.45, z - Math.cos(facing) * 0.6).rotation.y = facing;
+    for (const k of [-0.65, 0.65]) put(new THREE.BoxGeometry(0.08, 0.45, 0.36), 0x6b4f33, x - Math.sin(facing) * 0.6 + cx * k, y + 0.22, z - Math.cos(facing) * 0.6 + cz * k).rotation.y = facing;
+  }
   const setCans = up => cans.forEach((c, i) => { const [x, y, z] = RANGE.cans[i]; c.position.set(x, y + 0.06, z); c.rotation.set(0, 0, 0); c.userData.down = !up; c.userData.fall = 0; });
 
   // A beam of light over the basket being played, so it can be found from the tee.
@@ -70,6 +80,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   put(new THREE.CylinderGeometry(0.045, 0.04, 0.6, 6).translate(0, -0.3, 0), 0x2f6fa8, 0, 0, 0, arm);
   const held = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), 0xf2c531, 0, -0.62, 0.05, arm);   // a disc, or the slingshot's pouch
   me.add(arm);
+  const ken = new THREE.Group(), ball = put(new THREE.SphereGeometry(0.03, 10, 8), 0xc23a3a, 0, 0.09, 0, ken);
+  put(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 6), 0xd8b98a, 0, 0, 0, ken);
+  put(new THREE.CylinderGeometry(0.018, 0.022, 0.1, 8).rotateZ(Math.PI / 2), 0xd8b98a, 0, 0.07, 0, ken);
+  ken.position.set(-0.2, 1.05, 0.3);
+  ken.visible = false;
+  me.add(ken);
   me.visible = false;
   scene.add(me);
 
@@ -95,7 +111,14 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(cross.style, { position: 'fixed', left: '50%', top: '50%', width: '22px', height: '22px', transform: 'translate(-50%, -50%)', display: 'none',
     background: 'linear-gradient(#fff,#fff) center/2px 100% no-repeat, linear-gradient(#fff,#fff) center/100% 2px no-repeat', filter: 'drop-shadow(0 0 2px #000)' });
   bar.appendChild(fill);
-  document.body.append(panel, bar, cross);
+  // The kendama timing bar: a green window in the middle and a marker sweeping across it.
+  const kbar = document.createElement('div'), zone = document.createElement('div'), tick = document.createElement('div');
+  Object.assign(kbar.style, { position: 'fixed', left: '50%', bottom: '140px', width: '320px', height: '22px', transform: 'translateX(-50%)', borderRadius: '6px',
+    background: 'rgba(30,30,32,.75)', border: '2px solid #fff', display: 'none' });
+  Object.assign(zone.style, { position: 'absolute', top: '0', bottom: '0', background: '#4ade80', opacity: '.8' });
+  Object.assign(tick.style, { position: 'absolute', top: '-4px', bottom: '-4px', width: '4px', marginLeft: '-2px', background: '#fff', boxShadow: '0 0 3px #000' });
+  kbar.append(zone, tick);
+  document.body.append(panel, bar, cross, kbar);
 
   let mode = null;      // what is going on off the bike: { kind: 'disc' | 'shoot' | 'brew', ... }
   let run = null;       // a biathlon being ridden: { t, turned }
@@ -123,8 +146,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     panel.style.display = 'block';
   }
   function getOn() {
-    me.visible = discMesh.visible = stoneMesh.visible = aimLine.visible = beam.visible = stove.visible = false;
-    panel.style.display = bar.style.display = cross.style.display = 'none';
+    me.visible = discMesh.visible = stoneMesh.visible = aimLine.visible = beam.visible = stove.visible = ken.visible = false;
+    panel.style.display = bar.style.display = cross.style.display = kbar.style.display = 'none';
     mode = null;
     setRider(true);
     save();
@@ -305,6 +328,54 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     else toast(`Coffee's good. ${Math.round(state.boost / 60)} minutes of it${view ? ', with a view' : ''}.`);
   }
 
+  // ---- Kendama ----
+  function startKendama() {
+    const { x, z, facing } = KENDAMA;
+    getOff('kendama', { trick: Math.min(state.kendama ?? 0, TRICKS.length - 1), streak: 0, k: 0, dir: 1, ball: 0, landed: true, best: 0 });
+    stand(x, z, facing);
+    ken.visible = true;
+    kbar.style.display = 'block';
+    toast('Kendama: press Space or Cross when the marker is in the green. Three in a row lands the trick. A D or the stick picks a trick.', 7);
+  }
+  function kendamaFrame(dt, aim) {
+    const learned = state.kendama ?? 0, top = Math.min(learned, TRICKS.length - 1);
+    const pick = aim.x > 0.5 ? 1 : aim.x < -0.5 ? -1 : 0;
+    if (pick && !mode.picked) { mode.trick = Math.max(0, Math.min(top, mode.trick + pick)); mode.streak = 0; }
+    mode.picked = !!pick;
+    const [name, width] = TRICKS[mode.trick];
+    mode.k += mode.dir * dt * (0.8 + mode.trick * 0.12);
+    if (mode.k > 1) { mode.k = 2 - mode.k; mode.dir = -1; } if (mode.k < 0) { mode.k = -mode.k; mode.dir = 1; }
+    const press = aim.held && !wasHeld;
+    wasHeld = aim.held;
+    if (press && mode.ball <= 0) {
+      mode.ball = 0.45;
+      mode.landed = Math.abs(mode.k - 0.5) < width / 2;
+      if (mode.landed) {
+        mode.streak++;
+        if (mode.streak >= IN_A_ROW && mode.trick === learned && learned < TRICKS.length) {
+          state.kendama = learned + 1;
+          earn(learned + 1 === TRICKS.length ? 8 : 2, `Kendama: landed ${name}${learned + 1 < TRICKS.length ? `. Next: ${TRICKS[learned + 1][0]}.` : '. That is every trick.'}`);
+          mode.trick = Math.min(learned + 1, TRICKS.length - 1);
+          mode.streak = 0;
+        }
+      } else mode.streak = 0;
+    }
+    // The ball: up off the cup and back, onto it or past it to hang on its string.
+    if (mode.ball > 0) {
+      mode.ball -= dt;
+      const t = 1 - mode.ball / 0.45, up = Math.sin(Math.min(1, t) * Math.PI) * 0.35;
+      ball.position.y = 0.09 + (mode.landed || t < 0.5 ? up : -0.2 * (t - 0.5) * 2);
+      if (mode.ball <= 0) { if (mode.landed) { sound.clack(); ball.position.y = 0.09; } else { sound.bonk(); ball.position.y = -0.11; } }
+    }
+    arm.rotation.x = -0.6 + (mode.ball > 0 ? 0.25 : 0);
+    zone.style.left = `${(0.5 - width / 2) * 100}%`;
+    zone.style.width = `${width * 100}%`;
+    tick.style.left = `${mode.k * 100}%`;
+    const p = me.position, side = KENDAMA.facing + Math.PI / 2;
+    follow(p.x + Math.sin(side) * 2.4 + Math.sin(KENDAMA.facing) * 1.2, p.y + 1.5, p.z + Math.cos(side) * 2.4 + Math.cos(KENDAMA.facing) * 1.2, new THREE.Vector3(p.x, p.y + 1.1, p.z), dt);
+    panel.textContent = `${name} · ${mode.streak}/${IN_A_ROW} in a row · tricks landed ${Math.min(learned, TRICKS.length)}/${TRICKS.length}`;
+  }
+
   // ---- Shared ----
   // Turns and raises the aim, and draws the power while the button is held; true on the frame it is let go.
   function aimAndThrow(dt, aim, slow = 1) {
@@ -351,6 +422,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (mode || speed() > 1.5) return '';
       const t = teeHere();
       if (t >= 0) return `play disc golf${t ? ` from hole ${t + 1}` : ` (${HOLES.length} holes, par ${COURSE_PAR})`}`;
+      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 4)) return `play kendama (${state.kendama ?? 0}/${TRICKS.length} tricks)`;
       if (RANGE && near(RANGE.mat, 4) && !run) return `start the biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}`;
       if (state.stove && state.beans > 0) return `brew coffee (${state.beans} left)`;
       return '';
@@ -359,6 +431,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (mode || speed() > 1.5) return false;
       const t = teeHere();
       if (t >= 0) { startRound(t); return true; }
+      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 4)) { startKendama(); return true; }
       if (RANGE && near(RANGE.mat, 4) && !run) { startRun(); return true; }
       if (state.stove && state.beans > 0) { startBrew(); return true; }
       return false;
@@ -369,7 +442,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
       if (mode.kind === 'shoot') run = null;
       if (mode.kind === 'disc') park(me.position.x + 1.5, me.position.z);
-      toast(mode.kind === 'disc' ? 'Round given up.' : mode.kind === 'shoot' ? 'Biathlon given up.' : 'Packed up the stove.');
+      toast(mode.kind === 'disc' ? 'Round given up.' : mode.kind === 'shoot' ? 'Biathlon given up.' : mode.kind === 'kendama' ? 'Kendama back in the bag.' : 'Packed up the stove.');
       getOn();
       return true;
     },
@@ -387,14 +460,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (!mode) return false;
       if (mode.kind === 'disc') discFrame(dt, aim);
       else if (mode.kind === 'shoot') shootFrame(dt, aim);
+      else if (mode.kind === 'kendama') kendamaFrame(dt, aim);
       else brewFrame(dt);
       return true;
     },
     // Markers for the maps, and places to travel to.
     marks(full) {
       const out = [];
-      HOLES.forEach((h, i) => { if (i === 0 || full) out.push({ x: h.tee[0], z: h.tee[1], color: '#16a34a', label: full && (i ? `${i + 1}` : `Disc golf${state.discBest ? ` (best ${state.discBest})` : ''}`) }); });
-      if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', label: full && 'Biathlon range' });
+      HOLES.forEach((h, i) => { if (i === 0) out.push({ x: h.tee[0], z: h.tee[1], color: '#16a34a', icon: '🥏', label: full && `Disc golf, ${HOLES.length} holes${state.discBest ? ` (best ${state.discBest})` : ''}` }); });
+      if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', label: full && `Biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
+      if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', label: full && `Kendama by the water (${state.kendama ?? 0}/${TRICKS.length})` });
       if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, label: full && 'Flag' });
       return out;
     },
@@ -402,6 +477,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const out = [];
       if (HOLES.length) { const h = HOLES[0]; out.push({ x: h.tee[0] - 2, z: h.tee[1], heading: Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), name: 'the disc golf course' }); }
       if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], heading: RANGE.facing + Math.PI / 2, name: 'the biathlon range' });
+      if (KENDAMA) out.push({ x: KENDAMA.x - Math.sin(KENDAMA.facing) * 2, z: KENDAMA.z - Math.cos(KENDAMA.facing) * 2, heading: KENDAMA.facing, name: 'the kendama bench' });
       return out;
     },
     cancelRun() { run = null; },

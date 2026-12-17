@@ -558,6 +558,9 @@ console.log('\nRiding moves on flat pavement:');
   });
   console.log(`  a round by the best of 175 throws each time: ${total} (par ${COURSE_PAR})`);
   expect(!!RANGE, 'no biathlon range on this map');
+  const { KENDAMA, GEESE } = await import('./src/venues.js');
+  console.log(`  kendama bench ${KENDAMA ? `${Math.round(Math.hypot(KENDAMA.x - SPAWN.x, KENDAMA.z - SPAWN.z))} m from the start` : 'missing'}; ${GEESE.length} flocks of geese`);
+  expect(KENDAMA && cleanAt([KENDAMA.x, KENDAMA.z]) && GEESE.length >= 2, 'no kendama bench by the water, or too few geese');
   if (RANGE) {
     const eye = [RANGE.mat[0], height(...RANGE.mat) + 1.55, RANGE.mat[1]];
     const down = RANGE.cans.map(c => {
@@ -693,6 +696,15 @@ console.log('\nHandling:');
   }
   console.log(`\nGetting unstuck: from ${from.length} spots (${from.length - 20} in water), the furthest rescue is ${worst.toFixed(0)} m away; ${stuck} left the bike unable to ride off.`);
   expect(stuck === 0, 'a rescue spot is wet, blocked, or the bike cannot ride off from it');
+}
+
+// The build book: each entry's example build goes together and fits it; the stock bike fits none.
+{
+  const { BOOK } = await import('./src/buildbook.js');
+  const bad = BOOK.filter(e => { const b = normalise({ ...STOCK, ...e.example }); return Object.entries(e.example).some(([s, id]) => b[s] !== id) || !e.test(resolve(b)); });
+  const free = BOOK.filter(e => e.test(resolve(STOCK)));
+  console.log(`\nBuild book: ${BOOK.length} entries; ${BOOK.length - bad.length} example builds fit their entry; the stock bike fits ${free.length}`);
+  expect(!bad.length && !free.length, `build book: ${[...bad, ...free].map(e => e.id).join(', ')} wrong`);
 }
 
 // An old save, from before the drivetrain was split: its groupsets unpack into parts, and its bike

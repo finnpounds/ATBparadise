@@ -47,6 +47,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
+| `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
+| `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs` and `build_ridgegap.mjs` (the made-up maps; the second copies the first's noise, shapes and path router), `cut_sounds.py`. |
@@ -149,6 +151,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, or stopped with a
   camp stove starts disc golf, the biathlon or coffee outside. Aim with A D W S or the left stick, hold Space or
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
+  Kendama by the water: a bench (`KENDAMA` in venues.js); press in the green window three times running to land a trick and
+  open the next of eight. Places to play show on both maps as icons in white discs (`icon` on a mark).
+- The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
+  and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
