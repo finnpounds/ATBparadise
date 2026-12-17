@@ -40,7 +40,7 @@
 // are game numbers in the right neighbourhood, not the makers' specifications.
 //
 // For drawing: a part's slot says what it is, and these fields say how it looks.
-//   frame: color, forkColor, fat (tube size), triple (GT stays), wheel.  tyres: knob, wall.
+//   frame: color, forkColor, fat (tube size), triple (GT stays), wheel.  tyres: knob, wall, tread (rubber colour of the tread, if not black).
 //   bars: type ('sweep' | 'bullmoose' | 'drop').  brakes: type ('canti' | 'v' | 'mini-v' | 'disc'), hydraulic,
 //   caliper ('is' | 'post' | 'flat' mount).  rotors: size (mm), mount ('6-bolt' | 'centerlock'), style.
 //   hubs: disc ('6-bolt' | 'centerlock', or none).  frame: mounts ('rim' | 'disc' | 'both').
@@ -175,6 +175,8 @@ export const PARTS = {
     { id: 'kenda-small-block-eight', brand: 'Kenda', name: 'Small Block Eight', knob: 0.55, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'schwalbe-fat-frank', brand: 'Schwalbe', name: 'Fat Frank', knob: 0.1, wall: 'tan', fit: { '26': ['26 × 2.35', 60] } },
     { id: 'ultradynamico-mars', brand: 'Ultradynamico', name: 'Mars', knob: 0.95, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
+    { id: 'ultradynamico-rose-grey', brand: 'Ultradynamico', name: 'Rosé, grey tread', knob: 0.7, wall: 'tan', tread: 0x8a8d90, fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
+    { id: 'ultradynamico-mars-red', brand: 'Ultradynamico', name: 'Mars, red tread', knob: 0.95, wall: 'tan', tread: 0xa8322c, fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
     { id: 'teravail-sparwood', brand: 'Teravail', name: 'Sparwood', knob: 0.7, wall: 'tan', fit: { '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.2', 56] } },
     { id: 'ritchey-megabite', brand: 'Ritchey', name: 'Megabite', year: 1990, knob: 1, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'tioga-psycho', brand: 'Tioga', name: 'Psycho', year: 1991, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
