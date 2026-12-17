@@ -15,8 +15,17 @@
 // The third batch (everything after the Tumbleweed Stargazer, Teravail Sparwood, Ritchey Kyote, Selle
 // Anatomica X1 and so on, and all of the split drivetrain and brake-lever parts) is from memory otherwise.
 // The fourth batch (2026-12-17): disc brakes, rotors, disc hubs, the doubles (2x) and their derailleurs,
-// shifters, cassettes and groups, headsets, chainring bolts and crank caps. All from memory: derailleur
-// ranges and capacities, brake powers and years want checking.
+// shifters, cassettes and groups, headsets, chainring bolts and crank caps.
+// Checked on 2026-12-17 against Shimano's dealer spec books (productinfo.shimano.com, 2005 to 2025-26): the
+// largest cog and total capacity of the M750, M772, M6000, M8000 (42T, not 46), M6100, CUES U6000 and GRX RX810
+// rear derailleurs; the top-ring range and capacity of the M750 (44-48), M6025, M8025, R7000 and RX810 (46-50) front
+// derailleurs; the cogs of CS-M8000 11-40, HG50-10 11-36, HG41-7 11-28 and 105 R7000 (made up to 11-32 only); the
+// rings and bolt circles of FC-M6000-2, M8000-2, RX810, RX600 and R7000; SL-M6000/M8000 speeds; BR-M8000 and BL-MT200;
+// SM-RT86 is 6-bolt, SM-RT64 Center Lock; FH-M525 drillings. M737 capacity 38 and M900 33 (mid cage only) are Shimano's
+// figures as quoted on Retrobike and rec.bicycles.tech; the M900 group (46-26 rings, 12-32) is past that, as sold. Rims: Velocity Cliffhanger and Dyad (velocityusa.com), Stan's
+// Flow MK3 (32 holes only), Sun Rhyno Lite (559x22). Paul Klamper (2015, short and long pull) from Bikerumor; Advent X
+// rear derailleur from BikeRadar. Still from memory: the other 90s derailleurs and cranks, stems, headsets, bolts and
+// caps, hub click counts, the other rims and disc brakes, old rotors, and every brake power and shift number.
 // Frame geometry, checked on 2026-12-17 against Bike Insights (bikeinsights.com), which gathers it
 // from makers' catalogues and owners' measurements. Where it has the frame, its numbers are used, for the
 // size listed here and the nearest model year it has: Karakoram (1995), MB-1, 970 (1995), M800 (1993),
@@ -227,14 +236,14 @@ export const PARTS = {
     { id: 'ritchey-vantage-comp', brand: 'Ritchey', name: 'Vantage Comp', year: 1992, sizes: ['26'], holes: [32, 36], inner: 17, weight: 420, strength: 0.85, color: 0xb9bdc4 },
     { id: 'bontrager-clyde', brand: 'Bontrager', name: 'Clyde', year: 1993, sizes: ['26'], holes: [36], inner: 20, weight: 600, strength: 1.3, color: 0xc4c8cf },
     { id: 'sun-mistral', brand: 'Sun', name: 'Mistral', year: 1990, sizes: ['26'], holes: [36], inner: 17, weight: 520, strength: 0.9, color: 0xb9bdc4 },
-    { id: 'sun-rhyno-lite', brand: 'Sun', name: 'Rhyno Lite', year: 1996, sizes: ['26', '700c'], holes: [32, 36], inner: 24, weight: 590, strength: 1.35, color: 0x26262a },
+    { id: 'sun-rhyno-lite', brand: 'Sun', name: 'Rhyno Lite', year: 1996, sizes: ['26', '700c'], holes: [32, 36], inner: 22, weight: 590, strength: 1.35, color: 0x26262a },
     { id: 'sun-cr18', brand: 'Sun', name: 'CR18', sizes: ['26', '650b', '700c'], holes: [36], inner: 18, weight: 540, strength: 0.95, color: 0xc4c8cf },
-    { id: 'velocity-cliffhanger', brand: 'Velocity', name: 'Cliffhanger', year: 2004, sizes: ['26', '650b', '700c'], holes: [32, 36], inner: 22, weight: 520, strength: 1.15, color: 0x26262a },
+    { id: 'velocity-cliffhanger', brand: 'Velocity', name: 'Cliffhanger', year: 2004, sizes: ['26', '650b', '700c'], holes: [32, 36], inner: 25, weight: 600, strength: 1.15, color: 0x26262a },
     { id: 'velocity-dyad', brand: 'Velocity', name: 'Dyad', sizes: ['650b', '700c'], holes: [32, 36], inner: 19, weight: 540, strength: 1.2, color: 0xc4c8cf },
     { id: 'mavic-a719', brand: 'Mavic', name: 'A719', sizes: ['700c'], holes: [32, 36], inner: 19, weight: 520, strength: 1.15, color: 0xc9cdd3 },
     { id: 'h-plus-son-archetype', brand: 'H Plus Son', name: 'Archetype', year: 2012, sizes: ['650b', '700c'], holes: [28, 32, 36], inner: 17, weight: 480, strength: 1, color: 0x1c1c1e },
     { id: 'wtb-kom-light-i25', brand: 'WTB', name: 'KOM Light i25 (disc only)', year: 2018, sizes: ['650b', '700c'], holes: [28, 32], inner: 25, weight: 470, strength: 1.1, track: false, color: 0x1c1c1e },
-    { id: 'stans-flow-mk3', brand: "Stan's NoTubes", name: 'Flow MK3 (disc only)', year: 2017, sizes: ['26', '650b', '700c'], holes: [28, 32], inner: 29, weight: 500, strength: 1.2, track: false, color: 0x1c1c1e },
+    { id: 'stans-flow-mk3', brand: "Stan's NoTubes", name: 'Flow MK3 (disc only)', year: 2017, sizes: ['26', '650b', '700c'], holes: [32], inner: 29, weight: 480, strength: 1.2, track: false, color: 0x1c1c1e },
   ],
 
   // Spokes, a wheelset's worth. gauge: the thickness (mm) at the ends and in the middle; butted spokes
@@ -362,13 +371,13 @@ export const PARTS = {
     { id: 'shimano-xtr-m900-fd', brand: 'Shimano', name: 'XTR M900 front derailleur', year: 1991, top: [44, 48], capacity: 22, color: 0x8b8f97 },
     { id: 'shimano-xtr-m950-fd', brand: 'Shimano', name: 'XTR M950 front derailleur', year: 1996, top: [44, 48], capacity: 22, color: 0x9a9ea6 },
     { id: 'shimano-xtr-m952-fd', brand: 'Shimano', name: 'XTR M952 front derailleur', year: 1999, top: [42, 46], capacity: 22, color: 0x9a9ea6 },
-    { id: 'shimano-xt-m750-fd', brand: 'Shimano', name: 'Deore XT M750 front derailleur', year: 1999, top: [42, 46], capacity: 22, color: 0xaeb2b8 },
+    { id: 'shimano-xt-m750-fd', brand: 'Shimano', name: 'Deore XT M750 front derailleur', year: 1999, top: [44, 48], capacity: 22, color: 0xaeb2b8 },
     { id: 'shimano-stx-rc-fd', brand: 'Shimano', name: 'STX-RC front derailleur', year: 1995, top: [40, 44], capacity: 20, color: 0x8b8f97 },
     { id: 'suntour-xc-pro-fd', brand: 'SunTour', name: 'XC Pro front derailleur', year: 1992, top: [40, 44], capacity: 22, color: 0x77797f },
     { id: 'suntour-xc-comp-fd', brand: 'SunTour', name: 'XC Comp front derailleur', year: 1990, top: [44, 48], capacity: 22, color: 0xb9bdc4 },
     { id: 'shimano-deore-m6025-fd', brand: 'Shimano', name: 'Deore M6025 double front derailleur', year: 2015, top: [34, 38], capacity: 10, color: 0x26262a },
     { id: 'shimano-xt-m8025-fd', brand: 'Shimano', name: 'Deore XT M8025 double front derailleur', year: 2015, top: [34, 38], capacity: 10, color: 0x55585e },
-    { id: 'shimano-grx-rx810-fd', brand: 'Shimano', name: 'GRX RX810 front derailleur', year: 2019, top: [46, 48], capacity: 17, color: 0x26262a },
+    { id: 'shimano-grx-rx810-fd', brand: 'Shimano', name: 'GRX RX810 front derailleur', year: 2019, top: [46, 50], capacity: 17, color: 0x26262a },
     { id: 'shimano-105-r7000-fd', brand: 'Shimano', name: '105 R7000 front derailleur', year: 2018, top: [46, 53], capacity: 16, color: 0x26262a },
   ],
 
@@ -381,9 +390,9 @@ export const PARTS = {
     { id: 'shimano-lx-m550-rd', brand: 'Shimano', name: 'Deore LX M550 rear derailleur', year: 1990, pull: 'shimano', maxCog: 28, capacity: 38, cage: 'long', shift: 0.72, color: 0xb9bdc4 },
     { id: 'shimano-dx-m650-rd', brand: 'Shimano', name: 'Deore DX M650 rear derailleur', year: 1990, pull: 'shimano', maxCog: 30, capacity: 40, cage: 'long', shift: 0.76, color: 0xc9cdd3 },
     { id: 'shimano-xt-m735-rd', brand: 'Shimano', name: 'Deore XT M735 rear derailleur', year: 1991, pull: 'shimano', maxCog: 30, capacity: 43, cage: 'long', shift: 0.8, color: 0xc9cdd3 },
-    { id: 'shimano-xt-m737-rd', brand: 'Shimano', name: 'Deore XT M737 rear derailleur', year: 1994, pull: 'shimano', maxCog: 32, capacity: 43, cage: 'long', shift: 0.85, color: 0xaeb2b8 },
+    { id: 'shimano-xt-m737-rd', brand: 'Shimano', name: 'Deore XT M737 rear derailleur', year: 1994, pull: 'shimano', maxCog: 32, capacity: 38, cage: 'long', shift: 0.85, color: 0xaeb2b8 },
     { id: 'shimano-xt-m739-rd', brand: 'Shimano', name: 'Deore XT M739 rear derailleur', year: 1996, pull: 'shimano', maxCog: 32, capacity: 43, cage: 'long', shift: 0.87, color: 0xaeb2b8 },
-    { id: 'shimano-xtr-m900-rd', brand: 'Shimano', name: 'XTR M900 rear derailleur', year: 1991, pull: 'shimano', maxCog: 32, capacity: 43, cage: 'long', shift: 0.92, color: 0x8b8f97 },
+    { id: 'shimano-xtr-m900-rd', brand: 'Shimano', name: 'XTR M900 rear derailleur', year: 1991, pull: 'shimano', maxCog: 32, capacity: 33, cage: 'medium', shift: 0.92, color: 0x8b8f97 },
     { id: 'shimano-xtr-m950-rd', brand: 'Shimano', name: 'XTR M950 rear derailleur', year: 1996, pull: 'shimano', maxCog: 32, capacity: 43, cage: 'medium', shift: 0.95, color: 0x9a9ea6 },
     { id: 'shimano-xtr-m952-rd', brand: 'Shimano', name: 'XTR M952 rear derailleur', year: 1999, pull: 'shimano', maxCog: 34, capacity: 45, cage: 'long', shift: 0.96, color: 0x9a9ea6 },
     { id: 'shimano-xt-m750-rd', brand: 'Shimano', name: 'Deore XT M750 rear derailleur', year: 1999, pull: 'shimano', maxCog: 34, capacity: 45, cage: 'long', shift: 0.9, color: 0xaeb2b8 },
@@ -396,7 +405,7 @@ export const PARTS = {
     { id: 'shimano-cues-u6000-rd', brand: 'Shimano', name: 'CUES U6000 rear derailleur', year: 2023, pull: 'cues', maxCog: 50, capacity: 39, cage: 'long', shift: 0.93, color: 0x26262a },
     { id: 'shimano-deore-m6100-rd', brand: 'Shimano', name: 'Deore M6100 rear derailleur', year: 2020, pull: 'shimano12', maxCog: 51, capacity: 41, cage: 'shadow', shift: 0.94, color: 0x26262a },
     { id: 'shimano-deore-m6000-rd', brand: 'Shimano', name: 'Deore M6000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 41, cage: 'shadow', shift: 0.9, color: 0x26262a },
-    { id: 'shimano-xt-m8000-rd', brand: 'Shimano', name: 'Deore XT M8000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 46, capacity: 47, cage: 'shadow', shift: 0.95, color: 0x55585e },
+    { id: 'shimano-xt-m8000-rd', brand: 'Shimano', name: 'Deore XT M8000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 47, cage: 'shadow', shift: 0.95, color: 0x55585e },
     { id: 'shimano-grx-rx810-rd', brand: 'Shimano', name: 'GRX RX810 rear derailleur', year: 2019, pull: 'road11', maxCog: 34, capacity: 40, cage: 'shadow', shift: 0.93, color: 0x26262a },
   ],
 
@@ -404,7 +413,7 @@ export const PARTS = {
   cassette: [
     { id: 'shimano-uniglide-6-13-30', brand: 'Shimano', name: 'Uniglide 6-speed 13–30', year: 1986, kind: 'cassette', cogs: [13, 15, 18, 21, 26, 30], fits: ['uniglide'], color: 0xc9cdd3 },
     { id: 'shimano-hg-7-12-28', brand: 'Shimano', name: 'HG 7-speed 12–28', year: 1990, kind: 'cassette', cogs: [12, 13, 15, 17, 20, 24, 28], fits: ['hg7', 'hg'], color: 0xb9bdc4 },
-    { id: 'shimano-hg-7-11-28', brand: 'Shimano', name: 'HG 7-speed 11–28', year: 1995, kind: 'cassette', cogs: [11, 13, 15, 17, 20, 24, 28], fits: ['hg7', 'hg'], color: 0xb9bdc4 },
+    { id: 'shimano-hg-7-11-28', brand: 'Shimano', name: 'HG 7-speed 11–28', year: 1995, kind: 'cassette', cogs: [11, 13, 15, 18, 21, 24, 28], fits: ['hg7', 'hg'], color: 0xb9bdc4 },
     { id: 'shimano-hg-8-11-28', brand: 'Shimano', name: 'HG 8-speed 11–28', year: 1994, kind: 'cassette', cogs: [11, 12, 14, 16, 18, 21, 24, 28], fits: ['hg'], color: 0xaeb2b8 },
     { id: 'shimano-hg-8-11-30', brand: 'Shimano', name: 'HG 8-speed 11–30', year: 1996, kind: 'cassette', cogs: [11, 13, 15, 17, 20, 23, 26, 30], fits: ['hg'], color: 0xaeb2b8 },
     { id: 'shimano-hg-8-12-32', brand: 'Shimano', name: 'HG 8-speed 12–32', year: 1993, kind: 'cassette', cogs: [12, 14, 16, 18, 21, 24, 28, 32], fits: ['hg'], color: 0x8b8f97 },
@@ -420,7 +429,7 @@ export const PARTS = {
     { id: 'single-cog-18', brand: '', name: 'Single cog, 18', kind: 'cog', cogs: [18], fits: ['uniglide', 'hg7', 'hg', 'freewheel'], color: 0xc9cdd3 },
     { id: 'shimano-hg50-10-11-36', brand: 'Shimano', name: 'HG50 10-speed 11–36', year: 2013, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 24, 28, 32, 36], fits: ['hg'], color: 0xaeb2b8 },
     { id: 'shimano-xt-m8000-11-40', brand: 'Shimano', name: 'Deore XT M8000 11-speed 11–40', year: 2015, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 24, 27, 31, 35, 40], fits: ['hg'], color: 0x8b8f97 },
-    { id: 'shimano-105-r7000-11-34', brand: 'Shimano', name: '105 R7000 11-speed 11–34', year: 2018, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 23, 25, 27, 30, 34], fits: ['hg'], color: 0x8b8f97 },
+    { id: 'shimano-105-r7000-11-32', brand: 'Shimano', name: '105 R7000 11-speed 11–32', year: 2018, kind: 'cassette', cogs: [11, 12, 13, 14, 16, 18, 20, 22, 25, 28, 32], fits: ['hg'], color: 0x8b8f97 },
   ],
 
   // speeds: the most cogs the chain is narrow enough for (8 covers 5- to 8-speed; 1 is a wide
@@ -493,7 +502,7 @@ export const PARTS = {
     { id: 'avid-bb7-mtb', brand: 'Avid', name: 'BB7 MTB mechanical disc', year: 2003, type: 'disc', hydraulic: false, pull: 'long', caliper: 'is', power: 8.4, color: 0x55585e },
     { id: 'avid-bb7-road', brand: 'Avid', name: 'BB7 Road mechanical disc', year: 2005, type: 'disc', hydraulic: false, pull: 'short', caliper: 'is', power: 8.2, color: 0x9a9ea6 },
     { id: 'trp-spyre', brand: 'TRP', name: 'Spyre mechanical disc', year: 2013, type: 'disc', hydraulic: false, pull: 'short', caliper: 'post', power: 8.3, color: 0x26262a },
-    { id: 'paul-klamper', brand: 'Paul Component', name: 'Klamper mechanical disc', year: 2016, type: 'disc', hydraulic: false, pull: 'long', caliper: 'post', power: 8.6, color: 0xd8dbe0 },
+    { id: 'paul-klamper', brand: 'Paul Component', name: 'Klamper mechanical disc', year: 2015, type: 'disc', hydraulic: false, pull: 'long', caliper: 'post', power: 8.6, color: 0xd8dbe0 },
     { id: 'trp-hy-rd', brand: 'TRP', name: 'HY/RD cable-hydraulic disc', year: 2012, type: 'disc', hydraulic: false, pull: 'short', caliper: 'post', power: 8.8, color: 0x26262a },
     { id: 'hayes-mag', brand: 'Hayes', name: 'Mag hydraulic disc', year: 2001, type: 'disc', hydraulic: true, hose: 'hayes', caliper: 'is', power: 8.8, color: 0x9a9ea6 },
     { id: 'shimano-xt-m755-disc', brand: 'Shimano', name: 'Deore XT M755 hydraulic disc', year: 2003, type: 'disc', hydraulic: true, hose: 'shimano', caliper: 'is', power: 9, color: 0xaeb2b8 },
@@ -590,7 +599,7 @@ export const PARTS = {
     { id: 'galfer-wave-180', brand: 'Galfer', name: 'Wave 180', size: 180, mount: '6-bolt', style: 'wave', color: 0xc4c8cf },
     { id: 'hope-floating-183', brand: 'Hope', name: 'Floating rotor 183', size: 183, mount: '6-bolt', style: 'floating', color: 0x7b3fa0 },
     { id: 'shimano-sm-rt56-160', brand: 'Shimano', name: 'SM-RT56 160', year: 2012, size: 160, mount: '6-bolt', style: 'spoked', color: 0xb9bdc4 },
-    { id: 'shimano-sm-rt86-180', brand: 'Shimano', name: 'SM-RT86 Ice-Tech 180', year: 2015, size: 180, mount: 'centerlock', style: 'ice', color: 0x55585e },
+    { id: 'shimano-sm-rt86-180', brand: 'Shimano', name: 'SM-RT86 Ice-Tech 180', year: 2015, size: 180, mount: '6-bolt', style: 'ice', color: 0x55585e },
     { id: 'shimano-sm-rt64-160', brand: 'Shimano', name: 'SM-RT64 Center Lock 160', year: 2010, size: 160, mount: 'centerlock', style: 'spoked', color: 0xb9bdc4 },
     { id: 'sram-centerline-203', brand: 'SRAM', name: 'CenterLine 203', year: 2012, size: 203, mount: '6-bolt', style: 'spoked', color: 0xc4c8cf },
   ],
@@ -711,7 +720,7 @@ export const PARTS = {
     { id: 'shimano-xt-m8000-2x', brand: 'Shimano', name: 'Deore XT M8000 2×11', year: 2015, color: 0x55585e,
       parts: { cranks: 'shimano-xt-m8000-2x-cranks', frontMech: 'shimano-xt-m8025-fd', rearMech: 'shimano-xt-m8000-rd', cassette: 'shimano-xt-m8000-11-40', chain: 'kmc-x11', shifters: 'shimano-xt-m8000-shifters' } },
     { id: 'shimano-grx-rx810-2x', brand: 'Shimano', name: 'GRX RX810 2×11 (bar-end shifters)', year: 2019, color: 0x26262a,
-      parts: { cranks: 'shimano-grx-rx810-cranks', frontMech: 'shimano-grx-rx810-fd', rearMech: 'shimano-grx-rx810-rd', cassette: 'shimano-105-r7000-11-34', chain: 'kmc-x11', shifters: 'microshift-bs-r11-barend' } },
+      parts: { cranks: 'shimano-grx-rx810-cranks', frontMech: 'shimano-grx-rx810-fd', rearMech: 'shimano-grx-rx810-rd', cassette: 'shimano-105-r7000-11-32', chain: 'kmc-x11', shifters: 'microshift-bs-r11-barend' } },
   ],
 };
 

@@ -79,6 +79,12 @@ export function take(slot, id, condition, remember = true) {
 // part it is missing is given (worn), so nobody loses their bike.
 {
   for (const slot in SLOTS) state.owned[slot] ??= {};
+  // Parts whose id changed when a spec was corrected (2026-12-17: 105 R7000 is made up to 11-32, not 11-34).
+  for (const [slot, from, to] of [['cassette', 'shimano-105-r7000-11-34', 'shimano-105-r7000-11-32']]) {
+    if (from in state.owned[slot]) { state.owned[slot][to] = state.owned[slot][from]; delete state.owned[slot][from]; }
+    if (state.build?.[slot] === from) state.build[slot] = to;
+    for (const g of state.got ?? []) if (g.slot === slot && g.id === from) g.id = to;
+  }
   const groups = state.owned.drivetrain;
   delete state.owned.drivetrain;
   for (const id in groups ?? {}) take('drivetrain', id, groups[id], false);
