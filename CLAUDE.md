@@ -31,6 +31,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/catalogue.js` | Real frames and parts, by slot, and the compatibility rules (`why`, `gearing`). Its header says which facts were checked against a source and which fields say how a part looks. |
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
+| `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
+| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?still`, `?size=400`, `?view=front`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |

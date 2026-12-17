@@ -2,6 +2,7 @@
 // each workshop, and the repair stand beside them. All low-poly, built from a few primitives.
 // Every group's origin is on the ground; +z is its front.
 import * as THREE from 'three';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, orient } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b;
 const mats = {};
@@ -23,6 +24,51 @@ const tube = (g, a, b, r, color) => {
 };
 const ring = (g, R, r, color, at, turn) => add(g, new THREE.TorusGeometry(R, r, 8, 20), color, at, turn);
 const block = (g, w, h, d, color, at, turn) => add(g, new THREE.BoxGeometry(w, h, d), color, at, turn);
+
+// A part on its own, as partMesh.js draws it, the way it sits on a bike: pairs (pedals, grips,
+// levers, shifters) side by side. Used at stashes and in the parts gallery (parts.html).
+export function partModel(slot, part) {
+  const g = new THREE.Group(), pair = (make, gap) => [-1, 1].forEach(s => { const o = make(s); o.position.x += s * gap; g.add(o); });
+  const stub = (s, len = 0.1) => { const o = new THREE.Group(); tube(o, v(-0.02, 0, 0), v(len, 0, 0), 0.011, SILVER); return o; };
+  const onBar = (make, gap) => pair(s => {
+    const o = new THREE.Group(), p = make();
+    if (part.type === 'barend') p.position.x = 0.1;     // at the bar's end
+    o.add(stub(s));
+    o.add(p);
+    return orient(o, v(s, 0, 0));
+  }, gap);
+  if (slot === 'cranks') g.add(crankset(part, mat));
+  else if (slot === 'pedals') pair(s => pedal(part, mat, s), 0.07);
+  else if (slot === 'cassette') g.add(cassette(part, mat));
+  else if (slot === 'rearMech') g.add(rearMech(part, mat));
+  else if (slot === 'frontMech') g.add(frontMech(part, mat));
+  else if (slot === 'chain') {          // a loop of chain
+    const c = mat(part.color ?? 0x8d9096), p = [v(0, 0.05, -0.12), v(0, 0.05, 0.12), v(0, -0.05, 0.12), v(0, -0.05, -0.12)];
+    p.forEach((a, i) => chainRun(g, c, a, p[(i + 1) % 4]));
+  } else if (slot === 'shifters') onBar(() => shifter(part, mat), 0.03);
+  else if (slot === 'levers') {
+    if (part.type === 'road') pair(() => roadLever(part, mat), 0.05);
+    else onBar(() => lever(part, mat), 0.03);
+  } else if (slot === 'brakes') g.add(brakeSet(part, mat));
+  else if (slot === 'saddle') g.add(saddle(part, mat));
+  else if (slot === 'hubs') g.add(hub(part, mat, { rear: true }));
+  else if (slot === 'grips') onBar(() => grip(part, mat), 0.02);
+  return g;
+}
+// How each part lies on the stump: [x, y, z] turns.
+const LIE = { cranks: [0, 0, Math.PI / 2], cassette: [0, 0, Math.PI / 2], rearMech: [0, 0, Math.PI / 2], frontMech: [0, 0, Math.PI / 2],
+  brakes: [-Math.PI / 2, 0, 0], chain: [0, 0, Math.PI / 2], hubs: [0, 0.6, 0] };
+// Turn obj, then set it down centred on t's origin with its lowest point at y = 0.
+function lay(t, obj, turn = [0, 0, 0]) {
+  const o = new THREE.Group();
+  o.add(obj);
+  o.rotation.set(...turn);
+  t.add(o);
+  t.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), inv = t.matrixWorld.clone().invert();
+  const low = new THREE.Vector3(c.x, b.min.y, c.z).applyMatrix4(inv);
+  o.position.sub(low);
+}
 
 // Small parts are set on a sawn stump so they can be seen; big ones lie on the ground.
 function onStump(g, build) {
@@ -59,19 +105,11 @@ const MAKE = {
     g.add(w);
     add(g, new THREE.DodecahedronGeometry(0.2), 0x8d8f8a, [0, 0.12, -0.2]);
   },
-  hubs: (g, part) => onStump(g, t => {
-    const c = part.color ?? SILVER;
-    add(t, new THREE.CylinderGeometry(0.022, 0.022, 0.13, 10), c, [0, 0.045, 0], [0, 0, Math.PI / 2]);
-    for (const s of [-1, 1]) add(t, new THREE.CylinderGeometry(0.045, 0.045, 0.008, 12), c, [s * 0.04, 0.045, 0], [0, 0, Math.PI / 2]);
-  }),
   bars: (g, part) => onStump(g, t => {
     const c = part.color ?? SILVER, half = Math.min(0.2, (part.width ?? 600) / 3000), rise = (part.rise ?? 0) / 1000 + 0.015, back = part.type === 'drop' ? 0.09 : -0.05;
     const pts = [v(-half, rise + 0.02, back), v(-half * 0.45, 0.02, 0), v(half * 0.45, 0.02, 0), v(half, rise + 0.02, back)];
     for (let i = 0; i < 3; i++) tube(t, pts[i], pts[i + 1], 0.009, c);
     block(t, 0.03, 0.03, 0.07, RUBBER, [0, 0.02, 0.03]);      // the stem clamp
-  }),
-  grips: (g, part) => onStump(g, t => {
-    for (const s of [-1, 1]) add(t, new THREE.CylinderGeometry(0.017, 0.017, 0.12, 10), part.color ?? RUBBER, [s * 0.035, 0.017, 0], [Math.PI / 2, 0, s * 0.3]);
   }),
   // A crankset with its chainring, and a rear derailleur beside it.
   drivetrain: (g, part) => onStump(g, t => {
@@ -80,54 +118,6 @@ const MAKE = {
     block(t, 0.02, 0.012, 0.13, SILVER, [-0.02, 0.02, 0.065]);
     block(t, 0.03, 0.02, 0.045, part.color ?? 0x8f9399, [0.09, 0.012, -0.03]);
     for (const z of [-0.07, 0.0]) add(t, new THREE.CylinderGeometry(0.014, 0.014, 0.008, 8), RUBBER, [0.1, 0.01, z]);
-  }),
-  // The split drivetrain and brake levers: simple stand-ins, one shape each, until they get proper models.
-  cranks: (g, part) => onStump(g, t => {
-    const c = part.color ?? SILVER;
-    (part.rings ?? [40]).forEach((teeth, i) => ring(t, teeth * 0.0018, 0.005, c, [0, 0.012 + i * 0.008, 0], [Math.PI / 2, 0, 0]));
-    block(t, 0.02, 0.012, 0.13, c, [0, 0.03, 0.065]);
-  }),
-  frontMech: (g, part) => onStump(g, t => {
-    block(t, 0.05, 0.035, 0.02, part.color ?? SILVER, [0, 0.03, 0]);
-    ring(t, 0.02, 0.005, part.color ?? SILVER, [0, 0.02, -0.03], [Math.PI / 2, 0, 0]);
-  }),
-  rearMech: (g, part) => onStump(g, t => {
-    block(t, 0.03, 0.02, 0.045, part.color ?? 0x8f9399, [0, 0.012, -0.03]);
-    block(t, 0.012, 0.012, 0.09, part.color ?? 0x8f9399, [0, 0.012, 0.03]);
-    for (const z of [0, 0.07]) add(t, new THREE.CylinderGeometry(0.014, 0.014, 0.008, 8), RUBBER, [0.01, 0.012, z]);
-  }),
-  cassette: (g, part) => onStump(g, t => {
-    const cogs = part.cogs ?? [12, 28];
-    cogs.forEach((teeth, i) => add(t, new THREE.CylinderGeometry(teeth * 0.0019, teeth * 0.0019, 0.004, 16), part.color ?? SILVER, [0, 0.006 + (cogs.length - i) * 0.0055, 0]));
-  }),
-  chain: (g, part) => onStump(g, t => {
-    for (let i = 0; i < 3; i++) ring(t, 0.04 + i * 0.008, 0.004, part.color ?? 0x8d9096, [i * 0.01, 0.006 + i * 0.004, 0], [Math.PI / 2, 0, 0]);
-  }),
-  shifters: (g, part) => onStump(g, t => {
-    for (const s of [-1, 1]) block(t, 0.035, 0.025, 0.035, part.color ?? RUBBER, [s * 0.05, 0.015, 0], [0, s * 0.3, 0]);
-  }),
-  levers: (g, part) => onStump(g, t => {
-    for (const s of [-1, 1]) {
-      block(t, 0.025, 0.025, 0.03, RUBBER, [s * 0.05, 0.015, -0.03]);
-      block(t, 0.012, 0.01, 0.09, part.color ?? SILVER, [s * 0.05, 0.012, 0.03], [0, s * 0.2, 0]);
-    }
-  }),
-  brakes: (g, part) => onStump(g, t => {
-    for (const s of [-1, 1]) {
-      block(t, 0.012, 0.012, 0.085, part.color ?? SILVER, [s * 0.03, 0.012, 0], [0, s * 0.45, 0]);
-      block(t, 0.035, 0.012, 0.012, 0x5a2a22, [s * 0.045, 0.012, -0.04]);
-    }
-  }),
-  saddle: (g, part) => onStump(g, t => {
-    const top = add(t, new THREE.SphereGeometry(0.07, 10, 6), part.color ?? 0x5a3b22, [0, 0.06, 0]);
-    top.scale.set(1, 0.35, 1.9);
-    for (const s of [-1, 1]) tube(t, v(s * 0.025, 0.02, -0.08), v(s * 0.02, 0.02, 0.08), 0.004, SILVER);
-  }),
-  pedals: (g, part) => onStump(g, t => {
-    for (const s of [-1, 1]) {
-      block(t, 0.085, 0.02, 0.065, part.color ?? 0x2a2a2e, [s * 0.065, 0.014, s * 0.02], [0, s * 0.3, 0]);
-      add(t, new THREE.CylinderGeometry(0.006, 0.006, 0.05, 6), SILVER, [s * 0.065 - s * 0.06, 0.014, s * 0.02], [0, 0, Math.PI / 2]);
-    }
   }),
   // A basket or a rack: an open wire box.
   cargo(g, part) {
@@ -147,6 +137,9 @@ const MAKE = {
     block(g, 0.14, 0.02, 0.03, SILVER, [0, 0.245, 0]);
     for (const s of [-1, 1]) block(g, 0.02, 0.04, 0.03, SILVER, [s * 0.06, 0.225, 0]);
   },
+  // Parts drawn by partMesh.js, laid down on the stump.
+  ...Object.fromEntries(['hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals']
+    .map(slot => [slot, (g, part) => onStump(g, t => lay(t, partModel(slot, part), LIE[slot]))])),
 };
 
 // The thing found at a stash: slot is a part slot or 'kit'; part is its catalogue entry.

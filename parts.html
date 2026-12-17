@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AltBike parts</title>
+<style>
+  body { margin: 0; background: #f2f3f0; font: 14px/1.3 "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: #1d1d1f; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  header { padding: 18px 24px 4px; }
+  h1 { margin: 0; font: 800 26px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  h2 { margin: 22px 24px 8px; font-size: 15px; text-transform: uppercase; letter-spacing: .12em; color: #555; }
+  nav a { margin-right: 10px; color: #a0522d; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 24px; }
+  .cell { width: 200px; height: 190px; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); position: relative; }
+  .cell.big { width: 420px; height: 300px; }
+  .cell span { position: absolute; left: 8px; right: 8px; bottom: 6px; font-size: 12px; }
+  .cell b { display: block; font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: .08em; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<header><h1>AltBike parts</h1><p>Every part in the catalogue, drawn the way the game draws it. Drag nothing; they turn by themselves.
+<a href="./">Back to the game</a></p><nav id="nav"></nav></header>
+<main id="main"></main>
+<script type="module">
+import * as THREE from 'three';
+import { PARTS, SLOTS, PRESETS, title } from './src/catalogue.js';
+import { buildBike } from './src/bikeMesh.js';
+import { buildItem, partModel } from './src/itemMesh.js';
+
+// ?slot=pedals shows one slot only; ?bikes shows the preset rigs only.
+const ask = new URLSearchParams(location.search), only = ask.get('slot');
+if (ask.get('size')) document.head.insertAdjacentHTML('beforeend', `<style>.cell, .cell.big { width: ${ask.get('size')}px; height: ${+ask.get('size') * 0.9}px }</style>`);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setScissorTest(true);
+document.body.appendChild(renderer.domElement);
+const cells = [], main = document.getElementById('main'), nav = document.getElementById('nav');
+
+function scene() {
+  const s = new THREE.Scene();
+  s.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(2, 3, 2);
+  s.add(sun);
+  return s;
+}
+function cell(grid, obj, name, kind, big) {
+  const el = document.createElement('div');
+  el.className = 'cell' + (big ? ' big' : '');
+  el.innerHTML = `<span><b>${kind}</b>${name}</span>`;
+  grid.appendChild(el);
+  const s = scene(), spin = new THREE.Group();
+  spin.add(obj);
+  s.add(spin);
+  const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()).length() || 0.3;
+  obj.position.sub(box.getCenter(new THREE.Vector3()));
+  const cam = new THREE.PerspectiveCamera(30, 1, size / 20, size * 20);
+  const view = { front: [0, 0.3, 2], side: [-2, 0.3, 0], top: [0, 2, 0.01] }[ask.get('view')] ?? [-1.5, 0.6, 1.25];   // default: from the drive side, a little above
+  const at = (ask.get('at') ?? '0,0,0').split(',').map(Number);   // close-ups: ?at=x,y,z (metres from the middle) and ?zoom=4
+  cam.position.set(...view.map((k, i) => k * size / (+ask.get('zoom') || 1) + at[i]));
+  cam.lookAt(...at);
+  cells.push({ el, s, cam, spin });
+}
+function section(name, id) {
+  const h = document.createElement('h2');
+  h.textContent = name;
+  h.id = id;
+  main.appendChild(h);
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  main.appendChild(grid);
+  nav.insertAdjacentHTML('beforeend', `<a href="#${id}">${name}</a>`);
+  return grid;
+}
+
+if (!only || ask.has('bikes')) {
+  const grid = section('Rigs', 'rigs');
+  for (const [name, build] of Object.entries(PRESETS)) cell(grid, buildBike(build, { rider: false }), name, 'Rig', true);
+}
+for (const slot of Object.keys(SLOTS)) {
+  if (slot === 'paint' || (only && only !== slot) || ask.has('bikes')) continue;
+  const grid = section(SLOTS[slot], slot);
+  for (const part of PARTS[slot]) {
+    if (part.id === 'none') continue;
+    const model = partModel(slot, part);
+    const obj = model.children.length && !ask.has('stash') ? model : buildItem(slot, part);   // ?stash shows them as found in the woods
+    cell(grid, obj, title(part), SLOTS[slot]);
+  }
+}
+
+renderer.setAnimationLoop(t => {
+  const W = innerWidth, H = innerHeight;
+  if (renderer.domElement.width !== Math.floor(W * renderer.getPixelRatio())) renderer.setSize(W, H, false);
+  renderer.setScissor(0, 0, W, H);
+  renderer.clear();
+  for (const c of cells) {
+    const r = c.el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
+    const y = H - r.bottom + 30;
+    renderer.setViewport(r.left, y, r.width, r.height - 30);
+    renderer.setScissor(r.left, y, r.width, r.height - 30);
+    c.cam.aspect = r.width / (r.height - 30);
+    c.cam.updateProjectionMatrix();
+    if (!ask.has('still')) c.spin.rotation.y = t / 3000;
+    renderer.render(c.s, c.cam);
+  }
+});
+</script>
+</body>
+</html>
