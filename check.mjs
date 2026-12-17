@@ -554,6 +554,15 @@ console.log('\nRiding moves on flat pavement:');
   const seated = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1 }), standing = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, stand: 1 });
   console.log(`  skid from 30 km/h: stops in ${seated.toFixed(1)} m seated, ${standing.toFixed(1)} m standing (brakes ${stopFrom30({ pedal: 0, brake: 1, steer: 0 }).toFixed(1)} m); skid-turning slides sideways at up to ${slide.toFixed(1)} m/s`);
   expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
+  // A skid turn is a drift: the back steps out as far as the hips throw it (20-35 degrees), not sideways, and the front still turns the bike.
+  const drift = (steer, stand = 0) => {
+    const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0;
+    run(d, { pedal: 0, brake: 0, steer, skid: 1, stand }, 1.5, w, () => { const v = Math.hypot(d.vx, d.vz); if (v > 1) most = Math.max(most, Math.abs(Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)))); });
+    return [most * 57.3, Math.abs(Math.atan2(d.vx, d.vz)) * 57.3];
+  };
+  const [seatedAngle, turned] = drift(1), [standAngle] = drift(1, 1), [straightAngle] = drift(0);
+  console.log(`  skid turn from 25 km/h: the back steps out ${seatedAngle.toFixed(0)}° seated, ${standAngle.toFixed(0)}° standing, ${straightAngle.toFixed(0)}° skidding straight; the path turns ${turned.toFixed(0)}° in 1.5 s`);
+  expect(seatedAngle > 15 && seatedAngle < 35 && standAngle > seatedAngle && straightAngle < 2 && turned > 45, 'a skid turn should be a controlled drift, not a spin');
   // Pedalling does nothing while the rear wheel is locked: the skid is the same length and the cranks stay still.
   const pedalled = stopFrom30({ pedal: 1, brake: 0, steer: 0, skid: 1 }), still = createBike(0, 0, 0, w);
   still.vz = 30 / 3.6;
