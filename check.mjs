@@ -806,6 +806,11 @@ console.log('\nHandling:');
   const bbs = PARTS.frame.map(f => tuneFor(withPart(STOCK, 'frame', f.id)).bbHeight).sort((a, b) => a - b);
   console.log(`  flat-out pavement corner for 3 s: ${strikes(1)} pedal strikes pedalling, ${strikes(0)} coasting (bottom brackets ${(bbs[0] * 1000).toFixed(0)}-${(bbs[bbs.length - 1] * 1000).toFixed(0)} mm high)`);
   expect(strikes(1) >= 1 && strikes(0) === 0, 'pedalling through a deep corner should strike a pedal, coasting should not');
+  // Weight transfer: down a 15% slope the rear brake stops less and locks with a lighter pull.
+  const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => -z * slope });
+  const rearOn = (slope, pull) => { const w = slopeW(slope), r = createBike(0, 0, 0, w); r.vz = 20 / 3.6; r.pitch = Math.atan(-slope); let skid = false; run(r, { pedal: 0, brake: 0, steer: 0, rear: pull }, 0.5, w, () => { skid ||= r.skid; }); return skid; };
+  console.log(`  rear brake at 65%: ${rearOn(0, 0.65) ? 'skids' : 'grips'} on the flat, ${rearOn(0.15, 0.65) ? 'skids' : 'grips'} down a 15% slope`);
+  expect(!rearOn(0, 0.65) && rearOn(0.15, 0.65), 'the rear wheel should lock more easily downhill');
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);
   run(tap, { pedal: 1, brake: 0, steer: 1 }, 0.1, tapW); run(tap, { pedal: 1, brake: 0, steer: 0 }, 1, tapW);
