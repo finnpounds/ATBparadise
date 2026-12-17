@@ -61,6 +61,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       </div>
       <nav></nav>
       <ul></ul>
+      <small class="padhelp">✕ pick · in the shop ✕ tries a part on, ✕ again buys · △ tune up · □ play build · L1 R1 tab · ○ close</small>
     </aside>
     <div class="chip"><span></span><strong></strong></div>
     <dl></dl>
@@ -77,8 +78,22 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
 
   function rebuild() {
     if (bike) { scene.remove(bike); disposeBike(bike); }
-    bike = buildBike(getBuild(), { rider: false });
+    bike = buildBike(shown(), { rider: false });
     scene.add(bike);
+  }
+
+  // Trying a part on in the shop: picking a part for sale (or in the free bin) puts it on the bike on
+  // screen, and the ride numbers, without buying it. Picking it again, or its Buy button, buys it.
+  // peek is { key, slot, id } of the part being tried, or null.
+  let peek = null;
+  const tryOn = () => withPart(getBuild(), peek.slot, peek.id, (of, id) => owns(of, id) || (of === peek.slot && id === peek.id));
+  const shown = () => peek ? tryOn() : getBuild();
+  function unpeek() {
+    if (!peek) return;
+    peek = null;
+    rebuild();
+    showStats(getBuild());
+    el.parts.querySelector('.peek')?.classList.remove('peek');
   }
 
   // The groups that move when a slot changes, each with where it flies to.
@@ -124,8 +139,9 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
 
   function refresh() {
     const build = getBuild(), p = resolve(build), s = rideStats(build, conditions()), gear = gearing(p);
-    el.title.textContent = [p.frame.year, title(p.frame)].filter(Boolean).join(' ');
-    el.sub.textContent = `${p.frame.size} frame · ${p.tyres.size} · ${p.drivetrain.speeds}`;
+    const on = peek ? resolve(tryOn()) : p;   // the heading names the bike on screen, tried-on part and all
+    el.title.textContent = [on.frame.year, title(on.frame)].filter(Boolean).join(' ');
+    el.sub.textContent = `${on.frame.size} frame · ${on.tyres.size} · ${on.drivetrain.speeds}`;
     el.status.textContent = `${where} · ${state.kits} kit${state.kits === 1 ? '' : 's'} · ${state.caps} caps`;
     el.free.checked = state.free;
     if (slot === 'shop' && shop < 0) slot = 'mine';
@@ -170,7 +186,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && of !== 'shiftHousing').flatMap(of => Object.keys(state.owned[of]).filter(id => build[of] !== id && id !== 'none')
         .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`)));
       return head(`For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
-        + head('Free bin') + (bin ? item('data-bin', 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`) : none('Empty. It fills again after a few kilometres of riding.'))
+        + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`) : none('Empty. It fills again after a few kilometres of riding.'))
         + head('Supplies')
         + item('data-supply="kit"', `Buy · ${KIT_PRICE}`, state.caps >= KIT_PRICE, 'Tune-up kit', 'Makes one part as new')
         + item('data-supply="lube"', `Buy · ${LUBE_PRICE}`, state.caps >= LUBE_PRICE, 'Chain lube', `One use slows chain wear for ${LUBE_LASTS / 1000} km`)
@@ -215,6 +231,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const current = Object.keys(rigs).find(n => same(rigs[n], build));
     el.rigs.innerHTML = `<option value="">${current ? '' : 'Unsaved build'}</option>` + Object.keys(rigs).map(n =>
       `<option ${n === current ? 'selected' : ''} value="${n.replace(/"/g, '&quot;')}">${n in mine ? '' : '★ '}${n.replace(/</g, '&lt;')}</option>`).join('');
+    if (peek) { el.parts.querySelector(`[data-buy="${peek.key}"], [data-bin="${peek.key}"]`)?.classList.add('peek'); showStats(tryOn()); }
     showFocus(false);
   }
 
@@ -231,6 +248,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const tabs = [...el.slots.querySelectorAll('[data-slot]')].map(b => b.dataset.slot);
     slot = tabs[(tabs.indexOf(slot) + step + tabs.length) % tabs.length];
     focus = 0;
+    peek = null;
+    rebuild();
     refresh();
     el.parts.scrollTop = 0;
     el.slots.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -246,14 +265,18 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     if (n.circle) return api.close();
     yaw -= pad.lookX * 0.04;
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
-    if (n.up || n.down) { focus += n.down ? 1 : -1; showFocus(true); }
+    if (n.up || n.down) { focus += n.down ? 1 : -1; unpeek(); showFocus(true); }
     if (n.l1 || n.r1) nextTab(n.r1 ? 1 : -1);
     else if ((n.left || n.right) && slider) {
       slider.value = +slider.value + (n.right ? 1 : -1) * +slider.step;
       slider.dispatchEvent(new Event('input', { bubbles: true }));
     } else if (n.left || n.right) nextTab(n.right ? 1 : -1);
     if (n.cross && row && !slider) row.click();
-    if (n.triangle) row?.querySelector('[data-tune]:not(:disabled)')?.click();
+    if (n.triangle) {                     // tune up the part under the highlight, or say why not
+      const tune = row?.querySelector('[data-tune]');
+      if (tune && !tune.disabled) tune.click();
+      else say('Tune up', tune ? 'You have no tune-up kits: buy one at a workshop' : 'Pick a worn part you own to tune it up');
+    }
     if (n.square) startPlay();
   }
 
@@ -318,8 +341,20 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     if (play) return stopPlay();
     // The shop counter: buying, the free bin, supplies, jobs and selling.
     const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-service]');
+    // A part for sale, picked on its row rather than its button, is tried on first.
+    const offer = deal?.dataset.buy ? shelf(shop, state).find(q => q.key === deal.dataset.buy) : deal && 'bin' in deal.dataset ? freeBin(shop, state) : null;
+    const key = deal?.dataset.buy ?? (offer && deal.dataset.bin);
+    if (offer && !e.target.closest('button') && peek?.key !== key) {
+      peek = { key, slot: offer.slot, id: offer.id };
+      rebuild();
+      refresh();
+      const misfit = why(offer.slot, PARTS[offer.slot].find(q => q.id === offer.id), getBuild());
+      return say(misfit ? `Trying it on · won't fit: ${misfit}` : `Trying it on · ${SLOTS[offer.slot]}`, deal.classList.contains('locked') ? `${title(PARTS[offer.slot].find(q => q.id === offer.id))} · not enough caps`
+        : `${title(PARTS[offer.slot].find(q => q.id === offer.id))} · pick it again to ${offer.price ? 'buy, ' + offer.price + ' caps' : 'take it'}`);
+    }
     if (deal) {
       if (deal.classList.contains('locked')) return;
+      if (offer) peek = null;               // bought: it is on the bike only if you fit it
       const d = deal.dataset;
       if (d.buy) { const o = shelf(shop, state).find(q => q.key === d.buy); state.caps -= o.price; take(o.slot, o.id, o.condition); state.bought.push(o.key); }
       if ('bin' in d) { const b = freeBin(shop, state); take(b.slot, b.id, b.condition); state.bins[shop] = restock(state); }
@@ -337,6 +372,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.job) { const j = jobs(shop, state).find(q => q.key === d.job); state.parcels.push({ key: j.key, to: j.to, size: j.size, pay: j.pay }); onJob(j); }
       if (d.sell) { const [of, id] = d.sell.split('|'); state.caps += tradeIn(of, state.owned[of][id]); delete state.owned[of][id]; }
       if (d.service === 'true') { state.caps -= TRUE_PRICE; state.true = 1; }
+      if (offer) { rebuild(); say(d.buy ? `Bought · ${Math.round(offer.condition * 100)}% condition · in My parts` : 'Taken from the free bin', title(PARTS[offer.slot].find(q => q.id === offer.id))); }
       if (d.service === 'cold') {           // bend the stays: the frame now takes hubs of the new width
         state.caps -= COLDSET_PRICE;
         const b = getBuild();
@@ -381,7 +417,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       return;
     }
     if (t.dataset.do === 'play') startPlay();
-    if (t.dataset.slot) { slot = t.dataset.slot; refresh(); }
+    if (t.dataset.slot) { slot = t.dataset.slot; if (peek) { peek = null; rebuild(); } refresh(); }
     if (t.dataset.part && of === 'paint' && !state.free && getBuild().paint !== t.dataset.part) {   // the paint booth
       if (shop < 0) return say('Paint booth', 'Repaints are done at a workshop');
       if (state.caps < PAINT_PRICE) return say('Paint booth', `A repaint costs ${PAINT_PRICE} caps`);
@@ -445,6 +481,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     },
     close() {
       if (play) stopPlay();
+      peek = null;
       if (fly?.next) setBuild(fly.next);   // don't lose a swap that was mid-flight
       fly = null;
       open = false;
