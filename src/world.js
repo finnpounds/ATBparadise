@@ -142,6 +142,7 @@ for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
   }
 }
 
+export const woodsAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] === 0 && grid[cell(x, z)] === 0;   // under the trees
 export const openAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] >= 2;   // meadow, park or garden rather than woods
 export const surfaceAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? 'water' : NAMES[g]; };
 const ROCK = NAMES.indexOf('rock');

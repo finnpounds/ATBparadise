@@ -18,6 +18,7 @@ import { createActivities } from './activities.js';
 import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
 import { createAnimals } from './animals.js';
+import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear } from './gear.js';
 import { resolve } from './catalogue.js';
@@ -614,6 +615,7 @@ const activities = createActivities({ scene, camera, bike, state, save, earn: (.
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
+const trailFx = createTrailFx({ scene, world, bike });
 window.scene = scene; window.camera = camera; window.animals = animals;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
@@ -1005,7 +1007,7 @@ renderer.setAnimationLoop(now => {
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
   stepBike(bike, input, dt, world);
   if (bike.trick) {                                   // a trick landed: a cap for each
-    trick(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick);
+    trick(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick === 'whip' ? 'Whip!' : bike.trick);
     bike.trick = '';
   }
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
@@ -1059,6 +1061,7 @@ renderer.setAnimationLoop(now => {
 
   critters.frame(dt, now);
   animals.frame(dt, now);
+  trailFx.frame(dt);
   // The journal: distance, climbing, top speed, time and trails of this ride.
   {
     const v = Math.hypot(bike.vx, bike.vz);
@@ -1236,7 +1239,7 @@ renderer.setAnimationLoop(now => {
     if (skidRun >= 10 && !bike.looped) trick(Math.min(3, Math.floor(skidRun / 10)), `Skid, ${skidRun.toFixed(0)} m!`);
     skidRun = 0;
   }
-  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
+  const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
     : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;

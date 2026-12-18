@@ -59,7 +59,8 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     drift: 0,           // in a skid, how far the bike points across its path, rad (the back wheel stepped out)
     chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
-    table: 0, tableMost: 0,             // a tabletop in the air: how far the bike is laid over (rad), and the most this jump
+    table: 0, tableMost: 0,
+    whipMost: 0, landDrift: 0,          // the most the bike was whipped sideways this jump (rad); seconds left of drifting out of a crossed-up landing             // a tabletop in the air: how far the bike is laid over (rad), and the most this jump
     slide: 0, dab: false,               // seconds the tyres have been sliding sideways; a foot down to save it
     manual: false,                      // the front is up with the pedals still: a manual, not a wheelie
     trick: '',          // set on the step a trick is finished ('tabletop', 'nose-pivot'); the game reads and clears it
@@ -262,13 +263,17 @@ export function stepBike(b, input, dt, world) {
     // far as the rider throws the hips: about 24 degrees seated, 32 standing (lighter on the back
     // wheel), none when not steering. Straighten up and the back swings in line again.
     let drift = null;
-    if (b.skid) {
+    b.landDrift = Math.max(0, b.landDrift - dt);
+    if (b.skid || b.landDrift) {
       const v0 = Math.hypot(b.vx, b.vz);
       let path = v0 > 0.3 ? Math.atan2(b.vx, b.vz) : b.heading;
       drift = Math.atan2(Math.sin(b.heading - path), Math.cos(b.heading - path));
       path -= yaw * 0.8 * dt;
-      const hips = -input.steer * (b.stand ? 0.55 : 0.42) * Math.min(1, v0 / 3);
-      drift += (hips - drift) * Math.min(1, dt * 5);
+      // The hips are thrown quickly (most of the way in a quarter of a second). Out of a whipped landing
+      // there is no throw: the tyres pull the bike back in line.
+      const hips = b.skid ? -input.steer * (b.stand ? 0.55 : 0.42) * Math.min(1, v0 / 3) : 0;
+      drift += (hips - drift) * Math.min(1, dt * (b.skid ? 7 : 3.5));
+      if (!b.skid && Math.abs(drift) < 0.04) b.landDrift = 0;
       b.heading = path + drift;
       b.vx = Math.sin(path) * v0; b.vz = Math.cos(path) * v0;
     } else b.heading -= yaw * dt;
@@ -286,7 +291,7 @@ export function stepBike(b, input, dt, world) {
     // A slide that goes on too long (more than half a second crossed up past 22 degrees) washes out, unless the rider dabs a foot to catch it. A skid is
     // on purpose and the rider's weight is on it, so it doesn't count.
     if (dab) { vl *= Math.exp(-10 * dt); b.slide = 0; }
-    b.slide = Math.abs(vl) > 0.4 * Math.hypot(vf, vl) && Math.hypot(vf, vl) > 3 && !b.skid ? b.slide + dt : Math.max(0, b.slide - 2 * dt);   // sliding at over 22 degrees
+    b.slide = Math.abs(vl) > 0.4 * Math.hypot(vf, vl) && Math.hypot(vf, vl) > 3 && !b.skid && !b.landDrift ? b.slide + dt : Math.max(0, b.slide - 2 * dt);   // sliding at over 22 degrees
     if (b.slide > 0.45 && !b.looped) { b.looped = 1.5; b.crash = 'washed out!'; b.slide = 0; vl *= 0.2; vf *= 0.3; }
 
     // Drive is limited by power, by how hard the lowest gear lets the rider push, and by traction.
@@ -326,7 +331,8 @@ export function stepBike(b, input, dt, world) {
     } else {
       // Rolling drag, air drag and brakes only ever slow the bike; they never reverse it.
       const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + CHATTER * b.chatter * Math.abs(vf) + AERO * T.aero * (1 + 0.25 * b.stand) * vf * vf + braking * Math.min(brakeMax, grip * G)
-        + (b.skid ? (b.stand ? 0.28 : 0.5) * grip * G : 0)) * dt;   // standing takes weight off the locked wheel, so it slides farther
+        + (b.skid ? (b.stand ? 0.28 : 0.5) * grip * G : 0)
+        + (drift !== null && !b.skid ? 0.5 * grip * G * Math.abs(Math.sin(drift)) : 0)) * dt;   // a crossed-up landing scrubs speed as it straightens   // standing takes weight off the locked wheel, so it slides farther
       vf = Math.abs(vf) <= resist ? 0 : vf - Math.sign(vf) * resist;
       if (input.pedal) vf = Math.max(vf, Math.min(WALK, before + 3 * dt));   // hike-a-bike: never stuck
     }
@@ -343,7 +349,18 @@ export function stepBike(b, input, dt, world) {
     const goal = input.stand ? input.steer * 1.2 : 0;
     b.table += (goal - b.table) * Math.min(1, dt * (goal ? 6 : 12));
     b.tableMost = Math.max(b.tableMost, Math.abs(b.table));
-    if (!input.stand) b.heading -= input.steer * 1.4 * dt;
+    // A whip: steering in the air kicks the bike sideways across the way it is flying (up to about 50
+    // degrees), and letting go brings it back in line for the landing. Where it goes doesn't change.
+    const vh = Math.hypot(b.vx, b.vz);
+    if (vh > 1) {
+      const travel = Math.atan2(b.vx, b.vz);
+      let w = Math.atan2(Math.sin(b.heading - travel), Math.cos(b.heading - travel));
+      const whipGoal = input.stand ? w : -input.steer * 0.9;
+      w += (whipGoal - w) * Math.min(1, dt * (input.steer ? 6 : 4));
+      b.heading = travel + w;
+      b.whipMost = Math.max(b.whipMost, Math.abs(w));
+      b.drift = w;                                     // for drawing: the rider's chest keeps facing the way they are flying
+    } else if (!input.stand) b.heading -= input.steer * 1.4 * dt;
     b.chatter = 0;
   }
   b.pump = Math.max(0, b.pump - dt);
@@ -391,7 +408,15 @@ export function stepBike(b, input, dt, world) {
     // Land still laid over from a tabletop and the bike washes out; land it straight and it's a trick.
     if (Math.abs(b.table) > 0.45 && !b.looped) { b.looped = 1.5; b.crash = 'landed sideways!'; b.vx *= 0.4; b.vz *= 0.4; }
     else if (b.tableMost > 0.7) b.trick = 'tabletop';
-    b.table = 0; b.tableMost = 0;
+    // Land still whipped and the back wheel touches down crossed up: the bike drifts out of it, the tyres
+    // scrubbing it straight over half a second or so. Too far across (past about 57 degrees) and it's down.
+    const crossed = vh > 1 ? Math.atan2(Math.sin(b.heading - Math.atan2(b.vx, b.vz)), Math.cos(b.heading - Math.atan2(b.vx, b.vz))) : 0;
+    if (Math.abs(crossed) > 1 && !b.looped) { b.looped = 1.5; b.crash = 'landed sideways!'; b.vx *= 0.4; b.vz *= 0.4; }
+    else {
+      if (Math.abs(crossed) > 0.12) b.landDrift = 0.9;
+      if (b.whipMost > 0.6 && !b.trick) b.trick = 'whip';
+    }
+    b.table = 0; b.tableMost = 0; b.whipMost = 0;
     if (vh > 0.1) { const k = Math.max(0, along) / vh * (b.rimStrike ? 0.8 : b.impact > 5.5 ? 0.88 : 1); b.vx *= k; b.vz *= k; }   // a heavy landing scrubs speed too
   }
   if (contact) {

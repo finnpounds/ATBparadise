@@ -55,6 +55,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
+| `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. Looks only. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
@@ -80,7 +81,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   country with three east-west ridges, fewer and bigger places and quiet woods between. A rail trail held to 1.2%
   (cuts and the High Fill), the Water Gap, a ski hill whose chairlift you ride up (`MAP.places.lifts`; Enter or
   d-pad left/right at the bottom station sets you down at the top; towers and chairs are looks only), a flooded
-  quarry, beaver ponds, stone walls (rows of low rocks to hop). A made-up map's buildings outside the town's flat
+  quarry, beaver ponds, stone walls (rows of low rocks to hop). Paradise Valley (the Baldy Express, Baldy Road to Old Baldy's top, 145 m up) and Covered
+  Bridge Country (the Palisades Double, Talus Traverse over the cliff to the upland's top, 63 m up) got lifts too (Finn,
+  2026-12-18: "a ski lift where you can get up the big mountain"); a meadow ribbon keeps trees off each line. The Fells has none:
+  its highest ground is 85 m and it is real land. A made-up map's buildings outside the town's flat
   ground get their own level plot in world.js.
 - Covered Bridge Country (Finn, 2026-12-18: "another New England paradise ... covered bridges, lakes, quarries, cliffs,
   rolling fun single track trails, lots of little communities and sheds", and the games spread about rather than one of each)
@@ -129,6 +133,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
   in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
   speed and catches a slide; a slide crossed up past 22° for half a second washes out. Tricks pay a cap (`b.trick`).
+  Whips and skids (Finn, 2026-12-18: "throw a little whip skid... the controls aren't super intuitive"): steering in the air kicks
+  the bike up to about 50° across its flight and letting go brings it back in line (it no longer turns the bike for good); landed
+  crossed up it drifts out straight over about 0.8 s, scrubbing speed (`landDrift`), and past 57° it goes down. A whip over 34° pays
+  a cap. A skid throws the hips in about a quarter of a second. Dirt, gravel, grit or splash fly from a sliding back tyre, and
+  leaves fall under the trees, lie on the trail and blow up as a bike goes through (`trailfx.js`, looks only).
 - Day and night (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights and stuff.
   Make it like a toggle in settings that there's a day-night cycle"): a settings checkbox, off by default; off, it is always just
   after noon and the lighting is exactly as before. On, a day takes 24 minutes (`state.clock`, hours, runs only while riding or
