@@ -277,7 +277,8 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
         pts.forEach(([y, z], j) => (k === 0 && j === 0 ? sp.moveTo(z, y) : sp.lineTo(z, y)));
       }
       sp.closePath();
-      plateYZ(g, alloy, sp.getPoints(1).map(p => [p.x, p.y]), sx + 0.003, 0.006);
+      const spx = n > 1 ? (ringX(0) + ringX(1)) / 2 : ringX(0) + 0.0035;     // between the big ring and the next, where it shows
+      plateYZ(g, alloy, sp.getPoints(1).map(p => [p.x, p.y]), spx, 0.0042);
       discX(g, alloy, 0.024, 0.012, sx - 0.006, 0, 0, 18);                 // the boss where spider meets arm
     }
     for (let k = 0; k < arms; k++) {          // the chainring bolts at the spider's tips
