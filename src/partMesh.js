@@ -687,17 +687,32 @@ export function lever(part, M) {
   put(g, new THREE.CylinderGeometry(0.0128, 0.0128, 0.014, 14, 1, true), c, [0, 0, 0], [0, 0, Math.PI / 2]);   // the band round the bar
   box(g, c, [0.012, 0.01, 0.01], [0, -0.014, 0.004]);                                            // its ears, and the clamp bolt
   discX(g, steel, 0.0026, 0.016, 0, -0.016, 0.004, 6);
-  const body = box(g, c, [0.02, 0.02, 0.03], [0.002, 0.002, 0.024]);                            // the body, out to the pivot
-  ball(g, c, 0.011, [0.002, 0.003, 0.038]).scale.set(1, 0.9, 0.8);
+  // The body: a rounded casting from the band out to the pivot.
+  const bs = new THREE.Shape(); bs.moveTo(-0.009, 0.006); bs.lineTo(0.009, 0.006); bs.quadraticCurveTo(0.013, 0.03, 0.006, 0.046);
+  bs.quadraticCurveTo(0, 0.05, -0.006, 0.044); bs.quadraticCurveTo(-0.012, 0.03, -0.009, 0.006);
+  const bodyG = new THREE.ExtrudeGeometry(bs, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2, curveSegments: 6 });
+  bodyG.translate(0.002, 0, -0.007); bodyG.rotateX(Math.PI / 2); bodyG.translate(0, 0.003, 0);
+  put(g, bodyG, c);
   put(g, new THREE.CylinderGeometry(0.004, 0.004, 0.024, 8), steel, [0.006, -0.002, 0.04]);      // the pivot pin
   // The blade: a bowed strip, wider at its root, out over the grip and ending in a ball.
   const len = part.pull === 'long' ? 0.085 : 0.11, pts = [];
-  for (let i = 0; i <= 6; i++) {
-    const t = i / 6;
-    pts.push(v(0.006 + len * t, -0.004 - 0.02 * t * t, 0.04 + 0.022 * Math.sin(Math.PI * t * 0.8) - 0.004 * t));
+  // One smooth forged piece: its outline seen from above, swept down a little along its length.
+  const N = 16, at = t => [0.006 + len * t, 0.04 + 0.022 * Math.sin(Math.PI * t * 0.8) - 0.004 * t], left = [], right = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, [x, z] = at(t), [x2, z2] = at(Math.min(1, t + 0.01)), [x1, z1] = at(Math.max(0, t - 0.01));
+    const dx = x2 - x1, dz = z2 - z1, l = Math.hypot(dx, dz), hw = (0.0085 - 0.0035 * t) * (t < 0.12 ? 1.25 - t * 2 : 1);
+    left.push([x - dz / l * hw, z + dx / l * hw]); right.push([x + dz / l * hw, z - dx / l * hw]);
+    pts.push(v(x, -0.004 - 0.02 * t * t, z));
   }
-  for (let i = 0; i < 6; i++) bar(g, c, 0.014 - 0.005 * i / 6, 0.006, pts[i], pts[i + 1], v(0, 1, 0));
-  ball(g, c, 0.0055, [pts[6].x, pts[6].y, pts[6].z]);
+  const bl = new THREE.Shape([...left, ...right.reverse()].map(([x, z]) => new THREE.Vector2(x, z)));
+  const bg = new THREE.ExtrudeGeometry(bl, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2 });
+  bg.translate(0, 0, -0.002);
+  bg.rotateX(Math.PI / 2);                  // shape y becomes +z, thickness along y
+  const q = bg.attributes.position;
+  for (let i = 0; i < q.count; i++) { const t = Math.max(0, Math.min(1, (q.getX(i) - 0.006) / len)); q.setY(i, q.getY(i) - 0.004 - 0.02 * t * t); }
+  bg.computeVertexNormals();
+  put(g, bg, c);
+  ball(g, c, 0.0058, [pts[N].x, pts[N].y, pts[N].z]);
   if (part.hose) {                                                                               // master cylinder and reservoir
     put(g, new THREE.CylinderGeometry(0.0075, 0.0075, 0.038, 12), c, [-0.012, 0.012, 0.022], [0, 0, Math.PI / 2]);
     box(g, c, [0.03, 0.01, 0.02], [-0.008, 0.022, 0.018]);
