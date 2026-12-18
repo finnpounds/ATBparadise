@@ -4,6 +4,7 @@
 // Plain data and maths, no rendering, so the physics check can run without a browser.
 import { MAPS, MAP_ID } from './maps.js';
 import { PARTS, STOCK } from './catalogue.js';
+import { createBike, stepBike } from './physics.js';
 const { default: MAP } = await import(MAPS[MAP_ID].file);
 
 export const HALF = MAP.size / 2;   // the world spans -HALF..HALF metres; +x is east, +z is south
@@ -13,7 +14,7 @@ const STEEPER = MAP.steeper ?? 1.25; // the game's hills are this much taller th
 
 // roll = rolling drag in m/s², grip = share of gravity the tyres can hold sideways
 export const SURFACES = {
-  grass:  { roll: 1.2,  grip: 0.5,  color: 0x6f9d4c },
+  grass:  { roll: 0.9,  grip: 0.5,  color: 0x6f9d4c },
   road:   { roll: 0.15, grip: 0.9,  color: 0x55555c },
   gravel: { roll: 0.5,  grip: 0.6,  color: 0xc2ad82 },
   dirt:   { roll: 0.4,  grip: 0.7,  color: 0xb08d5e },
@@ -457,9 +458,37 @@ for (const p of PATHS) if (p.surface !== 'road') {
 }
 
 // ---- Sprints: timed runs along real named trails. pts is a point every 4 m or so; par is in seconds. ----
+// Par comes from the physics: a rider flat out on the plain bike, along the trail's own climbs, descents and
+// surfaces, braking only for bends too tight to take at speed; then a sixth more, for lines and gates.
+function parFor(pts) {
+  const n = pts.length / 2, d = [0], h = [], sf = [], fast = [];
+  for (let i = 0; i < n; i++) {
+    const x = pts[2 * i], z = pts[2 * i + 1];
+    if (i) d.push(d[i - 1] + Math.hypot(x - pts[2 * i - 2], z - pts[2 * i - 1]));
+    h.push(height(x, z)); sf.push(surfaceAt(x, z));
+  }
+  for (let i = 0; i < n; i++) {               // the fastest a bend lets the bike through: sideways grip over its curvature
+    const a = Math.max(0, i - 2), c = Math.min(n - 1, i + 2);
+    const t1 = Math.atan2(pts[2 * i] - pts[2 * a], pts[2 * i + 1] - pts[2 * a + 1]), t2 = Math.atan2(pts[2 * c] - pts[2 * i], pts[2 * c + 1] - pts[2 * i + 1]);
+    const turn = Math.abs(Math.atan2(Math.sin(t2 - t1), Math.cos(t2 - t1))), span = (d[c] - d[a]) / 2 || 1;
+    fast.push(Math.sqrt(SURFACES[sf[i]].grip * 9.8 * 0.9 * span / Math.max(turn, 1e-3)));
+  }
+  let at = 0;
+  const seek = z => { while (at > 0 && d[at] > z) at--; while (at < n - 2 && d[at + 1] < z) at++; return at; };
+  const line = { SURFACES, HALF: Infinity, blocked: () => null, surfaceAt: (x, z) => sf[seek(z)],
+    height: (x, z) => { if (z <= 0) return h[0]; if (z >= d[n - 1]) return h[n - 1]; const i = seek(z); return h[i] + (h[i + 1] - h[i]) * (z - d[i]) / (d[i + 1] - d[i] || 1); } };
+  const b = createBike(0, 0, 0, line), DT = 1 / 20;
+  let t = 0;
+  while (b.z < d[n - 1] && t < 900) {
+    const i = seek(b.z), ahead = Math.min(...fast.slice(i, i + 6)), over = b.vz > ahead;
+    stepBike(b, { pedal: over ? 0 : 1, front: over ? 0.7 : 0, steer: 0 }, DT, line);
+    t += DT;
+  }
+  return t * 1.15;
+}
 export const SEGMENTS = [];
 for (const entry of PLACES.sprints) {
-  const [name, pace] = [].concat(entry);     // a made-up map can give a par speed in m/s: a climb is slower than a flat run
+  const [name] = [].concat(entry);           // (a made-up map also gives a par speed; par now comes from parFor)
   let best = null;
   for (const p of PATHS) if (p.name === name) {
     const pts = [];                           // the stretch well inside the map, up to 650 m, with points filled in
@@ -470,9 +499,9 @@ for (const entry of PLACES.sprints) {
       for (let k = 0; k < n; k++) pts.push(x1 + (x2 - x1) * k / n, z1 + (z2 - z1) * k / n);
       length += len;
     }
-    if (length >= 200 && (!best || length > best.length)) best = { name: `${name} sprint`, pts, length, par: length / (pace || (p.surface === 'dirt' ? 8 : 9.5)) };
+    if (length >= 200 && (!best || length > best.length)) best = { name: `${name} sprint`, pts, length, par: 0 };
   }
-  if (best && !blocked(best.pts[0], best.pts[1])) SEGMENTS.push(best);
+  if (best && !blocked(best.pts[0], best.pts[1])) SEGMENTS.push({ ...best, par: parFor(best.pts) });
 }
 // A pump track (a ring of rollers on a made-up map) is a lap: from the first roller all the way round
 // and back to it, timed like a sprint. Par is a lap pumped at 6.5 m/s.
