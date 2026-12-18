@@ -1,0 +1,120 @@
+// Trail effects, looks only: dirt and gravel kicked up behind a skid (or a slide, a drift out of a whip,
+// a spinning back wheel), and leaves drifting down under the trees, lying on the trail and blown up
+// again by a bike going through them.
+import * as THREE from 'three';
+
+const SPRAY = 220, LEAVES = 260;
+const SHADES = [0xc8642a, 0xd9a03a, 0x9c3b22, 0xb5892f, 0x8a6a2a, 0x7d8a34, 0xe0b04a];
+
+export function createTrailFx({ scene, world, bike }) {
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+  const mesh = (geo, n, mat) => {
+    const m = new THREE.InstancedMesh(geo, mat, n);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.frustumCulled = false;
+    for (let i = 0; i < n; i++) { m.setMatrixAt(i, m4.makeScale(0, 0, 0)); m.setColorAt(i, col.set(0xffffff)); }
+    scene.add(m);
+    return m;
+  };
+  const sprayMesh = mesh(new THREE.IcosahedronGeometry(0.05, 0), SPRAY, new THREE.MeshLambertMaterial({ flatShading: true }));
+  const leafMesh = mesh(new THREE.PlaneGeometry(0.16, 0.11), LEAVES, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+  const bits = [...Array(SPRAY)].map(() => ({ life: 0 }));
+  const leaves = [...Array(LEAVES)].map(() => ({ state: 0 }));   // 0 unused, 1 falling (or blown up), 2 lying
+  let nextBit = 0, owed = 0, woods = 0, sinceWoods = 1, fallOwed = 0;
+
+  // A bit of the ground thrown up from where the back tyre is sliding.
+  const kick = (x, z, y, vx, vz, color, size) => {
+    const b = bits[nextBit = (nextBit + 1) % SPRAY];
+    Object.assign(b, { x, y, z, vx, vy: 0.8 + Math.random() * 1.8, vz, life: 1.1 + Math.random() * 0.8, size, spin: Math.random() * 6 });
+    sprayMesh.setColorAt(nextBit, col.set(color).offsetHSL(0, 0, (Math.random() - 0.5) * 0.16));
+    sprayMesh.instanceColor.needsUpdate = true;
+  };
+  const place = (l, x, z) => {                     // a leaf somewhere, its colour and how it tumbles
+    Object.assign(l, { x, z, rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, phase: Math.random() * 6, age: 0, sway: 0.5 + Math.random() });
+    const i = leaves.indexOf(l);
+    leafMesh.setColorAt(i, col.set(SHADES[Math.floor(Math.random() * SHADES.length)]).offsetHSL(0, 0, (Math.random() - 0.5) * 0.1));
+    leafMesh.instanceColor.needsUpdate = true;
+  };
+  const free = () => leaves.find(l => l.state === 0);
+
+  function frame(dt) {
+    const speed = Math.hypot(bike.vx, bike.vz), fx = Math.sin(bike.heading), fz = Math.cos(bike.heading);
+    // Spray: a locked or sliding back wheel, or one spinning on loose ground, throws the ground up behind
+    // it, more the faster it is going. Pavement gives a little grey grit, water a splash.
+    const sliding = bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05 || bike.dab);
+    if (sliding) {
+      const surf = bike.surface, color = surf === 'water' ? 0xdfeef0 : surf === 'road' ? 0x6a6a6e : world.SURFACES[surf]?.color ?? 0x8a6a4a;
+      owed += dt * Math.min(90, speed * (surf === 'road' ? 2 : 9));
+      const rx = bike.x - fx * 0.5, rz = bike.z - fz * 0.5, side = Math.sign(bike.drift || bike.steer || 1);
+      for (; owed >= 1; owed--) {
+        const out = (Math.random() - 0.2) * side * 1.6, back = 0.25 + Math.random() * 0.4;
+        kick(rx + (Math.random() - 0.5) * 0.2, rz + (Math.random() - 0.5) * 0.2, world.height(rx, rz) + 0.05,
+          bike.vx * back - fz * out, bike.vz * back + fx * out, color, surf === 'road' ? 0.6 : 0.7 + Math.random() * 0.9);
+      }
+    } else owed = 0;
+    bits.forEach((b, i) => {
+      if (b.life <= 0) return;
+      b.life -= dt;
+      const ground = world.height(b.x, b.z);
+      if (b.y > ground + 0.01 || b.vy > 0) {
+        b.vy -= 9.8 * dt; b.x += b.vx * dt; b.z += b.vz * dt; b.y += b.vy * dt;
+        b.vx *= 1 - 1.5 * dt; b.vz *= 1 - 1.5 * dt; b.spin += dt * 8;
+        if (b.y < ground) { b.y = ground + 0.01; b.vy = 0; }
+      }
+      const s = b.size * Math.min(1, b.life * 2.5);
+      sprayMesh.setMatrixAt(i, m4.compose(p.set(b.x, b.y, b.z), q.setFromEuler(e.set(b.spin, b.spin * 0.7, 0)), sc.set(s, s, s)));
+      if (b.life <= 0) sprayMesh.setMatrixAt(i, m4.makeScale(0, 0, 0));
+    });
+    sprayMesh.instanceMatrix.needsUpdate = true;
+
+    // Leaves: only under the trees. A few drift down near the bike all the time; some already lie on the
+    // ground ahead, so the trail is scattered with them; a bike going through blows them up.
+    if ((sinceWoods += dt) > 0.5) {
+      sinceWoods = 0;
+      let n = 0;
+      for (let a = 0; a < 8; a++) n += world.woodsAt(bike.x + 9 * Math.sin(a * 0.785), bike.z + 9 * Math.cos(a * 0.785)) ? 1 : 0;
+      woods = n / 8;
+    }
+    fallOwed += dt * 7 * woods;
+    for (; fallOwed >= 1; fallOwed--) {
+      const l = free();
+      if (!l) break;
+      const a = Math.random() * 6.28, r = 2 + Math.random() * 20, x = bike.x + Math.sin(a) * r + fx * 5, z = bike.z + Math.cos(a) * r + fz * 5;
+      if (!world.woodsAt(x, z) && !world.woodsAt(x + 4, z) && !world.woodsAt(x - 4, z)) continue;
+      place(l, x, z);
+      l.state = 1; l.y = world.height(x, z) + 5 + Math.random() * 6; l.vx = 0; l.vz = 0; l.vy = -0.7;
+    }
+    if (woods > 0 && Math.random() < dt * 40 * woods) {    // lying about, mostly ahead
+      const l = free();
+      const a = (Math.random() - 0.5) * 2.4, r = 5 + Math.random() * 22, x = bike.x + Math.sin(bike.heading + a) * r, z = bike.z + Math.cos(bike.heading + a) * r;
+      if (l) { place(l, x, z); l.state = 2; l.y = world.height(x, z) + 0.015; }
+    }
+    leaves.forEach((l, i) => {
+      if (!l.state) return;
+      const dx = l.x - bike.x, dz = l.z - bike.z, d = Math.hypot(dx, dz);
+      if (d > 32) { l.state = 0; leafMesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
+      const ground = world.height(l.x, l.z);
+      if (l.state === 2) {
+        l.age += dt;
+        if (d < 1.3 && speed > 3 && bike.y - ground < 0.5) {   // blown up by the bike going through
+          l.state = 1; l.vy = 0.8 + Math.random() * speed * 0.18;
+          l.vx = bike.vx * 0.35 + (dx / (d || 1)) * 1.2; l.vz = bike.vz * 0.35 + (dz / (d || 1)) * 1.2;
+        } else if (l.age > 40) { l.state = 0; leafMesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
+      }
+      if (l.state === 1) {                       // falling: it sways side to side and tumbles as it drops
+        l.phase += dt * 2.6;
+        l.vy = Math.max(l.vy - 6 * dt, -0.6 - 0.3 * l.sway);
+        l.vx *= 1 - 2 * dt; l.vz *= 1 - 2 * dt;
+        l.x += (l.vx + Math.cos(l.phase) * 0.5 * l.sway + 0.15) * dt;
+        l.z += (l.vz + Math.sin(l.phase * 0.7) * 0.4 * l.sway) * dt;
+        l.y += l.vy * dt;
+        l.rx += dt * 3 * l.sway; l.rz += dt * 2.1;
+        if (l.y <= ground + 0.015) { l.state = 2; l.y = ground + 0.015; l.age = 0; l.rx = -Math.PI / 2 + (Math.random() - 0.5) * 0.3; l.rz = 0; }
+      }
+      const fade = l.state === 2 ? Math.min(1, (40 - l.age) / 3) : 1;
+      leafMesh.setMatrixAt(i, m4.compose(p.set(l.x, l.y, l.z), q.setFromEuler(e.set(l.rx, l.ry, l.rz)), sc.set(fade, fade, fade)));
+    });
+    leafMesh.instanceMatrix.needsUpdate = true;
+  }
+  return { frame };
+}

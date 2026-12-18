@@ -1133,6 +1133,29 @@ console.log('\nHandling:');
   const [clean, , tableMost] = table(true), [, sideways] = table(false);
   console.log(`  tabletop off a 1.5 m ledge: laid over ${(tableMost * 57.3).toFixed(0)}°; straightened in time it lands as a ${clean || 'nothing'}, left laid over it ${sideways ? 'washes out' : 'lands fine'}`);
   expect(clean === 'tabletop' && sideways, 'tabletops should land straight or wash out');
+  // Whip: off the same ledge, steer in the air to kick the bike sideways. Let go in time and it lines up for a
+  // clean landing (a trick); hold it to the ground and it drifts out of the landing, scrubbing straight.
+  const whip = hold => {
+    const w = { ...flat('dirt'), height: (x, z) => z < 0 ? 1.5 : -(z) * 0.35 };
+    const b = createBike(0, -4, 0, w); b.vz = 8; let trick = '', most = 0, landed = -1, straight = -1, t = 0, flew = false;
+    for (; t < 2.5; t += DT) {
+      const air = !b.grounded && t > 0.3, lateAir = air && b.y - w.height(b.x, b.z) < 1.1;
+      stepBike(b, { pedal: 0, brake: 0, steer: air && (hold || !lateAir) ? hold || 1 : 0 }, DT, w);
+      trick ||= b.trick; most = Math.max(most, Math.abs(b.drift));
+      flew ||= !b.grounded;
+      if (flew && b.grounded && landed < 0) landed = t;
+      if (landed >= 0 && straight < 0 && !b.landDrift) straight = t - landed;
+    }
+    return { trick, most, crashed: b.looped > 0, straight, kmh: kmh(b) };
+  };
+  const cleanWhip = whip(0), heldWhip = whip(0.75), fullWhip = whip(1.2);
+  console.log(`  whip off a 1.5 m ledge: kicked out ${(cleanWhip.most * 57.3).toFixed(0)}°, let go in time it lands as a ${cleanWhip.trick || 'nothing'}; held to the ground at ${(heldWhip.most * 57.3).toFixed(0)}° it drifts out straight in ${heldWhip.straight.toFixed(2)} s (${heldWhip.crashed ? 'crashed' : 'rides away'} at ${heldWhip.kmh.toFixed(0)} km/h, clean ${cleanWhip.kmh.toFixed(0)}); held further it ${fullWhip.crashed ? 'goes down' : 'lands'}`);
+  expect(cleanWhip.trick === 'whip' && !cleanWhip.crashed && !heldWhip.crashed && heldWhip.straight > 0.2 && heldWhip.straight < 1 && heldWhip.kmh < cleanWhip.kmh && fullWhip.crashed, 'a whip should line up when let go, drift out of a crossed-up landing, and crash when landed too far across');
+  // Skid on a descent: the hips go out quickly once the back locks.
+  { const w = slopeW(0.15), b = createBike(0, 0, 0, w); b.vz = 35 / 3.6; b.pitch = Math.atan(-0.15); let t = 0;
+    while (Math.abs(b.drift) < 0.8 * 0.42 && t < 2) { stepBike(b, { pedal: 0, brake: 0, steer: 1, rear: 0.7 }, DT, w); t += DT; }
+    console.log(`  skid down a 15% slope from 35 km/h, rear brake at 70% and full steer: the back is most of the way out in ${t.toFixed(2)} s`);
+    expect(t < 0.4, 'a skid on a descent should kick the back out quickly'); }
   // Dab: hard braking mid-corner on dirt slides; holding it washes out, a foot down saves it.
   const slideOut = dabIt => { const [b, w] = at('dirt', 40); run(b, { pedal: 0, brake: 0, steer: 1 }, 0.4, w); run(b, { pedal: 0, brake: 1, steer: 1, walk: dabIt ? 1 : 0 }, 1.5, w); return b; };
   const washed = slideOut(false), saved = slideOut(true);
