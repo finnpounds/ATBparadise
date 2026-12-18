@@ -265,10 +265,24 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
   });
   const sx = n > 1 ? ringX(1) : ringX(0) - 0.003;
   if (st.arm === 'hollow') discX(g, alloy, 0.026, 0.008, sx + 0.004, 0, 0, 16);   // direct mount: the ring bolts to a lockring, no spider
-  else for (let k = 0; k < arms; k++) {          // spider arms, and the chainring bolts at their tips
+  else {
+    if (st.arm !== 'cook') {                     // the spider, cast in one with the right arm: broad arms tapering out
+      const broad = st.arm === 'xtr' || st.arm === 'hollow4', wr = broad ? 0.011 : 0.0095, wt = broad ? 0.0075 : 0.0068, r0 = 0.021;
+      const sp = new THREE.Shape(), P = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
+      for (let k = 0; k < arms; k++) {
+        const a = (k / arms) * Math.PI * 2 + 0.3, pts = [];
+        pts.push(P(r0, a - wr / r0 - 0.25), P(r0 + 0.004, a - wr / (r0 + 0.004)), P(outer, a - wt / outer));
+        for (let j = 1; j < 6; j++) { const t = -Math.PI / 2 + j / 6 * Math.PI; pts.push([Math.cos(a) * outer + Math.cos(a + t) * wt, Math.sin(a) * outer + Math.sin(a + t) * wt]); }
+        pts.push(P(outer, a + wt / outer), P(r0 + 0.004, a + wr / (r0 + 0.004)), P(r0, a + wr / r0 + 0.25));
+        pts.forEach(([y, z], j) => (k === 0 && j === 0 ? sp.moveTo(z, y) : sp.lineTo(z, y)));
+      }
+      sp.closePath();
+      plateYZ(g, alloy, sp.getPoints(1).map(p => [p.x, p.y]), sx + 0.003, 0.006);
+      discX(g, alloy, 0.024, 0.012, sx - 0.006, 0, 0, 18);                 // the boss where spider meets arm
+    }
+    for (let k = 0; k < arms; k++) {          // the chainring bolts at the spider's tips
     const a = (k / arms) * Math.PI * 2 + 0.3, c = Math.cos(a), s = Math.sin(a);
-    const sw = st.arm === 'xtr' || st.arm === 'hollow4' ? 0.015 : st.arm === 'cook' ? 0.008 : 0.011;
-    bar(g, st.arm === 'cook' ? M(0x9a9ea6) : alloy, sw, 0.006, v(sx, c * 0.016, s * 0.016), v(sx, c * outer, s * outer));
+    if (st.arm === 'cook') bar(g, M(0x9a9ea6), 0.008, 0.006, v(sx, c * 0.016, s * 0.016), v(sx, c * outer, s * outer));
     if (st.arm === 'cook') discX(g, M(0x9a9ea6), 0.006, 0.006, sx, c * outer, s * outer, 8);   // Cook's separate star spider
     // Chainring bolts: a sleeve nut through the rings, a domed head with a hex socket outside, a slotted nut behind.
     const last = low ? n - 2 : n - 1;
@@ -282,6 +296,7 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
       discX(g, dark, 0.0017, 0.001, ringX(n - 1) + 0.0046, c * inner, s * inner, 6);
     }
   }
+  }
   if (low) for (let k = 0; k < arms; k++) {      // the small ring's own little bolt circle
     const a = (k / arms) * Math.PI * 2 + 0.3;
     bar(g, alloy, 0.008, 0.005, v(ringX(n - 1), 0, 0), v(ringX(n - 1), Math.cos(a) * inner, Math.sin(a) * inner));
@@ -293,7 +308,7 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
     discX(g, alloy, 0.013, 0.016, s * armX, s * crank, 0, 10);
     cap(s, armX + 0.0095, 'hex');
   } else {
-    const wide = { xtr: [0.019, 0.011, 0.012], hollow4: [0.02, 0.012, 0.015], hollow: [0.022, 0.013, 0.017] }[st.arm] ?? (modern ? [0.019, 0.012, 0.013] : [0.016, 0.009, 0.013]);
+    const wide = { xtr: [0.019, 0.011, 0.012], hollow4: [0.02, 0.012, 0.015], hollow: [0.022, 0.013, 0.017] }[st.arm] ?? (modern ? [0.019, 0.012, 0.013] : [0.018, 0.0095, 0.013]);
     const [w0, w1, depth] = wide, arm = new THREE.Shape();
     arm.moveTo(-w0, 0);
     arm.absarc(0, 0, w0, Math.PI, Math.PI * 2, false);
