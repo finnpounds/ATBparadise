@@ -22,6 +22,7 @@ import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear } from './gear.js';
 import { resolve } from './catalogue.js';
+import { createSky } from './sky.js';
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
 const SKY = 0xa8d4e6;
@@ -67,20 +68,8 @@ state.clock ??= 9;
 const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a), sky = new THREE.Color();
 const HEMI_DAY = new THREE.Color(0xffffff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x667755), GROUND_NIGHT = new THREE.Color(0x1d2530);
 const SUN_DAY = new THREE.Color(0xfff0d0), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
-const NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-40, 70, -60);
-const stars = (() => {
-  const p = new Float32Array(900 * 3);
-  for (let i = 0; i < 900; i++) {
-    const a = Math.random() * Math.PI * 2, up = 0.08 + Math.random() * 0.92, r = Math.sqrt(1 - up * up);
-    p.set([Math.cos(a) * r * 250, up * 250, Math.sin(a) * r * 250], i * 3);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
-})();
-const moon = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 10), new THREE.MeshBasicMaterial({ color: 0xe9edf6, fog: false, transparent: true }));
-stars.frustumCulled = moon.frustumCulled = false;
-stars.visible = moon.visible = false;
-scene.add(stars, moon);
+const NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80);
+const skyThings = createSky(scene), sunDir = new THREE.Vector3(), moonDir = MOON_AT.clone().normalize();
 // The bike's light: a spot from the lamp's lens (bikeMesh's userData.beam), aimed to meet the ground about
 // a dozen metres ahead (further from a headlamp, which sits higher). Its strength grows with the lamp's
 // lumens, though not in proportion, so a 3000-lumen Betty is not a floodlit stadium; a dynamo lights only
@@ -105,7 +94,7 @@ function skyNow(dt, going) {
   if (state.settings.daynight) state.clock = (state.clock + dt / 60) % 24;
   const { h, elev, day, dusk } = daylight(), night = 1 - day;
   // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
-  sky.copy(SKY_NIGHT).lerp(SKY_CLEAR, day).lerp(SKY_DUSK, dusk * 0.45);
+  sky.copy(SKY_NIGHT).lerp(SKY_CLEAR, day).lerp(SKY_DUSK, dusk * 0.6);
   scene.background.copy(sky).lerp(SKY_RAIN.clone().lerp(SKY_NIGHT, night * 0.9), shower * 0.8);
   scene.fog.color.copy(scene.background);
   scene.fog.near = (90 - 40 * shower) * view(); scene.fog.far = (280 - 90 * shower) * view();
@@ -113,13 +102,15 @@ function skyNow(dt, going) {
   hemi.intensity = 1.6 * (0.06 + 0.94 * day);
   hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
-  // The sun swings from the east at dawn to the west at dusk, low and orange near the horizon; at night the
-  // same light is the moon's, high in the south-west and faint.
+  // The sun rises in the east (+x), is in the south (+z) at noon and sets in the west, 54° up at noon. With day and
+  // night off it stays where the light always came from. sunDir is where it really is, below the horizon at night;
+  // the light is held a little above the horizon until the moon (low in the north-west, faint) takes over.
+  const daynight = state.settings.daynight, a = daynight ? (h - 6) / 12 * Math.PI : Math.atan2(NOON.z, NOON.x);
+  const up = daynight ? elev * 0.94 : Math.atan2(NOON.y, Math.hypot(NOON.x, NOON.z));
+  sunDir.set(Math.cos(up) * Math.cos(a), Math.sin(up), Math.cos(up) * Math.sin(a));
   if (day > 0.3) {
-    const turn = (h - 12.5) / 12 * Math.PI * 0.9, lift = Math.max(0.12, elev);
-    const flat = Math.hypot(NOON.x, NOON.z) * (state.settings.daynight ? Math.cos(lift * 0.94) / Math.cos(0.94) : 1);
-    const a = Math.atan2(NOON.z, NOON.x) + (state.settings.daynight ? turn : 0);
-    sun.position.set(bike.x + Math.cos(a) * flat, bike.y + (state.settings.daynight ? NOON.y * Math.sin(lift * 0.94) / Math.sin(0.94) : NOON.y), bike.z + Math.sin(a) * flat);
+    const lift = daynight ? Math.max(0.12, elev) * 0.94 : up;
+    sun.position.set(Math.cos(lift) * Math.cos(a), Math.sin(lift), Math.cos(lift) * Math.sin(a)).multiplyScalar(NOON.length()).add(bike);
     sun.color.copy(SUN_DAY).lerp(SUN_LOW, Math.min(1, dusk * 1.3));
     sun.intensity = (2.4 - 1.2 * shower) * day * day;
   } else {
@@ -128,14 +119,7 @@ function skyNow(dt, going) {
     sun.intensity = 0.3 * night * (1 - 0.6 * shower);
   }
   sun.target.position.set(bike.x, bike.y, bike.z);
-  stars.visible = moon.visible = night > 0.05;
-  if (stars.visible) {
-    const far = camera.far * 0.8 / 250;
-    stars.position.copy(camera.position); stars.scale.setScalar(far);
-    stars.material.opacity = night * (1 - shower);
-    moon.position.copy(camera.position).addScaledVector(MOON_AT.clone().normalize(), 200 * far);
-    moon.material.opacity = night * (1 - 0.8 * shower);
-  }
+  skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt });
   // The bike's light: on once it is getting dark.
   const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], beam = bikeMesh.userData.beam;
   const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent;
