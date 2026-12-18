@@ -274,8 +274,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     shoot: ['A D W S or the mouse aim · hold Space or a mouse button to draw all the way, let go with the reticle on the can · Esc gives up', 'Left stick aim · hold ✕ or R2, or pull the right stick down, to draw all the way; let go with the reticle on the can · ◯ gives up'],
     kendama: ['Space tosses · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R juggles (a kenflip) · F or 2 swaps grip, or puts it down · Esc back on the bike',
       '✕ tosses · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ juggles (a kenflip) · △ swaps grip, or puts it down · ◯ back on the bike'],
-    golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc puts the club down, or gives up · 2 looks over the hole · R shot guide',
-      'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ puts the club down, or gives up · △ looks over the hole · □ shot guide'],
+    golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
+      'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
   };
@@ -313,7 +313,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function getOn() {
     if (mode?.kind === 'shoot') endShooting();
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
-    if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = cancelTag.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = false;
     hideDisc();
     cue.style.display = 'none';
@@ -1108,6 +1108,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(notch.style, { position: 'absolute', top: '-3px', bottom: '-3px', width: '3px', marginLeft: '-1px', background: '#fff', boxShadow: '0 0 0 1px #000', display: 'none' });
   bar.append(notch);
   const golfPath = line(80, 0xfacc15, 0.9, true);
+  // While the meter runs, a tag over the bar says how to cancel the shot.
+  const cancelTag = document.createElement('div');
+  Object.assign(cancelTag.style, { position: 'fixed', left: '50%', bottom: '220px', transform: 'translateX(-50%)', whiteSpace: 'nowrap', padding: '2px 8px', borderRadius: '6px',
+    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 13px system-ui, sans-serif', display: 'none' });
+  document.body.append(cancelTag);
   function startGolf(first) {
     const [x, z] = MINIGOLF.toWorld(first, GOLF[first].tee[0], -1.6);
     park(x, z);
@@ -1116,7 +1121,21 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     toGolfHole();
     toast(`Mini golf: ${GOLF.length - first} hole${GOLF.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${GOLF_PAR}`}. Aim, then ✕ or Space starts the meter and again hits.`, 6);
   }
+  // The camera's pan round the ball: turned from behind the aim (rad), raised (rad), and how far out (times).
+  // The right stick, J L I K or a mouse drag pan it; R1 with the stick, U O or the wheel zoom; R3 or C puts it back.
+  const golfCam = { yaw: 0, up: 0, zoom: 1, drag: null };
+  const camHome = () => Object.assign(golfCam, { yaw: 0, up: 0, zoom: 1 });
+  addEventListener('pointerdown', e => { if (mode?.kind === 'golf' && !e.target.closest?.('button, input, select')) golfCam.drag = [e.clientX, e.clientY]; });
+  addEventListener('pointermove', e => {
+    if (!golfCam.drag || mode?.kind !== 'golf') return;
+    golfCam.yaw -= (e.clientX - golfCam.drag[0]) * 0.006;
+    golfCam.up = Math.max(-0.35, Math.min(1, golfCam.up + (e.clientY - golfCam.drag[1]) * 0.004));
+    golfCam.drag = [e.clientX, e.clientY];
+  });
+  addEventListener('pointerup', () => { golfCam.drag = null; });
+  addEventListener('wheel', e => { if (mode?.kind === 'golf') golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(e.deltaY * 0.001))); }, { passive: true });
   function toGolfHole() {
+    camHome();
     const h = GOLF[mode.hole];
     mode.ball = ballAt(h, h.tee);
     mode.n = 0;
@@ -1192,7 +1211,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     } else if (ball.state === 'rest') {
       // Aiming, or the meter running.
       if (!mode.meter) {
-        const fine = aim.tilt ? 0.1 : 1;
+        const fine = aim.tilt > 0 ? 0.1 : 1;   // L1 or Q (R1 is the camera's zoom)
         if (aim.dpx) {                                // d-pad: a degree a press (a tenth with fine), repeating when held
           mode.step -= dt;
           if (mode.dpx !== aim.dpx) { mode.step = 0.35; mode.yaw += aim.dpx * deg * fine; }
@@ -1229,10 +1248,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // The bar: the meter, and a notch at the last shot's power.
     const aiming = ball.state === 'rest' && mode.wait <= 0;
     bar.style.display = aiming ? 'block' : 'none';
-    bar.style.bottom = '170px';
+    bar.style.bottom = '196px';
     fill.style.width = `${(mode.meter ? meterPower(mode.meter) : 0) * 100}%`;
     notch.style.display = mode.last != null ? 'block' : 'none';
     notch.style.left = `${(mode.last ?? 0) * 100}%`;
+    cancelTag.style.display = mode.meter ? 'block' : 'none';
+    cancelTag.textContent = `${aim.pad ? '◯' : 'Esc'} cancels the shot`;
     // The shot guide: the ball's way for the first two bounces (or a second and a half) at the meter's power,
     // or the last shot's power before it runs. Worked out again at most ten times a second.
     if (aiming && state.golfGuide) {
@@ -1247,15 +1268,26 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       golfPath.visible = true;
     } else golfPath.visible = false;
     // The camera: low behind the ball looking down the aim, following it while it rolls; △ looks over the hole.
-    const look2 = golfAt(i, ball.u + Math.sin(mode.yaw) * 1.4, ball.v + Math.cos(mode.yaw) * 1.4);
+    // The pan: the right stick (R1 held: zoom) or J L I K, U O; R3 or C puts it back behind.
+    const [cx, cy, cz] = aim.cam ?? [0, 0, 0], rx = Math.abs(aim.rx || 0) > 0.15 ? aim.rx : 0, ry = Math.abs(aim.ry || 0) > 0.15 ? aim.ry : 0;
+    golfCam.yaw -= (rx + cx) * dt * 2.2;
+    if (aim.tilt < 0) golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(ry * dt * 1.5)));
+    else golfCam.up = Math.max(-0.35, Math.min(1, golfCam.up + (cy - ry) * dt * 1.2));
+    golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(-cz * dt * 1.5)));
+    if (tap('wasR3', aim.r3)) { camHome(); mode.over = false; }
+    // The camera: low behind the ball over the shoulder on the far side from the golfer, panned round it as asked,
+    // following the ball while it rolls; △ looks over the whole hole.
+    const orbit = (c, side, lookAt) => {
+      const a = W + Math.PI + side + golfCam.yaw, e = Math.max(0.12, Math.min(1.45, 0.5 + golfCam.up)), d = 2.2 * golfCam.zoom;
+      follow(c.x + Math.sin(a) * d * Math.cos(e), c.y + d * Math.sin(e), c.z + Math.cos(a) * d * Math.cos(e), lookAt, dt);
+    };
+    const ahead = 1.4 * Math.max(0, Math.cos(golfCam.yaw)) / golfCam.zoom ** 0.5;
     if (mode.over) {
       const mid = golfAt(i, (h.min[0] + h.max[0]) / 2, (h.min[1] + h.max[1]) / 2), len = h.max[1] - h.min[1];
       const fx = Math.sin(MINIGOLF.yaw), fz = Math.cos(MINIGOLF.yaw);
       follow(mid.x - fx * len * 0.55, mid.y + len * 0.75, mid.z - fz * len * 0.55, mid, dt);
-    } else if (ball.state === 'roll' || ball.state === 'pipe') {
-      const g = golfBall.position;
-      follow(g.x - F[0] * 1.9 + P[0] * 0.4, g.y + 1.1, g.z - F[1] * 1.9 + P[1] * 0.4, g, dt);
-    } else follow(at.x - F[0] * 1.9 + P[0] * 0.8, at.y + 1.1, at.z - F[1] * 1.9 + P[1] * 0.8, look2, dt);   // over the shoulder on the far side from the golfer
+    } else if (ball.state === 'roll' || ball.state === 'pipe') orbit(golfBall.position, 0.2, golfBall.position);
+    else orbit(at, 0.4, golfAt(i, ball.u + Math.sin(mode.yaw) * ahead, ball.v + Math.cos(mode.yaw) * ahead));
     const left = Math.hypot(h.cup[0] - ball.u, h.cup[1] - ball.v);
     const sofar = mode.strokes.reduce((a, b) => a + b, 0) - GOLF.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
     panel.textContent = `Mini golf · hole ${i + 1} of ${GOLF.length}, ${h.name} · par ${h.par} · ${h.blurb}`
@@ -1393,7 +1425,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         return true;
       }
       if (mode.kind === 'golf') {
-        if (mode.meter) { mode.meter = null; arm.rotation.z = 0; return true; }   // only put the club down
+        // ◯ or Esc with the meter running cancels the shot (no stroke). Otherwise it gives up the round, but only on a
+        // second press within 2.5 s, so a press meant to cancel that lands a moment late doesn't end the round.
+        if (mode.meter) { mode.meter = null; arm.rotation.z = 0; mode.quitAt = performance.now(); toast('Shot cancelled. No stroke counted.', 1.5); return true; }
+        if (mode.ball.state === 'rest' && performance.now() - (mode.giveUpAt ?? -1e9) > 2500) {
+          if (performance.now() - (mode.quitAt ?? -1e9) < 600) return true;   // the same press that cancelled, held or bounced
+          mode.giveUpAt = performance.now();
+          toast('Press ◯ or Esc again to give up the round.', 2.5);
+          return true;
+        }
         const [x, z] = MINIGOLF.toWorld(mode.hole, GOLF[mode.hole].tee[0], -1.6);
         park(x, z);
         toast('Mini golf round given up.');
