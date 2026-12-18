@@ -155,6 +155,17 @@ export function stepBike(b, input, dt, world) {
     else if (now > want * 1.08 && b.ring > 0) { change(true, -1); match(); }
   }
   b.ratio = R[b.ring] / C[b.cog];
+  // How much of the legs' power this gear lets them put down at this speed, against the best gear the bike has
+  // (b.gearPower, 0 to 1, for the HUD's power bar; nothing reads it back). The same limits as the drive below: too
+  // hard a gear caps the push (PUSH / ratio), too easy a one spins out at 1.5 SPIN. b.rpm is the cadence it means.
+  {
+    const v = Math.max(vf, 0.3), full = (POWER + SURGE * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
+    const can = ratio => v < ratio * SPIN * 1.5 ? Math.min(full, PUSH * (1 + 0.5 * b.stand) / ratio * v) : 0;
+    let best = 0;
+    for (const r of R) for (const c of C) best = Math.max(best, can(r / c));
+    b.gearPower = best > 0 ? can(b.ratio) / best : 0;
+    b.rpm = Math.max(vf, 0) / WHEEL / b.ratio * 60 / (2 * Math.PI);
+  }
   // Walk at speed and the rider puts a foot down instead: a dab, which drags speed off and catches a
   // slide. Below a jog it is getting off and walking.
   const dab = !!input.walk && b.grounded && Math.abs(vf) > 2.5 && !b.walking;
