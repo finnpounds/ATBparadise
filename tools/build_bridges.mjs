@@ -782,6 +782,8 @@ const FACES = [];
   }
   if (run.length > 2) FACES.push(run);
 }
+// The Palisades Double: a chairlift from the Talus Traverse below the cliff, over the face, to the top of the upland.
+const LIFT_BOTTOM = [-93, -319], LIFT_TOP = [160, -800];
 const OPEN = [
   { t: 'meadow', n: 'Hartwell', p: blob(...TOWN, 150, 95, 0.2, 40) },
   { t: 'meadow', n: 'Wild Branch hayfields', p: blob(-850, -40, 150, 60, 0.3, 41) },
@@ -797,6 +799,7 @@ const OPEN = [
   { t: 'meadow', n: 'Upland Woods disc golf', p: ribbon(resample(UPWOODS, 6), 18, 0) },
   { t: 'sparse', n: 'The Palisades', p: ribbon(resample(CLIFF.map(([x, z]) => [x, z - 26]), 6), 22, 67) },
   ...FACES.map(f => ({ t: 'slickrock', n: 'The Palisades', p: ribbon(f, 5, 0) })),
+  { t: 'meadow', n: 'Palisades Double', p: ribbon([LIFT_BOTTOM, LIFT_TOP], 7, 0) },
   { t: 'slickrock', n: 'The Blue Hole', p: blob(QUARRY[0] - 5, QUARRY[1] - 6, 82, 64, 0.15, 53) },
   { t: 'slickrock', n: 'The Bench Quarry', p: blob(BENCH[0], BENCH[1], 90, 68, 0.12, 54) },
   ...HAMLETS.map(([n, x, z, r], i) => ({ t: 'meadow', n, p: blob(x, z, r + 14, r + 10, 0.2, 60 + i) })),
@@ -829,6 +832,7 @@ const PLACES = {
   coop: COOP,
   sheds: SHEDS,
   // Covered bridges: the deck runs straight from a to b, w wide between its walls.
+  lifts: [{ name: 'Palisades Double', from: LIFT_BOTTOM, to: LIFT_TOP }],
   bridges: BRIDGES.map(({ n, a, b, w }) => ({ n, a: a.map(v => +v.toFixed(1)), b: b.map(v => +v.toFixed(1)), w })),
   // Dominoes tables besides the café's: on porches round the hamlets, each with its own regular.
   dominoes: TABLES,
