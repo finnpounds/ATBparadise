@@ -26,7 +26,7 @@ const fresh = () => ({
   summits: [],     // summits reached, by index
   plates: [],      // race plates taken off the trees, by index (world.PLATES)
   waypoint: null,  // { x, z } set on the full map
-  settings: { rumble: true, volume: 0.6, view: 'normal' },   // view: near, normal or far (main.js VIEWS)
+  settings: { rumble: true, volume: 0.6, view: 'normal', ragdoll: false },   // view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off
   odo: 0,          // metres ridden; shops restock as it grows
   lube: 0,         // bottles of chain lube carried
   lubed: 0,        // metres of protection left from the last application
@@ -45,7 +45,8 @@ const fresh = () => ({
   brewedAt: [],    // summits where coffee has been made, by index
   kendama: 0,      // how many kendama goals are done (kendama.js GOALS); the first game counted its tricks in order
   kendamaDone: null,   // the kendama goals done, by id (made from the count above for old saves)
-  kendamaTut: 0,       // big cups caught with the first-visit cues showing (they stop at 3)
+  kendamaTut: 0,       // the old kendama's first-visit cues (no longer used)
+  kendamaFP: 0,        // passes landed with the first-person kendama's first-visit cues showing (they stop at 4)
   kendamaBest: null,   // { line, mosh }: the longest clean kendama line, the most moshikame in a row
   book: [],        // build book entries done, by id (buildbook.js)
   shooed: [],      // flocks of geese shooed, as "flock:restock", so each pays once a restock

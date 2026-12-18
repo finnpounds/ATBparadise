@@ -217,7 +217,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const kd = new THREE.Group(), kenG = new THREE.Group(), tamaG = new THREE.Group();
   const WOOD = 0xd8b98a, INSIDE = 0x6b4f33;
   put(new THREE.CylinderGeometry(0.013, 0.012, 0.13, 10), WOOD, 0, -0.015, 0, kenG);                          // handle
-  put(new THREE.CylinderGeometry(0.017, 0.017, 0.095, 10).rotateZ(Math.PI / 2), WOOD, -0.0025, KD.SPOTS.big.local[1], 0, kenG);   // sarado
+  put(new THREE.CylinderGeometry(0.017, 0.017, 0.095, 10).rotateZ(Math.PI / 2), WOOD, -0.0025, KD.TIE, 0, kenG);   // sarado
   put(new THREE.CylinderGeometry(0.025, 0.019, 0.018, 12).rotateZ(Math.PI / 2), WOOD, -0.052, 0.05, 0, kenG);  // big cup
   put(new THREE.CircleGeometry(0.02, 12).rotateY(-Math.PI / 2), INSIDE, -0.0615, 0.05, 0, kenG);
   put(new THREE.CylinderGeometry(0.019, 0.021, 0.016, 12).rotateZ(-Math.PI / 2), WOOD, 0.046, 0.05, 0, kenG);   // small cup
@@ -235,7 +235,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // Wood dust thrown up by a catch.
   const dust = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), new THREE.MeshBasicMaterial({ color: 0xe9dcc0, transparent: true })); m.visible = false; m.userData.v = new THREE.Vector3(); return m; });
   const rope = [...Array(14)].map(() => ({ p: new THREE.Vector3(), o: new THREE.Vector3() }));   // the string, as points that fall and are held apart
-  kd.add(kenG, tamaG, stringLine, ring, ...dust);
+  // Your right hand and forearm, seen from your own eyes while you play.
+  const fist = put(new THREE.SphereGeometry(0.03, 10, 8).scale(1.1, 1.25, 1), 0xd9a47a, 0, 0, 0);
+  const forearm = put(new THREE.CylinderGeometry(0.026, 0.034, 1, 8), 0x2f6fa8, 0, 0, 0);
+  kd.add(kenG, tamaG, stringLine, ring, fist, forearm, ...dust);
   kd.visible = false;
   scene.add(kd);
   me.visible = false;
@@ -273,14 +276,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(cross.style, { position: 'fixed', left: '50%', top: '50%', width: '22px', height: '22px', transform: 'translate(-50%, -50%)', display: 'none',
     background: 'linear-gradient(#fff,#fff) center/2px 100% no-repeat, linear-gradient(#fff,#fff) center/100% 2px no-repeat', filter: 'drop-shadow(0 0 2px #000)' });
   bar.appendChild(fill);
-  // The kendama knee gauge, upright beside the kendama: how far the knees are bent, and in green the bends
-  // whose pull can be caught.
-  const kbar = document.createElement('div'), tick = document.createElement('div');
-  Object.assign(kbar.style, { position: 'fixed', left: 'calc(50% + 190px)', top: '50%', width: '16px', height: '220px', transform: 'translateY(-50%)', borderRadius: '6px',
-    background: 'rgba(30,30,32,.6)', border: '2px solid #fff', display: 'none', overflow: 'hidden' });
-  Object.assign(tick.style, { position: 'absolute', left: '-4px', right: '-4px', height: '4px', marginTop: '-2px', background: '#fff', boxShadow: '0 0 3px #000' });
-  kbar.append(tick);
-  const zones = [];
   const cue = document.createElement('div');
   Object.assign(cue.style, { position: 'fixed', left: '50%', top: '30%', transform: 'translate(-50%, -50%)', color: '#fff', font: '800 30px system-ui, sans-serif',
     textShadow: '0 2px 6px rgba(0,0,0,.7)', display: 'none', pointerEvents: 'none', textAlign: 'center', transition: 'transform .12s' });
@@ -293,14 +288,14 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     disc: ['A D aim · W S aim up, down · drag the mouse down to pull back, sideways to curve, let go to throw (or hold Space) · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick or d-pad aim, up and down · right stick: pull down for power, tip left or right to curve, flick back to throw · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike'],
     shoot: ['A D W S or the mouse aim · hold Space or a mouse button to draw all the way, dot on the 10 m can, the matching mark on a farther one, let go · Esc gives up', 'Left stick aim · hold ✕ or R2, or pull the right stick down, to draw all the way; dot on the 10 m can, the matching mark on a farther one, let go · ◯ gives up'],
-    kendama: ['Hold Space to bend, let go to pull · A D W S pick the cup or spike · Space again to catch · F or 2 swaps grip, or puts it down · Esc back on the bike',
-      'Hold ✕ to bend, let go to pull · stick picks the cup or spike · ✕ again to catch · △ swaps grip, or puts it down · ◯ back on the bike'],
-    golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc puts the club down, or gives up · 2 looks over the hole · R shot guide',
-      'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ puts the club down, or gives up · △ looks over the hole · □ shot guide'],
+    kendama: ['Space tosses · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R juggles (a kenflip) · F or 2 swaps grip, or puts it down · Esc back on the bike',
+      '✕ tosses · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ juggles (a kenflip) · △ swaps grip, or puts it down · ◯ back on the bike'],
+    golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
+      'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
   };
-  document.body.append(panel, bar, cross, kbar, help);
+  document.body.append(panel, bar, cross, help);
 
   let mode = null;      // what is going on off the bike: { kind: 'disc' | 'shoot' | 'brew', ... }
   let run = null;       // a biathlon being ridden: { t, turned }
@@ -333,12 +328,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   function getOn() {
     if (mode?.kind === 'shoot') endShooting();
-    if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = cancelTag.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = false;
     hideDisc();
     cue.style.display = 'none';
     menuEl.style.display = 'none';
-    panel.style.display = bar.style.display = cross.style.display = kbar.style.display = help.style.display = 'none';
+    panel.style.display = bar.style.display = cross.style.display = help.style.display = 'none';
     mode = null;
     setRider(true);
     save();
@@ -913,18 +909,19 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
 
   // ---- Kendama: the rules are in kendama.js; this draws them, reads the buttons and keeps the score. ----
   let kdm = null;
+  const KQ = new THREE.Quaternion(), kq = new THREE.Quaternion(), kq2 = new THREE.Quaternion(), kM = new THREE.Matrix4();
   function startKendama() {
     const { x, z, facing } = KENDAMA;
     kendamaDone(state);
     state.kendamaBest ??= { line: 0, mosh: 0 };
     kdm = window.kendama = KD.createKendama();   // window: for poking at from the browser console
-    getOff('kendama', { hx: 0, turn: 0, said: '', saidT: 0, sink: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false });
+    getOff('kendama', { said: '', saidT: 0, sink: 0, lift: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, camUp: 0 });
     stand(x, z, facing);
+    me.visible = false;                            // first person: just your hand and forearm
     kd.visible = true;
-    held.visible = false;
-    kbar.style.display = 'block';
     cue.style.display = 'block';
-    if ((state.kendamaTut ?? 0) >= 3) toast('Kendama: hold to bend, let go to pull, press again as it comes down. The stick picks the cup or the spike.', 5);
+    camera.fov = 55; camera.updateProjectionMatrix();
+    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. Square or R juggles.', 5);
   }
   const kSay = (what, long = 1.6) => { mode.said = what; mode.saidT = long; };
   function goal(id, name) {
@@ -942,18 +939,19 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // A catch holds everything still for a moment (the input is still read, so a press is not lost).
     const stepDt = mode.pause > 0 ? 0 : dt;
     mode.pause -= dt;
-    for (const e of k.step(stepDt, { x: aim.x, y: aim.y, held: !!aim.held, alt: !!aim.b })) {
+    for (const e of k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b })) {
       if (e.type === 'land') {
-        const spot = KD.MOVES[e.move]?.spot ?? KD.STATES[k.state].spot;
+        const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
         if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9 }[spot] ?? 1);
-        mode.pause = 0.07; mode.sink = 1; puff = true;
-        if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
-        if (k.state === 'on_big' && !kendamaDone(state).includes('small_cup')) state.kendamaTut = (state.kendamaTut ?? 0) + 1;
-        kSay(e.turns > 1 ? `${e.turns === 2 ? 'Double' : `${e.turns}×`} ${e.name.toLowerCase()}!` : e.name);
+        mode.pause = 0.06; mode.sink = 1; puff = true;
+        if (e.flips) pop(e.name + '!', 1.2, '#facc15');
+        else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
+        if (k.line.length > 1) state.kendamaFP = (state.kendamaFP ?? 0) + 1;
+        kSay(e.name);
         goal(e.goal, e.name);
-        if (e.turns > 1) goal('earth_turn', e.name);
-      } else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.4); mode.shake = 0.25; }
-      else if (e.type === 'taut') { sound.whip(); mode.shake = 0.2; }
+        if (e.flips) goal('kenflip', 'Kenflip');
+      } else if (e.type === 'pop') { mode.lift = 1; mode.dy = mode.tamaY != null ? mode.tamaY - k.y : 0; }
+      else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; mode.dy = 0; }
       else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); pop(`${e.name}!`, 1.8, '#facc15'); goal(e.id, e.name); }
       else if (e.type === 'mosh') {
         if (e.n >= 10) goal('mosh10', 'Moshikame ×10');
@@ -961,49 +959,78 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       } else if (e.type === 'lineEnd' && e.clean && e.moves > best.line) {
         if (e.moves >= 3) toast(`Kendama: a ${e.moves}-move line, your longest.`);
         best.line = e.moves;
-      } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? 'Tama grip: up for lighthouse, sideways for airplane' : 'Ken grip');
+      } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? 'Tama grip: toss for a lighthouse, stick forward for an airplane' : 'Ken grip');
     }
 
-    // Where everything is: the hand in front of the chest, dipping as the knees bend.
+    // Your eyes, and your hand in front of your chest. It jumps up a little as it tosses and gives as it catches.
     const f = KENDAMA.facing, R = new THREE.Vector3(Math.cos(f), 0, -Math.sin(f)), F = new THREE.Vector3(Math.sin(f), 0, Math.cos(f)), U = new THREE.Vector3(0, 1, 0);
-    me.position.y = ground(me.position.x, me.position.z) - 0.1 * k.knee;
-    // (The right arm, 0.6 m from the shoulder, reaches forward and down to it.)
-    const H0 = me.position.clone().addScaledVector(U, 1.1 + 0.1 * k.knee).addScaledVector(F, 0.5).addScaledVector(R, 0.24);
-    mode.sink = Math.max(0, mode.sink - dt / 0.3);
-    const H = H0.clone().addScaledVector(U, -0.1 * k.knee - 0.035 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0));   // knees soak up a catch
-    const at = (base, x, y) => base.clone().addScaledVector(R, x).addScaledVector(U, y);
-    const st = KD.STATES[k.state], flying = k.phase === 'fly', target = flying ? k.move.spot : st.spot, tamaHeld = st.grip === 'tama';
-    const spinTo = (a, b, rate) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, rate * dt);
-    let tie, tamaAt;
+    me.position.y = ground(me.position.x, me.position.z);
+    me.rotation.y = f;
+    const hf = (v, [r, u, fw]) => v.clone().addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, fw);   // a point in the hand's frame
+    const H0 = hf(me.position, [0.14, 1.3, 0.44]);
+    mode.sink = Math.max(0, mode.sink - dt / 0.25);
+    mode.lift = Math.max(0, mode.lift - dt / 0.18);
+    const H = hf(H0, [0, 0.03 * Math.sin(Math.PI * mode.lift) - 0.03 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0), 0]);
+    const st = KD.STATES[k.state], flying = k.phase === 'fly', tamaHeld = st.grip === 'tama';
+    // How the ken is turned: its own axes, given in the hand's frame, as a rotation in the world.
+    const basisQ = (b, out) => out.setFromRotationMatrix(kM.makeBasis(hf(new THREE.Vector3(), b.x), hf(new THREE.Vector3(), b.y), hf(new THREE.Vector3(), b.z)));
+    const UPRIGHT = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+    const ease = t => t * t * (3 - 2 * t);
+    let kenAt, tamaAt;
     if (!tamaHeld) {
-      // Ken grip: the ken slides and turns to bring the cup or spike under the tama.
-      mode.hx += ((target ? -KD.spotAt(target)[0] : 0) - mode.hx) * Math.min(1, 10 * dt);
-      mode.turn = spinTo(mode.turn, target ? KD.SPOTS[target].turn : 0, 12);
-      const hand = at(H, mode.hx, 0);
-      kenG.position.copy(hand);
-      kenG.rotation.set(0, f, mode.turn, 'YXZ');
-      tie = at(hand, -Math.sin(mode.turn) * 0.05, Math.cos(mode.turn) * 0.05);
-      if (flying) tamaAt = at(H, 0, k.y);
-      else if (st.spot) { const [sx, sy] = KD.spotAt(st.spot); tamaAt = at(H, mode.hx + sx, sy); }
-      else tamaAt = at(tie, Math.sin(k.swing) * KD.STRING, -Math.cos(k.swing) * KD.STRING);
+      // Ken grip: the wrist turns the ken the way the rules have it, and a kenflip spins it over the hand.
+      basisQ(KD.POSES[k.prev], kq); basisQ(KD.POSES[k.pose], kq2);
+      kq.slerp(kq2, ease(k.poseT));
+      if (k.flip > 0 || k.flipT > 0) kq.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.flipT));
+      if (!mode.q) mode.q = kq.clone();
+      mode.q.slerp(kq, 1 - Math.exp(-30 * dt));
+      kenAt = H;
+      const target = KD.POSES[k.pose], spotNow = new THREE.Vector3(...target.local).applyQuaternion(mode.q);
+      if (flying) {
+        // In the air the tama goes up and down; across, it drifts over the cup or spike coming up under it.
+        const along = (v, d) => v.dot(d);
+        mode.hx += (along(spotNow, R) - mode.hx) * Math.min(1, 8 * dt);
+        mode.hz += (along(spotNow, F) - mode.hz) * Math.min(1, 8 * dt);
+        mode.dy *= Math.exp(-10 * dt);
+        tamaAt = hf(H, [mode.hx, k.y + mode.dy, mode.hz]);
+      } else if (st.pose) tamaAt = H.clone().add(new THREE.Vector3(...KD.POSES[st.pose].local).applyQuaternion(mode.q));
+      else {
+        const tie = H.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
+        tamaAt = tie.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING);
+      }
+      if (!flying) { const d = tamaAt.clone().sub(H); mode.hx = d.dot(R); mode.hz = d.dot(F); }
       tamaG.position.copy(tamaAt);
-      tamaG.rotation.set(0, f, st.spot === 'spike' && !flying ? mode.turn : -k.tilt * Math.PI * 2, 'YXZ');
+      if (flying) tamaG.quaternion.setFromAxisAngle(R, 2 * Math.PI * k.tilt);
+      else if (st.pose) tamaG.quaternion.copy(mode.q);
+      else tamaG.quaternion.setFromAxisAngle(F, k.swing);
     } else {
-      // Tama grip: the tama is held hole up, and the ken flies.
-      mode.hx += -mode.hx * Math.min(1, 10 * dt);
+      // Tama grip: the tama is held hole up, and the ken flies over it.
       tamaAt = H;
       tamaG.position.copy(H);
-      tamaG.rotation.set(0, f, Math.PI, 'YXZ');
-      let turn, base;
-      if (flying) { turn = -k.tilt * Math.PI * 2; base = at(H, 0, k.y); }
-      else if (k.state === 'lh_st') { turn = -k.lean; base = at(H, -Math.sin(turn) * 0.1, 0.03 + Math.cos(turn) * 0.1); }
-      else if (k.state === 'planed') { turn = Math.PI; base = at(H, 0, KD.SPOTS.airplane.local[1]); }
-      else { turn = k.swing; base = at(H, Math.sin(k.swing) * KD.STRING, -Math.cos(k.swing) * KD.STRING - 0.05); }
-      mode.turn = turn;
-      kenG.position.copy(base);
-      kenG.rotation.set(0, f, turn, 'YXZ');
-      tie = at(base, -Math.sin(turn) * 0.05, Math.cos(turn) * 0.05);
+      tamaG.quaternion.setFromAxisAngle(F, Math.PI);
+      basisQ(UPRIGHT, kq);
+      let turn;
+      if (flying) { turn = 2 * Math.PI * k.tilt; kenAt = hf(H, [0, k.y, 0]); }
+      else if (k.state === 'lh_st') { turn = k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lighthouse.at - 0.03, 0).applyAxisAngle(F, -turn)); }
+      else if (k.state === 'planed') { turn = Math.PI; kenAt = hf(H, [0, KD.KEN_SPOTS.airplane.at, 0]); }
+      else { turn = k.swing; kenAt = H.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING - KD.TIE); }
+      kq.premultiply(kq2.setFromAxisAngle(F, -turn));
+      mode.q = kq.clone();
+      mode.hx = mode.hz = 0;
     }
+    mode.tamaY = tamaAt.clone().sub(H).dot(U);
+    kenG.position.copy(kenAt);
+    kenG.quaternion.copy(mode.q);
+    const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
+    // Your fist round the handle (or round the tama), and the forearm back to the elbow, out of sight.
+    const fistAt = tamaHeld ? hf(H, [0, -0.04, 0]) : H.clone().add(new THREE.Vector3(0, -0.035, 0).applyQuaternion(mode.q));
+    fist.position.copy(fistAt);
+    fist.quaternion.copy(tamaHeld ? KQ.identity() : mode.q);
+    const elbow = hf(fistAt, [0.2, -0.24, -0.3]), arm2 = fistAt.clone().sub(elbow);
+    forearm.position.copy(elbow).addScaledVector(arm2, 0.5);
+    forearm.scale.set(1, arm2.length(), 1);
+    forearm.quaternion.setFromUnitVectors(U, arm2.normalize());
+
     // The string: points that fall and swing, held no further apart than their share of its length.
     const pts = stringLine.geometry.attributes.position, seg = KD.STRING / (rope.length - 1), h = Math.min(dt, 1 / 30);
     if (!mode.rope) { rope.forEach((r, i) => { r.p.copy(tie).lerp(tamaAt, i / (rope.length - 1)); r.o.copy(r.p); }); mode.rope = true; }
@@ -1021,38 +1048,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     rope.forEach((r, i) => pts.setXYZ(i, r.p.x, r.p.y, r.p.z));
     pts.needsUpdate = true;
     stringLine.geometry.computeBoundingSphere();
-    me.rotation.y = f;
-    arm.rotation.x = -1.03;
 
-    // The knee gauge: where the bend is, and in green what can be caught from here.
-    const id = k.phase === 'bend' || k.phase === 'rest' ? KD.pick(k.state, aim.x, aim.y) : null;
-    const key = `${k.state}:${id}`;
-    if (mode.gaugeKey !== key) {
-      mode.gaugeKey = key;
-      zones.forEach(z => z.remove());
-      zones.length = 0;
-      if (id) for (const [a, b] of KD.windows(k.state, id, k.y)) {
-        const z = document.createElement('div');
-        Object.assign(z.style, { position: 'absolute', left: '0', right: '0', bottom: `${a * 100}%`, height: `${(b - a) * 100}%`, background: '#4ade80', opacity: '.75' });
-        kbar.insertBefore(z, tick);
-        zones.push(z);
-      }
-    }
-    tick.style.top = `${(1 - k.knee) * 100}%`;
-    tick.style.display = k.phase === 'bend' ? 'block' : 'none';
-
-    // The ring round what is aimed at, lit when the tama (or the ken) can be met now.
-    const aimSpot = flying ? k.move.spot : id ? KD.MOVES[id].spot : null;
-    let canMeet = null;
-    if (flying && !k.fate) for (let e = 0; e <= 0.12 && !canMeet?.ok; e += 0.02) { const r = KD.meet(k.move, k.f, k.t + e); if (r && (r.ok || !canMeet)) canMeet = r; }
-    ring.visible = !!aimSpot;
-    if (aimSpot) {
-      const s = KD.SPOTS[aimSpot], [sx, sy] = KD.spotAt(aimSpot);
-      ring.position.copy(s.ken ? at(H, 0, sy) : at(H, mode.hx + sx, sy));
+    // In the air, a ring on whatever will catch it: green once it is round and ready, amber while it is still turning.
+    const judge = flying ? k.judge() : null;
+    ring.visible = flying && k.timeLeft() < 0.6;
+    if (ring.visible) {
+      ring.position.copy(tamaHeld ? hf(H, [0, k.contact(), 0]) : H.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
       ring.quaternion.copy(camera.quaternion);
-      ring.material.color.set(canMeet?.ok ? 0x4ade80 : canMeet ? 0xf59e0b : 0xffffff);
-      ring.material.opacity = canMeet ? 0.95 : flying ? 0.55 : 0.3;
-      ring.scale.setScalar(canMeet?.ok ? 1.25 : 1);
+      ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b);
+      ring.material.opacity = 0.9;
+      ring.scale.setScalar(judge.ok ? 1.25 : 1);
     }
     // Dust off a catch.
     if (puff) dust.forEach(d => { d.visible = true; d.position.copy(tamaAt); d.userData.v.set((Math.random() - 0.5) * 0.6, Math.random() * 0.5 + 0.1, (Math.random() - 0.5) * 0.6); d.userData.life = 0.45; });
@@ -1063,34 +1068,36 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (d.userData.life <= 0) d.visible = false;
     }
 
-    // The camera: in front of you, close in on the kendama, rising a little to follow what flies.
-    const up = flying ? Math.max(0, k.y - 0.05) * 0.7 : 0;
-    mode.camUp = (mode.camUp ?? 0) + (up - (mode.camUp ?? 0)) * Math.min(1, 5 * dt);
-    const focus = at(H0, 0, 0.02 + mode.camUp);
-    const eye = focus.clone().addScaledVector(F, 0.75).addScaledVector(R, 0.2).addScaledVector(U, 0.06);
-    if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.02).addScaledVector(U, (Math.random() - 0.5) * 0.02); }
+    // Your eyes, looking down at your hand, and up a little after what flies.
+    const up = flying ? Math.max(0, (tamaHeld ? k.y : k.y + mode.dy) - 0.08) * 0.85 : 0;
+    mode.camUp += (up - mode.camUp) * Math.min(1, 6 * dt);
+    const eye = hf(me.position, [0, 1.62, 0]), focus = hf(H0, [-0.04, 0.1 + mode.camUp, 0.05]);
+    if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.012).addScaledVector(U, (Math.random() - 0.5) * 0.012); }
     follow(eye.x, eye.y, eye.z, focus, dt);
 
-    // The big cue: on the first visit, what to do now; after that, combo counts and called lines.
-    const tut = (state.kendamaTut ?? 0) < 3 && k.state !== 'tama_grip' && !tamaHeld;
-    const win = id && k.phase === 'bend' ? KD.windows(k.state, id, k.y).some(([a, b]) => k.knee >= a && k.knee <= b) : false;
-    const btn = aim.pad ? '✕' : 'Space';
+    // The big cue: on the first visits, what to do now; after that, combo counts and called lines.
+    const tut = (state.kendamaFP ?? 0) < 4 && !tamaHeld;
+    const btn = aim.pad ? '✕' : 'Space', stick = (pad, key) => aim.pad ? pad : key;
     mode.popT -= dt;
     cue.style.transform = 'translate(-50%, -50%) scale(1)';
     if (mode.popT > 0) cue.textContent = mode.pop;
     else if (tut) {
       cue.style.color = '#fff';
-      cue.textContent = k.phase === 'rest' ? (st.spot ? `Nice! ${btn} again: pass it on, or ${aim.pad ? '△' : 'F'} to put it down` : `Hold ${btn}…`)
-        : k.phase === 'bend' ? (win ? 'Let go!' : 'Hold…') : flying ? (canMeet?.ok ? `Now! ${btn}` : 'Watch it…') : '';
-      if (k.phase === 'bend' && win) cue.style.color = '#4ade80';
-      if (flying && canMeet?.ok) cue.style.color = '#4ade80';
+      cue.textContent = flying ? (judge.ok ? '' : `${stick('Stick', 'Keys')} ${{ big: 'centred', small: 'left', spike: 'back', base: 'forward' }[k.aim]}…`)
+        : k.phase !== 'rest' ? ''
+        : k.state === 'ken_grip' ? `${btn} tosses it up`
+        : k.state === 'on_big' ? `${btn}, and tip ${stick('the stick left', 'A')}: small cup`
+        : k.state === 'on_small' ? `${btn}, and push ${stick('the stick forward', 'W')}: base cup`
+        : k.state === 'on_base' ? `${btn}, and pull ${stick('the stick back', 'S')}: spike`
+        : k.state === 'spiked' ? `${btn} off the spike: earth turn · ${stick('△', 'F')} puts it down` : '';
     } else cue.textContent = '';
 
     mode.saidT -= dt;
     const done = kendamaDone(state), next = KD.GOALS.find(g => !done.includes(g[0]));
-    const lineNames = k.line.map(m => KD.MOVES[m].name);
-    const doing = st.balance && k.steady < 2 ? `Hold it up: ${aim.pad ? 'stick' : 'A D'} toward the way it leans`
-      : k.phase === 'bend' || k.phase === 'rest' ? (id ? `${st.name} → ${KD.MOVES[id].name}` : st.name) : flying ? `${KD.MOVES[k.move.id].name}…` : st.name;
+    const lineNames = k.line.map(m => KD.MOVES[m]?.name ?? KD.moveFor(...m.split('>')).name);
+    const map = tamaHeld ? `${stick('▲', 'W')} airplane · centred lighthouse` : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup`;
+    const doing = st.balance && k.steady < 1.5 ? `Hold it up: ${stick('stick', 'A D')} toward the way it leans`
+      : flying ? `${tamaHeld ? KD.MOVES[k.kenMove].name : KD.POSES[k.pose].name}${k.flip > 0 ? ' · flipping' : ''}…` : `${st.name} · ${map}`;
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
       lineNames.length ? `Line: ${lineNames.join(' › ')}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}` : `Best line ${best.line} · best moshikame ${best.mosh}`,
       next ? `Next to learn: ${next[1]} (${done.length}/${KD.GOALS.length})` : `All ${KD.GOALS.length} learned`].join('\n');
@@ -1125,6 +1132,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(notch.style, { position: 'absolute', top: '-3px', bottom: '-3px', width: '3px', marginLeft: '-1px', background: '#fff', boxShadow: '0 0 0 1px #000', display: 'none' });
   bar.append(notch);
   const golfPath = line(80, 0xfacc15, 0.9, true);
+  // While the meter runs, a tag over the bar says how to cancel the shot.
+  const cancelTag = document.createElement('div');
+  Object.assign(cancelTag.style, { position: 'fixed', left: '50%', bottom: '220px', transform: 'translateX(-50%)', whiteSpace: 'nowrap', padding: '2px 8px', borderRadius: '6px',
+    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 13px system-ui, sans-serif', display: 'none' });
+  document.body.append(cancelTag);
   function startGolf(first) {
     const [x, z] = MINIGOLF.toWorld(first, GOLF[first].tee[0], -1.6);
     park(x, z);
@@ -1133,7 +1145,21 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     toGolfHole();
     toast(`Mini golf: ${GOLF.length - first} hole${GOLF.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${GOLF_PAR}`}. Aim, then ✕ or Space starts the meter and again hits.`, 6);
   }
+  // The camera's pan round the ball: turned from behind the aim (rad), raised (rad), and how far out (times).
+  // The right stick, J L I K or a mouse drag pan it; R1 with the stick, U O or the wheel zoom; R3 or C puts it back.
+  const golfCam = { yaw: 0, up: 0, zoom: 1, drag: null };
+  const camHome = () => Object.assign(golfCam, { yaw: 0, up: 0, zoom: 1 });
+  addEventListener('pointerdown', e => { if (mode?.kind === 'golf' && !e.target.closest?.('button, input, select')) golfCam.drag = [e.clientX, e.clientY]; });
+  addEventListener('pointermove', e => {
+    if (!golfCam.drag || mode?.kind !== 'golf') return;
+    golfCam.yaw -= (e.clientX - golfCam.drag[0]) * 0.006;
+    golfCam.up = Math.max(-0.35, Math.min(1, golfCam.up + (e.clientY - golfCam.drag[1]) * 0.004));
+    golfCam.drag = [e.clientX, e.clientY];
+  });
+  addEventListener('pointerup', () => { golfCam.drag = null; });
+  addEventListener('wheel', e => { if (mode?.kind === 'golf') golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(e.deltaY * 0.001))); }, { passive: true });
   function toGolfHole() {
+    camHome();
     const h = GOLF[mode.hole];
     mode.ball = ballAt(h, h.tee);
     mode.n = 0;
@@ -1209,7 +1235,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     } else if (ball.state === 'rest') {
       // Aiming, or the meter running.
       if (!mode.meter) {
-        const fine = aim.tilt ? 0.1 : 1;
+        const fine = aim.tilt > 0 ? 0.1 : 1;   // L1 or Q (R1 is the camera's zoom)
         if (aim.dpx) {                                // d-pad: a degree a press (a tenth with fine), repeating when held
           mode.step -= dt;
           if (mode.dpx !== aim.dpx) { mode.step = 0.35; mode.yaw += aim.dpx * deg * fine; }
@@ -1246,10 +1272,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // The bar: the meter, and a notch at the last shot's power.
     const aiming = ball.state === 'rest' && mode.wait <= 0;
     bar.style.display = aiming ? 'block' : 'none';
-    bar.style.bottom = '170px';
+    bar.style.bottom = '196px';
     fill.style.width = `${(mode.meter ? meterPower(mode.meter) : 0) * 100}%`;
     notch.style.display = mode.last != null ? 'block' : 'none';
     notch.style.left = `${(mode.last ?? 0) * 100}%`;
+    cancelTag.style.display = mode.meter ? 'block' : 'none';
+    cancelTag.textContent = `${aim.pad ? '◯' : 'Esc'} cancels the shot`;
     // The shot guide: the ball's way for the first two bounces (or a second and a half) at the meter's power,
     // or the last shot's power before it runs. Worked out again at most ten times a second.
     if (aiming && state.golfGuide) {
@@ -1264,15 +1292,26 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       golfPath.visible = true;
     } else golfPath.visible = false;
     // The camera: low behind the ball looking down the aim, following it while it rolls; △ looks over the hole.
-    const look2 = golfAt(i, ball.u + Math.sin(mode.yaw) * 1.4, ball.v + Math.cos(mode.yaw) * 1.4);
+    // The pan: the right stick (R1 held: zoom) or J L I K, U O; R3 or C puts it back behind.
+    const [cx, cy, cz] = aim.cam ?? [0, 0, 0], rx = Math.abs(aim.rx || 0) > 0.15 ? aim.rx : 0, ry = Math.abs(aim.ry || 0) > 0.15 ? aim.ry : 0;
+    golfCam.yaw -= (rx + cx) * dt * 2.2;
+    if (aim.tilt < 0) golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(ry * dt * 1.5)));
+    else golfCam.up = Math.max(-0.35, Math.min(1, golfCam.up + (cy - ry) * dt * 1.2));
+    golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(-cz * dt * 1.5)));
+    if (tap('wasR3', aim.r3)) { camHome(); mode.over = false; }
+    // The camera: low behind the ball over the shoulder on the far side from the golfer, panned round it as asked,
+    // following the ball while it rolls; △ looks over the whole hole.
+    const orbit = (c, side, lookAt) => {
+      const a = W + Math.PI + side + golfCam.yaw, e = Math.max(0.12, Math.min(1.45, 0.5 + golfCam.up)), d = 2.2 * golfCam.zoom;
+      follow(c.x + Math.sin(a) * d * Math.cos(e), c.y + d * Math.sin(e), c.z + Math.cos(a) * d * Math.cos(e), lookAt, dt);
+    };
+    const ahead = 1.4 * Math.max(0, Math.cos(golfCam.yaw)) / golfCam.zoom ** 0.5;
     if (mode.over) {
       const mid = golfAt(i, (h.min[0] + h.max[0]) / 2, (h.min[1] + h.max[1]) / 2), len = h.max[1] - h.min[1];
       const fx = Math.sin(MINIGOLF.yaw), fz = Math.cos(MINIGOLF.yaw);
       follow(mid.x - fx * len * 0.55, mid.y + len * 0.75, mid.z - fz * len * 0.55, mid, dt);
-    } else if (ball.state === 'roll' || ball.state === 'pipe') {
-      const g = golfBall.position;
-      follow(g.x - F[0] * 1.9 + P[0] * 0.4, g.y + 1.1, g.z - F[1] * 1.9 + P[1] * 0.4, g, dt);
-    } else follow(at.x - F[0] * 1.9 + P[0] * 0.8, at.y + 1.1, at.z - F[1] * 1.9 + P[1] * 0.8, look2, dt);   // over the shoulder on the far side from the golfer
+    } else if (ball.state === 'roll' || ball.state === 'pipe') orbit(golfBall.position, 0.2, golfBall.position);
+    else orbit(at, 0.4, golfAt(i, ball.u + Math.sin(mode.yaw) * ahead, ball.v + Math.cos(mode.yaw) * ahead));
     const left = Math.hypot(h.cup[0] - ball.u, h.cup[1] - ball.v);
     const sofar = mode.strokes.reduce((a, b) => a + b, 0) - GOLF.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
     panel.textContent = `Mini golf · hole ${i + 1} of ${GOLF.length}, ${h.name} · par ${h.par} · ${h.blurb}`
@@ -1410,7 +1449,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         return true;
       }
       if (mode.kind === 'golf') {
-        if (mode.meter) { mode.meter = null; arm.rotation.z = 0; return true; }   // only put the club down
+        // ◯ or Esc with the meter running cancels the shot (no stroke). Otherwise it gives up the round, but only on a
+        // second press within 2.5 s, so a press meant to cancel that lands a moment late doesn't end the round.
+        if (mode.meter) { mode.meter = null; arm.rotation.z = 0; mode.quitAt = performance.now(); toast('Shot cancelled. No stroke counted.', 1.5); return true; }
+        if (mode.ball.state === 'rest' && performance.now() - (mode.giveUpAt ?? -1e9) > 2500) {
+          if (performance.now() - (mode.quitAt ?? -1e9) < 600) return true;   // the same press that cancelled, held or bounced
+          mode.giveUpAt = performance.now();
+          toast('Press ◯ or Esc again to give up the round.', 2.5);
+          return true;
+        }
         const [x, z] = MINIGOLF.toWorld(mode.hole, GOLF[mode.hole].tee[0], -1.6);
         park(x, z);
         toast('Mini golf round given up.');
