@@ -14,7 +14,8 @@ import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, rarity, RARITY } from './world.js';
 import { DISCS, SLINGS, sellsGear } from './gear.js';
 import { COURSES, TABLES } from './venues.js';
-import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS } from './economy.js';
+import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+  BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 
 const RIGS_KEY = 'altbike.rigs';
 // Which way each slot's part flies, in metres from where it belongs.
@@ -203,6 +204,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       + (trueNow < 0.995 ? none(`Wheels ${Math.round(trueNow * 100)}% true${trueNow < 0.85 ? ': rubbing the brake pads. Any workshop can true them.' : '.'}`) : '')
       + (state.lubed > 0 ? none(`Chain lubed for another ${(state.lubed / 1000).toFixed(1)} km.`)
         : state.lube ? item('data-supply="uselube"', 'Use', true, 'Lube the chain', `Slows chain wear for ${LUBE_LASTS / 1000} km`) : '')
+      + (state.beers > 0 ? item('data-supply="drink"', 'Drink', true, `Beer · ${state.beers} left`, state.buzz > 0 ? `Buzzed for ${Math.ceil(state.buzz / 60)} more min: tricks pay double. Another adds ${BUZZ_LASTS / 60}` : `Tricks pay double for ${BUZZ_LASTS / 60} minutes of riding; the aim wobbles more`) : '')
+      + (state.smokes > 0 ? item('data-supply="smoke"', 'Smoke', true, `Cigarettes · ${state.smokes} left`, `A steadier aim for ${STEADY_LASTS / 60} minutes; ${Math.round(LUNGS_PER * 100)}% less sprint in the legs${state.lungs > 0 ? ` (${Math.round(state.lungs * 100)}% gone now)` : ''}`) : '')
       + state.parcels.map(q => item('', '', true, `Parcel for ${state.known.includes(q.to) ? WORKSHOPS[q.to].name : 'a shed you have not found yet'}`, `size ${q.size} · pays ${q.pay} caps on delivery`)).join('');
     // The shop: this workshop's shelf, free bin, supplies, notice board and trade-in counter.
     const shopList = () => {
@@ -220,6 +223,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + (W.coffee ? item('data-supply="coffee"', `Buy · ${COFFEE_PRICE}`, state.caps >= COFFEE_PRICE, 'Coffee', `12% more power for ${COFFEE_LASTS / 60} minutes`) : '')
         + (W.coffee && !state.stove ? item('data-supply="stove"', `Buy · ${STOVE_PRICE}`, state.caps >= STOVE_PRICE, 'Camp stove and pot', 'For coffee outside: stop anywhere and press Enter. Twice as long at a summit or by the water') : '')
         + (W.coffee ? item('data-supply="beans"', `Buy · ${BEANS_PRICE}`, state.caps >= BEANS_PRICE, 'Bag of coffee beans', `${BEANS_POTS} pots${state.stove ? '' : ', for a camp stove'} · ${state.beans} in the bag`) : '')
+        + item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of beer', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
+        + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of cigarettes', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`)
         + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
           ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very straight' : 'straighter'} shots`, state.gear.slings.includes(id)])]
           .filter(([, , g, , owned]) => g.price && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
@@ -515,6 +520,10 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         if (kind === 'disc') { state.gear.discs.push(id); state.gear.disc = id; } else state.gear.slings.push(id);
       }
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }
+      if (d.supply === 'beer') { state.caps -= BEER_PRICE; state.beers = (state.beers || 0) + BEERS_IN; }
+      if (d.supply === 'cigs') { state.caps -= SMOKES_PRICE; state.smokes = (state.smokes || 0) + SMOKES_IN; }
+      if (d.supply === 'drink') drink(state);
+      if (d.supply === 'smoke') smoke(state);
       if (d.supply === 'map') {             // the five nearest stashes not yet found or shown
         state.caps -= MAP_PRICE;
         const W = WORKSHOPS[shop], far = i => Math.hypot(STASHES[i].x - W.x, STASHES[i].z - W.z);
