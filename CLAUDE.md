@@ -253,6 +253,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
   closes the line wins, a blocked game goes to fewer pips. Changes: a deal with no doubles is redealt, and Dot does not see
   your hand (her playouts deal the unseen tiles at random). A win pays 5 caps the first time, 2 after.
+- Out in the woods (Finn, 2026-12-18: "a bunch of the little shooting courses in the woods, or ... an isolated disc golf hole ... if you
+  make the par, you get an item"): on every map five lone disc golf holes and five shooting stands (three targets at 10-26 m, four
+  stones), each just off a trail in the trees, placed at the end of venues.js with their own dice. Lone holes are `COURSES` entries with
+  `wild: true` (played like any course; their line must have no hidden rise, or the disc can't get there); stands are `WILD_RANGES`,
+  shot by the range's code (`startShooting(practice, range)`). Each has a `prize` part no stash holds: par on the hole, or every target
+  down, gives it once (`state.wild[key]`, the found card via `award` in main.js). Both show on the maps; they are not fast-travel spots.
 - Gear (Finn, 2026-12-17: "be able to find better slingshots and better discs"): four discs, putter to distance driver (Aviar, Buzzz,
   Leopard, Destroyer), and four slingshots (forked stick, Daisy B52, Wrist-Rocket, Black Widow). Two discs lie lost in the rough by
   the course (`LOST` in venues.js; ride over them), the B52 is the prize for the first clean five at the range, and the rest are sold

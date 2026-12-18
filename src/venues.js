@@ -3,6 +3,8 @@
 // searching the map, the same on every load.
 import * as world from './world.js';
 import { GOLF } from './minigolf.js';
+import { PARTS, STOCK } from './catalogue.js';
+import { MAPS, MAP_ID } from './maps.js';
 
 const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, height, surfaceAt, blocked, openAt } = world;
 const plain = (x, z) => ['grass', 'rock'].includes(surfaceAt(x, z));     // not water, not a path
@@ -308,4 +310,109 @@ export const CATS = [];
     const [x, z] = out[(i * 7 + 3) % out.length], n = CATS.length;
     CATS.push({ x, z, name: CAT_NAMES[n % CAT_NAMES.length], coat: CAT_COATS[(n * 3 + 1) % CAT_COATS.length], home: i });
   });
+}
+
+// ---- Out in the woods (Finn, 2026-12-18: "a bunch of the little shooting courses in the woods, or ... an isolated
+// disc golf hole in the woods ... if you make the par, you get an item"): on every map, five lone disc golf holes and
+// five little shooting stands, each just off a trail, away from town, the other places to play and each other.
+// Whoever set each one up left a part there: make par on the hole, or knock every target down at the stand, and it
+// is yours (once; `prize`, picked with their own dice from parts no stash holds). The holes join COURSES with
+// `wild: true`, so they are played like any course; the stands are WILD_RANGES, shot like the range. ----
+export const WILD_RANGES = [];
+{
+  const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  let seed = 4100 + Math.max(0, mapNo) * 97;
+  const dice = () => {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  // The prizes: frames and the better kinds of part, none of them in a stash on this map or stock.
+  const taken = new Set([...world.STASHES.map(s => s.id), ...Object.values(STOCK)]);
+  const kinds = ['frame', 'hubs', 'rims', 'cranks', 'rearMech', 'frame', 'brakes', 'pedals', 'saddle', 'tyres', 'frame', 'shifters', 'light'];
+  let k = Math.max(0, mapNo) * 2;
+  const prize = () => {
+    for (let n = 0; n < kinds.length * 3; n++) {
+      const slot = kinds[k++ % kinds.length], list = (PARTS[slot] ?? []).filter(q => q.id !== 'none' && !taken.has(q.id) && !world.GRAILS.includes(q.id));
+      if (!list.length) continue;
+      const id = list[Math.floor(dice() * list.length)].id;
+      taken.add(id);
+      return { slot, id, condition: Math.round((0.7 + dice() * 0.25) * 100) / 100 };
+    }
+    return null;
+  };
+  const used = [...COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...(RANGE ? [RANGE.mat, RANGE.turn, ...RANGE.cans.map(c => [c[0], c[2]])] : []),
+    ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), ...TABLES.map(t => [t.x, t.z]), ...(MINIGOLF ? [[MINIGOLF.x, MINIGOLF.z]] : []), ...LOST.map(l => [l.x, l.z])];
+  const spots = [];                                  // the wild ones placed so far, [x, z]
+  const apart = ([x, z]) => used.every(u => Math.hypot(u[0] - x, u[1] - z) > 90) && spots.every(s => Math.hypot(s[0] - x, s[1] - z) > 260);
+  const trails = PATHS.filter(p => (p.surface === 'dirt' || p.surface === 'gravel') && p.pts.length >= 6);
+  // Woods: how many of eight points 20 m round a spot are not open meadow.
+  const woods = (x, z) => [...Array(8).keys()].filter(a => !openAt(x + Math.sin(a * 0.785) * 20, z + Math.cos(a * 0.785) * 20)).length;
+  const names = new Set();
+  // Named for the trail it is off, or, off an unnamed one, for the part of the map it is in.
+  const nameOf = (kind, p, [x, z]) => {
+    const a = Math.atan2(x, -z), dir = Math.hypot(x, z) < HALF * 0.3 ? 'central' : ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(a / 0.785 + 8) % 8];
+    const base = `${kind} ${p.name ? `off ${p.name}` : `in the ${dir} woods`}`;
+    let n = base, i = 2;
+    while (names.has(n)) n = `${base} (${i++})`;
+    names.add(n);
+    return n;
+  };
+  // Spots beside the trails, in a shuffled order (the same every load), away from town.
+  const beside = [];
+  for (const p of trails) for (let i = 0; i < p.pts.length - 2; i += 8) {
+    const x = p.pts[i], z = p.pts[i + 1];
+    if (Math.hypot(x - SPAWN.x, z - SPAWN.z) > 220) beside.push([dice(), p, i]);
+  }
+  beside.sort((a, b) => a[0] - b[0]);
+  const side = (p, i, s, off) => {
+    const x = p.pts[i], z = p.pts[i + 1], dx = p.pts[i + 2] - x, dz = p.pts[i + 3] - z, len = Math.hypot(dx, dz) || 1;
+    const ox = s * dz / len, oz = -s * dx / len;
+    return { at: [x + ox * (p.half + off), z + oz * (p.half + off)], ox, oz };
+  };
+  // Lone holes: a tee 4 m off the trail, the basket 45 to 90 m off into the trees, a clear line between (no trunk, and
+  // no rise of the ground into it: a disc thrown low along a hidden hump never gets there).
+  let holes = 0;
+  for (const [, p, i] of beside) {
+    if (holes >= 5) break;
+    for (const s of [1, -1]) {
+      const { at: tee, ox, oz } = side(p, i, s, 4);
+      if (!clear(...tee) || !apart(tee) || woods(...tee) < 3) continue;
+      let pick = null;
+      for (let a = -6; a <= 6; a++) for (const len of [45, 55, 65, 75, 90]) {
+        const ang = Math.atan2(ox, oz) + a * 0.13, basket = [tee[0] + Math.sin(ang) * len, tee[1] + Math.cos(ang) * len];
+        if (!clear(...basket) || !flyable(tee, basket) || !roomy(tee, basket, 2) || !sight(tee, basket) || Math.abs(height(...basket) - height(...tee)) > 6) continue;
+        const score = woods(...basket) + dice() * 2 - Math.abs(a) * 0.1;
+        if (!pick || score > pick[0]) pick = [score, basket];
+      }
+      if (!pick) continue;
+      const h = hole(tee, pick[1]);
+      COURSES.push({ name: nameOf('Lone hole', p, tee), holes: [h], par: h.par, wild: true, key: `hole${holes}`, prize: prize() });
+      spots.push(tee, pick[1]);
+      holes++;
+      break;
+    }
+  }
+  // Shooting stands: a mat 3 m off the trail and three targets out into the trees, in one of three layouts.
+  const STANDS = [
+    [[10, -1, 'can'], [16, 1.2, 'tin'], [22, -0.8, 'plate']],
+    [[10, 1, 'can'], [14, -1.1, 'can'], [20, 0.6, 'plate']],
+    [[10, -0.6, 'tin'], [18, 1, 'can'], [26, -1, 'plate']],
+  ];
+  for (const [, p, i] of beside) {
+    if (WILD_RANGES.length >= 5) break;
+    const layout = STANDS[WILD_RANGES.length % STANDS.length];
+    for (const s of [1, -1]) {
+      const { at: mat, ox, oz } = side(p, i, s, 3);
+      const cans2 = layout.map(([out, across]) => [mat[0] + ox * out + oz * across, mat[1] + oz * out - ox * across]);
+      if (!clear(...mat) || !apart(mat) || woods(...mat) < 3) continue;
+      if (cans2.some(t => !clear(...t) || !flyable(mat, t) || !sight(mat, t) || Math.abs(height(...t) - height(...mat)) > 3)) continue;
+      const kind = layout.map(l => l[2]), post = cans2.map(t => height(...t) + POST);
+      WILD_RANGES.push({ name: nameOf('Shooting stand', p, mat), mat, facing: Math.atan2(ox, oz), trail: p.name || 'the trail', kind, post,
+        cans: cans2.map((t, n) => [t[0], post[n] + TARGETS[kind[n]].up, t[1]]), dist: layout.map(l => l[0]), stones: layout.length + 1, key: `range${WILD_RANGES.length}`, prize: prize(), wild: true });
+      spots.push(mat, ...cans2);
+      break;
+    }
+  }
 }
