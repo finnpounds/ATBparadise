@@ -335,74 +335,134 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
 }
 
 // One pedal: its body centred on the origin, the spindle along x. s is the side (-1 right, +1 left);
-// the outer end of the pedal is at x = s * w/2.
+// the outer end of the pedal is at x = s * w/2. Looks from product photos: the bear trap's silver X-shaped
+// body in a black saw-toothed cage that dips in the middle; the Sylvan's flat toothed plates with
+// windows and a quill on the outer end; SPD and ATAC as a rounded body with a steel binding on each face.
 export function pedal(part, M, s = 1) {
   const g = new THREE.Group(), [w, l] = part.size ?? [0.09, 0.08], c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL);
-  const style = PEDAL[part.id] ?? 'ribbed';
-  const barrel = r => discX(g, steel, r, w * 0.92, 0, 0, 0, 10);
-  // a plate across the pedal with teeth on its top and bottom edges
-  const toothed = (z, h, teeth, tall) => {
-    const sh = new THREE.Shape(), step = w / teeth;
-    sh.moveTo(-w / 2, -h / 2);
+  const style = PEDAL[part.id] ?? 'ribbed', bright = M(0xd8dbe0);
+  const barrel = (r, m = steel, len = w * 0.92) => discX(g, m, r, len, 0, 0, 0, 12);
+  const ends = (r, m = steel) => {          // the dust cap outboard, the locknut boss where the spindle goes in
+    discX(g, m, r, 0.006, s * (w / 2 + 0.003), 0, 0, 12);
+    discX(g, m, r * 0.7, 0.002, s * (w / 2 + 0.0065), 0, 0, 6);
+    discX(g, m, r * 1.05, 0.006, -s * (w / 2 + 0.002), 0, 0, 12);
+  };
+  // a cage plate across the pedal, toothed top and bottom; sag dips its middle, holes are [x, y, rx, ry]
+  const toothed = (m, z, h, teeth, tall, sag = 0, holes = [], depth = 0.0028) => {
+    const sh = new THREE.Shape(), step = w / teeth, dip = x => sag * (1 - (2 * x / w) ** 2);
+    sh.moveTo(-w / 2, -h / 2 - dip(-w / 2));
     for (let i = 0; i < teeth; i++) {
       const x = -w / 2 + i * step, t = tall && i % 2 ? 0.0055 : 0.0032;
-      sh.lineTo(x + step * 0.35, -h / 2 - t); sh.lineTo(x + step * 0.65, -h / 2 - t); sh.lineTo(x + step, -h / 2);
+      const p0 = tall ? 0.45 : 0.3, p1 = tall ? 0.55 : 0.6;
+      sh.lineTo(x + step * p0, -h / 2 - t - dip(x + step * p0)); sh.lineTo(x + step * p1, -h / 2 - t - dip(x + step * p1)); sh.lineTo(x + step, -h / 2 - dip(x + step));
     }
-    sh.lineTo(w / 2, h / 2);
     for (let i = teeth - 1; i >= 0; i--) {
       const x = -w / 2 + i * step, t = tall && i % 2 ? 0.0055 : 0.0032;
-      sh.lineTo(x + step * 0.65, h / 2 + t); sh.lineTo(x + step * 0.35, h / 2 + t); sh.lineTo(x, h / 2);
+      const p0 = tall ? 0.55 : 0.7, p1 = tall ? 0.45 : 0.4;
+      sh.lineTo(x + step * p0, h / 2 + t - dip(x + step * p0)); sh.lineTo(x + step * p1, h / 2 + t - dip(x + step * p1)); sh.lineTo(x, h / 2 - dip(x));
     }
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.0028, bevelEnabled: false });
-    geo.translate(0, 0, z - 0.0014);
-    put(g, geo, c);
+    for (const [x, y, rx, ry] of holes) { const p = new THREE.Path(); p.absellipse(x, y - dip(x), rx, ry, 0, Math.PI * 2, true); sh.holes.push(p); }
+    const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false });
+    geo.translate(0, 0, z - depth / 2);
+    put(g, geo, m);
   };
-  if (style === 'beartrap' || style === 'quill') {
-    const bear = style === 'beartrap', h = bear ? 0.024 : 0.018;
-    toothed(l / 2, h, bear ? 6 : 9, bear);
-    toothed(-l / 2, h, bear ? 6 : 9, bear);
-    for (const e of [-1, 1]) box(g, c, [0.004, h * 0.8, l], [e * w / 2, 0, 0]);    // end plates
-    barrel(0.0105);
-    if (!bear) bar(g, c, 0.008, 0.004, v(s * w / 2, h / 2, l / 2 - 0.004), v(s * w / 2, h / 2 + 0.012, l / 2 - 0.012)); // the quill
-    if (bear) box(g, c, [w * 0.7, 0.004, 0.006], [0, -h / 2 + 0.002, -l / 2 + 0.008]);  // the bar behind the cage
-  } else if (style === 'spd' || style === 'atac' || style === 'onza') {
-    barrel(0.009);
-    box(g, c, [w * 0.7, 0.02, l * 0.75], [0, 0, 0]);
-    if (style === 'spd') for (const y of [-1, 1]) for (const z of [-1, 1]) box(g, steel, [w * 0.55, 0.005, 0.008], [0, y * 0.012, z * l * 0.32]);   // the claws, both sides
-    if (style === 'atac') for (const y of [-1, 1]) for (const z of [-1, 1]) discX(g, steel, 0.0035, w * 0.8, 0, y * 0.011, z * l * 0.3, 6);       // ATAC's two bars a side
-    if (style === 'onza') for (const z of [-1, 1]) discX(g, M(0xe2b93b), 0.006, w * 0.5, 0, 0.011, z * l * 0.3, 8);                       // elastomers
-    for (const e of [-1, 1]) box(g, c, [0.004, 0.014, l], [e * w / 2, 0, 0]);
-  } else if (style === 'spdPlatform') {
-    barrel(0.009);
-    for (const z of [-1, 1]) box(g, c, [w, 0.016, 0.008], [0, 0, z * l / 2]);
-    for (const e of [-1, 1]) box(g, c, [0.006, 0.016, l], [e * w / 2, 0, 0]);
-    box(g, M(0x3a3c42), [w * 0.45, 0.02, l * 0.55], [0, 0.002, 0]);
-    box(g, steel, [w * 0.35, 0.005, 0.008], [0, 0.013, l * 0.2]);
-  } else if (style === 'blocks') {      // rubber blocks in a metal frame (MKS GR-9)
-    barrel(0.009);
-    for (const e of [-1, 1]) box(g, c, [0.005, 0.02, l], [e * w / 2, 0, 0]);
-    for (const z of [-1, 1]) {
-      box(g, M(RUBBER), [w * 0.95, 0.024, 0.022], [0, 0, z * l * 0.3]);
-      for (let k = -2; k <= 2; k++) box(g, M(RUBBER), [0.004, 0.028, 0.02], [k * w * 0.18, 0, z * l * 0.3]);
-    }
-  } else {                              // a platform: ribbed (MKS Lambda, Allways) or with pins
-    const t = style === 'pins' ? 0.013 : 0.017, sh = new THREE.Shape();
-    sh.moveTo(-w / 2, -l / 2 + 0.008); sh.lineTo(-w / 2 + 0.008, -l / 2); sh.lineTo(w / 2 - 0.008, -l / 2); sh.lineTo(w / 2, -l / 2 + 0.008);
-    sh.lineTo(w / 2, l / 2 - 0.008); sh.lineTo(w / 2 - 0.008, l / 2); sh.lineTo(-w / 2 + 0.008, l / 2); sh.lineTo(-w / 2, l / 2 - 0.008);
-    sh.closePath();
-    const hole = new THREE.Path();       // a big window through the middle
-    hole.moveTo(-w * 0.28, -l * 0.3); hole.lineTo(w * 0.28, -l * 0.3); hole.lineTo(w * 0.28, l * 0.3); hole.lineTo(-w * 0.28, l * 0.3); hole.closePath();
-    if (style === 'pins') sh.holes.push(hole);
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false });
-    geo.translate(0, 0, -t / 2);
+  // a flat body seen from above (points [x, z]), t thick, centred on y, edges bevelled
+  const slab = (m, pts, t, y = 0, holes = []) => {
+    const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z)));
+    for (const h of holes) sh.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, z))));
+    const b = Math.min(0.0015, t / 4), geo = new THREE.ExtrudeGeometry(sh, { depth: t - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 1 });
+    geo.translate(0, 0, -(t - 2 * b) / 2);
     geo.rotateX(Math.PI / 2);
-    put(g, geo, c);
-    barrel(0.011);
-    if (style === 'pins') for (const y of [-1, 1]) for (let k = 0; k < 4; k++) for (const z of [-1, 1]) {
-      const x = -w * 0.36 + k * w * 0.24;
-      put(g, new THREE.CylinderGeometry(0.0018, 0.0018, 0.006, 5), steel, [x, y * (t / 2 + 0.003), z * (l / 2 - 0.007)]);
+    return put(g, geo, m, [0, y, 0]);
+  };
+  const oct = (a, b, k) => [[-a, -b + k], [-a + k, -b], [a - k, -b], [a, -b + k], [a, b - k], [a - k, b], [-a + k, b], [-a, b - k]];
+  // an SPD-style binding on one face (f = 1 top, -1 bottom): a steel front claw, the spring-loaded
+  // rear jaw with its tension screw, and the plate under them
+  const binding = (f, y, span) => {
+    box(g, steel, [span, 0.0018, l * 0.42], [0, y * f, 0]);
+    box(g, bright, [span * 0.9, 0.004, 0.006], [0, (y + 0.0025) * f, l * 0.26]);                // front claw
+    box(g, bright, [span * 0.8, 0.0018, 0.004], [0, (y + 0.0045) * f, l * 0.22]);               // its lip
+    box(g, bright, [span, 0.005, 0.008], [0, (y + 0.0028) * f, -l * 0.24]);                     // rear jaw
+    box(g, bright, [span * 0.6, 0.0018, 0.005], [0, (y + 0.0055) * f, -l * 0.205]);
+    discX(g, dark, 0.002, 0.004, span * 0.35, (y + 0.002) * f, -l * 0.33, 6);                   // tension screw
+  };
+  if (style === 'beartrap') {
+    const h = 0.022, body = M(SILVER);
+    const holes = [-0.3, -0.1, 0.1, 0.3].map(k => [k * w, 0, w * 0.045, 0.003]);
+    for (const z of [-1, 1]) toothed(c, z * l / 2, h, 8, true, 0.003, holes);
+    barrel(0.0105, body, w * 0.86);
+    for (const e of [-1, 1]) {
+      for (const z of [-1, 1]) bar(g, body, 0.008, 0.006, v(e * w * 0.3, 0, 0), v(e * w * 0.48, 0, z * (l / 2 - 0.002)), v(0, 1, 0));   // the X
+      box(g, body, [0.005, h * 0.7, l * 0.5], [e * w * 0.47, 0, 0]);
     }
-    else for (const y of [-1, 1]) for (let k = -2; k <= 2; k++) box(g, c, [w * 0.9, 0.003, 0.004], [0, y * (t / 2 + 0.0015), k * l * 0.18]);   // grip ridges
+    for (const z of [-1, 1]) for (const e of [-1, 1]) discX(g, body, 0.0035, 0.004, e * (w / 2 - 0.004), 0, z * (l / 2 - 0.003), 6);   // cage screws
+    ends(0.0095, body);
+  } else if (style === 'quill') {           // MKS Sylvan: two flat plates with windows, a quill on the outer end
+    const h = 0.018, holes = [-0.3, -0.1, 0.1, 0.3].map(k => [k * w, 0, w * 0.065, 0.004]);
+    for (const z of [-1, 1]) toothed(c, z * l / 2, h, 9, false, 0, holes);
+    barrel(0.0095);
+    for (const e of [-1, 1]) {
+      slab(c, oct(0.0025, l / 2, 0.001), h * 0.8, 0).position.x = e * w / 2;
+      box(g, c, [0.004, 0.006, l * 0.6], [e * w / 2, 0, 0]);
+    }
+    discX(g, c, 0.011, 0.008, -s * (w / 2 - 0.004), 0, 0, 12);                                // the inner boss
+    bar(g, c, 0.01, 0.004, v(s * w / 2, h / 2 - 0.002, l / 2 - 0.004), v(s * w / 2, h / 2 + 0.012, l / 2 - 0.014));   // the quill
+    ends(0.0085, M(SILVER));
+  } else if (style === 'spd' || style === 'atac' || style === 'onza') {
+    const a = w / 2, b = l / 2, t = 0.018;
+    if (style === 'spd' && part.id === 'shimano-pd-m520') {   // an open body: two side wings round a middle block
+      slab(c, oct(a, b, 0.012), t * 0.8, 0, [oct(a * 0.72, b * 0.7, 0.006).reverse()]);
+      slab(c, oct(a * 0.42, b * 0.86, 0.004), t);
+    } else slab(c, oct(a, b, 0.012), t);
+    barrel(0.0085, steel, w * 1.02);
+    if (style === 'spd') for (const f of [-1, 1]) binding(f, t / 2, w * 0.55);
+    if (style === 'atac') for (const f of [-1, 1]) for (const z of [-1, 1]) {        // ATAC: a steel bar front and back, the rear one on a spring
+      discX(g, bright, 0.0028, w * 0.85, 0, f * (t / 2 + 0.003), z * l * 0.32, 8);
+      for (const e of [-1, 1]) box(g, steel, [0.004, 0.006, 0.008], [e * w * 0.4, f * (t / 2 + 0.002), z * l * 0.32]);
+    }
+    if (style === 'onza') for (const f of [-1, 1]) {        // Onza: an open steel hoop with yellow elastomers
+      for (const z of [-1, 1]) discX(g, M(0xe2b93b), 0.0055, w * 0.22, 0, f * (t / 2 + 0.003), z * l * 0.3, 8);
+      bar(g, bright, 0.004, 0.003, v(-w * 0.35, f * (t / 2 + 0.003), -l * 0.3), v(w * 0.35, f * (t / 2 + 0.003), l * 0.3));
+      bar(g, bright, 0.004, 0.003, v(w * 0.35, f * (t / 2 + 0.003), -l * 0.3), v(-w * 0.35, f * (t / 2 + 0.003), l * 0.3));
+    }
+    ends(0.0085);
+  } else if (style === 'spdPlatform') {      // PD-M324: a platform cage round an SPD body, the binding on top only
+    const a = w / 2, b = l / 2, t = 0.016;
+    slab(c, oct(a, b, 0.01), t, 0, [oct(a * 0.8, b * 0.8, 0.006).reverse()]);
+    slab(M(0x3a3c42), oct(w * 0.24, l * 0.3, 0.005), t * 1.15);
+    binding(1, t * 0.575, w * 0.4);
+    for (const z of [-1, 1]) for (let k = -1; k <= 1; k++) put(g, new THREE.CylinderGeometry(0.0016, 0.0016, t + 0.004, 5), steel, [k * w * 0.3, 0, z * (b - 0.005)]);   // studs
+    barrel(0.0085);
+    ends(0.0085);
+  } else if (style === 'blocks') {           // MKS GR-9: two ribbed rubber blocks in an alloy frame
+    const t = 0.018;
+    for (const e of [-1, 1]) slab(c, oct(0.003, l / 2, 0.002), t).position.x = e * (w / 2 - 0.003);
+    barrel(0.0095, c);
+    for (const z of [-1, 1]) {
+      box(g, c, [w, 0.004, 0.004], [0, 0, z * l * 0.47]);
+      box(g, M(RUBBER), [w * 0.9, 0.022, 0.026], [0, 0, z * l * 0.27]);
+      for (let k = -3; k <= 3; k++) box(g, M(RUBBER), [0.0035, 0.026, 0.024], [k * w * 0.13, 0, z * l * 0.27]);
+    }
+    ends(0.009, c);
+  } else {                                   // a platform: ribbed (MKS Lambda, Allways) or with pins and a window
+    const pins = style === 'pins', t = pins ? 0.014 : 0.016, a = w / 2, b = l / 2;
+    slab(c, oct(a, b, 0.009), t, 0, pins ? [oct(a * 0.62, b * 0.6, 0.008).reverse()] : []);
+    if (pins) {
+      discX(g, c, 0.0095, w * 0.62, 0, 0, 0, 12);                     // the spindle bulge across the window
+      for (const z of [-1, 1]) box(g, c, [w, 0.004, 0.006], [0, 0, z * (b - 0.003)]);   // raised edges make it concave
+      for (const y of [-1, 1]) {
+        for (let k = 0; k < 4; k++) for (const z of [-1, 1]) put(g, new THREE.CylinderGeometry(0.0016, 0.0016, 0.005, 5), steel, [-w * 0.36 + k * w * 0.24, y * (t / 2 + 0.0035), z * (b - 0.004)]);
+        for (const e of [-1, 1]) put(g, new THREE.CylinderGeometry(0.0016, 0.0016, 0.005, 5), steel, [e * (a - 0.004), y * (t / 2 + 0.003), 0]);
+      }
+    } else {
+      // Lambda's humped top: ridges across, highest over the spindle
+      for (const y of [-1, 1]) for (let k = -3; k <= 3; k++) {
+        const hump = 0.003 * (1 - (k / 3.5) ** 2);
+        box(g, c, [w * 0.88, 0.003 + hump, 0.004], [0, y * (t / 2 + (0.003 + hump) / 2 - 0.0005), k * l * 0.13]);
+      }
+    }
+    barrel(0.0095);
+    ends(0.009, pins ? steel : c);
   }
   return bake(g);
 }
@@ -650,20 +710,30 @@ export function shifter(part, M) {
       discX(g, steel, 0.008, 0.004, 0, 0.032, 0.004, 10);
       bar(g, c, 0.007, 0.004, v(0, 0.026, 0.004), v(-0.036, 0.03, -0.028), v(0, 1, 0));
       ball(g, c, 0.005, [-0.037, 0.03, -0.029]);
-    } else if (type === 'thumb') {          // Shimano: a squared body, a long lever, the index/friction switch
-      box(g, c, [0.024, 0.012, 0.028], [0, 0.018, 0.004]);
-      discX(g, steel, 0.007, 0.004, 0.0, 0.026, 0.004, 8);           // the friction knob
-      box(g, dark, [0.006, 0.004, 0.01], [0.01, 0.026, 0.014]);      // SIS index switch
-      bar(g, c, 0.008, 0.004, v(0, 0.02, 0.004), v(-0.03, 0.026, -0.03), v(0, 1, 0));   // the lever, swung back towards the thumb
-      box(g, c, [0.014, 0.004, 0.012], [-0.032, 0.026, -0.032]);
-    } else {                // rapidfire, trigger
-      const pod = type === 'trigger' ? [0.028, 0.024, 0.034] : [0.034, 0.03, 0.04];
-      box(g, c, pod, [0, -0.022, 0.006]);
-      bar(g, c, 0.012, 0.005, v(-0.004, -0.03, -0.01), v(0.004, -0.032, -0.042), v(0, 1, 0));   // thumb paddle
-      bar(g, c, 0.01, 0.005, v(0.004, -0.032, 0.02), v(0.01, -0.04, 0.045), v(0, 1, 0));          // finger paddle
+    } else if (type === 'thumb') {          // Shimano (SL-M730 and kin): a round pod on a clamp, a dial cap, a long swept lever
+      const pod = M(0x2a2b2f);                // black resin pod and lever; the part's colour is the dial cap's badge
+      put(g, new THREE.CylinderGeometry(0.0125, 0.014, 0.013, 14), pod, [0, 0.019, 0.004]);
+      box(g, pod, [0.02, 0.008, 0.026], [0, 0.013, 0.004]);
+      put(g, new THREE.CylinderGeometry(0.0112, 0.0112, 0.003, 14), c, [0, 0.027, 0.004]);   // the dial cap
+      hoopX(g, M(0xd8dbe0), 0.0106, 0.0009, [0, 0.0285, 0.004], 14).rotation.set(Math.PI / 2, 0, 0);    // its bright rim
+      put(g, new THREE.CylinderGeometry(0.0035, 0.0035, 0.004, 8), steel, [0, 0.03, 0.004]);             // the pivot bolt
+      box(g, dark, [0.005, 0.004, 0.008], [0.012, 0.022, 0.012], [0, 0.4, 0]);                           // SIS index switch
+      const pts = [v(-0.004, 0.022, 0.0), v(-0.016, 0.024, -0.012), v(-0.026, 0.028, -0.024), v(-0.032, 0.033, -0.034)];
+      for (let i = 0; i < 3; i++) bar(g, pod, 0.009 - i * 0.0012, 0.004, pts[i], pts[i + 1], v(0, 1, 0));
+      ball(g, pod, 0.0075, [-0.033, 0.034, -0.036], 8).scale.set(1.15, 0.45, 1);                          // the thumb paddle
+    } else {                // rapidfire, trigger: a rounded pod under the bar, a thumb paddle and a finger trigger
+      const trig = type === 'trigger', pod = trig ? [0.026, 0.022, 0.032] : [0.032, 0.028, 0.04];
+      ball(g, c, 0.5, [0, -0.024, 0.008], 10).scale.set(pod[0] * 1.04, pod[1] * 1.04, pod[2] * 1.04);
+      box(g, c, [0.008, 0.016, 0.02], [0.004, -0.01, 0.004]);                                              // the neck up to the clamp
+      const paddle = (pts, w0, w1) => {
+        for (let i = 0; i < pts.length - 1; i++) bar(g, c, w0 + (w1 - w0) * i / (pts.length - 2), 0.004, pts[i], pts[i + 1], v(0, 1, 0));
+        ball(g, c, w1 * 0.6, pts[pts.length - 1].toArray(), 8).scale.set(1, 0.45, 1);
+      };
+      paddle([v(-0.004, -0.03, -0.008), v(-0.004, -0.034, -0.026), v(0.002, -0.034, -0.044)], 0.012, 0.016);   // thumb paddle
+      paddle([v(0.006, -0.03, 0.02), v(0.008, -0.036, 0.034), v(0.012, -0.044, 0.046)], 0.01, 0.012);          // finger trigger
       if (type === 'rapidfire' && st.indicator) {    // Rapidfire Plus has a gear indicator on top of the pod
-        ball(g, M(0xd8dbe0), 0.009, [0, -0.006, 0.012], 8).scale.set(1, 0.6, 1);
-        box(g, M(0xe8742c), [0.002, 0.002, 0.012], [0, -0.001, 0.012]);
+        ball(g, M(0xd8dbe0), 0.009, [0, -0.008, 0.014], 10).scale.set(1, 0.6, 1.1);
+        box(g, M(0xe8742c), [0.002, 0.002, 0.012], [0, -0.0025, 0.014]);
       }
     }
   }
