@@ -604,13 +604,17 @@ console.log('\nRiding moves on flat pavement:');
     while (b.shifting > 0 && t < 5) { stepBike(b, { pedal, brake: 0, steer: 0 }, DT, w); t += DT; }
     return t;
   };
-  const coast = createBike(0, 0, 0, w, tuneFor(STOCK)); coast.vz = 20 / 3.6; coast.auto = false; coast.cog = 3;
+  const coast = createBike(0, 0, 0, w, tuneFor(STOCK)); coast.vz = 20 / 3.6; coast.auto = false; coast.cog = 3; coast.ring = 1;
   stepBike(coast, { pedal: 0, brake: 0, steer: 0, shift: 1 }, DT, w);
+  stepBike(coast, { pedal: 0, brake: 0, steer: 0, shiftFront: -1 }, DT, w);
+  run(coast, { pedal: 0, brake: 0, steer: 0 }, 1, w);
+  const waited = coast.cog === 3 && coast.ring === 1;
+  run(coast, { pedal: 1, brake: 0, steer: 0 }, 0.1, w);
   const stuck = createBike(0, 0, 0, flat('grass'), tuneFor(STOCK)); stuck.auto = false; stuck.ring = 2; stuck.cog = 6;   // stopped in top gear
   const hard = `${stuck.tune.rings[stuck.ring]}x${stuck.tune.cogs[stuck.cog]}`;
   run(stuck, go(), 4, flat('grass'));
-  console.log(`  a rear shift on the stock bike takes ${shiftTakes(1).toFixed(2)} s while pedalling; asked for while coasting it is ${coast.cog === 3 ? 'refused' : 'made'}. Setting off stalled in ${hard}, the bike is in ${stuck.tune.rings[stuck.ring]}x${stuck.tune.cogs[stuck.cog]} after 4 s, at ${kmh(stuck).toFixed(0)} km/h`);
-  expect(coast.cog === 3 && coast.missed === 1 && stuck.cog < 6, 'shifting should need pedalling, and a stalled bike should shift down');
+  console.log(`  a rear shift on the stock bike takes ${shiftTakes(1).toFixed(2)} s while pedalling; clicked while coasting (one rear, one front) it ${waited ? 'waits' : 'does not wait'}, then lands on the next pedal stroke: ${coast.tune.rings[coast.ring]}x${coast.tune.cogs[coast.cog]}. Setting off stalled in ${hard}, the bike is in ${stuck.tune.rings[stuck.ring]}x${stuck.tune.cogs[stuck.cog]} after 4 s, at ${kmh(stuck).toFixed(0)} km/h`);
+  expect(waited && coast.cog === 4 && coast.ring === 0 && coast.missed === 2 && stuck.cog < 6, 'a shift should wait for the cranks to turn, then happen; a stalled bike should shift down');
   const stopFrom30 = input => { const b = createBike(0, 0, 0, w); b.vz = 30 / 3.6; while (b.vz > 0.1) stepBike(b, input, DT, w); return b.z; };
   const sk = createBike(0, 0, 0, w); sk.vz = 30 / 3.6;
   let slide = 0;
