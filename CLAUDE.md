@@ -47,13 +47,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
-| `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the tama's flight and the catch, goals. activities.js draws it; check.mjs plays it. |
+| `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
+| `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. Looks only. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
@@ -107,6 +108,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   grip budget. Landings keep the speed along the ground and lose the part into it (downslope landings are fast, flat ones hurt, cased
   ones lose speed). Pumping: each press of stand is one push of the legs, which gains speed in dips and costs it over crests.
   Chatter: bumps cost a seated rider speed and shake the camera; standing and fat, soft tyres soak most of it up. Short chainstays lift the front easier (`lift`).
+- Power (2026-12-18, "more enjoyable and true to life"): the rider is a strong amateur, 6.2 W/kg all day plus a 4 W/kg surge
+  from a 100 J/kg reserve (about 25 s flat out, refilling while riding easy; "legs burning" on the HUD when low), with real air drag.
+  On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
+  95 rpm (`SPIN`). Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
+  braking for tight bends, plus a sixth); the made-up maps' `pace` numbers are no longer used.
 - Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
   the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
   in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
@@ -150,7 +156,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   nearest dry, clear path corner (`world.rescue`). A prompt offers it after 3 s in water or going nowhere.
 - The hop leaves the ground on the press; holding Circle makes it a bigger one. Finn likes this (2026-12-16).
 - A locked rear wheel (a skid) cancels pedalling: no drive, cranks still, and the bike stops rather than creeping.
-- A shift only happens while pedalling. A bike stalled in too hard a gear shifts itself down.
+- A shift only happens while pedalling. Clicked while coasting, it waits and lands on the next pedal stroke (2026-12-18: on a
+  controller the d-pad front shifts sit under the thumb that pedals with the stick, so they never landed). A bike stalled in too hard a gear shifts itself down.
 - Hubs are a part slot and set the freewheel sound (clicks per turn, pitch, loudness).
 - Wheels (Finn, 2026-12-17, "you can find rims and spokes and hubs... take them to a wheel builder"): the
   Wheels tab holds tyres, rims, spokes, hub and lacing (3-cross, 2-cross, radial front). Rims, spokes, hub and
@@ -190,20 +197,26 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
   6 m/s), or stopped with a camp stove opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
   Space/1 or Cross, 2 or Triangle; Esc or Circle closes it). The range offers practice (five cans now, no clock) or the biathlon race.
-  Shooting (Finn, 2026-12-17: "make the can shooting better") is first person with a reticle, sighted in for the cans: at full draw a
-  stone crosses the reticle at the rail (`sightIn` in throws.js; check.mjs checks it for every slingshot). Hold to draw (0.7 s, the view
+  Shooting (Finn, 2026-12-17: "make the can shooting better") is first person with a reticle. The five targets stand on posts at
+  10, 14, 18, 24 and 30 m (2026-12-18, "have the targets be at different distances"): cans, a paint tin, steel plates that ring
+  (`LAYOUTS`/`TARGETS` in venues.js; RANGE.cans are target centres). The slingshot is sighted in at 10 m (`sightIn`) and the reticle
+  has a mark under the dot for each farther target (`holdover` in throws.js); check.mjs checks every mark with every slingshot. Hold to draw (0.7 s, the view
   closes in), let go to shoot; the aim drifts a little (less with a better slingshot, more after 1.5 s at full draw). Mouse aims once
   the view is clicked (pointer lock); R2 or the right stick pulled down (as in disc golf) draws too. Each miss says how far high/low/left/right; hit cans tumble,
   bounce and rattle; the last one goes in slow motion.
   The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up does not restart until you leave its gate. Aim with A D W S or the left stick, hold Space or
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
-  Kendama by the water: a bench (`KENDAMA` in venues.js). Redesigned 2026-12-17 ("something feels off about it") after Finn's
-  kendama projects (Trick Space, the journal): the tama flies on its string; hold to bend the knees, let go to pull, the stick
-  picks the cup or spike, press again to meet it as it comes down. Spike and tama-grip catches need the hole the right way
-  round; lighthouse is balanced with the stick. Catches chain into lines (Around Japan, Around the World called out),
-  moshikame is counted, and 11 goals pay once (`state.kendamaDone`; old saves keep the tricks they had). Finn found the first
-  catch windows (100-130 ms) too hard: they are now about 400 ms at a middle pull (check.mjs holds them at 250 ms or more). A ring
-  round the target lights green when pressing now would land; first-visit cues run until three big cups (`state.kendamaTut`). Places to play show on both maps as icons in white discs (`icon` on a mark).
+  Kendama by the water: a bench (`KENDAMA` in venues.js), after Finn's kendama projects (Trick Space ids, states, lines). First
+  person since 2026-12-18 (Finn: "first-person kendama... a button for throwing the thing up... pull the stick back, it'll put spike
+  up... forward, base cup up... left, small cup"): one button tosses; the stick is the wrist (centred big cup, back spike, forward base
+  cup, left small cup) and turns the ken only while the tama is off it, in `TURN` (0.2 s); whatever is up catches it once the ken is
+  most of the way round (check.mjs: a pass is 350 ms in the air and the stick can move as late as about 150 ms before the catch).
+  A toss pressed up to 0.15 s before a landing is kept, so moshikame is a rhythm. The juggle button (□ / R) tosses high and kenflips
+  the ken (again in the air for a double). On the spike the hole has to be down (a swinging tama misses); off the spike it spins once
+  (earth turn). Tama grip: toss for a lighthouse (balance with the stick), stick forward for an airplane, toss from a lighthouse to fall
+  in. Lines (Around Japan, Around the World) are called out, moshikame counted, 12 goals pay once (`state.kendamaDone`; old saves
+  keep theirs). A ring on the cup coming up shows green once it will catch; first-visit cues run until four passes (`state.kendamaFP`).
+  Places to play show on both maps as icons in white discs (`icon` on a mark).
   While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
   ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
@@ -222,7 +235,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then the throw as in Disc Golf Valley (Finn, 2026-12-17):
   pull back (right stick down, or drag the mouse down) for power, tip it sideways to curve that way (adds up to 34° of hyzer or
   anhyzer), flick back to throw; easing the stick back, or dragging back to the start, puts it away. Space or Cross held still
-  draws power, straight. A small random scatter grows with power. A gold line shows the flight in
+  draws power, straight. A small random scatter grows with power. The throw pad (bottom left, 2026-12-18) draws the pull as a dot
+  on a string, with quarter-power lines, a gold line at the chains power and the throw in words; a gold ring marks the landing and a
+  faint ring the 10 m circle. A gold line shows the flight in
   still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
   (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Wind is new each hole.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
@@ -233,8 +248,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   taken: constant rolling drag, 5/7 of the slope's pull, 0.9 kept off a rail, bumpers kicking 1.25x, a cup that catches a slow ball and
   lips out a fast one, the swing meter (✕ starts it running up and down, ✕ again hits, 1.3 s empty to full, a notch at the last power),
   water a stroke, picked up at par + 3. None of its ripped art, sound, names or holes: they are another company's and must not go in
-  this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc puts the club down, △/2 looks over the hole,
-  □/R the shot guide (the first two bounces at the meter's power). A hole in one pays 3 caps, under par 1; `state.golfHoles`, `state.golfBest`.
+  this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc cancels the shot while the meter runs (no stroke, a tag over the bar says so; Finn asked 2026-12-18), and otherwise gives up the round on a second press, △/2 looks over the hole,
+  □/R the shot guide (the first two bounces at the meter's power). The camera pans round the ball (Finn, 2026-12-18): right stick
+  (R1 held: zoom), J L I K and U O, or a mouse drag and the wheel; R3 or C puts it back behind; it is kept until the next hole. A hole in one pays 3 caps, under par 1; `state.golfHoles`, `state.golfBest`.
 - Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
   a checkbox on the settings screen, off by default (`state.settings.ragdoll`). On, the rider is thrown off when the bike goes into a
   trunk, rock or wall at over 5 m/s square to it (about 18 km/h head-on; `b.hit` from physics.js), lands at over 9 m/s into the ground,

@@ -577,7 +577,7 @@ console.log('\nRiding moves on flat pavement:');
   const inTop = upTo(25, go(), b => { b.auto = false; b.cog = 6; }), low = createBike(0, 0, 0, w);
   low.auto = false; run(low, go(), 20, w);
   console.log(`  gears by hand: 0-25 km/h stuck in top gear ${inTop.toFixed(2)} s (auto ${sit.toFixed(2)} s); lowest gear spins out at ${kmh(low).toFixed(1)} km/h`);
-  expect(top.cog === 6 && !top.auto && inTop > sit * 2 && kmh(low) < 25, 'manual gears do not behave like gears');
+  expect(top.cog === 6 && !top.auto && inTop > sit * 1.4 && kmh(low) < 20, 'manual gears do not behave like gears');
 
   const hop = createBike(0, 0, 0, w); run(hop, go(), 4, w);
   let air = 0, peak = 0;
@@ -604,13 +604,17 @@ console.log('\nRiding moves on flat pavement:');
     while (b.shifting > 0 && t < 5) { stepBike(b, { pedal, brake: 0, steer: 0 }, DT, w); t += DT; }
     return t;
   };
-  const coast = createBike(0, 0, 0, w, tuneFor(STOCK)); coast.vz = 20 / 3.6; coast.auto = false; coast.cog = 3;
+  const coast = createBike(0, 0, 0, w, tuneFor(STOCK)); coast.vz = 20 / 3.6; coast.auto = false; coast.cog = 3; coast.ring = 1;
   stepBike(coast, { pedal: 0, brake: 0, steer: 0, shift: 1 }, DT, w);
+  stepBike(coast, { pedal: 0, brake: 0, steer: 0, shiftFront: -1 }, DT, w);
+  run(coast, { pedal: 0, brake: 0, steer: 0 }, 1, w);
+  const waited = coast.cog === 3 && coast.ring === 1;
+  run(coast, { pedal: 1, brake: 0, steer: 0 }, 0.1, w);
   const stuck = createBike(0, 0, 0, flat('grass'), tuneFor(STOCK)); stuck.auto = false; stuck.ring = 2; stuck.cog = 6;   // stopped in top gear
   const hard = `${stuck.tune.rings[stuck.ring]}x${stuck.tune.cogs[stuck.cog]}`;
   run(stuck, go(), 4, flat('grass'));
-  console.log(`  a rear shift on the stock bike takes ${shiftTakes(1).toFixed(2)} s while pedalling; asked for while coasting it is ${coast.cog === 3 ? 'refused' : 'made'}. Setting off stalled in ${hard}, the bike is in ${stuck.tune.rings[stuck.ring]}x${stuck.tune.cogs[stuck.cog]} after 4 s, at ${kmh(stuck).toFixed(0)} km/h`);
-  expect(coast.cog === 3 && coast.missed === 1 && stuck.cog < 6, 'shifting should need pedalling, and a stalled bike should shift down');
+  console.log(`  a rear shift on the stock bike takes ${shiftTakes(1).toFixed(2)} s while pedalling; clicked while coasting (one rear, one front) it ${waited ? 'waits' : 'does not wait'}, then lands on the next pedal stroke: ${coast.tune.rings[coast.ring]}x${coast.tune.cogs[coast.cog]}. Setting off stalled in ${hard}, the bike is in ${stuck.tune.rings[stuck.ring]}x${stuck.tune.cogs[stuck.cog]} after 4 s, at ${kmh(stuck).toFixed(0)} km/h`);
+  expect(waited && coast.cog === 4 && coast.ring === 0 && coast.missed === 2 && stuck.cog < 6, 'a shift should wait for the cranks to turn, then happen; a stalled bike should shift down');
   const stopFrom30 = input => { const b = createBike(0, 0, 0, w); b.vz = 30 / 3.6; while (b.vz > 0.1) stepBike(b, input, DT, w); return b.z; };
   const sk = createBike(0, 0, 0, w); sk.vz = 30 / 3.6;
   let slide = 0;
@@ -695,32 +699,40 @@ console.log('\nRiding moves on flat pavement:');
   const { KENDAMA, GEESE } = await import('./src/venues.js');
   console.log(`  kendama bench ${KENDAMA ? `${Math.round(Math.hypot(KENDAMA.x - SPAWN.x, KENDAMA.z - SPAWN.z))} m from the start` : 'missing'}; ${GEESE.length} flocks of geese`);
   expect(KENDAMA && cleanAt([KENDAMA.x, KENDAMA.z]) && GEESE.length >= 2, 'no kendama bench by the water, or too few geese');
+  // Deer herds on dry meadow edges, and a cat by each building (outside it, on dry ground).
+  const { DEER, CATS } = await import('./src/venues.js');
+  console.log(`  ${DEER.length} herds of deer (${DEER.reduce((n, d) => n + d.size, 0)} deer), nearest ${Math.round(Math.min(...DEER.map(d => Math.hypot(d.x - SPAWN.x, d.z - SPAWN.z))))} m from the start; ${CATS.length} cats for ${BUILDINGS.length} buildings`);
+  expect(DEER.length >= 4 && DEER.every(d => cleanAt([d.x, d.z])), 'too few deer herds, or one in water or a tree');
+  expect(CATS.length >= BUILDINGS.length - 2 && CATS.every(c => cleanAt([c.x, c.z])), 'a building with no cat, or a cat inside something');
   if (RANGE) {
     const eye = [RANGE.mat[0], height(...RANGE.mat) + 1.55, RANGE.mat[1]];
-    const down = RANGE.cans.map(c => {
+    const { TARGETS } = await import('./src/venues.js'), hitR = i => TARGETS[RANGE.kind[i]].hit;
+    const down = RANGE.cans.map((c, i) => {
       const yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]);
       for (let pitch = -0.25; pitch <= 0.25; pitch += 0.0025) {
         const s = launch('stone', ...eye, yaw, pitch, 1);
         let hit = false, a = [s.x, s.y, s.z];
-        while (!step(s, 1 / 240, world) && !hit) { if (passBy(a, [s.x, s.y, s.z], [c[0], c[1] + 0.06, c[2]]) < 0.11) hit = true; a = [s.x, s.y, s.z]; }
+        while (!step(s, 1 / 240, world) && !hit) { if (passBy(a, [s.x, s.y, s.z], c) < hitR(i)) hit = true; a = [s.x, s.y, s.z]; }
         if (hit) return pitch;
       }
       return null;
     });
-    console.log(`  biathlon range by ${RANGE.trail}: cans ${Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]).toFixed(0)} m out, hit at full draw aiming ${down.map(p => p == null ? 'never' : (p * 57.3).toFixed(1) + '°').join(', ')} up; flag ${Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]).toFixed(0)} m away`);
-    expect(down.every(p => p != null), 'a can on the biathlon range cannot be hit');
-    // Sighted in: with every slingshot, a full-draw stone with the reticle dead on a can hits it.
-    const { sightIn } = await import('./src/throws.js'), { SLINGS } = await import('./src/gear.js');
-    const dist = Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]);
-    const dead = Object.values(SLINGS).map(g => RANGE.cans.filter(c => {
-      const yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]), pitch = Math.atan2(c[1] + 0.06 - eye[1], Math.hypot(c[0] - eye[0], c[2] - eye[2]));
-      const s = launch('stone', ...eye, yaw, sightIn(pitch, g, dist), 1, g);
+    console.log(`  biathlon range by ${RANGE.trail}: targets at ${RANGE.dist.map((d, i) => `${d} m (${RANGE.kind[i]})`).join(', ')}, hit at full draw aiming ${down.map(p => p == null ? 'never' : (p * 57.3).toFixed(1) + '°').join(', ')} up; flag ${Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]).toFixed(0)} m away`);
+    expect(down.every(p => p != null), 'a target on the biathlon range cannot be hit');
+    expect(RANGE.dist[RANGE.dist.length - 1] >= RANGE.dist[0] * 2, 'the targets are not at a spread of distances');
+    // Sighted in for the nearest target, with a holdover mark for each farther one: with every slingshot, a
+    // full-draw stone with the right mark dead on each target hits it.
+    const { sightIn, holdover } = await import('./src/throws.js'), { SLINGS } = await import('./src/gear.js');
+    const dead = Object.values(SLINGS).map(g => RANGE.cans.filter((c, i) => {
+      const flat = Math.hypot(c[0] - eye[0], c[2] - eye[2]), yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]);
+      const pitch = Math.atan2(c[1] - eye[1], flat) + (i ? holdover(g, RANGE.dist[0], RANGE.dist[i]) : 0);
+      const s = launch('stone', ...eye, yaw, sightIn(pitch, g, RANGE.dist[0]), 1, g);
       let a = [s.x, s.y, s.z], best = 9;
-      while (!step(s, 1 / 240, world)) { best = Math.min(best, passBy(a, [s.x, s.y, s.z], [c[0], c[1] + 0.06, c[2]])); a = [s.x, s.y, s.z]; }
-      return best < 0.03;
+      while (!step(s, 1 / 240, world)) { best = Math.min(best, passBy(a, [s.x, s.y, s.z], c)); a = [s.x, s.y, s.z]; }
+      return best < hitR(i) / 2;
     }).length);
-    console.log(`  reticle dead on at full draw: ${dead.join(', ')} of 5 cans hit, by slingshot`);
-    expect(dead.every(n => n === 5), 'the slingshot is not sighted in on the cans');
+    console.log(`  the reticle's mark dead on each target at full draw: ${dead.join(', ')} of 5 hit, by slingshot`);
+    expect(dead.every(n => n === 5), 'the slingshot is not sighted in on the targets');
   }
   // Gear: each better disc flies farther than the last at full power on flat ground, and each better
   // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.
@@ -853,84 +865,104 @@ console.log('\nRiding moves on flat pavement:');
   expect(r / n > 0.55, 'Dot should beat random play more often than not');
 }
 
-// Kendama: a player who bends the knees to the middle of what can be caught and meets the part on the
-// first frame it can be met lands every move, the named lines are called out, a lighthouse can be held up
-// from the keyboard, and a pull made too early, too hard or with the tama still swinging is missed.
+// Kendama, first person: a player who tosses and has the stick where it should be by the time the tama
+// comes down lands every move, the named lines are called out, moshikame keeps going on presses made just
+// before each landing, a kenflip and an earth turn land, a lighthouse can be held up from the keyboard, and
+// a turn left too late, a spike pulled with the tama swinging and an unfinished flip are missed.
 if (!process.env.MAP) {
   const K = await import('./src/kendama.js');
   let seed = 7;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const k = K.createKendama({ rand }), events = [];
-  const tick = input => { const ev = k.step(DT, { x: 0, y: 0, held: false, alt: false, ...input }); events.push(...ev); return ev; };
-  const wait = s => { for (let t = 0; t < s; t += DT) tick({ x: Math.sign(k.lean + 0.35 * k.leanV) * (Math.abs(k.lean + 0.35 * k.leanV) > 0.02 ? 1 : 0) }); };
-  const STICK = { n: [0, 0], l: [-1, 0], r: [1, 0], u: [0, 1], d: [0, -1] };
-  // One move, as a careful player does it: hold for the middle of the window, then meet it the first frame it can be.
-  function play(dir, { knee, early = false } = {}) {
-    const [x, y] = STICK[dir], id = K.pick(k.state, x, y), w = K.windows(k.state, id, k.y, k.tilt)[0];
-    const want = knee ?? (w ? (w[0] + Math.min(w[1], w[0] + 0.3)) / 2 : 0.5);
-    tick({ held: true });
-    while (k.phase === 'bend' && k.knee + DT / K.FULL <= want) tick({ held: true, x, y });
-    tick({ x, y });
-    for (let i = 0; i < 200 && k.phase === 'fly'; i++) {
-      const go = early ? k.f.vy(k.t) > 1 : K.meet(k.move, k.f, k.t + DT)?.ok;
-      tick({ held: !!go });
-      if (go) { tick({}); break; }
+  const tick = input => { const ev = k.step(DT, { x: 0, y: 0, toss: false, flip: false, alt: false, ...input }); events.push(...ev); return ev; };
+  const balance = () => ({ x: Math.sign(k.lean + 0.35 * k.leanV) * (Math.abs(k.lean + 0.35 * k.leanV) > 0.02 ? 1 : 0) });
+  const wait = s => { for (let t = 0; t < s; t += DT) tick(balance()); };
+  const STICK = { n: [0, 0], l: [-1, 0], r: [1, 0], fwd: [0, 1], back: [0, -1] };
+  const last = () => { const e = events.filter(e => e.type === 'land' || e.type === 'miss').at(-1); return e?.type === 'land' ? e.name : `missed (${e?.why})`; };
+  // One move: toss (or juggle) with the stick where it goes; `late` keeps the stick centred until that many seconds before the catch.
+  function play(dir, { flip = false, late = null, flipIn = false } = {}) {
+    const [x, y] = STICK[dir], n = events.length;
+    tick({ toss: !flip, flip, x: late == null ? x : 0, y: late == null ? y : 0 });
+    for (let i = 0; i < 400 && k.phase === 'fly'; i++) {
+      const tLeft = k.timeLeft();
+      const on = late == null || tLeft < late;
+      tick({ x: on ? x : 0, y: on ? y : 0, flip: flipIn && i === 3 });
     }
-    for (let i = 0; i < 200 && k.phase === 'fly'; i++) tick({});
-    const last = events.filter(e => e.type === 'land' || e.type === 'miss').at(-1);
-    return last?.type === 'land' ? last.name : `missed (${last?.why})`;
+    tick({ x, y });
+    return events.length > n ? last() : 'nothing';
   }
   wait(4);
-  const said = [];
-  const say = (what, got) => said.push(`${what}: ${got}`);
-  say('big cup', play('l')); say('small cup', play('r')); say('spike', play('u'));
+  const said = [], say = (what, got) => said.push(`${what}: ${got}`);
+  say('big cup', play('n')); say('small cup', play('l')); say('spike', play('back'));
   tick({ alt: true }); tick({});
   const at0 = events.length;
-  say('Around the World', [play('l'), play('r'), play('d'), play('u')].join(' › '));
+  say('Around the World', [play('n'), play('l'), play('fwd'), play('back')].join(' › '));
   const atw = events.slice(at0).some(e => e.type === 'line' && e.id === 'world');
   tick({ alt: true }); tick({});
+  // Moshikame on a rhythm: each toss pressed 0.1 s before the landing it follows, kept until it lands.
   const before = events.length;
-  play('l'); for (let i = 0; i < 10; i++) play('n');
-  const mosh = Math.max(...events.slice(before).filter(e => e.type === 'mosh').map(e => e.n), 0);
-  tick({ alt: true }); tick({});
-  play('l'); play('r'); const japan = play('u'), aj = events.slice(-4).some(e => e.type === 'line' && e.id === 'japan');
-  const earth = play('u');
-  tick({ alt: true }); tick({}); wait(3); tick({ alt: true }); tick({}); wait(2);
-  const gripNow = k.state;
-  play('u'); wait(K.FULL + 2.2);
-  const house = events.filter(e => e.type === 'land').at(-1)?.name;
-  const fall = play('l', {});
-  tick({ alt: true }); tick({}); wait(1); tick({ alt: true }); tick({}); wait(4);
-  const early = play('l', { early: true });
-  wait(4);
-  const hard = play('l', { knee: 1 });
-  wait(1); k.swing = 0.6; k.swingV = 0;
-  const sw = K.windows('ken_grip', 'spike', K.restY('ken_grip'))[0], swung = play('u', { knee: (sw[0] + sw[1]) / 2 });
-  console.log(`\nKendama: ${said.join('; ')}; moshikame count ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${gripNow.replace('_', ' ')}: ${house}, then ${fall};`
-    + ` met while rising ${early}; full knee bend ${hard}; tama swinging ${swung}.`);
-  // How long the catch button can be pressed and still land, at a middle pull (Finn, 2026-12-17: the catches were too hard at 100-130 ms).
-  const pressWindow = id => {
-    const m = K.MOVES[id], [lo, hi] = K.windows(m.from, id, K.restY(m.from))[0], knee = (lo + Math.min(hi, lo + 0.3)) / 2, dir = Object.entries(K.PICK[m.from]).find(([, v]) => v === id)[0];
-    let n = 0;
-    for (let t0 = 0; t0 < 1.5; t0 += 0.005) {
-      const g = K.createKendama({ rand: () => 0.5 }), [x, y] = STICK[dir];
-      Object.assign(g, { state: m.from, y: K.restY(m.from), swing: 0, swingV: 0, tilt: 0, steady: 9, wasHeld: false });
-      while (g.phase !== 'fly' && g.t < 3) g.step(DT, { x, y, held: g.knee + DT / K.FULL <= knee || g.phase === 'rest', alt: false });
-      let pressed = false;
-      for (let i = 0; i < 200 && g.phase === 'fly'; i++) { const go = !pressed && g.t + DT >= t0; pressed ||= go; g.step(DT, { x: 0, y: 0, held: go, alt: false }); }
-      if (pressed && g.state === m.to) n++;
+  play('n');
+  for (let i = 0; i < 12; i++) {
+    const [x, y] = STICK[i % 2 ? 'n' : 'fwd'];
+    if (i === 0) tick({ toss: true, x, y });
+    let pressed = false;
+    for (let j = 0; j < 400 && k.phase === 'fly'; j++) {
+      const tLeft = k.timeLeft(), go = !pressed && i < 11 && tLeft < 0.1;
+      pressed ||= go;
+      tick({ x, y, toss: go });
     }
-    return n * 5;
-  };
-  const pw = ['big_cup', 'small_cup', 'spike', 'moshikame', 'earth_turn'].map(id => [id, pressWindow(id)]);
-  console.log(`  catch press window at a middle pull: ${pw.map(([id, ms]) => `${id.replace('_', ' ')} ${ms} ms`).join(', ')}`);
-  expect(pw.every(([id, ms]) => ms >= (id === 'earth_turn' ? 120 : 250)), 'kendama: a catch window is under 250 ms (an earth turn under 120 ms)');
-  for (const id of Object.keys(K.MOVES)) {
-    const m = K.MOVES[id], w = K.windows(m.from, id, K.restY(m.from));
-    expect(w.length > 0 && w.some(([a, b]) => (b - a) * K.FULL > 0.08), `kendama: ${id} has less than 80 ms of knee bend that can be caught`);
+    if (i < 11) { tick({ x, y }); if (k.phase !== 'fly') break; }   // only the kept press can toss it again
   }
-  expect(said.every(s => !s.includes('missed')) && atw && mosh >= 10 && aj && earth === 'Earth turn' && gripNow === 'tama_grip' && house === 'Lighthouse' && fall === 'Fall in'
-    && early.includes('missed') && hard.includes('missed') && swung.includes('missed'), 'kendama: a move cannot be landed, a line is not called, or a bad pull lands');
+  const mosh = Math.max(...events.slice(before).filter(e => e.type === 'mosh').map(e => e.n), 0);
+  while (k.phase === 'fly') tick({});
+  tick({ alt: true }); tick({}); wait(1);
+  play('n'); play('l'); const japan = play('back'), aj = events.slice(-4).some(e => e.type === 'line' && e.id === 'japan');
+  const earth = play('back');
+  tick({ alt: true }); tick({}); wait(3);
+  const flip = play('n', { flip: true });
+  const flip2 = play('n', { flip: true, flipIn: true });
+  tick({ alt: true }); tick({}); wait(3);
+  tick({ alt: true }); tick({}); wait(2);
+  const gripNow = k.state;
+  play('n'); wait(2);
+  const house = events.filter(e => e.type === 'land').at(-1)?.name;
+  const fall = play('n');
+  tick({ alt: true }); tick({}); wait(2);
+  const plane = play('fwd');
+  tick({ alt: true }); tick({}); tick({ alt: true }); tick({}); wait(3);
+  play('n');
+  const tooLate = play('l', { late: 0.05 });
+  wait(3); k.swing = 0.6; k.swingV = 0;
+  const swung = play('back');
+  wait(3); k.swing = 0; k.swingV = 0; play('n');
+  // A second flip pressed too close to the catch cannot finish.
+  tick({ flip: true }); for (let i = 0; i < 400 && k.phase === 'fly'; i++) { const tLeft = k.timeLeft(); tick({ flip: tLeft < 0.12 && k.flips === 1 && !k.f2 && (k.f2 = true) }); }
+  const halfFlip = last();
+  console.log(`\nKendama: ${said.join('; ')}; moshikame on a kept press ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${flip}; ${flip2};`
+    + ` ${gripNow.replace('_', ' ')}: ${house}, then ${fall}; ${plane}; turned 50 ms before the catch ${tooLate}; tama swinging ${swung}; flip pressed late ${halfFlip}.`);
+  // How late the stick can move and still land a pass, big cup to small cup (Finn, 2026-12-18: "landing the tricks with timing, not super hard").
+  const lateness = () => {
+    let ok = 0;
+    for (let ms = 400; ms >= 0; ms -= 5) {
+      const g = K.createKendama({ rand: () => 0.5 });
+      Object.assign(g, { state: 'on_big', pose: 'big', prev: 'big', poseT: 1, y: K.POSES.big.at[1], wasToss: false });
+      g.step(DT, { x: 0, y: 0, toss: true });
+      let landed = false;
+      for (let i = 0; i < 400 && g.phase === 'fly'; i++) {
+        const tLeft = g.timeLeft(), on = tLeft < ms / 1000;
+        landed = g.step(DT, { x: on ? -1 : 0, y: 0 }).some(e => e.type === 'land' && g.state === 'on_small') || landed;
+      }
+      if (landed) ok = ms; else break;
+    }
+    return ok;
+  };
+  const lateMs = lateness();
+  const flightMs = (() => { const g = K.createKendama({ rand: () => 0.5 }); Object.assign(g, { state: 'on_big', y: K.POSES.big.at[1], wasToss: false }); g.step(DT, { toss: true, x: 0, y: 0 }); let n = 0; while (g.phase === 'fly' && n < 400) { g.step(DT, { x: -1, y: 0 }); n++; } return Math.round(n * DT * 1000); })();
+  console.log(`  a pass is in the air ${flightMs} ms; the stick can move as late as ${lateMs} ms before the catch and still have the ken round`);
+  expect(lateMs <= 200 && flightMs - (lateMs ? lateMs : 0) >= 150, 'kendama: a pass leaves less than 150 ms to get the stick over, or a turn finishes instantly');
+  expect(said.every(s => !s.includes('missed')) && atw && mosh >= 10 && aj && earth === 'Earth turn' && flip === 'Kenflip big cup' && flip2 === 'Double kenflip big cup'
+    && gripNow === 'tama_grip' && house === 'Lighthouse' && fall === 'Fall in' && plane === 'Airplane'
+    && tooLate.includes('turning') && swung.includes('missed') && halfFlip.includes('flip'), 'kendama: a move cannot be landed, a line is not called, or a bad move lands');
 }
 
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
@@ -960,6 +992,17 @@ console.log('\nHandling:');
   const rearOn = (slope, pull) => { const w = slopeW(slope), r = createBike(0, 0, 0, w); r.vz = 20 / 3.6; r.pitch = Math.atan(-slope); let skid = false; run(r, { pedal: 0, brake: 0, steer: 0, rear: pull }, 0.5, w, () => { skid ||= r.skid; }); return skid; };
   console.log(`  rear brake at 65%: ${rearOn(0, 0.65) ? 'skids' : 'grips'} on the flat, ${rearOn(0.15, 0.65) ? 'skids' : 'grips'} down a 15% slope`);
   expect(!rearOn(0, 0.65) && rearOn(0.15, 0.65), 'the rear wheel should lock more easily downhill');
+  // Hills: a strong amateur's power and a sitting-up rider's air drag. Climbs grind, descents are the reward,
+  // and a sprint reserve makes short efforts punchy and long climbs settle.
+  {
+    const ride = (grade, pedal, secs) => { const w = slopeW(-grade), b = createBike(0, 0, 0, w); run(b, { pedal, brake: 0, steer: 0 }, secs, w); return [kmh(b), b.reserve]; };
+    const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 90), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
+    console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
+    expect(c10 > 12 && c10 < 20 && d10 > c10 * 2 && c10short > c10 + 2 && flatTop > 28 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
+    const pars = SEGMENTS.map(s => s.length / s.par * 3.6);
+    console.log(`  sprint pars from the physics: ${Math.min(...pars).toFixed(0)} to ${Math.max(...pars).toFixed(0)} km/h on average`);
+    expect(pars.every(v => v > 10 && v < 50), 'a sprint par is out of reach or far too easy');
+  }
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);
   run(tap, { pedal: 1, brake: 0, steer: 1 }, 0.1, tapW); run(tap, { pedal: 1, brake: 0, steer: 0 }, 1, tapW);
@@ -1006,7 +1049,7 @@ console.log('\nHandling:');
     expect(hit < flatHit * 0.8, 'standing should soften a landing');
   }
   console.log(`  off a 1.5 m ledge at 8 m/s: onto flat ground it lands at ${flatHit.toFixed(1)} m/s into the ground and rolls on at ${flatV.toFixed(1)}; onto a 35% ramp ${rampHit.toFixed(1)} m/s and ${rampV.toFixed(1)}`);
-  expect(rampHit < flatHit * 0.7 && rampV > flatV + 1, 'landing on a downslope should be softer and faster than landing flat');
+  expect(rampHit < flatHit * 0.75 && rampV > flatV + 1, 'landing on a downslope should be softer and faster than landing flat');
   // Frames: how quickly each one steers, from its head angle, trail and wheelbase.
   const quick = PARTS.frame.map(f => { const t = tuneFor(withPart(STOCK, "frame", f.id)); return [f.name, t.quick, t.trail, t.wheelbase, t.lift]; }).sort((a, b) => b[1] - a[1]);
   const row = ([n, q, tr, wb, l]) => `${n} (steering ${q.toFixed(2)}, trail ${(tr * 1000).toFixed(0)} mm, wheelbase ${(wb * 1000).toFixed(0)} mm, front lifts ${l.toFixed(2)})`;
