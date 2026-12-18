@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
-import { createBike, stepBike } from './physics.js';
+import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
 import { createMinimap } from './minimap.js';
@@ -12,7 +12,7 @@ import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
-import { wear, knock } from './economy.js';
+import { wear, knock, wearOff, trickPay } from './economy.js';
 import { MAP_ID } from './maps.js';
 import { createActivities } from './activities.js';
 import { createGhost } from './ghost.js';
@@ -699,6 +699,7 @@ function readPad() {
 const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
 
 const promptEl = document.getElementById('prompt');
+const legsEl = document.getElementById('legs'), legsFill = legsEl.querySelector('i'), legsGone = legsEl.querySelector('s');
 const helpEl = document.getElementById('help'), hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
 let toastUntil = 0;
 // The card that says what was just picked up: its full name, big, with what it is underneath.
@@ -719,6 +720,10 @@ function toast(text, seconds = 4) {
 }
 
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+// A trick's caps: double with a beer in you.
+function trick(caps, why) {
+  earn(trickPay(state, caps), state.buzz > 0 ? `${why} Double, with the beer.` : why);
+}
 function earn(caps, why) {
   state.caps += caps;
   toast(`${why} +${caps} cap${caps === 1 ? '' : 's'}`);
@@ -906,7 +911,7 @@ function crashFrame(dt, pad) {
   minimap.draw(bike, mapMarks(false), []);
   renderer.render(scene, camera);
 }
-let last = performance.now(), firstFrame = true, wheelieRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
+let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
 let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
@@ -955,12 +960,12 @@ renderer.setAnimationLoop(now => {
   }
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
-  helpEl.style.visibility = hud.style.visibility = offBike ? 'hidden' : '';
+  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3,
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3,
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = 0;
     promptEl.classList.remove('show');
@@ -997,9 +1002,10 @@ renderer.setAnimationLoop(now => {
   }
   W.wet = Math.max(0, Math.min(1, W.wet + dt * (W.raining ? 1 / 90 : -1 / 300)));
   bike.wet = W.wet;
+  bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
   stepBike(bike, input, dt, world);
   if (bike.trick) {                                   // a trick landed: a cap for each
-    earn(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick);
+    trick(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick);
     bike.trick = '';
   }
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
@@ -1026,6 +1032,7 @@ renderer.setAnimationLoop(now => {
   wear(state, Math.hypot(bike.vx, bike.vz) * dt, { braking: Math.max(input.brake, input.front, input.rear), skidding: bike.skid, surface: bike.surface });
   const hadBoost = state.boost > 0;
   state.boost = Math.max(0, state.boost - dt);
+  wearOff(state, dt);                                 // the beer's buzz and the cigarette's calm wear off; the lungs come back
   if ((sinceTune += dt) > 3 || hadBoost !== state.boost > 0) { sinceTune = 0; bike.tune = tuneNow(); }
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
 
@@ -1046,7 +1053,7 @@ renderer.setAnimationLoop(now => {
       toast('That landing bent a wheel: it rubs the brakes now. Any workshop can true it.');
       bike.tune = tuneNow();
     }
-    if (airTime >= 0.9) earn(1, `Big air, ${airTime.toFixed(1)} s!`);
+    if (airTime >= 0.9) trick(1, `Big air, ${airTime.toFixed(1)} s!`);
   }
   airTime = bike.grounded ? 0 : airTime + dt;
 
@@ -1220,17 +1227,31 @@ renderer.setAnimationLoop(now => {
   else {
     // A manual (front up with no pedalling the whole way) pays every 15 m; a wheelie every 25 m.
     const each = pedalledUp ? 25 : 15, kind = pedalledUp ? 'Wheelie' : 'Manual';
-    if (wheelieRun >= each && !bike.looped) earn(Math.min(3, Math.floor(wheelieRun / each)), `${kind}, ${wheelieRun.toFixed(0)} m!`);
+    if (wheelieRun >= each && !bike.looped) trick(Math.min(3, Math.floor(wheelieRun / each)), `${kind}, ${wheelieRun.toFixed(0)} m!`);
     wheelieRun = 0; pedalledUp = false;
+  }
+  // A skid (straight, or thrown out sideways) pays a cap for every 10 m it lasts, up to three.
+  if (bike.skid && bike.grounded && speed > 1) skidRun += speed * dt;
+  else if (!bike.skid) {
+    if (skidRun >= 10 && !bike.looped) trick(Math.min(3, Math.floor(skidRun / 10)), `Skid, ${skidRun.toFixed(0)} m!`);
+    skidRun = 0;
   }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
     : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
-    : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
+    : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
+  // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
+  // the dark end is what the cigarettes have taken.
+  const legs = bike.reserve / RESERVE, gone = Math.min(1, state.lungs || 0);
+  legsFill.style.width = `${(legs * 100).toFixed(1)}%`;
+  legsFill.style.background = legs < 0.25 ? '#ef4444' : legs < 0.5 ? '#f59e0b' : '#4ade80';
+  legsGone.style.width = `${(gone * 100).toFixed(1)}%`;
+  legsEl.classList.toggle('low', bike.pedalling && bike.reserve < 25);
+  legsEl.classList.toggle('full', legs > 0.995 - gone && !bike.stand);
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${state.weather.wet > 0.5 ? ', wet' : state.weather.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, activities.ride(dt), trail, state.settings.daynight && timeOfDay(),
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
-    state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
+    state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
   minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route()].filter(Boolean));   // the race being ridden, lit up
   renderer.render(scene, camera);

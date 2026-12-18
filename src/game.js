@@ -43,6 +43,11 @@ const fresh = () => ({
   stove: false,    // a camp stove, for coffee outside
   gear: freshGear(),  // discs and slingshots (gear.js)
   beans: 0,        // pots of coffee left in the bag of beans
+  beers: 0,        // cans of beer carried
+  smokes: 0,       // cigarettes carried
+  buzz: 0,         // seconds of riding left of the beer's buzz (tricks pay double)
+  steady: 0,       // seconds of riding left of a cigarette's calm (a steadier aim)
+  lungs: 0,        // share of the sprint reserve the cigarettes have taken, 0 to 0.5; it comes back while riding
   brewedAt: [],    // summits where coffee has been made, by index
   kendama: 0,      // how many kendama goals are done (kendama.js GOALS); the first game counted its tricks in order
   kendamaDone: null,   // the kendama goals done, by id (made from the count above for old saves)

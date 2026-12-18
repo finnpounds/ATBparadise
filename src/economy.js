@@ -19,6 +19,39 @@ export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stov
 export const BUILD_PRICE = 4, TRUE_PRICE = 1, COLDSET_PRICE = 5;
 export const COFFEE_LASTS = 180;    // seconds of extra power from one coffee
 
+// Beer and cigarettes, sold at every workshop with the other supplies, used when stopped (Enter) or from the
+// parts screen. Timers run only while riding, as coffee's does.
+// A beer: tricks (wheelies, manuals, skids, tabletops, nose-pivots, big air) pay double while the buzz lasts,
+// and a thrown disc or a slingshot's aim wobbles more. Each beer adds four minutes, up to ten.
+// A cigarette: the aim is steadier for five minutes (half the slingshot's drift, less disc scatter, a slower
+// mini golf meter), but each one takes a fifth off the legs' sprint reserve, up to half of it, and that comes
+// back over five minutes of riding per cigarette.
+export const BEER_PRICE = 7, BEERS_IN = 6, SMOKES_PRICE = 6, SMOKES_IN = 10;   // a six-pack, a pack of ten
+export const BUZZ_LASTS = 240, BUZZ_MOST = 600, STEADY_LASTS = 300;
+export const LUNGS_PER = 0.2, LUNGS_MOST = 0.5, LUNGS_BACK = LUNGS_PER / 300;   // share of the reserve lost per cigarette, at most, and won back each second
+export function drink(state) {
+  if (!(state.beers > 0)) return false;
+  state.beers--;
+  state.buzz = Math.min(BUZZ_MOST, (state.buzz || 0) + BUZZ_LASTS);
+  return true;
+}
+export function smoke(state) {
+  if (!(state.smokes > 0)) return false;
+  state.smokes--;
+  state.steady = STEADY_LASTS;
+  state.lungs = Math.min(LUNGS_MOST, (state.lungs || 0) + LUNGS_PER);
+  return true;
+}
+// Seconds of riding go by: the buzz and the calm wear off, and the lungs come back.
+export function wearOff(state, dt) {
+  state.buzz = Math.max(0, (state.buzz || 0) - dt);
+  state.steady = Math.max(0, (state.steady || 0) - dt);
+  state.lungs = Math.max(0, (state.lungs || 0) - LUNGS_BACK * dt);
+}
+// How much the aim shakes (1 is sober and smoke-free), and what a trick pays.
+export const shake = state => (state.steady > 0 ? 0.5 : 1) * (state.buzz > 0 ? 1.6 : 1);
+export const trickPay = (state, caps) => state.buzz > 0 ? caps * 2 : caps;
+
 // A repeatable run of "random" numbers from a seed, so a shelf is the same every time you look at it.
 function dice(seed) {
   return () => {

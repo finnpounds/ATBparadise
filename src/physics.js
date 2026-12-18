@@ -29,6 +29,7 @@ const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses t
 // (a front shift takes longer); eff is how much of the rider's effort a worn drivetrain passes on;
 // aero scales air drag; brake is m/s².
 export const G_PUSH = { G, PUSH };
+export { RESERVE };
 export const NEUTRAL = { rollHard: 1, rollLoose: 1, gripHard: 1, gripLoose: 1, rings: [38],
   cogs: [47.5, 36.63, 28.25, 21.79, 16.81, 12.96, 10], shiftTime: 0, eff: 1, aero: 1, brake: 7,
   quick: 1, lift: 1, wheelbase: WHEELBASE, soft: 1, rimHit: 7, knob: 0.8, bbHeight: 0.29 };
@@ -64,6 +65,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     trick: '',          // set on the step a trick is finished ('tabletop', 'nose-pivot'); the game reads and clears it
     wet: 0,             // how wet the trails are, 0 dry to 1 soaked; the game sets it
     queued: { rear: 0, front: 0 },   // shifter clicks made while coasting, waiting for the cranks to turn
+    lungs: 1,           // share of RESERVE the legs can hold (cigarettes lower it; the game sets it)
     reserve: RESERVE,   // J/kg left for efforts above what the rider can keep up (sprints, short climbs)
   };
 }
@@ -314,7 +316,7 @@ export function stepBike(b, input, dt, world) {
     if (dab) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3.5 * dt);   // a dragged foot
     vf += (input.pedal * drive - G * Math.sin(pitchGoal) + pumped) * dt;
     const used = input.pedal * drive * Math.max(vf, 0) / (T.eff || 1);   // W/kg the legs are putting out
-    b.reserve = Math.max(0, Math.min(RESERVE, b.reserve + (POWER - used) * dt));
+    b.reserve = Math.max(0, Math.min(RESERVE * (b.lungs ?? 1), b.reserve + (POWER - used) * dt));
 
     const back = input.back || 0;                      // the stick pulled back, 0 to 1
     if ((braking > 0.1 && vf <= 0 || back > 0 && vf <= 1.5) && !asked && b.nose < 0.05) {   // at a crawl the stick puts the feet down first

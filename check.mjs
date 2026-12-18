@@ -1048,6 +1048,24 @@ console.log('\nHandling:');
     console.log(`  sprint pars from the physics: ${Math.min(...pars).toFixed(0)} to ${Math.max(...pars).toFixed(0)} km/h on average`);
     expect(pars.every(v => v > 10 && v < 50), 'a sprint par is out of reach or far too easy');
   }
+  // Beer and cigarettes (economy.js): a beer doubles trick pay and shakes the aim; a cigarette steadies the aim and
+  // takes a fifth of the sprint reserve, which comes back while riding. Smoked down, the legs fade sooner on a climb.
+  {
+    const E = await import('./src/economy.js');
+    const st = { beers: 6, smokes: 2, buzz: 0, steady: 0, lungs: 0 };
+    E.drink(st); E.drink(st); E.drink(st);
+    const sober = E.shake({}), buzzed = E.shake(st), pay = E.trickPay(st, 2);
+    E.smoke(st); E.smoke(st); const smoked = st.lungs, steadyBuzzed = E.shake(st), noMore = E.smoke(st);
+    const calm = E.shake({ steady: 1 });
+    E.wearOff(st, 300);
+    console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), tricks pay ${pay} for 2, aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
+    expect(sober === 1 && buzzed > 1 && calm < 1 && pay === 4 && E.trickPay({}, 2) === 2 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
+      'beer and cigarettes should do what the shop says');
+    const w = slopeW(-0.1), climb = lungs => { const b = createBike(0, 0, 0, w); b.lungs = lungs; let most = 0; run(b, { pedal: 1, brake: 0, steer: 0 }, 15, w, () => { most = Math.max(most, b.reserve); }); return [kmh(b), most]; };
+    const [fresh] = climb(1), [smokedUp, top] = climb(0.6);
+    console.log(`  up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
+    expect(smokedUp < fresh - 0.5 && top <= 60 + 1e-9, 'cigarettes should shrink the sprint reserve');
+  }
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);
   run(tap, { pedal: 1, brake: 0, steer: 1 }, 0.1, tapW); run(tap, { pedal: 1, brake: 0, steer: 0 }, 1, tapW);
