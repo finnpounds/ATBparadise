@@ -335,10 +335,14 @@ export function stepBike(b, input, dt, world) {
 
   // Trees, rocks, logs and buildings: step back out, and lose the part of the speed that was going in.
   const hit = world.blocked(b.x, b.z, Math.max(b.y - world.height(b.x, b.z), walking ? 0.7 : 0));   // a hop, or walking, clears low rocks and logs
+  // b.hit is how fast it went in (m/s, square to the trunk or wall) and b.hitN the way out, for a crash
+  // with the rider thrown off (ragdoll.js, when the setting is on); the ride itself goes on as before.
+  b.hit = 0;
   if (hit) {
     const [nx, nz, depth] = hit, into = Math.min(0, b.vx * nx + b.vz * nz);
     b.x += nx * depth; b.z += nz * depth;
     b.vx -= into * nx; b.vz -= into * nz;
+    b.hit = -into; b.hitN = [nx, nz];
   }
 
   // Fall under gravity. On the ground, take on the ground's own rise rate, so a crest
