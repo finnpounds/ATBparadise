@@ -1239,3 +1239,67 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
   }
   return bake(g);
 }
+
+// A bike light, pointing along +z. The origin is where it mounts: the middle of the bar for a bar light
+// (the lamp sits on top of it), the front of the crown for a dynamo lamp, the front of the helmet for a
+// headlamp. The lens is its own mesh with a plain bright material (userData.lens), so it can glow after
+// dark; an empty object at the front of the lens (userData.beam) is where the beam comes from.
+// Looks from memory: the HL-500 a round black can with a clear lens; the NiteRider and ARC heads small
+// cans wired to a battery bottle (drawn on the frame by bikeMesh); the Lezyne an alloy block with fins;
+// the Betty two lamps side by side on one bracket; the Tikka a little lamp on a headband; the Soubitez a
+// chromed lamp on a bracket.
+export function lamp(part, M) {
+  const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), lens = new THREE.MeshBasicMaterial({ color: 0xdfe3e8 });
+  const lenses = [];
+  const can = (r, len, x, y, z) => {                                      // a round lamp head with its lens
+    rod(g, c, r, v(x, y, z - len / 2), v(x, y, z + len / 2), 12, r * 1.08);
+    rod(g, steel, r * 1.1, v(x, y, z + len / 2 - 0.003), v(x, y, z + len / 2 + 0.002), 12);   // bezel
+    lenses.push([new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.002, 12), [x, y, z + len / 2 + 0.002]]);
+  };
+  const strap = (y, z) => { box(g, steel, [0.018, 0.006, 0.026], [0, 0.014, z]); box(g, c, [0.012, y - 0.014, 0.014], [0, (y + 0.014) / 2, z]); };   // the bracket over the bar
+  let front;
+  if (part.style === 'round') { can(0.027, 0.055, 0, 0.045, 0.012); strap(0.02, 0.005); front = [0, 0.045, 0.042]; }
+  else if (part.style === 'bottle') { can(0.022, 0.05, 0, 0.04, 0.01); strap(0.02, 0.005); front = [0, 0.04, 0.037]; }
+  else if (part.style === 'block') {
+    box(g, c, [0.036, 0.03, 0.095], [0, 0.04, 0.012]);
+    for (let i = -2; i <= 2; i++) box(g, c, [0.04, 0.003, 0.05], [0, 0.04 + i * 0.006, -0.012]);   // cooling fins
+    box(g, M(0x3a8be0), [0.008, 0.002, 0.008], [0, 0.0555, 0.03]);                                    // the button
+    lenses.push([new THREE.BoxGeometry(0.03, 0.024, 0.002), [0, 0.04, 0.06]]);
+    strap(0.025, 0); front = [0, 0.04, 0.062];
+  } else if (part.style === 'twin') {
+    for (const s of [-1, 1]) can(0.018, 0.045, s * 0.021, 0.04, 0.012);
+    box(g, c, [0.06, 0.008, 0.02], [0, 0.022, 0.005]);
+    strap(0.02, 0.005); front = [0, 0.04, 0.036];
+  } else if (part.style === 'helmet') {
+    box(g, c, [0.034, 0.026, 0.02], [0, 0, 0.01]);
+    // the strap, level round the rider's cap (its middle 12 cm back from the lamp)
+    put(g, new THREE.TorusGeometry(0.115, 0.005, 4, 28), M(0x2a2a2e), [0, 0, -0.115], [Math.PI / 2, 0, 0]);
+    lenses.push([new THREE.CylinderGeometry(0.009, 0.009, 0.002, 10), [0, 0, 0.021]]);
+    front = [0, 0, 0.022];
+  } else {                                                                  // dynamo: a chromed lamp on a bracket off the crown
+    box(g, steel, [0.012, 0.004, 0.03], [0, 0, 0.015]);
+    can(0.024, 0.04, 0, 0.02, 0.04); front = [0, 0.02, 0.062];
+  }
+  const out = bake(g);
+  for (const [geo, at] of lenses) {
+    if (geo.type === 'CylinderGeometry') geo.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(geo, lens);
+    m.position.set(...at);
+    m.userData.lens = true;
+    out.add(m);
+  }
+  const beam = new THREE.Object3D();
+  beam.position.set(...front);
+  beam.userData.beam = true;
+  out.add(beam);
+  return out;
+}
+
+// A bottle dynamo: the body standing beside the fork blade, its roller on the tyre's sidewall.
+export function bottleDynamo(part, M) {
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK);
+  rod(g, c, 0.016, v(0, -0.035, 0), v(0, 0.035, 0), 10);
+  rod(g, dark, 0.009, v(0, -0.05, 0), v(0, -0.035, 0), 8);                 // the roller
+  box(g, M(STEEL), [0.03, 0.006, 0.012], [0.015, 0.02, 0]);                 // its bracket
+  return bake(g);
+}

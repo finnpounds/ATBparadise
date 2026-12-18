@@ -32,6 +32,8 @@ export function createSettings({ bike, sound, actions }) {
     <div class="do"><button data-do="close">Back to riding</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="unstick">Stuck? Back to a path</button></div>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
+    <label><input type="checkbox" data-opt="daynight"> Day and night
+      <small>The sun goes down and comes up again: a day takes 24 minutes. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How far you can see before the haze. Far asks more of the computer.</small></label>
@@ -50,6 +52,7 @@ export function createSettings({ bike, sound, actions }) {
   const show = () => {
     opt('auto').checked = bike.auto;
     opt('rumble').checked = state.settings.rumble;
+    opt('daynight').checked = !!state.settings.daynight;
     opt('volume').value = state.settings.volume;
     opt('view').value = state.settings.view ?? 'normal';
     rows.forEach((r, i) => (r.closest('label') || r).classList.toggle('focus', i === focus));

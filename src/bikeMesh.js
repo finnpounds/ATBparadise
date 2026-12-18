@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -256,6 +256,22 @@ export function buildBike(build, { rider = true } = {}) {
       fit('shifters', steer, orient(shifter(sh, mat), d, s < 0), end);
       shifterAt[s] = end.clone();
     }
+  }
+
+  // The light: on the bar beside the stem, or a dynamo lamp on the fork crown with its bottle dynamo
+  // against the tyre. Battery-bottle lights have their battery in the bottle cage. Headlamps go on the rider (below).
+  const light = parts.light;
+  if (light.mount === 'bar') fit('light', steer, lamp(light, mat), clamp.clone().add(v(0.06, 0, 0)));
+  if (light.mount === 'crown') {
+    fit('light', steer, lamp(light, mat), rel(crown).add(v(0, -0.01, 0.018)));
+    const top = rel(crown).add(side(-1)), tip = rel(front).add(side(-1));
+    fit('light', steer, bottleDynamo(light, mat), top.lerp(tip, 0.4).add(v(-0.02, 0, 0.012)));
+  }
+  if (light.style === 'bottle') {
+    const g = part('light', bike), d = dtEnd.clone().sub(bb).normalize(), up = v(0, d.z, -d.y), m = mat(BLACK);
+    const a = along(bb, dtEnd, 0.3).addScaledVector(up, 0.016 * k + 0.036), b = along(bb, dtEnd, 0.62).addScaledVector(up, 0.016 * k + 0.036);
+    tube(g, m, 0.034, a, b, 12);                                                                   // the battery, in the cage
+    tube(g, m, 0.003, b, clamp.clone().add(pivot).add(v(0.06, 0.03, 0)), 5);                         // its cord up to the lamp
   }
 
   // Saddle and post.
@@ -518,6 +534,7 @@ export function buildBike(build, { rider = true } = {}) {
     ball(body, skin, 0.105, head);
     const cap = shape(body, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x2f6b3c), head.clone().add(v(0, 0.012, 0)));
     cap.rotation.x = -0.25;
+    if (light.mount === 'helmet') fit('light', body, lamp(light, mat), head.clone().add(v(0, 0.05, 0.12)));   // a headlamp on the cap
     shape(body, new THREE.BoxGeometry(0.13, 0.012, 0.09), mat(0x2f6b3c), head.clone().add(v(0, 0.03, 0.12)));   // the cap's peak
     const limb = (m, r) => tube(bike, m, r, v(0, 0, 0), v(0, 1, 0));
     limbs = [-1, 1].map(() => ({
@@ -531,7 +548,10 @@ export function buildBike(build, { rider = true } = {}) {
   pedals.forEach(p => { p.userData.keep = true; });
   for (const list of Object.values(slots)) list.forEach(bake);
 
-  bike.userData = { L, slots, rearWheel, frontWheel, steer, crank, pedals, limbs, body, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  let beam = null;
+  const lenses = [];
+  bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
+  bike.userData = { L, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 

@@ -686,3 +686,27 @@ export const PLATES = [];
     PLATES.push({ x: tx + dx / len * r, z: tz + dz / len * r, facing: Math.atan2(dx, dz), n: 100 + Math.floor(dice() * 800), race: `${year} ${where} ${RACES[n]}` });
   }
 }
+
+// ---- Lights (2026-12-18): five bike lights lost in the woods on each map, for riding after dark.
+// Appended after every other stash, with their own dice, so nothing before them moves. ----
+{
+  let seed4 = 5300 + Object.keys(MAPS).indexOf(MAP_ID) * 71;
+  const dice = () => {
+    let t = seed4 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const lights = PARTS.light.filter(p => p.id !== 'none'), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
+  for (let k = 0; k < 5; k++) {
+    for (let tries = 0; tries < 300; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 6 + dice() * 8;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
+      STASHES.push({ x, z, slot: 'light', id: lights[(k * 3 + mapNo * 2) % lights.length].id, condition: Math.round((0.5 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
+      break;
+    }
+  }
+}
