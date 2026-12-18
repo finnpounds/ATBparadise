@@ -477,85 +477,110 @@ export function cassette(part, M) {
   return bake(g);
 }
 
+// A jockey wheel, axis along x: a solid disc with short rounded teeth, its hub standing proud.
+export function pulleyGeometry(teeth = 11, R = 0.0215, thick = 0.0045) {
+  const s = new THREE.Shape(), n = teeth * 6;
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * Math.PI * 2, k = (i % 6) / 6, r = R - 0.0017 + 0.0029 * Math.max(0, Math.cos((k - 0.5) * Math.PI * 1.6)) ** 0.6;
+    if (i === 0) s.moveTo(Math.cos(a) * r, Math.sin(a) * r); else s.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  const geo = new THREE.ExtrudeGeometry(s, { depth: thick - 0.001, bevelEnabled: true, bevelThickness: 0.0005, bevelSize: 0.0004, bevelSegments: 1 });
+  geo.translate(0, 0, -(thick - 0.001) / 2);
+  geo.rotateY(Math.PI / 2);
+  return geo;
+}
+
 // The rear derailleur. Origin at the centre of the upper jockey wheel; lower is the lower jockey's
 // offset from it (a Vector3). The hanger is above and behind, under the rear axle at (0, axleY, 0).
+// Proportions from photos of the XT M730, XTR M950, SunTour XC Pro and XT M8000: a big round
+// B-knuckle with a domed mounting bolt; a parallelogram whose outer link is a broad box-section
+// block, nearly as tall as the knuckles, carrying the model's label; a cast P-knuckle that curls
+// down to the cage pivot; jockey wheels with short rounded teeth on a solid web.
 export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } = {}) {
   const g = new THREE.Group(), st = look(part), c = M(st.body ?? part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL);
   const style = st.rd ?? (part.cage === 'shadow' ? 'shadow' : 'teardrop'), shadow = style === 'shadow';
-  const plate = M(st.plate ?? part.color ?? SILVER), pulley = M(st.pulley ?? BLACK);
-  for (const at of [v(0, 0, 0), lower]) {        // jockey wheels, with a bushing and a bolt through each
-    put(g, gearGeometry(11, 0.004, 0.005), pulley, [at.x, at.y, at.z]);
+  const plate = M(st.plate ?? part.color ?? SILVER), pulley = M(st.pulley ?? BLACK), bright = M(0xe2e5ea);
+  const fat = st.fat ? 1.12 : 1;
+  for (const at of [v(0, 0, 0), lower]) {        // jockey wheels: toothed disc, raised hub, the bolt through it
+    put(g, pulleyGeometry(11), pulley, [at.x, at.y, at.z]);
+    discX(g, pulley, 0.0085, 0.0075, at.x, at.y, at.z, 12);
     discX(g, steel, 0.0045, 0.019, at.x, at.y, at.z, 6);
-    discX(g, steel, 0.0032, 0.003, at.x - 0.011, at.y, at.z, 6);
+    discX(g, bright, 0.0038, 0.0025, at.x - 0.0105, at.y, at.z, 10);
+    discX(g, dark, 0.0018, 0.001, at.x - 0.0118, at.y, at.z, 6);
   }
   // Cage plates round the two pulleys; the outer one has the model's shape.
-  const A = [0, 0.002], Z = [lower.z, lower.y], R = { swoop: [0.012, 0.015, 0.42, 0.45], teardrop: [0.0105, 0.014, 0.3, 0], straight: [0.0115, 0.0125, 0.12, 0], shadow: [0.0095, 0.0115, 0.18, 0] }[style];
+  const A = [0, 0.002], Z = [lower.z, lower.y], R = { swoop: [0.0125, 0.0155, 0.42, 0.45], teardrop: [0.011, 0.0145, 0.3, 0], straight: [0.012, 0.013, 0.12, 0], shadow: [0.0105, 0.0125, 0.18, 0] }[style];
   // A lightening window through the middle of the outer plate (not on the slim Shadow cages), and a pressed
   // rim round its edge, a shade darker.
   const cz = (A[0] + Z[0]) / 2, cy = (A[1] + Z[1]) / 2, cl = Math.hypot(Z[0] - A[0], Z[1] - A[1]), ca = Math.atan2(Z[1] - A[1], Z[0] - A[0]);
   const win = shadow ? [] : [[cz, cy, cl * 0.17, Math.min(R[0], R[1]) * (1 - R[2]) * 0.42, ca]];
-  plateYZ(g, c, cagePlate(A, Z, ...R), -0.0075, 0.0022, win);
+  plateYZ(g, c, cagePlate(A, Z, ...R), -0.0075, 0.0024, win);
   plateYZ(g, dark, cagePlate(A, Z, R[0] + 0.0012, R[1] + 0.0012, R[2], R[3]), -0.0062, 0.0012);
   plateYZ(g, steel, cagePlate(A, Z, R[0] * 0.8, R[1] * 0.85, 0.15), 0.0095, 0.0016);
-  const B = v(-0.014, axleY - 0.022, -0.012), P = shadow ? v(-0.006, 0.016, -0.03) : v(-0.018, 0.014, -0.03);
-  const fat = st.fat ? 1.15 : 1;
-  // B-knuckle on the hanger: a big round body with the mounting bolt's hex socket, or a squarer block.
+  // Where the body's parts sit. B: the mounting bolt, under the axle. P: the knuckle the cage hangs from.
+  const B = v(-0.015, axleY - 0.026, 0), P = shadow ? v(-0.013, 0.024, -0.04) : v(-0.017, 0.015, -0.04);
+  const pivot = v(-0.004, 0.004, -0.019);     // the cage pivot, behind and above the upper jockey
+  // B-knuckle on the hanger: a big round body with the domed mounting bolt, or a squarer block.
   if (st.knuckle === 'square') {
-    box(g, c, [0.02, 0.026 * fat, 0.024], [B.x - 0.002, B.y, B.z]);
-    discX(g, steel, 0.006, 0.004, B.x - 0.013, B.y, B.z, 6);
+    box(g, c, [0.022, 0.028 * fat, 0.026], [B.x - 0.002, B.y - 0.002, B.z]);
+    discX(g, steel, 0.0065, 0.004, B.x - 0.014, B.y, B.z, 6);
   } else {
-    discX(g, c, 0.013 * fat, 0.02, B.x, B.y, B.z, 14);
-    discX(g, steel, 0.0095, 0.003, B.x - 0.0105, B.y, B.z, 12);
-    discX(g, dark, 0.0042, 0.002, B.x - 0.0125, B.y, B.z, 6);         // the hex socket
+    discX(g, c, 0.0155 * fat, 0.022, B.x, B.y, B.z, 16);
+    discX(g, c, 0.0128 * fat, 0.004, B.x - 0.012, B.y, B.z, 16);                  // its chamfered face
+    ball(g, bright, 0.0085, [B.x - 0.013, B.y, B.z], 10).scale.set(0.45, 1, 1);  // the domed bolt head
+    discX(g, dark, 0.0035, 0.002, B.x - 0.0168, B.y, B.z, 6);                    // its hex socket
   }
-  rod(g, steel, 0.002, B.clone().add(v(-0.004, 0.006, -0.014)), B.clone().add(v(-0.004, 0.012, -0.024)), 5);   // B-tension screw
-  // The parallelogram: two links, and the outer plate that carries the model name (no lettering here).
-  for (const y of [-0.006, 0.006]) rod(g, c, 0.0042, B.clone().add(v(-0.004, y, 0)), P.clone().add(v(-0.004, y, 0)), 6);
-  const along = P.clone().sub(B), len = along.length(), mid = B.clone().add(P).multiplyScalar(0.5);
-  const tilt = Math.atan2(along.y, along.z), w = 0.013 * fat, pl = new THREE.Shape();
-  pl.moveTo(-len / 2 - 0.004, -w); pl.lineTo(len / 2 + 0.002, -w * 0.8); pl.quadraticCurveTo(len / 2 + 0.008, 0, len / 2 + 0.002, w * 0.8);
-  pl.lineTo(-len / 2 - 0.004, w); pl.quadraticCurveTo(-len / 2 - 0.01, 0, -len / 2 - 0.004, -w);
-  const pg = new THREE.ExtrudeGeometry(pl, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 1, curveSegments: 4 });
-  pg.rotateY(-Math.PI / 2);
-  // Late-80s and 90s Shimano and SunTour: a polished alloy link with the model's black label set into its face
-  // (no lettering here); later ones are one colour all over.
-  put(g, pg, st.label ? c : plate, [mid.x - 0.008, mid.y, mid.z], [-tilt, 0, 0]);
-  if (st.label) {
-    const lab = new THREE.ShapeGeometry(pl, 4); lab.scale(0.86, 0.72, 1); lab.rotateY(-Math.PI / 2);
-    put(g, lab, plate, [mid.x - 0.0156, mid.y, mid.z], [-tilt, 0, 0]);
+  rod(g, steel, 0.002, B.clone().add(v(-0.002, 0.008, -0.013)), B.clone().add(v(-0.002, 0.014, -0.024)), 5);   // B-tension screw
+  // The parallelogram, from under the B-knuckle back to the P-knuckle: a broad box-section outer link
+  // with the label set into it, a slimmer inner link behind, four pins, and the return spring.
+  const B1 = B.clone().add(v(0, -0.006, -0.007)), P1 = P.clone().add(v(0, 0.004, 0.007));
+  const along = P1.clone().sub(B1), len = along.length(), mid = B1.clone().add(P1).multiplyScalar(0.5);
+  const tilt = Math.atan2(along.y, along.z), w = (shadow ? 0.0105 : 0.0122) * fat, L = len / 2 + 0.011, pl = new THREE.Shape();
+  pl.moveTo(-L, -w); pl.lineTo(L, -w * 0.85); pl.quadraticCurveTo(L + 0.006, 0, L, w * 0.85);
+  pl.lineTo(-L, w); pl.quadraticCurveTo(-L - 0.007, 0, -L, -w);
+  const depth = 0.008;
+  const pg = new THREE.ExtrudeGeometry(pl, { depth, bevelEnabled: true, bevelThickness: 0.0018, bevelSize: 0.0018, bevelSegments: 2, curveSegments: 6 });
+  pg.rotateY(-Math.PI / 2);                // extrudes outward, towards -x
+  const ox = -0.013;                       // the link's inner face
+  put(g, pg, st.label ? c : plate, [ox, mid.y, mid.z], [-tilt, 0, 0]);
+  if (st.label) {                          // the label: a flat panel over most of the outer face
+    const lab = new THREE.ShapeGeometry(pl, 6); lab.scale(0.82, 0.7, 1); lab.rotateY(-Math.PI / 2);
+    put(g, lab, plate, [ox - depth - 0.0019, mid.y, mid.z], [-tilt, 0, 0]);
   }
-  discX(g, steel, 0.0035, 0.004, mid.x - 0.017, mid.y - 0.004, mid.z + 0.004, 6);   // cable clamp bolt
-  const inner = pg.clone(); inner.scale(1, 0.8, 0.85);                 // the inner link, behind it, darker
-  put(g, inner, dark, [mid.x + 0.006, mid.y, mid.z], [-tilt, 0, 0]);
-  // The four pivot pins of the parallelogram, their heads showing on the outer plate.
-  const nrm = v(0, Math.cos(tilt), -Math.sin(tilt)).multiplyScalar(w * 0.62), half = along.clone().multiplyScalar(0.5 - 0.004 / len);
-  for (const e of [-1, 1]) for (const k of [-1, 1]) {
-    const pin = mid.clone().addScaledVector(half, e).addScaledVector(nrm, k);
-    discX(g, steel, 0.0026, 0.0016, mid.x - 0.0175, pin.y, pin.z, 8);
+  const inner = pg.clone(); inner.scale(0.55, 0.8, 0.9);
+  put(g, inner, st.label ? dark : c, [-0.001, mid.y, mid.z], [-tilt, 0, 0]);
+  const nrm = v(0, Math.cos(tilt), -Math.sin(tilt)), half = along.clone().multiplyScalar(0.5);
+  for (const e of [-1, 1]) for (const k of [-1, 1]) {    // the four pivot pins, their heads on the outer face
+    const pin = mid.clone().addScaledVector(half, e).addScaledVector(nrm, k * w * 0.62);
+    discX(g, steel, 0.0024, 0.0016, ox - depth - 0.0022, pin.y, pin.z, 8);
   }
-  // The return spring, coiled between the links.
-  for (let k = 0; k < 6; k++) hoopX(g, steel, 0.0032, 0.0007, [mid.x - 0.001, mid.y + (k - 2.5) * 0.0014 * Math.sin(tilt), mid.z + (k - 2.5) * 0.0024], 8);
-  // P-knuckle: rounded, with the two limit screws on top, then the cage pivot.
-  discX(g, c, 0.011 * fat, 0.018, P.x, P.y, P.z, 12);
-  box(g, c, [0.016, 0.014, 0.016], [P.x, P.y - 0.004, P.z + 0.008]);
-  if (!shadow) {                                                       // the round pivot boss on top, its bolt's hex socket facing out
-    const top = P.clone().add(v(0, st.tall ? 0.014 : 0.008, -0.002));
-    discX(g, c, 0.0085, 0.016, top.x, top.y, top.z, 14);
-    discX(g, M(0xe2e5ea), 0.006, 0.0025, top.x - 0.0085, top.y, top.z, 14);
-    discX(g, dark, 0.0028, 0.0015, top.x - 0.0098, top.y, top.z, 6);
+  for (let k = 0; k < 7; k++) hoopX(g, steel, 0.0036, 0.0007, [ox + 0.003, mid.y - 0.004 + (k - 3) * 0.0015 * Math.sin(tilt), mid.z + (k - 3) * 0.0028], 8);   // return spring
+  const clampAt = mid.clone().addScaledVector(nrm, -w * 0.9).addScaledVector(half, -0.35);
+  discX(g, steel, 0.0036, 0.006, ox - 0.006, clampAt.y, clampAt.z, 6);      // the cable clamp bolt under the link
+  box(g, c, [0.006, 0.006, 0.01], [ox - 0.003, clampAt.y + 0.002, clampAt.z]);
+  // P-knuckle: a rounded casting curling down to the cage pivot, the two limit screws on its back.
+  discX(g, c, 0.0135 * fat, 0.02, P.x, P.y, P.z, 14);
+  const drop = pivot;
+  bar(g, c, 0.017 * fat, 0.014, P.clone().add(v(0.002, -0.002, 0.002)), drop, v(1, 0, 0));
+  discX(g, c, 0.01, 0.018, drop.x, drop.y, drop.z, 14);                              // cage pivot drum
+  discX(g, steel, 0.006, 0.002, drop.x - 0.0095, drop.y, drop.z, 12);
+  bar(g, c, 0.013, 0.0024, v(-0.0075, 0, 0), v(-0.0075, drop.y, drop.z), v(1, 0, 0));   // the cage plate's arm up to the pivot
+  if (!shadow) {                           // the round pivot boss on top, its bolt's hex socket facing out
+    const top = P.clone().add(v(0, st.tall ? 0.014 : 0.009, -0.002));
+    discX(g, c, 0.009, 0.017, top.x, top.y, top.z, 14);
+    ball(g, bright, 0.0065, [top.x - 0.0085, top.y, top.z], 10).scale.set(0.4, 1, 1);
+    discX(g, dark, 0.0028, 0.0015, top.x - 0.0112, top.y, top.z, 6);
   }
-  for (const z of [-0.004, 0.004]) rod(g, steel, 0.0018, P.clone().add(v(-0.004, 0.009, z)), P.clone().add(v(-0.004, 0.017, z)), 5);
-  rod(g, c, 0.005, P, v(-0.002, 0.006, -0.003), 8);
-  discX(g, c, 0.008, 0.016, -0.002, 0.006, -0.003, 10);              // cage pivot drum
-  if (st.clutch) {                                                     // clutch switch
-    box(g, dark, [0.014, 0.016, 0.02], [P.x - 0.002, P.y - 0.008, P.z + 0.014]);
-    bar(g, M(0xc9a34a), 0.006, 0.003, P.clone().add(v(-0.01, -0.006, 0.01)), P.clone().add(v(-0.012, 0.004, 0.024)));
+  for (const y of [-0.004, 0.004]) rod(g, steel, 0.0018, P.clone().add(v(-0.004, y, -0.008)), P.clone().add(v(-0.004, y - 0.002, -0.017)), 5);   // limit screws
+  if (st.clutch) {                         // clutch housing and its switch
+    discX(g, dark, 0.009, 0.014, P.x - 0.002, P.y - 0.006, P.z + 0.012, 12);
+    bar(g, M(0xc9a34a), 0.006, 0.003, P.clone().add(v(-0.011, -0.004, 0.008)), P.clone().add(v(-0.013, 0.006, 0.022)));
   }
-  // Cable barrel adjuster with its knurled collar.
-  const b0 = B.clone().add(v(-0.006, 0.01, 0.006)), b1 = B.clone().add(v(-0.006, 0.016, 0.024));
+  // Cable barrel adjuster on the B-knuckle, with its knurled collar.
+  const b0 = B.clone().add(v(-0.006, 0.006, 0.01)), b1 = B.clone().add(v(-0.006, 0.014, 0.028));
   rod(g, steel, 0.0032, b0, b1, 6);
-  rod(g, shadow || st.clutch || st.label ? dark : steel, 0.0048, b0.clone().lerp(b1, 0.55), b1, 8);   // a black plastic knurled barrel on the 90s ones
-  if (st.label) for (let k = 0; k < 5; k++) rod(g, dark, 0.0054, b0.clone().lerp(b1, 0.6 + k * 0.08), b0.clone().lerp(b1, 0.62 + k * 0.08), 8);
+  rod(g, shadow || st.clutch || st.label ? dark : steel, 0.005, b0.clone().lerp(b1, 0.5), b1, 10);
+  if (st.label) for (let k = 0; k < 5; k++) rod(g, dark, 0.0057, b0.clone().lerp(b1, 0.56 + k * 0.09), b0.clone().lerp(b1, 0.59 + k * 0.09), 10);
   return bake(g);
 }
 
@@ -592,13 +617,16 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
   const reach = clamp.clone().add(v(-seatR - 0.004, 0, 0));
   for (const z of [-0.012, 0.012]) rod(g, c, 0.0042, v(-0.002, 0.014, z), reach.clone().add(v(0, -0.004, z * 0.5)), 6);   // the swing links
   box(g, c, [0.014, 0.022, 0.024], [reach.x + 0.004, reach.y - 0.004, reach.z]);        // the body
-  // The outer link: an arm rising up the front of the clamp to the cable anchor, with the model's label on it.
-  const a0 = v(-0.0115, 0.012, 0.004), a1 = v(-0.0115, 0.05, -0.004);
-  bar(g, st.label ? plate : c, 0.011, 0.005, a0, a1);
-  discX(g, c, 0.0055, 0.008, a1.x + 0.002, a1.y, a1.z, 10);
-  discX(g, steel, 0.0032, 0.004, a1.x - 0.0035, a1.y, a1.z, 6);                         // the anchor bolt at its top
+  // The outer link (photos of the M730 and M735): a broad plate over the cage, leaning back, with the
+  // model's label set into it, and the cable anchor at its upper back corner.
+  const link = [[-0.014, 0.012], [0.013, 0.011], [0.016, 0.014], [0.012, 0.03], [-0.012, 0.034], [-0.016, 0.031]];
+  plateYZ(g, st.label ? c : plate, link, -0.0115, 0.0045);
+  if (st.label) plateYZ(g, plate, link.map(([z, y]) => [z * 0.78, 0.0225 + (y - 0.0225) * 0.6]), -0.0142, 0.001);
+  for (const [z, y] of [[-0.011, 0.015], [0.01, 0.014], [0.008, 0.029], [-0.009, 0.032]]) discX(g, steel, 0.0022, 0.0016, -0.0145, y, z, 8);   // pivot pins
+  const anchor = v(-0.0125, 0.034, -0.016);
+  discX(g, c, 0.005, 0.008, anchor.x + 0.002, anchor.y, anchor.z, 10);
+  discX(g, steel, 0.0034, 0.004, anchor.x - 0.0035, anchor.y, anchor.z, 6);                // the cable anchor bolt
   discX(g, steel, 0.0045, 0.006, reach.x - 0.004, reach.y + 0.002, reach.z + 0.008, 6);  // clamp bolt
-  discX(g, steel, 0.0035, 0.005, -0.012, 0.018, 0.006, 6);                                // cable anchor bolt
   for (const z of [-0.006, 0.0]) rod(g, steel, 0.0016, v(reach.x * 0.5, 0.02, z), v(reach.x * 0.5, 0.028, z), 5);   // limit screws
   return bake(g);
 }
