@@ -656,30 +656,33 @@ console.log('\nRiding moves on flat pavement:');
   expect(KENDAMA && cleanAt([KENDAMA.x, KENDAMA.z]) && GEESE.length >= 2, 'no kendama bench by the water, or too few geese');
   if (RANGE) {
     const eye = [RANGE.mat[0], height(...RANGE.mat) + 1.55, RANGE.mat[1]];
-    const down = RANGE.cans.map(c => {
+    const { TARGETS } = await import('./src/venues.js'), hitR = i => TARGETS[RANGE.kind[i]].hit;
+    const down = RANGE.cans.map((c, i) => {
       const yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]);
       for (let pitch = -0.25; pitch <= 0.25; pitch += 0.0025) {
         const s = launch('stone', ...eye, yaw, pitch, 1);
         let hit = false, a = [s.x, s.y, s.z];
-        while (!step(s, 1 / 240, world) && !hit) { if (passBy(a, [s.x, s.y, s.z], [c[0], c[1] + 0.06, c[2]]) < 0.11) hit = true; a = [s.x, s.y, s.z]; }
+        while (!step(s, 1 / 240, world) && !hit) { if (passBy(a, [s.x, s.y, s.z], c) < hitR(i)) hit = true; a = [s.x, s.y, s.z]; }
         if (hit) return pitch;
       }
       return null;
     });
-    console.log(`  biathlon range by ${RANGE.trail}: cans ${Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]).toFixed(0)} m out, hit at full draw aiming ${down.map(p => p == null ? 'never' : (p * 57.3).toFixed(1) + '°').join(', ')} up; flag ${Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]).toFixed(0)} m away`);
-    expect(down.every(p => p != null), 'a can on the biathlon range cannot be hit');
-    // Sighted in: with every slingshot, a full-draw stone with the reticle dead on a can hits it.
-    const { sightIn } = await import('./src/throws.js'), { SLINGS } = await import('./src/gear.js');
-    const dist = Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]);
-    const dead = Object.values(SLINGS).map(g => RANGE.cans.filter(c => {
-      const yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]), pitch = Math.atan2(c[1] + 0.06 - eye[1], Math.hypot(c[0] - eye[0], c[2] - eye[2]));
-      const s = launch('stone', ...eye, yaw, sightIn(pitch, g, dist), 1, g);
+    console.log(`  biathlon range by ${RANGE.trail}: targets at ${RANGE.dist.map((d, i) => `${d} m (${RANGE.kind[i]})`).join(', ')}, hit at full draw aiming ${down.map(p => p == null ? 'never' : (p * 57.3).toFixed(1) + '°').join(', ')} up; flag ${Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]).toFixed(0)} m away`);
+    expect(down.every(p => p != null), 'a target on the biathlon range cannot be hit');
+    expect(RANGE.dist[RANGE.dist.length - 1] >= RANGE.dist[0] * 2, 'the targets are not at a spread of distances');
+    // Sighted in for the nearest target, with a holdover mark for each farther one: with every slingshot, a
+    // full-draw stone with the right mark dead on each target hits it.
+    const { sightIn, holdover } = await import('./src/throws.js'), { SLINGS } = await import('./src/gear.js');
+    const dead = Object.values(SLINGS).map(g => RANGE.cans.filter((c, i) => {
+      const flat = Math.hypot(c[0] - eye[0], c[2] - eye[2]), yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]);
+      const pitch = Math.atan2(c[1] - eye[1], flat) + (i ? holdover(g, RANGE.dist[0], RANGE.dist[i]) : 0);
+      const s = launch('stone', ...eye, yaw, sightIn(pitch, g, RANGE.dist[0]), 1, g);
       let a = [s.x, s.y, s.z], best = 9;
-      while (!step(s, 1 / 240, world)) { best = Math.min(best, passBy(a, [s.x, s.y, s.z], [c[0], c[1] + 0.06, c[2]])); a = [s.x, s.y, s.z]; }
-      return best < 0.03;
+      while (!step(s, 1 / 240, world)) { best = Math.min(best, passBy(a, [s.x, s.y, s.z], c)); a = [s.x, s.y, s.z]; }
+      return best < hitR(i) / 2;
     }).length);
-    console.log(`  reticle dead on at full draw: ${dead.join(', ')} of 5 cans hit, by slingshot`);
-    expect(dead.every(n => n === 5), 'the slingshot is not sighted in on the cans');
+    console.log(`  the reticle's mark dead on each target at full draw: ${dead.join(', ')} of 5 hit, by slingshot`);
+    expect(dead.every(n => n === 5), 'the slingshot is not sighted in on the targets');
   }
   // Gear: each better disc flies farther than the last at full power on flat ground, and each better
   // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.

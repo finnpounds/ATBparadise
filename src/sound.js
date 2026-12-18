@@ -436,6 +436,7 @@ export function createSound() {
     // slingshot's band, a splash, and a camp stove lighting.
     whoosh() { blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
     chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
+    gong() { blip({ type: 'sine', freq: rnd(560, 620), to: 520, len: 0.7, vol: 0.2 }); blip({ type: 'triangle', freq: rnd(1500, 1700), to: 1400, len: 0.3, vol: 0.07 }); },   // a stone ringing a steel plate
     clank() { blip({ type: 'triangle', freq: rnd(1100, 1400), to: 700, len: 0.18, vol: 0.2 }); blip({ noise: true, freq: 2500, len: 0.04, vol: 0.12 }); },
     snap() { blip({ type: 'sine', freq: 240, to: 90, len: 0.08, vol: 0.25 }); },
     clack(pitch = 1) { blip({ type: 'triangle', freq: rnd(1500, 1900) * pitch, to: 1100 * pitch, len: 0.05, vol: 0.22 }); blip({ type: 'sine', at: 0.01, freq: 700 * pitch, to: 500 * pitch, len: 0.08, vol: 0.12 }); },   // a kendama ball landing in a wooden cup (smaller cups ring higher)
