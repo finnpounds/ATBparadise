@@ -13,14 +13,14 @@ const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', '
   ['Right stick', 'Camera'], ['Square', 'Stand; tap it into a dip to pump; held in the air, steer for a tabletop'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
   ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper; at a minigame: a start card (Cross · Triangle · Circle); in a race: give it up'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Create · Touchpad · Options', 'Parts · map · settings (Options also closes them)'],
-  ['In the parts', 'D-pad or left stick to move, L1 R1 to change tab, left and right to jump between subcategories (or along a row of choices, like lacing), Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, L2 R2 rigs, L3 owned parts only, R3 free build, right stick left/right to turn the bike and up/down to scroll fast, Circle to close'],
+  ['In the parts', 'D-pad or left stick to move round the grid (left and right also go along a row of choices, like lacing), L1 R1 to change tab, L2 R2 to jump between subcategories, Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, R3 next rig, L3 owned parts only, right stick left/right to turn the bike and up/down to scroll fast, Circle to close. Free build is on this screen'],
   ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options back on the bike'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
   ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 
-// bike is the physics bike (for its automatic gears); sound has setVolume(); actions has map(), parts()
+// bike is the physics bike (for its automatic gears); sound has setVolume(); actions has map(), parts(), free(on)
 // and unstick(), for the buttons at the top that the controller can reach. Returns
 // { isOpen, open, close, frame(pad) }: frame is called every frame while open, with the controller's
 // state (or null), so the screen can be worked from the controller.
@@ -34,6 +34,8 @@ export function createSettings({ bike, sound, actions }) {
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
     <label><input type="checkbox" data-opt="ragdoll"> Ragdoll crashes
       <small>Hit a tree, a rock or a wall hard, go over the bars or wash out, and the rider is thrown off and tumbles. Space or Circle gets up.</small></label>
+    <label><input type="checkbox" data-opt="free"> Free build
+      <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How far you can see before the haze. Far asks more of the computer.</small></label>
@@ -53,11 +55,13 @@ export function createSettings({ bike, sound, actions }) {
     opt('auto').checked = bike.auto;
     opt('rumble').checked = state.settings.rumble;
     opt('ragdoll').checked = !!state.settings.ragdoll;
+    opt('free').checked = !!state.free;
     opt('volume').value = state.settings.volume;
     opt('view').value = state.settings.view ?? 'normal';
     rows.forEach((r, i) => (r.closest('label') || r).classList.toggle('focus', i === focus));
   };
   const set = (name, value) => {
+    if (name === 'free') return actions.free(value), show();
     if (name === 'auto') bike.auto = value;
     else state.settings[name] = value;
     if (name === 'volume') sound.setVolume(value);

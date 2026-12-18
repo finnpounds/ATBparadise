@@ -41,6 +41,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
 | `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
+| `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube. |
@@ -123,9 +124,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   work at once; the settings screen (`src/settings.js`) lists both. Every screen works from the controller
   (2026-12-17): Options closes whatever is open, and the settings screen has Map, Parts and "Back to a path"
   buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
-  when held; Circle closes. The parts list: L1/R1 change tab, Triangle tunes up, Square plays the build,
-  left/right jump between a tab's subcategories (shown as a strip under the tabs; landing on the fitted part), or move
-  along a row of choices (lacing) for Cross to pick, L2/R2 step through rigs, R3 switches free build. With a controller
+  when held; Circle closes. The parts list is a grid of picture tiles (Finn, 2026-12-18: "little boxes of the items... like
+  Borderlands"), three across; headings, notes, lacing, sliders, supplies and jobs span the width. Pictures are drawn once
+  per part by `src/thumbs.js` (frames side on, as the bike draws them) a few a frame, nearest the highlight first; a card
+  under the grid gives the highlighted or hovered tile's whole name and notes. The d-pad moves round the grid, L1/R1 change
+  tab, L2/R2 jump between a tab's subcategories (shown as a strip under the tabs; landing on the fitted part), left/right
+  move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 puts on the next
+  rig. Free build is a checkbox on the settings screen (and in the panel). With a controller
   connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
   The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls fast (up to 30 rows/s);
   the bar shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
