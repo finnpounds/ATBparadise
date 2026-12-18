@@ -1,4 +1,4 @@
-// Things to do off the bike: disc golf, the biathlon range, and coffee outside. While one is going the
+// Things to do off the bike: disc golf, mini golf, the biathlon range, and coffee outside. While one is going the
 // bike waits (main.js stops riding it) and this file moves the camera, reads the aim and draws the HUD.
 //
 // Aiming is the same everywhere: left/right (A D, or the left stick) turns, up/down (W S, or the stick)
@@ -6,7 +6,8 @@
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import * as THREE from 'three';
 import * as world from './world.js';
-import { HOLES, COURSE_PAR, RANGE, KENDAMA, CAFE, LOST, viewAt } from './venues.js';
+import { HOLES, COURSE_PAR, RANGE, KENDAMA, CAFE, LOST, MINIGOLF, viewAt } from './venues.js';
+import { GOLF, GOLF_PAR, BALL_R, CUP_R, METER_SWEEP, heightAt, surface, inside, crankBar, ballAt, hit as putt, roll, play } from './minigolf.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
 import { launch, step, sightIn, passBy, basket, BASKET } from './throws.js';
 import { COFFEE_LASTS } from './economy.js';
@@ -99,6 +100,75 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // A few tiles left face down on the table, and a short line of them.
     for (let k = 0; k < 6; k++) put(new THREE.BoxGeometry(0.05, 0.012, 0.1), 0xf4efe2, x - fwdX * 0.05 + fwdZ * (k - 2.5) * 0.06, y + 0.766, z - fwdZ * 0.05 - fwdX * (k - 2.5) * 0.06).rotation.y = facing;
   }
+  // ---- Mini golf: nine felt lanes on timber decks, railed, each with its tee mat, cup and flag. ----
+  const golfAt = (i, u, v, lift = 0) => { const [x, z] = MINIGOLF.toWorld(i, u, v); return new THREE.Vector3(x, MINIGOLF.holes[i].y + heightAt(GOLF[i], u, v) + lift, z); };
+  const cranks = [];
+  if (MINIGOLF) GOLF.forEach((h, i) => {
+    const g = new THREE.Group(), deck = MINIGOLF.holes[i], [ox, oz] = MINIGOLF.toWorld(i, 0, 0);
+    g.position.set(ox, deck.y, oz);
+    g.rotation.y = MINIGOLF.yaw;
+    scene.add(g);
+    // The deck: the outline cut from timber, down to the lowest ground under it.
+    const shape = new THREE.Shape(h.outline.map(([u, v]) => new THREE.Vector2(u, -v))), depth = deck.y - deck.low + 0.2;
+    const base = put(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -depth - 0.01, 0), 0x7a5a3a, 0, 0, 0, g);
+    base.castShadow = false; base.receiveShadow = true;
+    // The felt, in 10 cm squares following the bumps: green, sand or water.
+    const C = 0.1, pos = [], col = [], tint = { felt: new THREE.Color(0x2f8f4e), sand: new THREE.Color(0xd9c48a), water: new THREE.Color(0x3b82c4) };
+    for (let u = h.min[0]; u < h.max[0] - 1e-6; u += C) for (let v = h.min[1]; v < h.max[1] - 1e-6; v += C) {
+      const cu = u + C / 2, cv = v + C / 2;
+      if (!inside(h, cu, cv)) continue;
+      const kind = surface(h, cu, cv), sink = kind === 'water' ? -0.006 : 0, y = (a, b) => heightAt(h, a, b) + sink;
+      const c = tint[kind].clone().offsetHSL(0, 0, ((Math.floor(u / C) + Math.floor(v / C)) % 2) * 0.012);
+      for (const [a, b] of [[u, v], [u, v + C], [u + C, v], [u + C, v], [u, v + C], [u + C, v + C]]) { pos.push(a, y(a, b), b); col.push(c.r, c.g, c.b); }
+    }
+    const fg = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    fg.computeVertexNormals();
+    const felt = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    felt.receiveShadow = true;
+    g.add(felt);
+    // The rails, 10 cm of timber along every edge and wall.
+    for (const [[au, av], [bu, bv]] of h.rails) {
+      const len = Math.hypot(bu - au, bv - av), low = Math.min(heightAt(h, au, av), heightAt(h, bu, bv));
+      put(new THREE.BoxGeometry(len + 0.07, 0.11, 0.07), 0xa07a4f, (au + bu) / 2, low + 0.035, (av + bv) / 2, g).rotation.y = Math.atan2(-(bv - av), bu - au);
+    }
+    // The tee mat, with a pip for each hole number; the cup and its flag.
+    put(new THREE.BoxGeometry(0.34, 0.012, 0.34), 0x1d4d30, h.tee[0], heightAt(h, ...h.tee) + 0.004, h.tee[1], g);
+    for (let k = 0; k <= i; k++) put(new THREE.BoxGeometry(0.025, 0.014, 0.025), 0xffffff, h.tee[0] + (k % 5 - 2) * 0.05, heightAt(h, ...h.tee) + 0.006, h.tee[1] - 0.12 + Math.floor(k / 5) * 0.05, g);
+    const cy = heightAt(h, ...h.cup);
+    put(new THREE.CircleGeometry(CUP_R, 18).rotateX(-Math.PI / 2), 0x0d0d0d, h.cup[0], cy + 0.003, h.cup[1], g);
+    put(new THREE.RingGeometry(CUP_R, CUP_R + 0.012, 18).rotateX(-Math.PI / 2), 0xf4f4f4, h.cup[0], cy + 0.004, h.cup[1], g);
+    put(new THREE.CylinderGeometry(0.006, 0.006, 0.75, 5), 0xf4f4f4, h.cup[0], cy + 0.375, h.cup[1], g);
+    put(new THREE.BoxGeometry(0.004, 0.11, 0.17), 0xfacc15, h.cup[0], cy + 0.69, h.cup[1] + 0.085, g);
+    // Old tyres lying flat: the bumpers.
+    for (const y of h.tyres ?? []) {
+      put(new THREE.TorusGeometry(y.r - 0.055, 0.055, 8, 20).rotateX(Math.PI / 2), 0x1e1e1e, y.u, heightAt(h, y.u, y.v) + 0.055, y.v, g);
+      put(new THREE.CylinderGeometry(y.r - 0.1, y.r - 0.1, 0.02, 16), 0x9aa0a6, y.u, heightAt(h, y.u, y.v) + 0.03, y.v, g);   // the rim's well
+    }
+    // The crank: a bar across the lane on a post, with a chainring over it, turning.
+    if (h.crank) {
+      const c = h.crank, k = new THREE.Group();
+      k.position.set(c.u, heightAt(h, c.u, c.v), c.v);
+      put(new THREE.CylinderGeometry(c.hub, c.hub, 0.24, 10), 0x5b6066, 0, 0.12, 0, k);
+      put(new THREE.BoxGeometry(2 * c.len, 0.05, 0.04), 0xc9ced4, 0, 0.04, 0, k);
+      for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.05, 0.03, 0.11), 0x2b2b2b, s * (c.len - 0.03), 0.08, 0, k);   // pedals on the ends
+      put(new THREE.CylinderGeometry(0.32, 0.32, 0.012, 32), 0x8b9096, 0, 0.24, 0, k);
+      put(new THREE.CylinderGeometry(0.12, 0.12, 0.016, 5), 0x3b3f44, 0, 0.25, 0, k);
+      g.add(k);
+      cranks.push({ i, mesh: k });
+    }
+    // The culvert: a pipe's mouth in the felt, and its other end coming up past the wall.
+    if (h.pipe) {
+      const p = h.pipe, py = heightAt(h, p.u, p.v);
+      put(new THREE.CircleGeometry(p.r, 18).rotateX(-Math.PI / 2), 0x0d0d0d, p.u, py + 0.003, p.v, g);
+      put(new THREE.CylinderGeometry(p.r + 0.025, p.r + 0.025, 0.05, 18, 1, true), 0x8b9096, p.u, py + 0.02, p.v, g).material.side = THREE.DoubleSide;
+      const out = put(new THREE.CylinderGeometry(0.075, 0.075, 0.3, 14, 1, true), 0x8b9096, p.out[0] - Math.sin(p.yaw) * 0.2, heightAt(h, ...p.out) + 0.06, p.out[1] - Math.cos(p.yaw) * 0.2, g);
+      out.rotation.set(Math.PI / 2, p.yaw, 0, 'YXZ');
+      out.material.side = THREE.DoubleSide;
+    }
+  });
+  // The cranks turn on the course's clock, which the ball's maths uses too.
+  let golfClock = 0;
+  const spinCranks = () => cranks.forEach(({ i, mesh }) => { const [[au, av], [bu, bv]] = crankBar(GOLF[i], golfClock); mesh.rotation.y = Math.atan2(-(bv - av), bu - au); });
   const setCans = up => cans.forEach((c, i) => { const [x, y, z] = RANGE.cans[i]; c.position.set(x, y + 0.06, z); c.rotation.set(0, 0, 0); c.userData.down = !up; c.userData.fall = 0; c.userData.v = null; c.userData.rest = false; });
 
   // A beam of light over the basket being played, so it can be found from the tee.
@@ -117,6 +187,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   put(new THREE.CylinderGeometry(0.045, 0.04, 0.6, 6).translate(0, -0.3, 0), 0x2f6fa8, 0, 0, 0, arm);
   const held = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), 0xf2c531, 0, -0.62, 0.05, arm);   // a disc, or the slingshot's pouch
   me.add(arm);
+  // A putter for mini golf, from the hand down to the ball 35 cm in front of the feet.
+  const putter = new THREE.Group();
+  put(new THREE.CylinderGeometry(0.009, 0.009, 0.83, 6), 0x9aa0a6, 0, -0.975, 0.175, putter).rotation.x = -0.437;
+  put(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 6), 0x1e1e1e, 0, -0.66, 0.03, putter).rotation.x = -0.437;   // the grip
+  put(new THREE.BoxGeometry(0.03, 0.03, 0.1), 0x3b3f44, 0, -1.35, 0.35, putter);
+  putter.visible = false;
+  arm.add(putter);
+  const golfBall = put(new THREE.SphereGeometry(BALL_R, 12, 8), 0xffffff, 0, 0, 0);
+  golfBall.visible = false;
   // The kendama, at real size, in the hand's frame (kendama.js): the ken spike up with the hand at 0, the
   // sarado across it 5 cm up (big cup to the left), the base cup at the bottom; the tama with its hole.
   const kd = new THREE.Group(), kenG = new THREE.Group(), tamaG = new THREE.Group();
@@ -200,6 +279,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     shoot: ['A D W S or the mouse aim · hold Space or a mouse button to draw all the way, let go with the reticle on the can · Esc gives up', 'Left stick aim · hold ✕ or R2, or pull the right stick down, to draw all the way; let go with the reticle on the can · ◯ gives up'],
     kendama: ['Hold Space to bend, let go to pull · A D W S pick the cup or spike · Space again to catch · F or 2 swaps grip, or puts it down · Esc back on the bike',
       'Hold ✕ to bend, let go to pull · stick picks the cup or spike · ✕ again to catch · △ swaps grip, or puts it down · ◯ back on the bike'],
+    golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc puts the club down, or gives up · 2 looks over the hole · R shot guide',
+      'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ puts the club down, or gives up · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
   };
@@ -212,6 +293,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const speed = () => Math.hypot(bike.vx, bike.vz);
   const near = ([x, z], r) => Math.hypot(x - bike.x, z - bike.z) < r;
   const teeHere = () => HOLES.findIndex(h => near(h.tee, 4));
+  // The mini golf tee nearest the bike, within 3 m of it, or -1.
+  const golfTeeHere = () => {
+    if (!MINIGOLF) return -1;
+    let best = -1, d = 3;
+    GOLF.forEach((h, i) => { const [x, z] = MINIGOLF.toWorld(i, ...h.tee), e = Math.hypot(x - bike.x, z - bike.z); if (e < d) { d = e; best = i; } });
+    return best;
+  };
 
   // Gets off the bike and stands at (x, z) facing yaw.
   function stand(x, z, yaw) {
@@ -229,6 +317,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   function getOn() {
     if (mode?.kind === 'shoot') endShooting();
+    if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = false;
     hideDisc();
     cue.style.display = 'none';
@@ -329,15 +418,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     showCard(false);
   }
   function showCard(final) {
-    const holes = HOLES.map((h, i) => i).slice(mode.first), cell = 'padding:3px 7px;text-align:center;min-width:18px;';
+    const golf = mode.kind === 'golf', HOLES_ = golf ? GOLF : HOLES, bests = golf ? state.golfHoles : state.discHoles, bestRound = golf ? state.golfBest : state.discBest;
+    const holes = HOLES_.map((h, i) => i).slice(mode.first), cell = 'padding:3px 7px;text-align:center;min-width:18px;';
     const colour = (n, par) => n == null ? '' : n === 1 ? 'background:#ca8a04;' : n < par ? 'background:#15803d;border-radius:50%;' : n === par ? '' : n === par + 1 ? 'background:#c2410c;' : 'background:#991b1b;';
     const row = (name, f, total) => `<tr><td style="${cell}text-align:left;opacity:.8">${name}</td>${holes.map(i => f(i)).join('')}<td style="${cell}border-left:1px solid #666">${total}</td></tr>`;
-    const mine = mode.strokes, total = mine.reduce((a, b) => a + b, 0), par = holes.slice(0, mine.length).reduce((n, i) => n + HOLES[i].par, 0), vs = total - par;
+    const mine = mode.strokes, total = mine.reduce((a, b) => a + b, 0), par = holes.slice(0, mine.length).reduce((n, i) => n + HOLES_[i].par, 0), vs = total - par;
     card.innerHTML = `<table style="border-collapse:collapse">`
       + row('Hole', i => `<td style="${cell}opacity:.8">${i + 1}</td>`, 'Tot')
-      + row('Par', i => `<td style="${cell}opacity:.8">${HOLES[i].par}</td>`, holes.reduce((n, i) => n + HOLES[i].par, 0))
-      + row('You', i => { const n = mine[i - mode.first]; return `<td style="${cell}${colour(n, HOLES[i].par)}">${n ?? '·'}</td>`; }, `${total} <span style="opacity:.75">(${vs === 0 ? 'E' : vs > 0 ? '+' + vs : vs})</span>`)
-      + row('Best', i => `<td style="${cell}opacity:.6">${state.discHoles?.[i] ?? '·'}</td>`, state.discBest ?? '·')
+      + row('Par', i => `<td style="${cell}opacity:.8">${HOLES_[i].par}</td>`, holes.reduce((n, i) => n + HOLES_[i].par, 0))
+      + row('You', i => { const n = mine[i - mode.first]; return `<td style="${cell}${colour(n, HOLES_[i].par)}">${n ?? '·'}</td>`; }, `${total} <span style="opacity:.75">(${vs === 0 ? 'E' : vs > 0 ? '+' + vs : vs})</span>`)
+      + row('Best', i => `<td style="${cell}opacity:.6">${bests?.[i] ?? '·'}</td>`, bestRound ?? '·')
       + `</table>${final ? `<div style="text-align:center;margin-top:6px">${final}</div>` : ''}`;
     card.style.display = 'block';
     clearTimeout(cardTimer);
@@ -1001,6 +1091,171 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.table?.frame(dt, { x: aim.x, held: aim.a });
   }
 
+  // ---- Mini golf (minigolf.js has the holes and the ball). As in Finn's Tiki Golf: aim with the stick (tilt it
+  // further to turn faster, L1 or Q held for fine aim, d-pad for 1° steps), then ✕ or Space starts the power
+  // meter running up and down and the golfer's backswing follows it; ✕ again hits at that power, ◯ or Esc puts
+  // the club down. The aim is fixed while the meter runs. A notch on the bar marks the last shot's power. △ or 2
+  // looks over the whole hole; □ or R turns the shot guide (the first bounces at the meter's power) on and off.
+  // Water costs a stroke and the ball goes back where it was hit from; at par + 3 the ball is picked up.
+  const notch = document.createElement('div');
+  Object.assign(notch.style, { position: 'absolute', top: '-3px', bottom: '-3px', width: '3px', marginLeft: '-1px', background: '#fff', boxShadow: '0 0 0 1px #000', display: 'none' });
+  bar.append(notch);
+  const golfPath = line(80, 0xfacc15, 0.9, true);
+  function startGolf(first) {
+    const [x, z] = MINIGOLF.toWorld(first, GOLF[first].tee[0], -1.6);
+    park(x, z);
+    getOff('golf', { first, hole: first, strokes: [], n: 0, wait: 0, next: null, said: '', meter: null, last: null, over: false, wasA: true, wasB: true, wasS: true, step: 0 });
+    state.golfGuide ??= true;
+    toGolfHole();
+    toast(`Mini golf: ${GOLF.length - first} hole${GOLF.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${GOLF_PAR}`}. Aim, then ✕ or Space starts the meter and again hits.`, 6);
+  }
+  function toGolfHole() {
+    const h = GOLF[mode.hole];
+    mode.ball = ballAt(h, h.tee);
+    mode.n = 0;
+    mode.yaw = Math.atan2(h.cup[0] - h.tee[0], h.cup[1] - h.tee[1]);
+    mode.meter = null;
+    mode.said = '';
+    mode.key = null;
+    golfBall.visible = me.visible = putter.visible = true;
+    held.visible = false;
+    snap = true;
+    if (!cardTimer) card.style.display = 'none';
+  }
+  function golfHoled(n, how) {
+    const h = GOLF[mode.hole], diff = n - h.par;
+    mode.strokes.push(n);
+    (state.golfHoles ??= {})[mode.hole] = Math.min(state.golfHoles[mode.hole] ?? Infinity, n);
+    toast(`${how ? how + ' ' : ''}${h.name}: ${n} stroke${n > 1 ? 's' : ''}. ${n === 1 ? 'Hole in one' : word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
+    if (n === 1) earn(3, 'Hole in one!');
+    else if (diff < 0) earn(1, 'Under par.');
+    mode.wait = 2.4;
+    mode.next = mode.hole + 1 < GOLF.length ? 'hole' : 'done';
+    showCard(false);
+  }
+  function finishGolf() {
+    const total = mode.strokes.reduce((a, b) => a + b, 0), par = GOLF.slice(mode.first).reduce((n, h) => n + h.par, 0), vs = total - par;
+    const full = mode.first === 0, best = state.golfBest;
+    const said = `${total} strokes, ${vs === 0 ? 'level par' : vs > 0 ? `${vs} over par` : `${-vs} under par`}`;
+    if (full) {
+      state.golfBest = Math.min(best ?? Infinity, total);
+      earn(best == null ? 5 : total < best ? 3 : 1, `Mini golf round: ${said}.${best == null ? '' : total < best ? ' A new best.' : ` Your best is ${best}.`}`);
+    } else toast(`Done: ${said}. Start from hole 1 for a round that counts.`, 6);
+    showCard(full ? (best == null || total < best ? 'A new best round!' : `Round done. Best ${state.golfBest}.`) : 'Start from hole 1 for a round that counts.');
+    const [x, z] = MINIGOLF.toWorld(mode.hole, GOLF[mode.hole].tee[0], -1.6);
+    park(x, z);
+    getOn();
+  }
+  const meterPower = m => { const u = (m.t / METER_SWEEP) % 2; return u <= 1 ? u : 2 - u; };
+  function golfFrame(dt, aim) {
+    const i = mode.hole, h = GOLF[i], ball = mode.ball, deg = Math.PI / 180;
+    golfClock += dt;
+    spinCranks();
+    const tap = (key, now) => { const was = mode[key]; mode[key] = now; return now && !was; };
+    const pressA = tap('wasA', aim.held), pressB = tap('wasB', aim.b), pressS = tap('wasS', aim.style);
+    if (pressB) mode.over = !mode.over;
+    if (pressS) { state.golfGuide = !state.golfGuide; toast(`Shot guide ${state.golfGuide ? 'on' : 'off'}.`, 1.5); }
+    const sounds = { rail: () => sound.rail(Math.hypot(ball.vu, ball.vv) / 2), crank: () => sound.clank(), tyre: () => sound.boing(), lip: () => sound.tock(), pipe: () => sound.whoosh(), out: () => sound.whoosh(), water: () => sound.splash(), cup: () => sound.cup() };
+    if (mode.wait > 0) {
+      bar.style.display = 'none';
+      if ((mode.wait -= dt) <= 0) {
+        if (mode.next === 'done') return finishGolf();
+        mode.hole++; mode.next = null;
+        mode.over = false;
+        toGolfHole();
+        return;
+      }
+    } else if (ball.state === 'roll' || ball.state === 'pipe') {
+      let played = 0;
+      for (const e of roll(ball, h, dt, golfClock)) if (sounds[e] && played++ < 3) sounds[e]();
+      if (ball.state === 'holed') { golfHoled(mode.n); }
+      else if (ball.state === 'water') {
+        mode.n++;
+        mode.said = 'in the water: one stroke penalty';
+        toast('In the water: one stroke penalty. Play again from where you hit it.', 3);
+        Object.assign(ball, { u: ball.rest[0], v: ball.rest[1], vu: 0, vv: 0, state: 'rest' });
+      }
+      if (ball.state === 'rest') {
+        mode.key = null;
+        const left = Math.hypot(h.cup[0] - ball.u, h.cup[1] - ball.v);
+        if (!mode.said.startsWith('in the water')) mode.said = `${(Math.hypot(ball.u - ball.rest[0], ball.v - ball.rest[1])).toFixed(1)} m, ${left.toFixed(1)} m left`;
+        if (mode.n >= h.par + 3) golfHoled(h.par + 3, 'Picked up.');
+        else mode.yaw = Math.atan2(h.cup[0] - ball.u, h.cup[1] - ball.v);   // a fresh aim, straight at the cup
+      }
+    } else if (ball.state === 'rest') {
+      // Aiming, or the meter running.
+      if (!mode.meter) {
+        const fine = aim.tilt ? 0.1 : 1;
+        if (aim.dpx) {                                // d-pad: a degree a press (a tenth with fine), repeating when held
+          mode.step -= dt;
+          if (mode.dpx !== aim.dpx) { mode.step = 0.35; mode.yaw += aim.dpx * deg * fine; }
+          else if (mode.step <= 0) { mode.step = 0.04; mode.yaw += aim.dpx * deg * fine; }
+        } else mode.yaw += aim.x * Math.abs(aim.x) * dt * 1.4 * fine;
+        mode.dpx = aim.dpx;
+        if (pressA) { mode.meter = { t: 0 }; mode.over = false; }
+      } else {
+        mode.meter.t += dt;
+        if (pressA) {
+          const power = meterPower(mode.meter);
+          mode.meter = null;
+          mode.last = power;
+          mode.n++;
+          putt(ball, mode.yaw, power);
+          mode.swing = 0.3;
+          mode.said = '';
+          sound.putt(power);
+        }
+      }
+    }
+    // The golfer at the ball, side on, the putter's head behind it; the backswing follows the meter.
+    const W = MINIGOLF.yaw + mode.yaw, F = [Math.sin(W), Math.cos(W)], P = [-Math.cos(W), Math.sin(W)];
+    const at = golfAt(i, ball.u, ball.v);
+    if (ball.state !== 'roll' && ball.state !== 'pipe' || !mode.base) mode.base = at.clone();
+    const b = mode.base;
+    me.position.set(b.x - 0.24 * F[0] - 0.35 * P[0], b.y, b.z - 0.24 * F[1] - 0.35 * P[1]);
+    me.rotation.y = W - Math.PI / 2;
+    if (mode.meter) arm.rotation.z = -meterPower(mode.meter) * 0.75;
+    else if (mode.swing > 0) { mode.swing -= dt; arm.rotation.z = 0.35 * Math.sin((1 - mode.swing / 0.3) * Math.PI / 2); }
+    else arm.rotation.z *= 0.9;
+    golfBall.visible = ball.state !== 'pipe';
+    golfBall.position.copy(ball.state === 'holed' ? golfAt(i, ...h.cup, -0.04) : golfAt(i, ball.u, ball.v, BALL_R));
+    // The bar: the meter, and a notch at the last shot's power.
+    const aiming = ball.state === 'rest' && mode.wait <= 0;
+    bar.style.display = aiming ? 'block' : 'none';
+    bar.style.bottom = '170px';
+    fill.style.width = `${(mode.meter ? meterPower(mode.meter) : 0) * 100}%`;
+    notch.style.display = mode.last != null ? 'block' : 'none';
+    notch.style.left = `${(mode.last ?? 0) * 100}%`;
+    // The shot guide: the ball's way for the first two bounces (or a second and a half) at the meter's power,
+    // or the last shot's power before it runs. Worked out again at most ten times a second.
+    if (aiming && state.golfGuide) {
+      const power = mode.meter ? meterPower(mode.meter) : mode.last ?? 0.35;
+      mode.since = (mode.since ?? 0) + dt;
+      const key = `${mode.yaw.toFixed(4)} ${power.toFixed(2)} ${ball.u.toFixed(3)} ${ball.v.toFixed(3)}`;
+      if (key !== mode.key && mode.since > 0.1) {
+        mode.key = key; mode.since = 0;
+        const { pts } = play(h, [ball.u, ball.v], mode.yaw, power, golfClock, { path: true, stopAt: 2, maxLen: 60 });
+        setLine(golfPath, pts.map(([u, v]) => golfAt(i, u, v, 0.02).toArray()));
+      }
+      golfPath.visible = true;
+    } else golfPath.visible = false;
+    // The camera: low behind the ball looking down the aim, following it while it rolls; △ looks over the hole.
+    const look2 = golfAt(i, ball.u + Math.sin(mode.yaw) * 1.4, ball.v + Math.cos(mode.yaw) * 1.4);
+    if (mode.over) {
+      const mid = golfAt(i, (h.min[0] + h.max[0]) / 2, (h.min[1] + h.max[1]) / 2), len = h.max[1] - h.min[1];
+      const fx = Math.sin(MINIGOLF.yaw), fz = Math.cos(MINIGOLF.yaw);
+      follow(mid.x - fx * len * 0.55, mid.y + len * 0.75, mid.z - fz * len * 0.55, mid, dt);
+    } else if (ball.state === 'roll' || ball.state === 'pipe') {
+      const g = golfBall.position;
+      follow(g.x - F[0] * 1.9 + P[0] * 0.4, g.y + 1.1, g.z - F[1] * 1.9 + P[1] * 0.4, g, dt);
+    } else follow(at.x - F[0] * 1.9 + P[0] * 0.8, at.y + 1.1, at.z - F[1] * 1.9 + P[1] * 0.8, look2, dt);   // over the shoulder on the far side from the golfer
+    const left = Math.hypot(h.cup[0] - ball.u, h.cup[1] - ball.v);
+    const sofar = mode.strokes.reduce((a, b) => a + b, 0) - GOLF.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
+    panel.textContent = `Mini golf · hole ${i + 1} of ${GOLF.length}, ${h.name} · par ${h.par} · ${h.blurb}`
+      + `\n${mode.next ? 'Holed' : `Stroke ${mode.n + 1}`} · ${left.toFixed(1)} m to the cup · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`
+      + `${mode.meter ? ` · power ${Math.round(meterPower(mode.meter) * 100)}%` : ''}${mode.said ? ` · last: ${mode.said}` : ''}`;
+  }
+
   // ---- The start card: what can be done at this spot, one button each, or back on the bike. ----
   const menuEl = document.createElement('div');
   Object.assign(menuEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 22px', borderRadius: '14px',
@@ -1070,6 +1325,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (mode || run || speed() > 6) return '';
       const t = teeHere();
       if (t >= 0) return 'disc golf';
+      if (golfTeeHere() >= 0) return 'mini golf';
       if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5)) return 'kendama';
       if (RANGE && near(RANGE.mat, 5)) return 'slingshot range';
       if (near([CAFE.x, CAFE.z], 5)) return 'dominoes';
@@ -1084,6 +1340,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         openMenu(`Disc golf · hole ${t + 1} of ${HOLES.length}`, [
           { label: t ? `Play from hole ${t + 1}` : `Play the course (par ${COURSE_PAR})`, note: state.discBest ? `Best round ${state.discBest}` : 'Pull back, tip to curve, flick to throw', go: () => startRound(t) },
           ...(t ? [{ label: 'Play the whole course from hole 1', note: 'Only a full round counts as a best', go: () => { const h = HOLES[0]; park(h.tee[0] + 1, h.tee[1]); startRound(0); } }] : [])]);
+        return true;
+      }
+      const g = golfTeeHere();
+      if (g >= 0) {
+        openMenu(`Mini golf · hole ${g + 1} of ${GOLF.length}, ${GOLF[g].name}`, [
+          { label: g ? `Play from hole ${g + 1}` : `Play the course (par ${GOLF_PAR})`, note: state.golfBest ? `Best round ${state.golfBest}` : 'Aim, ✕ or Space starts the meter, again to hit', go: () => startGolf(g) },
+          ...(g ? [{ label: 'Play all nine from hole 1', note: 'Only a full round counts as a best', go: () => startGolf(0) }] : [])]);
         return true;
       }
       if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5)) {
@@ -1122,6 +1385,14 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         getOn();
         return true;
       }
+      if (mode.kind === 'golf') {
+        if (mode.meter) { mode.meter = null; arm.rotation.z = 0; return true; }   // only put the club down
+        const [x, z] = MINIGOLF.toWorld(mode.hole, GOLF[mode.hole].tee[0], -1.6);
+        park(x, z);
+        toast('Mini golf round given up.');
+        getOn();
+        return true;
+      }
       if (mode.kind === 'shoot') run = null;
       if (mode.kind === 'disc') park(me.position.x + 1.5, me.position.z);
       toast(mode.kind === 'disc' ? 'Round given up.' : mode.kind === 'shoot' ? (run ? 'Biathlon given up.' : 'Practice over.') : mode.kind === 'kendama' ? 'Kendama back in the bag.' : 'Packed up the stove.');
@@ -1130,6 +1401,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     },
     // Every frame while riding: the biathlon clock and the flag. Returns words for the HUD, or ''.
     ride(dt) {
+      golfClock += dt;
+      if (MINIGOLF && near([MINIGOLF.x, MINIGOLF.z], 120)) spinCranks();
       LOST.forEach((l, i) => {                     // a lost disc in the rough: ride over it to pick it up
         if (gear.lost.includes(i) || !near([l.x, l.z], 1.8)) return;
         const id = LOST_DISCS[i];
@@ -1154,6 +1427,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       help.style.display = help.textContent ? 'block' : 'none';
       if (mode.kind === 'menu') menuFrame(dt, aim);
       else if (mode.kind === 'disc') discFrame(dt, aim);
+      else if (mode.kind === 'golf') golfFrame(dt, aim);
       else if (mode.kind === 'shoot') shootFrame(dt, aim);
       else if (mode.kind === 'kendama') kendamaFrame(dt, aim);
       else if (mode.kind === 'dominoes') dominoesFrame(dt, aim);
@@ -1164,6 +1438,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     marks(full) {
       const out = [];
       HOLES.forEach((h, i) => { if (i === 0) out.push({ x: h.tee[0], z: h.tee[1], color: '#16a34a', icon: '🥏', label: full && `Disc golf, ${HOLES.length} holes${state.discBest ? ` (best ${state.discBest})` : ''}` }); });
+      if (MINIGOLF) out.push({ x: MINIGOLF.x, z: MINIGOLF.z, color: '#0d9488', icon: '⛳', label: full && `Mini golf, ${GOLF.length} holes, par ${GOLF_PAR}${state.golfBest ? ` (best ${state.golfBest})` : ''}` });
       if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', label: full && `Slingshot range: practice or biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
       if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', label: full && `Kendama by the water (${kendamaDone(state).length}/${TRICKS.length})` });
       out.push({ x: CAFE.x, z: CAFE.z, color: '#7c3aed', icon: '🎲', label: full && `Dominoes at the café${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
@@ -1173,6 +1448,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     spots() {
       const out = [];
       if (HOLES.length) { const h = HOLES[0]; out.push({ x: h.tee[0] - 2, z: h.tee[1], heading: Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), name: 'the disc golf course' }); }
+      if (MINIGOLF) { const [x, z] = MINIGOLF.toWorld(0, GOLF[0].tee[0], -2.5); out.push({ x, z, heading: MINIGOLF.yaw, name: 'the mini golf' }); }
       if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], heading: RANGE.facing + Math.PI / 2, name: 'the biathlon range' });
       out.push({ x: CAFE.x - fwdX * 2.5, z: CAFE.z - fwdZ * 2.5, heading: CAFE.facing, name: 'the café dominoes table' });
       if (KENDAMA) out.push({ x: KENDAMA.x - Math.sin(KENDAMA.facing) * 2, z: KENDAMA.z - Math.cos(KENDAMA.facing) * 2, heading: KENDAMA.facing, name: 'the kendama bench' });
@@ -1183,6 +1459,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     route() {
       if (run && !mode) return { pts: RANGE.route, color: '#ef4444' };
       if (mode?.kind === 'disc') return { pts: [...mode.lie, ...HOLES[mode.hole].basket], color: '#facc15' };
+      if (mode?.kind === 'golf') return { pts: [...MINIGOLF.toWorld(mode.hole, mode.ball.u, mode.ball.v), ...MINIGOLF.toWorld(mode.hole, ...GOLF[mode.hole].cup)], color: '#facc15' };
       return null;
     },
   };

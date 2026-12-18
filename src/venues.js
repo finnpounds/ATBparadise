@@ -2,6 +2,7 @@
 // loaded. Plain data and maths, no rendering, so check.mjs can check them. They are found by
 // searching the map, the same on every load.
 import * as world from './world.js';
+import { GOLF } from './minigolf.js';
 
 const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, height, surfaceAt, blocked, openAt } = world;
 const plain = (x, z) => ['grass', 'rock'].includes(surfaceAt(x, z));     // not water, not a path
@@ -158,6 +159,63 @@ export const CAFE = (() => {
   const cafe = world.BUILDINGS[1], [fx, fz] = world.WORKSHOPS[0].face;   // the town's shops all face the street one way
   const out = (fx ? cafe.w : cafe.d) / 2 + 2.8;
   return { x: cafe.x + fx * out, z: cafe.z + fz * out, facing: Math.atan2(fz, -fx) };
+})();
+
+// ---- Mini golf: the nine holes of minigolf.js side by side on a level-ish plot, their tees along the front
+// with a strip of grass to walk along. The plot is the nearest to town that is clear all over (no trees,
+// water, paths or buildings), within 3 m of level, and away from the other places to play.
+// x, z is the middle of the front edge; yaw the way the lanes run (from tee to cup). Hole i's own frame (u, v)
+// sits at offset ox along the front, and its felt is laid level at y, just above the highest ground under it.
+export const MINIGOLF = (() => {
+  const GAP = 1.1, widths = GOLF.map(h => h.max[0] - h.min[0]);
+  const W = widths.reduce((a, b) => a + b) + GAP * (GOLF.length - 1), L = Math.max(...GOLF.map(h => h.max[1]));
+  let o = -W / 2;
+  const ox = GOLF.map((h, i) => { const at = o - h.min[0]; o += widths[i] + GAP; return at; });
+  // Clear ground on a 4 m grid round the start, worked out as it is asked for.
+  const R = 400, S = 4, N = Math.round(2 * R / S) + 1, ok = new Int8Array(N * N).fill(-1);
+  const okAt = (x, z) => {
+    const i = Math.round((x - SPAWN.x + R) / S), j = Math.round((z - SPAWN.z + R) / S);
+    if (i < 0 || j < 0 || i >= N || j >= N) return false;
+    if (ok[i * N + j] < 0) ok[i * N + j] = clear(SPAWN.x - R + i * S, SPAWN.z - R + j * S) ? 1 : 0;
+    return ok[i * N + j] === 1;
+  };
+  const others = [...HOLES.flatMap(h => [h.tee, h.basket]), ...(RANGE ? [RANGE.mat, RANGE.rail] : []), ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), [CAFE.x, CAFE.z]];
+  const footprint = (x, z, yaw) => {
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw), pts = [];
+    for (let a = -W / 2 - 1; a <= W / 2 + 1.01; a += (W + 2) / Math.ceil((W + 2) / 2.5)) for (let b = -2.5; b <= L + 1.01; b += (L + 3.5) / Math.ceil((L + 3.5) / 2.5)) pts.push([x + rx * a + fx * b, z + rz * a + fz * b]);
+    return pts;
+  };
+  // Spots every 8 m, nearest first; a farther one can only win by being flatter.
+  const spots = [];
+  for (let dx = -R + 40; dx <= R - 40; dx += 8) for (let dz = -R + 40; dz <= R - 40; dz += 8) if (Math.hypot(dx, dz) <= R - 40) spots.push([Math.hypot(dx, dz), SPAWN.x + dx, SPAWN.z + dz]);
+  spots.sort((a, b) => a[0] - b[0]);
+  let best = null;
+  for (const [far, x, z] of spots) {
+    if (best && far / 60 >= best.score) break;
+    if (!okAt(x, z)) continue;
+    if (others.some(([px, pz]) => Math.hypot(px - x, pz - z) < W / 2 + L + 14)) continue;
+    for (let k = 0; k < 8; k++) {
+      const yaw = k * Math.PI / 4, pts = footprint(x, z, yaw);
+      if (!pts.every(p => okAt(...p))) continue;
+      const hs = pts.map(p => height(...p)), range = Math.max(...hs) - Math.min(...hs);
+      if (range > 3) continue;
+      const score = far / 60 + range * 2;
+      if (!best || score < best.score) best = { score, x, z, yaw };
+    }
+  }
+  if (!best) return null;
+  const { x, z, yaw } = best, rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const holes = GOLF.map((h, i) => {
+    let top = -Infinity, low = Infinity;
+    for (let u = h.min[0]; u <= h.max[0] + 0.01; u += 0.5) for (let v = h.min[1]; v <= h.max[1] + 0.01; v += 0.5) {
+      const y = height(x + rx * (ox[i] + u) + fx * v, z + rz * (ox[i] + u) + fz * v);
+      top = Math.max(top, y); low = Math.min(low, y);
+    }
+    return { ox: ox[i], y: top + 0.12, low };
+  });
+  // From hole i's frame to the world: [x, z].
+  const toWorld = (i, u, v) => [x + rx * (holes[i].ox + u) + fx * v, z + rz * (holes[i].ox + u) + fz * v];
+  return { x, z, yaw, width: W, length: L, holes, toWorld };
 })();
 
 // ---- Lost discs: one in the rough beside each of two holes (the third and the fifth, or the last ones
