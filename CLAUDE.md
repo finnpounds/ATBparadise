@@ -57,6 +57,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. Looks only. |
+| `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
+| `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
+| `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/sky.js` | The sun and moon you can see, the stars, and low-poly clouds; all ride with the camera, scaled with the view distance. Looks only; main.js's `skyNow()` drives it. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
@@ -303,6 +306,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   or crashes in any way physics.js already names (over the bars, looped out, washed out, landed sideways) above 2.5 m/s. Rider and bike
   tumble (ragdoll.js) until still (at most 4.5 s; Space or Circle gets up after 1 s), then the bike stands where it fell, stopped.
   physics.js only reports the hit; with the setting off the ride is exactly as before (check.mjs numbers unchanged).
+- Shops, people and story (Finn, 2026-12-18: "missions and story mode... challenges... a bike shop where you can buy newer parts and
+  groupsets, a bike co-op with old parts... more NPC's... ones who want bikes... your own garage"). The town's workshop (`WORKSHOPS[0]`)
+  is a co-op (`kind: 'coop'`): eight used parts from before 2000 (or undated), cheap. A bike shop (`kind: 'shop'`, appended after the
+  sheds) sits in the town's third building on every map: six new parts from 2005 on at 1.5x, and two boxed groupsets (`groupsets()`).
+  The town's fourth building is your garage (`world.GARAGE`): up to six whole bikes kept with their parts (`state.garage`); storing one
+  needs a whole second bike in spare parts (housing, chainring bolts and crank caps are shared). Eight people (`people.js`) stand by
+  sprint gates; six want a build-book kind of bike and buy it from your garage at 0.7x its parts' new worth plus a bonus. The story
+  (`story.js`, 19 steps, 6 chapters) runs by itself from the first load: goals top right, the place marked on the minimap, lines on the
+  found card; counting goals count from the step's start and shrink to what is left on the map. The alleycat (from the co-op's Shop
+  tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:

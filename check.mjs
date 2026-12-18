@@ -1246,6 +1246,79 @@ console.log('\nHandling:');
   expect(before === 0 && pedals.length === 1 && state.got.indexOf(pedals[0]) > state.got.findIndex(g => g.slot === 'saddle') && state.got.length > 3, 'the recently acquired list is wrong');
 }
 
+// The co-op and the bike shop (Finn, 2026-12-18): the co-op's shelf is all old and used, the bike shop's all new (2005 on), with boxed
+// groupsets that unpack into their parts.
+{
+  const { shelf, groupsets, OLD_BEFORE, NEW_FROM } = await import('./src/economy.js');
+  const empty = () => ({ odo: 0, bought: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, {}])) });
+  const shopNo = WORKSHOPS.findIndex(w => w.kind === 'shop'), part = o => PARTS[o.slot].find(q => q.id === o.id);
+  let coopOk = true, shopOk = true, boxes = 0, seen = new Set();
+  for (let r = 0; r < 12; r++) {
+    const st = { ...empty(), odo: r * 4000 + 1 };
+    const c = shelf(0, st), n = shelf(shopNo, st), g = groupsets(shopNo, st);
+    coopOk &&= c.length >= 6 && c.every(o => !(part(o).year >= OLD_BEFORE) && o.condition < 0.81);
+    shopOk &&= n.length >= 4 && n.every(o => part(o).year >= NEW_FROM && o.condition === 1) && g.length === 2 && g.every(o => part(o).year >= NEW_FROM && o.price > 0);
+    boxes += g.length; g.forEach(o => seen.add(o.id));
+  }
+  console.log(`\nCo-op and bike shop: ${WORKSHOPS[0].name} sells old parts (${shelf(0, empty()).map(o => `${part(o).year ?? 'undated'} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...); ${WORKSHOPS[shopNo].name} sells new (${shelf(shopNo, empty()).map(o => `${part(o).year} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...) and ${seen.size} groupsets over 12 restocks (${groupsets(shopNo, empty()).map(o => `${o.id} ${o.price}c`).join(', ')}).`);
+  expect(coopOk && shopOk && shopNo === WORKSHOPS.length - 1, 'the co-op or the bike shop stocks the wrong parts');
+}
+
+// Your garage, the people who want bikes, the story, the challenges and the alleycat (2026-12-18).
+{
+  const G = await import('./src/garage.js'), P = await import('./src/people.js'), S = await import('./src/story.js'), { BOOK } = await import('./src/buildbook.js');
+  // A save with the stock bike and one spare of every part: it can keep the stock bike in the garage and ride out on the spares.
+  // With the parts of the drop-bar tourer rig as well, it can keep the stock bike in the garage and ride out on the tourer.
+  const st = { free: false, caps: 0, kits: 0, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])) };
+  st.owned.shiftHousing = st.owned.brakeHousing = { ...st.owned.brakeHousing, ...st.owned.shiftHousing };
+  const lone = G.spareBike(st).lacking?.length, tourer = normalise(PRESETS['Drop-bar tourer']);
+  for (const s of Object.keys(SLOTS)) if (tourer[s] !== 'none') st.owned[s][tourer[s]] ??= 0.7;
+  const before = JSON.stringify(st.owned), stockName = G.bikeName(st.build);
+  const no = G.store(st), out = st.build, storedParts = st.garage[0]?.parts.length, kept = JSON.stringify(st.owned);
+  const unowned = Object.keys(SLOTS).filter(s => s !== 'paint' && out[s] !== 'none' && !(out[s] in st.owned[s])), sameAsRig = out.frame === tourer.frame && out.bars === tourer.bars;
+  G.swap(st, 0);
+  const back = st.build.frame === STOCK.frame && st.garage[0]?.build.frame === out.frame;
+  G.swap(st, 0);
+  console.log(`\nGarage: the stock bike alone can't leave a spare bike (${lone} slots lacking); with a spare of everything, the ${stockName} is kept (${storedParts} parts) and the ${G.bikeName(out)} rides out, worth ${G.worth(st.garage[0])} caps stored. Swapping round and back leaves the parts as they were: ${JSON.stringify(st.owned) === kept ? 'yes' : 'no'}.`);
+  expect(lone > 0 && !no && !unowned.length && sameAsRig && back && JSON.stringify(st.owned) === kept && kept !== before && G.worth(st.garage[0]) > 0, `the garage does not keep bikes right ${no} ${unowned}`);
+  G.swap(st, 0);
+
+  // People: eight on every map, clear of the trees and the water, every buyer's kind in the build book.
+  const { PEOPLE, BAG } = P;
+  console.log(`People: ${PEOPLE.map(p => `${p.name}${p.kind ? ` (${p.kind.name})` : ''} by the ${p.segment}`).join('; ')}. Pete's bag ${BAG ? Math.round(Math.hypot(BAG.x - P.person('pete').x, BAG.z - P.person('pete').z)) + ' m from him' : 'nowhere'}.`);
+  expect(PEOPLE.length === 8 && PEOPLE.every(p => !blocked(p.x, p.z) && surfaceAt(p.x, p.z) !== 'water' && (p.role !== 'buyer' || BOOK.includes(p.kind))) && BAG && !blocked(BAG.x, BAG.z), 'the people are not all placed');
+
+  // The story, played through by making each step's goal come true; every challenge's test runs.
+  const save = { free: false, caps: 0, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [],
+    plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, tricks: 0 };
+  save.owned.chain[STOCK.chain] = 0.5;
+  const ride = { km: 1, climb: 0 }, said = [];
+  let at = { x: 0, z: 0 }, steps = 0;
+  for (let guard = 0; guard < 80 && S.current(save); guard++) {
+    const out = S.tick(save, at, ride);
+    said.push(...out.filter(e => e.kind === 'say'));
+    steps += out.filter(e => e.kind === 'done').length;
+    const g = S.current(save);
+    if (!g) break;
+    at = g.near ? g.near() : { x: 0, z: 0 };
+    ({ chain: () => { save.owned.chain[STOCK.chain] = 1; }, sprint: () => { save.best.x = 60; }, parcels: () => save.jobsDone.push('a', 'b'),
+      hidden: () => save.known.push(WORKSHOPS.findIndex(w => w.hidden)), modern: () => { const l = PARTS.light.find(q => q.year >= 2005); save.build.light = l.id; save.owned.light[l.id] = 1; },
+      book: () => save.book.push('x'), garage: () => save.garage.push({}), sell: () => { save.sold.x = {}; }, stashes: () => save.found.push(1, 2, 3), summits: () => save.summits.push(0, 1),
+      gold: () => save.golds.push(P.person('mo').segment), tricks: () => { save.tricks += 10; }, alleycat: () => { save.alleycat = { won: 1 }; } })[g.id]?.();
+  }
+  const challenges = S.CHALLENGES.filter(c => { try { c.test(save, {}, ride); return false; } catch { return true; } });
+  console.log(`Story: ${S.STORY.length} steps in ${S.STORY.filter(q => q.chapter).length} chapters, ${said.length} lines said, played through to the end: ${!S.current(save) ? 'yes' : 'no, stuck at ' + S.current(save).id}, paying ${save.caps} caps and ${save.kits} kits. ${S.CHALLENGES.length} challenges.`);
+  expect(!S.current(save) && steps === S.STORY.length && said.length === S.STORY.length + 1 && !challenges.length, 'the story can not be played through');
+
+  // The alleycat: four checkpoints, a time allowed between 3 and 15 minutes, won when they're all taken and you're back.
+  const race = S.planAlleycat({ known: [0] }, () => 0.3), cat = { alleycat: null };
+  let end = '';
+  for (const i of race.stops) end = S.alleycatFrame(cat, race, WORKSHOPS[i], 30);
+  end = S.alleycatFrame(cat, race, WORKSHOPS[0], 1);
+  console.log(`Alleycat: ${race.stops.map(i => WORKSHOPS[i].name).join(', ')}; ${Math.round(S.tour(race.stops))} m round in straight lines, ${Math.floor(race.par / 60)}:${String(race.par % 60).padStart(2, '0')} allowed; ridden in ${race.t} s: ${end}.`);
+  expect(race.stops.length === 4 && race.par > 180 && race.par < 1500 && end === 'won' && cat.alleycat.won === 1, 'the alleycat is wrong');
+}
+
 // A save file: what one browser exports, another reads back the same, and bad files are refused.
 {
   const { exportSaves, readSaveFile, importSaves } = await import('./src/saves.js');
