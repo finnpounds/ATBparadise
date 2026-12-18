@@ -428,7 +428,7 @@ const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
 const settings = createSettings({ bike, sound, actions: {
-  map: () => bigmap.open(), parts: () => openParts(), unstick } });
+  map: () => bigmap.open(), parts: () => openParts(), unstick, free: on => workshop.setFree(on) } });
 window.sound = sound;
 
 // Refit the bike after anything changes: a part, its condition, free build.
