@@ -441,6 +441,9 @@ export function createSound() {
     clack(pitch = 1) { blip({ type: 'triangle', freq: rnd(1500, 1900) * pitch, to: 1100 * pitch, len: 0.05, vol: 0.22 }); blip({ type: 'sine', at: 0.01, freq: 700 * pitch, to: 500 * pitch, len: 0.08, vol: 0.12 }); },   // a kendama ball landing in a wooden cup (smaller cups ring higher)
     tock() { blip({ type: 'sine', freq: rnd(420, 480), to: 260, len: 0.09, vol: 0.3 }); blip({ noise: true, freq: 3000, len: 0.025, vol: 0.12 }); },   // the tama going onto the spike: a duller wooden knock
     whip() { blip({ noise: true, freq: 1800, len: 0.06, vol: 0.14 }); blip({ type: 'sine', freq: 300, to: 120, len: 0.07, vol: 0.12 }); },   // a kendama string snapping taut
+    meow() { blip({ type: 'triangle', freq: rnd(560, 680), to: 900, len: 0.12, vol: 0.1 }); blip({ type: 'triangle', at: 0.11, freq: 900, to: rnd(420, 500), len: 0.3, vol: 0.09 }); },   // a cat saying hello
+    purr() { for (let i = 0; i < 24; i++) blip({ type: 'sawtooth', at: 0.45 + i * 0.045, freq: 70, to: 55, len: 0.035, vol: 0.015 + 0.04 * Math.sin(i / 24 * Math.PI) }); },   // and a purr
+    snort() { blip({ noise: true, freq: 650, len: 0.2, vol: 0.13 }); blip({ noise: true, at: 0.28, freq: 520, len: 0.14, vol: 0.08 }); },   // a deer's alarm snort
     honk() { for (let i = 0; i < 5; i++) blip({ type: 'sawtooth', at: i * 0.13 + Math.random() * 0.05, freq: rnd(330, 420), to: 260, len: 0.16, vol: 0.07 }); },   // geese
     // Mini golf: the putter's tick, the ball off a timber rail (louder the harder), off a tyre, and into the cup.
     putt(hard = 0.5) { blip({ type: 'triangle', freq: 1250, to: 800, len: 0.05, vol: 0.1 + 0.15 * hard }); blip({ noise: true, freq: 4000, len: 0.02, vol: 0.08 }); },
