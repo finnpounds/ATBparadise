@@ -2,7 +2,7 @@
 // each workshop, and the repair stand beside them. All low-poly, built from a few primitives.
 // Every group's origin is on the ground; +z is its front.
 import * as THREE from 'three';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, stem as stemModel, orient } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b;
 const mats = {};
@@ -52,6 +52,11 @@ export function partModel(slot, part) {
   } else if (slot === 'brakes') g.add(brakeSet(part, mat));
   else if (slot === 'saddle') g.add(saddle(part, mat));
   else if (slot === 'hubs') g.add(hub(part, mat, { rear: true }));
+  else if (slot === 'light') {
+    g.add(lamp(part, mat));
+    if (part.mount === 'bar') tube(g, v(-0.06, 0, 0), v(0.06, 0, 0), 0.011, SILVER);    // a stub of bar under it
+    if (part.mount === 'crown') { const d = bottleDynamo(part, mat); d.position.set(0.07, 0, 0); g.add(d); }
+  }
   else if (slot === 'grips') onBar(() => grip(part, mat), 0.02);
   else if (slot === 'stem') {           // stood up as on a 71° head tube, with a stub of bar in it
     const axis = v(0, Math.sin(1.24), -Math.cos(1.24)), sq = v(0, Math.cos(1.24), Math.sin(1.24)), up = part.rise * Math.PI / 180;
@@ -76,6 +81,34 @@ export function partModel(slot, part) {
     for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 5; pts.push(v(Math.cos(a) * 0.08, i * 0.0006, Math.sin(a) * 0.08)); }
     g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, part.beads ? 0.0035 : 0.0028, 6), mat(part.color)));
     tube(g, pts[60], pts[60].clone().add(v(0.05, 0, 0.03)), 0.0008, 0x8d9096);
+  } else if (slot === 'bars') {         // the bar seen from above its clamp: rise, sweep back (drops forward)
+    const c = part.color ?? SILVER, half = Math.min(0.2, (part.width ?? 600) / 3000), rise = (part.rise ?? 0) / 1000, back = part.type === 'drop' ? 0.09 : -0.05;
+    const pts = [v(-half, rise, back), v(-half * 0.45, 0, 0), v(half * 0.45, 0, 0), v(half, rise, back)];
+    for (let i = 0; i < 3; i++) tube(g, pts[i], pts[i + 1], 0.011, c);
+  } else if (slot === 'rotors') g.add(rotor(part, mat));
+  else if (slot === 'headset') {        // the two cups as they sit on a head tube, a locknut (threaded) or top cap (threadless) above
+    const c = part.color ?? SILVER, r = part.size * 0.0127 + 0.007, cup = y => add(g, new THREE.CylinderGeometry(r, r, 0.012, 18), c, [0, y, 0]);
+    cup(0.05); cup(-0.05);
+    tube(g, v(0, -0.044, 0), v(0, 0.044, 0), r * 0.92, 0x55585c);                              // a stub of head tube between them
+    if (part.cups === 'threaded') add(g, new THREE.CylinderGeometry(r * 0.95, r * 0.95, 0.01, 6), c, [0, 0.067, 0]);   // the locknut's flats
+    else {
+      add(g, new THREE.CylinderGeometry(r * 0.9, r, 0.008, 18), c, [0, 0.06, 0]);              // the compression ring's cover
+      add(g, new THREE.CylinderGeometry(r * 0.95, r * 0.95, 0.004, 18), c, [0, 0.07, 0]);     // top cap
+      add(g, new THREE.CylinderGeometry(0.004, 0.004, 0.003, 6), RUBBER, [0, 0.0735, 0]);      // its bolt
+    }
+  } else if (slot === 'ringBolts') {    // five bolts in a row: a sleeve nut and its domed head
+    for (let i = -2; i <= 2; i++) {
+      add(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 10), part.color ?? SILVER, [i * 0.016, 0.006, 0]);
+      add(g, new THREE.CylinderGeometry(0.0055, 0.0065, 0.003, 12), part.color ?? SILVER, [i * 0.016, 0.0135, 0]);
+      add(g, new THREE.CylinderGeometry(0.0022, 0.0022, 0.001, 6), RUBBER, [i * 0.016, 0.0152, 0]);   // the hex socket
+    }
+  } else if (slot === 'crankCaps') {    // a pair, face up
+    for (const x of [-0.016, 0.016]) {
+      add(g, new THREE.CylinderGeometry(0.012, 0.012, 0.005, 18), part.color ?? SILVER, [x, 0.0025, 0]);
+      if (part.style === 'extractor') add(g, new THREE.CylinderGeometry(0.004, 0.004, 0.001, 6), RUBBER, [x, 0.0055, 0]);          // hex for the wrench
+      else if (part.style === 'bolt') for (const k of [0, 1]) add(g, new THREE.BoxGeometry(0.0025, 0.001, 0.008), RUBBER, [x, 0.0055, 0], [0, k * Math.PI / 2, 0]);   // splines for the tool
+      else add(g, new THREE.BoxGeometry(0.014, 0.001, 0.002), RUBBER, [x, 0.0055, 0]);   // a screwdriver slot
+    }
   }
   return g;
 }
@@ -184,7 +217,7 @@ const MAKE = {
     add(g, new THREE.DodecahedronGeometry(0.2), 0x8d8f8a, [0, 0.12, -0.2]);
   },
   // Parts drawn by partMesh.js, laid down on the stump.
-  ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals']
+  ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light']
     .map(slot => [slot, (g, part) => onStump(g, t => lay(t, partModel(slot, part), LIE[slot]))])),
 };
 

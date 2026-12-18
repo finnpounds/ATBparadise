@@ -154,3 +154,15 @@ export function sightIn(pitch, g, dist) {
   }
   return (lo + hi) / 2;
 }
+
+// For a slingshot sighted in at zero metres: how far above a target dist metres out (radians) the middle of
+// the reticle must sit for a full-draw stone to hit it. The reticle draws a mark this far below its middle.
+export function holdover(g, zero, dist) {
+  let lo = -0.1, hi = 0.3;
+  for (let i = 0; i < 18; i++) {
+    const c = (lo + hi) / 2, q = launch('stone', 0, 0, 0, 0, sightIn(c, g, zero), 1, g);
+    while (q.z < dist && !step(q, 1 / 240, nowhere));
+    if (q.y < 0) lo = c; else hi = c;
+  }
+  return (lo + hi) / 2;
+}

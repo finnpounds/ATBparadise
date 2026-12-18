@@ -574,6 +574,24 @@ export const PARTS = {
     { id: 'blackburn-mountain', brand: 'Blackburn', name: 'Mountain rear rack', type: 'rear', carry: 4 },
   ],
 
+  // Lights, for riding after dark (the day and night setting). lumens is roughly what the maker claims (the old
+  // halogens are rated in watts; their lumens here are estimates). beam is how wide the spot spreads, in degrees
+  // either side of straight ahead. tint is the light's colour: warm halogen, bluish HID, white LED. mount: 'bar'
+  // (clamped beside the stem), 'helmet' (on the rider's head: it looks where the body does) or 'crown' (a dynamo
+  // lamp on the fork crown). power: 'battery', or 'dynamo', which only lights while the wheel turns it (no
+  // standlight on a bottle dynamo). style is how it looks. Names and years from memory.
+  light: [
+    { id: 'none', brand: '', name: 'No light', lumens: 0 },
+    { id: 'soubitez-dynamo', brand: 'Soubitez', name: 'bottle dynamo and lamp', year: 1980, lumens: 30, beam: 20, tint: 0xffcf8a, mount: 'crown', power: 'dynamo', style: 'dynamo', color: 0xc4c8cf },
+    { id: 'cateye-hl-500', brand: 'Cateye', name: 'HL-500 halogen', year: 1990, lumens: 40, beam: 16, tint: 0xffd59a, mount: 'bar', power: 'battery', style: 'round', color: 0x1c1c1e },
+    { id: 'petzl-tikka', brand: 'Petzl', name: 'Tikka headlamp', year: 2000, lumens: 60, beam: 30, tint: 0xeef2ff, mount: 'helmet', power: 'battery', style: 'helmet', color: 0x3b6fd0 },
+    { id: 'niterider-digital-pro-12', brand: 'NiteRider', name: 'Digital Pro 12', year: 1995, lumens: 220, beam: 14, tint: 0xffdca8, mount: 'bar', power: 'battery', style: 'bottle', color: 0x1c1c1e },
+    { id: 'light-and-motion-arc', brand: 'Light & Motion', name: 'ARC HID', year: 2005, lumens: 675, beam: 18, tint: 0xdfe8ff, mount: 'bar', power: 'battery', style: 'bottle', color: 0x26262a },
+    { id: 'exposure-joystick', brand: 'Exposure', name: 'Joystick', year: 2010, lumens: 500, beam: 12, tint: 0xf4f6ff, mount: 'helmet', power: 'battery', style: 'helmet', color: 0x26262a },
+    { id: 'lezyne-macro-drive-1100xl', brand: 'Lezyne', name: 'Macro Drive 1100XL', year: 2017, lumens: 1100, beam: 22, tint: 0xf4f6ff, mount: 'bar', power: 'battery', style: 'block', color: 0x1c1c1e },
+    { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 28, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'twin', color: 0x26262a },
+  ],
+
   paint: [
     { id: 'factory', brand: '', name: 'Factory colour', color: null },
     { id: 'olive', brand: '', name: 'Olive', color: 0x4a5a2a },
@@ -779,12 +797,12 @@ for (const c of PARTS.cranks) {
 
 export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Spokes', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
-  ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
+  ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', light: 'Light', paint: 'Paint' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
-export const GROUPS = { bars: ['bars', 'stem', 'headset'], tyres: ['tyres', 'rims', 'spokes', 'hubs'],
+export const GROUPS = { bars: ['bars', 'stem', 'headset', 'light'], tyres: ['tyres', 'rims', 'spokes', 'hubs'],
   drivetrain: ['cranks', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
   brakes: ['brakes', 'rotors', 'levers', 'brakeHousing'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
@@ -807,7 +825,7 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory',
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
-  ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps' };
+  ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none' };
 
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
 // Thumb shifters can't clamp to the Romanceür's drop bars, so it has bar-end shifters here.
@@ -1102,6 +1120,7 @@ export function detail(slot, p, build) {
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],
     pedals: () => [p.year],
     cargo: () => [{ none: null, porteur: 'front rack', basket: 'front basket', rear: 'rear rack' }[p.type]],
+    light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', helmet: 'on the helmet', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
     paint: () => [],
   }[slot === 'shiftHousing' ? 'brakeHousing' : slot];
   return bits().filter(Boolean).join(' · ');

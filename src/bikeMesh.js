@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -256,6 +256,22 @@ export function buildBike(build, { rider = true } = {}) {
       fit('shifters', steer, orient(shifter(sh, mat), d, s < 0), end);
       shifterAt[s] = end.clone();
     }
+  }
+
+  // The light: on the bar beside the stem, or a dynamo lamp on the fork crown with its bottle dynamo
+  // against the tyre. Battery-bottle lights have their battery in the bottle cage. Headlamps go on the rider (below).
+  const light = parts.light;
+  if (light.mount === 'bar') fit('light', steer, lamp(light, mat), clamp.clone().add(v(0.06, 0, 0)));
+  if (light.mount === 'crown') {
+    fit('light', steer, lamp(light, mat), rel(crown).add(v(0, -0.01, 0.018)));
+    const top = rel(crown).add(side(-1)), tip = rel(front).add(side(-1));
+    fit('light', steer, bottleDynamo(light, mat), top.lerp(tip, 0.4).add(v(-0.02, 0, 0.012)));
+  }
+  if (light.style === 'bottle') {
+    const g = part('light', bike), d = dtEnd.clone().sub(bb).normalize(), up = v(0, d.z, -d.y), m = mat(BLACK);
+    const a = along(bb, dtEnd, 0.3).addScaledVector(up, 0.016 * k + 0.036), b = along(bb, dtEnd, 0.62).addScaledVector(up, 0.016 * k + 0.036);
+    tube(g, m, 0.034, a, b, 12);                                                                   // the battery, in the cage
+    tube(g, m, 0.003, b, clamp.clone().add(pivot).add(v(0.06, 0.03, 0)), 5);                         // its cord up to the lamp
   }
 
   // Saddle and post.
@@ -518,6 +534,7 @@ export function buildBike(build, { rider = true } = {}) {
     ball(body, skin, 0.105, head);
     const cap = shape(body, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x2f6b3c), head.clone().add(v(0, 0.012, 0)));
     cap.rotation.x = -0.25;
+    if (light.mount === 'helmet') fit('light', body, lamp(light, mat), head.clone().add(v(0, 0.05, 0.12)));   // a headlamp on the cap
     shape(body, new THREE.BoxGeometry(0.13, 0.012, 0.09), mat(0x2f6b3c), head.clone().add(v(0, 0.03, 0.12)));   // the cap's peak
     const limb = (m, r) => tube(bike, m, r, v(0, 0, 0), v(0, 1, 0));
     limbs = [-1, 1].map(() => ({
@@ -531,7 +548,10 @@ export function buildBike(build, { rider = true } = {}) {
   pedals.forEach(p => { p.userData.keep = true; });
   for (const list of Object.values(slots)) list.forEach(bake);
 
-  bike.userData = { L, slots, rearWheel, frontWheel, steer, crank, pedals, limbs, body, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  let beam = null;
+  const lenses = [];
+  bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
+  bike.userData = { L, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 
@@ -617,5 +637,69 @@ export function poseBike(bike, b, pedalling, dt) {
     const grip = v(gx * cs - gz * sn, L.hand[1] + 0.03, L.pivotZ + gx * sn + gz * cs);
     setTube(limb.arm, onBody(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]), grip);
     limb.hand.position.copy(grip);
+  });
+}
+
+// The rider thrown off in a crash (ragdoll.js): the same shapes and colours as the rider on the bike,
+// each placed every frame from the crash's points. The bike itself is moved with bikeFrame().
+export function buildRagdoll() {
+  const g = new THREE.Group(), mats = {};
+  const mat = color => mats[color] ??= new THREE.MeshLambertMaterial({ color });
+  const shirt = mat(0xd9603b), skin = mat(0xe0b090), shorts = mat(0x2d3a4f), green = mat(0x2f6b3c), o = v(0, 0, 0);
+  const limb = (m, r) => tube(g, m, r, o, v(0, 1, 0));
+  const torso = new THREE.Group();                   // shoulders, hips, head and cap turn with the chest
+  g.add(torso);
+  const parts = {
+    torso, chest: tube(torso, shirt, 0.125, v(0, 0, 0), v(0, 1, 0)),
+    shoulders: ball(torso, shirt, 0.125, o), hips: ball(torso, shorts, 0.13, o),
+    neck: limb(skin, 0.045), head: ball(g, skin, 0.105, o),
+    cap: shape(g, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), green, o),
+    peak: shape(g, new THREE.BoxGeometry(0.13, 0.012, 0.09), green, o),
+    sides: [0, 1].map(() => ({
+      upper: limb(skin, 0.038), fore: limb(skin, 0.038), hand: ball(g, skin, 0.045, o),
+      thigh: limb(shorts, 0.068), shin: limb(skin, 0.045), knee: ball(g, skin, 0.05, o),
+      shoe: shape(g, new THREE.BoxGeometry(0.095, 0.06, 0.26), mat(0x5a3b28), o),
+    })),
+  };
+  parts.shoulders.scale.set(1.35, 0.8, 1);
+  parts.hips.scale.set(1.15, 0.9, 1);
+  g.userData = parts;
+  return g;
+}
+
+// at(name) gives a joint's world position as [x, y, z].
+export function poseRagdoll(g, at) {
+  const P = g.userData, p = name => V(at(name));
+  const pelvis = p('pelvis'), neck = p('neck'), head = p('head');
+  // The chest's axes: up the spine, across the shoulders (to the left), and forward out of the chest.
+  const up = neck.clone().sub(pelvis).normalize();
+  const left = p('shoulderL').sub(p('shoulderR'));
+  left.addScaledVector(up, -left.dot(up)).normalize();
+  const fwd = left.clone().cross(up);
+  P.torso.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd));
+  P.torso.position.copy(pelvis);
+  const local = w => w.clone().sub(pelvis).applyQuaternion(P.torso.quaternion.clone().invert());
+  setTube(P.chest, local(pelvis.clone().addScaledVector(up, 0.01)), local(neck.clone().addScaledVector(up, -0.03)));
+  P.shoulders.position.copy(local(neck.clone().addScaledVector(up, -0.03)));
+  P.hips.position.set(0, 0, 0);
+  setTube(P.neck, neck, head);
+  P.head.position.copy(head);
+  const headUp = head.clone().sub(neck).normalize();
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, headUp, left.clone().cross(headUp)));
+  P.cap.position.copy(head).addScaledVector(headUp, 0.012);
+  P.cap.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(v(1, 0, 0), -0.25));
+  P.peak.position.copy(head).add(v(0, 0.03, 0.12).applyQuaternion(q));
+  P.peak.quaternion.copy(q);
+  ['L', 'R'].forEach((k, i) => {
+    const s = P.sides[i], sh = p('shoulder' + k), el = p('elbow' + k), hand = p('hand' + k), hip = p('hip' + k), knee = p('knee' + k), foot = p('foot' + k);
+    setTube(s.upper, sh, el); setTube(s.fore, el, hand); s.hand.position.copy(hand);
+    setTube(s.thigh, hip, knee); setTube(s.shin, knee, foot); s.knee.position.copy(knee);
+    // The shoe points the way the knee does, square to the shin.
+    const shin = knee.clone().sub(foot).normalize(), toe = knee.clone().sub(hip);
+    toe.addScaledVector(shin, -toe.dot(shin));
+    if (toe.lengthSq() < 1e-6) toe.copy(fwd);
+    toe.normalize();
+    s.shoe.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(shin.clone().cross(toe), shin, toe));
+    s.shoe.position.copy(foot).addScaledVector(toe, 0.04).addScaledVector(shin, -0.02);
   });
 }

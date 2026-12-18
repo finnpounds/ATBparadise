@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 import { createBike, stepBike } from './physics.js';
-import { buildBike, poseBike, disposeBike } from './bikeMesh.js';
+import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
+import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
 import { createMinimap } from './minimap.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
@@ -16,6 +17,7 @@ import { MAP_ID } from './maps.js';
 import { createActivities } from './activities.js';
 import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
+import { createAnimals } from './animals.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear } from './gear.js';
 import { resolve } from './catalogue.js';
@@ -37,7 +39,8 @@ const view = () => VIEWS[state.settings.view] ?? VIEWS.normal;
 scene.fog = new THREE.Fog(SKY, 90 * view(), 280 * view());
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view());   // nothing past the fog gets drawn
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.6));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x667755, 1.6);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d0, 2.4);
 // Rain: streaks that fall in a box around the camera, shown as the shower comes in.
 const RAIN_N = 700, rainPos = new Float32Array(RAIN_N * 6);
@@ -53,6 +56,107 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
+
+// Day and night (a setting, off unless chosen). A day takes 24 minutes, an hour a minute, and runs only
+// while you ride or play. The sun climbs and sets across the sky; after dusk the moon gives a faint blue
+// light, the stars come out and the bike's light (the Light slot) lights the trail. With it off it is
+// always just after noon, as it always was. ?night starts at ten at night with it on (for testing).
+if (/night/.test(location.search)) { state.settings.daynight = true; state.clock = 22; }
+state.clock ??= 9;
+const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a), sky = new THREE.Color();
+const HEMI_DAY = new THREE.Color(0xffffff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x667755), GROUND_NIGHT = new THREE.Color(0x1d2530);
+const SUN_DAY = new THREE.Color(0xfff0d0), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
+const NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-40, 70, -60);
+const stars = (() => {
+  const p = new Float32Array(900 * 3);
+  for (let i = 0; i < 900; i++) {
+    const a = Math.random() * Math.PI * 2, up = 0.08 + Math.random() * 0.92, r = Math.sqrt(1 - up * up);
+    p.set([Math.cos(a) * r * 250, up * 250, Math.sin(a) * r * 250], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+})();
+const moon = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 10), new THREE.MeshBasicMaterial({ color: 0xe9edf6, fog: false, transparent: true }));
+stars.frustumCulled = moon.frustumCulled = false;
+stars.visible = moon.visible = false;
+scene.add(stars, moon);
+// The bike's light: a spot from the lamp's lens (bikeMesh's userData.beam), aimed to meet the ground about
+// a dozen metres ahead (further from a headlamp, which sits higher). Its strength grows with the lamp's
+// lumens, though not in proportion, so a 3000-lumen Betty is not a floodlit stadium; a dynamo lights only
+// as the wheel turns it. It casts shadows (trees, rocks, your own front tyre), and is switched on only after
+// dark, so the day costs nothing.
+const headlamp = new THREE.SpotLight(0xffffff, 0, 40, 0.3, 0.85, 0.8);
+headlamp.shadow.mapSize.set(1024, 1024);
+headlamp.shadow.camera.near = 0.2;
+headlamp.shadow.bias = -0.0008;
+headlamp.position.set(0, 0, 0);   // a SpotLight starts a metre up; this one sits on the lens
+headlamp.visible = false;
+window.headlamp = headlamp;   // for poking at from the browser console
+let darkSaid = false;
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// How dark it is now, 0 (day) to 1 (night), and the sun's height (-1 midnight, 1 noon).
+function daylight() {
+  const h = state.settings.daynight ? state.clock : 12.5, elev = Math.sin((h - 6) / 24 * Math.PI * 2);
+  return { h, elev, day: smooth(-0.35, 0.25, elev), dusk: Math.max(0, 1 - Math.abs(elev + 0.05) / 0.25) };
+}
+const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+function skyNow(dt, going) {
+  if (state.settings.daynight) state.clock = (state.clock + dt / 60) % 24;
+  const { h, elev, day, dusk } = daylight(), night = 1 - day;
+  // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
+  sky.copy(SKY_NIGHT).lerp(SKY_CLEAR, day).lerp(SKY_DUSK, dusk * 0.45);
+  scene.background.copy(sky).lerp(SKY_RAIN.clone().lerp(SKY_NIGHT, night * 0.9), shower * 0.8);
+  scene.fog.color.copy(scene.background);
+  scene.fog.near = (90 - 40 * shower) * view(); scene.fog.far = (280 - 90 * shower) * view();
+  camera.far = 320 * view();
+  hemi.intensity = 1.6 * (0.06 + 0.94 * day);
+  hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
+  hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
+  // The sun swings from the east at dawn to the west at dusk, low and orange near the horizon; at night the
+  // same light is the moon's, high in the south-west and faint.
+  if (day > 0.3) {
+    const turn = (h - 12.5) / 12 * Math.PI * 0.9, lift = Math.max(0.12, elev);
+    const flat = Math.hypot(NOON.x, NOON.z) * (state.settings.daynight ? Math.cos(lift * 0.94) / Math.cos(0.94) : 1);
+    const a = Math.atan2(NOON.z, NOON.x) + (state.settings.daynight ? turn : 0);
+    sun.position.set(bike.x + Math.cos(a) * flat, bike.y + (state.settings.daynight ? NOON.y * Math.sin(lift * 0.94) / Math.sin(0.94) : NOON.y), bike.z + Math.sin(a) * flat);
+    sun.color.copy(SUN_DAY).lerp(SUN_LOW, Math.min(1, dusk * 1.3));
+    sun.intensity = (2.4 - 1.2 * shower) * day * day;
+  } else {
+    sun.position.set(bike.x + MOON_AT.x, bike.y + MOON_AT.y, bike.z + MOON_AT.z);
+    sun.color.copy(MOON);
+    sun.intensity = 0.3 * night * (1 - 0.6 * shower);
+  }
+  sun.target.position.set(bike.x, bike.y, bike.z);
+  stars.visible = moon.visible = night > 0.05;
+  if (stars.visible) {
+    const far = camera.far * 0.8 / 250;
+    stars.position.copy(camera.position); stars.scale.setScalar(far);
+    stars.material.opacity = night * (1 - shower);
+    moon.position.copy(camera.position).addScaledVector(MOON_AT.clone().normalize(), 200 * far);
+    moon.material.opacity = night * (1 - 0.8 * shower);
+  }
+  // The bike's light: on once it is getting dark.
+  const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], beam = bikeMesh.userData.beam;
+  const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent;
+  if (beam && headlamp.parent !== beam) beam.add(headlamp, headlamp.target);
+  const output = light.power === 'dynamo' ? Math.min(1, going / 4) : 1;
+  headlamp.visible = headlamp.castShadow = on;
+  if (on) {
+    const lm = light.lumens, high = light.mount === 'helmet';
+    headlamp.color.setHex(light.tint);
+    headlamp.intensity = 8 * (lm / 100) ** 0.45 * output * Math.min(1, (night - 0.35) / 0.3);
+    headlamp.distance = 20 + 60 * Math.sqrt(lm / 1000);
+    headlamp.angle = Math.min(0.5, light.beam * Math.PI / 180 * 0.75);
+    headlamp.shadow.camera.far = headlamp.distance;
+    headlamp.target.position.set(0, high ? -0.45 : -0.25, 9);
+  }
+  for (const o of bikeMesh.userData.lenses) o.material.color.setHex(on && output > 0.2 ? light.tint : 0xdfe3e8);
+  if (night > 0.6 && !darkSaid && state.settings.daynight) {
+    darkSaid = true;
+    if (light.lumens === 0) toast('Night has fallen. A bike light helps: shops that sell cockpit parts have them, and a few are lost in the woods (Parts › Cockpit › Light).', 7);
+  }
+  if (night < 0.2) darkSaid = false;
+}
 
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 const box = (w, h, d, color, x, y, z) => {
@@ -454,7 +558,7 @@ const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
 const settings = createSettings({ bike, sound, actions: {
-  map: () => bigmap.open(), parts: () => openParts(), unstick } });
+  map: () => bigmap.open(), parts: () => openParts(), unstick, free: on => workshop.setFree(on) } });
 window.sound = sound;
 
 // Refit the bike after anything changes: a part, its condition, free build.
@@ -509,7 +613,8 @@ const workshop = createWorkshop(renderer, {
 const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
-window.scene = scene; window.camera = camera;   // for poking at from the browser console
+const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
+window.scene = scene; window.camera = camera; window.animals = animals;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -561,7 +666,7 @@ function readPad() {
     // Back on the bike: this frame rides with no controller input. (Returning the aim here used to hand
     // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
     if (hit(1) | hit(9)) { activities.quit(); return null; }
-    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5) }, pad };
+    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), r3: B(11) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
     if (busy || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
@@ -683,6 +788,7 @@ function mapClick(p) {
 }
 // Puts the bike down at (x, z), stopped, stepping clear of any tree.
 function putBike(x0, z0, heading) {
+  endCrash();
   let x = x0, z = z0;
   for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = x0 + r; z = z0 + r; }
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading, steer: 0, wheelie: 0, wheelieRate: 0, grounded: true, walking: false });
@@ -742,6 +848,64 @@ function surroundings() {
 }
 
 const camGoal = new THREE.Vector3();
+let crash = null, crashThud = 0, ragdoll = null;   // a crash under way (ragdoll.js), when to thud again, and the thrown rider's mesh
+
+// The rider on the bike shows, or not (thrown off in a crash).
+function riderShows(on) {
+  const u = bikeMesh.userData;
+  if (u.body) u.body.visible = on;
+  for (const l of u.limbs || []) for (const m of Object.values(l)) m.visible = on;
+}
+// Back on the bike where it lies, stopped and upright. (Also when the crash is cut short by going back to a path.)
+function endCrash(getBack) {
+  if (!crash) return;
+  if (getBack) {
+    const g = getUp(crash);
+    let { x, z } = g;
+    for (let r = 0; world.blocked(x, z) && r < 6; r += 0.5) { x = g.x + r * Math.cos(g.heading); z = g.z - r * Math.sin(g.heading); }
+    Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: g.heading, lean: 0, steer: 0, wheelie: 0, wheelieRate: 0,
+      nose: 0, noseRate: 0, looped: 0, table: 0, tableMost: 0, slide: 0, drift: 0, pump: 0, grounded: true, walking: false, skid: false, hopping: false });
+    poseBike(bikeMesh, bike, false, 0.02);
+  }
+  crash = null;
+  if (ragdoll) ragdoll.visible = false;
+  riderShows(true);
+}
+// A frame of a crash: the rider and the bike tumble and slide to a stop, the camera watches, and then
+// the rider gets up (or sooner, with hop, once a second has passed).
+function crashFrame(dt, pad) {
+  sound.quiet();
+  const done = stepCrash(crash, dt, world);
+  if ((crashThud -= dt) <= 0 && crash.hardest > 2) {   // each knock on the ground or a trunk, a thud at most every 0.15 s
+    sound.land(Math.min(1, crash.hardest / 8));
+    rumble(pad?.pad, Math.min(1, crash.hardest / 8), 0.4, 90);
+    crash.hardest = 0; crashThud = 0.15;
+  }
+  if (sprint) sprint.t += dt;                         // the clock does not stop for a crash
+  const u = bikeMesh.userData, f = bikeFrame(crash, u.L);
+  bikeMesh.position.set(...f.origin);
+  bikeMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.x), new THREE.Vector3(...f.y), new THREE.Vector3(...f.z)));
+  riderShows(false);
+  if (!ragdoll) { ragdoll = buildRagdoll(); scene.add(ragdoll); }
+  ragdoll.visible = true;
+  poseRagdoll(ragdoll, n => joint(crash, n));
+  const [px, py, pz] = joint(crash, 'pelvis'), cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+  camGoal.set(px - cx * 5, py + 2.6, pz - cz * 5);
+  camera.position.lerp(camGoal, 1 - Math.exp(-3 * dt));
+  camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+  camera.lookAt(px, py + 0.3, pz);
+  sun.position.set(px + 50, py + 80, pz + 30);
+  sun.target.position.set(px, py, pz);
+  updateTiles(px, pz);
+  const up = done || (crash.t > 1 && (tap.hop || pad?.hop));
+  tap.hop = tap.shift = tap.shiftFront = 0;
+  hud.textContent = `0 km/h · ${crash.kind === 'hit' ? 'crashed!' : crash.kind === 'landing' ? 'cased it!' : crash.kind}`;
+  promptEl.textContent = crash.t > 1 ? `${pad ? 'Circle' : 'Space'}: get up` : '';
+  promptEl.classList.toggle('show', crash.t > 1);
+  if (up) endCrash(true);
+  minimap.draw(bike, mapMarks(false), []);
+  renderer.render(scene, camera);
+}
 let last = performance.now(), firstFrame = true, wheelieRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
 let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
@@ -789,16 +953,19 @@ renderer.setAnimationLoop(now => {
     const done = Object.keys(state.best).length;
     return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
   }
+  if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   helpEl.style.visibility = hud.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, pad: !!pad });
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3,
+      cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = 0;
     promptEl.classList.remove('show');
     minimap.draw(bike, mapMarks(false), [activities.route()].filter(Boolean));
+    skyNow(dt, 0);
     return renderer.render(scene, camera);
   }
   const input = {
@@ -819,7 +986,7 @@ renderer.setAnimationLoop(now => {
     input.shift = input.shift || pad.shift;
     input.shiftFront = input.shiftFront || pad.shiftFront;
   }
-  const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz);
+  const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz), v0 = [bike.vx, bike.vy, bike.vz], loopedBefore = bike.looped;
   // Weather: a shower every eight to fourteen minutes, two to four minutes long. Rain soaks the trails
   // in a minute and a half; they take five minutes to dry. ?rain starts one at once (for testing).
   const W = state.weather;
@@ -836,6 +1003,19 @@ renderer.setAnimationLoop(now => {
     bike.trick = '';
   }
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
+  // Ragdoll crashes (a setting, off unless chosen): a tree, rock or wall hit hard, a landing far too hard,
+  // or any crash the physics names, and the rider is thrown off. Off, the ride goes on as it always has.
+  if (state.settings.ragdoll) {
+    const kind = bike.hit > CRASH.hit ? 'hit' : bike.looped > 0 && !loopedBefore && speedBefore > CRASH.named ? bike.crash
+      : bike.impact > CRASH.impact && !wasGrounded ? 'landing' : null;
+    if (kind) {
+      crash = startCrash(bike, v0, bikeMesh.userData.L, kind, { n: bike.hitN, world });
+      crashThud = 0;
+      sound.bonk(); rumble(pad?.pad, 1, 0.8, 300);
+      tap.hop = 0;
+      if (kind === 'hit') toast(`Crashed at ${Math.round(speedBefore * 3.6)} km/h!`, 3);
+    }
+  }
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
   poseBike(bikeMesh, bike, input.pedal > 0.1, dt);
@@ -871,6 +1051,7 @@ renderer.setAnimationLoop(now => {
   airTime = bike.grounded ? 0 : airTime + dt;
 
   critters.frame(dt, now);
+  animals.frame(dt, now);
   // The journal: distance, climbing, top speed, time and trails of this ride.
   {
     const v = Math.hypot(bike.vx, bike.vz);
@@ -1021,8 +1202,6 @@ renderer.setAnimationLoop(now => {
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 
-  sun.position.set(bike.x + 50, bike.y + 80, bike.z + 30);
-  sun.target.position.set(bike.x, bike.y, bike.z);
   shower += ((state.weather.raining ? 1 : 0) - shower) * Math.min(1, dt / 8);
   rain.visible = shower > 0.02;
   if (rain.visible) {
@@ -1032,11 +1211,7 @@ renderer.setAnimationLoop(now => {
     rain.position.set(camera.position.x, camera.position.y - 8, camera.position.z);
     rain.material.opacity = 0.55 * shower;
   }
-  scene.background.copy(SKY_CLEAR).lerp(SKY_RAIN, shower * 0.8);
-  scene.fog.color.copy(scene.background);
-  scene.fog.near = (90 - 40 * shower) * view(); scene.fog.far = (280 - 90 * shower) * view();
-  camera.far = 320 * view();
-  sun.intensity = 2.4 - 1.2 * shower;
+  skyNow(dt, going);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
   camera.fov += (58 + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed
@@ -1049,11 +1224,11 @@ renderer.setAnimationLoop(now => {
     wheelieRun = 0; pedalledUp = false;
   }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
-    : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.pedalStrike > 0.2 ? 'pedal strike!'
+    : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${state.weather.wet > 0.5 ? ', wet' : state.weather.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
-  info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, activities.ride(dt), trail,
+  info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, activities.ride(dt), trail, state.settings.daynight && timeOfDay(),
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');

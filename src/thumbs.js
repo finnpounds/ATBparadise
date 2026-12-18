@@ -1,0 +1,76 @@
+// Small pictures of parts for the parts screen's tiles. Each part is drawn once, the way the parts
+// gallery (parts.html) draws it, on a little canvas of its own, and kept as an image. Pictures are
+// drawn a few a frame, in the order asked for, so opening a long list never stalls.
+import * as THREE from 'three';
+import { partModel, buildItem } from './itemMesh.js';
+import { PARTS, PRESETS } from './catalogue.js';
+import { buildBike, disposeBike } from './bikeMesh.js';
+
+const SIZE = 160;
+const VIEW = { frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6] };   // frames nearly side on, bars from in front and above
+const FAR = { frame: 0.95, bars: 0.95 };   // how far back, by the part's size: long thin parts need more room
+const done = new Map();      // 'slot|id' -> image URL (a short blob: URL, so lists of them stay small)
+let wanted = [], ready = [], gl = null, scene, camera;
+
+function setup() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SIZE;
+  gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  gl.setSize(SIZE, SIZE, false);
+  scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(2, 3, 2);
+  scene.add(sun);
+  camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+}
+
+function draw(key) {
+  const [slot, id] = key.split('|'), part = PARTS[slot]?.find(q => q.id === id);
+  if (!part || id === 'none') return done.set(key, '');   // "No rotors", "Nothing": an empty tile
+  done.set(key, '');          // drawn; its image URL follows
+  if (!gl) setup();
+  // A frame is drawn as the bike draws it, side on, with everything bolted to it hidden.
+  const frame = slot === 'frame', model = frame ? bare(id) : partModel(slot, part), obj = frame || model.children.length ? model : buildItem(slot, part);
+  const box = new THREE.Box3();         // round what is shown only (a frame's hidden parts don't count)
+  obj.updateMatrixWorld(true);
+  obj.traverseVisible(o => { if (o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+  const size = box.getSize(new THREE.Vector3()).length() || 0.3;
+  obj.position.sub(box.getCenter(new THREE.Vector3()));
+  scene.add(obj);
+  camera.near = size / 20; camera.far = size * 20;
+  const view = VIEW[slot] ?? [-1.5, 0.6, 1.25];   // from the drive side, a little above
+  camera.position.set(...view.map(k => k * size * (FAR[slot] ?? 0.62)));
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+  gl.render(scene, camera);
+  gl.domElement.toBlob(blob => { done.set(key, URL.createObjectURL(blob)); ready.push(key); });
+  scene.remove(obj);
+  if (frame) disposeBike(obj);
+  else obj.traverse(o => o.geometry?.dispose());   // materials are shared with the rest of the game
+}
+function bare(id) {
+  const bike = buildBike({ ...Object.values(PRESETS)[0], frame: id, paint: 'factory' }, { rider: false });
+  for (const [slot, groups] of Object.entries(bike.userData.slots)) if (slot !== 'frame') for (const g of groups) g.visible = false;
+  return bike;
+}
+
+// The picture for 'slot|id', if it has been drawn.
+export const picture = key => done.get(key);
+// Ask for pictures, in order, in place of any asked for before and not drawn yet.
+export function want(keys) { wanted = keys.filter(k => !done.has(k)); }
+// Draw pictures for up to ms milliseconds (at least one); returns the keys whose pictures have come
+// in since the last call, for their images to be filled in.
+export function drawSome(ms = 6) {
+  const until = performance.now() + ms;
+  let one = false;
+  while (wanted.length && (performance.now() < until || !one)) {
+    const key = wanted.shift();
+    if (done.has(key)) continue;
+    draw(key);
+    one = true;
+  }
+  const out = ready;
+  ready = [];
+  return out;
+}
