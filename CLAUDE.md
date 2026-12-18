@@ -232,7 +232,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   taken: constant rolling drag, 5/7 of the slope's pull, 0.9 kept off a rail, bumpers kicking 1.25x, a cup that catches a slow ball and
   lips out a fast one, the swing meter (✕ starts it running up and down, ✕ again hits, 1.3 s empty to full, a notch at the last power),
   water a stroke, picked up at par + 3. None of its ripped art, sound, names or holes: they are another company's and must not go in
-  this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc puts the club down, △/2 looks over the hole,
+  this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc cancels the shot while the meter runs (no stroke, a tag over the bar says so; Finn asked 2026-12-18), and otherwise gives up the round on a second press, △/2 looks over the hole,
   □/R the shot guide (the first two bounces at the meter's power). The camera pans round the ball (Finn, 2026-12-18): right stick
   (R1 held: zoom), J L I K and U O, or a mouse drag and the wheel; R3 or C puts it back behind; it is kept until the next hole. A hole in one pays 3 caps, under par 1; `state.golfHoles`, `state.golfBest`.
 - Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
