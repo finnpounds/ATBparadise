@@ -26,7 +26,8 @@ const fresh = () => ({
   summits: [],     // summits reached, by index
   plates: [],      // race plates taken off the trees, by index (world.PLATES)
   waypoint: null,  // { x, z } set on the full map
-  settings: { rumble: true, volume: 0.6, view: 'normal', ragdoll: false },   // view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off
+  settings: { rumble: true, volume: 0.6, view: 'normal', ragdoll: false, daynight: false },   // view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle
+  clock: 9,        // the time of day, in hours, when day and night is on (main.js)
   odo: 0,          // metres ridden; shops restock as it grows
   lube: 0,         // bottles of chain lube carried
   lubed: 0,        // metres of protection left from the last application

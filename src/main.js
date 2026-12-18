@@ -39,7 +39,8 @@ const view = () => VIEWS[state.settings.view] ?? VIEWS.normal;
 scene.fog = new THREE.Fog(SKY, 90 * view(), 280 * view());
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view());   // nothing past the fog gets drawn
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.6));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x667755, 1.6);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d0, 2.4);
 // Rain: streaks that fall in a box around the camera, shown as the shower comes in.
 const RAIN_N = 700, rainPos = new Float32Array(RAIN_N * 6);
@@ -55,6 +56,107 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
+
+// Day and night (a setting, off unless chosen). A day takes 24 minutes, an hour a minute, and runs only
+// while you ride or play. The sun climbs and sets across the sky; after dusk the moon gives a faint blue
+// light, the stars come out and the bike's light (the Light slot) lights the trail. With it off it is
+// always just after noon, as it always was. ?night starts at ten at night with it on (for testing).
+if (/night/.test(location.search)) { state.settings.daynight = true; state.clock = 22; }
+state.clock ??= 9;
+const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a), sky = new THREE.Color();
+const HEMI_DAY = new THREE.Color(0xffffff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x667755), GROUND_NIGHT = new THREE.Color(0x1d2530);
+const SUN_DAY = new THREE.Color(0xfff0d0), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
+const NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-40, 70, -60);
+const stars = (() => {
+  const p = new Float32Array(900 * 3);
+  for (let i = 0; i < 900; i++) {
+    const a = Math.random() * Math.PI * 2, up = 0.08 + Math.random() * 0.92, r = Math.sqrt(1 - up * up);
+    p.set([Math.cos(a) * r * 250, up * 250, Math.sin(a) * r * 250], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+})();
+const moon = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 10), new THREE.MeshBasicMaterial({ color: 0xe9edf6, fog: false, transparent: true }));
+stars.frustumCulled = moon.frustumCulled = false;
+stars.visible = moon.visible = false;
+scene.add(stars, moon);
+// The bike's light: a spot from the lamp's lens (bikeMesh's userData.beam), aimed to meet the ground about
+// a dozen metres ahead (further from a headlamp, which sits higher). Its strength grows with the lamp's
+// lumens, though not in proportion, so a 3000-lumen Betty is not a floodlit stadium; a dynamo lights only
+// as the wheel turns it. It casts shadows (trees, rocks, your own front tyre), and is switched on only after
+// dark, so the day costs nothing.
+const headlamp = new THREE.SpotLight(0xffffff, 0, 40, 0.3, 0.85, 0.8);
+headlamp.shadow.mapSize.set(1024, 1024);
+headlamp.shadow.camera.near = 0.2;
+headlamp.shadow.bias = -0.0008;
+headlamp.position.set(0, 0, 0);   // a SpotLight starts a metre up; this one sits on the lens
+headlamp.visible = false;
+window.headlamp = headlamp;   // for poking at from the browser console
+let darkSaid = false;
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// How dark it is now, 0 (day) to 1 (night), and the sun's height (-1 midnight, 1 noon).
+function daylight() {
+  const h = state.settings.daynight ? state.clock : 12.5, elev = Math.sin((h - 6) / 24 * Math.PI * 2);
+  return { h, elev, day: smooth(-0.35, 0.25, elev), dusk: Math.max(0, 1 - Math.abs(elev + 0.05) / 0.25) };
+}
+const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+function skyNow(dt, going) {
+  if (state.settings.daynight) state.clock = (state.clock + dt / 60) % 24;
+  const { h, elev, day, dusk } = daylight(), night = 1 - day;
+  // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
+  sky.copy(SKY_NIGHT).lerp(SKY_CLEAR, day).lerp(SKY_DUSK, dusk * 0.45);
+  scene.background.copy(sky).lerp(SKY_RAIN.clone().lerp(SKY_NIGHT, night * 0.9), shower * 0.8);
+  scene.fog.color.copy(scene.background);
+  scene.fog.near = (90 - 40 * shower) * view(); scene.fog.far = (280 - 90 * shower) * view();
+  camera.far = 320 * view();
+  hemi.intensity = 1.6 * (0.06 + 0.94 * day);
+  hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
+  hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
+  // The sun swings from the east at dawn to the west at dusk, low and orange near the horizon; at night the
+  // same light is the moon's, high in the south-west and faint.
+  if (day > 0.3) {
+    const turn = (h - 12.5) / 12 * Math.PI * 0.9, lift = Math.max(0.12, elev);
+    const flat = Math.hypot(NOON.x, NOON.z) * (state.settings.daynight ? Math.cos(lift * 0.94) / Math.cos(0.94) : 1);
+    const a = Math.atan2(NOON.z, NOON.x) + (state.settings.daynight ? turn : 0);
+    sun.position.set(bike.x + Math.cos(a) * flat, bike.y + (state.settings.daynight ? NOON.y * Math.sin(lift * 0.94) / Math.sin(0.94) : NOON.y), bike.z + Math.sin(a) * flat);
+    sun.color.copy(SUN_DAY).lerp(SUN_LOW, Math.min(1, dusk * 1.3));
+    sun.intensity = (2.4 - 1.2 * shower) * day * day;
+  } else {
+    sun.position.set(bike.x + MOON_AT.x, bike.y + MOON_AT.y, bike.z + MOON_AT.z);
+    sun.color.copy(MOON);
+    sun.intensity = 0.3 * night * (1 - 0.6 * shower);
+  }
+  sun.target.position.set(bike.x, bike.y, bike.z);
+  stars.visible = moon.visible = night > 0.05;
+  if (stars.visible) {
+    const far = camera.far * 0.8 / 250;
+    stars.position.copy(camera.position); stars.scale.setScalar(far);
+    stars.material.opacity = night * (1 - shower);
+    moon.position.copy(camera.position).addScaledVector(MOON_AT.clone().normalize(), 200 * far);
+    moon.material.opacity = night * (1 - 0.8 * shower);
+  }
+  // The bike's light: on once it is getting dark.
+  const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], beam = bikeMesh.userData.beam;
+  const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent;
+  if (beam && headlamp.parent !== beam) beam.add(headlamp, headlamp.target);
+  const output = light.power === 'dynamo' ? Math.min(1, going / 4) : 1;
+  headlamp.visible = headlamp.castShadow = on;
+  if (on) {
+    const lm = light.lumens, high = light.mount === 'helmet';
+    headlamp.color.setHex(light.tint);
+    headlamp.intensity = 8 * (lm / 100) ** 0.45 * output * Math.min(1, (night - 0.35) / 0.3);
+    headlamp.distance = 20 + 60 * Math.sqrt(lm / 1000);
+    headlamp.angle = Math.min(0.5, light.beam * Math.PI / 180 * 0.75);
+    headlamp.shadow.camera.far = headlamp.distance;
+    headlamp.target.position.set(0, high ? -0.45 : -0.25, 9);
+  }
+  for (const o of bikeMesh.userData.lenses) o.material.color.setHex(on && output > 0.2 ? light.tint : 0xdfe3e8);
+  if (night > 0.6 && !darkSaid && state.settings.daynight) {
+    darkSaid = true;
+    if (light.lumens === 0) toast('Night has fallen. A bike light helps: shops that sell cockpit parts have them, and a few are lost in the woods (Parts › Cockpit › Light).', 7);
+  }
+  if (night < 0.2) darkSaid = false;
+}
 
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 const box = (w, h, d, color, x, y, z) => {
@@ -835,6 +937,7 @@ renderer.setAnimationLoop(now => {
     tap.hop = tap.shift = tap.shiftFront = 0;
     promptEl.classList.remove('show');
     minimap.draw(bike, mapMarks(false), [activities.route()].filter(Boolean));
+    skyNow(dt, 0);
     return renderer.render(scene, camera);
   }
   const input = {
@@ -1071,8 +1174,6 @@ renderer.setAnimationLoop(now => {
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 
-  sun.position.set(bike.x + 50, bike.y + 80, bike.z + 30);
-  sun.target.position.set(bike.x, bike.y, bike.z);
   shower += ((state.weather.raining ? 1 : 0) - shower) * Math.min(1, dt / 8);
   rain.visible = shower > 0.02;
   if (rain.visible) {
@@ -1082,11 +1183,7 @@ renderer.setAnimationLoop(now => {
     rain.position.set(camera.position.x, camera.position.y - 8, camera.position.z);
     rain.material.opacity = 0.55 * shower;
   }
-  scene.background.copy(SKY_CLEAR).lerp(SKY_RAIN, shower * 0.8);
-  scene.fog.color.copy(scene.background);
-  scene.fog.near = (90 - 40 * shower) * view(); scene.fog.far = (280 - 90 * shower) * view();
-  camera.far = 320 * view();
-  sun.intensity = 2.4 - 1.2 * shower;
+  skyNow(dt, going);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
   camera.fov += (58 + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed
@@ -1103,7 +1200,7 @@ renderer.setAnimationLoop(now => {
     : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${state.weather.wet > 0.5 ? ', wet' : state.weather.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
-  info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, activities.ride(dt), trail,
+  info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, activities.ride(dt), trail, state.settings.daynight && timeOfDay(),
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');

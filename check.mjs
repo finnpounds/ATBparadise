@@ -548,6 +548,16 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     for (let a = 0; a < 16; a++) for (const r of [6, 10, 14]) expect(surfaceAt(w.x + r * Math.sin(a * Math.PI / 8), w.z + r * Math.cos(a * Math.PI / 8)) !== 'water', `${w.name} is on the water's edge`);
     expect(board.every(j => j.to !== i && WORKSHOPS[j.to] && j.pay > 0 && j.size >= 1 && j.size <= 3), `${w.name} has a bad job`);
   });
+  // Lights (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights"): every
+  // light is drawn with a lens and a beam, some workshop sells them, and five are lost in the woods on every map.
+  {
+    const lights = ALL.light.filter(p => p.id !== 'none'), lost = STASHES.filter(s => s.slot === 'light');
+    const shops = WORKSHOPS.filter((w, i) => sells(i).includes('light')).map(w => w.name);
+    console.log(`Lights: ${lights.length} (${lights.map(p => `${p.name} ${p.lumens} lm`).join(', ')}); sold at ${shops.join(', ')}; ${lost.length} lost in the woods.`);
+    expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'helmet', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
+    expect(shops.length > 0, 'no workshop sells lights');
+    expect(lost.length === 5, `only ${lost.length} lights could be hidden`);
+  }
   const later = { ...save(), odo: RESTOCK + 1 };
   expect(JSON.stringify(shelf(0, later)) !== JSON.stringify(shelf(0, state)) && JSON.stringify(shelf(0, state)) === JSON.stringify(shelf(0, save())), 'shelves should hold still, then change at a restock');
   const dry = save(), oiled = { ...save(), lubed: 1e9 }, muddy = save();

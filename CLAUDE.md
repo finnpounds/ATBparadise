@@ -117,6 +117,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
   in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
   speed and catches a slide; a slide crossed up past 22° for half a second washes out. Tricks pay a cap (`b.trick`).
+- Day and night (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights and stuff.
+  Make it like a toggle in settings that there's a day-night cycle"): a settings checkbox, off by default; off, it is always just
+  after noon and the lighting is exactly as before. On, a day takes 24 minutes (`state.clock`, hours, runs only while riding or
+  playing); the sun swings east to west, dusk turns the sky warm, night is moonlight, stars and a moon. `skyNow()` in main.js.
+  `?night` starts at 22:00 with it on. Lights are a slot (`light`, on the Cockpit tab; sold where cockpit parts are; five lost in
+  the woods per map, appended stashes with their own dice): bar, helmet or fork-crown dynamo mounts, lumens, beam width and tint.
+  The beam is one shadow-casting SpotLight on the lens (`userData.beam` from bikeMesh), switched on only after dark; strength grows
+  with lumens to the 0.45 power; a dynamo lights only while moving. `window.headlamp` for poking at it.
 - Weather: a shower every 8-14 minutes (`state.weather`), 2-4 minutes long; trails soak in 90 s and dry in 5 minutes. Wet costs grip
   on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
 - Frame geometry (stack, reach, seat tube, angles, head tube, chainstay, BB drop, fork rake) comes from Bike Insights where it has the frame (Finn, 2026-12-17); the catalogue header lists which. Drawn wheelbases match the site's within a few mm.
