@@ -735,18 +735,33 @@ export function lever(part, M) {
 // A drop-bar brake lever: hood and blade, in bike space with the hood's base at the origin.
 export function roadLever(part, M) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), hood = M(BLACK), steel = M(STEEL);
-  // The rubber hood over the body: a rounded block that rises to a horn in front, with a ridge along its top.
-  box(g, hood, [0.026, 0.028, 0.046], [0, 0.006, 0.02]);
-  ball(g, hood, 0.016, [0, 0.022, 0.044], 10).scale.set(0.82, 1, 0.9);
-  ball(g, hood, 0.013, [0, 0.012, 0.0], 10).scale.set(1, 0.9, 1.2);
-  bar(g, hood, 0.006, 0.006, v(0, 0.021, 0.0), v(0, 0.03, 0.04), v(1, 0, 0));
-  put(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), steel, [0, 0.004, 0.046], [0, 0, Math.PI / 2]);   // the pivot
-  // The blade: down from the pivot, curving back toward the bar's drop, wider at the top; aero levers have a
-  // long smooth one, the older ones a drilled look we leave to the imagination.
-  const pts = [];
-  for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(v(0, 0.002 - 0.1 * t, 0.05 + 0.014 * Math.sin(Math.PI * t * 0.9) - 0.02 * t * t)); }
-  for (let i = 0; i < 6; i++) bar(g, c, 0.013 - 0.004 * i / 6, 0.006, pts[i], pts[i + 1], v(0, 0, 1));
-  ball(g, c, 0.005, [pts[6].x, pts[6].y, pts[6].z]);
+  // Extrude a side profile (points [z, y]) across x, centred on x = 0, with rounded edges.
+  const side = (pts, w, bev, m) => {
+    const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: w - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 8 });
+    geo.translate(0, 0, -(w - 2 * bev) / 2); geo.rotateY(-Math.PI / 2);
+    return put(g, geo, m);
+  };
+  // The rubber hood: one moulded piece seen from the side, low at the bar, rising to a rounded horn in front.
+  const hs = new THREE.Shape();
+  hs.moveTo(-0.01, -0.008); hs.lineTo(0.042, -0.008); hs.quadraticCurveTo(0.054, -0.004, 0.055, 0.014);
+  hs.quadraticCurveTo(0.057, 0.036, 0.048, 0.04); hs.quadraticCurveTo(0.04, 0.042, 0.036, 0.032);
+  hs.quadraticCurveTo(0.03, 0.024, 0.014, 0.024); hs.quadraticCurveTo(-0.004, 0.024, -0.01, 0.014);
+  hs.quadraticCurveTo(-0.014, 0.004, -0.01, -0.008);
+  const hg = side(hs.getPoints(8).map(p => [p.x, p.y]), 0.026, 0.0055, hood).geometry, hq = hg.attributes.position;
+  for (let i = 0; i < hq.count; i++) hq.setX(i, hq.getX(i) * (1 - 0.35 * Math.max(0, Math.min(1, (hq.getY(i) + 0.008) / 0.05))));   // narrower toward the top
+  hg.computeVertexNormals();
+  put(g, new THREE.CylinderGeometry(0.0028, 0.0028, 0.03, 8), steel, [0, 0.002, 0.046], [0, 0, Math.PI / 2]);   // the pivot
+  // The blade: one forged piece down from the pivot, curving back toward the drop, broad at the top.
+  const N = 14, at = t => [0.05 + 0.014 * Math.sin(Math.PI * t * 0.9) - 0.02 * t * t, 0.002 - 0.1 * t], fwd = [], back = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, [z, y] = at(t), [z2, y2] = at(Math.min(1, t + 0.01)), [z1, y1] = at(Math.max(0, t - 0.01));
+    const dz = z2 - z1, dy = y2 - y1, l = Math.hypot(dz, dy), hw = 0.0072 - 0.0028 * t + (t < 0.15 ? 0.004 * (1 - t / 0.15) : 0);
+    fwd.push([z + dy / l * hw, y - dz / l * hw]); back.push([z - dy / l * hw, y + dz / l * hw]);
+  }
+  side([...fwd, ...back.reverse()], 0.0075, 0.0018, c);
+  const [ez, ey] = at(1);
+  ball(g, c, 0.0044, [0, ey, ez], 8).scale.set(0.85, 1, 1);                                     // the rounded tip
   return bake(g);
 }
 
