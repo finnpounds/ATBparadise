@@ -46,7 +46,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
-| `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the tama's flight and the catch, goals. activities.js draws it; check.mjs plays it. |
+| `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
@@ -192,13 +192,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bounce and rattle; the last one goes in slow motion.
   The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up does not restart until you leave its gate. Aim with A D W S or the left stick, hold Space or
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
-  Kendama by the water: a bench (`KENDAMA` in venues.js). Redesigned 2026-12-17 ("something feels off about it") after Finn's
-  kendama projects (Trick Space, the journal): the tama flies on its string; hold to bend the knees, let go to pull, the stick
-  picks the cup or spike, press again to meet it as it comes down. Spike and tama-grip catches need the hole the right way
-  round; lighthouse is balanced with the stick. Catches chain into lines (Around Japan, Around the World called out),
-  moshikame is counted, and 11 goals pay once (`state.kendamaDone`; old saves keep the tricks they had). Finn found the first
-  catch windows (100-130 ms) too hard: they are now about 400 ms at a middle pull (check.mjs holds them at 250 ms or more). A ring
-  round the target lights green when pressing now would land; first-visit cues run until three big cups (`state.kendamaTut`). Places to play show on both maps as icons in white discs (`icon` on a mark).
+  Kendama by the water: a bench (`KENDAMA` in venues.js), after Finn's kendama projects (Trick Space ids, states, lines). First
+  person since 2026-12-18 (Finn: "first-person kendama... a button for throwing the thing up... pull the stick back, it'll put spike
+  up... forward, base cup up... left, small cup"): one button tosses; the stick is the wrist (centred big cup, back spike, forward base
+  cup, left small cup) and turns the ken only while the tama is off it, in `TURN` (0.2 s); whatever is up catches it once the ken is
+  most of the way round (check.mjs: a pass is 350 ms in the air and the stick can move as late as about 150 ms before the catch).
+  A toss pressed up to 0.15 s before a landing is kept, so moshikame is a rhythm. The juggle button (□ / R) tosses high and kenflips
+  the ken (again in the air for a double). On the spike the hole has to be down (a swinging tama misses); off the spike it spins once
+  (earth turn). Tama grip: toss for a lighthouse (balance with the stick), stick forward for an airplane, toss from a lighthouse to fall
+  in. Lines (Around Japan, Around the World) are called out, moshikame counted, 12 goals pay once (`state.kendamaDone`; old saves
+  keep theirs). A ring on the cup coming up shows green once it will catch; first-visit cues run until four passes (`state.kendamaFP`).
+  Places to play show on both maps as icons in white discs (`icon` on a mark).
   While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
   ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
