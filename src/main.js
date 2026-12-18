@@ -187,7 +187,7 @@ function makeTile(tx, tz, cell) {
     let x = pos.getX(i), z = pos.getZ(i);
     const edge = x < tx || x > tx + TILE || z < tz || z > tz + TILE;   // a skirt vertex: under the tile's edge
     if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
-    pos.setY(i, world.height(x, z) - (edge ? 6 : 0));
+    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
@@ -296,9 +296,19 @@ function updateTiles(x, z) {
   for (const b of world.BUILDINGS) {
     const y = world.height(b.x, b.z);
     box(b.w, b.h, b.d, b.color, b.x, y + b.h / 2, b.z).receiveShadow = true;
-    const roof = new THREE.Mesh(roofShape, flat(0x6e4a3a));
-    roof.scale.set(b.w + 1.2, b.h * 0.5, b.d + 1.2);
-    roof.position.set(b.x, y + b.h * 1.25, b.z);
+    let roof;
+    if (b.roof === 'gable') {      // a pitched roof with its ridge along the long side, gable ends on the short ones
+      const span = Math.min(b.w, b.d) + 1.2, long = Math.max(b.w, b.d) + 1.2;
+      const tri = new THREE.Shape([new THREE.Vector2(-span / 2, 0), new THREE.Vector2(span / 2, 0), new THREE.Vector2(0, b.h * 0.55)]);
+      const geo = new THREE.ExtrudeGeometry(tri, { depth: long, bevelEnabled: false }).translate(0, 0, -long / 2);
+      if (b.w > b.d) geo.rotateY(Math.PI / 2);
+      roof = new THREE.Mesh(geo, flat(0x5a4a40));
+      roof.position.set(b.x, y + b.h, b.z);
+    } else {
+      roof = new THREE.Mesh(roofShape, flat(0x6e4a3a));
+      roof.scale.set(b.w + 1.2, b.h * 0.5, b.d + 1.2);
+      roof.position.set(b.x, y + b.h * 1.25, b.z);
+    }
     roof.castShadow = true;
     scene.add(roof);
   }
@@ -487,6 +497,24 @@ const lifts = world.LIFTS.map(l => {
   }
   return { ...l, len, heading, at, chairs };
 });
+// Covered bridges: board walls with a long window strip, a pitched roof, gable ends over the portals,
+// a plank floor on the deck the bike rides (world.height), and stone abutments. The walls are solid.
+for (const br of world.BRIDGES) {
+  const g = new THREE.Group(), W = br.w, L = br.len, WALL = 2.9, pitch = 0.6, half = W / 2 + 0.6, peak = half * Math.tan(pitch);
+  const part = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  part(W + 0.4, 0.3, L, 0x7a5a3a, 0, -0.14, L / 2);
+  for (const s of [-1, 1]) {
+    part(0.2, WALL + 0.6, L, 0x9b3b2c, s * (W / 2 + 0.1), WALL / 2 - 0.3, L / 2);
+    part(0.24, 0.45, L - 2.4, 0x2a211c, s * (W / 2 + 0.1), 1.55, L / 2);
+    part(Math.hypot(half, peak) + 0.3, 0.14, L + 1.2, 0x5a4a40, s * half / 2, WALL + peak / 2, L / 2).rotation.z = -s * pitch;
+  }
+  const gable = new THREE.Shape([new THREE.Vector2(-W / 2 - 0.2, 0), new THREE.Vector2(W / 2 + 0.2, 0), new THREE.Vector2(0, peak)]);
+  for (const z of [0, L - 0.15]) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: 0.15, bevelEnabled: false }), flat(0x9b3b2c)); m.position.set(0, WALL, z); m.castShadow = true; g.add(m); }
+  for (const z of [0.9, L - 0.9]) part(W + 1.2, 4, 1.8, 0x8c8e89, 0, -2.3, z);
+  g.position.set(br.a[0], br.ya, br.a[1]);
+  g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
+  scene.add(g);
+}
 const moveChairs = now => lifts.forEach(l => l.chairs.forEach((c, i) => {
   const s = (now / 1000 * LIFT_SPEED + i * CHAIR_GAP) % (2 * l.len), up = s < l.len;
   c.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));

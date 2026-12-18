@@ -196,6 +196,27 @@ expect(CAPS.length > 200 && SEGMENTS.length >= 6 && SUMMITS.length >= 4, 'too fe
   }
   if (over) console.log(`${over} points of named paths cross water on bridges, causeways or boardwalks, all above it`);
 }
+// Covered bridges: the deck stands above the water; a bike pedalled on from 15 m back rides straight across
+// and off the far end without dropping off the deck; and riding into a wall from inside stops at it.
+for (const br of world.BRIDGES) {
+  const sx = Math.sin(br.heading), cz = Math.cos(br.heading), mid = [br.a[0] + sx * br.len / 2, br.a[1] + cz * br.len / 2];
+  const inPoly = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
+  const under = WATERS.filter(w => [1, -1].some(s => inPoly(mid[0] + s * cz * (br.w / 2 + 1.5), mid[1] - s * sx * (br.w / 2 + 1.5), w.p)));
+  const over = height(...mid) - Math.max(...under.map(w => w.y));
+  const b = createBike(br.a[0] - sx * 15, br.a[1] - cz * 15, br.heading, world);
+  let low = Infinity, across = false;
+  run(b, { pedal: 1, brake: 0, steer: 0 }, 9, world, () => {
+    const u = (b.x - br.a[0]) * sx + (b.z - br.a[1]) * cz;
+    if (u > 0.5 && u < br.len - 0.5) low = Math.min(low, b.y - height(b.x, b.z));
+    if (u > br.len + 3) across = true;
+  });
+  const wall = createBike(...mid, br.heading + Math.PI / 2, world);
+  run(wall, { pedal: 1, brake: 0, steer: 0 }, 3, world);
+  const out = Math.abs((wall.x - mid[0]) * cz - (wall.z - mid[1]) * sx);
+  console.log(`${br.name}: ${br.len.toFixed(0)} m, deck ${over.toFixed(1)} m over ${under[0]?.name ?? 'dry ground'}; ridden across: ${across}; a bike ridden at the wall stops ${out.toFixed(2)} m from the middle`);
+  expect(across && low > -0.3 && out < br.w / 2 && height(...mid) > height(...mid, false) + 0.5, `${br.name} cannot be ridden across, or lets the bike through its wall`);
+  expect(under.length && over > 1 && surfaceAt(...mid) !== 'water', `${br.name}: the deck is not over the water, or not well above it`);
+}
 // Built jumps (a made-up map's tables, drops and pump-track rollers): ride each one straight on at a few
 // speeds, pedalling up to that speed, and time the longest spell in the air.
 const { JUMPS } = world;
@@ -676,11 +697,18 @@ console.log('\nRiding moves on flat pavement:');
 // Off the bike: the disc golf course can be played in par or close to it by someone who picks the
 // best of a spread of throws each time, and a stone from the range's mat can knock down every can.
 {
-  const { HOLES, COURSE_PAR, RANGE } = await import('./src/venues.js');
+  const { COURSES, RANGE } = await import('./src/venues.js');
   const { launch, fly, step, passBy, basket } = await import('./src/throws.js');
-  console.log(`\nOff the bike: disc golf, ${HOLES.length} holes, par ${COURSE_PAR}`);
-  expect(HOLES.length >= 3, 'the disc golf course has fewer than three holes');
+  console.log(`\nOff the bike: disc golf, ${COURSES.length} course${COURSES.length > 1 ? 's' : ''}`);
+  // Every course the map asks for is laid out, with at least three holes, and well apart from the others.
+  expect(COURSES[0].holes.length >= 3 && COURSES.length === 1 + world.COURSE_SPOTS.length, 'a disc golf course is missing or has fewer than three holes');
   const cleanAt = ([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water';
+  for (const [ci, { name, holes: HOLES, par: COURSE_PAR }] of COURSES.entries()) {
+  if (ci) {
+    const others = COURSES.filter((_, k) => k !== ci).flatMap(c => c.holes.flatMap(h => [h.tee, h.basket]));
+    expect(HOLES.every(h => others.every(o => Math.hypot(o[0] - h.basket[0], o[1] - h.basket[1]) > 25)), `the ${name} course runs into another`);
+  }
+  console.log(`  ${name || 'the course by town'}: ${HOLES.length} holes, par ${COURSE_PAR}`);
   let total = 0;
   HOLES.forEach((h, i) => {
     expect(cleanAt(h.tee) && cleanAt(h.basket), `disc golf hole ${i + 1}: tee or basket in a tree or the water`);
@@ -701,19 +729,21 @@ console.log('\nRiding moves on flat pavement:');
       else lie = best[1];
     }
     total += n;
-    console.log(`  hole ${i + 1}: ${h.length.toFixed(0)} m, par ${h.par}, played in ${n}`);
-    expect(done && n <= h.par + 1, `disc golf hole ${i + 1} cannot be played near par`);
+    console.log(`    hole ${i + 1}: ${h.length.toFixed(0)} m, par ${h.par}, played in ${n}`);
+    expect(done && n <= h.par + 1, `disc golf ${name} hole ${i + 1} cannot be played near par`);
   });
-  console.log(`  a round by the best of 175 throws each time: ${total} (par ${COURSE_PAR})`);
+  console.log(`    a round by the best of 175 throws each time: ${total} (par ${COURSE_PAR})`);
+  }
   expect(!!RANGE, 'no biathlon range on this map');
   const { KENDAMA, GEESE } = await import('./src/venues.js');
   console.log(`  kendama bench ${KENDAMA ? `${Math.round(Math.hypot(KENDAMA.x - SPAWN.x, KENDAMA.z - SPAWN.z))} m from the start` : 'missing'}; ${GEESE.length} flocks of geese`);
   expect(KENDAMA && cleanAt([KENDAMA.x, KENDAMA.z]) && GEESE.length >= 2, 'no kendama bench by the water, or too few geese');
-  // Deer herds on dry meadow edges, and a cat by each building (outside it, on dry ground).
+  // Deer herds on dry meadow edges, and a cat by each building but the little sheds (outside it, on dry ground).
   const { DEER, CATS } = await import('./src/venues.js');
   console.log(`  ${DEER.length} herds of deer (${DEER.reduce((n, d) => n + d.size, 0)} deer), nearest ${Math.round(Math.min(...DEER.map(d => Math.hypot(d.x - SPAWN.x, d.z - SPAWN.z))))} m from the start; ${CATS.length} cats for ${BUILDINGS.length} buildings`);
   expect(DEER.length >= 4 && DEER.every(d => cleanAt([d.x, d.z])), 'too few deer herds, or one in water or a tree');
-  expect(CATS.length >= BUILDINGS.length - 2 && CATS.every(c => cleanAt([c.x, c.z])), 'a building with no cat, or a cat inside something');
+  const homes = BUILDINGS.filter(b => !(b.h <= 3.2 && b.w * b.d < 30)).length;   // the little trailside sheds have none
+  expect(CATS.length >= homes - 2 && CATS.every(c => cleanAt([c.x, c.z])), 'a building with no cat, or a cat inside something');
   if (RANGE) {
     const eye = [RANGE.mat[0], height(...RANGE.mat) + 1.55, RANGE.mat[1]];
     const { TARGETS } = await import('./src/venues.js'), hitR = i => TARGETS[RANGE.kind[i]].hit;
@@ -852,11 +882,16 @@ console.log('\nRiding moves on flat pavement:');
 // tile is lost or doubled, and Dot (playing out 50 random games per move, without seeing your hand) beats
 // someone who lays a random legal tile well over half the time.
 {
-  const { CAFE } = await import('./src/venues.js');
+  const { TABLES } = await import('./src/venues.js');
   const D = await import('./src/dominoes.js');
-  const seats = [-0.8, 0, 0.8].map(k => [CAFE.x + Math.sin(CAFE.facing) * k, CAFE.z + Math.cos(CAFE.facing) * k]);
-  const tilt = Math.max(...seats.map(p => Math.abs(height(...p) - height(CAFE.x, CAFE.z))));
-  expect(seats.every(([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water') && tilt < 0.15, 'the dominoes table or a chair is in a wall, a tree or the water, or on a slope');
+  expect(TABLES.length === 1 + world.DOMINO_SPOTS.length, 'a dominoes table the map asks for is missing');
+  let tilt = 0;
+  for (const t of TABLES) {
+    const seats = [-0.8, 0, 0.8].map(k => [t.x + Math.sin(t.facing) * k, t.z + Math.cos(t.facing) * k]);
+    tilt = Math.max(tilt, ...seats.map(p => Math.abs(height(...p) - height(t.x, t.z))));
+    expect(seats.every(([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water') && tilt < 0.15, `the dominoes table at ${t.name} or a chair is in a wall, a tree or the water, or on a slope`);
+  }
+  if (TABLES.length > 1) console.log(`\nDominoes tables: ${TABLES.map(t => `${t.rival} at ${t.name}`).join(', ')}`);
   let r = 0, n = 200, ok = true;
   const key = t => Math.min(...t) * 7 + Math.max(...t);
   for (let i = 0; i < n; i++) {
@@ -870,7 +905,7 @@ console.log('\nRiding moves on flat pavement:');
     if (!g.over || all.size !== 28 || g.line.length + g.you.length + g.them.length + g.yard.length !== 28) ok = false;
     if (g.winner === 'them') r++;
   }
-  console.log(`\nDominoes: table outside the café, ${tilt.toFixed(2)} m out of level; Dot beats random play in ${Math.round(r / n * 100)}% of ${n} games`);
+  console.log(`\nDominoes: ${TABLES.length > 1 ? `${TABLES.length} tables, the worst` : 'table outside the café,'} ${tilt.toFixed(2)} m out of level; Dot beats random play in ${Math.round(r / n * 100)}% of ${n} games`);
   expect(ok, 'a dominoes game lost or doubled a tile, broke the line, or never ended');
   expect(r / n > 0.55, 'Dot should beat random play more often than not');
 }

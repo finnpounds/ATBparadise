@@ -172,9 +172,10 @@ export function rescue(x, z) {
     const px = p.pts[i], pz = p.pts[i + 1], d = Math.hypot(px - x, pz - z);
     if (d >= far || !inside(px, pz) || [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]]
       .some(([ox, oz]) => surfaceAt(px + ox, pz + oz) === 'water' || blocked(px + ox, pz + oz))) continue;   // room all round: no rock or tree just ahead
-    const j = Math.min(i, p.pts.length - 4);
+    const j = Math.min(i, p.pts.length - 4), heading = Math.atan2(p.pts[j + 2] - p.pts[j], p.pts[j + 3] - p.pts[j + 1]) || 0;
+    if ([0.5, 1, 1.5, 2, 2.5, 3, 4, 5].some(k => blocked(px + Math.sin(heading) * k, pz + Math.cos(heading) * k))) continue;   // nor in the way you ride off
     far = d;
-    best = { x: px, z: pz, heading: Math.atan2(p.pts[j + 2] - p.pts[j], p.pts[j + 3] - p.pts[j + 1]) || 0 };
+    best = { x: px, z: pz, heading };
   }
   return best;
 }
@@ -240,6 +241,9 @@ for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
   WORKSHOPS.push({ name, x: sx, z: sz, hidden, sells, coffee: !!coffee, maps: !!maps, ...yard([sx + face[0] * 3, sz + face[1] * 2.5], face) });
 }
 export const SPAWN = PLACES.spawn;
+// A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
+// more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
+export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z] }, ridden from the bottom
 export const REACH = 16;                                // metres from a workshop at which it can be used
 
@@ -317,7 +321,9 @@ function jumpHeight(x, z, [jx, jz, angle, len, h, kind]) {
   return across * h * (s < 0.3 ? (s / 0.3) ** 1.7 : s < 0.55 ? 1 : ease(1 - (s - 0.55) / 0.45));
 }
 
-export function height(x, z) {
+// deck: false gives the ground under a covered bridge rather than its deck (the terrain is drawn that way).
+export function height(x, z, deck = true) {
+  if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
   if (g >= WATER0) return WATERS[g - WATER0].y - 0.6;           // the water is wading depth
   let h = ground(x, z) + lumps(x, z);
@@ -331,6 +337,23 @@ export function height(x, z) {
   }
   for (const j of JUMPS) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   return h;
+}
+
+// Covered bridges (a made-up map's places.bridges): a straight deck from end a to end b, w wide between
+// its walls, sloping evenly from the ground at one end to the ground at the other. The bike rides the
+// deck; the river runs on under it. heading is the way from a to b; len its length.
+export const BRIDGES = (PLACES.bridges || []).map(({ n, a, b, w }) => ({ name: n, a, b, w, len: Math.hypot(b[0] - a[0], b[1] - a[1]), heading: Math.atan2(b[0] - a[0], b[1] - a[1]) }));
+for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
+// The bridge at (x, z), if any, within `margin` metres of its walls, with the deck height there:
+// { bridge, u (metres along from a), v (metres across, + to the right going a to b), y }.
+function onBridge(x, z, margin = 0) {
+  for (const br of BRIDGES) {
+    const dx = x - br.a[0], dz = z - br.a[1];
+    if (Math.abs(dx) > br.len + 10 && Math.abs(dz) > br.len + 10) continue;
+    const sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz, v = dx * cz - dz * sx;
+    if (u >= 0 && u <= br.len && Math.abs(v) <= br.w / 2 + margin) return { bridge: br, u, v, y: br.ya + (br.yb - br.ya) * u / br.len };
+  }
+  return null;
 }
 
 // ---- Trees: the Fells is thick mixed woods wherever it isn't water, path, meadow or building ----
@@ -405,6 +428,13 @@ export function blocked(x, z, up = 0) {
     const dx = x - b.x, dz = z - b.z;
     const px = b.w / 2 + BIKE - Math.abs(dx), pz = b.d / 2 + BIKE - Math.abs(dz);
     if (px > 0 && pz > 0) return px < pz ? [Math.sign(dx) || 1, 0, px] : [0, Math.sign(dz) || 1, pz];
+  }
+  // A covered bridge's walls, 0.2 m thick, the length of the bridge: pushed back the way you came.
+  const on = BRIDGES.length && onBridge(x, z, 0.2 + BIKE);
+  if (on && Math.abs(on.v) > on.bridge.w / 2 - BIKE) {
+    const { heading } = on.bridge, side = Math.sign(on.v) || 1, inner = Math.abs(on.v) < on.bridge.w / 2 + 0.1;
+    const nx = Math.cos(heading) * side * (inner ? -1 : 1), nz = -Math.sin(heading) * side * (inner ? -1 : 1);
+    return [nx, nz, inner ? Math.abs(on.v) - (on.bridge.w / 2 - BIKE) : on.bridge.w / 2 + 0.2 + BIKE - Math.abs(on.v)];
   }
   return null;
 }

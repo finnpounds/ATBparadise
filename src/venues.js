@@ -18,6 +18,12 @@ const flyable = ([ax, az], [bx, bz]) => {
   return true;
 };
 
+// Room either side of the line from a to b: the lines `off` metres to the left and right are flyable too, and the
+// basket has clear ground round it, so a throw a little off line is not in the trees.
+const roomy = ([ax, az], [bx, bz], off) => {
+  const len = Math.hypot(bx - ax, bz - az), nx = (bz - az) / len * off, nz = -(bx - ax) / len * off;
+  return [1, -1].every(s => flyable([ax + nx * s, az + nz * s], [bx + nx * s, bz + nz * s])) && [...Array(8).keys()].every(k => clear(bx + Math.sin(k * 0.785) * off, bz + Math.cos(k * 0.785) * off));
+};
 // Nothing at all between a and b, checked every half metre: no trunk, and no rise of the ground into the
 // line from an eye 1.55 m up at a to a can 1.1 m up at b. A stone's line.
 const sight = ([ax, az], [bx, bz]) => {
@@ -29,47 +35,57 @@ const sight = ([ax, az], [bx, bz]) => {
   return true;
 };
 
-// ---- Disc golf: up to six holes, each 40 to 85 m, the next tee a few steps on from the last basket.
-// The course goes where the most open, dry, level ground is, not too far from town. ----
-export const HOLES = [];   // { tee: [x, z], basket: [x, z], length, par }
-{
-  {
-    // The seed: a spot with the most open ground around it, within 900 m of where the rider starts.
-    let best = null;
-    for (let x = -HALF + 80; x < HALF - 80; x += 20) for (let z = -HALF + 80; z < HALF - 80; z += 20) {
-      if (Math.hypot(x - SPAWN.x, z - SPAWN.z) > 900 || !clear(x, z)) continue;
-      let open = 0;
-      for (let dx = -60; dx <= 60; dx += 15) for (let dz = -60; dz <= 60; dz += 15) if (clear(x + dx, z + dz) && openAt(x + dx, z + dz)) open++;
-      const score = open - Math.hypot(x - SPAWN.x, z - SPAWN.z) / 150;
-      if (!best || score > best[0]) best = [score, x, z];
-    }
-    let tee = [best[1], best[2]];
-    const used = [tee];
-    for (let n = 0; n < 6; n++) {
-      let pick = null;
-      for (let a = 0; a < 24; a++) for (const len of [45, 55, 65, 75, 85]) {
-        const ang = a * Math.PI / 12, basket = [tee[0] + Math.sin(ang) * len, tee[1] + Math.cos(ang) * len];
-        if (!clear(...basket) || !flyable(tee, basket) || used.some(u => Math.hypot(u[0] - basket[0], u[1] - basket[1]) < 30)) continue;
-        if (Math.abs(height(...basket) - height(...tee)) > 12) continue;
-        // Keep the course together (near the seed) and the holes varied in length; open ground scores a little more.
-        const score = -Math.hypot(basket[0] - best[1], basket[1] - best[2]) / 40 + (openAt(...basket) ? 1 : 0) - Math.abs(len - [65, 50, 80, 55, 75, 60][n]) / 15;
-        if (!pick || score > pick[0]) pick = [score, basket];
-      }
-      if (!pick) break;
-      HOLES.push(hole(tee, pick[1]));
-      used.push(pick[1]);
-      // The next tee: 8 m on from the basket, on clear ground.
-      const next = [...Array(12).keys()].map(k => [pick[1][0] + Math.sin(k * 0.52) * 8, pick[1][1] + Math.cos(k * 0.52) * 8]).find(p => clear(...p));
-      if (!next) break;
-      tee = next;
-    }
+// ---- Disc golf: courses of up to six holes, each 40 to 85 m, the next tee a few steps on from the last basket.
+// The first course goes where the most open, dry, level ground is, not too far from town; a map can ask for
+// more (world.COURSE_SPOTS), each laid out the same way round its own spot. ----
+function layCourse(cx, cz, radius, taken, wide = 0) {
+  const holes = [];
+  // The seed: a spot with the most open ground around it, within `radius` of (cx, cz).
+  let best = null;
+  for (let x = -HALF + 80; x < HALF - 80; x += 20) for (let z = -HALF + 80; z < HALF - 80; z += 20) {
+    if (Math.hypot(x - cx, z - cz) > radius || !clear(x, z) || taken.some(t => Math.hypot(t[0] - x, t[1] - z) < 60)) continue;
+    let open = 0;
+    for (let dx = -60; dx <= 60; dx += 15) for (let dz = -60; dz <= 60; dz += 15) if (clear(x + dx, z + dz) && openAt(x + dx, z + dz)) open++;
+    const score = open - Math.hypot(x - cx, z - cz) / 150;
+    if (!best || score > best[0]) best = [score, x, z];
   }
+  if (!best) return holes;
+  let tee = [best[1], best[2]];
+  const used = [tee, ...taken];
+  for (let n = 0; n < 6; n++) {
+    let pick = null;
+    for (let a = 0; a < 24; a++) for (const len of [45, 55, 65, 75, 85]) {
+      const ang = a * Math.PI / 12, basket = [tee[0] + Math.sin(ang) * len, tee[1] + Math.cos(ang) * len];
+      if (!clear(...basket) || !flyable(tee, basket) || (wide && !roomy(tee, basket, wide)) || used.some(u => Math.hypot(u[0] - basket[0], u[1] - basket[1]) < 30)) continue;
+      if (Math.abs(height(...basket) - height(...tee)) > 12) continue;
+      // Keep the course together (near the seed) and the holes varied in length; open ground scores a little more.
+      const score = -Math.hypot(basket[0] - best[1], basket[1] - best[2]) / 40 + (openAt(...basket) ? 1 : 0) - Math.abs(len - [65, 50, 80, 55, 75, 60][n]) / 15;
+      if (!pick || score > pick[0]) pick = [score, basket];
+    }
+    if (!pick) break;
+    holes.push(hole(tee, pick[1]));
+    used.push(pick[1]);
+    // The next tee: 8 m on from the basket, on clear ground.
+    const next = [...Array(12).keys()].map(k => [pick[1][0] + Math.sin(k * 0.52) * 8, pick[1][1] + Math.cos(k * 0.52) * 8]).find(p => clear(...p));
+    if (!next) break;
+    tee = next;
+  }
+  return holes;
 }
+// Every course: { name, holes, par }. The first is the one by town, named as before.
+export const COURSES = [{ name: '', holes: layCourse(SPAWN.x, SPAWN.z, 900, []) }];
+for (const { name, at, r } of world.COURSE_SPOTS) {
+  const holes = layCourse(at[0], at[1], r, COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), 4);
+  if (holes.length >= 3) COURSES.push({ name, holes });
+}
+for (const c of COURSES) c.par = c.holes.reduce((n, h) => n + h.par, 0);
+// The course being played: HOLES and COURSE_PAR follow useCourse (they are live bindings, so importers see the change).
+export let HOLES = COURSES[0].holes, COURSE_PAR = COURSES[0].par, COURSE = 0;
+export function useCourse(i) { COURSE = i; HOLES = COURSES[i].holes; COURSE_PAR = COURSES[i].par; }
 function hole(tee, basket) {
   const length = Math.hypot(basket[0] - tee[0], basket[1] - tee[1]);
   return { tee, basket, length, par: length > 70 ? 4 : 3 };
 }
-export const COURSE_PAR = HOLES.reduce((n, h) => n + h.par, 0);
 
 // ---- The biathlon range: a shooting mat beside a trail, five tin cans on a rail 18 m out from it,
 // and a flag post about 180 m along the trail to ride round before shooting. ----
@@ -175,6 +191,8 @@ export const CAFE = (() => {
   const out = (fx ? cafe.w : cafe.d) / 2 + 2.8;
   return { x: cafe.x + fx * out, z: cafe.z + fz * out, facing: Math.atan2(fz, -fx) };
 })();
+// Every dominoes table: the café's first, then any the map sets on porches round its hamlets, each with its own regular.
+export const TABLES = [{ ...CAFE, name: 'the café', rival: 'Dot' }, ...world.DOMINO_SPOTS.map(t => ({ ...t, name: `the ${t.name} porch` }))];
 
 // ---- Mini golf: the nine holes of minigolf.js side by side on a level-ish plot, their tees along the front
 // with a strip of grass to walk along. The plot is the nearest to town that is clear all over (no trees,
@@ -194,7 +212,7 @@ export const MINIGOLF = (() => {
     if (ok[i * N + j] < 0) ok[i * N + j] = clear(SPAWN.x - R + i * S, SPAWN.z - R + j * S) ? 1 : 0;
     return ok[i * N + j] === 1;
   };
-  const others = [...HOLES.flatMap(h => [h.tee, h.basket]), ...(RANGE ? [RANGE.mat, ...RANGE.cans.map(c => [c[0], c[2]])] : []), ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), [CAFE.x, CAFE.z]];
+  const others = [...COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...(RANGE ? [RANGE.mat, ...RANGE.cans.map(c => [c[0], c[2]])] : []), ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), ...TABLES.map(t => [t.x, t.z])];
   const footprint = (x, z, yaw) => {
     const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw), pts = [];
     for (let a = -W / 2 - 1; a <= W / 2 + 1.01; a += (W + 2) / Math.ceil((W + 2) / 2.5)) for (let b = -2.5; b <= L + 1.01; b += (L + 3.5) / Math.ceil((L + 3.5) / 2.5)) pts.push([x + rx * a + fx * b, z + rz * a + fz * b]);
@@ -270,7 +288,7 @@ export const DEER = [];
 }
 
 // ---- Cats: one living by each building in town and each workshop, 1.6 m out from a wall, on dry ground,
-// clear of the workshop's yard and the café table. Each has a name and a coat. { x, z, name, coat, home } ----
+// clear of the workshop's yard and the dominoes tables. Each has a name and a coat. { x, z, name, coat, home } ----
 const CAT_NAMES = ['Biscuit', 'Pepper', 'Mochi', 'Olive', 'Tofu', 'Pickles', 'Juniper', 'Waffles', 'Bean', 'Figaro', 'Noodle', 'Clementine',
   'Pumpkin', 'Sardine', 'Miso', 'Pretzel', 'Maple', 'Socks', 'Peanut', 'Ziggy'];
 export const CAT_COATS = ['ginger', 'black', 'grey', 'calico', 'tuxedo', 'cream', 'tabby'];
@@ -278,11 +296,12 @@ export const CATS = [];
 {
   const yards = world.WORKSHOPS.flatMap(w => [w.keeper, w.stand, w.parked, w.door]);
   BUILDINGS.forEach((b, i) => {
+    if (b.h <= 3.2 && b.w * b.d < 30) return;         // not the little sheds and cabins out by the trails (a workshop is 6 x 5)
     const out = [];
     for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-0.4, 0, 0.4]) {
       const x = b.x + sx * (b.w / 2 + 1.6) + (sz ? t * b.w : 0), z = b.z + sz * (b.d / 2 + 1.6) + (sx ? t * b.d : 0);
       if (surfaceAt(x, z) === 'water' || blocked(x, z, 0) || yards.some(p => Math.hypot(p[0] - x, p[1] - z) < 3.5)
-        || Math.hypot(CAFE.x - x, CAFE.z - z) < 4) continue;
+        || TABLES.some(t => Math.hypot(t.x - x, t.z - z) < 4)) continue;
       out.push([x, z]);
     }
     if (!out.length) return;
