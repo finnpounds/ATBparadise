@@ -1065,6 +1065,11 @@ console.log('\nHandling:');
     run(auto, { pedal: 1, brake: 0, steer: 0 }, 30, w);
     console.log(`  power bar: ${Math.round(hard.gearPower * 100)}% in top gear at 6 km/h (${hard.rpm.toFixed(0)} rpm), ${Math.round(easy.gearPower * 100)}% in the lowest at 28 km/h (${easy.rpm.toFixed(0)} rpm), ${Math.round(auto.gearPower * 100)}% on auto at ${kmh(auto).toFixed(0)} km/h (${auto.rpm.toFixed(0)} rpm)`);
     expect(hard.gearPower < 0.5 && easy.gearPower === 0 && auto.gearPower > 0.95, 'the power bar should be full in a gear that suits the speed, low in one too hard, empty spun out');
+    // Spinning fast: past 95 rpm the legs make less, so shifting up pays before the spin-out. Flat out for 20 s held in one gear.
+    const held = cog => { const b = createBike(0, 0, 0, w); b.auto = false; b.cog = cog; b.vz = 3; run(b, { pedal: 1, brake: 0, steer: 0 }, 20, w); return b; };
+    const second = held(1), third = held(2);
+    console.log(`  held in the second cog: ${kmh(second).toFixed(1)} km/h at ${second.rpm.toFixed(0)} rpm (${Math.round(second.gearPower * 100)}% power); the third: ${kmh(third).toFixed(1)} km/h at ${third.rpm.toFixed(0)} rpm`);
+    expect(second.rpm > 100 && second.rpm < 138 && kmh(third) > kmh(second) + 1, 'spinning fast should lose power, so shifting up before the spin-out pays');
   }
   // Beer and cigarettes (economy.js): a beer doubles trick pay and shakes the aim; a cigarette steadies the aim and
   // takes a fifth of the sprint reserve, which comes back while riding. Smoked down, the legs fade sooner on a climb.

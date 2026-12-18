@@ -128,7 +128,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Power (2026-12-18, "more enjoyable and true to life"): the rider is a strong amateur, 6.2 W/kg all day plus a 4 W/kg surge
   from a 100 J/kg reserve (about 25 s flat out, refilling while riding easy; "legs burning" on the HUD when low), with real air drag.
   On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
-  95 rpm (`SPIN`). Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
+  95 rpm (`SPIN`); spinning faster loses power (`spun`: 90% at 110 rpm, 73% at 120, none at 141), and the automatic shifts only
+  to a gear that gives 4% more. A power bar over the legs bar (Finn, 2026-12-18: "a little bar that shows power so you kinda know
+  when to shift") shows `b.gearPower`, this gear against the best: amber ▼ too hard, blue ▲ past 110 rpm. Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
   braking for tight bends, plus a sixth); the made-up maps' `pace` numbers are no longer used.
 - Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
   the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
