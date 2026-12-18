@@ -604,11 +604,21 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
 }
 
 // A run of chain from a to b: alternating inner and outer links.
+// Links as real chains show them: a pair of side plates per link, the outer pair a little taller and
+// further out, and a roller between the inner plates at every pin. Inner plates are a shade darker.
+const DIM = new WeakMap();
+const dimmed = m => {
+  if (!DIM.has(m)) { const d = m.clone(); d.color = m.color.clone().multiplyScalar(0.72); DIM.set(m, d); }
+  return DIM.get(m);
+};
 export function chainRun(g, m, a, b) {
   const d = b.clone().sub(a), len = d.length(), n = Math.max(1, Math.round(len / 0.0127)), step = d.clone().divideScalar(n);
+  const inner = dimmed(m), side = v(1, 0, 0);
   for (let i = 0; i < n; i++) {
     const p = a.clone().addScaledVector(step, i), q = p.clone().add(step), outer = i % 2 === 0;
-    bar(g, m, outer ? 0.0088 : 0.0075, outer ? 0.0078 : 0.0058, p, q);
+    const off = outer ? 0.0043 : 0.0029, mm = outer ? m : inner;
+    for (const e of [-1, 1]) bar(g, mm, outer ? 0.0086 : 0.0074, 0.0012, p.clone().addScaledVector(side, e * off), q.clone().addScaledVector(side, e * off));
+    discX(g, outer ? inner : m, 0.0036, 0.0052, p.x, p.y, p.z, 6);      // roller (or the pin's end)
   }
 }
 
@@ -948,7 +958,12 @@ export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes
   }
   discX(g, steel, 0.007, 0.02, flangeX + 0.017, 0, 0, 8);                  // locknut and axle end, left
   discX(g, steel, 0.007, 0.012, -flangeX - 0.012, 0, 0, 8);
-  if (rear) discX(g, M(0x3a3a3e), 0.0165, 0.036, -flangeX - 0.018, 0, 0, 12);   // freehub body (the cassette sits on it)
+  if (rear) {                                    // freehub body (the cassette sits on it), splined, with a seal at its foot
+    const fh = M(0x3a3a3e);
+    discX(g, fh, 0.0165, 0.036, -flangeX - 0.018, 0, 0, 12);
+    for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2 + 0.2; box(g, fh, [0.034, 0.0022, 0.003], [-flangeX - 0.019, Math.cos(a) * 0.0172, Math.sin(a) * 0.0172], [a, 0, 0]); }
+    discX(g, M(RUBBER), 0.0185, 0.003, -flangeX - 0.0015, 0, 0, 14);
+  }
   if (part.disc === '6-bolt') {                 // the rotor mount: a six-lobed boss on the left
     discX(g, c, 0.017, 0.005, ROTOR_X - 0.003, 0, 0, 12);
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; discX(g, c, 0.006, 0.005, ROTOR_X - 0.003, Math.cos(a) * 0.022, Math.sin(a) * 0.022, 8); }
