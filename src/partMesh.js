@@ -891,6 +891,20 @@ export function saddle(part, M) {
   }
   geo.computeVertexNormals();
   put(g, geo, top);
+  const lift = z => z < -0.04 ? (-0.04 - z) * (look.kick ?? 0) : 0;
+  if (!leather) {                          // the nylon shell under the cover, showing as a dark lip round the edge
+    const shell = new THREE.ExtrudeGeometry(outline(w * 0.96), { depth: 0.003, bevelEnabled: false, curveSegments: 6 });
+    shell.rotateX(Math.PI / 2);
+    shell.scale(1, 1, 0.97);
+    const q = shell.attributes.position;
+    for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) - 0.026 + lift(q.getZ(i)) - (q.getZ(i) > 0.06 ? (q.getZ(i) - 0.06) * 0.12 : 0));
+    shell.computeVertexNormals();
+    put(g, shell, M(0x2a2a2e));
+    if ((look.kick ?? 0) >= 0.3) for (const x of [-1, 1]) {   // WTB's scuff patches on the rear corners
+      const z = -0.095, o = box(g, M(0x6a6c70), [0.006, 0.014, 0.03], [x * w * 0.49, -0.014 + lift(z), z]);
+      o.rotation.set(0, x * 0.5, 0);
+    }
+  }
   // rails, from under the nose back to the cantle
   for (const x of [-1, 1]) {
     rod(g, steel, 0.0035, v(x * 0.008, -0.03, 0.12), v(x * 0.024, -0.038, 0.0), 6);
@@ -898,7 +912,9 @@ export function saddle(part, M) {
     rod(g, steel, 0.0035, v(x * 0.03, -0.038, -0.07), v(x * w * 0.3, -0.018, -0.1), 6);
   }
   if (leather) {
-    box(g, frame, [w * 0.62, 0.012, 0.004], [0, -0.012, -0.122]);              // cantle plate
+    const plate = M(look.rivets === 'copper' ? COPPER : look.rivets ? 0xd8dbe0 : 0x2a2a2e);
+    box(g, plate, [w * 0.62, 0.012, 0.004], [0, -0.012, -0.124]);              // cantle plate, where the maker's name is stamped
+    box(g, frame, [w * 0.5, 0.004, 0.012], [0, -0.022, -0.115]);               // the frame's back bridge under it
     put(g, new THREE.CylinderGeometry(0.004, 0.004, 0.03, 6), steel, [0, -0.026, 0.12], [Math.PI / 2, 0, 0]);   // nose tension bolt
     if (look.rivets) {
       const rm = M(look.rivets === 'steel' ? 0xd8dbe0 : COPPER), r = look.rivets === 'big' ? 0.0055 : 0.0032;
@@ -910,7 +926,7 @@ export function saddle(part, M) {
       for (let k = 0; k < 5; k++) put(g, new THREE.TorusGeometry(0.011, 0.0022, 4, 10), steel, [x * w * 0.3, -0.03 - k * 0.0065, -0.095], [Math.PI / 2, 0, 0]);
       rod(g, steel, 0.003, v(x * w * 0.3, -0.06, -0.095), v(x * 0.02, -0.045, 0.02), 6);
     }
-  } else box(g, M(0x2a2a2e), [w * 0.5, 0.008, 0.012], [0, -0.022, -0.11]);         // the shell's tail
+  } else box(g, M(0x2a2a2e), [w * 0.5, 0.008, 0.012], [0, -0.022 + lift(-0.11), -0.11]);         // the shell's tail
   box(g, steel, [0.03, 0.012, 0.035], [0, -0.048, -0.02]);                         // seatpost clamp
   return bake(g);
 }
@@ -1123,23 +1139,45 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), dark = M(BLACK);
   const barR = part.clamp / 2000 + 0.004;
   const out = clamp.clone().sub(top).normalize();
+  // Looks from photos (Kalloy AS-007, Syncros Cattle Prod, Answer A-TAC, Thomson Elite X4): a quill
+  // stem is a fat boss over a bright quill, a broad squared extension and a clamp pinched by a bolt
+  // underneath; a threadless stem has a split steerer clamp with two pinch bolts at the back and a
+  // faceplate with two or four bolts.
+  const at = (p, ...ds) => { const q = p.clone(); for (let i = 0; i < ds.length; i += 2) q.addScaledVector(ds[i], ds[i + 1]); return q; };
+  const side = v(1, 0, 0), down = side.clone().cross(out).normalize();       // down: under the extension
+  const bolt = (p, d, r = 0.0032) => { rod(g, steel, r, p, at(p, d, 0.003), 6); rod(g, dark, r * 0.5, at(p, d, 0.0028), at(p, d, 0.0032), 6); };
   if (part.kind === 'quill') {
-    rod(g, c, 0.0105, head, top.clone().addScaledVector(axis, 0.01), 10);                          // the quill, down into the steerer
-    rod(g, steel, 0.017, head, head.clone().addScaledVector(axis, 0.012), 12);                       // headset locknut
-    ball(g, c, 0.013, top, 10);
-    rod(g, c, 0.011, top, clamp.clone().addScaledVector(out, -barR * 0.6), 10, 0.012);               // the extension
-    put(g, new THREE.CylinderGeometry(barR, barR, 0.032, 12), c, [clamp.x, clamp.y, clamp.z], [0, 0, Math.PI / 2]);   // bar clamp
-    rod(g, steel, 0.0035, top.clone().addScaledVector(axis, 0.012), top.clone().addScaledVector(axis, 0.02), 6);       // the expander bolt head
+    const shaft = M(SILVER);
+    rod(g, shaft, 0.0105, head, at(top, axis, -0.012), 10);                                         // the quill, down into the steerer
+    rod(g, shaft, 0.0105, at(head, axis, -0.01), head, 10);                                          // the wedge below it
+    rod(g, steel, 0.017, head, at(head, axis, 0.012), 12);                                          // headset locknut
+    rod(g, c, 0.0135, at(top, axis, -0.018), at(top, axis, 0.008), 12);                             // the boss on top of the quill
+    rod(g, dark, 0.007, at(top, axis, 0.008), at(top, axis, 0.0095), 8);                            // the expander bolt's recess
+    rod(g, steel, 0.0035, at(top, axis, 0.007), at(top, axis, 0.0098), 6);
+    const neck = at(clamp, out, -barR * 0.8);
+    bar(g, c, 0.021, 0.017, top, neck, axis);                                                        // the extension, broad and flat
+    bar(g, c, 0.018, 0.014, at(top, axis, -0.006), at(neck, axis, -0.002), axis);                   // its deeper root
+    put(g, new THREE.CylinderGeometry(barR + 0.002, barR + 0.002, 0.034, 14), c, [clamp.x, clamp.y, clamp.z], [0, 0, Math.PI / 2]);   // bar clamp
+    const ear = at(clamp, down, barR + 0.004, out, 0.003);
+    box(g, c, [0.014, 0.009, 0.012], [ear.x, ear.y, ear.z]);                                        // the pinch ears
+    bolt(at(ear, out, 0.006), out, 0.0035);                                                         // and their bolt
   } else {
-    const h = 0.04;
+    const h = 0.04, big = part.clamp > 30;
     rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
     for (let k = 0; k < 2; k++) rod(g, dark, 0.017, head.clone().lerp(top, 0.3 + k * 0.3), head.clone().lerp(top, 0.3 + k * 0.3).addScaledVector(axis, 0.008), 12);   // spacers
     rod(g, c, 0.019, top.clone().addScaledVector(axis, -h / 2), top.clone().addScaledVector(axis, h / 2), 14);   // the clamp round the steerer
     rod(g, dark, 0.016, top.clone().addScaledVector(axis, h / 2), top.clone().addScaledVector(axis, h / 2 + 0.006), 12);   // top cap
-    rod(g, c, 0.014, top, clamp.clone().addScaledVector(out, -barR), 10, 0.016);                     // the extension
-    put(g, new THREE.CylinderGeometry(barR + 0.002, barR + 0.002, 0.04, 14), c, [clamp.x, clamp.y, clamp.z], [0, 0, Math.PI / 2]);
+    rod(g, steel, 0.004, at(top, axis, h / 2 + 0.005), at(top, axis, h / 2 + 0.0075), 6);           // its bolt
+    const back = at(top, out, -0.019);
+    box(g, dark, [0.0015, h * 0.98, 0.006], [back.x, back.y, back.z]);                               // the split at the back
+    for (const k of [-1, 1]) for (const e of [-1, 1]) bolt(at(back, axis, k * h * 0.25, side, e * 0.006, out, 0.003), side.clone().multiplyScalar(e), 0.003);   // pinch bolts
+    const neck = clamp.clone().addScaledVector(out, -barR);
+    bar(g, c, big ? 0.03 : 0.026, 0.024, top, neck, axis);                                          // the extension
+    put(g, new THREE.CylinderGeometry(barR + 0.002, barR + 0.002, big ? 0.046 : 0.04, 14), c, [clamp.x, clamp.y, clamp.z], [0, 0, Math.PI / 2]);
     const face = clamp.clone().addScaledVector(out, barR + 0.002);
-    box(g, c, [part.clamp > 30 ? 0.05 : 0.04, 0.03, 0.006], [face.x, face.y, face.z]);                // faceplate
+    const plate = box(g, c, [big ? 0.05 : 0.04, barR * 2 + 0.004, 0.006], [face.x, face.y, face.z]);   // faceplate
+    plate.quaternion.setFromUnitVectors(v(0, 0, 1), out);
+    for (const e of big ? [-1, 1] : [-1, 1]) for (const k of big ? [-1, 1] : [0]) bolt(at(face, side, e * (big ? 0.019 : 0.015), down, k * barR * 0.75, out, 0.003), out, 0.0032);
   }
   return bake(g);
 }
