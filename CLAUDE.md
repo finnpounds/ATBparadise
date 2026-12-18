@@ -151,7 +151,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   nearest dry, clear path corner (`world.rescue`). A prompt offers it after 3 s in water or going nowhere.
 - The hop leaves the ground on the press; holding Circle makes it a bigger one. Finn likes this (2026-12-16).
 - A locked rear wheel (a skid) cancels pedalling: no drive, cranks still, and the bike stops rather than creeping.
-- A shift only happens while pedalling. A bike stalled in too hard a gear shifts itself down.
+- A shift only happens while pedalling. Clicked while coasting, it waits and lands on the next pedal stroke (2026-12-18: on a
+  controller the d-pad front shifts sit under the thumb that pedals with the stick, so they never landed). A bike stalled in too hard a gear shifts itself down.
 - Hubs are a part slot and set the freewheel sound (clicks per turn, pitch, loudness).
 - Wheels (Finn, 2026-12-17, "you can find rims and spokes and hubs... take them to a wheel builder"): the
   Wheels tab holds tyres, rims, spokes, hub and lacing (3-cross, 2-cross, radial front). Rims, spokes, hub and

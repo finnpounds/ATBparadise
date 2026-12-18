@@ -63,6 +63,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     manual: false,                      // the front is up with the pedals still: a manual, not a wheelie
     trick: '',          // set on the step a trick is finished ('tabletop', 'nose-pivot'); the game reads and clears it
     wet: 0,             // how wet the trails are, 0 dry to 1 soaked; the game sets it
+    queued: { rear: 0, front: 0 },   // shifter clicks made while coasting, waiting for the cranks to turn
     reserve: RESERVE,   // J/kg left for efforts above what the rider can keep up (sprints, short climbs)
   };
 }
@@ -123,9 +124,20 @@ export function stepBike(b, input, dt, world) {
   // so a tap is a small hop and a held press a full one.
   const hop = input.hop && b.grounded ? HOP : 0;
   if (b.hopping && !input.hopHeld && !b.grounded && b.vy > 0) { b.vy *= 0.5; b.hopping = false; }
-  // A derailleur only shifts while the chain is moving: no pedalling, no shift.
-  if ((input.shift || input.shiftFront) && cadence) { b.auto = false; change(!input.shift, input.shift || input.shiftFront); }
-  else if (input.shift || input.shiftFront) b.missed++;
+  // A derailleur only moves the chain while it is moving. Click the shifter while coasting and the cable
+  // is wound on but nothing happens; the shift comes with the next turn of the cranks, as on a real bike.
+  // (On a controller the front shifts are on the d-pad, under the thumb that pedals with the stick.)
+  if (input.shift || input.shiftFront) {
+    b.auto = false;
+    if (input.shift) b.queued.rear = Math.max(-C.length, Math.min(C.length, b.queued.rear + input.shift));
+    else b.queued.front = Math.max(-R.length, Math.min(R.length, b.queued.front + input.shiftFront));
+    if (!cadence) b.missed++;                          // the lever clicks; the chain waits
+  }
+  if (cadence && (b.queued.rear || b.queued.front)) {
+    if (b.queued.front) change(true, b.queued.front);
+    if (b.queued.rear) change(false, b.queued.rear);
+    b.queued.rear = b.queued.front = 0;
+  }
   // Stalled in too hard a gear: the rider drops down two cogs at a time (then a chainring) until the
   // gear is one the bike can pull away in, whoever is doing the shifting. Then the gear is left alone.
   b.stalled = cadence && vf < 1.5 ? b.stalled + dt : 0;
