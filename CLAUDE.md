@@ -47,6 +47,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the tama's flight and the catch, goals. activities.js draws it; check.mjs plays it. |
+| `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
@@ -220,6 +221,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Wind is new each hole.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
   shows after each hole and at the end; `state.discHoles` keeps each hole's best.
+- Mini golf (Finn, 2026-12-18: "take a look at the tiki minigolf folder on my computer and build mini golf into the game"): nine
+  original holes on felt lanes with timber rails, side by side on a plot near town on every map (`MINIGOLF` in venues.js), par 24.
+  From Tiki Golf (Finn's rebuild of a GameCube minigame, `Code Projects/Games/TikiGolf`) only the mechanics and ball numbers were
+  taken: constant rolling drag, 5/7 of the slope's pull, 0.9 kept off a rail, bumpers kicking 1.25x, a cup that catches a slow ball and
+  lips out a fast one, the swing meter (✕ starts it running up and down, ✕ again hits, 1.3 s empty to full, a notch at the last power),
+  water a stroke, picked up at par + 3. None of its ripped art, sound, names or holes: they are another company's and must not go in
+  this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc puts the club down, △/2 looks over the hole,
+  □/R the shot guide (the first two bounces at the meter's power). A hole in one pays 3 caps, under par 1; `state.golfHoles`, `state.golfBest`.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:

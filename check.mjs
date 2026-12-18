@@ -715,6 +715,76 @@ console.log('\nRiding moves on flat pavement:');
   expect(caught[0] === 'chains' && caught[1] === 'through' && caught[2] === 'spit', 'the basket does not catch and spit out as it should');
 }
 
+// Mini golf: the course has a plot near town, clear of trees, water, paths and buildings, on every map.
+// Its nine holes (minigolf.js, the same on every map, so played once): no shot from the tee leaves the felt,
+// few random shots go in, and someone who picks the best of about 2,300 shots each time (judged by how far is
+// left to roll round the rails to the cup) holes every hole within par.
+{
+  const { MINIGOLF } = await import('./src/venues.js');
+  const G = await import('./src/minigolf.js');
+  const ok = MINIGOLF && G.GOLF.every((h, i) => {
+    for (let u = h.min[0]; u <= h.max[0]; u += 0.5) for (let v = h.min[1]; v <= h.max[1]; v += 0.5) {
+      const [x, z] = MINIGOLF.toWorld(i, u, v);
+      if (G.inside(h, u, v) && (blocked(x, z) || !plain(surfaceAt(x, z)))) return false;
+    }
+    return true;
+  });
+  const lift = MINIGOLF ? Math.max(...MINIGOLF.holes.map(h => h.y - h.low)) : 0;
+  console.log(`\nMini golf: ${MINIGOLF ? `${Math.round(Math.hypot(MINIGOLF.x - SPAWN.x, MINIGOLF.z - SPAWN.z))} m from the start, decks up to ${lift.toFixed(2)} m above the ground` : 'no plot found'}`);
+  expect(ok && lift < 1.5, 'the mini golf course has no plot, or sits on a tree, water, a path or a building, or too high off the ground');
+  if (!process.env.MAP) {
+    const segd = (p, [a, b]) => { const eu = b[0] - a[0], ev = b[1] - a[1], l = eu * eu + ev * ev || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * eu + (p[1] - a[1]) * ev) / l)); return Math.hypot(p[0] - a[0] - eu * t, p[1] - a[1] - ev * t); };
+    // How far is left to roll from each spot to the cup, round the rails (and down the pipe), on a 5 cm grid.
+    function togo(h) {
+      const C = 0.05, nu = Math.ceil((h.max[0] - h.min[0]) / C) + 1, nv = Math.ceil((h.max[1] - h.min[1]) / C) + 1, D = new Float64Array(nu * nv).fill(Infinity), open = new Uint8Array(nu * nv);
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+        const p = [h.min[0] + i * C, h.min[1] + j * C];
+        open[j * nu + i] = G.inside(h, ...p) && G.surface(h, ...p) !== 'water' && h.rails.every(r => segd(p, r) > G.BALL_R + 0.03) && (h.tyres ?? []).every(y => Math.hypot(p[0] - y.u, p[1] - y.v) > y.r + G.BALL_R) ? 1 : 0;
+      }
+      const cell = ([u, v]) => Math.round((v - h.min[1]) / C) * nu + Math.round((u - h.min[0]) / C), q = [];
+      const spread = () => { while (q.length) { q.sort((a, b) => b[1] - a[1]); const [c, d] = q.pop(); if (d > D[c]) continue; const i = c % nu, j = (c - i) / nu;
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const a = i + di, b = j + dj, k = b * nu + a; if (a < 0 || b < 0 || a >= nu || b >= nv || !open[k]) continue; const e = d + C * Math.hypot(di, dj); if (e < D[k]) { D[k] = e; q.push([k, e]); } } } };
+      D[cell(h.cup)] = 0; q.push([cell(h.cup), 0]); spread();
+      if (h.pipe) { const m = cell([h.pipe.u, h.pipe.v]), e = D[cell(h.pipe.out)] + 0.5; if (e < D[m]) { D[m] = e; q.push([m, e]); spread(); } }
+      return p => D[cell(p)];
+    }
+    let total = 0, aces = 0, wet = 0, lost = 0, shots = 0;
+    const line = G.GOLF.map(h => {
+      for (let a = -90; a <= 90; a += 6) for (let p = 0.05; p <= 1; p += 0.05) {
+        const { ball } = G.play(h, h.tee, a * Math.PI / 180, p);
+        shots++;
+        if (ball.state === 'holed') aces++; else if (ball.state === 'water') wet++; else if (!G.inside(h, ball.u, ball.v)) lost++;
+      }
+      const left = togo(h);
+      let lie = h.tee, n = 0, t = 0, done = false;
+      while (!done && n < h.par + 3) {
+        n++;
+        let best = null;
+        const take = (yaw, p) => { const r = G.play(h, lie, yaw, p, t), s = r.ball.state === 'holed' ? -1 : r.ball.state === 'water' ? Infinity : left([r.ball.u, r.ball.v]); if (!best || s < best[0]) best = [s, yaw, p, r]; };
+        for (let a = 0; a < 360; a += 4) for (let p = 0.03; p <= 1; p += 0.04) take(a * Math.PI / 180, p);
+        const [, y0, p0] = best;
+        for (let da = -3; da <= 3; da++) for (let dp = -0.03; dp <= 0.03; dp += 0.01) take(y0 + da * Math.PI / 180, p0 + dp);
+        t = best[3].t;
+        if (best[3].ball.state === 'holed') done = true; else lie = [best[3].ball.u, best[3].ball.v];
+      }
+      total += n;
+      expect(done && n <= h.par, `mini golf hole ${G.GOLF.indexOf(h) + 1} (${h.name}) cannot be holed within par`);
+      return `${h.name} ${n} (par ${h.par})`;
+    });
+    console.log(`  played by the best of about 2,300 shots each time: ${line.join(', ')}; ${total} against par ${G.GOLF_PAR}`);
+    console.log(`  ${shots} shots from the tees (every 6° across, every 5% of power): ${(aces / shots * 100).toFixed(1)}% go in, ${(wet / shots * 100).toFixed(0)}% in the water, ${lost} off the felt`);
+    expect(lost === 0, 'a mini golf ball got off the felt through a rail');
+    expect(aces / shots < 0.03, 'too many random mini golf shots go in');
+    // The ball: a full meter rolls 15-20 m on flat felt; a putt over the cup's middle at walking pace drops and a fast one lips out.
+    const flatH = { ...G.GOLF[0], hills: [], outline: [[-50, -50], [50, -50], [50, 50], [-50, 50]] };
+    flatH.rails = flatH.outline.map((p, i, o) => [p, o[(i + 1) % o.length]]); flatH.cup = [99, 99];
+    const full = G.play(flatH, [0, 0], 0, 1).ball.v;
+    const drop = s => { const h = { ...flatH, cup: [0, 0.3] }, b = G.ballAt(h, [0, 0]); b.state = 'roll'; b.vv = s; for (let k = 0; k < 400 && b.state === 'roll'; k++) G.roll(b, h, 1 / 120); return b.state; };
+    console.log(`  a full meter rolls ${full.toFixed(1)} m on flat felt; over the cup at 1 m/s the ball is ${drop(1)}, at 2.5 m/s ${drop(2.5) === 'holed' ? 'holed' : 'lipped out'}`);
+    expect(full > 15 && full < 20 && drop(1) === 'holed' && drop(2.5) !== 'holed', 'the mini golf ball rolls too far or too short, or the cup does not catch a slow ball and let a fast one go');
+  }
+}
+
 // Dominoes at the café (BoneSim's rules): the table stands clear outside the café; games always end, no
 // tile is lost or doubled, and Dot (playing out 50 random games per move, without seeing your hand) beats
 // someone who lays a random legal tile well over half the time.

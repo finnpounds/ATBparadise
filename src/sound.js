@@ -442,6 +442,11 @@ export function createSound() {
     tock() { blip({ type: 'sine', freq: rnd(420, 480), to: 260, len: 0.09, vol: 0.3 }); blip({ noise: true, freq: 3000, len: 0.025, vol: 0.12 }); },   // the tama going onto the spike: a duller wooden knock
     whip() { blip({ noise: true, freq: 1800, len: 0.06, vol: 0.14 }); blip({ type: 'sine', freq: 300, to: 120, len: 0.07, vol: 0.12 }); },   // a kendama string snapping taut
     honk() { for (let i = 0; i < 5; i++) blip({ type: 'sawtooth', at: i * 0.13 + Math.random() * 0.05, freq: rnd(330, 420), to: 260, len: 0.16, vol: 0.07 }); },   // geese
+    // Mini golf: the putter's tick, the ball off a timber rail (louder the harder), off a tyre, and into the cup.
+    putt(hard = 0.5) { blip({ type: 'triangle', freq: 1250, to: 800, len: 0.05, vol: 0.1 + 0.15 * hard }); blip({ noise: true, freq: 4000, len: 0.02, vol: 0.08 }); },
+    rail(hard = 0.5) { blip({ type: 'sine', freq: rnd(330, 380), to: 190, len: 0.07, vol: Math.min(0.3, 0.06 + 0.1 * hard) }); blip({ noise: true, freq: 1800, len: 0.02, vol: Math.min(0.12, 0.03 + 0.04 * hard) }); },
+    boing() { blip({ type: 'sine', freq: 150, to: 290, len: 0.16, vol: 0.22 }); },
+    cup() { [0, 0.07, 0.12].forEach((at, i) => blip({ type: 'triangle', at, freq: rnd(900, 1100) - i * 120, to: 500, len: 0.06, vol: 0.14 })); blip({ type: 'sine', at: 0.16, freq: 140, to: 90, len: 0.14, vol: 0.3 }); },
     splash() { blip({ noise: true, freq: 400, len: 0.4, vol: 0.18 }); },
     stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 
