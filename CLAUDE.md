@@ -233,7 +233,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   lips out a fast one, the swing meter (✕ starts it running up and down, ✕ again hits, 1.3 s empty to full, a notch at the last power),
   water a stroke, picked up at par + 3. None of its ripped art, sound, names or holes: they are another company's and must not go in
   this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc puts the club down, △/2 looks over the hole,
-  □/R the shot guide (the first two bounces at the meter's power). A hole in one pays 3 caps, under par 1; `state.golfHoles`, `state.golfBest`.
+  □/R the shot guide (the first two bounces at the meter's power). The camera pans round the ball (Finn, 2026-12-18): right stick
+  (R1 held: zoom), J L I K and U O, or a mouse drag and the wheel; R3 or C puts it back behind; it is kept until the next hole. A hole in one pays 3 caps, under par 1; `state.golfHoles`, `state.golfBest`.
 - Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
   a checkbox on the settings screen, off by default (`state.settings.ragdoll`). On, the rider is thrown off when the bike goes into a
   trunk, rock or wall at over 5 m/s square to it (about 18 km/h head-on; `b.hit` from physics.js), lands at over 9 m/s into the ground,
