@@ -122,7 +122,7 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   expect(fresh.every(s => toTrail(s.x, s.z) < STASH_SEEN), 'a new find is out of minimap range of every trail');
   expect(tiers.legendary >= 4 && tiers.rare >= 15 && STASHES.filter(s => s.grail).length === 3, 'a rarity tier is thin, or the grails are missing');
   expect(STASHES.filter(s => s.grail).every(s => GRAILS.includes(s.id)), 'a grail stash holds a frame that is not a grail');
-  expect(gear.length === 4 && gear.every(s => (s.gear === 'disc' ? DISCS : SLINGS)[s.id]?.found), 'lost gear is missing or unknown');
+  expect(gear.length === 6 && ['buck', 'xt15'].every(id => gear.some(s => s.id === id)) && gear.every(s => (s.gear === 'disc' ? DISCS : SLINGS)[s.id]?.found), 'lost gear is missing or unknown');
   expect(new Set(ids).size === ids.length, 'a part is in two stashes');
   const near = PLATES.map(p => toTrail(p.x, p.z)), open = p => [0, 1, 2, 3, 4, 5, 6, 7].some(a => { const x = p.x + 1.8 * Math.sin(p.facing + a * 0.3 - 1), z = p.z + 1.8 * Math.cos(p.facing + a * 0.3 - 1); return !blocked(x, z) && surfaceAt(x, z) !== 'water'; });
   console.log(`Race plates: ${PLATES.length}, ${Math.min(...near).toFixed(1)} to ${Math.max(...near).toFixed(1)} m from a trail. ${PLATES.slice(0, 2).map(p => `#${p.n} ${p.race}`).join('; ')}`);
@@ -791,11 +791,17 @@ console.log('\nRiding moves on flat pavement:');
   // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
   // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.
   const far = Object.values(DISCS).filter(g => !g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return Math.hypot(p.x, p.z); });
-  const drop = Object.values(SLINGS).map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
+  const drop = Object.values(SLINGS).filter(g => g.type === 'sling').map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
   const side = Object.values(DISCS).filter(g => g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return `${g.name} ${Math.hypot(p.x, p.z).toFixed(0)}`; });
   console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m (found ones: ${side.join(', ')} m); slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
   expect(far.every((d, i) => !i || d > far[i - 1]) && drop.every((d, i) => !i || d < drop[i - 1]), 'better gear does not do better');
   expect(LOST.length === 2 && LOST.every(l => cleanAt([l.x, l.z])), 'the lost discs are missing or not on clear ground');
+  // BB guns: every one drops less over 18 m than the best slingshot, and a pump gun pumped three times drops more
+  // than at ten (it is sighted in at ten, so a short-pumped shot hits low).
+  const dropAt = (g, power = 1) => { const p = launch('stone', 0, 1.5, 0, 0, 0, power, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; };
+  const guns = Object.entries(SLINGS).filter(([, g]) => g.type !== 'sling'), pump = guns.find(([, g]) => g.type === 'pump')[1];
+  console.log(`  BB guns drop ${guns.map(([id, g]) => `${id} ${(dropAt(g) * 100).toFixed(0)}`).join(', ')} cm at 18 m; the pump gun at 3 pumps ${(dropAt(pump, 0.3) * 100).toFixed(0)} cm`);
+  expect(guns.length >= 4 && guns.every(([, g]) => dropAt(g) < Math.min(...drop) && g.scatter > 0) && dropAt(pump, 0.3) > dropAt(pump) * 1.5, 'BB guns do not shoot flatter than a stone, or pumping does nothing');
   // Flight: the disc's numbers shape the flight. On flat calm ground at full power, hyzer finishes left of
   // flat and flat left of anhyzer (backhand); a forehand is the mirror; a headwind turns an understable disc
   // over more than still air; the overstable driver finishes left soft or hard, while the understable fairway

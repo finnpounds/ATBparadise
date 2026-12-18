@@ -12,7 +12,7 @@ import { rideStats } from './tune.js';
 import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, rarity, RARITY } from './world.js';
-import { DISCS, SLINGS, sellsGear } from './gear.js';
+import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
 import { COURSES, TABLES } from './venues.js';
 import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
@@ -155,7 +155,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
       + li('Disc bag', state.gear.discs.map(id => DISCS[id].name).join(', ') + ` · ${Object.keys(DISCS).length - state.gear.discs.length} more to find or buy`, state.gear.discs.length > 1)
-      + li('Slingshots', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to win or buy`, state.gear.slings.length > 1)
+      + li('Slingshots and BB guns', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
       + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
         + ` · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, state.kendama >= TRICKS.length)
       + li(`Dominoes with ${TABLES.map(t => t.rival).join(', ').replace(/, ([^,]*)$/, ' and $1')}`, state.dominoes ? `Won ${state.dominoes.won}, lost ${state.dominoes.lost}${state.dominoes.drawn ? `, drawn ${state.dominoes.drawn}` : ''}` : `Not played yet: the table outside the café${TABLES.length > 1 ? `, or ${TABLES.length - 1} porches round the hamlets` : ''}`, state.dominoes?.won > 0)
@@ -226,7 +226,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of beer', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
         + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of cigarettes', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`)
         + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
-          ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very straight' : 'straighter'} shots`, state.gear.slings.includes(id)])]
+          ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, slingNote(g), state.gear.slings.includes(id)])]
           .filter(([, , g, , owned]) => g.price && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
         + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Stash map', 'Marks the five nearest stashes you have not found') : '')
         + head('Wheel builder')
@@ -514,10 +514,10 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.supply === 'coffee') { state.caps -= COFFEE_PRICE; state.boost = COFFEE_LASTS; }
       if (d.supply === 'stove') { state.caps -= STOVE_PRICE; state.stove = true; }
       if (d.supply === 'beans') { state.caps -= BEANS_PRICE; state.beans += BEANS_POTS; }
-      if (d.gear) {                           // a disc goes in the bag and into your hand; the best slingshot is always the one used
+      if (d.gear) {                           // a disc goes in the bag and into your hand; a slingshot or BB gun into your hand at the range
         const [kind, id] = d.gear.split('|'), g = (kind === 'disc' ? DISCS : SLINGS)[id];
         state.caps -= g.price;
-        if (kind === 'disc') { state.gear.discs.push(id); state.gear.disc = id; } else state.gear.slings.push(id);
+        if (kind === 'disc') { state.gear.discs.push(id); state.gear.disc = id; } else { state.gear.slings.push(id); state.gear.sling = id; }
       }
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }
       if (d.supply === 'beer') { state.caps -= BEER_PRICE; state.beers = (state.beers || 0) + BEERS_IN; }

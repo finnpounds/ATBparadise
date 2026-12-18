@@ -20,7 +20,7 @@ import { createCritters } from './critters.js';
 import { createAnimals } from './animals.js';
 import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
-import { DISCS, SLINGS, freshGear } from './gear.js';
+import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 
@@ -370,7 +370,7 @@ const talkTo = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.keeper[0] - bik
 // Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
 const crates = world.STASHES.map((s, i) => {
   if (state.found.includes(i)) return null;
-  const item = buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits || s.gear ? {} : PARTS[s.slot].find(q => q.id === s.id));
+  const item = buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : {}) : PARTS[s.slot].find(q => q.id === s.id));
   item.position.set(s.x, world.height(s.x, s.z), s.z);
   item.rotation.y = i * 2.4;
   scene.add(item);
@@ -1083,10 +1083,10 @@ renderer.setAnimationLoop(now => {
     else if (s.gear) {                    // a lost disc or a slingshot: into the bag, or caps if you have one already
       state.gear ??= freshGear();
       const g = (s.gear === 'disc' ? DISCS : SLINGS)[s.id], list = s.gear === 'disc' ? state.gear.discs : state.gear.slings, had = list.includes(s.id);
-      if (!had) list.push(s.id);
+      if (!had) { list.push(s.id); if (s.gear === 'sling') state.gear.sling = s.id; }
       if (had) state.caps += 3;
       found(g.name, s.gear === 'disc' ? `Golf disc: ${g.kind}, flight ${g.flight}${had ? ' · you have one, so 3 caps' : ' · in the bag for disc golf'}${paid}`
-        : `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones${had ? ' · you have one, so 3 caps' : ' · the best one you own is the one you shoot'}${paid}`);
+        : `${slingNote(g)}${had ? ' · you have one, so 3 caps' : ` · at the range, △ or 2 changes what you shoot`}${paid}`);
     }
     else {                                // straight into your parts; keep the better copy if you already have one
       take(s.slot, s.id, s.condition);

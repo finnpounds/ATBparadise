@@ -273,8 +273,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Gear (Finn, 2026-12-17: "be able to find better slingshots and better discs"): four discs, putter to distance driver (Aviar, Buzzz,
   Leopard, Destroyer), and four slingshots (forked stick, Daisy B52, Wrist-Rocket, Black Widow). Two discs lie lost in the rough by
   the course (`LOST` in venues.js; ride over them), the B52 is the prize for the first clean five at the range, and the rest are sold
-  at every other workshop. △ or 2 changes disc in disc golf; the best slingshot owned is always the one used. Slingshots fly
-  as before; discs fly on their printed flight numbers (below).
+  at every other workshop. △ or 2 changes disc in disc golf. Slingshots fly as before; discs fly on their printed flight numbers (below).
+  BB guns (Finn, 2026-12-18: "find different types of slingshots and bb guns and the like") share the slingshots' list (`SLINGS`,
+  `state.gear.slings`), each with a `type` that sets how it shoots: `sling` draws, `lever` (Daisy Buck, Red Ryder) is cocked by one
+  press and fired by the next, `pump` (Crosman 760) pumps while held (0.3 s a pump, sighted in at ten; fewer shoot low), `pistol`
+  (Daisy Powerline 15XT, CO2) fires each press and sways more. BBs fly at the maker's fps with a steel BB's drag, much flatter than a
+  stone, but each shot is thrown off the aim within the gun's `scatter`. △ or 2 at the range changes what is in hand (`state.gear.sling`;
+  without it, the best slingshot). The Buck and the 15XT lie in the woods on every map (appended stashes, own dice); the Red Ryder and
+  760 are sold with the other gear.
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
   fade rolls it hyzer as it slows; airspeed, so wind changes both) and a skid on landing. A throw: aim, aim up/down (W S, stick,
