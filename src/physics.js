@@ -2,12 +2,14 @@
 // No rendering here. `world` needs height(x, z), surfaceAt(x, z), blocked(x, z), SURFACES and HALF.
 
 const G = 9.8;
-const POWER = 22;       // rider power per kg (m²/s³); sets top speed
-const AERO = 0.009;     // air drag per (m/s)²
+const POWER = 6.2;      // rider power per kg (W/kg, so m²/s³): a strong amateur. Sets top speed and how fast hills go by
+const AERO = 0.0037;    // air drag per (m/s)² per kg: a sitting-up rider on a mountain bike (CdA about 0.55 m², 90 kg with the bike)
 const WHEELBASE = 1.07;
 const CORNER = 7;       // sideways m/s² that full steering asks for; only pavement can hold it
 const PUSH = 4.2;       // hardest shove on the pedals: m/s² in a 1:1 gear, more in a lower one
-const SPIN = 5.3;       // m/s per unit of gear ratio at the cadence where the legs make full power;
+const SURGE = 4;       // W/kg more the legs can give for a short effort (a sprint out of a corner, a short climb)
+const RESERVE = 100;   // J/kg in the tank for those efforts: about 25 s flat out. It refills while riding easy or coasting.
+const SPIN = 3.3;       // m/s per unit of gear ratio at the cadence where the legs make full power (about 95 rpm);
                         // half as fast again and they spin out
 const HOP = 3.7;        // m/s upward from a bunny hop
 const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too deep), the rider pushes it
@@ -61,6 +63,8 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     manual: false,                      // the front is up with the pedals still: a manual, not a wheelie
     trick: '',          // set on the step a trick is finished ('tabletop', 'nose-pivot'); the game reads and clears it
     wet: 0,             // how wet the trails are, 0 dry to 1 soaked; the game sets it
+    queued: { rear: 0, front: 0 },   // shifter clicks made while coasting, waiting for the cranks to turn
+    reserve: RESERVE,   // J/kg left for efforts above what the rider can keep up (sprints, short climbs)
   };
 }
 
@@ -120,9 +124,20 @@ export function stepBike(b, input, dt, world) {
   // so a tap is a small hop and a held press a full one.
   const hop = input.hop && b.grounded ? HOP : 0;
   if (b.hopping && !input.hopHeld && !b.grounded && b.vy > 0) { b.vy *= 0.5; b.hopping = false; }
-  // A derailleur only shifts while the chain is moving: no pedalling, no shift.
-  if ((input.shift || input.shiftFront) && cadence) { b.auto = false; change(!input.shift, input.shift || input.shiftFront); }
-  else if (input.shift || input.shiftFront) b.missed++;
+  // A derailleur only moves the chain while it is moving. Click the shifter while coasting and the cable
+  // is wound on but nothing happens; the shift comes with the next turn of the cranks, as on a real bike.
+  // (On a controller the front shifts are on the d-pad, under the thumb that pedals with the stick.)
+  if (input.shift || input.shiftFront) {
+    b.auto = false;
+    if (input.shift) b.queued.rear = Math.max(-C.length, Math.min(C.length, b.queued.rear + input.shift));
+    else b.queued.front = Math.max(-R.length, Math.min(R.length, b.queued.front + input.shiftFront));
+    if (!cadence) b.missed++;                          // the lever clicks; the chain waits
+  }
+  if (cadence && (b.queued.rear || b.queued.front)) {
+    if (b.queued.front) change(true, b.queued.front);
+    if (b.queued.rear) change(false, b.queued.rear);
+    b.queued.rear = b.queued.front = 0;
+  }
   // Stalled in too hard a gear: the rider drops down two cogs at a time (then a chainring) until the
   // gear is one the bike can pull away in, whoever is doing the shifting. Then the gear is left alone.
   b.stalled = cadence && vf < 1.5 ? b.stalled + dt : 0;
@@ -275,8 +290,12 @@ export function stepBike(b, input, dt, world) {
     // Drive is limited by power, by how hard the lowest gear lets the rider push, and by traction.
     // Past the speed where the top gear spins out, pedalling adds nothing.
     // Standing on the pedals pushes harder (and catches more wind, below).
+    // Power: what the rider can keep up all day, plus a surge for short efforts drawn from a reserve that
+    // empties in about 25 s flat out and fills again while riding easy. So a short climb or a jump out of
+    // a corner is punchy, and a long climb settles to a steady grind.
+    const power = (POWER + SURGE * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
     const drive = !b.skid && vf < b.ratio * SPIN * 1.5
-      ? Math.min(POWER * (1 + 0.15 * b.stand) / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) / b.ratio,
+      ? Math.min(power / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) / b.ratio,
           grip * G * (b.stand && !hard ? 0.75 : 1) / T.eff)        // out of the saddle the back tyre bites less on loose ground
         * T.eff * (b.shifting ? 0.3 : 1)
         * (1 + (b.stand ? 0.25 : 0.12) * Math.cos(2 * b.crank)) : 0;   // power comes in two surges per turn of the cranks
@@ -294,6 +313,8 @@ export function stepBike(b, input, dt, world) {
     const before = vf;
     if (dab) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3.5 * dt);   // a dragged foot
     vf += (input.pedal * drive - G * Math.sin(pitchGoal) + pumped) * dt;
+    const used = input.pedal * drive * Math.max(vf, 0) / (T.eff || 1);   // W/kg the legs are putting out
+    b.reserve = Math.max(0, Math.min(RESERVE, b.reserve + (POWER - used) * dt));
 
     const back = input.back || 0;                      // the stick pulled back, 0 to 1
     if ((braking > 0.1 && vf <= 0 || back > 0 && vf <= 1.5) && !asked && b.nose < 0.05) {   // at a crawl the stick puts the feet down first
@@ -335,10 +356,14 @@ export function stepBike(b, input, dt, world) {
 
   // Trees, rocks, logs and buildings: step back out, and lose the part of the speed that was going in.
   const hit = world.blocked(b.x, b.z, Math.max(b.y - world.height(b.x, b.z), walking ? 0.7 : 0));   // a hop, or walking, clears low rocks and logs
+  // b.hit is how fast it went in (m/s, square to the trunk or wall) and b.hitN the way out, for a crash
+  // with the rider thrown off (ragdoll.js, when the setting is on); the ride itself goes on as before.
+  b.hit = 0;
   if (hit) {
     const [nx, nz, depth] = hit, into = Math.min(0, b.vx * nx + b.vz * nz);
     b.x += nx * depth; b.z += nz * depth;
     b.vx -= into * nx; b.vz -= into * nz;
+    b.hit = -into; b.hitN = [nx, nz];
   }
 
   // Fall under gravity. On the ground, take on the ground's own rise rate, so a crest

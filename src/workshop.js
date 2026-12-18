@@ -7,6 +7,7 @@ import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
 import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail } from './catalogue.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
+import { picture, want, drawSome } from './thumbs.js';
 import { rideStats } from './tune.js';
 import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
@@ -64,6 +65,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       <nav></nav>
       <div class="subs"></div>
       <ul></ul>
+      <div class="card"></div>
       <div class="padbar"></div>
     </aside>
     <div class="chip"><span></span><strong></strong></div>
@@ -71,10 +73,19 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     <button class="play" data-do="play">▶ Play build</button>
     <button class="ride" data-do="ride">Ride it</button>`;
   const $ = q => ui.querySelector(q);
-  const el = { bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
+  const el = { card: $('.card'), bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
     chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('[data-free]'), mine: $('[data-mine]') };
 
   let open = false, where = '', shop = -1, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
+
+  // A part's picture on its tile: drawn once by thumbs.js, filled in when ready (see wantPictures).
+  const pic = (of, id) => { const key = `${of}|${id}`, src = picture(key); return `<img data-thumb="${key}" alt=""${src ? ` src="${src}"` : ''}>`; };
+  // Ask for the pictures the list still lacks, those nearest the highlight first.
+  function wantPictures() {
+    const list = rows(), at = i => Math.abs(i - focus);
+    want([...el.parts.querySelectorAll('img[data-thumb]:not([src])')].map(img => [img.dataset.thumb, list.indexOf(img.closest('li'))])
+      .sort((a, b) => at(a[1]) - at(b[1])).map(([key]) => key));
+  }
 
   const savedRigs = () => JSON.parse(localStorage.getItem(RIGS_KEY) || '{}');
   const same = (a, b) => JSON.stringify(normalise(a)) === JSON.stringify(normalise(b));
@@ -171,8 +182,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       const stop = misfit || (lacking.length ? `needs ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found` : '');
       const notes = [slot === 'mine' && SLOTS[of], when, detail(of, part, build), stop || (!have ? 'not found yet' : wear < 1 ? `${Math.round(wear * 100)}% condition` : '')];
       return `
-      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}" class="${build[of] === part.id ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
-        ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : ''}
+      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}" class="tile ${build[of] === part.id ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
+        ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
         ${have && wear < 1 ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
         <b>${title(part)}</b><small>${notes.filter(Boolean).join(' · ')}</small>
       </li>`;
@@ -180,8 +191,9 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // The saddlebag: what is being carried. Parcels take room, set by the rack or basket.
     const carry = p.cargo.carry, used = state.parcels.reduce((n, q) => n + q.size, 0), pct = c => `${Math.round(c * 100)}% condition`;
     const partOf = (of, id) => PARTS[of].find(q => q.id === id);
-    const item = (attrs, button, can, name, note) =>
-      `<li ${attrs} class="${can ? '' : 'locked'}">${button ? `<button ${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
+    // A row at the counter; one with a part (of, id) is a tile with its picture.
+    const item = (attrs, button, can, name, note, of, id) =>
+      `<li ${attrs} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id) : ''}${button ? `<button ${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
     const head = text => `<li class="head">${text}</li>`, none = text => `<li class="none"><small>${text}</small></li>`;
     // Parts that go on but don't work well together, shown on the tabs they concern.
     const warnings = () => gear.notes.length ? head('Fits, but') + gear.notes.map(none).join('') : '';
@@ -194,13 +206,13 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // The shop: this workshop's shelf, free bin, supplies, notice board and trade-in counter.
     const shopList = () => {
       const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !state.found.includes(i) && !state.revealed.includes(i));
-      const sale = shelf(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${pct(o.condition)}`));
+      const sale = shelf(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${pct(o.condition)}`, o.slot, o.id));
       const board = jobs(shop, state).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
         `Parcel for ${state.known.includes(j.to) ? WORKSHOPS[j.to].name : 'a shed you have not found yet'}`, `size ${j.size} · pays ${j.pay} caps · ${(j.metres / 1000).toFixed(1)} km away`));
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && of !== 'shiftHousing').flatMap(of => Object.keys(state.owned[of]).filter(id => build[of] !== id && id !== 'none')
-        .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`)));
+        .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`, of, id)));
       return head(`For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
-        + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`) : none('Empty. It fills again after a few kilometres of riding.'))
+        + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`, bin.slot, bin.id) : none('Empty. It fills again after a few kilometres of riding.'))
         + head('Supplies')
         + item('data-supply="kit"', `Buy · ${KIT_PRICE}`, state.caps >= KIT_PRICE, 'Tune-up kit', 'Makes one part as new')
         + item('data-supply="lube"', `Buy · ${LUBE_PRICE}`, state.caps >= LUBE_PRICE, 'Chain lube', `One use slows chain wear for ${LUBE_LASTS / 1000} km`)
@@ -250,6 +262,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       `<option ${n === current ? 'selected' : ''} value="${n.replace(/"/g, '&quot;')}">${n in mine ? '' : '★ '}${n.replace(/</g, '&lt;')}</option>`).join('');
     if (peek) { el.parts.querySelector(`[data-buy="${peek.key}"], [data-bin="${peek.key}"]`)?.classList.add('peek'); showStats(tryOn()); }
     showFocus(false);
+    wantPictures();
   }
 
   // The controller's place in the list: every row you can pick or slide, not the headings or notes.
@@ -273,6 +286,33 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     }
     showSubs(list);
     showBar(list[focus], many);
+    showCard(ui.classList.contains('pad') ? list[focus] : null);
+  }
+  // The card under the grid: the whole name and notes of the tile highlighted or under the pointer,
+  // which a tile has only room to start.
+  function showCard(li) {
+    const tile = li?.classList.contains('tile');
+    el.card.hidden = !tile;
+    if (tile) el.card.innerHTML = `<b>${li.querySelector('b').innerHTML}</b><small>${li.querySelector('small').innerHTML}</small>`;
+  }
+  el.parts.addEventListener('mouseover', e => { const li = e.target.closest('li.tile'); if (li) showCard(li); });
+  el.parts.addEventListener('mouseleave', () => showCard(ui.classList.contains('pad') ? rows()[focus] : null));
+
+  // Up and down in the grid: to the tile in the row above or below nearest across. Rows that span the
+  // list (headings' notes, lacing, sliders) are stepped through one at a time.
+  function gridStep(list, i, dir) {
+    const from = list[i];
+    if (!from?.classList.contains('tile')) return i + dir;
+    const r = from.getBoundingClientRect(), x = r.left + r.width / 2;
+    let best = -1, top = null, gap = Infinity;
+    for (let j = i + dir; j >= 0 && j < list.length; j += dir) {
+      const b = list[j].getBoundingClientRect();
+      if (top === null) { if (Math.abs(b.top - r.top) < 4) continue; top = b.top; }
+      else if (Math.abs(b.top - top) >= 4) break;
+      const d = Math.abs(b.left + b.width / 2 - x);
+      if (d < gap) { gap = d; best = j; }
+    }
+    return best < 0 ? i : best;
   }
 
   // Subcategories: the headings inside a tab (Drivetrain: crankset, derailleurs, cassette, chain...).
@@ -325,8 +365,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       list.length > 1 && `<span class="count">${focus + 1} / ${list.length}</span>`,
       cross && key('✕', cross, row?.classList.contains('locked') && !d.part),
       tune ? key('△', tune.disabled ? 'Tune up: no kits' : `Tune up (${state.kits} kit${state.kits === 1 ? '' : 's'})`, tune.disabled) : '',
-      key('← →', slider ? 'Adjust' : many.length > 1 ? 'Choose' : secs.length > 1 ? 'Subcategory' : 'Tab'),
-      key('R stick', 'Scroll fast'), key('L1 R1', 'Tab'), key('L2 R2', 'Rig'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Free build'), key('□', 'Play build'), key('○', 'Close'),
+      slider ? key('← →', 'Adjust') : many.length > 1 ? key('← →', 'Choose') : '',
+      key('R stick', 'Scroll fast'), key('L1 R1', 'Tab'), key('L2 R2', secs.length > 1 ? 'Subcategory' : 'Tab'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Next rig'), key('□', 'Play build'), key('○', 'Close'),
     ].filter(Boolean).join('');
   }
   // The tabs, in order, for L1 and R1.
@@ -340,10 +380,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     el.parts.scrollTop = 0;
     el.slots.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  // The controller, once a frame: d-pad or left stick moves through the list, L1 and R1 change tab,
-  // left and right jump between a tab's subcategories (or move a slider, or along a row of choices,
-  // or change tab where there are no subcategories), Cross picks, Triangle tunes up, Square plays the
-  // build, the right stick turns the bike, Circle closes. The button bar spells it out.
+  // The controller, once a frame: d-pad or left stick moves round the grid of tiles (left and right
+  // also move a slider, or along a row of choices), L1 and R1 change tab, L2 and R2 jump between a
+  // tab's subcategories, Cross picks, Triangle tunes up, Square plays the build, R3 puts on the next
+  // rig, the right stick turns the bike (sideways) or runs fast through the list (up and down),
+  // Circle closes. Free build is on the settings screen. The button bar spells it out.
   function steer(pad, dt) {
     ui.classList.toggle('pad', !!pad);
     if (!pad) return;
@@ -357,7 +398,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     if (n.l3) { mineOnly = el.mine.checked = !mineOnly; focus = 0; refresh(); el.parts.scrollTop = 0; say('Showing', mineOnly ? 'Only parts you own' : 'Every part, found or not'); }
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
-    if (n.up || n.down) { focus += n.down ? 1 : -1; sub = -1; unpeek(); showFocus(true); }
+    const move = to => { focus = to; sub = -1; unpeek(); showFocus(true); };
+    if (n.up || n.down) move(gridStep(list, focus, n.down ? 1 : -1));
     if (n.l1 || n.r1) nextTab(n.r1 ? 1 : -1);
     else if ((n.left || n.right) && slider) {
       slider.value = +slider.value + (n.right ? 1 : -1) * +slider.step;
@@ -365,16 +407,16 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     } else if ((n.left || n.right) && many.length > 1) {   // move along the row's choices; Cross picks one
       sub = Math.max(0, Math.min(many.length - 1, sub + (n.right ? 1 : -1)));
       showFocus(false);
-    } else if ((n.left || n.right) && !jumpSection(n.right ? 1 : -1)) nextTab(n.right ? 1 : -1);
+    } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, focus + (n.right ? 1 : -1))));   // along the grid
     if (n.cross && row && !slider) (many.length > 1 && sub >= 0 ? many[sub] : row).click();
-    // L2 and R2 step through the rigs (saved and stock), R3 switches free build.
-    if (n.l2 || n.r2) {
+    // L2 and R2 jump between a tab's subcategories (or change tab where it has none); R3 puts on the next rig, saved or stock.
+    if ((n.l2 || n.r2) && !jumpSection(n.r2 ? 1 : -1)) nextTab(n.r2 ? 1 : -1);
+    if (n.r3) {
       const opts = [...el.rigs.options].filter(o => o.value), at = opts.findIndex(o => o.selected) >= 0 ? opts.findIndex(o => o.selected) : rigAt;
-      rigAt = ((at < 0 ? (n.r2 ? -1 : 0) : at) + (n.r2 ? 1 : -1) + opts.length * 2) % opts.length;   // kept, since a rig you can't build yet leaves nothing selected
+      rigAt = (at + 1) % opts.length;     // kept, since a rig you can't build yet leaves nothing selected
       const to = opts[rigAt];
       if (to) { say('Rig', to.textContent); el.rigs.value = to.value; el.rigs.dispatchEvent(new Event('change')); }
     }
-    if (n.r3) { el.free.checked = !el.free.checked; el.free.dispatchEvent(new Event('change')); say('Free build', el.free.checked ? 'On: every part, as new' : 'Off: only what you own'); }
     if (n.triangle) {                     // tune up the part under the highlight, or say why not
       const tune = row?.querySelector('[data-tune]');
       if (tune && !tune.disabled) tune.click();
@@ -600,9 +642,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       document.body.classList.remove('in-workshop');
     },
     toggle() { open ? api.close() : api.open(); },
+    setFree(on) { el.free.checked = on; el.free.dispatchEvent(new Event('change')); },   // from the settings screen
     frame(dt, pad) {
       steer(pad, dt);
       if (!open) return;
+      if (drawSome().length) for (const img of el.parts.querySelectorAll('img[data-thumb]:not([src])')) { const src = picture(img.dataset.thumb); if (src) img.src = src; }
       if (fly?.leaving) {
         fly.t = Math.min(1, fly.t + dt / 0.28);
         place(movers(fly.name), fly.name, fly.t * fly.t);
@@ -632,7 +676,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         if (play.t >= built + 0.4 && play.shown === order.length) { play.shown++; showChip('frame'); }
         if (play.t > built + 3) stopPlay();
       }
-      const w = innerWidth, h = innerHeight, panel = w > 720 && !play ? 280 : 0;
+      const w = innerWidth, h = innerHeight, panel = w > 720 && !play ? ui.querySelector('aside').offsetWidth : 0;
       camera.aspect = w / h;
       camera.setViewOffset(w, h, -panel / 2, -h * 0.03, w, h);   // centre the bike in the space beside the panel
       const far = 4.3 * Math.max(1, 1.15 / camera.aspect);        // step back on narrow screens

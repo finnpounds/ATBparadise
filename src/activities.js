@@ -6,10 +6,10 @@
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import * as THREE from 'three';
 import * as world from './world.js';
-import { HOLES, COURSE_PAR, RANGE, KENDAMA, CAFE, LOST, MINIGOLF, viewAt } from './venues.js';
+import { HOLES, COURSE_PAR, RANGE, TARGETS, KENDAMA, CAFE, LOST, MINIGOLF, viewAt } from './venues.js';
 import { GOLF, GOLF_PAR, BALL_R, CUP_R, METER_SWEEP, heightAt, surface, inside, crankBar, ballAt, hit as putt, roll, play } from './minigolf.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
-import { launch, step, sightIn, passBy, basket, BASKET } from './throws.js';
+import { launch, step, sightIn, holdover, passBy, basket, BASKET } from './throws.js';
 import { COFFEE_LASTS } from './economy.js';
 import * as KD from './kendama.js';
 
@@ -51,14 +51,30 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // ---- The biathlon range: a mat, a rail with five cans, and a flag post round the trail. ----
   const cans = [];
   if (RANGE) {
-    const { mat, rail, facing, turn } = RANGE, cx = Math.cos(facing), cz = -Math.sin(facing);
+    const { mat, facing, turn } = RANGE, fx = Math.sin(facing), fz = Math.cos(facing);
     put(new THREE.BoxGeometry(1.6, 0.05, 2.2), 0x3f7a4a, mat[0], ground(...mat) + 0.03, mat[1]).rotation.y = facing;
-    const y = ground(...rail);
-    for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.1, 1, 0.1), 0x6b4f33, rail[0] + cx * s * 1.9, y + 0.5, rail[1] + cz * s * 1.9);
-    put(new THREE.BoxGeometry(4, 0.08, 0.16), 0x7a5a3a, rail[0], y + 0.99, rail[1]).rotation.y = facing;
-    // A bank of earth behind the cans stops the stones.
-    put(new THREE.BoxGeometry(6, 1.8, 1.2), 0x6e5a3e, rail[0] + Math.sin(facing) * 4, y + 0.6, rail[1] + Math.cos(facing) * 4).rotation.y = facing;
-    for (const [x, cy, z] of RANGE.cans) cans.push(put(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), 0xd8312b, x, cy + 0.06, z));   // a bit fatter than a real can, to be seen at 18 m
+    // Each target on its own post, with its distance on a board at the foot: tin cans, a paint tin, steel plates.
+    RANGE.cans.forEach(([x, cy, z], i) => {
+      const y = ground(x, z), top = RANGE.post[i], kind = RANGE.kind[i];
+      put(new THREE.BoxGeometry(0.07, top - y, 0.07), 0x6b4f33, x, (y + top) / 2, z);
+      put(new THREE.BoxGeometry(0.22, 0.03, 0.22), 0x7a5a3a, x, top - 0.015, z);
+      const m = kind === 'plate' ? put(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 16), 0xf97316, x, cy, z)
+        : kind === 'tin' ? put(new THREE.CylinderGeometry(0.08, 0.08, 0.11, 12), 0xc7ccd3, x, cy, z)
+        : put(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), 0xd8312b, x, cy, z);   // a bit fatter than a real can, to be seen
+      if (kind === 'plate') m.rotation.set(Math.PI / 2, 0, 0, 'YXZ'), m.rotation.y = facing;   // on edge, face to the mat
+      m.userData.rot = m.rotation.clone();
+      cans.push(m);
+      // The distance, on a little board on the post, toward the mat.
+      const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+      const g = c.getContext('2d'); g.fillStyle = '#f5f0e6'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#222'; g.font = 'bold 44px system-ui, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${RANGE.dist[i]} m`, 64, 34);
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+      board.position.set(x - fx * 0.06, y + 0.45, z - fz * 0.06); board.rotation.y = facing + Math.PI;
+      scene.add(board);
+    });
+    // An earth bank behind the farthest plate stops the stones.
+    const far = RANGE.cans[RANGE.cans.length - 1];
+    put(new THREE.BoxGeometry(5, 2, 1.2), 0x6e5a3e, far[0] + fx * 3, ground(far[0], far[2]) + 0.7, far[2] + fz * 3).rotation.y = facing;
     const ty = ground(...turn);
     put(new THREE.CylinderGeometry(0.04, 0.04, 3.2, 6), 0xdddddd, turn[0], ty + 1.6, turn[1]);
     put(new THREE.BoxGeometry(0.03, 0.5, 0.8), 0xdc2626, turn[0], ty + 2.9, turn[1] + 0.4);
@@ -169,7 +185,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // The cranks turn on the course's clock, which the ball's maths uses too.
   let golfClock = 0;
   const spinCranks = () => cranks.forEach(({ i, mesh }) => { const [[au, av], [bu, bv]] = crankBar(GOLF[i], golfClock); mesh.rotation.y = Math.atan2(-(bv - av), bu - au); });
-  const setCans = up => cans.forEach((c, i) => { const [x, y, z] = RANGE.cans[i]; c.position.set(x, y + 0.06, z); c.rotation.set(0, 0, 0); c.userData.down = !up; c.userData.fall = 0; c.userData.v = null; c.userData.rest = false; });
+  const setCans = up => cans.forEach((c, i) => { const [x, y, z] = RANGE.cans[i]; c.position.set(x, y, z); c.rotation.copy(c.userData.rot); c.userData.down = !up; c.userData.fall = 0; c.userData.v = null; c.userData.rest = false; });
 
   // A beam of light over the basket being played, so it can be found from the tee.
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 40, 6), new THREE.MeshBasicMaterial({ color: 0xf2c531, transparent: true, opacity: 0.45, fog: false }));
@@ -201,7 +217,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const kd = new THREE.Group(), kenG = new THREE.Group(), tamaG = new THREE.Group();
   const WOOD = 0xd8b98a, INSIDE = 0x6b4f33;
   put(new THREE.CylinderGeometry(0.013, 0.012, 0.13, 10), WOOD, 0, -0.015, 0, kenG);                          // handle
-  put(new THREE.CylinderGeometry(0.017, 0.017, 0.095, 10).rotateZ(Math.PI / 2), WOOD, -0.0025, KD.SPOTS.big.local[1], 0, kenG);   // sarado
+  put(new THREE.CylinderGeometry(0.017, 0.017, 0.095, 10).rotateZ(Math.PI / 2), WOOD, -0.0025, KD.TIE, 0, kenG);   // sarado
   put(new THREE.CylinderGeometry(0.025, 0.019, 0.018, 12).rotateZ(Math.PI / 2), WOOD, -0.052, 0.05, 0, kenG);  // big cup
   put(new THREE.CircleGeometry(0.02, 12).rotateY(-Math.PI / 2), INSIDE, -0.0615, 0.05, 0, kenG);
   put(new THREE.CylinderGeometry(0.019, 0.021, 0.016, 12).rotateZ(-Math.PI / 2), WOOD, 0.046, 0.05, 0, kenG);   // small cup
@@ -219,7 +235,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // Wood dust thrown up by a catch.
   const dust = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), new THREE.MeshBasicMaterial({ color: 0xe9dcc0, transparent: true })); m.visible = false; m.userData.v = new THREE.Vector3(); return m; });
   const rope = [...Array(14)].map(() => ({ p: new THREE.Vector3(), o: new THREE.Vector3() }));   // the string, as points that fall and are held apart
-  kd.add(kenG, tamaG, stringLine, ring, ...dust);
+  // Your right hand and forearm, seen from your own eyes while you play.
+  const fist = put(new THREE.SphereGeometry(0.03, 10, 8).scale(1.1, 1.25, 1), 0xd9a47a, 0, 0, 0);
+  const forearm = put(new THREE.CylinderGeometry(0.026, 0.034, 1, 8), 0x2f6fa8, 0, 0, 0);
+  kd.add(kenG, tamaG, stringLine, ring, fist, forearm, ...dust);
   kd.visible = false;
   scene.add(kd);
   me.visible = false;
@@ -257,14 +276,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(cross.style, { position: 'fixed', left: '50%', top: '50%', width: '22px', height: '22px', transform: 'translate(-50%, -50%)', display: 'none',
     background: 'linear-gradient(#fff,#fff) center/2px 100% no-repeat, linear-gradient(#fff,#fff) center/100% 2px no-repeat', filter: 'drop-shadow(0 0 2px #000)' });
   bar.appendChild(fill);
-  // The kendama knee gauge, upright beside the kendama: how far the knees are bent, and in green the bends
-  // whose pull can be caught.
-  const kbar = document.createElement('div'), tick = document.createElement('div');
-  Object.assign(kbar.style, { position: 'fixed', left: 'calc(50% + 190px)', top: '50%', width: '16px', height: '220px', transform: 'translateY(-50%)', borderRadius: '6px',
-    background: 'rgba(30,30,32,.6)', border: '2px solid #fff', display: 'none', overflow: 'hidden' });
-  Object.assign(tick.style, { position: 'absolute', left: '-4px', right: '-4px', height: '4px', marginTop: '-2px', background: '#fff', boxShadow: '0 0 3px #000' });
-  kbar.append(tick);
-  const zones = [];
   const cue = document.createElement('div');
   Object.assign(cue.style, { position: 'fixed', left: '50%', top: '30%', transform: 'translate(-50%, -50%)', color: '#fff', font: '800 30px system-ui, sans-serif',
     textShadow: '0 2px 6px rgba(0,0,0,.7)', display: 'none', pointerEvents: 'none', textAlign: 'center', transition: 'transform .12s' });
@@ -274,17 +285,17 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
     background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
   const CONTROLS = {
-    disc: ['A D aim · W S aim up, down · drag the mouse down to pull back, sideways to curve, let go to throw (or hold Space) · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
-      'Left stick or d-pad aim, up and down · right stick: pull down for power, tip left or right to curve, flick back to throw · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike'],
-    shoot: ['A D W S or the mouse aim · hold Space or a mouse button to draw all the way, let go with the reticle on the can · Esc gives up', 'Left stick aim · hold ✕ or R2, or pull the right stick down, to draw all the way; let go with the reticle on the can · ◯ gives up'],
-    kendama: ['Hold Space to bend, let go to pull · A D W S pick the cup or spike · Space again to catch · F or 2 swaps grip, or puts it down · Esc back on the bike',
-      'Hold ✕ to bend, let go to pull · stick picks the cup or spike · ✕ again to catch · △ swaps grip, or puts it down · ◯ back on the bike'],
-    golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc puts the club down, or gives up · 2 looks over the hole · R shot guide',
-      'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ puts the club down, or gives up · △ looks over the hole · □ shot guide'],
+    disc: ['A D aim · W S aim up, down · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
+      'Left stick or d-pad aim, up and down · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike'],
+    shoot: ['A D W S or the mouse aim · hold Space or a mouse button to draw all the way, dot on the 10 m can, the matching mark on a farther one, let go · Esc gives up', 'Left stick aim · hold ✕ or R2, or pull the right stick down, to draw all the way; dot on the 10 m can, the matching mark on a farther one, let go · ◯ gives up'],
+    kendama: ['Space tosses · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R juggles (a kenflip) · F or 2 swaps grip, or puts it down · Esc back on the bike',
+      '✕ tosses · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ juggles (a kenflip) · △ swaps grip, or puts it down · ◯ back on the bike'],
+    golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
+      'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
   };
-  document.body.append(panel, bar, cross, kbar, help);
+  document.body.append(panel, bar, cross, help);
 
   let mode = null;      // what is going on off the bike: { kind: 'disc' | 'shoot' | 'brew', ... }
   let run = null;       // a biathlon being ridden: { t, turned }
@@ -317,12 +328,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   function getOn() {
     if (mode?.kind === 'shoot') endShooting();
-    if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = cancelTag.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = false;
     hideDisc();
     cue.style.display = 'none';
     menuEl.style.display = 'none';
-    panel.style.display = bar.style.display = cross.style.display = kbar.style.display = help.style.display = 'none';
+    panel.style.display = bar.style.display = cross.style.display = help.style.display = 'none';
     mode = null;
     setRider(true);
     save();
@@ -337,9 +349,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // also draws the power, straight. Within PUTT metres the throw is a putt, with a finer power range. Wind is
   // new each hole. The basket catches a disc in the chains, spits out one that comes in fast and off the
   // middle, and knocks back one that hits the band, cage or pole.
-  const PUTT = 20, PUTT_POWER = 0.85, OVER = 1;     // m; a putt's full power; the power bar's top
+  const PUTT = 20, PUTT_POWER = 0.85;               // m; a putt's full power
   const TIP = 0.6, SCATTER = 0.012;                 // radians of release angle with the pull tipped all the way; aim scatter at full power
-  const FLICK = 0.25;                               // s: a pull let go faster than this throws; slower puts it away
+  const FLICK = 0.35;                               // s: a pull let go faster than this throws; slower puts it away
   // The mouse pull: press anywhere on the game, drag down for power and sideways to tip, let go to throw.
   const drag = { on: false, x: 0, y: 0, dx: 0, dy: 0 };
   addEventListener('pointerdown', e => { if (mode?.kind === 'disc' && e.button === 0 && !e.target.closest?.('button, input, select')) Object.assign(drag, { on: true, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); });
@@ -360,25 +372,72 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (l.material.isLineDashedMaterial) l.computeLineDistances();
   };
   const trail = line(200, 0xffffff, 0.75), path = line(160, 0xfacc15, 0.95, true);
-  // The tip gauge over the power bar: where the pull is tipped, hyzer one side, anhyzer the other. On the power bar,
-  // red past it, and for short throws a gold reach at the power that reaches the basket in still air.
-  const acc = document.createElement('div'), sweet = document.createElement('div'), needle = document.createElement('div');
-  Object.assign(acc.style, { position: 'fixed', left: '50%', bottom: '202px', width: '260px', height: '12px', transform: 'translateX(-50%)', borderRadius: '6px',
-    background: 'linear-gradient(90deg, #60a5fa, rgba(30,30,32,.7) 45%, rgba(30,30,32,.7) 55%, #f472b6)', border: '2px solid #fff', display: 'none' });
-  Object.assign(sweet.style, { position: 'absolute', left: '50%', width: '2px', marginLeft: '-1px', top: 0, bottom: 0, background: '#fff' });
-  Object.assign(needle.style, { position: 'absolute', left: '50%', top: '-5px', bottom: '-5px', width: '4px', marginLeft: '-2px', background: '#fff', boxShadow: '0 0 3px #000' });
-  acc.append(sweet, needle);
-  const reach = document.createElement('div');
-  Object.assign(reach.style, { position: 'absolute', top: 0, bottom: 0, width: '4px', marginLeft: '-2px', background: '#fde047', boxShadow: '0 0 0 1px #000', display: 'none' });
+  // The throw pad, bottom middle: the pull drawn as a dot on a string from the top (down is power, sideways is the
+  // curve), lines at quarter power, a gold line at the power that reaches the chains, and under it the throw in words:
+  // power, where the gold line says it lands, and the release. A mouse drag also shows its own line on screen.
+  const SVG = 'http://www.w3.org/2000/svg', el = (tag, at, parent) => { const e = document.createElementNS(SVG, tag); for (const k in at) e.setAttribute(k, at[k]); parent?.append(e); return e; };
+  const PW = 220, PH = 140, TOP = 14, DEEP = 108, WIDE = 86;     // the pad, in its own pixels: rest point, full pull, full tip
+  const pad = document.createElement('div');
+  Object.assign(pad.style, { position: 'fixed', left: '24px', bottom: '64px', width: '260px', display: 'none', textAlign: 'center',
+    font: '600 14px system-ui, sans-serif', color: '#fff', pointerEvents: 'none', textShadow: '0 1px 2px #000' });
+  const padSvg = el('svg', { width: PW, height: PH, viewBox: `0 0 ${PW} ${PH}` }, pad);
+  el('rect', { x: 1, y: 1, width: PW - 2, height: PH - 2, rx: 12, fill: 'rgba(30,30,32,.62)', stroke: 'rgba(255,255,255,.7)', 'stroke-width': 1.5 }, padSvg);
+  el('line', { x1: PW / 2, y1: TOP, x2: PW / 2, y2: TOP + DEEP, stroke: 'rgba(255,255,255,.25)', 'stroke-width': 1 }, padSvg);
+  [0.25, 0.5, 0.75, 1].forEach(f => {
+    el('line', { x1: 14, x2: PW - 14, y1: TOP + DEEP * f, y2: TOP + DEEP * f, stroke: f === 1 ? 'rgba(248,113,113,.8)' : 'rgba(255,255,255,.22)', 'stroke-width': f === 1 ? 2 : 1 }, padSvg);
+    el('text', { x: PW - 8, y: TOP + DEEP * f - 3, 'text-anchor': 'end', 'font-size': 9, fill: 'rgba(255,255,255,.55)' }, padSvg).textContent = `${f * 100}%`;
+  });
+  const padNeed = el('line', { x1: 14, x2: PW - 14, stroke: '#fde047', 'stroke-width': 2.5, 'stroke-dasharray': '6 4', visibility: 'hidden' }, padSvg);
+  const padLeft = el('text', { x: 10, y: PH - 8, 'font-size': 10, fill: '#93c5fd' }, padSvg), padRight = el('text', { x: PW - 10, y: PH - 8, 'font-size': 10, fill: '#f9a8d4', 'text-anchor': 'end' }, padSvg);
+  const padString = el('line', { x1: PW / 2, y1: TOP, x2: PW / 2, y2: TOP, stroke: '#fff', 'stroke-width': 2 }, padSvg);
+  el('circle', { cx: PW / 2, cy: TOP, r: 4, fill: '#fff' }, padSvg);
+  const padDot = el('circle', { cx: PW / 2, cy: TOP, r: 9, fill: '#facc15', stroke: '#000', 'stroke-width': 1.5 }, padSvg);
+  const padText = document.createElement('div'), padHint = document.createElement('div');
+  Object.assign(padText.style, { marginTop: '4px' });
+  Object.assign(padHint.style, { font: '500 12px system-ui, sans-serif', opacity: 0.85 });
+  pad.append(padText, padHint);
+  const dragSvg = el('svg', { width: '100%', height: '100%' });
+  Object.assign(dragSvg.style, { position: 'fixed', inset: 0, pointerEvents: 'none', display: 'none' });
+  const dragLine = el('line', { stroke: '#facc15', 'stroke-width': 3, 'stroke-dasharray': '8 5' }, dragSvg), dragStart = el('circle', { r: 6, fill: '#fff' }, dragSvg);
+  const shown = { x: 0, y: 0 };                                    // the dot, eased towards the pull so it moves smoothly
+  function drawPad(dt, putt, aim) {
+    const want = mode.pull ? { x: mode.tip, y: mode.pullPower } : { x: 0, y: 0 }, k = 1 - Math.exp(-dt * (mode.pull ? 30 : 12));
+    shown.x += (want.x - shown.x) * k; shown.y += (want.y - shown.y) * k;
+    const cx = PW / 2 + shown.x * WIDE, cy = TOP + shown.y * DEEP;
+    padDot.setAttribute('cx', cx); padDot.setAttribute('cy', cy); padString.setAttribute('x2', cx); padString.setAttribute('y2', cy);
+    const need = mode.need;
+    padNeed.setAttribute('visibility', need != null ? 'visible' : 'hidden');
+    if (need != null) { padNeed.setAttribute('y1', TOP + DEEP * need); padNeed.setAttribute('y2', TOP + DEEP * need); }
+    const close = need != null && mode.pull && Math.abs(mode.pullPower - need) < 0.03;
+    padDot.setAttribute('fill', close ? '#4ade80' : '#facc15');
+    const hy = mode.hand > 0;                                        // tipping left curves left: hyzer on a backhand, anhyzer on a forehand
+    padLeft.textContent = `← ${hy ? 'hyzer' : 'anhyzer'}`; padRight.textContent = `${hy ? 'anhyzer' : 'hyzer'} →`;
+    const bank = mode.bank - mode.tip * TIP * mode.hand, deg = Math.round(Math.abs(bank) * 57.3);
+    const curve = deg < 2 ? 'flat' : `${bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`, far = mode.lands != null ? ` · lands ~${Math.round(mode.lands)} m` : '';
+    padText.textContent = mode.pull ? `${Math.round(mode.pullPower * 100)}%${far} · ${curve}`
+      : `${putt ? 'Putt' : mode.hand > 0 ? 'Backhand' : 'Forehand'} · ${curve} · aim ${Math.round(mode.pitch * 57.3)}° ${mode.pitch >= 0 ? 'up' : 'down'}${need != null ? ' · gold line reaches the chains' : ''}`;
+    padHint.textContent = mode.pull ? (mode.pull.how === 'stick' ? 'flick the stick back to throw · ease it back to cancel' : mode.pull.how === 'mouse' ? 'let go to throw · drag back up to cancel' : 'let go to throw')
+      : aim.pad ? 'pull the right stick down · tip it to curve' : 'drag the mouse down · sideways to curve · or hold Space';
+    dragSvg.style.display = drag.on && mode.pull?.how === 'mouse' ? 'block' : 'none';
+    if (drag.on) { dragLine.setAttribute('x1', drag.x); dragLine.setAttribute('y1', drag.y); dragLine.setAttribute('x2', drag.x + drag.dx); dragLine.setAttribute('y2', drag.y + drag.dy); dragStart.setAttribute('cx', drag.x); dragStart.setAttribute('cy', drag.y); }
+  }
+  // Where the flight line comes down: a ring on the ground. Round the basket, a faint ring at 10 m (inside it, a putt is short).
+  const landRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.8, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85, depthWrite: false }));
+  landRing.visible = false;
+  scene.add(landRing);
+  const circle = line(65, 0xffffff, 0.45);
+  function drawCircle(h) {
+    setLine(circle, [...Array(65).keys()].map(i => { const a = i / 64 * Math.PI * 2, x = h.basket[0] + Math.sin(a) * 10, z = h.basket[1] + Math.cos(a) * 10; return [x, ground(x, z) + 0.06, z]; }));
+    circle.visible = true;
+  }
   // The scorecard, shown after each hole and at the end of the round.
   const card = document.createElement('div');
   Object.assign(card.style, { position: 'fixed', left: '50%', top: '96px', transform: 'translateX(-50%)', padding: '10px 14px', borderRadius: '10px',
     background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
-  document.body.append(acc, card);
+  document.body.append(pad, dragSvg, card);
   let cardTimer = 0;
-  const discBar = on => { acc.style.display = on ? 'block' : 'none'; if (!on) reach.style.display = 'none'; bar.style.bottom = on ? '180px' : '140px'; };
-  bar.append(reach);
-  const hideDisc = () => { trail.visible = path.visible = false; discBar(false); };
+  const discBar = on => { pad.style.display = on ? 'block' : 'none'; if (!on) { landRing.visible = false; dragSvg.style.display = 'none'; } };
+  const hideDisc = () => { trail.visible = path.visible = circle.visible = false; discBar(false); };
 
   function startRound(first) {
     const h = HOLES[first];
@@ -397,12 +456,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const rise = ground(...h.basket) + 1.05 - (ground(...mode.lie) + 1.25), dist = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
     mode.pitch = putt ? Math.atan2(rise, Math.max(dist, 1)) + 0.1 : 0.15;
     if (putt) mode.bank = 0;
-    mode.key = null;
+    mode.key = mode.lineKey = null;
     mode.puttThrow = false;
     stand(...mode.lie, mode.yaw);
     beam.position.set(h.basket[0], ground(...h.basket) + 20, h.basket[1]);
     beam.visible = true;
     trail.visible = false;
+    drawCircle(h);
     if (!cardTimer) card.style.display = 'none';
   }
   const word = (n, par) => n === 1 ? 'Ace' : ['Albatross', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double bogey'][n - par + 3] ?? `${n - par} over`;
@@ -447,9 +507,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   // How a throw with the current line would fly in still air: the points of its flight, and, for short throws,
   // the power (0..1 of the bar) at which it reaches the basket's distance at the height of the middle of the chains.
-  function preview(putt, left) {
+  function preview(putt, left, fresh) {
     const p = me.position, h = HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand };
     const chains = ground(...h.basket) + 1.05;
+    let landed = null;
     const go = (power, pts) => {
       const d = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw, mode.pitch, power * scale, disc(), o);
       let at = -Infinity;
@@ -457,18 +518,21 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         if (pts && k % 6 === 0) pts.push([d.x, d.y, d.z]);
         if (at === -Infinity && !d.slide && Math.hypot(d.x - p.x, d.z - p.z) >= left) { at = d.y; if (!pts) break; }
       }
-      pts?.push([d.x, d.y, d.z]);
+      if (pts) { pts.push([d.x, d.y, d.z]); landed = d.done === 'ground' || d.done === 'tree' ? (d.landed ?? [d.x, d.z]) : null; }
       return at;                                    // its height as it passes the basket's distance
     };
-    let need = null;
-    if (left <= 40 && go(1) >= chains) {
-      let lo = 0, hi = 1;
-      for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (go(mid) < chains) lo = mid; else hi = mid; }
-      need = hi;
+    let need = mode.need;
+    if (fresh) {                                    // the chains power only changes with the line, not with the pull
+      need = null;
+      if (left <= 40 && go(1) >= chains) {
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (go(mid) < chains) lo = mid; else hi = mid; }
+        need = hi;
+      }
     }
     const pts = [];
     go(mode.pull ? Math.max(0.02, mode.pullPower) : need ?? 1, pts);
-    return { pts, need };
+    return { pts, need, lands: landed && Math.hypot(landed[0] - p.x, landed[1] - p.z), at: landed };
   }
   function discFrame(dt, aim) {
     const h = HOLES[mode.hole], by = ground(...h.basket);
@@ -544,18 +608,22 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     // The flight line for the current aim, worked out again when the aim changes (at most ten times a second).
     if (!mode.disc && mode.wait <= 0) {
-      const key = [mode.yaw, mode.pitch, mode.bank, mode.hand, gear.disc, putt, Math.round(mode.tip * 25), mode.pull ? Math.round(mode.pullPower * 40) : -1].map(v => typeof v === 'number' ? v.toFixed(3) : v).join();
+      // Worked out again when anything changes, at most 25 times a second; the chains power only when the line itself changes.
+      const lineKey = [mode.yaw, mode.pitch, mode.bank, mode.hand, gear.disc, putt, Math.round(mode.tip * 25)].map(v => typeof v === 'number' ? v.toFixed(3) : v).join();
+      const key = lineKey + (mode.pull ? Math.round(mode.pullPower * 60) : -1);
       mode.since = (mode.since ?? 0) + dt;
-      if (key !== mode.key && mode.since > 0.1) {
-        mode.key = key; mode.since = 0;
-        const { pts, need } = preview(putt, left);
+      if (key !== mode.key && mode.since > 0.04) {
+        const fresh = lineKey !== mode.lineKey;
+        mode.key = key; mode.lineKey = lineKey; mode.since = 0;
+        const { pts, need, lands, at } = preview(putt, left, fresh);
         setLine(path, pts);
-        mode.need = need;
+        mode.need = need; mode.lands = lands;
+        if (at) landRing.position.set(at[0], ground(...at) + 0.05, at[1]);
+        landRing.visible = !!at;
       }
       path.visible = true;
-      reach.style.display = mode.need != null ? 'block' : 'none';
-      reach.style.left = `${(mode.need ?? 0) / OVER * 100}%`;
-    } else path.visible = false;
+      drawPad(dt, putt, aim);
+    } else { path.visible = landRing.visible = false; dragSvg.style.display = 'none'; }
     // The camera: behind your shoulder while you aim, then after the disc. Putting, it drops to your eyes and
     // zooms in on the basket (the basket about a quarter of the screen high), and stays there while the putt flies.
     const fx = Math.sin(mode.yaw), fz = Math.cos(mode.yaw), p = me.position;
@@ -571,9 +639,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const sofar = mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
     const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
-    const bank = mode.bank - mode.tip * TIP * mode.hand, deg = Math.round(Math.abs(bank) * 57.3), angle = deg < 2 ? 'flat' : `${bank > 0 ? 'hyzer' : 'anhyzer'} ${deg}°`;
     panel.textContent = `Hole ${mode.hole + 1} of ${HOLES.length} · par ${h.par} · ${left.toFixed(0)} m to the basket · ${ws < 0.5 ? 'calm' : `wind ${ws.toFixed(1)} m/s ${arrow}`}`
-      + `\n${mode.next ? 'Holed' : `Throw ${mode.throws + 1}`} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar} · ${putt ? 'putt' : mode.hand > 0 ? 'backhand' : 'forehand'}, ${angle}, aim ${(mode.pitch * 57.3).toFixed(0)}° ${mode.pitch >= 0 ? 'up' : 'down'}`
+      + `\n${mode.next ? 'Holed' : `Throw ${mode.throws + 1}`} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`
       + `\n${disc().name} (${disc().kind}, ${disc().flight})${gear.discs.length > 1 ? ` · ${aim.pad ? '△' : '2'} changes` : ''}${mode.said ? ` · last: ${mode.said}` : ''}`;
   }
   // Aims, sets the release, and draws the power while the button is held; true on the frame it is let go.
@@ -585,7 +652,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (aim.style && !mode.wasStyle && !putt) mode.hand = -mode.hand;
     mode.wasStyle = aim.style;
     me.rotation.y = mode.yaw;
-    bar.style.display = 'block';
     discBar(true);
     // The pull this frame: the right stick pulled down, a mouse drag, or Space or Cross held (power only).
     let pull = null;
@@ -619,8 +685,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (mode.pull) arm.rotation.x = mode.pullPower * 1.2;            // drawn back
     else if (swing > 0) { swing -= dt; arm.rotation.x = -1.4 * (1 - swing / 0.25); } else arm.rotation.x *= 0.9;
     held.visible = !mode.disc;
-    fill.style.width = `${(threw ? mode.threw.power : mode.pullPower) * 100}%`;
-    needle.style.left = `${50 + mode.tip * 50}%`;
     return threw;
   }
 
@@ -628,7 +692,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function startRun() {
     run = { t: 0, turned: false };
     sound.go();
-    toast(`Biathlon: ride round the red flag on ${RANGE.trail} and back, then knock down five cans. Each one left standing adds ${MISS} s. Enter or d-pad ◀ ▶ gives up.`, 7);
+    toast(`Biathlon: ride round the red flag on ${RANGE.trail} and back, then knock down five targets, 10 to 30 m out. Each one left standing adds ${MISS} s. Enter or d-pad ◀ ▶ gives up.`, 7);
   }
   // Shooting, first person. The slingshot is sighted in for the cans: at full draw a stone crosses the
   // middle of the reticle at the rail. Hold to draw (DRAW s to full; the view closes in as you draw), let
@@ -636,9 +700,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // full draw; held at full past HOLD s the arm starts to shake. Half drawn, the stone falls short and low.
   // Mouse: click the view to aim with the mouse (Esc frees it), hold a button to draw. Controller: left
   // stick aims; ✕, R2 or the right stick pulled down draws.
-  const SIGHT = RANGE ? Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]) : 18;
+  // Sighted in for the nearest target; the reticle has a mark under its middle for each farther one
+  // (holdover in throws.js): put the 24 mark on the 24 m plate and a full-draw stone hits it.
+  const ZERO = RANGE ? RANGE.dist[0] : 10;
   const DRAW = 0.7, HOLD = 1.5, EYE = 1.55;
-  const zero = (pitch, g) => sightIn(pitch, g, SIGHT);
+  const zero = (pitch, g) => sightIn(pitch, g, ZERO);
+  const along = (x, z) => (x - RANGE.mat[0]) * Math.sin(RANGE.facing) + (z - RANGE.mat[1]) * Math.cos(RANGE.facing);
+  const across = (x, z) => (x - RANGE.mat[0]) * Math.cos(RANGE.facing) - (z - RANGE.mat[1]) * Math.sin(RANGE.facing);
   // The slingshot in your hands, in front of the camera: fork, bands and the pouch that comes back as you draw.
   const sightGroup = new THREE.Group();
   const forkMat = flat(0x6b4423);
@@ -665,6 +733,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     + '<div data-r style="position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);border:2px solid #facc15;border-radius:50%"></div>'
     + '<div style="position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#fff;border-radius:50%;box-shadow:0 0 2px #000"></div>';
   const drawRing = cross.querySelector('[data-r]');
+  // The holdover marks: a short line and the distance, under the middle, one per target beyond the zero.
+  const ticks = (RANGE ? RANGE.dist.slice(1) : []).map(d => {
+    const t = document.createElement('div');
+    Object.assign(t.style, { position: 'absolute', left: '50%', width: '16px', height: '2px', marginLeft: '-8px', background: '#fff', boxShadow: '0 0 2px #000' });
+    t.innerHTML = `<span style="position:absolute;left:20px;top:-8px;font:700 11px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000">${d}</span>`;
+    cross.append(t);
+    return t;
+  });
+  let holds = null, holdsFor = '';
   const shotNote = document.createElement('div');
   Object.assign(shotNote.style, { position: 'fixed', left: '50%', top: 'calc(50% + 40px)', transform: 'translateX(-50%)', color: '#fff', font: '700 16px system-ui, sans-serif',
     textShadow: '0 0 4px #000', display: 'none', whiteSpace: 'nowrap' });
@@ -685,8 +762,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function startShooting(practice = false) {
     park(...RANGE.mat);
     setCans(true);
-    const mid = RANGE.cans[2], eyeY = ground(...RANGE.mat) + EYE, d = Math.hypot(mid[0] - RANGE.mat[0], mid[2] - RANGE.mat[1]);
-    getOff('shoot', { yaw: Math.atan2(mid[0] - RANGE.mat[0], mid[2] - RANGE.mat[1]), pitch: Math.atan2(mid[1] + 0.06 - eyeY, d), stones: [], left: 5, wait: 0, practice, t: Math.random() * 9, draw: 0, full: 0, armed: false, slow: 0, noteT: 0 });
+    const first = RANGE.cans[0], eyeY = ground(...RANGE.mat) + EYE, d = Math.hypot(first[0] - RANGE.mat[0], first[2] - RANGE.mat[1]);
+    const g = sling(), name = Object.keys(SLINGS).find(k => SLINGS[k] === g);
+    if (holdsFor !== name) { holds = RANGE.dist.slice(1).map(D => holdover(g, ZERO, D)); holdsFor = name; }
+    getOff('shoot', { yaw: Math.atan2(first[0] - RANGE.mat[0], first[2] - RANGE.mat[1]), pitch: Math.atan2(first[1] - eyeY, d), stones: [], left: 5, wait: 0, practice, t: Math.random() * 9, draw: 0, full: 0, armed: false, slow: 0, noteT: 0 });
     stand(...RANGE.mat, mode.yaw);
     me.visible = false;                            // first person
     cross.style.display = 'block';
@@ -706,7 +785,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     u.v = [s.vx * 0.12 + (Math.random() - 0.5), 2.2 + Math.random(), s.vz * 0.12 + (Math.random() - 0.5)];
     u.spin = [8 + Math.random() * 10, Math.random() * 6, (Math.random() - 0.5) * 10];
     u.rest = false;
-    sound.clank();
+    if (RANGE.kind[i] === 'plate') sound.gong(); else sound.clank();
   }
   function tumble(dt) {
     cans.forEach(c => {
@@ -715,11 +794,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       u.v[1] -= 9.81 * dt;
       c.position.x += u.v[0] * dt; c.position.y += u.v[1] * dt; c.position.z += u.v[2] * dt;
       c.rotation.x += u.spin[0] * dt; c.rotation.y += u.spin[1] * dt; c.rotation.z += u.spin[2] * dt;
-      // The earth bank behind the rail stops a can flying back into it.
-      const back = (c.position.x - RANGE.rail[0]) * Math.sin(RANGE.facing) + (c.position.z - RANGE.rail[1]) * Math.cos(RANGE.facing);
-      if (back > 3.3 && c.position.y < ground(...RANGE.rail) + 1.5 && u.v[0] * Math.sin(RANGE.facing) + u.v[2] * Math.cos(RANGE.facing) > 0) {
-        u.v[0] *= -0.3; u.v[2] *= -0.3; sound.clank();
-      }
       const floor = ground(c.position.x, c.position.z) + 0.04;
       if (c.position.y < floor) {
         c.position.y = floor;
@@ -741,31 +815,27 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         const a = [s.x, s.y, s.z];
         step(s, dt / 4, world);
         cans.forEach((c, i) => {
-          if (s.done || c.userData.down || passBy(a, [s.x, s.y, s.z], RANGE.cans[i].map((v, j) => j === 1 ? v + 0.06 : v)) > 0.11) return;
+          if (s.done || c.userData.down || passBy(a, [s.x, s.y, s.z], RANGE.cans[i]) > TARGETS[RANGE.kind[i]].hit) return;
           knock(i, s);
           s.done = 'can';
           const standing = cans.filter(q => !q.userData.down).length;
-          if (!standing) { mode.slow = 1.2; mode.lastCan = c; }   // the last can goes in slow motion
-          note(standing ? 'Hit!' : 'All five!', '#4ade80');
+          if (!standing) { mode.slow = 1.2; mode.lastCan = c; }   // the last one goes in slow motion
+          note(standing ? `Hit the ${RANGE.dist[i]} m ${RANGE.kind[i]}!` : 'All five!', '#4ade80');
         });
-        // Crossing the rail without a hit: say how far off the nearest standing can it was.
-        const along = q => (q[0] - RANGE.mat[0]) * Math.sin(dir) + (q[2] - RANGE.mat[1]) * Math.cos(dir);
-        if (!s.done && !s.crossed && along([s.x, s.y, s.z]) >= SIGHT) {
-          s.crossed = true;
-          const side = (s.x - RANGE.mat[0]) * Math.cos(dir) - (s.z - RANGE.mat[1]) * Math.sin(dir);
-          const near = RANGE.cans.map((c, i) => [c, i]).filter(([, i]) => !cans[i].userData.down)
-            .map(([c]) => [(c[0] - RANGE.mat[0]) * Math.cos(dir) - (c[2] - RANGE.mat[1]) * Math.sin(dir), c[1] + 0.06])
-            .sort((p, q) => Math.abs(p[0] - side) - Math.abs(q[0] - side))[0];
-          if (near) {
-            const up = s.y - near[1], across = near[0] - side, cm = v => `${Math.round(Math.abs(v) * 100)} cm`;
-            const parts = [Math.abs(up) > 0.05 && `${cm(up)} ${up > 0 ? 'high' : 'low'}`, Math.abs(across) > 0.05 && `${cm(across)} ${across > 0 ? 'right' : 'left'}`].filter(Boolean);
-            note(`Miss: ${parts.join(', ') || 'just past it'}`, '#fca5a5');
-          }
-        }
+        // Passing each standing target's distance: how far off it the stone went there.
+        if (!s.done) RANGE.cans.forEach((c, i) => {
+          if (cans[i].userData.down || s.past?.[i] || along(s.x, s.z) < along(c[0], c[2])) return;
+          (s.past ??= {})[i] = [s.y - c[1], across(c[0], c[2]) - across(s.x, s.z)];
+        });
       }
-      if (s.done && s.done !== 'can') {            // a missPuff where it landed
+      if (s.done && s.done !== 'can') {            // a miss: a puff where it landed, and how far off the target it came nearest
         missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(0.5);
-        if (!s.crossed) note(s.drawn < 0.9 ? 'Short: draw it all the way back' : 'Way off: it never reached the rail', '#fca5a5');
+        const off = Object.entries(s.past ?? {}).sort((p, q) => Math.hypot(...p[1]) - Math.hypot(...q[1]))[0];
+        if (off) {
+          const [i, [up, side]] = off, cm = v => `${Math.round(Math.abs(v) * 100)} cm`;
+          const parts = [Math.abs(up) > 0.05 && `${cm(up)} ${up > 0 ? 'high' : 'low'}`, Math.abs(side) > 0.05 && `${cm(side)} ${side > 0 ? 'right' : 'left'}`].filter(Boolean);
+          note(`Missed the ${RANGE.dist[i]} m ${RANGE.kind[i]}: ${parts.join(', ') || 'just past it'}`, '#fca5a5');
+        } else note(s.drawn < 0.9 ? 'Short: draw it all the way back' : 'Way off: nowhere near a target', '#fca5a5');
       }
     }
     if (missPuff.material.opacity > 0) { missPuff.material.opacity = Math.max(0, missPuff.material.opacity - dt * 1.2); missPuff.scale.multiplyScalar(1 + dt * 2); }
@@ -823,7 +893,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       endShooting();
       if (mode.practice) {
         getOn();
-        toast(`${hit}/5 cans down.${hit < 5 ? ' Draw all the way and let go while the reticle sits on the can.' : ' Clean!'} Ready for the race? Press again at the mat.`, 6);
+        toast(`${hit}/5 targets down.${hit < 5 ? ' Draw all the way, and put the mark for the target\'s distance on it.' : ' Clean!'} Ready for the race? Press again at the mat.`, 6);
         return;
       }
       const time = run.t + missed * MISS, best = state.biathlonBest;
@@ -831,7 +901,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       run = null;
       getOn();
       earn((best == null ? 5 : time < best ? 3 : 0) + hit + (hit === 5 ? 3 : 0),
-        `Biathlon: ${clock(time)} (${hit}/5 cans${missed ? `, +${missed * MISS} s` : ', clean!'}).${best == null ? '' : time < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
+        `Biathlon: ${clock(time)} (${hit}/5 targets${missed ? `, +${missed * MISS} s` : ', clean!'}).${best == null ? '' : time < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
       return;
     }
 
@@ -842,6 +912,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     else camera.lookAt(p.x + Math.sin(yaw) * cp * 10, ey + Math.sin(pitch) * 10, p.z + Math.cos(yaw) * cp * 10);
     const fov = mode.slow > 0 ? 16 : 42 - 14 * drawn;   // narrower than riding, to see the cans; closer still at full draw
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, realDt * 8); camera.updateProjectionMatrix(); }
+    const perRad = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);   // screen pixels per radian, near the middle
+    ticks.forEach((t, k) => { t.style.top = `${22 + Math.tan(holds[k]) * perRad - 1}px`; });
     me.rotation.y = mode.yaw;
     // The slingshot in front of the camera: bands from the prong tips back to the pouch.
     sightGroup.position.copy(camera.position); sightGroup.quaternion.copy(camera.quaternion);
@@ -852,7 +924,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     bandGeo.attributes.position.needsUpdate = true;
     pouch.position.set(0, py, pz);
     pouch.visible = mode.left > 0 && !live;
-    const marks = cans.map(c => c.userData.down ? '●' : '○').join(' ');
+    const marks = cans.map((c, i) => `${RANGE.dist[i]} ${c.userData.down ? '●' : '○'}`).join('  ');
     panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : 'Practice'} · ${marks} · stones left ${mode.left}\n${g.name}${document.pointerLockElement ? '' : aim.pad ? '' : ' · click the view to aim with the mouse'}`;
   }
 
@@ -889,18 +961,19 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
 
   // ---- Kendama: the rules are in kendama.js; this draws them, reads the buttons and keeps the score. ----
   let kdm = null;
+  const KQ = new THREE.Quaternion(), kq = new THREE.Quaternion(), kq2 = new THREE.Quaternion(), kM = new THREE.Matrix4();
   function startKendama() {
     const { x, z, facing } = KENDAMA;
     kendamaDone(state);
     state.kendamaBest ??= { line: 0, mosh: 0 };
     kdm = window.kendama = KD.createKendama();   // window: for poking at from the browser console
-    getOff('kendama', { hx: 0, turn: 0, said: '', saidT: 0, sink: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false });
+    getOff('kendama', { said: '', saidT: 0, sink: 0, lift: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, camUp: 0 });
     stand(x, z, facing);
+    me.visible = false;                            // first person: just your hand and forearm
     kd.visible = true;
-    held.visible = false;
-    kbar.style.display = 'block';
     cue.style.display = 'block';
-    if ((state.kendamaTut ?? 0) >= 3) toast('Kendama: hold to bend, let go to pull, press again as it comes down. The stick picks the cup or the spike.', 5);
+    camera.fov = 55; camera.updateProjectionMatrix();
+    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. Square or R juggles.', 5);
   }
   const kSay = (what, long = 1.6) => { mode.said = what; mode.saidT = long; };
   function goal(id, name) {
@@ -918,18 +991,19 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // A catch holds everything still for a moment (the input is still read, so a press is not lost).
     const stepDt = mode.pause > 0 ? 0 : dt;
     mode.pause -= dt;
-    for (const e of k.step(stepDt, { x: aim.x, y: aim.y, held: !!aim.held, alt: !!aim.b })) {
+    for (const e of k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b })) {
       if (e.type === 'land') {
-        const spot = KD.MOVES[e.move]?.spot ?? KD.STATES[k.state].spot;
+        const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
         if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9 }[spot] ?? 1);
-        mode.pause = 0.07; mode.sink = 1; puff = true;
-        if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
-        if (k.state === 'on_big' && !kendamaDone(state).includes('small_cup')) state.kendamaTut = (state.kendamaTut ?? 0) + 1;
-        kSay(e.turns > 1 ? `${e.turns === 2 ? 'Double' : `${e.turns}×`} ${e.name.toLowerCase()}!` : e.name);
+        mode.pause = 0.06; mode.sink = 1; puff = true;
+        if (e.flips) pop(e.name + '!', 1.2, '#facc15');
+        else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
+        if (k.line.length > 1) state.kendamaFP = (state.kendamaFP ?? 0) + 1;
+        kSay(e.name);
         goal(e.goal, e.name);
-        if (e.turns > 1) goal('earth_turn', e.name);
-      } else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.4); mode.shake = 0.25; }
-      else if (e.type === 'taut') { sound.whip(); mode.shake = 0.2; }
+        if (e.flips) goal('kenflip', 'Kenflip');
+      } else if (e.type === 'pop') { mode.lift = 1; mode.dy = mode.tamaY != null ? mode.tamaY - k.y : 0; }
+      else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; mode.dy = 0; }
       else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); pop(`${e.name}!`, 1.8, '#facc15'); goal(e.id, e.name); }
       else if (e.type === 'mosh') {
         if (e.n >= 10) goal('mosh10', 'Moshikame ×10');
@@ -937,49 +1011,78 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       } else if (e.type === 'lineEnd' && e.clean && e.moves > best.line) {
         if (e.moves >= 3) toast(`Kendama: a ${e.moves}-move line, your longest.`);
         best.line = e.moves;
-      } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? 'Tama grip: up for lighthouse, sideways for airplane' : 'Ken grip');
+      } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? 'Tama grip: toss for a lighthouse, stick forward for an airplane' : 'Ken grip');
     }
 
-    // Where everything is: the hand in front of the chest, dipping as the knees bend.
+    // Your eyes, and your hand in front of your chest. It jumps up a little as it tosses and gives as it catches.
     const f = KENDAMA.facing, R = new THREE.Vector3(Math.cos(f), 0, -Math.sin(f)), F = new THREE.Vector3(Math.sin(f), 0, Math.cos(f)), U = new THREE.Vector3(0, 1, 0);
-    me.position.y = ground(me.position.x, me.position.z) - 0.1 * k.knee;
-    // (The right arm, 0.6 m from the shoulder, reaches forward and down to it.)
-    const H0 = me.position.clone().addScaledVector(U, 1.1 + 0.1 * k.knee).addScaledVector(F, 0.5).addScaledVector(R, 0.24);
-    mode.sink = Math.max(0, mode.sink - dt / 0.3);
-    const H = H0.clone().addScaledVector(U, -0.1 * k.knee - 0.035 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0));   // knees soak up a catch
-    const at = (base, x, y) => base.clone().addScaledVector(R, x).addScaledVector(U, y);
-    const st = KD.STATES[k.state], flying = k.phase === 'fly', target = flying ? k.move.spot : st.spot, tamaHeld = st.grip === 'tama';
-    const spinTo = (a, b, rate) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, rate * dt);
-    let tie, tamaAt;
+    me.position.y = ground(me.position.x, me.position.z);
+    me.rotation.y = f;
+    const hf = (v, [r, u, fw]) => v.clone().addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, fw);   // a point in the hand's frame
+    const H0 = hf(me.position, [0.14, 1.3, 0.44]);
+    mode.sink = Math.max(0, mode.sink - dt / 0.25);
+    mode.lift = Math.max(0, mode.lift - dt / 0.18);
+    const H = hf(H0, [0, 0.03 * Math.sin(Math.PI * mode.lift) - 0.03 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0), 0]);
+    const st = KD.STATES[k.state], flying = k.phase === 'fly', tamaHeld = st.grip === 'tama';
+    // How the ken is turned: its own axes, given in the hand's frame, as a rotation in the world.
+    const basisQ = (b, out) => out.setFromRotationMatrix(kM.makeBasis(hf(new THREE.Vector3(), b.x), hf(new THREE.Vector3(), b.y), hf(new THREE.Vector3(), b.z)));
+    const UPRIGHT = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+    const ease = t => t * t * (3 - 2 * t);
+    let kenAt, tamaAt;
     if (!tamaHeld) {
-      // Ken grip: the ken slides and turns to bring the cup or spike under the tama.
-      mode.hx += ((target ? -KD.spotAt(target)[0] : 0) - mode.hx) * Math.min(1, 10 * dt);
-      mode.turn = spinTo(mode.turn, target ? KD.SPOTS[target].turn : 0, 12);
-      const hand = at(H, mode.hx, 0);
-      kenG.position.copy(hand);
-      kenG.rotation.set(0, f, mode.turn, 'YXZ');
-      tie = at(hand, -Math.sin(mode.turn) * 0.05, Math.cos(mode.turn) * 0.05);
-      if (flying) tamaAt = at(H, 0, k.y);
-      else if (st.spot) { const [sx, sy] = KD.spotAt(st.spot); tamaAt = at(H, mode.hx + sx, sy); }
-      else tamaAt = at(tie, Math.sin(k.swing) * KD.STRING, -Math.cos(k.swing) * KD.STRING);
+      // Ken grip: the wrist turns the ken the way the rules have it, and a kenflip spins it over the hand.
+      basisQ(KD.POSES[k.prev], kq); basisQ(KD.POSES[k.pose], kq2);
+      kq.slerp(kq2, ease(k.poseT));
+      if (k.flip > 0 || k.flipT > 0) kq.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.flipT));
+      if (!mode.q) mode.q = kq.clone();
+      mode.q.slerp(kq, 1 - Math.exp(-30 * dt));
+      kenAt = H;
+      const target = KD.POSES[k.pose], spotNow = new THREE.Vector3(...target.local).applyQuaternion(mode.q);
+      if (flying) {
+        // In the air the tama goes up and down; across, it drifts over the cup or spike coming up under it.
+        const along = (v, d) => v.dot(d);
+        mode.hx += (along(spotNow, R) - mode.hx) * Math.min(1, 8 * dt);
+        mode.hz += (along(spotNow, F) - mode.hz) * Math.min(1, 8 * dt);
+        mode.dy *= Math.exp(-10 * dt);
+        tamaAt = hf(H, [mode.hx, k.y + mode.dy, mode.hz]);
+      } else if (st.pose) tamaAt = H.clone().add(new THREE.Vector3(...KD.POSES[st.pose].local).applyQuaternion(mode.q));
+      else {
+        const tie = H.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
+        tamaAt = tie.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING);
+      }
+      if (!flying) { const d = tamaAt.clone().sub(H); mode.hx = d.dot(R); mode.hz = d.dot(F); }
       tamaG.position.copy(tamaAt);
-      tamaG.rotation.set(0, f, st.spot === 'spike' && !flying ? mode.turn : -k.tilt * Math.PI * 2, 'YXZ');
+      if (flying) tamaG.quaternion.setFromAxisAngle(R, 2 * Math.PI * k.tilt);
+      else if (st.pose) tamaG.quaternion.copy(mode.q);
+      else tamaG.quaternion.setFromAxisAngle(F, k.swing);
     } else {
-      // Tama grip: the tama is held hole up, and the ken flies.
-      mode.hx += -mode.hx * Math.min(1, 10 * dt);
+      // Tama grip: the tama is held hole up, and the ken flies over it.
       tamaAt = H;
       tamaG.position.copy(H);
-      tamaG.rotation.set(0, f, Math.PI, 'YXZ');
-      let turn, base;
-      if (flying) { turn = -k.tilt * Math.PI * 2; base = at(H, 0, k.y); }
-      else if (k.state === 'lh_st') { turn = -k.lean; base = at(H, -Math.sin(turn) * 0.1, 0.03 + Math.cos(turn) * 0.1); }
-      else if (k.state === 'planed') { turn = Math.PI; base = at(H, 0, KD.SPOTS.airplane.local[1]); }
-      else { turn = k.swing; base = at(H, Math.sin(k.swing) * KD.STRING, -Math.cos(k.swing) * KD.STRING - 0.05); }
-      mode.turn = turn;
-      kenG.position.copy(base);
-      kenG.rotation.set(0, f, turn, 'YXZ');
-      tie = at(base, -Math.sin(turn) * 0.05, Math.cos(turn) * 0.05);
+      tamaG.quaternion.setFromAxisAngle(F, Math.PI);
+      basisQ(UPRIGHT, kq);
+      let turn;
+      if (flying) { turn = 2 * Math.PI * k.tilt; kenAt = hf(H, [0, k.y, 0]); }
+      else if (k.state === 'lh_st') { turn = k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lighthouse.at - 0.03, 0).applyAxisAngle(F, -turn)); }
+      else if (k.state === 'planed') { turn = Math.PI; kenAt = hf(H, [0, KD.KEN_SPOTS.airplane.at, 0]); }
+      else { turn = k.swing; kenAt = H.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING - KD.TIE); }
+      kq.premultiply(kq2.setFromAxisAngle(F, -turn));
+      mode.q = kq.clone();
+      mode.hx = mode.hz = 0;
     }
+    mode.tamaY = tamaAt.clone().sub(H).dot(U);
+    kenG.position.copy(kenAt);
+    kenG.quaternion.copy(mode.q);
+    const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
+    // Your fist round the handle (or round the tama), and the forearm back to the elbow, out of sight.
+    const fistAt = tamaHeld ? hf(H, [0, -0.04, 0]) : H.clone().add(new THREE.Vector3(0, -0.035, 0).applyQuaternion(mode.q));
+    fist.position.copy(fistAt);
+    fist.quaternion.copy(tamaHeld ? KQ.identity() : mode.q);
+    const elbow = hf(fistAt, [0.2, -0.24, -0.3]), arm2 = fistAt.clone().sub(elbow);
+    forearm.position.copy(elbow).addScaledVector(arm2, 0.5);
+    forearm.scale.set(1, arm2.length(), 1);
+    forearm.quaternion.setFromUnitVectors(U, arm2.normalize());
+
     // The string: points that fall and swing, held no further apart than their share of its length.
     const pts = stringLine.geometry.attributes.position, seg = KD.STRING / (rope.length - 1), h = Math.min(dt, 1 / 30);
     if (!mode.rope) { rope.forEach((r, i) => { r.p.copy(tie).lerp(tamaAt, i / (rope.length - 1)); r.o.copy(r.p); }); mode.rope = true; }
@@ -997,38 +1100,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     rope.forEach((r, i) => pts.setXYZ(i, r.p.x, r.p.y, r.p.z));
     pts.needsUpdate = true;
     stringLine.geometry.computeBoundingSphere();
-    me.rotation.y = f;
-    arm.rotation.x = -1.03;
 
-    // The knee gauge: where the bend is, and in green what can be caught from here.
-    const id = k.phase === 'bend' || k.phase === 'rest' ? KD.pick(k.state, aim.x, aim.y) : null;
-    const key = `${k.state}:${id}`;
-    if (mode.gaugeKey !== key) {
-      mode.gaugeKey = key;
-      zones.forEach(z => z.remove());
-      zones.length = 0;
-      if (id) for (const [a, b] of KD.windows(k.state, id, k.y)) {
-        const z = document.createElement('div');
-        Object.assign(z.style, { position: 'absolute', left: '0', right: '0', bottom: `${a * 100}%`, height: `${(b - a) * 100}%`, background: '#4ade80', opacity: '.75' });
-        kbar.insertBefore(z, tick);
-        zones.push(z);
-      }
-    }
-    tick.style.top = `${(1 - k.knee) * 100}%`;
-    tick.style.display = k.phase === 'bend' ? 'block' : 'none';
-
-    // The ring round what is aimed at, lit when the tama (or the ken) can be met now.
-    const aimSpot = flying ? k.move.spot : id ? KD.MOVES[id].spot : null;
-    let canMeet = null;
-    if (flying && !k.fate) for (let e = 0; e <= 0.12 && !canMeet?.ok; e += 0.02) { const r = KD.meet(k.move, k.f, k.t + e); if (r && (r.ok || !canMeet)) canMeet = r; }
-    ring.visible = !!aimSpot;
-    if (aimSpot) {
-      const s = KD.SPOTS[aimSpot], [sx, sy] = KD.spotAt(aimSpot);
-      ring.position.copy(s.ken ? at(H, 0, sy) : at(H, mode.hx + sx, sy));
+    // In the air, a ring on whatever will catch it: green once it is round and ready, amber while it is still turning.
+    const judge = flying ? k.judge() : null;
+    ring.visible = flying && k.timeLeft() < 0.6;
+    if (ring.visible) {
+      ring.position.copy(tamaHeld ? hf(H, [0, k.contact(), 0]) : H.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
       ring.quaternion.copy(camera.quaternion);
-      ring.material.color.set(canMeet?.ok ? 0x4ade80 : canMeet ? 0xf59e0b : 0xffffff);
-      ring.material.opacity = canMeet ? 0.95 : flying ? 0.55 : 0.3;
-      ring.scale.setScalar(canMeet?.ok ? 1.25 : 1);
+      ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b);
+      ring.material.opacity = 0.9;
+      ring.scale.setScalar(judge.ok ? 1.25 : 1);
     }
     // Dust off a catch.
     if (puff) dust.forEach(d => { d.visible = true; d.position.copy(tamaAt); d.userData.v.set((Math.random() - 0.5) * 0.6, Math.random() * 0.5 + 0.1, (Math.random() - 0.5) * 0.6); d.userData.life = 0.45; });
@@ -1039,34 +1120,36 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (d.userData.life <= 0) d.visible = false;
     }
 
-    // The camera: in front of you, close in on the kendama, rising a little to follow what flies.
-    const up = flying ? Math.max(0, k.y - 0.05) * 0.7 : 0;
-    mode.camUp = (mode.camUp ?? 0) + (up - (mode.camUp ?? 0)) * Math.min(1, 5 * dt);
-    const focus = at(H0, 0, 0.02 + mode.camUp);
-    const eye = focus.clone().addScaledVector(F, 0.75).addScaledVector(R, 0.2).addScaledVector(U, 0.06);
-    if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.02).addScaledVector(U, (Math.random() - 0.5) * 0.02); }
+    // Your eyes, looking down at your hand, and up a little after what flies.
+    const up = flying ? Math.max(0, (tamaHeld ? k.y : k.y + mode.dy) - 0.08) * 0.85 : 0;
+    mode.camUp += (up - mode.camUp) * Math.min(1, 6 * dt);
+    const eye = hf(me.position, [0, 1.62, 0]), focus = hf(H0, [-0.04, 0.1 + mode.camUp, 0.05]);
+    if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.012).addScaledVector(U, (Math.random() - 0.5) * 0.012); }
     follow(eye.x, eye.y, eye.z, focus, dt);
 
-    // The big cue: on the first visit, what to do now; after that, combo counts and called lines.
-    const tut = (state.kendamaTut ?? 0) < 3 && k.state !== 'tama_grip' && !tamaHeld;
-    const win = id && k.phase === 'bend' ? KD.windows(k.state, id, k.y).some(([a, b]) => k.knee >= a && k.knee <= b) : false;
-    const btn = aim.pad ? '✕' : 'Space';
+    // The big cue: on the first visits, what to do now; after that, combo counts and called lines.
+    const tut = (state.kendamaFP ?? 0) < 4 && !tamaHeld;
+    const btn = aim.pad ? '✕' : 'Space', stick = (pad, key) => aim.pad ? pad : key;
     mode.popT -= dt;
     cue.style.transform = 'translate(-50%, -50%) scale(1)';
     if (mode.popT > 0) cue.textContent = mode.pop;
     else if (tut) {
       cue.style.color = '#fff';
-      cue.textContent = k.phase === 'rest' ? (st.spot ? `Nice! ${btn} again: pass it on, or ${aim.pad ? '△' : 'F'} to put it down` : `Hold ${btn}…`)
-        : k.phase === 'bend' ? (win ? 'Let go!' : 'Hold…') : flying ? (canMeet?.ok ? `Now! ${btn}` : 'Watch it…') : '';
-      if (k.phase === 'bend' && win) cue.style.color = '#4ade80';
-      if (flying && canMeet?.ok) cue.style.color = '#4ade80';
+      cue.textContent = flying ? (judge.ok ? '' : `${stick('Stick', 'Keys')} ${{ big: 'centred', small: 'left', spike: 'back', base: 'forward' }[k.aim]}…`)
+        : k.phase !== 'rest' ? ''
+        : k.state === 'ken_grip' ? `${btn} tosses it up`
+        : k.state === 'on_big' ? `${btn}, and tip ${stick('the stick left', 'A')}: small cup`
+        : k.state === 'on_small' ? `${btn}, and push ${stick('the stick forward', 'W')}: base cup`
+        : k.state === 'on_base' ? `${btn}, and pull ${stick('the stick back', 'S')}: spike`
+        : k.state === 'spiked' ? `${btn} off the spike: earth turn · ${stick('△', 'F')} puts it down` : '';
     } else cue.textContent = '';
 
     mode.saidT -= dt;
     const done = kendamaDone(state), next = KD.GOALS.find(g => !done.includes(g[0]));
-    const lineNames = k.line.map(m => KD.MOVES[m].name);
-    const doing = st.balance && k.steady < 2 ? `Hold it up: ${aim.pad ? 'stick' : 'A D'} toward the way it leans`
-      : k.phase === 'bend' || k.phase === 'rest' ? (id ? `${st.name} → ${KD.MOVES[id].name}` : st.name) : flying ? `${KD.MOVES[k.move.id].name}…` : st.name;
+    const lineNames = k.line.map(m => KD.MOVES[m]?.name ?? KD.moveFor(...m.split('>')).name);
+    const map = tamaHeld ? `${stick('▲', 'W')} airplane · centred lighthouse` : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup`;
+    const doing = st.balance && k.steady < 1.5 ? `Hold it up: ${stick('stick', 'A D')} toward the way it leans`
+      : flying ? `${tamaHeld ? KD.MOVES[k.kenMove].name : KD.POSES[k.pose].name}${k.flip > 0 ? ' · flipping' : ''}…` : `${st.name} · ${map}`;
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
       lineNames.length ? `Line: ${lineNames.join(' › ')}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}` : `Best line ${best.line} · best moshikame ${best.mosh}`,
       next ? `Next to learn: ${next[1]} (${done.length}/${KD.GOALS.length})` : `All ${KD.GOALS.length} learned`].join('\n');
@@ -1101,6 +1184,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(notch.style, { position: 'absolute', top: '-3px', bottom: '-3px', width: '3px', marginLeft: '-1px', background: '#fff', boxShadow: '0 0 0 1px #000', display: 'none' });
   bar.append(notch);
   const golfPath = line(80, 0xfacc15, 0.9, true);
+  // While the meter runs, a tag over the bar says how to cancel the shot.
+  const cancelTag = document.createElement('div');
+  Object.assign(cancelTag.style, { position: 'fixed', left: '50%', bottom: '220px', transform: 'translateX(-50%)', whiteSpace: 'nowrap', padding: '2px 8px', borderRadius: '6px',
+    background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 13px system-ui, sans-serif', display: 'none' });
+  document.body.append(cancelTag);
   function startGolf(first) {
     const [x, z] = MINIGOLF.toWorld(first, GOLF[first].tee[0], -1.6);
     park(x, z);
@@ -1109,7 +1197,21 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     toGolfHole();
     toast(`Mini golf: ${GOLF.length - first} hole${GOLF.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${GOLF_PAR}`}. Aim, then ✕ or Space starts the meter and again hits.`, 6);
   }
+  // The camera's pan round the ball: turned from behind the aim (rad), raised (rad), and how far out (times).
+  // The right stick, J L I K or a mouse drag pan it; R1 with the stick, U O or the wheel zoom; R3 or C puts it back.
+  const golfCam = { yaw: 0, up: 0, zoom: 1, drag: null };
+  const camHome = () => Object.assign(golfCam, { yaw: 0, up: 0, zoom: 1 });
+  addEventListener('pointerdown', e => { if (mode?.kind === 'golf' && !e.target.closest?.('button, input, select')) golfCam.drag = [e.clientX, e.clientY]; });
+  addEventListener('pointermove', e => {
+    if (!golfCam.drag || mode?.kind !== 'golf') return;
+    golfCam.yaw -= (e.clientX - golfCam.drag[0]) * 0.006;
+    golfCam.up = Math.max(-0.35, Math.min(1, golfCam.up + (e.clientY - golfCam.drag[1]) * 0.004));
+    golfCam.drag = [e.clientX, e.clientY];
+  });
+  addEventListener('pointerup', () => { golfCam.drag = null; });
+  addEventListener('wheel', e => { if (mode?.kind === 'golf') golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(e.deltaY * 0.001))); }, { passive: true });
   function toGolfHole() {
+    camHome();
     const h = GOLF[mode.hole];
     mode.ball = ballAt(h, h.tee);
     mode.n = 0;
@@ -1185,7 +1287,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     } else if (ball.state === 'rest') {
       // Aiming, or the meter running.
       if (!mode.meter) {
-        const fine = aim.tilt ? 0.1 : 1;
+        const fine = aim.tilt > 0 ? 0.1 : 1;   // L1 or Q (R1 is the camera's zoom)
         if (aim.dpx) {                                // d-pad: a degree a press (a tenth with fine), repeating when held
           mode.step -= dt;
           if (mode.dpx !== aim.dpx) { mode.step = 0.35; mode.yaw += aim.dpx * deg * fine; }
@@ -1222,10 +1324,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // The bar: the meter, and a notch at the last shot's power.
     const aiming = ball.state === 'rest' && mode.wait <= 0;
     bar.style.display = aiming ? 'block' : 'none';
-    bar.style.bottom = '170px';
+    bar.style.bottom = '196px';
     fill.style.width = `${(mode.meter ? meterPower(mode.meter) : 0) * 100}%`;
     notch.style.display = mode.last != null ? 'block' : 'none';
     notch.style.left = `${(mode.last ?? 0) * 100}%`;
+    cancelTag.style.display = mode.meter ? 'block' : 'none';
+    cancelTag.textContent = `${aim.pad ? '◯' : 'Esc'} cancels the shot`;
     // The shot guide: the ball's way for the first two bounces (or a second and a half) at the meter's power,
     // or the last shot's power before it runs. Worked out again at most ten times a second.
     if (aiming && state.golfGuide) {
@@ -1240,15 +1344,26 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       golfPath.visible = true;
     } else golfPath.visible = false;
     // The camera: low behind the ball looking down the aim, following it while it rolls; △ looks over the hole.
-    const look2 = golfAt(i, ball.u + Math.sin(mode.yaw) * 1.4, ball.v + Math.cos(mode.yaw) * 1.4);
+    // The pan: the right stick (R1 held: zoom) or J L I K, U O; R3 or C puts it back behind.
+    const [cx, cy, cz] = aim.cam ?? [0, 0, 0], rx = Math.abs(aim.rx || 0) > 0.15 ? aim.rx : 0, ry = Math.abs(aim.ry || 0) > 0.15 ? aim.ry : 0;
+    golfCam.yaw -= (rx + cx) * dt * 2.2;
+    if (aim.tilt < 0) golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(ry * dt * 1.5)));
+    else golfCam.up = Math.max(-0.35, Math.min(1, golfCam.up + (cy - ry) * dt * 1.2));
+    golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(-cz * dt * 1.5)));
+    if (tap('wasR3', aim.r3)) { camHome(); mode.over = false; }
+    // The camera: low behind the ball over the shoulder on the far side from the golfer, panned round it as asked,
+    // following the ball while it rolls; △ looks over the whole hole.
+    const orbit = (c, side, lookAt) => {
+      const a = W + Math.PI + side + golfCam.yaw, e = Math.max(0.12, Math.min(1.45, 0.5 + golfCam.up)), d = 2.2 * golfCam.zoom;
+      follow(c.x + Math.sin(a) * d * Math.cos(e), c.y + d * Math.sin(e), c.z + Math.cos(a) * d * Math.cos(e), lookAt, dt);
+    };
+    const ahead = 1.4 * Math.max(0, Math.cos(golfCam.yaw)) / golfCam.zoom ** 0.5;
     if (mode.over) {
       const mid = golfAt(i, (h.min[0] + h.max[0]) / 2, (h.min[1] + h.max[1]) / 2), len = h.max[1] - h.min[1];
       const fx = Math.sin(MINIGOLF.yaw), fz = Math.cos(MINIGOLF.yaw);
       follow(mid.x - fx * len * 0.55, mid.y + len * 0.75, mid.z - fz * len * 0.55, mid, dt);
-    } else if (ball.state === 'roll' || ball.state === 'pipe') {
-      const g = golfBall.position;
-      follow(g.x - F[0] * 1.9 + P[0] * 0.4, g.y + 1.1, g.z - F[1] * 1.9 + P[1] * 0.4, g, dt);
-    } else follow(at.x - F[0] * 1.9 + P[0] * 0.8, at.y + 1.1, at.z - F[1] * 1.9 + P[1] * 0.8, look2, dt);   // over the shoulder on the far side from the golfer
+    } else if (ball.state === 'roll' || ball.state === 'pipe') orbit(golfBall.position, 0.2, golfBall.position);
+    else orbit(at, 0.4, golfAt(i, ball.u + Math.sin(mode.yaw) * ahead, ball.v + Math.cos(mode.yaw) * ahead));
     const left = Math.hypot(h.cup[0] - ball.u, h.cup[1] - ball.v);
     const sofar = mode.strokes.reduce((a, b) => a + b, 0) - GOLF.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
     panel.textContent = `Mini golf · hole ${i + 1} of ${GOLF.length}, ${h.name} · par ${h.par} · ${h.blurb}`
@@ -1355,7 +1470,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       }
       if (RANGE && near(RANGE.mat, 5)) {
         openMenu('Slingshot range', [
-          { label: 'Shoot five cans now', note: 'Practice, no clock', go: () => startShooting(true) },
+          { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
           { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: startRun }]);
         return true;
       }
@@ -1386,7 +1501,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         return true;
       }
       if (mode.kind === 'golf') {
-        if (mode.meter) { mode.meter = null; arm.rotation.z = 0; return true; }   // only put the club down
+        // ◯ or Esc with the meter running cancels the shot (no stroke). Otherwise it gives up the round, but only on a
+        // second press within 2.5 s, so a press meant to cancel that lands a moment late doesn't end the round.
+        if (mode.meter) { mode.meter = null; arm.rotation.z = 0; mode.quitAt = performance.now(); toast('Shot cancelled. No stroke counted.', 1.5); return true; }
+        if (mode.ball.state === 'rest' && performance.now() - (mode.giveUpAt ?? -1e9) > 2500) {
+          if (performance.now() - (mode.quitAt ?? -1e9) < 600) return true;   // the same press that cancelled, held or bounced
+          mode.giveUpAt = performance.now();
+          toast('Press ◯ or Esc again to give up the round.', 2.5);
+          return true;
+        }
         const [x, z] = MINIGOLF.toWorld(mode.hole, GOLF[mode.hole].tee[0], -1.6);
         park(x, z);
         toast('Mini golf round given up.');

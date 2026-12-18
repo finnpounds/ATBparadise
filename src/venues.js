@@ -73,30 +73,45 @@ export const COURSE_PAR = HOLES.reduce((n, h) => n + h.par, 0);
 
 // ---- The biathlon range: a shooting mat beside a trail, five tin cans on a rail 18 m out from it,
 // and a flag post about 180 m along the trail to ride round before shooting. ----
+// Five targets at a spread of distances (Finn, 2026-12-18: "have the targets be at different distances"), each
+// on its own post: tin cans near, a paint tin in the middle, steel plates far, so the far ones can still be seen.
+// [metres out, metres to the side, kind]. The first layout that fits beside a trail is used.
+const LAYOUTS = [
+  [[10, -2.2, 'can'], [14, 2, 'can'], [18, -0.5, 'tin'], [24, 1.8, 'plate'], [30, -1.4, 'plate']],
+  [[8, -1.8, 'can'], [11, 1.6, 'can'], [15, -0.4, 'tin'], [19, 1.4, 'plate'], [24, -1.2, 'plate']],
+];
+// Each kind: how far a stone's centre may pass from the target's centre and still knock it (m), and how far
+// that centre sits above the top of its post. A plate is a 15 cm disc standing on edge.
+export const TARGETS = { can: { hit: 0.11, up: 0.06 }, tin: { hit: 0.13, up: 0.055 }, plate: { hit: 0.18, up: 0.16 } };
+const POST = 1.05;
 export const RANGE = (() => {
   const trails = PATHS.filter(p => p.surface === 'dirt' || p.surface === 'gravel');
-  let best = null;
-  for (const p of trails) for (let i = 0; i < p.pts.length - 2; i += 6) {
-    const [x, z] = [p.pts[i], p.pts[i + 1]], far = Math.hypot(x - SPAWN.x, z - SPAWN.z);
-    if (far < 120 || far > 1000) continue;
-    const dx = p.pts[i + 2] - x, dz = p.pts[i + 3] - z, len = Math.hypot(dx, dz) || 1;
-    for (const side of [1, -1]) {
-      const ox = side * dz / len, oz = -side * dx / len;           // straight out from the trail
-      const mat = [x + ox * (p.half + 3), z + oz * (p.half + 3)], rail = [mat[0] + ox * 18, mat[1] + oz * 18];
-      if (!clear(...mat) || !clear(...rail) || !flyable(mat, rail) || !sight(mat, rail)) continue;
-      if ([-2, -1, 1, 2].some(k => !clear(rail[0] + oz * k * 1.2, rail[1] - ox * k * 1.2) || !sight(mat, [rail[0] + oz * k * 0.7, rail[1] - ox * k * 0.7]))) continue;
-      if (Math.abs(height(...rail) - height(...mat)) > 2) continue;
-      // The flag post: 180 m or so along the trail from here, whichever way stays on the map.
-      const turn = along(p, i, 180);
-      if (!turn) continue;
-      const score = -far / 200 - Math.abs(height(...rail) - height(...mat));
-      if (!best || score > best.score) best = { score, mat, rail, facing: Math.atan2(ox, oz), turn: turn.end, route: [...mat, ...turn.pts], trail: p.name || 'the trail' };
+  for (const layout of LAYOUTS) {
+    let best = null;
+    for (const p of trails) for (let i = 0; i < p.pts.length - 2; i += 6) {
+      const [x, z] = [p.pts[i], p.pts[i + 1]], far = Math.hypot(x - SPAWN.x, z - SPAWN.z);
+      if (far < 120 || far > 1000) continue;
+      const dx = p.pts[i + 2] - x, dz = p.pts[i + 3] - z, len = Math.hypot(dx, dz) || 1;
+      for (const side of [1, -1]) {
+        const ox = side * dz / len, oz = -side * dx / len;           // straight out from the trail
+        const mat = [x + ox * (p.half + 3), z + oz * (p.half + 3)];
+        const spots = layout.map(([out, across]) => [mat[0] + ox * out + oz * across, mat[1] + oz * out - ox * across]);
+        if (!clear(...mat) || spots.some(t => !clear(...t) || !flyable(mat, t) || !sight(mat, t) || Math.abs(height(...t) - height(...mat)) > 3)) continue;
+        // The flag post: 180 m or so along the trail from here, whichever way stays on the map.
+        const turn = along(p, i, 180);
+        if (!turn) continue;
+        const score = -far / 200 - spots.reduce((n, t) => n + Math.abs(height(...t) - height(...mat)), 0) / 3;
+        if (!best || score > best.score) best = { score, mat, spots, facing: Math.atan2(ox, oz), turn: turn.end, route: [...mat, ...turn.pts], trail: p.name || 'the trail' };
+      }
     }
+    if (!best) continue;
+    const { mat, spots, facing, turn, route, trail } = best;
+    const kind = layout.map(l => l[2]);
+    // cans: the centre of each target (what a stone must pass near); post: the top of its post.
+    const post = spots.map(t => height(...t) + POST), cans = spots.map((t, i) => [t[0], post[i] + TARGETS[kind[i]].up, t[1]]);
+    return { mat, facing, turn, route, trail, cans, post, kind, dist: layout.map(l => l[0]) };   // route: the way out to the flag, [x, z, x, z, ...]
   }
-  if (!best) return null;
-  const { mat, rail, facing, turn, route, trail } = best, cx = Math.cos(facing), cz = -Math.sin(facing);   // across the rail
-  const cans = [-2, -1, 0, 1, 2].map(k => [rail[0] + cx * k * 0.7, height(...rail) + 1.05, rail[1] + cz * k * 0.7]);
-  return { mat, rail, facing, turn, route, trail, cans };   // route: the way out to the flag, [x, z, x, z, ...]
+  return null;
 })();
 // The point `metres` along path p from corner i, going whichever way has room, and the corners on the way:
 // { end: [x, z], pts: [x, z, ...] }, or null if neither way has room.
@@ -179,7 +194,7 @@ export const MINIGOLF = (() => {
     if (ok[i * N + j] < 0) ok[i * N + j] = clear(SPAWN.x - R + i * S, SPAWN.z - R + j * S) ? 1 : 0;
     return ok[i * N + j] === 1;
   };
-  const others = [...HOLES.flatMap(h => [h.tee, h.basket]), ...(RANGE ? [RANGE.mat, RANGE.rail] : []), ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), [CAFE.x, CAFE.z]];
+  const others = [...HOLES.flatMap(h => [h.tee, h.basket]), ...(RANGE ? [RANGE.mat, ...RANGE.cans.map(c => [c[0], c[2]])] : []), ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), [CAFE.x, CAFE.z]];
   const footprint = (x, z, yaw) => {
     const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw), pts = [];
     for (let a = -W / 2 - 1; a <= W / 2 + 1.01; a += (W + 2) / Math.ceil((W + 2) / 2.5)) for (let b = -2.5; b <= L + 1.01; b += (L + 3.5) / Math.ceil((L + 3.5) / 2.5)) pts.push([x + rx * a + fx * b, z + rz * a + fz * b]);
@@ -232,3 +247,46 @@ export const LOST = (() => {
   }
   return out;
 })();
+
+// ---- Deer: small herds living on the edges of meadows (open grass with woods close by), at least 200 m
+// apart and 150 m from town, nearest town first. Each roams round its home and comes back after a fright.
+// { x, z, size, buck } ----
+export const DEER = [];
+{
+  const spots = [];
+  for (let x = -HALF + 60; x < HALF - 60; x += 16) for (let z = -HALF + 60; z < HALF - 60; z += 16) {
+    const far = Math.hypot(x - SPAWN.x, z - SPAWN.z);
+    if (far < 150 || !clear(x, z) || !openAt(x, z)) continue;
+    let woods = 0;
+    for (let a = 0; a < 8; a++) if (!openAt(x + Math.sin(a * 0.785) * 22, z + Math.cos(a * 0.785) * 22)) woods++;
+    if (woods >= 2 && woods <= 6) spots.push([far, x, z]);
+  }
+  spots.sort((a, b) => a[0] - b[0]);
+  for (const [, x, z] of spots) {
+    if (DEER.length >= 10 || DEER.some(d => Math.hypot(d.x - x, d.z - z) < 200)) continue;
+    const i = DEER.length;
+    DEER.push({ x, z, size: [3, 2, 4, 3, 2][i % 5], buck: i % 3 === 1 });
+  }
+}
+
+// ---- Cats: one living by each building in town and each workshop, 1.6 m out from a wall, on dry ground,
+// clear of the workshop's yard and the café table. Each has a name and a coat. { x, z, name, coat, home } ----
+const CAT_NAMES = ['Biscuit', 'Pepper', 'Mochi', 'Olive', 'Tofu', 'Pickles', 'Juniper', 'Waffles', 'Bean', 'Figaro', 'Noodle', 'Clementine',
+  'Pumpkin', 'Sardine', 'Miso', 'Pretzel', 'Maple', 'Socks', 'Peanut', 'Ziggy'];
+export const CAT_COATS = ['ginger', 'black', 'grey', 'calico', 'tuxedo', 'cream', 'tabby'];
+export const CATS = [];
+{
+  const yards = world.WORKSHOPS.flatMap(w => [w.keeper, w.stand, w.parked, w.door]);
+  BUILDINGS.forEach((b, i) => {
+    const out = [];
+    for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-0.4, 0, 0.4]) {
+      const x = b.x + sx * (b.w / 2 + 1.6) + (sz ? t * b.w : 0), z = b.z + sz * (b.d / 2 + 1.6) + (sx ? t * b.d : 0);
+      if (surfaceAt(x, z) === 'water' || blocked(x, z, 0) || yards.some(p => Math.hypot(p[0] - x, p[1] - z) < 3.5)
+        || Math.hypot(CAFE.x - x, CAFE.z - z) < 4) continue;
+      out.push([x, z]);
+    }
+    if (!out.length) return;
+    const [x, z] = out[(i * 7 + 3) % out.length], n = CATS.length;
+    CATS.push({ x, z, name: CAT_NAMES[n % CAT_NAMES.length], coat: CAT_COATS[(n * 3 + 1) % CAT_COATS.length], home: i });
+  });
+}

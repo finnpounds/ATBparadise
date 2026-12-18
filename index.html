@@ -51,13 +51,13 @@
 
   /* Workshop: the 3D bike shows through; only the panels take clicks. */
   #workshop { position: fixed; inset: 0; font: 14px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: #1d1d1f;
-    --orange: #e8742c; cursor: grab; touch-action: none; }
+    --orange: #e8742c; --panel: 384px; cursor: grab; touch-action: none; }
   #workshop[hidden] { display: none; }
   #workshop > * { cursor: auto; }
-  #workshop header { position: absolute; top: 22px; left: 280px; right: 0; text-align: center; pointer-events: none; }
+  #workshop header { position: absolute; top: 22px; left: var(--panel); right: 0; text-align: center; pointer-events: none; }
   #workshop h1 { margin: 0 12px; font: 800 clamp(20px, 3.6vw, 34px)/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
   #workshop header p { margin: 8px 0 0; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: #555; }
-  #workshop aside { position: absolute; left: 0; top: 0; bottom: 0; width: 280px; box-sizing: border-box; padding: 14px;
+  #workshop aside { position: absolute; left: 0; top: 0; bottom: 0; width: var(--panel); box-sizing: border-box; padding: 14px;
     background: rgba(255, 255, 255, .92); border-right: 1px solid #d5d7d2; display: flex; flex-direction: column; gap: 12px; }
   #workshop select, #workshop input, #workshop button { font: inherit; }
   #workshop .status { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: #444; }
@@ -95,14 +95,30 @@
   #workshop nav { display: flex; flex-wrap: wrap; gap: 6px; }
   #workshop nav button { text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
   #workshop nav .on { background: var(--orange); border-color: var(--orange); color: #fff; }
-  #workshop ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+  /* The list is a grid: parts are picture tiles, three or so across; everything else spans the width. */
+  #workshop ul { list-style: none; margin: 0; padding: 2px; overflow-y: auto; flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 6px; align-content: start; }
+  #workshop li:not(.tile) { grid-column: 1 / -1; }
+  #workshop li.tile { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 5px 5px 7px; background: #f6f6f3; border-color: #e2e3de; text-align: center; min-width: 0; }
+  #workshop li.tile img, #workshop li.tile > i { display: block; float: none; width: 100%; height: auto; aspect-ratio: 1; box-sizing: border-box; border-radius: 6px;
+    background: radial-gradient(circle at 50% 45%, #fff, #e4e5e0); margin-bottom: 3px; }
+  #workshop li.tile > i { border: 6px solid #f0f0ec; }   /* a paint colour */
+  #workshop li.tile b, #workshop li.tile small { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  #workshop li.tile b { font-size: 12px; line-height: 1.2; -webkit-line-clamp: 2; }
+  #workshop li.tile small { font-size: 11px; line-height: 1.25; -webkit-line-clamp: 2; }
+  #workshop li.tile button { position: absolute; top: 8px; right: 8px; float: none; font-size: 11px; padding: 2px 6px; }
+  #workshop li.tile.on { background: #fff4ec; }
+  #workshop .card { padding: 8px 10px; border-radius: 8px; background: #2b2b2e; color: #fff; font-size: 12px; }   /* the whole of the highlighted tile */
+  #workshop .card[hidden] { display: none; }
+  #workshop .card b { display: block; font-size: 13px; }
+  #workshop .card small { color: #ddd; }
   #workshop li { padding: 8px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
   #workshop li:hover { background: #f1f2ee; }
   #workshop li.on { border-color: var(--orange); background: #fff4ec; }
   #workshop li b { display: block; }
   #workshop li small { color: #666; }
   #workshop li i { float: right; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); }
-  #workshop .chip { position: absolute; left: 280px; right: 0; bottom: 96px; text-align: center; pointer-events: none; opacity: 0; }
+  #workshop .chip { position: absolute; left: var(--panel); right: 0; bottom: 96px; text-align: center; pointer-events: none; opacity: 0; }
   #workshop .chip.show { animation: chip 2.6s ease-out forwards; }
   #workshop .chip span { display: inline-block; background: var(--orange); color: #fff; font-size: 11px; font-weight: 700;
     letter-spacing: .16em; text-transform: uppercase; padding: 3px 10px; border-radius: 4px; }
