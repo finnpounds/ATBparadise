@@ -50,6 +50,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
+| `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
@@ -229,6 +230,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   water a stroke, picked up at par + 3. None of its ripped art, sound, names or holes: they are another company's and must not go in
   this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc puts the club down, △/2 looks over the hole,
   □/R the shot guide (the first two bounces at the meter's power). A hole in one pays 3 caps, under par 1; `state.golfHoles`, `state.golfBest`.
+- Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
+  a checkbox on the settings screen, off by default (`state.settings.ragdoll`). On, the rider is thrown off when the bike goes into a
+  trunk, rock or wall at over 5 m/s square to it (about 18 km/h head-on; `b.hit` from physics.js), lands at over 9 m/s into the ground,
+  or crashes in any way physics.js already names (over the bars, looped out, washed out, landed sideways) above 2.5 m/s. Rider and bike
+  tumble (ragdoll.js) until still (at most 4.5 s; Space or Circle gets up after 1 s), then the bike stands where it fell, stopped.
+  physics.js only reports the hit; with the setting off the ride is exactly as before (check.mjs numbers unchanged).
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
@@ -250,7 +257,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 A deeper parts stage (Finn, 2026-12-16: "might be fun in the future... but right now, the simplicity of it
 is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came 2026-12-17): more of the bike drawn
 and choosable: lugged frames, cantilever hangers, front hubs. Not now.
-Falling off (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
+Falling off without the ragdoll setting (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
 more of the Fells, a trick list (the moves exist; a list to work through does not), seasons, menus that work from the controller, and
 putting it online.

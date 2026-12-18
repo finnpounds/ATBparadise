@@ -378,7 +378,7 @@ export const ROCKS = [], LOGS = [];
 }
 
 // Everything the bike can hit: [x, z, radius, height]. A log is a row of low posts.
-const BIKE = 0.55;                              // how much room the bike needs around its centre
+export const BIKE = 0.55;                              // how much room the bike needs around its centre
 const solids = [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...ROCKS,
   ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]])];   // the shopkeeper and the repair stand
 for (const [x, z, angle, len] of LOGS) {

@@ -243,6 +243,47 @@ crash('tree trunk', tree[0], tree[1] + 10, b => Math.hypot(b.x - tree[0], b.z - 
 const coop = BUILDINGS[0];
 crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + coop.d / 2));
 
+// Ragdoll crashes (a setting): physics.js says how hard the bike went into the trunk; a fast hit throws
+// the rider, who tumbles and slides to a stop on the ground, outside the trunk, every bone its own length.
+{
+  const R = await import('./src/ragdoll.js'), { layout } = await import('./src/geometry.js'), { resolve, STOCK } = await import('./src/catalogue.js');
+  // A lone tree well inside the map with a clear, dry, gentle run-in of 8 m from the north.
+  const tree = TREES.find(([x, z, size]) => Math.max(Math.abs(x), Math.abs(z)) < world.HALF - 40 && [1.2, 2, 3, 4, 5, 6, 7, 8].every(d => !blocked(x, z + treeRadius(size) + d) && surfaceAt(x, z + treeRadius(size) + d) !== 'water')
+    && Math.abs(height(x, z + 8) - height(x, z)) < 0.8);
+  const L = layout(resolve(STOCK)), trunk = treeRadius(tree[2]);
+  const into = kph => {
+    const b = createBike(tree[0], tree[1] + trunk + 2.5, Math.PI, world); b.vz = -kph / 3.6;
+    let v0 = null;
+    for (let t = 0; t < 3 && !v0; t += DT) { const was = [b.vx, b.vy, b.vz]; stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, world); if (b.hit) v0 = was; }
+    return [b, v0];
+  };
+  const [slow] = into(12), [fast, v0] = into(30);
+  const c = R.startCrash(fast, v0, L, 'hit', { n: fast.hitN, random: () => 0.5, world });
+  let worst = 0, under = 0, inTree = 0, t = 0;
+  for (let done = false; !done; t += DT) {
+    done = R.stepCrash(c, DT, world);
+    worst = Math.max(worst, R.strain(c));
+    for (const pt of c.rider.pts) {
+      under = Math.max(under, height(pt.p[0], pt.p[2]) - pt.p[1]);
+      if (pt.p[1] - height(pt.p[0], pt.p[2]) < 3) inTree = Math.max(inTree, trunk + pt.r - 0.02 - Math.hypot(pt.p[0] - tree[0], pt.p[2] - tree[1]));
+    }
+  }
+  const pelvis = R.joint(c, 'pelvis');
+  console.log(`  ragdoll: into the trunk at 12 km/h ${slow.hit.toFixed(1)} m/s (no crash), at 30 km/h ${fast.hit.toFixed(1)} m/s (crash); the rider lies still after ${t.toFixed(1)} s, ${Math.hypot(pelvis[0] - tree[0], pelvis[2] - tree[1]).toFixed(1)} m from the trunk; bones stretch at most ${(worst * 100).toFixed(1)}%, ${(under * 100).toFixed(0)} cm under ground, ${(Math.max(0, inTree) * 100).toFixed(0)} cm into the trunk`);
+  expect(slow.hit < R.CRASH.hit && fast.hit > R.CRASH.hit, 'a slow bump into a tree should not be a crash and a fast one should');
+  expect(t < 4.6 && worst < 0.06 && under < 0.03 && inTree < 0.05, 'a ragdoll crash stretched the rider, sank into the ground or the trunk, or never came to rest');
+  // Every other kind of crash, on flat dirt from 30 km/h, comes to rest too.
+  const w = flat('dirt'), kinds = ['over the bars!', 'looped out!', 'washed out!', 'landed sideways!', 'landing'].map(kind => {
+    const b = createBike(0, 0, 0, w); b.vz = 30 / 3.6; b.lean = 0.3;
+    const k = R.startCrash(b, [0, kind === 'landing' ? -10 : 0, b.vz], L, kind, { random: () => 0.3 });
+    let s = 0, low = 0;
+    for (let done = false; !done; s += DT) { done = R.stepCrash(k, DT, w); for (const pt of [...k.rider.pts, ...k.bike.pts]) low = Math.min(low, pt.p[1]); }
+    return [kind, s, low, R.strain(k)];
+  });
+  console.log(`  ragdoll on flat dirt from 30 km/h, seconds to lie still: ${kinds.map(([k, s]) => `${k.replace('!', '')} ${s.toFixed(1)}`).join(', ')}`);
+  expect(kinds.every(([, s, low, st]) => s < 4.6 && low > -0.01 && st < 0.06), 'a ragdoll crash on the flat never came to rest, or sank, or stretched');
+}
+
 // Parts: every part must fit into a build, and every frame with every bar must give a sane bike.
 const { PARTS, PRESETS, STOCK, SLOTS, options, normalise, resolve, withPart, title, unpack, gearing, why } = await import('./src/catalogue.js');
 const { layout } = await import('./src/geometry.js');

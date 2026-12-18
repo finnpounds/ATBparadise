@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 import { createBike, stepBike } from './physics.js';
-import { buildBike, poseBike, disposeBike } from './bikeMesh.js';
+import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
+import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
 import { createMinimap } from './minimap.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
@@ -655,6 +656,7 @@ function mapClick(p) {
 }
 // Puts the bike down at (x, z), stopped, stepping clear of any tree.
 function putBike(x0, z0, heading) {
+  endCrash();
   let x = x0, z = z0;
   for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = x0 + r; z = z0 + r; }
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading, steer: 0, wheelie: 0, wheelieRate: 0, grounded: true, walking: false });
@@ -714,6 +716,64 @@ function surroundings() {
 }
 
 const camGoal = new THREE.Vector3();
+let crash = null, crashThud = 0, ragdoll = null;   // a crash under way (ragdoll.js), when to thud again, and the thrown rider's mesh
+
+// The rider on the bike shows, or not (thrown off in a crash).
+function riderShows(on) {
+  const u = bikeMesh.userData;
+  if (u.body) u.body.visible = on;
+  for (const l of u.limbs || []) for (const m of Object.values(l)) m.visible = on;
+}
+// Back on the bike where it lies, stopped and upright. (Also when the crash is cut short by going back to a path.)
+function endCrash(getBack) {
+  if (!crash) return;
+  if (getBack) {
+    const g = getUp(crash);
+    let { x, z } = g;
+    for (let r = 0; world.blocked(x, z) && r < 6; r += 0.5) { x = g.x + r * Math.cos(g.heading); z = g.z - r * Math.sin(g.heading); }
+    Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: g.heading, lean: 0, steer: 0, wheelie: 0, wheelieRate: 0,
+      nose: 0, noseRate: 0, looped: 0, table: 0, tableMost: 0, slide: 0, drift: 0, pump: 0, grounded: true, walking: false, skid: false, hopping: false });
+    poseBike(bikeMesh, bike, false, 0.02);
+  }
+  crash = null;
+  if (ragdoll) ragdoll.visible = false;
+  riderShows(true);
+}
+// A frame of a crash: the rider and the bike tumble and slide to a stop, the camera watches, and then
+// the rider gets up (or sooner, with hop, once a second has passed).
+function crashFrame(dt, pad) {
+  sound.quiet();
+  const done = stepCrash(crash, dt, world);
+  if ((crashThud -= dt) <= 0 && crash.hardest > 2) {   // each knock on the ground or a trunk, a thud at most every 0.15 s
+    sound.land(Math.min(1, crash.hardest / 8));
+    rumble(pad?.pad, Math.min(1, crash.hardest / 8), 0.4, 90);
+    crash.hardest = 0; crashThud = 0.15;
+  }
+  if (sprint) sprint.t += dt;                         // the clock does not stop for a crash
+  const u = bikeMesh.userData, f = bikeFrame(crash, u.L);
+  bikeMesh.position.set(...f.origin);
+  bikeMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.x), new THREE.Vector3(...f.y), new THREE.Vector3(...f.z)));
+  riderShows(false);
+  if (!ragdoll) { ragdoll = buildRagdoll(); scene.add(ragdoll); }
+  ragdoll.visible = true;
+  poseRagdoll(ragdoll, n => joint(crash, n));
+  const [px, py, pz] = joint(crash, 'pelvis'), cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+  camGoal.set(px - cx * 5, py + 2.6, pz - cz * 5);
+  camera.position.lerp(camGoal, 1 - Math.exp(-3 * dt));
+  camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+  camera.lookAt(px, py + 0.3, pz);
+  sun.position.set(px + 50, py + 80, pz + 30);
+  sun.target.position.set(px, py, pz);
+  updateTiles(px, pz);
+  const up = done || (crash.t > 1 && (tap.hop || pad?.hop));
+  tap.hop = tap.shift = tap.shiftFront = 0;
+  hud.textContent = `0 km/h · ${crash.kind === 'hit' ? 'crashed!' : crash.kind === 'landing' ? 'cased it!' : crash.kind}`;
+  promptEl.textContent = crash.t > 1 ? `${pad ? 'Circle' : 'Space'}: get up` : '';
+  promptEl.classList.toggle('show', crash.t > 1);
+  if (up) endCrash(true);
+  minimap.draw(bike, mapMarks(false), []);
+  renderer.render(scene, camera);
+}
 let last = performance.now(), firstFrame = true, wheelieRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
 let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
@@ -761,6 +821,7 @@ renderer.setAnimationLoop(now => {
     const done = Object.keys(state.best).length;
     return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
   }
+  if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   helpEl.style.visibility = hud.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
@@ -791,7 +852,7 @@ renderer.setAnimationLoop(now => {
     input.shift = input.shift || pad.shift;
     input.shiftFront = input.shiftFront || pad.shiftFront;
   }
-  const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz);
+  const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz), v0 = [bike.vx, bike.vy, bike.vz], loopedBefore = bike.looped;
   // Weather: a shower every eight to fourteen minutes, two to four minutes long. Rain soaks the trails
   // in a minute and a half; they take five minutes to dry. ?rain starts one at once (for testing).
   const W = state.weather;
@@ -808,6 +869,19 @@ renderer.setAnimationLoop(now => {
     bike.trick = '';
   }
   if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
+  // Ragdoll crashes (a setting, off unless chosen): a tree, rock or wall hit hard, a landing far too hard,
+  // or any crash the physics names, and the rider is thrown off. Off, the ride goes on as it always has.
+  if (state.settings.ragdoll) {
+    const kind = bike.hit > CRASH.hit ? 'hit' : bike.looped > 0 && !loopedBefore && speedBefore > CRASH.named ? bike.crash
+      : bike.impact > CRASH.impact && !wasGrounded ? 'landing' : null;
+    if (kind) {
+      crash = startCrash(bike, v0, bikeMesh.userData.L, kind, { n: bike.hitN, world });
+      crashThud = 0;
+      sound.bonk(); rumble(pad?.pad, 1, 0.8, 300);
+      tap.hop = 0;
+      if (kind === 'hit') toast(`Crashed at ${Math.round(speedBefore * 3.6)} km/h!`, 3);
+    }
+  }
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
   poseBike(bikeMesh, bike, input.pedal > 0.1, dt);
