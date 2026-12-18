@@ -191,8 +191,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
   6 m/s), or stopped with a camp stove opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
   Space/1 or Cross, 2 or Triangle; Esc or Circle closes it). The range offers practice (five cans now, no clock) or the biathlon race.
-  Shooting (Finn, 2026-12-17: "make the can shooting better") is first person with a reticle, sighted in for the cans: at full draw a
-  stone crosses the reticle at the rail (`sightIn` in throws.js; check.mjs checks it for every slingshot). Hold to draw (0.7 s, the view
+  Shooting (Finn, 2026-12-17: "make the can shooting better") is first person with a reticle. The five targets stand on posts at
+  10, 14, 18, 24 and 30 m (2026-12-18, "have the targets be at different distances"): cans, a paint tin, steel plates that ring
+  (`LAYOUTS`/`TARGETS` in venues.js; RANGE.cans are target centres). The slingshot is sighted in at 10 m (`sightIn`) and the reticle
+  has a mark under the dot for each farther target (`holdover` in throws.js); check.mjs checks every mark with every slingshot. Hold to draw (0.7 s, the view
   closes in), let go to shoot; the aim drifts a little (less with a better slingshot, more after 1.5 s at full draw). Mouse aims once
   the view is clicked (pointer lock); R2 or the right stick pulled down (as in disc golf) draws too. Each miss says how far high/low/left/right; hit cans tumble,
   bounce and rattle; the last one goes in slow motion.

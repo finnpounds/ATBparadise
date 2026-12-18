@@ -6,10 +6,10 @@
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import * as THREE from 'three';
 import * as world from './world.js';
-import { HOLES, COURSE_PAR, RANGE, KENDAMA, CAFE, LOST, MINIGOLF, viewAt } from './venues.js';
+import { HOLES, COURSE_PAR, RANGE, TARGETS, KENDAMA, CAFE, LOST, MINIGOLF, viewAt } from './venues.js';
 import { GOLF, GOLF_PAR, BALL_R, CUP_R, METER_SWEEP, heightAt, surface, inside, crankBar, ballAt, hit as putt, roll, play } from './minigolf.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
-import { launch, step, sightIn, passBy, basket, BASKET } from './throws.js';
+import { launch, step, sightIn, holdover, passBy, basket, BASKET } from './throws.js';
 import { COFFEE_LASTS } from './economy.js';
 import * as KD from './kendama.js';
 
@@ -51,14 +51,30 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // ---- The biathlon range: a mat, a rail with five cans, and a flag post round the trail. ----
   const cans = [];
   if (RANGE) {
-    const { mat, rail, facing, turn } = RANGE, cx = Math.cos(facing), cz = -Math.sin(facing);
+    const { mat, facing, turn } = RANGE, fx = Math.sin(facing), fz = Math.cos(facing);
     put(new THREE.BoxGeometry(1.6, 0.05, 2.2), 0x3f7a4a, mat[0], ground(...mat) + 0.03, mat[1]).rotation.y = facing;
-    const y = ground(...rail);
-    for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.1, 1, 0.1), 0x6b4f33, rail[0] + cx * s * 1.9, y + 0.5, rail[1] + cz * s * 1.9);
-    put(new THREE.BoxGeometry(4, 0.08, 0.16), 0x7a5a3a, rail[0], y + 0.99, rail[1]).rotation.y = facing;
-    // A bank of earth behind the cans stops the stones.
-    put(new THREE.BoxGeometry(6, 1.8, 1.2), 0x6e5a3e, rail[0] + Math.sin(facing) * 4, y + 0.6, rail[1] + Math.cos(facing) * 4).rotation.y = facing;
-    for (const [x, cy, z] of RANGE.cans) cans.push(put(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), 0xd8312b, x, cy + 0.06, z));   // a bit fatter than a real can, to be seen at 18 m
+    // Each target on its own post, with its distance on a board at the foot: tin cans, a paint tin, steel plates.
+    RANGE.cans.forEach(([x, cy, z], i) => {
+      const y = ground(x, z), top = RANGE.post[i], kind = RANGE.kind[i];
+      put(new THREE.BoxGeometry(0.07, top - y, 0.07), 0x6b4f33, x, (y + top) / 2, z);
+      put(new THREE.BoxGeometry(0.22, 0.03, 0.22), 0x7a5a3a, x, top - 0.015, z);
+      const m = kind === 'plate' ? put(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 16), 0xf97316, x, cy, z)
+        : kind === 'tin' ? put(new THREE.CylinderGeometry(0.08, 0.08, 0.11, 12), 0xc7ccd3, x, cy, z)
+        : put(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), 0xd8312b, x, cy, z);   // a bit fatter than a real can, to be seen
+      if (kind === 'plate') m.rotation.set(Math.PI / 2, 0, 0, 'YXZ'), m.rotation.y = facing;   // on edge, face to the mat
+      m.userData.rot = m.rotation.clone();
+      cans.push(m);
+      // The distance, on a little board on the post, toward the mat.
+      const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+      const g = c.getContext('2d'); g.fillStyle = '#f5f0e6'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#222'; g.font = 'bold 44px system-ui, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${RANGE.dist[i]} m`, 64, 34);
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+      board.position.set(x - fx * 0.06, y + 0.45, z - fz * 0.06); board.rotation.y = facing + Math.PI;
+      scene.add(board);
+    });
+    // An earth bank behind the farthest plate stops the stones.
+    const far = RANGE.cans[RANGE.cans.length - 1];
+    put(new THREE.BoxGeometry(5, 2, 1.2), 0x6e5a3e, far[0] + fx * 3, ground(far[0], far[2]) + 0.7, far[2] + fz * 3).rotation.y = facing;
     const ty = ground(...turn);
     put(new THREE.CylinderGeometry(0.04, 0.04, 3.2, 6), 0xdddddd, turn[0], ty + 1.6, turn[1]);
     put(new THREE.BoxGeometry(0.03, 0.5, 0.8), 0xdc2626, turn[0], ty + 2.9, turn[1] + 0.4);
@@ -169,7 +185,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // The cranks turn on the course's clock, which the ball's maths uses too.
   let golfClock = 0;
   const spinCranks = () => cranks.forEach(({ i, mesh }) => { const [[au, av], [bu, bv]] = crankBar(GOLF[i], golfClock); mesh.rotation.y = Math.atan2(-(bv - av), bu - au); });
-  const setCans = up => cans.forEach((c, i) => { const [x, y, z] = RANGE.cans[i]; c.position.set(x, y + 0.06, z); c.rotation.set(0, 0, 0); c.userData.down = !up; c.userData.fall = 0; c.userData.v = null; c.userData.rest = false; });
+  const setCans = up => cans.forEach((c, i) => { const [x, y, z] = RANGE.cans[i]; c.position.set(x, y, z); c.rotation.copy(c.userData.rot); c.userData.down = !up; c.userData.fall = 0; c.userData.v = null; c.userData.rest = false; });
 
   // A beam of light over the basket being played, so it can be found from the tee.
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 40, 6), new THREE.MeshBasicMaterial({ color: 0xf2c531, transparent: true, opacity: 0.45, fog: false }));
@@ -271,7 +287,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const CONTROLS = {
     disc: ['A D aim · W S aim up, down · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick or d-pad aim, up and down · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike'],
-    shoot: ['A D W S or the mouse aim · hold Space or a mouse button to draw all the way, let go with the reticle on the can · Esc gives up', 'Left stick aim · hold ✕ or R2, or pull the right stick down, to draw all the way; let go with the reticle on the can · ◯ gives up'],
+    shoot: ['A D W S or the mouse aim · hold Space or a mouse button to draw all the way, dot on the 10 m can, the matching mark on a farther one, let go · Esc gives up', 'Left stick aim · hold ✕ or R2, or pull the right stick down, to draw all the way; dot on the 10 m can, the matching mark on a farther one, let go · ◯ gives up'],
     kendama: ['Space tosses · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R juggles (a kenflip) · F or 2 swaps grip, or puts it down · Esc back on the bike',
       '✕ tosses · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ juggles (a kenflip) · △ swaps grip, or puts it down · ◯ back on the bike'],
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
@@ -676,7 +692,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function startRun() {
     run = { t: 0, turned: false };
     sound.go();
-    toast(`Biathlon: ride round the red flag on ${RANGE.trail} and back, then knock down five cans. Each one left standing adds ${MISS} s. Enter or d-pad ◀ ▶ gives up.`, 7);
+    toast(`Biathlon: ride round the red flag on ${RANGE.trail} and back, then knock down five targets, 10 to 30 m out. Each one left standing adds ${MISS} s. Enter or d-pad ◀ ▶ gives up.`, 7);
   }
   // Shooting, first person. The slingshot is sighted in for the cans: at full draw a stone crosses the
   // middle of the reticle at the rail. Hold to draw (DRAW s to full; the view closes in as you draw), let
@@ -684,9 +700,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // full draw; held at full past HOLD s the arm starts to shake. Half drawn, the stone falls short and low.
   // Mouse: click the view to aim with the mouse (Esc frees it), hold a button to draw. Controller: left
   // stick aims; ✕, R2 or the right stick pulled down draws.
-  const SIGHT = RANGE ? Math.hypot(RANGE.rail[0] - RANGE.mat[0], RANGE.rail[1] - RANGE.mat[1]) : 18;
+  // Sighted in for the nearest target; the reticle has a mark under its middle for each farther one
+  // (holdover in throws.js): put the 24 mark on the 24 m plate and a full-draw stone hits it.
+  const ZERO = RANGE ? RANGE.dist[0] : 10;
   const DRAW = 0.7, HOLD = 1.5, EYE = 1.55;
-  const zero = (pitch, g) => sightIn(pitch, g, SIGHT);
+  const zero = (pitch, g) => sightIn(pitch, g, ZERO);
+  const along = (x, z) => (x - RANGE.mat[0]) * Math.sin(RANGE.facing) + (z - RANGE.mat[1]) * Math.cos(RANGE.facing);
+  const across = (x, z) => (x - RANGE.mat[0]) * Math.cos(RANGE.facing) - (z - RANGE.mat[1]) * Math.sin(RANGE.facing);
   // The slingshot in your hands, in front of the camera: fork, bands and the pouch that comes back as you draw.
   const sightGroup = new THREE.Group();
   const forkMat = flat(0x6b4423);
@@ -713,6 +733,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     + '<div data-r style="position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);border:2px solid #facc15;border-radius:50%"></div>'
     + '<div style="position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#fff;border-radius:50%;box-shadow:0 0 2px #000"></div>';
   const drawRing = cross.querySelector('[data-r]');
+  // The holdover marks: a short line and the distance, under the middle, one per target beyond the zero.
+  const ticks = (RANGE ? RANGE.dist.slice(1) : []).map(d => {
+    const t = document.createElement('div');
+    Object.assign(t.style, { position: 'absolute', left: '50%', width: '16px', height: '2px', marginLeft: '-8px', background: '#fff', boxShadow: '0 0 2px #000' });
+    t.innerHTML = `<span style="position:absolute;left:20px;top:-8px;font:700 11px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000">${d}</span>`;
+    cross.append(t);
+    return t;
+  });
+  let holds = null, holdsFor = '';
   const shotNote = document.createElement('div');
   Object.assign(shotNote.style, { position: 'fixed', left: '50%', top: 'calc(50% + 40px)', transform: 'translateX(-50%)', color: '#fff', font: '700 16px system-ui, sans-serif',
     textShadow: '0 0 4px #000', display: 'none', whiteSpace: 'nowrap' });
@@ -733,8 +762,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function startShooting(practice = false) {
     park(...RANGE.mat);
     setCans(true);
-    const mid = RANGE.cans[2], eyeY = ground(...RANGE.mat) + EYE, d = Math.hypot(mid[0] - RANGE.mat[0], mid[2] - RANGE.mat[1]);
-    getOff('shoot', { yaw: Math.atan2(mid[0] - RANGE.mat[0], mid[2] - RANGE.mat[1]), pitch: Math.atan2(mid[1] + 0.06 - eyeY, d), stones: [], left: 5, wait: 0, practice, t: Math.random() * 9, draw: 0, full: 0, armed: false, slow: 0, noteT: 0 });
+    const first = RANGE.cans[0], eyeY = ground(...RANGE.mat) + EYE, d = Math.hypot(first[0] - RANGE.mat[0], first[2] - RANGE.mat[1]);
+    const g = sling(), name = Object.keys(SLINGS).find(k => SLINGS[k] === g);
+    if (holdsFor !== name) { holds = RANGE.dist.slice(1).map(D => holdover(g, ZERO, D)); holdsFor = name; }
+    getOff('shoot', { yaw: Math.atan2(first[0] - RANGE.mat[0], first[2] - RANGE.mat[1]), pitch: Math.atan2(first[1] - eyeY, d), stones: [], left: 5, wait: 0, practice, t: Math.random() * 9, draw: 0, full: 0, armed: false, slow: 0, noteT: 0 });
     stand(...RANGE.mat, mode.yaw);
     me.visible = false;                            // first person
     cross.style.display = 'block';
@@ -754,7 +785,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     u.v = [s.vx * 0.12 + (Math.random() - 0.5), 2.2 + Math.random(), s.vz * 0.12 + (Math.random() - 0.5)];
     u.spin = [8 + Math.random() * 10, Math.random() * 6, (Math.random() - 0.5) * 10];
     u.rest = false;
-    sound.clank();
+    if (RANGE.kind[i] === 'plate') sound.gong(); else sound.clank();
   }
   function tumble(dt) {
     cans.forEach(c => {
@@ -763,11 +794,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       u.v[1] -= 9.81 * dt;
       c.position.x += u.v[0] * dt; c.position.y += u.v[1] * dt; c.position.z += u.v[2] * dt;
       c.rotation.x += u.spin[0] * dt; c.rotation.y += u.spin[1] * dt; c.rotation.z += u.spin[2] * dt;
-      // The earth bank behind the rail stops a can flying back into it.
-      const back = (c.position.x - RANGE.rail[0]) * Math.sin(RANGE.facing) + (c.position.z - RANGE.rail[1]) * Math.cos(RANGE.facing);
-      if (back > 3.3 && c.position.y < ground(...RANGE.rail) + 1.5 && u.v[0] * Math.sin(RANGE.facing) + u.v[2] * Math.cos(RANGE.facing) > 0) {
-        u.v[0] *= -0.3; u.v[2] *= -0.3; sound.clank();
-      }
       const floor = ground(c.position.x, c.position.z) + 0.04;
       if (c.position.y < floor) {
         c.position.y = floor;
@@ -789,31 +815,27 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         const a = [s.x, s.y, s.z];
         step(s, dt / 4, world);
         cans.forEach((c, i) => {
-          if (s.done || c.userData.down || passBy(a, [s.x, s.y, s.z], RANGE.cans[i].map((v, j) => j === 1 ? v + 0.06 : v)) > 0.11) return;
+          if (s.done || c.userData.down || passBy(a, [s.x, s.y, s.z], RANGE.cans[i]) > TARGETS[RANGE.kind[i]].hit) return;
           knock(i, s);
           s.done = 'can';
           const standing = cans.filter(q => !q.userData.down).length;
-          if (!standing) { mode.slow = 1.2; mode.lastCan = c; }   // the last can goes in slow motion
-          note(standing ? 'Hit!' : 'All five!', '#4ade80');
+          if (!standing) { mode.slow = 1.2; mode.lastCan = c; }   // the last one goes in slow motion
+          note(standing ? `Hit the ${RANGE.dist[i]} m ${RANGE.kind[i]}!` : 'All five!', '#4ade80');
         });
-        // Crossing the rail without a hit: say how far off the nearest standing can it was.
-        const along = q => (q[0] - RANGE.mat[0]) * Math.sin(dir) + (q[2] - RANGE.mat[1]) * Math.cos(dir);
-        if (!s.done && !s.crossed && along([s.x, s.y, s.z]) >= SIGHT) {
-          s.crossed = true;
-          const side = (s.x - RANGE.mat[0]) * Math.cos(dir) - (s.z - RANGE.mat[1]) * Math.sin(dir);
-          const near = RANGE.cans.map((c, i) => [c, i]).filter(([, i]) => !cans[i].userData.down)
-            .map(([c]) => [(c[0] - RANGE.mat[0]) * Math.cos(dir) - (c[2] - RANGE.mat[1]) * Math.sin(dir), c[1] + 0.06])
-            .sort((p, q) => Math.abs(p[0] - side) - Math.abs(q[0] - side))[0];
-          if (near) {
-            const up = s.y - near[1], across = near[0] - side, cm = v => `${Math.round(Math.abs(v) * 100)} cm`;
-            const parts = [Math.abs(up) > 0.05 && `${cm(up)} ${up > 0 ? 'high' : 'low'}`, Math.abs(across) > 0.05 && `${cm(across)} ${across > 0 ? 'right' : 'left'}`].filter(Boolean);
-            note(`Miss: ${parts.join(', ') || 'just past it'}`, '#fca5a5');
-          }
-        }
+        // Passing each standing target's distance: how far off it the stone went there.
+        if (!s.done) RANGE.cans.forEach((c, i) => {
+          if (cans[i].userData.down || s.past?.[i] || along(s.x, s.z) < along(c[0], c[2])) return;
+          (s.past ??= {})[i] = [s.y - c[1], across(c[0], c[2]) - across(s.x, s.z)];
+        });
       }
-      if (s.done && s.done !== 'can') {            // a missPuff where it landed
+      if (s.done && s.done !== 'can') {            // a miss: a puff where it landed, and how far off the target it came nearest
         missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(0.5);
-        if (!s.crossed) note(s.drawn < 0.9 ? 'Short: draw it all the way back' : 'Way off: it never reached the rail', '#fca5a5');
+        const off = Object.entries(s.past ?? {}).sort((p, q) => Math.hypot(...p[1]) - Math.hypot(...q[1]))[0];
+        if (off) {
+          const [i, [up, side]] = off, cm = v => `${Math.round(Math.abs(v) * 100)} cm`;
+          const parts = [Math.abs(up) > 0.05 && `${cm(up)} ${up > 0 ? 'high' : 'low'}`, Math.abs(side) > 0.05 && `${cm(side)} ${side > 0 ? 'right' : 'left'}`].filter(Boolean);
+          note(`Missed the ${RANGE.dist[i]} m ${RANGE.kind[i]}: ${parts.join(', ') || 'just past it'}`, '#fca5a5');
+        } else note(s.drawn < 0.9 ? 'Short: draw it all the way back' : 'Way off: nowhere near a target', '#fca5a5');
       }
     }
     if (missPuff.material.opacity > 0) { missPuff.material.opacity = Math.max(0, missPuff.material.opacity - dt * 1.2); missPuff.scale.multiplyScalar(1 + dt * 2); }
@@ -871,7 +893,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       endShooting();
       if (mode.practice) {
         getOn();
-        toast(`${hit}/5 cans down.${hit < 5 ? ' Draw all the way and let go while the reticle sits on the can.' : ' Clean!'} Ready for the race? Press again at the mat.`, 6);
+        toast(`${hit}/5 targets down.${hit < 5 ? ' Draw all the way, and put the mark for the target\'s distance on it.' : ' Clean!'} Ready for the race? Press again at the mat.`, 6);
         return;
       }
       const time = run.t + missed * MISS, best = state.biathlonBest;
@@ -879,7 +901,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       run = null;
       getOn();
       earn((best == null ? 5 : time < best ? 3 : 0) + hit + (hit === 5 ? 3 : 0),
-        `Biathlon: ${clock(time)} (${hit}/5 cans${missed ? `, +${missed * MISS} s` : ', clean!'}).${best == null ? '' : time < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
+        `Biathlon: ${clock(time)} (${hit}/5 targets${missed ? `, +${missed * MISS} s` : ', clean!'}).${best == null ? '' : time < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
       return;
     }
 
@@ -890,6 +912,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     else camera.lookAt(p.x + Math.sin(yaw) * cp * 10, ey + Math.sin(pitch) * 10, p.z + Math.cos(yaw) * cp * 10);
     const fov = mode.slow > 0 ? 16 : 42 - 14 * drawn;   // narrower than riding, to see the cans; closer still at full draw
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, realDt * 8); camera.updateProjectionMatrix(); }
+    const perRad = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);   // screen pixels per radian, near the middle
+    ticks.forEach((t, k) => { t.style.top = `${22 + Math.tan(holds[k]) * perRad - 1}px`; });
     me.rotation.y = mode.yaw;
     // The slingshot in front of the camera: bands from the prong tips back to the pouch.
     sightGroup.position.copy(camera.position); sightGroup.quaternion.copy(camera.quaternion);
@@ -900,7 +924,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     bandGeo.attributes.position.needsUpdate = true;
     pouch.position.set(0, py, pz);
     pouch.visible = mode.left > 0 && !live;
-    const marks = cans.map(c => c.userData.down ? '●' : '○').join(' ');
+    const marks = cans.map((c, i) => `${RANGE.dist[i]} ${c.userData.down ? '●' : '○'}`).join('  ');
     panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : 'Practice'} · ${marks} · stones left ${mode.left}\n${g.name}${document.pointerLockElement ? '' : aim.pad ? '' : ' · click the view to aim with the mouse'}`;
   }
 
@@ -1446,7 +1470,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       }
       if (RANGE && near(RANGE.mat, 5)) {
         openMenu('Slingshot range', [
-          { label: 'Shoot five cans now', note: 'Practice, no clock', go: () => startShooting(true) },
+          { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
           { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: startRun }]);
         return true;
       }
