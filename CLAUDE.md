@@ -277,7 +277,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   as before; discs fly on their printed flight numbers (below).
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
-  fade rolls it hyzer as it slows; airspeed, so wind changes both) and a skid on landing. A throw: aim, aim up/down (W S, stick,
+  fade rolls it hyzer as it slows or comes down; airspeed, so wind changes both) and a skid on landing. Drag slows a disc by a
+  third or more, so each one's flat full throw has its flight chart's shape (2026-12-18, "refine disc golf more": `AIR` in
+  throws.js was fitted to it, check.mjs checks it): an S for the Leopard, a hook for the Destroyer, a little finish left for an
+  Aviar; changing disc says the shape in words. Each disc has its own colour and a stamp that shows the spin; each new hole
+  opens with a flyover from the basket back to the tee, with its length and par (any input skips). A throw: aim, aim up/down (W S, stick,
   d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then the throw as in Disc Golf Valley (Finn, 2026-12-17):
   pull back (right stick down, or drag the mouse down) for power, tip it sideways to curve that way (adds up to 34° of hyzer or
   anhyzer), flick back to throw; easing the stick back, or dragging back to the start, puts it away. Space or Cross held still

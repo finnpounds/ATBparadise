@@ -7,14 +7,27 @@ export const STONE = { speed: 44, min: 16, drag: 0.0011 };
 // ---- A golf disc. It flies on its four flight numbers, as printed on it (gear.js: speed / glide / turn / fade).
 // The disc carries a bank angle, hyzer positive: a disc banked hyzer leans its lift to the side and curves
 // that way (left for a right-hander's backhand, right for a forehand). The flight numbers move the bank:
-//   speed: how fast the disc wants to go (`rated`). Thrown slower than that it fades early; faster, it turns.
+//   speed: how fast the disc wants to go (`rated`). Thrown faster than that it turns; as it slows it fades.
 //   glide: how much lift it makes at a given airspeed.
-//   turn:  (negative) while the disc is above about 3/4 of its speed, it rolls towards anhyzer (turns right, RHBH).
-//   fade:  once it slows below about 0.85 of its speed, it rolls back towards hyzer and hooks out at the end.
-// Speeds are airspeed, so a headwind makes any disc turn more and a tailwind makes it fade sooner.
+//   turn:  (negative) while the disc is above about 0.94 of its speed, it rolls towards anhyzer (turns right, RHBH).
+//   fade:  once it slows below about 0.8 of its speed, or starts coming down (air from below tips the nose up),
+//          it rolls back towards hyzer and hooks out at the end.
+// Air drag slows a disc by about a third over its flight, so a full throw goes fast and straight, turns if the
+// disc is understable, and finishes with its fade: an S for a Leopard, a hook for a Destroyer, a little
+// finish left for an Aviar. Speeds are airspeed, so a headwind makes any disc turn more and a tailwind makes it fade sooner.
+// The numbers in AIR were fitted (2026-12-18) so the flat full-power throw of each disc in gear.js has the shape
+// of its flight chart for an amateur arm; check.mjs checks the shapes.
 export const flight = g => (g?.flight ?? '2 / 3 / 0 / 1').split('/').map(Number);
 export const rated = S => 14 + 1.1 * S;                     // m/s a disc of speed S wants
 export const armFor = S => 24.5 + 0.25 * S;                  // m/s at full power: a little more with a wider rim
+export const AIR = {
+  turn: 0.4, turnAt: 0.94,                 // roll rate per point of turn, per unit of speed over turnAt of rated
+  fade: 3, fade0: 1.7, fadeAt: 0.815,      // roll rate per point of fade (and for a fade of 0), per unit of speed under fadeAt
+  sink: 3.3,                               // ... and per radian it is coming down at
+  lean: 1,                                 // radians: neither rolls the disc further over than this
+  drag: 0.008, rim: 0.03,                  // drag per m/s of airspeed, a little less per point of speed (a wider rim)
+  lift: 0.012, glide: 0.132, cap: 1.1,     // lift per (m/s)², more per point of glide, at most cap times its weight
+};
 const STOCK_DISC = { flight: '2 / 3 / 0 / 1' };              // the stock putter (an Aviar)
 
 // A throw leaving (x, y, z) towards yaw (0 is +z, as the bike's heading) and pitch (up, radians), at
@@ -37,10 +50,14 @@ export function step(p, dt, world) {
   if (p.kind === 'disc') {
     const [S, Gl, T, F] = flight(p.g), ax = p.vx - p.wind[0], az = p.vz - p.wind[1];
     const h = Math.hypot(ax, az) || 1e-6, air = Math.hypot(ax, p.vy, az), s = h / rated(S);
-    const turn = Math.max(0, -T) * 0.4 * Math.max(0, s - 0.75) + 0.35 * Math.max(0, s - 1.25);   // high speed: towards anhyzer
-    const fade = (F * 0.8 + 0.1) * Math.max(0, 1 - s);                // slowing down: towards hyzer
-    p.bank = Math.max(-1.3, Math.min(1.3, p.bank + (fade - turn) * dt));
-    const drag = 0.0034 - 0.0001 * S, lift = Math.min((0.009 + 0.0013 * Gl) * h * h, G * 0.95);
+    const turn = Math.max(0, -T) * AIR.turn * Math.max(0, s - AIR.turnAt);   // high speed: towards anhyzer
+    const aoa = Math.max(0, Math.atan2(-p.vy, h));                                          // coming down on a flat disc
+    const fade = (F * AIR.fade + AIR.fade0) * (Math.max(0, AIR.fadeAt - s) + AIR.sink * aoa);   // slowing or sinking: towards hyzer
+    // Each rolls the disc less the further it already leans that way, so a fade hooks rather than flips.
+    const roll = fade - turn, lean = Math.max(0, 1 - Math.max(0, Math.sign(roll) * p.bank) / AIR.lean);
+    p.roll = roll * lean;
+    p.bank = Math.max(-1.3, Math.min(1.3, p.bank + p.roll * dt));
+    const drag = AIR.drag * (1 - AIR.rim * S), lift = Math.min(AIR.lift * (1 + AIR.glide * Gl) * h * h, G * AIR.cap);
     // To the left of the way it flies, seen from behind: (vz, -vx). A banked disc that is sinking also slips
     // sideways down its own slope, so even a slow one hooks out once it has faded over.
     const side = Math.max(lift, Math.min(G * 0.6, -p.vy * 1.5)) * Math.sin(p.bank) * p.hand;
@@ -93,6 +110,16 @@ function skid(p, dt, world) {
   if (world.blocked(p.x, p.z, 0)) { p.x -= p.vx * dt; p.z -= p.vz * dt; return p.done = 'ground'; }
   if (Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 2) return p.done = 'gone';
   return null;
+}
+
+// How disc g flies thrown flat and full on flat calm ground, backhand: how far, how far right it turns at most,
+// and where it finishes (left positive). For words on screen; check.mjs checks the same shapes.
+const still = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e6 };
+export function shapeOf(g) {
+  const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g);
+  let right = 0;
+  while (!step(p, 1 / 60, still)) right = Math.min(right, p.x);
+  return { far: Math.hypot(p.x, p.z), right: -right, end: p.x };
 }
 
 // Throws p until it stops, calling each(p) after every step; returns how it ended.
