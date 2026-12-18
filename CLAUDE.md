@@ -80,7 +80,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   country with three east-west ridges, fewer and bigger places and quiet woods between. A rail trail held to 1.2%
   (cuts and the High Fill), the Water Gap, a ski hill whose chairlift you ride up (`MAP.places.lifts`; Enter or
   d-pad left/right at the bottom station sets you down at the top; towers and chairs are looks only), a flooded
-  quarry, beaver ponds, stone walls (rows of low rocks to hop). A made-up map's buildings outside the town's flat
+  quarry, beaver ponds, stone walls (rows of low rocks to hop). Paradise Valley (the Baldy Express, Baldy Road to Old Baldy's top, 145 m up) and Covered
+  Bridge Country (the Palisades Double, Talus Traverse over the cliff to the upland's top, 63 m up) got lifts too (Finn,
+  2026-12-18: "a ski lift where you can get up the big mountain"); a meadow ribbon keeps trees off each line. The Fells has none:
+  its highest ground is 85 m and it is real land. A made-up map's buildings outside the town's flat
   ground get their own level plot in world.js.
 - Covered Bridge Country (Finn, 2026-12-18: "another New England paradise ... covered bridges, lakes, quarries, cliffs,
   rolling fun single track trails, lots of little communities and sheds", and the games spread about rather than one of each)
