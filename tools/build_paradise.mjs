@@ -532,6 +532,8 @@ for (let n = 0; n < 900; n++) {
 
 // ---------- open land and planted trees ----------
 const poly = pts => pts.flatMap(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]);
+// The Baldy Express: a chairlift from Baldy Road, north of town, to Old Baldy's summit.
+const LIFT_BOTTOM = [-297, 102], LIFT_TOP = [...BALDY];
 const OPEN = [
   { t: 'meadow', n: 'Paradise', p: blob(...TOWN, 150, 120, 0.2, 40) },
   { t: 'meadow', n: 'The Dirt Lab', p: blob(-130, 380, 110, 120, 0.15, 41) },
@@ -545,6 +547,7 @@ const OPEN = [
   { t: 'marsh', n: 'Cattail Marsh', p: blob(-790, -20, 120, 95, 0.4, 47) },
   { t: 'marsh', n: 'Cattail Marsh', p: blob(-880, 70, 60, 50, 0.4, 49) },
   { t: 'sparse', n: 'Cattail Marsh', p: blob(-800, 0, 240, 200, 0.3, 48) },
+  { t: 'meadow', n: 'Baldy Express', p: ribbon([LIFT_BOTTOM, LIFT_TOP], 7, 0) },
 ];
 // The island keeps its woods; the beach outline must not clear them.
 const TREES = [];
@@ -600,6 +603,7 @@ const PLACES = {
   ],
   spawn: { x: -66, z: 199, heading: Math.PI / 2 },    // outside the Cyclery, facing east down Main Street
   sprints: PATHS.filter(p => p.pace).map(p => [p.n, p.pace]),
+  lifts: [{ name: 'Baldy Express', from: LIFT_BOTTOM, to: LIFT_TOP }],
   hides: [[-84, 177.5, 'behind the Cyclery'], [-80, 221.5, 'behind the general store'], [-28, 178.5, 'under the water tower']],
 };
 
