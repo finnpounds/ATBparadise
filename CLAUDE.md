@@ -227,7 +227,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then the throw as in Disc Golf Valley (Finn, 2026-12-17):
   pull back (right stick down, or drag the mouse down) for power, tip it sideways to curve that way (adds up to 34° of hyzer or
   anhyzer), flick back to throw; easing the stick back, or dragging back to the start, puts it away. Space or Cross held still
-  draws power, straight. A small random scatter grows with power. A gold line shows the flight in
+  draws power, straight. A small random scatter grows with power. The throw pad (bottom left, 2026-12-18) draws the pull as a dot
+  on a string, with quarter-power lines, a gold line at the chains power and the throw in words; a gold ring marks the landing and a
+  faint ring the 10 m circle. A gold line shows the flight in
   still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
   (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Wind is new each hole.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
