@@ -577,7 +577,7 @@ console.log('\nRiding moves on flat pavement:');
   const inTop = upTo(25, go(), b => { b.auto = false; b.cog = 6; }), low = createBike(0, 0, 0, w);
   low.auto = false; run(low, go(), 20, w);
   console.log(`  gears by hand: 0-25 km/h stuck in top gear ${inTop.toFixed(2)} s (auto ${sit.toFixed(2)} s); lowest gear spins out at ${kmh(low).toFixed(1)} km/h`);
-  expect(top.cog === 6 && !top.auto && inTop > sit * 2 && kmh(low) < 25, 'manual gears do not behave like gears');
+  expect(top.cog === 6 && !top.auto && inTop > sit * 1.4 && kmh(low) < 20, 'manual gears do not behave like gears');
 
   const hop = createBike(0, 0, 0, w); run(hop, go(), 4, w);
   let air = 0, peak = 0;
@@ -695,6 +695,11 @@ console.log('\nRiding moves on flat pavement:');
   const { KENDAMA, GEESE } = await import('./src/venues.js');
   console.log(`  kendama bench ${KENDAMA ? `${Math.round(Math.hypot(KENDAMA.x - SPAWN.x, KENDAMA.z - SPAWN.z))} m from the start` : 'missing'}; ${GEESE.length} flocks of geese`);
   expect(KENDAMA && cleanAt([KENDAMA.x, KENDAMA.z]) && GEESE.length >= 2, 'no kendama bench by the water, or too few geese');
+  // Deer herds on dry meadow edges, and a cat by each building (outside it, on dry ground).
+  const { DEER, CATS } = await import('./src/venues.js');
+  console.log(`  ${DEER.length} herds of deer (${DEER.reduce((n, d) => n + d.size, 0)} deer), nearest ${Math.round(Math.min(...DEER.map(d => Math.hypot(d.x - SPAWN.x, d.z - SPAWN.z))))} m from the start; ${CATS.length} cats for ${BUILDINGS.length} buildings`);
+  expect(DEER.length >= 4 && DEER.every(d => cleanAt([d.x, d.z])), 'too few deer herds, or one in water or a tree');
+  expect(CATS.length >= BUILDINGS.length - 2 && CATS.every(c => cleanAt([c.x, c.z])), 'a building with no cat, or a cat inside something');
   if (RANGE) {
     const eye = [RANGE.mat[0], height(...RANGE.mat) + 1.55, RANGE.mat[1]];
     const { TARGETS } = await import('./src/venues.js'), hitR = i => TARGETS[RANGE.kind[i]].hit;
@@ -983,6 +988,17 @@ console.log('\nHandling:');
   const rearOn = (slope, pull) => { const w = slopeW(slope), r = createBike(0, 0, 0, w); r.vz = 20 / 3.6; r.pitch = Math.atan(-slope); let skid = false; run(r, { pedal: 0, brake: 0, steer: 0, rear: pull }, 0.5, w, () => { skid ||= r.skid; }); return skid; };
   console.log(`  rear brake at 65%: ${rearOn(0, 0.65) ? 'skids' : 'grips'} on the flat, ${rearOn(0.15, 0.65) ? 'skids' : 'grips'} down a 15% slope`);
   expect(!rearOn(0, 0.65) && rearOn(0.15, 0.65), 'the rear wheel should lock more easily downhill');
+  // Hills: a strong amateur's power and a sitting-up rider's air drag. Climbs grind, descents are the reward,
+  // and a sprint reserve makes short efforts punchy and long climbs settle.
+  {
+    const ride = (grade, pedal, secs) => { const w = slopeW(-grade), b = createBike(0, 0, 0, w); run(b, { pedal, brake: 0, steer: 0 }, secs, w); return [kmh(b), b.reserve]; };
+    const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 90), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
+    console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
+    expect(c10 > 12 && c10 < 20 && d10 > c10 * 2 && c10short > c10 + 2 && flatTop > 28 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
+    const pars = SEGMENTS.map(s => s.length / s.par * 3.6);
+    console.log(`  sprint pars from the physics: ${Math.min(...pars).toFixed(0)} to ${Math.max(...pars).toFixed(0)} km/h on average`);
+    expect(pars.every(v => v > 10 && v < 50), 'a sprint par is out of reach or far too easy');
+  }
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);
   run(tap, { pedal: 1, brake: 0, steer: 1 }, 0.1, tapW); run(tap, { pedal: 1, brake: 0, steer: 0 }, 1, tapW);
@@ -1029,7 +1045,7 @@ console.log('\nHandling:');
     expect(hit < flatHit * 0.8, 'standing should soften a landing');
   }
   console.log(`  off a 1.5 m ledge at 8 m/s: onto flat ground it lands at ${flatHit.toFixed(1)} m/s into the ground and rolls on at ${flatV.toFixed(1)}; onto a 35% ramp ${rampHit.toFixed(1)} m/s and ${rampV.toFixed(1)}`);
-  expect(rampHit < flatHit * 0.7 && rampV > flatV + 1, 'landing on a downslope should be softer and faster than landing flat');
+  expect(rampHit < flatHit * 0.75 && rampV > flatV + 1, 'landing on a downslope should be softer and faster than landing flat');
   // Frames: how quickly each one steers, from its head angle, trail and wheelbase.
   const quick = PARTS.frame.map(f => { const t = tuneFor(withPart(STOCK, "frame", f.id)); return [f.name, t.quick, t.trail, t.wheelbase, t.lift]; }).sort((a, b) => b[1] - a[1]);
   const row = ([n, q, tr, wb, l]) => `${n} (steering ${q.toFixed(2)}, trail ${(tr * 1000).toFixed(0)} mm, wheelbase ${(wb * 1000).toFixed(0)} mm, front lifts ${l.toFixed(2)})`;

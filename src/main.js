@@ -17,6 +17,7 @@ import { MAP_ID } from './maps.js';
 import { createActivities } from './activities.js';
 import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
+import { createAnimals } from './animals.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear } from './gear.js';
 import { resolve } from './catalogue.js';
@@ -482,7 +483,8 @@ const workshop = createWorkshop(renderer, {
 const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
-window.scene = scene; window.camera = camera;   // for poking at from the browser console
+const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
+window.scene = scene; window.camera = camera; window.animals = animals;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -918,6 +920,7 @@ renderer.setAnimationLoop(now => {
   airTime = bike.grounded ? 0 : airTime + dt;
 
   critters.frame(dt, now);
+  animals.frame(dt, now);
   // The journal: distance, climbing, top speed, time and trails of this ride.
   {
     const v = Math.hypot(bike.vx, bike.vz);
@@ -1096,7 +1099,7 @@ renderer.setAnimationLoop(now => {
     wheelieRun = 0; pedalledUp = false;
   }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
-    : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.pedalStrike > 0.2 ? 'pedal strike!'
+    : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? 'skid' : bike.stand ? 'standing' : '';
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${state.weather.wet > 0.5 ? ', wet' : state.weather.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame

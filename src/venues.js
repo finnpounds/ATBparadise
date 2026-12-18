@@ -247,3 +247,46 @@ export const LOST = (() => {
   }
   return out;
 })();
+
+// ---- Deer: small herds living on the edges of meadows (open grass with woods close by), at least 200 m
+// apart and 150 m from town, nearest town first. Each roams round its home and comes back after a fright.
+// { x, z, size, buck } ----
+export const DEER = [];
+{
+  const spots = [];
+  for (let x = -HALF + 60; x < HALF - 60; x += 16) for (let z = -HALF + 60; z < HALF - 60; z += 16) {
+    const far = Math.hypot(x - SPAWN.x, z - SPAWN.z);
+    if (far < 150 || !clear(x, z) || !openAt(x, z)) continue;
+    let woods = 0;
+    for (let a = 0; a < 8; a++) if (!openAt(x + Math.sin(a * 0.785) * 22, z + Math.cos(a * 0.785) * 22)) woods++;
+    if (woods >= 2 && woods <= 6) spots.push([far, x, z]);
+  }
+  spots.sort((a, b) => a[0] - b[0]);
+  for (const [, x, z] of spots) {
+    if (DEER.length >= 10 || DEER.some(d => Math.hypot(d.x - x, d.z - z) < 200)) continue;
+    const i = DEER.length;
+    DEER.push({ x, z, size: [3, 2, 4, 3, 2][i % 5], buck: i % 3 === 1 });
+  }
+}
+
+// ---- Cats: one living by each building in town and each workshop, 1.6 m out from a wall, on dry ground,
+// clear of the workshop's yard and the café table. Each has a name and a coat. { x, z, name, coat, home } ----
+const CAT_NAMES = ['Biscuit', 'Pepper', 'Mochi', 'Olive', 'Tofu', 'Pickles', 'Juniper', 'Waffles', 'Bean', 'Figaro', 'Noodle', 'Clementine',
+  'Pumpkin', 'Sardine', 'Miso', 'Pretzel', 'Maple', 'Socks', 'Peanut', 'Ziggy'];
+export const CAT_COATS = ['ginger', 'black', 'grey', 'calico', 'tuxedo', 'cream', 'tabby'];
+export const CATS = [];
+{
+  const yards = world.WORKSHOPS.flatMap(w => [w.keeper, w.stand, w.parked, w.door]);
+  BUILDINGS.forEach((b, i) => {
+    const out = [];
+    for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-0.4, 0, 0.4]) {
+      const x = b.x + sx * (b.w / 2 + 1.6) + (sz ? t * b.w : 0), z = b.z + sz * (b.d / 2 + 1.6) + (sx ? t * b.d : 0);
+      if (surfaceAt(x, z) === 'water' || blocked(x, z, 0) || yards.some(p => Math.hypot(p[0] - x, p[1] - z) < 3.5)
+        || Math.hypot(CAFE.x - x, CAFE.z - z) < 4) continue;
+      out.push([x, z]);
+    }
+    if (!out.length) return;
+    const [x, z] = out[(i * 7 + 3) % out.length], n = CATS.length;
+    CATS.push({ x, z, name: CAT_NAMES[n % CAT_NAMES.length], coat: CAT_COATS[(n * 3 + 1) % CAT_COATS.length], home: i });
+  });
+}
