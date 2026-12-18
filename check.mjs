@@ -132,7 +132,9 @@ expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 's
 // Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.
 const { ROCKS, LOGS } = world;
 {
-  const [lx, lz, angle] = LOGS[0], ax = Math.cos(angle), az = -Math.sin(angle);     // the way the trail runs across the log
+  // The log with the levellest run-up: this tests the log, not a climb to it (a steep one can stall a hop).
+  const climb = ([x, z, a]) => Math.abs(height(x + Math.cos(a) * 3, z - Math.sin(a) * 3) - height(x - Math.cos(a) * 9, z + Math.sin(a) * 9));
+  const [lx, lz, angle] = LOGS.reduce((best, l) => climb(l) < climb(best) ? l : best), ax = Math.cos(angle), az = -Math.sin(angle);     // the way the trail runs across the log
   const cross = hop => {
     const b = createBike(lx - ax * 9, lz - az * 9, Math.atan2(ax, az), world);
     b.vx = ax * 7; b.vz = az * 7;
