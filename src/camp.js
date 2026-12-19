@@ -137,7 +137,7 @@ export const CAMPSITES = [];
     let name = `${dir} ${f.wet ? 'water' : f.top ? 'summit' : 'woods'} camp`;
     if (f.trail && !names.has(`${f.trail}`)) name = `${f.wet ? 'Waterside' : f.top ? 'Hilltop' : 'Woods'} camp off ${f.trail}`;
     names.add(f.trail);
-    CAMPSITES.push({ name, x: Math.round(f.x * 10) / 10, z: Math.round(f.z * 10) / 10, facing: face, key: `site${CAMPSITES.length}` });
+    CAMPSITES.push({ name, x: Math.round(f.x * 10) / 10, z: Math.round(f.z * 10) / 10, facing: face, key: `${MAP_ID}:site${CAMPSITES.length}` });   // keyed by map, so the camp record can be the rider's across maps
   }
 }
 // The campsite at (x, z), within r metres, or null.
