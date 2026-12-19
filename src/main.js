@@ -15,7 +15,7 @@ import { createSettings } from './settings.js';
 import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
-import { tick as storyTick, current as storyNow, record, alleycatFrame, ALLEYCAT_PAY, CHECK } from './story.js';
+import { tick as storyTick, current as storyNow, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES } from './story.js';
 import { worth, sell as sellBike, hang, binned } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
@@ -923,8 +923,54 @@ const storyPin = new THREE.Group();
   storyPin.visible = false;
   scene.add(storyPin);
 }
+// Missions (Finn, 2026-12-19: "a menu where you can view missions and highlight them and get map waypoints"): everything there
+// is to do for someone, listed on the full map's Missions tab: the story's next step, Pete's saddlebag, Mo's sprint, the people
+// who want a bike, riders broken down near by, and the challenges. Picking one tracks it (state.tracked): its place becomes the
+// waypoint, and the goal line and the gold pin follow it instead of the story. [{ id, group, title, note, at: { x, z } | null }]
+let missionsAt = -1, missionsWere = [];
+function missions(now = performance.now()) {
+  if (now - missionsAt < 500) return missionsWere;
+  missionsAt = now;
+  const out = [], g = storyNow(state);
+  if (alleycat) {
+    const left = alleycat.stops.filter(i => !alleycat.got.includes(i)), i = left.length ? left[0] : 0;
+    out.push({ id: 'alleycat', group: 'Racing now', title: 'The alleycat', note: left.length ? `${left.length} checkpoint${left.length > 1 ? 's' : ''} to go` : 'Back to the co-op', at: { x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z } });
+  }
+  if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target });
+  const pete = PEOPLE.find(p => p.role === 'lost');
+  if (pete && BAG && state.pete !== 'returned')
+    out.push(state.pete === 'carried' ? { id: 'pete', group: 'Errands', title: 'Take the saddlebag back to Pete', note: `By the start of the ${pete.segment} · ${BAG_PAY} caps`, at: { x: pete.x, z: pete.z } }
+      : state.peteAsked ? { id: 'pete', group: 'Errands', title: "Find Pete's saddlebag", note: `Beside the ${pete.segment}, past its start · ${BAG_PAY} caps`, at: { x: BAG.x, z: BAG.z } }
+      : { id: 'pete', group: 'Errands', title: 'Pete looks lost', note: `By the start of the ${pete.segment}: go and talk to him`, at: { x: pete.x, z: pete.z } });
+  for (const r of riders.riders) if (r.broken) out.push({ id: `rider:${r.name}`, group: 'Errands', title: `Help ${r.name}`, note: 'Broken down by the trail', at: { x: r.x, z: r.z } });
+  const mo = PEOPLE.find(p => p.role === 'racer');
+  if (mo && !state.golds.includes(mo.segment)) {
+    const s = world.SEGMENTS.find(q => q.name === mo.segment);
+    out.push({ id: 'mo', group: 'Errands', title: `Beat par on the ${mo.segment}`, note: `${mo.name}'s sprint · par ${clock(s.par).slice(0, -2)}${state.best[s.name] ? ` · your best ${clock(state.best[s.name]).slice(0, -2)}` : ''}`, at: { x: s.pts[0], z: s.pts[1] } });
+  }
+  for (const p of PEOPLE) if (p.kind && !state.sold?.[p.id]) {
+    const fit = (state.garage ?? []).find(b => p.kind.test(resolve(b.build)));
+    out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants a ${p.kind.name.toLowerCase()}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z } });
+  }
+  for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
+  if (state.tracked && !out.some(m => m.id === state.tracked)) state.tracked = null;   // done, or gone
+  return missionsWere = out;
+}
+// What the goal line and the pin follow: the mission picked, else the story's next step.
+function followed() {
+  const m = state.tracked && missions().find(q => q.id === state.tracked);
+  if (m) return { goal: m.title, progress: '', target: m.at };
+  return storyNow(state);
+}
+function pickMission(m) {
+  state.tracked = state.tracked === m.id ? null : m.id;     // picked again, it is let go
+  if (state.tracked && m.at) setWaypoint({ x: m.at.x, z: m.at.z });
+  else if (!state.tracked && m.at && state.waypoint && Math.hypot(state.waypoint.x - m.at.x, state.waypoint.z - m.at.z) < 1) setWaypoint(null);
+  missionsAt = -1;
+  save();
+}
 function placeStoryPin(now) {
-  const g = !alleycat && storyNow(state)?.target, far = g && Math.hypot(g.x - bike.x, g.z - bike.z);
+  const g = !alleycat && followed()?.target, far = g && Math.hypot(g.x - bike.x, g.z - bike.z);
   storyPin.visible = !!g && far > 25;
   if (!storyPin.visible) return;
   const size = Math.max(1, far / 25);                  // grows with distance, so it stays about the same size on screen far off
@@ -955,7 +1001,7 @@ const who = () => ({ kit: state.kit, look: state.look });   // the rider's cloth
 let bikeMesh = buildBike(state.build, { who: who() });
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
-const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings);
+const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked });
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
 // Mid-October paints exactly the old map.
@@ -1715,6 +1761,11 @@ renderer.setAnimationLoop(now => {
         if (to) mapCursor = { x: to.x, z: to.z };
       }
       if (pad.nav.r2 || pad.nav.l2) bigmap.zoom(pad.nav.r2 ? 1 : -1, mapCursor);   // R2 closer, L2 farther, about the cursor
+      if (pad.nav.square) {                           // Square tracks the next mission that has a place, and goes to it
+        const list = missions().filter(m => m.at), i = list.findIndex(m => m.id === state.tracked), m = list[(i + 1) % list.length];
+        if (m) { if (state.tracked !== m.id) pickMission(m); mapCursor = { x: m.at.x, z: m.at.z }; bigmap.show('missions'); }
+      }
+      if (pad.nav.triangle) bigmap.show();            // Triangle swaps the side panel between the missions and the key
       if (pad.nav.cross) mapClick({ ...mapCursor });
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
@@ -2193,7 +2244,7 @@ renderer.setAnimationLoop(now => {
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   {
-    const g = storyNow(state), far = g?.target && Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z));
+    const g = followed(), far = g?.target && Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z));
     goalEl.textContent = g ? `▸ ${g.goal}${g.progress}${far > 10 ? ` · ${far} m` : ''}` : '';
     placeStoryPin(now);
   }

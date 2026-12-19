@@ -305,7 +305,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   lexicon or a key"; `KINDS` in bigmap.js, every mark has a `kind`) counts each kind and hides or shows it on a click
   (`state.settings.mapHide`; goals can't be hidden). Marks are placed most important first; one that would sit on another shrinks to a
   small dot until zoom parts them; names show for workshops from the start and for everything from 2.5x, never overlapping; the
-  mark under the pointer or the controller's cursor always gets a card with its whole name. The story's next place has a gold map pin over it in the
+  mark under the pointer or the controller's cursor always gets a card with its whole name. Beside the key, a Missions tab (Finn, 2026-12-19: "a menu where
+  you can view missions and highlight them and get map waypoints"; `missions()` in main.js): the story's step, Pete, Mo's sprint,
+  the buyers, broken-down riders and open challenges, grouped, with distances. Clicking one tracks it (`state.tracked`, per map):
+  it becomes the waypoint, the map goes to it, and the goal line and gold pin follow it instead of the story; clicking it again lets
+  go. On a controller, Square tracks the next mission with a place and Triangle swaps Missions and Key. The story's next place has a gold map pin over it in the
   world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
