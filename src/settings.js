@@ -40,6 +40,8 @@ export function createSettings({ bike, sound, actions }) {
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
     <label><input type="checkbox" data-opt="daynight"> Day and night
       <small>The sun goes down and comes up again: a day takes 24 minutes. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
+    <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
+      <small>Off: a close view over your shoulder with a target where the throw will land. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How far you can see before the haze. Far asks more of the computer.</small></label>
@@ -62,6 +64,7 @@ export function createSettings({ bike, sound, actions }) {
     opt('ragdoll').checked = !!state.settings.ragdoll;
     opt('free').checked = !!state.free;
     opt('daynight').checked = !!state.settings.daynight;
+    opt('discLine').checked = !!state.settings.discLine;
     opt('volume').value = state.settings.volume;
     opt('view').value = state.settings.view ?? 'normal';
     rows.forEach((r, i) => (r.closest('label') || r).classList.toggle('focus', i === focus));
