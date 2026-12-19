@@ -355,6 +355,7 @@ export function buildBike(build, { rider = true } = {}) {
     return { at: line[0].clone(), dir: line[1].clone().sub(line[0]).normalize() };
   };
   const leverAt = {}, shifterAt = {};       // where each cable leaves the bars, by side, for the cables below
+  const leverTurn = (parts.fit.lever ?? 0) * Math.PI / 180;   // the fit's lever angle: positive tips the blades down
   for (const s of [-1, 1]) {
     const line = L.bar.line.map(p => clamp.clone().add(v(s * p[0], p[1], p[2])));
     for (let i = 0; i < line.length - 1; i++) {
@@ -370,7 +371,7 @@ export function buildBike(build, { rider = true } = {}) {
       }
       ball(tape, wrap, 0.014, end);
       part('grips', steer).add(bake(tape));
-      if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), line[2].clone().add(v(0, 0.008, -0.012)));
+      if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), line[2].clone().add(v(0, 0.008, -0.012))).rotation.x = leverTurn;   // hoods rolled up or down the bend
       leverAt[s] = line[1].clone().lerp(line[2], 0.6).add(v(0, -0.01, 0));   // road cables run under the tape and come out by the stem
       shifterAt[s] = leverAt[s];
     } else {
@@ -379,8 +380,11 @@ export function buildBike(build, { rider = true } = {}) {
       const twist = sh.type === 'grip';
       if (parts.levers.id !== 'none') {             // the lever clamps inboard of the grip (and of a twist shifter)
         const at = back(line, g0, twist ? 0.068 : 0.012);
-        fit('levers', steer, orient(lever(parts.levers, mat), dir, s < 0), at.at);   // lined up with the grip, even on a bend
-        leverAt[s] = at.at.clone().add(v(-s * 0.01, 0.012, 0.02));
+        const lv = fit('levers', steer, orient(lever(parts.levers, mat), dir, s < 0), at.at);   // lined up with the grip, even on a bend
+        const turned = new THREE.Quaternion().setFromAxisAngle(v(1, 0, 0), leverTurn);              // then turned round the bar, as its clamp allows
+        const round = lv.quaternion.clone().multiply(turned).multiply(lv.quaternion.clone().invert());
+        lv.quaternion.multiply(turned);
+        leverAt[s] = at.at.clone().add(v(-s * 0.01, 0.012, 0.02).applyQuaternion(round));   // the cable leaves the turned barrel adjuster
       }
       if (sh.id !== 'none' && sh.type !== 'barend') {
         const at = back(line, g0, twist ? 0.055 : 0.045);
@@ -415,8 +419,12 @@ export function buildBike(build, { rider = true } = {}) {
   const top = V(L.saddle);
   const postTop = top.clone().add(v(0, -0.062, 0));
   tube(part('saddle', bike), metal, 0.0136, cluster, postTop, 16);                   // a 27.2 mm post
-  fit('saddle', bike, seatpostHead(mat, postTop.clone().sub(cluster).normalize()), top);
-  fit('saddle', bike, saddleMesh(saddle, mat), top);
+  // The fit's tilt turns the saddle, and the post's cradle with it, about the clamp on its rails.
+  const tilt = -(parts.fit.tilt ?? 0) * Math.PI / 180, clampAt = v(0, -0.038, -0.006);
+  fit('saddle', bike, seatpostHead(mat, postTop.clone().sub(cluster).normalize(), -tilt), top);
+  const seat = fit('saddle', bike, saddleMesh(saddle, mat), top);
+  seat.rotation.x = tilt;
+  seat.position.add(clampAt.clone().sub(clampAt.clone().applyEuler(seat.rotation)));
 
   // Drivetrain: cranks and rings (turn with the pedals), cogs (turn with the wheel), derailleurs and
   // chain. Each is its own slot, so each flies on and off by itself.

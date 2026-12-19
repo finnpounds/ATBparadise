@@ -371,6 +371,10 @@ expect(wornStats.road < fresh.road && wornStats.stop > fresh.stop && wornStats.s
   console.log(`Tyre pressure on the stock bike:\n  soft: ${row(soft)}\n  middle: ${row(mid)}\n  firm: ${row(firm)}`);
   expect(firm.road > soft.road && soft.dirt > firm.dirt && soft.grip > firm.grip && soft.comfort > firm.comfort && soft.rimHit < firm.rimHit, 'tyre pressure does not trade road speed against dirt grip and comfort');
 }
+{ // Saddle tilt and brake lever angle are looks only: kept within their limits, and the ride is the same.
+  const set = { ...STOCK, fit: { tilt: 40, lever: -90 } }, f = normalise(set).fit, same = JSON.stringify(rideStats(set)) === JSON.stringify(rideStats(STOCK));
+  expect(f.tilt === 15 && f.lever === -20 && same, `saddle tilt or lever angle not clamped (${f.tilt}, ${f.lever}) or changes the ride`);
+}
 console.log('Stock Karakoram with one part changed:');
 for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schwalbe-big-apple'], ['bars', 'nitto-b353-bosco'], ['bars', 'nitto-noodle'], ['brakes', 'shimano-xtr-m950-v']]) {
   row('  ' + title(PARTS[slot].find(p => p.id === id)), withPart(STOCK, slot, id));
@@ -566,7 +570,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const at = fit => layout(resolve({ ...STOCK, fit })), base = at({}), up = at({ post: 40, stem: 60, bars: 30 }), wild = fitOf({ fit: { post: 999, stem: -999, bars: 'x' } });
   console.log(`\nFit: seatpost +40 mm lifts the saddle ${((up.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; stem +60 mm and bars rolled 30 degrees lift the grips ${((up.hand[1] - base.hand[1]) * 1000).toFixed(0)} mm and bring them back ${((base.hand[2] - up.hand[2]) * 1000).toFixed(0)} mm; rider's back ${base.lean} to ${up.lean} degrees.`);
   expect(up.saddle[1] > base.saddle[1] + 0.03 && up.hand[1] > base.hand[1] + 0.04 && wild.post === FIT.post[1] && wild.stem === FIT.stem[0] && wild.bars === 0, 'fit settings do not move the bike, or are not limited');
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, psi: 0 }), 'a build should keep its fit');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost } = await import('./src/geometry.js');
