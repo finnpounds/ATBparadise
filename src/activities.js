@@ -32,7 +32,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, parkPose = () => {} }) {
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, parkPose = () => {}, takeCamera }) {
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
   const put = (geo, color, x, y, z, parent = scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const ground = (x, z) => world.height(x, z);
@@ -2137,6 +2137,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
     return [
       hasKit(state) && { icon: '⛺', name: 'Make camp', note: packed(state, carry()) || campSpot().why || `${siteAt(bike.x, bike.z, 14)?.name ?? 'Here, by the bike'}: pitch the ${SHELTERS[camp(state).shelter].name}, light a fire, sleep till morning`, go: !packed(state, carry()) && !campSpot().why && startCamp },
+      takeCamera && { icon: '📷', name: 'Camera', note: 'Photograph the animals: the bike stands where it was', go: () => { getOn(); takeCamera(); } },
       { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
       { icon: '🍺', name: 'Beer', note: state.can > 0 ? `One open · ${state.beers} more in the bag` : state.beers > 0 ? `${state.beers} left · tricks pay double` : 'None: six-packs at any workshop', go: (state.can > 0 || state.beers > 0) && (() => startBreak('beer')) },
       { icon: '🚬', name: 'Cigarettes', note: state.cig > 0 ? `One half-smoked · ${state.smokes} more in the pack` : state.smokes > 0 ? `${state.smokes} left · a steady aim` : 'None: packs at any workshop', go: (state.cig > 0 || state.smokes > 0) && (() => startBreak('smoke')) },

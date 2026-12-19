@@ -29,6 +29,8 @@ import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
+import { createPhoto } from './photo.js';
+import { bikeName } from './garage.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createRiders } from './riders.js';
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
@@ -721,10 +723,34 @@ function rideLift(i) {
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: l.heading, wheelie: 0 });
   sprint = null;
   ghost.cancel();
+  photo.cut();
   firstFrame = true;
   toast(`Rode the ${l.name} to the top, with the bike hung on the chair.`);
 }
 
+// The story's next place (Finn, 2026-12-19: "for story objectives, like a little map marker that you go towards"): a gold
+// map pin floating over it, bobbing and turning, drawn through the fog and kept a readable size however far off it is.
+// It goes once you are within 25 m (the goal line top right counts the last metres).
+const storyPin = new THREE.Group();
+{
+  const gold = new THREE.MeshBasicMaterial({ color: 0xfacc15, fog: false, depthTest: false, transparent: true }), dark = new THREE.MeshBasicMaterial({ color: 0x7c5a05, fog: false, depthTest: false, transparent: true });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), gold), tip = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.1, 16).rotateX(Math.PI), gold);
+  const hole = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), dark);
+  head.position.y = 1.15; tip.position.y = 0.55; hole.position.set(0, 1.15, 0.42);
+  storyPin.add(tip, head, hole);
+  storyPin.traverse(o => { o.renderOrder = 10; });
+  storyPin.visible = false;
+  scene.add(storyPin);
+}
+function placeStoryPin(now) {
+  const g = !alleycat && storyNow(state)?.target, far = g && Math.hypot(g.x - bike.x, g.z - bike.z);
+  storyPin.visible = !!g && far > 25;
+  if (!storyPin.visible) return;
+  const size = Math.max(1, far / 25);                  // grows with distance, so it stays about the same size on screen far off
+  storyPin.scale.setScalar(size);
+  storyPin.position.set(g.x, world.height(g.x, g.z) + 2.5 + size * 0.6 + Math.sin(now / 400) * 0.25 * size, g.z);
+  storyPin.rotation.y = now / 900;
+}
 // The waypoint set on the full map shows in the world as a tall beam of light.
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 90, 6), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.5, fog: false }));
 scene.add(beam);
@@ -753,7 +779,7 @@ const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
 const settings = createSettings({ bike, sound, actions: {
-  map: () => bigmap.open(), parts: () => openParts(), unstick, free: on => workshop.setFree(on) } });
+  map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on) } });
 window.sound = sound;
 
 // Refit the bike after anything changes: a part, its condition, free build.
@@ -834,7 +860,7 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), parkPose });
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), parkPose, takeCamera: () => photo.camera() });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
@@ -919,7 +945,32 @@ function helpMenu(r) {
   } })));
 }
 let shelterAt = [Infinity, 0], shelterGoal = 1, shelter = 1;   // how much of the open-ground wind reaches the bike (wind.js exposure)
-window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state;   // for poking at from the browser console
+// Photo mode, the replay and the camera (photo.js). What a picture can be of: the animals, the people by the trails and the bike.
+function photoSubjects() {
+  const out = [], at = (o, up) => [o.position.x, o.position.y + up, o.position.z];
+  for (const h of animals.herds) for (const d of h.deer) if (d.a.root.visible) out.push({ kind: d.kind, at: at(d.a.root, d.kind === 'fawn' ? 0.45 : 0.8), h: d.kind === 'fawn' ? 0.9 : d.kind === 'buck' ? 1.7 : 1.4 });
+  for (const c of animals.cats) if (c.a.root.visible) out.push({ kind: 'cat', name: c.c.name, at: at(c.a.root, 0.15), h: 0.35 });
+  for (const r of animals.rabbits) if (r.on) out.push({ kind: 'rabbit', at: at(r.a.root, 0.12), h: 0.3 });
+  for (const f of critters.flocks) for (const b of f.birds) out.push({ kind: 'goose', at: at(b.g, 0.4), h: 0.8 });
+  if (critters.squirrel.visible) out.push({ kind: 'squirrel', at: at(critters.squirrel, 0.1), h: 0.22 });
+  for (const p of PEOPLE) out.push({ kind: 'person', name: p.name, at: [p.x, world.height(p.x, p.z) + 0.9, p.z], h: 1.75 });
+  for (const r of riders.riders) out.push({ kind: 'person', name: r.name, at: [r.x, r.y + 1, r.z], h: 1.75 });   // riders out on the trails
+  out.push({ kind: 'bike', name: bikeName(state.build), at: [bike.x, bike.y + 0.5, bike.z], h: 1.1 });
+  return out;
+}
+// Moves the sunlight's shadows (and the detailed ground) to wherever the picture is being taken.
+function lightAt(x, y, z) {
+  const off = sun.position.clone().sub(sun.target.position);
+  sun.target.position.set(x, y, z);
+  sun.position.copy(sun.target.position).add(off);
+  updateTiles(x, z);
+}
+const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt,
+  toast: (...a) => toast(...a), earn: (...a) => earn(...a), credit: () => document.getElementById('credit').textContent,
+  live: {                              // the world going on while you walk about with the camera
+    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
+    sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
+window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -966,6 +1017,7 @@ function readPad() {
     padRepeat[key] = now + (held > 1600 ? 35 : held > 900 ? 60 : 90);
     return true;
   };
+  if (photo.busy()) return { raw: pad };            // photo mode, the replay, the camera: photo.js reads the controller itself
   const busy = workshop.isOpen() || bigmap.isOpen();
   if (activities.busy()) {                            // off the bike: Circle or Options gets back on; nothing else here applies
     // Back on the bike: this frame rides with no controller input. (Returning the aim here used to hand
@@ -977,15 +1029,17 @@ function readPad() {
     if (busy || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
     else settings.open();
   }
-  if (hit(17) && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
+  if (hit(17) && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike);
   if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
+  const l3 = hit(10);
+  if (l3 && !busy && !settings.isOpen()) { photo.photo(); return { raw: pad }; }   // L3: photo mode
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
     left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
-    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3, l3: hit(10) };
+    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3, l3 };
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
     doAction();
     nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened,
@@ -1153,6 +1207,7 @@ function putBike(x0, z0, heading) {
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading, steer: 0, wheelie: 0, wheelieRate: 0, grounded: true, walking: false });
   sprint = null;
   ghost.cancel();
+  photo.cut();
   activities.cancelRun();
   firstFrame = true;
 }
@@ -1177,12 +1232,15 @@ addEventListener('keydown', e => {
   sound.start();
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
   keys[e.code] = true;
+  if (photo.busy()) { photo.key(e); if (e.code !== 'F12') e.preventDefault(); return; }
+  if (e.code === 'KeyP' && !e.repeat && !activities.busy() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) return photo.photo();
   if (activities.busy() && e.code === 'Tab') e.preventDefault();   // on foot, Tab opens the bag, not the next link
   if (activities.busy() && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) activities.hopOff();
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
-  if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
+  if (bigmap.isOpen() && ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) bigmap.zoom(/Equal|Add/.test(e.code) ? 1 : -1);   // + and - zoom the full map
+  if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike);
   if (e.code === 'Escape' && activities.quit()) return;   // off the bike: back on it
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
     if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
@@ -1368,6 +1426,7 @@ renderer.setAnimationLoop(now => {
         const to = spots[((now < 0 ? (pad.nav.r1 ? -1 : 0) : now) + (pad.nav.r1 ? 1 : -1) + spots.length) % spots.length];
         if (to) mapCursor = { x: to.x, z: to.z };
       }
+      if (pad.nav.r2 || pad.nav.l2) bigmap.zoom(pad.nav.r2 ? 1 : -1, mapCursor);   // R2 closer, L2 farther, about the cursor
       if (pad.nav.cross) mapClick({ ...mapCursor });
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
@@ -1377,6 +1436,7 @@ renderer.setAnimationLoop(now => {
     const done = Object.keys(state.best).length;
     return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
   }
+  if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
@@ -1419,6 +1479,7 @@ renderer.setAnimationLoop(now => {
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
   if (turned) toast(turned === 'start' ? `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.` : 'The rain has stopped. The trails will dry out.');
   bike.wet = W.wet;
+  bike.puddles = W.puddles || 0;
   // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
   // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
   state.wind ??= freshWind();
@@ -1466,7 +1527,9 @@ renderer.setAnimationLoop(now => {
     bike.rockHit = 0;
   }
   if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
-  poseBike(bikeMesh, bike, input.pedal > 0.1 || bike.cranksTurning, dt);   // a fixed gear's cranks go round coasting too
+  const turning = input.pedal > 0.1 || bike.cranksTurning;   // a fixed gear's cranks go round coasting too
+  poseBike(bikeMesh, bike, turning, dt);
+  photo.record(now / 1000, bike, turning);              // the last half minute, for the replay
   updateTiles(bike.x, bike.z);
 
   // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
@@ -1767,7 +1830,7 @@ renderer.setAnimationLoop(now => {
     backRun = 0;
   }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
-    : bike.dropped ? 'dropped the chain!' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
+    : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${backRun.toFixed(0)} m` : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
   // the dark end is what the cigarettes have taken.
@@ -1792,6 +1855,7 @@ renderer.setAnimationLoop(now => {
   {
     const g = storyNow(state), far = g?.target && Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z));
     goalEl.textContent = g ? `▸ ${g.goal}${g.progress}${far > 10 ? ` · ${far} m` : ''}` : '';
+    placeStoryPin(now);
   }
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,
     alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, activities.ride(dt), trail, state.settings.daynight && timeOfDay(),
