@@ -2,6 +2,7 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL } from './src/physics.js';
 import { MAPS, MAP_ID } from './src/maps.js';
+import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
 
@@ -1915,6 +1916,17 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const ok = flatTop(null), rear = flatTop({ kind: 'flat', where: 'rear' }), snapped = flatTop({ kind: 'chain' });
   console.log(`  flat out on dirt: ${ok.toFixed(1)} km/h, on a rear flat ${rear.toFixed(1)}, with a snapped chain ${snapped.toFixed(1)} (scooting it along)`);
   expect(rear < ok * 0.85 && rear > 8 && snapped < 4.5 && snapped > 3, 'a flat or a snapped chain rides wrong');
+  // Unlimited inventory (a setting): an empty tool roll fixes everything, fixing takes nothing away, and off again gives back what you had.
+  {
+    const st = rider({ trouble: { kind: 'flat', where: 'rear' }, beers: 2, smokes: 0, beans: 0, kits: 1, lube: 0, fishing: { lures: { worm: 3 }, lure: 'worm' } });
+    const was = JSON.stringify(st.toolkit);
+    U.setUnlimited(st, true);
+    const f = B.fixes(st)[0]; B.fix(st, f.id); U.stockUp(st);
+    const full = !st.trouble && st.toolkit.tubes >= 99 && st.beers >= 99 && st.fishing.lures.worm >= 99 && U.roomOf(st, 2) === Infinity;
+    U.setUnlimited(st, false);
+    console.log(`  unlimited inventory: ${f.label.toLowerCase()} with an empty roll ${full ? 'works, stays stocked' : 'FAILS'}; off again: ${st.beers} beers, worms ${st.fishing.lures.worm}`);
+    expect(full && st.beers === 2 && st.fishing.lures.worm === 3 && JSON.stringify(st.toolkit) === was && U.roomOf(st, 2) === 2, 'unlimited inventory runs out, or turning it off does not give back what you had');
+  }
   // Other riders: fifteen minutes of them riding about, with you standing in the middle of the map.
   const R = createRiders(rand), me = { x: world.SPAWN.x, z: world.SPAWN.z, v: 0 };
   let wet = 0, steps = 0, broke = 0, bad = 0;

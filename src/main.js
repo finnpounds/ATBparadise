@@ -16,6 +16,7 @@ import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
+import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS } from './economy.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
@@ -1612,6 +1613,7 @@ renderer.setAnimationLoop(now => {
   if (now > toastUntil) toastEl.classList.remove('show');
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
   padSeen = !!pad;
+  stockUp(state);                                     // unlimited inventory: nothing carried runs out
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen()) sound.quiet();   // a paused world makes no noise
   if (settings.isOpen()) return settings.frame(pad);
   if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
