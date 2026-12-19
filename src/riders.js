@@ -31,6 +31,25 @@ export const ROSTER = [
     look: [0x65a30d, 0x57534e, 0xf0c8a0, 0xc08a3e, 0x111827], says: ['Morning.', 'Passing on your left.', 'Good day for it.'], has: ['beer'], chat: ['Monstercross is just a mountain bike that lies about it.', 'Found a frame in the woods once. Rusty, but real.', 'That gravel climb out of town gets me every time.'] },
 ];
 
+// The crowd (2026-12-19, "draw far-away riders more simply so 20 to 30 can be out at once"): 21 more riders, made from these
+// lists the same way every load, so the trails feel busy. Far off they are drawn as one simple shape (main.js); close up,
+// like the seven above, as a whole bike and rider.
+const CROWD = ['Ari', 'Moss', 'Tess', 'Cal', 'Nina', 'Otis', 'Pia', 'Rob', 'Lou', 'Vic', 'Ida', 'Gus', 'Wren', 'Hank', 'Suki', 'Nell', 'Bo', 'Fern', 'Jules', 'Mack', 'Rue'];
+const CROWD_RIGS = ['My Fuji Sundance', 'My Hardrock', 'My Crust Romanceür', "Stock '92 Karakoram", 'Basket bike', 'Freewheel klunker', 'Drop-bar tourer', 'Singlespeed 1x1', 'Disc 2× monstercross', 'Track fixie'];
+const CROWD_SAYS = [['Hey!', 'Nice day for it.', 'Howdy.'], ['Morning!', 'On your left.', 'Good riding!'], ['Yo.', 'Cool bike.', 'Lovely out.']];
+const CROWD_CHAT = [
+  ['Just out for a spin. No plan.', 'I come out here to think. Mostly I think about snacks.', 'The light under the oaks this time of day, though.'],
+  ['Built this one up from a free bin. Every part.', 'There are race plates nailed to trees, did you know?', 'Lunch by the water, then home. Perfect day.'],
+  ['My knees say one more loop. My legs say no.', 'Saw a cat riding in somebody\'s basket. Living the dream.', 'Somebody sawed out that tree that was down. Hero.'],
+];
+const LIKES = [{ dirt: 3, rock: 2, gravel: 1, road: 0.5 }, { gravel: 3, road: 2, dirt: 1, rock: 0.3 }, { dirt: 2, gravel: 2, road: 1, rock: 1 }, { road: 2, gravel: 3, dirt: 1, rock: 0.2 }];
+const DOES = [['coffee'], ['disc'], ['golf', 'coffee'], ['range'], ['kendama', 'coffee'], ['disc', 'golf']];
+CROWD.forEach((name, i) => ROSTER.push({
+  id: name.toLowerCase(), name, rig: CROWD_RIGS[i % CROWD_RIGS.length], skill: 0.3 + ((i * 37) % 50) / 100, does: DOES[i % DOES.length],
+  pace: 4.8 + ((i * 53) % 26) / 10, likes: LIKES[i % LIKES.length], says: CROWD_SAYS[i % 3], chat: CROWD_CHAT[(i + 1) % 3],
+  has: [[], ['beer'], ['smoke'], ['beer', 'smoke']][i % 4], crowd: true,
+}));
+
 // The junctions: path points within 2 m of a point on another path. key(path, point index) -> [[path, point index], ...]
 const key = (p, k) => p * 65536 + k;
 const LINKS = new Map();
@@ -63,16 +82,64 @@ export const VENUES = {};
 // The way to each venue from anywhere on the paths: for every path point, the next point to ride to (a Dijkstra search
 // out from the venue's nearest point, over the paths and their junctions), worked out once. node = key(path, point).
 const NEXT = {};
-{
-  const nodes = [];
-  PATHS.forEach((p, i) => { for (let k = 0; k < p.pts.length; k += 2) nodes.push(key(i, k)); });
-  const xz = n => { const P = PATHS[Math.floor(n / 65536)].pts, k = n % 65536; return [P[k], P[k + 1]]; };
-  const around = n => {
-    const i = Math.floor(n / 65536), k = n % 65536, P = PATHS[i].pts, out = [];
-    for (const d of [-2, 2]) if (k + d >= 0 && k + d <= P.length - 2) out.push([key(i, k + d), Math.hypot(P[k + d] - P[k], P[k + d + 1] - P[k + 1])]);
-    for (const [q, m] of LINKS.get(n) ?? []) out.push([key(q, m), 0.5]);
-    return out;
+const nodes = [];
+PATHS.forEach((p, i) => { for (let k = 0; k < p.pts.length; k += 2) nodes.push(key(i, k)); });
+const xz = n => { const P = PATHS[Math.floor(n / 65536)].pts, k = n % 65536; return [P[k], P[k + 1]]; };
+const around = n => {
+  const i = Math.floor(n / 65536), k = n % 65536, P = PATHS[i].pts, out = [];
+  for (const d of [-2, 2]) if (k + d >= 0 && k + d <= P.length - 2) out.push([key(i, k + d), Math.hypot(P[k + d] - P[k], P[k + d + 1] - P[k + 1])]);
+  for (const [q, m] of LINKS.get(n) ?? []) out.push([key(q, m), 0.5]);
+  return out;
+};
+const nearestNode = (x, z) => { let best = Infinity, out = null; for (const n of nodes) { const [a, b] = xz(n), d = Math.hypot(a - x, b - z); if (d < best) { best = d; out = n; } } return [out, best]; };
+// A small binary heap for the searches below: [cost, node] pairs, cheapest first.
+function heap() {
+  const h = [];
+  return {
+    get size() { return h.length; },
+    push(e) { h.push(e); let i = h.length - 1; while (i) { const j = (i - 1) >> 1; if (h[j][0] <= h[i][0]) break; [h[i], h[j]] = [h[j], h[i]]; i = j; } },
+    pop() { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < h.length && h[l][0] < h[m][0]) m = l; if (r < h.length && h[r][0] < h[m][0]) m = r; if (m === i) break; [h[i], h[m]] = [h[m], h[i]]; i = m; } } return top; },
   };
+}
+// Cheapest way over the paths from node a to every node (cost: metres, times `weigh` for a stretch), as a map of the node
+// each was reached from. weigh(n, m, surface) scales a step.
+function search(a, weigh = () => 1) {
+  const dist = new Map([[a, 0]]), from = new Map(), q = heap();
+  q.push([0, a]);
+  while (q.size) {
+    const [d, n] = q.pop();
+    if (d > dist.get(n)) continue;
+    for (const [m, w] of around(n)) { const c = d + w * weigh(n, m); if (c < (dist.get(m) ?? Infinity)) { dist.set(m, c); from.set(m, n); q.push([c, m]); } }
+  }
+  return { dist, from };
+}
+const walkBack = (from, a, b) => { const out = [b]; while (out[out.length - 1] !== a) { const n = from.get(out[out.length - 1]); if (n == null) return null; out.push(n); } return out.reverse(); };
+
+// A group ride's route (2026-12-19, "riders who invite you on a Sunday loop at a set time, with a coffee or beer stop"): out
+// from (x, z) over the paths to a spot `len` metres off (within a fifth), as far as the paths allow from the start in a
+// straight line, then back by the cheapest other way (the stretches ridden out cost four times as much coming back), so it is
+// a loop where the paths make one. seed picks among the spots that fit. Returns { pts: [[x, z]...], stop: index of the
+// stop in pts, length } or null.
+export function groupRoute(x, z, len, seed = 0, likes = { dirt: 2, gravel: 2, road: 1, rock: 1 }) {
+  const [a, off] = nearestNode(x, z);
+  if (a == null || off > 60) return null;
+  const pref = (n, m) => 1 / Math.max(0.3, likes[PATHS[Math.floor(m / 65536)].surface] ?? 1) ** 0.5;
+  const out = search(a, pref), fits = [];
+  for (const [n, d] of out.dist) { const [px, pz] = xz(n); if (d > len * 0.8 && d < len * 1.2) fits.push([Math.hypot(px - x, pz - z), n]); }
+  if (!fits.length) return null;
+  fits.sort((p, q) => q[0] - p[0]);
+  const pick = fits[Math.floor(Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1 * Math.min(12, fits.length))][1];
+  const there = walkBack(out.from, a, pick);
+  const used = new Set(there);
+  const home = search(pick, (n, m) => pref(n, m) * (used.has(n) && used.has(m) ? 4 : 1));
+  const back = walkBack(home.from, pick, a);
+  if (!there || !back) return null;
+  const pts = [...there, ...back.slice(1)].map(xz);
+  let length = 0;
+  for (let i = 1; i < pts.length; i++) length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return { pts, stop: there.length - 1, length };
+}
+{
   for (const [id, v] of Object.entries(VENUES)) {
     const [vx, vz] = v.spots[0];
     let start = null, best = Infinity;
@@ -112,6 +179,79 @@ export function createRiders(rand = Math.random) {
     return r;
   });
   let clock = 0, nextBreak = BREAK_EVERY[0] + rand() * (BREAK_EVERY[1] - BREAK_EVERY[0]), lastSaid = -1e9;
+
+  // A group ride: some of the riders ride the route together, nose to tail 4 m apart, at an easy pace. Nobody is dropped:
+  // they ease off when you fall back and wait for you when you're far behind; at the stop they pull over until groupGo().
+  let group = null;
+  function startGroup(route, members, pace = 5.4) {
+    const cum = [0];
+    for (let i = 1; i < route.pts.length; i++) cum.push(cum[i - 1] + Math.hypot(route.pts[i][0] - route.pts[i - 1][0], route.pts[i][1] - route.pts[i - 1][1]));
+    group = { ...route, cum, s: 4 * members.length, ps: 0, v: 0, pace, members, stopped: false, halt: false, lost: false };
+    members.forEach((r, i) => { r.group = { i }; r.at = null; r.goal = null; r.broken = null; r.v = 0; });
+    stepGroup(0, null);
+    return group;
+  }
+  const along = s => {                                   // [x, z, heading] at s metres along the group's route
+    const c = group.cum, P = group.pts;
+    s = Math.max(0, Math.min(c[c.length - 1] - 0.01, s));
+    let lo = 0, hi = c.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] <= s) lo = m; else hi = m; }
+    const u = (s - c[lo]) / Math.max(0.01, c[hi] - c[lo]), a = P[lo], b = P[hi];
+    return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, Math.atan2(b[0] - a[0], b[1] - a[1])];
+  };
+  function stepGroup(dt, player) {
+    const g = group, events = [], end = g.cum[g.cum.length - 1], tail = g.s - 4 * (g.members.length - 1);
+    if (player) {                                        // how far along the route you are: the nearest point near where you were
+      // Searched near the back of the group (the route can come back past itself), nearest first, and among about equally
+      // near spots the one nearest the back of the group.
+      let best = Infinity;
+      for (let s = Math.max(0, tail - 160); s < Math.min(end, g.s + 60); s += 2) {
+        const [x, z] = along(s), d = Math.hypot(x - player.x, z - player.z), cost = d + 0.05 * Math.abs(s - tail);
+        if (cost < best) { best = cost; g.ps = s; g.off = d; }
+      }
+    }
+    const lost = player && (g.off > 80 || tail - g.ps > 140);
+    if (lost && !g.lost) events.push({ kind: 'group-lost' });
+    g.lost = lost;
+    const atStop = !g.stopped && g.s >= g.cum[g.stop] + 4 * (g.members.length - 1);
+    if (atStop) { g.stopped = g.halt = true; events.push({ kind: 'group-stop' }); }
+    const [lx, lz] = along(g.s), [nx, nz] = along(g.s + 6), grade = (height(nx, nz) - height(lx, lz)) / 6;
+    let want = g.pace * (grade > 0 ? Math.max(0.45, 1 - 5 * grade) : Math.min(1.35, 1 - 2.5 * grade));
+    if (player) {
+      if (g.ps < tail - 25) want *= 0.35;                // you've dropped back: they soft-pedal
+      if (g.ps < tail - 60 || lost) want = 0;            // well back: they wait
+      if (g.ps > g.s + 3) want = Math.max(want, Math.min(8, player.v + 0.5));   // you're on the front: they come with you
+    }
+    if (g.halt) want = 0;
+    g.v += Math.max(-3 * dt, Math.min(1.2 * dt, want - g.v));
+    g.s = Math.min(end, g.s + g.v * dt);
+    g.members.forEach((r, i) => {
+      const s = g.s - 4 * i, [x, z, head] = along(s), side = (i % 2 ? -0.55 : 0.55) - 0.5;
+      const was = r.heading, yaw = dt ? angle(head - was) / dt : 0;
+      r.heading = dt ? was + angle(head - was) * Math.min(1, dt * 5) : head;
+      r.x = x - Math.cos(r.heading) * side; r.z = z + Math.sin(r.heading) * side; r.y = height(r.x, r.z);
+      r.v = g.v;
+      r.lean += (Math.max(-0.5, Math.min(0.5, Math.atan(-r.v * yaw / G))) - r.lean) * Math.min(1, dt * 6);
+      r.steer = r.v > 0.5 ? Math.max(-0.5, Math.min(0.5, -yaw * 1.07 / r.v)) : 0;
+      const [fx, fz] = along(s + 1.5);
+      r.pitch = Math.atan((height(fx, fz) - r.y) / 1.5);
+      r.pedalling = r.v > 0.3 && grade > -0.03;
+      if (r.pedalling) r.crank += r.v / 0.335 / 2.2 * dt;
+      r.metres += r.v * dt;
+    });
+    if (g.s >= end - 0.5 && g.stopped) { events.push({ kind: 'group-home' }); endGroup(); }
+    return events;
+  }
+  function endGroup() {                                  // back on the paths where they are, riding on as before
+    if (!group) return;
+    for (const r of group.members) {
+      const [n] = nearestNode(r.x, r.z);
+      r.group = null;
+      if (n != null) { r.p = Math.floor(n / 65536); r.k = Math.min(n % 65536, PATHS[r.p].pts.length - 4); r.dir = 1; r.t = 0; r.outing = 200 + rand() * 300; }
+      place(r, 0);
+    }
+    group = null;
+  }
 
   // Where along its segment a rider is: on the right of the trail's middle, as people keep right.
   function place(r, dt) {
@@ -177,13 +317,15 @@ export function createRiders(rand = Math.random) {
     if (!riders.some(r => r.broken) && (nextBreak -= dt) <= 0) {
       // Someone breaks down where you can't see it happen, so they're come across rather than watched.
       // Out of sight: 150 to 600 m away if anyone is, otherwise the nearest one past 150 m.
-      const far = r => Math.hypot(r.x - player.x, r.z - player.z), out = riders.filter(r => !r.at && far(r) > 150 && far(r) < 600);
-      const r = out.length ? out[Math.floor(rand() * out.length)] : riders.filter(r => !r.at && far(r) > 150).sort((a, b) => far(a) - far(b))[0];
+      const far = r => Math.hypot(r.x - player.x, r.z - player.z), out = riders.filter(r => !r.at && !r.group && far(r) > 150 && far(r) < 600);
+      const r = out.length ? out[Math.floor(rand() * out.length)] : riders.filter(r => !r.at && !r.group && far(r) > 150).sort((a, b) => far(a) - far(b))[0];
       if (r) { r.broken = { need: NEED_KINDS[Math.floor(rand() * NEED_KINDS.length)], left: WAITS }; r.v = 0; r.called = false; place(r, 0); nextBreak = BREAK_EVERY[0] + rand() * (BREAK_EVERY[1] - BREAK_EVERY[0]); }
       else nextBreak = 30;
     }
+    if (group) events.push(...stepGroup(dt, player));
     for (const r of riders) {
       const gap = Math.hypot(r.x - player.x, r.z - player.z);
+      if (r.group) continue;
       if (r.at) { atVenue(r, dt); continue; }
       if (r.goal && (r.goalFor += dt) > 500) r.goal = null;    // couldn't find the way (a venue off this part of the paths): another time
       if (!r.goal && !r.broken && (r.outing -= dt) <= 0) {     // time for something off the bike
@@ -258,8 +400,14 @@ export function createRiders(rand = Math.random) {
   // Stopped beside you on the trail to hang out (a smoke, a beer, a chat): they lean the bike where they are and stand at `stand`.
   const hang = (r, stand) => { r.at = { venue: 'hang', spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading, stand, joined: true }; r.v = 0; r.goal = null; };
   const mend = r => { r.broken = null; r.v = 0; place(r, 0); };
+  // Waiting for a group ride: the bike leant where it was put (x, z), the rider standing at `stand` facing the others.
+  const gather = (r, x, z, heading, stand) => {
+    Object.assign(r, { x, z, y: height(x, z), heading, v: 0, lean: 0, goal: null, broken: null, group: null });
+    r.at = { venue: 'hang', spot: 0, t: 0, left: Infinity, walk: [...stand], bike: [x, z], heading, facing: heading + Math.PI, stand, joined: true };
+  };
   return { riders, step, mend, join, hang,
+    startGroup, endGroup, gather, group: () => group, groupGo: () => { if (group) group.halt = false; },
     // Riding by within d of you, not stopped for anything: one you could call over.
-    passing: (x, z, d, ok = () => true) => riders.find(r => !r.at && !r.broken && Math.hypot(r.x - x, r.z - z) < d && ok(r)), near: (x, z, d) => riders.find(r => r.broken && Math.hypot(r.x - x, r.z - z) < d),
+    passing: (x, z, d, ok = () => true) => riders.find(r => !r.at && !r.broken && !r.group && Math.hypot(r.x - x, r.z - z) < d && ok(r)), near: (x, z, d) => riders.find(r => r.broken && Math.hypot(r.x - x, r.z - z) < d),
     playing: (x, z, d) => riders.find(r => r.at && !r.at.leaving && r.at.venue !== 'hang' && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d) };
 }

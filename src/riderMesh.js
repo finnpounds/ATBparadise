@@ -98,9 +98,18 @@ export function hat(item, r, mat = clothMaterial(item), trim = clothMaterial(ite
     dome(g, mat, r * 1.08, Math.PI / 2, -0.2, v(0, r * 0.1, 0), [1, 1.3, 1]);
     mesh(g, new THREE.TorusGeometry(r * 1.06, r * 0.13, 6, 18), mat, v(0, r * 0.18, -r * 0.02)).rotation.x = Math.PI / 2 - 0.2;
   } else if (k === 'helmet') {
-    dome(g, mat, r * 1.28, Math.PI * 0.52, -0.2, v(0, r * 0.05, -r * 0.05), [1, 0.88, 1.18]);
-    for (const x of [-0.35, 0, 0.35]) box(g, trim, r * 0.16, r * 0.08, r * 1.3, v(x * r, r * 1.12, -r * 0.1)).rotation.x = -0.15;   // vents
-    box(g, trim, r * 1.3, r * 0.06, r * 0.5, v(0, r * 0.62, r * 1.3)).rotation.x = 0.35;                                             // visor
+    // A helmet, not a cap: a tall shell of foam that stands well off the head, longer behind than in front, with a
+    // rim round its edge, vent slots running front to back over the top, a short visor tipped down over the brow
+    // and straps down to the chin.
+    const shell = dome(g, mat, r * 1.3, Math.PI * 0.55, -0.12, v(0, r * 0.02, -r * 0.08), [1, 1.05, 1.18]);
+    const R = r * 1.3, edge = Math.PI * 0.55;
+    mesh(shell, new THREE.TorusGeometry(R * Math.sin(edge), r * 0.05, 5, 24), trim, v(0, R * Math.cos(edge), 0)).rotation.x = Math.PI / 2;   // the rim, on the shell
+    for (const [x, len] of [[-0.62, 0.9], [-0.22, 1.25], [0.22, 1.25], [0.62, 0.9]]) {
+      const vent = box(g, trim, r * 0.13, r * 0.05, r * len, v(x * r, r * (1.36 - 0.42 * x * x), -r * 0.1));
+      vent.rotation.set(-0.12, 0, -x * 0.55);
+    }
+    box(g, trim, r * 1.1, r * 0.05, r * 0.36, v(0, r * 0.48, r * 1.42)).rotation.x = 0.32;    // visor, tipped down
+    for (const s of [-1, 1]) stick(g, trim, r * 0.035, v(s * r * 0.92, r * 0.05, -r * 0.05), v(s * r * 0.3, -r * 1.02, r * 0.55));
   } else if (k === 'skate') {
     dome(g, mat, r * 1.25, Math.PI * 0.58, -0.1, v(0, r * 0.05, 0), [1, 0.95, 1.05]);
   }
@@ -244,8 +253,14 @@ export function dressRider(bike, L, who, pedal, k) {
     for (const s of [-1, 1]) stick(body, cloth(carry, true), 0.012 * k, chestTop.clone().add(v(s * 0.08 * k, 0, 0)).addScaledVector(back, -R * 0.9), hip.clone().addScaledVector(spine, 0.2).add(v(s * 0.1 * k, 0, 0)).addScaledVector(back, -R * 0.95));
   }
   if (carry?.kind === 'musette') {
-    stick(body, cloth(carry, true), 0.01 * k, chestTop.clone().add(v(0.1 * k, 0.02, 0)), hip.clone().add(v(-0.15 * k, 0.04, 0)).addScaledVector(back, -0.02));
-    box(body, cloth(carry), 0.05 * k, 0.2 * k, 0.22 * k, hip.clone().add(v(-0.16 * k, -0.06, 0.05)));
+    // Slung over the right shoulder, the strap across the chest and the back, the bag lying flat on the small of the
+    // back on the left, tipped with the spine (it used to hang in the air beside the saddle).
+    const bagAt = hip.clone().addScaledVector(spine, 0.13 * k).addScaledVector(back, R * 0.95).add(v(-0.1 * k, 0, 0));
+    const shoulder = chestTop.clone().add(v(0.09 * k, 0, 0)), strap = cloth(carry, true);
+    stick(body, strap, 0.01 * k, shoulder.clone().addScaledVector(back, -R * 0.75), hip.clone().addScaledVector(spine, 0.12 * k).addScaledVector(back, -R * 0.55).add(v(-0.15 * k, 0, 0)));
+    stick(body, strap, 0.01 * k, hip.clone().addScaledVector(spine, 0.12 * k).addScaledVector(back, -R * 0.55).add(v(-0.15 * k, 0, 0)), bagAt.clone().add(v(-0.1 * k, 0.04 * k, 0)));
+    stick(body, strap, 0.01 * k, shoulder.clone().addScaledVector(back, R * 0.8), bagAt.clone().addScaledVector(spine, 0.08 * k).add(v(0.05 * k, 0, 0)));
+    box(body, cloth(carry), 0.22 * k, 0.2 * k, 0.05 * k, bagAt).quaternion.setFromUnitVectors(UP, spine);
   }
   if (carry?.kind === 'neckerchief') {
     const n = neck.clone().addScaledVector(spine, 0.05);

@@ -13,7 +13,8 @@ import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE } from './apparel.js';
 import { picture, want, drawSome, photoOf } from './thumbs.js';
-import { rideStats } from './tune.js';
+import { linkFor, cardFor } from './share.js';
+import { rideStats, testLoop, LOOP, feelOf, tuneFor } from './tune.js';
 import { lowestPost, layout } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { roomOf } from './unlimited.js';
@@ -78,7 +79,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       <div class="status"><span></span><label><input type="checkbox" data-mine> Owned only</label><label><input type="checkbox" data-free> Free build</label></div>
       <div class="rigs">
         <select aria-label="My rigs"></select>
-        <div><input placeholder="Name this rig" maxlength="30"><button data-do="save">Save</button><button data-do="delete">Delete</button></div>
+        <div><input placeholder="Name this rig" maxlength="30"><button data-do="save">Save</button><button data-do="delete">Delete</button><button data-do="share" title="A link and a picture card of this build, for friends">Share</button></div>
       </div>
       <nav></nav>
       <div class="subs"></div>
@@ -91,9 +92,12 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     <button class="play" data-do="play">▶ Play build</button>
     <button class="ride" data-do="ride">Ride it</button>`;
   const $ = q => ui.querySelector(q);
-  const el = { card: $('.card'), bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
+  const el = { card: $('.card'), bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('.rigs input'), slots: $('nav'), parts: $('ul'),
     chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('[data-free]'), mine: $('[data-mine]') };
 
+  let compare = -1;                       // the garage bike being compared with this one on the test loop, or -1
+  const loops = new Map();                // test loop times by build, as they take most of a second to ride
+  const loopOf = b => { const k = JSON.stringify(b); if (!loops.has(k)) loops.set(k, testLoop(b)); return loops.get(k); };
   let open = false, where = '', shop = -1, garage = false, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
 
   // A part's picture on its tile: drawn once by thumbs.js, filled in when ready (see wantPictures).
@@ -166,6 +170,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       ['Dirt grip', `${s.grip.toFixed(2)} g`], ['Steepest climb', `${s.climb.toFixed(0)}%`],
       ['Stop from 30', `${s.stop.toFixed(1)} m`], ['Gears', `${gear.rings.length * gear.cogs.length}`], ['Shift', `${s.shift.toFixed(2)} s`], ['Comfort', `${s.comfort}/10`], ['Carries', `${s.carry}`],
       ['Steering', `${s.steering > 1.08 ? 'quick' : s.steering < 0.92 ? 'calm' : 'neutral'} · ${s.trail.toFixed(0)} mm trail`],
+      ...(f => [['Frame', f.frame], ['At speed', f.speed], ['Climbing', f.climb]])(feelOf(resolve(build), tuneFor(build, conditions()))),
     ].map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('');
   }
 
@@ -467,6 +472,23 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + kept.map((b, i) => item(`data-garage="swap|${i}"`, 'Ride it', !state.free, b.name, `${b.parts.length} parts · worth ${worth(b)} caps`
           + (() => { const fits = PEOPLE.filter(q => q.kind && !state.sold?.[q.id] && q.kind.test(resolve(b.build))); return fits.length ? ` · ${fits.map(q => q.name).join(' and ')} would buy it` : ''; })(), 'frame', resolve(b.build).frame.id)).join('')
         + none('People who want a bike buy it from your garage: ride out to them and press Enter.')
+        // The test loop: the same rider rides this bike and a kept one round the same made-up loop, section by section.
+        + head('Test loop')
+        + kept.map((b, i) => item(`data-compare="${i}"`, compare === i ? 'Hide' : 'Compare', true, `This bike vs the ${b.name}`,
+          'Ride both round the test loop: a sprint, a flick, a climb, a rough descent and a hairpin')).join('')
+        + (kept.length ? '' : none('Store a bike here to compare it with the one you ride, back to back.'))
+        + (compare >= 0 && kept[compare] ? (() => {
+          const other = kept[compare].build, a = loopOf(build), b = loopOf(other);
+          const fa = feelOf(resolve(build), tuneFor(build)), fb = feelOf(resolve(other), tuneFor(other)), sec = t => `${t.toFixed(t < 2 ? 2 : 1)} s`;
+          let ta = 0, tb = 0;
+          return LOOP.map(L => {
+            const x = a[L.id], y = b[L.id], d = y.t - x.t;
+            ta += x.t; tb += y.t;
+            return none(`<b>${L.name}</b> · ${sec(x.t)} vs ${sec(y.t)} · ${Math.abs(d) < 0.005 ? 'level' : `this bike ${d > 0 ? 'quicker' : 'slower'} by ${sec(Math.abs(d))}`}`
+              + (L.id === 'descent' ? ` · shakes you ${x.shake < y.shake * 0.97 ? 'less' : x.shake > y.shake * 1.03 ? 'more' : 'about as much'}` : '') + `<br>${L.note}`);
+          }).join('') + none(`<b>Whole loop</b> · ${sec(ta)} vs ${sec(tb)}`)
+            + none(`<b>This bike</b>: ${fa.frame}; ${fa.speed}; ${fa.climb}<br><b>The ${esc(kept[compare].name)}</b>: ${fb.frame}; ${fb.speed}; ${fb.climb}`);
+        })() : '')
         // The workbench: your own truing stand, a bottle of lube, a spoke key and a pump. Wheel builds are free here too.
         + head('Workbench')
         + item('data-home="true"', 'True', !state.free && (state.true ?? 1) < 0.995, 'True the wheels', `On your own truing stand: free · they are ${Math.round((state.free ? 1 : state.true ?? 1) * 100)}% true`)
@@ -660,6 +682,27 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     if (n.square) startPlay();
   }
 
+  // Share: a link that loads this build into a friend's rigs (share.js), copied, and a picture card downloaded.
+  async function shareBuild() {
+    const build = getBuild(), p = resolve(build), name = el.name.value.trim() || el.rigs.value || bikeName(build);
+    const link = linkFor(build, name, location.origin + location.pathname);
+    navigator.clipboard?.writeText(link).catch(() => {});
+    el.card.innerHTML = `<b>Share this build</b><small>Send the link: it puts the ${esc(name)} in a friend's rigs. The picture card is downloading.</small><input readonly value="${esc(link)}" style="width:100%;margin-top:6px">`;
+    el.card.querySelector('input').addEventListener('focus', e => e.target.select());
+    const key = `wall|share-${Date.now()}`;
+    photoOf(key, build); want([key]);
+    for (let i = 0; i < 40 && !picture(key); i++) { drawSome(30); await new Promise(ok => setTimeout(ok, 75)); }
+    const s = rideStats(build, conditions()), f = feelOf(p, tuneFor(build));
+    const line = (slot, label = SLOTS[slot]) => p[slot] && p[slot].id !== 'none' ? `${label}: ${title(p[slot])}` : null;
+    const blob = await cardFor({ name, by: `${p.frame.size} ${p.frame.metal ?? 'steel'} frame · ${p.tyres.size ?? ''}`, picture: picture(key),
+      lines: [line('frame'), line('tyres'), line('cranks', 'Cranks'), line('rearMech', 'Rear mech'), line('shifters'), line('brakes'), line('bars'), line('stem'), line('saddle'), line('pedals'), line('cargo')].filter(Boolean),
+      stats: [['Dirt', `${s.dirt.toFixed(0)} km/h`], ['Climb', `${s.climb.toFixed(0)}%`], ['Grip', `${s.grip.toFixed(2)} g`], ['Comfort', `${s.comfort}/10`], ['Frame', f.frame.split(',')[0]], ['At speed', f.speed]] });
+    if (!blob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `${name.replace(/[^\w '-]+/g, '').trim() || 'build'}.png`;
+    document.body.append(a); a.click(); a.remove();
+    say('Shared', navigator.clipboard ? 'Link copied, card saved' : 'Card saved; copy the link below');
+  }
   // Pop a message up where the part labels go.
   function say(small, big) {
     el.chip.querySelector('span').textContent = small;
@@ -737,6 +780,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   ui.addEventListener('click', e => {
     if (play) return stopPlay();
     // The garage: leave this bike and ride out on the spares, or on a bike kept here. The alleycat, from the co-op.
+    const cmp = e.target.closest('[data-compare]');
+    if (cmp) { compare = compare === +cmp.dataset.compare ? -1 : +cmp.dataset.compare; return refresh(); }
     const keep = e.target.closest('[data-garage]');
     if (keep && !keep.classList.contains('locked')) {
       const [what, i] = keep.dataset.garage.split('|'), before = bikeName(getBuild());
@@ -958,6 +1003,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       el.name.value = '';
       refresh();
     }
+    if (t.dataset.do === 'share') shareBuild();
     if (t.dataset.do === 'delete' && el.rigs.value in savedRigs()) {
       const rigs = savedRigs();
       delete rigs[el.rigs.value];

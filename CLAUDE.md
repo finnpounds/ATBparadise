@@ -189,6 +189,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   turn comes from the bars grows with the frame's `quick` (0.5 x quick^1.2, at most 0.7), so a steep, low-trail frame answers the
   bars at once and a slack, long one waits for the lean. Finn's direction for handling: chill Grant Petersen hillibike riding, each
   old bike handling its own way, "immaculate handling that just is fun and intuitive is maybe the cornerstone of the game".
+- Each frame's own feel (Finn, 2026-12-19: "Tune every frame so it rides differently: steering quickness, flex, how it climbs. Then
+  add a test ride loop where you can compare two bikes back to back"). Besides `quick` and `lift`, tune.js gives every frame `flex`
+  (steel 1, titanium 0.75, aluminium 0.3, over fat²: a fat Klein is 0.09), `frameKg` (steel 2.3 × fat^0.6, aluminium 1.7, titanium 1.5)
+  and `mass` (on a 90 kg rider and bike), `nervous` (a quick front, darty at speed over rough ground) and `wander` (short stays and a
+  slack seat angle: the front goes light on steep seated climbs), and `bite` (short stays dig the back tyre in climbing). physics.js: a
+  flexy frame loses 5% of a standing stomp (1.5% seated), drive is over `mass`, stiff frames pass on more chatter (`soft`), and two small
+  pushes on the lean, made from the distance ridden (no dice), give the dartiness and the climbing wander. The Klein sprints 200 m about
+  0.3 s quicker than the Karakoram and shakes you about a third more. The parts screen says it in words (`feelOf`: Frame, At speed,
+  Climbing). The test loop (`testLoop`, `LOOP` in tune.js) rides a build round five sections on the physics (a 200 m standing sprint, a
+  flick from full lean to full lean at 20 km/h, 150 m of 12% seated, 300 m of rough 8% descent coasting, a gravel hairpin); the garage tab
+  compares the bike you ride with a kept one, section by section. Ride it there to feel the other one back to back.
 - Power (2026-12-18, "more enjoyable and true to life"): the rider is a strong amateur, 6.2 W/kg all day plus a 4 W/kg surge
   from a 100 J/kg reserve (about 25 s flat out, refilling while riding easy; "legs burning" on the HUD when low), with real air drag.
   On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
@@ -323,6 +334,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   it becomes the waypoint, the map goes to it, and the goal line and gold pin follow it instead of the story; clicking it again lets
   go. On a controller, Square tracks the next mission with a place and Triangle swaps Missions and Key. The story's next place has a gold map pin over it in the
   world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
+- Touch and phone play (2026-12-19, from the list of next adds: "On-screen controls, so people without a controller can try it";
+  `src/touch.js`): shown from the first touch (or `?touch`), hidden by a real key. A thumb stick bottom left steers smoothly (`steer()`,
+  read in main.js) and pedals pushed up; past a third of the way it also holds W A S D, so walking, aiming and menus work. Nine buttons
+  bottom right (gears, Act = Enter, front and rear brake, Lean, Walk, Pump = Shift, Hop = Space) and six along the top (Map, Parts,
+  Off bike, Bag, Unstick, Menu = Esc) are sent as those keys, so every screen that reads keys works unchanged. `body.touching` moves the
+  minimap, HUD and prompt clear of them and hides the keyboard help.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
   tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.
@@ -580,7 +597,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   your bikes (the Garage tab, now with a Workbench, free truing, lube, breakdown fixes and wheel builds at home, and the parts bin), sit on
   the couch (camp's evening, `mode.home` in activities.js: a beer or free coffee, sleep in your own bed, always a full night, `sleepHome`
   in camp.js), or off the bike. The parts bin (`state.bin`, rider save; `toBin`/`fromBin` in garage.js) takes spares out of My parts
-  until taken back out at home; their tiles say "in the parts bin at home". Not walkable on foot yet.
+  until taken back out at home; their tiles say "in the parts bin at home". Walkable on foot (2026-12-19): walk up to the
+  workbench, stand or crates and ✕/Space opens the Garage tab (`openShed`); to the couch, drum or cooler and it sits you down by the fire.
 - Breakdowns and other riders (Finn, 2026-12-19: "possible, but also kind of a sparse occurrence" since the game is a best day ever;
   "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
   right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 60 km, more on gravel and
@@ -592,7 +610,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   workshop) or at any workshop's Repairs row for a few caps. Tubeless (`state.tubeless`, set up at a workshop, tied to the fitted rims and
   tyres): rim and tyre both from 2010 on are tubeless-ready, anything else gets the split-tube "ghetto" setup that burps more; no pinch
   flats, sealant seals 85% of thorns for 60 km, plugs keep it tubeless, a tube by the trail ends it. `riders.js`: seven riders (`ROSTER`) on
-  rigs from `PRESETS` ride the paths, choosing at junctions by the surfaces they like, keep right, swing round you, and say hello going by.
+  rigs from `PRESETS` ride the paths (and since 2026-12-19 21 more, the crowd, made from lists in riders.js: 28 in all; past about 70 m
+  each is one simple mesh in one draw call, `simpleRider` in main.js, and a whole bike and rider inside 60 m), choosing at junctions by the surfaces they like, keep right, swing round you, and say hello going by.
   Every 4 to 9 minutes one of them, out of sight, breaks down (needs a tube or patch, a quick link or a spare chain, a tyre for their wheel
   size or a patch to boot it, or a multitool) and waits 9 minutes, orange on the minimap within 300 m; helping pays caps and sometimes a beer
   or a part (`state.helped`, a challenge at three).
@@ -609,6 +628,25 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.hung`) they mark a stash 60-700 m away as the waypoint. Not offered again by the same rider for 3 minutes.
   On foot (walk-around mode), a rider going by within 6 m shows on the panel and ✕/Space hangs out with no card (`hangOnFoot`): they
   stop in front of you and chat, handing you a smoke or a beer you're out of (it goes in the bag); walk 10 m off or get on and they ride on.
+- Group rides (Finn, 2026-12-19, from the list of next adds: "Riders who invite you on a Sunday loop at a set time, with a coffee
+  or beer stop"; `src/groupride.js` rules, riders.js `groupRoute`/`startGroup`): the Sunday coffee loop (9:00) and the evening beer ride
+  (17:30) gather four of the crowd in the co-op's yard, bikes leant, for a game hour either side of the time; with day and night off one
+  gathers every 12 minutes of riding and waits 2½ minutes (`state.groupIn`, `groupN`). Enter there joins. The route goes out about a
+  kilometre by the paths the group likes and back another way where the paths allow (`groupRoute`: the way out costs four times coming
+  back), about 3-4 km. They ride nose to tail 4 m apart at about 20 km/h, ease off when you drop back, wait when you're far behind, come
+  with you when you're on the front; halfway they pull over (Enter by them: coffee brewed for everyone, or a beer, through `hangWith`),
+  and go on after two minutes if you ride past. Back at the co-op it pays 4 caps (10 the first time, `state.groupRides`). Leave them 500 m
+  for a minute and they ride on without you. On the Missions tab while it's on.
+- Sounds on foot (2026-12-19, from the list of next adds: "footsteps on gravel, leaves, wood; kickstand click; can crack"): made in
+  sound.js, no new recordings. A footstep each stride on foot (`footstep(kind, run)`, louder running): gravel crunch, leaves rustling under
+  the trees (`woodsAt`), hollow boards on a covered bridge or a skinny, a click on road, rock or ice, mud squelch, splash, snow crunch.
+  The kickstand clicks down when the bike is stood on it and up when you get on; opening a beer cracks the can, lighting a cigarette
+  strikes a lighter (`openOne` in activities.js). Measured with `sound.level()` (peaks 0.004 to 0.03, a coin 0.034); not heard.
+- Sharing builds (2026-12-19: "Export your bike as a link or a picture card friends can load"; `src/share.js`): Share on the parts
+  screen (by the rigs) copies a link, `…/ATBparadise/#bike=<code>` (the parts that differ from `STOCK`, the fit, lacing, wheel, frame
+  work and the rig's name, as base64url JSON; in the hash, so the friend's own save is used), shows it to copy, and downloads a 1200 × 630
+  picture card (the bike side on from thumbs.js, its parts and ride numbers). Opening a link puts the build in the rigs as "Shared: name"
+  and offers to ride it now in free build. Unknown part ids load as the stock part.
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried

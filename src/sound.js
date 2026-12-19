@@ -470,6 +470,36 @@ export function createSound() {
     tick() { blip({ type: 'triangle', freq: 1800, to: 1200, len: 0.025, vol: 0.1 }); },
     drag() { blip({ noise: true, freq: rnd(3800, 4600), len: 0.03, vol: 0.06 }); blip({ type: 'square', freq: rnd(2100, 2400), len: 0.015, vol: 0.025 }); },
     reel() { blip({ type: 'triangle', freq: rnd(2600, 3000), len: 0.012, vol: 0.035 }); },
+    // On foot (2026-12-19 sound pass): a footstep by what is underfoot, louder running; the kickstand flicked down or up;
+    // a can cracked open; a lighter struck. All made here, no recordings.
+    footstep(kind = 'dirt', run = false) {
+      if (!ctx) return;
+      const t = ctx.currentTime, k = run ? 1.4 : 1;
+      const heel = (freq, to, vol, len = 0.06) => blip({ type: 'sine', freq, to, len, vol: vol * k });
+      if (kind === 'gravel') { for (let i = 0; i < 7; i++) grain(t + i * rnd(0.008, 0.016), 1800, 6000, 0.04, 0.05 * k * (1 - i / 9), { q: 1.6 }); heel(110, 60, 0.04); }
+      else if (kind === 'leaves') { for (let i = 0; i < 9; i++) grain(t + i * rnd(0.01, 0.02), 2500, 8000, 0.05, 0.03 * k * (1 - i / 11), { q: 0.6 }); heel(100, 55, 0.035); }
+      else if (kind === 'wood') { heel(rnd(170, 200), 110, 0.08, 0.1); blip({ type: 'triangle', freq: rnd(380, 440), to: 300, len: 0.05, vol: 0.07 * k, wet: 0.15 }); grain(t, 2000, 4000, 0.02, 0.02 * k); }
+      else if (kind === 'rock' || kind === 'road' || kind === 'ice') { blip({ noise: true, freq: 3500, len: 0.025, vol: 0.06 * k }); heel(140, 80, 0.06, 0.05); }
+      else if (kind === 'mud') { grain(t, 250, 700, 0.14, 0.07 * k, { q: 1 }); blip({ type: 'sine', freq: 320, to: 140, len: 0.09, vol: 0.04 * k }); }
+      else if (kind === 'water') { for (let i = 0; i < 5; i++) grain(t + i * 0.02, 400, 1600, 0.1, 0.1 * k, { q: 0.7, wet: 0.15 }); }
+      else if (kind === 'snow') { for (let i = 0; i < 6; i++) grain(t + i * rnd(0.012, 0.02), 900, 2600, 0.05, 0.045 * k, { q: 2.2 }); heel(90, 50, 0.03); }
+      else { const g = GRIT[kind] || GRIT.dirt; for (let i = 0; i < 4; i++) grain(t + i * 0.012, g[1] * 0.4, g[2] * 0.6, 0.05, 0.04 * k * (1 - i / 5), { q: 0.8 }); heel(120, 60, 0.05); }
+    },
+    kickstand(up = false) {
+      blip({ type: 'triangle', freq: up ? 1700 : 1300, to: up ? 1100 : 800, len: 0.05, vol: 0.14 });
+      blip({ noise: true, freq: 3000, len: 0.02, vol: 0.08 });
+      blip({ type: 'sine', at: 0.01, freq: up ? 2600 : 2300, to: 2200, len: 0.22, vol: 0.03 });   // the spring ringing
+      if (!up) blip({ type: 'sine', at: 0.04, freq: 150, to: 80, len: 0.07, vol: 0.08 });          // the foot meeting the ground
+    },
+    crack() {
+      blip({ noise: true, freq: 4200, len: 0.03, vol: 0.26 });                                    // the tab breaking the seal
+      blip({ type: 'triangle', freq: 2700, to: 2100, len: 0.03, vol: 0.06 });
+      blip({ noise: true, at: 0.02, freq: 2500, len: 0.45, vol: 0.05 });                         // and the fizz
+    },
+    lighter() {
+      blip({ noise: true, freq: 3200, len: 0.06, vol: 0.1 });                                     // the wheel on the flint
+      if (ctx) grain(ctx.currentTime + 0.05, 300, 700, 0.3, 0.05, { q: 0.6 });                     // and the flame
+    },
     stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 
     // How loud the output is right now (0 is silence), for checking that sound is being made.

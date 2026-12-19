@@ -623,6 +623,25 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const [s, l] = [short, long].map(b => ({ quick: tuneFor(b).quick, lean: layout(resolve(b)).lean, hand: layout(resolve(b)).hand[2] }));
   console.log(`  50 mm stem vs 90 mm on a Karate Monkey: steering ${s.quick.toFixed(2)} vs ${l.quick.toFixed(2)}, grips ${((l.hand - s.hand) * 1000).toFixed(0)} mm further back, back ${s.lean}° vs ${l.lean}° from upright`);
   expect(s.quick > l.quick && s.hand < l.hand - 0.03, 'stem length does not change the reach and steering');
+}
+{ // Shared builds (share.js): every preset goes into a link and comes back the same; a broken code loads nothing.
+  const S = await import('./src/share.js');
+  const back = Object.entries(PRESETS).map(([n, b]) => [n, S.decode(S.fromHash('#bike=' + S.encode(b, n)))]);
+  const same = back.filter(([n, d]) => d && d.name === n.slice(0, 40) && JSON.stringify(d.build) === JSON.stringify(normalise(PRESETS[n])));
+  console.log(`Shared builds: ${same.length}/${back.length} presets back the same from a link, ${Math.max(...Object.values(PRESETS).map(b => S.encode(b).length))} characters at most`);
+  expect(same.length === back.length && !S.decode('nonsense') && !S.decode(S.encode(STOCK).slice(0, 20)), 'a shared build link does not load back the same build, or a broken one loads');
+}
+{ // Each frame rides its own way (2026-12-19): flex, weight, manners at speed and climbing, and the test loop that compares two.
+  const { testLoop, LOOP } = await import('./src/tune.js');
+  const on = f => ({ ...STOCK, frame: f }), steel = on('gt-karakoram-92'), alu = on('klein-attitude-91'), riv = on('rivendell-atlantis');
+  const [a, b, c] = [steel, alu, riv].map(x => testLoop(x)), [ts, ta] = [steel, alu].map(x => tuneFor(x));
+  console.log(`Test loop, Karakoram / Klein Attitude / Atlantis: ` + LOOP.map(L => `${L.name.toLowerCase()} ${[a, b, c].map(r => r[L.id].t.toFixed(2)).join('/')} s`).join(', '));
+  console.log(`  flex ${ts.flex.toFixed(2)} vs ${ta.flex.toFixed(2)}, frame ${ts.frameKg.toFixed(1)} vs ${ta.frameKg.toFixed(1)} kg, descent shake ${a.descent.shake.toFixed(2)} vs ${b.descent.shake.toFixed(2)}`);
+  expect(ta.flex < ts.flex && ta.frameKg < ts.frameKg, 'an aluminium frame is not stiffer and lighter than steel');
+  expect(b.sprint.t < a.sprint.t && b.climb.t < a.climb.t, 'a stiff, light frame does not sprint and climb quicker');
+  expect(b.descent.shake > a.descent.shake, 'a stiff frame does not shake the rider more than springy steel');
+  expect(c.flick.t < a.flick.t - 0.03, 'a quick-steering frame does not flick over sooner than a calm one');
+  expect(LOOP.every(L => [a, b, c].every(r => r[L.id].t > 0.1 && r[L.id].t < 80)), 'a test loop section was not finished');
   expect(normalise(PRESETS['Freewheel klunker']).stem === 'tioga-t-bone' && normalise({ ...STOCK, frame: 'ross-mt-hood-85' }).stem === 'kalloy-quill-1', 'a 1" frame should get a 1" quill');
 }
 
@@ -2039,8 +2058,31 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const down = R.riders.find(r => r.broken) ?? Object.assign(R.riders[0], { broken: { need: 'flat', left: 60 } });
   const helper = rider({ toolkit: { roll: false, tubes: 1, patches: 0, links: 0, spokes: 0, plugs: 0 } }), h = B.helps(helper, 'flat', down.wheel)[0], paid = h && B.help(helper, h, rand).pay;
   R.mend(down);
+  { // Group rides (groupride.js, riders.js): a loop from the co-op on every map, ridden with you on the tail, stopping halfway.
+    const { groupRoute } = await import('./src/riders.js'), GR = await import('./src/groupride.js'), W0 = world.WORKSHOPS[0];
+    const rides = GR.RIDES.map((ride, n) => {
+      const route = groupRoute(W0.door[0] + W0.face[0] * 9, W0.door[1] + W0.face[1] * 9, ride.len, n);
+      if (!route) return { ride, route };
+      const Q = createRiders(rand);
+      Q.startGroup(route, Q.riders.filter(r => r.crowd).slice(0, GR.RIDERS));
+      const seen = [], you = { x: 0, z: 0, v: 0 };
+      let t = 0;
+      for (; t < 3000 && Q.group(); t += 0.1) {
+        const last = Q.group().members.at(-1);
+        Object.assign(you, { x: last.x - Math.sin(last.heading) * 5, z: last.z - Math.cos(last.heading) * 5, v: last.v });
+        for (const e of Q.step(0.1, you)) if (e.kind.startsWith('group')) { seen.push(e.kind); if (e.kind === 'group-stop') Q.groupGo(); }
+      }
+      return { ride, route, t, seen };
+    });
+    console.log(`Group rides from ${W0.name}: ` + rides.map(r => r.route ? `${r.ride.name} ${(r.route.length / 1000).toFixed(1)} km, ridden in ${(r.t / 60).toFixed(0)} min (${r.seen.join(', ')})` : `${r.ride.name}: no route`).join('; '));
+    expect(rides.every(r => r.route && r.route.length > 1500 && r.seen.join() === 'group-stop,group-home'), 'a group ride has no loop from the co-op, or does not stop halfway and get home');
+    const st = { settings: {}, groupIn: 1 };
+    GR.tick(st, 2); const open = GR.gathering(st); GR.tick(st, GR.OPEN + 1);
+    expect(open && !GR.gathering(st) && st.groupN === 1 && GR.finish(st) === GR.PAY + GR.FIRST && GR.finish(st) === GR.PAY, 'group rides are not called, or not paid, as they should be');
+  }
   console.log(`Other riders: ${R.riders.length}, ${JUNCTIONS} junctions; in 15 minutes ${R.riders.map(r => `${r.name} ${(r.metres / 1000).toFixed(1)} km on ${r.paths.size} paths`).join(', ')}; ${(wet / steps * 100).toFixed(1)}% of the time in water; ${broke} broke down; a tube helps one with a flat for ${paid} caps`);
-  expect(!bad && R.riders.every(r => r.metres > 1500 && r.paths.size >= 2) && wet / steps < 0.01 && broke >= 1 && paid > 0 && !down.broken && !helper.toolkit.tubes, 'the other riders don\'t ride about, break down or get helped properly');
+  // With the crowd (28 riders) some spend most of the quarter hour at a game, so nine in ten riding about is the test.
+  expect(!bad && R.riders.filter(r => r.metres > 1500 && r.paths.size >= 2).length >= R.riders.length * 0.9 && wet / steps < 0.01 && broke >= 1 && paid > 0 && !down.broken && !helper.toolkit.tubes, 'the other riders don\'t ride about, break down or get helped properly');
   // ... and go to the games (Finn, 2026-12-19: "doing these basic activities? And you could like play with them"): another 30
   // minutes, counting who got off at a venue, and one joined game where they wait for you, then head off.
   const { VENUES } = await import('./src/riders.js');

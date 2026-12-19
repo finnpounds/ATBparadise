@@ -29,6 +29,18 @@ export function tuneFor(build, condition = {}) {
   // casing soaks up what would otherwise be lost lifting the bike and rider over every bump), until
   // it is so soft the rim bottoms out on a hard landing.
   const psi = (p.fit?.psi || 0) / 10;
+  // The frame's own feel (2026-12-19, "tune every frame so it rides differently"). Flex: thin steel tubes give
+  // under a stomp on the pedals and spring the rider over the bumps; oversized aluminium is stiff, so every
+  // pedal stroke goes into the wheel and every root into the hands; titanium sits between. Fatter tubes stiffen
+  // any metal. The frame's weight is in the power: the rider and bike weigh about 90 kg, so a kilo less is a
+  // percent more speed up a climb. Stability: a quick front is darty at speed over rough ground; a calm one holds
+  // its line. Climbing: a light front (short stays, slack seat angle) wanders on steep seated climbs, and short
+  // stays put weight on the back tyre, so it digs in.
+  const metal = p.frame.metal ?? 'steel', tubes = p.frame.fat ?? 1;
+  const flex = clampTo({ steel: 1, titanium: 0.75, aluminium: 0.3 }[metal] / tubes ** 2, 0.08, 1);
+  const frameKg = metal === 'aluminium' ? 1.7 * tubes ** 0.3 : metal === 'titanium' ? 1.5 : 2.3 * tubes ** 0.6;
+  const quick = clampTo(0.07 / Math.max(0.03, trail) * 1.07 / wheelbase * clampTo((100 / L.stemLength) ** 0.25, 0.85, 1.2), 0.7, 1.4);
+  const lift = clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4);
   return {
     rollHard: Math.max(0.4, 1 + knob + 0.3 * float) * (1 - 0.15 * psi) * (1 + 0.8 * rub)        // knobs and width drag on pavement,
       * (1 + 0.5 * fat) * (p.tyres.studs ? 1.25 : 1),                                          // and so do fat tyres and studs (they buzz on dry tarmac)
@@ -53,14 +65,21 @@ export function tuneFor(build, condition = {}) {
     rub,                                                     // 0 for true wheels, up to 1
     wheel: wheelStrength(p),                                 // how well the wheels hold true
     // A short stem quickens the steering and a long one calms it (a 100 mm stem is neutral).
-    quick: clampTo(0.07 / Math.max(0.03, trail) * 1.07 / wheelbase * clampTo((100 / L.stemLength) ** 0.25, 0.85, 1.2), 0.7, 1.4),
-    lift: clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4),
+    quick,
+    lift,
     wheelbase,
     bbHeight: L.bb[1],                                       // m off the ground: a low bottom bracket strikes its pedals sooner in corners
     knob: p.tyres.knob,                                      // knobs shed mud: wet trails cost them less grip
     studs: p.tyres.studs ? 1 : 0,                            // carbide studs bite into ice and packed snow
     snowFloat: clamp01((p.tyres.width - 35) / 65),           // how well the tyre rides on top of snow: 0 at 35 mm, 1 for a 100 mm fat tyre
-    soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi),   // fat, soft tyres soak up the chatter
+    soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi)   // fat, soft tyres soak up the chatter,
+      * (0.9 + 0.3 * (1 - flex)),                                                // and so does a springy steel frame; stiff aluminium passes it on
+    flex,                                                    // 1 thin steel, about 0.1 a fat aluminium tube
+    frameKg,
+    mass: (87.7 + frameKg) / 90,                             // rider and bike against a 90 kg reference with a 2.3 kg steel frame
+    nervous: clampTo((quick - 0.92) / 0.4, 0, 1),            // how darty the front is at speed over rough ground
+    wander: clampTo(2.5 * (lift - 1) + 0.15 * (73 - p.frame.seatAngle), 0, 1),   // how light the front gets on a steep seated climb
+    bite: 1 + 0.3 * (lift - 1),                              // the back tyre's hold climbing, from the weight on it
     trail,
     // How the freewheel sounds: a threaded single-speed freewheel clicks with its own pawls; a fixed cog never coasts.
     hub: gear.fixed ? { points: 0, pitch: 0, loud: 0 } : p.cassette.kind === 'freewheel' ? { points: p.cassette.points ?? 18, pitch: p.cassette.pitch ?? 3300, loud: p.cassette.loud ?? 0.85 }
@@ -70,6 +89,16 @@ export function tuneFor(build, condition = {}) {
     slack: gear.slack,                                       // a slack chain (vertical dropouts, nothing to tension it): it comes off on hard landings
     tread: { knob: p.tyres.knob, width: p.tyres.width },    // knobby tyres hum on tarmac
     chain: c('chain'),                                      // a worn chain is noisier
+  };
+}
+
+// The frame's manners in words, for the parts screen.
+export function feelOf(p, tune) {
+  const metal = p.frame.metal ?? 'steel';
+  return {
+    frame: `${tune.flex > 0.85 ? 'springy' : tune.flex > 0.45 ? 'lively' : tune.flex > 0.2 ? 'firm' : 'stiff'} ${metal}, about ${tune.frameKg.toFixed(1)} kg`,
+    speed: tune.nervous > 0.5 ? 'darty over rough ground' : tune.nervous > 0.15 ? 'a little lively when it\'s rough' : 'holds its line',
+    climb: tune.wander > 0.5 ? 'front wanders on steep seated climbs' : tune.wander > 0.2 ? 'front goes light on steep climbs' : 'front stays planted',
   };
 }
 
@@ -97,10 +126,58 @@ export function rideStats(build, condition) {
     grip: dirtGrip,                           // sideways g the tyres hold on dirt
     stop: stopper.z,                          // metres to stop from 30 km/h on pavement
     shift: tune.shiftTime,                    // seconds a rear shift takes
-    comfort: Math.round(p.saddle.comfort * 0.6 + (62 - layout(p).lean) / 52 * 2 + clamp01((p.tyres.width - 32) / 28) * 2 - (p.fit?.psi || 0) / 10),   // out of 10; firm tyres are harsher
+    comfort: Math.round(p.saddle.comfort * 0.6 + (62 - layout(p).lean) / 52 * 2 + clamp01((p.tyres.width - 32) / 28) * 2 - (p.fit?.psi || 0) / 10 + (tune.flex - 0.5)),   // steel's spring is comfier than stiff aluminium   // out of 10; firm tyres are harsher
     carry: p.cargo.carry,
     steering: tune.quick,                     // how quickly it tips into a turn: 1 is middling, more is quicker
     trail: tune.trail * 1000,                 // mm
     wheelbase: tune.wheelbase * 1000,         // mm
+    flex: tune.flex, frameKg: tune.frameKg, nervous: tune.nervous, wander: tune.wander,
   };
+}
+
+// The test loop (2026-12-19, "a test ride loop where you can compare two bikes back to back"): the same rider
+// rides every bike round the same made-up loop, a section at a time, on the real physics, so two bikes can be
+// put side by side. Each section is timed; the rough descent also says how much it shook. Same ground and same rider every time, so the differences are the bike's.
+export const LOOP = [
+  { id: 'sprint', name: 'Sprint', note: '200 m of flat dirt from a standstill, standing' },
+  { id: 'flick', name: 'Flick', note: 'at 20 km/h, leant hard one way, thrown over the other way' },
+  { id: 'climb', name: 'Climb', note: '150 m of 12% dirt, seated' },
+  { id: 'descent', name: 'Rough descent', note: '300 m down 8% over roots and rocks, coasting' },
+  { id: 'hairpin', name: 'Hairpin', note: 'a 180° switchback on gravel, braking in' },
+];
+export function testLoop(build, condition) {
+  const tune = tuneFor(build, condition), DT = 1 / 60;
+  const ground = (surface, h = () => 0) => ({ SURFACES, HALF: Infinity, height: h, surfaceAt: () => surface, blocked: () => null });
+  const ride = (world, until, input, limit = 90, b = createBike(0, 0, 0, world, tune)) => {
+    let t = 0, off = 0, n = 0, shake = 0;
+    for (; t < limit && !until(b); t += DT) {
+      const i = input(b); stepBike(b, i, DT, world);
+      if (i.off != null) { off += i.off * i.off; n++; }
+      shake += (b.chatter || 0) * DT;
+    }
+    return { t, off: n ? Math.sqrt(off / n) : 0, shake: shake / Math.max(t, 1), b };
+  };
+  const out = {};
+  out.sprint = ride(ground('dirt'), b => b.z >= 200, () => ({ pedal: 1, brake: 0, steer: 0, stand: 1 }));
+  // Flick: at 20 km/h, leant over hard one way, the stick thrown the other: the time until the bike is leant over as far
+  // the other way. It is what a slalom or a sudden line change asks of a frame: quick fronts flick over sooner.
+  const flat = ground('dirt'), fl = createBike(0, 0, 0, flat, tune), hold = bb => Math.hypot(bb.vx, bb.vz) < 5.5 ? 1 : 0;
+  fl.vz = 20 / 3.6;
+  for (let t = 0; t < 1; t += DT) stepBike(fl, { pedal: hold(fl), brake: 0, steer: 1 }, DT, flat);
+  const peak = Math.abs(fl.lean);
+  out.flick = ride(flat, bb => bb.lean < -0.8 * peak, bb => ({ pedal: hold(bb), brake: 0, steer: -1 }), 3, fl);
+  out.climb = ride(ground('dirt', (x, z) => z * 0.12), b => b.z >= 150, () => ({ pedal: 1, brake: 0, steer: 0 }), 120);
+  const rough = (x, z) => -z * 0.08 + 0.05 * Math.sin(z * 2.3) + 0.03 * Math.sin(z * 5.1 + 1) + 0.02 * Math.sin(x * 3 + z * 1.7);
+  const down = createBike(0, 0, 0, ground('dirt', rough), tune);
+  down.vz = 3;                                       // rolling in: stopped, a foot would go down
+  out.descent = ride(ground('dirt', rough), b => b.z >= 300, () => ({ pedal: 0, brake: 0, steer: 0 }), 90, down);
+  // Hairpin: in at 25 km/h, brake to the bend's speed, round a 6 m radius on gravel, out the other way.
+  const pin = createBike(0, 0, 0, ground('gravel'), tune);
+  pin.vz = 25 / 3.6;
+  out.hairpin = ride(ground('gravel'), b => b.heading < -Math.PI + 0.05 && b.z < 30, b => {
+    const v = Math.hypot(b.vx, b.vz), z = b.z;
+    if (z < 30 && b.heading > -0.2) return { pedal: 0, brake: v > 5 && z > 18 ? 1 : 0, steer: 0 };
+    return { pedal: v < 4.5 ? 1 : 0, brake: v > 5.2 ? 0.5 : 0, steer: 1 };
+  }, 30, pin);
+  return Object.fromEntries(Object.entries(out).map(([k, r]) => [k, { t: r.t, off: r.off, shake: r.shake }]));
 }

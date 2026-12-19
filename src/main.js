@@ -40,7 +40,10 @@ import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seas
 import { createPhoto } from './photo.js';
 import { bikeName } from './garage.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
-import { createRiders, VENUES } from './riders.js';
+import { createRiders, VENUES, groupRoute } from './riders.js';
+import { fromHash, decode, nameOf } from './share.js';
+import { createTouch } from './touch.js';
+import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS as GROUP_N } from './groupride.js';
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
@@ -943,6 +946,7 @@ function missions(now = performance.now()) {
     out.push(state.pete === 'carried' ? { id: 'pete', group: 'Errands', title: 'Take the saddlebag back to Pete', note: `By the start of the ${pete.segment} · ${BAG_PAY} caps`, at: { x: pete.x, z: pete.z } }
       : state.peteAsked ? { id: 'pete', group: 'Errands', title: "Find Pete's saddlebag", note: `Beside the ${pete.segment}, past its start · ${BAG_PAY} caps`, at: { x: BAG.x, z: BAG.z } }
       : { id: 'pete', group: 'Errands', title: 'Pete looks lost', note: `By the start of the ${pete.segment}: go and talk to him`, at: { x: pete.x, z: pete.z } });
+  if (gang) out.push({ id: 'group', group: 'Errands', title: gang.riding ? `Ride the ${gang.ride.name} with ${gang.names}` : nextRide(state), note: gang.riding ? 'Stay with the group' : 'Ride to the co-op and press Enter', at: gang.riding ? { x: gang.members[0].x, z: gang.members[0].z } : { x: gang.start[0], z: gang.start[1] } });
   for (const r of riders.riders) if (r.broken) out.push({ id: `rider:${r.name}`, group: 'Errands', title: `Help ${r.name}`, note: 'Broken down by the trail', at: { x: r.x, z: r.z } });
   const mo = PEOPLE.find(p => p.role === 'racer');
   if (mo && !state.golds.includes(mo.segment)) {
@@ -1102,7 +1106,7 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo() });
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true) });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 // The basket's seat on the bike as drawn now (for a cat to ride in), or null with no basket.
@@ -1118,11 +1122,50 @@ const trailFx = createTrailFx({ scene, world, bike, season: () => look });
 // down, the bike laid on its side by the trail and the rider standing over it.
 const riders = createRiders();
 const riderMeshes = riders.riders.map(() => null);
+// Far off (past about 70 m) a rider riding is one simple mesh in one draw call: two wheels, a frame in its colour, legs,
+// a body in their top's colour and a head, so 28 riders can be out at once. Close up they become a whole bike and rider.
+const SIMPLE = new THREE.MeshLambertMaterial({ vertexColors: true }), simples = riders.riders.map(() => null);
+function simpleRider(i, r) {
+  const who = someone(i + 1), col = c => new THREE.Color(c ?? 0x555555);
+  const top = col(CLOTH[who.kit.top]?.color), legs = col(CLOTH[who.kit.bottoms]?.color), skin = col(SKIN[who.look.skin] ?? SKIN[2]);
+  const frame = col(resolve(PRESETS[r.rig]).frame.color), tyre = col(0x1c1c1e), pos = [], nor = [], cols = [];
+  const add = (geo, c, x, y, z, rx = 0) => {
+    geo.applyMatrix4(new THREE.Matrix4().makeRotationX(rx).setPosition(x, y, z));
+    const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position.array, N = g.attributes.normal.array;
+    for (let k = 0; k < P.length; k += 3) { pos.push(P[k], P[k + 1], P[k + 2]); nor.push(N[k], N[k + 1], N[k + 2]); cols.push(c.r, c.g, c.b); }
+  };
+  for (const z of [-0.53, 0.53]) add(new THREE.TorusGeometry(0.33, 0.035, 4, 12).rotateY(Math.PI / 2), tyre, 0, 0.34, z);
+  add(new THREE.BoxGeometry(0.05, 0.06, 0.62), frame, 0, 0.62, 0.05, -0.12);        // top tube
+  add(new THREE.BoxGeometry(0.05, 0.42, 0.05), frame, 0, 0.5, -0.12, -0.3);         // seat tube
+  add(new THREE.BoxGeometry(0.05, 0.05, 0.62), frame, 0, 0.42, 0.22, 0.6);          // down tube
+  add(new THREE.BoxGeometry(0.16, 0.5, 0.13), legs, 0, 0.62, 0.0, 0.25);            // legs, to the cranks
+  add(new THREE.BoxGeometry(0.3, 0.5, 0.2), top, 0, 1.12, 0.12, 0.75);              // body, leant over the bars
+  add(new THREE.BoxGeometry(0.06, 0.06, 0.4), top, 0, 1.05, 0.42, 0.2);             // arms
+  add(new THREE.SphereGeometry(0.11, 6, 4), skin, 0, 1.36, 0.42);                   // head
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const m = new THREE.Mesh(g, SIMPLE);
+  m.castShadow = false;
+  m.rotation.order = 'YXZ';
+  return m;
+}
 function drawRiders(dt) {
   riders.riders.forEach((r, i) => {
-    const far = Math.hypot(r.x - bike.x, r.z - bike.z), m = riderMeshes[i], down = r.broken ? 'down' : r.at ? 'at' : '';
-    if (m && (far > 260 || m.down !== down)) { scene.remove(m.g); m.g.traverse(o => o.geometry?.dispose()); riderMeshes[i] = null; }
-    if (far > 200) return;
+    const far = Math.hypot(r.x - bike.x, r.z - bike.z), down = r.broken ? 'down' : r.at ? 'at' : '';
+    // The simple shape, riding past about 70 m (back to the whole bike inside 60 m), out to 220 m.
+    const simple = !down && far > (riderMeshes[i] ? 75 : 60) && far < 220;
+    if (simple) {
+      const mesh = simples[i] ?? (simples[i] = simpleRider(i, r));
+      if (!mesh.parent) scene.add(mesh);
+      mesh.visible = true;
+      mesh.position.set(r.x, r.y, r.z);
+      mesh.rotation.set(-r.pitch, r.heading, r.lean);
+    } else if (simples[i]) simples[i].visible = false;
+    const m = riderMeshes[i];
+    if (m && (far > 260 || simple || m.down !== down)) { scene.remove(m.g); m.g.traverse(o => o.geometry?.dispose()); riderMeshes[i] = null; }
+    if (far > 200 || simple) return;
     let d = riderMeshes[i];
     if (!d) {
       const g = new THREE.Group(), ride = buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1) });   // dressed from the same racks as you (apparel.js)
@@ -1156,6 +1199,62 @@ function drawRiders(dt) {
       vx: Math.sin(r.heading) * r.v, vz: Math.cos(r.heading) * r.v, stand: r.pitch > 0.08 && r.pedalling ? 1 : 0 });
     poseBike(d.ride, d.pose, r.pedalling, dt);
   });
+}
+// Group rides (groupride.js): at the ride's time a few riders gather in the co-op's yard, bikes leant, chatting. Enter there
+// joins them; they ride the loop (riders.js startGroup), pull over at the halfway for coffee or beers (Enter by them for the
+// stop), and back at the co-op it pays. Not joined, they ride off when the time is up.
+let gang = null;
+state.groupRiding = false;
+function groupFrame(dt) {
+  groupTick(state, dt);
+  const gat = !gang?.riding && gathering(state), W = world.WORKSHOPS[0];
+  if (gat && !gang) {
+    const start = [W.door[0] + W.face[0] * 9, W.door[1] + W.face[1] * 9], route = groupRoute(start[0], start[1], gat.ride.len, gat.seed);
+    const far = r => Math.hypot(r.x - bike.x, r.z - bike.z);
+    const members = riders.riders.filter(r => r.crowd && !r.at && !r.broken && !r.group).sort((a, b) => (far(a) > 120 ? 0 : 1) - (far(b) > 120 ? 0 : 1)).slice(0, GROUP_N);
+    if (!route || members.length < GROUP_N) { gang = { ...gat, dud: true, members: [] }; return; }
+    const along = Math.atan2(-W.face[1], W.face[0]);
+    members.forEach((r, i) => {
+      const a = (i - (GROUP_N - 1) / 2) * 1.6, bx = start[0] + Math.sin(along) * a, bz = start[1] + Math.cos(along) * a;
+      riders.gather(r, bx, bz, along + Math.PI / 2, [bx + W.face[0] * 1.6 + Math.sin(along) * 0.3, bz + W.face[1] * 1.6 + Math.cos(along) * 0.3]);
+    });
+    gang = { ...gat, start, route, members, names: members.map(r => r.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), waiting: true };
+    speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${(route.length / 1000).toFixed(1)} km with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
+  }
+  if (!gat && gang && !gang.riding) {                 // the time's up and nobody came: they ride off without you
+    for (const r of gang.members) riders.join(r, false);
+    gang = null;
+  }
+  if (gang?.riding) {
+    const g = riders.group(), lead = gang.members[0];
+    if (!g) { gang = null; state.groupRiding = false; return; }
+    if (g.halt && performance.now() - gang.stopAt > 120e3 && !activities.busy()) riders.groupGo();   // nobody stopped: on they go
+    gang.away = Math.hypot(lead.x - bike.x, lead.z - bike.z) > 500 ? (gang.away ?? 0) + dt : 0;
+    if (gang.away > 60) { riders.endGroup(); toast(`The group rode on without you. ${gang.ride.name} another time.`, 5); gang = null; state.groupRiding = false; }
+  }
+}
+const groupHere = () => gang?.waiting && Math.hypot(gang.start[0] - bike.x, gang.start[1] - bike.z) < 15;
+function groupMenu() {
+  activities.menu(gang.ride.name, [
+    { label: 'Ride with them', note: `${(gang.route.length / 1000).toFixed(1)} km with a ${gang.ride.stop} stop, with ${gang.names}`, go() {
+      riders.startGroup(gang.route, gang.members);
+      gang.waiting = false; gang.riding = true; state.groupRiding = true;
+      speak(gang.members[0].name, gang.ride.name, `“${gang.ride.says}”`, 7);
+    } },
+    { label: 'Not today', note: 'They\'ll ride without you', go() {} },
+  ]);
+}
+const groupStopHere = () => gang?.riding && riders.group()?.halt && Math.hypot(gang.members[0].x - bike.x, gang.members[0].z - bike.z) < 20 && Math.hypot(bike.vx, bike.vz) < 1.5;
+function groupStop() {
+  const lead = gang.members[0];
+  activities.hangWith(gang.ride.stop === 'beer' ? { ...lead, has: ['beer', ...lead.has] } : lead, () => { riders.groupGo(); toast(`${lead.name}: “Right, back on the bikes.”`, 4); }, { coffee: gang.ride.stop === 'coffee' });
+}
+function groupEvent(e) {
+  if (!gang) return;
+  const lead = gang.members[0];
+  if (e.kind === 'group-stop') { gang.stopAt = performance.now(); speak(lead.name, 'The halfway stop', `“${gang.ride.stop === 'coffee' ? 'Coffee time!' : 'Beers!'}” Pull up by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 8); }
+  if (e.kind === 'group-lost') toast(`${lead.name}: “We'll wait for you up here!”`, 4);
+  if (e.kind === 'group-home') { const caps = groupFinish(state); earn(caps, `The ${gang.ride.name}, ridden with ${gang.names}. Same time next week?`); gang = null; save(); }
 }
 // The fixes for your own breakdown, or the help you can give a rider who has broken down, on a start card.
 let fixingUntil = 0, padSeen = false;   // when hands are free again after a fix; whether a controller is in use (for what to press)
@@ -1285,7 +1384,7 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit;   // for poking at from the browser console
+window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -1481,7 +1580,7 @@ const nearWorkshop = () => {
 };
 
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
-function openParts(tab) {
+function openParts(tab, atHome) {
   if (workshop.isOpen()) return workshop.close();
   const at = nearWorkshop();
   const here = state.parcels.filter(q => q.to === at);      // parcels for this workshop are handed over at the door
@@ -1491,7 +1590,7 @@ function openParts(tab) {
     state.jobsDone.push(...here.map(q => q.key));
     earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
   }
-  const home = nearGarage(8);                            // at your garage: its tab, and the wheel builder
+  const home = atHome ?? nearGarage(8);                  // at your garage (or walked up to its workbench): its tab, and the wheel builder
   workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? world.GARAGE.name : 'Trailside', at, tab, home);
 }
 
@@ -1552,6 +1651,7 @@ const keySteer = (want, dt) => {
   return keySteered;
 };
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
+const touch = createTouch();   // on-screen controls on a phone or tablet (touch.js): its buttons are sent as these keys
 addEventListener('keydown', e => {
   sound.start();
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
@@ -1715,6 +1815,8 @@ function talk(p) {
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 function doAction() {
+  if (groupHere()) return groupMenu();
+  if (groupStopHere()) return groupStop();
   if (talkTo() >= 0) return openParts('shop');
   if (alleycat) { toast('Alleycat: given up.'); alleycat = null; return; }
   if (nearFolk()) return talk(nearFolk());
@@ -1742,6 +1844,21 @@ function doAction() {
   activities.action();
 }
 
+// A shared build (share.js): a link with #bike= puts it in your rigs (the parts screen's list) and offers to ride it now.
+{
+  const code = fromHash(location.hash), got = code && decode(code);
+  if (code) history.replaceState(null, '', location.pathname + location.search);
+  if (got) {
+    const name = `Shared: ${got.name || nameOf(got.build)}`.slice(0, 40), rigs = JSON.parse(localStorage.getItem('altbike.rigs') || '{}');
+    localStorage.setItem('altbike.rigs', JSON.stringify({ ...rigs, [name]: got.build }));
+    setTimeout(() => activities.menu(`A shared build: ${got.name || nameOf(got.build)}`, [
+      { label: 'Ride it now', note: 'In free build, where every part is yours to try. Untick free build on the parts screen to go back to your own bike.', go() {
+        state.free = true; state.build = got.build; refit(); save(); toast(`Riding the ${nameOf(got.build)}, in free build.`, 5);
+      } },
+      { label: 'Keep it in my rigs', note: `“${name}” is in the rigs list on the parts screen: build it from parts you find, or try it in free build`, go() {} },
+    ]), 1200);
+  } else if (code) setTimeout(() => toast('That build link was cut short or is from another version: nothing to load.', 5), 1200);
+}
 // Off the train from another map: the bike is set down on this map's platform, facing away from the track.
 {
   const from = sessionStorage.getItem('altbike.train');
@@ -1816,6 +1933,8 @@ renderer.setAnimationLoop(now => {
     stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
   };
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  if (touch.steer() != null) input.steer = touch.steer();           // the on-screen stick steers smoothly, not as a key
+  if (touch.pedal() != null) input.pedal = Math.max(input.pedal, touch.pedal());
   const fixingNow = now < fixingUntil;                // hands busy by the trail: the bike waits
   if (pad && !fixingNow) {                            // whichever of keyboard and controller asks for more wins
     for (const k of ['pedal', 'front', 'rear', 'stand', 'walk']) input[k] = Math.max(input[k], pad[k]);
@@ -1953,7 +2072,9 @@ renderer.setAnimationLoop(now => {
     if (!activities.rival()) riders.join(r, false);    // the game ended some other way: they head off
     else if (hole >= 0) riders.join(r, true, hole);
   }
+  groupFrame(dt);
   for (const e of riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading })) {
+    if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') toast(`${e.r.name}: “${e.text}”`, 3);
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
     if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
@@ -2067,7 +2188,7 @@ renderer.setAnimationLoop(now => {
   const by = talk < 0 && !folk && !downRider && !pal && callable();
   const kitty = talk < 0 && !folk && !downRider && !pal && !by && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
-  const offer = talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
+  const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
     : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} out` : `put ${kitty.c.name} in the basket`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? `ride the ${lifts[lift].name} up`
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
