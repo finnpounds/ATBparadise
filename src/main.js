@@ -1409,6 +1409,7 @@ renderer.setAnimationLoop(now => {
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
   if (turned) toast(turned === 'start' ? `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.` : 'The rain has stopped. The trails will dry out.');
   bike.wet = W.wet;
+  bike.puddles = W.puddles || 0;
   // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
   // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
   state.wind ??= freshWind();
