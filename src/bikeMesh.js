@@ -711,7 +711,7 @@ export function poseBike(bike, b, pedalling, dt) {
   if (u.body) {
     u.body.position.set(side, up, fwd);
     // At a crawl a rider keeps the body upright and leans the bike under it; at speed body and bike lean together.
-    u.body.rotation.set(0, -b.steer * 0.5 - (b.drift || 0) * 0.6, -rock * 0.8 - b.lean * 0.6 * Math.max(0, 1 - Math.abs(vf) / 5));   // in a skid the hips are thrown out and the chest faces the way the bike is going
+    u.body.rotation.set(0, -b.steer * 0.5 - (b.drift || 0) * 0.6, -rock * 0.8 - b.lean * 0.6 * Math.max(0, 1 - Math.abs(vf) / 5, 0.5 * (1 - Math.abs(b.lean) / 0.35)));   // and in a gentle weave the bike moves under a quiet upper body   // in a skid the hips are thrown out and the chest faces the way the bike is going
     u.body.updateMatrix();
   }
   // Limbs join the body where it actually is: its turn and counter-roll swing the shoulders several cm
