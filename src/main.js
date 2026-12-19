@@ -16,7 +16,7 @@ import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
-import { wear, knock, wearOff, trickPay } from './economy.js';
+import { wear, knock, wearOff, trickPay, COFFEE_LASTS } from './economy.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { createActivities } from './activities.js';
@@ -33,7 +33,7 @@ import { createSky } from './sky.js';
 import { createPhoto } from './photo.js';
 import { bikeName } from './garage.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
-import { createRiders } from './riders.js';
+import { createRiders, VENUES } from './riders.js';
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
@@ -114,8 +114,11 @@ function skyNow(dt, going) {
   sky.copy(SKY_NIGHT).lerp(SKY_CLEAR, day).lerp(SKY_DUSK, dusk * 0.4);
   scene.background.copy(sky).lerp(SKY_RAIN.clone().lerp(SKY_NIGHT, night * 0.9), shower * 0.8);
   scene.fog.color.copy(scene.background);
-  scene.fog.near = (90 - 40 * shower) * view(); scene.fog.far = (280 - 90 * shower) * view();
-  camera.far = 320 * view();
+  // Deep in the night the dark closes in (Finn, 2026-12-19: "at the darkest of night, maybe make render distance a little
+  // shorter, for the sake of the light"): from early night to midnight the fog and the far end come in to 55% and 60%.
+  const deep = smooth(0.3, 1, -elev), closeIn = 1 - 0.45 * deep;
+  scene.fog.near = (90 - 40 * shower) * view() * closeIn; scene.fog.far = (280 - 90 * shower) * view() * closeIn;
+  camera.far = 320 * view() * (1 - 0.4 * deep);
   hemi.intensity = 1.7 * (0.06 + 0.94 * day);   // a little blue: shade (and cloud shadow) is cool, sunlight warm
   hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
@@ -870,7 +873,7 @@ const riders = createRiders();
 const riderMeshes = riders.riders.map(() => null);
 function drawRiders(dt) {
   riders.riders.forEach((r, i) => {
-    const far = Math.hypot(r.x - bike.x, r.z - bike.z), m = riderMeshes[i], down = !!r.broken;
+    const far = Math.hypot(r.x - bike.x, r.z - bike.z), m = riderMeshes[i], down = r.broken ? 'down' : r.at ? 'at' : '';
     if (m && (far > 260 || m.down !== down)) { scene.remove(m.g); m.g.traverse(o => o.geometry?.dispose()); riderMeshes[i] = null; }
     if (far > 200) return;
     let d = riderMeshes[i];
@@ -885,6 +888,14 @@ function drawRiders(dt) {
       }
       scene.add(g);
       d = riderMeshes[i] = { g, ride, me, down, pose: { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0 } };
+    }
+    if (down === 'at') {                                // off the bike at a venue: it stands where they left it, they walk about
+      const a = r.at;
+      d.ride.position.set(a.bike[0], world.height(...a.bike), a.bike[1]);
+      d.ride.rotation.set(0, a.heading, -0.12);
+      d.me.position.set(a.walk[0], world.height(...a.walk), a.walk[1]);
+      d.me.rotation.y = a.joined || far < 6 ? Math.atan2(bike.x - a.walk[0], bike.z - a.walk[1]) : a.facing;
+      return;
     }
     if (down) {                                         // laid down on its left side, the rider beside it looking at it
       const fx = Math.sin(r.heading), fz = Math.cos(r.heading);
@@ -920,6 +931,31 @@ function fixMenu() {
     save();
   } })));
 }
+// Another rider at a venue: play a round against them, or sit down for a coffee with them at the café.
+const PLAY = { disc: 'play disc golf with', golf: 'play mini golf with', range: 'race the biathlon against', kendama: 'play kendama with', coffee: 'have a coffee with' };
+const SAYS = { won: 'Nice one. I want a rematch some time.', lost: 'Ha! Better luck next time. Good game, though.', tie: "Can't split us. Next time.", left: 'No worries. See you out there.' };
+const CHAT = ['Best part of the ride, this.', "I found a stash up by the water once. Didn't tell anyone.", 'Light on the trees this time of day, eh?', 'Have you ridden the far side yet? Worth it.', 'Old bikes are just more fun. There, I said it.'];
+function joinRider(r) {
+  const kind = r.at.venue;
+  if (kind === 'coffee') return activities.menu(`${r.name} is having a coffee`, [{ label: `Sit down with ${r.name}`, note: `They pour you one: ${COFFEE_LASTS / 60} minutes of coffee, on them`, go() {
+    state.boost = Math.max(state.boost, COFFEE_LASTS);
+    bike.tune = tuneNow();
+    riders.join(r, false);
+    speak(r.name, 'Coffee outside', `“${CHAT[Math.floor(Math.random() * CHAT.length)]}”`, 7);
+    sound.pickup();
+    save();
+  } }]);
+  const verb = PLAY[kind][0].toUpperCase() + PLAY[kind].slice(1);
+  activities.menu(`${r.name} is at ${VENUES[kind].name}`, [{ label: `${verb} ${r.name}`,
+    note: `They're ${r.skill > 0.7 ? 'good' : r.skill > 0.5 ? 'decent' : 'just here for fun'} · beat them for ${3 + Math.round(3 * r.skill)} caps`, go() {
+      riders.join(r, true);
+      activities.playWith(r, kind, result => {
+        riders.join(r, false);
+        speak(r.name, { won: `You beat ${r.name}`, lost: `${r.name} won`, tie: 'A tie', left: 'Another time' }[result], `“${SAYS[result]}”`, 6);
+        save();
+      }, r.at.spot);
+    } }]);
+}
 function helpMenu(r) {
   const can = helps(state, r.broken.need, r.wheel);
   if (!can.length) {
@@ -952,7 +988,7 @@ function photoSubjects() {
   for (const f of critters.flocks) for (const b of f.birds) out.push({ kind: 'goose', at: at(b.g, 0.4), h: 0.8 });
   if (critters.squirrel.visible) out.push({ kind: 'squirrel', at: at(critters.squirrel, 0.1), h: 0.22 });
   for (const p of PEOPLE) out.push({ kind: 'person', name: p.name, at: [p.x, world.height(p.x, p.z) + 0.9, p.z], h: 1.75 });
-  for (const r of riders.riders) out.push({ kind: 'person', name: r.name, at: [r.x, r.y + 1, r.z], h: 1.75 });   // riders out on the trails
+  for (const r of riders.riders) out.push({ kind: 'person', name: r.name, at: r.at ? [r.at.walk[0], world.height(...r.at.walk) + 0.9, r.at.walk[1]] : [r.x, r.y + 1, r.z], h: 1.75 });   // riders out on the trails, or at a game
   out.push({ kind: 'bike', name: bikeName(state.build), at: [bike.x, bike.y + 0.5, bike.z], h: 1.1 });
   return out;
 }
@@ -968,7 +1004,7 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo;   // for poking at from the browser console
+window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -1133,8 +1169,9 @@ function mapMarks(full) {
   // The garage, the people who want bikes (on the full map), the story's next place and the alleycat's checkpoints.
   marks.push({ x: world.GARAGE.x, z: world.GARAGE.z, color: '#84cc16', label: full && 'Your garage' });
   // Other riders: one broken down by the trail shows in orange once you're near; the rest only close by, in pale blue.
-  for (const r of riders.riders) if (r.broken ? Math.hypot(r.x - bike.x, r.z - bike.z) < 300 : !full && Math.hypot(r.x - bike.x, r.z - bike.z) < 120)
-    marks.push({ x: r.x, z: r.z, color: r.broken ? '#f97316' : '#bae6fd', label: full && `${r.name}: broken down` });
+  for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - bike.x, r.z - bike.z) < 300 : !full && Math.hypot(r.x - bike.x, r.z - bike.z) < 120)
+    marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd',
+      label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue].name}`) });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', label: full && `${STATION.name}: trains to the other maps` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - bike.x, p.z - bike.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants a ${p.kind.name.toLowerCase()}`}` : p.name) });
@@ -1381,6 +1418,8 @@ function doAction() {
   if (nearFolk()) return talk(nearFolk());
   const stuckRider = riders.near(bike.x, bike.z, TALK + 1);
   if (stuckRider) return helpMenu(stuckRider);
+  const pal = !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
+  if (pal) return joinRider(pal);
   if (state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5) return fixMenu();
   if (nearGarage()) return openParts('garage');
   if (liftHere() >= 0) return rideLift(liftHere());
@@ -1572,6 +1611,11 @@ renderer.setAnimationLoop(now => {
 
   critters.frame(dt, now);
   animals.frame(dt, now);
+  const hole = activities.hole();                       // a rider playing along walks to the hole you're on
+  for (const r of riders.riders) if (r.at?.joined) {
+    if (!activities.rival()) riders.join(r, false);    // the game ended some other way: they head off
+    else if (hole >= 0) riders.join(r, true, hole);
+  }
   for (const e of riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading })) {
     if (e.kind === 'say') toast(`${e.r.name}: “${e.text}”`, 3);
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
@@ -1675,9 +1719,10 @@ renderer.setAnimationLoop(now => {
   const talk = talkTo(), stuck = stuckFor > 3, lift = talk < 0 ? liftHere() : -1, train = talk < 0 && lift < 0 && atStation();
   const folk = talk < 0 && nearFolk(), home = talk < 0 && !folk && nearGarage(), downRider = talk < 0 && !folk && riders.near(bike.x, bike.z, TALK + 1);
   const mine = state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5 && troubleName(state.trouble);
+  const pal = talk < 0 && !folk && !downRider && !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : mine ? `fix the ${mine}` : home ? 'open your garage' : lift >= 0 ? `ride the ${lifts[lift].name} up`
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : mine ? `fix the ${mine}` : home ? 'open your garage' : lift >= 0 ? `ride the ${lifts[lift].name} up`
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';

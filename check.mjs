@@ -420,6 +420,7 @@ const { layout } = await import('./src/geometry.js');
 const { tuneFor, rideStats } = await import('./src/tune.js');
 let builds = 0;
 for (const slot in SLOTS) for (const part of PARTS[slot]) {
+  if (part.base) continue;                 // a colourway rides as its part does (checked below)
   for (const frame of PARTS.frame) {
     const build = withPart(withPart(STOCK, 'frame', frame.id), slot, part.id);
     const L = layout(resolve(build)), nums = [...Object.values(tuneFor(build)).flat().filter(v => typeof v === 'number'), L.R, L.lean, ...L.front, ...L.hand, ...L.cluster, ...L.bar.line.flat()];
@@ -429,6 +430,25 @@ for (const slot in SLOTS) for (const part of PARTS[slot]) {
   }
 }
 for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).length > 0, `no tyre fits ${title(frame)}`);
+// Colourways: each is its part with only the id, colour (a tyre's tread and wall) and finish changed, rides the same, and is drawn by the same
+// builder; stashes and shelves hold a part's colours no more often than a part in one colour.
+{
+  const { coloursOf, colourway } = await import('./src/catalogue.js');
+  let ways = 0, families = 0;
+  for (const slot in SLOTS) for (const part of PARTS[slot]) {
+    if (!part.base) { if (part.finish) families++; continue; }
+    ways++;
+    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, finish, base: b, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, finish: f0, ...rest0 } = base;
+    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
+    expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
+  }
+  const s0 = withPart(STOCK, 'hubs', 'chris-king-classic'), s1 = withPart(STOCK, 'hubs', 'chris-king-classic-matte-mango');
+  expect(JSON.stringify(rideStats(s0)) === JSON.stringify(rideStats(s1)), 'a hub rides differently in another colour');
+  const stashed = world.STASHES.filter(s => s.slot).map(s => PARTS[s.slot].find(q => q.id === s.id));
+  expect(stashed.every(Boolean), 'a stash holds a part that does not exist');
+  console.log(`  colourways: ${families} parts in ${families + ways} colours; ${stashed.filter(q => q.finish).length} of ${stashed.length} stashed parts come in colours, ${stashed.filter(q => q.base).length} not in their first`);
+  expect(families >= 15 && PARTS.brakeHousing === PARTS.shiftHousing, 'colourways missing, or the housing slots no longer share one list');
+}
 expect(JSON.stringify(normalise({ frame: 'nope', tyres: 'rene-herse-barlow-pass' })) === JSON.stringify(normalise(STOCK)), 'normalise does not repair a bad build');
 
 const row = (name, build) => {
@@ -672,7 +692,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
 {
-  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells } = await import('./src/economy.js');
+  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS } = await import('./src/economy.js');
   const save = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])), free: false, odo: 0, lubed: 0,
     parcels: [], bins: {}, bought: [], jobsDone: [], known: [0] });
   const state = save();
@@ -690,7 +710,19 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   {
     const lights = ALL.light.filter(p => p.id !== 'none'), lost = STASHES.filter(s => s.slot === 'light');
     const shops = WORKSHOPS.filter((w, i) => sells(i).includes('light')).map(w => w.name);
-    console.log(`Lights: ${lights.length} (${lights.map(p => `${p.name} ${p.lumens} lm`).join(', ')}); sold at ${shops.join(', ')}; ${lost.length} lost in the woods.`);
+    console.log(`Lights: ${lights.length} (${lights.map(p => `${p.name} ${p.lumens} lm`).join(', ')}); on the shelf at ${shops.join(', ')}; ${lost.length} lost in the woods.`);
+    // Finn, 2026-12-19: "most shops should sell lights ... certain shops should sell brighter lights": every workshop has a
+    // rack of two, never brighter than its tier allows; over 12 restocks the co-op stays dim and the bike shop has the brightest.
+    const fresh = { ...save(), owned: { ...save().owned, light: { none: 1 } } }, brightest = {};
+    WORKSHOPS.forEach((w, i) => {
+      for (let r = 0; r < 12; r++) for (const o of lightRack(i, { ...fresh, odo: r * RESTOCK })) {
+        const lm = ALL.light.find(p => p.id === o.id).lumens;
+        expect(lm <= LIGHT_TIERS[lightTier(i)] && o.price > 0, `${w.name} sells a light brighter than its tier`);
+        brightest[w.name] = Math.max(brightest[w.name] ?? 0, lm);
+      }
+      expect(lightRack(i, fresh).length === 2, `${w.name} has no lights on its rack`);
+    });
+    console.log(`Light racks (brightest over 12 restocks): ${Object.entries(brightest).map(([n, lm]) => `${n} ${lm}`).join(', ')}.`);
     expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'helmet', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
     expect(shops.length > 0, 'no workshop sells lights');
     expect(lost.length === 5, `only ${lost.length} lights could be hidden`);
@@ -1828,6 +1860,25 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   R.mend(down);
   console.log(`Other riders: ${R.riders.length}, ${JUNCTIONS} junctions; in 15 minutes ${R.riders.map(r => `${r.name} ${(r.metres / 1000).toFixed(1)} km on ${r.paths.size} paths`).join(', ')}; ${(wet / steps * 100).toFixed(1)}% of the time in water; ${broke} broke down; a tube helps one with a flat for ${paid} caps`);
   expect(!bad && R.riders.every(r => r.metres > 1500 && r.paths.size >= 2) && wet / steps < 0.01 && broke >= 1 && paid > 0 && !down.broken && !helper.toolkit.tubes, 'the other riders don\'t ride about, break down or get helped properly');
+  // ... and go to the games (Finn, 2026-12-19: "doing these basic activities? And you could like play with them"): another 30
+  // minutes, counting who got off at a venue, and one joined game where they wait for you, then head off.
+  const { VENUES } = await import('./src/riders.js');
+  const went = {};
+  let joined = null, waited = true, left = false;
+  for (let i = 0; i < 18000; i++) {
+    R.step(0.1, me);
+    for (const r of R.riders) {
+      if (!Number.isFinite(r.x + r.z + r.y + r.heading)) bad++;
+      if (r.at && !r.at.leaving) went[r.at.venue] = (went[r.at.venue] || 0) + 1;
+      if (!joined && r.at && !r.at.leaving && r.at.spot === 0 && !['disc', 'golf'].includes(r.at.venue)) { joined = { r, at: [...r.at.walk], t: 0 }; R.join(r, true); }
+    }
+    if (joined && joined.t >= 0 && (joined.t += 0.1) > 400) {
+      waited = !!joined.r.at && !joined.r.at.leaving; R.join(joined.r, false); joined.t = -1e9;
+    }
+    if (joined?.t < 0 && !joined.r.at) left = true;
+  }
+  console.log(`Riders at the games: ${Object.entries(went).map(([k, n]) => `${VENUES[k].name} ${Math.round(n / 10)} s`).join(', ') || 'none'} (of ${Object.keys(VENUES).join(', ')}); ${joined ? `${joined.r.name} played with you at ${VENUES[joined.r.at?.venue]?.name ?? 'a venue'}, ${waited ? 'waited' : 'did not wait'}, ${left ? 'then rode on' : 'and stayed'}` : 'nobody to play with'}`);
+  expect(!bad && Object.keys(went).length >= 2 && joined && waited && left, 'the other riders don\'t go to the games, or wait for you there');
 }
 
 // Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit
