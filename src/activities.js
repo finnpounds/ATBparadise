@@ -27,7 +27,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award }) {
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, takeCamera }) {
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
   const put = (geo, color, x, y, z, parent = scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const ground = (x, z) => world.height(x, z);
@@ -1075,9 +1075,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     panel.textContent = mode.what === 'beer' ? `A cold one… ${state.beers} left` : `Smoking… ${state.smokes} left`;
     if (mode.t >= BREAK[mode.what]) { const then = mode.then; getOn(); then?.(); }
   }
-  // What can be had here off the bike, as start card options (no more than three).
+  // What can be had here off the bike, as start card options (no more than four): the camera (photo.js), always, and the supplies.
   function breaks() {
     return [
+      takeCamera && { label: 'Get the camera out', note: 'Walk about, set the bike up, photograph the animals', go: takeCamera },
       state.stove && state.beans > 0 && { label: 'Brew a pot of coffee', note: `${state.beans} left in the bag${viewAt(bike.x, bike.z) ? ' · a view: it lasts twice as long' : ''}`, go: startBrew },
       state.beers > 0 && { label: 'Crack a beer', note: `${state.beers} left · tricks pay double for ${BUZZ_LASTS / 60} more minutes; the aim wobbles`, go: () => startBreak('beer') },
       state.smokes > 0 && { label: 'Have a smoke', note: `${state.smokes} left · a steady aim for ${STEADY_LASTS / 60} minutes; ${Math.round(LUNGS_PER * 100)}% less sprint`, go: () => startBreak('smoke') },
@@ -1550,20 +1551,21 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.title = title;
   }
   function menuFrame(dt, aim) {
-    const glyph = aim.pad ? ['✕', '△', '□'] : ['Space or 1', '2', '3'], back = aim.pad ? '◯' : 'Esc';
+    const glyph = aim.pad ? ['✕', '△', '□', 'R1'] : ['Space or 1', '2', '3', '4'], back = aim.pad ? '◯' : 'Esc';
     menuEl.innerHTML = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
       + mode.options.map((o, i) => `<div style="margin:6px 0"><b style="display:inline-block;min-width:96px;color:#facc15">${glyph[i]}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:100px">${o.note || ''}</div></div>`).join('')
       + `<div style="margin-top:10px;opacity:.8"><b style="display:inline-block;min-width:96px">${back}</b>Not now</div>`;
-    if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasC = aim.style; return; }   // a button still held from opening this does not pick
-    const pick = aim.a && !wasA ? 0 : aim.b && !wasB ? 1 : aim.style && !wasC ? 2 : -1;
-    wasA = aim.a; wasB = aim.b; wasC = aim.style;
+    const four = !!aim.fourth;                    // the fourth: 4, or R1
+    if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasC = aim.style; wasD = four; return; }   // a button still held from opening this does not pick
+    const pick = aim.a && !wasA ? 0 : aim.b && !wasB ? 1 : aim.style && !wasC ? 2 : four && !wasD ? 3 : -1;
+    wasA = aim.a; wasB = aim.b; wasC = aim.style; wasD = four;
     const o = mode.options[pick];
     if (!o) return;
     menuEl.style.display = 'none';
     mode = null;
     o.go();
   }
-  let wasA = true, wasB = true, wasC = true;
+  let wasA = true, wasB = true, wasC = true, wasD = true;
 
   // ---- Shared ----
   // Turns and raises the aim, and draws the power while the button is held; true on the frame it is let go.

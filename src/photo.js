@@ -1,0 +1,588 @@
+// Photo mode, the replay and the camera (Finn, 2026-12-19: "photo mode and replay is great. You should be able to have a camera
+// also and like set your bike up and take pictures and stuff. Like take pictures of like animals"; and "put up the pictures that
+// you take with the camera in the garage").
+//
+// Photo mode (P or L3 while riding) stops the world where it is, mid-air too, and lets a free camera fly round the bike: frame it,
+// zoom, pick a film look, move the sun, and take the picture. The replay keeps the last half minute of riding (lens.js) and plays
+// it back from a filmer by the trail, a chase camera or one that circles the bike, slowed down, paused or scrubbed, and any frame of
+// it can go to photo mode. The camera is gear (gear.js's CAMERAS): stopped, you get off, walk about in first person, set the bike
+// down and take pictures through the viewfinder while the world goes on; animals in the frame go in the field guide (lens.js), the
+// first good picture of each paying caps. Every picture goes in the album (kept in the browser's IndexedDB, not the save), which
+// saves it to the computer, deletes it or hangs it in the garage: an entry in state.wall (the garage's photo wall, shared with the
+// garage tab) carrying a small copy of the picture, and the newest WALL of those framed on the wall by the garage door.
+import * as THREE from 'three';
+import { CAMERAS, camerasOf } from './gear.js';
+import { fovFor, framed, lineClear, caption, newEntries, createReplay, GUIDE, GOOD_FILL } from './lens.js';
+
+const WALL = 8;                       // camera pictures framed on the garage's front wall
+const EYE = 1.62, WALK = 1.8;         // m: eye height on foot; m/s walking
+const LOOKS = {                       // film looks: a CSS filter (the screen and the saved picture), vignette, grain, date stamp
+  none: { name: 'No film look', filter: '', vignette: 0.15, grain: 0 },
+  portra: { name: 'Portra: soft and warm', filter: 'saturate(0.88) sepia(0.14) contrast(0.94) brightness(1.05)', vignette: 0.25, grain: 0.04 },
+  disposable: { name: 'Disposable: punchy, a date in the corner', filter: 'saturate(1.25) contrast(1.15) sepia(0.12) brightness(1.06)', vignette: 0.5, grain: 0.07, stamp: true },
+  trix: { name: 'Tri-X: black and white', filter: 'grayscale(1) contrast(1.3) brightness(1.03)', vignette: 0.35, grain: 0.09 },
+  velvia: { name: 'Velvia: deep colour', filter: 'saturate(1.5) contrast(1.12) brightness(0.98)', vignette: 0.3, grain: 0.03 },
+  faded: { name: 'Faded print', filter: 'saturate(0.7) contrast(0.85) brightness(1.1) sepia(0.25)', vignette: 0.3, grain: 0.05 },
+};
+const LOOK_IDS = Object.keys(LOOKS);
+const CAMS = ['trailside', 'chase', 'circle'], CAM_NAMES = { trailside: 'by the trail', chase: 'chasing', circle: 'circling' };
+const SPEEDS = [0.25, 0.5, 1, 2];
+
+// ---- The album: pictures in IndexedDB, { id, t, map, caption, blob, thumb (data URL) } ----
+const db = new Promise((ok, no) => {
+  if (!globalThis.indexedDB) return no(new Error('no IndexedDB'));
+  const r = indexedDB.open('altbike.photos', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' });
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => no(r.error);
+});
+const store = async mode => (await db).transaction('photos', mode).objectStore('photos');
+const ask = req => new Promise((ok, no) => { req.onsuccess = () => ok(req.result); req.onerror = () => no(req.error); });
+const album = {
+  put: async p => ask((await store('readwrite')).put(p)),
+  all: async () => (await ask((await store('readonly')).getAll())).sort((a, b) => b.t - a.t),
+  get: async id => ask((await store('readonly')).get(id)),
+  del: async id => ask((await store('readwrite')).delete(id)),
+};
+
+export function createPhoto({ scene, camera, renderer, world, state, bike, mesh, poseBike, setRider, toast, earn, save, subjects, live, lightAt, mapId, credit, menu }) {
+  let mode = null;                     // null, or { kind: 'photo' | 'replay' | 'camera' | 'album', ... }
+  const replay = createReplay(30);
+
+  // ---- What is drawn over the game ----
+  const css = document.createElement('style');
+  css.textContent = `
+    #photoBar[hidden], #photoTitle[hidden], #photoVignette[hidden], #photoFrame[hidden], #photoSeen[hidden], #album[hidden] { display: none !important; }
+    body.photo .hud:not(#credit), body.photo #minimap, body.photo #power, body.photo #legs, body.photo #shift, body.photo #prompt, body.photo #found { visibility: hidden !important; }
+    #photoBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: rgba(20,20,22,.72);
+      color: #fff; font: 600 13px system-ui, sans-serif; text-align: center; max-width: 92vw; pointer-events: none; line-height: 1.5; }
+    #photoBar b { color: #facc15; }
+    #photoTitle { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); padding: 6px 14px; border-radius: 10px; background: rgba(20,20,22,.6);
+      color: #fff; font: 600 14px system-ui, sans-serif; pointer-events: none; text-align: center; }
+    #photoVignette { position: fixed; inset: 0; pointer-events: none; }
+    #photoFrame { position: fixed; pointer-events: none; border: 1px solid rgba(255,255,255,.55); box-shadow: 0 0 0 100vmax rgba(0,0,0,.55); }
+    #photoFrame i { position: absolute; width: 22px; height: 22px; border: 0 solid #fff; }
+    #photoFlash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; }
+    #photoSeen { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); color: #a7f3d0; font: 600 14px system-ui; text-shadow: 0 1px 3px #000; pointer-events: none; }
+    #album { position: fixed; inset: 4vh 4vw; background: rgba(24,24,27,.96); color: #fff; border-radius: 14px; font: 500 14px system-ui, sans-serif;
+      display: flex; flex-direction: column; padding: 16px 20px; border: 2px solid #facc15; }
+    #album h2 { margin: 0 0 4px; font-size: 20px; }
+    #album .grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; padding: 6px 2px; align-content: start; }
+    #album figure { margin: 0; cursor: pointer; border: 3px solid transparent; border-radius: 6px; background: #000; position: relative; }
+    #album figure.on { border-color: #facc15; }
+    #album figure img { width: 100%; display: block; aspect-ratio: 3 / 2; object-fit: cover; }
+    #album figcaption { font-size: 12px; padding: 3px 6px; background: #18181b; min-height: 2.6em; }
+    #album figure .pin { position: absolute; top: 4px; right: 6px; font-size: 18px; }
+    #album .big { position: absolute; inset: 0; background: rgba(0,0,0,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; }
+    #album .big img { max-width: 94%; max-height: 80%; box-shadow: 0 4px 30px #000; }
+    #album .keys { opacity: .8; margin-top: 8px; font-size: 13px; }
+    #album .keys b { color: #facc15; }
+    #album button { font: 600 13px system-ui; margin: 0 4px; padding: 5px 10px; border-radius: 6px; border: 0; background: #3f3f46; color: #fff; cursor: pointer; }`;
+  document.head.append(css);
+  const div = (id, parent = document.body) => { const d = document.createElement('div'); d.id = id; d.hidden = true; parent.append(d); return d; };
+  const vignette = div('photoVignette'), frameEl = div('photoFrame'), flash = div('photoFlash'), titleEl = div('photoTitle'), seenEl = div('photoSeen'), bar = div('photoBar'), albumEl = div('album');
+  flash.hidden = false;
+  frameEl.innerHTML = '<i style="left:-1px;top:-1px;border-width:3px 0 0 3px"></i><i style="right:-1px;top:-1px;border-width:3px 3px 0 0"></i><i style="left:-1px;bottom:-1px;border-width:0 0 3px 3px"></i><i style="right:-1px;bottom:-1px;border-width:0 3px 3px 0"></i>';
+  let helpShown = true;
+
+  function setLook(id) {
+    const L = LOOKS[id] ?? LOOKS.none;
+    renderer.domElement.style.filter = L.filter;
+    vignette.style.background = `radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,${L.vignette}) 100%)`;
+    vignette.hidden = false;
+  }
+  function chrome(on) {
+    document.body.classList.toggle('photo', on);
+    if (!on) {
+      renderer.domElement.style.filter = '';
+      for (const e of [vignette, frameEl, titleEl, seenEl, bar]) e.hidden = true;
+      if (document.pointerLockElement) document.exitPointerLock();
+    }
+  }
+  // The film's frame on the screen (3:2, as on 35 mm film), for the camera's viewfinder: { x, y, w, h } in CSS pixels.
+  function filmRect() {
+    const W = innerWidth, H = innerHeight, h = Math.min(H * 0.9, W * 0.9 / 1.5), w = h * 1.5;
+    return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+  }
+
+  // ---- Input: the controller read here (the game hands over the raw pad), keys by their codes ----
+  const was = [], pressed = new Set();
+  let mouse = { dx: 0, dy: 0, wheel: 0, drag: false };
+  const button = (pad, i) => { const down = (pad?.buttons[i]?.value ?? 0) > 0.5, before = was[i]; was[i] = down; return down && !before; };
+  const dead = v => Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.5;
+  function read(pad, keys) {
+    const B = i => pad?.buttons[i]?.value ?? 0, k = c => keys[c] ? 1 : 0, ax = i => dead(pad?.axes[i] || 0);
+    const hit = {};
+    const names = ['shoot', 'back', 'square', 'triangle', 'l1', 'r1', 'l2', 'r2', null, null, 'l3', 'r3', 'up', 'down', 'left', 'right'];
+    names.forEach((n, i) => { if (n && button(pad, i)) hit[n] = true; });
+    for (const p of pressed) hit[p] = true;
+    pressed.clear();
+    const m = mouse;
+    mouse = { dx: 0, dy: 0, wheel: 0, drag: m.drag };
+    return { hit, pad: !!pad,
+      mx: ax(0) + k('KeyD') - k('KeyA'), mz: -ax(1) + k('KeyW') - k('KeyS'),
+      lx: ax(2) + k('ArrowRight') - k('ArrowLeft'), ly: -ax(3) + k('ArrowUp') - k('ArrowDown'),
+      rise: B(7) - B(6) + k('KeyR') - k('KeyF'), zoom: B(5) - B(4) + k('KeyX') - k('KeyZ'),
+      mouseX: m.dx, mouseY: m.dy, wheel: m.wheel };
+  }
+  const KEYS = { Space: 'shoot', Enter: 'shoot', Escape: 'back', KeyT: 'square', KeyC: 'triangle', KeyY: 'triangle', KeyQ: 'l1', KeyE: 'r1',
+    BracketLeft: 'left', BracketRight: 'right', KeyH: 'up', KeyG: 'down', KeyL: 'square', KeyP: 'square' };
+  addEventListener('pointermove', e => { if (!mode) return; if (document.pointerLockElement || mouse.drag) { mouse.dx += e.movementX; mouse.dy += e.movementY; } });
+  addEventListener('pointerdown', e => {
+    if (!mode || mode.kind === 'album' || e.target.closest?.('#album, #settings, #workshop')) return;
+    if (mode.kind === 'camera' && !document.pointerLockElement) renderer.domElement.requestPointerLock?.();
+    else mouse.drag = true;
+  });
+  addEventListener('pointerup', () => { mouse.drag = false; });
+  addEventListener('wheel', e => { if (mode && mode.kind !== 'album') mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
+
+  // ---- Photo mode: the world stopped, a free camera ----
+  function startPhoto(from) {
+    const fwd = camera.getWorldDirection(new THREE.Vector3());
+    const daynight = state.settings.daynight, clock = state.clock;
+    mode = { kind: 'photo', from, pos: camera.position.clone(), yaw: Math.atan2(fwd.x, fwd.z), pitch: Math.asin(Math.max(-1, Math.min(1, fwd.y))),
+      fov: camera.fov, look: state.photoLook ?? 'none', sky: { daynight, clock }, sun: daynight ? clock : 12.5, sunMoved: false };
+    chrome(true);
+    setLook(mode.look);
+    titleEl.hidden = bar.hidden = false;
+    bar.hidden = !helpShown;
+  }
+  function endPhoto() {
+    const m = mode;
+    Object.assign(state.settings, { daynight: m.sky.daynight });
+    state.clock = m.sky.clock;
+    live.sky?.();                         // the sky as it was
+    state.photoLook = m.look;
+    if (m.from?.kind === 'replay') { mode = m.from; chrome(true); setLook('none'); bar.hidden = titleEl.hidden = false; return; }
+    if (m.from?.kind === 'camera') { mode = m.from; enterCamera(); return; }
+    stopAll();
+  }
+  function photoFrame(dt, I) {
+    const m = mode;
+    // Turn with the right stick, the arrows or the mouse dragged; fly with the left stick or W A S D, up and down with R2 L2 or R F.
+    const zoomK = m.fov / 60;
+    m.yaw -= (I.lx * 1.6 * dt + I.mouseX * 0.004) * zoomK;
+    m.pitch = Math.max(-1.45, Math.min(1.45, m.pitch + (I.ly * 1.2 * dt - I.mouseY * 0.004) * zoomK));
+    m.fov = Math.max(8, Math.min(100, m.fov * Math.exp((I.zoom * 1.2 * dt) + I.wheel * 0.08)));
+    const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), v = 6 * dt;
+    m.pos.x += (fx * I.mz - fz * I.mx) * v;
+    m.pos.z += (fz * I.mz + fx * I.mx) * v;
+    m.pos.y += I.rise * v;
+    // On a lead from the bike (25 m), and never under the ground.
+    const c = m.center ?? bike, dx = m.pos.x - c.x, dz = m.pos.z - c.z, d = Math.hypot(dx, dz);
+    if (d > 25) { m.pos.x = c.x + dx / d * 25; m.pos.z = c.z + dz / d * 25; }
+    m.pos.y = Math.max(world.height(m.pos.x, m.pos.z) + 0.25, Math.min(c.y + 20, m.pos.y));
+    if (I.hit.left || I.hit.right) {     // the sun: an hour earlier or later
+      m.sun = ((m.sun + (I.hit.right ? 1 : -1)) % 24 + 24) % 24;
+      state.settings.daynight = true; state.clock = m.sun; m.sunMoved = true;
+      live.sky?.();
+    }
+    if (I.hit.square) { m.look = LOOK_IDS[(LOOK_IDS.indexOf(m.look) + 1) % LOOK_IDS.length]; setLook(m.look); toast(LOOKS[m.look].name, 1.5); }
+    if (I.hit.up) { helpShown = !helpShown; bar.hidden = !helpShown; }
+    camera.position.copy(m.pos);
+    camera.fov = m.fov;
+    camera.updateProjectionMatrix();
+    camera.lookAt(m.pos.x + Math.sin(m.yaw) * Math.cos(m.pitch), m.pos.y + Math.sin(m.pitch), m.pos.z + Math.cos(m.yaw) * Math.cos(m.pitch));
+    const mm = Math.round(12 / Math.tan(m.fov * Math.PI / 360));
+    titleEl.textContent = `Photo mode · ${mm} mm · ${LOOKS[m.look].name.split(':')[0]}${m.sunMoved ? ` · sun at ${String(Math.floor(m.sun)).padStart(2, '0')}:00` : ''}`;
+    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'L2 R2', 'd-pad ◀ ▶', 'd-pad ▲', 'd-pad ▼', 'left stick', 'right stick'] : ['Space', 'Esc', 'T', 'Y', 'Z X or wheel', 'R F', '[ ]', 'H', 'G', 'W A S D', 'arrows or drag'];
+    bar.innerHTML = `<b>${g[9]}</b> move · <b>${g[5]}</b> down, up · <b>${g[10]}</b> look · <b>${g[4]}</b> zoom · <b>${g[2]}</b> film look · <b>${g[6]}</b> sun<br>`
+      + `<b>${g[0]}</b> take the picture · ${m.from ? '' : `<b>${g[3]}</b> replay the last ${Math.round(replay.length())} s · `}<b>${g[8]}</b> album · <b>${g[7]}</b> hide this · <b>${g[1]}</b> back`;
+    if (I.hit.shoot) return shoot({ look: m.look, crop: null, kind: 'photo', seen: look(innerWidth / innerHeight) });
+    if (I.hit.triangle && !m.from) { endPhoto(); return startReplay(); }
+    if (I.hit.down) return openAlbum();
+    if (I.hit.back) endPhoto();
+  }
+
+  // ---- The replay ----
+  function startReplay() {
+    if (replay.length() < 1) { toast('Nothing to replay yet: ride a little first.'); stopAll(); return; }
+    mode = { kind: 'replay', s: Math.max(0, replay.length() - 30), speed: 2, paused: false, cam: 0, spot: null, spotFor: 0, orbit: 0, camPos: camera.position.clone(),
+      look: new THREE.Vector3(bike.x, bike.y + 0.8, bike.z), stand: { ...bike }, center: null };
+    mode.s = 0;
+    chrome(true);
+    setLook('none');
+    titleEl.hidden = bar.hidden = false;
+  }
+  // A spot by the trail for a filmer: beside where the bike will be in ahead seconds, on dry, open ground.
+  function trailSpot(s, ahead) {
+    const f = replay.at(s + ahead), g = replay.at(s + ahead + 0.3);
+    if (!f) return null;
+    const h = Math.atan2(g.x - f.x, g.z - f.z) || f.heading;
+    for (const [side, out] of [[1, 5], [-1, 5], [1, 8], [-1, 8], [1, 3], [-1, 3]]) {
+      const a = h + side * (Math.PI / 2 - 0.35), x = f.x + Math.sin(a) * out, z = f.z + Math.cos(a) * out;
+      if (world.blocked(x, z) || world.surfaceAt(x, z) === 'water') continue;
+      const y = world.height(x, z) + 1.1 + Math.random() * 0.6, at = [f.x, f.y + 0.8, f.z];
+      if (lineClear(world, [x, y, z], at)) return new THREE.Vector3(x, y, z);
+    }
+    return null;
+  }
+  function replayFrame(dt, I) {
+    const m = mode, len = replay.length();
+    if (I.hit.shoot) m.paused = !m.paused;
+    if (I.hit.l1) m.speed = Math.max(0, m.speed - 1);
+    if (I.hit.r1) m.speed = Math.min(SPEEDS.length - 1, m.speed + 1);
+    if (I.hit.triangle) { m.cam = (m.cam + 1) % CAMS.length; m.spot = null; }
+    // Paused, the stick or A D steps through it (a tap of ◀ ▶ or [ ] is a thirtieth of a second); playing, they run it fast or back.
+    const tapped = I.hit.left ? -1 / 30 : I.hit.right ? 1 / 30 : 0;
+    const step = m.paused ? tapped + I.mx * 2 * dt : I.mx < -0.3 ? -2 * dt : SPEEDS[m.speed] * dt * (I.mx > 0.3 ? 3 : 1);
+    m.s = Math.max(0, Math.min(len, m.s + step));
+    if (!m.paused && m.s >= len) m.s = 0, m.spot = null;   // round again
+    const f = replay.at(m.s);
+    Object.assign(m.stand, f);
+    poseBike(mesh(), m.stand, f.pedalling, m.paused ? 0 : Math.abs(step));
+    m.center = f;
+    lightAt(f.x, f.y, f.z);
+    const target = new THREE.Vector3(f.x, f.y + 0.75, f.z), kind = CAMS[m.cam];
+    let goal, fov = 55;
+    if (kind === 'trailside') {
+      const far = m.spot ? m.spot.distanceTo(target) : Infinity;
+      m.spotFor += dt;
+      if (!m.spot || (far > 26 && m.spotFor > 1) || (m.spotFor > 0.8 && !lineClear(world, m.spot.toArray(), target.toArray()))) {
+        m.spot = trailSpot(m.s, 1.8) ?? trailSpot(m.s, 0.6); m.spotFor = 0;
+        if (m.spot) camera.position.copy(m.spot);
+      }
+      goal = m.spot;
+      fov = Math.max(14, Math.min(50, 2 * Math.atan(1.6 / Math.max(1, far === Infinity ? 5 : far)) * 180 / Math.PI));   // the filmer zooms to keep the rider a size
+    } else if (kind === 'chase') {
+      const h = f.heading;
+      goal = new THREE.Vector3(f.x - Math.sin(h) * 4.2, f.y + 1.7, f.z - Math.cos(h) * 4.2);
+    } else {
+      m.orbit += (I.lx * 1.5 + 0.25) * dt + I.mouseX * 0.005;
+      goal = new THREE.Vector3(f.x + Math.sin(m.orbit) * 3.6, f.y + 1.2 - I.ly * 0.8, f.z + Math.cos(m.orbit) * 3.6);
+    }
+    if (goal) {
+      if (kind === 'trailside') camera.position.copy(goal);
+      else camera.position.lerp(goal, 1 - Math.exp(-6 * dt));
+      camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 0.4);
+    }
+    m.look.lerp(target, kind === 'trailside' ? 1 - Math.exp(-10 * dt) : 1);
+    camera.lookAt(m.look);
+    camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
+    camera.updateProjectionMatrix();
+    titleEl.textContent = `Replay ${m.s.toFixed(1)} / ${len.toFixed(1)} s · ${m.paused ? 'paused' : `${SPEEDS[m.speed]}×`} · camera ${CAM_NAMES[kind]}`;
+    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'left stick or d-pad ◀ ▶', 'right stick'] : ['Space', 'Esc', 'P', 'C', 'Q E', 'A D or [ ]', 'arrows or drag'];
+    bar.innerHTML = `<b>${g[0]}</b> ${m.paused ? 'play' : 'pause'} · <b>${g[5]}</b> ${m.paused ? 'step' : 'fast, back'} · <b>${g[4]}</b> slower, faster · <b>${g[3]}</b> camera`
+      + `${kind === 'circle' ? ` · <b>${g[6]}</b> swing round` : ''}<br><b>${g[2]}</b> photo mode here · <b>${g[1]}</b> back to riding`;
+    if (I.hit.square) { const from = m; startPhoto(from); mode.center = f; return; }
+    if (I.hit.back) stopAll();
+  }
+
+  // ---- The camera: on foot, first person, the world going on ----
+  const camOf = () => { const own = camerasOf(state); return CAMERAS[own.includes(state.gear.cam) ? state.gear.cam : own.at(-1)]; };
+  function takeCamera() {
+    if (Math.hypot(bike.vx, bike.vz) > 1) { toast('Stop first to get the camera out.'); return false; }
+    Object.assign(bike, { vx: 0, vz: 0, vy: 0 });
+    setRider(false);
+    const side = bike.heading - Math.PI / 2, x = bike.x + Math.sin(side) * 1.2 - Math.sin(bike.heading) * 1.5, z = bike.z + Math.cos(side) * 1.2 - Math.cos(bike.heading) * 1.5;
+    const c = camOf();
+    mode = { kind: 'camera', x, z, yaw: bike.heading + 0.5, pitch: -0.12, mm: c.mm[0], laid: false, steps: 0 };
+    toast(`The ${c.name}: ${c.kind}. Frame a shot and take it.`, 4);
+    enterCamera();
+    return true;
+  }
+  function enterCamera() {
+    chrome(true);
+    setLook(camOf().look);
+    frameEl.hidden = titleEl.hidden = bar.hidden = false;
+    seenEl.hidden = false;
+  }
+  function putBike() {
+    poseBike(mesh(), bike, false, 0.02);
+    if (mode.laid) {                    // on its left side, the drive side up
+      const b = mesh();
+      b.rotation.z = b.rotation.z - 1.3;
+      b.position.y += 0.14;
+    }
+  }
+  function cameraFrame(dt, I) {
+    const m = mode, c = camOf();
+    live.tick(dt, m.x, m.z);
+    if ((m.squirrel = (m.squirrel ?? 10) - dt) <= 0) { m.squirrel = 15 + Math.random() * 25; live.scurry?.(m.x, m.z, m.yaw); }   // in the woods, now and then
+    // Look: the mouse (click the view to hold it), the right stick or the arrows. Walk: the left stick or W A S D.
+    const zoomK = fovFor(m.mm) / 45;
+    m.yaw -= (I.lx * 1.7 * dt + I.mouseX * 0.0025) * zoomK;
+    m.pitch = Math.max(-1.3, Math.min(1.3, m.pitch + (I.ly * 1.2 * dt - I.mouseY * 0.0025) * zoomK));
+    if (c.mm.length > 1) m.mm = Math.max(c.mm[0], Math.min(c.mm[1], m.mm * Math.exp(I.zoom * 1.1 * dt - I.wheel * 0.06)));
+    const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), mag = Math.min(1, Math.hypot(I.mx, I.mz)), s = WALK * dt;
+    if (mag > 0.05) {
+      const nx = m.x + (fx * I.mz - fz * I.mx) / Math.max(1, Math.hypot(I.mx, I.mz)) * s, nz = m.z + (fz * I.mz + fx * I.mx) / Math.max(1, Math.hypot(I.mx, I.mz)) * s;
+      const tooFar = Math.hypot(nx - bike.x, nz - bike.z) > 120;
+      if (!tooFar && !world.blocked(nx, nz) && world.surfaceAt(nx, nz) !== 'water') { m.x = nx; m.z = nz; m.steps += s * mag; }
+      else if (tooFar && !m.warned) { toast('That is far enough from the bike.', 2); m.warned = true; }
+    }
+    const bob = Math.sin(m.steps * 5.5) * 0.025 * mag;
+    const y = world.height(m.x, m.z) + EYE + bob;
+    camera.position.set(m.x, y, m.z);
+    camera.fov = fovFor(m.mm);
+    camera.updateProjectionMatrix();
+    camera.lookAt(m.x + fx * Math.cos(m.pitch), y + Math.sin(m.pitch), m.z + fz * Math.cos(m.pitch));
+    if (I.hit.square) { m.laid = !m.laid; putBike(); toast(m.laid ? 'Laid the bike down, drive side up.' : 'Stood the bike up.', 1.5); }
+    // The viewfinder: the film's frame, the lens, and what would be in the picture.
+    const r = filmRect();
+    Object.assign(frameEl.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+    const seen = look();
+    seenEl.textContent = seen.length ? caption(seen) : '';
+    titleEl.textContent = `${c.name} · ${Math.round(m.mm)} mm${document.pointerLockElement || I.pad ? '' : ' · click the view to look with the mouse'}`;
+    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'left stick', 'right stick'] : ['Space', 'Esc', 'L', 'C', 'Z X or wheel', 'W A S D', 'mouse or arrows'];
+    bar.innerHTML = `<b>${g[5]}</b> walk · <b>${g[6]}</b> look${c.mm.length > 1 ? ` · <b>${g[4]}</b> zoom` : ''} · <b>${g[0]}</b> take the picture`
+      + `<br><b>${g[2]}</b> ${m.laid ? 'stand the bike up' : 'lay the bike down'} · <b>${g[3]}</b> album · <b>${g[1]}</b> back on the bike`;
+    if (I.hit.shoot) return shoot({ look: c.look, crop: r, kind: 'camera', seen, camera: c });
+    if (I.hit.triangle || I.hit.down) return openAlbum();
+    if (I.hit.back) stopAll();
+  }
+  // What the camera sees now, for the viewfinder and the field guide (lens.js).
+  function look(aspect = 1.5) {
+    const f = camera.getWorldDirection(new THREE.Vector3()), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    return framed({ at: camera.position.toArray(), fwd: f.toArray(), up: u.toArray(), fov: camera.fov, aspect }, subjects(), (a, b) => lineClear(world, a, b));
+  }
+
+  // ---- Taking the picture ----
+  let shutterCtx = null;
+  function click() {                    // a shutter: two short ticks of noise
+    try {
+      shutterCtx ??= new AudioContext();
+      const ctx = shutterCtx, n = Math.floor(ctx.sampleRate * 0.12), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; x[i] = (Math.random() * 2 - 1) * (Math.exp(-t * 300) + (t > 0.07 ? Math.exp(-(t - 0.07) * 260) * 0.7 : 0)); }
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      g.gain.value = 0.25 * (state.settings.volume ?? 1);
+      src.buffer = buf; src.connect(g).connect(ctx.destination); src.start();
+    } catch { /* no sound */ }
+  }
+  function shoot({ look: lookId, crop, kind, seen = [], camera: cam }) {
+    renderer.render(scene, camera);     // the picture is drawn now, while the frame is still in the canvas
+    const src = renderer.domElement, k = src.width / innerWidth;
+    const r = crop ? { x: crop.x * k, y: crop.y * k, w: crop.w * k, h: crop.h * k } : { x: 0, y: 0, w: src.width, h: src.height };
+    const scale = Math.min(1, 2400 / r.w), W = Math.round(r.w * scale), H = Math.round(r.h * scale);
+    const out = document.createElement('canvas');
+    out.width = W; out.height = H;
+    const ctx = out.getContext('2d'), L = LOOKS[lookId] ?? LOOKS.none;
+    if ('filter' in ctx) ctx.filter = L.filter || 'none';
+    ctx.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, W, H);
+    if ('filter' in ctx) ctx.filter = 'none';
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) / 2);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${L.vignette})`);
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    if (L.grain) {                      // film grain
+      const img = ctx.getImageData(0, 0, W, H), d = img.data, a = L.grain * 255;
+      for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * a; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+      ctx.putImageData(img, 0, 0);
+    }
+    const now = new Date();
+    if (L.stamp) {                      // the orange date a disposable prints in the corner
+      ctx.font = `bold ${Math.round(H * 0.04)}px "Courier New", monospace`;
+      ctx.fillStyle = 'rgba(255,140,40,.92)'; ctx.shadowColor = 'rgba(255,90,0,.8)'; ctx.shadowBlur = H * 0.006;
+      ctx.textAlign = 'right';
+      ctx.fillText(`'${String(now.getFullYear()).slice(2)} ${now.getMonth() + 1} ${now.getDate()}`, W * 0.95, H * 0.93);
+      ctx.shadowBlur = 0;
+    }
+    const cr = credit?.();
+    if (cr) {                           // the map data's credit, small, as the screen carries it
+      ctx.font = `${Math.max(9, Math.round(H * 0.014))}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.fillText(cr, H * 0.015, H - H * 0.015);
+    }
+    flash.style.transition = 'none'; flash.style.opacity = 0.85;
+    requestAnimationFrame(() => { flash.style.transition = 'opacity .35s'; flash.style.opacity = 0; });
+    click();
+    const words = caption(seen), entries = kind === 'camera' ? newEntries(seen, state.guide ?? {}) : [];
+    const thumbC = document.createElement('canvas'), tw = 320;
+    thumbC.width = tw; thumbC.height = Math.round(tw * H / W);
+    thumbC.getContext('2d').drawImage(out, 0, 0, thumbC.width, thumbC.height);
+    const thumb = thumbC.toDataURL('image/jpeg', 0.72);
+    out.toBlob(blob => {
+      const p = { id: `${now.getTime()}`, t: now.getTime(), map: mapId, caption: words || (kind === 'camera' ? `With the ${cam.name}.` : 'Photo mode.'), blob, thumb };
+      album.put(p).then(() => { state.photos = (state.photos || 0) + 1; save(); }).catch(() => toast('The picture could not be kept: this browser has no room for it.'));
+    }, 'image/jpeg', 0.92);
+    if (kind === 'camera') {
+      state.guide ??= {};
+      for (const s of seen) { const key = s.kind === 'cat' ? `cat:${s.name}` : s.kind; if (s.fill >= GOOD_FILL) state.guide[key] = (state.guide[key] || 0) + 1; }
+      if (entries.length) {
+        const pay = entries.reduce((n, e) => n + e.pay, 0);
+        earn(pay, `Field guide: ${entries.map(e => e.name).join(', ')}. ${guideCount()}.`);
+      } else toast(words ? `${words} In the album.` : 'In the album.', 2.5);
+    } else toast('In the album.', 1.5);
+  }
+  function guideCount() {
+    const g = state.guide ?? {}, kinds = Object.keys(GUIDE).filter(k => g[k]).length, cat = Object.keys(g).filter(k => k.startsWith('cat:')).length;
+    return `${kinds}/${Object.keys(GUIDE).length} animals, ${cat} cat${cat === 1 ? '' : 's'}`;
+  }
+
+  // ---- The album ----
+  async function openAlbum() {
+    const back = mode;
+    if (document.pointerLockElement) document.exitPointerLock();
+    mode = { kind: 'album', back, list: [], at: 0, big: false };
+    document.body.classList.add('photo');
+    albumEl.hidden = false;
+    for (const e of [bar, titleEl, seenEl, frameEl]) e.hidden = true;
+    albumEl.innerHTML = '<h2>Photo album</h2><div>Opening…</div>';
+    try { mode.list = await album.all(); } catch { mode.list = []; }
+    if (mode?.kind === 'album') drawAlbum();
+  }
+  function closeAlbum() {
+    const back = mode.back;
+    albumEl.hidden = true;
+    if (!back) return stopAll();
+    mode = back;
+    if (mode.kind === 'camera') enterCamera();
+    else { titleEl.hidden = false; bar.hidden = mode.kind === 'photo' && !helpShown; }
+  }
+  function drawAlbum(padUsed) {
+    const m = mode, wall = (state.wall ?? []).filter(w => w.photo).map(w => w.photo);
+    const g = padUsed ? ['✕', '◯', '△', '□', 'R1'] : ['Enter', 'Esc', 'H', 'S', 'Delete'];
+    const keys = `<div class="keys"><b>${g[0]}</b> ${m.big ? 'back to all' : 'look closer'} · <b>${g[2]}</b> hang in the garage or take down · <b>${g[3]}</b> save to the computer · <b>${g[4]}</b> delete · <b>${g[1]}</b> close</div>`;
+    const here = m.list.filter(p => !p.map || p.map === mapId);
+    m.shown = here;
+    m.at = Math.max(0, Math.min(here.length - 1, m.at));
+    const cur = here[m.at];
+    albumEl.innerHTML = `<h2>Photo album</h2><div style="opacity:.8">${here.length} picture${here.length === 1 ? '' : 's'} on this map · ${wall.length}/${WALL} on the garage wall · field guide ${guideCount()}`
+      + ` · cameras: ${camerasOf(state).map(id => CAMERAS[id].name).join(', ')}</div>`
+      + `<div class="grid">${here.map((p, i) => `<figure data-i="${i}" class="${i === m.at ? 'on' : ''}"><img src="${p.thumb}">${wall.includes(p.id) ? '<span class="pin">📌</span>' : ''}<figcaption>${p.caption}</figcaption></figure>`).join('') || '<p>No pictures yet. Press P (or L3) while riding for photo mode, or stop and get the camera out.</p>'}</div>`
+      + (cur ? `<div><button data-a="hang">${wall.includes(cur.id) ? 'Take down from the garage' : 'Hang in the garage'}</button><button data-a="save">Save to the computer</button><button data-a="del">Delete</button><button data-a="close">Close</button></div>` : '<div><button data-a="close">Close</button></div>')
+      + keys;
+    if (m.big && cur) {
+      const big = document.createElement('div');
+      big.className = 'big';
+      big.innerHTML = `<img src="${cur.thumb}"><div style="margin-top:10px">${cur.caption} · ${new Date(cur.t).toLocaleString()}</div>${keys}`;
+      albumEl.append(big);
+      const url = URL.createObjectURL(cur.blob);
+      big.querySelector('img').src = url;
+      big.querySelector('img').onload = () => URL.revokeObjectURL(url);
+      big.onclick = () => { m.big = false; drawAlbum(); };
+    }
+    albumEl.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  }
+  albumEl.addEventListener('click', e => {
+    const m = mode;
+    if (m?.kind !== 'album') return;
+    const fig = e.target.closest('figure'), a = e.target.closest('[data-a]')?.dataset.a;
+    if (fig) { const i = +fig.dataset.i; if (i === m.at) m.big = true; m.at = i; drawAlbum(); }
+    if (a) albumDo(a);
+  });
+  function albumDo(a) {
+    const m = mode, cur = m.shown?.[m.at];
+    if (a === 'close') return closeAlbum();
+    if (!cur) return;
+    if (a === 'hang') {
+      const wall = state.wall ??= [], on = wall.findIndex(w => w.photo === cur.id);
+      if (on >= 0) wall.splice(on, 1);
+      else {
+        if (wall.filter(w => w.photo).length >= WALL) { toast(`The garage wall holds ${WALL} pictures. Take one down first.`); return; }
+        wall.push({ id: `photo-${cur.id}`, photo: cur.id, thumb: small(cur), name: cur.caption.replace(/[,.].*$/, ''), caption: cur.caption,
+          date: new Date(cur.t).toISOString().slice(0, 10), at: Math.round(state.odo ?? 0) });
+        wall.splice(0, Math.max(0, wall.length - 24));   // the garage's wall holds 24 in all (garage.js); the oldest comes down
+        toast('Hung on the garage wall, by the door.', 2.5);
+      }
+      save();
+      hangWall();
+    }
+    if (a === 'save') {
+      const url = URL.createObjectURL(cur.blob), link = document.createElement('a');
+      link.href = url; link.download = `altbike-${new Date(cur.t).toISOString().slice(0, 19).replace(/[:T]/g, '-')}.jpg`;
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+    if (a === 'del') {
+      if (!m.confirm || m.confirm !== cur.id) { m.confirm = cur.id; toast('Delete it? Press delete again.', 2.5); return; }
+      album.del(cur.id).then(() => {
+        m.list = m.list.filter(p => p.id !== cur.id);
+        if (state.wall?.some(w => w.photo === cur.id)) { state.wall = state.wall.filter(w => w.photo !== cur.id); save(); hangWall(); }
+        drawAlbum();
+      });
+      return;
+    }
+    drawAlbum();
+  }
+  function albumFrame(I) {
+    const m = mode, n = m.shown?.length ?? 0, cols = Math.max(1, Math.floor((albumEl.querySelector('.grid')?.clientWidth || 800) / 210));
+    let moved = 0;
+    if (I.hit.left) moved = -1; if (I.hit.right) moved = 1; if (I.hit.up) moved = -cols; if (I.hit.down) moved = cols;
+    if (moved && n) { m.at = Math.max(0, Math.min(n - 1, m.at + moved)); drawAlbum(I.pad); }
+    if (I.hit.shoot) { m.big = !m.big; drawAlbum(I.pad); }
+    if (I.hit.triangle || I.hit.hang) albumDo('hang');
+    if (I.hit.square || I.hit.save) albumDo('save');
+    if (I.hit.r1 || I.hit.del) albumDo('del');
+    if (I.hit.back) { if (m.big) { m.big = false; drawAlbum(I.pad); } else closeAlbum(); }
+  }
+
+  // A small copy of a picture to hang (kept in the save, about 15 kB): the album's thumbnail.
+  const small = p => p.thumb;
+  // ---- The garage wall: pictures hung by the door ----
+  const wallGroup = new THREE.Group();
+  scene.add(wallGroup);
+  const frameMat = new THREE.MeshLambertMaterial({ color: 0x3b2a1a });
+  function hangWall() {
+    for (const o of [...wallGroup.children]) { wallGroup.remove(o); o.traverse(q => { q.geometry?.dispose(); if (q.material !== frameMat) { q.material?.map?.dispose(); q.material?.dispose(); } }); }
+    const hung = (state.wall ?? []).filter(w => w.photo && w.thumb).slice(-WALL), g = world.GARAGE, b = world.BUILDINGS[3];
+    if (!hung.length || !g || !b) return;
+    const [fx, fz] = g.face, half = (fx ? b.d : b.w) / 2, ax = -fz, az = fx;   // along the wall
+    // Two rows of up to four, beside the door (a metre and a half either side of it is left clear).
+    const spots = [];
+    for (const row of [1.85, 1.2]) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) spots.push([s * Math.min(half - 0.55, 1.25 + k * 0.95), row]);
+    const loader = new THREE.TextureLoader();
+    for (let i = 0; i < hung.length && i < spots.length; i++) {
+      const p = hung[i];
+      const [along, up] = spots[i], x = g.door[0] + ax * along + fx * 0.04, z = g.door[1] + az * along + fz * 0.04, y = world.height(g.door[0], g.door[1]) + up;
+      const tex = loader.load(p.thumb);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.5), new THREE.MeshLambertMaterial({ map: tex }));
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.6, 0.03), frameMat);
+      pic.position.z = 0.017;
+      const hold = new THREE.Group();
+      hold.add(back, pic);
+      hold.position.set(x, y, z);
+      hold.rotation.y = Math.atan2(fx, fz);
+      wallGroup.add(hold);
+    }
+  }
+  hangWall();
+
+  function stopAll() {
+    const was = mode;
+    mode = null;
+    chrome(false);
+    albumEl.hidden = true;
+    camera.fov = 58;
+    camera.updateProjectionMatrix();
+    if (was?.kind === 'camera' || was?.back?.kind === 'camera' || was?.from?.kind === 'camera') setRider(true);
+    poseBike(mesh(), bike, false, 0.02);
+    lightAt(bike.x, bike.y, bike.z);
+    live.sky?.();
+    live.resume?.();
+  }
+
+  return {
+    busy: () => !!mode,
+    camerasOf: () => camerasOf(state),
+    // Every frame of riding: keep it for the replay. A crash, fast travel or a chairlift cuts it.
+    record(t, b, pedalling) { replay.push(t, b, pedalling); },
+    cut: () => replay.cut(),
+    // P or L3 while riding: photo mode, the world stopped where it is.
+    photo: () => { if (!mode) startPhoto(null); },
+    replay: () => { if (!mode) startReplay(); },
+    camera: () => !mode && takeCamera(),
+    album: () => { if (!mode) openAlbum(); },
+    // A key pressed while one of these is open (the game passes them all here then).
+    key(e) {
+      if (e.repeat) return;
+      if (mode?.kind === 'album') {
+        const a = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'shoot', Space: 'shoot', Escape: 'back', KeyH: 'hang', KeyS: 'save', Delete: 'del', Backspace: 'del' }[e.code];
+        if (a) pressed.add(a);
+        return;
+      }
+      const a = mode?.kind === 'replay' ? { ...KEYS, KeyP: 'square', BracketLeft: 'left', BracketRight: 'right' }[e.code] : KEYS[e.code];
+      if (a) pressed.add(a);
+    },
+    // A frame while one of these is open: pad is the raw controller (or null), keys the keys held.
+    frame(dt, pad, keys) {
+      const I = read(pad, keys);
+      if (mode.kind === 'photo') photoFrame(dt, I);
+      else if (mode?.kind === 'replay') replayFrame(dt, I);
+      else if (mode?.kind === 'camera') cameraFrame(dt, I);
+      else if (mode?.kind === 'album') albumFrame(I);
+      if (mode?.kind === 'album' && mode.back?.kind === 'camera') live.tick(dt, mode.back.x, mode.back.z);
+      renderer.render(scene, camera);
+    },
+    hangWall,
+  };
+}

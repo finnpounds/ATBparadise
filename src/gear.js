@@ -29,3 +29,13 @@ export const sellsGear = shop => shop % 2 === 0;
 // What a new save holds: the disc in hand, the discs and slingshots owned (the best slingshot is always
 // the one used), and which lost discs have been picked up (by place in LOST).
 export const freshGear = () => ({ discs: ['aviar'], slings: ['fork'], disc: 'aviar', lost: [] });
+// Cameras (Finn, 2026-12-19: "have a camera also and like set your bike up and take pictures ... of animals"): taken out
+// off the bike like the other gear (photo.js). Real names, as text only. mm: the lens (two numbers for a zoom), on 35 mm film;
+// look: the film's colour (photo.js's LOOKS). Everyone starts with the disposable; the rest are sold where discs are.
+export const CAMERAS = {
+  funsaver: { name: 'Kodak FunSaver', kind: 'disposable, 30 mm', mm: [30], look: 'disposable' },
+  epic: { name: 'Olympus Stylus Epic', kind: 'point and shoot, 35 mm f/2.8, Portra 400', mm: [35], look: 'portra', price: 15 },
+  k1000: { name: 'Pentax K1000', kind: 'SLR, 50 mm f/2, Tri-X black and white', mm: [50], look: 'trix', price: 22 },
+  fm2: { name: 'Nikon FM2', kind: 'SLR, 70-210 mm zoom, Velvia slide film', mm: [70, 210], look: 'velvia', price: 40 },
+};
+export const camerasOf = state => (state.gear.cams ??= ['funsaver']);

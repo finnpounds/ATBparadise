@@ -53,6 +53,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
+| `src/lens.js`, `src/photo.js` | Photos with no drawing (what a camera's frame holds, captions, the field guide, the replay's last 30 s), and photo mode, the replay, the camera on foot, the photo album (IndexedDB) and the pictures on the garage wall. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
@@ -334,6 +335,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`story.js`, 19 steps, 6 chapters) runs by itself from the first load: goals top right, the place marked on the minimap, lines on the
   found card; counting goals count from the step's start and shrink to what is left on the map. The alleycat (from the co-op's Shop
   tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.
+- Photo mode, replay and a camera (Finn, 2026-12-19: "photo mode and replay is great. You should be able to have a camera also and like set
+  your bike up and take pictures ... of animals", and "put up the pictures that you take with the camera in the garage"). P or L3 while riding
+  stops the world (mid-air too) for a free camera on a 25 m lead from the bike: fly, look, zoom, a film look (Portra, disposable with an orange
+  date, Tri-X, Velvia, faded; a CSS filter on screen and in the saved picture), the sun moved an hour at a time (put back after). Y or △ in
+  photo mode replays the last 30 s of riding (`createReplay` in lens.js keeps the bike's plain numbers each frame; fast travel and the lift cut
+  it): a filmer by the trail who zooms to keep the rider a size, a chase camera or one circling, paused, stepped, ¼ to 2×, and any frame to
+  photo mode. The camera is gear (`CAMERAS` in gear.js: Kodak FunSaver to start, then an Olympus Stylus Epic, Pentax K1000, Nikon FM2 with a
+  70-210 zoom, sold where discs are): stopped, the break card's first option gets it out; you walk about in first person (120 m from the bike),
+  can lay the bike down drive side up, and the world goes on (animals react to the bike, not you; squirrels scurry across now and then). A 3:2
+  viewfinder names what is in frame; a deer, rabbit, goose, squirrel or each cat by name big enough in the frame (`GOOD_FILL`) and not behind
+  a trunk or the ground (`lineClear`) goes in the field guide once (`state.guide`) and pays caps. Every picture goes in the album (IndexedDB
+  `altbike.photos`, not the save): look closer, save to the computer, delete, or hang it in the garage: an entry in `state.wall` (with
+  `photo` and a small `thumb`) and the newest eight framed on the garage's front wall by the door.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
