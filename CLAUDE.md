@@ -364,6 +364,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   or crashes in any way physics.js already names (over the bars, looped out, washed out, landed sideways) above 2.5 m/s. Rider and bike
   tumble (ragdoll.js) until still (at most 4.5 s; Space or Circle gets up after 1 s), then the bike stands where it fell, stopped.
   physics.js only reports the hit; with the setting off the ride is exactly as before (check.mjs numbers unchanged).
+- First person (Finn, 2026-12-19: "an option ... for first person mode on the bike ... and when you're doing the activities ... I like the
+  third person as well"): a settings checkbox, off by default (`state.settings.firstPerson`). On the bike it is a helmet camera (Finn, 2026-12-19: "a little
+  farther back ... see the handlebars and ... your knees just a little tiny bit, like a first-person cycling video on YouTube"):
+  `userData.eye` in bikeMesh.js sits 20 cm over and 40 cm behind the head, riding on the body (standing and soaking bumps move it), looking
+  the chase camera's way 24° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 88° tall. Torso,
+  head and cap are hidden (`userData.hide`) and short sleeves drawn (`userData.sleeves`): bars, arms and a knee at the top of the stroke show
+  in the bottom third. Off the bike: disc golf from
+  your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes; only the
+  throwing arm is drawn. Shooting, kendama and dominoes were first person already; crashes are still watched from behind.
 - Shops, people and story (Finn, 2026-12-18: "missions and story mode... challenges... a bike shop where you can buy newer parts and
   groupsets, a bike co-op with old parts... more NPC's... ones who want bikes... your own garage"). The town's workshop (`WORKSHOPS[0]`)
   is a co-op (`kind: 'coop'`): eight used parts from before 2000 (or undated), cheap. A bike shop (`kind: 'shop'`, appended after the

@@ -634,6 +634,14 @@ function setRider(on) {
   scene.add(bikeMesh);
   poseBike(bikeMesh, bike, false, 0.02);
 }
+// First person, on the bike and off it (a setting): the rider's own head and body are not drawn.
+const firstPerson = () => !!state.settings.firstPerson;
+const FP = { pitch: -0.42, fov: 88 };     // the first-person gaze below level (rad) and the view's height (degrees)
+window.fp = FP;                           // for poking at from the browser console
+function setHead(on) {
+  for (const m of bikeMesh.userData.hide || []) m.visible = on;
+  for (const m of bikeMesh.userData.sleeves || []) m.visible = !on;
+}
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
@@ -1383,9 +1391,22 @@ renderer.setAnimationLoop(now => {
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
   camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-3.5 * dt));
   const down = Math.max(0, -bike.pitch), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
-  camGoal.set(bike.x - cx * back, bike.y + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
-  camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
-  camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+  const fp = firstPerson();
+  setHead(!fp);
+  if (fp) {
+    // First person (a setting): from the rider's eyes, which ride on the body as it moves on the bike. The
+    // gaze is the chase camera's (where the bike is going, a little into the corner, the right stick looks
+    // round), tipped with the slope, a little down the trail, and rolled with part of the lean.
+    bikeMesh.updateMatrixWorld(true);
+    bikeMesh.userData.eye.getWorldPosition(camera.position);
+    const pitch = Math.max(-0.5, Math.min(0.4, bike.pitch * 0.8 + FP.pitch + camTilt * 0.6)), d = Math.cos(pitch);
+    camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
+    camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
+  } else {
+    camGoal.set(bike.x - cx * back, bike.y + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
+    camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
+    camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+  }
   camera.position.y -= camKick;                      // a landing knocks the camera down for a moment
   // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
   const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
@@ -1395,7 +1416,7 @@ renderer.setAnimationLoop(now => {
     if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
   }
   camKick *= Math.exp(-9 * dt);
-  camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
+  if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 
@@ -1411,7 +1432,7 @@ renderer.setAnimationLoop(now => {
   skyNow(dt, going);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
-  camera.fov += (58 + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed
+  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
   camera.updateProjectionMatrix();
   if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
