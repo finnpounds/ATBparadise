@@ -9,7 +9,7 @@ const BASE = 320;                      // the camera's far end that the sizes be
 
 // Light from the sky, added to three's own shaders for everything drawn with fog (the world; the parts screen,
 // tile pictures and gallery have no fog, so they are untouched):
-// - Cloud shadows: soft patches of shade, mostly 80-200 m across, drifting over the land with the wind. Inside
+// - Cloud shadows: soft patches of shade, mostly 80-200 m across, drifting downwind over the land (wind.js). Inside
 //   one the sun drops to about 40% and the cool sky light is left, as on a day of fair-weather clouds.
 // - The haze is lit by the sun: looking toward it, the far land and the horizon glow warm (gold to orange at
 //   sunset); looking away they stay blue. The sky dome uses the same sum, so land and sky meet without a seam.
@@ -245,23 +245,25 @@ void main() {
   const ZENITH_DAY = new THREE.Color(0x4a88cc), ZENITH_NIGHT = new THREE.Color(0x02040b), ZENITH_DUSK = new THREE.Color(0x48508e), ZENITH_RAIN = new THREE.Color(0x6e787f);
   const GLOW_DAY = new THREE.Color(0.2, 0.17, 0.1), GLOW_DUSK = new THREE.Color(0.95, 0.4, 0.1);
   const BLUE_GREY = new THREE.Color(0x8e9cb0), WHITE = new THREE.Color(0xffffff), PINK = new THREE.Color(0xffa07a);
-  const sunCol = c(), wind = new THREE.Vector2(2.4, 1.3);
+  const sunCol = c();
   return {
     // camera: where the sky is drawn round; sunDir, moonDir: unit vectors toward each; day 0 to 1 (night 0);
     // dusk 0 to 1 near sunrise and sunset; shower 0 to 1; horizon: the sky's colour at the horizon (the fog's);
     // light: the colour times the strength of the sun (or moon) lighting the land.
-    update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon, light }) {
+    // wind: m/s over open ground, blowing: [x, z] the way it blows (wind.js).
+    update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon, light, wind = 2, blowing = [1, 0] }) {
       const night = 1 - day, R = BASE * 0.92, clear = 1 - shower;
       group.position.copy(camera.position);
       group.scale.setScalar(camera.far / BASE);
-      drift.rotation.y += dt * 0.004;
+      drift.rotation.y += dt * 0.0012 * (1 + wind);      // the clouds go round faster on a blowy day
       // The sky and the haze
       domeU.horizon.value.copy(horizon);
       domeU.zenith.value.copy(ZENITH_NIGHT).lerp(ZENITH_DAY, day).lerp(ZENITH_DUSK, dusk * 0.55).lerp(ZENITH_RAIN.clone().lerp(ZENITH_NIGHT, night * 0.9), shower * 0.85);
       LIGHT.wlSun.value.copy(sunDir);
       LIGHT.wlGlow.value.copy(GLOW_DAY).multiplyScalar(day).lerp(GLOW_DUSK, Math.min(1, dusk * 1.2)).multiplyScalar(clear * Math.min(1, Math.max(0, sunDir.y + 0.25) / 0.25));
       // Cloud shadows: none at night or under the rain's grey (the sun is already gone)
-      LIGHT.wlCloud.value.x -= wind.x * dt; LIGHT.wlCloud.value.y -= wind.y * dt;
+      const aloft = 1 + 1.5 * wind;                      // the shadows run downwind, faster than the breeze at the ground
+      LIGHT.wlCloud.value.x -= blowing[0] * aloft * dt; LIGHT.wlCloud.value.y -= blowing[1] * aloft * dt;
       LIGHT.wlCloud.value.z = 0.53;                 // about 30% of the land in shade
       LIGHT.wlCloud.value.w = 0.6 * day * day * clear;
       stars.visible = night > 0.05;
