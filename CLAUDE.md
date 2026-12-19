@@ -176,8 +176,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   with lumens to the 0.45 power; a dynamo lights only while moving. `window.headlamp` for poking at it.
 - Beer and cigarettes (Finn, 2026-12-18: "smoking cigarettes makes you more dialed at the mini games... beers give you more points
   for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at every workshop
-  (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: "A break by the trail", which also holds coffee; start
-  cards hold up to three options, the third on 3 or Square) or from the saddlebag list, and a smoke is offered on the range, tee and
+  (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: the "Off the bike" card, which also holds coffee; start
+  cards with up to three options put them on Space/1, 2, 3 or Cross, Triangle, Square; more than three are a list, d-pad or W S to move, Cross or Space picks) or from the saddlebag list, and a smoke is offered on the range, tee and
   mini golf cards. A beer (`state.buzz`, 4 min a can, up to 10) doubles every trick's caps and makes the aim wobble (x1.6); a cigarette
   (`state.steady`, 5 min) halves the slingshot drift and disc scatter and slows the mini golf meter, and takes 20% of the sprint reserve
   (`state.lungs`, up to half, back over 5 min of riding each; `b.lungs` in physics.js). Timers run only while riding. Skids now pay a cap
@@ -275,8 +275,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   2x front derailleurs (small `capacity`). Headset (Cockpit tab) matches the steerer; chainring bolts and crank caps (Drivetrain
   tab; caps match the crank's `spindle`) are looks only.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
-  6 m/s), or stopped with a camp stove opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
-  Space/1 or Cross, 2 or Triangle; Esc or Circle closes it). The range offers practice (five cans now, no clock) or the biathlon race.
+  6 m/s), or stopped anywhere else opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
+  Space/1 or Cross, 2 or Triangle; Esc or Circle closes it).
+  Hopping off anywhere (Finn, 2026-12-19: "hop off the bike and choose from your discs or guns... throw or shoot... same with kendama"):
+  stopped away from any game, the card is "Off the bike": throw a disc, set up some cans and shoot, play kendama, then coffee, a beer
+  or a smoke. With more than one disc, or slingshot or gun, a second card picks which (it becomes the one in hand). A disc is thrown
+  from beside the bike as in disc golf, for as long as you like (`mode.field`): each throw says how far, and the longest with each
+  disc is kept (`state.fieldBest`). Cans: `setUpCans` in venues.js stakes two to four targets out, the nearest at 10 m, straight ahead
+  or swung round to open ground, never towards a shopkeeper or a dominoes player, and only where every slingshot and gun can hit each
+  with its mark (check.mjs: room at most trail corners on every map); they stand back up each time all are down, with no count of shots.
+  Kendama is played where you stand (you carry one); goals and bests are the same as at the bench.
+  Empties and litter (Finn, 2026-12-19: "when you have beer cans, you should be able to set them up in the forest and shoot them... pick
+  up cans and stuff, and that gives you points"): a beer drunk leaves an empty can in the bag (`state.empties`, in `drink()`), and with
+  any empties the cans you set up are your beer cans (they go back in the bag). `LITTER` in world.js: 60 cans, bottles and wrappers per
+  map just off the trails (own dice, appended last); ride or walk over one under 5 m/s to pick it up (`state.litter`): a cap every
+  fifth, 10 more for the lot, and a picked-up beer can is another empty. Shown on the minimap within 40 m; counted on the Book tab. The range offers practice (five cans now, no clock) or the biathlon race.
   Shooting (Finn, 2026-12-17: "make the can shooting better") is first person with a reticle. The five targets stand on posts at
   10, 14, 18, 24 and 30 m (2026-12-18, "have the targets be at different distances"): cans, a paint tin, steel plates that ring
   (`LAYOUTS`/`TARGETS` in venues.js; RANGE.cans are target centres). The slingshot is sighted in at 10 m (`sightIn`) and the reticle
