@@ -518,6 +518,21 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const coldSet = withPart({ ...STOCK, cold: { [STOCK.frame]: 126 } }, 'hubs', 'shimano-deore-freewheel-hub');
   console.log(`  a 130 mm hub in the 135 mm Karakoram goes in: "${sprung}"; cold-set to 126 mm, the frame takes the freewheel hub (${coldSet.hubs === 'shimano-deore-freewheel-hub' ? 'yes' : 'no'})`);
   expect(sprung && coldSet.hubs === 'shimano-deore-freewheel-hub', 'hub spacing: a 5 mm difference should go in with a note, and a cold-set frame should take the hub');
+  // 650b conversions and the framebuilder (Finn, 2026-12-19): a 26" frame on 650b wheels takes tyres up to 43 mm; cantilevers
+  // reach (a little weaker), V-brakes need the posts moved; brazed disc tabs let a rim-brake frame take discs.
+  {
+    const conv = normalise({ ...STOCK, wheel: '650b' }), cp = resolve(conv);
+    const vOn = normalise({ ...conv, brakes: 'shimano-xtr-m950-v' }), vPosts = normalise({ ...conv, brakes: 'shimano-xtr-m950-v', mods: { [STOCK.frame]: { posts: true } } });
+    const vBack = normalise({ ...vPosts, wheel: undefined }), disc = normalise({ ...STOCK, brakes: 'avid-bb7-mtb', mods: { [STOCK.frame]: { disc: true } } });
+    const weak = gearing(cp).brake < gearing(resolve(STOCK)).brake;
+    console.log(`  650b conversion of the Karakoram: ${cp.rims.brand} ${cp.rims.name}, ${cp.tyres.size}, ${cp.brakes.name}${weak ? ' (cantis set high: weaker)' : ''}; V-brakes ${vOn.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}, with the posts moved ${vPosts.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}, back on 26" ${vBack.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}; brazed tabs take ${disc.brakes} with ${disc.hubs} and ${disc.rotors}`);
+    expect(cp.frame.wheel === '650b' && cp.rims.sizes.includes('650b') && cp.tyres.fit['650b'] && cp.tyres.fit['650b'][1] <= 43, '650b conversion: 650b rim and a tyre that clears');
+    expect(why('tyres', part('tyres', 'panaracer-gravelking-sk'), conv), '650b conversion: a 48 mm tyre should not clear a 26" frame');
+    expect(weak && vOn.brakes !== 'shimano-xtr-m950-v' && vPosts.brakes === 'shimano-xtr-m950-v' && vBack.brakes !== 'shimano-xtr-m950-v', '650b conversion: brake reach rules');
+    expect(disc.brakes === 'avid-bb7-mtb' && part('hubs', disc.hubs).disc && disc.rotors !== 'none', 'brazed disc tabs: disc brakes with a disc hub and rotor');
+    expect(!normalise({ ...STOCK, frame: 'crust-romanceur', wheel: '650b' }).wheel && normalise({ ...STOCK, frame: 'surly-ogre', wheel: '650b' }).rims !== undefined, 'only 26" frames convert');
+    expect(world.WORKSHOPS.filter(w => w.kind === 'frames').length === 1 && world.WORKSHOPS.at(-1).kind === 'frames', 'one framebuilder, last of the workshops');
+  }
   const swap = withPart(STOCK, 'rims', 'ritchey-vantage-comp', (s, id) => s !== 'hubs' || id === 'shimano-fh-m950');
   expect(swap.rims === 'ritchey-vantage-comp' && holesOf(part('rims', swap.rims), part('hubs', swap.hubs)), 'a new rim should keep a hub it fits');
 
@@ -1566,7 +1581,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     boxes += g.length; g.forEach(o => seen.add(o.id));
   }
   console.log(`\nCo-op and bike shop: ${WORKSHOPS[0].name} sells old parts (${shelf(0, empty()).map(o => `${part(o).year ?? 'undated'} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...); ${WORKSHOPS[shopNo].name} sells new (${shelf(shopNo, empty()).map(o => `${part(o).year} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...) and ${seen.size} groupsets over 12 restocks (${groupsets(shopNo, empty()).map(o => `${o.id} ${o.price}c`).join(', ')}).`);
-  expect(coopOk && shopOk && shopNo === WORKSHOPS.length - 1, 'the co-op or the bike shop stocks the wrong parts');
+  expect(coopOk && shopOk && shopNo === WORKSHOPS.length - 2, 'the co-op or the bike shop stocks the wrong parts');   // the framebuilder comes after the shop
+  const framer = WORKSHOPS.length - 1, steel = shelf(framer, empty());
+  console.log(`Framebuilder: ${WORKSHOPS[framer].name}, ${Math.round(Math.hypot(WORKSHOPS[framer].x - WORKSHOPS[0].x, WORKSHOPS[framer].z - WORKSHOPS[0].z))} m from the co-op, by ${world.trailAt(WORKSHOPS[framer].x, WORKSHOPS[framer].z) || 'an unnamed path'}; shelf: ${steel.map(o => `${o.id} ${o.price}c`).join(', ')}`);
+  expect(WORKSHOPS[framer].kind === 'frames' && steel.length && steel.every(o => o.slot === 'frame' && part(o).metal === 'steel'), 'the framebuilder sells steel frames');
 }
 
 // Your garage, the people who want bikes, the story, the challenges and the alleycat (2026-12-18).

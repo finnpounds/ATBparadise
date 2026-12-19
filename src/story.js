@@ -161,7 +161,8 @@ export function record(s, what, value) {
 export const CHECK = 14;             // metres from a checkpoint's workshop that count as there
 export function planAlleycat(s, roll = Math.random) {
   const far = i => Math.hypot(WORKSHOPS[i].x - coop.x, WORKSHOPS[i].z - coop.z);
-  const pool = WORKSHOPS.map((w, i) => i).filter(i => i > 0 && i !== SHOP).sort((a, b) => far(a) - far(b)).slice(0, 6);
+  // The sheds only: not the co-op, the bike shop or the framebuilder, which are all in town.
+  const pool = WORKSHOPS.map((w, i) => i).filter(i => !WORKSHOPS[i].kind).sort((a, b) => far(a) - far(b)).slice(0, 6);
   while (pool.length > 4) pool.splice(Math.floor(roll() * pool.length), 1);
   return { stops: pool, got: [], t: 0, par: Math.round(tour(pool) / 4 + 60) };
 }
