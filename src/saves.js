@@ -16,7 +16,7 @@ export const riderKey = suffix => 'altbike.rider' + suffix;
 // A new field in the save that belongs to the bike, the parts or the rider (not to a place on one map) must be added here,
 // or it stays behind on the map where it was written.
 export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'year', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
-  'beans', 'beers', 'smokes', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'papers', 'wall', 'weather',
+  'beans', 'beers', 'smokes', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'bin', 'papers', 'wall', 'weather',
   'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide', 'tools',
   'toolkit', 'trouble', 'troubleAt', 'tubeless', 'helped', 'fixed', 'camp', 'rested',   // camp: the overnighters' kit and nights (campsite keys carry their map)
   'guide', 'photoLook', 'photos', 'fishing',   // photo.js: the field guide, the film look last used, pictures taken; fishing

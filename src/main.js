@@ -16,7 +16,7 @@ import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { tick as storyTick, current as storyNow, record, alleycatFrame, ALLEYCAT_PAY, CHECK } from './story.js';
-import { worth, sell as sellBike, hang } from './garage.js';
+import { worth, sell as sellBike, hang, binned } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
@@ -471,6 +471,70 @@ function buildYard(i) {
   scene.add(g);
   return { keeper };
 }
+// Your shed yard, along the garage's front wall (world.GARAGE.shed): a workbench with a vise and a pegboard, milk crates
+// holding what is in the parts bin, a repair stand with the bike you stored last, a couch, a cooler and a fire drum, and
+// string lights under the eaves that glow from dusk. Built as the rider nears, and again when the bin or the garage changes.
+let shed = null;
+function buildShed() {
+  const G = world.GARAGE, S = G.shed, g = new THREE.Group(), [fx, fz] = G.face, along = Math.atan2(fz, -fx), out = Math.atan2(fx, fz);
+  const mat = c => new THREE.MeshLambertMaterial({ color: c });
+  const box = (w, h, d, c, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const place = ([x, z], turn, lift = 0) => { const p = new THREE.Group(); p.position.set(x, world.height(x, z) + lift, z); p.rotation.y = turn; g.add(p); return p; };
+  // The workbench: a top on four legs, a shelf under, a vise at one end, a pegboard of tools on the wall behind (x runs along the wall).
+  const bench = place(S.bench, out);
+  box(2, 0.06, 0.62, 0x9b7448, 0, 0.9, 0, bench);
+  for (const [x, z] of [[-0.95, -0.26], [0.95, -0.26], [-0.95, 0.26], [0.95, 0.26]]) box(0.07, 0.9, 0.07, 0x6b4f33, x, 0.45, z, bench);
+  box(1.9, 0.03, 0.55, 0x8a6a40, 0, 0.25, 0, bench);
+  box(0.16, 0.12, 0.14, 0x2f5d8a, 0.82, 0.99, 0.18, bench);
+  box(1.6, 0.8, 0.02, 0xb58d5a, 0, 1.45, -0.3, bench);                                   // pegboard
+  for (let k = 0; k < 7; k++) box(0.03, 0.18 + (k % 3) * 0.06, 0.02, [0xd23b2a, 0x9ca3af, 0x2f5d8a, 0xe8b53a][k % 4], -0.66 + k * 0.22, 1.42, -0.28, bench);
+  box(0.3, 0.12, 0.2, 0xd23b2a, -0.6, 0.99, 0.05, bench);                                // a toolbox
+  // The parts bin: milk crates, the binned parts in and on them.
+  const crates = place(S.crates, out), inBin = binned(state);
+  [[-0.2, 0.17], [0.2, 0.17], [0, 0.51]].forEach(([x, y], k) => box(0.36, 0.32, 0.36, [0x2f6fa8, 0xd23b2a, 0x2f6fa8][k], x, y, 0, crates));
+  inBin.slice(-4).forEach(([slot, id], k) => {
+    const m = buildItem(slot, PARTS[slot].find(q => q.id === id) ?? {});
+    m.scale.setScalar(0.45);
+    m.position.set([-0.2, 0.2, 0, -0.05][k], [0.36, 0.36, 0.69, 0.75][k], [0, 0, 0, 0.05][k]);
+    crates.add(m);
+  });
+  // The repair stand, with the bike you stored last (if any) up in it.
+  const stand = place(S.stand, along), kept = state.garage?.at(-1);
+  stand.add(buildStand());
+  if (kept) { const b = buildBike(kept.build, { rider: false }); b.position.y = CLAMP.y; stand.add(b); }
+  // The couch, facing out to the fire drum, a cooler at its end.
+  const couch = place(S.couch, out);
+  box(1.8, 0.4, 0.8, 0x6b7a4a, 0, 0.2, 0, couch);
+  box(1.8, 0.5, 0.2, 0x5d6b40, 0, 0.62, -0.32, couch);
+  for (const x of [-0.95, 0.95]) box(0.2, 0.55, 0.8, 0x5d6b40, x, 0.3, 0, couch);
+  const cooler = place(S.cooler, out);
+  box(0.55, 0.36, 0.36, 0x2e7dd1, 0, 0.18, 0, cooler); box(0.57, 0.06, 0.38, 0xf1f1f1, 0, 0.39, 0, cooler);
+  const drum = place(S.drum, 0);
+  const steel = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.8, 14, 1, true), mat(0x5a3b2a));
+  steel.material.side = THREE.DoubleSide; steel.position.y = 0.4; drum.add(steel);
+  // String lights: two sagging runs under the eaves, bulbs that glow after dark.
+  const bulbs = new THREE.MeshBasicMaterial({ color: 0x55504a });   // no light of their own: a point light would cost every material in the scene
+  const y0 = world.height(G.door[0], G.door[1]) + 2.6;
+  for (let k = 0; k <= 20; k++) {
+    const u = k / 20, a = -4.6 + 9.2 * u, sag = 0.35 * Math.sin((u * 2 % 1) * Math.PI), [x, z] = S.at(a, 0.25);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), bulbs);
+    b.position.set(x, y0 - sag, z); g.add(b);
+  }
+  g.traverse(o => { o.updateMatrix?.(); o.matrixAutoUpdate = false; });
+  scene.add(g);
+  return { g, bulbs, key: shedKey() };
+}
+const shedKey = () => `${binned(state).length}|${state.garage?.length ?? 0}|${state.garage?.at(-1)?.name ?? ''}`;
+function updateShed() {
+  const far = Math.hypot(world.GARAGE.x - bike.x, world.GARAGE.z - bike.z);
+  if (far > 200) return;
+  if (shed && shed.key !== shedKey()) { scene.remove(shed.g); shed.g.traverse(o => { o.geometry?.dispose(); }); shed = null; }
+  if (!shed && far < 160) shed = buildShed();
+  if (!shed) return;
+  const glow = Math.max(0, Math.min(1, (0.75 - daylight().day) / 0.4));
+  shed.bulbs.color.setRGB(0.33 + 0.67 * glow, 0.31 + 0.55 * glow, 0.29 + 0.2 * glow);
+}
+
 // The workshop whose shopkeeper is within talking distance, or -1.
 const talkTo = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.keeper[0] - bike.x, w.keeper[1] - bike.z) < 4.5);
 // People by the trails (people.js), each beside a parked bike, built as the rider nears, as the yards are. Someone you
@@ -1603,7 +1667,11 @@ function doAction() {
   const by = callable();
   if (by) return hangOut(by);
   if (state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5) return fixMenu();
-  if (nearGarage()) return openParts('garage');
+  if (nearGarage()) return activities.menu('Your shed', [
+    { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
+    { label: 'Sit on the couch', note: 'By the fire drum: a beer, or coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
+    { label: 'Off the bike', note: 'Throw a disc, shoot some cans, kendama, a smoke', go: () => activities.action() },
+  ]);
   if (liftHere() >= 0) return rideLift(liftHere());
   if (atStation() && !sprint && !activities.racing()) return trainCard();
   if (sprint) { toast(`${sprint.s.name}: given up.`); declined = sprint.s; sprint = null; ghost.cancel(); return; }
@@ -1880,6 +1948,7 @@ renderer.setAnimationLoop(now => {
     save();
   });
 
+  updateShed();
   // Workshop yards appear as the rider nears; the shopkeeper turns to watch the bike go by.
   world.WORKSHOPS.forEach((w, i) => {
     const far = Math.hypot(w.x - bike.x, w.z - bike.z);
@@ -1927,7 +1996,7 @@ renderer.setAnimationLoop(now => {
   const by = talk < 0 && !folk && !downRider && !pal && callable();
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : mine ? `fix the ${mine}` : home ? 'open your garage' : lift >= 0 ? `ride the ${lifts[lift].name} up`
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? `ride the ${lifts[lift].name} up`
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
