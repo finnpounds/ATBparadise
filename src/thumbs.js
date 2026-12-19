@@ -37,13 +37,20 @@ function draw(key) {
   const box = new THREE.Box3();         // round what is shown only (a frame's hidden parts don't count)
   obj.updateMatrixWorld(true);
   obj.traverseVisible(o => { if (o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
-  const size = box.getSize(new THREE.Vector3()).length() || 0.3;
-  obj.position.sub(box.getCenter(new THREE.Vector3()));
+  const size = box.getSize(new THREE.Vector3()).length() || 0.3, centre = box.getCenter(new THREE.Vector3());
+  obj.position.sub(centre);
   scene.add(obj);
   camera.near = size / 20; camera.far = size * 20;
-  const view = VIEW[photo ? 'frame' : slot] ?? [-1.5, 0.6, 1.25];   // from the drive side, a little above
-  camera.position.set(...view.map(k => k * size * (FAR[photo ? 'frame' : slot] ?? 0.62)));
-  camera.lookAt(0, 0, 0);
+  const close = obj.userData.thumb;    // a part can ask for a close look at one spot (a tyre: its tread and name)
+  if (close) {
+    const at = new THREE.Vector3(...close.at).sub(centre);
+    camera.position.copy(at).add(new THREE.Vector3(...close.from));
+    camera.lookAt(at);
+  } else {
+    const view = VIEW[photo ? 'frame' : slot] ?? [-1.5, 0.6, 1.25];   // from the drive side, a little above
+    camera.position.set(...view.map(k => k * size * (FAR[photo ? 'frame' : slot] ?? 0.62)));
+    camera.lookAt(0, 0, 0);
+  }
   camera.updateProjectionMatrix();
   gl.render(scene, camera);
   gl.domElement.toBlob(blob => { done.set(key, URL.createObjectURL(blob)); ready.push(key); });
