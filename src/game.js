@@ -3,6 +3,7 @@
 import { freshGear } from './gear.js';
 import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
 import { MAP_ID } from './maps.js';
+import { note } from './provenance.js';
 
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
 // touches the real one. Each map has its own save (stashes and workshops are counted per map);
@@ -76,6 +77,8 @@ const fresh = () => ({
   tubeless: null,  // the wheels set up tubeless: { tyres, rims, kind: ready | ghetto, sealant: metres left }
   helped: 0,       // riders helped by the trail
   fixed: 0,        // your own breakdowns fixed by the trail
+  papers: {},      // each frame's papers, by id: { seed, how it came to you, date } (provenance.js makes its serial and history)
+  wall: [],        // the photo wall in your garage, oldest first: { id, build, name, caption, date, at (odometer) }
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
@@ -89,8 +92,10 @@ export const owns = (slot, id) => state.free || slot === 'paint' || id === 'none
 
 // Take a part into your parts, keeping the better copy if you already have one. A whole groupset
 // (slot 'drivetrain') unpacks into its crankset, derailleurs, cassette, chain and shifters. Each one
-// goes on the end of the recently acquired list (the last 30), unless remember is false.
-export function take(slot, id, condition, remember = true) {
+// goes on the end of the recently acquired list (the last 30), unless remember is false. A frame's papers are
+// drawn up the first time it comes to you; how says how it did ('found it by the water', 'bought it at ...').
+export function take(slot, id, condition, remember = true, how) {
+  if (slot === 'frame' && id !== 'none') note(state, id, how);
   const parts = slot === 'drivetrain' ? unpack(id) : { [slot]: id };
   for (const [s, part] of Object.entries(parts)) if (part !== 'none') {
     state.owned[s][part] = Math.max(state.owned[s][part] ?? 0, condition);
@@ -128,6 +133,9 @@ export function take(slot, id, condition, remember = true) {
   }
   state.build = normalise(state.build, owns);
   for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.owned[slot][state.build[slot]] = 0.5;
+  // Papers for frames that came before papers did (and for the first bike, in a new save).
+  for (const id of [...Object.keys(state.owned.frame), ...(state.garage ?? []).map(b => b.build.frame)])
+    note(state, id, id === STOCK.frame ? 'your old bike, the one you learned on. It has seen some winters' : undefined);
 }
 
 // How good the fitted part in each slot is, 0 to 1.
