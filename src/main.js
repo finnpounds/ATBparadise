@@ -29,6 +29,8 @@ import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
+import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
+import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './wind.js';
 import { stepWeather, rainHeavy, KINDS } from './weather.js';
@@ -165,6 +167,7 @@ const box = (w, h, d, color, x, y, z) => {
 // build at once, so tiles are made as the bike gets near and dropped behind it. Near tiles have 1 m
 // cells; far ones 4 m cells (a sixteenth of the triangles) and a skirt hanging 6 m down round the
 // edge, so where a coarse tile meets a fine one there is ground, not sky, in the crack.
+applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
 const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
@@ -235,6 +238,16 @@ function updateTiles(x, z) {
     const [tx, tz] = key.split(',').map(Number);
     if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > reach + 150) { scene.remove(tile); tile.geometry.dispose(); tile.children[0]?.geometry.dispose(); tiles.delete(key); }
   }
+}
+
+// Drops the tiles within r of (x, z), after the ground there has changed (trail work); updateTiles makes them again.
+function retile(x, z, r) {
+  for (const [key, tile] of tiles) {
+    const [tx, tz] = key.split(',').map(Number);
+    if (x + r < tx || x - r > tx + TILE || z + r < tz || z - r > tz + TILE) continue;
+    scene.remove(tile); tile.geometry.dispose(); tiles.delete(key);
+  }
+  updateTiles(bike.x, bike.z);
 }
 
 // Water: each pond and reservoir is a flat sheet in the shape of its real shoreline.
@@ -413,6 +426,27 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
   });
   paint.frustumCulled = false;
   scene.add(paint);
+}
+
+// Trail work: deadfall, mud holes and flagged jump spots (trailworkMesh.js).
+const trailWork = createTrailWorkMesh({ scene, state, retile });
+// The trail work to hand, if stopped or nearly by a job not yet done (and not busy off the bike).
+const trailJob = () => Math.hypot(bike.vx, bike.vz) < 3 && !activities.busy() ? jobHere(state, bike.x, bike.z) : null;
+function workHere(job) {
+  activities.work(job, hasTool(state, job.kind), {
+    progress: (j, share) => trailWork.progress(j, share),
+    finished(j) {
+      const pay = finishJob(state, j), J = JOBS[j.kind];
+      trailWork.finished(j);
+      if (j.kind === 'dig') {                   // back on the bike at the top of the run-in, to try it
+        const d = world.DIGS[j.i], back = d.len / 2 + 14;
+        park(d.x - Math.sin(d.angle) * back, d.z - Math.cos(d.angle) * back);
+        bike.heading = d.angle;
+      }
+      sound.pickup();
+      earn(pay, `${J.done}${j.trail ? ` on ${j.trail}` : ''}${j.kind === 'dig' ? '. Give it a go!' : '.'}`);
+    },
+  });
 }
 
 // Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
@@ -962,7 +996,7 @@ function mapMarks(full) {
       label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', label: full && `${world.SUMMITS[i].asl} m` });
-  marks.push(...activities.marks(full), ...critters.marks(full));
+  marks.push(...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full));
   for (const i of state.revealed) if (!state.found.includes(i)) {
     const s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
     marks.push({ x: s.x, z: s.z, color: '#' + r.color.toString(16).padStart(6, '0'), label: full && (r.caps ? `${r.name} stash` : 'Stash') });
@@ -1214,6 +1248,8 @@ function doAction() {
   if (atStation() && !sprint && !activities.racing()) return trainCard();
   if (sprint) { toast(`${sprint.s.name}: given up.`); declined = sprint.s; sprint = null; ghost.cancel(); return; }
   if (activities.giveUp()) return;
+  const job = trailJob();
+  if (job) return workHere(job);
   activities.action();
 }
 
@@ -1470,8 +1506,9 @@ renderer.setAnimationLoop(now => {
   stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
   const talk = talkTo(), stuck = stuckFor > 3, lift = talk < 0 ? liftHere() : -1, train = talk < 0 && lift < 0 && atStation();
   const folk = talk < 0 && nearFolk(), home = talk < 0 && !folk && nearGarage();
+  const job = talk < 0 && !folk && !home && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = talk >= 0 ? 'talk to the shopkeeper' : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}` : home ? 'open your garage' : lift >= 0 ? `ride the ${lifts[lift].name} up`
-    : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : activities.prompt();
+    : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
