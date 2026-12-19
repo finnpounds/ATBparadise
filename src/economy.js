@@ -153,6 +153,7 @@ export function groupsets(shop, state) {
 export const LIGHT_TIERS = { coop: 250, shed: 700, hidden: 1100, shop: Infinity };
 export const lightTier = shop => { const W = WORKSHOPS[shop]; return W.kind === 'coop' ? 'coop' : W.kind === 'shop' ? 'shop' : W.hidden ? 'hidden' : 'shed'; };
 export function lightRack(shop, state) {
+  if (WORKSHOPS[shop].kind === 'frames') return [];   // the framebuilder sells frames, not lights
   const tier = lightTier(shop), K = kindOf(shop), roll = dice(shop * 389 + restock(state) * 6007 + 11), out = [];
   const rack = PARTS.light.filter(p => p.id !== 'none' && p.lumens <= LIGHT_TIERS[tier] && (!K || K.fits(p)) && !(p.id in state.owned.light));
   for (let tries = 0; out.length < 2 && tries < 20 && rack.length; tries++) {

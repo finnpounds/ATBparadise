@@ -715,7 +715,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
         expect(lm <= LIGHT_TIERS[lightTier(i)] && o.price > 0, `${w.name} sells a light brighter than its tier`);
         brightest[w.name] = Math.max(brightest[w.name] ?? 0, lm);
       }
-      expect(lightRack(i, fresh).length === 2, `${w.name} has no lights on its rack`);
+      expect(lightRack(i, fresh).length === (w.kind === 'frames' ? 0 : 2), `${w.name} has no lights on its rack`);   // the framebuilder sells none
     });
     console.log(`Light racks (brightest over 12 restocks): ${Object.entries(brightest).map(([n, lm]) => `${n} ${lm}`).join(', ')}.`);
     expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'helmet', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
