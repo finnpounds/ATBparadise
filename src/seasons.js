@@ -11,7 +11,14 @@
 // October (the game always looked like that); November is bare oaks hanging on to brown leaves; snow
 // comes in December and stays, and the ponds freeze over by the new year.
 
-export const MONTH_MINUTES = 24;        // real minutes of play in a month
+export const MONTH_MINUTES = 24;        // real minutes of play in a month before the speeds could be set (kept for old callers)
+// How fast the clock and the year go (Finn, 2026-12-19: sliders for "the lengths of seasons and the lengths of days ... maybe
+// 2 days per month"): a day of DAY_MINUTES real minutes (state.settings.dayMinutes), a month of MONTH_DAYS days (settings.monthDays).
+// A third of a day a month is a season a day. The land still changes a quarter month at a time, so even then it eases over.
+export const DAY_MINUTES = [6, 12, 24, 48, 96], MONTH_DAYS = [1 / 3, 1 / 2, 1, 2, 4, 8, 30];
+export const dayMinutes = settings => settings?.dayMinutes ?? 24;
+export const monthMinutes = settings => dayMinutes(settings) * (settings?.monthDays ?? 2);
+export const monthDaysName = d => d < 0.4 ? 'a season a day' : d < 0.6 ? 'half a day a month' : d === 1 ? 'a day a month' : `${d} days a month`;
 export const MONTHS = ['March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February'];
 export const SEASON_OF = ['spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter', 'winter', 'winter'];
 export const START = 7.5;               // a new save starts in mid-October, as the game has always looked
