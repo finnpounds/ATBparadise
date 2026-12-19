@@ -4,6 +4,7 @@ import { freshGear } from './gear.js';
 import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
 import { MAP_ID } from './maps.js';
 import { kitOf } from './apparel.js';
+import { note } from './provenance.js';
 
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
 // touches the real one. Each map has its own save (stashes and workshops are counted per map);
@@ -26,6 +27,8 @@ const fresh = () => ({
   golds: [],       // sprints finished inside the par time
   summits: [],     // summits reached, by index
   plates: [],      // race plates taken off the trees, by index (world.PLATES)
+  litter: [],      // litter picked up off the trails, by index (world.LITTER)
+  empties: 0,      // empty beer cans in the bag: from beers drunk and cans picked up; set up as targets off the bike
   waypoint: null,  // { x, z } set on the full map
   settings: { rumble: true, volume: 0.6, view: 'normal', ragdoll: false, daynight: false, discLine: false },   // view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle; discLine: disc golf's far view with the flight line, instead of the close view with a target
   clock: 9,        // the time of day, in hours, when day and night is on (main.js)
@@ -67,11 +70,14 @@ const fresh = () => ({
   sold: {},        // bikes sold to people by the trails, by person id: { name, build }
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
   alleycat: null,  // { won, rode, best (s), spare (s) }
-  weather: { wet: 0, raining: false, next: 480 },
+  weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
+  wind: null,      // the breeze over the map (wind.js): where it is from, how hard, where it is heading; made on first ride
+  papers: {},      // each frame's papers, by id: { seed, how it came to you, date } (provenance.js makes its serial and history)
+  wall: [],        // the photo wall in your garage, oldest first: { id, build, name, caption, date, at (odometer) }
   kit: null,       // what the rider wears, by apparel.js KIT slot (filled in by kitOf)
   closet: null,    // clothes owned, by id (apparel.js CLOTHES)
   look: null,      // the rider: { skin, hair, hairColor, beard, height in cm }
-  dirt: 0,         // how muddy the clothes are, 0 to 1; a wash at a workshop cleans them   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
+  dirt: 0,         // how muddy the clothes are, 0 to 1; a wash at a workshop cleans them
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
@@ -85,8 +91,10 @@ export const owns = (slot, id) => state.free || slot === 'paint' || id === 'none
 
 // Take a part into your parts, keeping the better copy if you already have one. A whole groupset
 // (slot 'drivetrain') unpacks into its crankset, derailleurs, cassette, chain and shifters. Each one
-// goes on the end of the recently acquired list (the last 30), unless remember is false.
-export function take(slot, id, condition, remember = true) {
+// goes on the end of the recently acquired list (the last 30), unless remember is false. A frame's papers are
+// drawn up the first time it comes to you; how says how it did ('found it by the water', 'bought it at ...').
+export function take(slot, id, condition, remember = true, how) {
+  if (slot === 'frame' && id !== 'none') note(state, id, how);
   const parts = slot === 'drivetrain' ? unpack(id) : { [slot]: id };
   for (const [s, part] of Object.entries(parts)) if (part !== 'none') {
     state.owned[s][part] = Math.max(state.owned[s][part] ?? 0, condition);
@@ -124,6 +132,9 @@ export function take(slot, id, condition, remember = true) {
   }
   state.build = normalise(state.build, owns);
   for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.owned[slot][state.build[slot]] = 0.5;
+  // Papers for frames that came before papers did (and for the first bike, in a new save).
+  for (const id of [...Object.keys(state.owned.frame), ...(state.garage ?? []).map(b => b.build.frame)])
+    note(state, id, id === STOCK.frame ? 'your old bike, the one you learned on. It has seen some winters' : undefined);
   kitOf(state);    // clothes and looks, for saves from before them
 }
 

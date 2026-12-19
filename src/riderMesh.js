@@ -211,6 +211,14 @@ export function dressRider(bike, L, who, pedal, k) {
   if (hatItem) { const h = hat(hatItem, headR, cloth(hatItem), cloth(hatItem, true)); if (look.hair === 'afro' && hatItem.kind !== 'bandana') h.position.y = headR * 0.4; face.add(h); }
   if (glass) face.add(glasses(glass, headR, cloth(glass), cloth(glass, true)));
 
+  // First person (main.js) hides all of this and shows short sleeves at the shoulders instead, so the arms don't end
+  // in open tubes at the edge of the view; the eye is a helmet camera, up and back from the head.
+  const hide = [...body.children];
+  const sleeves = [-1, 1].map(s => { const m = ball(body, top.kind === 'tank' ? skin : topM, 0.058 * k, v(s * L.shoulder[0], L.shoulder[1], L.shoulder[2])); m.visible = false; return m; });
+  const eye = new THREE.Object3D();
+  eye.position.copy(head).add(v(0, 0.2, -0.4));
+  body.add(eye);
+
   // Carried things.
   const carry = item('carry');
   if (carry?.kind === 'hippack') {
@@ -266,7 +274,8 @@ export function dressRider(bike, L, who, pedal, k) {
     bike.add(L.shoe);
     return L;
   });
-  return { body, limbs, dyed, lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
+  hide.push(...body.children.filter(c => !hide.includes(c) && !sleeves.includes(c) && c !== eye));   // the carried things too
+  return { body, limbs, dyed, hide, sleeves, eye, lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
 }
 
 // Put a bone's pieces between a and b.
