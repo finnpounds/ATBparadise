@@ -1210,6 +1210,21 @@ console.log('\nHandling:');
   run(d, { pedal: 1, brake: 0, steer: 0 }, 1, dw);
   console.log(`  slack chain off a 1.2 m drop: off for ${off.toFixed(1)} s; pedalling 1 s meanwhile ${v0.toFixed(1)} -> ${kmh(d).toFixed(1)} km/h`);
   expect(off > 1 && kmh(d) <= v0, 'a slack chain should come off on a hard landing and give no drive while it is off');
+  // Brakeless (Finn, 2026-12-19): only on a fixed gear, with no levers. The rear brake input pedals, the front pushes back; pushed
+  // back hard it skids, but only once the pedals have come round level. At a stop, pushing back pedals it backwards.
+  const bl = normalise(PRESETS['Brakeless fixie']), blT = tuneFor(bl);
+  const freed = normalise({ ...bl, cassette: 'white-industries-eno-freewheel-18' });
+  expect(bl.brakes === 'none' && bl.levers === 'none' && blT.brakeless && why('brakes', part('brakes', 'none'), STOCK) && why('levers', part('levers', 'none'), STOCK)
+    && freed.brakes !== 'none' && freed.levers !== 'none', 'no brakes should go only on a fixed gear, with no levers, and a freewheel should bring brakes back');
+  const blStop = (() => { const [b, w] = go(blT, 'road', 30); let t = 0; while (b.vz > 0.05 && t < 30) { stepBike(b, { pedal: 0, brake: 0, front: 0.6, steer: 0 }, DT, w); t += DT; } return b.z; })();
+  const blGo = (() => { const [b, w] = go(blT, 'road', 0); run(b, { pedal: 0, brake: 0, rear: 1, steer: 0 }, 6, w); return kmh(b); })();
+  const lockAt = (() => { const [b, w] = go(blT, 'road', 20); b.crank = 0; let t = 0; while (!b.skidLock && t < 2) { stepBike(b, { pedal: 0, brake: 0, front: 1, steer: 0 }, DT, w); t += DT; }
+    const level = Math.abs(Math.cos(b.crank)); run(b, { pedal: 0, brake: 0, front: 1, steer: 0 }, 0.3, w); return [t, level, b.skid]; })();
+  const blBack = (() => { const [b, w] = go(blT, 'road', 0); run(b, { pedal: 0, brake: 0, front: 0.5, steer: 0 }, 2, w); return b.vz * 3.6; })();
+  console.log(`  Brakeless fixie (${blT.rings[0]}×${blT.cogs[0]}): back-pressure (60% L2) stops from 30 km/h in ${blStop.toFixed(1)} m; R2 alone pedals it to ${blGo.toFixed(0)} km/h in 6 s;`
+    + ` L2 slammed with the pedals up and down locks after ${(lockAt[0] * 1000).toFixed(0)} ms, cranks ${(90 - Math.acos(Math.min(1, lockAt[1])) * 57.3).toFixed(0)}° off level, ${lockAt[2] ? 'skidding' : 'not skidding'}; half L2 at a stop rolls it ${blBack.toFixed(1)} km/h`);
+  expect(blStop < 30 && blGo > 15 && lockAt[0] > 0.03 && lockAt[0] < 0.5 && lockAt[1] < 0.27 && lockAt[2] && blBack < -2,
+    'a brakeless fixie should slow on back-pressure, pedal on the rear button, skid only with level pedals, and back-pedal from a stop');
 }
   // Weight transfer: down a 15% slope the rear brake stops less and locks with a lighter pull.
   const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => -z * slope });
