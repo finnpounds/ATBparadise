@@ -623,6 +623,18 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const [s, l] = [short, long].map(b => ({ quick: tuneFor(b).quick, lean: layout(resolve(b)).lean, hand: layout(resolve(b)).hand[2] }));
   console.log(`  50 mm stem vs 90 mm on a Karate Monkey: steering ${s.quick.toFixed(2)} vs ${l.quick.toFixed(2)}, grips ${((l.hand - s.hand) * 1000).toFixed(0)} mm further back, back ${s.lean}° vs ${l.lean}° from upright`);
   expect(s.quick > l.quick && s.hand < l.hand - 0.03, 'stem length does not change the reach and steering');
+}
+{ // Each frame rides its own way (2026-12-19): flex, weight, manners at speed and climbing, and the test loop that compares two.
+  const { testLoop, LOOP } = await import('./src/tune.js');
+  const on = f => ({ ...STOCK, frame: f }), steel = on('gt-karakoram-92'), alu = on('klein-attitude-91'), riv = on('rivendell-atlantis');
+  const [a, b, c] = [steel, alu, riv].map(x => testLoop(x)), [ts, ta] = [steel, alu].map(x => tuneFor(x));
+  console.log(`Test loop, Karakoram / Klein Attitude / Atlantis: ` + LOOP.map(L => `${L.name.toLowerCase()} ${[a, b, c].map(r => r[L.id].t.toFixed(2)).join('/')} s`).join(', '));
+  console.log(`  flex ${ts.flex.toFixed(2)} vs ${ta.flex.toFixed(2)}, frame ${ts.frameKg.toFixed(1)} vs ${ta.frameKg.toFixed(1)} kg, descent shake ${a.descent.shake.toFixed(2)} vs ${b.descent.shake.toFixed(2)}`);
+  expect(ta.flex < ts.flex && ta.frameKg < ts.frameKg, 'an aluminium frame is not stiffer and lighter than steel');
+  expect(b.sprint.t < a.sprint.t && b.climb.t < a.climb.t, 'a stiff, light frame does not sprint and climb quicker');
+  expect(b.descent.shake > a.descent.shake, 'a stiff frame does not shake the rider more than springy steel');
+  expect(c.flick.t < a.flick.t - 0.03, 'a quick-steering frame does not flick over sooner than a calm one');
+  expect(LOOP.every(L => [a, b, c].every(r => r[L.id].t > 0.1 && r[L.id].t < 80)), 'a test loop section was not finished');
   expect(normalise(PRESETS['Freewheel klunker']).stem === 'tioga-t-bone' && normalise({ ...STOCK, frame: 'ross-mt-hood-85' }).stem === 'kalloy-quill-1', 'a 1" frame should get a 1" quill');
 }
 

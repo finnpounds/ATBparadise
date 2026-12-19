@@ -189,6 +189,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   turn comes from the bars grows with the frame's `quick` (0.5 x quick^1.2, at most 0.7), so a steep, low-trail frame answers the
   bars at once and a slack, long one waits for the lean. Finn's direction for handling: chill Grant Petersen hillibike riding, each
   old bike handling its own way, "immaculate handling that just is fun and intuitive is maybe the cornerstone of the game".
+- Each frame's own feel (Finn, 2026-12-19: "Tune every frame so it rides differently: steering quickness, flex, how it climbs. Then
+  add a test ride loop where you can compare two bikes back to back"). Besides `quick` and `lift`, tune.js gives every frame `flex`
+  (steel 1, titanium 0.75, aluminium 0.3, over fat²: a fat Klein is 0.09), `frameKg` (steel 2.3 × fat^0.6, aluminium 1.7, titanium 1.5)
+  and `mass` (on a 90 kg rider and bike), `nervous` (a quick front, darty at speed over rough ground) and `wander` (short stays and a
+  slack seat angle: the front goes light on steep seated climbs), and `bite` (short stays dig the back tyre in climbing). physics.js: a
+  flexy frame loses 5% of a standing stomp (1.5% seated), drive is over `mass`, stiff frames pass on more chatter (`soft`), and two small
+  pushes on the lean, made from the distance ridden (no dice), give the dartiness and the climbing wander. The Klein sprints 200 m about
+  0.3 s quicker than the Karakoram and shakes you about a third more. The parts screen says it in words (`feelOf`: Frame, At speed,
+  Climbing). The test loop (`testLoop`, `LOOP` in tune.js) rides a build round five sections on the physics (a 200 m standing sprint, a
+  flick from full lean to full lean at 20 km/h, 150 m of 12% seated, 300 m of rough 8% descent coasting, a gravel hairpin); the garage tab
+  compares the bike you ride with a kept one, section by section. Ride it there to feel the other one back to back.
 - Power (2026-12-18, "more enjoyable and true to life"): the rider is a strong amateur, 6.2 W/kg all day plus a 4 W/kg surge
   from a 100 J/kg reserve (about 25 s flat out, refilling while riding easy; "legs burning" on the HUD when low), with real air drag.
   On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
