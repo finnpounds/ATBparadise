@@ -127,6 +127,10 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   const near = PLATES.map(p => toTrail(p.x, p.z)), open = p => [0, 1, 2, 3, 4, 5, 6, 7].some(a => { const x = p.x + 1.8 * Math.sin(p.facing + a * 0.3 - 1), z = p.z + 1.8 * Math.cos(p.facing + a * 0.3 - 1); return !blocked(x, z) && surfaceAt(x, z) !== 'water'; });
   console.log(`Race plates: ${PLATES.length}, ${Math.min(...near).toFixed(1)} to ${Math.max(...near).toFixed(1)} m from a trail. ${PLATES.slice(0, 2).map(p => `#${p.n} ${p.race}`).join('; ')}`);
   expect(PLATES.length === 12 && Math.max(...near) < 10 && PLATES.every(open), 'race plates are missing, far from the trails, or boxed in');
+  // Litter: 60 pieces just off the trails, on dry open ground, each reachable from the trail (picked up within 1.6 m).
+  const { LITTER } = world, allPts = PATHS.flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]])), offTrail = LITTER.map(l => Math.min(...allPts.map(([a, b]) => Math.hypot(a - l.x, b - l.z))));
+  console.log(`Litter: ${LITTER.length} pieces (${['can', 'soda', 'bottle', 'gel', 'bar'].map(k => `${LITTER.filter(l => l.kind === k).length} ${k}`).join(', ')}), ${Math.min(...offTrail).toFixed(1)} to ${Math.max(...offTrail).toFixed(1)} m from a trail's middle`);
+  expect(LITTER.length === 60 && Math.max(...offTrail) < 8 && LITTER.every(l => !blocked(l.x, l.z) && surfaceAt(l.x, l.z) !== 'water'), 'litter is missing, far from the trails, or in a tree or the water');
 }
 expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 'spawn is blocked or wet');
 // Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.

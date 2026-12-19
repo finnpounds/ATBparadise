@@ -244,7 +244,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   disc is kept (`state.fieldBest`). Cans: `setUpCans` in venues.js stakes two to four targets out, the nearest at 10 m, straight ahead
   or swung round to open ground, never towards a shopkeeper or a dominoes player, and only where every slingshot and gun can hit each
   with its mark (check.mjs: room at most trail corners on every map); they stand back up each time all are down, with no count of shots.
-  Kendama is played where you stand (you carry one); goals and bests are the same as at the bench. The range offers practice (five cans now, no clock) or the biathlon race.
+  Kendama is played where you stand (you carry one); goals and bests are the same as at the bench.
+  Empties and litter (Finn, 2026-12-19: "when you have beer cans, you should be able to set them up in the forest and shoot them... pick
+  up cans and stuff, and that gives you points"): a beer drunk leaves an empty can in the bag (`state.empties`, in `drink()`), and with
+  any empties the cans you set up are your beer cans (they go back in the bag). `LITTER` in world.js: 60 cans, bottles and wrappers per
+  map just off the trails (own dice, appended last); ride or walk over one under 5 m/s to pick it up (`state.litter`): a cap every
+  fifth, 10 more for the lot, and a picked-up beer can is another empty. Shown on the minimap within 40 m; counted on the Book tab. The range offers practice (five cans now, no clock) or the biathlon race.
   Shooting (Finn, 2026-12-17: "make the can shooting better") is first person with a reticle. The five targets stand on posts at
   10, 14, 18, 24 and 30 m (2026-12-18, "have the targets be at different distances"): cans, a paint tin, steel plates that ring
   (`LAYOUTS`/`TARGETS` in venues.js; RANGE.cans are target centres). The slingshot is sighted in at 10 m (`sightIn`) and the reticle

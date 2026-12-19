@@ -32,6 +32,7 @@ export const LUNGS_PER = 0.2, LUNGS_MOST = 0.5, LUNGS_BACK = LUNGS_PER / 300;   
 export function drink(state) {
   if (!(state.beers > 0)) return false;
   state.beers--;
+  state.empties = (state.empties || 0) + 1;   // the can goes back in the bag: it can be set up and shot at, not left in the woods
   state.buzz = Math.min(BUZZ_MOST, (state.buzz || 0) + BUZZ_LASTS);
   return true;
 }

@@ -61,7 +61,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       put(new THREE.BoxGeometry(0.22, 0.03, 0.22), 0x7a5a3a, x, top - 0.015, z, into);
       const m = kind === 'plate' ? put(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 16), 0xf97316, x, cy, z, into)
         : kind === 'tin' ? put(new THREE.CylinderGeometry(0.08, 0.08, 0.11, 12), 0xc7ccd3, x, cy, z, into)
+        : r.empties ? put(new THREE.CylinderGeometry(0.045, 0.045, 0.13, 10), 0xc8ccd2, x, cy, z, into)   // one of your empty beer cans
         : put(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), 0xd8312b, x, cy, z, into);   // a bit fatter than a real can, to be seen
+      if (kind === 'can' && r.empties) put(new THREE.CylinderGeometry(0.046, 0.046, 0.045, 10), [0x1d4ed8, 0xb91c1c, 0x15803d][i % 3], 0, 0, 0, m);   // its label band
       if (kind === 'plate') m.rotation.set(Math.PI / 2, 0, 0, 'YXZ'), m.rotation.y = facing;   // on edge, face to the mat
       m.userData.rot = m.rotation.clone();
       cans.push(m);
@@ -1148,7 +1150,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const best = state.kendamaBest;
     return [
       { label: 'Throw a disc', note: `${disc().name} in hand${gear.discs.length > 1 ? ` · ${gear.discs.length} discs in the bag` : ''}`, go: pickDisc },
-      { label: `Set up some cans and shoot`, note: `${sling().name}${owned().length > 1 ? ` · ${owned().length} to choose from` : ''}`, go: pickSling },
+      { label: state.empties ? 'Set up your empties and shoot' : 'Set up some cans and shoot', note: `${sling().name}${owned().length > 1 ? ` · ${owned().length} to choose from` : ''}${state.empties ? ` · ${state.empties} empty beer can${state.empties > 1 ? 's' : ''} in the bag` : ''}`, go: pickSling },
       { label: 'Play kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · best moshikame ${best.mosh}` : ''}`, go: () => startKendama(here) },
       ...breaks(),
     ];
@@ -1170,10 +1172,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function startCans() {
     const side = bike.heading + Math.PI / 2, r = setUpCans(bike.x + Math.sin(side) * 0.9, bike.z + Math.cos(side) * 0.9, bike.heading);
     if (!r) { getOn(); toast('No room to set up cans here: trees or water all round. Try somewhere more open.', 4); return; }
+    r.empties = state.empties > 0;                 // your empties from the bag, when you have some; they go back in it after
     buildTargets(r, freeCans);
     scene.add(freeCans);
     startShooting(true, r);
-    toast(`Set up ${r.cans.length} cans, ${r.dist.join(', ')} m out. Knock them down as often as you like. Esc or ◯ packs up.`, 5);
+    toast(`Set up ${r.empties ? 'your empties' : `${r.cans.length} cans`}, ${r.dist.join(', ')} m out. Knock them down as often as you like. Esc or ◯ packs up.`, 5);
   }
   // A game's start card: with cigarettes and room, a smoke first is offered too; the card comes back after it.
   function openGame(title, options) {
