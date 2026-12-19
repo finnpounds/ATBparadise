@@ -71,11 +71,11 @@ function forkEnd(m, at) {
 // right for someone looking at that side, upright, in plain bold capitals (names as text, no logos).
 function decal(parent, text, a, b, r, t, out, color, cap = 0.6) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), font = '900 92px "Helvetica Neue", Arial, sans-serif';
-  x.font = font;
-  const w = Math.ceil(x.measureText(text).width) + 24;
-  c.width = w; c.height = 128;
-  x.font = font; x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (x.letterSpacing !== undefined) x.letterSpacing = '6px';
+  const setup = () => { x.font = font; if (x.letterSpacing !== undefined) x.letterSpacing = '6px'; };
+  setup();                                   // measure with the spacing on, or the first and last letters are cut off
+  const w = Math.ceil(x.measureText(text).width + 6 * text.length) + 32;
+  c.width = w; c.height = 128;               // (resizing clears the context's settings)
+  setup(); x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText(text, w / 2, 68);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -554,8 +554,9 @@ export function buildBike(build, { rider = true } = {}) {
     };
 
     // Top tube: up to three lines along its top, rear brake on the left, then front and rear derailleur.
-    const ttDir = flat(headTop.clone().sub(cluster)), ttUp = perp(ttDir, UP), ttR = 0.015 * k;
-    const onTT = (t, x) => along(cluster, headTop, t).addScaledVector(ttUp, ttR + 0.0035 - Math.abs(x) * 0.25).add(v(x, 0, 0));
+    // Along the top tube as drawn: it meets the head tube 2 cm below its top (ttEnd), not at headTop.
+    const ttDir = flat(ttEnd.clone().sub(cluster)), ttUp = perp(ttDir, UP), ttR = 0.015 * k;
+    const onTT = (t, x) => along(cluster, ttEnd, t).addScaledVector(ttUp, ttR + 0.0035 - Math.abs(x) * 0.25).add(v(x, 0, 0));
     const ttLine = (x, { inside = false } = {}) => {
       const front = onTT(0.84, x), back = onTT(0.13, x);
       if (inside) {                                   // ports: a grommet where the wire goes in and comes out
