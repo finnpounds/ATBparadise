@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
+import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
@@ -10,7 +11,7 @@ import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { tick as storyTick, current as storyNow, record, alleycatFrame, ALLEYCAT_PAY, CHECK } from './story.js';
-import { worth, sell as sellBike } from './garage.js';
+import { worth, sell as sellBike, hang } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
@@ -26,6 +27,8 @@ import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
+import { freshWind, stepWind, windAt, exposure, fromWord } from './wind.js';
+import { stepWeather, rainHeavy, KINDS } from './weather.js';
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
 const SKY = 0xa8d4e6;
@@ -122,7 +125,7 @@ function skyNow(dt, going) {
     sun.intensity = 0.3 * night * (1 - 0.6 * shower);
   }
   sun.target.position.set(bike.x, bike.y, bike.z);
-  skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt });
+  skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, wind: state.wind?.speed });
   // The bike's light: on once it is getting dark.
   const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], beam = bikeMesh.userData.beam;
   const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent;
@@ -186,11 +189,11 @@ function makeTile(tx, tz, cell) {
     }
     sum.multiplyScalar(0.25 * (0.85 + 0.3 * speckle(x, z))).toArray(colors, i * 3);
   }
-  // Where the ground is steep, bare rock shows through: the Fells is all ledges.
+  // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
   const row = n + 1;
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
-    if (steep > 0.42 && i % row < n) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
+    if (steep > 0.42 && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const tile = new THREE.Mesh(geo, groundMat);
@@ -369,7 +372,20 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
     m.updateMatrix();
     logs.setMatrixAt(i, m.matrix);
   });
-  for (const mesh of [rocks, logs]) { mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
+  // Roots across the trail: each a tapered pair of sticks, high in the middle and dipping into the ground at the ends.
+  const roots = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 1, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5), flat(0x6b4a2e), world.ROOTS.length * 2);
+  world.ROOTS.forEach(([x1, z1, x2, z2, tall, thick], i) => {
+    const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, top = world.height(mx, mz) + tall - thick;
+    [[x1, z1], [x2, z2]].forEach(([ex, ez], j) => {
+      const end = world.height(ex, ez) - thick, run = Math.hypot(ex - mx, ez - mz);
+      m.position.set(mx, top, mz);
+      m.rotation.set(Math.atan2(top - end, run), Math.atan2(ex - mx, ez - mz), 0, 'YXZ');
+      m.scale.set(thick, thick, Math.hypot(run, top - end));
+      m.updateMatrix();
+      roots.setMatrixAt(i * 2 + j, m.matrix);
+    });
+  });
+  for (const mesh of [rocks, logs, roots]) { mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
   // A trail over bare slickrock wears no line into it, so it is marked with painted white dashes.
   const dashes = [];
   for (const p of world.PATHS) if (p.surface === 'rock') {
@@ -442,6 +458,25 @@ const plates = world.PLATES.map((p, i) => {
   m.visible = !state.plates.includes(i);
   scene.add(m);
   return m;
+});
+// Litter just off the trails: a crushed can, a soda can, a bottle or a wrapper, lying in the grass.
+const litter = world.LITTER.map((l, i) => {
+  const g = new THREE.Group();
+  if (l.kind === 'can' || l.kind === 'soda') {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.09, 8).scale(1, 1, 0.6), flat(l.kind === 'can' ? 0xc8ccd2 : 0xc2342b));
+    c.rotation.z = Math.PI / 2; c.position.y = 0.025; g.add(c);
+  } else if (l.kind === 'bottle') {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.2, 8), new THREE.MeshLambertMaterial({ color: 0x3f7a3a, transparent: true, opacity: 0.85 }));
+    c.rotation.z = Math.PI / 2; c.position.y = 0.035; g.add(c);
+  } else {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(l.kind === 'gel' ? 0.06 : 0.13, 0.01, l.kind === 'gel' ? 0.11 : 0.05), flat(l.kind === 'gel' ? 0xf59e0b : 0x2563eb));
+    c.position.y = 0.01; g.add(c);
+  }
+  g.position.set(l.x, world.height(l.x, l.z), l.z);
+  g.rotation.y = l.yaw;
+  g.visible = !state.litter.includes(i);
+  scene.add(g);
+  return g;
 });
 const hideCap = i => { capMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); capMesh.instanceMatrix.needsUpdate = true; };
 
@@ -525,6 +560,46 @@ for (const br of world.BRIDGES) {
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
   scene.add(g);
 }
+// Skinnies: a plank bridge on posts, or a felled log with its top flattened, each with a ramp at both ends.
+// The deck follows world.onSkinny, which is what the bike rides.
+{
+  const plank = new THREE.BoxGeometry(1, 1, 1), postGeo = new THREE.CylinderGeometry(0.06, 0.07, 1, 6), logGeo = new THREE.CylinderGeometry(1, 1, 1, 9).rotateX(Math.PI / 2);
+  const wood = flat(0xc9b089), dark = flat(0x4a3a2a), bark = flat(0x7a5c3e);   // weathered planks stand out from the trail
+  for (const s of world.SKINNIES) {
+    const g = new THREE.Group(), sx = Math.sin(s.heading), cz = Math.cos(s.heading), at = u => [s.a[0] + sx * u, s.a[1] + cz * u];
+    const deckAt = u => { const [x, z] = at(Math.min(s.len - 0.01, Math.max(0.01, u))); return world.onSkinny(x, z)?.y ?? world.height(x, z, false); };
+    const stops = [];
+    for (let u = 0; u < s.ramp; u += 0.4) stops.push(u);
+    for (let u = s.ramp; u < s.len - s.ramp; u += 1) stops.push(u);
+    for (let u = s.len - s.ramp; u < s.len; u += 0.4) stops.push(u);
+    stops.push(s.len);
+    for (let i = 0; i < stops.length - 1; i++) {
+      const u0 = stops[i], u1 = stops[i + 1], y0 = deckAt(u0), y1 = deckAt(u1), L = Math.hypot(u1 - u0, y1 - y0);
+      const m = new THREE.Mesh(s.kind === 'log' ? logGeo : plank, s.kind === 'log' ? bark : wood);
+      const r = s.w / 2 + 0.06;
+      if (s.kind === 'log') { m.scale.set(r, r, L + 0.02); m.position.set(0, (y0 + y1) / 2 - r * 0.85, (u0 + u1) / 2); }
+      else { m.scale.set(s.w, 0.07, L + 0.02); m.position.set(0, (y0 + y1) / 2 - 0.035, (u0 + u1) / 2); }
+      m.rotation.x = -Math.atan2(y1 - y0, u1 - u0);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+    }
+    // Posts under a ladder's deck, in pairs; a log rests on two short stumps.
+    for (let u = s.kind === 'log' ? s.ramp + 0.5 : s.ramp; u <= s.len - s.ramp + 0.01; u += s.kind === 'log' ? Math.max(1, s.len - 2 * s.ramp - 1) : 1.5) {
+      const [x, z] = at(u), top = deckAt(u) - 0.05, low = world.height(x, z, false) - 0.2;
+      for (const side of s.kind === 'log' ? [0] : [-1, 1]) {
+        const p = new THREE.Mesh(postGeo, dark);
+        p.scale.set(s.kind === 'log' ? 2.5 : 1, top - low, s.kind === 'log' ? 2.5 : 1);
+        p.position.set(side * (s.w / 2 - 0.05), (top + low) / 2, u);
+        p.castShadow = true;
+        g.add(p);
+      }
+    }
+    g.position.set(s.a[0], 0, s.a[1]);
+    g.rotation.y = s.heading;
+    scene.add(g);
+  }
+}
+let skinnyRun = null;   // the skinny being ridden, and how much of its deck
 const moveChairs = now => lifts.forEach(l => l.chairs.forEach((c, i) => {
   const s = (now / 1000 * LIFT_SPEED + i * CHAIR_GAP) % (2 * l.len), up = s < l.len;
   c.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
@@ -587,7 +662,7 @@ function refit() {
 function checkBook() {
   if (state.free) return;
   const p = resolve(state.build);
-  for (const e of BOOK) if (!state.book.includes(e.id) && e.test(p)) { state.book.push(e.id); earn(4, `Build book: ${e.name}. ${state.book.length}/${BOOK.length} built.`); }
+  for (const e of BOOK) if (!state.book.includes(e.id) && e.test(p)) { state.book.push(e.id); hang(state, `Build book: ${e.name}`); earn(4, `Build book: ${e.name}. ${state.book.length}/${BOOK.length} built.`); }
 }
 // This ride, for the journal: started when the page opens, kept as the first entry.
 const ride = { date: new Date().toISOString().slice(0, 10), km: 0, climb: 0, top: 0, mins: 0, trails: [] };
@@ -601,6 +676,14 @@ function setRider(on) {
   bikeMesh = buildBike(state.build, { rider: on });
   scene.add(bikeMesh);
   poseBike(bikeMesh, bike, false, 0.02);
+}
+// First person, on the bike and off it (a setting): the rider's own head and body are not drawn.
+const firstPerson = () => !!state.settings.firstPerson;
+const FP = { pitch: -0.42, fov: 88 };     // the first-person gaze below level (rad) and the view's height (degrees)
+window.fp = FP;                           // for poking at from the browser console
+function setHead(on) {
+  for (const m of bikeMesh.userData.hide || []) m.visible = on;
+  for (const m of bikeMesh.userData.sleeves || []) m.visible = !on;
 }
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
@@ -628,7 +711,7 @@ const workshop = createWorkshop(renderer, {
 
 // A part won off the bike (a lone hole's par, a shooting stand cleaned): into your parts, with the found card.
 function award(p, where) {
-  take(p.slot, p.id, p.condition);
+  take(p.slot, p.id, p.condition, true, `won it: ${where.toLowerCase()}`);
   found(title(PARTS[p.slot].find(q => q.id === p.id)), `${SLOTS[p.slot]} · ${where} · ${Math.round(p.condition * 100)}% · press I to fit it`);
   sound.pickup();
   save();
@@ -638,6 +721,7 @@ const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const trailFx = createTrailFx({ scene, world, bike });
+let shelterAt = [Infinity, 0], shelterGoal = 1, shelter = 1;   // how much of the open-ground wind reaches the bike (wind.js exposure)
 window.scene = scene; window.camera = camera; window.animals = animals;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
@@ -1014,6 +1098,7 @@ function talk(p) {
       const i = state.garage.indexOf(b), pay = offer(p, worth(b));
       sellBike(state, i);
       (state.sold ??= {})[p.id] = { name: b.name, build: b.build };
+      hang(state, `Sold to ${p.name}`, b.build);
       earn(pay, `Sold the ${b.name} to ${p.name}.`);
       buildFolk(PEOPLE.indexOf(p));
     },
@@ -1097,18 +1182,34 @@ renderer.setAnimationLoop(now => {
     input.shiftFront = input.shiftFront || pad.shiftFront;
   }
   const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz), v0 = [bike.vx, bike.vy, bike.vz], loopedBefore = bike.looped;
-  // Weather: a shower every eight to fourteen minutes, two to four minutes long. Rain soaks the trails
-  // in a minute and a half; they take five minutes to dry. ?rain starts one at once (for testing).
+  // Weather (weather.js): passing showers, showers and steady rain, with dry spells of 4 to 22 minutes between,
+  // planned a few spells ahead so the workshops can forecast it. Rain soaks the trails in a minute and a half;
+  // they take five minutes to dry. ?rain starts a spell at once (for testing).
   const W = state.weather;
-  if ((W.next -= dt) <= 0 || (firstFrame && /rain/.test(location.search) && !W.raining)) {
-    W.raining = !W.raining;
-    W.next = W.raining ? 120 + Math.random() * 120 : 480 + Math.random() * 360;
-    toast(W.raining ? 'Rain is coming in. The trails will get slick: knobby tyres help.' : 'The rain has stopped. The trails will dry out.');
-  }
-  W.wet = Math.max(0, Math.min(1, W.wet + dt * (W.raining ? 1 / 90 : -1 / 300)));
+  const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
+  if (turned) toast(turned === 'start' ? `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.` : 'The rain has stopped. The trails will dry out.');
   bike.wet = W.wet;
+  // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
+  // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
+  state.wind ??= freshWind();
+  stepWind(state.wind, dt, W.raining && W.kind !== 'passing');
+  if (!(Math.hypot(bike.x - shelterAt[0], bike.z - shelterAt[1]) < 2)) { shelterAt = [bike.x, bike.z]; shelterGoal = exposure(world, bike.x, bike.z); }
+  shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
+  bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
   stepBike(bike, input, dt, world);
+  // A skinny ridden from one end to the other without coming off pays like a trick.
+  {
+    const on = bike.grounded && world.SKINNIES.length ? world.onSkinny(bike.x, bike.z) : null;
+    if (on && on.u > on.skinny.ramp + 0.3 && on.u < on.skinny.len - on.skinny.ramp - 0.3) {
+      if (!skinnyRun || skinnyRun.s !== on.skinny) skinnyRun = { s: on.skinny, from: on.u, to: on.u };
+      skinnyRun.from = Math.min(skinnyRun.from, on.u); skinnyRun.to = Math.max(skinnyRun.to, on.u);
+    } else if (!on && skinnyRun && bike.grounded) {
+      const { s, from, to } = skinnyRun, deck = s.len - 2 * s.ramp;
+      if (from < s.ramp + 1 && to > s.len - s.ramp - 1 && deck > 4 && !bike.trick) bike.trick = s.kind === 'log' ? 'Log ride!' : 'Skinny!';
+      skinnyRun = null;
+    }
+  }
   if (bike.trick) {                                   // a trick landed: a cap for each
     trick(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick === 'whip' ? 'Whip!' : bike.trick);
     bike.trick = '';
@@ -1128,6 +1229,11 @@ renderer.setAnimationLoop(now => {
     }
   }
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
+  if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
+    camKick = Math.max(camKick, bike.rockHit * 0.35);
+    rumble(pad?.pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * 5), 70);
+    bike.rockHit = 0;
+  }
   if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
   poseBike(bikeMesh, bike, input.pedal > 0.1 || bike.cranksTurning, dt);   // a fixed gear's cranks go round coasting too
   updateTiles(bike.x, bike.z);
@@ -1202,10 +1308,11 @@ renderer.setAnimationLoop(now => {
         : `${slingNote(g)}${had ? ' · you have one, so 3 caps' : ` · at the range, △ or 2 changes what you shoot`}${paid}`);
     }
     else {                                // straight into your parts; keep the better copy if you already have one
-      take(s.slot, s.id, s.condition);
+      take(s.slot, s.id, s.condition, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       const c = s.condition;
       found((tier === 'legendary' ? 'Grail! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${paid} · press I to fit it`);
+        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${paid}`
+        + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
     sound.pickup();
     save();
@@ -1272,6 +1379,21 @@ renderer.setAnimationLoop(now => {
     sound.coin();
     save();
   });
+  // Litter: ride or walk over it, not too fast, to pick it up. A cap for every fifth piece, more for the lot; a can
+  // goes in the bag as an empty to shoot at.
+  world.LITTER.forEach((l, i) => {
+    if (Math.abs(l.x - bike.x) > 40 || Math.abs(l.z - bike.z) > 40 || state.litter.includes(i)) return;
+    marks.push({ x: l.x, z: l.z, color: '#9ca3af' });
+    if (Math.hypot(l.x - bike.x, l.z - bike.z) > 1.6 || Math.hypot(bike.vx, bike.vz) > 5) return;
+    state.litter.push(i);
+    litter[i].visible = false;
+    const n = state.litter.length, all = n === world.LITTER.length, pay = (n % world.LITTER_EVERY === 0 ? 1 : 0) + (all ? world.LITTER_SET : 0);
+    if (l.kind === 'can') state.empties = (state.empties || 0) + 1;
+    state.caps += pay;
+    toast(`Picked up ${world.LITTER_KINDS[l.kind]} · ${n}/${world.LITTER.length}${all ? ', every last piece!' : ''}${pay ? ` · +${pay} cap${pay > 1 ? 's' : ''}` : ` · a cap every ${world.LITTER_EVERY}`}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
+    sound.pickup();
+    save();
+  });
   // Race plates on the trees: ride up to the trunk to take one down.
   world.PLATES.forEach((p, i) => {
     if (state.plates.includes(i)) return;
@@ -1331,9 +1453,22 @@ renderer.setAnimationLoop(now => {
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
   camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-3.5 * dt));
   const down = Math.max(0, -bike.pitch), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
-  camGoal.set(bike.x - cx * back, bike.y + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
-  camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
-  camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+  const fp = firstPerson();
+  setHead(!fp);
+  if (fp) {
+    // First person (a setting): from the rider's eyes, which ride on the body as it moves on the bike. The
+    // gaze is the chase camera's (where the bike is going, a little into the corner, the right stick looks
+    // round), tipped with the slope, a little down the trail, and rolled with part of the lean.
+    bikeMesh.updateMatrixWorld(true);
+    bikeMesh.userData.eye.getWorldPosition(camera.position);
+    const pitch = Math.max(-0.5, Math.min(0.4, bike.pitch * 0.8 + FP.pitch + camTilt * 0.6)), d = Math.cos(pitch);
+    camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
+    camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
+  } else {
+    camGoal.set(bike.x - cx * back, bike.y + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
+    camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
+    camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+  }
   camera.position.y -= camKick;                      // a landing knocks the camera down for a moment
   // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
   const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
@@ -1343,11 +1478,11 @@ renderer.setAnimationLoop(now => {
     if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
   }
   camKick *= Math.exp(-9 * dt);
-  camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
+  if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 
-  shower += ((state.weather.raining ? 1 : 0) - shower) * Math.min(1, dt / 8);
+  shower += (rainHeavy(state.weather) - shower) * Math.min(1, dt / 8);
   rain.visible = shower > 0.02;
   if (rain.visible) {
     const P = rainGeo.attributes.position.array, fall = dt * 14;
@@ -1359,7 +1494,7 @@ renderer.setAnimationLoop(now => {
   skyNow(dt, going);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
-  camera.fov += (58 + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed
+  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
   camera.updateProjectionMatrix();
   if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
@@ -1385,7 +1520,7 @@ renderer.setAnimationLoop(now => {
   }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
     : bike.dropped ? 'dropped the chain!' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
-    : bike.walking ? 'walking' : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${backRun.toFixed(0)} m` : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
+    : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${backRun.toFixed(0)} m` : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
   // the dark end is what the cigarettes have taken.
   const legs = bike.reserve / RESERVE, gone = Math.min(1, state.lungs || 0);
@@ -1415,6 +1550,6 @@ renderer.setAnimationLoop(now => {
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
-  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route()].filter(Boolean));   // the race being ridden, lit up
+  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route()].filter(Boolean), bike.wind);   // the race being ridden, lit up
   renderer.render(scene, camera);
 });

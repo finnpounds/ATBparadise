@@ -5,6 +5,8 @@ import * as world from './world.js';
 import { GOLF } from './minigolf.js';
 import { PARTS, STOCK, baseOf } from './catalogue.js';
 import { MAPS, MAP_ID } from './maps.js';
+import { launch, step, passBy, sightIn, holdover } from './throws.js';
+import { SLINGS } from './gear.js';
 
 const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, height, surfaceAt, blocked, openAt } = world;
 const plain = (x, z) => ['grass', 'rock'].includes(surfaceAt(x, z));     // not water, not a path
@@ -131,6 +133,47 @@ export const RANGE = (() => {
   }
   return null;
 })();
+// ---- Cans set up anywhere: off the bike, with nothing to shoot at, you stake a few cans out in front of you.
+// The first that fits of these layouts, tried straight ahead (heading) first, then swinging out either way:
+// every target on dry, open ground, in plain sight of your eye and no more than 3 m above or below it.
+// The nearest is always at 10 m, the distance the slingshots are sighted in for. Returns a range like RANGE's
+// (mat, facing, cans, post, kind, dist) with `free: true`, or null when the trees close in everywhere.
+const SET_UP = [
+  [[10, -1.2, 'can'], [15, 1.4, 'can'], [20, -0.4, 'tin'], [26, 1.1, 'plate']],
+  [[10, 1, 'can'], [14, -1, 'tin'], [19, 0.6, 'plate']],
+  [[10, -0.5, 'can'], [13, 0.8, 'can']],
+];
+export function setUpCans(x, z, heading) {
+  const open = (tx, tz) => Math.max(Math.abs(tx), Math.abs(tz)) < HALF - 30 && surfaceAt(tx, tz) !== 'water' && !blocked(tx, tz, 0)
+    && BUILDINGS.every(b => Math.hypot(b.x - tx, b.z - tz) > Math.max(b.w, b.d) / 2 + 3);
+  // Never towards anyone: the shopkeepers in their yards and whoever sits at a dominoes table.
+  const people = [...world.WORKSHOPS.map(w => w.keeper).filter(Boolean), ...TABLES.map(t => [t.x, t.z])];
+  const towards = ([tx, tz]) => people.some(([px, pz]) => {
+    const dx = tx - x, dz = tz - z, len2 = dx * dx + dz * dz, u = Math.max(0, Math.min(1.6, ((px - x) * dx + (pz - z) * dz) / len2));   // on past the target too
+    return Math.hypot(x + dx * u - px, z + dz * u - pz) < 6;
+  });
+  for (const layout of SET_UP) for (let k = 0; k < 24; k++) {
+    const facing = heading + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 12, ox = Math.sin(facing), oz = Math.cos(facing);
+    const spots = layout.map(([out, across]) => [x + ox * out + oz * across, z + oz * out - ox * across]);
+    if (spots.some(t => !open(...t) || towards(t) || !sight([x, z], t) || Math.abs(height(...t) - height(x, z)) > 3)) continue;
+    const kind = layout.map(l => l[2]), post = spots.map(t => height(...t) + POST), cans = spots.map((t, i) => [t[0], post[i] + TARGETS[kind[i]].up, t[1]]);
+    const eye = height(x, z) + 1.55, low = cans.some((c, i) => Math.abs(Math.atan2(c[1] - eye, layout[i][0])) > 0.2);   // the aim goes 0.25 rad down at most
+    if (!low && cans.every((c, i) => shootable([x, height(x, z) + 1.55, z], c, layout[i][0], TARGETS[kind[i]].hit)))
+      return { mat: [x, z], facing, kind, post, cans, dist: layout.map(l => l[0]), free: true };
+  }
+  return null;
+}
+// With every slingshot and gun, a shot aimed with the reticle's mark for this distance dead on the target (sighted
+// in at 10 m) goes near enough its middle: nothing in the way (a trunk by the line, a building's eave) that sight() misses.
+function shootable(eye, c, dist, hit) {
+  const flat = Math.hypot(c[0] - eye[0], c[2] - eye[2]), yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]);
+  return Object.values(SLINGS).every(g => {
+    const s = launch('stone', ...eye, yaw, sightIn(Math.atan2(c[1] - eye[1], flat) + (dist !== 10 ? holdover(g, 10, dist) : 0), g, 10), 1, g);
+    let a = [s.x, s.y, s.z];
+    for (let k = 0; k < 4000 && !step(s, 1 / 240, world); k++) { if (passBy(a, [s.x, s.y, s.z], c) < hit / 2) return true; a = [s.x, s.y, s.z]; }
+    return false;
+  });
+}
 // The point `metres` along path p from corner i, going whichever way has room, and the corners on the way:
 // { end: [x, z], pts: [x, z, ...] }, or null if neither way has room.
 function along(p, i, metres) {
