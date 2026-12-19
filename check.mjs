@@ -118,7 +118,7 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   const fresh = STASHES.filter(s => ['trail end', 'by the water', 'in the woods', 'far from town'].includes(s.spot));
   const tiers = {};
   for (const s of STASHES) tiers[rarity(s)] = (tiers[rarity(s)] ?? 0) + 1;
-  const gear = STASHES.filter(s => s.gear), ids = STASHES.filter(s => s.slot).map(s => s.id);
+  const gear = STASHES.filter(s => s.gear && s.gear !== 'rod'), ids = STASHES.filter(s => s.slot).map(s => s.id);
   console.log(`Finds: ${STASHES.length} stashes (${fresh.length} new): ${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}; gear ${gear.map(s => s.id).join(', ')}; farthest new one ${Math.max(...fresh.map(s => toTrail(s.x, s.z))).toFixed(0)} m from a trail.`);
   expect(fresh.length >= 35, `only ${fresh.length} new finds could be placed`);
   expect(fresh.every(s => toTrail(s.x, s.z) < STASH_SEEN), 'a new find is out of minimap range of every trail');
@@ -177,6 +177,24 @@ const { ROCKS, LOGS } = world;
   const [, seated] = over(0.18, 15), [, timed] = over(0.18, 15, {}, 9.1), [, standing] = over(0.18, 15, { stand: 1 }), [crawl] = over(0.22, 5, {}, -1, 9.2), [crawlLight] = over(0.22, 5, {}, 9.3, 9.2), [, none] = over(0, 15), [big] = over(0.4, 15);
   console.log(`  ${small} rocks low enough to roll over (up to ${Math.round(ROLLABLE * 100)} cm); an 18 cm rock at 15 km/h (coasting, no rock: ${none.toFixed(1)} km/h): seated leaves ${seated.toFixed(1)} km/h, standing ${standing.toFixed(1)}, front lifted on time ${timed.toFixed(1)}; a 22 cm rock at walking pace ${crawl ? 'rolls over' : 'stops the front wheel'}, ${crawlLight ? 'unless the front is lifted' : 'even lifted'}; a 40 cm one ${big ? 'is ridden over' : 'stops the bike'}`);
   expect(small > 30 && seated < standing && standing < timed && timed < 15 && !crawl && crawlLight && !big, 'small rocks should roll over (cheaper unweighted), and big ones block');
+  // Big rocks (28-50 cm): ride up them front wheel first (Finn, 2026-12-19: "monster truck up over rocks"), pedalling at 15 km/h
+  // towards one 10 m ahead; the front lifted with a manual from 7 m, and stand pressed (or a hop) as the back wheel meets it.
+  {
+    const { CLIMBABLE } = world;
+    const climb = (h, speed, inp) => {
+      const reach = 0.55, w = { ...flat('dirt'), ROLLABLE, rockUnder: (x, z) => { const d = Math.hypot(x, z - 10); return d < reach ? [h, h * 1.2 * (1 - (d / reach) ** 2)] : [0, 0]; },
+        bikeBlocked: (x, z, up, y, climbing) => !(climbing && h <= CLIMBABLE) && Math.hypot(x, z - 10) < 0.52 && up < h ? [0, -1, 0.1] : null };
+      const b = createBike(0, 0, 0, w); b.vz = speed / 3.6;
+      for (let t = 0; t < 5 && b.z < 12; t += DT) stepBike(b, { pedal: 0, brake: 0, steer: 0, ...inp(b, t) }, DT, w);
+      return [b.z > 10.6, kmh(b), b.looped];
+    };
+    const manual = (b, rear = {}) => ({ pedal: b.z < 7 ? 1 : 0, lean: b.z > 7 && b.z < 9.6 ? 1 : 0, ...(b.z > 9.9 && b.z < 10.5 ? rear : {}) });
+    const [stuffed] = climb(0.4, 15, () => ({ pedal: 1 })), [bounced, bounceV] = climb(0.32, 15, () => ({ pedal: 1 }));
+    const [, seatedV] = climb(0.45, 10, b => manual(b)), [up45, standV] = climb(0.45, 10, b => manual(b, { stand: 1 }));
+    const [fromStill] = climb(0.45, 6, (b, t) => t < 2 ? {} : t < 2.6 ? { pedal: 1, lean: 1 } : { pedal: 1 });
+    console.log(`  big rocks: a 40 cm one ridden into pedalling ${stuffed ? 'is ridden over' : 'stops the front wheel'}; a 32 cm one hit square at 15 km/h ${bounced ? `bounces up it (${bounceV.toFixed(0)} km/h after)` : 'stops it'}; 45 cm with the front up in a manual at 10 km/h: over at ${seatedV.toFixed(0)} km/h seated, ${standV.toFixed(0)} with stand pressed as the back wheel meets it; from a standstill against it, a wheelie and pedalling ${fromStill ? 'gets up it' : 'does not'}`);
+    expect(!stuffed && bounced && up45 && standV > seatedV && fromStill, 'big rocks should need the front lifted, with the back wheel easier unweighted');
+  }
   // Roots: a cluster of four 8 cm roots across the way, 0.8 m apart, at 20 km/h.
   const rootsRun = (input, n = 4) => { const w = { ...flat('dirt'), rockUnder: (x, z) => { for (let k = 0; k < n; k++) { const d = Math.abs(z - 10 - k * 0.8); if (d < 0.19) return [0.08, 0.08 * (1 - (d / 0.19) ** 2)]; } return [0, 0]; } };
     const b = createBike(0, 0, 0, w); b.vz = 20 / 3.6; let hits = 0; for (let t = 0; t < 3 && b.z < 14; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, ...input }, DT, w); if (b.rockHit) { hits++; b.rockHit = 0; } } return [kmh(b), hits]; };
@@ -796,9 +814,9 @@ console.log('\nRiding moves on flat pavement:');
   console.log(`  skidding with the pedal held: stops in ${pedalled.toFixed(1)} m, cranks turned ${(still.crank - crank0).toFixed(2)} rad, pedalling ${still.pedalling}`);
   run(still, { pedal: 1, brake: 0, steer: 0, skid: 1 }, 5, w);        // ...and once stopped it stays put, it does not back up
   const xOnly = createBike(0, 0, 0, w);
-  run(xOnly, { pedal: 0, brake: 0, steer: 0, rear: 1 }, 2, w);        // rear brake alone at a standstill backs up, without counting as a skid
+  run(xOnly, { pedal: 0, brake: 0, steer: 0, rear: 1 }, 2, w);        // rear brake alone at a standstill holds it still, a foot down, and is not a skid
   expect(Math.abs(pedalled - seated) < 0.05 && still.crank === crank0 && !still.pedalling && Math.hypot(still.vx, still.vz) < 0.01 && !still.backing, 'pedalling while skidding should do nothing');
-  expect(xOnly.backing && !xOnly.skid, 'backing up with the rear brake should not be a skid');
+  expect(!xOnly.backing && !xOnly.skid && xOnly.foot && Math.hypot(xOnly.x, xOnly.z) < 0.01, 'the rear brake held at a standstill should hold the bike, a foot down, not skid or back up');
 
   const wh = createBike(0, 0, 0, w); run(wh, go(), 3, w);
   run(wh, go({ wheelie: 1 }), 0.5, w);
@@ -1411,6 +1429,33 @@ console.log('\nHandling:');
   run(sb, { pedal: 0, brake: 0, steer: 0 }, 0.6, sw, () => { pivotTrick ||= sb.trick; });
   console.log(`  stoppie from 15 km/h, front brake and weight forward: back wheel up ${(noseTop * 57.3).toFixed(0)}°; steering pivots it ${(Math.abs(sb.heading - h0) * 57.3).toFixed(0)}° round the front wheel (${pivotTrick || 'no trick'})`);
   expect(noseTop > 0.15 && Math.abs(sb.heading - h0) > 1.4 && pivotTrick === 'nose-pivot' && !sb.looped, 'a stoppie should lift the back wheel and pivot on the front');
+  // Stopped: a foot goes down and the bike stays put, whatever the brakes and the stick do (it used to back up and swing round
+  // its back wheel with R2 held); stand held instead is a track stand, kept up by moving the stick against the tip.
+  {
+    const [fb, fw] = at('road', 4);
+    run(fb, { pedal: 0, brake: 0, steer: 0, front: 0.6, rear: 0.6 }, 2, fw);
+    const x0 = fb.x, z0 = fb.z, footed = fb.foot;
+    run(fb, { pedal: 0, brake: 0, steer: 1, front: 0, rear: 1 }, 2, fw);
+    run(fb, { pedal: 0, brake: 0, steer: -1, front: 1, rear: 0 }, 2, fw);
+    const crept = Math.hypot(fb.x - x0, fb.z - z0);
+    run(fb, { pedal: 0, brake: 0, steer: 0, back: 1 }, 1.5, fw);
+    const backed = Math.hypot(fb.x - x0, fb.z - z0) - crept;
+    const stand = (gain, lag) => {
+      const [tb, tw] = at('road', 0); run(tb, { pedal: 0, brake: 0, steer: 0 }, 0.5, tw);
+      const seen = []; let held = 0, paid = '';
+      stepBike(tb, { pedal: 0, brake: 0, steer: 0, stand: 1 }, DT, tw);   // up off the planted foot
+      for (let t = 0; t < 20 && !tb.foot; t += DT, held = t) {
+        seen.push([tb.trackLean, tb.trackRate]); const [l, r] = seen[Math.max(0, seen.length - lag)];
+        stepBike(tb, { pedal: 0, brake: 0, steer: Math.max(-1, Math.min(1, -gain * (l + 0.25 * r))), stand: 1 }, DT, tw); paid ||= tb.trick;
+      }
+      return [held, paid];
+    };
+    const [alone] = stand(0, 1), [kept, paid] = stand(2.5, 12);
+    console.log(`  stopped: foot ${footed < 0 ? 'left' : 'right'} down; brakes and stick held 4 s moved it ${crept.toFixed(2)} m; stick back walks it back ${backed.toFixed(1)} m`);
+    console.log(`  track stand: left alone a foot comes down after ${alone.toFixed(1)} s; balanced with 0.2 s reactions it stays up ${kept.toFixed(0)} s (${paid || 'no trick'})`);
+    expect(footed && crept < 0.05 && backed > 1, 'stopped, a foot should go down and the bike stay put unless backed up with the stick');
+    expect(alone > 0.4 && alone < 2 && kept >= 19.9 && paid === 'Track stand!', 'a track stand should fall without balancing and hold with it');
+  }
   const [bb, bw] = at('road', 30); run(bb, { pedal: 0, brake: 1, steer: 0 }, 3, bw);
   expect(!bb.looped, 'an ordinary hard stop on the flat should not throw the rider over the bars');
   // Tabletop: off a 1.5 m ledge at 8 m/s, lay it over with stand and steer, then straighten it before landing (or don't).
@@ -1682,6 +1727,63 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   end = S.alleycatFrame(cat, race, WORKSHOPS[0], 1);
   console.log(`Alleycat: ${race.stops.map(i => WORKSHOPS[i].name).join(', ')}; ${Math.round(S.tour(race.stops))} m round in straight lines, ${Math.floor(race.par / 60)}:${String(race.par % 60).padStart(2, '0')} allowed; ridden in ${race.t} s: ${end}.`);
   expect(race.stops.length === 4 && race.par > 180 && race.par < 1500 && end === 'won' && cat.alleycat.won === 1, 'the alleycat is wrong');
+}
+
+// Fishing (fishing.js): every map has water to fish with fish in it, a bank to stand on, bites at a sensible pace for a lure
+// fished right, and fights a careful angler wins and a careless one mostly loses.
+{
+  const Fi = await import('./src/fishing.js');
+  let seed = 9; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const kinds = [...new Set(Fi.BODIES.map(b => b.kind))];
+  const species = k => Object.entries(Fi.FISH).filter(([, f]) => f.lives[k]).map(([id]) => id);
+  // A bank for each body: from a point 5 m off its shore, the bank search finds water of that body.
+  const banks = Fi.BODIES.filter(b => b.area > 300).map(b => {
+    const q = b.pieces[0], p = q.p;
+    for (let k = 0; k < p.length; k += 2) for (let a = 0; a < 8; a++) {
+      const x = p[k] + 5 * Math.cos(a * 0.785), z = p[k + 1] + 5 * Math.sin(a * 0.785);
+      if (surfaceAt(x, z) === 'water' || blocked(x, z)) continue;
+      const s = Fi.bankNear(x, z);
+      if (s) return s;
+    }
+    return null;
+  });
+  const reachable = banks.filter(Boolean).length;
+  // Bites: seconds to a bite for the best and the worst thing to fish in each kind of water, at noon and at dusk.
+  const rate = (kind, lure, how, hour = 12.5) => Fi.biters({ kind, lure, depth: Fi.depthAt(kind, 12), how, hour }).reduce((s, [, r]) => s + r, 0);
+  const rows = kinds.map(k => {
+    const all = Object.keys(Fi.LURES).map(l => [l, rate(k, l, 1)]).sort((a, b) => b[1] - a[1]);
+    return [k, species(k), all[0], all.at(-1), rate(k, 'worm', 1), rate(k, all[0][0], 1, 19.5)];
+  });
+  console.log(`\nFishing: ${Fi.BODIES.length} bodies of water (${kinds.join(', ')}); a bank found at ${reachable} of ${banks.length}; ${Fi.LUNKER ? `${Fi.LUNKER.name}, a ${Fi.LUNKER.inches.toFixed(0)}" ${Fi.FISH[Fi.LUNKER.id].name.toLowerCase()} in ${Fi.LUNKER.body}` : 'no lunker'}.`);
+  for (const [k, sp, best, worst, worm, dusk] of rows)
+    console.log(`  ${k.padEnd(7)} ${sp.length} kinds of fish · best ${Fi.LURES[best[0]].name} a bite in ${(1 / best[1]).toFixed(0)} s (${(1 / dusk).toFixed(0)} s at dusk) · worm ${(1 / worm).toFixed(0)} s · worst ${Fi.LURES[worst[0]].name} ${worst[1] ? (1 / worst[1]).toFixed(0) + ' s' : 'never'}`);
+  expect(Fi.BODIES.length && reachable >= banks.length * 0.8, 'fishing: there is no water, or no bank to stand on beside most of it');
+  expect(rows.every(([, sp, best, , worm, dusk]) => sp.length >= 3 && 1 / best[1] > 6 && 1 / best[1] < 60 && 1 / worm < 150 && dusk >= best[1] * 0.95), 'fishing: a kind of water has too few fish, or bites come too fast or too slow');
+  // Presentation: a worm left still beats one dragged; a spinner reeled at its speed beats one left; a dry fly drifting with the current beats one dragging.
+  expect(Fi.presentation('worm', 0, { settled: 4 }) > 3 * Fi.presentation('worm', 0.8) && Fi.presentation('mepps', 0.8) > 3 * Fi.presentation('mepps', 0)
+    && Fi.presentation('adams', 0.55, { flow: 0.55 }) > 3 * Fi.presentation('adams', 1.2, { flow: 0.55 }), 'fishing: fishing a lure the right way is no better than the wrong way');
+  // Fights: careful (reel only while it rests, lean against the run, ease off on jumps), steady (reel unless the line is near its limit), careless (reel through everything).
+  const fight = (id, inches, rod, how) => {
+    const s = Fi.createFight({ id, inches, lb: Fi.weightOf(id, inches) }, rod, 18, rnd);
+    for (let t = 0; t < 240; t += DT) {
+      const inp = how === 'careful' ? { reel: s.run <= 0 && s.tension < 0.8 && s.jump <= 0, lean: -s.side } : how === 'steady' ? { reel: s.tension < 0.85 && s.jump <= 0 } : { reel: true };
+      for (const e of s.step(DT, inp)) if (e.type === 'landed' || e.type === 'snapped' || e.type === 'unhooked') return [e.type, t];
+    }
+    return ['timeout', 240];
+  };
+  const tally = (id, inches, rod, how, n = 20) => { let won = 0, secs = 0; for (let i = 0; i < n; i++) { const [e, t] = fight(id, inches, rod, how); if (e === 'landed') { won++; secs += t; } } return [won / n, won ? secs / won : 0]; };
+  const cases = [['bluegill', 8, 'zebco33'], ['brook', 10, 'tenkara'], ['largemouth', 15, 'zebco33'], ['largemouth', 22, 'zebco33'], ['smallmouth', 18, 'featherlight'], ['rainbow', 20, 'redington'], ['carp', 30, 'uglystik']];
+  const results = cases.map(([id, inch, rod]) => [id, inch, rod, tally(id, inch, rod, 'careful'), tally(id, inch, rod, 'careless')]);
+  for (const [id, inch, rod, [cw, ct], [xw]] of results) console.log(`  a ${inch}" ${Fi.FISH[id].name.toLowerCase()} (${Fi.sayWeight(Fi.weightOf(id, inch))}) on the ${Fi.RODS[rod].name}: careful lands ${Math.round(cw * 100)}% in ${ct.toFixed(0)} s, careless ${Math.round(xw * 100)}%`);
+  const big = results.filter(([id, inch]) => Fi.weightOf(id, inch) > 2.5);
+  expect(results.every(([, , , [cw, ct]]) => cw >= 0.9 && ct < 160) && big.every(([, , , , [xw]]) => xw <= 0.4) && tally('largemouth', 22, 'tenkara', 'careful')[0] < 0.2,
+    'fishing: a careful angler loses fish, a fight drags on, reeling through everything lands the big ones, or a tenkara rod lands a big bass');
+  // The log: a first fish pays 2, a trophy 3 more, a lunker 10.
+  const fs = Fi.freshFishing(), first = Fi.record(fs, { id: 'pickerel', inches: 23, lb: 3 }, 'x'), again = Fi.record(fs, { id: 'pickerel', inches: 12, lb: 0.5 }, 'x');
+  expect(first.caps === 5 && again.caps === 0 && fs.caught.pickerel.n === 2 && fs.caught.pickerel.best === 23 && fs.log.length === 2, 'fishing: the catch log or its caps are wrong');
+  // The two rods left by the water.
+  const rods = world.STASHES.filter(t => t.gear === 'rod');
+  expect(rods.length === 2 && rods.every(t => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(t.x + 6 * Math.cos(a * 0.785), t.z + 6 * Math.sin(a * 0.785)) === 'water')), 'fishing: the rods left by the water are missing or not by water');
 }
 
 // Breakdowns and other riders (Finn, 2026-12-19: breakdowns "possible, but also kind of a sparse occurrence", other riders
