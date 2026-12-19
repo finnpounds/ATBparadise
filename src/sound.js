@@ -442,6 +442,10 @@ export function createSound() {
     gong() { blip({ type: 'sine', freq: rnd(560, 620), to: 520, len: 0.7, vol: 0.2 }); blip({ type: 'triangle', freq: rnd(1500, 1700), to: 1400, len: 0.3, vol: 0.07 }); },   // a stone ringing a steel plate
     clank() { blip({ type: 'triangle', freq: rnd(1100, 1400), to: 700, len: 0.18, vol: 0.2 }); blip({ noise: true, freq: 2500, len: 0.04, vol: 0.12 }); },
     snap() { blip({ type: 'sine', freq: 240, to: 90, len: 0.08, vol: 0.25 }); },
+    // BB guns: a spring gun's twang and puff, a CO2 pistol's sharper crack, the lever going over, a pump stroke.
+    pop(co2 = false) { blip({ noise: true, freq: co2 ? 3200 : 1400, len: co2 ? 0.05 : 0.09, vol: co2 ? 0.3 : 0.24 }); blip({ type: 'triangle', freq: co2 ? 900 : 520, to: 200, len: 0.07, vol: 0.12 }); },
+    lever() { blip({ type: 'triangle', freq: 900, to: 600, len: 0.04, vol: 0.14 }); blip({ type: 'triangle', at: 0.22, freq: 1300, to: 1000, len: 0.04, vol: 0.16 }); blip({ noise: true, at: 0.2, freq: 2400, len: 0.03, vol: 0.08 }); },
+    pumpStroke() { blip({ noise: true, freq: 500, len: 0.16, vol: 0.1 }); blip({ type: 'triangle', at: 0.15, freq: 700, to: 500, len: 0.03, vol: 0.1 }); },
     clack(pitch = 1) { blip({ type: 'triangle', freq: rnd(1500, 1900) * pitch, to: 1100 * pitch, len: 0.05, vol: 0.22 }); blip({ type: 'sine', at: 0.01, freq: 700 * pitch, to: 500 * pitch, len: 0.08, vol: 0.12 }); },   // a kendama ball landing in a wooden cup (smaller cups ring higher)
     tock() { blip({ type: 'sine', freq: rnd(420, 480), to: 260, len: 0.09, vol: 0.3 }); blip({ noise: true, freq: 3000, len: 0.025, vol: 0.12 }); },   // the tama going onto the spike: a duller wooden knock
     whip() { blip({ noise: true, freq: 1800, len: 0.06, vol: 0.14 }); blip({ type: 'sine', freq: 300, to: 120, len: 0.07, vol: 0.12 }); },   // a kendama string snapping taut
