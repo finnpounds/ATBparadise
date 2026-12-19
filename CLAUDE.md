@@ -128,7 +128,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
   card naming it. 50 are scattered; 19 more sit in chosen places (summits, spits of land, deep woods,
   giant trees, behind town buildings) and are added after the scattered ones so stash numbers hold.
-- A build carries a fit: seatpost (-80 to +200 mm, and no lower than the frame's seat tube allows: `lowestPost` in geometry.js), stem height (-20 to +60 mm), bar roll (±30°), set on the Fit tab; those are looks only.
+- A build carries a fit: seatpost (-80 to +200 mm, and no lower than the frame's seat tube allows: `lowestPost` in geometry.js), stem height (-20 to +60 mm), bar roll (±30°), saddle tilt (±15°, nose up positive, turning the post's cradle with it) and brake lever angle
+  (-20 to +50° from as built, down positive; on drop bars it rolls the hoods), set on the Fit tab; those are looks only.
   The fit also holds tyre pressure (`psi`, -10 soft to +10 firm around a middle pressure for the tyre's width, `psiFor`), which does change
   the ride: firm is quicker on pavement, soft grips and rolls better off-road and shakes less, but bottoms the rim out on hard landings.
 - Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
