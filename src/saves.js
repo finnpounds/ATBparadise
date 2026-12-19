@@ -18,6 +18,7 @@ export const riderKey = suffix => 'altbike.rider' + suffix;
 export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
   'beans', 'beers', 'smokes', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'papers', 'wall', 'weather',
   'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide', 'tools',
+  'toolkit', 'trouble', 'troubleAt', 'tubeless', 'helped', 'fixed',
   'guide', 'photoLook', 'photos'];   // photo.js: the field guide, the film look last used, pictures taken
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
