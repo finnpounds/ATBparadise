@@ -498,7 +498,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // woods ... just chill and smoke a cig with them, have a beer"): share a smoke or a beer (they hand you one if you've none and
   // they have some), or just talk. While you have it they chat; ◯ or Esc and they ride on. done('left' | 'chat').
   const has = what => what === 'beer' ? state.can > 0 || state.beers > 0 : state.cig > 0 || state.smokes > 0;
-  function hangWith(rival, done) {
+  function hangWith(rival, done, { coffee = false } = {}) {
     versus = { name: rival.name, kind: 'hang', done, chat: [...rival.chat].sort(() => Math.random() - 0.5), next: 3 };
     const share = what => {
       const gift = !has(what);
@@ -511,6 +511,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       label: what === 'smoke' ? `Share a smoke with ${rival.name}` : `Have a beer with ${rival.name}`,
       note: rival.has.includes(what) ? (has(what) ? `${rival.name} has one too` : `${rival.name} has one for you`) : `${rival.name} passes, but they'll stand with you`,
       go: () => share(what) }));
+    if (coffee) opts.unshift({ label: `Coffee from ${rival.name}'s stove`, note: 'A pot brewed by the trail for everyone, on them', go: () => { const v = versus; versus = null; state.beans = (state.beans || 0) + 1; startBrew(); v.done?.('coffee'); } });
     opts.push({ label: 'Just chat', note: `See what ${rival.name}'s been up to`, go: () => { const v = versus; versus = null; v.done?.('chat'); } });
     openMenu(`${rival.name} stops to hang out`, opts);
   }

@@ -622,6 +622,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.hung`) they mark a stash 60-700 m away as the waypoint. Not offered again by the same rider for 3 minutes.
   On foot (walk-around mode), a rider going by within 6 m shows on the panel and ✕/Space hangs out with no card (`hangOnFoot`): they
   stop in front of you and chat, handing you a smoke or a beer you're out of (it goes in the bag); walk 10 m off or get on and they ride on.
+- Group rides (Finn, 2026-12-19, from the list of next adds: "Riders who invite you on a Sunday loop at a set time, with a coffee
+  or beer stop"; `src/groupride.js` rules, riders.js `groupRoute`/`startGroup`): the Sunday coffee loop (9:00) and the evening beer ride
+  (17:30) gather four of the crowd in the co-op's yard, bikes leant, for a game hour either side of the time; with day and night off one
+  gathers every 12 minutes of riding and waits 2½ minutes (`state.groupIn`, `groupN`). Enter there joins. The route goes out about a
+  kilometre by the paths the group likes and back another way where the paths allow (`groupRoute`: the way out costs four times coming
+  back), about 3-4 km. They ride nose to tail 4 m apart at about 20 km/h, ease off when you drop back, wait when you're far behind, come
+  with you when you're on the front; halfway they pull over (Enter by them: coffee brewed for everyone, or a beer, through `hangWith`),
+  and go on after two minutes if you ride past. Back at the co-op it pays 4 caps (10 the first time, `state.groupRides`). Leave them 500 m
+  for a minute and they ride on without you. On the Missions tab while it's on.
+- Sharing builds (2026-12-19: "Export your bike as a link or a picture card friends can load"; `src/share.js`): Share on the parts
+  screen (by the rigs) copies a link, `…/ATBparadise/#bike=<code>` (the parts that differ from `STOCK`, the fit, lacing, wheel, frame
+  work and the rig's name, as base64url JSON; in the hash, so the friend's own save is used), shows it to copy, and downloads a 1200 × 630
+  picture card (the bike side on from thumbs.js, its parts and ride numbers). Opening a link puts the build in the rigs as "Shared: name"
+  and offers to ride it now in free build. Unknown part ids load as the stock part.
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried

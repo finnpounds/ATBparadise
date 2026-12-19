@@ -13,6 +13,7 @@ import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE } from './apparel.js';
 import { picture, want, drawSome, photoOf } from './thumbs.js';
+import { linkFor, cardFor } from './share.js';
 import { rideStats, testLoop, LOOP, feelOf, tuneFor } from './tune.js';
 import { lowestPost, layout } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
@@ -78,7 +79,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       <div class="status"><span></span><label><input type="checkbox" data-mine> Owned only</label><label><input type="checkbox" data-free> Free build</label></div>
       <div class="rigs">
         <select aria-label="My rigs"></select>
-        <div><input placeholder="Name this rig" maxlength="30"><button data-do="save">Save</button><button data-do="delete">Delete</button></div>
+        <div><input placeholder="Name this rig" maxlength="30"><button data-do="save">Save</button><button data-do="delete">Delete</button><button data-do="share" title="A link and a picture card of this build, for friends">Share</button></div>
       </div>
       <nav></nav>
       <div class="subs"></div>
@@ -91,7 +92,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     <button class="play" data-do="play">▶ Play build</button>
     <button class="ride" data-do="ride">Ride it</button>`;
   const $ = q => ui.querySelector(q);
-  const el = { card: $('.card'), bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
+  const el = { card: $('.card'), bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('.rigs input'), slots: $('nav'), parts: $('ul'),
     chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('[data-free]'), mine: $('[data-mine]') };
 
   let compare = -1;                       // the garage bike being compared with this one on the test loop, or -1
@@ -681,6 +682,27 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     if (n.square) startPlay();
   }
 
+  // Share: a link that loads this build into a friend's rigs (share.js), copied, and a picture card downloaded.
+  async function shareBuild() {
+    const build = getBuild(), p = resolve(build), name = el.name.value.trim() || el.rigs.value || bikeName(build);
+    const link = linkFor(build, name, location.origin + location.pathname);
+    navigator.clipboard?.writeText(link).catch(() => {});
+    el.card.innerHTML = `<b>Share this build</b><small>Send the link: it puts the ${esc(name)} in a friend's rigs. The picture card is downloading.</small><input readonly value="${esc(link)}" style="width:100%;margin-top:6px">`;
+    el.card.querySelector('input').addEventListener('focus', e => e.target.select());
+    const key = `wall|share-${Date.now()}`;
+    photoOf(key, build); want([key]);
+    for (let i = 0; i < 40 && !picture(key); i++) { drawSome(30); await new Promise(ok => setTimeout(ok, 75)); }
+    const s = rideStats(build, conditions()), f = feelOf(p, tuneFor(build));
+    const line = (slot, label = SLOTS[slot]) => p[slot] && p[slot].id !== 'none' ? `${label}: ${title(p[slot])}` : null;
+    const blob = await cardFor({ name, by: `${p.frame.size} ${p.frame.metal ?? 'steel'} frame · ${p.tyres.size ?? ''}`, picture: picture(key),
+      lines: [line('frame'), line('tyres'), line('cranks', 'Cranks'), line('rearMech', 'Rear mech'), line('shifters'), line('brakes'), line('bars'), line('stem'), line('saddle'), line('pedals'), line('cargo')].filter(Boolean),
+      stats: [['Dirt', `${s.dirt.toFixed(0)} km/h`], ['Climb', `${s.climb.toFixed(0)}%`], ['Grip', `${s.grip.toFixed(2)} g`], ['Comfort', `${s.comfort}/10`], ['Frame', f.frame.split(',')[0]], ['At speed', f.speed]] });
+    if (!blob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `${name.replace(/[^\w '-]+/g, '').trim() || 'build'}.png`;
+    document.body.append(a); a.click(); a.remove();
+    say('Shared', navigator.clipboard ? 'Link copied, card saved' : 'Card saved; copy the link below');
+  }
   // Pop a message up where the part labels go.
   function say(small, big) {
     el.chip.querySelector('span').textContent = small;
@@ -981,6 +1003,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       el.name.value = '';
       refresh();
     }
+    if (t.dataset.do === 'share') shareBuild();
     if (t.dataset.do === 'delete' && el.rigs.value in savedRigs()) {
       const rigs = savedRigs();
       delete rigs[el.rigs.value];

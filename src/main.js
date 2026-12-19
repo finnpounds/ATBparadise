@@ -40,7 +40,9 @@ import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seas
 import { createPhoto } from './photo.js';
 import { bikeName } from './garage.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
-import { createRiders, VENUES } from './riders.js';
+import { createRiders, VENUES, groupRoute } from './riders.js';
+import { fromHash, decode, nameOf } from './share.js';
+import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS as GROUP_N } from './groupride.js';
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
@@ -943,6 +945,7 @@ function missions(now = performance.now()) {
     out.push(state.pete === 'carried' ? { id: 'pete', group: 'Errands', title: 'Take the saddlebag back to Pete', note: `By the start of the ${pete.segment} · ${BAG_PAY} caps`, at: { x: pete.x, z: pete.z } }
       : state.peteAsked ? { id: 'pete', group: 'Errands', title: "Find Pete's saddlebag", note: `Beside the ${pete.segment}, past its start · ${BAG_PAY} caps`, at: { x: BAG.x, z: BAG.z } }
       : { id: 'pete', group: 'Errands', title: 'Pete looks lost', note: `By the start of the ${pete.segment}: go and talk to him`, at: { x: pete.x, z: pete.z } });
+  if (gang) out.push({ id: 'group', group: 'Errands', title: gang.riding ? `Ride the ${gang.ride.name} with ${gang.names}` : nextRide(state), note: gang.riding ? 'Stay with the group' : 'Ride to the co-op and press Enter', at: gang.riding ? { x: gang.members[0].x, z: gang.members[0].z } : { x: gang.start[0], z: gang.start[1] } });
   for (const r of riders.riders) if (r.broken) out.push({ id: `rider:${r.name}`, group: 'Errands', title: `Help ${r.name}`, note: 'Broken down by the trail', at: { x: r.x, z: r.z } });
   const mo = PEOPLE.find(p => p.role === 'racer');
   if (mo && !state.golds.includes(mo.segment)) {
@@ -1195,6 +1198,62 @@ function drawRiders(dt) {
       vx: Math.sin(r.heading) * r.v, vz: Math.cos(r.heading) * r.v, stand: r.pitch > 0.08 && r.pedalling ? 1 : 0 });
     poseBike(d.ride, d.pose, r.pedalling, dt);
   });
+}
+// Group rides (groupride.js): at the ride's time a few riders gather in the co-op's yard, bikes leant, chatting. Enter there
+// joins them; they ride the loop (riders.js startGroup), pull over at the halfway for coffee or beers (Enter by them for the
+// stop), and back at the co-op it pays. Not joined, they ride off when the time is up.
+let gang = null;
+state.groupRiding = false;
+function groupFrame(dt) {
+  groupTick(state, dt);
+  const gat = !gang?.riding && gathering(state), W = world.WORKSHOPS[0];
+  if (gat && !gang) {
+    const start = [W.door[0] + W.face[0] * 9, W.door[1] + W.face[1] * 9], route = groupRoute(start[0], start[1], gat.ride.len, gat.seed);
+    const far = r => Math.hypot(r.x - bike.x, r.z - bike.z);
+    const members = riders.riders.filter(r => r.crowd && !r.at && !r.broken && !r.group).sort((a, b) => (far(a) > 120 ? 0 : 1) - (far(b) > 120 ? 0 : 1)).slice(0, GROUP_N);
+    if (!route || members.length < GROUP_N) { gang = { ...gat, dud: true, members: [] }; return; }
+    const along = Math.atan2(-W.face[1], W.face[0]);
+    members.forEach((r, i) => {
+      const a = (i - (GROUP_N - 1) / 2) * 1.6, bx = start[0] + Math.sin(along) * a, bz = start[1] + Math.cos(along) * a;
+      riders.gather(r, bx, bz, along + Math.PI / 2, [bx + W.face[0] * 1.6 + Math.sin(along) * 0.3, bz + W.face[1] * 1.6 + Math.cos(along) * 0.3]);
+    });
+    gang = { ...gat, start, route, members, names: members.map(r => r.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), waiting: true };
+    speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${(route.length / 1000).toFixed(1)} km with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
+  }
+  if (!gat && gang && !gang.riding) {                 // the time's up and nobody came: they ride off without you
+    for (const r of gang.members) riders.join(r, false);
+    gang = null;
+  }
+  if (gang?.riding) {
+    const g = riders.group(), lead = gang.members[0];
+    if (!g) { gang = null; state.groupRiding = false; return; }
+    if (g.halt && performance.now() - gang.stopAt > 120e3 && !activities.busy()) riders.groupGo();   // nobody stopped: on they go
+    gang.away = Math.hypot(lead.x - bike.x, lead.z - bike.z) > 500 ? (gang.away ?? 0) + dt : 0;
+    if (gang.away > 60) { riders.endGroup(); toast(`The group rode on without you. ${gang.ride.name} another time.`, 5); gang = null; state.groupRiding = false; }
+  }
+}
+const groupHere = () => gang?.waiting && Math.hypot(gang.start[0] - bike.x, gang.start[1] - bike.z) < 15;
+function groupMenu() {
+  activities.menu(gang.ride.name, [
+    { label: 'Ride with them', note: `${(gang.route.length / 1000).toFixed(1)} km with a ${gang.ride.stop} stop, with ${gang.names}`, go() {
+      riders.startGroup(gang.route, gang.members);
+      gang.waiting = false; gang.riding = true; state.groupRiding = true;
+      speak(gang.members[0].name, gang.ride.name, `“${gang.ride.says}”`, 7);
+    } },
+    { label: 'Not today', note: 'They\'ll ride without you', go() {} },
+  ]);
+}
+const groupStopHere = () => gang?.riding && riders.group()?.halt && Math.hypot(gang.members[0].x - bike.x, gang.members[0].z - bike.z) < 20 && Math.hypot(bike.vx, bike.vz) < 1.5;
+function groupStop() {
+  const lead = gang.members[0];
+  activities.hangWith(gang.ride.stop === 'beer' ? { ...lead, has: ['beer', ...lead.has] } : lead, () => { riders.groupGo(); toast(`${lead.name}: “Right, back on the bikes.”`, 4); }, { coffee: gang.ride.stop === 'coffee' });
+}
+function groupEvent(e) {
+  if (!gang) return;
+  const lead = gang.members[0];
+  if (e.kind === 'group-stop') { gang.stopAt = performance.now(); speak(lead.name, 'The halfway stop', `“${gang.ride.stop === 'coffee' ? 'Coffee time!' : 'Beers!'}” Pull up by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 8); }
+  if (e.kind === 'group-lost') toast(`${lead.name}: “We'll wait for you up here!”`, 4);
+  if (e.kind === 'group-home') { const caps = groupFinish(state); earn(caps, `The ${gang.ride.name}, ridden with ${gang.names}. Same time next week?`); gang = null; save(); }
 }
 // The fixes for your own breakdown, or the help you can give a rider who has broken down, on a start card.
 let fixingUntil = 0, padSeen = false;   // when hands are free again after a fix; whether a controller is in use (for what to press)
@@ -1754,6 +1813,8 @@ function talk(p) {
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 function doAction() {
+  if (groupHere()) return groupMenu();
+  if (groupStopHere()) return groupStop();
   if (talkTo() >= 0) return openParts('shop');
   if (alleycat) { toast('Alleycat: given up.'); alleycat = null; return; }
   if (nearFolk()) return talk(nearFolk());
@@ -1781,6 +1842,21 @@ function doAction() {
   activities.action();
 }
 
+// A shared build (share.js): a link with #bike= puts it in your rigs (the parts screen's list) and offers to ride it now.
+{
+  const code = fromHash(location.hash), got = code && decode(code);
+  if (code) history.replaceState(null, '', location.pathname + location.search);
+  if (got) {
+    const name = `Shared: ${got.name || nameOf(got.build)}`.slice(0, 40), rigs = JSON.parse(localStorage.getItem('altbike.rigs') || '{}');
+    localStorage.setItem('altbike.rigs', JSON.stringify({ ...rigs, [name]: got.build }));
+    setTimeout(() => activities.menu(`A shared build: ${got.name || nameOf(got.build)}`, [
+      { label: 'Ride it now', note: 'In free build, where every part is yours to try. Untick free build on the parts screen to go back to your own bike.', go() {
+        state.free = true; state.build = got.build; refit(); save(); toast(`Riding the ${nameOf(got.build)}, in free build.`, 5);
+      } },
+      { label: 'Keep it in my rigs', note: `“${name}” is in the rigs list on the parts screen: build it from parts you find, or try it in free build`, go() {} },
+    ]), 1200);
+  } else if (code) setTimeout(() => toast('That build link was cut short or is from another version: nothing to load.', 5), 1200);
+}
 // Off the train from another map: the bike is set down on this map's platform, facing away from the track.
 {
   const from = sessionStorage.getItem('altbike.train');
@@ -1992,7 +2068,9 @@ renderer.setAnimationLoop(now => {
     if (!activities.rival()) riders.join(r, false);    // the game ended some other way: they head off
     else if (hole >= 0) riders.join(r, true, hole);
   }
+  groupFrame(dt);
   for (const e of riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading })) {
+    if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') toast(`${e.r.name}: “${e.text}”`, 3);
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
     if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
@@ -2106,7 +2184,7 @@ renderer.setAnimationLoop(now => {
   const by = talk < 0 && !folk && !downRider && !pal && callable();
   const kitty = talk < 0 && !folk && !downRider && !pal && !by && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
-  const offer = talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
+  const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
     : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} out` : `put ${kitty.c.name} in the basket`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? `ride the ${lifts[lift].name} up`
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
