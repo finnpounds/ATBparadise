@@ -234,13 +234,30 @@ const yard = (door, face) => {
   return { door, face, keeper: at(1.8, -0.6), stand: at(2.3, 2.0), parked: at(0.45, -2.1) };
 };
 const { name: coopName, x: coopX, z: coopZ, sells: coopSells, coffee: coopCoffee, maps: coopMaps, door: coopDoor, face: coopFace } = PLACES.coop;
-export const WORKSHOPS = [{ name: coopName, x: coopX, z: coopZ, hidden: false, sells: coopSells, coffee: coopCoffee, maps: coopMaps, ...yard(coopDoor, coopFace) }];
+// The town's workshop is a co-op (Finn, 2026-12-18: "a bike co-op with old parts"): its shelf holds used parts from before
+// 2000, from every tab (economy.js). coopSells, the specialty it had before, is no longer used.
+const EVERYTHING = ['frame', 'tyres', 'bars', 'grips', 'drivetrain', 'brakes', 'saddle', 'pedals', 'cargo'];
+export const WORKSHOPS = [{ name: coopName, x: coopX, z: coopZ, hidden: false, kind: 'coop', sells: EVERYTHING, coffee: coopCoffee, maps: coopMaps, ...yard(coopDoor, coopFace) }];
 for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
   const [sx, sz, px, pz] = beside(x, z, 9);
   const face = Math.abs(px - sx) > Math.abs(pz - sz) ? [Math.sign(px - sx), 0] : [0, Math.sign(pz - sz)];
   BUILDINGS.push({ x: sx, z: sz, w: 6, d: 5, h: 3, color: hidden ? 0x7b6a55 : 0xa9864f });
   WORKSHOPS.push({ name, x: sx, z: sz, hidden, sells, coffee: !!coffee, maps: !!maps, ...yard([sx + face[0] * 3, sz + face[1] * 2.5], face) });
 }
+// The bike shop (Finn, 2026-12-18: "a bike shop where you can buy newer parts and groupsets"): new parts from 2005 on,
+// and boxed groupsets. It is the town's third building on every map (the one across the street from the co-op), its door
+// on the street side. It goes after the sheds, as saves count workshops by position.
+const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery' };
+const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
+{
+  const b = BUILDINGS[2], { door, face } = streetSide(b);
+  WORKSHOPS.push({ name: PLACES.shopName ?? SHOP_NAMES[MAP_ID] ?? 'Main Street Cycles', x: door[0], z: door[1] + face[1] * 2, hidden: false, kind: 'shop',
+    sells: EVERYTHING, coffee: false, maps: false, ...yard(door, face) });
+}
+// Your garage (Finn, 2026-12-18: "your own garage where you can work on bikes and store builds"): the town's fourth
+// building, its door on the street side. Bikes kept in it are in game.js (state.garage).
+export const GARAGE = { name: 'Your garage', ...streetSide(BUILDINGS[3]) };
+GARAGE.x = GARAGE.door[0] + GARAGE.face[0] * 2; GARAGE.z = GARAGE.door[1] + GARAGE.face[1] * 2;   // in front of the door
 export const SPAWN = PLACES.spawn;
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
