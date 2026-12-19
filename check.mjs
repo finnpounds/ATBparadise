@@ -1794,6 +1794,30 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     && b.m['altbike.rigs'] === '{"Mine":{}}' && !('ridgegap' in read.saves) && refused.length === 4, 'a save file does not carry progress across, or a bad one is let in');
 }
 
+// Photos (lens.js): what a camera sees and what a picture is of, the replay's last half minute, and room on the garage wall.
+{
+  const L = await import('./src/lens.js');
+  const cam = (mm, at = [0, 1.6, 0]) => ({ at, fwd: [0, 0, 1], up: [0, 1, 0], fov: L.fovFor(mm), aspect: 1.5 });
+  const deer = z => [{ kind: 'doe', at: [0.5, 0.8, z], h: 1.4 }];
+  const at20 = L.framed(cam(50), deer(20)), at120 = L.framed(cam(50), deer(120)), zoomed = L.framed(cam(210), deer(120)), behind = L.framed(cam(50), deer(-20));
+  // A tree on this map with the camera 6 m one side and the subject 6 m the other: hidden.
+  const [tx, tz] = TREES.find(([x, z]) => Math.abs(x) < HALF - 50 && Math.abs(z) < HALF - 50), ty = height(tx, tz);
+  const hid = !L.lineClear(world, [tx - 6, ty + 1.2, tz], [tx + 6, ty + 1.2, tz]);
+  const herd = [{ kind: 'buck', at: [0, 1, 15], h: 1.7 }, { kind: 'doe', at: [1, 1, 16], h: 1.4 }, { kind: 'doe', at: [-1, 1, 16], h: 1.4 }, { kind: 'cat', name: 'Pepper', at: [0.3, 1.3, 2.5], h: 0.35 }];
+  const seen = L.framed(cam(35), herd), words = L.caption(seen), news = L.newEntries(seen, { doe: 1 });
+  const r = L.createReplay(30), b = createBike(SPAWN.x, SPAWN.z, SPAWN.heading, world);
+  for (let t = 0; t < 40; t += DT) { stepBike(b, { pedal: 1, brake: 0, steer: 0.1 }, DT, world); r.push(t, b, true); }
+  const len = r.length(), first = r.at(0), plain = Object.values(first).every(v => typeof v !== 'object');
+  r.cut();
+  const g = world.GARAGE, gb = BUILDINGS[3], wall = (g.face[0] ? gb.d : gb.w) / 2;
+  console.log(`\nPhotos: a doe at 20 m fills ${(at20[0]?.fill * 100 || 0).toFixed(0)}% of a 50 mm frame, at 120 m ${at120.length ? 'still counts' : 'is too small'} (${(zoomed[0]?.fill * 100 || 0).toFixed(0)}% at 210 mm);`
+    + ` "${words}" adds ${news.map(e => e.name).join(', ')}; replay keeps ${len.toFixed(1)} s from ${first.t.toFixed(1)} s; garage wall ${(2 * wall).toFixed(1)} m wide.`);
+  expect(at20.length === 1 && !at120.length && zoomed.length === 1 && !behind.length && hid, 'photos: the frame or line of sight is wrong');
+  expect(words === 'Pepper the cat, a buck and two does, 3 m.' && news.map(e => e.key).join() === 'cat:Pepper,buck', `photos: caption or field guide wrong: "${words}"`);
+  expect(len > 29.9 && len <= 30.1 && first.t > 9.9 && plain && r.length() === 0, 'photos: the replay does not keep the last 30 s');
+  expect(wall - 0.55 >= 2.2, 'photos: the garage wall is too narrow for four pictures each side of the door');
+}
+
 // One bike across every map: old saves (a bike on each map) become one rider the first time, which then rides from map to
 // map while each map keeps what was found on it. And the train stop on this map is somewhere a bike can get to.
 {
