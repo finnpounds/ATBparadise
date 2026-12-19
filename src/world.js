@@ -1229,7 +1229,8 @@ function rideAt(x, z, heading, back, speed, upTo = speed) {
   const quiet = (x, z, r) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40)
     && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20)
     && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 10)
-    && CAPS.every(([cx, cz]) => Math.hypot(x - cx, z - cz) > r) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && !onSprint(x, z);
+    && CAPS.every(([cx, cz]) => Math.hypot(x - cx, z - cz) > r) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && !onSprint(x, z)
+    && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25);   // clear of the skinnies and their run-ins
   // A corner of a trail with `reach` metres of it straight on either side: { p, i, x, z, heading }, or null.
   const straight = (p, i, reach) => {
     const a = along(p, i, -reach), b = along(p, i, reach);
