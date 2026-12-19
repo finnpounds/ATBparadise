@@ -102,7 +102,7 @@ export const CAMPSITES = [];
   };
   const used = [...COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...(RANGE ? [RANGE.mat, RANGE.turn] : []), ...WILD_RANGES.map(r => r.mat),
     ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), ...TABLES.map(t => [t.x, t.z]), ...(MINIGOLF ? [[MINIGOLF.x, MINIGOLF.z]] : []), ...LOST.map(l => [l.x, l.z]),
-    ...WORKSHOPS.map(w => [w.x, w.z]), ...world.STASHES.map(s => [s.x, s.z])];
+    ...WORKSHOPS.map(w => [w.x, w.z]), ...world.STASHES.filter(s => !s.supply).map(s => [s.x, s.z])];   // not the tubeless supplies, placed later: campsites stay put
   const wetAround = (x, z, r) => { let k = 0; for (let a = 0; a < 16; a++) if (surfaceAt(x + r * Math.cos(a * 0.3927), z + r * Math.sin(a * 0.3927)) === 'water') k++; return k / 16; };
   // The spot must be clear for the whole camp: ring, benches, tent and the bike, 8 m round.
   const roomy = (x, z) => [...Array(12).keys()].every(a => { const px = x + Math.sin(a * 0.524) * 7, pz = z + Math.cos(a * 0.524) * 7; return !blocked(px, pz, 0) && surfaceAt(px, pz) !== 'water'; }) && !blocked(x, z, 0);

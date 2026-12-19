@@ -228,6 +228,26 @@ const MAKE = {
     block(g, 0.14, 0.02, 0.03, SILVER, [0, 0.245, 0]);
     for (const s of [-1, 1]) block(g, 0.02, 0.04, 0.03, SILVER, [s * 0.06, 0.225, 0]);
   },
+  // Tubeless supplies, dropped by the trail (world.SUPPLIES): a bottle of sealant, a pair of valve stems in their bag, or a
+  // spare tube folded in its box. All on a stump, as small things are.
+  supply: (g, part) => onStump(g, t => {
+    if (part.kind === 'sealant') {
+      add(t, new THREE.CylinderGeometry(0.03, 0.03, 0.11, 12), 0xf4f1e8, [0, 0.055, 0]);
+      add(t, new THREE.CylinderGeometry(0.031, 0.031, 0.05, 12), 0x2f7fd0, [0, 0.06, 0]);     // the label
+      add(t, new THREE.CylinderGeometry(0.008, 0.018, 0.035, 8), 0x1d1d1f, [0, 0.128, 0]);    // the nozzle cap
+    } else if (part.kind === 'valves') {
+      block(t, 0.07, 0.004, 0.09, 0xdfe7ee, [0, 0.003, 0]);                                    // the little bag
+      for (const s of [-1, 1]) {
+        add(t, new THREE.CylinderGeometry(0.0035, 0.0035, 0.05, 6), 0xb8862f, [s * 0.015, 0.012, 0], [Math.PI / 2, 0, 0]);
+        add(t, new THREE.CylinderGeometry(0.009, 0.009, 0.006, 8), RUBBER, [s * 0.015, 0.012, 0.026], [Math.PI / 2, 0, 0]);   // the rubber foot
+        add(t, new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 6), 0x1d1d1f, [s * 0.015, 0.012, -0.03], [Math.PI / 2, 0, 0]);  // the cap
+      }
+    } else {
+      block(t, 0.1, 0.04, 0.07, 0xe0a030, [0, 0.02, 0]);                                     // the box
+      ring(t, 0.04, 0.009, RUBBER, [0.02, 0.05, 0.005], [Math.PI / 2 - 0.2, 0, 0]);          // the tube, half out of it
+      add(t, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), SILVER, [0.065, 0.055, 0.005], [0, 0, Math.PI / 2]);
+    }
+  }),
   // A golf disc, lost in the leaves: a bright flat dome, tipped up on a root.
   disc(g, part) {
     const d = add(g, new THREE.CylinderGeometry(0.105, 0.11, 0.022, 16), part.color ?? 0xff7a1a, [0, 0.06, 0], [0.35, 0, 0.1]);

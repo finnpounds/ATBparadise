@@ -643,7 +643,7 @@ function workHere(job) {
 // Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
 const crates = world.STASHES.map((s, i) => {
   if (state.found.includes(i)) return null;
-  const item = s.cloth ? buildItem('cloth', CLOTH[s.cloth]) : buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
+  const item = s.cloth ? buildItem('cloth', CLOTH[s.cloth]) : s.supply ? buildItem('supply', { kind: s.supply }) : buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
   item.position.set(s.x, world.height(s.x, s.z), s.z);
   item.rotation.y = i * 2.4;
   scene.add(item);
@@ -2113,6 +2113,15 @@ renderer.setAnimationLoop(now => {
       found(`${tier === 'iced' ? 'Iced out! ' : ''}${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · press I, then Kit, to wear it'}${paid}`);
     }
     else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
+    else if (s.supply) {                  // tubeless sealant, valves or a spare tube someone dropped: into the tool roll
+      const k = kitOf(state);
+      k[s.supply] = (k[s.supply] || 0) + s.n;
+      found(world.SUPPLIES[s.supply], {
+        sealant: 'Sets the wheels up tubeless at a workshop or at home, or tops the sealant up by the trail',
+        valves: 'For tubeless-ready rims and tyres: with a bottle of sealant, any workshop or your workbench sets them up',
+        tubes: `For a flat by the trail${k.roll ? '' : ', with a tool roll\'s levers and pump'}, or for a rider who has one`,
+      }[s.supply] + ` · ${k[s.supply]} carried`);
+    }
     else if (s.gear === 'rod') {          // a rod left by the water, with a few flies in its tube
       const fs = state.fishing ??= freshFishing(), g = RODS[s.id], had = fs.rods.includes(s.id);
       if (!had) { fs.rods.push(s.id); fs.rod = s.id; }

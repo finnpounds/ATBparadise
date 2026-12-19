@@ -607,9 +607,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   first 8 km, none in free build; a settings checkbox (`breakdowns`, on by default) turns them off. `state.trouble`; `troubled()` changes the
   tune (a flat drags and squirms, `snapped` in physics.js drives nothing so pedalling scoots at a walk, a loose stem slows `quick`). Fixed
   stopped, with the action button, from the tool roll (`state.toolkit`: roll once, tubes, patches, quick links, spokes, plugs; sold at every
-  workshop) or at any workshop's Repairs row for a few caps. Tubeless (`state.tubeless`, set up at a workshop, tied to the fitted rims and
-  tyres): rim and tyre both from 2010 on are tubeless-ready, anything else gets the split-tube "ghetto" setup that burps more; no pinch
-  flats, sealant seals 85% of thorns for 60 km, plugs keep it tubeless, a tube by the trail ends it. `riders.js`: seven riders (`ROSTER`) on
+  workshop) or at any workshop's Repairs row for a few caps. Tubeless (`state.tubeless`, tied to the fitted rims and tyres): no pinch
+  flats, sealant seals 85% of thorns for 60 km, plugs keep it tubeless, a tube by the trail ends it. Real setups (Finn, 2026-12-19: "make
+  it so you gotta get sealant or find it. same with stems. be able to have a spare tube as well"): rims and tyres carry the catalogue's
+  own `tubeless` (4 rims, 24 tyres; no 90s part); a ready pair needs a bottle of sealant and a pair of tubeless valves
+  (`toolkit.sealant`, `toolkit.valves`), anything else is the split-tube "ghetto" setup (sealant only, the tube's own valve) that burps
+  more. Set up at a workshop (3 or 2 caps) or free on the home workbench (`setUp` in breakdowns.js); a bottle tops it up there or by the
+  trail from the bag with the tool roll (`topUp`). Sealant is sold at every workshop, valves at the co-op, bike shop and framebuilder; on
+  every map 4 bottles, 3 valve pairs and 3 spare tubes lie by the trails (`SUPPLIES`, stashes `{ supply, n }` appended after the
+  iced-out pieces, own dice; camp.js ignores them so campsites didn't move). When the setup goes, its valves come back to the roll. `riders.js`: seven riders (`ROSTER`) on
   rigs from `PRESETS` ride the paths (and since 2026-12-19 21 more, the crowd, made from lists in riders.js: 28 in all; past about 70 m
   each is one simple mesh in one draw call, `simpleRider` in main.js, and a whole bike and rider inside 60 m), choosing at junctions by the surfaces they like, keep right, swing round you, and say hello going by.
   Every 4 to 9 minutes one of them, out of sight, breaks down (needs a tube or patch, a quick link or a spare chain, a tyre for their wheel

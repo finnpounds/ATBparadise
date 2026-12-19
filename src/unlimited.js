@@ -5,7 +5,7 @@
 // Turning it on writes down what you had (`state.settings.stockWas`); turning it off puts those numbers back.
 const STOCK = 99;
 const COUNTS = ['beers', 'smokes', 'beans', 'kits', 'lube'];
-const KIT = ['tubes', 'patches', 'links', 'spokes', 'plugs'];
+const KIT = ['tubes', 'patches', 'links', 'spokes', 'plugs', 'sealant', 'valves'];
 
 export const unlimited = state => !!state.settings?.unlimited;
 // How much the bags carry: the cargo part's number, or no limit.
