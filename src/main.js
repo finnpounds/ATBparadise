@@ -36,7 +36,7 @@ import { createRiders } from './riders.js';
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
-import { freshWind, stepWind, windAt, exposure, fromWord } from './wind.js';
+import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
 import { stepWeather, rainHeavy, KINDS } from './weather.js';
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
@@ -81,9 +81,9 @@ scene.add(sun, sun.target);
 if (/night/.test(location.search)) { state.settings.daynight = true; state.clock = 22; }
 state.clock ??= 9;
 const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a), sky = new THREE.Color();
-const HEMI_DAY = new THREE.Color(0xffffff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x667755), GROUND_NIGHT = new THREE.Color(0x1d2530);
-const SUN_DAY = new THREE.Color(0xfff0d0), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
-const NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80);
+const HEMI_DAY = new THREE.Color(0xe2ebff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x667755), GROUND_NIGHT = new THREE.Color(0x1d2530);
+const SUN_DAY = new THREE.Color(0xffedc8), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
+const NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80), sunLight = new THREE.Color();
 const skyThings = createSky(scene), sunDir = new THREE.Vector3(), moonDir = MOON_AT.clone().normalize();
 // The bike's light: a spot from the lamp's lens (bikeMesh's userData.beam), aimed to meet the ground about
 // a dozen metres ahead (further from a headlamp, which sits higher). Its strength grows with the lamp's
@@ -109,12 +109,13 @@ function skyNow(dt, going) {
   if (state.settings.daynight) state.clock = (state.clock + dt / 60) % 24;
   const { h, elev, day, dusk } = daylight(), night = 1 - day;
   // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
-  sky.copy(SKY_NIGHT).lerp(SKY_CLEAR, day).lerp(SKY_DUSK, dusk * 0.6);
+  // (This is the horizon's colour and the fog's; sky.js darkens the dome overhead and adds the sun's glow on top.)
+  sky.copy(SKY_NIGHT).lerp(SKY_CLEAR, day).lerp(SKY_DUSK, dusk * 0.4);
   scene.background.copy(sky).lerp(SKY_RAIN.clone().lerp(SKY_NIGHT, night * 0.9), shower * 0.8);
   scene.fog.color.copy(scene.background);
   scene.fog.near = (90 - 40 * shower) * view(); scene.fog.far = (280 - 90 * shower) * view();
   camera.far = 320 * view();
-  hemi.intensity = 1.6 * (0.06 + 0.94 * day);
+  hemi.intensity = 1.7 * (0.06 + 0.94 * day);   // a little blue: shade (and cloud shadow) is cool, sunlight warm
   hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
   // The sun rises in the east (+x), is in the south (+z) at noon and sets in the west, 54° up at noon. With day and
@@ -134,7 +135,8 @@ function skyNow(dt, going) {
     sun.intensity = 0.3 * night * (1 - 0.6 * shower);
   }
   sun.target.position.set(bike.x, bike.y, bike.z);
-  skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, wind: state.wind?.speed });
+  skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon: scene.background, light: sunLight.copy(sun.color).multiplyScalar(sun.intensity),
+    wind: state.wind?.speed, blowing: state.wind ? blowing(state.wind) : undefined });
   // The bike's light: on once it is getting dark.
   const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], beam = bikeMesh.userData.beam;
   const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent;
