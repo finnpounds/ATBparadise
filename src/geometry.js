@@ -40,8 +40,9 @@ function barShape(b) {
 const SADDLE = 0.68, POST_SHOWS = 0.115;   // collar, clamp and a little post between the seat tube's top and the saddle
 export const lowestPost = frame => Math.ceil((frame.seatTube + POST_SHOWS - SADDLE) * 200) * 5;   // mm, in 5 mm steps
 
-// parts is what catalogue.resolve() returns.
-export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, bars: 0 } }) {
+// parts is what catalogue.resolve() returns. k is the rider's size (apparel.js riderScale: 1 for 178 cm): a taller rider's
+// back and arms are longer, so the rider sits more upright to reach the same grips. The ride numbers use k = 1.
+export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, bars: 0 } }, k = 1) {
   const rim = RIM[f.wheel], R = rim + tyres.width / 1000;
   const bb = [0, R - f.bbDrop, -0.03];
   const rear = [0, R, bb[2] - Math.sqrt(f.chainstay ** 2 - f.bbDrop ** 2)];
@@ -70,11 +71,13 @@ export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, 
   const hip = add(saddle, [0, 0.05, 0.02]), hand = add(clamp, bar.hand);
 
   // Lean the rider's back (degrees from upright) until nearly straight arms reach the grips.
-  const shoulderAt = deg => add(hip, [0.17, 0.48 * Math.cos(rad(deg)), 0.48 * Math.sin(rad(deg))]);
-  const miss = deg => Math.abs(dist(shoulderAt(deg), hand) - 0.56);
+  const shoulderAt = deg => add(hip, [0.17 * k, 0.48 * k * Math.cos(rad(deg)), 0.48 * k * Math.sin(rad(deg))]);
+  const gap = deg => dist(shoulderAt(deg), hand) - 0.56 * k, miss = deg => Math.abs(gap(deg));
   let lean = 10;
   for (let d = 12; d <= 62; d += 2) if (miss(d) < miss(lean)) lean = d;
+  // How far the arms are from reaching (+, stretched) or bent short of it (-), in metres, at the best lean.
+  const stretch = gap(lean);
 
   return { R, rim, bb, rear, front, seatDir, steerer, headTop, headBot, cluster, saddle, stemTop, clamp, bar, stemLength: reachOut * 1000,
-    hip, hand, lean, shoulder: shoulderAt(lean), pivotZ: (headTop[2] + headBot[2]) / 2 };
+    hip, hand, lean, stretch, shoulder: shoulderAt(lean), pivotZ: (headTop[2] + headBot[2]) / 2 };
 }

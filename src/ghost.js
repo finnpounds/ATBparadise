@@ -18,7 +18,7 @@ export function createGhost(scene, world, state) {
       const best = state.ghosts?.[name];
       if (!best) return;
       run = best;
-      mesh = buildBike(state.build);
+      mesh = buildBike(state.build, { who: { kit: state.kit, look: state.look } });
       mesh.traverse(o => {
         if (!o.isMesh) return;
         o.castShadow = o.receiveShadow = false;

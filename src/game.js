@@ -5,6 +5,7 @@ import { freshFishing } from './fishing.js';
 import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
 import { MAP_ID, SAVE_TAG } from './maps.js';
 import { loadSaves, writeSaves } from './saves.js';
+import { kitOf } from './apparel.js';
 import { note } from './provenance.js';
 
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
@@ -76,6 +77,7 @@ const fresh = () => ({
   garage: [],      // bikes kept in your garage: { name, build, parts: [[slot, id, condition]] } (garage.js)
   sold: {},        // bikes sold to people by the trails, by person id: { name, build }
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
+  peteAsked: false, // Pete has asked you to find it: its stretch of trail lights up on the minimap
   alleycat: null,  // { won, rode, best (s), spare (s) }
   weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
   wind: null,      // the breeze over the map (wind.js): where it is from, how hard, where it is heading; made on first ride
@@ -87,6 +89,10 @@ const fresh = () => ({
   fixed: 0,        // your own breakdowns fixed by the trail
   papers: {},      // each frame's papers, by id: { seed, how it came to you, date } (provenance.js makes its serial and history)
   wall: [],        // the photo wall in your garage, oldest first: { id, build, name, caption, date, at (odometer) }
+  kit: null,       // what the rider wears, by apparel.js KIT slot (filled in by kitOf)
+  closet: null,    // clothes owned, by id (apparel.js CLOTHES)
+  look: null,      // the rider: { skin, hair, hairColor, beard, height in cm }
+  dirt: 0,         // how muddy the clothes are, 0 to 1; a wash at a workshop cleans them
 });
 
 export const state = { ...fresh(), ...loadSaves(localStorage, MAP_ID, SAVE_TAG) };
@@ -147,6 +153,7 @@ export function take(slot, id, condition, remember = true, how) {
   // Papers for frames that came before papers did (and for the first bike, in a new save).
   for (const id of [...Object.keys(state.owned.frame), ...(state.garage ?? []).map(b => b.build.frame)])
     note(state, id, id === STOCK.frame ? 'your old bike, the one you learned on. It has seen some winters' : undefined);
+  kitOf(state);    // clothes and looks, for saves from before them
 }
 
 // How good the fitted part in each slot is, 0 to 1.

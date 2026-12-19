@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
+import { dressRider, bone, clothMaterial } from './riderMesh.js';
+import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -115,9 +117,9 @@ export function disposeBike(bike) {
 
 // build: one part id per slot. Returns a group; userData.slots lists the groups that make up each
 // slot, so the workshop can fly a part off and on.
-// look: another rider's colours, [shirt, shorts, skin, hair, cap or null] (riders.js); without it, the player's.
-export function buildBike(build, { rider = true, look: kit = null } = {}) {
-  const parts = resolve(build), L = layout(parts);
+// who is the rider's { kit, look } (apparel.js); without it the rider wears the starting kit.
+export function buildBike(build, { rider = true, who = null } = {}) {
+  const rk = riderScale(who?.look?.height), parts = resolve(build), L = layout(parts, rk);
   const { frame: f, tyres, bars, drivetrain: dt, brakes, saddle, cargo } = parts;
   const mats = {};
   // Smooth shading, so round tubes look round. Polished alloy and steel catch a bright highlight and the
@@ -415,6 +417,27 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
     const a = along(bb, dtEnd, 0.3).addScaledVector(up, 0.016 * k + 0.036), b = along(bb, dtEnd, 0.62).addScaledVector(up, 0.016 * k + 0.036);
     tube(g, m, 0.034, a, b, 12);                                                                   // the battery, in the cage
     tube(g, m, 0.003, b, clamp.clone().add(pivot).add(v(0.06, 0.03, 0)), 5);                         // its cord up to the lamp
+  }
+
+  // The kickstand: a leg (two for a double) on a pivot clamped to the left chain stay, folded back along the stay
+  // while riding and swung down when the bike is parked on it (setKickstand). It reaches the ground with the bike
+  // leaning a little to the left.
+  const ks = parts.kickstand, kick = [];
+  if (ks && ks.id !== 'none') {
+    const g = part('kickstand', bike), m = mat(ks.color ?? BLACK), at = along(bb, rear, ks.mount === 'rear' ? 0.8 : 0.12);
+    for (const s of ks.mount === 'double' ? [-1, 1] : [1]) {
+      const pv = new THREE.Group();
+      pv.position.copy(at).add(v(ks.mount === 'double' ? s * 0.03 : 0.035, -0.012, 0));
+      const len = pv.position.y + 0.03;
+      tube(pv, m, 0.008, v(0, 0, 0), v(0, -len, 0), 6);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.008, 0.05), m);
+      foot.position.set(0, -len, 0);
+      pv.add(foot);
+      tube(g, m, 0.014, at.clone().add(v(0.01, 0, -0.02)), at.clone().add(v(0.01, 0, 0.02)), 8);   // the clamp
+      pv.userData.s = s;
+      g.add(pv);
+      kick.push(pv);
+    }
   }
 
   // Saddle and post.
@@ -773,48 +796,14 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
     }
   }
 
-  // Rider: torso, head and cap move as one when standing; arms and legs are re-aimed every frame.
-  let limbs = null, body = null;
+  // Rider (riderMesh.js): torso, head and hat move as one when standing; arms and legs are re-aimed every frame.
+  let limbs = null, body = null, dyed = [];
   const u = {};
   if (rider) {
-    const [cShirt, cShorts, cSkin, cHair, cCap] = kit ?? [0xd9603b, 0x2d3a4f, 0xe0b090, 0x2f6b3c, 0x2f6b3c];
-    const shirt = mat(cShirt), skin = mat(cSkin), shorts = mat(cShorts), hip = V(L.hip), neck = V(L.shoulder).setX(0);
-    const spine = neck.clone().sub(hip).normalize();
-    body = new THREE.Group();
-    bike.add(body);
-    tube(body, shirt, 0.125, hip.clone().addScaledVector(spine, 0.05), neck.clone().addScaledVector(spine, 0.02));
-    ball(body, shirt, 0.125, neck.clone().addScaledVector(spine, 0.02)).scale.set(1.35, 0.8, 1);          // shoulders
-    ball(body, shorts, 0.13, hip.clone().addScaledVector(spine, 0.04)).scale.set(1.15, 0.9, 1);            // hips
-    const head = neck.clone().addScaledVector(spine, 0.19).add(v(0, 0.04, 0.02));
-    // In first person the head, neck and cap are hidden (u.hide) and the eye is a helmet camera 35 cm over the head
-    // and 20 cm back: high enough to see the bars, hands and levers over the shoulders, which sit at the bottom edge.
-    u.hide = [tube(body, skin, 0.045, neck.clone().addScaledVector(spine, 0.04), head), ball(body, skin, 0.105, head)];
-    u.eye = new THREE.Object3D();
-    u.eye.position.copy(head).add(v(0, 0.35, -0.2));
-    body.add(u.eye);
-    const cap = shape(body, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(cCap ?? cHair), head.clone().add(v(0, 0.012, 0)));
-    cap.rotation.x = -0.25;
-    if (light.mount === 'helmet') fit('light', body, lamp(light, mat), head.clone().add(v(0, 0.05, 0.12)));   // a headlamp on the cap
-    u.hide.push(cap);
-    if (cCap != null) u.hide.push(shape(body, new THREE.BoxGeometry(0.13, 0.012, 0.09), mat(cCap), head.clone().add(v(0, 0.03, 0.12))));   // the cap's peak (bare hair has none)
-    const limb = (m, r) => tube(bike, m, r, v(0, 0, 0), v(0, 1, 0));
-    limbs = [-1, 1].map(() => ({
-      thigh: limb(shorts, 0.068), shin: limb(skin, 0.045), arm: limb(skin, 0.038),
-      knee: ball(bike, skin, 0.05, v(0, 0, 0)), hand: ball(bike, skin, 0.045, v(0, 0, 0)),
-      // Two fingers on the brake lever (they pull it in) and a thumb on the shifter (it flicks with each shift),
-      // in a group that sits on the grip and turns with the bars.
-      grip: new THREE.Group(), fingers: new THREE.Group(), thumb: new THREE.Group(),
-      shoe: shape(bike, new THREE.BoxGeometry(0.095, 0.06, 0.26), mat(0x5a3b28), v(0, 0, 0)),
-    }));
-    limbs.forEach((l, i) => {
-      const s = i ? 1 : -1;                         // +x is the rider's left
-      bike.add(l.grip);
-      l.grip.add(l.fingers, l.thumb);
-      l.fingers.position.set(-s * 0.03, 0.03, 0.01);
-      shape(l.fingers, new THREE.BoxGeometry(0.04, 0.02, 0.075).translate(0, 0, 0.0375), skin, v(0, 0, 0));
-      l.thumb.position.set(-s * 0.045, -0.005, 0.0);
-      shape(l.thumb, new THREE.BoxGeometry(0.018, 0.018, 0.05).translate(0, 0, 0.025), skin, v(0, 0, 0));
-    });
+    const r = dressRider(bike, L, who, parts.pedals, rk);
+    ({ limbs, body, dyed } = r);
+    Object.assign(u, { hide: r.hide, eye: r.eye });   // first person (main.js) hides the head and looks from the eye
+    if (light.mount === 'helmet') fit('light', body, lamp(light, mat), r.lampAt);   // a headlamp on the hat
   }
 
   // Merge each slot's meshes per material: a detailed bike in a few dozen draw calls. Pedals turn by themselves.
@@ -824,13 +813,18 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
   let beam = null;
   const lenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
-  bike.userData = { L, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, hide: u.hide, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, k: rk, slots, kick, kickMount: ks?.mount, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 
 // Put the bike where the physics says it is and animate wheels, cranks and the rider.
 export function poseBike(bike, b, pedalling, dt) {
   const u = bike.userData, L = u.L;
+  // The kickstand: down while the bike is parked on it (b.onStand), folded back along the chain stay otherwise.
+  for (const pv of u.kick || []) {
+    if (b.onStand) pv.rotation.set(0.08, 0, u.kickMount === 'double' ? pv.userData.s * 0.22 : 0.3);
+    else pv.rotation.set(Math.PI / 2 + 0.15, 0, 0);
+  }
   // A wheelie tips the bike back about the rear tyre's contact patch, not its middle; a stoppie
   // tips it forward about the front tyre's.
   const tip = b.wheelie - (b.nose || 0), pz = tip >= 0 ? L.rear[2] : L.front[2];
@@ -897,7 +891,7 @@ export function poseBike(bike, b, pedalling, dt) {
     const limb = u.limbs[i];
 
     // Leg: two bones from hip to pedal, knee bent forward.
-    const hip = onBody(s * 0.09, L.hip[1], L.hip[2]);
+    const TH = THIGH * u.k, SH = SHIN * u.k, hip = onBody(s * 0.09 * u.k, L.hip[1], L.hip[2]);
     const foot = v(s * PEDAL_X, L.bb[1] + s * CRANK * Math.cos(crankAngle) + 0.05, L.bb[2] + s * CRANK * Math.sin(crankAngle));
     if (u.waddle > 0.001) {                    // off the pedal and onto the ground: planted feet slide forward under the bike, then lift and swing back
       const p = u.step + (s > 0 ? Math.PI : 0);
@@ -905,19 +899,19 @@ export function poseBike(bike, b, pedalling, dt) {
     }
     if (u.footK > 0.001 && s === u.footX) foot.lerp(v(s * 0.34, 0.06, L.bb[2] + 0.14), u.footK);   // the foot planted beside the bike
     // A saddle set higher than the legs reach: the hip rocks down towards the low pedal, as a rider's does.
-    const over = hip.distanceTo(foot) - (THIGH + SHIN - 0.002);
+    const over = hip.distanceTo(foot) - (TH + SH - 0.002);
     if (over > 0) hip.lerp(foot, over / hip.distanceTo(foot));
-    const knee = kneeOf(hip, foot);
-    setTube(limb.thigh, hip, knee);
-    setTube(limb.shin, knee, foot);
+    const knee = kneeOf(hip, foot, u.k);
+    bone(limb.thigh, hip, knee);
+    bone(limb.shin, knee, foot);
     limb.knee.position.copy(knee);
-    limb.shoe.position.set(foot.x, foot.y - 0.02, foot.z + 0.04);
+    limb.shoe.position.set(foot.x, foot.y - 0.05, foot.z + 0.04);   // the shoe's origin is its sole
 
     // Arm: shoulder to the grip, which swings with the bars.
     const gx = s * (L.hand[0] - 0.02), gz = L.hand[2] - L.pivotZ;
     const grip = v(gx * cs - gz * sn, L.hand[1] + 0.03, L.pivotZ + gx * sn + gz * cs);
     const shoulder = onBody(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]);
-    setTube(limb.arm, shoulder, grip);
+    bone(limb.arm, shoulder, grip);
     limb.hand.position.copy(grip);
     // Fingers: resting on the lever, pulled in with the brake (b.pull: right hand rear, left hand front, 0 to 1);
     // thumb: pushed forward for a quarter of a second at each shift (right hand rear, left hand front).
@@ -933,11 +927,12 @@ export function poseBike(bike, b, pedalling, dt) {
 }
 
 // Leg: two bones from hip to foot, the knee bent forward, in the plane of the hip and foot.
-function kneeOf(hip, foot) {
-  const dy = foot.y - hip.y, dz = foot.z - hip.z, reach = Math.hypot(dy, dz) || 1e-6;
-  const d = Math.min(reach, THIGH + SHIN - 0.001);
-  const along = (THIGH * THIGH + d * d - SHIN * SHIN) / (2 * d);
-  const out = Math.sqrt(Math.max(0, THIGH * THIGH - along * along));
+// k is the rider's size (apparel.js riderScale).
+function kneeOf(hip, foot, k = 1) {
+  const TH = THIGH * k, SH = SHIN * k, dy = foot.y - hip.y, dz = foot.z - hip.z, reach = Math.hypot(dy, dz) || 1e-6;
+  const d = Math.min(reach, TH + SH - 0.001);
+  const along = (TH * TH + d * d - SH * SH) / (2 * d);
+  const out = Math.sqrt(Math.max(0, TH * TH - along * along));
   const uy = dy / reach, uz = dz / reach;
   return v((hip.x + foot.x) / 2, hip.y + uy * along + uz * out, hip.z + uz * along - uy * out);
 }
@@ -964,7 +959,7 @@ function carryPose(bike, b, u, L, joints, dt) {
   // The bike in the rider's frame (+x is the rider's left): a point on the top tube 40% of the way from the seat
   // cluster to the head tube sits on top of the right shoulder.
   const tt = V(L.cluster).lerp(V(L.headTop), 0.4), spine = V(L.shoulder).setX(0).sub(V(L.hip));
-  const shoulderTop = HIP_Y + spine.length() + 0.12;
+  const shoulderTop = HIP_Y * u.k + spine.length() + 0.12 * u.k;
   M.carry.makeTranslation(-0.12, shoulderTop, 0.03)
     .multiply(M.t.makeRotationFromEuler(new THREE.Euler(0.12, 0, -0.16, 'YXZ')))      // nose down a touch, the wheels tipped out
     .multiply(M.t.makeTranslation(-tt.x, -tt.y, -tt.z));
@@ -977,7 +972,7 @@ function carryPose(bike, b, u, L, joints, dt) {
 
   // The body stands up straight (leaning in a little when walking uphill), hips over the feet.
   const lean = -Math.atan2(spine.z, spine.y) + 0.05 + Math.max(0, Math.min(0.2, b.pitch * 0.5));
-  M.body.makeTranslation(0, HIP_Y - 0.015 * moving * Math.abs(Math.sin(u.walk)), 0)
+  M.body.makeTranslation(0, HIP_Y * u.k - 0.015 * moving * Math.abs(Math.sin(u.walk)), 0)
     .multiply(M.t.makeRotationX(lean)).multiply(new THREE.Matrix4().makeTranslation(-L.hip[0], -L.hip[1], -L.hip[2]));
   const bodyWorld = M.rider.clone().multiply(M.body);
   u.body.updateMatrix();
@@ -991,32 +986,36 @@ function carryPose(bike, b, u, L, joints, dt) {
   const nearGrip = v(L.hand[0] - 0.02, L.hand[1] + 0.03, L.hand[2]).applyMatrix4(M.carry);   // the bike's left grip, in the rider's frame
   [-1, 1].forEach((s, i) => {
     const limb = u.limbs[i], j = joints[i], p = u.walk + (s > 0 ? Math.PI : 0);
-    const hipR = onStand(s * 0.09, L.hip[1], L.hip[2]);
+    const hipR = onStand(s * 0.09 * u.k, L.hip[1], L.hip[2]);
     // Walking: each foot pushes back along the ground, then lifts and swings forward.
     const footR = v(s * 0.11, 0.06 + 0.09 * Math.max(0, Math.cos(p)) * moving, hipR.z + 0.24 * Math.sin(p) * moving);
-    const kneeR = kneeOf(hipR, footR);
+    const kneeR = kneeOf(hipR, footR, u.k);
     const shoulderR = onStand(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]);
     let handR;
     if (s < 0) {                                 // the right hand holds the bike's near grip, as far as the arm reaches
       const to = nearGrip.clone().sub(shoulderR), d = to.length();
-      handR = shoulderR.clone().addScaledVector(to, Math.min(1, 0.62 / d));
-    } else handR = shoulderR.clone().add(v(0.05, -0.56, 0.13 * Math.sin(p + Math.PI) * moving));   // the left arm swings against the left leg
+      handR = shoulderR.clone().addScaledVector(to, Math.min(1, 0.62 * u.k / d));
+    } else handR = shoulderR.clone().add(v(0.05, -0.56 * u.k, 0.13 * Math.sin(p + Math.PI) * moving));   // the left arm swings against the left leg
     const hip = place(j.hip, hipR), knee = place(j.knee, kneeR), foot = place(j.foot, footR), shoulder = place(j.shoulder, shoulderR), hand = place(j.grip, handR);
-    setTube(limb.thigh, hip, knee);
-    setTube(limb.shin, knee, foot);
+    bone(limb.thigh, hip, knee);
+    bone(limb.shin, knee, foot);
     limb.knee.position.copy(knee);
-    limb.shoe.position.set(foot.x, foot.y - 0.02, foot.z + 0.04);
-    setTube(limb.arm, shoulder, hand);
+    limb.shoe.position.set(foot.x, foot.y - 0.05, foot.z + 0.04);
+    bone(limb.arm, shoulder, hand);
     limb.hand.position.copy(hand);
   });
 }
 
 // The rider thrown off in a crash (ragdoll.js): the same shapes and colours as the rider on the bike,
 // each placed every frame from the crash's points. The bike itself is moved with bikeFrame().
-export function buildRagdoll() {
+export function buildRagdoll(who = null) {
   const g = new THREE.Group(), mats = {};
   const mat = color => mats[color] ??= new THREE.MeshLambertMaterial({ color });
-  const shirt = mat(0xd9603b), skin = mat(0xe0b090), shorts = mat(0x2d3a4f), green = mat(0x2f6b3c), o = v(0, 0, 0);
+  // Dressed as on the bike, in plain colours: the top, the bottoms (to the knee, or the ankle), sleeves, gloves, hat and shoes.
+  const look = { ...START_LOOK, ...who?.look }, on = wearing({ ...START, ...who?.kit }), it = slot => on[slot] !== 'none' ? CLOTH[on[slot]] : null;
+  const top = it('top'), bot = it('bottoms'), skin = mat(SKIN[look.skin] ?? SKIN[2]), cloth = c => c.pattern ? clothMaterial(c) : mat(c.color), o = v(0, 0, 0);
+  const shirt = cloth(top), shorts = cloth(bot), sleeve = top.sleeve ?? 0.3, long = (bot.len ?? 0.6) > 1, knee = (bot.len ?? 0.6) >= 1;
+  const hatItem = it('head'), green = hatItem ? mat(hatItem.color) : mat(HAIR_COLOR[look.hairColor] ?? HAIR_COLOR.brown), hands = it('hands') ? mat(it('hands').color) : skin;
   const limb = (m, r) => tube(g, m, r, o, v(0, 1, 0));
   const torso = new THREE.Group();                   // shoulders, hips, head and cap turn with the chest
   g.add(torso);
@@ -1027,11 +1026,13 @@ export function buildRagdoll() {
     cap: shape(g, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), green, o),
     peak: shape(g, new THREE.BoxGeometry(0.13, 0.012, 0.09), green, o),
     sides: [0, 1].map(() => ({
-      upper: limb(skin, 0.038), fore: limb(skin, 0.038), hand: ball(g, skin, 0.045, o),
-      thigh: limb(shorts, 0.068), shin: limb(skin, 0.045), knee: ball(g, skin, 0.05, o),
-      shoe: shape(g, new THREE.BoxGeometry(0.095, 0.06, 0.26), mat(0x5a3b28), o),
+      upper: limb(sleeve > 0.2 ? shirt : skin, 0.04), fore: limb(sleeve > 0.6 ? shirt : skin, 0.038), hand: ball(g, hands, 0.045, o),
+      thigh: limb(shorts, 0.068), shin: limb(long ? shorts : skin, 0.045), knee: ball(g, knee ? shorts : skin, 0.05, o),
+      shoe: shape(g, new THREE.BoxGeometry(0.095, 0.06, 0.26), mat(CLOTH[on.shoes].color), o),
     })),
   };
+  if (!hatItem && look.hair === 'bald') parts.cap.visible = false;
+  if (!hatItem || !['cycling', 'flipped', 'fivepanel', 'trucker'].includes(hatItem.kind)) parts.peak.visible = false;
   parts.shoulders.scale.set(1.35, 0.8, 1);
   parts.hips.scale.set(1.15, 0.9, 1);
   g.userData = parts;

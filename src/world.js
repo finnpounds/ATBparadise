@@ -2,6 +2,7 @@
 // stashes on it. The Fells is a real 2 km square of the Middlesex Fells (trails, water and elevation,
 // built by tools/build_map.py into fells.js); Paradise Valley is made up (tools/build_paradise.mjs).
 // Plain data and maths, no rendering, so the physics check can run without a browser.
+import { CLOTHES, START as START_KIT } from './apparel.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { PARTS, STOCK, colourway, baseOf } from './catalogue.js';
 import { createBike, stepBike } from './physics.js';
@@ -257,6 +258,8 @@ for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
 // and boxed groupsets. It is the town's third building on every map (the one across the street from the co-op), its door
 // on the street side. It goes after the sheds, as saves count workshops by position.
 const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery' };
+// The framebuilder's shed on each map (placed at the very end of this file).
+const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame' };
 const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
 {
   const b = BUILDINGS[2], { door, face } = streetSide(b);
@@ -886,7 +889,7 @@ export const SUMMITS = [];
 // set or a piece of gear is rare; the rest is common (rarity() below). Each tier has its own marker colour.
 export const GRAILS = ['fat-chance-yo-eddy-91', 'ritchey-p23-91', 'yeti-fro-91', 'bridgestone-xo1-92', 'bridgestone-mb0-91', 'breezer-series-1-77',
   'salsa-ala-carte-91', 'merlin-mountain-90', 'ibis-mojo-93', 'bontrager-privateer-93', 'cannondale-beast-of-the-east-91', 'klein-attitude-91'];
-export const rarity = s => s.kits ? 'kit' : GRAILS.includes(s.id) ? 'legendary' : s.gear || ['frame', 'hubs', 'rims'].includes(s.slot) ? 'rare' : 'common';
+export const rarity = s => s.kits ? 'kit' : s.cloth ? 'common' : GRAILS.includes(s.id) ? 'legendary' : s.gear || ['frame', 'hubs', 'rims'].includes(s.slot) ? 'rare' : 'common';
 export const RARITY = { common: { name: 'Common', color: 0xffd23a, caps: 0 }, rare: { name: 'Rare', color: 0x3fa9ff, caps: 2 },
   legendary: { name: 'Legendary', color: 0xc45cff, caps: 10 }, kit: { name: 'Kits', color: 0xff5a4a, caps: 0 } };
 const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sling', 'scout']];
@@ -1059,6 +1062,30 @@ export const PLATES = [];
       if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 200
         || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
       STASHES.push({ x, z, gear: 'sling', id, spot: 'in the woods' });
+      break;
+    }
+  }
+}
+
+// ---- Clothes (2026-12-19): eight pieces of clothing lost in the woods on each map, a different eight on each.
+// Appended after every other stash (after the BB guns), with their own dice, so nothing before them moves. ----
+{
+  let seed7 = 5900 + Object.keys(MAPS).indexOf(MAP_ID) * 67;
+  const dice = () => {
+    let t = seed7 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const lost = CLOTHES.filter(c => !Object.values(START_KIT).includes(c.id)), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
+  for (let k = 0; k < 8; k++) {
+    for (let tries = 0; tries < 300; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 4 + dice() * 8;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 100
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 80)) continue;
+      STASHES.push({ x, z, cloth: lost[(k * 11 + mapNo * 8) % lost.length].id, spot: 'in the woods' });
       break;
     }
   }
@@ -1416,6 +1443,80 @@ export function puddleAt(x, z) {
       if (!dry(x, z) || blocked(x, z) || !bank(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150
         || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 60)) continue;
       STASHES.push({ x, z, gear: 'rod', id, spot: 'by the water' });
+      break;
+    }
+  }
+}
+
+// ---- The framebuilder (Finn, 2026-12-19: "a metalworking shop that specifically does the frame bending ... adding disc
+// brake mount posts to old 90s mountain bikes"): a steel-clad shed at the edge of town, its door to the street. It cold-sets
+// steel rear ends, brazes disc tabs on, and moves brake posts up for 650b wheels (workshop.js). It is placed last, after
+// everything else on the map, so nothing else moved for it: the nearest spot 26-70 m from the town where the shed stands
+// 4.5 m clear of every path, clear of trees, rocks, logs, water, other buildings, the spawn, stashes, plates, litter and
+// sprint gates, with a path for its door within 14 m and ground that falls under 0.6 m across it. It gets no levelled plot
+// (that would reshape the street), so it sits on the ground as it is. Saves count workshops by position: it goes last. ----
+{
+  const W = 8, D = 6, cx = (BUILDINGS[0].x + BUILDINGS[3].x) / 2, cz = (BUILDINGS[0].z + BUILDINGS[3].z) / 2;
+  const edge = (x, z) => {                              // metres from (x, z) to the nearest path's edge, and that path's nearest point
+    let best = [Infinity, 0, 0];
+    for (const p of PATHS) {
+      const q = p.pts;
+      for (let i = 0; i < q.length - 2; i += 2) {
+        const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * dx + (z - q[i + 1]) * dz) / (dx * dx + dz * dz || 1)));
+        const px = q[i] + dx * t, pz = q[i + 1] + dz * t, d = Math.hypot(x - px, z - pz) - p.half;
+        if (d < best[0]) best = [d, px, pz];
+      }
+    }
+    return best;
+  };
+  const near = (list, x, z, r) => list.some(o => Math.abs((o.x ?? o[0]) - x) < W / 2 + r && Math.abs((o.z ?? o[1]) - z) < D / 2 + r);
+  let spot = null;
+  for (let r = 26; r <= 70 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
+    const x = Math.round(cx + r * Math.cos(a * Math.PI / 18)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18));
+    const ring = [];
+    for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) ring.push([x + i * (W / 2), z + j * (D / 2)], [x + j * (W / 2), z + i * (D / 2)]);
+    if (ring.some(([px, pz]) => !dry(px, pz) || edge(px, pz)[0] < 4.5)) continue;
+    const ys = ring.map(([px, pz]) => height(px, pz));
+    if (Math.max(...ys) - Math.min(...ys) > 0.6) continue;
+    if (BUILDINGS.some(b => Math.abs(b.x - x) < (b.w + W) / 2 + 5 && Math.abs(b.z - z) < (b.d + D) / 2 + 5)) continue;
+    if (near(TREES, x, z, 3) || near(ROCKS, x, z, 3) || near(LOGS, x, z, 5) || near(STASHES, x, z, 6) || near(PLATES, x, z, 6) || near(LITTER, x, z, 6) || near(CAPS, x, z, 6)) continue;
+    if (Math.hypot(SPAWN.x - x, SPAWN.z - z) < 14 || SEGMENTS.some(s => Math.hypot(s.pts[0] - x, s.pts[1] - z) < 20)) continue;
+    const [d, px, pz] = edge(x, z);
+    if (d > 14) continue;
+    spot = { x, z, px, pz };
+  }
+  if (spot) {
+    const { x, z, px, pz } = spot, face = Math.abs(px - x) > Math.abs(pz - z) ? [Math.sign(px - x), 0] : [0, Math.sign(pz - z)];
+    BUILDINGS.push({ x, z, w: W, d: D, h: 3.4, color: 0x8d9399, roof: 'gable' });
+    const door = [x + face[0] * W / 2, z + face[1] * D / 2], w = { name: PLACES.framebuilder ?? FRAMEBUILDERS[MAP_ID] ?? 'Iron Horse Frameworks', x: door[0] + face[0] * 2, z: door[1] + face[1] * 2,
+      hidden: false, kind: 'frames', sells: ['frame'], coffee: false, maps: false, ...yard(door, face) };
+    WORKSHOPS.push(w);
+    for (const s of [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]]) for (const map of [buckets, rideBuckets]) {
+      const k = bucket(s[0], s[1]);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(s);
+    }
+  }
+}
+
+// ---- Kickstands (2026-12-19): three lost in the woods on each map, just off the trails. Appended after every other
+// stash, with their own dice, so nothing before them moves. ----
+{
+  let seed7 = 8200 + Object.keys(MAPS).indexOf(MAP_ID) * 61;
+  const dice = () => {
+    let t = seed7 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4), stands = PARTS.kickstand.filter(p => p.id !== 'none');
+  for (let k = 0; k < 3; k++) {
+    for (let tries = 0; tries < 400; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 5 + dice() * 6;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
+      STASHES.push({ x, z, slot: 'kickstand', id: stands[(k + Object.keys(MAPS).indexOf(MAP_ID)) % stands.length].id, condition: Math.round((0.5 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
       break;
     }
   }

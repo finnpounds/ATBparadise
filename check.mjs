@@ -2,6 +2,7 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL } from './src/physics.js';
 import { MAPS, MAP_ID } from './src/maps.js';
+import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
 
@@ -557,6 +558,21 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const coldSet = withPart({ ...STOCK, cold: { [STOCK.frame]: 126 } }, 'hubs', 'shimano-deore-freewheel-hub');
   console.log(`  a 130 mm hub in the 135 mm Karakoram goes in: "${sprung}"; cold-set to 126 mm, the frame takes the freewheel hub (${coldSet.hubs === 'shimano-deore-freewheel-hub' ? 'yes' : 'no'})`);
   expect(sprung && coldSet.hubs === 'shimano-deore-freewheel-hub', 'hub spacing: a 5 mm difference should go in with a note, and a cold-set frame should take the hub');
+  // 650b conversions and the framebuilder (Finn, 2026-12-19): a 26" frame on 650b wheels takes tyres up to 43 mm; cantilevers
+  // reach (a little weaker), V-brakes need the posts moved; brazed disc tabs let a rim-brake frame take discs.
+  {
+    const conv = normalise({ ...STOCK, wheel: '650b' }), cp = resolve(conv);
+    const vOn = normalise({ ...conv, brakes: 'shimano-xtr-m950-v' }), vPosts = normalise({ ...conv, brakes: 'shimano-xtr-m950-v', mods: { [STOCK.frame]: { posts: true } } });
+    const vBack = normalise({ ...vPosts, wheel: undefined }), disc = normalise({ ...STOCK, brakes: 'avid-bb7-mtb', mods: { [STOCK.frame]: { disc: true } } });
+    const weak = gearing(cp).brake < gearing(resolve(STOCK)).brake;
+    console.log(`  650b conversion of the Karakoram: ${cp.rims.brand} ${cp.rims.name}, ${cp.tyres.size}, ${cp.brakes.name}${weak ? ' (cantis set high: weaker)' : ''}; V-brakes ${vOn.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}, with the posts moved ${vPosts.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}, back on 26" ${vBack.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}; brazed tabs take ${disc.brakes} with ${disc.hubs} and ${disc.rotors}`);
+    expect(cp.frame.wheel === '650b' && cp.rims.sizes.includes('650b') && cp.tyres.fit['650b'] && cp.tyres.fit['650b'][1] <= 43, '650b conversion: 650b rim and a tyre that clears');
+    expect(why('tyres', part('tyres', 'panaracer-gravelking-sk'), conv), '650b conversion: a 48 mm tyre should not clear a 26" frame');
+    expect(weak && vOn.brakes !== 'shimano-xtr-m950-v' && vPosts.brakes === 'shimano-xtr-m950-v' && vBack.brakes !== 'shimano-xtr-m950-v', '650b conversion: brake reach rules');
+    expect(disc.brakes === 'avid-bb7-mtb' && part('hubs', disc.hubs).disc && disc.rotors !== 'none', 'brazed disc tabs: disc brakes with a disc hub and rotor');
+    expect(!normalise({ ...STOCK, frame: 'crust-romanceur', wheel: '650b' }).wheel && normalise({ ...STOCK, frame: 'surly-ogre', wheel: '650b' }).rims !== undefined, 'only 26" frames convert');
+    expect(world.WORKSHOPS.filter(w => w.kind === 'frames').length === 1 && world.WORKSHOPS.at(-1).kind === 'frames', 'one framebuilder, last of the workshops');
+  }
   const swap = withPart(STOCK, 'rims', 'ritchey-vantage-comp', (s, id) => s !== 'hubs' || id === 'shimano-fh-m950');
   expect(swap.rims === 'ritchey-vantage-comp' && holesOf(part('rims', swap.rims), part('hubs', swap.hubs)), 'a new rim should keep a hub it fits');
 
@@ -720,7 +736,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
         expect(lm <= LIGHT_TIERS[lightTier(i)] && o.price > 0, `${w.name} sells a light brighter than its tier`);
         brightest[w.name] = Math.max(brightest[w.name] ?? 0, lm);
       }
-      expect(lightRack(i, fresh).length === 2, `${w.name} has no lights on its rack`);
+      expect(lightRack(i, fresh).length === (w.kind === 'frames' ? 0 : 2), `${w.name} has no lights on its rack`);   // the framebuilder sells none
     });
     console.log(`Light racks (brightest over 12 restocks): ${Object.entries(brightest).map(([n, lm]) => `${n} ${lm}`).join(', ')}.`);
     expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'helmet', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
@@ -1624,6 +1640,15 @@ console.log('\nPuddles (world.PUDDLES, filled by the rain):');
   console.log(`  coasting through a full 4 m puddle: from 25 km/h it comes out at ${fullK.toFixed(1)} (${dryK.toFixed(1)} when dry), from 15 km/h at ${slowFull.toFixed(1)} (${slowDry.toFixed(1)})`);
   expect(PUDDLES.length > 40 && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
     'puddles should sit on the trails, fill in the rain, dry slowly and slow a bike riding through');
+  // Frozen over in deep winter (seasons.js): no drag and no splash, but braking on one is braking on ice.
+  const { tuneFor: tuneIce } = await import('./src/tune.js'), { STOCK: STOCK_ICE } = await import('./src/catalogue.js');
+  const iced = (kph, brake, tyres) => { const w = { ...flat('dirt'), puddleAt: (x, z) => Math.max(0, 1 - ((z - 12) / 5) ** 2 - (x / 1.2) ** 2) },
+    b = createBike(0, brake ? 9 : 5, 0, w, tuneIce(tyres ? { ...STOCK_ICE, tyres } : STOCK_ICE));
+    b.vz = kph / 3.6; b.puddles = brake === null ? 0 : 0.7; b.puddleIce = brake !== null; const z0 = b.z;
+    let wet = 0; for (let t = 0; b.z < 18 && t < 10 && b.vz > 0; t += DT) stepBike(b, { pedal: 0, brake: brake ?? 1, steer: 0 }, DT, w), wet = Math.max(wet, b.inPuddle); return [kmh(b), b.z - z0, wet]; };
+  const [icedK, , icedWet] = iced(25, 0), [, dryStop] = iced(12, null), [, iceStop] = iced(12, 1), [, studStop] = iced(12, 1, 'nokian-extreme-294');
+  console.log(`  frozen over: coasting through at 25 km/h comes out at ${icedK.toFixed(1)}; braking from 12 km/h stops in ${iceStop.toFixed(1)} m (${studStop.toFixed(1)} m on studs, ${dryStop.toFixed(1)} m in a dry dip)`);
+  expect(icedWet === 0 && icedK > fullK + 1 && iceStop > dryStop + 0.5 && studStop < iceStop, 'a frozen puddle should not drag or splash, but be slick unless studded');
 }
 
 console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed while walking):');
@@ -1724,7 +1749,50 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     boxes += g.length; g.forEach(o => seen.add(o.id));
   }
   console.log(`\nCo-op and bike shop: ${WORKSHOPS[0].name} sells old parts (${shelf(0, empty()).map(o => `${part(o).year ?? 'undated'} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...); ${WORKSHOPS[shopNo].name} sells new (${shelf(shopNo, empty()).map(o => `${part(o).year} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...) and ${seen.size} groupsets over 12 restocks (${groupsets(shopNo, empty()).map(o => `${o.id} ${o.price}c`).join(', ')}).`);
-  expect(coopOk && shopOk && shopNo === WORKSHOPS.length - 1, 'the co-op or the bike shop stocks the wrong parts');
+  expect(coopOk && shopOk && shopNo === WORKSHOPS.length - 2, 'the co-op or the bike shop stocks the wrong parts');   // the framebuilder comes after the shop
+  const framer = WORKSHOPS.length - 1, steel = shelf(framer, empty());
+  console.log(`Framebuilder: ${WORKSHOPS[framer].name}, ${Math.round(Math.hypot(WORKSHOPS[framer].x - WORKSHOPS[0].x, WORKSHOPS[framer].z - WORKSHOPS[0].z))} m from the co-op, by ${world.trailAt(WORKSHOPS[framer].x, WORKSHOPS[framer].z) || 'an unnamed path'}; shelf: ${steel.map(o => `${o.id} ${o.price}c`).join(', ')}`);
+  expect(WORKSHOPS[framer].kind === 'frames' && steel.length && steel.every(o => o.slot === 'frame' && part(o).metal === 'steel'), 'the framebuilder sells steel frames');
+}
+
+// Clothes and the rider (Finn, 2026-12-19: "t-shirts and jean shorts ... jorts ... Patagonia baggies"; "hair, beard, skin tone ...
+// height correlating with frame size"): every piece is whole and in a real slot; the start kit is real; cleated shoes go on only
+// with clipless pedals; eight pieces lie in the woods; the co-op's thrift rack is old and used, the bike shop's rack the dearer
+// pieces; mud dirties and rain rinses; height moves the seatpost the legs want, and changes nothing about the ride.
+{
+  const A = await import('./src/apparel.js'), { rack } = await import('./src/economy.js'), { layout, lowestPost } = await import('./src/geometry.js');
+  const ids = A.CLOTHES.map(c => c.id), bad = A.CLOTHES.filter(c => !(c.slot in A.KIT) || !c.name || !c.brand || !(c.price > 0) || typeof c.color !== 'number'
+    || (c.slot === 'top' && !(c.sleeve >= 0)) || (c.slot === 'bottoms' && !(c.len > 0)));
+  expect(new Set(ids).size === ids.length && !bad.length, `clothes with a missing field or a repeated id: ${bad.map(c => c.id).join(', ')}`);
+  expect(Object.entries(A.START).every(([slot, id]) => id === 'none' ? slot in A.NONE : A.CLOTH[id]?.slot === slot), 'the start kit has a piece in the wrong slot');
+  const spd = PARTS.pedals.find(p => p.id === 'shimano-pd-m737'), flat = PARTS.pedals.find(p => p.id === 'mks-lambda');
+  const kit = { ...A.START, cleats: 'spd-shoes' };
+  expect(A.wearing(kit, spd).shoes === 'spd-shoes' && A.wearing(kit, flat).shoes === A.START.shoes && A.wearing(A.START, spd).shoes === A.START.shoes,
+    'the rider wears the wrong shoes for the pedals');
+  const clip = PARTS.pedals.filter(A.clipless).map(p => p.name);
+  const lost = STASHES.filter(s => s.cloth);
+  expect(lost.length === 8 && lost.every(s => A.CLOTH[s.cloth] && !Object.values(A.START).includes(s.cloth)) && new Set(lost.map(s => s.cloth)).size === 8, `${lost.length} pieces of clothing lie in the woods, not 8 different ones`);
+  const coop = WORKSHOPS.findIndex(w => w.kind === 'coop'), shopNo = WORKSHOPS.findIndex(w => w.kind === 'shop');
+  let racksOk = true;
+  for (let r = 0; r < 8; r++) {
+    const st = { odo: r * 4000 + 1, bought: [], closet: [...Object.values(A.START)] }, c = rack(coop, st), n = rack(shopNo, st);
+    racksOk &&= c.length === 4 && c.every(o => !(A.CLOTH[o.id].year >= 2000) && !st.closet.includes(o.id)) && n.length === 4 && n.every(o => A.CLOTH[o.id].price >= 6 && o.price > A.CLOTH[o.id].price);
+    racksOk &&= rack(1, st).length === 0 || WORKSHOPS[1].kind != null;
+  }
+  expect(racksOk, 'a clothes rack stocks the wrong things, or a shed sells clothes');
+  const st = { dirt: 0 };
+  A.soil(st, 1000, 'mud', 0, false);
+  const muddy = st.dirt;
+  A.soil(st, 2000, 'dirt', 0.5, true);
+  expect(muddy === 1 && st.dirt <= 0.33 && st.dirt > 0, `a kilometre of mud leaves the clothes ${muddy.toFixed(2)} dirty; riding on in the rain ${st.dirt.toFixed(2)}`);
+  // Height: the seatpost the legs want, and whether each frame lets the saddle get there.
+  const base = Object.values(PRESETS)[0], big = [], small = [];
+  for (const f of PARTS.frame) { if (A.postFor(A.HEIGHT[0]) < lowestPost(f)) big.push(f.id); if (A.postFor(A.HEIGHT[1]) > 200) small.push(f.id); }
+  const p = resolve(normalise({ ...base, frame: 'gt-karakoram-92' })), leans = [A.HEIGHT[0], 178, A.HEIGHT[1]].map(h => layout(p, A.riderScale(h)).lean);
+  console.log(`\nClothes: ${A.CLOTHES.length} pieces in ${Object.keys(A.KIT).length} places; clipless pedals ${clip.join(', ')}; ${lost.length} lost in the woods here (${lost.map(s => s.cloth).join(', ')}). `
+    + `Seatpost for ${A.HEIGHT[0]}/178/${A.HEIGHT[1]} cm: ${[A.HEIGHT[0], 178, A.HEIGHT[1]].map(A.postFor).join('/')} mm; ${big.length} frames too tall for a ${A.HEIGHT[0]} cm rider (${big.join(', ')}), ${small.length} too small at ${A.HEIGHT[1]} cm. `
+    + `On the Karakoram the back leans ${leans.join('°/')}° from upright.`);
+  expect(A.postFor(178) === 60 && leans[0] > leans[1] && leans[1] > leans[2] && JSON.stringify(layout(p)) === JSON.stringify(layout(p, 1)), 'rider height does not set the seatpost and lean as it should');
 }
 
 // Your garage, the people who want bikes, the story, the challenges and the alleycat (2026-12-18).
@@ -1912,6 +1980,17 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const ok = flatTop(null), rear = flatTop({ kind: 'flat', where: 'rear' }), snapped = flatTop({ kind: 'chain' });
   console.log(`  flat out on dirt: ${ok.toFixed(1)} km/h, on a rear flat ${rear.toFixed(1)}, with a snapped chain ${snapped.toFixed(1)} (scooting it along)`);
   expect(rear < ok * 0.85 && rear > 8 && snapped < 4.5 && snapped > 3, 'a flat or a snapped chain rides wrong');
+  // Unlimited inventory (a setting): an empty tool roll fixes everything, fixing takes nothing away, and off again gives back what you had.
+  {
+    const st = rider({ trouble: { kind: 'flat', where: 'rear' }, beers: 2, smokes: 0, beans: 0, kits: 1, lube: 0, fishing: { lures: { worm: 3 }, lure: 'worm' } });
+    const was = JSON.stringify(st.toolkit);
+    U.setUnlimited(st, true);
+    const f = B.fixes(st)[0]; B.fix(st, f.id); U.stockUp(st);
+    const full = !st.trouble && st.toolkit.tubes >= 99 && st.beers >= 99 && st.fishing.lures.worm >= 99 && U.roomOf(st, 2) === Infinity;
+    U.setUnlimited(st, false);
+    console.log(`  unlimited inventory: ${f.label.toLowerCase()} with an empty roll ${full ? 'works, stays stocked' : 'FAILS'}; off again: ${st.beers} beers, worms ${st.fishing.lures.worm}`);
+    expect(full && st.beers === 2 && st.fishing.lures.worm === 3 && JSON.stringify(st.toolkit) === was && U.roomOf(st, 2) === 2, 'unlimited inventory runs out, or turning it off does not give back what you had');
+  }
   // Other riders: fifteen minutes of them riding about, with you standing in the middle of the map.
   const R = createRiders(rand), me = { x: world.SPAWN.x, z: world.SPAWN.z, v: 0 };
   let wet = 0, steps = 0, broke = 0, bad = 0;
@@ -1944,6 +2023,18 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   }
   console.log(`Riders at the games: ${Object.entries(went).map(([k, n]) => `${VENUES[k].name} ${Math.round(n / 10)} s`).join(', ') || 'none'} (of ${Object.keys(VENUES).join(', ')}); ${joined ? `${joined.r.name} played with you at ${VENUES[joined.r.at?.venue]?.name ?? 'a venue'}, ${waited ? 'waited' : 'did not wait'}, ${left ? 'then rode on' : 'and stayed'}` : 'nobody to play with'}`);
   expect(!bad && Object.keys(went).length >= 2 && joined && waited && left, 'the other riders don\'t go to the games, or wait for you there');
+  // Stopped, you call over a rider going by to hang out (Finn, 2026-12-19: "smoke a cig with them, have a beer"): they pull
+  // over, walk to beside you and stay until you're done, then get back on and ride on. Some have a smoke or a beer to share.
+  const by = R.riders.find(r => !r.at && !r.broken), st = [by.x + 2, by.z + 1];
+  R.hang(by, st);
+  for (let i = 0; i < 600; i++) R.step(0.1, me);
+  const stood = by.at && Math.hypot(by.at.walk[0] - st[0], by.at.walk[1] - st[1]) < 0.5 && !R.passing(by.x, by.z, 1);
+  R.join(by, false);
+  let gone = false;
+  for (let i = 0; i < 300 && !gone; i++) { R.step(0.1, me); gone = !by.at && Number.isFinite(by.x + by.z); }
+  const sharers = R.riders.filter(r => r.has.length).map(r => `${r.name} (${r.has.join(', ')})`);
+  console.log(`Hanging out: ${by.name} ${stood ? 'stood with you a minute' : 'did not stay'}, ${gone ? 'then rode on' : 'and never left'}; ${sharers.join(', ')} have something to share`);
+  expect(stood && gone && sharers.length >= 3 && R.riders.every(r => r.chat.length >= 3), 'a rider called over to hang out doesn\'t stop, stay or ride on');
 }
 
 // Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit
