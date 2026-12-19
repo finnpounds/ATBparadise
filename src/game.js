@@ -1,6 +1,7 @@
 // The player's progress: the build on the bike, the parts they own and what shape each is in,
 // tune-up kits, caps, and what has been found. Kept in the browser between visits.
 import { freshGear } from './gear.js';
+import { freshFishing } from './fishing.js';
 import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
 import { MAP_ID, SAVE_TAG } from './maps.js';
 import { loadSaves, writeSaves } from './saves.js';
@@ -49,6 +50,7 @@ const fresh = () => ({
   camp: { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 },   // overnighters (camp.js): the shelter and bag, whether left at a workshop, nights out, campsites slept at
   rested: 0,       // seconds of riding left of a night's sleep (a little more power)
   gear: freshGear(),  // discs and slingshots (gear.js)
+  fishing: freshFishing(),   // rods, lures and bait, and what has been caught (fishing.js)
   beans: 0,        // pots of coffee left in the bag of beans
   beers: 0,        // cans of beer carried
   smokes: 0,       // cigarettes carried

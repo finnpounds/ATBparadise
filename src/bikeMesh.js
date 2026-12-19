@@ -781,7 +781,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   if (rider) {
     const r = dressRider(bike, L, who, parts.pedals, rk);
     ({ limbs, body, dyed } = r);
-    Object.assign(u, { hide: r.hide, sleeves: r.sleeves, eye: r.eye });   // first person (main.js) hides the body and shows sleeves
+    Object.assign(u, { hide: r.hide, eye: r.eye });   // first person (main.js) hides the head and looks from the eye
     if (light.mount === 'helmet') fit('light', body, lamp(light, mat), r.lampAt);   // a headlamp on the hat
   }
 
@@ -792,7 +792,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   let beam = null;
   const lenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
-  bike.userData = { L, k: rk, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, sleeves: u.sleeves, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, k: rk, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 
@@ -812,6 +812,10 @@ export function poseBike(bike, b, pedalling, dt) {
   u.waddle = (u.waddle || 0) + ((b.backing ? 1 : 0) - (u.waddle || 0)) * Math.min(1, dt * 8);
   u.step = (u.step || 0) + Math.abs(vf) * dt / 0.7 * Math.PI * 2 * (b.backing ? 1 : 0);
   const sway = Math.sin(u.step) * u.waddle;
+  // Stopped, one foot comes off its pedal onto the ground (b.foot: -1 left, 1 right; the bike's right is its -x side),
+  // and the rider slides forward off the saddle onto the top tube, the bike leaning a little towards that foot.
+  u.footK = (u.footK || 0) + ((b.foot && !b.backing ? 1 : 0) - (u.footK || 0)) * Math.min(1, dt * 7);
+  if (b.foot) u.footX = -b.foot;
   const rock = (pedalling && !b.walking ? 0.075 * u.stand * Math.sin(b.crank) : 0) + 0.035 * sway;
   bike.rotation.set(-b.pitch - tip, b.heading, b.lean + (b.table || 0) + rock, 'YXZ');   // table: laid over in a tabletop
 
@@ -835,9 +839,9 @@ export function poseBike(bike, b, pedalling, dt) {
   if (Math.abs(u.floatY - b.y) > 1) u.floatY = b.y;      // a teleport, not a bump
   const legs = 0.3 + 0.7 * Math.max(u.stand, u.level);
   const soak = Math.max(-0.11, Math.min(0.13, u.floatY - b.y)) * legs;
-  const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle;
-  const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle;
-  const side = 0.05 * sway;                  // the waddle shifts the rider's weight from foot to foot
+  const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle - 0.06 * u.footK;
+  const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle + 0.09 * u.footK;
+  const side = 0.05 * sway + 0.05 * (u.footX || 0) * u.footK;   // the waddle shifts the rider's weight from foot to foot
   if (u.body) {
     u.body.position.set(side, up, fwd);
     // At a crawl a rider keeps the body upright and leans the bike under it; at speed body and bike lean together.
@@ -849,6 +853,11 @@ export function poseBike(bike, b, pedalling, dt) {
   const onBody = (x, y, z) => v(x, y, z).applyMatrix4(u.body.matrix);   // limbs exist only with a body
 
   const cs = Math.cos(b.steer), sn = Math.sin(b.steer);
+  u.flick ??= [0, 0];
+  if (u.cog !== undefined && b.cog !== u.cog) u.flick[0] = 0.25;
+  if (u.ring !== undefined && b.ring !== u.ring) u.flick[1] = 0.25;
+  u.cog = b.cog; u.ring = b.ring;
+  u.flick[0] -= dt; u.flick[1] -= dt;
   const joints = [];                            // where each limb's joints went, for the carry (below) to start from
   [-1, 1].forEach((s, i) => {
     u.pedals[i].rotation.x = -crankAngle;      // keep the pedals level
@@ -862,6 +871,7 @@ export function poseBike(bike, b, pedalling, dt) {
       const p = u.step + (s > 0 ? Math.PI : 0);
       foot.lerp(v(s * 0.25, 0.04 + 0.08 * Math.max(0, Math.sin(p)), L.bb[2] + 0.12 + 0.17 * Math.cos(p)), u.waddle);
     }
+    if (u.footK > 0.001 && s === u.footX) foot.lerp(v(s * 0.34, 0.06, L.bb[2] + 0.14), u.footK);   // the foot planted beside the bike
     // A saddle set higher than the legs reach: the hip rocks down towards the low pedal, as a rider's does.
     const over = hip.distanceTo(foot) - (TH + SH - 0.002);
     if (over > 0) hip.lerp(foot, over / hip.distanceTo(foot));
@@ -877,6 +887,14 @@ export function poseBike(bike, b, pedalling, dt) {
     const shoulder = onBody(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]);
     bone(limb.arm, shoulder, grip);
     limb.hand.position.copy(grip);
+    // Fingers: resting on the lever, pulled in with the brake (b.pull: right hand rear, left hand front, 0 to 1);
+    // thumb: pushed forward for a quarter of a second at each shift (right hand rear, left hand front).
+    limb.grip.position.copy(grip);
+    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3);    // off the bars when the bike is shouldered
+    limb.grip.rotation.y = -b.steer;
+    limb.fingers.rotation.x = 0.55 + 0.65 * (b.pull?.[i] || 0);
+    const flick = Math.max(0, u.flick[i]) / 0.25;
+    limb.thumb.rotation.set(0.25, s * (0.5 - 0.7 * Math.sin(flick * Math.PI)), 0);
     joints.push({ hip, knee, foot, shoulder, grip });
   });
   if (u.carryK > 0.002) carryPose(bike, b, u, L, joints, dt);

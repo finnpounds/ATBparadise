@@ -199,8 +199,7 @@ export function dressRider(bike, L, who, pedal, k) {
 
   // Head, neck, face, hair and beard, then the hat and glasses.
   const headR = 0.105 * (0.6 + 0.4 * k), head = neck.clone().addScaledVector(spine, 0.19 * k).add(v(0, 0.04 * k, 0.02 * k));
-  stick(body, skin, 0.045 * k, neck.clone().addScaledVector(spine, 0.04), head);
-  ball(body, skin, headR, head);
+  const neckM = stick(body, skin, 0.045 * k, neck.clone().addScaledVector(spine, 0.04), head), headM = ball(body, skin, headR, head);
   const face = new THREE.Group();
   face.position.copy(head);
   body.add(face);
@@ -211,12 +210,11 @@ export function dressRider(bike, L, who, pedal, k) {
   if (hatItem) { const h = hat(hatItem, headR, cloth(hatItem), cloth(hatItem, true)); if (look.hair === 'afro' && hatItem.kind !== 'bandana') h.position.y = headR * 0.4; face.add(h); }
   if (glass) face.add(glasses(glass, headR, cloth(glass), cloth(glass, true)));
 
-  // First person (main.js) hides all of this and shows short sleeves at the shoulders instead, so the arms don't end
-  // in open tubes at the edge of the view; the eye is a helmet camera, up and back from the head.
-  const hide = [...body.children];
-  const sleeves = [-1, 1].map(s => { const m = ball(body, top.kind === 'tank' ? skin : topM, 0.058 * k, v(s * L.shoulder[0], L.shoulder[1], L.shoulder[2])); m.visible = false; return m; });
+  // In first person (main.js) the head, neck, hair, hat and glasses are hidden, and the eye is a helmet camera 35 cm over
+  // the head and 20 cm back: high enough to see the bars, hands and levers over the shoulders.
+  const hide = [neckM, headM, face], sleeves = [];
   const eye = new THREE.Object3D();
-  eye.position.copy(head).add(v(0, 0.2, -0.4));
+  eye.position.copy(head).add(v(0, 0.35 * k, -0.2 * k));
   body.add(eye);
 
   // Carried things.
@@ -269,12 +267,21 @@ export function dressRider(bike, L, who, pedal, k) {
     if (hands) piece(L.arm, handMat, 0.044 * k, 0.9, 0.98);
     L.knee = ball(bike, len >= 1 ? botM : skin, 0.05 * k, v(0, 0, 0));
     L.hand = ball(bike, handMat, 0.045 * k, v(0, 0, 0));
+    // Two fingers on the brake lever (bikeMesh pulls them in) and a thumb on the shifter (it flicks with each shift), in a
+    // group that sits on the grip and turns with the bars. Fingerless gloves leave the fingers bare.
+    const digits = hands?.kind === 'fingerless' ? skin : handMat;
+    L.grip = new THREE.Group(); L.fingers = new THREE.Group(); L.thumb = new THREE.Group();
+    bike.add(L.grip);
+    L.grip.add(L.fingers, L.thumb);
+    L.fingers.position.set(-s * 0.03 * k, 0.03 * k, 0.01 * k);
+    mesh(L.fingers, new THREE.BoxGeometry(0.04 * k, 0.02 * k, 0.075 * k).translate(0, 0, 0.0375 * k), digits);
+    L.thumb.position.set(-s * 0.045 * k, -0.005 * k, 0);
+    mesh(L.thumb, new THREE.BoxGeometry(0.018 * k, 0.018 * k, 0.05 * k).translate(0, 0, 0.025 * k), digits);
     L.shoe = shoe(shoes, k, cloth(shoes), cloth(shoes, true), skin);
     L.shoe.position.y = -0.03;
     bike.add(L.shoe);
     return L;
   });
-  hide.push(...body.children.filter(c => !hide.includes(c) && !sleeves.includes(c) && c !== eye));   // the carried things too
   return { body, limbs, dyed, hide, sleeves, eye, lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
 }
 

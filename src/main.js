@@ -32,6 +32,7 @@ import { createAnimals } from './animals.js';
 import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
+import { RODS, LURES, freshFishing } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { createPhoto } from './photo.js';
@@ -463,7 +464,7 @@ function workHere(job) {
 // Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
 const crates = world.STASHES.map((s, i) => {
   if (state.found.includes(i)) return null;
-  const item = s.cloth ? buildItem('cloth', CLOTH[s.cloth]) : buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : {}) : PARTS[s.slot].find(q => q.id === s.id));
+  const item = s.cloth ? buildItem('cloth', CLOTH[s.cloth]) : buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
   item.position.set(s.x, world.height(s.x, s.z), s.z);
   item.rotation.y = i * 2.4;
   scene.add(item);
@@ -820,14 +821,11 @@ function setRider(on) {
   scene.add(bikeMesh);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-// First person, on the bike and off it (a setting): the rider's own head and body are not drawn.
+// First person, on the bike and off it (a setting): the rider's own head is not drawn.
 const firstPerson = () => !!state.settings.firstPerson;
-const FP = { pitch: -0.42, fov: 88 };     // the first-person gaze below level (rad) and the view's height (degrees)
+const FP = { pitch: -0.46, fov: 90 };     // the first-person gaze below level (rad) and the view's height (degrees)
 window.fp = FP;                           // for poking at from the browser console
-function setHead(on) {
-  for (const m of bikeMesh.userData.hide || []) m.visible = on;
-  for (const m of bikeMesh.userData.sleeves || []) m.visible = !on;
-}
+function setHead(on) { for (const m of bikeMesh.userData.hide || []) m.visible = on; }
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
@@ -1524,6 +1522,7 @@ renderer.setAnimationLoop(now => {
     bike.rockHit = 0;
   }
   if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
+  bike.pull = [Math.max(input.rear || 0, input.brake || 0), Math.max(input.front || 0, input.brake || 0)];   // the hands on the levers (looks only)
   const turning = input.pedal > 0.1 || bike.cranksTurning;   // a fixed gear's cranks go round coasting too
   poseBike(bikeMesh, bike, turning, dt);
   photo.record(now / 1000, bike, turning);              // the last half minute, for the replay
@@ -1610,6 +1609,14 @@ renderer.setAnimationLoop(now => {
       found(`${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · press I, then Kit, to wear it'}${paid}`);
     }
     else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
+    else if (s.gear === 'rod') {          // a rod left by the water, with a few flies in its tube
+      const fs = state.fishing ??= freshFishing(), g = RODS[s.id], had = fs.rods.includes(s.id);
+      if (!had) { fs.rods.push(s.id); fs.rod = s.id; }
+      const extra = g.kind === 'spin' ? {} : g.kind === 'tenkara' ? { caddis: 3, pheasant: 3 } : { woolly: 2, clouser: 2, foamspider: 3 };
+      for (const [id, n] of Object.entries(extra)) fs.lures[id] = (fs.lures[id] ?? 0) + n;
+      if (had) state.caps += 3;
+      found(g.name, `${g.note}${had ? ' · you have one, so 3 caps' : ` · with ${Object.entries(extra).map(([id, n]) => `${n} ${LURES[id].name}`).join(', ')} · stop by water and press Enter to fish`}${paid}`);
+    }
     else if (s.gear) {                    // a lost disc or a slingshot: into the bag, or caps if you have one already
       state.gear ??= freshGear();
       const g = (s.gear === 'disc' ? DISCS : SLINGS)[s.id], list = s.gear === 'disc' ? state.gear.discs : state.gear.slings, had = list.includes(s.id);
