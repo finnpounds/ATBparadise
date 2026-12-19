@@ -1076,6 +1076,31 @@ console.log('\nHandling:');
     console.log(`  up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
     expect(smokedUp < fresh - 0.5 && top <= 60 + 1e-9, 'cigarettes should shrink the sprint reserve');
   }
+  // Progressive steering: a gentle weave (a third of the stick) is bars first. The turn starts at once while
+  // the lean comes in more slowly than it does for full steer.
+  {
+    const lag = steer => { const [b, w] = at('dirt', 25); let lean = -1, t = 0;
+      run(b, { pedal: 1, brake: 0, steer }, 1.5, w); const goal = Math.abs(b.lean);
+      const [c, cw] = at('dirt', 25);
+      for (; t < 1.5 && lean < 0; t += DT) { stepBike(c, { pedal: 1, brake: 0, steer }, DT, cw); if (Math.abs(c.lean) >= 0.9 * goal) lean = t; }
+      return [goal, lean]; };
+    const [g1, l1] = lag(0.3), [g2, l2] = lag(1);
+    const [w0, ww] = at('dirt', 25); stepBike(w0, { pedal: 1, brake: 0, steer: 0.3 }, DT, ww); stepBike(w0, { pedal: 1, brake: 0, steer: 0.3 }, DT, ww);
+    const early = Math.abs(w0.heading) / (2 * DT), leanEarly = Math.abs(w0.lean);
+    console.log(`  a gentle weave (30% steer) at 25 km/h: ${(g1 * 57.3).toFixed(0)}° of lean, 90% of it in ${l1.toFixed(2)} s (full steer ${(g2 * 57.3).toFixed(0)}° in ${l2.toFixed(2)} s); the bars turn it ${(early * 57.3).toFixed(0)}°/s in the first 2 frames with ${(leanEarly * 57.3).toFixed(1)}° of lean`);
+    expect(l1 > l2 && early > 0.05, 'small steering should start with the bars and lean in gently');
+  }
+  // Hops: from a standstill the bike goes up and comes down level; at speed on flat it lands near level.
+  {
+    const hopAt = speed => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.vz = speed; let most = 0, landing = 0, up = false;
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, w);
+      for (let t = 0; t < 2; t += DT) { const air = !b.grounded; stepBike(b, { pedal: 0, brake: 0, steer: 0, hopHeld: 1 }, DT, w);
+        if (air) { up = true; most = Math.max(most, Math.abs(b.pitch)); if (b.grounded) landing = b.pitch; } }
+      return [most, landing, up]; };
+    const [still, stillLand, flew] = hopAt(0), [, runLand] = hopAt(5.5);
+    console.log(`  hop from a standstill: pitched at most ${(still * 57.3).toFixed(0)}°, lands at ${(stillLand * 57.3).toFixed(0)}°; hop at 20 km/h lands at ${(runLand * 57.3).toFixed(0)}° (minus is nose down)`);
+    expect(flew && still < 0.3 && Math.abs(stillLand) < 0.1 && runLand > -0.15, 'a hop should come down level, not nose first');
+  }
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);
   run(tap, { pedal: 1, brake: 0, steer: 1 }, 0.1, tapW); run(tap, { pedal: 1, brake: 0, steer: 0 }, 1, tapW);
