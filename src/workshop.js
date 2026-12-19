@@ -303,13 +303,15 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // A slot's tiles. A part that comes in several colours (catalogue.js, COLOURWAYS) has one tile: the colour fitted,
     // or each colour you own, or else its first colour. Over the tiles, a row of the fitted part's colours, picked like
     // the lacing: ones not found yet are greyed. Changing a hub's colour is a wheel build, as any hub change is.
-    const hex = c => '#' + c.toString(16).padStart(6, '0');
+    const hex = c => '#' + c.toString(16).padStart(6, '0'), WALLS = { tan: 0xb98a55, grey: 0x5c5f63, black: 0x1c1c1e };
+    // A swatch: the part's colour, or a tyre's tread over its wall.
+    const swatch = q => q.color != null ? hex(q.color) : `linear-gradient(${hex(q.tread ?? 0x1c1c1e)} 50%, ${hex(WALLS[q.wall] ?? 0x1c1c1e)} 50%)`;
     const slotRows = of => {
       const mine = q => build[of] === q.id || (!state.free && q.id in state.owned[of]);
       const shown = part => !part.finish || (coloursOf(of, part).some(mine) ? mine(part) : !part.base);
       const fitted = PARTS[of].find(q => q.id === build[of]), all = fitted ? coloursOf(of, fitted) : [];
       const colours = all.length < 2 ? '' : `<li class="lace colours"><b>Colour</b> ${all.map(q =>
-        `<button data-part="${q.id}" data-in="${of}" class="${q.id === build[of] ? 'on' : ''} ${owns(of, q.id) ? '' : 'locked'}"><i style="background:${hex(q.color)}"></i>${q.finish}</button>`).join(' ')}</li>`;
+        `<button data-part="${q.id}" data-in="${of}" class="${q.id === build[of] ? 'on' : ''} ${owns(of, q.id) ? '' : 'locked'}"><i style="background:${swatch(q)}"></i>${q.finish}</button>`).join(' ')}</li>`;
       return colours + (PARTS[of].filter(part => shown(part) && (!mineOnly || owns(of, part.id) || build[of] === part.id)).map(part => row(of, part)).join('') || none('None found yet'));
     };
     // The garage: the bikes kept here, each with its parts; leave this one and ride out on another, or on your spares.

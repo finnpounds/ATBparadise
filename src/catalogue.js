@@ -213,8 +213,14 @@ export const PARTS = {
     { id: 'kenda-small-block-eight', brand: 'Kenda', name: 'Small Block Eight', knob: 0.55, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'schwalbe-fat-frank', brand: 'Schwalbe', name: 'Fat Frank', knob: 0.1, wall: 'tan', fit: { '26': ['26 × 2.35', 60] } },
     { id: 'ultradynamico-mars', brand: 'Ultradynamico', name: 'Mars', knob: 0.95, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
-    { id: 'ultradynamico-rose-grey', brand: 'Ultradynamico', name: 'Rosé, grey tread', knob: 0.7, wall: 'tan', tread: 0x8a8d90, fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
-    { id: 'ultradynamico-mars-red', brand: 'Ultradynamico', name: 'Mars, red tread', knob: 0.95, wall: 'tan', tread: 0xa8322c, fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
+    // Ultradynamico's other two, and Vittoria's anthracite-walled gravel and mountain tyres (casings and colours: see COLOURWAYS).
+    { id: 'ultradynamico-cava', brand: 'Ultradynamico', name: 'Cava', knob: 0.35, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
+    { id: 'ultradynamico-brut', brand: 'Ultradynamico', name: 'Brut', knob: 0.9, wall: 'tan', fit: { '700c': ['29 × 2.4', 61] } },
+    { id: 'vittoria-terreno-dry', brand: 'Vittoria', name: 'Terreno Dry', year: 2018, knob: 0.35, wall: 'grey', fit: { '650b': ['650b × 47', 47], '700c': ['700 × 40', 40] } },
+    { id: 'vittoria-terreno-mix', brand: 'Vittoria', name: 'Terreno Mix', year: 2018, knob: 0.55, wall: 'grey', fit: { '700c': ['700 × 37', 37] } },
+    { id: 'vittoria-terreno-wet', brand: 'Vittoria', name: 'Terreno Wet', year: 2018, knob: 0.85, wall: 'grey', fit: { '700c': ['700 × 45', 45] } },
+    { id: 'vittoria-mezcal', brand: 'Vittoria', name: 'Mezcal', year: 2016, knob: 0.5, wall: 'grey', fit: { '26': ['26 × 2.1', 53], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.35', 60] } },
+    { id: 'vittoria-barzo', brand: 'Vittoria', name: 'Barzo', year: 2016, knob: 0.8, wall: 'grey', fit: { '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.35', 60] } },
     { id: 'teravail-sparwood', brand: 'Teravail', name: 'Sparwood', knob: 0.7, wall: 'tan', fit: { '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.2', 56] } },
     { id: 'ritchey-megabite', brand: 'Ritchey', name: 'Megabite', year: 1990, knob: 1, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'tioga-psycho', brand: 'Tioga', name: 'Psycho', year: 1991, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
@@ -884,9 +890,16 @@ const PHIL = { Silver: 0xd8dbe0, Black: 0x1e1e21, Red: 0xb5212b, Blue: 0x2a63c4,
 const NISSEN = { 'Clear Black': 0x2b2c30, Clear: 0xc9ccc9, 'Clear Olive': 0x6b6b3c, 'Clear Brown': 0x6b4a32, 'Clear Purple': 0x5e4a88,
   'Clear Green': 0x3f7a52, 'Clear Red': 0xa8303a, 'Clear Mustard': 0xc49a34, Spearmint: 0x7fd0b0, Mulberry: 0xb4527e, Turmeric: 0xe0a21e,
   'Electric Blue': 0x2f6fe0, 'Blue Steel': 0x5f7c99, Salmon: 0xec8a78, 'Smoke Brown': 0x5a4c42 };
+// Tyres change their tread and wall colours, not `color`. Ultradynamico sells each tread in four casings: Race (grey
+// tread, tan walls), Rozzo (the same look, tougher: grey), Robusto (black) and JFF (black, or amber walls), as listed
+// at bike-components and Blue Lug. Vittoria's gravel and trail tyres come in anthracite (a dark grey wall), black and
+// tan-wall (Performance Bike's listings); the Barzo is listed in anthracite and black.
+const UD = { 'JFF Amber': { wall: 'tan' }, 'JFF Black': { wall: 'black' }, Race: { wall: 'tan', tread: 0x8a8d90 }, Rozzo: { wall: 'grey', tread: 0x8a8d90 }, Robusto: { wall: 'black' } };
+const VITTORIA = { Anthracite: { wall: 'grey' }, Black: { wall: 'black' }, Tan: { wall: 'tan' } };
 const pick = (pal, ...names) => Object.fromEntries(names.map(n => [n, pal[n]]));
 const HOPE6 = pick(HOPE, 'Silver', 'Black', 'Red', 'Blue', 'Purple', 'Orange');
-// part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value.
+// part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
+// colour value, or the fields it changes (a tyre's tread and wall).
 const COLOURWAYS = {
   'chris-king-classic': ['Purple', KING], 'chris-king-iso-disc': ['Red', KING],
   'chris-king-gripnut': ['Silver', KING], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }],   // the purple one, from the 90s, was a part of its own before
@@ -900,6 +913,9 @@ const COLOURWAYS = {
   'hope-tech-3-e4': ['Purple', HOPE6], 'hope-tech-3-levers': ['Purple', HOPE6],
   'white-industries-mi5': ['Polished Silver', WI], 'white-industries-xmr': ['Polished Silver', WI],
   'phil-wood-track': ['Silver', PHIL],
+  'ultradynamico-rose': ['JFF Amber', UD], 'ultradynamico-mars': ['JFF Amber', UD], 'ultradynamico-cava': ['JFF Amber', UD], 'ultradynamico-brut': ['JFF Amber', UD],
+  'vittoria-terreno-dry': ['Anthracite', VITTORIA], 'vittoria-terreno-mix': ['Anthracite', VITTORIA], 'vittoria-terreno-wet': ['Anthracite', VITTORIA],
+  'vittoria-mezcal': ['Anthracite', VITTORIA], 'vittoria-barzo': ['Anthracite', pick(VITTORIA, 'Anthracite', 'Black')],
   'simworks-nissen-brake': ['Clear Black', NISSEN], 'simworks-nissen-shift': ['Clear Black', NISSEN],
 };
 {
@@ -914,7 +930,7 @@ const COLOURWAYS = {
       if (!way) continue;
       const [first, palette] = way;
       p.finish = first;
-      for (const [finish, color] of Object.entries(palette)) if (finish !== first) out.push({ ...p, id: `${p.id}-${slug(finish)}`, color, finish, base: p.id });
+      for (const [finish, look] of Object.entries(palette)) if (finish !== first) out.push({ ...p, id: `${p.id}-${slug(finish)}`, ...(typeof look === 'number' ? { color: look } : look), finish, base: p.id });
     }
     done.set(PARTS[slot], out);
     PARTS[slot] = out;
@@ -1244,7 +1260,7 @@ export function detail(slot, p, build) {
   const frame = find('frame', build.frame) ?? find('frame', STOCK.frame);
   const bits = p.id === 'none' ? () => [] : {
     frame: () => [p.year, p.size, p.mounts === 'disc' ? 'disc only' : p.mounts === 'both' ? 'disc or rim brakes' : null, `${wheelName(p.wheel)} wheels`, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
-    tyres: () => [p.fit[frame.wheel]?.[0] ?? Object.values(p.fit)[0][0], p.wall === 'tan' ? 'tan wall' : 'black wall'],
+    tyres: () => [p.fit[frame.wheel]?.[0] ?? Object.values(p.fit)[0][0], `${p.wall} wall`],
     bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),
     cranks: () => [p.year, p.rings.join('/'), p.spindle === 'external' ? 'external bearings' : 'square taper'],

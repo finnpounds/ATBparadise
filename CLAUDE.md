@@ -278,7 +278,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Colourways (Finn, 2026-12-19: "Chris King hubs come in all sorts of anodization colors. Same with the Paul ones ... Simworks
   cable housing"): `COLOURWAYS` in catalogue.js lists a part's real colours, by the maker's names (sources in the comment over it):
   Chris King hubs and headsets, Paul brakes, levers and Boxcar, Hope hubs, Tech 3 brakes and levers, White Industries hubs, the Phil
-  Wood track hub, and SimWorks by Nissen brake and shift housing (new). Each colour after the first is a part of its own (id plus the
+  Wood track hub, SimWorks by Nissen brake and shift housing (new), and tyres, whose colours set `tread` and `wall`: Ultradynamico's
+  four casings (JFF, Race grey tread, Rozzo, Robusto) on Rosé, Mars, Cava and Brut, and Vittoria's anthracite (grey) walls (Terreno
+  Dry/Mix/Wet, Mezcal, Barzo; `wall: 'grey'`). Each colour after the first is a part of its own (id plus the
   colour, `finish`, `base`), identical but for `color`, so saves, rules and wear need nothing new; partMesh.js keys its look tables by
   `base`. Stashes, shelves and free bins pick a part by its first colour, then a colour (`colourway`). The parts screen shows one
   tile a part (the colour fitted or owned) and a Colour row of the fitted part's colours over the slot, greyed where not found.

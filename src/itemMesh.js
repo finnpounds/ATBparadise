@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo } from './partMesh.js';
 
-const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b;
+const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
 const mats = {};
 const mat = color => mats[color] ??= new THREE.MeshLambertMaterial({ color });
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -153,7 +153,7 @@ const MAKE = {
   tyres(g, part) {
     const w = new THREE.Group();
     ring(w, 0.305, 0.036, part.tread ?? RUBBER);
-    if (part.wall === 'tan') ring(w, 0.282, 0.02, TAN);
+    if (WALL[part.wall]) ring(w, 0.282, 0.02, WALL[part.wall]);
     ring(w, 0.265, 0.012, SILVER);
     add(w, new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), SILVER, [0, 0, 0], [Math.PI / 2, 0, 0]);
     for (let i = 0; i < 8; i++) tube(w, v(0, 0, 0), v(0.265 * Math.cos(i * 0.785), 0.265 * Math.sin(i * 0.785), 0), 0.003, SILVER);

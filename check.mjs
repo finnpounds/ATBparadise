@@ -411,7 +411,7 @@ for (const slot in SLOTS) for (const part of PARTS[slot]) {
   }
 }
 for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).length > 0, `no tyre fits ${title(frame)}`);
-// Colourways: each is its part with only the id, colour and finish changed, rides the same, and is drawn by the same
+// Colourways: each is its part with only the id, colour (a tyre's tread and wall) and finish changed, rides the same, and is drawn by the same
 // builder; stashes and shelves hold a part's colours no more often than a part in one colour.
 {
   const { coloursOf, colourway } = await import('./src/catalogue.js');
@@ -419,8 +419,8 @@ for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).le
   for (const slot in SLOTS) for (const part of PARTS[slot]) {
     if (!part.base) { if (part.finish) families++; continue; }
     ways++;
-    const base = PARTS[slot].find(q => q.id === part.base), { id, color, finish, base: b, ...rest } = part, { id: i0, color: c0, finish: f0, ...rest0 } = base;
-    expect(JSON.stringify(rest) === JSON.stringify(rest0) && Number.isInteger(color) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
+    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, finish, base: b, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, finish: f0, ...rest0 } = base;
+    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
     expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
   }
   const s0 = withPart(STOCK, 'hubs', 'chris-king-classic'), s1 = withPart(STOCK, 'hubs', 'chris-king-classic-matte-mango');
