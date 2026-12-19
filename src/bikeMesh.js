@@ -634,6 +634,7 @@ export function buildBike(build, { rider = true } = {}) {
 
   // Rider: torso, head and cap move as one when standing; arms and legs are re-aimed every frame.
   let limbs = null, body = null;
+  const u = {};
   if (rider) {
     const shirt = mat(0xd9603b), skin = mat(0xe0b090), shorts = mat(0x2d3a4f), hip = V(L.hip), neck = V(L.shoulder).setX(0);
     const spine = neck.clone().sub(hip).normalize();
@@ -643,12 +644,15 @@ export function buildBike(build, { rider = true } = {}) {
     ball(body, shirt, 0.125, neck.clone().addScaledVector(spine, 0.02)).scale.set(1.35, 0.8, 1);          // shoulders
     ball(body, shorts, 0.13, hip.clone().addScaledVector(spine, 0.04)).scale.set(1.15, 0.9, 1);            // hips
     const head = neck.clone().addScaledVector(spine, 0.19).add(v(0, 0.04, 0.02));
-    tube(body, skin, 0.045, neck.clone().addScaledVector(spine, 0.04), head);
-    ball(body, skin, 0.105, head);
+    // The head, neck, cap and peak are hidden in first person (u.head); the eye is in front of the face.
+    u.head = [tube(body, skin, 0.045, neck.clone().addScaledVector(spine, 0.04), head), ball(body, skin, 0.105, head)];
+    u.eye = new THREE.Object3D();
+    u.eye.position.copy(head).add(v(0, 0.03, 0.1));
+    body.add(u.eye);
     const cap = shape(body, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x2f6b3c), head.clone().add(v(0, 0.012, 0)));
     cap.rotation.x = -0.25;
     if (light.mount === 'helmet') fit('light', body, lamp(light, mat), head.clone().add(v(0, 0.05, 0.12)));   // a headlamp on the cap
-    shape(body, new THREE.BoxGeometry(0.13, 0.012, 0.09), mat(0x2f6b3c), head.clone().add(v(0, 0.03, 0.12)));   // the cap's peak
+    u.head.push(cap, shape(body, new THREE.BoxGeometry(0.13, 0.012, 0.09), mat(0x2f6b3c), head.clone().add(v(0, 0.03, 0.12))));   // the cap's peak
     const limb = (m, r) => tube(bike, m, r, v(0, 0, 0), v(0, 1, 0));
     limbs = [-1, 1].map(() => ({
       thigh: limb(shorts, 0.068), shin: limb(skin, 0.045), arm: limb(skin, 0.038),
@@ -664,7 +668,7 @@ export function buildBike(build, { rider = true } = {}) {
   let beam = null;
   const lenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
-  bike.userData = { L, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, head: u.head, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 
