@@ -2,13 +2,14 @@
 // tune-up kits, caps, and what has been found. Kept in the browser between visits.
 import { freshGear } from './gear.js';
 import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
-import { MAP_ID } from './maps.js';
+import { MAP_ID, SAVE_TAG } from './maps.js';
+import { loadSaves, writeSaves } from './saves.js';
 import { note } from './provenance.js';
 
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
-// touches the real one. Each map has its own save (stashes and workshops are counted per map);
-// the Fells keeps the original key.
-const KEY = 'altbike.save' + (MAP_ID === 'fells' ? '' : '.' + MAP_ID) + location.search;
+// touches the real one (maps.js SAVE_TAG). The save is in two parts (saves.js): the rider's (the bike,
+// parts, garage, caps and the rest you carry), one for every map, and each map's own (stashes and
+// workshops are counted per map; the Fells keeps the original key).
 const fresh = () => ({
   build: normalise(STOCK),
   // owned[slot][part id] = condition, 0 to 1. Your old Karakoram has seen some winters: the
@@ -44,6 +45,8 @@ const fresh = () => ({
   discBest: null,  // fewest throws for a full round of disc golf
   biathlonBest: null,   // fastest biathlon, seconds, penalties included
   stove: false,    // a camp stove, for coffee outside
+  camp: { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 },   // overnighters (camp.js): the shelter and bag, whether left at a workshop, nights out, campsites slept at
+  rested: 0,       // seconds of riding left of a night's sleep (a little more power)
   gear: freshGear(),  // discs and slingshots (gear.js)
   beans: 0,        // pots of coffee left in the bag of beans
   beers: 0,        // cans of beer carried
@@ -81,12 +84,13 @@ const fresh = () => ({
   wall: [],        // the photo wall in your garage, oldest first: { id, build, name, caption, date, at (odometer) }
 });
 
-export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+export const state = { ...fresh(), ...loadSaves(localStorage, MAP_ID, SAVE_TAG) };
+state.gear = { ...freshGear(), ...state.gear };
 // Once a save file has been loaded in (settings), the game in memory must not write over it before
 // the page reloads.
 let frozen = false;
 export const freeze = () => { frozen = true; };
-export const save = () => frozen || localStorage.setItem(KEY, JSON.stringify(state));
+export const save = () => frozen || writeSaves(localStorage, MAP_ID, state, SAVE_TAG);
 
 export const owns = (slot, id) => state.free || slot === 'paint' || id === 'none' || id in state.owned[slot];
 
