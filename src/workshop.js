@@ -15,6 +15,7 @@ import { picture, want, drawSome, photoOf } from './thumbs.js';
 import { rideStats } from './tune.js';
 import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
+import { roomOf } from './unlimited.js';
 import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY } from './world.js';
@@ -248,7 +249,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       </li>`;
     };
     // The saddlebag: what is being carried. Parcels take room, set by the rack or basket.
-    const carry = p.cargo.carry, used = state.parcels.reduce((n, q) => n + q.size, 0) + kitRoom(state), pct = c => `${Math.round(c * 100)}% condition`;
+    const carry = roomOf(state, p.cargo.carry), used = state.parcels.reduce((n, q) => n + q.size, 0) + kitRoom(state), pct = c => `${Math.round(c * 100)}% condition`;
     const partOf = (of, id) => PARTS[of].find(q => q.id === id);
     // A row at the counter; one with a part (of, id) is a tile with its picture.
     const item = (attrs, button, can, name, note, of, id) =>
@@ -262,7 +263,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       return (k.roll ? `Tool roll: multitool, levers, pump, chain tool, spoke key · ${k.tubes} tubes, ${k.patches} patches, ${k.links} quick links, ${k.spokes} spokes, ${k.plugs} plugs` : 'No tool roll: a breakdown out on the trail means a walk to a workshop. They sell them.')
         + (tl ? ` · Tubeless (${tl.kind === 'ready' ? 'tubeless-ready' : 'split-tube ghetto'}), sealant ${tl.sealant > 0 ? `good for ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out: get it topped up'}` : '');
     };
-    const bag = () => head(`Saddlebag ${used}/${carry} · ${state.kits} kits · ${state.lube} lube`)
+    const bag = () => head(`Saddlebag ${used}/${carry === Infinity ? '∞' : carry} · ${state.kits} kits · ${state.lube} lube`)
       + none(toolNote())
       + (state.trouble ? none(`⚠ ${troubleName(state.trouble)[0].toUpperCase() + troubleName(state.trouble).slice(1)}: stop by the trail and press Enter (d-pad ◀ ▶) to fix it, or a workshop sorts it.`) : '')
       + (trueNow < 0.995 ? none(`Wheels ${Math.round(trueNow * 100)}% true${trueNow < 0.85 ? ': rubbing the brake pads. Any workshop can true them.' : '.'}`) : '')
@@ -349,7 +350,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + tubelessRows()
         + none(`Rims, spokes, hubs, lacing and wheel size are changed on the Wheels tab: ${BUILD_PRICE} caps a wheel build.`
           + (W.kind === 'frames' || !FRAMER ? '' : ` Frames are bent and brazed at ${FRAMER.name}.`))
-        + head(`Notice board · saddlebag ${used}/${carry}`) + (board.join('') || none('Nothing needs carrying just now.'))
+        + head(`Notice board · saddlebag ${used}/${carry === Infinity ? '∞' : carry}`) + (board.join('') || none('Nothing needs carrying just now.'))
         + head('Trade in') + (mine.join('') || none('You have nothing spare to sell.'));
     };
     // The framebuilder's bench: bending a steel rear end to a new width, brazing disc tabs on, moving the brake posts up
@@ -721,7 +722,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.supply === 'stove') { state.caps -= STOVE_PRICE; state.stove = true; }
       if (d.supply === 'beans') { state.caps -= BEANS_PRICE; state.beans += BEANS_POTS; }
       if (d.camp) {                           // camping: a shelter or bag bought (left here if the bags are too small), or the kit left or packed
-        const c = camp(state), carry = resolve(getBuild()).cargo.carry, others = state.parcels.reduce((n, q) => n + q.size, 0);
+        const c = camp(state), carry = roomOf(state, resolve(getBuild()).cargo.carry), others = state.parcels.reduce((n, q) => n + q.size, 0);
         if (SHELTERS[d.camp]) { state.caps -= SHELTERS[d.camp].price; c.shelter = d.camp; }
         if (d.camp === 'bag') { state.caps -= BAG.price; c.bag = true; }
         if (d.camp === 'leave') c.left = true;

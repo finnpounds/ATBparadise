@@ -3,6 +3,7 @@
 import { state, save, freeze } from './game.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
+import { setUnlimited } from './unlimited.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off and walk (W A S D, J L look round); Tab, I or R opens the bag; Space by the bike gets back on'],
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop). Steer in the air alone to whip it sideways; let go to land straight. Held when stopped: a track stand (A D to balance; let go and a foot goes down)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
@@ -41,6 +42,8 @@ export function createSettings({ bike, sound, actions }) {
       <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
     <label><input type="checkbox" data-opt="free"> Free build
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
+    <label><input type="checkbox" data-opt="unlimited"> Unlimited inventory
+      <small>The bags hold everything, and beers, smokes, coffee, tune-up kits, lube, the tool roll's spares and worms never run out. Parts and caps are still found and earned. Off again, you have what you had before.</small></label>
     <label><input type="checkbox" data-opt="daynight"> Day and night
       <small>The sun goes down and comes up again: a day takes 24 minutes. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
@@ -69,6 +72,7 @@ export function createSettings({ bike, sound, actions }) {
     opt('ragdoll').checked = !!state.settings.ragdoll;
     opt('breakdowns').checked = state.settings.breakdowns !== false;
     opt('free').checked = !!state.free;
+    opt('unlimited').checked = !!state.settings.unlimited;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
     opt('volume').value = state.settings.volume;
@@ -79,6 +83,7 @@ export function createSettings({ bike, sound, actions }) {
   const set = (name, value) => {
     if (name === 'free') return actions.free(value), show();
     if (name === 'auto') bike.auto = value;
+    else if (name === 'unlimited') setUnlimited(state, value);
     else state.settings[name] = value;
     if (name === 'volume') sound.setVolume(value);
     save();
