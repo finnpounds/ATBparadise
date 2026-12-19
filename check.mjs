@@ -2,7 +2,8 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL } from './src/physics.js';
 import { MAPS, MAP_ID } from './src/maps.js';
-import { freshWind, stepWind, windAt, exposure } from './src/wind.js';
+import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
+import { stepWeather, forecast } from './src/weather.js';
 
 const { SURFACES, PATHS, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, roller, treeRadius } = world;
 const DT = 1 / 60;
@@ -1322,6 +1323,27 @@ console.log('\nWind (wind.js; the game sets b.wind where the bike is):');
   for (let t = 0; t < 600; t += 0.5) { W.t = t; const g = Math.hypot(...windAt(W, 0, 0, 1)) / W.speed; lo = Math.min(lo, g); hi = Math.max(hi, g); }
   console.log(`  four hours of breeze over open ground: averages ${(sum / n).toFixed(1)} m/s, strongest ${most.toFixed(1)}; gusts run ${lo.toFixed(2)}-${hi.toFixed(2)} times the mean. Share of it reaching the woods ${(woodsE / woodsN).toFixed(2)}, open ground ${(openE / openN).toFixed(2)}`);
   expect(sum / n > 1 && sum / n < 4.5 && most < 8 && woodsE / woodsN < 0.6 * openE / openN && lo > 0.5 && hi < 1.6, 'the wind should be mostly light, gusty, and sheltered in the woods');
+}
+
+console.log('\nRain (weather.js): spells of three kinds, planned ahead so the workshops can forecast them:');
+{
+  let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const W = { wet: 0, raining: false, next: 480 }, spells = { passing: [], shower: [], steady: [] }, gaps = [];
+  let wetTime = 0, total = 10 * 3600, since = 0, told = null, right = 0, checked = 0, kind = null;
+  for (let t = 0; t < total; t += 1) {
+    if (!told) { const f = forecast(W); told = { at: t + W.next, line: f[1] }; }
+    const turned = stepWeather(W, 1, { r });
+    since += 1; if (W.raining) wetTime += 1;
+    if (turned) {
+      checked++; if (Math.abs(t + 1 - told.at) <= 1) right++;
+      if (turned === 'start') { gaps.push(since); kind = W.kind; } else spells[kind].push(since);
+      since = 0; told = null;
+    }
+  }
+  const n = k => spells[k].length, span = a => a.length ? `${Math.round(Math.min(...a))}-${Math.round(Math.max(...a))} s` : 'none';
+  console.log(`  ten hours: ${n('passing')} passing showers (${span(spells.passing)}), ${n('shower')} showers (${span(spells.shower)}), ${n('steady')} spells of steady rain (${span(spells.steady)}); dry spells ${span(gaps)}; raining ${(100 * wetTime / total).toFixed(0)}% of the time. The forecast named the next change to the second ${right} times of ${checked}.`);
+  console.log(`  a forecast: ${forecast({ wet: 0.3, raining: false, next: 400, plan: [{ rain: true, kind: 'passing', len: 60 }, { rain: false, len: 700 }, { rain: true, kind: 'steady', len: 500 }] }, { speed: 4, goal: 6, from: Math.PI * 1.5 }, fromWord).join(' ')}`);
+  expect(n('passing') >= 3 && n('shower') >= 3 && n('steady') >= 1 && wetTime / total > 0.08 && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
 }
 
 console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed while walking):');

@@ -27,6 +27,7 @@ import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './wind.js';
+import { stepWeather, rainHeavy, KINDS } from './weather.js';
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
 const SKY = 0xa8d4e6;
@@ -1099,20 +1100,17 @@ renderer.setAnimationLoop(now => {
     input.shiftFront = input.shiftFront || pad.shiftFront;
   }
   const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz), v0 = [bike.vx, bike.vy, bike.vz], loopedBefore = bike.looped;
-  // Weather: a shower every eight to fourteen minutes, two to four minutes long. Rain soaks the trails
-  // in a minute and a half; they take five minutes to dry. ?rain starts one at once (for testing).
+  // Weather (weather.js): passing showers, showers and steady rain, with dry spells of 4 to 22 minutes between,
+  // planned a few spells ahead so the workshops can forecast it. Rain soaks the trails in a minute and a half;
+  // they take five minutes to dry. ?rain starts a spell at once (for testing).
   const W = state.weather;
-  if ((W.next -= dt) <= 0 || (firstFrame && /rain/.test(location.search) && !W.raining)) {
-    W.raining = !W.raining;
-    W.next = W.raining ? 120 + Math.random() * 120 : 480 + Math.random() * 360;
-    toast(W.raining ? 'Rain is coming in. The trails will get slick: knobby tyres help.' : 'The rain has stopped. The trails will dry out.');
-  }
-  W.wet = Math.max(0, Math.min(1, W.wet + dt * (W.raining ? 1 / 90 : -1 / 300)));
+  const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
+  if (turned) toast(turned === 'start' ? `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.` : 'The rain has stopped. The trails will dry out.');
   bike.wet = W.wet;
   // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
   // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
   state.wind ??= freshWind();
-  stepWind(state.wind, dt, W.raining);
+  stepWind(state.wind, dt, W.raining && W.kind !== 'passing');
   if (!(Math.hypot(bike.x - shelterAt[0], bike.z - shelterAt[1]) < 2)) { shelterAt = [bike.x, bike.z]; shelterGoal = exposure(world, bike.x, bike.z); }
   shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
   bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
@@ -1356,7 +1354,7 @@ renderer.setAnimationLoop(now => {
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 
-  shower += ((state.weather.raining ? 1 : 0) - shower) * Math.min(1, dt / 8);
+  shower += (rainHeavy(state.weather) - shower) * Math.min(1, dt / 8);
   rain.visible = shower > 0.02;
   if (rain.visible) {
     const P = rainGeo.attributes.position.array, fall = dt * 14;
