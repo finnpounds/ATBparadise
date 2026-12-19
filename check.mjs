@@ -654,7 +654,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
 {
-  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells } = await import('./src/economy.js');
+  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS } = await import('./src/economy.js');
   const save = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])), free: false, odo: 0, lubed: 0,
     parcels: [], bins: {}, bought: [], jobsDone: [], known: [0] });
   const state = save();
@@ -672,7 +672,19 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   {
     const lights = ALL.light.filter(p => p.id !== 'none'), lost = STASHES.filter(s => s.slot === 'light');
     const shops = WORKSHOPS.filter((w, i) => sells(i).includes('light')).map(w => w.name);
-    console.log(`Lights: ${lights.length} (${lights.map(p => `${p.name} ${p.lumens} lm`).join(', ')}); sold at ${shops.join(', ')}; ${lost.length} lost in the woods.`);
+    console.log(`Lights: ${lights.length} (${lights.map(p => `${p.name} ${p.lumens} lm`).join(', ')}); on the shelf at ${shops.join(', ')}; ${lost.length} lost in the woods.`);
+    // Finn, 2026-12-19: "most shops should sell lights ... certain shops should sell brighter lights": every workshop has a
+    // rack of two, never brighter than its tier allows; over 12 restocks the co-op stays dim and the bike shop has the brightest.
+    const fresh = { ...save(), owned: { ...save().owned, light: { none: 1 } } }, brightest = {};
+    WORKSHOPS.forEach((w, i) => {
+      for (let r = 0; r < 12; r++) for (const o of lightRack(i, { ...fresh, odo: r * RESTOCK })) {
+        const lm = ALL.light.find(p => p.id === o.id).lumens;
+        expect(lm <= LIGHT_TIERS[lightTier(i)] && o.price > 0, `${w.name} sells a light brighter than its tier`);
+        brightest[w.name] = Math.max(brightest[w.name] ?? 0, lm);
+      }
+      expect(lightRack(i, fresh).length === 2, `${w.name} has no lights on its rack`);
+    });
+    console.log(`Light racks (brightest over 12 restocks): ${Object.entries(brightest).map(([n, lm]) => `${n} ${lm}`).join(', ')}.`);
     expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'helmet', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
     expect(shops.length > 0, 'no workshop sells lights');
     expect(lost.length === 5, `only ${lost.length} lights could be hidden`);
