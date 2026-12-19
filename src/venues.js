@@ -5,6 +5,8 @@ import * as world from './world.js';
 import { GOLF } from './minigolf.js';
 import { PARTS, STOCK } from './catalogue.js';
 import { MAPS, MAP_ID } from './maps.js';
+import { launch, step, passBy, sightIn, holdover } from './throws.js';
+import { SLINGS } from './gear.js';
 
 const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, height, surfaceAt, blocked, openAt } = world;
 const plain = (x, z) => ['grass', 'rock'].includes(surfaceAt(x, z));     // not water, not a path
@@ -131,6 +133,47 @@ export const RANGE = (() => {
   }
   return null;
 })();
+// ---- Cans set up anywhere: off the bike, with nothing to shoot at, you stake a few cans out in front of you.
+// The first that fits of these layouts, tried straight ahead (heading) first, then swinging out either way:
+// every target on dry, open ground, in plain sight of your eye and no more than 3 m above or below it.
+// The nearest is always at 10 m, the distance the slingshots are sighted in for. Returns a range like RANGE's
+// (mat, facing, cans, post, kind, dist) with `free: true`, or null when the trees close in everywhere.
+const SET_UP = [
+  [[10, -1.2, 'can'], [15, 1.4, 'can'], [20, -0.4, 'tin'], [26, 1.1, 'plate']],
+  [[10, 1, 'can'], [14, -1, 'tin'], [19, 0.6, 'plate']],
+  [[10, -0.5, 'can'], [13, 0.8, 'can']],
+];
+export function setUpCans(x, z, heading) {
+  const open = (tx, tz) => Math.max(Math.abs(tx), Math.abs(tz)) < HALF - 30 && surfaceAt(tx, tz) !== 'water' && !blocked(tx, tz, 0)
+    && BUILDINGS.every(b => Math.hypot(b.x - tx, b.z - tz) > Math.max(b.w, b.d) / 2 + 3);
+  // Never towards anyone: the shopkeepers in their yards and whoever sits at a dominoes table.
+  const people = [...world.WORKSHOPS.map(w => w.keeper).filter(Boolean), ...TABLES.map(t => [t.x, t.z])];
+  const towards = ([tx, tz]) => people.some(([px, pz]) => {
+    const dx = tx - x, dz = tz - z, len2 = dx * dx + dz * dz, u = Math.max(0, Math.min(1.6, ((px - x) * dx + (pz - z) * dz) / len2));   // on past the target too
+    return Math.hypot(x + dx * u - px, z + dz * u - pz) < 6;
+  });
+  for (const layout of SET_UP) for (let k = 0; k < 24; k++) {
+    const facing = heading + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 12, ox = Math.sin(facing), oz = Math.cos(facing);
+    const spots = layout.map(([out, across]) => [x + ox * out + oz * across, z + oz * out - ox * across]);
+    if (spots.some(t => !open(...t) || towards(t) || !sight([x, z], t) || Math.abs(height(...t) - height(x, z)) > 3)) continue;
+    const kind = layout.map(l => l[2]), post = spots.map(t => height(...t) + POST), cans = spots.map((t, i) => [t[0], post[i] + TARGETS[kind[i]].up, t[1]]);
+    const eye = height(x, z) + 1.55, low = cans.some((c, i) => Math.abs(Math.atan2(c[1] - eye, layout[i][0])) > 0.2);   // the aim goes 0.25 rad down at most
+    if (!low && cans.every((c, i) => shootable([x, height(x, z) + 1.55, z], c, layout[i][0], TARGETS[kind[i]].hit)))
+      return { mat: [x, z], facing, kind, post, cans, dist: layout.map(l => l[0]), free: true };
+  }
+  return null;
+}
+// With every slingshot and gun, a shot aimed with the reticle's mark for this distance dead on the target (sighted
+// in at 10 m) goes near enough its middle: nothing in the way (a trunk by the line, a building's eave) that sight() misses.
+function shootable(eye, c, dist, hit) {
+  const flat = Math.hypot(c[0] - eye[0], c[2] - eye[2]), yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]);
+  return Object.values(SLINGS).every(g => {
+    const s = launch('stone', ...eye, yaw, sightIn(Math.atan2(c[1] - eye[1], flat) + (dist !== 10 ? holdover(g, 10, dist) : 0), g, 10), 1, g);
+    let a = [s.x, s.y, s.z];
+    for (let k = 0; k < 4000 && !step(s, 1 / 240, world); k++) { if (passBy(a, [s.x, s.y, s.z], c) < hit / 2) return true; a = [s.x, s.y, s.z]; }
+    return false;
+  });
+}
 // The point `metres` along path p from corner i, going whichever way has room, and the corners on the way:
 // { end: [x, z], pts: [x, z, ...] }, or null if neither way has room.
 function along(p, i, metres) {
@@ -416,3 +459,50 @@ export const WILD_RANGES = [];
     }
   }
 }
+
+// ---- The train (Finn, 2026-12-19: "the one bike across all 4 maps idea. The train station in each town is a great
+// call"): a stop near town on every map, where the train takes you, the bike and everything you carry to another map.
+// A map can name its own (Ridge and Gap's old depot on the rail trail). Otherwise it goes on the nearest clear, level
+// ground to the start, within a few metres of a path, that has room for a platform and a short length of track, away from the other places to play.
+// x, z is where you stand to take the train; facing points from there across the platform to the track. ----
+// The track's length, the platform's, and how near you must be to board.
+export const TRACK = 40, PLATFORM = 20, BOARD = 5;
+const STATION_NAMES = { fells: 'Sheepfold Halt', paradise: 'Paradise Valley Depot', bridges: 'Hartwell Station' };
+// arrive is where the train sets you down: [x, z, heading], a few steps off the platform toward the start of the map,
+// facing that way, or at a depot (the town is behind it), a step out toward the line.
+const arriving = st => {
+  if (st.depot) return { ...st, arrive: [st.x + Math.sin(st.facing) * 2.5, st.z + Math.cos(st.facing) * 2.5, st.facing] };
+  const h = Math.atan2(SPAWN.x - st.x, SPAWN.z - st.z), off = Math.min(0, -1.5 - Math.cos(h - st.facing) * 3);   // kept off the platform
+  return { ...st, arrive: [st.x + Math.sin(h) * 3 + Math.sin(st.facing) * off, st.z + Math.cos(h) * 3 + Math.cos(st.facing) * off, h] };
+};
+export const STATION = (() => {
+  if (world.STATION_SPOT) return arriving(world.STATION_SPOT);
+  const others = [...COURSES.filter(c => !c.wild).flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...(RANGE ? [RANGE.mat, RANGE.turn, ...RANGE.cans.map(c => [c[0], c[2]])] : []),
+    ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), ...TABLES.map(t => [t.x, t.z]), ...LOST.map(l => [l.x, l.z])];
+  if (MINIGOLF) for (let i = 0; i < MINIGOLF.holes.length; i++) others.push(MINIGOLF.toWorld(i, 0, 0), MINIGOLF.toWorld(i, 0, MINIGOLF.length));
+  // The ground it takes, in its own frame: along the track (a) and out from where you stand toward it (b).
+  const footprint = (x, z, f) => {
+    const fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx, pts = [];
+    for (let a = -TRACK / 2; a <= TRACK / 2; a += 1.25) for (let b = -2; b <= 9; b += 1.1) pts.push([x + rx * a + fx * b, z + rz * a + fz * b]);
+    return pts;
+  };
+  let best = null;
+  const R = 420;
+  const spots = [];
+  for (let dx = -R; dx <= R; dx += 6) for (let dz = -R; dz <= R; dz += 6) if (Math.hypot(dx, dz) <= R && Math.hypot(dx, dz) > 20) spots.push([Math.hypot(dx, dz), SPAWN.x + dx, SPAWN.z + dz]);
+  spots.sort((a, b) => a[0] - b[0]);
+  for (const [far, x, z] of spots) {
+    if (best && far / 40 >= best.score) break;
+    if (!clear(x, z) || others.some(([px, pz]) => Math.hypot(px - x, pz - z) < TRACK / 2 + 14) || world.nearestPath(x, z)[0] > 16) continue;
+    for (let k = 0; k < 8; k++) {
+      const f = k * Math.PI / 4, pts = footprint(x, z, f);
+      if (!pts.every(p => clear(...p))) continue;
+      const hs = pts.map(p => height(...p)), range = Math.max(...hs) - Math.min(...hs);
+      if (range > 2.5) continue;
+      const score = far / 40 + range * 2;
+      if (!best || score < best.score) best = { score, x, z, facing: f };
+    }
+  }
+  if (!best) return null;
+  return arriving({ name: STATION_NAMES[MAP_ID] ?? `${MAPS[MAP_ID].name} Station`, x: best.x, z: best.z, facing: best.facing });
+})();

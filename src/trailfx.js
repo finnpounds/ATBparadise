@@ -1,4 +1,5 @@
-// Trail effects, looks only: dirt and gravel kicked up behind a skid (or a slide, a drift out of a whip,
+// Trail effects, looks only: tyre tracks in loose ground, one line for each wheel (the back runs inside the
+// front's line through a turn), dirt and gravel kicked up behind a skid (or a slide, a drift out of a whip,
 // a spinning back wheel), and leaves drifting down under the trees, lying on the trail and blown up
 // again by a bike going through them. How many leaves, and what colour, goes by the time of year (season(),
 // seasons.js): October's storm of gold and rust, a few green ones in summer, petals in May, none on snow.
@@ -24,6 +25,29 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
   const leaves = [...Array(LEAVES)].map(() => ({ state: 0 }));   // 0 unused, 1 falling (or blown up), 2 lying
   let nextBit = 0, owed = 0, woods = 0, sinceWoods = 1, fallOwed = 0;
 
+  // Tyre tracks: thin dark strips pressed into dirt, gravel, grass and mud, the oldest reused.
+  const TRACKS = 3000, trackAt = new Float32Array(TRACKS * 18), trackGeo = new THREE.BufferGeometry();
+  trackGeo.setAttribute('position', new THREE.BufferAttribute(trackAt, 3));
+  const trackMesh = new THREE.Mesh(trackGeo, new THREE.MeshBasicMaterial({ color: 0x2a2018, transparent: true, opacity: 0.22, depthWrite: false,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+  trackMesh.frustumCulled = false;
+  scene.add(trackMesh);
+  let trackNext = 0;
+  const wheels = [null, null];                    // where each tyre's track last got to: front, back
+  const press = (k, x, z) => {
+    const from = wheels[k];
+    if (!from) { wheels[k] = [x, z]; return; }
+    const [x1, z1] = from, len = Math.hypot(x - x1, z - z1);
+    if (len < 0.15) return;
+    if (len < 1.5) {
+      const px = -(z - z1) / len * 0.025, pz = (x - x1) / len * 0.025, y1 = world.height(x1, z1) + 0.03, y2 = world.height(x, z) + 0.03;
+      trackAt.set([x1 - px, y1, z1 - pz, x1 + px, y1, z1 + pz, x + px, y2, z + pz, x1 - px, y1, z1 - pz, x + px, y2, z + pz, x - px, y2, z - pz], trackNext * 18);
+      trackNext = (trackNext + 1) % TRACKS;
+      trackGeo.attributes.position.needsUpdate = true;
+    }
+    wheels[k] = [x, z];
+  };
+
   // A bit of the ground thrown up from where the back tyre is sliding.
   const kick = (x, z, y, vx, vz, color, size) => {
     const b = bits[nextBit = (nextBit + 1) % SPRAY];
@@ -42,6 +66,11 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
 
   function frame(dt) {
     const speed = Math.hypot(bike.vx, bike.vz), fx = Math.sin(bike.heading), fz = Math.cos(bike.heading);
+    const soft = ['dirt', 'gravel', 'grass', 'mud'].includes(bike.surface), half = (bike.tune?.wheelbase || 1.07) / 2;
+    if (bike.grounded && soft && speed > 0.5 && !bike.walking) {
+      if (bike.wheelie > 0.1) wheels[0] = null; else press(0, bike.x + fx * half, bike.z + fz * half);   // front up in a wheelie: no line from it
+      if (bike.nose > 0.1) wheels[1] = null; else press(1, bike.x - fx * half, bike.z - fz * half);     // back up on a stoppie
+    } else wheels[0] = wheels[1] = null;
     // Spray: a locked or sliding back wheel, or one spinning on loose ground, throws the ground up behind
     // it, more the faster it is going. Pavement gives a little grey grit, water a splash.
     const sliding = bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05 || bike.dab);
@@ -109,8 +138,9 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
         l.phase += dt * 2.6;
         l.vy = Math.max(l.vy - 6 * dt, -0.6 - 0.3 * l.sway);
         l.vx *= 1 - 2 * dt; l.vz *= 1 - 2 * dt;
-        l.x += (l.vx + Math.cos(l.phase) * 0.5 * l.sway + 0.15) * dt;
-        l.z += (l.vz + Math.sin(l.phase * 0.7) * 0.4 * l.sway) * dt;
+        const [wx, wz] = bike.wind || [0.15, 0];     // falling leaves drift with the wind where the bike is
+        l.x += (l.vx + Math.cos(l.phase) * 0.5 * l.sway + wx * 0.6) * dt;
+        l.z += (l.vz + Math.sin(l.phase * 0.7) * 0.4 * l.sway + wz * 0.6) * dt;
         l.y += l.vy * dt;
         l.rx += dt * 3 * l.sway; l.rz += dt * 2.1;
         if (l.y <= ground + 0.015) { l.state = 2; l.y = ground + 0.015; l.age = 0; l.rx = -Math.PI / 2 + (Math.random() - 0.5) * 0.3; l.rz = 0; }

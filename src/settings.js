@@ -2,16 +2,16 @@
 // Keyboard and controller both work all the time; there is nothing to switch between.
 import { state, save, freeze } from './game.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
-import { MAPS, MAP_ID, chooseMap } from './maps.js';
+import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range, the kendama bench or stopped with a stove: a start card (Space or 1 · 2 · Esc); in a race: give it up'],
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop). Steer in the air alone to whip it sideways; let go to land straight'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
-  ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down (dab) to catch a slide'],
+  ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down (dab) to catch a slide'], ['Shift while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'],
   ['C held hard', 'Stoppie; steer while up on the front wheel to nose-pivot'],
   ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike'], ['Disc golf', 'Drag the mouse down to pull back, sideways to curve, let go to throw · Q E release angle · R backhand or forehand · 2 changes disc'], ['Slingshot', 'Click the view to aim with the mouse · hold Space or a mouse button to draw all the way · Esc frees the mouse']];
 const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal; back to lean back (wheelie, or a manual when coasting), or to back up when stopped'],
   ['Right stick', 'Camera'], ['Square', 'Stand; tap it into a dip to pump; held in the air, steer for a tabletop (steer alone: a whip)'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
-  ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper; at a minigame: a start card (Cross · Triangle · Circle); in a race: give it up'],
+  ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['Square while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper; at a minigame: a start card (Cross · Triangle · Circle); in a race: give it up'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Create · Touchpad · Options', 'Parts · map · settings (Options also closes them)'],
   ['In the parts', 'D-pad or left stick to move round the grid (left and right also go along a row of choices, like lacing), L1 R1 to change tab, L2 R2 to jump between subcategories, Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, R3 next rig, L3 owned parts only, right stick left/right to turn the bike and up/down to scroll fast, Circle to close. Free build is on this screen'],
   ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options back on the bike'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
@@ -33,6 +33,8 @@ export function createSettings({ bike, sound, actions }) {
     <div class="do"><button data-do="close">Back to riding</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="unstick">Stuck? Back to a path</button></div>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
+    <label><input type="checkbox" data-opt="firstPerson"> First-person view
+      <small>See the trail from the rider's eyes, and play disc golf, mini golf and the rest from them too. Off, the camera rides behind.</small></label>
     <label><input type="checkbox" data-opt="ragdoll"> Ragdoll crashes
       <small>Hit a tree, a rock or a wall hard, go over the bars or wash out, and the rider is thrown off and tumbles. Space or Circle gets up.</small></label>
     <label><input type="checkbox" data-opt="free"> Free build
@@ -61,6 +63,7 @@ export function createSettings({ bike, sound, actions }) {
   const show = () => {
     opt('auto').checked = bike.auto;
     opt('rumble').checked = state.settings.rumble;
+    opt('firstPerson').checked = !!state.settings.firstPerson;
     opt('ragdoll').checked = !!state.settings.ragdoll;
     opt('free').checked = !!state.free;
     opt('daynight').checked = !!state.settings.daynight;
@@ -80,7 +83,7 @@ export function createSettings({ bike, sound, actions }) {
   };
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
-    if (name === 'map') chooseMap(e.target.value);
+    if (name === 'map') { save(); chooseMap(e.target.value); }
     else if (name === 'view' || name === 'seasons') set(name, e.target.value);
     else if (name) set(name, name === 'volume' ? Number(e.target.value) : e.target.checked);
   });
@@ -97,7 +100,7 @@ export function createSettings({ bike, sound, actions }) {
       if (n.up || n.down) { focus = (focus + (n.down ? 1 : -1) + rows.length) % rows.length; show(); }
       if (n.circle) return api.close();
       if (n.cross && row.dataset.do) return act(row.dataset.do);
-      if (n.cross && name === 'map') { const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
+      if (n.cross && name === 'map') { save(); const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
         const ids = Object.keys(VIEWS), at = ids.indexOf(state.settings.view ?? 'normal');
         set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
@@ -115,7 +118,7 @@ export function createSettings({ bike, sound, actions }) {
   const note = el.querySelector('.saves'), picker = el.querySelector('input[type=file]');
   const exportFile = () => {
     save();
-    const blob = new Blob([JSON.stringify(exportSaves(localStorage, location.search), null, 1)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(exportSaves(localStorage, SAVE_TAG), null, 1)], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `altbike-save-${new Date().toISOString().slice(0, 10)}.json` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -130,7 +133,7 @@ export function createSettings({ bike, sound, actions }) {
       const read = readSaveFile(await file.text());
       if (!confirm(`Load this save? It replaces your progress here on:\n\n${read.summary.join('\n')}${read.rigs ? '\n\nand your saved rigs' : ''}.\n\nMaps not in the file keep their progress. Export first if you want to keep what you have.`)) return;
       freeze();
-      importSaves(localStorage, read, location.search);
+      importSaves(localStorage, read, SAVE_TAG);
       location.reload();
     } catch (e) { note.textContent = e.message; }
   });

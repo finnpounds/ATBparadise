@@ -2,6 +2,8 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL } from './src/physics.js';
 import { MAPS, MAP_ID } from './src/maps.js';
+import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
+import { stepWeather, forecast } from './src/weather.js';
 
 const { SURFACES, PATHS, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, roller, treeRadius } = world;
 const DT = 1 / 60;
@@ -127,6 +129,10 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   const near = PLATES.map(p => toTrail(p.x, p.z)), open = p => [0, 1, 2, 3, 4, 5, 6, 7].some(a => { const x = p.x + 1.8 * Math.sin(p.facing + a * 0.3 - 1), z = p.z + 1.8 * Math.cos(p.facing + a * 0.3 - 1); return !blocked(x, z) && surfaceAt(x, z) !== 'water'; });
   console.log(`Race plates: ${PLATES.length}, ${Math.min(...near).toFixed(1)} to ${Math.max(...near).toFixed(1)} m from a trail. ${PLATES.slice(0, 2).map(p => `#${p.n} ${p.race}`).join('; ')}`);
   expect(PLATES.length === 12 && Math.max(...near) < 10 && PLATES.every(open), 'race plates are missing, far from the trails, or boxed in');
+  // Litter: 60 pieces just off the trails, on dry open ground, each reachable from the trail (picked up within 1.6 m).
+  const { LITTER } = world, allPts = PATHS.flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]])), offTrail = LITTER.map(l => Math.min(...allPts.map(([a, b]) => Math.hypot(a - l.x, b - l.z))));
+  console.log(`Litter: ${LITTER.length} pieces (${['can', 'soda', 'bottle', 'gel', 'bar'].map(k => `${LITTER.filter(l => l.kind === k).length} ${k}`).join(', ')}), ${Math.min(...offTrail).toFixed(1)} to ${Math.max(...offTrail).toFixed(1)} m from a trail's middle`);
+  expect(LITTER.length === 60 && Math.max(...offTrail) < 8 && LITTER.every(l => !blocked(l.x, l.z) && surfaceAt(l.x, l.z) !== 'water'), 'litter is missing, far from the trails, or in a tree or the water');
 }
 expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 'spawn is blocked or wet');
 // Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.
@@ -150,8 +156,9 @@ const { ROCKS, LOGS } = world;
   const walker = createBike(lx - ax * 4, lz - az * 4, Math.atan2(ax, az), world);
   run(walker, { pedal: 0, brake: 0, steer: 0, walk: 1 }, 5, world);
   const walked = (walker.x - lx) * ax + (walker.z - lz) * az;
+  // Past means clear of the log (1.5 m, as for the hop): mud just beyond some logs halves walking pace.
   console.log(`${ROCKS.length} rocks and boulders, ${LOGS.length} logs. Riding at a log at 25 km/h: ${ridden ? 'rides through' : 'stopped by it'}; with a bunny hop: ${hopped ? 'clears it' : 'stopped by it'}; walking the bike for 5 s ends ${walked.toFixed(1)} m past it`);
-  expect(!ridden && hopped && walked > 3, 'logs do not behave: riding in should stop the bike; a hop or walking should get past');
+  expect(!ridden && hopped && walked > 1.5, 'logs do not behave: riding in should stop the bike; a hop or walking should get past');
 }
 // Small rocks: ridden up and over (cheaper with the front lifted just before), weaved past (only the tyres
 // need room by a low rock), and in gardens of three along the trails with open trail between.
@@ -271,6 +278,59 @@ if (JUMPS.length) {
     if (kind !== 'roll') expect(list.every(j => airOff(j, 9) > 0.25), `a ${kind} gives no air at 9 m/s`);
   }
 }
+// Bike parks (Finn, 2026-12-19: "like Whistler Mountain Bike Park with some big berms and jumps"): on a map with a
+// chairlift, trails from its top berm their turns and carry jumps. A berm stands up round the outside of its turn,
+// and the bank lets a bike leaning into it at 8 m/s turn harder than full steering on flat dirt can.
+const { BERMS, SKINNIES } = world;
+if (world.LIFTS.length) {
+  const parks = PATHS.filter(p => p.name && p.surface === 'dirt' && world.LIFTS.some(l => Math.hypot(p.pts[0] - l.to[0], p.pts[1] - l.to[1]) < 40) && BERMS.some(b => Math.hypot(b.p[0] - p.pts[0], b.p[1] - p.pts[1]) < 1500 && p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - b.p[0], p.pts[i + 1] - b.p[1]) < 2)));
+  const count = (p, list, at) => list.filter(f => p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - at(f)[0], p.pts[i + 1] - at(f)[1]) < 2)).length;
+  const rows = parks.map(p => [p.name, Math.round(p.pts.length / 2 * 3), count(p, BERMS, b => b.p), count(p, JUMPS, j => j)]);
+  console.log(`Bike park trails from the top of the lift: ${rows.map(([n, m, b, j]) => `${n} ${m} m, ${b} berms, ${j} jumps`).join('; ')}`);
+  expect(rows.some(r => r[2] >= 6 && r[3] >= 3), 'no bike park trail with berms and jumps from the top of a lift');
+  const yaw = (w, x, z, heading, steer) => {
+    const b = createBike(x, z, heading, w);
+    b.vx = Math.sin(heading) * 8; b.vz = Math.cos(heading) * 8;
+    let most = 0, h0 = b.heading;
+    run(b, { pedal: 1, brake: 0, steer }, 0.5, w, () => { most = Math.max(most, Math.abs(b.heading - h0)); });
+    return most;
+  };
+  let tighter = 0, banks = [];
+  for (const b of BERMS) {
+    const k = 2 * Math.floor(b.p.length / 4), x = b.p[k], z = b.p[k + 1], heading = Math.atan2(b.p[k + 2] - b.p[k - 2], b.p[k + 3] - b.p[k - 1]);
+    const rx = -Math.cos(heading) * b.side, rz = Math.sin(heading) * b.side;   // toward the outside
+    banks.push(height(x + rx * 0.5, z + rz * 0.5) - height(x - rx * 0.5, z - rz * 0.5));
+    const steer = -b.side;                             // into the turn: the outside on the right is a left turn
+    if (yaw(world, x, z, heading, steer) > yaw(flat('dirt'), x, z, heading, steer) * 1.3) tighter++;
+  }
+  banks.sort((a, b) => a - b);
+  console.log(`${BERMS.length} berms, ${BERMS.map(b => b.h).sort()[0]}-${BERMS.map(b => b.h).sort().pop()} m high, banked ${Math.round(Math.atan(banks[0]) * 57.3)}-${Math.round(Math.atan(banks[banks.length - 1]) * 57.3)} degrees where the bike rides; ${tighter} let a bike at 8 m/s turn 30% harder than flat dirt`);
+  expect(banks[Math.floor(banks.length / 10)] > 0.25 && tighter >= BERMS.length * 0.8, 'berms are not banked, or do not hold the bike in the turn');
+}
+// Skinnies (Finn, 2026-12-19: "in the forest, add a few little like skinny sections"): on every map, in the trees by
+// woodland trails. A bike rolled straight on from 6 m back at about 11 km/h rides up the ramp, along the whole deck and off the far
+// end; one ridden at the side from the ground is stopped, not lifted on.
+{
+  let clean = 0, side = 0;
+  for (const s of SKINNIES) {
+    const sx = Math.sin(s.heading), cz = Math.cos(s.heading), b = createBike(s.a[0] - sx * 6, s.a[1] - cz * 6, s.heading, world);
+    b.vx = sx * 3; b.vz = cz * 3;
+    let most = 0, off = false;
+    for (let t = 0; t < 12; t += DT) {
+      stepBike(b, { pedal: kmh(b) < 11 ? 1 : 0, brake: 0, steer: 0 }, DT, world);
+      const on = world.onSkinny(b.x, b.z);
+      if (on && on.u > s.ramp && on.u < s.len - s.ramp) most = Math.max(most, on.u);
+      const u = (b.x - s.a[0]) * sx + (b.z - s.a[1]) * cz;
+      if (u > s.ramp && u < s.len - s.ramp && !on) off = true;
+    }
+    if (!off && most > s.len - s.ramp - 1) clean++;
+    const mid = [s.a[0] + sx * s.len / 2, s.a[1] + cz * s.len / 2], w = createBike(mid[0] + cz * 3, mid[1] - sx * 3, s.heading - Math.PI / 2, world);
+    run(w, { pedal: 1, brake: 0, steer: 0 }, 2, world);
+    if (Math.abs((w.x - mid[0]) * cz - (w.z - mid[1]) * sx) > s.w / 2) side++;
+  }
+  console.log(`${SKINNIES.length} skinnies (${SKINNIES.filter(s => s.kind === 'log').length} logs, ${SKINNIES.filter(s => s.kind === 'ladder').length} ladders), ${Math.min(...SKINNIES.map(s => s.len)).toFixed(0)}-${Math.max(...SKINNIES.map(s => s.len)).toFixed(0)} m long, decks ${Math.min(...SKINNIES.map(s => s.H))}-${Math.max(...SKINNIES.map(s => s.H))} m up; ridden straight end to end: ${clean}; side ridden into and stopped: ${side}`);
+  expect(SKINNIES.length >= 6 && clean === SKINNIES.length && side === SKINNIES.length, 'skinnies missing, or one cannot be ridden along, or can be ridden onto from the side');
+}
 console.log(`${TREES.length} trees, ${BUILDINGS.length} buildings, ${WORKSHOPS.length} workshops (${WORKSHOPS.filter(w => w.hidden).map(w => `${w.name} near ${trailAt(w.x, w.z) || 'an unnamed trail'}`).join('; ')}), ${STASHES.length} stashes`);
 
 // Collisions on the real map: ride straight at a tree and at the co-op wall at 6 m/s.
@@ -370,6 +430,10 @@ expect(wornStats.road < fresh.road && wornStats.stop > fresh.stop && wornStats.s
   const row = r => `road ${r.road.toFixed(1)} km/h, dirt ${r.dirt.toFixed(1)} km/h, grip ${r.grip.toFixed(2)} g, comfort ${r.comfort}, rim bottoms out landing at ${r.rimHit.toFixed(1)} m/s`;
   console.log(`Tyre pressure on the stock bike:\n  soft: ${row(soft)}\n  middle: ${row(mid)}\n  firm: ${row(firm)}`);
   expect(firm.road > soft.road && soft.dirt > firm.dirt && soft.grip > firm.grip && soft.comfort > firm.comfort && soft.rimHit < firm.rimHit, 'tyre pressure does not trade road speed against dirt grip and comfort');
+}
+{ // Saddle tilt and brake lever angle are looks only: kept within their limits, and the ride is the same.
+  const set = { ...STOCK, fit: { tilt: 40, lever: -90 } }, f = normalise(set).fit, same = JSON.stringify(rideStats(set)) === JSON.stringify(rideStats(STOCK));
+  expect(f.tilt === 15 && f.lever === -20 && same, `saddle tilt or lever angle not clamped (${f.tilt}, ${f.lever}) or changes the ride`);
 }
 console.log('Stock Karakoram with one part changed:');
 for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schwalbe-big-apple'], ['bars', 'nitto-b353-bosco'], ['bars', 'nitto-noodle'], ['brakes', 'shimano-xtr-m950-v']]) {
@@ -566,7 +630,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const at = fit => layout(resolve({ ...STOCK, fit })), base = at({}), up = at({ post: 40, stem: 60, bars: 30 }), wild = fitOf({ fit: { post: 999, stem: -999, bars: 'x' } });
   console.log(`\nFit: seatpost +40 mm lifts the saddle ${((up.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; stem +60 mm and bars rolled 30 degrees lift the grips ${((up.hand[1] - base.hand[1]) * 1000).toFixed(0)} mm and bring them back ${((base.hand[2] - up.hand[2]) * 1000).toFixed(0)} mm; rider's back ${base.lean} to ${up.lean} degrees.`);
   expect(up.saddle[1] > base.saddle[1] + 0.03 && up.hand[1] > base.hand[1] + 0.04 && wild.post === FIT.post[1] && wild.stem === FIT.stem[0] && wild.bars === 0, 'fit settings do not move the bike, or are not limited');
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, psi: 0 }), 'a build should keep its fit');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost } = await import('./src/geometry.js');
@@ -612,6 +676,14 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'helmet', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
     expect(shops.length > 0, 'no workshop sells lights');
     expect(lost.length === 5, `only ${lost.length} lights could be hidden`);
+  }
+  // Plants (2026-12-18, "research local shrubs and plants"): looks only, so none may stand in water or on a path,
+  // and every kind grows somewhere on every map.
+  {
+    const n = world.PLANT_KINDS.map((_, k) => world.PLANTS.filter(p => p[3] === k).length);
+    console.log(`Plants: ${world.PLANTS.length} (${world.PLANT_KINDS.map((k, i) => `${k} ${n[i]}`).join(', ')}).`);
+    expect(world.PLANTS.every(([x, z]) => ['grass', 'mud', 'rock'].includes(world.surfaceAt(x, z))), 'a plant grows in water or on a path');
+    expect(n.every(c => c > 50), 'a kind of plant grows almost nowhere');
   }
   const later = { ...save(), odo: RESTOCK + 1 };
   expect(JSON.stringify(shelf(0, later)) !== JSON.stringify(shelf(0, state)) && JSON.stringify(shelf(0, state)) === JSON.stringify(shelf(0, save())), 'shelves should hold still, then change at a restock');
@@ -784,7 +856,18 @@ console.log('\nRiding moves on flat pavement:');
   expect(wildHoles.length >= 4 && WILD_RANGES.length >= 4 && [...wildHoles, ...WILD_RANGES].every(w => w.prize && PARTS[w.prize.slot].some(q => q.id === w.prize.id)),
     'too few lone holes or shooting stands in the woods, or one with no part left at it');
   expect(new Set([...wildHoles, ...WILD_RANGES].map(w => w.key)).size === wildHoles.length + WILD_RANGES.length, 'two wild spots share a save key');
-  for (const RANGE of [RANGE_, ...WILD_RANGES].filter(Boolean)) {
+  // Cans set up anywhere off the bike (setUpCans): from most trail corners a layout fits, and a sample of them must be
+  // shootable like the ranges are.
+  const { setUpCans } = await import('./src/venues.js'), FREE = [];
+  let tried = 0;
+  for (const p of world.PATHS) for (let i = 0; i < p.pts.length - 2; i += 40) {
+    tried++;
+    const r = setUpCans(p.pts[i], p.pts[i + 1], Math.atan2(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]));
+    if (r) FREE.push(Object.assign(r, { name: `cans set up on ${p.name || 'a trail'}` }));
+  }
+  console.log(`  cans set up off the bike: room at ${FREE.length} of ${tried} trail corners (${(FREE.length / tried * 100).toFixed(0)}%)`);
+  expect(FREE.length >= tried * 0.6, 'too few places to set up cans off the bike');
+  for (const RANGE of [RANGE_, ...WILD_RANGES, ...FREE.filter((r, k) => k % Math.ceil(FREE.length / 8) === 0)].filter(Boolean)) {
     const ZERO = RANGE_ ? RANGE_.dist[0] : 10;
     const eye = [RANGE.mat[0], height(...RANGE.mat) + 1.55, RANGE.mat[1]];
     const { TARGETS } = await import('./src/venues.js'), hitR = i => TARGETS[RANGE.kind[i]].hit;
@@ -798,10 +881,10 @@ console.log('\nRiding moves on flat pavement:');
       }
       return null;
     });
-    if (RANGE.wild) console.log(`  ${RANGE.name}: targets at ${RANGE.dist.map((d, i) => `${d} m (${RANGE.kind[i]})`).join(', ')}, ${RANGE.stones} stones`);
+    if (RANGE.wild || RANGE.free) console.log(`  ${RANGE.name}: targets at ${RANGE.dist.map((d, i) => `${d} m (${RANGE.kind[i]})`).join(', ')}, ${RANGE.free ? 'as many shots as you like' : `${RANGE.stones} stones`}`);
     else console.log(`  biathlon range by ${RANGE.trail}: targets at ${RANGE.dist.map((d, i) => `${d} m (${RANGE.kind[i]})`).join(', ')}, hit at full draw aiming ${down.map(p => p == null ? 'never' : (p * 57.3).toFixed(1) + '°').join(', ')} up; flag ${Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]).toFixed(0)} m away`);
-    expect(down.every(p => p != null), `a target on ${RANGE.wild ? RANGE.name : 'the biathlon range'} cannot be hit`);
-    expect(RANGE.dist[RANGE.dist.length - 1] >= RANGE.dist[0] * 2, 'the targets are not at a spread of distances');
+    expect(down.every(p => p != null), `a target on ${RANGE.wild || RANGE.free ? RANGE.name : 'the biathlon range'} cannot be hit`);
+    expect(RANGE.free || RANGE.dist[RANGE.dist.length - 1] >= RANGE.dist[0] * 2, 'the targets are not at a spread of distances');
     // Sighted in for the nearest target, with a holdover mark for each farther one: with every slingshot, a
     // full-draw stone with the right mark dead on each target hits it.
     const { sightIn, holdover } = await import('./src/throws.js'), { SLINGS } = await import('./src/gear.js');
@@ -814,7 +897,7 @@ console.log('\nRiding moves on flat pavement:');
       return best < hitR(i) / 2;
     }).length);
     if (!RANGE.wild) console.log(`  the reticle's mark dead on each target at full draw: ${dead.join(', ')} of 5 hit, by slingshot`);
-    expect(dead.every(n => n === RANGE.cans.length), `the slingshot is not sighted in on the targets at ${RANGE.wild ? RANGE.name : 'the range'}`);
+    expect(dead.every(n => n === RANGE.cans.length), `the slingshot is not sighted in on the targets at ${RANGE.wild || RANGE.free ? RANGE.name : 'the range'}`);
   }
   // Gear: each better disc flies farther than the last at full power on flat ground, and each better
   // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.
@@ -1256,6 +1339,19 @@ console.log('\nHandling:');
   const row = ([n, q, tr, wb, l]) => `${n} (steering ${q.toFixed(2)}, trail ${(tr * 1000).toFixed(0)} mm, wheelbase ${(wb * 1000).toFixed(0)} mm, front lifts ${l.toFixed(2)})`;
   console.log(`  quickest-steering frame: ${row(quick[0])}\n  calmest: ${row(quick[quick.length - 1])}`);
   expect(quick.every(([, q, tr]) => q >= 0.7 && q <= 1.4 && tr > 0.02 && tr < 0.12), 'a frame has odd steering numbers');
+  // The two wheels track apart: in a steady turn the back tyre runs inside the front's line. And each frame
+  // answers a gentle weave its own way: the quickest turns more in the first fifth of a second than the calmest.
+  {
+    const circle = frame => { const t = frame ? tuneFor(withPart(STOCK, 'frame', frame)) : undefined, w = flat('road'), b = createBike(0, 0, 0, w, t); b.vz = 15 / 3.6;
+      const fr = [], rr = []; run(b, { pedal: 0.3, brake: 0, steer: 0.6 }, 12, w, tt => { if (tt > 4) { const h = (b.tune.wheelbase) / 2; fr.push([b.x + Math.sin(b.heading) * h, b.z + Math.cos(b.heading) * h]); rr.push([b.x - Math.sin(b.heading) * h, b.z - Math.cos(b.heading) * h]); } });
+      const radius = pts => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length; return pts.reduce((a, p) => a + Math.hypot(p[0] - cx, p[1] - cz), 0) / pts.length; };
+      return [radius(fr), radius(rr)]; };
+    const [front, rear] = circle();
+    const early = id => { const w = flat('dirt'), b = createBike(0, 0, 0, w, tuneFor(withPart(STOCK, 'frame', id))); b.vz = 20 / 3.6; run(b, { pedal: 1, brake: 0, steer: 0.4 }, 0.2, w); return Math.abs(b.heading) * 57.3; };
+    const qId = PARTS.frame.find(f => f.name === quick[0][0]).id, cId = PARTS.frame.find(f => f.name === quick[quick.length - 1][0]).id;
+    console.log(`  a steady turn at 15 km/h: the front tyre runs a ${front.toFixed(2)} m circle, the back ${rear.toFixed(2)} m, ${((front - rear) * 100).toFixed(0)} cm inside; a 40% weave at 20 km/h turns the ${quick[0][0]} ${early(qId).toFixed(1)}° in 0.2 s, the ${quick[quick.length - 1][0]} ${early(cId).toFixed(1)}°`);
+    expect(front - rear > 0.03 && early(qId) > early(cId) * 1.15, 'the back wheel should track inside the front, and frames should answer the bars differently');
+  }
   // Manual: coasting from 25 km/h with the weight back, the front comes up with no pedalling and stays up until the speed runs out.
   const [mb, mw] = at('road', 25);
   let manualled = 0, manualTop = 0; const mz = mb.z;
@@ -1347,6 +1443,88 @@ console.log('\nHandling:');
     expect(why('tyres', part('tyres', 'surly-nate'), STOCK) && why('rims', part('rims', 'surly-marge-lite'), STOCK) && !why('rims', part('rims', 'surly-marge-lite'), fatRig) && !why('tyres', part('tyres', 'surly-nate'), fatRig),
       'fat tyres and rims should go on a fat bike and nothing else');
   }
+}
+
+console.log('\nWind (wind.js; the game sets b.wind where the bike is):');
+{
+  const cruise = wind => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.wind = wind; run(b, { pedal: 1, brake: 0, steer: 0 }, 40, w); return kmh(b); };
+  const still = cruise(null), head = cruise([0, -5]), tail = cruise([0, 5]), cross = cruise([5, 0]);
+  console.log(`  flat out on flat dirt: still air ${still.toFixed(1)} km/h; into a 5 m/s headwind ${head.toFixed(1)}, with it behind ${tail.toFixed(1)}, across ${cross.toFixed(1)}`);
+  expect(head < still - 4 && tail > still + 3 && cross < still && cross > head, 'a headwind should slow the bike, a tailwind speed it up, a crosswind cost a little');
+  const coast = wind => { const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 5; b.wind = wind; run(b, { pedal: 0, brake: 0, steer: 0 }, 60, w); return b.z; };
+  const coastStill = coast(null), coastTail = coast([0, 8]);
+  const parked = (() => { const w = flat('road'), b = createBike(0, 0, 0, w); b.wind = [0, 8]; run(b, { pedal: 0, brake: 0, steer: 0 }, 10, w); return b.z; })();
+  console.log(`  coasting on pavement from 18 km/h: ${coastStill.toFixed(0)} m in still air, ${coastTail.toFixed(0)} m with an 8 m/s wind behind; standing still in it the bike moves ${parked.toFixed(2)} m`);
+  expect(coastTail > coastStill * 1.3 && parked === 0, 'a tailwind should carry a rolling bike further, but not blow away a stopped one');
+  // In the air: a crosswind drifts a jump a little.
+  const drift = (() => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.vz = 8; b.y = 2; b.vy = 2; b.grounded = false; b.wind = [8, 0];
+    while (!b.grounded || b.y > 0.5) { stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w); if (b.grounded) break; } return b.x; })();
+  console.log(`  a 1 s jump at 29 km/h in an 8 m/s crosswind lands ${(drift * 100).toFixed(0)} cm downwind`);
+  expect(drift > 0.03 && drift < 0.5, 'a crosswind should drift a jump a little, not blow it off line');
+  // The breeze over the map: mostly light, sheltered in the woods, stronger on high ground.
+  const W = freshWind(); W.next = 0;
+  let most = 0, sum = 0, n = 0;
+  for (let t = 0; t < 4 * 3600; t += 1) { stepWind(W, 1, false); most = Math.max(most, W.speed); sum += W.speed; n++; }
+  let woodsE = 0, woodsN = 0, openE = 0, openN = 0;
+  for (let i = 0; i < 4000; i++) {
+    const x = (Math.sin(i * 12.9898) * 0.5) * 2 * world.HALF * 0.9, z = (Math.sin(i * 78.233) * 0.5) * 2 * world.HALF * 0.9, e = exposure(world, x, z);
+    if (world.woodsAt(x, z)) { woodsE += e; woodsN++; } else if (world.openAt(x, z)) { openE += e; openN++; }
+  }
+  let lo = Infinity, hi = 0;
+  for (let t = 0; t < 600; t += 0.5) { W.t = t; const g = Math.hypot(...windAt(W, 0, 0, 1)) / W.speed; lo = Math.min(lo, g); hi = Math.max(hi, g); }
+  console.log(`  four hours of breeze over open ground: averages ${(sum / n).toFixed(1)} m/s, strongest ${most.toFixed(1)}; gusts run ${lo.toFixed(2)}-${hi.toFixed(2)} times the mean. Share of it reaching the woods ${(woodsE / woodsN).toFixed(2)}, open ground ${(openE / openN).toFixed(2)}`);
+  expect(sum / n > 1 && sum / n < 4.5 && most < 8 && woodsE / woodsN < 0.6 * openE / openN && lo > 0.5 && hi < 1.6, 'the wind should be mostly light, gusty, and sheltered in the woods');
+}
+
+console.log('\nRain (weather.js): spells of three kinds, planned ahead so the workshops can forecast them:');
+{
+  let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const W = { wet: 0, raining: false, next: 480 }, spells = { passing: [], shower: [], steady: [] }, gaps = [];
+  let wetTime = 0, total = 10 * 3600, since = 0, told = null, right = 0, checked = 0, kind = null;
+  for (let t = 0; t < total; t += 1) {
+    if (!told) { const f = forecast(W); told = { at: t + W.next, line: f[1] }; }
+    const turned = stepWeather(W, 1, { r });
+    since += 1; if (W.raining) wetTime += 1;
+    if (turned) {
+      checked++; if (Math.abs(t + 1 - told.at) <= 1) right++;
+      if (turned === 'start') { gaps.push(since); kind = W.kind; } else spells[kind].push(since);
+      since = 0; told = null;
+    }
+  }
+  const n = k => spells[k].length, span = a => a.length ? `${Math.round(Math.min(...a))}-${Math.round(Math.max(...a))} s` : 'none';
+  console.log(`  ten hours: ${n('passing')} passing showers (${span(spells.passing)}), ${n('shower')} showers (${span(spells.shower)}), ${n('steady')} spells of steady rain (${span(spells.steady)}); dry spells ${span(gaps)}; raining ${(100 * wetTime / total).toFixed(0)}% of the time. The forecast named the next change to the second ${right} times of ${checked}.`);
+  console.log(`  a forecast: ${forecast({ wet: 0.3, raining: false, next: 400, plan: [{ rain: true, kind: 'passing', len: 60 }, { rain: false, len: 700 }, { rain: true, kind: 'steady', len: 500 }] }, { speed: 4, goal: 6, from: Math.PI * 1.5 }, fromWord).join(' ')}`);
+  expect(n('passing') >= 3 && n('shower') >= 3 && n('steady') >= 1 && wetTime / total > 0.08 && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
+}
+
+console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed while walking):');
+{
+  const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => z * slope });   // forward (+z) is uphill
+  const pace = (w, carry, t = 6) => {
+    const b = createBike(0, 0, 0, w);
+    run(b, { pedal: 0, brake: 0, steer: 0, walk: 1, stand: carry ? 1 : 0 }, DT, w);
+    run(b, { pedal: 0, brake: 0, steer: 0, walk: 1 }, t, w);
+    return { v: b.z / t, carry: b.carry };
+  };
+  const rows = [0, 0.1, 0.25, 0.4].map(g => [g, pace(slopeW(g), false), pace(slopeW(g), true)]);
+  console.log('  ' + rows.map(([g, p, c]) => `${(g * 100).toFixed(0)}% up: pushed ${p.v.toFixed(2)} m/s, carried ${c.v.toFixed(2)}`).join('; '));
+  const mudP = pace(flat('mud'), false), mudC = pace(flat('mud'), true), wetP = pace(flat('water'), false), wetC = pace(flat('water'), true);
+  console.log(`  in mud: pushed ${mudP.v.toFixed(2)} m/s, carried ${mudC.v.toFixed(2)}; wading: pushed ${wetP.v.toFixed(2)}, carried ${wetC.v.toFixed(2)}`);
+  expect(rows[0][2].carry && !rows[0][1].carry && rows[0][1].v > rows[0][2].v && rows[2][2].v > rows[2][1].v && rows[3][2].v > rows[3][1].v && mudC.v > mudP.v && wetC.v > wetP.v,
+    'pushing should be quicker on the flat, carrying quicker up steep banks and through mud and water');
+  // A waist-high boulder on the way: pushing stops at it, the bike on the shoulder steps over.
+  const boulder = { ...flat('dirt'), blocked: (x, z, up = 0) => { const d = Math.hypot(x, z - 3); return d < 0.9 + 0.55 && d > 0 && 0.95 > up ? [x / d, (z - 3) / d, 0.9 + 0.55 - d] : null; } };
+  const past = pace(boulder, false), over = pace(boulder, true);
+  console.log(`  a 0.95 m boulder on the way: walking for 6 s the bike gets ${(past.v * 6).toFixed(1)} m, carried ${(over.v * 6).toFixed(1)} m`);
+  expect(past.v * 6 < 2.5 && over.v * 6 > 5, 'a carried bike should get over a boulder that stops a pushed one');
+  // Another press of stand puts it down; letting go of walk does too.
+  const b = createBike(0, 0, 0, flat('dirt'));
+  run(b, { walk: 1, stand: 1, pedal: 0, brake: 0, steer: 0 }, DT, flat('dirt')); const up = b.carry;
+  run(b, { walk: 1, pedal: 0, brake: 0, steer: 0 }, 0.5, flat('dirt'));
+  run(b, { walk: 1, stand: 1, pedal: 0, brake: 0, steer: 0 }, DT, flat('dirt')); const down = !b.carry;
+  run(b, { walk: 1, stand: 0, pedal: 0, brake: 0, steer: 0 }, 0.2, flat('dirt')); run(b, { walk: 1, stand: 1, pedal: 0, brake: 0, steer: 0 }, DT, flat('dirt'));
+  run(b, { walk: 0, pedal: 0, brake: 0, steer: 0 }, DT, flat('dirt'));
+  expect(up && down && !b.carry, 'stand while walking should shoulder the bike, and again, or getting back on, put it down');
 }
 
 // Getting unstuck: from anywhere in the water, and from random spots in the woods, the rescue spot is
@@ -1475,10 +1653,62 @@ console.log('\nHandling:');
   expect(race.stops.length === 4 && race.par > 180 && race.par < 1500 && end === 'won' && cat.alleycat.won === 1, 'the alleycat is wrong');
 }
 
+// Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit
+// takes the bags' room; you sleep only at night (or any time with day and night off), wake at half six, and a tent
+// sleeps a rainy night better than a tarp or bivy.
+{
+  const C = await import('./src/camp.js'), { PARTS: P } = await import('./src/catalogue.js');
+  const sites = C.CAMPSITES;
+  console.log(`\nCampsites: ${sites.map(c => `${c.name} (${Math.round(Math.hypot(c.x - SPAWN.x, c.z - SPAWN.z))} m out)`).join('; ')}`);
+  expect(sites.length >= 3, 'fewer than three campsites');
+  expect(sites.every(c => !C.campable(c.x, c.z) && !C.campable(...C.tentSpot(c)) && !blocked(c.x, c.z, 0) && !blocked(...C.tentSpot(c), 0)), 'a campsite or its tent spot is not flat, clear, dry ground');
+  expect(sites.every((c, i) => sites.every((d, j) => i === j || Math.hypot(c.x - d.x, c.z - d.z) >= 400)) && new Set(sites.map(c => c.key)).size === sites.length, 'two campsites are too close, or share a key');
+  expect(sites.every(c => PATHS.some(p => { for (let j = 0; j < p.pts.length; j += 2) if (Math.hypot(p.pts[j] - c.x, p.pts[j + 1] - c.z) < 60) return true; return false; })), 'a campsite is not within 60 m of a path');
+  expect(C.campable(SPAWN.x, SPAWN.z) !== '', 'you can camp in town');
+  const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
+  const bags = P.cargo.filter(q => q.type === 'bikepacking');
+  expect(C.packed(s, 1) !== '' && C.packed(s, 3) === '' && bags.every(b => C.packed(s, b.carry) === '') && C.packed({ ...s, camp: { ...s.camp, left: true } }, 6) !== '', 'the camp kit does not take the bags\' room');
+  expect(C.sleepy(22, true) && C.sleepy(2, true) && !C.sleepy(15, true) && C.sleepy(15, false) && Math.abs(C.nightLength(22) - 8.5) < 1e-9 && Math.abs(C.nightLength(1) - 5.5) < 1e-9, 'bed time or the length of the night is wrong');
+  const rest = (shelter, rain) => C.sleep({ ...s, camp: { ...s.camp, nights: 1, sites: [] } }, { shelter, fire: false, rain, site: null }).rest;
+  const night = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] }), again = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] });
+  console.log(`  a night: tent ${rest("tent", false).toFixed(2)}/${rest("tent", true).toFixed(2)} dry/rain, tarp ${rest("tarp", false).toFixed(2)}/${rest("tarp", true).toFixed(2)}, bivy ${rest("bivy", false).toFixed(2)}/${rest("bivy", true).toFixed(2)}; first night at a site pays ${night.pay}, the next ${again.pay}`);
+  expect(rest('tent', true) > rest('tarp', true) && rest('tent', true) > rest('bivy', true) && night.pay === C.SITE_PAY + C.FIRST_NIGHT_PAY && again.pay === 0 && s.camp.nights === 2 && s.buzz === 0 && s.rested > 0, 'a night\'s sleep is scored wrong');
+}
+
+// Frame papers (provenance.js): every frame, many saves. Owners in order, inside the frame's years; no event outside the
+// years it ran or the frame it suits; grail stories only on grails; none before you for a frame bought new; the photo wall
+// keeps its last WALL photos.
+{
+  const P = await import('./src/provenance.js'), { GRAILS } = world, { hang, WALL } = await import('./src/garage.js');
+  const { PARTS } = await import('./src/catalogue.js');
+  const hows = ['found it in the deep woods near Cross Fells Trail', 'bought it at the co-op', 'bought it new at Main Street Cycles', 'took it from the free bin at a shed', undefined];
+  let made = 0, bad = [], owners = 0, grailLines = 0, serials = new Set();
+  for (const f of PARTS.frame) for (let seed = 1; seed <= 40; seed++) {
+    const how = hows[seed % hows.length], grail = GRAILS.includes(f.id), p = P.papers(f, { seed, how, date: '2026-12-19' }, grail, seed % 3 ? 1 : 0.4);
+    made++; owners += p.owners; serials.add(p.serial);
+    const spans = p.lines.slice(0, -1).map(l => l.match(/^(\d{4})(?:–(\d{4}))? · /)).map(m => m && [+m[1], +(m[2] ?? m[1])]);
+    const year = f.year ?? 2000;
+    if (p.lines.length !== p.owners + 1 || spans.some(s => !s) || /undefined|NaN/.test(p.lines.join() + p.short + p.marks.join())) bad.push(`${f.id}: malformed`);
+    else if (spans.some(([a, b], k) => a < year || b > 2026 || a > b || (k && a !== spans[k - 1][1]))) bad.push(`${f.id}: years out of order ${JSON.stringify(spans)}`);
+    if (/^bought it new/.test(how ?? '') && p.owners) bad.push(`${f.id}: bought new, but ${p.owners} owners before`);
+    p.lines.slice(0, -1).forEach((l, k) => {
+      if (/Repack|world championships|Kamikaze|team, expert/.test(l)) { grailLines++; if (!grail) bad.push(`${f.id}: a grail story on a plain frame`); }
+      for (const [re, from, to] of [[/Repack/, 1976, 1979], [/world championships/, 1990, 1990], [/Kamikaze/, 1985, 1999], [/Canaan/, 1992, 2026], [/Kingdom Trails/, 1994, 2026], [/D2R2/, 2005, 2026], [/Tour Divide/, 2008, 2026], [/Rasputitsa/, 2013, 2026]])
+        if (re.test(l) && (spans[k][1] < from || spans[k][0] > to)) bad.push(`${f.id}: ${re.source} in ${spans[k].join('-')}`);
+    });
+  }
+  const st = { odo: 0, build: { frame: PARTS.frame[0].id } };
+  for (let k = 0; k < WALL + 5; k++) hang(st, `photo ${k}`);
+  console.log(`\nFrame papers: ${made} drawn up (${PARTS.frame.length} frames x 40 saves), ${(owners / made).toFixed(1)} owners before you on average, ${grailLines} grail stories, ${serials.size} serials; the wall keeps ${st.wall.length} of ${WALL + 5}, newest ${st.wall.at(-1).caption}.`);
+  expect(!bad.length, `frame papers are wrong: ${bad.slice(0, 3).join('; ')}`);
+  expect(grailLines > 0 && serials.size > made * 0.95, 'frame papers: no grail stories, or serials repeat');
+  expect(st.wall.length === WALL && st.wall[0].caption === 'photo 5', 'the photo wall does not keep its newest photos');
+}
+
 // A save file: what one browser exports, another reads back the same, and bad files are refused.
 {
   const { exportSaves, readSaveFile, importSaves } = await import('./src/saves.js');
-  const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; } });
+  const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } });
   const a = store({ 'altbike.save?x': JSON.stringify({ build: { frame: 'f' }, owned: {}, caps: 7, found: [1, 2], odo: 3200 }),
     'altbike.save.paradise?x': JSON.stringify({ build: {}, owned: {}, caps: 2 }), 'altbike.save': '{"build":{},"owned":{},"caps":99}', 'altbike.rigs': '{"Mine":{}}' });
   const text = JSON.stringify(exportSaves(a, '?x')), read = readSaveFile(text), b = store({ 'altbike.save.ridgegap': '{"build":{},"owned":{},"caps":5}' });
@@ -1487,6 +1717,37 @@ console.log('\nHandling:');
   console.log(`\nA save file: ${Object.keys(read.saves).join(', ')} exported; ${read.summary[0]}; ${refused.length} of 4 bad files refused.`);
   expect(JSON.parse(b.m['altbike.save']).caps === 7 && JSON.parse(b.m['altbike.save.paradise']).caps === 2 && JSON.parse(b.m['altbike.save.ridgegap']).caps === 5
     && b.m['altbike.rigs'] === '{"Mine":{}}' && !('ridgegap' in read.saves) && refused.length === 4, 'a save file does not carry progress across, or a bad one is let in');
+}
+
+// One bike across every map: old saves (a bike on each map) become one rider the first time, which then rides from map to
+// map while each map keeps what was found on it. And the train stop on this map is somewhere a bike can get to.
+{
+  const { loadSaves, writeSaves } = await import('./src/saves.js');
+  const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } });
+  const st = store({
+    'altbike.save?t': JSON.stringify({ build: { frame: 'a' }, owned: { frame: { a: 0.9, b: 0.2 } }, caps: 7, found: [1, 2], odo: 5000, garage: [{ name: 'One' }], gear: { discs: ['aviar', 'buzzz'], slings: ['fork'], disc: 'buzzz', lost: [0] } }),
+    'altbike.save.paradise?t': JSON.stringify({ build: { frame: 'b' }, owned: { frame: { b: 0.8 } }, caps: 3, found: [9], odo: 1000, garage: [{ name: 'Two' }], gear: { discs: ['aviar'], slings: ['fork', 'b52'], disc: 'aviar', lost: [] } }),
+  });
+  const p = loadSaves(st, 'paradise', '?t');
+  p.caps += 1; p.found.push(10);
+  writeSaves(st, 'paradise', p, '?t');
+  const f = loadSaves(st, 'fells', '?t'), pm = JSON.parse(st.m['altbike.save.paradise?t']);
+  console.log(`\nOne bike on every map: old saves merged into ${p.caps - 1} caps, frames ${Object.keys(p.owned.frame).join(' and ')}, ${p.garage.length} bikes in the garage, riding frame ${p.build.frame}; on to the Fells with ${f.caps} caps and its own ${f.found.length} stashes found.`);
+  expect(p.caps === 11 && p.owned.frame.a === 0.9 && p.owned.frame.b === 0.8 && p.build.frame === 'a' && p.garage.length === 2 && p.odo === 6000
+    && p.gear.discs.length === 2 && p.gear.slings.includes('b52') && p.gear.lost.length === 0 && String(p.found) === '9,10'
+    && !('build' in pm) && !('caps' in pm) && String(pm.found) === '9,10' && f.caps === 11 && String(f.found) === '1,2' && String(f.gear.lost) === '0' && f.build.frame === 'a',
+    'the bike, parts and caps are not carried from map to map, or a map loses what was found on it');
+  // A save file carries the rider too, and an old file (a bike on each map) has the rider put together again from it.
+  const { exportSaves, readSaveFile, importSaves } = await import('./src/saves.js');
+  const two = store({ 'altbike.rider': '{"build":{},"owned":{},"caps":99}' }), one = store({ 'altbike.rider': '{"build":{},"owned":{},"caps":99}' });
+  importSaves(two, readSaveFile(JSON.stringify(exportSaves(st, '?t'))), '');
+  importSaves(one, readSaveFile(JSON.stringify({ game: 'altbike', version: 1, saves: { fells: { build: {}, owned: {}, caps: 4 } } })), '');
+  expect(JSON.parse(two.m['altbike.rider']).caps === 11 && !one.m['altbike.rider'] && loadSaves(one, 'fells').caps === 4, 'a save file loses the rider, or an old one keeps the bike it replaced');
+  const { STATION } = await import('./src/venues.js');
+  const back = STATION?.arrive;
+  const far = STATION ? Math.hypot(STATION.x - SPAWN.x, STATION.z - SPAWN.z) : Infinity, path = STATION ? world.nearestPath(STATION.x, STATION.z)[0] : Infinity;
+  console.log(`The train: ${STATION ? `${STATION.name}, ${Math.round(far)} m from the start, ${path.toFixed(0)} m from a path` : 'no station'}.`);
+  expect(STATION && far < 250 && path < 20 && [[STATION.x, STATION.z], back].every(([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water'), 'the train station is missing, far from town or a path, or where a bike cannot stand');
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, 12).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);

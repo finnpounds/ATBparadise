@@ -13,9 +13,17 @@ const asked = globalThis.process?.env?.MAP
   || (typeof localStorage !== 'undefined' && localStorage.getItem('altbike.map'));
 export const MAP_ID = asked in MAPS ? asked : 'fells';
 
-// Remembers the choice and starts the game again in that world.
+// Which save this visit uses: anything after a ? in the address (say ?test) gives a separate one, so testing never
+// touches the real save. A ?map= names the map, not the save, so it is left out (?test&map=paradise is ?test's), but an
+// address with nothing else still gets a save of its own.
+const search = typeof location !== 'undefined' ? location.search ?? '' : '';
+const unmapped = search.replace(/([?&])map=[^&]*&?/, '$1').replace(/[?&]$/, '');
+export const SAVE_TAG = unmapped || (search ? '?map' : '');
+
+// Remembers the choice and starts the game again in that world. A test tab (one with a save of its own) says the map
+// in its address instead, so the real game's choice is left alone.
 export function chooseMap(id) {
+  if (SAVE_TAG) { location.search = (unmapped ? unmapped + '&' : '?') + 'map=' + id; return; }
   localStorage.setItem('altbike.map', id);
-  // Drop a ?map= from the address but keep the rest exactly, since it names the save (?test stays ?test).
-  location.search = location.search.replace(/([?&])map=[^&]*&?/, '$1').replace(/[?&]$/, '');
+  location.search = '';
 }
