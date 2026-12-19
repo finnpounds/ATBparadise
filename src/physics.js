@@ -81,6 +81,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     manual: false,                      // the front is up with the pedals still: a manual, not a wheelie
     trick: '',          // set on the step a trick is finished ('tabletop', 'nose-pivot'); the game reads and clears it
     wet: 0,             // how wet the trails are, 0 dry to 1 soaked; the game sets it
+    snow: 0,            // how deep the snow lies, 0 bare to 1 (seasons.js); the game sets it
     queued: { rear: 0, front: 0 },   // shifter clicks made while coasting, waiting for the cranks to turn
     foot: 0,            // stopped: which foot is down, -1 left, 1 right, 0 none (riding, or track standing)
     track: 0, trackLean: 0, trackRate: 0, trackT: 0,   // a track stand: seconds held, the bike's tip (rad) and how fast it is tipping
@@ -103,7 +104,7 @@ export function stepBike(b, input, dt, world) {
   let fx = Math.sin(b.heading), fz = Math.cos(b.heading);
   let vf = b.vx * fx + b.vz * fz;                      // speed along the bike
   b.surface = world.surfaceAt(b.x, b.z);
-  const surf = world.SURFACES[b.surface], T = b.tune, hard = b.surface === 'road' || b.surface === 'rock';   // slickrock grips like pavement
+  const surf = world.SURFACES[b.surface], T = b.tune, ice = b.surface === 'ice', hard = b.surface === 'road' || b.surface === 'rock' || ice;   // slickrock grips like pavement
   // Wet trails: loose ground loses grip (knobby tyres shed the mud and keep more of it), pavement and
   // rock a little, and everything soft drags more; mud most of all.
   const wet = b.wet || 0;
@@ -111,8 +112,15 @@ export function stepBike(b, input, dt, world) {
   // through, which drags more the faster the bike goes (the bow wave and the spray), and a slick bottom.
   const pud = b.grounded && world.puddleAt && b.puddles ? world.puddleAt(b.x, b.z) * b.puddles : 0;
   b.inPuddle = pud;
-  const roll = surf.roll * (hard ? T.rollHard : T.rollLoose) * (1 + wet * (b.surface === 'mud' || b.surface === 'grass' ? 0.5 : hard ? 0 : 0.2));
-  const grip = surf.grip * (hard ? T.gripHard : T.gripLoose) * (1 - wet * (hard ? 0.15 : 0.38 - 0.2 * (T.knob ?? 0.8))) * (1 - 0.25 * pud);
+  // Snow (seasons.js; the game sets b.snow, 0 bare to 1 deep): on soft ground it drags like sand unless the
+  // tyre is wide enough to float on it (T.snowFloat: a fat tyre does, a 2.1" one half sinks), and costs
+  // some grip; on pavement and rock it is packed to a glaze that only studs bite into. A frozen pond is
+  // glass without studs; with them it holds about like wet grass.
+  const snow = ice ? 0 : b.snow || 0, studs = T.studs || 0;
+  const sink = snow * (hard ? 0.25 : 2 * (1 - 0.6 * (T.snowFloat ?? 0.3)));
+  const roll = (surf.roll + sink) * (hard ? T.rollHard : T.rollLoose) * (1 + wet * (b.surface === 'mud' || b.surface === 'grass' ? 0.5 : hard ? 0 : 0.2));
+  const grip = surf.grip * (hard ? T.gripHard : T.gripLoose) * (1 - wet * (hard ? 0.15 : 0.38 - 0.2 * (T.knob ?? 0.8)))
+    * (1 - snow * (hard ? 0.6 * (1 - 0.85 * studs) : 0.3 * (1 - 0.4 * studs))) * (ice ? 1 + 3.5 * studs : 1) * (1 - 0.25 * pud);
   const brakeMax = T.brake * (1 - wet * (T.wetBrake ?? 0));   // rim brakes lose bite in the wet
 
   // Two brakes. The front does most of the stopping; the rear is half as strong and locks into a
@@ -367,20 +375,33 @@ export function stepBike(b, input, dt, world) {
   } else if (b.grounded) {
     // A skid is a drift, not a spin. With the back wheel locked the front tyre still steers where the
     // bike goes (a little less sharply, with only one tyre gripping), and the back end steps out only as
-    // far as the rider throws the hips: about 24 degrees seated, 32 standing (lighter on the back
+    // far as the rider throws the hips: about 37 degrees seated, 46 standing (lighter on the back
     // wheel), none when not steering. Straighten up and the back swings in line again.
     let drift = null;
     b.landDrift = Math.max(0, b.landDrift - dt);
+    if (!b.landDrift) b.letGo = false;
+    // Letting go of the back brake crossed up, the tyre grips and the back swings in line over the next moment, scrubbing
+    // speed, rather than the bike sliding on sideways and washing out.
+    if (b.skidWas && !b.skid && Math.abs(b.drift || 0) > 0.12 && b.grounded) { b.landDrift = 0.6; b.letGo = true; }
+    b.skidWas = b.skid;
     if (b.skid || b.landDrift) {
       const v0 = Math.hypot(b.vx, b.vz);
       let path = v0 > 0.3 ? Math.atan2(b.vx, b.vz) : b.heading;
       drift = Math.atan2(Math.sin(b.heading - path), Math.cos(b.heading - path));
       path -= yaw * 0.8 * dt;
-      // The hips are thrown quickly (most of the way in a quarter of a second). Out of a whipped landing
-      // there is no throw: the tyres pull the bike back in line.
-      const hips = b.skid ? -input.steer * (b.stand ? 0.55 : 0.42) * Math.min(1, v0 / 3) : 0;
-      drift += (hips - drift) * Math.min(1, dt * (b.skid ? 7 : 3.5));
-      if (!b.skid && Math.abs(drift) < 0.04) b.landDrift = 0;
+      // The hips kick the back out (Finn, 2026-12-19: "kick a skid out a little bit more"): about 34 degrees seated, 43
+      // standing, swung out with a little overshoot like a real kick, the back end carrying its own swing (b.driftRate).
+      // Stick back to the middle and the slide holds a moment, then drags back in line. Countersteer (stick the other way
+      // from the slide) and it's caught: the back comes in briskly and swings only a little past straight, the bike
+      // carrying on round the way it was sliding. Out of a whipped landing there is no throw: the tyres pull it in line.
+      const reach = (b.stand ? 0.75 : 0.6) * Math.min(1, v0 / 3), st = input.steer || 0;
+      const catching = b.skid && st && drift && Math.sign(-st) !== Math.sign(drift);
+      const hips = !b.skid ? 0 : catching ? -st * reach * 0.2 : -st * reach;
+      const spring = !b.skid ? (b.letGo ? 45 : 12) : catching ? 45 : st ? 70 : 6, damp = !b.skid ? (b.letGo ? 13 : 7) : catching ? 12 : st ? 10 : 5;
+      b.driftRate = (b.driftRate || 0) + (spring * (hips - drift) - damp * (b.driftRate || 0)) * dt;
+      drift += b.driftRate * dt;
+      if (!b.skid && Math.abs(drift) < 0.04) { b.landDrift = 0; b.driftRate = 0; b.letGo = false; }
+      if (b.skid) b.letGo = false;
       b.heading = path + drift;
       b.vx = Math.sin(path) * v0; b.vz = Math.cos(path) * v0;
     } else {

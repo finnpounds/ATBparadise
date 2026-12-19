@@ -52,7 +52,7 @@ ROSTER.forEach((p, k) => {
 export const person = id => PEOPLE.find(p => p.id === id);
 export const TALK = 4;               // metres from someone at which the action button talks to them
 
-// Pete's saddlebag: lying beside the trail about 150 m on along his sprint, or as far as it goes.
+// Pete's saddlebag: lying beside the trail about 150 m on along his sprint, or as far as it goes. pts: that stretch of trail.
 export const BAG = (() => {
   const pete = person('pete');
   if (!pete) return null;
@@ -61,9 +61,9 @@ export const BAG = (() => {
   while (k < p.length - 4 && run < 150) { run += Math.hypot(p[k + 2] - p[k], p[k + 3] - p[k + 1]); k += 2; }
   for (const side of [2.2, -2.2, 3, -3]) {
     const dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1], l = Math.hypot(dx, dz) || 1, x = p[k] - dz / l * side, z = p[k + 1] + dx / l * side;
-    if (!blocked(x, z) && surfaceAt(x, z) !== 'water') return { x, z };
+    if (!blocked(x, z) && surfaceAt(x, z) !== 'water') return { x, z, pts: p.slice(0, k + 2) };
   }
-  return { x: p[k], z: p[k + 1] };
+  return { x: p[k], z: p[k + 1], pts: p.slice(0, k + 2) };
 })();
 export const BAG_PAY = 8;
 

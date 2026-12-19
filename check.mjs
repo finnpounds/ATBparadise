@@ -540,7 +540,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (const h of PARTS.hubs) expect(PARTS.rims.some(r => r.track !== false && holesOf(r, h)), `no rim is drilled for the ${title(h)}`);
   for (const r of PARTS.rims) if (r.track !== false) expect(PARTS.frame.some(f => r.sizes.includes(f.wheel)), `no frame takes the ${title(r)}`);
   for (const t of PARTS.tyres) for (const [wheel, [, w]] of Object.entries(t.fit))
-    expect(PARTS.rims.some(r => r.track !== false && r.sizes.includes(wheel) && w >= tyreRange(r.inner)[0] && w <= tyreRange(r.inner)[1]), `no rim takes the ${title(t)} in ${wheel}`);
+    expect(PARTS.rims.some(r => (r.track !== false || w > 65) && r.sizes.includes(wheel) && w >= tyreRange(r.inner)[0] && w <= tyreRange(r.inner)[1]), `no rim takes the ${title(t)} in ${wheel}`);
   const locked = [
     ['rims', 'velocity-dyad', STOCK, 'a 700c rim on a 26" frame'],
     ['rims', 'stans-flow-mk3', STOCK, 'a disc-only rim'],
@@ -809,7 +809,7 @@ console.log('\nRiding moves on flat pavement:');
   const seated = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1 }), standing = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, stand: 1 });
   console.log(`  skid from 30 km/h: stops in ${seated.toFixed(1)} m seated, ${standing.toFixed(1)} m standing (brakes ${stopFrom30({ pedal: 0, brake: 1, steer: 0 }).toFixed(1)} m); skid-turning slides sideways at up to ${slide.toFixed(1)} m/s`);
   expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
-  // A skid turn is a drift: the back steps out as far as the hips throw it (20-35 degrees), not sideways, and the front still turns the bike.
+  // A skid turn is a drift: the back steps out as far as the hips kick it (about 37 degrees seated, 46 standing), not sideways, and the front still turns the bike.
   const drift = (steer, stand = 0) => {
     const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0;
     run(d, { pedal: 0, brake: 0, steer, skid: 1, stand }, 1.5, w, () => { const v = Math.hypot(d.vx, d.vz); if (v > 1) most = Math.max(most, Math.abs(Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)))); });
@@ -817,7 +817,20 @@ console.log('\nRiding moves on flat pavement:');
   };
   const [seatedAngle, turned] = drift(1), [standAngle] = drift(1, 1), [straightAngle] = drift(0);
   console.log(`  skid turn from 25 km/h: the back steps out ${seatedAngle.toFixed(0)}° seated, ${standAngle.toFixed(0)}° standing, ${straightAngle.toFixed(0)}° skidding straight; the path turns ${turned.toFixed(0)}° in 1.5 s`);
-  expect(seatedAngle > 15 && seatedAngle < 35 && standAngle > seatedAngle && straightAngle < 2 && turned > 45, 'a skid turn should be a controlled drift, not a spin');
+  expect(seatedAngle > 28 && seatedAngle < 42 && standAngle > seatedAngle && standAngle < 52 && straightAngle < 2 && turned > 45, 'a skid turn should be a controlled drift, not a spin');
+  // Kicked out and caught (Finn, 2026-12-19: "kick a skid out a little bit more... counter steer, but make it feel nice"): stick
+  // centred, the slide holds a moment and drags in; countersteered, it comes in briskly without flipping far the other way;
+  // brake let go crossed up, the back swings in line in about a quarter second instead of washing out.
+  {
+    const slip = d => Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)) * 57.3;
+    const kick = plan => { const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let at = 0, past = 0, t = 0;
+      for (; t < 1.6; t += DT) { stepBike(d, { pedal: 0, brake: 0, steer: 0, ...plan(t) }, DT, w); if (Math.abs(t - 1.05) < DT / 2) at = slip(d); if (t > 0.7) past = Math.max(past, slip(d)); }
+      return [at, past, d.crash || '', kmh(d)]; };
+    const [held] = kick(t => ({ skid: 1, steer: t > 0.2 && t < 0.7 ? 1 : 0 })), [caught, flipped] = kick(t => ({ skid: 1, steer: t > 0.2 && t < 0.7 ? 1 : t > 0.7 ? -0.6 : 0 }));
+    const [inLine, , crash, after] = kick(t => ({ skid: t < 0.8 ? 1 : 0, steer: t > 0.2 && t < 0.8 ? 1 : 0, ...(t > 1.1 ? { pedal: 0 } : {}) }));
+    console.log(`  kicked out to the left, 0.35 s after letting go of the stick it is still ${Math.abs(held).toFixed(0)}° out; countersteered, ${Math.abs(caught).toFixed(0)}° (and ${flipped.toFixed(0)}° the other way at most); brake let go crossed up: ${Math.abs(inLine).toFixed(0)}° out 0.25 s later${crash ? ', ' + crash : ''}, rolling on at ${after.toFixed(0)} km/h`);
+    expect(Math.abs(held) > 15 && Math.abs(caught) < 8 && flipped < 12 && Math.abs(inLine) < 20 && !crash && after > 4, 'a skid should hold when let be, come in when countersteered, and straighten when the brake is let go');
+  }
   // Pedalling does nothing while the rear wheel is locked: the skid is the same length and the cranks stay still.
   const pedalled = stopFrom30({ pedal: 1, brake: 0, steer: 0, skid: 1 }), still = createBike(0, 0, 0, w);
   still.vz = 30 / 3.6;
@@ -1516,6 +1529,34 @@ console.log('\nHandling:');
   const wetGrip = (wet, knob) => { const w = flat('dirt'), b = createBike(0, 0, 0, w, { ...createBike(0, 0, 0, w).tune, knob }); b.wet = wet; b.vz = 25 / 3.6; let most = 0, h = Math.atan2(b.vx, b.vz); run(b, { pedal: 0, brake: 0, steer: 1 }, 1, w, () => { const d = Math.atan2(b.vx, b.vz); most = Math.max(most, Math.hypot(b.vx, b.vz) * Math.abs(d - h) / DT); h = d; }); return most / 9.8; };   // how hard the path actually bends
   console.log(`  wet dirt, full steer at 25 km/h: corners at up to ${wetGrip(0, 0.8).toFixed(2)} g dry, ${wetGrip(1, 0.95).toFixed(2)} g soaked on knobbies, ${wetGrip(1, 0.1).toFixed(2)} g soaked on slicks`);
   expect(wetGrip(1, 0.1) < wetGrip(1, 0.95) && wetGrip(1, 0.95) < wetGrip(0, 0.8) - 0.1, 'wet trails should cost grip, slicks most');
+  // Seasons: snow drags narrow tyres and a fat tyre floats; packed snow on pavement and a frozen pond are slick
+  // unless the tyres are studded.
+  {
+    const { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js');
+    const fatRig = { ...STOCK, frame: 'surly-pugsley', brakes: 'hope-tech-3-e4', rims: 'surly-marge-lite', tyres: 'surly-nate' }, studRig = { ...STOCK, tyres: 'nokian-extreme-294' };
+    const ride = (build, surface, snow) => { const w = flat(surface), b = createBike(0, 0, 0, w, tuneFor(build)); b.snow = snow; run(b, { pedal: 1, brake: 0, steer: 0 }, 40, w); const top = kmh(b), z0 = b.z; while (b.vz > 0) stepBike(b, { pedal: 0, brake: 1, steer: 0 }, DT, w); return [top, b.z - z0]; };
+    const [stockSnow] = ride(STOCK, 'dirt', 0.6), [fatSnow] = ride(fatRig, 'dirt', 0.6), [stockDry] = ride(STOCK, 'dirt', 0), [fatDry] = ride(fatRig, 'dirt', 0);
+    const [, iceStop] = ride(STOCK, 'ice', 0), [, studIce] = ride(studRig, 'ice', 0), [, glaze] = ride(STOCK, 'road', 1), [, studGlaze] = ride(studRig, 'road', 1);
+    console.log(`  snow on a dirt trail (0.6 deep): stock bike ${stockSnow.toFixed(1)} km/h flat out, Pugsley on Nates ${fatSnow.toFixed(1)} (dry: ${stockDry.toFixed(1)} and ${fatDry.toFixed(1)}); stop on a frozen pond: ${iceStop.toFixed(1)} m, on studs ${studIce.toFixed(1)} m; on snowy pavement ${glaze.toFixed(1)} m, on studs ${studGlaze.toFixed(1)} m`);
+    expect(fatSnow > stockSnow * 1.25 && fatDry < stockDry && stockSnow < stockDry * 0.6, 'snow should slow a narrow tyre and a fat one float, and a fat one should be slower on dry dirt');
+    expect(studIce < iceStop / 2.5 && studGlaze < glaze * 0.75, 'studded tyres should stop far shorter on ice and packed snow');
+    const { seasonAt, HOLD } = await import('./src/seasons.js');
+    const L = Object.fromEntries(Object.entries(HOLD).filter(([, t]) => t != null).map(([k, t]) => [k, seasonAt(t)]));
+    console.log(`  the year: ${Object.entries(L).map(([k, y]) => `${k} snow ${y.snow.toFixed(2)}, mud ${y.mud.toFixed(2)}, leaves ${y.leaves.toFixed(2)}${y.frozen ? ', ponds frozen' : ''}`).join('; ')}`);
+    expect(L.winter.frozen && L.winter.snow > 0.8 && L.spring.mud > 0.6 && !L.summer.frozen && L.summer.leaves === 1 && L.autumn.turn === 1 && L.autumn.leaves === 1 && L.autumn.snow === 0, 'the year should hold snow and ice in winter, mud in spring, and autumn should look as it always did');
+    const pond = WATERS[0], [px, pz] = [pond.p[0], pond.p[1]];
+    let wx = null, wz = null;
+    for (let r = 1; r < 200 && wx === null; r++) for (let a = 0; a < 16; a++) { const x = px + r * Math.cos(a * 0.39), z = pz + r * Math.sin(a * 0.39); if (surfaceAt(x, z) === 'water') { wx = x; wz = z; break; } }
+    const wading = height(wx, wz);
+    world.setFrozen(true);
+    const iceAt = [surfaceAt(wx, wz), height(wx, wz)];
+    world.setFrozen(false);
+    console.log(`  a frozen ${pond.name ?? 'pond'}: the surface is ${iceAt[0]}, ${(iceAt[1] - wading).toFixed(2)} m above wading depth`);
+    expect(iceAt[0] === 'ice' && Math.abs(iceAt[1] - (pond.y - 0.05)) < 0.01 && surfaceAt(wx, wz) === 'water', 'a frozen pond should be ice at the water level, and open again after');
+    const part = (slot, id) => PARTS[slot].find(p => p.id === id);
+    expect(why('tyres', part('tyres', 'surly-nate'), STOCK) && why('rims', part('rims', 'surly-marge-lite'), STOCK) && !why('rims', part('rims', 'surly-marge-lite'), fatRig) && !why('tyres', part('tyres', 'surly-nate'), fatRig),
+      'fat tyres and rims should go on a fat bike and nothing else');
+  }
 }
 
 console.log('\nWind (wind.js; the game sets b.wind where the bike is):');
