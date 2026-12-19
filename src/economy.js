@@ -116,8 +116,8 @@ export const KINDS = {
 const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 // The slots a workshop has something for, and the parts it can stock in one.
 // A part in several colours is stocked as one part, in a colour picked when it goes on the shelf (colourway).
-const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && (!kindOf(shop) || kindOf(shop).fits(p)));
-const plain = slot => PARTS[slot].filter(p => !p.base);
+const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && (!kindOf(shop) || kindOf(shop).fits(p)));
+const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling);   // the iced-out frame is never sold
 const charge = (shop, slot, condition) => Math.max(1, Math.round(price(slot, condition) * (kindOf(shop)?.mark ?? 1)));
 
 // The parts on a workshop's shelf: up to five (eight at the co-op, six at the bike shop) from what it sells that you
@@ -159,7 +159,7 @@ export const RACKS = {
 export function rack(shop, state) {
   const R = RACKS[WORKSHOPS[shop].kind];
   if (!R) return [];
-  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(R.fits);
+  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && R.fits(c));
   for (let tries = 0; out.length < 4 && tries < 60; tries++) {
     const c = from(stock, roll), key = `${restock(state)}-${shop}-cloth-${c.id}`;
     if (state.closet?.includes(c.id) || state.bought.includes(key) || out.some(o => o.key === key)) continue;

@@ -5,6 +5,7 @@
 // Local axes as the bike's: +z forward, +y up, +x the rider's left.
 import * as THREE from 'three';
 import { CLOTH, SKIN, HAIR_COLOR, START, START_LOOK, wearing } from './apparel.js';
+import { blingMaterial, glitter } from './bling.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -45,6 +46,7 @@ function print(name) {
 
 // A material for a piece of clothing (its print or its colour), or for its trim.
 export function clothMaterial(item, trim = false) {
+  if (item.bling) return blingMaterial(trim === (item.bling === 'gold') ? 'ice' : 'gold');   // iced out: gold or diamonds, the trim the other
   const m = new THREE.MeshLambertMaterial(item.pattern && !trim ? { color: 0xffffff, map: print(item.pattern) } : { color: trim ? item.trim ?? item.color : item.color });
   m.userData.clean = m.color.clone();
   return m;
@@ -119,6 +121,18 @@ export function glasses(item, r, mat = clothMaterial(item), lens = clothMaterial
   return g;
 }
 // A shoe, its sole on the group's origin, toe towards +z. k is the rider's size; skin shows in a sandal.
+// A grill over the teeth: an upper and a lower row in gold, set with diamonds, showing between the lips. r is the head's
+// radius; the group's origin is the head's centre, facing +z.
+export function grill(item, r, mat = clothMaterial(item), trim = clothMaterial(item, true)) {
+  const g = new THREE.Group(), arc = 1.1;
+  for (const [y, m, t] of [[-0.4, mat, 0.075], [-0.53, trim, 0.06]]) {
+    const row = new THREE.Mesh(new THREE.TorusGeometry(r * 0.88, r * t, 6, 14, arc).rotateX(Math.PI / 2).rotateY(arc / 2 - Math.PI / 2), m);
+    row.position.y = y * r;
+    row.scale.set(1, 1.5, 1);
+    g.add(row);
+  }
+  return g;
+}
 export function shoe(item, k = 1, mat = clothMaterial(item), trim = clothMaterial(item, true), skin = new THREE.MeshLambertMaterial({ color: SKIN[2] })) {
   const g = new THREE.Group(), w = 0.095 * k, l = 0.26 * k, kind = item.kind;
   box(g, kind === 'skate' || kind === 'hitop' ? trim : mat === trim ? mat : trim, w * 1.04, 0.018, l * 1.02, v(0, 0.009, 0));   // sole
@@ -209,6 +223,8 @@ export function dressRider(bike, L, who, pedal, k) {
   beard(face, look.beard, hairMat, stubble, headR);
   if (hatItem) { const h = hat(hatItem, headR, cloth(hatItem), cloth(hatItem, true)); if (look.hair === 'afro' && hatItem.kind !== 'bandana') h.position.y = headR * 0.4; face.add(h); }
   if (glass) face.add(glasses(glass, headR, cloth(glass), cloth(glass, true)));
+  const mouth = item('mouth');
+  if (mouth) face.add(grill(mouth, headR, cloth(mouth), cloth(mouth, true)));
 
   // In first person (main.js) the head, neck, hair, hat and glasses are hidden, and the eye is a helmet camera 35 cm over
   // the head and 20 cm back: high enough to see the bars, hands and levers over the shoulders.
@@ -264,6 +280,7 @@ export function dressRider(bike, L, who, pedal, k) {
     if (sleeve > 0.9 && top.trim && top.kind !== 'shell') piece(L.arm, topTrim, 0.047 * k, sleeve - 0.04, sleeve);
     if (sleeve < 1) piece(L.arm, skin, 0.038 * k, Math.max(0, sleeve - 0.02), 1);
     if (wrist && (wrist.kind === 'watch' ? s > 0 : s < 0)) piece(L.arm, cloth(wrist), 0.043 * k, 0.86, 0.9);
+    if (wrist?.bling && s > 0) piece(L.arm, cloth(wrist, true), 0.054 * k, 0.868, 0.89);   // the bust-down bezel
     if (hands) piece(L.arm, handMat, 0.044 * k, 0.9, 0.98);
     L.knee = ball(bike, len >= 1 ? botM : skin, 0.05 * k, v(0, 0, 0));
     L.hand = ball(bike, handMat, 0.045 * k, v(0, 0, 0));
@@ -282,6 +299,9 @@ export function dressRider(bike, L, who, pedal, k) {
     bike.add(L.shoe);
     return L;
   });
+  // Iced out (bling.js): the grill glistens with the head; socks and watch with their own pieces, which stretch as the limbs move.
+  glitter(face, 6000);
+  for (const L of limbs) for (const list of [L.shin, L.arm]) for (const m of list) if (m.material.userData.bling) glitter(m, 160);
   return { body, limbs, dyed, hide, sleeves, eye, lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
 }
 

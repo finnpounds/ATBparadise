@@ -1770,7 +1770,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.wearing(kit, spd).shoes === 'spd-shoes' && A.wearing(kit, flat).shoes === A.START.shoes && A.wearing(A.START, spd).shoes === A.START.shoes,
     'the rider wears the wrong shoes for the pedals');
   const clip = PARTS.pedals.filter(A.clipless).map(p => p.name);
-  const lost = STASHES.filter(s => s.cloth);
+  const lost = STASHES.filter(s => s.cloth && !s.bling);
   expect(lost.length === 8 && lost.every(s => A.CLOTH[s.cloth] && !Object.values(A.START).includes(s.cloth)) && new Set(lost.map(s => s.cloth)).size === 8, `${lost.length} pieces of clothing lie in the woods, not 8 different ones`);
   const coop = WORKSHOPS.findIndex(w => w.kind === 'coop'), shopNo = WORKSHOPS.findIndex(w => w.kind === 'shop');
   let racksOk = true;
@@ -1793,6 +1793,30 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     + `Seatpost for ${A.HEIGHT[0]}/178/${A.HEIGHT[1]} cm: ${[A.HEIGHT[0], 178, A.HEIGHT[1]].map(A.postFor).join('/')} mm; ${big.length} frames too tall for a ${A.HEIGHT[0]} cm rider (${big.join(', ')}), ${small.length} too small at ${A.HEIGHT[1]} cm. `
     + `On the Karakoram the back leans ${leans.join('°/')}° from upright.`);
   expect(A.postFor(178) === 60 && leans[0] > leans[1] && leans[1] > leans[2] && JSON.stringify(layout(p)) === JSON.stringify(layout(p, 1)), 'rider height does not set the seatpost and lean as it should');
+}
+
+// Iced out (Finn, 2026-12-19: "rare challenge items ... straight diamonds and gold"): the frame, the grill, the Rolex and the
+// diamond socks, each hidden once on every map, on open dry ground, far from each other, last of all the stashes; never on a
+// rack, a shelf, another rider or an ordinary stash; the frame takes a full build like any other; the challenge counts them.
+{
+  const A = await import('./src/apparel.js'), E = await import('./src/economy.js'), S = await import('./src/story.js');
+  const iced = STASHES.filter(s => s.bling), at = STASHES.findIndex(s => s.bling);
+  expect(iced.length === 4 && world.ICED.every(([k, id]) => iced.some(s => (k === 'cloth' ? s.cloth : s.id) === id)), `${iced.length} iced-out pieces hidden here, not the four`);
+  expect(at === STASHES.length - 4, 'the iced-out pieces are not the last stashes, so stash numbers would move');
+  expect(iced.every(s => !blocked(s.x, s.z) && surfaceAt(s.x, s.z) !== 'water' && world.rarity(s) === 'iced'), 'an iced-out piece sits in water, in a trunk or rock, or is not iced');
+  expect(iced.every((s, i) => iced.every((t, j) => i === j || Math.hypot(s.x - t.x, s.z - t.z) > 120)), 'two iced-out pieces are within 120 m of each other');
+  expect(STASHES.filter(s => !s.bling).every(s => !(s.slot && PARTS[s.slot].find(q => q.id === s.id)?.bling) && !A.CLOTH[s.cloth]?.bling), 'an ordinary stash holds an iced-out piece');
+  let sold = false;
+  for (let r = 0; r < 12; r++) for (let w = 0; w < WORKSHOPS.length; w++) {
+    const st = { odo: r * 4000 + 1, bought: [], closet: [...Object.values(A.START)], owned: { frame: {} } };
+    sold ||= E.rack(w, st).some(o => A.CLOTH[o.id].bling);
+  }
+  for (let n = 0; n < 200; n++) sold ||= Object.values(A.someone(n).kit).some(id => A.CLOTH[id]?.bling);
+  expect(!sold, 'an iced-out piece is on a rack or another rider');
+  const p = resolve(normalise({ ...Object.values(PRESETS)[0], frame: 'iced-out-bust-down' })), t = tuneFor(normalise({ ...Object.values(PRESETS)[0], frame: 'iced-out-bust-down' }));
+  const c = S.CHALLENGES.find(q => q.id === 'iced'), all = { owned: { frame: { 'iced-out-bust-down': 1 } }, closet: ['grill', 'rolex', 'diamond-socks'] };
+  expect(p.frame.bling && t.wheelbase > 1 && c.test(all) && !c.test({ ...all, closet: ['grill', 'rolex'] }), 'the iced-out frame does not build, or the challenge counts wrong');
+  console.log(`\nIced out: ${iced.map(s => `${s.cloth ?? s.id} ${s.spot} (${Math.round(s.x)}, ${Math.round(s.z)}), ${Math.round(world.nearestPath(s.x, s.z)[0])} m from a path`).join('; ')}.`);
 }
 
 // Your garage, the people who want bikes, the story, the challenges and the alleycat (2026-12-18).

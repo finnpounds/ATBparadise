@@ -1909,7 +1909,7 @@ renderer.setAnimationLoop(now => {
     if (state.found.includes(i)) return;
     const far = Math.hypot(s.x - bike.x, s.z - bike.z);
     const tier = world.rarity(s), dot = '#' + world.RARITY[tier].color.toString(16).padStart(6, '0');
-    if (far < world.STASH_SEEN) marks.push({ x: s.x, z: s.z, color: dot });   // on the minimap once it's this close
+    if (far < (s.bling ? world.ICED_SEEN : world.STASH_SEEN)) marks.push({ x: s.x, z: s.z, color: dot });   // on the minimap once it's this close (iced-out pieces closer)
     if (far > 2.6) return;
     state.found.push(i);
     scene.remove(crates[i], hovers[i]);
@@ -1918,7 +1918,7 @@ renderer.setAnimationLoop(now => {
     if (s.cloth) {                        // clothes: into the closet, or caps if you have them already
       const c = CLOTH[s.cloth], had = state.closet.includes(c.id);
       if (had) state.caps += 2; else state.closet.push(c.id);
-      found(`${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · press I, then Kit, to wear it'}${paid}`);
+      found(`${tier === 'iced' ? 'Iced out! ' : ''}${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · press I, then Kit, to wear it'}${paid}`);
     }
     else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
     else if (s.gear === 'rod') {          // a rod left by the water, with a few flies in its tube
@@ -1940,7 +1940,7 @@ renderer.setAnimationLoop(now => {
     else {                                // straight into your parts; keep the better copy if you already have one
       take(s.slot, s.id, s.condition, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       const c = s.condition;
-      found((tier === 'legendary' ? 'Grail! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
+      found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
         `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${paid}`
         + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
