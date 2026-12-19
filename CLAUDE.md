@@ -59,7 +59,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. Looks only. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
-| `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them. No rendering. |
+| `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
+| `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/sky.js` | The sun and moon you can see, the stars, and low-poly clouds; all ride with the camera, scaled with the view distance. Looks only; main.js's `skyNow()` drives it. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
@@ -334,6 +335,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`story.js`, 19 steps, 6 chapters) runs by itself from the first load: goals top right, the place marked on the minimap, lines on the
   found card; counting goals count from the step's start and shrink to what is left on the map. The alleycat (from the co-op's Shop
   tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.
+- Frame provenance (Finn, 2026-12-19: "I really like frame provenance"): every frame you own has papers (`state.papers[id] =
+  { seed, how, date }`, written by `take()` the first time a frame comes to you; old saves get them on load). provenance.js makes the
+  serial, what the years left on it and up to four owners before you from the seed, ending with how it came to you (found where and
+  near which trail, bought where, a free bin, a prize). People, prices and serials are made up; places and events are real and only
+  appear inside the years they ran (Repack, the 1990 Durango worlds, the Kamikaze, Canaan, Kingdom Trails, D2R2, Tour Divide,
+  Rasputitsa). Grails keep original decals and their first owner gets a race story. Papers show on frame tiles' card, the found card
+  and the Book tab; they are story only and change no numbers. The garage tab has a photo wall (`state.wall`, last 24): a build
+  book entry and a bike sold go up by themselves, Hang it adds the bike on the stand, thumbs.js draws each photo as its whole bike.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:

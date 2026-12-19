@@ -1367,6 +1367,36 @@ console.log('\nHandling:');
   expect(race.stops.length === 4 && race.par > 180 && race.par < 1500 && end === 'won' && cat.alleycat.won === 1, 'the alleycat is wrong');
 }
 
+// Frame papers (provenance.js): every frame, many saves. Owners in order, inside the frame's years; no event outside the
+// years it ran or the frame it suits; grail stories only on grails; none before you for a frame bought new; the photo wall
+// keeps its last WALL photos.
+{
+  const P = await import('./src/provenance.js'), { GRAILS } = world, { hang, WALL } = await import('./src/garage.js');
+  const { PARTS } = await import('./src/catalogue.js');
+  const hows = ['found it in the deep woods near Cross Fells Trail', 'bought it at the co-op', 'bought it new at Main Street Cycles', 'took it from the free bin at a shed', undefined];
+  let made = 0, bad = [], owners = 0, grailLines = 0, serials = new Set();
+  for (const f of PARTS.frame) for (let seed = 1; seed <= 40; seed++) {
+    const how = hows[seed % hows.length], grail = GRAILS.includes(f.id), p = P.papers(f, { seed, how, date: '2026-12-19' }, grail, seed % 3 ? 1 : 0.4);
+    made++; owners += p.owners; serials.add(p.serial);
+    const spans = p.lines.slice(0, -1).map(l => l.match(/^(\d{4})(?:–(\d{4}))? · /)).map(m => m && [+m[1], +(m[2] ?? m[1])]);
+    const year = f.year ?? 2000;
+    if (p.lines.length !== p.owners + 1 || spans.some(s => !s) || /undefined|NaN/.test(p.lines.join() + p.short + p.marks.join())) bad.push(`${f.id}: malformed`);
+    else if (spans.some(([a, b], k) => a < year || b > 2026 || a > b || (k && a !== spans[k - 1][1]))) bad.push(`${f.id}: years out of order ${JSON.stringify(spans)}`);
+    if (/^bought it new/.test(how ?? '') && p.owners) bad.push(`${f.id}: bought new, but ${p.owners} owners before`);
+    p.lines.slice(0, -1).forEach((l, k) => {
+      if (/Repack|world championships|Kamikaze|team, expert/.test(l)) { grailLines++; if (!grail) bad.push(`${f.id}: a grail story on a plain frame`); }
+      for (const [re, from, to] of [[/Repack/, 1976, 1979], [/world championships/, 1990, 1990], [/Kamikaze/, 1985, 1999], [/Canaan/, 1992, 2026], [/Kingdom Trails/, 1994, 2026], [/D2R2/, 2005, 2026], [/Tour Divide/, 2008, 2026], [/Rasputitsa/, 2013, 2026]])
+        if (re.test(l) && (spans[k][1] < from || spans[k][0] > to)) bad.push(`${f.id}: ${re.source} in ${spans[k].join('-')}`);
+    });
+  }
+  const st = { odo: 0, build: { frame: PARTS.frame[0].id } };
+  for (let k = 0; k < WALL + 5; k++) hang(st, `photo ${k}`);
+  console.log(`\nFrame papers: ${made} drawn up (${PARTS.frame.length} frames x 40 saves), ${(owners / made).toFixed(1)} owners before you on average, ${grailLines} grail stories, ${serials.size} serials; the wall keeps ${st.wall.length} of ${WALL + 5}, newest ${st.wall.at(-1).caption}.`);
+  expect(!bad.length, `frame papers are wrong: ${bad.slice(0, 3).join('; ')}`);
+  expect(grailLines > 0 && serials.size > made * 0.95, 'frame papers: no grail stories, or serials repeat');
+  expect(st.wall.length === WALL && st.wall[0].caption === 'photo 5', 'the photo wall does not keep its newest photos');
+}
+
 // A save file: what one browser exports, another reads back the same, and bad files are refused.
 {
   const { exportSaves, readSaveFile, importSaves } = await import('./src/saves.js');
