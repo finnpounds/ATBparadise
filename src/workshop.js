@@ -20,6 +20,7 @@ import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY } from './world.js';
 import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
+import { CAMERAS, camerasOf } from './gear.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
 import { SHELTERS, BAG, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
@@ -93,7 +94,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   let open = false, where = '', shop = -1, garage = false, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
 
   // A part's picture on its tile: drawn once by thumbs.js, filled in when ready (see wantPictures).
-  const pic = (of, id) => { const key = `${of}|${id}`, src = picture(key); return `<img data-thumb="${key}" alt=""${src ? ` src="${src}"` : ''}>`; };
+  const pic = (of, id) => { if (of === 'snap') return `<img alt="" src="${(state.wall ?? []).find(w => w.id === id)?.thumb ?? ''}" style="object-fit:cover">`;   // a picture from the camera (photo.js)
+    const key = `${of}|${id}`, src = picture(key); return `<img data-thumb="${key}" alt=""${src ? ` src="${src}"` : ''}>`; };
   // A frame's papers (provenance.js): its serial, the people who had it before you, and what the years left on it.
   const paperOf = id => { const f = PARTS.frame.find(q => q.id === id), rec = state.papers?.[id];
     return f && rec && papers(f, rec, GRAILS.includes(id), state.free ? 1 : state.owned.frame[id] ?? 1); };
@@ -328,6 +330,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
           ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, slingNote(g), state.gear.slings.includes(id)])]
           .filter(([, , g, , owned]) => g.price && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
+        + (sellsGear(shop) ? Object.entries(CAMERAS).filter(([id, c]) => c.price && !camerasOf(state).includes(id))
+          .map(([id, c]) => item(`data-camera="${id}"`, `Buy · ${c.price}`, state.caps >= c.price, c.name, `Camera: ${c.kind}. Hop off and take pictures; it replaces the camera you carry`)).join('') : '')
         + Object.entries(TOOLS).filter(([id]) => !state.tools?.[id]).map(([id, t]) => item(`data-supply="tool" data-tool="${id}"`, `Buy · ${t.price}`, state.caps >= t.price, t.name, `Trail tool, kept for good. ${t.note}`)).join('')
         + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Stash map', 'Marks the five nearest stashes you have not found') : '')
         + (state.dirt > 0.08 ? item('data-service="wash"', `Wash · ${WASH_PRICE}`, state.caps >= WASH_PRICE, 'Hose off and wash your kit', `Your clothes are ${Math.round(state.dirt * 100)}% muddy`) : '')
@@ -408,8 +412,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + head(`The wall · ${(state.wall ?? []).length}/${WALL} photos`)
         + item('data-wall="hang"', 'Hang it', true, `Hang a photo of the ${bikeName(build)}`, (state.wall ?? []).length >= WALL ? 'The wall is full: the oldest photo comes down.'
           : 'Pinned up over the workbench. Builds that go in the build book, and bikes you sell, go up by themselves.')
-        + [...(state.wall ?? [])].reverse().map(ph => { photoOf(`wall|${ph.id}`, ph.build);
-          return item(`data-wall="down|${ph.id}"`, 'Take down', true, esc(ph.name), `${esc(ph.caption)} · ${ph.date} · ${(ph.at / 1000).toFixed(1)} km on the clock`, 'wall', ph.id); }).join('');
+        + [...(state.wall ?? [])].reverse().map(ph => { if (ph.build) photoOf(`wall|${ph.id}`, ph.build);
+          return item(`data-wall="down|${ph.id}"`, 'Take down', true, esc(ph.name), `${esc(ph.caption)} · ${ph.date} · ${(ph.at / 1000).toFixed(1)} km on the clock`, ph.thumb ? 'snap' : 'wall', ph.id); }).join('');
     };
     el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'kit' ? kitRows() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p)
       : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + (PARTS[of].filter(part => !mineOnly || owns(of, part.id) || build[of] === part.id).map(part => row(of, part)).join('') || none('None found yet'))).join('')
@@ -713,7 +717,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     }
     if (e.target.closest('[data-alleycat]')) { api.close(); onAlleycat?.(planAlleycat(state)); return; }
     // The shop counter: buying, the free bin, supplies, jobs and selling.
-    const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-service], [data-camp]');
+    const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-service], [data-gear], [data-camera], [data-camp]');
     // A part for sale, picked on its row rather than its button, is tried on first.
     const offer = deal?.dataset.buy ? forSale().find(q => q.key === deal.dataset.buy) : deal && 'bin' in deal.dataset ? freeBin(shop, state) : null;
     const key = deal?.dataset.buy ?? (offer && deal.dataset.bin);
@@ -758,6 +762,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         state.caps -= g.price;
         if (kind === 'disc') { state.gear.discs.push(id); state.gear.disc = id; } else { state.gear.slings.push(id); state.gear.sling = id; }
       }
+      if (d.camera) { state.caps -= CAMERAS[d.camera].price; camerasOf(state).push(d.camera); state.gear.cam = d.camera; }   // the newest camera is the one carried
       if (d.supply === 'tool') buyTool(state, d.tool);
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }
       if (d.supply === 'beer') { state.caps -= BEER_PRICE; state.beers = (state.beers || 0) + BEERS_IN; }

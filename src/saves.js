@@ -19,6 +19,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'beans', 'beers', 'smokes', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'papers', 'wall', 'weather',
   'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide', 'tools',
   'toolkit', 'trouble', 'troubleAt', 'tubeless', 'helped', 'fixed', 'camp', 'rested',   // camp: the overnighters' kit and nights (campsite keys carry their map)
+  'guide', 'photoLook', 'photos',   // photo.js: the field guide, the film look last used, pictures taken
   'kit', 'closet', 'look', 'dirt'];   // the rider's clothes and looks (apparel.js)
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
