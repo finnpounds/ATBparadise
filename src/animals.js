@@ -2,7 +2,8 @@
 // every workshop, and rabbits on open grass. Looks only (nothing blocks the bike), but they notice it:
 // deer lift their heads at a bike and bound off with their white tails up if it comes at them fast (ride up
 // slowly to get close), rabbits bolt, cats scoot out of the way of a fast bike and come over to a stopped one.
-// A cat saying hello pays a cap, once a cat each time the shops restock (`state.catsMet`).
+// A cat saying hello pays a cap, once a cat each time the shops restock (`state.catsMet`). One sat by a bike with a
+// basket can be put in it and ridden about (`seat()` is the basket's spot on the bike mesh); let out, it goes home.
 // Where the herds and cats live is worked out in venues.js (DEER, CATS); check.mjs checks those spots.
 import * as THREE from 'three';
 import { DEER, CATS } from './venues.js';
@@ -159,7 +160,7 @@ function pose(a, { sit = 0, lie = 0, swing = 0, phase = 0, bound = 0, pitch = 0,
 }
 
 // ---- Behaviour ----
-export function createAnimals({ scene, world, bike, state, earn, sound }) {
+export function createAnimals({ scene, world, bike, state, earn, sound, seat, toast }) {
   const walkable = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < world.HALF - 20 && world.surfaceAt(x, z) !== 'water';
   const place = (o, lift = 0) => { o.a.root.position.set(o.x, world.height(o.x, o.z) + lift, o.z); o.a.root.rotation.y = o.yaw; };
   const turn = (o, want, rate, dt) => { o.yaw += wrap(want - o.yaw) * Math.min(1, rate * dt); };
@@ -220,8 +221,41 @@ export function createAnimals({ scene, world, bike, state, earn, sound }) {
   });
   let nextRabbit = 2;
 
+  // The cat in the basket: sat in it, looking about, wherever the bike goes. The basket gone, or the bike laid
+  // down or leaned hard over, and it jumps out.
+  let riding = null;
+  const P = new THREE.Vector3(), Q = new THREE.Quaternion(), UP = new THREE.Vector3();
+  function hopOut(k, why) {
+    const fx = Math.sin(bike.heading), fz = Math.cos(bike.heading);
+    k.x = bike.x - fz * 0.7; k.z = bike.z + fx * 0.7; k.yaw = bike.heading;
+    k.a.root.quaternion.identity(); place(k);
+    k.state = 'loaf'; k.t = 3; k.away = true; k.target = null;
+    if (riding === k) riding = null;
+    return why ? `${k.c.name} ${why}` : '';
+  }
+  function ride(now) {
+    if (!riding) return '';
+    const s = seat?.();
+    if (!s) return hopOut(riding, 'jumps out: there is no basket to sit in.');
+    s.getWorldPosition(P); s.getWorldQuaternion(Q);
+    if (UP.set(0, 1, 0).applyQuaternion(Q).y < 0.75) return hopOut(riding, 'jumps out as the bike goes over.');
+    const k = riding, a = k.a;
+    a.root.visible = true;
+    a.root.position.copy(P); a.root.quaternion.copy(Q);
+    k.x = P.x; k.z = P.z;
+    const fast = Math.hypot(bike.vx, bike.vz);
+    pose(a, { sit: 1, headYaw: Math.sin(now / 1700 + k.i) * (fast > 4 ? 0.2 : 0.7), headDown: fast > 6 ? -0.25 : 0, tail: 0.2 + Math.sin(now / 500) * 0.15 });
+    return '';
+  }
+
   return {
     cats, herds, rabbits,   // for poking at from the browser console
+    // A cat sat by the stopped bike, if there's a basket to put it in; the cat in the basket.
+    catHere: () => seat?.() && Math.hypot(bike.vx, bike.vz) < 0.5 ? cats.find(k => k !== riding && k.state === 'greet' && !k.target && Math.hypot(k.x - bike.x, k.z - bike.z) < 2.5) : null,
+    inBasket: () => riding,
+    toBasket(k) { if (riding) hopOut(riding); riding = k; k.state = 'basket'; k.away = true; sound.meow(); sound.purr(); ride(performance.now()); return `${k.c.name} is in the basket.`; },
+    letOut() { if (!riding) return ''; const k = riding; hopOut(k); sound.meow(); return `${k.c.name} hops out and heads home.`; },
+    ride: () => { const out = ride(performance.now()); if (out) toast?.(out); },
     frame(dt, now) {
       const speed = Math.hypot(bike.vx, bike.vz);
       dt = Math.min(dt, 0.1);
@@ -268,10 +302,13 @@ export function createAnimals({ scene, world, bike, state, earn, sound }) {
       }
 
       const met = (state.catsMet ??= []);
+      const out = ride(now);
+      if (out) toast?.(out);
       for (const k of cats) {
+        if (k === riding) continue;
         const db = Math.hypot(k.x - bike.x, k.z - bike.z), a = k.a;
         a.root.visible = db < 70;
-        if (!a.root.visible) continue;
+        if (!a.root.visible) { if (k.away) { k.x = k.c.x; k.z = k.c.z; k.away = false; k.state = 'loaf'; place(k); } continue; }   // let out far from home: it finds its own way back
         k.t -= dt;
         // A fast bike close by: out of the way. A stopped one: come over and say hello.
         if (db < 4 && speed > 3 && k.state !== 'scoot') {

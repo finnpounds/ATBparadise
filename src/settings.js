@@ -10,13 +10,13 @@ const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped,
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop). Steer in the air alone to whip it sideways; let go to land straight. Held when stopped: a track stand (A D to balance; let go and a foot goes down)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
   ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down (dab) to catch a slide'], ['Shift while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'],
   ['C held hard', 'Stoppie; steer while up on the front wheel to nose-pivot'],
-  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['P', 'Photo mode: the world stops; Y in it replays the last 30 s. Stopped, Enter opens the Off the bike card, where the camera is'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike'], ['Disc golf', 'Drag the mouse down to pull back, sideways to curve, let go to throw · Q E release angle · R backhand or forehand · 2 changes disc'], ['Slingshot', 'Click the view to aim with the mouse · hold Space or a mouse button to draw all the way · Esc frees the mouse']];
+  ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['P (on foot)', 'Photo mode: the world stops; Y in it replays the last 30 s. The camera is in the bag'], ['Esc (on foot)', 'Gets back on by the bike; away from it, the settings, where Back to the bike is'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike'], ['Disc golf', 'Drag the mouse down to pull back, sideways to curve, let go to throw · Q E release angle · R backhand or forehand · 2 changes disc'], ['Slingshot', 'Click the view to aim with the mouse · hold Space or a mouse button to draw all the way · Esc frees the mouse']];
 const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal; back to lean back (wheelie, or a manual when coasting), or to back up when stopped'],
   ['Right stick', 'Camera'], ['Square', 'Stand; tap it into a dip to pump, or as the back wheel meets a big rock; held in the air, steer for a tabletop (steer alone: a whip); held when stopped, a track stand: balance with the stick'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
   ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['Square while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper; at a minigame: a start card (Cross · Triangle · Circle); in a race: give it up'],
-  ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['L3', 'Photo mode: the world stops; Triangle in it replays the last 30 s. Stopped, d-pad left opens the Off the bike card, where the camera is'], ['Create · Touchpad · Options', 'Parts · map · settings (Options also closes them)'],
+  ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['Create · Touchpad · Options', 'Parts · map · settings (Options also closes them)'],
   ['In the parts', 'D-pad or left stick to move round the grid (left and right also go along a row of choices, like lacing), L1 R1 to change tab, L2 R2 to jump between subcategories, Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, R3 next rig, L3 owned parts only, right stick left/right to turn the bike and up/down to scroll fast, Circle to close. Free build is on this screen'],
-  ['On foot', 'D-pad ◀ ▶ stopped: hop off · left stick walk, right stick looks round · Square opens the bag · Cross by the bike gets on'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options back on the bike'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
+  ['On foot', 'D-pad ◀ ▶ stopped: hop off · left stick walk, right stick looks round · Square opens the bag (the camera is in it) · Cross or Circle by the bike gets on · Options, then Back to the bike, from anywhere'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options ends the game'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
   ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
@@ -67,6 +67,7 @@ export function createSettings({ bike, sound, actions }) {
     <small>On the controller: D-pad up and down to move, Cross to choose, left and right for volume, view distance, seasons, month and time of day, Circle or Options to close.</small>
   </div>`;
   const status = el.querySelector('.pad'), rows = [...el.querySelectorAll('[data-opt], button')];
+  const unstickBtn = el.querySelector('[data-do="unstick"]');
   const opt = name => el.querySelector(`[data-opt=${name}]`);
   let open = false, focus = 0;
 
@@ -109,7 +110,13 @@ export function createSettings({ bike, sound, actions }) {
 
   const api = {
     isOpen: () => open,
-    open() { open = true; el.hidden = false; focus = 0; show(); },
+    open() {
+      open = true; el.hidden = false;
+      const foot = actions.onFoot?.();          // on foot, the last button takes you back to the bike instead
+      unstickBtn.textContent = foot ? 'Back to the bike' : 'Stuck? Back to a path';
+      focus = foot ? rows.indexOf(unstickBtn) : 0;
+      show();
+    },
     close() { open = false; el.hidden = true; },
     frame(pad) {
       status.textContent = pad ? `Controller connected: ${pad.pad.id.replace(/\s*\(.*\)/, '')}.`
@@ -164,6 +171,7 @@ export function createSettings({ bike, sound, actions }) {
   const act = what => {
     if (what === 'export') return exportFile();
     if (what === 'import') return importFile();
+    if (what === 'unstick' && actions.onFoot?.()) what = 'bike';
     api.close(); if (what !== 'close') actions[what]();
   };
   el.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => act(b.dataset.do)));
