@@ -53,6 +53,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
+| `src/breakdowns.js` | Breakdowns (flat, snapped chain, loose stem, broken spoke): when they happen, how they ride, the tool roll and its fixes, tubeless setups, and what a broken-down rider needs. No rendering. |
+| `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/weather.js` | Rain spells (passing shower, shower, steady rain) planned ahead, and the forecast the workshops give. No rendering. |
@@ -447,6 +449,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`story.js`, 19 steps, 6 chapters) runs by itself from the first load: goals top right, the place marked on the minimap, lines on the
   found card; counting goals count from the step's start and shrink to what is left on the map. The alleycat (from the co-op's Shop
   tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.
+- Breakdowns and other riders (Finn, 2026-12-19: "possible, but also kind of a sparse occurrence" since the game is a best day ever;
+  "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
+  right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 60 km, more on gravel and
+  rock and on perished tyres; or a pinch flat on a third of rim strikes), a snapped chain (only a chain under 35% stood on, or under 20%),
+  a loose stem (shaking ground), a broken spoke (huge landings, knocks the wheel to 55% true). Never two within 8 km, none in a new save's
+  first 8 km, none in free build; a settings checkbox (`breakdowns`, on by default) turns them off. `state.trouble`; `troubled()` changes the
+  tune (a flat drags and squirms, `snapped` in physics.js drives nothing so pedalling scoots at a walk, a loose stem slows `quick`). Fixed
+  stopped, with the action button, from the tool roll (`state.toolkit`: roll once, tubes, patches, quick links, spokes, plugs; sold at every
+  workshop) or at any workshop's Repairs row for a few caps. Tubeless (`state.tubeless`, set up at a workshop, tied to the fitted rims and
+  tyres): rim and tyre both from 2010 on are tubeless-ready, anything else gets the split-tube "ghetto" setup that burps more; no pinch
+  flats, sealant seals 85% of thorns for 60 km, plugs keep it tubeless, a tube by the trail ends it. `riders.js`: seven riders (`ROSTER`) on
+  rigs from `PRESETS` ride the paths, choosing at junctions by the surfaces they like, keep right, swing round you, and say hello going by.
+  Every 4 to 9 minutes one of them, out of sight, breaks down (needs a tube or patch, a quick link or a spare chain, a tyre for their wheel
+  size or a patch to boot it, or a multitool) and waits 9 minutes, orange on the minimap within 300 m; helping pays caps and sometimes a beer
+  or a part (`state.helped`, a challenge at three).
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried

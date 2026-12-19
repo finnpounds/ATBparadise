@@ -1,0 +1,226 @@
+// Breakdowns on the trail, and the tool roll that fixes them (Finn, 2026-12-19: "breakdowns in the tool roll ... the name
+// of the game being best day ever, and that shouldn't happen that much on the best day ever. So make it like possible,
+// but also kind of a sparse occurrence"). Rules only: nothing here draws, so check.mjs rides it.
+//
+// What can go wrong: a flat (a thorn, or a pinch flat when the rim bottoms out on a landing), a snapped chain (a worn one,
+// stamped on), the stem's bolts rattling loose on rough ground, a spoke snapping on a big landing. Most of it is earned:
+// a cared-for bike on sensible tyre pressure goes about 40 km between troubles, and never two within 8 km. A new save
+// rides its first 8 km without any. Free build has none, and the settings screen can turn them off.
+//
+// The fix is in the tool roll (a multitool, tyre levers, a mini pump, a chain tool and a spoke key, bought once) and what
+// it is used up on: tubes, patches, quick links and spare spokes, sold at every workshop. Without the right things you
+// can ride it gently, walk it, or get to a workshop, which sorts it for a couple of caps.
+import { PARTS } from './catalogue.js';
+
+export const ROLL_PRICE = 14, TUBE_PRICE = 3, PATCH_PRICE = 3, PATCHES_IN = 6, LINK_PRICE = 2, LINKS_IN = 2, SPOKE_PRICE = 2, SPOKES_IN = 3;
+export const GAP = 8000;        // metres between two breakdowns, at least
+export const EARNED_GAP = 1500; // ...for one the rider brought on (a rim strike, a huge landing)
+export const GRACE = 8000;      // metres a new save rides before the first
+export const freshKit = () => ({ roll: false, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0 });
+export const PLUG_PRICE = 2, PLUGS_IN = 3;
+export const kitOf = state => (state.toolkit ??= freshKit());
+export const on = state => !state.free && state.settings?.breakdowns !== false;
+
+// The troubles: what they are called and what a workshop charges to put them right.
+export const TROUBLE = {
+  flat: { name: where => `${where} flat`, shop: 2, blurb: where => `The ${where} tyre is flat. It still rolls, slowly and squirming, and a hard landing on it will dent the rim.` },
+  chain: { name: () => 'snapped chain', shop: 2, blurb: () => 'The chain has snapped: the pedals spin and nothing happens. You can scoot it along at a walk.' },
+  loose: { name: () => 'loose stem', shop: 1, blurb: () => 'The stem bolts have rattled loose: the bars twist in it and the steering goes vague.' },
+  spoke: { name: where => `broken ${where} spoke`, shop: 3, blurb: where => `A ${where} spoke has snapped and the wheel has gone out of true: it rubs the brakes.` },
+};
+export const troubleName = t => t && (t.burp ? `${t.where} tyre burped soft` : TROUBLE[t.kind].name(t.where));
+
+function start(state, kind, where) {
+  state.trouble = { kind, where };
+  state.troubleAt = state.odo;
+  return state.trouble;
+}
+const clear = (state, gap) => on(state) && !state.trouble && state.odo >= GRACE && state.odo - (state.troubleAt ?? -Infinity) >= gap;
+
+// Riding along: metres ridden this step, and how. tyres and chain are the fitted parts' condition (0 to 1).
+// Chances are per kilometre: a puncture about one in 60 km on good tyres (three times as likely on perished ones, more
+// on gravel and rock, less on tarmac and grass); a loose stem one in 100 km of shaking ground; a snapped chain only on a
+// chain worn under 35%, stood on hard (one in 3 km of that), or under 20% at any pedalling (one in 10 km).
+export const PER_KM = { puncture: 1 / 60, loose: 1 / 100, chainStood: 1 / 3, chainWorn: 1 / 10 };
+export function rideOn(state, metres, { surface = 'dirt', pedal = 0, stand = 0, chatter = 0, tyres = 1, chain = 1 } = {}, rand = Math.random) {
+  if (!(metres > 0) || !clear(state, GAP)) return null;
+  const km = metres / 1000, ground = { gravel: 1.5, rock: 1.5, road: 0.7, grass: 0.5, mud: 0.8, water: 0 }[surface] ?? 1;
+  const tl = tubeless(state);
+  if (tl) tl.sealant = Math.max(0, tl.sealant - metres);
+  if (rand() < PER_KM.puncture * km * ground * (tyres < 0.4 ? 3 : 1)) {
+    const where = rand() < 0.6 ? 'rear' : 'front';
+    if (tl && tl.sealant > 0 && rand() < SEALS) return { sealed: where };   // hiss, spray, and the sealant plugs it: ride on
+    return start(state, 'flat', where);
+  }
+  if (chatter > 4 && rand() < PER_KM.loose * km) return start(state, 'loose');
+  const snap = chain < 0.2 && pedal > 0.3 ? PER_KM.chainWorn : chain < 0.35 && pedal > 0.5 && stand ? PER_KM.chainStood : 0;
+  if (snap && rand() < snap * km) return start(state, 'chain');
+  return null;
+}
+
+// A landing: a rim strike pinches the tube a third of the time (the back wheel more often), and a landing well past what
+// the wheels are built for can snap a spoke (strength is wheelStrength() of the build). A spoke knocks the wheel out of true.
+export function landed(state, { impact = 0, rimStrike = false, strength = 1 } = {}, rand = Math.random) {
+  if (!clear(state, EARNED_GAP)) return null;
+  const tl = tubeless(state);
+  if (rimStrike && rand() < (tl ? BURPS[tl.kind] : 0.35)) {           // tubeless has no tube to pinch, but the bead can burp air out
+    const t = start(state, 'flat', rand() < 0.65 ? 'rear' : 'front');
+    if (tl) t.burp = true;
+    return t;
+  }
+  if (impact > 6.5 && rand() < 0.05 * (impact - 6.5) / strength) {
+    state.true = Math.min(state.true ?? 1, 0.55);
+    return start(state, 'spoke', rand() < 0.65 ? 'rear' : 'front');
+  }
+  return null;
+}
+
+// What a trouble does to the bike's numbers (tune.js's tuneFor), on a copy. A flat back tyre drags and squirms and has no
+// cushion, so the rim bottoms out at once; a flat front drags less but washes out in corners and steers like a barrow. A
+// snapped chain drives nothing (physics.js: snapped). A loose stem makes the steering slow and vague.
+export function troubled(tune, t, tl) {
+  if (!t && !tl) return tune;
+  const out = { ...tune };
+  if (tl) out.rollLoose *= ROLLS_TUBELESS;
+  if (!t) return out;
+  if (t.kind === 'flat') {
+    const back = t.where === 'rear';
+    out.rollHard *= back ? 4 : 2.5; out.rollLoose *= back ? 3 : 2;
+    out.gripHard *= back ? 0.75 : 0.6; out.gripLoose *= back ? 0.7 : 0.55;
+    out.rimHit = 1.2; out.soft *= 1.6;
+    if (!back) out.quick *= 0.65;
+  }
+  if (t.kind === 'chain') out.snapped = true;
+  if (t.burp) { out.rollHard /= 2; out.rollLoose /= 1.6; }                  // burped soft, not off the rim
+  if (t.kind === 'loose') out.quick *= 0.55;
+  return out;
+}
+
+// The ways to fix the trouble with what is carried: [{ id, label, note, ok, minutes }]. ok false says what's missing.
+export function fixes(state) {
+  const t = state.trouble, k = kitOf(state), roll = k.roll, out = [];
+  if (!t) return out;
+  const need = what => `you need ${what}`;
+  if (t.kind === 'flat' && t.burp) {
+    out.push({ id: 'pump', label: 'Pump it back up', minutes: 3, ok: roll, note: roll ? 'The bead burped some air; the sealant reseats it' : need('a tool roll (the pump)') });
+    return out;
+  }
+  if (t.kind === 'flat' && tubeless(state)) out.push({ id: 'plug', label: 'Plug the hole and pump it up', minutes: 4, ok: roll && k.plugs > 0,
+    note: !roll ? need('a tool roll (the pump)') : k.plugs ? `${k.plugs} plug${k.plugs > 1 ? 's' : ''} left · stays tubeless` : need('tyre plugs') });
+  if (t.kind === 'flat') {
+    out.push({ id: 'tube', label: 'Put in a spare tube', minutes: 8, ok: roll && k.tubes > 0,
+      note: !roll ? need('a tool roll (levers and a pump)') : k.tubes ? `${k.tubes} tube${k.tubes > 1 ? 's' : ''} carried` : need('a spare tube') });
+    out.push({ id: 'patch', label: 'Patch the tube', minutes: 15, ok: roll && k.patches > 0,
+      note: !roll ? need('a tool roll') : k.patches ? `${k.patches} patches left · slower, but it saves a tube` : need('a patch kit') });
+  }
+  if (t.kind === 'chain') {
+    out.push({ id: 'link', label: 'Join it with a quick link', minutes: 5, ok: roll && k.links > 0,
+      note: !roll ? need('a tool roll (the chain tool)') : k.links ? `${k.links} quick link${k.links > 1 ? 's' : ''} carried` : need('a quick link') });
+    out.push({ id: 'pin', label: 'Take out the broken link and pin it', minutes: 12, ok: roll,
+      note: !roll ? need('a tool roll (the chain tool)') : 'A link shorter: the chain wears 15% more, and it holds' });
+  }
+  if (t.kind === 'loose') out.push({ id: 'tighten', label: 'Line up the bars and tighten the stem', minutes: 2, ok: roll, note: roll ? 'The multitool, 5 mm' : need('a tool roll (the multitool)') });
+  if (t.kind === 'spoke') {
+    out.push({ id: 'spoke', label: 'Fit a spare spoke and true the wheel', minutes: 15, ok: roll && k.spokes > 0,
+      note: !roll ? need('a tool roll (the spoke key)') : k.spokes ? `${k.spokes} spare spokes · the wheel comes back 90% true` : need('a spare spoke') });
+    out.push({ id: 'open', label: 'True it round the gap as best you can', minutes: 6, ok: roll, note: roll ? 'The spoke key: about 80% true, enough to stop it rubbing' : need('a tool roll (the spoke key)') });
+  }
+  return out;
+}
+
+// Fix it: uses up what the fix takes. Returns what was done, in words, or null if it can't be.
+export function fix(state, id) {
+  const f = fixes(state).find(o => o.id === id), k = kitOf(state), t = state.trouble;
+  if (!f?.ok) return null;
+  if (id === 'tube') { k.tubes--; state.tubeless = null; }   // a tube in a tubeless tyre: tubed again until a workshop sets it up
+  if (id === 'patch') { k.patches--; state.tubeless = null; }
+  if (id === 'plug') k.plugs--;
+  if (id === 'link') k.links--;
+  if (id === 'pin') { const c = state.build.chain; if (c in state.owned.chain) state.owned.chain[c] = Math.max(0.15, state.owned.chain[c] - 0.15); }
+  if (id === 'spoke') { k.spokes--; state.true = Math.max(state.true ?? 1, 0.9); }
+  if (id === 'open') state.true = Math.max(state.true ?? 1, 0.8);
+  state.trouble = null;
+  state.fixed = (state.fixed || 0) + 1;
+  return `${f.label}: ${f.minutes} minutes by the trail, and you're riding again.`;
+}
+
+// A workshop puts it right for a few caps (a new tube, a link, a spoke, trued), or for nothing if you're broke.
+export function shopFix(state) {
+  const t = state.trouble;
+  if (!t) return 0;
+  const pay = Math.min(state.caps, TROUBLE[t.kind].shop);
+  state.caps -= pay;
+  if (t.kind === 'spoke') state.true = Math.max(state.true ?? 1, 0.95);
+  state.trouble = null;
+  return pay;
+}
+
+// ---- Tubeless (Finn, 2026-12-19: "You should also be able to have tubeless") ----
+// A workshop sets the wheels up tubeless: tape, valves and sealant in the tyre. A rim and tyre both from 2010 on are taken
+// as tubeless-ready (the catalogue has no tubeless field: most rims and tyres made since are, older ones aren't); any other
+// pair gets the old split-tube trick, "ghetto tubeless", which works but burps air more readily. Either way there's no tube
+// to pinch on a rim strike (it can burp instead), the sealant seals most thorns before you notice, and the tyre rolls a
+// little easier with no tube rubbing inside it. Sealant dries out over about 60 km; a workshop tops it up. Change the
+// tyres or the rims and the setup goes with them. A tube put in by the trail makes it tubed again.
+export const TUBELESS_PRICE = 6, GHETTO_PRICE = 4, SEALANT_PRICE = 2, SEALANT_LASTS = 60000;
+export const SEALS = 0.85, BURPS = { ready: 0.06, ghetto: 0.18 };
+export const tubelessKind = (rim, tyre) => rim && tyre && rim.year >= 2010 && tyre.year >= 2010 ? 'ready' : 'ghetto';
+// The setup on the bike now, or null (and forgotten) if the tyres or rims have changed since.
+export function tubeless(state) {
+  const t = state.tubeless;
+  if (t && (t.tyres !== state.build.tyres || t.rims !== state.build.rims)) state.tubeless = null;
+  return state.tubeless || null;
+}
+export function setTubeless(state, kind) {
+  state.tubeless = { tyres: state.build.tyres, rims: state.build.rims, kind, sealant: SEALANT_LASTS };
+  if (state.trouble?.kind === 'flat') state.trouble = null;
+}
+export const ROLLS_TUBELESS = 0.96;   // rolling drag off-road, with no tube inside
+
+// ---- Other riders broken down by the trail (riders.js has them) ----
+// What they need, and what you could give: a tube or a patch, a quick link (with your chain tool) or a spare chain from
+// your parts, a tyre from your parts that fits their wheels (or a patch to boot the slash), or the loan of a multitool.
+export const NEEDS = {
+  flat: { says: "Flat, and I've used my only tube. You haven't got a spare, have you?" },
+  chain: { says: "Snapped my chain on the climb. I've got no chain tool, no link, nothing." },
+  tyre: { says: "Sliced the sidewall on a rock. The tube just bulges out of it." },
+  loose: { says: "My bars have twisted round in the stem and I left the multitool at home." },
+};
+export const NEED_KINDS = Object.keys(NEEDS);
+// Spare parts: owned, and not the one on your own bike. fits limits it (a tyre for their wheel size).
+const spare = (state, slot, fits = () => true) => Object.keys(state.owned[slot] ?? {})
+  .filter(id => id !== state.build[slot] && fits(PARTS[slot].find(p => p.id === id)));
+export function helps(state, need, wheel) {
+  const k = kitOf(state), roll = k.roll, out = [];
+  if (need === 'flat') {
+    if (k.tubes > 0) out.push({ id: 'tube', label: 'Give them a spare tube', note: `${k.tubes} carried` });
+    if (k.patches > 0 && roll) out.push({ id: 'patch', label: 'Patch their tube, with your pump', note: `${k.patches} patches left` });
+  }
+  if (need === 'chain') {
+    if (k.links > 0 && roll) out.push({ id: 'link', label: 'Join it with your chain tool and a quick link', note: `${k.links} links carried` });
+    const c = spare(state, 'chain')[0];
+    if (c) out.push({ id: 'part', slot: 'chain', part: c, label: `Give them a chain: your ${PARTS.chain.find(p => p.id === c).name}`, note: 'From your parts' });
+  }
+  if (need === 'tyre') {
+    const t = spare(state, 'tyres', p => !!p?.fit?.[wheel])[0];
+    if (t) out.push({ id: 'part', slot: 'tyres', part: t, label: `Give them a tyre: your ${PARTS.tyres.find(p => p.id === t).name}`, note: `A ${wheel}" tyre from your parts` });
+    if (k.patches > 0) out.push({ id: 'boot', label: 'Boot the slash with a patch', note: 'It gets them home' });
+  }
+  if (need === 'loose' && roll) out.push({ id: 'tool', label: 'Lend them your multitool', note: 'Two minutes and they are off' });
+  return out;
+}
+export const HELP_PAY = 4;
+// Help them: what it uses up, and what they give back: caps, and now and then a beer or a part from their bag.
+export function help(state, h, rand = Math.random) {
+  const k = kitOf(state);
+  if (h.id === 'tube') k.tubes--;
+  if (h.id === 'patch' || h.id === 'boot') k.patches--;
+  if (h.id === 'link') k.links--;
+  if (h.id === 'part') { delete state.owned[h.slot][h.part]; if (h.slot === 'brakeHousing') delete state.owned.shiftHousing[h.part]; }
+  state.helped = (state.helped || 0) + 1;
+  const pay = HELP_PAY + (h.id === 'part' ? 4 : 0);
+  state.caps += pay;
+  const r = rand(), extra = r < 0.3 ? 'beer' : r < 0.55 ? 'part' : null;
+  if (extra === 'beer') state.beers = (state.beers || 0) + 1;
+  return { pay, extra };
+}

@@ -1625,6 +1625,70 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(race.stops.length === 4 && race.par > 180 && race.par < 1500 && end === 'won' && cat.alleycat.won === 1, 'the alleycat is wrong');
 }
 
+// Breakdowns and other riders (Finn, 2026-12-19: breakdowns "possible, but also kind of a sparse occurrence", other riders
+// "doing their own thing" who break down and can be helped, and tubeless). A cared-for bike goes tens of km between
+// troubles and never has two within GAP; a worn chain stood on snaps far sooner; a rim strike pinches a tube about a third
+// of the time and a tubeless tyre only burps now and then; every trouble has a fix in a stocked tool roll and none without
+// one; a snapped chain only scoots at a walk and a flat drags. The riders keep moving along the paths, out of the water,
+// through junctions, and one of them breaks down and can be helped.
+{
+  const B = await import('./src/breakdowns.js'), { createRiders, JUNCTIONS } = await import('./src/riders.js');
+  const { tuneFor } = await import('./src/tune.js'), { STOCK, normalise, SLOTS } = await import('./src/catalogue.js');
+  let seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const rider = (extra = {}) => ({ free: false, settings: {}, odo: B.GRACE, troubleAt: -1e9, trouble: null, caps: 0, true: 1, build: normalise(STOCK),
+    owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])), ...extra });
+  const between = (how, km) => {         // km per breakdown over `km` of riding, and the shortest gap seen
+    const st = rider(); let n = 0, last = -Infinity, gap = Infinity;
+    for (let m = 0; m < km * 1000; m += 10) {
+      st.odo += 10;
+      if (B.rideOn(st, 10, how, rand)?.kind) { n++; gap = Math.min(gap, st.odo - last); last = st.odo; st.trouble = null; }
+    }
+    return [km / Math.max(1, n), gap];
+  };
+  const [good, gap] = between({ surface: 'dirt', pedal: 0.6, chatter: 1 }, 4000), [rough] = between({ surface: 'gravel', pedal: 0.6, chatter: 6 }, 4000);
+  const [worn] = between({ surface: 'dirt', pedal: 1, stand: 1, chain: 0.3 }, 1000);
+  const strikes = (st, n) => { let flats = 0; for (let i = 0; i < n; i++) { st.troubleAt = -1e9; st.trouble = null; if (B.landed(st, { impact: 5, rimStrike: true }, rand)) flats++; } return flats / n; };
+  const tubed = strikes(rider(), 400), tl = rider(); B.setTubeless(tl, 'ready');
+  const burps = strikes(tl, 400), gh = rider(); B.setTubeless(gh, 'ghetto');
+  const ghBurps = strikes(gh, 400);
+  const sealedSt = rider(); B.setTubeless(sealedSt, 'ready');
+  let sealed = 0, flatted = 0;
+  for (let i = 0; i < 4000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
+  console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${Math.round(tubed * 100)}% of the time, burps tubeless ${Math.round(burps * 100)}% (ghetto ${Math.round(ghBurps * 100)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
+  expect(good > 25 && good < 90 && gap >= B.GAP && worn < 15 && tubed > 0.25 && tubed < 0.45 && burps < 0.12 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
+  const fresh = rider({ odo: 2000, troubleAt: 0 }), off = rider({ settings: { breakdowns: false } }), free = rider({ free: true });
+  let none = 0;
+  for (const st of [fresh, off, free]) for (let i = 0; i < 200; i++) if (B.rideOn(st, 1000, { surface: 'gravel', chain: 0.1, pedal: 1, stand: 1, chatter: 9, tyres: 0.1 }, rand) || B.landed(st, { impact: 9, rimStrike: true }, rand)) none++;
+  expect(!none, 'a breakdown came in a new save\'s first km, with breakdowns off, or in free build');
+  // Every trouble: no fix without a tool roll; with a stocked one, the first fix clears it.
+  const fixed = [['flat', 'rear'], ['chain'], ['loose'], ['spoke', 'front'], ['flat', 'front', true]].map(([kind, where, burp]) => {
+    const bare = rider({ trouble: { kind, where, burp } }), kit = rider({ trouble: { kind, where, burp }, toolkit: { roll: true, tubes: 1, patches: 6, links: 2, spokes: 3, plugs: 0 } });
+    const f = B.fixes(kit)[0], said = B.fix(kit, f.id);
+    return { kind: burp ? 'burp' : kind, bare: B.fixes(bare).some(o => o.ok), ok: !!said && !kit.trouble, f };
+  });
+  console.log(`  fixes with a tool roll: ${fixed.map(f => `${f.kind} → ${f.f.label.toLowerCase()} (${f.f.minutes} min)`).join(', ')}; without one: ${fixed.some(f => f.bare) ? 'some' : 'none'}`);
+  expect(fixed.every(f => f.ok && !f.bare), 'a breakdown has no fix, or can be fixed without a tool roll');
+  // How a broken bike rides: pedalled flat out on flat dirt for 30 s.
+  const flatTop = trouble => { const w = flat('dirt'), b = createBike(0, 0, 0, w, B.troubled(tuneFor(STOCK), trouble)); run(b, { pedal: 1, brake: 0, steer: 0 }, 30, w); return kmh(b); };
+  const ok = flatTop(null), rear = flatTop({ kind: 'flat', where: 'rear' }), snapped = flatTop({ kind: 'chain' });
+  console.log(`  flat out on dirt: ${ok.toFixed(1)} km/h, on a rear flat ${rear.toFixed(1)}, with a snapped chain ${snapped.toFixed(1)} (scooting it along)`);
+  expect(rear < ok * 0.85 && rear > 8 && snapped < 4.5 && snapped > 3, 'a flat or a snapped chain rides wrong');
+  // Other riders: fifteen minutes of them riding about, with you standing in the middle of the map.
+  const R = createRiders(rand), me = { x: world.SPAWN.x, z: world.SPAWN.z, v: 0 };
+  let wet = 0, steps = 0, broke = 0, bad = 0;
+  for (let i = 0; i < 9000; i++) {
+    R.step(0.1, me);
+    for (const r of R.riders) { steps++; if (surfaceAt(r.x, r.z) === 'water' && !blocked(r.x, r.z)) wet++; if (!Number.isFinite(r.x + r.z + r.y + r.heading + r.lean)) bad++; }
+    for (const r of R.riders) if (r.broken && !r.broken.counted) { r.broken.counted = true; broke++; }
+  }
+  const down = R.riders.find(r => r.broken) ?? Object.assign(R.riders[0], { broken: { need: 'flat', left: 60 } });
+  const helper = rider({ toolkit: { roll: false, tubes: 1, patches: 0, links: 0, spokes: 0, plugs: 0 } }), h = B.helps(helper, 'flat', down.wheel)[0], paid = h && B.help(helper, h, rand).pay;
+  R.mend(down);
+  console.log(`Other riders: ${R.riders.length}, ${JUNCTIONS} junctions; in 15 minutes ${R.riders.map(r => `${r.name} ${(r.metres / 1000).toFixed(1)} km on ${r.paths.size} paths`).join(', ')}; ${(wet / steps * 100).toFixed(1)}% of the time in water; ${broke} broke down; a tube helps one with a flat for ${paid} caps`);
+  expect(!bad && R.riders.every(r => r.metres > 1500 && r.paths.size >= 2) && wet / steps < 0.01 && broke >= 1 && paid > 0 && !down.broken && !helper.toolkit.tubes, 'the other riders don\'t ride about, break down or get helped properly');
+}
+
 // Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit
 // takes the bags' room; you sleep only at night (or any time with day and night off), wake at half six, and a tent
 // sleeps a rainy night better than a tarp or bivy.
