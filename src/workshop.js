@@ -14,7 +14,9 @@ import { picture, want, drawSome } from './thumbs.js';
 import { rideStats } from './tune.js';
 import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
-import { WORKSHOPS, STASHES, PLATES, PLATE_SET, rarity, RARITY } from './world.js';
+import { forecast } from './weather.js';
+import { fromWord } from './wind.js';
+import { WORKSHOPS, STASHES, PLATES, PLATE_SET, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY } from './world.js';
 import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
 import { COURSES, TABLES } from './venues.js';
 import { shelf, groupsets, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
@@ -169,6 +171,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       }).join('')
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
+      + li(`Litter picked up · ${(state.litter ?? []).length}/${LITTER.length}`, `Cans, bottles and wrappers just off the trails. A cap for every ${LITTER_EVERY}th, ${LITTER_SET} more for the lot`
+        + (state.empties ? ` · ${state.empties} empty can${state.empties > 1 ? 's' : ''} in the bag, to set up and shoot` : ''), (state.litter ?? []).length === LITTER.length)
       + head('Off the bike')
       + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
@@ -236,7 +240,9 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         `Parcel for ${state.known.includes(j.to) ? WORKSHOPS[j.to].name : 'a shed you have not found yet'}`, `size ${j.size} · pays ${j.pay} caps · ${(j.metres / 1000).toFixed(1)} km away`));
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && of !== 'shiftHousing').flatMap(of => Object.keys(state.owned[of]).filter(id => build[of] !== id && id !== 'none')
         .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`, of, id)));
-      return (shop === 0 ? head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
+      // Every workshop has the forecast pinned up: the next half hour or so of rain and the wind (weather.js).
+      const outlook = head(`Forecast at ${W.name}`) + none(forecast(state.weather, state.wind, fromWord).join('<br>'));
+      return outlook + (shop === 0 ? head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
           'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : '')) : '')
         + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
         + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')

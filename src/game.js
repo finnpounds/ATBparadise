@@ -25,6 +25,8 @@ const fresh = () => ({
   golds: [],       // sprints finished inside the par time
   summits: [],     // summits reached, by index
   plates: [],      // race plates taken off the trees, by index (world.PLATES)
+  litter: [],      // litter picked up off the trails, by index (world.LITTER)
+  empties: 0,      // empty beer cans in the bag: from beers drunk and cans picked up; set up as targets off the bike
   waypoint: null,  // { x, z } set on the full map
   settings: { rumble: true, volume: 0.6, view: 'normal', ragdoll: false, daynight: false, discLine: false },   // view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle; discLine: disc golf's far view with the flight line, instead of the close view with a target
   clock: 9,        // the time of day, in hours, when day and night is on (main.js)
@@ -67,6 +69,7 @@ const fresh = () => ({
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
   alleycat: null,  // { won, rode, best (s), spare (s) }
   weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
+  wind: null,      // the breeze over the map (wind.js): where it is from, how hard, where it is heading; made on first ride
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
