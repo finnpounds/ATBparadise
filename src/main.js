@@ -729,6 +729,29 @@ function rideLift(i) {
   toast(`Rode the ${l.name} to the top, with the bike hung on the chair.`);
 }
 
+// The story's next place (Finn, 2026-12-19: "for story objectives, like a little map marker that you go towards"): a gold
+// map pin floating over it, bobbing and turning, drawn through the fog and kept a readable size however far off it is.
+// It goes once you are within 25 m (the goal line top right counts the last metres).
+const storyPin = new THREE.Group();
+{
+  const gold = new THREE.MeshBasicMaterial({ color: 0xfacc15, fog: false, depthTest: false, transparent: true }), dark = new THREE.MeshBasicMaterial({ color: 0x7c5a05, fog: false, depthTest: false, transparent: true });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), gold), tip = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.1, 16).rotateX(Math.PI), gold);
+  const hole = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), dark);
+  head.position.y = 1.15; tip.position.y = 0.55; hole.position.set(0, 1.15, 0.42);
+  storyPin.add(tip, head, hole);
+  storyPin.traverse(o => { o.renderOrder = 10; });
+  storyPin.visible = false;
+  scene.add(storyPin);
+}
+function placeStoryPin(now) {
+  const g = !alleycat && storyNow(state)?.target, far = g && Math.hypot(g.x - bike.x, g.z - bike.z);
+  storyPin.visible = !!g && far > 25;
+  if (!storyPin.visible) return;
+  const size = Math.max(1, far / 25);                  // grows with distance, so it stays about the same size on screen far off
+  storyPin.scale.setScalar(size);
+  storyPin.position.set(g.x, world.height(g.x, g.z) + 2.5 + size * 0.6 + Math.sin(now / 400) * 0.25 * size, g.z);
+  storyPin.rotation.y = now / 900;
+}
 // The waypoint set on the full map shows in the world as a tall beam of light.
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 90, 6), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.5, fog: false }));
 scene.add(beam);
@@ -757,7 +780,7 @@ const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
 const settings = createSettings({ bike, sound, actions: {
-  map: () => bigmap.open(), parts: () => openParts(), unstick, free: on => workshop.setFree(on) } });
+  map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on) } });
 window.sound = sound;
 
 // Refit the bike after anything changes: a part, its condition, free build.
@@ -999,7 +1022,7 @@ function readPad() {
     if (busy || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
     else settings.open();
   }
-  if (hit(17) && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
+  if (hit(17) && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike);
   if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
@@ -1207,7 +1230,8 @@ addEventListener('keydown', e => {
   if (activities.busy() && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
-  if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open();
+  if (bigmap.isOpen() && ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) bigmap.zoom(/Equal|Add/.test(e.code) ? 1 : -1);   // + and - zoom the full map
+  if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike);
   if (e.code === 'Escape' && activities.quit()) return;   // off the bike: back on it
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
     if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
@@ -1393,6 +1417,7 @@ renderer.setAnimationLoop(now => {
         const to = spots[((now < 0 ? (pad.nav.r1 ? -1 : 0) : now) + (pad.nav.r1 ? 1 : -1) + spots.length) % spots.length];
         if (to) mapCursor = { x: to.x, z: to.z };
       }
+      if (pad.nav.r2 || pad.nav.l2) bigmap.zoom(pad.nav.r2 ? 1 : -1, mapCursor);   // R2 closer, L2 farther, about the cursor
       if (pad.nav.cross) mapClick({ ...mapCursor });
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
@@ -1829,6 +1854,7 @@ renderer.setAnimationLoop(now => {
   {
     const g = storyNow(state), far = g?.target && Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z));
     goalEl.textContent = g ? `▸ ${g.goal}${g.progress}${far > 10 ? ` · ${far} m` : ''}` : '';
+    placeStoryPin(now);
   }
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,
     alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, activities.ride(dt), trail, state.settings.daynight && timeOfDay(),
