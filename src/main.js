@@ -327,7 +327,7 @@ function retile(x, z, r) {
 
 // Water: each pond and reservoir is a flat sheet in the shape of its real shoreline.
 {
-  const mat = new THREE.MeshBasicMaterial({ color: 0x3f8fb0, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+  const mat = skyThings.water;   // mirrors the sky, ripples in the wind, glitters under the sun (sky.js)
   for (const w of world.WATERS) {
     const shape = new THREE.Shape();
     for (let i = 0; i < w.p.length; i += 2) i ? shape.lineTo(w.p[i], w.p[i + 1]) : shape.moveTo(w.p[i], w.p[i + 1]);
@@ -367,7 +367,8 @@ function retile(x, z, r) {
     leafy: [new THREE.CylinderGeometry(0.1, 0.2, 6.6, 5).translate(0, 3.3, 0), new THREE.IcosahedronGeometry(1, 0).scale(2.5, 2.1, 2.5).translate(0, 7.7, 0)],   // tall thin trunks, canopy overhead
     bushes: [null, new THREE.IcosahedronGeometry(0.6, 0).scale(1, 0.7, 1).translate(0, 0.3, 0)],
   };
-  const bark = flat(0x5f4630), white = flat(0xffffff), m = new THREE.Object3D(), tint = new THREE.Color(), other = new THREE.Color();
+  const bark = flat(0x5f4630), white = Object.assign(flat(0xffffff), { defines: { LEAFY: '' } });   // LEAFY: crowns let the sun through from behind (sky.js)
+  const m = new THREE.Object3D(), tint = new THREE.Color(), other = new THREE.Color();
   const needles = [0x2f6b3c, 0x285c36, 0x386f3a], bush = [0x4f7a3a, 0x6b7a35, 0x8a6a35];
   const autumn = [0xd8b23a, 0xc9a227, 0xe0bb4a, 0x9aa83a, 0x6f8f3a, 0xd9772b, 0xb5482a, 0xd8b23a];   // mostly gold, some green, some rust
   const summer = [0x4f7d35, 0x5a8a3a, 0x46733a, 0x628f3f, 0x4f7d35, 0x557f37, 0x4a7a36, 0x5a8a3a];
