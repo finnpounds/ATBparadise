@@ -9,15 +9,16 @@ import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, 
 import { ROOM, spareBike, store, swap, worth, bikeName } from './garage.js';
 import { PEOPLE } from './people.js';
 import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
-import { buildBike, disposeBike } from './bikeMesh.js';
+import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
+import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE } from './apparel.js';
 import { picture, want, drawSome } from './thumbs.js';
 import { rideStats } from './tune.js';
-import { lowestPost } from './geometry.js';
+import { lowestPost, layout } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, rarity, RARITY } from './world.js';
 import { DISCS, SLINGS, sellsGear } from './gear.js';
 import { COURSES, TABLES } from './venues.js';
-import { shelf, groupsets, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { shelf, groupsets, rack, RACKS, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 
 const RIGS_KEY = 'altbike.rigs';
@@ -98,7 +99,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
 
   function rebuild() {
     if (bike) { scene.remove(bike); disposeBike(bike); }
-    bike = buildBike(shown(), { rider: false });
+    bike = buildBike(shown(), { rider: slot === 'kit', who: { kit: state.kit, look: state.look } });
+    if (slot === 'kit') {                       // the rider sits on the bike, cranks level, feet on the pedals
+      const still = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, lean: 0, wheelie: 0, nose: 0, stand: 0, vx: 0, vz: 0, steer: 0, crank: 0, grounded: true, table: 0, drift: 0 };
+      for (let i = 0; i < 3; i++) poseBike(bike, still, false, 1);
+    }
     scene.add(bike);
   }
 
@@ -169,6 +174,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       }).join('')
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
+      + li(`Closet · ${(state.closet ?? []).length}/${CLOTHES.length}`, 'Clothes found in the woods, from the co-op\'s thrift rack and the bike shop. Wear them on the Kit tab.', (state.closet ?? []).length === CLOTHES.length)
       + head('Off the bike')
       + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
@@ -191,7 +197,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     el.free.checked = state.free;
     if (slot === 'shop' && shop < 0) slot = 'mine';
     if (slot === 'garage' && !garage) slot = 'mine';
-    el.slots.innerHTML = [['mine', 'My parts'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ...Object.entries(TABS), ['fit', 'Fit'], ['book', 'Book']].map(([id, label]) =>
+    el.slots.innerHTML = [['mine', 'My parts'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ...Object.entries(TABS), ['fit', 'Fit'], ['kit', 'Kit'], ['book', 'Book']].map(([id, label]) =>
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
     // One row of the list. Parts not found yet are greyed out, and so are parts that can't go on this
     // bike (wrong wheel size, hub fitting or bar) or would need another part you haven't found; the
@@ -240,6 +246,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
           'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : '')) : '')
         + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
         + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')
+        + (RACKS[W.kind] ? head(RACKS[W.kind].blurb) + (rack(shop, state).map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price,
+          `${CLOTH[o.id].brand === 'Thrifted' ? '' : CLOTH[o.id].brand + ' '}${CLOTH[o.id].name}`, `${KIT[CLOTH[o.id].slot]} · ${RACKS[W.kind].blurb === 'Thrift rack' ? 'used' : 'new'}`, 'kit', o.id)).join('') || none('Nothing your size until the next delivery.')) : '')
         + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`, bin.slot, bin.id) : none('Empty. It fills again after a few kilometres of riding.'))
         + head('Supplies')
         + item('data-supply="kit"', `Buy · ${KIT_PRICE}`, state.caps >= KIT_PRICE, 'Tune-up kit', 'Makes one part as new')
@@ -253,6 +261,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
           ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very straight' : 'straighter'} shots`, state.gear.slings.includes(id)])]
           .filter(([, , g, , owned]) => g.price && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
         + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Stash map', 'Marks the five nearest stashes you have not found') : '')
+        + (state.dirt > 0.08 ? item('data-service="wash"', `Wash · ${WASH_PRICE}`, state.caps >= WASH_PRICE, 'Hose off and wash your kit', `Your clothes are ${Math.round(state.dirt * 100)}% muddy`) : '')
         + head('Wheel builder')
         + item('data-service="true"', `True · ${TRUE_PRICE}`, state.caps >= TRUE_PRICE && trueNow < 0.995, 'True the wheels', `They are ${Math.round(trueNow * 100)}% true`)
         + (p.frame.metal === 'steel' ? [126, 130, 135].filter(w => w !== p.frame.rear).map(w => item(`data-service="cold" data-width="${w}"`, `Bend · ${COLDSET_PRICE}`, state.caps >= COLDSET_PRICE,
@@ -267,7 +276,41 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const fitRows = () => head('Set the bike up') + FITS.map(([k, label, unit, step]) =>
       `<li class="none"><b>${label} <i>${fitText(at(k), unit, build)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
       + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward.')
-      + none('Tyre pressure: firm is quick on pavement; soft grips, rolls better over roots and rocks and shakes you less, but a hard landing can bottom the rim out.');
+      + none('Tyre pressure: firm is quick on pavement; soft grips, rolls better over roots and rocks and shakes you less, but a hard landing can bottom the rim out.')
+      + head('For your height') + fitsYou();
+    // How this frame fits a rider of your height (set on the Kit tab): the seatpost your legs want, and how far you lean
+    // to reach the bars. Taller riders want more post and sit more upright on the same bike.
+    const fitsYou = () => {
+      const h = state.look.height, want = postFor(h), lo = low('post'), L = layout(p, riderScale(h));
+      const saddle = want < lo ? `The frame is big for you: your legs want the seatpost at ${want} mm, but it only goes down to ${lo} mm.`
+        : want > FIT.post[1] ? `The frame is small for you: your legs want the seatpost at +${want} mm, more than the ${FIT.post[1]} mm a post can show.`
+        : `Your legs want the seatpost at ${want > 0 ? '+' : ''}${want} mm${at('post') === want ? ', where it is.' : ` (it is at ${at('post') > 0 ? '+' : ''}${at('post')} mm).`}`;
+      const reach = L.lean <= 14 ? `Sitting bolt upright (${L.lean}° from upright) to reach the bars: the bike is short for you. A longer stem or lower bars would stretch you out.`
+        : L.lean >= 40 ? `Leaning well forward (${L.lean}° from upright) to reach the bars: the bike is long for you. A shorter stem or higher bars would help.`
+        : `Your back leans ${L.lean}° from upright to reach the bars: it fits.`;
+      return none(`${h} cm · ${saddle} ${reach}`)
+        + (want >= lo && want <= FIT.post[1] && at('post') !== want ? `<li data-postfit="${want}"><button>Set it</button><b>Set the seatpost for my legs</b></li>` : '');
+    };
+    // Kit: the rider (skin, hair, beard, height) and what they wear. Clothes are looks only. Shoes come in two pairs:
+    // the rider wears the clipless ones on clipless pedals, if there are any, and the flat ones otherwise.
+    const look = state.look, kit = state.kit, worn = wearing(kit, p.pedals);
+    const choose = (key, opts, swatch) => `<li class="lace look" data-look="${key}|${opts[(opts.findIndex(([val]) => String(val) === String(look[key])) + 1) % opts.length][0]}"><b>${{ skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', beard: 'Beard' }[key]}</b> `
+      + opts.map(([val, name]) => `<button data-look="${key}|${val}" title="${name}" class="${String(look[key]) === String(val) ? 'on' : ''}${swatch ? ' swatch' : ''}"${swatch ? ` style="background:#${swatch(val).toString(16).padStart(6, '0')}"` : ''}>${swatch ? '' : name}</button>`).join('') + '</li>';
+    const clothRow = (of, c) => {
+      const id = c?.id ?? 'none', have = hasCloth(state, id), wearingIt = kit[of] === id;
+      const note = !c ? '' : [c.brand !== 'Thrifted' ? c.brand : 'thrifted', !have ? 'not found yet' : of === 'shoes' && worn.cleats ? 'on flat pedals' : of === 'cleats' && !clipless(p.pedals) ? 'on clipless pedals' : ''].filter(Boolean).join(' · ');
+      return `<li data-cloth="${id}" data-in="${of}" class="tile ${wearingIt ? 'on' : ''} ${have ? '' : 'locked'}">${c ? pic('kit', id) : '<i style="background:#e2e3de"></i>'}<b>${c ? c.name : NONE[of]}</b><small>${note}</small></li>`;
+    };
+    const dirty = state.dirt > 0.08 ? none(`Your clothes are ${state.dirt > 0.6 ? 'caked in mud' : state.dirt > 0.3 ? 'muddy' : 'a bit dusty'}. Any workshop washes them for ${WASH_PRICE} cap; rain rinses the worst off.`) : '';
+    const kitRows = () => head('The rider')
+      + choose('skin', SKIN.map((col, i) => [i, `Skin tone ${i + 1}`]), i => SKIN[i])
+      + choose('hair', Object.entries(HAIR)) + choose('hairColor', Object.entries(HAIR_COLOR).map(([k]) => [k, k]), k => HAIR_COLOR[k]) + choose('beard', Object.entries(BEARD))
+      + `<li class="none"><b>Height <i>${look.height} cm</i></b><input type="range" data-height min="${HEIGHT[0]}" max="${HEIGHT[1]}" step="1" value="${look.height}"></li>`
+      + none('Height changes how the rider sits on this bike: the Fit tab says whether the frame fits you. Everything on this tab is looks only.')
+      + dirty
+      + (clipless(p.pedals) ? none(kit.cleats === 'none' ? 'Clipless pedals on the bike and no clipless shoes: you are riding them in your flat shoes.' : `Clipless pedals on the bike, so you're in the ${CLOTH[kit.cleats].name}.`) : '')
+      + Object.entries(KIT).map(([of, label]) => head(label) + (of in NONE ? clothRow(of, null) : '')
+        + inKit(of).filter(c => !mineOnly || hasCloth(state, c.id)).map(c => clothRow(of, c)).join('')).join('');
     // Recently acquired: the last eight parts found, bought or taken from a free bin, newest first,
     // with how far back down the trail. Ones since sold are left out.
     const ago = at => { const km = ((state.odo ?? 0) - at) / 1000; return km < 0.1 ? 'just now' : `${km.toFixed(1)} km ago`; };
@@ -293,7 +336,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
           + (() => { const fits = PEOPLE.filter(q => q.kind && !state.sold?.[q.id] && q.kind.test(resolve(b.build))); return fits.length ? ` · ${fits.map(q => q.name).join(' and ')} would buy it` : ''; })(), 'frame', resolve(b.build).frame.id)).join('')
         + none('Wheels can be rebuilt here, as at a workshop. People who want a bike buy it from your garage: ride out to them and press Enter.');
     };
-    el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p)
+    el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'kit' ? kitRows() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p)
       : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + (PARTS[of].filter(part => !mineOnly || owns(of, part.id) || build[of] === part.id).map(part => row(of, part)).join('') || none('None found yet'))).join('')
       : warnings() + bag() + recent() + head('All your parts') + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(of, part))).join('');
     showStats(build);
@@ -479,6 +522,14 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   const fitText = (n, unit, build) => unit === 'psi' ? `${psiFor(resolve(build).tyres.width, n)} psi`
     : `${n > 0 ? '+' : ''}${n}${unit === '°' ? '°' : ' mm'}`;
   el.parts.addEventListener('input', e => {
+    if ('height' in e.target.dataset) {          // the rider's height, from the Kit tab
+      state.look = { ...state.look, height: +e.target.value };
+      rebuild();
+      e.target.parentElement.querySelector('i').textContent = `${state.look.height} cm`;
+      clearTimeout(e.target.done);
+      e.target.done = setTimeout(changed, 300);    // refit the bike on the trail once the slider settles
+      return;
+    }
     const k = e.target.dataset.fit;
     if (!k) return;
     setBuild({ ...getBuild(), fit: { ...fitOf(getBuild()), [k]: +e.target.value } });
@@ -487,6 +538,13 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     e.target.parentElement.querySelector('i').textContent = fitText(+e.target.value, FITS.find(f => f[0] === k)[2], getBuild());
   });
   const showChip = name => say(SLOTS[name], title(resolve(getBuild())[name]));
+  // The rider's clothes or looks changed: redraw the rider here and on the trail, and keep it.
+  function dressed(small, big) {
+    rebuild();
+    refresh();
+    changed();
+    say(small, big);
+  }
 
   function apply(next, name) {
     setBuild(next);
@@ -537,6 +595,33 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       refresh();
       return say(`Left the ${before} in the garage`, `Riding the ${bikeName(state.build)}`);
     }
+    // The Kit tab: the rider's looks and clothes. A tap on a look row itself moves on to its next choice.
+    const lk = e.target.closest('[data-look]');
+    if (lk) {
+      const [key, val] = lk.dataset.look.split('|');
+      state.look = { ...state.look, [key]: key === 'skin' ? +val : val };
+      return dressed(`${{ skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', beard: 'Beard' }[key]}`, key === 'skin' ? `Tone ${+val + 1}` : key === 'hair' ? HAIR[val] : key === 'beard' ? BEARD[val] : val);
+    }
+    const cl = e.target.closest('[data-cloth]');
+    if (cl) {
+      const id = cl.dataset.cloth, of = cl.dataset.in;
+      if (!hasCloth(state, id)) return say('Not found yet', 'Look in the woods, the co-op\'s thrift rack or the bike shop');
+      state.kit = { ...state.kit, [of]: id };
+      return dressed(KIT[of], id === 'none' ? NONE[of] : CLOTH[id].name);
+    }
+    const pf = e.target.closest('[data-postfit]');
+    if (pf) { setBuild({ ...getBuild(), fit: { ...fitOf(getBuild()), post: +pf.dataset.postfit } }); rebuild(); refresh(); changed(); return say('Seatpost', `${pf.dataset.postfit} mm, for your legs`); }
+    const bc = e.target.closest('[data-buycloth]');
+    if (bc && !bc.classList.contains('locked')) {
+      const o = rack(shop, state).find(q => q.key === bc.dataset.buycloth);
+      state.caps -= o.price;
+      state.closet.push(o.id);
+      state.bought.push(o.key);
+      sound.coin();
+      save();
+      refresh();
+      return say('Bought · on the Kit tab', CLOTH[o.id].name);
+    }
     if (e.target.closest('[data-alleycat]')) { api.close(); onAlleycat?.(planAlleycat(state)); return; }
     // The shop counter: buying, the free bin, supplies, jobs and selling.
     const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-service]');
@@ -580,6 +665,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.job) { const j = jobs(shop, state).find(q => q.key === d.job); state.parcels.push({ key: j.key, to: j.to, size: j.size, pay: j.pay }); onJob(j); }
       if (d.sell) { const [of, id] = d.sell.split('|'); state.caps += tradeIn(of, state.owned[of][id]); delete state.owned[of][id]; }
       if (d.service === 'true') { state.caps -= TRUE_PRICE; state.true = 1; }
+      if (d.service === 'wash') { state.caps -= WASH_PRICE; state.dirt = 0; }
       if (offer) { rebuild(); say(d.buy ? `Bought · ${Math.round(offer.condition * 100)}% condition · in My parts` : 'Taken from the free bin', title(PARTS[offer.slot].find(q => q.id === offer.id))); }
       if (d.service === 'cold') {           // bend the stays: the frame now takes hubs of the new width
         state.caps -= COLDSET_PRICE;
@@ -627,7 +713,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       return;
     }
     if (t.dataset.do === 'play') startPlay();
-    if (t.dataset.slot) { slot = t.dataset.slot; if (peek) { peek = null; rebuild(); } refresh(); }
+    if (t.dataset.slot) { const was = slot; slot = t.dataset.slot; if (peek || (was === 'kit') !== (slot === 'kit')) { peek = null; rebuild(); } refresh(); }
     if (t.dataset.part && of === 'paint' && !state.free && getBuild().paint !== t.dataset.part) {   // the paint booth
       if (shop < 0) return say('Paint booth', 'Repaints are done at a workshop');
       if (state.caps < PAINT_PRICE) return say('Paint booth', `A repaint costs ${PAINT_PRICE} caps`);
@@ -738,9 +824,9 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       const w = innerWidth, h = innerHeight, panel = w > 720 && !play ? ui.querySelector('aside').offsetWidth : 0;
       camera.aspect = w / h;
       camera.setViewOffset(w, h, -panel / 2, -h * 0.03, w, h);   // centre the bike in the space beside the panel
-      const far = 4.3 * Math.max(1, 1.15 / camera.aspect);        // step back on narrow screens
-      camera.position.set(-Math.cos(view) * far, 1.25, Math.sin(view) * far);
-      camera.lookAt(0, 0.52, 0.05);
+      const rider = slot === 'kit' && !play, far = (rider ? 4.9 : 4.3) * Math.max(1, 1.15 / camera.aspect);   // step back on narrow screens, and for the rider
+      camera.position.set(-Math.cos(view) * far, rider ? 1.5 : 1.25, Math.sin(view) * far);
+      camera.lookAt(0, rider ? 0.85 : 0.52, 0.05);
       renderer.render(scene, camera);
     },
   };

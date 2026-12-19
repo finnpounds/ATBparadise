@@ -4,10 +4,11 @@
 import * as THREE from 'three';
 import { partModel, buildItem } from './itemMesh.js';
 import { PARTS, PRESETS } from './catalogue.js';
+import { CLOTH } from './apparel.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
 
 const SIZE = 160;
-const VIEW = { frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6] };   // frames nearly side on, bars from in front and above
+const VIEW = { frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6], kit: [-0.6, 1.3, 1.0] };   // clothes from above, as they lie   // frames nearly side on, bars from in front and above
 const FAR = { frame: 0.95, bars: 0.95 };   // how far back, by the part's size: long thin parts need more room
 const done = new Map();      // 'slot|id' -> image URL (a short blob: URL, so lists of them stay small)
 let wanted = [], ready = [], gl = null, scene, camera;
@@ -26,12 +27,12 @@ function setup() {
 }
 
 function draw(key) {
-  const [slot, id] = key.split('|'), part = PARTS[slot]?.find(q => q.id === id);
+  const [slot, id] = key.split('|'), part = slot === 'kit' ? CLOTH[id] : PARTS[slot]?.find(q => q.id === id);
   if (!part || id === 'none') return done.set(key, '');   // "No rotors", "Nothing": an empty tile
   done.set(key, '');          // drawn; its image URL follows
   if (!gl) setup();
   // A frame is drawn as the bike draws it, side on, with everything bolted to it hidden.
-  const frame = slot === 'frame', model = frame ? bare(id) : partModel(slot, part), obj = frame || model.children.length ? model : buildItem(slot, part);
+  const frame = slot === 'frame', model = frame ? bare(id) : slot === 'kit' ? buildItem('cloth', part) : partModel(slot, part), obj = frame || model.children.length ? model : buildItem(slot, part);
   const box = new THREE.Box3();         // round what is shown only (a frame's hidden parts don't count)
   obj.updateMatrixWorld(true);
   obj.traverseVisible(o => { if (o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });

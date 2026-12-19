@@ -3,6 +3,7 @@
 import { freshGear } from './gear.js';
 import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
 import { MAP_ID } from './maps.js';
+import { kitOf } from './apparel.js';
 
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
 // touches the real one. Each map has its own save (stashes and workshops are counted per map);
@@ -66,7 +67,11 @@ const fresh = () => ({
   sold: {},        // bikes sold to people by the trails, by person id: { name, build }
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
   alleycat: null,  // { won, rode, best (s), spare (s) }
-  weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
+  weather: { wet: 0, raining: false, next: 480 },
+  kit: null,       // what the rider wears, by apparel.js KIT slot (filled in by kitOf)
+  closet: null,    // clothes owned, by id (apparel.js CLOTHES)
+  look: null,      // the rider: { skin, hair, hairColor, beard, height in cm }
+  dirt: 0,         // how muddy the clothes are, 0 to 1; a wash at a workshop cleans them   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
@@ -119,6 +124,7 @@ export function take(slot, id, condition, remember = true) {
   }
   state.build = normalise(state.build, owns);
   for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.owned[slot][state.build[slot]] = 0.5;
+  kitOf(state);    // clothes and looks, for saves from before them
 }
 
 // How good the fitted part in each slot is, 0 to 1.

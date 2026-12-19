@@ -1312,6 +1312,46 @@ console.log('\nHandling:');
   expect(coopOk && shopOk && shopNo === WORKSHOPS.length - 1, 'the co-op or the bike shop stocks the wrong parts');
 }
 
+// Clothes and the rider (Finn, 2026-12-19: "t-shirts and jean shorts ... jorts ... Patagonia baggies"; "hair, beard, skin tone ...
+// height correlating with frame size"): every piece is whole and in a real slot; the start kit is real; cleated shoes go on only
+// with clipless pedals; eight pieces lie in the woods; the co-op's thrift rack is old and used, the bike shop's rack the dearer
+// pieces; mud dirties and rain rinses; height moves the seatpost the legs want, and changes nothing about the ride.
+{
+  const A = await import('./src/apparel.js'), { rack } = await import('./src/economy.js'), { layout, lowestPost } = await import('./src/geometry.js');
+  const ids = A.CLOTHES.map(c => c.id), bad = A.CLOTHES.filter(c => !(c.slot in A.KIT) || !c.name || !c.brand || !(c.price > 0) || typeof c.color !== 'number'
+    || (c.slot === 'top' && !(c.sleeve >= 0)) || (c.slot === 'bottoms' && !(c.len > 0)));
+  expect(new Set(ids).size === ids.length && !bad.length, `clothes with a missing field or a repeated id: ${bad.map(c => c.id).join(', ')}`);
+  expect(Object.entries(A.START).every(([slot, id]) => id === 'none' ? slot in A.NONE : A.CLOTH[id]?.slot === slot), 'the start kit has a piece in the wrong slot');
+  const spd = PARTS.pedals.find(p => p.id === 'shimano-pd-m737'), flat = PARTS.pedals.find(p => p.id === 'mks-lambda');
+  const kit = { ...A.START, cleats: 'spd-shoes' };
+  expect(A.wearing(kit, spd).shoes === 'spd-shoes' && A.wearing(kit, flat).shoes === A.START.shoes && A.wearing(A.START, spd).shoes === A.START.shoes,
+    'the rider wears the wrong shoes for the pedals');
+  const clip = PARTS.pedals.filter(A.clipless).map(p => p.name);
+  const lost = STASHES.filter(s => s.cloth);
+  expect(lost.length === 8 && lost.every(s => A.CLOTH[s.cloth] && !Object.values(A.START).includes(s.cloth)) && new Set(lost.map(s => s.cloth)).size === 8, `${lost.length} pieces of clothing lie in the woods, not 8 different ones`);
+  const coop = WORKSHOPS.findIndex(w => w.kind === 'coop'), shopNo = WORKSHOPS.findIndex(w => w.kind === 'shop');
+  let racksOk = true;
+  for (let r = 0; r < 8; r++) {
+    const st = { odo: r * 4000 + 1, bought: [], closet: [...Object.values(A.START)] }, c = rack(coop, st), n = rack(shopNo, st);
+    racksOk &&= c.length === 4 && c.every(o => !(A.CLOTH[o.id].year >= 2000) && !st.closet.includes(o.id)) && n.length === 4 && n.every(o => A.CLOTH[o.id].price >= 6 && o.price > A.CLOTH[o.id].price);
+    racksOk &&= rack(1, st).length === 0 || WORKSHOPS[1].kind != null;
+  }
+  expect(racksOk, 'a clothes rack stocks the wrong things, or a shed sells clothes');
+  const st = { dirt: 0 };
+  A.soil(st, 1000, 'mud', 0, false);
+  const muddy = st.dirt;
+  A.soil(st, 2000, 'dirt', 0.5, true);
+  expect(muddy === 1 && st.dirt <= 0.33 && st.dirt > 0, `a kilometre of mud leaves the clothes ${muddy.toFixed(2)} dirty; riding on in the rain ${st.dirt.toFixed(2)}`);
+  // Height: the seatpost the legs want, and whether each frame lets the saddle get there.
+  const base = Object.values(PRESETS)[0], big = [], small = [];
+  for (const f of PARTS.frame) { if (A.postFor(A.HEIGHT[0]) < lowestPost(f)) big.push(f.id); if (A.postFor(A.HEIGHT[1]) > 200) small.push(f.id); }
+  const p = resolve(normalise({ ...base, frame: 'gt-karakoram-92' })), leans = [A.HEIGHT[0], 178, A.HEIGHT[1]].map(h => layout(p, A.riderScale(h)).lean);
+  console.log(`\nClothes: ${A.CLOTHES.length} pieces in ${Object.keys(A.KIT).length} places; clipless pedals ${clip.join(', ')}; ${lost.length} lost in the woods here (${lost.map(s => s.cloth).join(', ')}). `
+    + `Seatpost for ${A.HEIGHT[0]}/178/${A.HEIGHT[1]} cm: ${[A.HEIGHT[0], 178, A.HEIGHT[1]].map(A.postFor).join('/')} mm; ${big.length} frames too tall for a ${A.HEIGHT[0]} cm rider (${big.join(', ')}), ${small.length} too small at ${A.HEIGHT[1]} cm. `
+    + `On the Karakoram the back leans ${leans.join('°/')}° from upright.`);
+  expect(A.postFor(178) === 60 && leans[0] > leans[1] && leans[1] > leans[2] && JSON.stringify(layout(p)) === JSON.stringify(layout(p, 1)), 'rider height does not set the seatpost and lean as it should');
+}
+
 // Your garage, the people who want bikes, the story, the challenges and the alleycat (2026-12-18).
 {
   const G = await import('./src/garage.js'), P = await import('./src/people.js'), S = await import('./src/story.js'), { BOOK } = await import('./src/buildbook.js');
