@@ -29,7 +29,7 @@ const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses t
 // rings are the chainrings' tooth counts, smallest first; cogs are the rear cogs', largest first, so
 // a higher index is a harder gear on both. shiftTime is how long a rear shift interrupts the drive
 // (a front shift takes longer); eff is how much of the rider's effort a worn drivetrain passes on;
-// aero scales air drag; brake is m/s².
+// aero scales air drag; brake is m/s². snapped (a broken chain, breakdowns.js) drives nothing.
 export const G_PUSH = { G, PUSH };
 export { RESERVE };
 export const NEUTRAL = { rollHard: 1, rollLoose: 1, gripHard: 1, gripLoose: 1, rings: [38],
@@ -323,7 +323,7 @@ export function stepBike(b, input, dt, world) {
     // empties in about 25 s flat out and fills again while riding easy. So a short climb or a jump out of
     // a corner is punchy, and a long climb settles to a steady grind.
     const power = (POWER + SURGE * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
-    const drive = !b.skid && vf < b.ratio * SPIN * 1.5
+    const drive = !b.skid && !T.snapped && vf < b.ratio * SPIN * 1.5
       ? Math.min(power * spun(vf, b.ratio) / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) / b.ratio,
           grip * G * (b.stand && !hard ? 0.75 : 1) / T.eff)        // out of the saddle the back tyre bites less on loose ground
         * T.eff * (b.shifting ? 0.3 : 1)

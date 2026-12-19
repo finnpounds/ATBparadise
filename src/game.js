@@ -66,7 +66,13 @@ const fresh = () => ({
   sold: {},        // bikes sold to people by the trails, by person id: { name, build }
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
   alleycat: null,  // { won, rode, best (s), spare (s) }
-  weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
+  weather: { wet: 0, raining: false, next: 480 },
+  toolkit: { roll: false, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0 },   // the tool roll and what it is used up on (breakdowns.js)
+  trouble: null,   // a breakdown on your bike: { kind: flat | chain | loose | spoke, where: rear | front, burp } (breakdowns.js)
+  troubleAt: 0,    // the odometer at the last breakdown: never two within a few km
+  tubeless: null,  // the wheels set up tubeless: { tyres, rims, kind: ready | ghetto, sealant: metres left }
+  helped: 0,       // riders helped by the trail
+  fixed: 0,        // your own breakdowns fixed by the trail   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
