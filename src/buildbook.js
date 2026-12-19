@@ -1,6 +1,8 @@
 // The build book: kinds of bike worth building, each a rule about the parts on it. The first time
 // the bike on the stand fits one, it goes in the book (main.js pays for it). p is what resolve() gives.
 // example says one build that fits, as parts to put on the stock bike; check.mjs builds it to make sure.
+import { unpack } from './catalogue.js';
+
 const yearOf = part => part?.year;
 const flat = p => ['cranks', 'frontMech', 'rearMech', 'shifters', 'brakes'].map(s => p[s]).filter(q => q && q.id !== 'none');
 
@@ -35,4 +37,10 @@ export const BOOK = [
   { id: 'armchair', name: 'Armchair', blurb: 'The comfiest saddles (9/10) and bars with 50 mm of rise or more.',
     test: p => p.saddle.comfort >= 9 && (p.bars.rise ?? 0) >= 50,
     example: { saddle: 'brooks-b67', bars: 'nitto-b353-bosco' } },
+  { id: 'fixie', name: 'Fixed gear', blurb: 'A fixed cog: no coasting, no derailleur, the legs do the braking.',
+    test: p => p.cassette.kind === 'fixed',
+    example: { frame: 'surly-steamroller', hubs: 'formula-flip-flop', ...unpack('track-fixed') } },
+  { id: 'singlespeed', name: 'Single speed', blurb: 'One ring, one cog that freewheels, and nothing to shift.',
+    test: p => p.cranks.rings.length === 1 && p.cassette.cogs.length === 1 && p.cassette.kind !== 'fixed' && p.shifters.id === 'none' && p.frontMech.id === 'none' && (p.rearMech.id === 'none' || p.rearMech.kind === 'tensioner'),
+    example: unpack('single-speed') },
 ];

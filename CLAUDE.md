@@ -101,6 +101,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   laid out by venues.js round a spot; ones beyond the first must have room 4 m either side of each throw). `COURSES` lists every course;
   `HOLES`/`COURSE_PAR` are live bindings to the one being played (`useCourse`); the first course's bests stay in `state.discHoles` and
   `discBest`, others' in `state.discCourses[name]`. Buildings can have `roof: 'gable'`.
+- Rocks and roots (Finn, 2026-12-19: weave between rocks, "bump up and over" small ones, easier de-weighting; "root clusters near
+  trees"). Rocks up to `ROLLABLE` (28 cm) are ridden over: `rockUnder` lifts the bike over a dome (the wheel rounds it off), the
+  strike costs speed by (height / wheel radius)², 30% as much with the front light (a stand press in the 0.35 s before, a manual or
+  wheelie) and 60% standing; over 17 cm at walking pace the front wheel stops. A rock's lift is soaked up, not a launch. Low rocks
+  (under 0.5 m) block only the tyres (22 cm), so the bike weaves past; boulders still need its whole width (`bikeBlocked`, physics only).
+  Two in five trail rocks are small, and a third of trail rock spots are gardens of three staggered side to side. Root clusters (2-5
+  roots, 4-12 cm, `ROOTS`) cross dirt trails in the woods. Gardens, small rocks and roots use dice of their own and `blocked()` still
+  sees the rocks as first made (`LAID`), so stashes, venues and everything else placed round them did not move.
 - Slickrock is its own surface (`rock`): fast and grippy, ridden like pavement by the tyres. Rock trails
   are marked with white painted dashes, since they wear no line.
 - More to find (Finn, 2026-12-17: "more of all of that"): about 45 more stashes per map, appended after the rest with their
@@ -221,6 +229,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Landings over 4.5 m/s knock the wheels out of true (`knock`, by `wheelStrength`); under 85% true they rub the
   pads (drag, squeal, weaker brakes, a brushing sound once a turn). Workshops true wheels (1 cap) and cold-set
   steel frames to 126/130/135 mm (5 caps, kept in `build.cold`). Braking wears rims, much faster in mud.
+- Fixies and single speeds (Finn, 2026-12-19: "Add like fixies and single speeds and stuff"). A cassette of `kind: 'fixed'` is a
+  track cog: it needs a hub with a `fixed` body (track hubs, 120 mm, and Surly's 135 mm fixed/free) and no rear derailleur or tensioner
+  (both lock each other out). On a fixed gear (`tune.fixed`) the cranks turn whenever the wheel does, coasting too (`b.cranksTurning`:
+  pedals strike in corners, the animation follows); the rear brake input adds the legs' back-pressure (2.2 m/s² at full); past about
+  140 rpm the legs fight the cranks (`b.spunOut`), so it tops out near 49 km/h down 10% on 48×17; the stick back from a stop pedals it
+  backwards at 2 m/s (a cap per 10 m, up to 3). It is silent: no freewheel. Single-speed freewheels click with their own `points`.
+  Frames have `dropout` ('vertical', 'horizontal', 'track'); a bike with no rear derailleur in vertical dropouts, without a tensioner
+  (rear mech `kind: 'tensioner'`, drawn as one jockey wheel pushing up into the chain) or an eccentric hub, runs a slack chain
+  (`tune.slack`): it comes off on a landing over 2.5 m/s and gives no drive for 2 s. Build book: Fixed gear, Single speed. No road
+  caliper brakes yet: track frames wear the rim brakes the game has.
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
