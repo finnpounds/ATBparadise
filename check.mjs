@@ -1639,6 +1639,15 @@ console.log('\nPuddles (world.PUDDLES, filled by the rain):');
   console.log(`  coasting through a full 4 m puddle: from 25 km/h it comes out at ${fullK.toFixed(1)} (${dryK.toFixed(1)} when dry), from 15 km/h at ${slowFull.toFixed(1)} (${slowDry.toFixed(1)})`);
   expect(PUDDLES.length > 40 && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
     'puddles should sit on the trails, fill in the rain, dry slowly and slow a bike riding through');
+  // Frozen over in deep winter (seasons.js): no drag and no splash, but braking on one is braking on ice.
+  const { tuneFor: tuneIce } = await import('./src/tune.js'), { STOCK: STOCK_ICE } = await import('./src/catalogue.js');
+  const iced = (kph, brake, tyres) => { const w = { ...flat('dirt'), puddleAt: (x, z) => Math.max(0, 1 - ((z - 12) / 5) ** 2 - (x / 1.2) ** 2) },
+    b = createBike(0, brake ? 9 : 5, 0, w, tuneIce(tyres ? { ...STOCK_ICE, tyres } : STOCK_ICE));
+    b.vz = kph / 3.6; b.puddles = brake === null ? 0 : 0.7; b.puddleIce = brake !== null; const z0 = b.z;
+    let wet = 0; for (let t = 0; b.z < 18 && t < 10 && b.vz > 0; t += DT) stepBike(b, { pedal: 0, brake: brake ?? 1, steer: 0 }, DT, w), wet = Math.max(wet, b.inPuddle); return [kmh(b), b.z - z0, wet]; };
+  const [icedK, , icedWet] = iced(25, 0), [, dryStop] = iced(12, null), [, iceStop] = iced(12, 1), [, studStop] = iced(12, 1, 'nokian-extreme-294');
+  console.log(`  frozen over: coasting through at 25 km/h comes out at ${icedK.toFixed(1)}; braking from 12 km/h stops in ${iceStop.toFixed(1)} m (${studStop.toFixed(1)} m on studs, ${dryStop.toFixed(1)} m in a dry dip)`);
+  expect(icedWet === 0 && icedK > fullK + 1 && iceStop > dryStop + 0.5 && studStop < iceStop, 'a frozen puddle should not drag or splash, but be slick unless studded');
 }
 
 console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed while walking):');

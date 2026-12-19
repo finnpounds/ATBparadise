@@ -243,8 +243,11 @@ function makeTile(tx, tz, cell) {
   const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), d = cell / 4;
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i), z = pos.getZ(i);
-    const edge = x < tx || x > tx + TILE || z < tz || z > tz + TILE;   // a skirt vertex: under the tile's edge
-    if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
+    let edge = x < tx || x > tx + TILE || z < tz || z > tz + TILE;   // a skirt vertex: under the tile's edge
+    // Out on a frozen pond the skirt's dark wall showed through as lines along the tile edges: there, where the
+    // ice is flat and goes on past the edge, the skirt lies out flat over the next tile's ice instead.
+    if (edge && look.frozen && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
+    else if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
     pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
@@ -882,6 +885,20 @@ let bikeMesh = buildBike(state.build);
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick);
+// The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
+// (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
+// Mid-October paints exactly the old map.
+{
+  const c = new THREE.Color(), WOODS = new THREE.Color(0x3f7a44), BARE_WOODS = new THREE.Color(0x6e6252), ICE = world.SURFACES.ice.color;
+  const mapLook = L => minimap.paint(name => {
+    if (name === 'water') return L.frozen ? c.setHex(ICE).lerp(SNOW, 0.5 * L.snow).getHex() : world.SURFACES.water.color;
+    if (name === 'grass') c.copy(grassNow); else c.setHex(world.SURFACES[name].color);
+    if (SNOW_ON[name]) c.lerp(SNOW_ON[name][0], L.snow * SNOW_ON[name][1] * 0.9);
+    return c.getHex();
+  }, c.copy(WOODS).lerp(BARE_WOODS, 1 - L.leaves).lerp(SNOW, 0.35 * L.snow).getHex());
+  if (look.snow || look.frozen || Math.abs(lookKey - 7.5) > 0.01) mapLook(look);
+  seasonals.push(mapLook);
+}
 setWaypoint(state.waypoint);
 const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
@@ -1654,7 +1671,7 @@ renderer.setAnimationLoop(now => {
   // The time of year changes it (seasons.js): dry spells run out faster in spring and slower in summer; once snow
   // lies it falls as snow, which leaves fresh powder (deeper, slower going) that packs down over ten minutes
   // instead of wetting the trails; and in mud season the trails are never dry.
-  const W = state.weather, wetBefore = W.wet;
+  const W = state.weather, wetBefore = W.wet, puddlesBefore = W.puddles || 0;
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
   if (turned) toast(turned === 'start' ? (year.snowing ? 'Snow is coming in. Fresh powder is slow going: wide tyres float on it.' : `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.`)
@@ -1664,7 +1681,11 @@ renderer.setAnimationLoop(now => {
   W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
   bike.wet = Math.max(W.wet, year.mud);
   bike.snow = year.snow * (0.6 + 0.4 * W.powder);
-  bike.puddles = W.puddles || 0;
+  // Puddles don't fill with snow (it lies on them), and once the ponds freeze they are ice: slick patches in the
+  // low spots of the trails, less of them showing under fresh powder.
+  if (snowing) W.puddles = Math.max(0, puddlesBefore - dt / 900);
+  bike.puddleIce = look.frozen;
+  bike.puddles = look.frozen ? 0.7 * (1 - 0.7 * W.powder) : W.puddles || 0;
   // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
   // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
   state.wind ??= freshWind();
