@@ -1210,6 +1210,21 @@ console.log('\nHandling:');
   run(d, { pedal: 1, brake: 0, steer: 0 }, 1, dw);
   console.log(`  slack chain off a 1.2 m drop: off for ${off.toFixed(1)} s; pedalling 1 s meanwhile ${v0.toFixed(1)} -> ${kmh(d).toFixed(1)} km/h`);
   expect(off > 1 && kmh(d) <= v0, 'a slack chain should come off on a hard landing and give no drive while it is off');
+  // Brakeless (Finn, 2026-12-19): only on a fixed gear, with no levers. The rear brake input pedals, the front pushes back; pushed
+  // back hard it skids, but only once the pedals have come round level. At a stop, pushing back pedals it backwards.
+  const bl = normalise(PRESETS['Brakeless fixie']), blT = tuneFor(bl);
+  const freed = normalise({ ...bl, cassette: 'white-industries-eno-freewheel-18' });
+  expect(bl.brakes === 'none' && bl.levers === 'none' && blT.brakeless && why('brakes', part('brakes', 'none'), STOCK) && why('levers', part('levers', 'none'), STOCK)
+    && freed.brakes !== 'none' && freed.levers !== 'none', 'no brakes should go only on a fixed gear, with no levers, and a freewheel should bring brakes back');
+  const blStop = (() => { const [b, w] = go(blT, 'road', 30); let t = 0; while (b.vz > 0.05 && t < 30) { stepBike(b, { pedal: 0, brake: 0, front: 0.6, steer: 0 }, DT, w); t += DT; } return b.z; })();
+  const blGo = (() => { const [b, w] = go(blT, 'road', 0); run(b, { pedal: 0, brake: 0, rear: 1, steer: 0 }, 6, w); return kmh(b); })();
+  const lockAt = (() => { const [b, w] = go(blT, 'road', 20); b.crank = 0; let t = 0; while (!b.skidLock && t < 2) { stepBike(b, { pedal: 0, brake: 0, front: 1, steer: 0 }, DT, w); t += DT; }
+    const level = Math.abs(Math.cos(b.crank)); run(b, { pedal: 0, brake: 0, front: 1, steer: 0 }, 0.3, w); return [t, level, b.skid]; })();
+  const blBack = (() => { const [b, w] = go(blT, 'road', 0); run(b, { pedal: 0, brake: 0, front: 0.5, steer: 0 }, 2, w); return b.vz * 3.6; })();
+  console.log(`  Brakeless fixie (${blT.rings[0]}×${blT.cogs[0]}): back-pressure (60% L2) stops from 30 km/h in ${blStop.toFixed(1)} m; R2 alone pedals it to ${blGo.toFixed(0)} km/h in 6 s;`
+    + ` L2 slammed with the pedals up and down locks after ${(lockAt[0] * 1000).toFixed(0)} ms, cranks ${(90 - Math.acos(Math.min(1, lockAt[1])) * 57.3).toFixed(0)}° off level, ${lockAt[2] ? 'skidding' : 'not skidding'}; half L2 at a stop rolls it ${blBack.toFixed(1)} km/h`);
+  expect(blStop < 30 && blGo > 15 && lockAt[0] > 0.03 && lockAt[0] < 0.5 && lockAt[1] < 0.27 && lockAt[2] && blBack < -2,
+    'a brakeless fixie should slow on back-pressure, pedal on the rear button, skid only with level pedals, and back-pedal from a stop');
 }
   // Weight transfer: down a 15% slope the rear brake stops less and locks with a lighter pull.
   const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => -z * slope });
@@ -1476,6 +1491,21 @@ console.log('\nRain (weather.js): spells of three kinds, planned ahead so the wo
   console.log(`  ten hours: ${n('passing')} passing showers (${span(spells.passing)}), ${n('shower')} showers (${span(spells.shower)}), ${n('steady')} spells of steady rain (${span(spells.steady)}); dry spells ${span(gaps)}; raining ${(100 * wetTime / total).toFixed(0)}% of the time. The forecast named the next change to the second ${right} times of ${checked}.`);
   console.log(`  a forecast: ${forecast({ wet: 0.3, raining: false, next: 400, plan: [{ rain: true, kind: 'passing', len: 60 }, { rain: false, len: 700 }, { rain: true, kind: 'steady', len: 500 }] }, { speed: 4, goal: 6, from: Math.PI * 1.5 }, fromWord).join(' ')}`);
   expect(n('passing') >= 3 && n('shower') >= 3 && n('steady') >= 1 && wetTime / total > 0.08 && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
+}
+
+console.log('\nPuddles (world.PUDDLES, filled by the rain):');
+{
+  const { PUDDLES, puddleAt } = world;
+  const offTrail = PUDDLES.filter(p => !['dirt', 'gravel', 'mud', 'grass'].includes(surfaceAt(p.x, p.z))).length;
+  const fill = (kind, len) => { const W = { wet: 0, raining: true, kind, next: len, plan: [{ rain: false, len: 9999 }, { rain: true, kind: 'shower', len: 1 }, { rain: false, len: 9999 }] }; let t = 0; for (; t < len; t++) stepWeather(W, 1); const full = W.puddles; let dryT = 0; while (W.puddles > 0.02) { stepWeather(W, 1); dryT++; } return [full, dryT]; };
+  const [afterPassing] = fill('passing', 60), [afterShower, dries] = fill('shower', 180);
+  const through = (full, kph) => { const w = { ...flat('dirt'), puddleAt: (x, z) => Math.max(0, 1 - ((z - 10) / 2) ** 2 - (x / 0.9) ** 2) }, b = createBike(0, 6, 0, w); b.vz = kph / 3.6; b.puddles = full;
+    let wet = 0; for (let t = 0; b.z < 13 && t < 10; t += DT) stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w), wet = Math.max(wet, b.inPuddle); return [kmh(b), wet]; };
+  const [dryK] = through(0, 25), [fullK, deepest] = through(1, 25), [slowDry] = through(0, 15), [slowFull] = through(1, 15);
+  console.log(`  ${PUDDLES.length} puddles in the trails' low spots (${offTrail} off a trail); a passing shower fills them to ${(afterPassing * 100).toFixed(0)}%, a 3-minute shower to ${(afterShower * 100).toFixed(0)}%, and they dry in ${(dries / 60).toFixed(0)} minutes`);
+  console.log(`  coasting through a full 4 m puddle: from 25 km/h it comes out at ${fullK.toFixed(1)} (${dryK.toFixed(1)} when dry), from 15 km/h at ${slowFull.toFixed(1)} (${slowDry.toFixed(1)})`);
+  expect(PUDDLES.length > 40 && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
+    'puddles should sit on the trails, fill in the rain, dry slowly and slow a bike riding through');
 }
 
 console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed while walking):');
