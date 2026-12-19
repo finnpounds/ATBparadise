@@ -476,7 +476,7 @@ export function buildBike(build, { rider = true } = {}) {
     fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd }), rear.clone().add(v(ROTOR_X, 0, 0)));
     frontCaliper = rel(front).add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
     rearCaliper = rear.clone().add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(rd, R + 0.014);
-  } else {
+  } else if (brakes.id !== 'none') {
     fit('brakes', steer, brakeSet(brakes, mat), frontBrake).quaternion.copy(qf);
     fit('brakes', bike, brakeSet(brakes, mat), rearBrake).quaternion.copy(qr);
   }
@@ -565,7 +565,7 @@ export function buildBike(build, { rider = true } = {}) {
 
     const vb = brakes.type !== 'canti', bh = brakes.type === 'mini-v' ? 0.08 : 0.105;
     const noodle = (c, q) => onBrake(c, q, 0.05, bh + 0.05);
-    if (leverAt[1] && leverAt[-1]) {
+    if (leverAt[1] && leverAt[-1] && brakes.id !== 'none') {
       const bf = part('brakeHousing', steer), br = part('brakeHousing', bike), hw = part('brakes', steer), hwr = part('brakes', bike);
       // Front.
       if (disc && full) {

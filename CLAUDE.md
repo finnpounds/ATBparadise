@@ -239,6 +239,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (rear mech `kind: 'tensioner'`, drawn as one jockey wheel pushing up into the chain) or an eccentric hub, runs a slack chain
   (`tune.slack`): it comes off on a landing over 2.5 m/s and gives no drive for 2 s. Build book: Fixed gear, Single speed. No road
   caliper brakes yet: track frames wear the rim brakes the game has.
+  Brakeless (Finn, 2026-12-19: "the option to not run brakes... R2 is your pedalling force, and L2 is your reverse pedalling force...
+  slam on L2, it'll lock up... only when the pedals are flat"): brakes and levers 'No brakes' (`id: 'none'`, only with a fixed cog;
+  `tune.brakeless`). Then R2 (or X) pedals, L2 (or C, or S) pushes back on the pedals (3 m/s² at full), and at a stop pushes it backwards;
+  L2 past 90% locks the back wheel into a skid only once the cranks are within 15° of level (`b.skidWait` until then, `b.skidLock`).
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
