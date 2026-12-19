@@ -116,8 +116,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   berms every turn (`MAP.berms`, `bermLift` in world.js: a bank of about 30 degrees, built taller where the hillside falls away) and puts
   tables, step-downs and rollers (`'wave'`) on the straights, from its own dice. physics.js lets a berm's bank add to grip,
   (grip + bank) / (1 - grip x bank), coming in as the stick goes over; off berms nothing changes. The Fells has no park (real land, no lift).
-  Adding the trails reshuffled the made-up maps' stashes, caps and plates (found ones are saved by number).
-- Skinnies (Finn, 2026-12-19): 10 per map on straight woodland singletrack, set to one side (`SKINNIES`, `onSkinny` in world.js, own dice):
+  Adding the trails reshuffled the made-up maps' stashes, caps and plates (the new paths change the tree loop's draws); the Fells' did not move.
+- Skinnies (Finn, 2026-12-19): up to 10 per map (7 on the Fells) on straight woodland singletrack, placed after and round the rocks, logs and roots, set to one side (`SKINNIES`, `onSkinny` in world.js, own dice):
   'log' (0.4 m wide, low) or 'ladder' (0.5 m plank bridge on posts, up to about 0.9 m). Ramps at both ends; a bike below the deck is
   pushed off its side (`blocked` takes the bike's y), so it can't be ridden onto from the side. A clean end-to-end run pays a cap.
 - Slickrock is its own surface (`rock`): fast and grippy, ridden like pavement by the tyres. Rock trails
