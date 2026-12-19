@@ -602,9 +602,14 @@ function setRider(on) {
   scene.add(bikeMesh);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-// First person, on the bike and off it (a setting): the rider's own head is not drawn.
+// First person, on the bike and off it (a setting): the rider's own head and body are not drawn.
 const firstPerson = () => !!state.settings.firstPerson;
-function setHead(on) { for (const m of bikeMesh.userData.head || []) m.visible = on; }
+const FP = { pitch: -0.42, fov: 88 };     // the first-person gaze below level (rad) and the view's height (degrees)
+window.fp = FP;                           // for poking at from the browser console
+function setHead(on) {
+  for (const m of bikeMesh.userData.hide || []) m.visible = on;
+  for (const m of bikeMesh.userData.sleeves || []) m.visible = !on;
+}
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
@@ -1342,7 +1347,7 @@ renderer.setAnimationLoop(now => {
     // round), tipped with the slope, a little down the trail, and rolled with part of the lean.
     bikeMesh.updateMatrixWorld(true);
     bikeMesh.userData.eye.getWorldPosition(camera.position);
-    const pitch = Math.max(-0.5, Math.min(0.4, bike.pitch * 0.8 - 0.2 + camTilt * 0.6)), d = Math.cos(pitch);
+    const pitch = Math.max(-0.5, Math.min(0.4, bike.pitch * 0.8 + FP.pitch + camTilt * 0.6)), d = Math.cos(pitch);
     camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
     camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
   } else {
@@ -1375,7 +1380,7 @@ renderer.setAnimationLoop(now => {
   skyNow(dt, going);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
-  camera.fov += ((fp ? 70 : 58) + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
+  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
   camera.updateProjectionMatrix();
   if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
