@@ -146,6 +146,24 @@ export function groupsets(shop, state) {
   return out;
 }
 
+// Lights (Finn, 2026-12-19: "most shops should sell lights ... certain shops should sell brighter lights than others"):
+// every workshop keeps a rack of two a restock, beside its shelf, of lights you don't own. How bright depends on the
+// shop: the co-op has the old halogens and dynamos (up to 250 lumens), the sheds up to 700, the hidden sheds up to 1100,
+// and the bike shop the new bright ones (from 2005), the 3000-lumen Lupine only there. [{ key, slot: 'light', id, condition, price }]
+export const LIGHT_TIERS = { coop: 250, shed: 700, hidden: 1100, shop: Infinity };
+export const lightTier = shop => { const W = WORKSHOPS[shop]; return W.kind === 'coop' ? 'coop' : W.kind === 'shop' ? 'shop' : W.hidden ? 'hidden' : 'shed'; };
+export function lightRack(shop, state) {
+  const tier = lightTier(shop), K = kindOf(shop), roll = dice(shop * 389 + restock(state) * 6007 + 11), out = [];
+  const rack = PARTS.light.filter(p => p.id !== 'none' && p.lumens <= LIGHT_TIERS[tier] && (!K || K.fits(p)) && !(p.id in state.owned.light));
+  for (let tries = 0; out.length < 2 && tries < 20 && rack.length; tries++) {
+    const p = from(rack, roll), key = `${restock(state)}-${shop}-light-${p.id}`;
+    if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
+    const condition = Math.round((K ? K.condition(roll) : 0.7 + roll() * 0.3) * 100) / 100;
+    out.push({ key, slot: 'light', id: p.id, condition, price: charge(shop, 'light', condition) });
+  }
+  return out;
+}
+
 // The free bin: one tired part per workshop per restock, or null once it has been taken.
 export function freeBin(shop, state) {
   if (state.bins[shop] === restock(state)) return null;

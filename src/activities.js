@@ -12,6 +12,7 @@ import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear, slingNote } from './
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openOne, sip as takeSip, drag as takeDrag, burn, shake } from './economy.js';
 import * as KD from './kendama.js';
+import { createFishing } from './angling.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve } from './catalogue.js';
 import { CAMPSITES, SHELTERS, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight } from './camp.js';
@@ -403,6 +404,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function getOn() {
     if (mode?.kind === 'shoot') endShooting();
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode?.kind === 'fish') fishing.stop();
     held.material.color.setHex(0xf2c531);
     if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = cancelTag.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = can.visible = saw.visible = mcleod.visible = false;
@@ -2118,6 +2120,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
 
 
   const standHere = () => WILD_RANGES.find(r => near(r.mat, 5));
+  // ---- Fishing (angling.js): from the bank, in first person. ----
+  const fishing = window.fishing = createFishing({ scene, camera, state, save, earn, toast, sound, panel });
+  function startFishing(spot) {
+    getOff('fish', {});
+    me.visible = false;
+    fishing.start(spot);
+  }
+  // The start card's fishing option, when stopped within reach of water with a rod.
+  const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z) : null;
   return {
     busy: () => !!mode,
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
@@ -2133,6 +2144,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (RANGE && near(RANGE.mat, 5)) return 'slingshot range';
       if (standHere()) return 'shooting stand';
       if (tableHere()) return 'dominoes';
+      if (fishHere()) return 'hop off and fish';
       if (speed() < 1 && !hasKit(state) && siteAt(bike.x, bike.z, 14)) return 'campsite';
       if (speed() < 1) return hasKit(state) ? 'make camp or hop off' : 'hop off';
       return '';
@@ -2183,6 +2195,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         openMenu(`Dominoes at ${table.name}`, [{ label: `Play ${table.rival}`, note: r ? `Won ${r.won}, lost ${r.lost}${r.drawn ? `, drawn ${r.drawn}` : ''}` : `Draw seven tiles each. First out wins, or close the line.`, go: () => startDominoes(table) }]);
         return true;
       }
+      const fish = fishHere();                     // by the water with a rod: fishing first on the hop-off card
+      if (fish) {
+        openMenu(`Off the bike: ${fish.where}`, [{ label: 'Go fishing', note: fish.note, go: () => startFishing(fish.spot) }, ...(speed() < 1 ? hopOff() : [])]);
+        return true;
+      }
       const site = speed() < 1 && siteAt(bike.x, bike.z, 14);
       if (site && !hasKit(state)) {
         openMenu(site.name, [{ label: 'Read the sign', note: 'Campers welcome. Bring a shelter and a sleeping bag: the co-op and the workshops with coffee sell them', go: () => toast(`${site.name}: a fire ring, benches and a woodpile. Bring a tent, tarp or bivy and a sleeping bag, and room in your bags to carry them.`, 7) }]);
@@ -2203,6 +2220,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
       if (mode.kind === 'camp') { if (!mode.sleep) packUp(); return true; }   // asleep, you sleep on
       if (mode.kind === 'menu') { getOn(); return true; }
+      if (mode.kind === 'fish') { if (!fishing.back()) { toast('Rod back on the bike.'); getOn(); } return true; }
       if (mode.kind === 'break') { const then = mode.then; getOn(); then?.(); return true; }   // what's left is kept for next time
       if (mode.kind === 'work') { mode.progress?.(mode.job, 0); toast(`Left it for now: ${mode.J.verb}, ${mode.J.strokes} strokes, starts over.`); getOn(); return true; }
       if (mode.kind === 'dominoes') {
@@ -2258,7 +2276,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
-      help.textContent = mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '';
+      help.textContent = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '';
       if (SIDE_GAMES.includes(mode.kind) && (have('beer') || have('smoke')))
         help.textContent += aim.pad ? ` · L3 ${holding === 'beer' ? 'sip' : 'drag'} (hold: swap)` : `${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}`;
       help.style.display = help.textContent ? 'block' : 'none';
@@ -2270,6 +2288,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'kendama') kendamaFrame(dt, aim);
       else if (mode.kind === 'dominoes') dominoesFrame(dt, aim);
       else if (mode.kind === 'break') breakFrame(dt, aim);
+      else if (mode.kind === 'fish') fishing.frame(dt, aim);
       else if (mode.kind === 'work') workFrame(dt, aim);
       else if (mode.kind === 'camp') campFrame(dt, aim);
       else brewFrame(dt);
