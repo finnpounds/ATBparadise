@@ -189,9 +189,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         .map(([f, pp]) => li(`${f.year ?? ''} ${title(f)} · ${pp.owners ? `${pp.owners} owner${pp.owners > 1 ? 's' : ''} before you` : 'yours from new'}`.trim(),
           paperLines(pp).map(esc).join('<br>'), null)).join('')
       + head('Finds')
-      + ['legendary', 'rare', 'common'].map(t => {
+      + ['iced', 'legendary', 'rare', 'common'].map(t => {
         const all = STASHES.map((st, i) => [st, i]).filter(([st]) => rarity(st) === t), got = all.filter(([, i]) => state.found.includes(i));
-        return li(`${RARITY[t].name} stashes · ${got.length}/${all.length}`, t === 'legendary' ? 'Grail frames, hidden near the trails farthest from town'
+        return li(`${RARITY[t].name} stashes · ${got.length}/${all.length}`, t === 'iced'
+          ? 'An iced-out bike, a bust-down grill, a Rolex and diamond socks: one on the highest summit, one past the trail that ends farthest from town, one in the deepest woods, one on the farthest bank. No map shows them'
+          + (got.length ? ': found ' + got.map(([st]) => st.spot).join(', ') : '') : t === 'legendary' ? 'Grail frames, hidden near the trails farthest from town'
           + (got.length ? ': ' + got.map(([st]) => title(PARTS.frame.find(f => f.id === st.id))).join(', ') : '') : t === 'rare' ? 'Frames, hubs, rims and lost gear' : 'Parts lying in the woods', got.length === all.length);
       }).join('')
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
@@ -302,7 +304,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
           : `The ${p.rims.name} and ${p.tyres.name} aren't tubeless-ready: a split 20" tube as rim strip, and sealant. It works, but it burps air on hard hits more readily`) + ' · goes if you change rims or tyres');
     };
     const shopList = () => {
-      const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !state.found.includes(i) && !state.revealed.includes(i));
+      const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !st.bling && !state.found.includes(i) && !state.revealed.includes(i));
       const sale = shelf(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id));
       const lamps = lightRack(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
         `Light · ${partOf(o.slot, o.id).lumens} lumens · ${partOf(o.slot, o.id).year} · ${pct(o.condition)}`, o.slot, o.id));
@@ -860,7 +862,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.supply === 'map') {             // the five nearest stashes not yet found or shown
         state.caps -= MAP_PRICE;
         const W = WORKSHOPS[shop], far = i => Math.hypot(STASHES[i].x - W.x, STASHES[i].z - W.z);
-        state.revealed.push(...STASHES.map((st, i) => i).filter(i => !state.found.includes(i) && !state.revealed.includes(i)).sort((a, b) => far(a) - far(b)).slice(0, 5));
+        state.revealed.push(...STASHES.map((st, i) => i).filter(i => !STASHES[i].bling && !state.found.includes(i) && !state.revealed.includes(i)).sort((a, b) => far(a) - far(b)).slice(0, 5));
       }
       if (d.job) { const j = jobs(shop, state).find(q => q.key === d.job); state.parcels.push({ key: j.key, to: j.to, size: j.size, pay: j.pay }); onJob(j); }
       if (d.sell) { const [of, id] = d.sell.split('|'); state.caps += tradeIn(of, state.owned[of][id]); delete state.owned[of][id]; }

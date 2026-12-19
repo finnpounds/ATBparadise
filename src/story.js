@@ -109,6 +109,9 @@ export const CHALLENGES = [
   { id: 'garage', name: 'Three bikes in the garage', pay: 5, test: s => (s.garage?.length ?? 0) >= 3 },
   { id: 'sold', name: 'Three bikes sold', pay: 10, test: s => Object.keys(s.sold ?? {}).length >= 3 },
   { id: 'cat', name: 'An alleycat with a minute to spare', pay: 10, test: s => s.alleycat?.spare >= 60 },
+  // Iced out: the four bling pieces (world.ICED), from any maps. Owned in the rider's save, so it counts across maps.
+  { id: 'iced', name: 'Iced out: the bust-down bike, the grill, the Rolex and the diamond socks', pay: 20,
+    test: s => 'iced-out-bust-down' in (s.owned?.frame ?? {}) && ['grill', 'rolex', 'diamond-socks'].every(id => s.closet?.includes(id)) },
 ];
 
 // One step of the story, with its goal as words and its progress. null once the story is over.

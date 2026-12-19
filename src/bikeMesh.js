@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
 import { dressRider, bone, bone2, joint as bend, burnDown, clothMaterial } from './riderMesh.js';
+import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
 
@@ -129,7 +130,9 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     ? new THREE.MeshPhongMaterial({ color, specular: 0x8c8c8c, shininess: 70 })
     : new THREE.MeshLambertMaterial({ color });
   const glosses = {}, gloss = color => glosses[color] ??= new THREE.MeshPhongMaterial({ color, specular: 0x5a5a5a, shininess: 45 });
-  const paint = gloss(parts.paint.color ?? f.color), metal = mat(SILVER);
+  // The iced-out frame (bling.js): diamond pavé where the paint goes, gold lugs and fork, until it is repainted.
+  const iced = f.bling && parts.paint.color == null, gold = iced ? goldMaterial() : null;
+  const paint = iced ? iceMaterial() : gloss(parts.paint.color ?? f.color), metal = iced ? gold : mat(SILVER);   // iced: gold collar, cups, bosses
 
   const bike = new THREE.Group(), slots = {};
   const part = (slot, parent) => {
@@ -175,7 +178,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   const ttEnd = headTop.clone().addScaledVector(steerer, 0.02), dtEnd = headBot.clone().addScaledVector(steerer, -0.02);
   ptube(0.016 * k, bb, seatTop);
   // Decals, on the factory paint only (a repaint goes over them): the maker down the down tube, the model along the top tube.
-  if (factory && typeof document !== 'undefined') {
+  if (factory && !iced && typeof document !== 'undefined') {
     const lum = base.r * 0.3 + base.g * 0.59 + base.b * 0.11, ink = lum > 0.55 ? 0x1c1c1e : 0xf4f4f0;
     for (const s of [-1, 1]) {
       decal(fr, f.brand.toUpperCase(), bb, dtEnd, 0.018 * k, 0.56, v(s, 0, 0), ink, 1.4);
@@ -214,7 +217,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     boss(at, v(0, -1, 0), 0.015 * k);
   }
   // Joints, in the paint (or bare alloy lugs).
-  const jm = look.lug != null ? mat(look.lug) : null, dir = (a, b) => b.clone().sub(a).normalize();
+  const jm = iced ? gold : look.lug != null ? mat(look.lug) : null, dir = (a, b) => b.clone().sub(a).normalize();
   const edge = look.edge != null ? mat(look.edge) : null;
   const j = (at, to, r) => joint(fr, jm ?? coat(at), look.joins, at, [dir(at, to)], r, edge);
   j(ttEnd, ttCurve ? ttCurve.getPointAt(0.05) : cluster, 0.015 * k); j(dtEnd, bb, 0.018 * k);
@@ -256,7 +259,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   // Fork: a flat crown on lugged and fillet frames, a unicrown on welded ones; blades that run straight down
   // the steering axis and bend forward to the dropouts (the rake).
   const fork = part('frame', steer), crown = headBot.clone().addScaledVector(steerer, 0.025);
-  const forkPaint = factory && f.forkColor ? gloss(f.forkColor) : coat(bb);   // some frames came with a contrasting fork
+  const forkPaint = iced ? gold : factory && f.forkColor ? gloss(f.forkColor) : coat(bb);   // some frames came with a contrasting fork
   const uni = look.joins === 'tig' || look.joins === 'smooth';
   if (!uni) {
     const cb = shape(fork, new THREE.BoxGeometry(0.13, 0.024, 0.034), forkPaint, rel(crown));
@@ -743,6 +746,8 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     for (const z of [-l / 4, 0, l / 4]) tube(g, metal, 0.004, c.clone().add(v(-w / 2, 0, z)), c.clone().add(v(w / 2, 0, z)));
     if (basket) {                   // wire sides
       const rim = rect(g, metal, 0.005, c.clone().add(v(0, 0.12, 0)), w + 0.03, l + 0.03);
+      const seat = new THREE.Object3D();   // where a cat sits (animals.js): on the floor, a little back so its front paws are in
+      seat.position.copy(c).add(v(0, 0.006, -0.08)); seat.userData.basket = true; g.add(seat);
       deck.forEach((p, i) => {
         for (const t of [0, 0.33, 0.66]) tube(g, metal, 0.003, along(p, deck[(i + 1) % 4], t), along(rim[i], rim[(i + 1) % 4], t));
       });
@@ -809,6 +814,8 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   // Merge each slot's meshes per material: a detailed bike in a few dozen draw calls. Pedals turn by themselves.
   pedals.forEach(p => { p.userData.keep = true; });
   for (const list of Object.values(slots)) list.forEach(bake);
+  // The iced-out frame and fork glisten; so do the grill, the Rolex and the diamond socks (riderMesh.js).
+  if (iced) slots.frame.forEach(g => glitter(g, 2600, 0.045));
 
   let beam = null;
   const lenses = [];

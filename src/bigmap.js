@@ -2,14 +2,51 @@
 // elsewhere to drop a waypoint, and point at a trail to see its name. On a controller a cursor does the pointing.
 // It zooms (Finn, 2026-12-19: "add zoom on the map"): the mouse wheel or + and - zoom about the pointer, dragging pans,
 // and on a controller R2 and L2 zoom about the cursor, the view following the cursor to the edges.
+// Like an RPG's map (Finn, 2026-12-19: "a lot of things are overlapping ... make like a key on the side ... pop up in full
+// fidelity when you ... zoom into the map"): a key down the side names each kind of mark with how many there are, and a click
+// on it hides or shows that kind (state.settings.mapHide). Marks that would sit on top of a more important one shrink to a
+// small dot until you zoom in enough to part them; names show once zoomed in (most important first, none overlapping), and
+// whatever is under the pointer or cursor always gets a card with its whole name.
 import * as world from './world.js';
+
+// The kinds of mark, most important first (drawn on top, named first). Goals (the waypoint, the story, races) can't be hidden.
+export const KINDS = [
+  ['goal', 'Goals', '#facc15'], ['places', 'Home and the train', '#84cc16'], ['shop', 'Workshops', '#e8742c'], ['games', 'Games', '#16a34a', '🥏'],
+  ['woods', 'Woods challenges', '#b45309', '🎯'], ['camp', 'Campsites', '#a16207', '⛺'], ['sprint', 'Sprints', '#3b82f6'], ['people', 'People', '#f9fafb'],
+  ['riders', 'Riders', '#a3e635'], ['stash', 'Stash maps', '#e6b422'], ['summit', 'Summits', '#6b7280'], ['work', 'Trail work', '#ea580c', '⛏'],
+  ['geese', 'Geese', '#a8a29e'],
+];
+const RANK = Object.fromEntries(KINDS.map(([k], i) => [k, i]));
 
 // map is the minimap's picture of the world (one pixel per metre). onClick is called with the
 // { x, z } clicked. Returns { isOpen, open, close, draw(bike, marks, waypoint, summary, cursor) }: cursor,
 // when a controller is in use, is { x, z, label }, label saying what Cross would do there.
-export function createBigMap(map, onClick) {
+// quests: { list() -> [{ id, group, title, note, at }], pick(mission), tracked() -> id }, the Missions tab (main.js missions()).
+export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: () => [], pick() {}, tracked: () => null }) {
   const el = document.getElementById('bigmap');
-  el.innerHTML = '<canvas></canvas><p></p><small></small>';
+  el.innerHTML = '<div class="row"><canvas></canvas><div class="side"><nav><button data-tab="missions">Missions</button><button data-tab="key">Key</button></nav><ul class="quests"></ul><ul class="key"></ul></div></div><p></p><small></small>';
+  const keyEl = el.querySelector('.key'), questEl = el.querySelector('.quests'), sideEl = el.querySelector('.side'), hidden = () => new Set(prefs().mapHide ?? []);
+  let tab = 'missions', questsWere = '';
+  const showTab = t => { tab = t; for (const b of sideEl.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === t); questEl.hidden = t !== 'missions'; keyEl.hidden = t !== 'key'; };
+  showTab(tab);
+  sideEl.querySelector('nav').addEventListener('click', e => { const t = e.target.closest('[data-tab]')?.dataset.tab; if (t) showTab(t); });
+  questEl.addEventListener('click', e => {
+    const id = e.target.closest('[data-quest]')?.dataset.quest, m = quests.list().find(q => q.id === id);
+    if (!m) return;
+    quests.pick(m);
+    if (m.at && quests.tracked() === m.id) {          // and the map goes to it
+      view.x = m.at.x; view.z = m.at.z; view.zoom = Math.max(view.zoom, 2.5); hold();
+    }
+    questsWere = '';
+  });
+  keyEl.addEventListener('click', e => {
+    const k = e.target.closest('[data-kind]')?.dataset.kind, p = prefs();
+    if (!k || k === 'goal') return;
+    const h = hidden();
+    if (h.has(k)) h.delete(k); else h.add(k);
+    p.mapHide = [...h];
+  });
+  let keyWas = '', pointer = null;                    // the key as last written; the pointer's place on the canvas, in its pixels
   const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), help = el.querySelector('small'), ctx = canvas.getContext('2d');
   let open = false, size = 0, hover = '';
   // What is in view: its middle in world metres, and the zoom (1 is the whole world, up to 8 times closer).
@@ -45,9 +82,11 @@ export function createBigMap(map, onClick) {
       hold();
       drag = { x: e.clientX, y: e.clientY, moved: true };
     }
-    const p = at(e);
+    const p = at(e), box = canvas.getBoundingClientRect();
     hover = world.trailAt(p.x, p.z, 25);
+    pointer = { x: (e.clientX - box.left) / box.width * size, y: (e.clientY - box.top) / box.height * size };
   });
+  canvas.addEventListener('pointerleave', () => { pointer = null; });
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0025), at(e)); }, { passive: false });
 
   return {
@@ -56,11 +95,12 @@ export function createBigMap(map, onClick) {
       open = true; el.hidden = false;
       if (bike) { view.x = bike.x; view.z = bike.z; hold(); }
     },
+    show(t) { showTab(t ?? (tab === 'missions' ? 'key' : 'missions')); },   // a side tab, or the other one
     zoom(step, about = seen) { zoomBy(step > 0 ? 1.5 : 1 / 1.5, about); },   // a step in (1) or out (-1), about a world point, or the bike
     close() { open = false; el.hidden = true; },
     draw(bike, marks, waypoint, summary, cursor) {
       seen = bike;
-      const css = Math.min(innerWidth - 32, innerHeight - 110), px = Math.round(css * Math.min(devicePixelRatio, 2));
+      const css = Math.min(innerWidth - 32 - (innerWidth > 900 ? 270 : 0), innerHeight - 110), px = Math.round(css * Math.min(devicePixelRatio, 2));
       if (px !== size) { size = canvas.width = canvas.height = px; canvas.style.width = canvas.style.height = css + 'px'; }
       // The controller's cursor pulls the view along once it nears an edge.
       if (cursor && view.zoom > 1) {
@@ -69,36 +109,102 @@ export function createBigMap(map, onClick) {
         view.z += Math.max(0, Math.abs(cursor.z - view.z) - room) * Math.sign(cursor.z - view.z);
         hold();
       }
-      const k = px / (2 * span()), dot = px / 110, left = view.x - span(), top = view.z - span();   // pixels per metre; the size of a marker
+      // A marker's size grows a little as you zoom in, so close in they read as icons, not specks.
+      const k = px / (2 * span()), dot = px / 110 * Math.min(1.45, 0.8 + 0.13 * (view.zoom - 1)), left = view.x - span(), top = view.z - span();   // pixels per metre; the size of a marker
       const per = map.width / (2 * world.HALF);         // the map picture's pixels per metre
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = view.zoom < 3;        // close in, the map's pixels stay crisp
       ctx.drawImage(map, (left + world.HALF) * per, (top + world.HALF) * per, 2 * span() * per, 2 * span() * per, 0, 0, px, px);
-      ctx.font = `600 ${Math.round(px / 62)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`;
+      ctx.lineJoin = 'round';                          // outlined text without spikes
+      const font = `600 ${Math.round(px / 62)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`;
+      ctx.font = font;
+      // The key: each kind there is, its count, and whether it is shown. Rewritten only when something in it changes.
+      const off = hidden(), count = {};
+      for (const m of marks) count[m.kind ?? 'goal'] = (count[m.kind ?? 'goal'] ?? 0) + 1;
+      const keyNow = KINDS.filter(([kd]) => count[kd]).map(([kd]) => `${kd}${count[kd]}${off.has(kd)}`).join() + innerWidth;
+      sideEl.hidden = innerWidth <= 900;
+      // The missions: grouped, each with how far off it is; the one tracked lit. Rewritten when any of that changes.
+      const list = quests.list(), on = quests.tracked(), far = m => m.at ? Math.hypot(m.at.x - bike.x, m.at.z - bike.z) : null;
+      const sayFar = d => d == null ? '' : d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`;
+      const questsNow = list.map(m => `${m.id}${m.title}${m.note}${sayFar(far(m))}`).join() + on;
+      if (questsNow !== questsWere) {
+        questsWere = questsNow;
+        let group = '';
+        questEl.innerHTML = list.map(m => (m.group !== group ? `<li class="group">${(group = m.group)}</li>` : '')
+          + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}"><b>${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
+          + `<li class="note">${list.length ? 'Click one to track it: it becomes your waypoint, and the goal line follows it. Click it again to stop.' : 'Nothing to do for anyone right now.'}</li>`;
+      }
+      if (keyNow !== keyWas) {
+        keyWas = keyNow;
+        keyEl.innerHTML = KINDS.filter(([kd]) => count[kd]).map(([kd, name, color, icon]) =>
+          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}"><i style="${icon ? `border-color:${color}` : `background:${color}`}">${icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('')
+          + '<li class="note">Click a kind to hide or show it</li>';
+      }
+      // Most important first: each mark is drawn whole unless it would sit on one already placed, when it is a small dot
+      // under them until a closer zoom parts them. Then names, again most important first, none on top of another.
+      const shown = marks.filter(m => !off.has(m.kind) || m.kind === 'goal' || !m.kind)
+        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.icon ? dot * 1.9 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
+        .filter(q => q.x > -40 && q.y > -40 && q.x < px + 40 && q.y < px + 40)
+        .sort((a, b) => a.rank - b.rank);
+      const placed = [];
+      for (const q of shown) {
+        q.small = !q.m.guide && placed.some(p => Math.hypot(p.x - q.x, p.y - q.y) < (p.r + q.r) * 0.8);
+        if (!q.small) placed.push(q);
+      }
+      // The one under the pointer, or the controller's cursor, gets a card; any mark, even a small one.
+      const aim = cursor ? { x: (cursor.x - left) * k, y: (cursor.z - top) * k } : pointer;
+      let pick = null;
+      if (aim) for (const q of shown) { const d = Math.hypot(q.x - aim.x, q.y - aim.y); if (d < Math.max(q.r, dot) * 1.6 && (!pick || d < pick.d)) pick = { q, d }; }
       ctx.lineWidth = dot / 4;
-      for (const m of marks) {
-        const x = (m.x - left) * k, y = (m.z - top) * k;
+      for (const q of shown.filter(q => q.small)) {   // the small ones first, under the rest
+        ctx.beginPath(); ctx.arc(q.x, q.y, dot * 0.45, 0, 6.283);
+        ctx.fillStyle = q.m.color; ctx.globalAlpha = 0.8; ctx.fill(); ctx.globalAlpha = 1;
+      }
+      for (const q of [...placed].reverse()) {      // then the whole ones, the most important last, on top
+        const { m, x, y } = q;
         ctx.beginPath();
-        ctx.arc(x, y, m.icon ? dot * 1.9 : dot, 0, 6.283);
+        ctx.arc(x, y, q.r, 0, 6.283);
         ctx.fillStyle = m.icon ? '#fff' : m.color; ctx.strokeStyle = m.icon ? m.color : '#fff';
-        if (m.icon) ctx.lineWidth = dot / 2.5;
+        ctx.lineWidth = m.icon ? dot / 2.5 : dot / 4;
         ctx.fill(); ctx.stroke();
-        ctx.lineWidth = dot / 4;
         if (m.icon) {                         // a place to play: its icon in a ringed white disc
-          const font = ctx.font;
           ctx.font = `${Math.round(dot * 2.2)}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#000';
           ctx.fillText(m.icon, x, y + dot * 0.1);
           ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
           ctx.font = font;
         }
-        if (m.label) {
-          ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = dot / 1.6;
-          ctx.strokeText(m.label, x + dot * (m.icon ? 2.4 : 1.5), y + dot / 2);
-          ctx.fillStyle = '#1d1d1f';
-          ctx.fillText(m.label, x + dot * (m.icon ? 2.4 : 1.5), y + dot / 2);
-          ctx.lineWidth = dot / 4;
-        }
+      }
+      // Names: the workshops and goals from the start, everything once zoomed in to 2.5x; a name that would cover another is left
+      // off (point at the mark to read it).
+      const boxes = [], fs = Math.round(px / 62);
+      for (const q of placed) {
+        const m = q.m;
+        if (!m.label || (view.zoom < 2.5 && q.rank > RANK.shop) || q.x < 0 || q.y < 0 || q.x > px || q.y > px) continue;
+        const w = ctx.measureText(m.label).width, bx = q.x + q.r + dot * 0.5, by = q.y - fs * 0.6, b = [bx, by, bx + w, by + fs * 1.2];
+        if (bx + w > px || boxes.some(o => o[0] < b[2] && b[0] < o[2] && o[1] < b[3] && b[1] < o[3])
+          || placed.some(o => o !== q && o.x + o.r > b[0] && o.x - o.r < b[2] && o.y + o.r > b[1] && o.y - o.r < b[3])) continue;
+        boxes.push(b);
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = dot / 1.6;
+        ctx.strokeText(m.label, bx, q.y + fs * 0.35);
+        ctx.fillStyle = '#1d1d1f';
+        ctx.fillText(m.label, bx, q.y + fs * 0.35);
+      }
+      ctx.lineWidth = dot / 4;
+      if (pick?.q.m.label) {                  // the card for what is pointed at: a ring round it and its whole name
+        const { q } = pick, text = pick.q.m.label, w = ctx.measureText(text).width, pad = fs * 0.5;
+        ctx.beginPath(); ctx.arc(q.x, q.y, (q.small ? dot : q.r) + dot * 0.6, 0, 6.283);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = dot / 2.5; ctx.stroke();
+        let bx = q.x + (q.small ? dot : q.r) + dot, by = q.y - fs;
+        if (bx + w + pad * 2 > px) bx = q.x - (q.small ? dot : q.r) - dot - w - pad * 2;
+        bx = Math.max(4, Math.min(px - w - pad * 2 - 4, bx));
+        by = Math.max(4, Math.min(px - fs * 2 - 4, by));
+        ctx.fillStyle = 'rgba(20, 24, 22, .92)';
+        ctx.beginPath(); ctx.roundRect(bx, by, w + pad * 2, fs * 2, fs * 0.4); ctx.fill();
+        ctx.fillStyle = q.m.color; ctx.fillRect(bx, by + fs * 0.4, fs * 0.22, fs * 1.2);
+        ctx.fillStyle = '#fff'; ctx.fillText(text, bx + pad, by + fs * 1.35);
+        ctx.lineWidth = dot / 4;
       }
       ctx.translate((bike.x - left) * k, (bike.z - top) * k);   // the bike: an arrow pointing where it faces
       ctx.rotate(Math.PI - bike.heading);
@@ -131,7 +237,7 @@ export function createBigMap(map, onClick) {
         }
       }
       caption.textContent = [cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover, cursor?.label, summary].filter(Boolean).join(' · ');
-      help.textContent = (cursor ? 'Left stick or d-pad moves the cursor · R2 L2 zoom · L1 R1 jump between places · Cross travels or sets a waypoint · Circle closes'
+      help.textContent = (cursor ? 'Left stick or d-pad moves the cursor · R2 L2 zoom · L1 R1 jump between places · Square tracks the next mission · Triangle: missions or key · Cross travels or sets a waypoint · Circle closes'
         : 'Click a marker to travel there · click anywhere else to set a waypoint, and again to clear it · wheel or + − zooms, drag pans · M or Esc to close')
         + (view.zoom > 1.01 ? ` · ${view.zoom.toFixed(1)}×` : '');
     },

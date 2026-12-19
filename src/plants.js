@@ -66,7 +66,7 @@ const SHAPES = world.PLANT_KINDS.map(name => {
   return { pos: new Float32Array(pos), role, main: k.main.map(h => new THREE.Color(h)), second: new THREE.Color(k.second ?? 0x000000) };
 });
 
-const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+const material = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { defines: { LEAFY: '' } });   // LEAFY: lit through from behind (sky.js)
 
 // The plants by 100 m tile, filled the first time they are asked for.
 let byTile = null;

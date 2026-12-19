@@ -66,7 +66,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
-| `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. Looks only. |
+| `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by a bike with a basket can be put in it (Enter or d-pad; Finn, 2026-12-19): it sits on the basket's `userData.basket` spot from bikeMesh.js and rides along until let out (it walks home, or turns up there once out of sight), the basket comes off, or the bike goes over. Looks only. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
@@ -242,8 +242,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   by the fire, you should see it. It should be animated"): the can, a cigarette (riderMesh.js, burnt down with `state.cig`) or a mug rides
   in the right hand on foot and comes up to the lips for each sip or drag (`poseMe`, `meDo.lift`); smoke wisps off the lit end and is
   breathed out after a drag (`smokeFrom`). By the fire or on the home couch you sit in your clothes; □/3 is a beer or coffee taken in
-  five slow pulls. Riding (Finn: "need to be able to smoke cigarettes while riding the bike"): N, or a tap of R3 (held, or with no
-  cigarettes, R3 still hands the gears back), lights one and takes a drag; it rides between two fingers of the left hand on the bar, the
+  five slow pulls. Riding (Finn: "need to be able to smoke cigarettes while riding the bike"): N, or L3 on a controller (free on
+  the bike since photos went on foot), lights one and takes a drag; it rides between two fingers of the left hand on the bar, the
   hand comes up to the mouth for each drag (`b.smoke` from `activities.rideSmoke`, drawn by bikeMesh.js) and it burns down as you
   ride. One going on foot rides on when you get on, and the other way round.
 - Light (Finn, 2026-12-19: "one of my favorite things about being outside is how the light hits things... make it beautiful"):
@@ -252,6 +252,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   80-200 m patches, the sun down to 40% inside) drift downwind by day (`state.wind`); the sky fill is a little blue so shade is cool.
   Heaps light pink and gold from below at sunset and have silver edges against the sun. No light shafts (Finn, 2026-12-17).
   In software GL it costs about 13% of the frame rate; draw calls are unchanged.
+  Ponds (Finn, 2026-12-19: "continue along that track, just making it nice to look at") mirror the dome (deep blue-green
+  looking down, the sky toward the far shore), ripple downwind (stronger in wind and rain) and glitter under the sun or moon
+  (`water` from sky.js). Materials with the `LEAFY` define (tree crowns, bushes, plants) let the light through: backlit
+  crowns glow gold-green at the edges and on their shaded side.
 - Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
   last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
   description): blueberry and huckleberry mats and mountain laurel thickets under the oaks (more on high ground), ferns in low and damp
@@ -309,7 +313,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Naming and saving a rig still needs the keyboard.
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
   The full map zooms (Finn, 2026-12-19), 1x to 8x: mouse wheel about the pointer, + and - about the bike, drag to pan, R2/L2 about
-  the cursor on a controller (the view follows the cursor to its edges). The story's next place has a gold map pin over it in the
+  the cursor on a controller (the view follows the cursor to its edges). A key down its side (Finn, 2026-12-19: "a lot of things are overlapping ... make like a
+  lexicon or a key"; `KINDS` in bigmap.js, every mark has a `kind`) counts each kind and hides or shows it on a click
+  (`state.settings.mapHide`; goals can't be hidden). Marks are placed most important first; one that would sit on another shrinks to a
+  small dot until zoom parts them; names show for workshops from the start and for everything from 2.5x, never overlapping; the
+  mark under the pointer or the controller's cursor always gets a card with its whole name. Beside the key, a Missions tab (Finn, 2026-12-19: "a menu where
+  you can view missions and highlight them and get map waypoints"; `missions()` in main.js): the story's step, Pete, Mo's sprint,
+  the buyers, broken-down riders and open challenges, grouped, with distances. Clicking one tracks it (`state.tracked`, per map):
+  it becomes the waypoint, the map goes to it, and the goal line and gold pin follow it instead of the story; clicking it again lets
+  go. On a controller, Square tracks the next mission with a place and Triangle swaps Missions and Key. The story's next place has a gold map pin over it in the
   world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
@@ -408,7 +420,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. Walk 1.7 m/s (slower uphill, half in water)
   relative to the camera, which J L or the right stick turn (I K or the stick up and down look up and down); L3 clicked runs
   (2.2x, until you stop; Shift held on keys), so on foot R3 takes the sip or drag; trunks, rocks and buildings are in the way, anything under 0.5 m is not;
-  150 m from the bike at most. Cross or Space within 2.2 m of the bike gets on; Circle or Esc gets on from anywhere. The bag (Square,
+  150 m from the bike at most. You walk back to get on (Finn, 2026-12-19): Cross, Space, Circle or Esc within 2.2 m of the bike; away from it,
+  Esc or Options opens the settings, whose "Stuck? Back to a path" button reads "Back to the bike" on foot (`backToBike`) and puts you on it. The bag (Square,
   Tab, I or R) is a grid of tiles, four across: coffee, beer, cigarettes, each disc, each slingshot or gun, the kendama, empties;
   greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.
   A disc, slingshot or gun, or the kendama can be carried (Finn, 2026-12-19: "equip it as your thing that you use when you're off the
@@ -620,13 +633,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   before 2000), the bike shop's rack (the dearer pieces), and 8 per map in the woods (appended stashes, seed 5900, after the BB guns).
   Mud and water dirty them (`state.dirt`), rain rinses them down to 30% and darkens them while it falls; a wash at any workshop is 1 cap.
 - Photo mode, replay and a camera (Finn, 2026-12-19: "photo mode and replay is great. You should be able to have a camera also and like set
-  your bike up and take pictures ... of animals", and "put up the pictures that you take with the camera in the garage"). P or L3 while riding
-  stops the world (mid-air too) for a free camera on a 25 m lead from the bike: fly, look, zoom, a film look (Portra, disposable with an orange
+  your bike up and take pictures ... of animals", and "put up the pictures that you take with the camera in the garage"). P on foot, or Photo mode in the bag (Finn, 2026-12-19: photos only from walking; not while riding),
+  stops the world for a free camera on a 25 m lead from the bike: fly, look, zoom, a film look (Portra, disposable with an orange
   date, Tri-X, Velvia, faded; a CSS filter on screen and in the saved picture), the sun moved an hour at a time (put back after). Y or △ in
   photo mode replays the last 30 s of riding (`createReplay` in lens.js keeps the bike's plain numbers each frame; fast travel and the lift cut
   it): a filmer by the trail who zooms to keep the rider a size, a chase camera or one circling, paused, stepped, ¼ to 2×, and any frame to
   photo mode. The camera is gear (`CAMERAS` in gear.js: Kodak FunSaver to start, then an Olympus Stylus Epic, Pentax K1000, Nikon FM2 with a
-  70-210 zoom, sold where discs are): stopped, "Get the camera out" on the Off the bike card (after kendama) gets it out; you walk about in first person (120 m from the bike),
+  70-210 zoom, sold where discs are): the Camera tile in the bag on foot gets it out where you stand (and you are left standing where you put it away); you walk about in first person (150 m from the bike),
   can lay the bike down drive side up, and the world goes on (animals react to the bike, not you; squirrels scurry across now and then). A 3:2
   viewfinder names what is in frame; a deer, rabbit, goose, squirrel or each cat by name big enough in the frame (`GOOD_FILL`) and not behind
   a trunk or the ground (`lineClear`) goes in the field guide once (`state.guide`) and pays caps. Every picture goes in the album (IndexedDB
@@ -639,8 +652,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `settings.stockWas`; off puts it back.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
-- Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month every 24 minutes (`state.year`,
-  `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); `?season=winter` or `?month=10.5`
+- Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month every 48 minutes by default (`state.year`,
+  `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); Day length (6-96 min, `settings.dayMinutes`, default 24) and Month length (a third of a day, a season a day, up to 30 days; `settings.monthDays`, default 2, Finn's pick) set the speeds (`dayMinutes`, `monthMinutes` in seasons.js); `?season=winter` or `?month=10.5`
   hold it for testing. A new save starts in mid-October, which looks exactly as the game always did. The land is redrawn a quarter
   month at a time (`look` in main.js; ground tiles one a frame, nearest first; trees all at once): leaves pale green in May, green in
   summer, turning from September, bare branches from November; leaf litter, grass and bushes follow; snow lies December to March in

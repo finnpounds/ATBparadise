@@ -78,6 +78,7 @@ const fresh = () => ({
   bin: {},        // the parts bin in your shed: spares put out of the way, { slot: { id: condition } } (garage.js)
   sold: {},        // bikes sold to people by the trails, by person id: { name, build }
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
+  tracked: null,   // the mission picked on the map's Missions list (main.js missions()): its id; the HUD and the pin follow it
   peteAsked: false, // Pete has asked you to find it: its stretch of trail lights up on the minimap
   alleycat: null,  // { won, rode, best (s), spare (s) }
   weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes

@@ -2,7 +2,8 @@
 // each workshop, and the repair stand beside them. All low-poly, built from a few primitives.
 // Every group's origin is on the ground; +z is its front.
 import * as THREE from 'three';
-import { hat, glasses, shoe, clothMaterial } from './riderMesh.js';
+import { hat, glasses, shoe, clothMaterial, grill } from './riderMesh.js';
+import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
@@ -165,6 +166,11 @@ const MAKE = {
     f.rotation.z = 1.25;               // lying nearly flat
     f.position.set(0.22, 0.05, 0);
     g.add(f);
+    if (part.bling) {                  // iced out: diamond pavé, gold fork, glistening
+      const ice = iceMaterial(), gold = goldMaterial();
+      f.children.forEach((o, i) => { o.material = i < 6 ? ice : gold; });
+      glitter(g);
+    }
   },
   // A wheel with its tyre on, lying against a rock.
   tyres(g, part) {
@@ -299,7 +305,9 @@ const MAKE = {
     } else if (c.slot === 'wrist') {
       put(new THREE.TorusGeometry(0.035, 0.008, 6, 16), c.kind === 'band' ? t : m, [0, 0.008, 0], [Math.PI / 2, 0, 0]);
       put(new THREE.TorusGeometry(0.035, 0.006, 6, 16), m, [0, 0.012, 0], [Math.PI / 2, 0, 0.3]);
-      if (c.kind === 'watch') put(new THREE.BoxGeometry(0.035, 0.012, 0.04), new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), [0, 0.02, 0.035]);
+      if (c.kind === 'watch') put(new THREE.BoxGeometry(0.035, 0.012, 0.04), c.bling ? t : new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), [0, 0.02, 0.035]);
+    } else if (c.slot === 'mouth') {
+      const o = grill(c, 0.105, m, t); o.position.set(0, 0.06, -0.06); o.rotation.x = -0.5; g.add(o);
     } else if (c.kind === 'neckerchief') {
       put(new THREE.ConeGeometry(0.16, 0.01, 3), m, [0, 0.005, 0], [0, 0.4, 0]);
     } else {
@@ -307,6 +315,7 @@ const MAKE = {
       put(new THREE.BoxGeometry(big ? 0.3 : 0.24, big ? 0.36 : 0.1, big ? 0.13 : 0.08), m, [0, big ? 0.18 : 0.05, 0], [big ? -0.25 : 0, 0, 0]);
       put(new THREE.TorusGeometry(big ? 0.12 : 0.16, 0.01, 5, 18), t, [0, 0.008, big ? 0.16 : 0], [Math.PI / 2, 0, 0]);
     }
+    if (c.bling) glitter(g, 2500);
   },
   // Parts drawn by partMesh.js, laid down on the stump.
   ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'kickstand']

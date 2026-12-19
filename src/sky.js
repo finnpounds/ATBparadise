@@ -49,7 +49,23 @@ const HAZE = 'vec3 wlHaze( vec3 d ) { float s = max( dot( d, wlSun ), 0.0 ); ret
 	}
 #endif`;
   swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );',
-    'getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef USE_FOG\n\t\tdirectLight.color *= wlShade();\n\t\t#endif');
+    'getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef USE_FOG\n\t\tdirectLight.color *= wlShade();\n\t\t#endif\n\t\t#ifdef LEAFY\n\t\tvec3 wlLit = directLight.color;\n\t\t#endif');
+  // Leaves let the light through: a crown between you and the sun glows yellow-green at its edges and on its
+  // shaded side, as backlit leaves do. Only for materials with the LEAFY define (tree crowns, bushes: leafMaterial).
+  // Half of it gets through another tree's shadow, since a crown's own far side is always in its own shadow.
+  swap('lights_fragment_begin', 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_RECT_AREA_LIGHTS',
+    `RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+		#ifdef LEAFY
+		{
+			float back = pow( max( dot( - geometryViewDir, directLight.direction ), 0.0 ), 4.0 );
+			float through = 0.22 * max( - dot( geometryNormal, directLight.direction ), 0.0 ) + 0.7 * back;
+			reflectedLight.directDiffuse += 0.5 * ( wlLit + directLight.color ) * material.diffuseColor * vec3( 1.0, 1.05, 0.7 ) * through;
+		}
+		#endif
+	}
+	#pragma unroll_loop_end
+#endif
+#if ( NUM_RECT_AREA_LIGHTS`);
   swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor )', 'mix( gl_FragColor.rgb, fogColor + wlHaze( normalize( vWorldLight - cameraPosition ) ), fogFactor )');
   // Every material gets the same three uniforms (shared objects, so setting LIGHT sets them all).
   THREE.Material.prototype.onBeforeCompile = function (shader) { Object.assign(shader.uniforms, LIGHT); };
@@ -241,6 +257,55 @@ void main() {
   cirrus.renderOrder = -2.5;
   drift.add(cirrus);
 
+  // Water: ponds mirror the sky, deep blue-green looking down into them and the sky's colours toward the far shore
+  // (more of it the lower you look across), with ripples that run before the wind and a glitter path under the sun
+  // (or the moon). Cloud shadows dull the glitter. One material for every pond (main.js's water sheets).
+  const waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+    deep: { value: new THREE.Color(0x0f3a4a) }, zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
+    glintDir: { value: new THREE.Vector3(0, 1, 0) }, glintCol: { value: new THREE.Color() }, time: { value: 0 }, ripple: { value: 0.5 }, flow: { value: new THREE.Vector2(1, 0) },
+  }]);
+  const water = new THREE.ShaderMaterial({
+    uniforms: waterU, fog: true, transparent: true, side: THREE.DoubleSide,
+    vertexShader: `#include <common>
+#include <fog_pars_vertex>
+varying vec3 vW;
+void main() {
+	vec4 w = modelMatrix * vec4( position, 1.0 );
+	vW = w.xyz;
+	vec4 mvPosition = viewMatrix * w;
+	gl_Position = projectionMatrix * mvPosition;
+	#include <fog_vertex>
+}`,
+    fragmentShader: `#include <common>
+#include <fog_pars_fragment>
+uniform vec3 deep, zenith, horizon, glintDir, glintCol;
+uniform float time, ripple;
+uniform vec2 flow;
+varying vec3 vW;
+float waves( vec2 q ) {
+	return 0.6 * wlNoise( q * 0.9 - flow * time * 0.35 ) + 0.4 * wlNoise( q * 2.6 + vec2( 3.1, 7.7 ) - flow * time * 0.6 );
+}
+void main() {
+	vec2 p = vW.xz;
+	vec3 v = normalize( vW - cameraPosition );
+	float far = length( vW - cameraPosition ), e = 0.12;
+	float amp = ripple / ( 1.0 + far * 0.02 );            // far off the ripples blur into a calm sheen
+	vec3 n = normalize( vec3( - ( waves( p + vec2( e, 0.0 ) ) - waves( p - vec2( e, 0.0 ) ) ) / ( 2.0 * e ) * amp, 1.0,
+		- ( waves( p + vec2( 0.0, e ) ) - waves( p - vec2( 0.0, e ) ) ) / ( 2.0 * e ) * amp ) );
+	vec3 r = reflect( v, n );
+	r.y = abs( r.y );
+	float fres = 0.03 + 0.97 * pow( 1.0 - max( dot( - v, n ), 0.0 ), 5.0 );
+	vec3 sky = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, r.y ), 0.55 ) ) + wlHaze( r );
+	vec3 c = mix( deep, sky, clamp( fres * 1.1 + 0.08, 0.0, 1.0 ) );
+	float g = max( dot( r, glintDir ), 0.0 );
+	c += glintCol * wlShade() * ( 6.0 * pow( g, 600.0 ) + 0.35 * pow( g, 60.0 ) );
+	gl_FragColor = vec4( c, mix( 0.82, 0.96, fres ) );
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
+	#include <fog_fragment>
+}`,
+  });
+
   const c = () => new THREE.Color();
   const ZENITH_DAY = new THREE.Color(0x4a88cc), ZENITH_NIGHT = new THREE.Color(0x02040b), ZENITH_DUSK = new THREE.Color(0x48508e), ZENITH_RAIN = new THREE.Color(0x6e787f);
   const GLOW_DAY = new THREE.Color(0.2, 0.17, 0.1), GLOW_DUSK = new THREE.Color(0.95, 0.4, 0.1);
@@ -251,6 +316,7 @@ void main() {
     // dusk 0 to 1 near sunrise and sunset; shower 0 to 1; horizon: the sky's colour at the horizon (the fog's);
     // light: the colour times the strength of the sun (or moon) lighting the land.
     // wind: m/s over open ground, blowing: [x, z] the way it blows (wind.js).
+    water,
     update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon, light, wind = 2, blowing = [1, 0] }) {
       const night = 1 - day, R = BASE * 0.92, clear = 1 - shower;
       group.position.copy(camera.position);
@@ -284,6 +350,14 @@ void main() {
       cloudU.belly.value.copy(BLUE_GREY).multiplyScalar(0.55 * day + 0.02).lerp(horizon, 0.3 + 0.4 * dusk);
       cloudU.horizon.value.copy(horizon);
       cloudU.albedo.value = 1 - 0.4 * shower;
+      // Water: the same sky, the sun's (or moon's) glitter, ripples by the wind (rain roughens it too)
+      waterU.zenith.value.copy(domeU.zenith.value);
+      waterU.horizon.value.copy(horizon);
+      waterU.glintDir.value.copy(cloudU.sunDir.value);
+      waterU.glintCol.value.copy(light).multiplyScalar(day > 0.3 ? 1 : 3).multiplyScalar(clear * 0.8 + 0.2);
+      waterU.time.value += dt;
+      waterU.ripple.value = 0.25 + 0.12 * wind + 0.5 * shower;
+      waterU.flow.value.set(blowing[0], blowing[1]);
       // Cirrus: white by day, pink-gold at sunrise and sunset, barely there at night or under rain.
       cirrusMat.color.copy(WHITE).multiplyScalar(0.25 + 0.75 * day).lerp(PINK, dusk * 0.8);
       cirrusMat.opacity = (0.25 + 0.6 * day + 0.3 * dusk) * clear;

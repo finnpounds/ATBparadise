@@ -197,6 +197,10 @@ export const PARTS = {
     { ...mtb, id: 'bianchi-pista-10', brand: 'Bianchi', name: 'Pista', year: 2010, size: '57 cm', color: 0x7fd1c4, wheel: '700c', stack: 0.552, reach: 0.417, seatTube: 0.555, seatAngle: 75.5, headAngle: 74.5, headTube: 0.145, chainstay: 0.383, bbDrop: 0.058, rake: 0.035 },
     // Winter (seasons.js, 2026-12-19): a fat bike, for snow. Disc only, its tyres need its own rims.
     { ...mtb, id: 'surly-pugsley', winter: true, brand: 'Surly', name: 'Pugsley', year: 2016, size: '18" (M)', color: 0x4f6a7a, mounts: 'disc', fat: 1.3, fatTyres: true, stack: 0.577, reach: 0.407, seatTube: 0.457, seatAngle: 72, headAngle: 70.5, headTube: 0.112, chainstay: 0.448, bbDrop: 0.055, rake: 0.043 },
+    // Iced out (Finn, 2026-12-19: "the bike is just straight diamonds and gold, ice bust down. I'm trying to see that shit
+    // glistening"): made up, a jeweller's one-off on a typical 90s frame (geometry below is the plain mtb). bling: never sold,
+    // never in an ordinary stash; four are hidden on every map (world.js). Drawn in diamond pavé with gold lugs and fork (bling.js).
+    { ...mtb, id: 'iced-out-bust-down', bling: true, brand: 'Custom', name: 'Bust Down, iced out', year: 2026, size: '19"', color: 0xd4af37, forkColor: 0xd4af37 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].

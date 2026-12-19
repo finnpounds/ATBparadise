@@ -99,12 +99,13 @@ export function bake(g) {
   });
   for (const [m, list] of groups) {
     if (list.length < 2) continue;
-    const pos = [], nor = [];
+    const pos = [], nor = [], uv = [], mapped = !!m.map && list.every(o => o.geometry.attributes.uv);   // a textured material (bling.js's pavé) keeps its UVs
     for (const o of list) {
       const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
       geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
       pos.push(geo.attributes.position.array);
       nor.push(geo.attributes.normal.array);
+      if (mapped) uv.push(geo.attributes.uv.array);
       geo.dispose();
       o.geometry.dispose();
       o.removeFromParent();
@@ -118,6 +119,7 @@ export function bake(g) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(join(pos), 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(join(nor), 3));
+    if (mapped) geo.setAttribute('uv', new THREE.BufferAttribute(join(uv), 2));
     const merged = new THREE.Mesh(geo, m);
     merged.castShadow = true;
     g.add(merged);
@@ -1103,6 +1105,7 @@ export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes
 // Joins and schemes for the 1980s-90s frames are from photos looked at on 2026-12-17 (Bridgestone MB-1/MB-3/MB-4
 // lugs and white head-tube panels) and from memory; treat them as looks, not history.
 const FRAMELOOK = {
+  'iced-out-bust-down': { joins: 'lugs' },   // gold lugs (bikeMesh.js)
   'bridgestone-mb1-93': { joins: 'lugs' }, 'bridgestone-mb0-91': { joins: 'lugs' }, 'bridgestone-mb2-91': { joins: 'lugs' },
   'bridgestone-mb3-92': { joins: 'lugs' }, 'bridgestone-xo1-92': { joins: 'lugs' },
   'miyata-ridge-runner-87': { joins: 'lugs' }, 'ross-mt-hood-85': { joins: 'lugs' }, 'diamondback-ascent-87': { joins: 'lugs' },
