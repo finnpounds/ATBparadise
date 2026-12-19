@@ -156,8 +156,9 @@ const { ROCKS, LOGS } = world;
   const walker = createBike(lx - ax * 4, lz - az * 4, Math.atan2(ax, az), world);
   run(walker, { pedal: 0, brake: 0, steer: 0, walk: 1 }, 5, world);
   const walked = (walker.x - lx) * ax + (walker.z - lz) * az;
+  // Past means clear of the log (1.5 m, as for the hop): mud just beyond some logs halves walking pace.
   console.log(`${ROCKS.length} rocks and boulders, ${LOGS.length} logs. Riding at a log at 25 km/h: ${ridden ? 'rides through' : 'stopped by it'}; with a bunny hop: ${hopped ? 'clears it' : 'stopped by it'}; walking the bike for 5 s ends ${walked.toFixed(1)} m past it`);
-  expect(!ridden && hopped && walked > 3, 'logs do not behave: riding in should stop the bike; a hop or walking should get past');
+  expect(!ridden && hopped && walked > 1.5, 'logs do not behave: riding in should stop the bike; a hop or walking should get past');
 }
 // Small rocks: ridden up and over (cheaper with the front lifted just before), weaved past (only the tyres
 // need room by a low rock), and in gardens of three along the trails with open trail between.
@@ -430,6 +431,10 @@ expect(wornStats.road < fresh.road && wornStats.stop > fresh.stop && wornStats.s
   console.log(`Tyre pressure on the stock bike:\n  soft: ${row(soft)}\n  middle: ${row(mid)}\n  firm: ${row(firm)}`);
   expect(firm.road > soft.road && soft.dirt > firm.dirt && soft.grip > firm.grip && soft.comfort > firm.comfort && soft.rimHit < firm.rimHit, 'tyre pressure does not trade road speed against dirt grip and comfort');
 }
+{ // Saddle tilt and brake lever angle are looks only: kept within their limits, and the ride is the same.
+  const set = { ...STOCK, fit: { tilt: 40, lever: -90 } }, f = normalise(set).fit, same = JSON.stringify(rideStats(set)) === JSON.stringify(rideStats(STOCK));
+  expect(f.tilt === 15 && f.lever === -20 && same, `saddle tilt or lever angle not clamped (${f.tilt}, ${f.lever}) or changes the ride`);
+}
 console.log('Stock Karakoram with one part changed:');
 for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schwalbe-big-apple'], ['bars', 'nitto-b353-bosco'], ['bars', 'nitto-noodle'], ['brakes', 'shimano-xtr-m950-v']]) {
   row('  ' + title(PARTS[slot].find(p => p.id === id)), withPart(STOCK, slot, id));
@@ -625,7 +630,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const at = fit => layout(resolve({ ...STOCK, fit })), base = at({}), up = at({ post: 40, stem: 60, bars: 30 }), wild = fitOf({ fit: { post: 999, stem: -999, bars: 'x' } });
   console.log(`\nFit: seatpost +40 mm lifts the saddle ${((up.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; stem +60 mm and bars rolled 30 degrees lift the grips ${((up.hand[1] - base.hand[1]) * 1000).toFixed(0)} mm and bring them back ${((base.hand[2] - up.hand[2]) * 1000).toFixed(0)} mm; rider's back ${base.lean} to ${up.lean} degrees.`);
   expect(up.saddle[1] > base.saddle[1] + 0.03 && up.hand[1] > base.hand[1] + 0.04 && wild.post === FIT.post[1] && wild.stem === FIT.stem[0] && wild.bars === 0, 'fit settings do not move the bike, or are not limited');
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, psi: 0 }), 'a build should keep its fit');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost } = await import('./src/geometry.js');
@@ -671,6 +676,14 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'helmet', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
     expect(shops.length > 0, 'no workshop sells lights');
     expect(lost.length === 5, `only ${lost.length} lights could be hidden`);
+  }
+  // Plants (2026-12-18, "research local shrubs and plants"): looks only, so none may stand in water or on a path,
+  // and every kind grows somewhere on every map.
+  {
+    const n = world.PLANT_KINDS.map((_, k) => world.PLANTS.filter(p => p[3] === k).length);
+    console.log(`Plants: ${world.PLANTS.length} (${world.PLANT_KINDS.map((k, i) => `${k} ${n[i]}`).join(', ')}).`);
+    expect(world.PLANTS.every(([x, z]) => ['grass', 'mud', 'rock'].includes(world.surfaceAt(x, z))), 'a plant grows in water or on a path');
+    expect(n.every(c => c > 50), 'a kind of plant grows almost nowhere');
   }
   const later = { ...save(), odo: RESTOCK + 1 };
   expect(JSON.stringify(shelf(0, later)) !== JSON.stringify(shelf(0, state)) && JSON.stringify(shelf(0, state)) === JSON.stringify(shelf(0, save())), 'shelves should hold still, then change at a restock');
@@ -1669,6 +1682,28 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(rods.length === 2 && rods.every(t => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(t.x + 6 * Math.cos(a * 0.785), t.z + 6 * Math.sin(a * 0.785)) === 'water')), 'fishing: the rods left by the water are missing or not by water');
 }
 
+// Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit
+// takes the bags' room; you sleep only at night (or any time with day and night off), wake at half six, and a tent
+// sleeps a rainy night better than a tarp or bivy.
+{
+  const C = await import('./src/camp.js'), { PARTS: P } = await import('./src/catalogue.js');
+  const sites = C.CAMPSITES;
+  console.log(`\nCampsites: ${sites.map(c => `${c.name} (${Math.round(Math.hypot(c.x - SPAWN.x, c.z - SPAWN.z))} m out)`).join('; ')}`);
+  expect(sites.length >= 3, 'fewer than three campsites');
+  expect(sites.every(c => !C.campable(c.x, c.z) && !C.campable(...C.tentSpot(c)) && !blocked(c.x, c.z, 0) && !blocked(...C.tentSpot(c), 0)), 'a campsite or its tent spot is not flat, clear, dry ground');
+  expect(sites.every((c, i) => sites.every((d, j) => i === j || Math.hypot(c.x - d.x, c.z - d.z) >= 400)) && new Set(sites.map(c => c.key)).size === sites.length, 'two campsites are too close, or share a key');
+  expect(sites.every(c => PATHS.some(p => { for (let j = 0; j < p.pts.length; j += 2) if (Math.hypot(p.pts[j] - c.x, p.pts[j + 1] - c.z) < 60) return true; return false; })), 'a campsite is not within 60 m of a path');
+  expect(C.campable(SPAWN.x, SPAWN.z) !== '', 'you can camp in town');
+  const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
+  const bags = P.cargo.filter(q => q.type === 'bikepacking');
+  expect(C.packed(s, 1) !== '' && C.packed(s, 3) === '' && bags.every(b => C.packed(s, b.carry) === '') && C.packed({ ...s, camp: { ...s.camp, left: true } }, 6) !== '', 'the camp kit does not take the bags\' room');
+  expect(C.sleepy(22, true) && C.sleepy(2, true) && !C.sleepy(15, true) && C.sleepy(15, false) && Math.abs(C.nightLength(22) - 8.5) < 1e-9 && Math.abs(C.nightLength(1) - 5.5) < 1e-9, 'bed time or the length of the night is wrong');
+  const rest = (shelter, rain) => C.sleep({ ...s, camp: { ...s.camp, nights: 1, sites: [] } }, { shelter, fire: false, rain, site: null }).rest;
+  const night = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] }), again = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] });
+  console.log(`  a night: tent ${rest("tent", false).toFixed(2)}/${rest("tent", true).toFixed(2)} dry/rain, tarp ${rest("tarp", false).toFixed(2)}/${rest("tarp", true).toFixed(2)}, bivy ${rest("bivy", false).toFixed(2)}/${rest("bivy", true).toFixed(2)}; first night at a site pays ${night.pay}, the next ${again.pay}`);
+  expect(rest('tent', true) > rest('tarp', true) && rest('tent', true) > rest('bivy', true) && night.pay === C.SITE_PAY + C.FIRST_NIGHT_PAY && again.pay === 0 && s.camp.nights === 2 && s.buzz === 0 && s.rested > 0, 'a night\'s sleep is scored wrong');
+}
+
 // Frame papers (provenance.js): every frame, many saves. Owners in order, inside the frame's years; no event outside the
 // years it ran or the frame it suits; grail stories only on grails; none before you for a frame bought new; the photo wall
 // keeps its last WALL photos.
@@ -1702,7 +1737,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 // A save file: what one browser exports, another reads back the same, and bad files are refused.
 {
   const { exportSaves, readSaveFile, importSaves } = await import('./src/saves.js');
-  const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; } });
+  const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } });
   const a = store({ 'altbike.save?x': JSON.stringify({ build: { frame: 'f' }, owned: {}, caps: 7, found: [1, 2], odo: 3200 }),
     'altbike.save.paradise?x': JSON.stringify({ build: {}, owned: {}, caps: 2 }), 'altbike.save': '{"build":{},"owned":{},"caps":99}', 'altbike.rigs': '{"Mine":{}}' });
   const text = JSON.stringify(exportSaves(a, '?x')), read = readSaveFile(text), b = store({ 'altbike.save.ridgegap': '{"build":{},"owned":{},"caps":5}' });
@@ -1711,6 +1746,97 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nA save file: ${Object.keys(read.saves).join(', ')} exported; ${read.summary[0]}; ${refused.length} of 4 bad files refused.`);
   expect(JSON.parse(b.m['altbike.save']).caps === 7 && JSON.parse(b.m['altbike.save.paradise']).caps === 2 && JSON.parse(b.m['altbike.save.ridgegap']).caps === 5
     && b.m['altbike.rigs'] === '{"Mine":{}}' && !('ridgegap' in read.saves) && refused.length === 4, 'a save file does not carry progress across, or a bad one is let in');
+}
+
+// One bike across every map: old saves (a bike on each map) become one rider the first time, which then rides from map to
+// map while each map keeps what was found on it. And the train stop on this map is somewhere a bike can get to.
+{
+  const { loadSaves, writeSaves } = await import('./src/saves.js');
+  const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } });
+  const st = store({
+    'altbike.save?t': JSON.stringify({ build: { frame: 'a' }, owned: { frame: { a: 0.9, b: 0.2 } }, caps: 7, found: [1, 2], odo: 5000, garage: [{ name: 'One' }], gear: { discs: ['aviar', 'buzzz'], slings: ['fork'], disc: 'buzzz', lost: [0] } }),
+    'altbike.save.paradise?t': JSON.stringify({ build: { frame: 'b' }, owned: { frame: { b: 0.8 } }, caps: 3, found: [9], odo: 1000, garage: [{ name: 'Two' }], gear: { discs: ['aviar'], slings: ['fork', 'b52'], disc: 'aviar', lost: [] } }),
+  });
+  const p = loadSaves(st, 'paradise', '?t');
+  p.caps += 1; p.found.push(10);
+  writeSaves(st, 'paradise', p, '?t');
+  const f = loadSaves(st, 'fells', '?t'), pm = JSON.parse(st.m['altbike.save.paradise?t']);
+  console.log(`\nOne bike on every map: old saves merged into ${p.caps - 1} caps, frames ${Object.keys(p.owned.frame).join(' and ')}, ${p.garage.length} bikes in the garage, riding frame ${p.build.frame}; on to the Fells with ${f.caps} caps and its own ${f.found.length} stashes found.`);
+  expect(p.caps === 11 && p.owned.frame.a === 0.9 && p.owned.frame.b === 0.8 && p.build.frame === 'a' && p.garage.length === 2 && p.odo === 6000
+    && p.gear.discs.length === 2 && p.gear.slings.includes('b52') && p.gear.lost.length === 0 && String(p.found) === '9,10'
+    && !('build' in pm) && !('caps' in pm) && String(pm.found) === '9,10' && f.caps === 11 && String(f.found) === '1,2' && String(f.gear.lost) === '0' && f.build.frame === 'a',
+    'the bike, parts and caps are not carried from map to map, or a map loses what was found on it');
+  // A save file carries the rider too, and an old file (a bike on each map) has the rider put together again from it.
+  const { exportSaves, readSaveFile, importSaves } = await import('./src/saves.js');
+  const two = store({ 'altbike.rider': '{"build":{},"owned":{},"caps":99}' }), one = store({ 'altbike.rider': '{"build":{},"owned":{},"caps":99}' });
+  importSaves(two, readSaveFile(JSON.stringify(exportSaves(st, '?t'))), '');
+  importSaves(one, readSaveFile(JSON.stringify({ game: 'altbike', version: 1, saves: { fells: { build: {}, owned: {}, caps: 4 } } })), '');
+  expect(JSON.parse(two.m['altbike.rider']).caps === 11 && !one.m['altbike.rider'] && loadSaves(one, 'fells').caps === 4, 'a save file loses the rider, or an old one keeps the bike it replaced');
+  const { STATION } = await import('./src/venues.js');
+  const back = STATION?.arrive;
+  const far = STATION ? Math.hypot(STATION.x - SPAWN.x, STATION.z - SPAWN.z) : Infinity, path = STATION ? world.nearestPath(STATION.x, STATION.z)[0] : Infinity;
+  console.log(`The train: ${STATION ? `${STATION.name}, ${Math.round(far)} m from the start, ${path.toFixed(0)} m from a path` : 'no station'}.`);
+  expect(STATION && far < 250 && path < 20 && [[STATION.x, STATION.z], back].every(([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water'), 'the train station is missing, far from town or a path, or where a bike cannot stand');
+}
+
+// Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): deadfall stops a bike ridden into it, but can be walked over,
+// and once sawn out the trail rides straight through; an armoured mud hole is stone where the tread was; a dug jump gives air
+// and has no tree, cap or stash in its footprint. None is on a sprint's timed stretch. A job pays once and stays done
+// through a save. (Last in this file: it changes the world.)
+{
+  const tw = await import('./src/trailwork.js');
+  const { DEADFALL, MUD, DIGS, clearDeadfall, armourMud, digJump } = world;
+  const nearSprint = (x, z, r) => SEGMENTS.some(s => { for (let i = 0; i < s.pts.length; i += 2) if (Math.hypot(s.pts[i] - x, s.pts[i + 1] - z) < r) return true; return false; });
+  expect(DEADFALL.length >= 6 && MUD.length >= 8 && DIGS.length >= 3, `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
+  for (const j of [...DEADFALL, ...MUD, ...DIGS]) expect(!nearSprint(j.x, j.z, 8), `trail work on a sprint at ${j.x.toFixed(0)}, ${j.z.toFixed(0)}`);
+  // From `back` metres back along the trail: how far past the trunk's line the bike ends (negative: still in front of it).
+  const across = (d, speed, input, seconds, back = 8) => {
+    const ax = Math.sin(d.along), az = Math.cos(d.along), b = createBike(d.x - ax * back, d.z - az * back, d.along, world);
+    const past = () => -((b.x - d.x) * Math.cos(d.angle) - (b.z - d.z) * Math.sin(d.angle)) * Math.sign(-ax * Math.cos(d.angle) + az * Math.sin(d.angle));
+    b.vx = ax * speed; b.vz = az * speed;
+    run(b, input, seconds, world);
+    return past();
+  };
+  const stopped = DEADFALL.filter(d => across(d, 7, { pedal: 1, brake: 0, steer: 0 }, 3) < 0).length;
+  const walked = DEADFALL.filter(d => across(d, 0, { pedal: 0, brake: 0, steer: 0, walk: 1 }, 6, 3) > 1.5).length;
+  DEADFALL.forEach((d, i) => clearDeadfall(i));
+  const through = DEADFALL.filter(d => across(d, 7, { pedal: 1, brake: 0, steer: 0 }, 3) > 4).length;
+  console.log(`\nTrail work: ${DEADFALL.length} deadfall (${stopped} stop a bike at 25 km/h, ${walked} walked over, ${through} ridden through once sawn), ${MUD.length} mud holes, ${DIGS.length} jump spots`);
+  expect(stopped === DEADFALL.length && walked === DEADFALL.length && through === DEADFALL.length, 'deadfall does not behave: it should stop a bike, be walked over, and be ridden through once sawn');
+  let tread = 0, stone = 0;
+  MUD.forEach((m, i) => {
+    const was = m.cells.filter(([, w]) => w).length;
+    armourMud(i);
+    tread += was;
+    stone += m.cells.filter(([c, w]) => w && surfaceAt(((c % (4 * HALF)) / 2 - HALF + 0.25), Math.floor(c / (4 * HALF)) / 2 - HALF + 0.25) === 'rock').length;
+  });
+  expect(stone === tread && tread > 0, `armoured mud holes are not stone where the trail was (${stone} of ${tread} cells)`);
+  const footprint = d => { const fx = Math.sin(d.angle), fz = Math.cos(d.angle); return (x, z) => Math.abs((x - d.x) * fx + (z - d.z) * fz) < d.len / 2 + 0.5 && Math.abs((x - d.x) * fz - (z - d.z) * fx) < 2.8 * d.wide; };
+  const airs = DIGS.map((d, i) => {
+    const inside = footprint(d);
+    expect(!TREES.some(([x, z]) => inside(x, z)) && !CAPS.some(([x, z]) => inside(x, z)) && !STASHES.some(s => inside(s.x, s.z)), `something stands where the jump on ${d.trail || 'a trail'} would be dug`);
+    const before = height(d.x, d.z);
+    digJump(i);
+    expect(Math.abs(height(d.x, d.z) - before - d.h) < 0.05, `the jump on ${d.trail || 'a trail'} did not rise when dug`);
+    const fx = Math.sin(d.angle), fz = Math.cos(d.angle), b = createBike(d.x - fx * (d.len / 2 + 14), d.z - fz * (d.len / 2 + 14), d.angle, world);
+    b.vx = fx * 7; b.vz = fz * 7;
+    let air = 0, longest = 0;
+    for (let t = 0; t < 6 && (b.x - d.x) * fx + (b.z - d.z) * fz < d.len / 2 + 6; t += DT) {
+      stepBike(b, { pedal: kmh(b) < 30 ? 1 : 0, brake: 0, steer: 0 }, DT, world);
+      air = b.grounded ? 0 : air + DT; longest = Math.max(longest, air);
+    }
+    return longest;
+  });
+  console.log(`Dug jumps, rolled in at 25 km/h and pedalled up to 30 from the top of the run-in: ${airs.map(a => a.toFixed(2) + ' s').join(', ')} in the air`);
+  expect(airs.every(a => a > 0.25), 'a dug jump gives no air');
+  // The rules: each job is found where it is, pays once, and a save brings it back.
+  const st = {};
+  const j = tw.jobHere(st, DEADFALL[0].x, DEADFALL[0].z);
+  const pay1 = j && tw.finishJob(st, j), pay2 = j && tw.finishJob(st, j);
+  const bought = tw.buyTool(Object.assign(st, { caps: 20 }), 'saw') && !tw.buyTool(st, 'saw') && st.caps === 20 - tw.TOOLS.saw.price;
+  expect(j?.kind === 'deadfall' && pay1 === tw.JOBS.deadfall.pay && pay2 === 0 && !tw.jobHere(st, DEADFALL[0].x, DEADFALL[0].z) && tw.hasTool(st, 'deadfall') && !tw.hasTool(st, 'dig') && bought,
+    'trail work rules: a job should be found, pay once, and a tool be bought once');
+  expect(JSON.parse(JSON.stringify(st)).trail.cleared[0] === 0, 'trail work is not kept in the save');
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, 12).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
