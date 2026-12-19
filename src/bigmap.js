@@ -1,5 +1,7 @@
 // The full map: the whole world north-up, opened with M. Click a marker to travel to it, click
 // elsewhere to drop a waypoint, and point at a trail to see its name. On a controller a cursor does the pointing.
+// It zooms (Finn, 2026-12-19: "add zoom on the map"): the mouse wheel or + and - zoom about the pointer, dragging pans,
+// and on a controller R2 and L2 zoom about the cursor, the view following the cursor to the edges.
 import * as world from './world.js';
 
 // map is the minimap's picture of the world (one pixel per metre). onClick is called with the
@@ -10,32 +12,72 @@ export function createBigMap(map, onClick) {
   el.innerHTML = '<canvas></canvas><p></p><small></small>';
   const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), help = el.querySelector('small'), ctx = canvas.getContext('2d');
   let open = false, size = 0, hover = '';
+  // What is in view: its middle in world metres, and the zoom (1 is the whole world, up to 8 times closer).
+  const view = { x: 0, z: 0, zoom: 1 }, MOST = 8;
+  let seen = view;                                    // the bike, as last drawn: + and - zoom about it
+  const span = () => world.HALF / view.zoom;          // half the width of the view, in metres
+  const hold = () => {                                // keep the view on the world
+    const m = world.HALF - span();
+    view.x = Math.max(-m, Math.min(m, view.x)); view.z = Math.max(-m, Math.min(m, view.z));
+  };
+  // Zoom by a factor, keeping the world point p where it is on screen.
+  function zoomBy(f, p = view) {
+    const before = view.zoom;
+    view.zoom = Math.max(1, Math.min(MOST, view.zoom * f));
+    const r = before / view.zoom;
+    view.x = p.x + (view.x - p.x) * r; view.z = p.z + (view.z - p.z) * r;
+    hold();
+  }
 
   // Where on the world a mouse event points.
   const at = e => {
     const box = canvas.getBoundingClientRect();
-    return { x: (e.clientX - box.left) / box.width * 2 * world.HALF - world.HALF, z: (e.clientY - box.top) / box.height * 2 * world.HALF - world.HALF };
+    return { x: view.x + ((e.clientX - box.left) / box.width * 2 - 1) * span(), z: view.z + ((e.clientY - box.top) / box.height * 2 - 1) * span() };
   };
-  canvas.addEventListener('click', e => onClick(at(e)));
+  let drag = null;                                    // a press that moves more than a few pixels pans instead of clicking
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerup', () => { setTimeout(() => { drag = null; }); });
+  canvas.addEventListener('click', e => { if (!drag?.moved) onClick(at(e)); });
   canvas.addEventListener('pointermove', e => {
+    if (drag && (drag.moved || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6)) {
+      const per = 2 * span() / canvas.getBoundingClientRect().width;
+      view.x -= (e.clientX - drag.x) * per; view.z -= (e.clientY - drag.y) * per;
+      hold();
+      drag = { x: e.clientX, y: e.clientY, moved: true };
+    }
     const p = at(e);
     hover = world.trailAt(p.x, p.z, 25);
   });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0025), at(e)); }, { passive: false });
 
   return {
     isOpen: () => open,
-    open() { open = true; el.hidden = false; },
+    open(bike) {                                      // opens on the bike, at the zoom it was left at
+      open = true; el.hidden = false;
+      if (bike) { view.x = bike.x; view.z = bike.z; hold(); }
+    },
+    zoom(step, about = seen) { zoomBy(step > 0 ? 1.5 : 1 / 1.5, about); },   // a step in (1) or out (-1), about a world point, or the bike
     close() { open = false; el.hidden = true; },
     draw(bike, marks, waypoint, summary, cursor) {
+      seen = bike;
       const css = Math.min(innerWidth - 32, innerHeight - 110), px = Math.round(css * Math.min(devicePixelRatio, 2));
       if (px !== size) { size = canvas.width = canvas.height = px; canvas.style.width = canvas.style.height = css + 'px'; }
-      const k = px / (2 * world.HALF), dot = px / 110;        // pixels per metre; the size of a marker
+      // The controller's cursor pulls the view along once it nears an edge.
+      if (cursor && view.zoom > 1) {
+        const room = span() * 0.8;
+        view.x += Math.max(0, Math.abs(cursor.x - view.x) - room) * Math.sign(cursor.x - view.x);
+        view.z += Math.max(0, Math.abs(cursor.z - view.z) - room) * Math.sign(cursor.z - view.z);
+        hold();
+      }
+      const k = px / (2 * span()), dot = px / 110, left = view.x - span(), top = view.z - span();   // pixels per metre; the size of a marker
+      const per = map.width / (2 * world.HALF);         // the map picture's pixels per metre
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(map, 0, 0, px, px);
+      ctx.imageSmoothingEnabled = view.zoom < 3;        // close in, the map's pixels stay crisp
+      ctx.drawImage(map, (left + world.HALF) * per, (top + world.HALF) * per, 2 * span() * per, 2 * span() * per, 0, 0, px, px);
       ctx.font = `600 ${Math.round(px / 62)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`;
       ctx.lineWidth = dot / 4;
       for (const m of marks) {
-        const x = (m.x + world.HALF) * k, y = (m.z + world.HALF) * k;
+        const x = (m.x - left) * k, y = (m.z - top) * k;
         ctx.beginPath();
         ctx.arc(x, y, m.icon ? dot * 1.9 : dot, 0, 6.283);
         ctx.fillStyle = m.icon ? '#fff' : m.color; ctx.strokeStyle = m.icon ? m.color : '#fff';
@@ -58,7 +100,7 @@ export function createBigMap(map, onClick) {
           ctx.lineWidth = dot / 4;
         }
       }
-      ctx.translate((bike.x + world.HALF) * k, (bike.z + world.HALF) * k);   // the bike: an arrow pointing where it faces
+      ctx.translate((bike.x - left) * k, (bike.z - top) * k);   // the bike: an arrow pointing where it faces
       ctx.rotate(Math.PI - bike.heading);
       ctx.beginPath();
       ctx.moveTo(0, -dot * 2.2); ctx.lineTo(dot * 1.5, dot * 1.7); ctx.lineTo(0, dot * 0.8); ctx.lineTo(-dot * 1.5, dot * 1.7);
@@ -77,7 +119,7 @@ export function createBigMap(map, onClick) {
       }
       ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
       if (cursor) {                           // the controller's cursor: a ring with a cross through it
-        const x = (cursor.x + world.HALF) * k, y = (cursor.z + world.HALF) * k;
+        const x = (cursor.x - left) * k, y = (cursor.z - top) * k;
         ctx.lineWidth = dot / 2.5;
         for (const [color, w] of [['#1d1d1f', 1.8], ['#fff', 1]]) {
           ctx.strokeStyle = color; ctx.lineWidth = dot / 2.5 * w;
@@ -89,8 +131,9 @@ export function createBigMap(map, onClick) {
         }
       }
       caption.textContent = [cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover, cursor?.label, summary].filter(Boolean).join(' · ');
-      help.textContent = cursor ? 'Left stick or d-pad moves the cursor · L1 R1 jump between places · Cross travels or sets a waypoint · Circle closes'
-        : 'Click a marker to travel there · click anywhere else to set a waypoint, and again to clear it · M or Esc to close';
+      help.textContent = (cursor ? 'Left stick or d-pad moves the cursor · R2 L2 zoom · L1 R1 jump between places · Cross travels or sets a waypoint · Circle closes'
+        : 'Click a marker to travel there · click anywhere else to set a waypoint, and again to clear it · wheel or + − zooms, drag pans · M or Esc to close')
+        + (view.zoom > 1.01 ? ` · ${view.zoom.toFixed(1)}×` : '');
     },
   };
 }
