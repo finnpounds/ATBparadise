@@ -817,6 +817,16 @@ console.log('\nRiding moves on flat pavement:');
   expect(Math.abs(fh + hy) < 0.5, 'a forehand is not the mirror of a backhand');
   expect(head < calm, 'a headwind does not turn a disc over');
   expect(softD > 1 && fl > 1 && calm < -5 && Math.abs(softL) < 2, 'the overstable driver does not fade, or the understable one does not turn over only when thrown hard');
+  // Each disc's flat full throw has the shape of its flight chart (2026-12-18, "refine disc golf more"): it slows
+  // by about a third, so an understable fairway turns right and comes back (an S), a disc with no turn never goes
+  // right, more fade hooks further left at the end (Zone past Aviar, Roc3 past Buzzz), and the Destroyer hooks hard.
+  const shape = g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); let right = 0, v0 = Math.hypot(p.vx, p.vz), v1 = v0; fly(p, flat, q => { right = Math.min(right, q.x); if (!q.slide) v1 = Math.hypot(q.vx, q.vz); }); return { right: -right, end: p.x, slow: 1 - v1 / v0 }; };
+  const S = Object.fromEntries(Object.keys(DISCS).map(k => [k, shape(DISCS[k])]));
+  console.log(`  flight shapes (flat, full power, backhand): ${Object.entries(S).map(([k, s]) => `${DISCS[k].name.split(' ').pop()} ${s.right >= 0.5 ? `${s.right.toFixed(0)} m right then ` : ''}ends ${Math.abs(s.end).toFixed(1)} m ${s.end >= 0 ? 'left' : 'right'}`).join(', ')}; slows by ${Math.round(Math.min(...Object.values(S).map(s => s.slow)) * 100)}-${Math.round(Math.max(...Object.values(S).map(s => s.slow)) * 100)}%`);
+  expect(S.leopard.right > 4 && S.leopard.end > -S.leopard.right + 0.5, 'the Leopard does not turn and come back');
+  expect(['aviar', 'zone', 'roc3', 'destroyer'].every(k => S[k].right < 0.5 && S[k].end > 1), 'a disc with no turn goes right, or does not finish left');
+  expect(S.zone.end > S.aviar.end && S.roc3.end > S.buzzz.end && S.destroyer.end > 10, 'more fade does not hook further');
+  expect(Object.values(S).every(s => s.slow > 0.2), 'a disc does not slow down enough to fade');
   const at = (vx, vz, x, z, y = 1.05) => ({ x, y, z, vx, vy: 0, vz, bank: 0 });
   const putt = at(0, 5, 0, 0), wide = at(0, 20, 0.25, 0), clip = at(0, 11, 0.22, 0);
   const caught = [basket(putt, [0, 1.05, -0.04], 0, 0, 0), basket(wide, [0.25, 1.05, -0.1], 0, 0, 0), basket(clip, [0.22, 1.05, -0.05], 0, 0, 0)];

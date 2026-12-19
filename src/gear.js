@@ -2,16 +2,16 @@
 // Discs carry their real flight numbers (speed / glide / turn / fade, as printed on the disc), and
 // those are what the game flies (throws.js says how each number moves the disc). The stock putter, an
 // Aviar, is the disc the course was tuned with. Slingshots: speed scales the stone's speed, spread is how far a shot can
-// wander off the aim (radians, either way). Real names, as text only.
+// wander off the aim (radians, either way). Real names, as text only. A disc's colour is only how it looks.
 export const DISCS = {
-  aviar: { name: 'Innova Aviar', kind: 'putter', flight: '2 / 3 / 0 / 1' },
-  buzzz: { name: 'Discraft Buzzz', kind: 'midrange', flight: '5 / 4 / -1 / 1' },
-  leopard: { name: 'Innova Leopard', kind: 'fairway driver', flight: '6 / 5 / -2 / 1', price: 12 },
-  destroyer: { name: 'Innova Destroyer', kind: 'distance driver', flight: '12 / 5 / -1 / 3', price: 25 },
+  aviar: { name: 'Innova Aviar', kind: 'putter', flight: '2 / 3 / 0 / 1', color: 0xf2c531 },
+  buzzz: { name: 'Discraft Buzzz', kind: 'midrange', flight: '5 / 4 / -1 / 1', color: 0xe0399a },
+  leopard: { name: 'Innova Leopard', kind: 'fairway driver', flight: '6 / 5 / -2 / 1', price: 12, color: 0x22b8cf },
+  destroyer: { name: 'Innova Destroyer', kind: 'distance driver', flight: '12 / 5 / -1 / 3', price: 25, color: 0xf0612a },
   // Found only, lying in the woods (world.js finds): never sold.
-  zone: { name: 'Discraft Zone', kind: 'putter', flight: '4 / 3 / 0 / 3', found: true },
-  roc3: { name: 'Innova Roc3', kind: 'midrange', flight: '5 / 4 / 0 / 3', found: true },
-  river: { name: 'Latitude 64 River', kind: 'fairway driver', flight: '7 / 7 / -1 / 1', found: true },
+  zone: { name: 'Discraft Zone', kind: 'putter', flight: '4 / 3 / 0 / 3', found: true, color: 0xeeeeea },
+  roc3: { name: 'Innova Roc3', kind: 'midrange', flight: '5 / 4 / 0 / 3', found: true, color: 0x8b5cf6 },
+  river: { name: 'Latitude 64 River', kind: 'fairway driver', flight: '7 / 7 / -1 / 1', found: true, color: 0x84cc16 },
 };
 // Slingshots and BB guns ("slings" in the save, since slingshots came first). Each has a type, which says how it
 // shoots on the range:

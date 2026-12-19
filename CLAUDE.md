@@ -293,13 +293,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   760 are sold with the other gear.
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
-  fade rolls it hyzer as it slows; airspeed, so wind changes both) and a skid on landing. A throw: aim, aim up/down (W S, stick,
+  fade rolls it hyzer as it slows or comes down; airspeed, so wind changes both) and a skid on landing. Drag slows a disc by a
+  third or more, so each one's flat full throw has its flight chart's shape (2026-12-18, "refine disc golf more": `AIR` in
+  throws.js was fitted to it, check.mjs checks it): an S for the Leopard, a hook for the Destroyer, a little finish left for an
+  Aviar; changing disc says the shape in words. Each disc has its own colour and a stamp that shows the spin; each new hole
+  opens with a flyover from the basket back to the tee, with its length and par (any input skips).
+  The aiming view (Finn, 2026-12-18: "a closer third person with a target, not ... the flight prediction line. make that a toggle")
+  is close over the shoulder with a gold target standing where the throw will land (for a putt, where it passes the basket); the
+  settings' "Disc golf flight line" box (`state.settings.discLine`, off by default) brings back the far view with the line and ring. A throw: aim, aim up/down (W S, stick,
   d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then the throw as in Disc Golf Valley (Finn, 2026-12-17):
   pull back (right stick down, or drag the mouse down) for power, tip it sideways to curve that way (adds up to 34° of hyzer or
   anhyzer), flick back to throw; easing the stick back, or dragging back to the start, puts it away. Space or Cross held still
   draws power, straight. A small random scatter grows with power. The throw pad (bottom left, 2026-12-18) draws the pull as a dot
   on a string, with quarter-power lines, a gold line at the chains power and the throw in words; a gold ring marks the landing and a
-  faint ring the 10 m circle. A gold line shows the flight in
+  faint ring the 10 m circle. With the line on, a gold line shows the flight in
   still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
   (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Wind is new each hole.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
