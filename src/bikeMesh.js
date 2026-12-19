@@ -419,6 +419,27 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     tube(g, m, 0.003, b, clamp.clone().add(pivot).add(v(0.06, 0.03, 0)), 5);                         // its cord up to the lamp
   }
 
+  // The kickstand: a leg (two for a double) on a pivot clamped to the left chain stay, folded back along the stay
+  // while riding and swung down when the bike is parked on it (setKickstand). It reaches the ground with the bike
+  // leaning a little to the left.
+  const ks = parts.kickstand, kick = [];
+  if (ks && ks.id !== 'none') {
+    const g = part('kickstand', bike), m = mat(ks.color ?? BLACK), at = along(bb, rear, ks.mount === 'rear' ? 0.8 : 0.12);
+    for (const s of ks.mount === 'double' ? [-1, 1] : [1]) {
+      const pv = new THREE.Group();
+      pv.position.copy(at).add(v(ks.mount === 'double' ? s * 0.03 : 0.035, -0.012, 0));
+      const len = pv.position.y + 0.03;
+      tube(pv, m, 0.008, v(0, 0, 0), v(0, -len, 0), 6);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.008, 0.05), m);
+      foot.position.set(0, -len, 0);
+      pv.add(foot);
+      tube(g, m, 0.014, at.clone().add(v(0.01, 0, -0.02)), at.clone().add(v(0.01, 0, 0.02)), 8);   // the clamp
+      pv.userData.s = s;
+      g.add(pv);
+      kick.push(pv);
+    }
+  }
+
   // Saddle and post.
   const top = V(L.saddle);
   const postTop = top.clone().add(v(0, -0.062, 0));
@@ -792,13 +813,18 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   let beam = null;
   const lenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
-  bike.userData = { L, k: rk, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, k: rk, slots, kick, kickMount: ks?.mount, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 
 // Put the bike where the physics says it is and animate wheels, cranks and the rider.
 export function poseBike(bike, b, pedalling, dt) {
   const u = bike.userData, L = u.L;
+  // The kickstand: down while the bike is parked on it (b.onStand), folded back along the chain stay otherwise.
+  for (const pv of u.kick || []) {
+    if (b.onStand) pv.rotation.set(0.08, 0, u.kickMount === 'double' ? pv.userData.s * 0.22 : 0.3);
+    else pv.rotation.set(Math.PI / 2 + 0.15, 0, 0);
+  }
   // A wheelie tips the bike back about the rear tyre's contact patch, not its middle; a stoppie
   // tips it forward about the front tyre's.
   const tip = b.wheelie - (b.nose || 0), pz = tip >= 0 ? L.rear[2] : L.front[2];

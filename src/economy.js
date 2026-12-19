@@ -12,7 +12,7 @@ export const LUBE_LASTS = 6000;     // metres one application of chain lube last
 // What a part costs new, in caps, by slot.
 const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 10,
   cassette: 9, frontMech: 7, levers: 7, pedals: 8, stem: 9, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3,
-  rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, light: 10 };
+  rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, light: 10, kickstand: 5 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6;
 export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
 // The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing, or the wheel size), truing the wheels.

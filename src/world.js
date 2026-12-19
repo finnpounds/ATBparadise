@@ -1498,3 +1498,26 @@ export function puddleAt(x, z) {
     }
   }
 }
+
+// ---- Kickstands (2026-12-19): three lost in the woods on each map, just off the trails. Appended after every other
+// stash, with their own dice, so nothing before them moves. ----
+{
+  let seed7 = 8200 + Object.keys(MAPS).indexOf(MAP_ID) * 61;
+  const dice = () => {
+    let t = seed7 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4), stands = PARTS.kickstand.filter(p => p.id !== 'none');
+  for (let k = 0; k < 3; k++) {
+    for (let tries = 0; tries < 400; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 5 + dice() * 6;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
+      STASHES.push({ x, z, slot: 'kickstand', id: stands[(k + Object.keys(MAPS).indexOf(MAP_ID)) % stands.length].id, condition: Math.round((0.5 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
+      break;
+    }
+  }
+}
