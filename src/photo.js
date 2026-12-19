@@ -271,13 +271,16 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
 
   // ---- The camera: on foot, first person, the world going on ----
   const camOf = () => { const own = camerasOf(state); return CAMERAS[own.includes(state.gear.cam) ? state.gear.cam : own.at(-1)]; };
-  function takeCamera() {
+  // The camera, from where you stand on foot (at: { x, z, yaw }); back() is told where you put it away.
+  let backTo = null;
+  function takeCamera(at, back) {
     if (Math.hypot(bike.vx, bike.vz) > 1) { toast('Stop first to get the camera out.'); return false; }
     Object.assign(bike, { vx: 0, vz: 0, vy: 0 });
     setRider(false);
-    const side = bike.heading - Math.PI / 2, x = bike.x + Math.sin(side) * 1.2 - Math.sin(bike.heading) * 1.5, z = bike.z + Math.cos(side) * 1.2 - Math.cos(bike.heading) * 1.5;
+    const side = bike.heading - Math.PI / 2, x = at?.x ?? bike.x + Math.sin(side) * 1.2 - Math.sin(bike.heading) * 1.5, z = at?.z ?? bike.z + Math.cos(side) * 1.2 - Math.cos(bike.heading) * 1.5;
     const c = camOf();
-    mode = { kind: 'camera', x, z, yaw: bike.heading + 0.5, pitch: -0.12, mm: c.mm[0], laid: false, steps: 0 };
+    backTo = back ?? null;
+    mode = { kind: 'camera', x, z, yaw: at?.yaw ?? bike.heading + 0.5, pitch: -0.12, mm: c.mm[0], laid: false, steps: 0 };
     toast(`The ${c.name}: ${c.kind}. Frame a shot and take it.`, 4);
     enterCamera();
     return true;
@@ -308,7 +311,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), mag = Math.min(1, Math.hypot(I.mx, I.mz)), s = WALK * dt;
     if (mag > 0.05) {
       const nx = m.x + (fx * I.mz - fz * I.mx) / Math.max(1, Math.hypot(I.mx, I.mz)) * s, nz = m.z + (fz * I.mz + fx * I.mx) / Math.max(1, Math.hypot(I.mx, I.mz)) * s;
-      const tooFar = Math.hypot(nx - bike.x, nz - bike.z) > 120;
+      const tooFar = Math.hypot(nx - bike.x, nz - bike.z) > 150;
       if (!tooFar && !world.blocked(nx, nz) && world.surfaceAt(nx, nz) !== 'water') { m.x = nx; m.z = nz; m.steps += s * mag; }
       else if (tooFar && !m.warned) { toast('That is far enough from the bike.', 2); m.warned = true; }
     }
@@ -318,7 +321,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     camera.fov = fovFor(m.mm);
     camera.updateProjectionMatrix();
     camera.lookAt(m.x + fx * Math.cos(m.pitch), y + Math.sin(m.pitch), m.z + fz * Math.cos(m.pitch));
-    if (I.hit.square) { m.laid = !m.laid; putBike(); toast(m.laid ? 'Laid the bike down, drive side up.' : 'Stood the bike up.', 1.5); }
+    if (I.hit.square && !backTo) { m.laid = !m.laid; putBike(); toast(m.laid ? 'Laid the bike down, drive side up.' : 'Stood the bike up.', 1.5); }
     // The viewfinder: the film's frame, the lens, and what would be in the picture.
     const r = filmRect();
     Object.assign(frameEl.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
@@ -327,7 +330,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     titleEl.textContent = `${c.name} · ${Math.round(m.mm)} mm${document.pointerLockElement || I.pad ? '' : ' · click the view to look with the mouse'}`;
     const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'left stick', 'right stick'] : ['Space', 'Esc', 'L', 'C', 'Z X or wheel', 'W A S D', 'mouse or arrows'];
     bar.innerHTML = `<b>${g[5]}</b> walk · <b>${g[6]}</b> look${c.mm.length > 1 ? ` · <b>${g[4]}</b> zoom` : ''} · <b>${g[0]}</b> take the picture`
-      + `<br><b>${g[2]}</b> ${m.laid ? 'stand the bike up' : 'lay the bike down'} · <b>${g[3]}</b> album · <b>${g[1]}</b> back on the bike`;
+      + `<br>${backTo ? '' : `<b>${g[2]}</b> ${m.laid ? 'stand the bike up' : 'lay the bike down'} · `}<b>${g[3]}</b> album · <b>${g[1]}</b> ${backTo ? 'put the camera away' : 'back on the bike'}`;
     if (I.hit.shoot) return shoot({ look: c.look, crop: r, kind: 'camera', seen, camera: c });
     if (I.hit.triangle || I.hit.down) return openAlbum();
     if (I.hit.back) stopAll();
@@ -546,7 +549,9 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     albumEl.hidden = true;
     camera.fov = 58;
     camera.updateProjectionMatrix();
-    if (was?.kind === 'camera' || was?.back?.kind === 'camera' || was?.from?.kind === 'camera') setRider(true);
+    const cam = [was, was?.back, was?.from].find(m => m?.kind === 'camera');
+    if (cam && backTo) { const f = backTo; backTo = null; f({ x: cam.x, z: cam.z, yaw: cam.yaw }); }   // back on foot, where you put it away
+    else if (cam) setRider(true);
     poseBike(mesh(), bike, false, 0.02);
     lightAt(bike.x, bike.y, bike.z);
     live.sky?.();
@@ -563,10 +568,10 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       if (hung !== wallNow) { wallNow = hung; hangWall(); }
     },
     cut: () => replay.cut(),
-    // P or L3 while riding: photo mode, the world stopped where it is.
+    // P on foot, or the bag: photo mode, the world stopped where it is.
     photo: () => { if (!mode) startPhoto(null); },
     replay: () => { if (!mode) startReplay(); },
-    camera: () => !mode && takeCamera(),
+    camera: (at, back) => !mode && takeCamera(at, back),
     album: () => { if (!mode) openAlbum(); },
     // A key pressed while one of these is open (the game passes them all here then).
     key(e) {

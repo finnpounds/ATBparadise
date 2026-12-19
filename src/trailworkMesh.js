@@ -117,9 +117,9 @@ export function createTrailWorkMesh({ scene, state, retile }) {
     // Jobs not yet done, for both maps. Mud holes are only dots, there are so many.
     marks(full) {
       const out = [];
-      DEADFALL.forEach((d, i) => { if (!isDone(state, 'deadfall', i)) out.push({ x: d.x, z: d.z, color: '#78716c', icon: JOBS.deadfall.icon, label: full && `Deadfall across ${d.trail || 'the trail'}: saw it out (+${JOBS.deadfall.pay} caps)` }); });
-      DIGS.forEach((d, i) => { if (!isDone(state, 'dig', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.dig.icon, label: full && `Flagged for a jump on ${d.trail || 'the trail'}: dig it (+${JOBS.dig.pay} caps)` }); });
-      MUD.forEach((m, i) => { if (!isDone(state, 'mud', i)) out.push({ x: m.x, z: m.z, color: '#6b4f33', label: full && '' }); });
+      DEADFALL.forEach((d, i) => { if (!isDone(state, 'deadfall', i)) out.push({ x: d.x, z: d.z, color: '#78716c', icon: JOBS.deadfall.icon, kind: 'work', label: full && `Deadfall across ${d.trail || 'the trail'}: saw it out (+${JOBS.deadfall.pay} caps)` }); });
+      DIGS.forEach((d, i) => { if (!isDone(state, 'dig', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.dig.icon, kind: 'work', label: full && `Flagged for a jump on ${d.trail || 'the trail'}: dig it (+${JOBS.dig.pay} caps)` }); });
+      MUD.forEach((m, i) => { if (!isDone(state, 'mud', i)) out.push({ x: m.x, z: m.z, color: '#6b4f33', kind: 'work', label: full && 'Mud hole: armour it with stone' }); });
       return out;
     },
   };

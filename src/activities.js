@@ -34,7 +34,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, parkPose = () => {}, takeCamera }) {
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, parkPose = () => {}, takeCamera, photoMode }) {
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
   const put = (geo, color, x, y, z, parent = scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const ground = (x, z) => world.height(x, z);
@@ -2248,11 +2248,23 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(bagEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 18px', borderRadius: '14px',
     background: 'rgba(30,30,32,.93)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', width: 'min(560px, 90vw)', border: '2px solid #facc15', zIndex: 60 });
   document.body.append(bagEl);
+  // The camera from the bag: first person from where you stand (the walker hidden), and back on foot where you finish.
+  function cameraOut() {
+    me.visible = false;
+    const ok = takeCamera({ x: me.position.x, z: me.position.z, yaw: footCam }, at => {
+      me.visible = true;
+      if (mode?.kind !== 'foot') return;
+      if (at) { me.position.set(at.x, ground(at.x, at.z), at.z); me.rotation.y = footCam = at.yaw; }
+      mode.wait = 0.3;
+    });
+    if (!ok) me.visible = true;
+  }
   function bagItems() {
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
     return [
       hasKit(state) && { icon: '⛺', name: 'Make camp', note: packed(state, carry()) || campSpot().why || `${siteAt(bike.x, bike.z, 14)?.name ?? 'Here, by the bike'}: pitch the ${SHELTERS[camp(state).shelter].name}, light a fire, sleep till morning`, go: !packed(state, carry()) && !campSpot().why && startCamp },
-      takeCamera && { icon: '📷', name: 'Camera', note: 'Photograph the animals: the bike stands where it was', go: () => { getOn(); takeCamera(); } },
+      takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', go: cameraOut },
+      photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
       { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
       { icon: '🍺', name: 'Beer', note: state.can > 0 ? `One open · ${state.beers} more in the bag` : state.beers > 0 ? `${state.beers} left · tricks pay double` : 'None: six-packs at any workshop', go: (state.can > 0 || state.beers > 0) && (() => startBreak('beer')) },
@@ -2377,6 +2389,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   return {
     busy: () => !!mode,
     // Off the bike on foot (H, or the action button stopped with nothing else here).
+    onFoot: () => mode?.kind === 'foot' && !mode.bag,
+    // Settings › Back to the bike: on it from wherever you walked to.
+    backToBike() { if (mode?.kind !== 'foot') return false; getOn(); return true; },
     hopOff() { if (mode || run || (speed() > 1 && !afootOk())) return false; hopDown(); return true; },
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
     home: startHome,               // the couch in your shed yard (main.js's home card)
@@ -2471,7 +2486,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (mode.kind === 'camp') { if (!mode.sleep) packUp(); return true; }   // asleep, you sleep on
       if (mode.kind === 'menu') { getOn(); return true; }
       if (mode.kind === 'foot' && mode.bag) { mode.bag = false; bagEl.style.display = 'none'; return true; }
-      if (mode.kind === 'foot') { getOn(); return true; }
+      if (mode.kind === 'foot') {                // only by the bike: walk back to it, or Settings › Back to the bike
+        if (toBike() < 2.2) { getOn(); return true; }
+        toast(`Walk back to the bike to get on: it's ${Math.ceil(toBike())} m off. Or Settings › Back to the bike.`, 3);
+        return false;
+      }
       if (mode.kind === 'fish') { if (!fishing.back()) { toast('Rod back on the bike.'); getOn(); } return true; }
       if (mode.kind === 'break') { const then = mode.then; getOn(); then?.(); return true; }   // what's left is kept for next time
       if (mode.kind === 'work') { mode.progress?.(mode.job, 0); toast(`Left it for now: ${mode.J.verb}, ${mode.J.strokes} strokes, starts over.`); getOn(); return true; }
@@ -2552,14 +2571,14 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Markers for the maps, and places to travel to.
     marks(full) {
       const out = [];
-      COURSES.forEach((c, i) => { const h = c.holes[0], best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; if (h && c.wild) out.push({ x: h.tee[0], z: h.tee[1], color: '#65a30d', icon: '🥏', label: full && `${c.name}: ${h.length.toFixed(0)} m, par ${c.par}${state.wild?.[c.key] ? ` · made${best ? `, best ${best}` : ''}` : ' · make par for a part'}` }); else if (h) out.push({ x: h.tee[0], z: h.tee[1], color: '#16a34a', icon: '🥏', label: full && `${courseName(i)}, ${c.holes.length} holes, par ${c.par}${best ? ` (best ${best})` : ''}` }); });
-      if (MINIGOLF) out.push({ x: MINIGOLF.x, z: MINIGOLF.z, color: '#0d9488', icon: '⛳', label: full && `Mini golf, ${GOLF.length} holes, par ${GOLF_PAR}${state.golfBest ? ` (best ${state.golfBest})` : ''}` });
-      if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', label: full && `Slingshot range: practice or biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
-      for (const r of WILD_RANGES) out.push({ x: r.mat[0], z: r.mat[1], color: '#b45309', icon: '🎯', label: full && `${r.name}: ${r.cans.length} targets, ${r.dist[0]} to ${r.dist[r.dist.length - 1]} m${state.wild?.[r.key] ? ' · cleaned' : ' · knock them all down for a part'}` });
-      if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', label: full && `Kendama by the water (${kendamaDone(state).length}/${TRICKS.length})` });
-      for (const t of TABLES) out.push({ x: t.x, z: t.z, color: '#7c3aed', icon: '🎲', label: full && `Dominoes with ${t.rival} at ${t.name}${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
-      for (const c of CAMPSITES) out.push({ x: c.x, z: c.z, color: '#a16207', icon: '⛺', label: full && `${c.name}${camp(state).sites.includes(c.key) ? ' · slept here' : ` · first night pays ${SITE_PAY} caps`}` });
-            if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, label: full && 'Flag' });
+      COURSES.forEach((c, i) => { const h = c.holes[0], best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; if (h && c.wild) out.push({ x: h.tee[0], z: h.tee[1], color: '#65a30d', icon: '🥏', kind: 'woods', label: full && `${c.name}: ${h.length.toFixed(0)} m, par ${c.par}${state.wild?.[c.key] ? ` · made${best ? `, best ${best}` : ''}` : ' · make par for a part'}` }); else if (h) out.push({ x: h.tee[0], z: h.tee[1], color: '#16a34a', icon: '🥏', kind: 'games', label: full && `${courseName(i)}, ${c.holes.length} holes, par ${c.par}${best ? ` (best ${best})` : ''}` }); });
+      if (MINIGOLF) out.push({ x: MINIGOLF.x, z: MINIGOLF.z, color: '#0d9488', icon: '⛳', kind: 'games', label: full && `Mini golf, ${GOLF.length} holes, par ${GOLF_PAR}${state.golfBest ? ` (best ${state.golfBest})` : ''}` });
+      if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', kind: 'games', label: full && `Slingshot range: practice or biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
+      for (const r of WILD_RANGES) out.push({ x: r.mat[0], z: r.mat[1], color: '#b45309', icon: '🎯', kind: 'woods', label: full && `${r.name}: ${r.cans.length} targets, ${r.dist[0]} to ${r.dist[r.dist.length - 1]} m${state.wild?.[r.key] ? ' · cleaned' : ' · knock them all down for a part'}` });
+      if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', kind: 'games', label: full && `Kendama by the water (${kendamaDone(state).length}/${TRICKS.length})` });
+      for (const t of TABLES) out.push({ x: t.x, z: t.z, color: '#7c3aed', icon: '🎲', kind: 'games', label: full && `Dominoes with ${t.rival} at ${t.name}${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
+      for (const c of CAMPSITES) out.push({ x: c.x, z: c.z, color: '#a16207', icon: '⛺', kind: 'camp', label: full && `${c.name}${camp(state).sites.includes(c.key) ? ' · slept here' : ` · first night pays ${SITE_PAY} caps`}` });
+            if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, kind: 'goal', label: full && 'Flag' });
       return out;
     },
     spots() {
