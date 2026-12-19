@@ -1279,6 +1279,19 @@ console.log('\nHandling:');
   const row = ([n, q, tr, wb, l]) => `${n} (steering ${q.toFixed(2)}, trail ${(tr * 1000).toFixed(0)} mm, wheelbase ${(wb * 1000).toFixed(0)} mm, front lifts ${l.toFixed(2)})`;
   console.log(`  quickest-steering frame: ${row(quick[0])}\n  calmest: ${row(quick[quick.length - 1])}`);
   expect(quick.every(([, q, tr]) => q >= 0.7 && q <= 1.4 && tr > 0.02 && tr < 0.12), 'a frame has odd steering numbers');
+  // The two wheels track apart: in a steady turn the back tyre runs inside the front's line. And each frame
+  // answers a gentle weave its own way: the quickest turns more in the first fifth of a second than the calmest.
+  {
+    const circle = frame => { const t = frame ? tuneFor(withPart(STOCK, 'frame', frame)) : undefined, w = flat('road'), b = createBike(0, 0, 0, w, t); b.vz = 15 / 3.6;
+      const fr = [], rr = []; run(b, { pedal: 0.3, brake: 0, steer: 0.6 }, 12, w, tt => { if (tt > 4) { const h = (b.tune.wheelbase) / 2; fr.push([b.x + Math.sin(b.heading) * h, b.z + Math.cos(b.heading) * h]); rr.push([b.x - Math.sin(b.heading) * h, b.z - Math.cos(b.heading) * h]); } });
+      const radius = pts => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length; return pts.reduce((a, p) => a + Math.hypot(p[0] - cx, p[1] - cz), 0) / pts.length; };
+      return [radius(fr), radius(rr)]; };
+    const [front, rear] = circle();
+    const early = id => { const w = flat('dirt'), b = createBike(0, 0, 0, w, tuneFor(withPart(STOCK, 'frame', id))); b.vz = 20 / 3.6; run(b, { pedal: 1, brake: 0, steer: 0.4 }, 0.2, w); return Math.abs(b.heading) * 57.3; };
+    const qId = PARTS.frame.find(f => f.name === quick[0][0]).id, cId = PARTS.frame.find(f => f.name === quick[quick.length - 1][0]).id;
+    console.log(`  a steady turn at 15 km/h: the front tyre runs a ${front.toFixed(2)} m circle, the back ${rear.toFixed(2)} m, ${((front - rear) * 100).toFixed(0)} cm inside; a 40% weave at 20 km/h turns the ${quick[0][0]} ${early(qId).toFixed(1)}° in 0.2 s, the ${quick[quick.length - 1][0]} ${early(cId).toFixed(1)}°`);
+    expect(front - rear > 0.03 && early(qId) > early(cId) * 1.15, 'the back wheel should track inside the front, and frames should answer the bars differently');
+  }
   // Manual: coasting from 25 km/h with the weight back, the front comes up with no pedalling and stays up until the speed runs out.
   const [mb, mw] = at('road', 25);
   let manualled = 0, manualTop = 0; const mz = mb.z;

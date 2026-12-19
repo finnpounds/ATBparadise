@@ -260,7 +260,9 @@ export function stepBike(b, input, dt, world) {
   const lockYaw = v * LOCK / WB;
   // The front wheel starts the turn: the bars turn at once and the back wheel follows, so half of the
   // turn asked for comes before the lean has caught up with it; the lean carries the rest.
-  const leads = b.grounded && !walking ? 0.5 * (want - Math.tan(b.lean)) : 0;
+  // How much comes from the bars depends on the frame: a steep, low-trail front (quick) answers the bars at once;
+  // a slack, long, high-trail one waits for the lean and runs straight and calm.
+  const leads = b.grounded && !walking ? Math.min(0.7, 0.5 * (T.quick || 1) ** 1.2) * (want - Math.tan(b.lean)) : 0;
   const yaw = Math.max(-lockYaw, Math.min(lockYaw, G * (Math.tan(b.lean) + leads) / Math.max(v, 0.3))) * (b.wheelie > 0.05 ? 0.3 : 1)
     + input.steer * 1.5 * Math.max(0, 1 - v);
   // The front wheel, for drawing: the angle that makes this turn, less a flick the other way while
@@ -307,7 +309,13 @@ export function stepBike(b, input, dt, world) {
       if (!b.skid && Math.abs(drift) < 0.04) b.landDrift = 0;
       b.heading = path + drift;
       b.vx = Math.sin(path) * v0; b.vz = Math.cos(path) * v0;
-    } else b.heading -= yaw * dt;
+    } else {
+      // The front wheel leads and the back follows: the bike swings round its back wheel, so its middle
+      // (half a wheelbase ahead of it) moves out toward the turn, and the back tyre runs inside the front's line.
+      b.heading -= yaw * dt;
+      const swing = yaw * WB / 2 * dt;
+      b.x -= Math.cos(b.heading) * swing; b.z += Math.sin(b.heading) * swing;
+    }
     fx = Math.sin(b.heading); fz = Math.cos(b.heading);
     vf = b.vx * fx + b.vz * fz;
     let vl = -b.vx * fz + b.vz * fx;                   // sideways slip, along right = (-fz, fx)
