@@ -615,17 +615,22 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
         curved(fr2, paint, 0.0065 * k, new THREE.QuadraticBezierCurve3(sx(-1), mid.clone().addScaledVector(stayUp, 0.03), sx(1)), 12);
         for (const s of [-1, 1]) joint(fr2, paint, 'fillet', sx(s), [v(-s, 0, 0)], 0.0065 * k, edge);
       } else tube(fr2, paint, 0.0065 * k, sx(-1), sx(1));
-      const out = tt?.exit, back2 = out?.clone().addScaledVector(ttDir, -0.05).add(v(0.012, -0.01, 0));
+      // Off the top tube's last stop the housing swings round the non-drive side of the seat tube, just above the top
+      // tube (clear of the stays, which join lower), to behind it, then drops between the stays to the brake.
+      const stBack = perp(seatDir, v(0, 0, -1)), ring = 0.016 * k, at = cluster.clone().addScaledVector(seatDir, 0.014 * k);
+      const out = tt?.exit, round = [at.clone().add(v(ring + 0.013, 0, 0)).addScaledVector(stBack, -0.004),
+        at.clone().add(v(0.006, 0, 0)).addScaledVector(stBack, ring + 0.024)];
+      const runDown = (to, lead) => [out, ...round, lead, to];
       if (!tt) { /* drawn above */ }
-      else if (disc) housing(br, 'brakeHousing', [out, back2, rearCaliper.clone().addScaledVector(stayUp, 0.12).add(v(0.01, 0, 0)), rearCaliper]);
-      else if (vb) housing(br, 'brakeHousing', [out, back2, noodle(rearBrake, qr).add(v(0, 0.06, 0.02)), noodle(rearBrake, qr)]);
+      else if (disc) housing(br, 'brakeHousing', runDown(rearCaliper, rearCaliper.clone().addScaledVector(stayUp, 0.12).add(v(0.01, 0, 0))));
+      else if (vb) housing(br, 'brakeHousing', runDown(noodle(rearBrake, qr), noodle(rearBrake, qr).add(v(0, 0.06, 0.02))));
       else {
         // The hanger on the seat-stay bridge, just above the straddle yoke, its tab reaching back.
         const back = perp(stayUp, v(0, 0, -1));
         const tab = along(rear, stayTop, t).addScaledVector(back, 0.016), seat = tab.clone().addScaledVector(stayUp, 0.008);
         tube(hwr, metal, 0.0035, along(rear, stayTop, t), tab, 6);
         tube(hwr, metal, 0.0045, tab.clone().addScaledVector(stayUp, -0.006), seat, 8);
-        housing(br, 'brakeHousing', [out, back2, seat.clone().addScaledVector(stayUp, 0.06), seat]);
+        housing(br, 'brakeHousing', runDown(seat, seat.clone().addScaledVector(stayUp, 0.06)));
         bare(hwr, tab.clone().addScaledVector(stayUp, -0.006), onBrake(rearBrake, qr, 0, 0.19));
       }
     }
