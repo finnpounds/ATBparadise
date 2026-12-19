@@ -1101,9 +1101,17 @@ function found(name, note) {
 // Lines wait their turn, so one doesn't hide another.
 const lines = [];
 let speaking = 0, saying = null;
-function speak(who, heading, text, seconds = 11) {
-  lines.push([who, heading, text, seconds]);
+// at, for someone standing by the trail: the line goes once you ride away from them. The same line twice is said once.
+function speak(who, heading, text, seconds = 11, at = null) {
+  if ([saying, ...lines].some(l => l && l[0] === who && l[1] === heading)) return;
+  lines.push([who, heading, text, seconds, at]);
   if (!speaking) nextLine();
+}
+// Lines from someone you have ridden away from are dropped, and the card moves on.
+function walkedOff(x, z) {
+  const gone = l => l?.[4] && Math.hypot(l[4].x - x, l[4].z - z) > 15;
+  for (let i = lines.length; i--;) if (gone(lines[i])) lines.splice(i, 1);
+  if (speaking && gone(saying)) { clearTimeout(speaking); nextLine(); }
 }
 function nextLine() {
   const line = saying = lines.shift();
@@ -1367,26 +1375,35 @@ let declined = null; // the sprint just given up, which does not start again unt
 let alleycat = null; // the alleycat being ridden: { stops, got, t, par } (story.js)
 let sinceStory = 0;
 
+// Pete's errand lit on the minimap in the waypoint's purple: his stretch of trail to the bag, and back again with it.
+function errand() {
+  if (!BAG || state.pete === 'returned') return null;
+  const asked = state.peteAsked || (state.waypoint && Math.hypot(state.waypoint.x - BAG.x, state.waypoint.z - BAG.z) < 1);
+  return (state.pete === 'carried' || asked) && { pts: BAG.pts, color: '#d946ef' };
+}
+
 // Talking to someone by the trail: what they want, and a sale if a bike in your garage is what they want.
 function talk(p) {
+  const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
   const kept = state.garage ?? [];
   if (p.role === 'lost') {
     if (state.pete === 'carried') {
       state.pete = 'returned';
       earn(BAG_PAY, `Gave Pete back the saddlebag.`);
-      return speak(p.name, 'You found it!', 'My keys, my wallet, my good tyre levers. Here, have this for your trouble.');
+      return say('You found it!', 'My keys, my wallet, my good tyre levers. Here, have this for your trouble.');
     }
-    if (state.pete === 'returned') return speak(p.name, 'Thanks again', 'Never riding with a rubber-band saddlebag again.');
+    if (state.pete === 'returned') return say('Thanks again', 'Never riding with a rubber-band saddlebag again.');
+    state.peteAsked = true;
     setWaypoint(BAG);
-    return speak(p.name, 'Find my saddlebag?', `${p.line} It'll be beside the trail somewhere past here. I've marked about where on your map.`);
+    return say('Find my saddlebag?', `${p.line} It'll be beside the trail somewhere past here. I've marked about where on your map.`);
   }
   if (p.role === 'racer') {
     const s = world.SEGMENTS.find(q => q.name === p.segment), best = state.best[s.name];
-    return speak(p.name, `The ${s.name}`, `${p.line} Par's ${clock(s.par).slice(0, -2)}.${best ? ` Your best is ${clock(best).slice(0, -2)}${best <= s.par ? '. Not bad.' : '. Keep trying.'}` : ' Have a go.'}`);
+    return say(`The ${s.name}`, `${p.line} Par's ${clock(s.par).slice(0, -2)}.${best ? ` Your best is ${clock(best).slice(0, -2)}${best <= s.par ? '. Not bad.' : '. Keep trying.'}` : ' Have a go.'}`);
   }
-  if (state.sold?.[p.id]) return speak(p.name, `The ${state.sold[p.id].name}`, 'Riding it every day. Best bike I ever had.');
+  if (state.sold?.[p.id]) return say(`The ${state.sold[p.id].name}`, 'Riding it every day. Best bike I ever had.');
   const fits = kept.map((b, i) => ({ b, i })).filter(({ b }) => p.kind.test(resolve(b.build)));
-  if (!fits.length) return speak(p.name, `Wants a ${p.kind.name.toLowerCase()}`, `${p.line} (${p.kind.blurb}) Build one, keep it in your garage, then come and find me.`);
+  if (!fits.length) return say(`Wants a ${p.kind.name.toLowerCase()}`, `${p.line} (${p.kind.blurb}) Build one, keep it in your garage, then come and find me.`);
   activities.menu(`${p.name} wants a ${p.kind.name.toLowerCase()}`, fits.slice(0, 3).map(({ b }) => ({
     label: `Sell them the ${b.name} for ${offer(p, worth(b))} caps`, note: `From your garage, with its ${b.parts.length} parts`,
     go() {
@@ -1674,6 +1691,7 @@ renderer.setAnimationLoop(now => {
     if (far < 20 && yards[i]) yards[i].keeper.rotation.y = Math.atan2(bike.x - w.keeper[0], bike.z - w.keeper[1]);
   });
   // People by the trails turn to watch a bike come close. Pete's saddlebag is picked up by riding over it.
+  walkedOff(bike.x, bike.z);
   PEOPLE.forEach((p, k) => {
     const far = Math.hypot(p.x - bike.x, p.z - bike.z);
     if (far < 160 && !folks[k]) buildFolk(k);
@@ -1904,6 +1922,6 @@ renderer.setAnimationLoop(now => {
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     state.trouble && `⚠ ${troubleName(state.trouble)}`, `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
-  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route()].filter(Boolean), bike.wind);   // the race being ridden, lit up
+  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind);   // the race being ridden, lit up
   renderer.render(scene, camera);
 });
