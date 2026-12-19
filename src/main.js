@@ -29,6 +29,7 @@ import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createRiders } from './riders.js';
+import { plantsFor } from './plants.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './wind.js';
 import { stepWeather, rainHeavy, KINDS } from './weather.js';
 
@@ -201,6 +202,8 @@ function makeTile(tx, tz, cell) {
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
   tile.cell = cell;
+  const plants = cell === 1 && plantsFor(tx, tz, TILE);   // ferns, blueberry, laurel and the rest, on near tiles only
+  if (plants) tile.add(plants);
   scene.add(tile);
   return tile;
 }
@@ -213,7 +216,7 @@ function updateTiles(x, z) {
   const reach = 330 * view(), todo = [];
   const build = (key, tx, tz, cell) => {
     const old = tiles.get(key);
-    if (old) { scene.remove(old); old.geometry.dispose(); }
+    if (old) { scene.remove(old); old.geometry.dispose(); old.children[0]?.geometry.dispose(); }
     tiles.set(key, makeTile(tx, tz, cell));
   };
   for (let tz = Math.floor((z - reach) / TILE) * TILE; tz <= z + reach; tz += TILE) {
@@ -221,6 +224,8 @@ function updateTiles(x, z) {
       if (tx < -world.HALF || tx >= world.HALF || tz < -world.HALF || tz >= world.HALF) continue;
       const key = `${tx},${tz}`, have = tiles.get(key)?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z);
       const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : 4;
+      const plants = tiles.get(key)?.children[0];
+      if (plants) plants.visible = far < 160;   // the plants are small: past this the fog has them anyway
       if (have !== cell) todo.push([far, key, tx, tz, cell]);
     }
   }
@@ -228,7 +233,7 @@ function updateTiles(x, z) {
   todo.forEach(([far, key, tx, tz, cell], i) => { if ((far < 150 && cell === 1) || i === 0) build(key, tx, tz, cell); });
   for (const [key, tile] of tiles) {
     const [tx, tz] = key.split(',').map(Number);
-    if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > reach + 150) { scene.remove(tile); tile.geometry.dispose(); tiles.delete(key); }
+    if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > reach + 150) { scene.remove(tile); tile.geometry.dispose(); tile.children[0]?.geometry.dispose(); tiles.delete(key); }
   }
 }
 

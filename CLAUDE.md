@@ -67,6 +67,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
+| `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/sky.js` | The sun and moon you can see, the stars, and low-poly clouds; all ride with the camera, scaled with the view distance. Looks only; main.js's `skyNow()` drives it. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
@@ -144,7 +145,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
   card naming it. 50 are scattered; 19 more sit in chosen places (summits, spits of land, deep woods,
   giant trees, behind town buildings) and are added after the scattered ones so stash numbers hold.
-- A build carries a fit: seatpost (-80 to +200 mm, and no lower than the frame's seat tube allows: `lowestPost` in geometry.js), stem height (-20 to +60 mm), bar roll (±30°), set on the Fit tab; those are looks only.
+- A build carries a fit: seatpost (-80 to +200 mm, and no lower than the frame's seat tube allows: `lowestPost` in geometry.js), stem height (-20 to +60 mm), bar roll (±30°), saddle tilt (±15°, nose up positive, turning the post's cradle with it) and brake lever angle
+  (-20 to +50° from as built, down positive; on drop bars it rolls the hoods), set on the Fit tab; those are looks only.
   The fit also holds tyre pressure (`psi`, -10 soft to +10 firm around a middle pressure for the tyre's width, `psiFor`), which does change
   the ride: firm is quicker on pavement, soft grips and rolls better off-road and shakes less, but bottoms the rim out on hard landings.
 - Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
@@ -198,6 +200,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.steady`, 5 min) halves the slingshot drift and disc scatter and slows the mini golf meter, and takes 20% of the sprint reserve
   (`state.lungs`, up to half, back over 5 min of riding each; `b.lungs` in physics.js). Timers run only while riding. Skids now pay a cap
   per 10 m (up to 3). The legs bar over the speed (`#legs`) is the sprint reserve; its dark end is what the cigarettes took. Rules in economy.js.
+- Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
+  last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
+  description): blueberry and huckleberry mats and mountain laurel thickets under the oaks (more on high ground), ferns in low and damp
+  ground, witch hazel, Pennsylvania sedge, shrub swamp and cattails round every pond, scrub oak on the tops, goldenrod and little
+  bluestem in meadows. Patches come from value noise, and the trail edges get extra tries. Late-October colours. Looks only:
+  nothing blocks the bike; check.mjs keeps them off paths and water. The old green `BUSHES` blobs are still there.
 - Wind (Finn, 2026-12-19: "a huge fan of wind and carrying the bike"): one breeze over the map (`state.wind`, `src/wind.js`), from the
   west-ish, a new goal strength every 4-10 minutes (0.5 + 5.5x² m/s over open ground, so mostly light; showers blow harder), easing in
   over a minute or two and veering slowly. Gusts (0.6-1.4x) roll downwind across the land. The woods round about cut it to about a third,
