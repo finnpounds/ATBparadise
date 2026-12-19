@@ -11,6 +11,7 @@ const VIEW = { frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6] };   // frames
 const FAR = { frame: 0.95, bars: 0.95 };   // how far back, by the part's size: long thin parts need more room
 const done = new Map();      // 'slot|id' -> image URL (a short blob: URL, so lists of them stay small)
 let wanted = [], ready = [], gl = null, scene, camera;
+const whole = new Map();   // 'wall|photo id' -> the build in that photo on the garage wall: drawn whole, side on
 
 function setup() {
   const canvas = document.createElement('canvas');
@@ -26,12 +27,12 @@ function setup() {
 }
 
 function draw(key) {
-  const [slot, id] = key.split('|'), part = PARTS[slot]?.find(q => q.id === id);
-  if (!part || id === 'none') return done.set(key, '');   // "No rotors", "Nothing": an empty tile
+  const [slot, id] = key.split('|'), part = PARTS[slot]?.find(q => q.id === id), photo = whole.get(key);
+  if ((!part && !photo) || id === 'none') return done.set(key, '');   // "No rotors", "Nothing": an empty tile
   done.set(key, '');          // drawn; its image URL follows
   if (!gl) setup();
   // A frame is drawn as the bike draws it, side on, with everything bolted to it hidden.
-  const frame = slot === 'frame', model = frame ? bare(id) : partModel(slot, part), obj = frame || model.children.length ? model : buildItem(slot, part);
+  const frame = slot === 'frame' || !!photo, model = photo ? buildBike(photo, { rider: false }) : frame ? bare(id) : partModel(slot, part), obj = frame || model.children.length ? model : buildItem(slot, part);
   const box = new THREE.Box3();         // round what is shown only (a frame's hidden parts don't count)
   obj.updateMatrixWorld(true);
   obj.traverseVisible(o => { if (o.geometry) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
@@ -39,8 +40,8 @@ function draw(key) {
   obj.position.sub(box.getCenter(new THREE.Vector3()));
   scene.add(obj);
   camera.near = size / 20; camera.far = size * 20;
-  const view = VIEW[slot] ?? [-1.5, 0.6, 1.25];   // from the drive side, a little above
-  camera.position.set(...view.map(k => k * size * (FAR[slot] ?? 0.62)));
+  const view = VIEW[photo ? 'frame' : slot] ?? [-1.5, 0.6, 1.25];   // from the drive side, a little above
+  camera.position.set(...view.map(k => k * size * (FAR[photo ? 'frame' : slot] ?? 0.62)));
   camera.lookAt(0, 0, 0);
   camera.updateProjectionMatrix();
   gl.render(scene, camera);
@@ -55,6 +56,8 @@ function bare(id) {
   return bike;
 }
 
+// A photo on the garage wall is drawn as its whole bike: say which build goes with the key before asking for it.
+export const photoOf = (key, build) => whole.set(key, build);
 // The picture for 'slot|id', if it has been drawn.
 export const picture = key => done.get(key);
 // Ask for pictures, in order, in place of any asked for before and not drawn yet.
