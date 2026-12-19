@@ -10,7 +10,7 @@ import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARG
 import { GOLF, GOLF_PAR, BALL_R, CUP_R, METER_SWEEP, heightAt, surface, inside, crankBar, ballAt, hit as putt, roll, play } from './minigolf.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
-import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke, shake } from './economy.js';
+import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openOne, sip as takeSip, drag as takeDrag, burn, shake, drink } from './economy.js';
 import * as KD from './kendama.js';
 import { PARTS } from './catalogue.js';
 import { JOBS, TOOLS } from './trailwork.js';
@@ -21,7 +21,7 @@ import { windAt, exposure } from './wind.js';
 const MISS = 10;              // seconds added in the biathlon for each can left standing
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
 const BREW = 7;               // seconds to brew a pot
-const BREAK = { beer: 4, smoke: 6 };   // seconds a can or a cigarette takes
+const SIP_TIME = 1.1;         // seconds the hand takes up to the mouth and back for a sip or a drag
 // Kendama goals, in the order to learn them (kendama.js), as [id, name]. Each pays the first time.
 export const TRICKS = KD.GOALS;
 // The goals done: state.kendamaDone, made from the first kendama game's count of tricks in order for old saves.
@@ -311,6 +311,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const puffs = [...Array(7)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xdedede, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return m; });
 
   // The HUD for off the bike: what is going on, a power bar and, for the slingshot, a crosshair.
+  // A meter for what is left: a can that empties from the top, or a cigarette that burns down from its tip.
+  const meter = document.createElement('div');
+  Object.assign(meter.style, { position: 'fixed', right: '28px', bottom: '230px', display: 'none', font: '600 13px system-ui, sans-serif', color: '#fff',
+    textAlign: 'center', textShadow: '0 1px 3px rgba(0,0,0,.6)', zIndex: 30, pointerEvents: 'none' });
+  document.body.append(meter);
   const panel = document.createElement('div'), bar = document.createElement('div'), fill = document.createElement('div'), cross = document.createElement('div');
   Object.assign(panel.style, { position: 'fixed', left: '50%', top: '16px', transform: 'translateX(-50%)', padding: '8px 16px', borderRadius: '10px',
     background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', textAlign: 'center', whiteSpace: 'pre-line' });
@@ -336,11 +341,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
-    foot: ['W A S D walk · J L look round · Tab, I or R opens the bag · Space uses what is in hand, or by the bike gets on · F uses what is in hand anywhere · Esc back on the bike',
-      'Left stick walk · right stick looks round · □ opens the bag · ✕ uses what is in hand, or by the bike gets on · △ uses what is in hand anywhere · ◯ back on the bike'],
+    foot: ['W A S D walk · J L look round · Tab, I or R opens the bag · Space uses what is in hand, or by the bike gets on · F uses what is in hand anywhere · V sips, N drags · Esc back on the bike',
+      'Left stick walk · right stick looks round · □ opens the bag · ✕ uses what is in hand, or by the bike gets on · △ uses what is in hand anywhere · L3 a sip or a drag (held: swap) · ◯ back on the bike'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
       '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp'],
-    break: ['Esc finishes up', '◯ finishes up'],
+    break: ['Space takes a sip (a drag) · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag) · △ another when it is done · ◯ back on the bike, keeping what is left'],
     work: ['Tap Space for each stroke, or hold it · Esc stops (the work so far is lost)', 'Tap ✕ for each stroke, or hold it · ◯ stops (the work so far is lost)'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
   };
@@ -418,7 +423,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     fireG.visible = sitter.visible = false; fireLight.intensity = 0; dusk.style.display = 'none';
     hideDisc();
     cue.style.display = 'none';
-    menuEl.style.display = 'none';
+    menuEl.style.display = meter.style.display = 'none';
     panel.style.display = bar.style.display = cross.style.display = help.style.display = 'none';
     mode = null;
     if (afoot) { toFoot(me.position.x, me.position.z, me.rotation.y); save(); return; }   // a game played on foot ends standing
@@ -1211,45 +1216,126 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const meterPace = () => (state.steady > 0 ? 1.25 : 1) / (state.buzz > 0 ? 1.12 : 1);
 
   // ---- A break: a beer or a cigarette, stood by the bike ----
+  // The meter for what is left in the can or the cigarette.
+  function drawMeter(what) {
+    const now = (what === 'beer' ? state.can : state.cig) || 0;
+    const pct = Math.round(now * 100);
+    meter.innerHTML = what === 'beer'
+      ? `<div style="width:34px;height:64px;margin:0 auto 6px;border:2px solid #d4d4d8;border-radius:6px 6px 4px 4px;background:rgba(0,0,0,.35);position:relative;overflow:hidden">
+          <div style="position:absolute;left:0;right:0;bottom:0;height:${pct}%;background:linear-gradient(#fde68a,#f59e0b)"></div></div>${pct ? `${Math.ceil(now * SIPS - 1e-6)} sip${Math.ceil(now * SIPS - 1e-6) > 1 ? 's' : ''} left` : 'empty'}`
+      : `<div style="width:120px;height:12px;margin:0 auto 6px;display:flex;align-items:center">
+          <div style="width:22px;height:10px;background:#d6a05a;border-radius:2px 0 0 2px"></div>
+          <div style="width:${(98 * now).toFixed(1)}px;height:10px;background:#f4f4f5"></div>
+          <div style="width:${now > 0 ? 4 : 0}px;height:10px;background:#ef6c2c;box-shadow:0 0 6px #f97316;border-radius:0 2px 2px 0"></div></div>${pct ? `about ${Math.max(1, Math.round(now * DRAGS))} drag${Math.round(now * DRAGS) > 1 ? 's' : ''} left` : 'just the filter'}`;
+  }
+  // A sip or a drag in the middle of a game (Finn, 2026-12-19: "smoke and drink when you play dominoes and golf and disc golf"):
+  // V takes a sip and N a drag; on a controller L3 takes one of whichever is in hand, and L3 held half a second swaps
+  // beer for cigarette. An open can or a lit one is used first; else a new one is opened. The meter shows in the corner.
+  const SIDE_GAMES = ['disc', 'golf', 'dominoes', 'shoot', 'foot'];
+  let sipping = null, holding = 'beer', l3At = -1, was = { v: true, n: true, l3: true };
+  const have = what => (what === 'beer' ? state.can > 0 || state.beers > 0 : state.cig > 0 || state.smokes > 0);
+  function sideFrame(dt, aim) {
+    const v = !!aim.sipBeer, n = !!aim.sipSmoke, l3 = !!aim.l3;
+    let want = null;
+    if (v && !was.v) want = 'beer';
+    if (n && !was.n) want = 'smoke';
+    if (l3 && !was.l3) l3At = 0;
+    if (l3 && l3At >= 0 && (l3At += dt) > 0.5) {         // held: swap what's in hand
+      l3At = -1;
+      const other = holding === 'beer' ? 'smoke' : 'beer';
+      if (have(other)) { holding = other; toast(other === 'beer' ? 'Beer in hand. L3 takes a sip.' : 'Cigarette in hand. L3 takes a drag.', 2.5); }
+    }
+    if (!l3 && was.l3 && l3At >= 0) { l3At = -1; want = have(holding) ? holding : have('beer') ? 'beer' : have('smoke') ? 'smoke' : null; }
+    was = { v, n, l3 };
+    if (want && !sipping) {
+      if (!openOne(state, want)) toast(want === 'beer' ? 'No beer in the bag.' : 'No cigarettes left.', 2);
+      else { sipping = { what: want, t: 0 }; holding = want; }
+    }
+    if (sipping) {
+      const t0 = sipping.t;
+      sipping.t += dt;
+      if (t0 < SIP_TIME * 0.5 && sipping.t >= SIP_TIME * 0.5) { if (sipping.what === 'beer') takeSip(state); else { takeDrag(state); puffAt = performance.now(); } }
+      if (sipping.t >= SIP_TIME) sipping = null;
+    }
+    if (state.cig > 0 && holding === 'smoke') burn(state, dt);
+    const shown = sipping?.what ?? (state.can > 0 && holding === 'beer' ? 'beer' : state.cig > 0 && holding === 'smoke' ? 'smoke' : state.can > 0 ? 'beer' : state.cig > 0 ? 'smoke' : null);
+    meter.style.display = shown ? 'block' : 'none';
+    if (shown) drawMeter(shown);
+    // A wisp after a drag, from wherever you stand (not in the table screen's view, but it does no harm).
+    const since = (performance.now() - puffAt) / 1000;
+    puffs.forEach((p, i) => {
+      if (since > 3 || mode.kind === 'break') { if (mode.kind !== 'break') p.visible = false; return; }
+      const k = (since * 0.5 + i / puffs.length) % 1, at = me.visible ? me.position : bike.position;
+      p.visible = true;
+      p.position.set(at.x + Math.sin(i * 2.3) * 0.15 * k, at.y + 1.6 + k * 1.2, at.z + Math.cos(i * 1.9) * 0.12 * k);
+      p.material.opacity = 0.45 * (1 - k) * (1 - since / 3);
+      p.scale.setScalar(1 + k * 4);
+    });
+  }
+  let puffAt = -1e9;
   function startBreak(what) {
-    if (!(what === 'beer' ? drink(state) : smoke(state))) return;
+    const had = what === 'beer' ? state.can > 0 : state.cig > 0;
+    if (!openOne(state, what)) return;
+    if (afoot) {                                   // on foot, you walk about with it: V (or L3) sips, N drags
+      holding = what;
+      toast(what === 'beer' ? (had ? 'Back to that beer.' : 'Cracked a beer.') + ' Walk about with it: V or L3 takes a sip.'
+        : (had ? 'Lit the rest of that cigarette.' : 'Lit a cigarette.') + ' Walk about with it: N or L3 takes a drag.', 4);
+      return;
+    }
+    const side = bike.heading + Math.PI / 2;
+    getOff('break', { t: 0, what, sipT: -1, done: false, wasA: true, wasB: true });
+    stand(bike.x + Math.sin(side) * 0.9, bike.z + Math.cos(side) * 0.9, bike.heading + Math.PI);
     can.visible = what === 'beer';
     puffs.forEach(p => { p.visible = what === 'smoke'; p.material.opacity = 0; });
-    if (afoot) mode.hold = { what, t: 0 };         // on foot, you walk about with it
-    else {
-      const at = place();
-      getOff('break', { t: 0, what });
-      stand(at.x, at.z, at.yaw + Math.PI);
-    }
-    toast(what === 'beer' ? `Cracked a beer. Tricks pay double for ${Math.round(state.buzz / 60)} minutes of riding, but the aim wobbles.`
-      : `A smoke. A steady aim for ${STEADY_LASTS / 60} minutes; the legs have ${Math.round((1 - state.lungs) * 100)}% of their sprint.`, 5);
+    meter.style.display = 'block';
+    toast(what === 'beer' ? (had ? 'Back to that beer.' : 'Cracked a beer. Each sip is a bit of buzz: tricks pay double, but the aim wobbles.')
+      : (had ? 'Lit the rest of that cigarette.' : 'Lit a cigarette. Each drag steadies the aim, and costs the legs a little sprint.'), 4);
   }
-  function breakFrame(dt) {
+  function breakFrame(dt, aim) {
     mode.t += dt;
-    sip(mode.t, mode.what);
-    const p = me.position, yaw = me.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw);
-    const a = mode.t * 0.2 + yaw + 0.6, e = eye();
-    if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x + fx * 6, p.y + 1.2, p.z + fz * 6), dt);   // the view, and the can coming up
-    else follow(p.x + Math.sin(a) * 3.2, p.y + 1.7, p.z + Math.cos(a) * 3.2, new THREE.Vector3(p.x, p.y + 1.2, p.z), dt);
-    panel.textContent = mode.what === 'beer' ? `A cold one… ${state.beers} left` : `Smoking… ${state.smokes} left`;
-    if (mode.t >= BREAK[mode.what]) { const then = mode.then; getOn(); then?.(); }
-  }
-  // The can or cigarette in hand, coming up to the mouth every few seconds; smoke rising off a cigarette.
-  function sip(t, what) {
+    const beer = mode.what === 'beer', left = beer ? state.can : state.cig;
+    if (!beer) burn(state, dt);                    // a lit cigarette burns down by itself, more slowly than drags take it
+    // ✕ or Space: the hand comes up for a sip or a drag (one at a time); △ or 2, once it's finished, opens another.
+    const pressA = aim.a && !mode.wasA, pressB = aim.b && !mode.wasB;
+    mode.wasA = aim.a; mode.wasB = aim.b;
+    if (pressA && mode.sipT < 0 && left > 0) mode.sipT = 0;
+    if (mode.sipT >= 0) {
+      const was = mode.sipT;
+      mode.sipT += dt;
+      if (was < SIP_TIME * 0.5 && mode.sipT >= SIP_TIME * 0.5) {   // at the mouth
+        if (beer) takeSip(state); else { takeDrag(state); mode.puffAt = mode.t; }
+      }
+      if (mode.sipT >= SIP_TIME) mode.sipT = -1;
+    }
+    const now = beer ? state.can : state.cig;
+    if (!now && !mode.done && mode.sipT < 0) {
+      mode.done = true;
+      toast(beer ? `Empty. The can goes in the bag.${state.beers ? ` △ or 2 cracks another (${state.beers} left).` : ''}`
+        : `Down to the filter.${state.smokes ? ` △ or 2 lights another (${state.smokes} left).` : ''}`, 4);
+    }
+    if (mode.done && pressB && (beer ? state.beers : state.smokes) > 0) { openOne(state, mode.what); mode.done = false; }
     const p = me.position, yaw = me.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-    // The hand comes up to the mouth every few seconds.
-    const lift = Math.max(0, Math.sin(t * 1.6 - 1)) ** 2;
+    const lift = mode.sipT >= 0 ? Math.sin(Math.PI * mode.sipT / SIP_TIME) ** 2 : 0;
     const hx = p.x + rx * 0.22 + fx * (0.18 + 0.05 * lift), hz = p.z + rz * 0.22 + fz * (0.18 + 0.05 * lift), hy = p.y + 1.0 + 0.48 * lift;
     can.position.set(hx, hy, hz);
     can.rotation.set(0, 0, 0);
-    can.rotateOnWorldAxis(new THREE.Vector3(rx, 0, rz), -lift * 1.3);
-    if (what === 'smoke') puffs.forEach((s, i) => {
-      const k = (t * 0.35 + i / puffs.length) % 1;
-      s.position.set(p.x + fx * 0.25 + Math.sin(i * 2.3 + t) * 0.12 * k, p.y + 1.55 + k * 1.1, p.z + fz * 0.25 + Math.cos(i * 1.9) * 0.1 * k);
-      s.material.opacity = Math.min(1, t) * 0.45 * (1 - k);
-      s.scale.setScalar(1 + k * 4);
+    can.rotateOnWorldAxis(new THREE.Vector3(rx, 0, rz), -lift * (1 + 0.6 * (1 - (state.can || 0))));   // tipped further as it empties
+    if (!beer) puffs.forEach((s, i) => {
+      // A wisp off the tip all the time; a cloud breathed out after each drag.
+      const k = (mode.t * 0.35 + i / puffs.length) % 1, since = mode.t - (mode.puffAt ?? -9), blow = since > 0.5 && since < 2.5 ? 1 - (since - 0.5) / 2 : 0;
+      s.position.set(p.x + fx * 0.25 + Math.sin(i * 2.3 + mode.t) * 0.12 * k, p.y + 1.55 + k * 1.1, p.z + fz * 0.25 + Math.cos(i * 1.9) * 0.1 * k);
+      s.material.opacity = (state.cig > 0 ? 0.18 : 0) + 0.5 * blow * (1 - k);
+      s.scale.setScalar(1 + k * (3 + 3 * blow));
     });
+    const a = mode.t * 0.2 + yaw + 0.6, e = eye();
+    if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x + fx * 6, p.y + 1.2, p.z + fz * 6), dt);   // the view, and the can coming up
+    else follow(p.x + Math.sin(a) * 3.2, p.y + 1.7, p.z + Math.cos(a) * 3.2, new THREE.Vector3(p.x, p.y + 1.2, p.z), dt);
+    help.textContent = help.textContent.replace(/sip \(a drag\)/, beer ? 'sip' : 'drag');
+    drawMeter(mode.what);
+    panel.textContent = beer ? `${state.buzz > 0 ? `Buzzed ${Math.ceil(state.buzz / 60)} min` : 'Not buzzed yet'} · ${state.beers} more in the bag`
+      : `${state.steady > 0 ? `Steady ${Math.ceil(state.steady / 60)} min` : 'Not steady yet'} · legs ${Math.round((1 - (state.lungs || 0)) * 100)}% · ${state.smokes} more in the pack`;
   }
+
   // ---- Trail work (trailwork.js): stood by the job, a stroke for each press of the button (held, it keeps going at an
   // easy pace). The saw goes back and forth, the McLeod chops. Done, the rider gets back on; a dug jump is ridden from the top. ----
   function startWork(job, { progress, finished }) {
@@ -1305,7 +1391,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   // A game's start card: with cigarettes and room, a smoke first is offered too; the card comes back after it.
   function openGame(title, options) {
-    if (state.smokes > 0 && !(state.steady > 0) && options.length < 3) {
+    if ((state.smokes > 0 || state.cig > 0) && !(state.steady > 0) && options.length < 3) {
       options = [...options, { label: 'Have a smoke first', note: `${state.smokes} left · a steadier aim for ${STEADY_LASTS / 60} minutes of riding; ${Math.round(LUNGS_PER * 100)}% less sprint`,
         go: () => { startBreak('smoke'); mode.then = () => openMenu(title, options.slice(0, -1)); } }];
     }
@@ -1978,7 +2064,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     parkPose({ lean: -1.45, onStand: false });   // drive side up
     return 'down';
   }
-  const IN_HAND = { beer: 45, smoke: 30 };            // seconds a beer or a cigarette lasts in hand on foot
   // What you carry on foot (Finn, 2026-12-19: "equip it as your thing that you use when you're off the bike"): a disc, a
   // slingshot or gun, or the kendama, picked in the bag. ✕ away from the bike, or △ anywhere, uses it.
   const HAND = { disc: () => disc().name, sling: () => sling().name, kendama: () => 'Kendama' };
@@ -1990,7 +2075,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     else return false;
     return true;
   }
-  function dropHold() { if (mode) mode.hold = null; can.visible = false; puffs.forEach(p => { p.visible = false; }); }
   const toBike = () => Math.hypot(me.position.x - bike.x, me.position.z - bike.z);
   // A step on foot is in the way of trunks, rocks, buildings and walls, but not of anything under half a metre.
   const solid = (x, z) => { const hit = world.blocked(x, z, 0.5); return hit && hit[2] > 0.3; };
@@ -2019,16 +2103,21 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (fp()) me.rotation.y = c;
     held.visible = gear.hand === 'disc';           // a disc in hand shows, in its colour
     if (held.visible) held.material.color.setHex(disc().color);
-    if (mode.hold) {                             // a beer or a smoke on the go: it lasts a while, walking or stood still
-      sip(mode.hold.t += dt, mode.hold.what);
-      if (mode.hold.t > IN_HAND[mode.hold.what]) { dropHold(); toast('Finished it.', 1.5); }
+    // An open can in hand goes along as you walk, and comes up to the mouth for each sip (sideFrame takes it).
+    can.visible = state.can > 0 && (sipping?.what ?? holding) === 'beer';
+    if (can.visible) {
+      const lift = sipping?.what === 'beer' ? Math.sin(Math.PI * sipping.t / SIP_TIME) ** 2 : 0, yaw = me.rotation.y;
+      const hf = [Math.sin(yaw), Math.cos(yaw)], hr = [Math.cos(yaw), -Math.sin(yaw)];
+      can.position.set(p.x + hr[0] * 0.22 + hf[0] * (0.18 + 0.05 * lift), p.y + 1.0 + 0.48 * lift, p.z + hr[1] * 0.22 + hf[1] * (0.18 + 0.05 * lift));
+      can.rotation.set(0, 0, 0);
+      can.rotateOnWorldAxis(new THREE.Vector3(hr[0], 0, hr[1]), -lift * (1 + 0.6 * (1 - state.can)));
     }
     // Legs scissor with the stride; the boots go with them.
     const sw = Math.sin(mode.step) * 0.38;
     [[0, 1, 1], [2, 3, -1]].forEach(([leg, boot, s]) => { me.children[leg].rotation.x = s * sw; me.children[boot].position.z = 0.04 - s * 0.42 * sw; });
     if (fp()) { const e = eye(); follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y - 1.2, e.z + fz * 6), dt); }
     else follow(p.x - fx * 3.6, p.y + 1.9, p.z - fz * 3.6, new THREE.Vector3(p.x + fx * 1.5, p.y + 1.1, p.z + fz * 1.5), dt);
-    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (mode.hold ? (mode.hold.what === 'beer' ? `A beer in hand · ${state.beers} left · ` : `A smoke on the go · ${state.smokes} left · `) : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
+    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (can.visible ? `A beer in hand (${aim.pad ? 'L3' : 'V'} sips) · ` : state.cig > 0 && holding === 'smoke' ? `A cigarette going (${aim.pad ? 'L3' : 'N'} drags) · ` : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
       + (handName() ? ` · in hand: ${handName()} (${aim.pad ? (near ? '△' : '✕') : (near ? 'F' : 'Space')})` : '');
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
     if (aim.a && !wasA) { if (near) getOn(); else if (!useHand()) openBag(); }
@@ -2047,8 +2136,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     return [
       hasKit(state) && { icon: '⛺', name: 'Make camp', note: packed(state, carry()) || campSpot().why || `${siteAt(bike.x, bike.z, 14)?.name ?? 'Here, by the bike'}: pitch the ${SHELTERS[camp(state).shelter].name}, light a fire, sleep till morning`, go: !packed(state, carry()) && !campSpot().why && startCamp },
       { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
-      { icon: '🍺', name: 'Beer', note: state.beers > 0 ? `${state.beers} left · tricks pay double` : 'None: six-packs at any workshop', go: state.beers > 0 && (() => startBreak('beer')) },
-      { icon: '🚬', name: 'Cigarettes', note: state.smokes > 0 ? `${state.smokes} left · a steady aim` : 'None: packs at any workshop', go: state.smokes > 0 && (() => startBreak('smoke')) },
+      { icon: '🍺', name: 'Beer', note: state.can > 0 ? `One open · ${state.beers} more in the bag` : state.beers > 0 ? `${state.beers} left · tricks pay double` : 'None: six-packs at any workshop', go: (state.can > 0 || state.beers > 0) && (() => startBreak('beer')) },
+      { icon: '🚬', name: 'Cigarettes', note: state.cig > 0 ? `One half-smoked · ${state.smokes} more in the pack` : state.smokes > 0 ? `${state.smokes} left · a steady aim` : 'None: packs at any workshop', go: (state.cig > 0 || state.smokes > 0) && (() => startBreak('smoke')) },
       ...gear.discs.map(id => ({ icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${far(id)} m` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } })),
       ...owned().map(id => ({ icon: SLINGS[id].type === 'sling' ? '🪨' : '🔫', name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } })),
       { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
@@ -2079,7 +2168,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       toast(gear.hand ? `${handName()} in hand. ${aim.pad ? '✕' : 'Space'} away from the bike uses it.` : 'Put away.', 2.5);
       mode.items = bagItems(); save();
     } else if (bagKey && !wasBag) { mode.bag = false; bagEl.style.display = 'none'; }
-    else if (aim.a && !wasA && it.go) { mode.bag = false; bagEl.style.display = 'none'; dropHold(); it.hand?.(); it.go(); }
+    else if (aim.a && !wasA && it.go) { mode.bag = false; bagEl.style.display = 'none'; it.hand?.(); it.go(); }
     wasA = aim.a; wasB = aim.b; wasBag = bagKey;
   }
 
@@ -2243,6 +2332,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (mode.kind === 'menu') { getOn(); return true; }
       if (mode.kind === 'foot' && mode.bag) { mode.bag = false; bagEl.style.display = 'none'; return true; }
       if (mode.kind === 'foot') { getOn(); return true; }
+      if (mode.kind === 'break') { const then = mode.then; getOn(); then?.(); return true; }   // what's left is kept for next time
       if (mode.kind === 'work') { mode.progress?.(mode.job, 0); toast(`Left it for now: ${mode.J.verb}, ${mode.J.strokes} strokes, starts over.`); getOn(); return true; }
       if (mode.kind === 'dominoes') {
         if (mode.table?.back()) return true;      // only stepped back from choosing an end
@@ -2298,6 +2388,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     frame(dt, aim) {
       if (!mode) return false;
       help.textContent = mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '';
+      if (SIDE_GAMES.includes(mode.kind) && (have('beer') || have('smoke')))
+        help.textContent += aim.pad ? ` · L3 ${holding === 'beer' ? 'sip' : 'drag'} (hold: swap)` : `${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}`;
       help.style.display = help.textContent ? 'block' : 'none';
       for (const m of meBody) m.visible = !fp();
       if (mode.kind === 'menu') menuFrame(dt, aim);
@@ -2307,10 +2399,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'shoot') shootFrame(dt, aim);
       else if (mode.kind === 'kendama') kendamaFrame(dt, aim);
       else if (mode.kind === 'dominoes') dominoesFrame(dt, aim);
-      else if (mode.kind === 'break') breakFrame(dt);
+      else if (mode.kind === 'break') breakFrame(dt, aim);
       else if (mode.kind === 'work') workFrame(dt, aim);
       else if (mode.kind === 'camp') campFrame(dt, aim);
       else brewFrame(dt);
+      if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, aim);
+      else if (mode?.kind !== 'break') meter.style.display = 'none';
       return true;
     },
     // Markers for the maps, and places to travel to.
