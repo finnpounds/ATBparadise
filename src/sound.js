@@ -274,10 +274,12 @@ export function createSound() {
         else if (name === 'roll_coast') l.src.playbackRate.setTargetAtTime(0.6 + 0.6 * Math.min(1, speed / 12), now, 0.2);
       }
 
-      // Wind: grows with the square of speed and opens up brighter, with slow gusts so it breathes.
+      // Wind: grows with the square of the speed through the air (riding into the wind is loud, with it quiet;
+      // stopped on a blowy top it still roars a little) and opens up brighter, with slow gusts so it breathes.
+      const air = Math.hypot(b.vx - (b.wind?.[0] || 0), b.vz - (b.wind?.[1] || 0));
       gust = Math.max(-1, Math.min(1, gust + rnd(-1, 1) * dt * 1.5 - gust * dt * 0.3));
-      wind.gain.gain.setTargetAtTime(Math.min(0.08, speed * speed / 2600) * (1 + 0.3 * gust), now, 0.2);
-      wind.filter.frequency.setTargetAtTime(350 + speed * 45 + gust * 80, now, 0.3);
+      wind.gain.gain.setTargetAtTime(Math.min(0.08, air * air / 2600) * (1 + 0.3 * gust), now, 0.2);
+      wind.filter.frequency.setTargetAtTime(350 + air * 45 + gust * 80, now, 0.3);
       skid.gain.gain.setTargetAtTime(b.skid ? 0.18 : 0, now, 0.03);
       skid.filter.frequency.setTargetAtTime(b.surface === 'road' ? 1700 : 900, now, 0.05);
 
