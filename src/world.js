@@ -317,14 +317,40 @@ function jumpHeight(x, z, [jx, jz, angle, len, h, kind]) {
   const dx = x - jx, dz = z - jz, s = (dx * Math.sin(angle) + dz * Math.cos(angle)) / len + 0.5, side = Math.abs(dx * Math.cos(angle) - dz * Math.sin(angle));
   if (s <= 0 || s >= 1 || side > 2.8) return 0;
   const across = side < 1.6 ? 1 : ease(1 - (side - 1.6) / 1.2);
-  if (kind === 'roll') return across * h * 0.5 * (1 - Math.cos(2 * Math.PI * s));
+  if (kind === 'roll' || kind === 'wave') return across * h * 0.5 * (1 - Math.cos(2 * Math.PI * s));   // a wave is a bike park's roller
   if (kind === 'drop') return across * h * (s < 0.88 ? ease(Math.min(1, s / 0.6)) : Math.max(0, 1 - (s - 0.88) / 0.03));
   return across * h * (s < 0.3 ? (s / 0.3) ** 1.7 : s < 0.55 ? 1 : ease(1 - (s - 0.55) / 0.45));
 }
 
-// deck: false gives the ground under a covered bridge rather than its deck (the terrain is drawn that way).
+// Berms (a made-up map's bike park, tools/bikepark.mjs): a banked wall of dirt round the outside of a turn,
+// [side, height, x0, z0, x1, z1, ...] along the trail's line, side 1 when the outside is on the right going along it.
+// Across the trail the ground rises from 1.2 m inside the line to the full height 1.8 m outside it (a bank of
+// about 30 degrees where the bike rides), then drops away behind; it fades in and out over 5 m at each end.
+export const BERMS = (MAP.berms || []).map(([side, h, ...p]) => {
+  const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2);
+  return { side, h, p, x0: Math.min(...xs) - 3.5, x1: Math.max(...xs) + 3.5, z0: Math.min(...zs) - 3.5, z1: Math.max(...zs) + 3.5 };
+});
+export function bermLift(x, z) {
+  let top = 0;
+  for (const b of BERMS) {
+    if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
+    let best = Infinity, d = 0, s = 0, run = 0;
+    for (let i = 0; i < b.p.length - 2; i += 2) {
+      const ax = b.p[i], az = b.p[i + 1], dx = b.p[i + 2] - ax, dz = b.p[i + 3] - az, L = Math.hypot(dx, dz) || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (L * L))), dist = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (dist < best) { best = dist; d = ((x - ax) * -dz + (z - az) * dx) / L * b.side; s = run + t * L; }
+      run += L;
+    }
+    const across = d < -1.2 || d > 3 ? 0 : d < 1.8 ? ease((d + 1.2) / 3) : ease((3 - d) / 1.2);
+    if (across) top = Math.max(top, b.h * across * ease(Math.min(1, s / 5, (run - s) / 5)));
+  }
+  return top;
+}
+
+// deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 export function height(x, z, deck = true) {
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
+  if (deck && SKINNIES.length) { const s = onSkinny(x, z); if (s) return s.y; }
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
   if (g >= WATER0) return WATERS[g - WATER0].y - 0.6;           // the water is wading depth
   let h = ground(x, z) + lumps(x, z);
@@ -337,6 +363,7 @@ export function height(x, z, deck = true) {
     if (d2 < 60) h += roller(d2);
   }
   for (const j of JUMPS) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
+  if (BERMS.length) h += bermLift(x, z);
   return h;
 }
 
@@ -353,6 +380,60 @@ function onBridge(x, z, margin = 0) {
     if (Math.abs(dx) > br.len + 10 && Math.abs(dz) > br.len + 10) continue;
     const sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz, v = dx * cz - dz * sx;
     if (u >= 0 && u <= br.len && Math.abs(v) <= br.w / 2 + margin) return { bridge: br, u, v, y: br.ya + (br.yb - br.ya) * u / br.len };
+  }
+  return null;
+}
+
+// ---- Skinnies (Finn, 2026-12-19: "in the forest, add a few little like skinny sections") ----
+// A narrow raised line on a straight bit of woodland singletrack, set to one side so there is room to ride
+// round it: a ramp up, a run of plank or log, a ramp down. { kind, a, b, w, len, heading, ramp, ya, yb, H }:
+// 'log' is a felled trunk with its top flattened, 0.4 m wide and low; 'ladder' a plank bridge on posts,
+// 0.5 m wide and up to 0.9 m up. The deck is H above the line joining the ground at the tops of its ramps.
+// Their own dice, so nothing else on the map moves.
+export const SKINNIES = [];
+{
+  let sd = 1919;
+  const roll = () => { let t = sd += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const clear = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && !WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 40)
+    && !JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 12) && !ROLLERS.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 12)
+    && !BRIDGES.some(b => Math.hypot(x - (b.a[0] + b.b[0]) / 2, z - (b.a[1] + b.b[1]) / 2) < b.len / 2 + 15)
+    && !SKINNIES.some(s => Math.hypot(x - s.a[0], z - s.a[1]) < 150);
+  const trails = PATHS.filter(p => p.surface === 'dirt' && !p.groomed && p.name && p.pts.length > 30);
+  for (let tries = 0; tries < 4000 && SKINNIES.length < 10; tries++) {
+    const p = trails[Math.floor(roll() * trails.length)], kind = roll() < 0.45 ? 'log' : 'ladder', len = kind === 'log' ? 9 + roll() * 5 : 12 + roll() * 8;
+    const i = 2 * Math.floor(roll() * (p.pts.length / 2 - 2)), A = [p.pts[i], p.pts[i + 1]];
+    let k = i, run = 0;                                // the point len metres on along the trail
+    while (k < p.pts.length - 2 && run < len) { run += Math.hypot(p.pts[k + 2] - p.pts[k], p.pts[k + 3] - p.pts[k + 1]); k += 2; }
+    if (run < len) continue;
+    const B = [p.pts[k], p.pts[k + 1]], L = Math.hypot(B[0] - A[0], B[1] - A[1]), heading = Math.atan2(B[0] - A[0], B[1] - A[1]);
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    let bent = 0;                                      // the trail must run straight along it
+    for (let m = i; m <= k; m += 2) bent = Math.max(bent, Math.abs((p.pts[m] - A[0]) * cz - (p.pts[m + 1] - A[1]) * sx));
+    if (bent > 0.4 || L < len * 0.97 || L > len * 1.15) continue;
+    const off = (roll() < 0.5 ? -1 : 1) * Math.min(0.5, p.half * 0.45), a = [A[0] + cz * off, A[1] - sx * off], b = [B[0] + cz * off, B[1] - sx * off];
+    const at = u => [a[0] + sx * u, a[1] + cz * u];
+    let ok = true;
+    for (let u = -4; u <= L + 4 && ok; u += 1) { const [x, z] = at(u); ok = inside(x, z) && surfaceAt(x, z) === 'dirt' && clear(x, z); }
+    const [mx, mz] = at(L / 2);
+    if (!ok || !woodsAt(mx + cz * 4, mz - sx * 4) || !woodsAt(mx - cz * 4, mz + sx * 4)) continue;   // in the trees, both sides
+    const w = kind === 'log' ? 0.4 : 0.5, ramp = kind === 'log' ? 1.6 : 2.4, want = kind === 'log' ? 0.35 + roll() * 0.15 : 0.5 + roll() * 0.4;
+    const ya = height(...at(ramp)), yb = height(...at(L - ramp));
+    let H = want;
+    for (let u = ramp; u <= L - ramp; u += 0.5) H = Math.max(H, height(...at(u)) + 0.2 - (ya + (yb - ya) * (u - ramp) / (L - 2 * ramp)));
+    if (H > want + 0.25 || Math.abs(yb - ya) / L > 0.1 || height(...at(0)) - ya > 0.3 || height(...at(L)) - yb > 0.3) continue;   // too lumpy or steep under it
+    SKINNIES.push({ kind, a, b, w, len: L, heading, ramp, ya, yb, H: +H.toFixed(2), trail: p.name });
+  }
+}
+// The skinny at (x, z), if any, within `margin` metres of its edges, with the deck height there: { skinny, u, v, y }.
+export function onSkinny(x, z, margin = 0) {
+  for (const s of SKINNIES) {
+    const dx = x - s.a[0], dz = z - s.a[1];
+    if (Math.abs(dx) > s.len + 2 || Math.abs(dz) > s.len + 2) continue;
+    const sx = Math.sin(s.heading), cz = Math.cos(s.heading), u = dx * sx + dz * cz, v = dx * cz - dz * sx;
+    if (u < 0 || u > s.len || Math.abs(v) > s.w / 2 + margin) continue;
+    const r = Math.min(1, u / s.ramp, (s.len - u) / s.ramp), lo = u < s.ramp ? height(x, z, false) : u > s.len - s.ramp ? height(x, z, false) : 0;
+    const top = s.ya + (s.yb - s.ya) * Math.max(0, Math.min(1, (u - s.ramp) / (s.len - 2 * s.ramp))) + s.H;
+    return { skinny: s, u, v, y: r < 1 ? lo + (top - lo) * r : top };
   }
   return null;
 }
@@ -379,6 +460,7 @@ for (let i = 0; i < 40000; i++) {
 export const ROCKS = [], LOGS = [];
 {
   const quiet = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) < 60 || WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 30)
+    || onSkinny(x, z, 3) || SKINNIES.some(s => Math.hypot(x - s.a[0], z - s.a[1]) < 10 || Math.hypot(x - s.b[0], z - s.b[1]) < 10)   // nothing on or in the run-in to a skinny
     || JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 15);   // nothing in the run-in or the landing of a jump
   for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
     let since = 20 + rand() * 60;               // metres of trail since the last obstacle
@@ -418,7 +500,7 @@ for (const s of solids) {
 
 // If (x, z) is inside a tree, rock, log or building, returns [nx, nz, depth]: the direction out and
 // how far. up is how high the bike is off the ground: anything lower than that is cleared.
-export function blocked(x, z, up = 0) {
+export function blocked(x, z, up = 0, y) {
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     for (const [sx, sz, radius, tall] of buckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
       const dx = x - sx, dz = z - sz, r = radius + BIKE, d = Math.hypot(dx, dz);
@@ -429,6 +511,15 @@ export function blocked(x, z, up = 0) {
     const dx = x - b.x, dz = z - b.z;
     const px = b.w / 2 + BIKE - Math.abs(dx), pz = b.d / 2 + BIKE - Math.abs(dz);
     if (px > 0 && pz > 0) return px < pz ? [Math.sign(dx) || 1, 0, px] : [0, Math.sign(dz) || 1, pz];
+  }
+  // A skinny's side, to a bike down beside it (y, when given, is the bike's own height): it can't be ridden
+  // up onto from the side, only along from a ramp, or hopped onto.
+  if (y !== undefined && SKINNIES.length) {
+    const on = onSkinny(x, z, 0.15);
+    if (on && y < on.y - 0.25) {
+      const sx = Math.sin(on.skinny.heading), cz = Math.cos(on.skinny.heading), side = Math.sign(on.v) || 1;
+      return [cz * side, -sx * side, on.skinny.w / 2 + 0.15 - Math.abs(on.v) + 0.01];
+    }
   }
   // A covered bridge's walls, 0.2 m thick, the length of the bridge: pushed back the way you came.
   const on = BRIDGES.length && onBridge(x, z, 0.2 + BIKE);

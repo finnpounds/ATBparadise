@@ -242,6 +242,59 @@ if (JUMPS.length) {
     if (kind !== 'roll') expect(list.every(j => airOff(j, 9) > 0.25), `a ${kind} gives no air at 9 m/s`);
   }
 }
+// Bike parks (Finn, 2026-12-19: "like Whistler Mountain Bike Park with some big berms and jumps"): on a map with a
+// chairlift, trails from its top berm their turns and carry jumps. A berm stands up round the outside of its turn,
+// and the bank lets a bike leaning into it at 8 m/s turn harder than full steering on flat dirt can.
+const { BERMS, SKINNIES } = world;
+if (world.LIFTS.length) {
+  const parks = PATHS.filter(p => p.name && p.surface === 'dirt' && world.LIFTS.some(l => Math.hypot(p.pts[0] - l.to[0], p.pts[1] - l.to[1]) < 40) && BERMS.some(b => Math.hypot(b.p[0] - p.pts[0], b.p[1] - p.pts[1]) < 1500 && p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - b.p[0], p.pts[i + 1] - b.p[1]) < 2)));
+  const count = (p, list, at) => list.filter(f => p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - at(f)[0], p.pts[i + 1] - at(f)[1]) < 2)).length;
+  const rows = parks.map(p => [p.name, Math.round(p.pts.length / 2 * 3), count(p, BERMS, b => b.p), count(p, JUMPS, j => j)]);
+  console.log(`Bike park trails from the top of the lift: ${rows.map(([n, m, b, j]) => `${n} ${m} m, ${b} berms, ${j} jumps`).join('; ')}`);
+  expect(rows.some(r => r[2] >= 6 && r[3] >= 3), 'no bike park trail with berms and jumps from the top of a lift');
+  const yaw = (w, x, z, heading, steer) => {
+    const b = createBike(x, z, heading, w);
+    b.vx = Math.sin(heading) * 8; b.vz = Math.cos(heading) * 8;
+    let most = 0, h0 = b.heading;
+    run(b, { pedal: 1, brake: 0, steer }, 0.5, w, () => { most = Math.max(most, Math.abs(b.heading - h0)); });
+    return most;
+  };
+  let tighter = 0, banks = [];
+  for (const b of BERMS) {
+    const k = 2 * Math.floor(b.p.length / 4), x = b.p[k], z = b.p[k + 1], heading = Math.atan2(b.p[k + 2] - b.p[k - 2], b.p[k + 3] - b.p[k - 1]);
+    const rx = -Math.cos(heading) * b.side, rz = Math.sin(heading) * b.side;   // toward the outside
+    banks.push(height(x + rx * 0.5, z + rz * 0.5) - height(x - rx * 0.5, z - rz * 0.5));
+    const steer = -b.side;                             // into the turn: the outside on the right is a left turn
+    if (yaw(world, x, z, heading, steer) > yaw(flat('dirt'), x, z, heading, steer) * 1.3) tighter++;
+  }
+  banks.sort((a, b) => a - b);
+  console.log(`${BERMS.length} berms, ${BERMS.map(b => b.h).sort()[0]}-${BERMS.map(b => b.h).sort().pop()} m high, banked ${Math.round(Math.atan(banks[0]) * 57.3)}-${Math.round(Math.atan(banks[banks.length - 1]) * 57.3)} degrees where the bike rides; ${tighter} let a bike at 8 m/s turn 30% harder than flat dirt`);
+  expect(banks[Math.floor(banks.length / 10)] > 0.25 && tighter >= BERMS.length * 0.8, 'berms are not banked, or do not hold the bike in the turn');
+}
+// Skinnies (Finn, 2026-12-19: "in the forest, add a few little like skinny sections"): on every map, in the trees by
+// woodland trails. A bike rolled straight on from 6 m back at about 11 km/h rides up the ramp, along the whole deck and off the far
+// end; one ridden at the side from the ground is stopped, not lifted on.
+{
+  let clean = 0, side = 0;
+  for (const s of SKINNIES) {
+    const sx = Math.sin(s.heading), cz = Math.cos(s.heading), b = createBike(s.a[0] - sx * 6, s.a[1] - cz * 6, s.heading, world);
+    b.vx = sx * 3; b.vz = cz * 3;
+    let most = 0, off = false;
+    for (let t = 0; t < 12; t += DT) {
+      stepBike(b, { pedal: kmh(b) < 11 ? 1 : 0, brake: 0, steer: 0 }, DT, world);
+      const on = world.onSkinny(b.x, b.z);
+      if (on && on.u > s.ramp && on.u < s.len - s.ramp) most = Math.max(most, on.u);
+      const u = (b.x - s.a[0]) * sx + (b.z - s.a[1]) * cz;
+      if (u > s.ramp && u < s.len - s.ramp && !on) off = true;
+    }
+    if (!off && most > s.len - s.ramp - 1) clean++;
+    const mid = [s.a[0] + sx * s.len / 2, s.a[1] + cz * s.len / 2], w = createBike(mid[0] + cz * 3, mid[1] - sx * 3, s.heading - Math.PI / 2, world);
+    run(w, { pedal: 1, brake: 0, steer: 0 }, 2, world);
+    if (Math.abs((w.x - mid[0]) * cz - (w.z - mid[1]) * sx) > s.w / 2) side++;
+  }
+  console.log(`${SKINNIES.length} skinnies (${SKINNIES.filter(s => s.kind === 'log').length} logs, ${SKINNIES.filter(s => s.kind === 'ladder').length} ladders), ${Math.min(...SKINNIES.map(s => s.len)).toFixed(0)}-${Math.max(...SKINNIES.map(s => s.len)).toFixed(0)} m long, decks ${Math.min(...SKINNIES.map(s => s.H))}-${Math.max(...SKINNIES.map(s => s.H))} m up; ridden straight end to end: ${clean}; side ridden into and stopped: ${side}`);
+  expect(SKINNIES.length >= 6 && clean === SKINNIES.length && side === SKINNIES.length, 'skinnies missing, or one cannot be ridden along, or can be ridden onto from the side');
+}
 console.log(`${TREES.length} trees, ${BUILDINGS.length} buildings, ${WORKSHOPS.length} workshops (${WORKSHOPS.filter(w => w.hidden).map(w => `${w.name} near ${trailAt(w.x, w.z) || 'an unnamed trail'}`).join('; ')}), ${STASHES.length} stashes`);
 
 // Collisions on the real map: ride straight at a tree and at the co-op wall at 6 m/s.
