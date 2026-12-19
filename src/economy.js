@@ -15,9 +15,10 @@ const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, b
   rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, light: 10 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6;
 export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
-// The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing), truing the wheels,
-// and cold-setting a steel frame's rear end to a new width.
-export const BUILD_PRICE = 4, TRUE_PRICE = 1, COLDSET_PRICE = 5;
+// The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing, or the wheel size), truing the wheels.
+// The framebuilder (WORKSHOPS kind 'frames'): cold-setting a steel frame's rear end to a new width, brazing disc tabs on
+// a steel frame and its fork, moving a steel frame's rim brake posts up 12.5 mm for 650b wheels.
+export const BUILD_PRICE = 4, TRUE_PRICE = 1, COLDSET_PRICE = 5, BRAZE_PRICE = 15, POSTS_PRICE = 12;
 export const COFFEE_LASTS = 180;    // seconds of extra power from one coffee
 
 // Beer and cigarettes, sold at every workshop with the other supplies, used when stopped (Enter) or from the
@@ -110,6 +111,7 @@ export const KINDS = {
   coop: { shelf: 8, fits: p => !(p.year >= OLD_BEFORE), condition: roll => 0.35 + roll() * 0.45, mark: 0.7,
     blurb: `Used parts from before ${OLD_BEFORE}, cheap` },
   shop: { shelf: 6, fits: p => p.year >= NEW_FROM, condition: () => 1, mark: 1.5, blurb: `New parts from ${NEW_FROM} on, and boxed groupsets` },
+  frames: { shelf: 4, fits: p => p.metal === 'steel', condition: roll => 0.6 + roll() * 0.35, mark: 1.2, blurb: 'Steel frames, stripped and checked over' },
 };
 const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 // The slots a workshop has something for, and the parts it can stock in one.
@@ -173,6 +175,7 @@ export function rack(shop, state) {
 export const LIGHT_TIERS = { coop: 250, shed: 700, hidden: 1100, shop: Infinity };
 export const lightTier = shop => { const W = WORKSHOPS[shop]; return W.kind === 'coop' ? 'coop' : W.kind === 'shop' ? 'shop' : W.hidden ? 'hidden' : 'shed'; };
 export function lightRack(shop, state) {
+  if (WORKSHOPS[shop].kind === 'frames') return [];   // the framebuilder sells frames, not lights
   const tier = lightTier(shop), K = kindOf(shop), roll = dice(shop * 389 + restock(state) * 6007 + 11), out = [];
   const rack = PARTS.light.filter(p => p.id !== 'none' && p.lumens <= LIGHT_TIERS[tier] && (!K || K.fits(p)) && !(p.id in state.owned.light));
   for (let tries = 0; out.length < 2 && tries < 20 && rack.length; tries++) {
@@ -197,9 +200,10 @@ export function freeBin(shop, state) {
 // parcel takes; pay grows with the distance and the size. [{ key, from, to, size, pay, metres }]
 export function jobs(shop, state) {
   const roll = dice(shop * 613 + restock(state) * 4099 + 1), out = [];
+  const N = WORKSHOPS.filter(w => w.kind !== 'frames').length;   // the framebuilder, last of all, takes no parcels
   for (let n = 0; n < 2; n++) {
-    let to = Math.floor(roll() * WORKSHOPS.length);
-    if (to === shop) to = (to + 1) % WORKSHOPS.length;
+    let to = Math.floor(roll() * N);
+    if (to === shop) to = (to + 1) % N;
     const size = 1 + Math.floor(roll() * 3), key = `${restock(state)}-${shop}-${n}`;
     const metres = Math.hypot(WORKSHOPS[to].x - WORKSHOPS[shop].x, WORKSHOPS[to].z - WORKSHOPS[shop].z);
     if (state.jobsDone.includes(key) || state.parcels.some(p => p.key === key)) continue;

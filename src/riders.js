@@ -13,21 +13,22 @@ import { GOLF } from './minigolf.js';
 const G = 9.8;
 // look: shirt, shorts, skin, hair, cap (or null). pace: m/s on flat dirt. likes: how keen they are on each kind of path.
 // does: the things off the bike they ride to (VENUES), and skill (0 to 1) how good they are at them, as a rival.
+// has: what they'll share when you stop and hang out with them ('smoke', 'beer'); chat: what they talk about.
 export const ROSTER = [
   { id: 'kai', name: 'Kai', rig: 'XTR race bike', skill: 0.8, does: ['disc', 'range'], pace: 7.6, likes: { dirt: 3, rock: 3, gravel: 1, road: 0.3 },
-    look: [0x0ea5e9, 0x111827, 0xc68e62, 0x1a1a1a, null], says: ['On your left!', 'Rider back!', "Flow's good today."] },
+    look: [0x0ea5e9, 0x111827, 0xc68e62, 0x1a1a1a, null], says: ['On your left!', 'Rider back!', "Flow's good today."], has: [], chat: ['I do intervals on this loop. Yeah, I know.', 'Saw a deer on the ridge this morning. Big one.', 'You ever race? You should.'] },
   { id: 'june', name: 'June', rig: 'Basket bike', skill: 0.35, does: ['coffee', 'golf'], pace: 4.6, likes: { road: 2, gravel: 3, dirt: 1, rock: 0.2 },
-    look: [0xfbbf24, 0x3b82f6, 0xf1c9a5, 0x7c2d12, 0xe11d48], says: ['Morning!', 'Lovely out, isn\'t it?', 'Mind the geese down by the water.'] },
+    look: [0xfbbf24, 0x3b82f6, 0xf1c9a5, 0x7c2d12, 0xe11d48], says: ['Morning!', 'Lovely out, isn\'t it?', 'Mind the geese down by the water.'], has: ['beer'], chat: ['I only ride to the café and back, really. Best ride there is.', 'My basket has carried a whole watermelon.', 'The geese know me now. I bring them nothing and they still come.'] },
   { id: 'dez', name: 'Dez', rig: 'Freewheel klunker', skill: 0.55, does: ['range', 'kendama'], pace: 6, likes: { dirt: 3, rock: 2, gravel: 1, road: 0.5 },
-    look: [0x7c3aed, 0x4b5563, 0x8d5a3b, 0x111111, 0xf97316], says: ['Coaster brakes, baby!', 'Nice rig.', 'Yeehaw.'] },
+    look: [0x7c3aed, 0x4b5563, 0x8d5a3b, 0x111111, 0xf97316], says: ['Coaster brakes, baby!', 'Nice rig.', 'Yeehaw.'], has: ['smoke', 'beer'], chat: ['Found this klunker in a barn. Forty bucks.', 'Coaster brake fades on the long ones. Part of the fun.', 'Somebody nailed a race plate to a tree out here. Ten of them, I heard.'] },
   { id: 'ola', name: 'Ola', rig: 'Drop-bar tourer', skill: 0.6, does: ['coffee', 'disc'], pace: 6.4, likes: { gravel: 3, road: 2, dirt: 1, rock: 0.3 },
-    look: [0x16a34a, 0x1f2937, 0xe8bf9a, 0xd6b370, null], says: ['Hello there!', "Thirty miles in. Who's counting?", 'Beautiful light today.'] },
+    look: [0x16a34a, 0x1f2937, 0xe8bf9a, 0xd6b370, null], says: ['Hello there!', "Thirty miles in. Who's counting?", 'Beautiful light today.'], has: ['beer'], chat: ['Riding to the coast next week. Taking the long way.', 'Wool socks. That is the whole secret.', 'Slept out by the pond last month. Loons all night.'] },
   { id: 'remy', name: 'Remy', rig: 'Modern 1×12 ripper', skill: 0.75, does: ['range', 'disc'], pace: 7.2, likes: { rock: 3, dirt: 3, gravel: 0.6, road: 0.2 },
-    look: [0xdc2626, 0x0f172a, 0xa86b45, 0x111111, null], says: ['Sick bike, dude.', 'Did you hit the drop back there?', 'Heads up!'] },
+    look: [0xdc2626, 0x0f172a, 0xa86b45, 0x111111, null], says: ['Sick bike, dude.', 'Did you hit the drop back there?', 'Heads up!'], has: [], chat: ['I hit the big drop on the park line. Mostly landed it.', 'Tubeless, man. Never going back.', 'You should get a dropper. Kidding. Sort of.'] },
   { id: 'bea', name: 'Bea', rig: "Stock '92 Karakoram", skill: 0.65, does: ['kendama', 'golf', 'coffee'], pace: 5.6, likes: { dirt: 2, gravel: 2, road: 1, rock: 1 },
-    look: [0xf472b6, 0x6b4f2e, 0xd9a47a, 0x9ca3af, 0x2f5d8a], says: ['Same bike!', 'Hiya.', "Don't tell anyone where the blueberries are."] },
+    look: [0xf472b6, 0x6b4f2e, 0xd9a47a, 0x9ca3af, 0x2f5d8a], says: ['Same bike!', 'Hiya.', "Don't tell anyone where the blueberries are."], has: ['smoke'], chat: ['Same bike since high school. Never letting it go.', 'Blueberries are up by the summit. Don\'t tell anyone.', 'Kendama by the water is my whole personality now.'] },
   { id: 'sam', name: 'Sam', rig: 'Disc 2× monstercross', skill: 0.7, does: ['disc', 'golf'], pace: 6.8, likes: { gravel: 3, dirt: 2, road: 1, rock: 1 },
-    look: [0x65a30d, 0x57534e, 0xf0c8a0, 0xc08a3e, 0x111827], says: ['Morning.', 'Passing on your left.', 'Good day for it.'] },
+    look: [0x65a30d, 0x57534e, 0xf0c8a0, 0xc08a3e, 0x111827], says: ['Morning.', 'Passing on your left.', 'Good day for it.'], has: ['beer'], chat: ['Monstercross is just a mountain bike that lies about it.', 'Found a frame in the woods once. Rusty, but real.', 'That gravel climb out of town gets me every time.'] },
 ];
 
 // The junctions: path points within 2 m of a point on another path. key(path, point index) -> [[path, point index], ...]
@@ -228,9 +229,9 @@ export function createRiders(rand = Math.random) {
   // At a venue: walk to the spot, play there a while (each disc golf tee or mini golf hole in turn), then walk back to the
   // bike and ride on. joined: you're playing with them, so they wait for you.
   function atVenue(r, dt) {
-    const a = r.at, v = VENUES[a.venue], at = v.spots[a.spot];
+    const a = r.at, v = VENUES[a.venue] ?? { spots: [a.stand], each: Infinity }, at = v.spots[a.spot];
     // Playing with you, they stand a couple of metres off your spot and keep up with you from hole to hole.
-    const spot = a.joined ? [at[0] + 2.2, at[1] + 1.2] : at, pace = a.joined ? 3 : 1.4;
+    const spot = a.joined && a.venue !== 'hang' ? [at[0] + 2.2, at[1] + 1.2] : at, pace = a.joined ? 3 : 1.4;
     r.pedalling = false;
     const walkTo = ([tx, tz]) => {
       const dx = tx - a.walk[0], dz = tz - a.walk[1], d = Math.hypot(dx, dz);
@@ -254,7 +255,11 @@ export function createRiders(rand = Math.random) {
   // hole: the disc golf or mini golf hole you're on, which they walk to with you.
   const join = (r, on, hole = -1) => { if (r.at) { r.at.joined = on; if (!on) r.at.leaving = true; else if (hole >= 0) r.at.spot = Math.min(hole, VENUES[r.at.venue].spots.length - 1); } };
   // Helped, or given up on: they get going again.
+  // Stopped beside you on the trail to hang out (a smoke, a beer, a chat): they lean the bike where they are and stand at `stand`.
+  const hang = (r, stand) => { r.at = { venue: 'hang', spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading, stand, joined: true }; r.v = 0; r.goal = null; };
   const mend = r => { r.broken = null; r.v = 0; place(r, 0); };
-  return { riders, step, mend, join, near: (x, z, d) => riders.find(r => r.broken && Math.hypot(r.x - x, r.z - z) < d),
-    playing: (x, z, d) => riders.find(r => r.at && !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d) };
+  return { riders, step, mend, join, hang,
+    // Riding by within d of you, not stopped for anything: one you could call over.
+    passing: (x, z, d, ok = () => true) => riders.find(r => !r.at && !r.broken && Math.hypot(r.x - x, r.z - z) < d && ok(r)), near: (x, z, d) => riders.find(r => r.broken && Math.hypot(r.x - x, r.z - z) < d),
+    playing: (x, z, d) => riders.find(r => r.at && !r.at.leaving && r.at.venue !== 'hang' && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d) };
 }
