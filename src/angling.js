@@ -523,7 +523,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     const spot = near.spot;
     if (!spot) return null;
     const fs = fishing(), R = F.RODS[fs.rod] ?? F.RODS[F.START_ROD];
-    return { spot, title: `Fishing ${spot.body.name || `a ${F.WATER[spot.body.kind].name}`}`, note: `${R.name}${fs.lure ? ` · ${F.LURES[fs.lure].name}` : ''} · ${fs.total} caught so far` };
+    return { spot, where: spot.body.name || `a ${F.WATER[spot.body.kind].name}`, note: `${R.name}${fs.lure ? ` · ${F.LURES[fs.lure].name}` : ''} · ${fs.total} caught so far` };
   }
   return { start, stop, back, frame, help, offer, busy: () => !!m, get phase() { return m?.phase; }, get now() { return m; } };   // now: the outing, for poking at from the console
 }

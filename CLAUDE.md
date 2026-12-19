@@ -48,6 +48,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
+| `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 14 New England fish (where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
@@ -101,6 +102,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   laid out by venues.js round a spot; ones beyond the first must have room 4 m either side of each throw). `COURSES` lists every course;
   `HOLES`/`COURSE_PAR` are live bindings to the one being played (`useCourse`); the first course's bests stay in `state.discHoles` and
   `discBest`, others' in `state.discCourses[name]`. Buildings can have `roof: 'gable'`.
+- Rocks and roots (Finn, 2026-12-19: weave between rocks, "bump up and over" small ones, easier de-weighting; "root clusters near
+  trees"). Rocks up to `ROLLABLE` (28 cm) are ridden over: `rockUnder` lifts the bike over a dome (the wheel rounds it off), the
+  strike costs speed by (height / wheel radius)², 30% as much with the front light (a stand press in the 0.35 s before, a manual or
+  wheelie) and 60% standing; over 17 cm at walking pace the front wheel stops. A rock's lift is soaked up, not a launch. Low rocks
+  (under 0.5 m) block only the tyres (22 cm), so the bike weaves past; boulders still need its whole width (`bikeBlocked`, physics only).
+  Two in five trail rocks are small, and a third of trail rock spots are gardens of three staggered side to side. Root clusters (2-5
+  roots, 4-12 cm, `ROOTS`) cross dirt trails in the woods. Gardens, small rocks and roots use dice of their own and `blocked()` still
+  sees the rocks as first made (`LAID`), so stashes, venues and everything else placed round them did not move.
 - Slickrock is its own surface (`rock`): fast and grippy, ridden like pavement by the tyres. Rock trails
   are marked with white painted dashes, since they wear no line.
 - More to find (Finn, 2026-12-17: "more of all of that"): about 45 more stashes per map, appended after the rest with their
@@ -139,6 +148,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   to a gear that gives 4% more. A power bar over the legs bar (Finn, 2026-12-18: "a little bar that shows power so you kinda know
   when to shift") shows `b.gearPower`, this gear against the best: amber ▼ too hard, blue ▲ past 110 rpm. Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
   braking for tight bends, plus a sixth); the made-up maps' `pace` numbers are no longer used.
+  Seated vs standing (Finn, 2026-12-19: "make the stamina decrease way slower for riding, but for standing up it's pretty solid"):
+  seated, the rider uses half the surge at half the cost (`SEATED_SURGE`, `SEATED_DRAIN`), so the legs bar falls a quarter as fast
+  (70 of 100 J/kg left after 30 s flat out); standing is the sprint, full surge, empty in about 20 s. Now 35 km/h flat, 18 up 10%.
 - Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
   the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
   in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
@@ -160,8 +172,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   with lumens to the 0.45 power; a dynamo lights only while moving. `window.headlamp` for poking at it.
 - Beer and cigarettes (Finn, 2026-12-18: "smoking cigarettes makes you more dialed at the mini games... beers give you more points
   for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at every workshop
-  (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: "A break by the trail", which also holds coffee; start
-  cards hold up to three options, the third on 3 or Square) or from the saddlebag list, and a smoke is offered on the range, tee and
+  (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: the "Off the bike" card, which also holds coffee; start
+  cards with up to three options put them on Space/1, 2, 3 or Cross, Triangle, Square; more than three are a list, d-pad or W S to move, Cross or Space picks) or from the saddlebag list, and a smoke is offered on the range, tee and
   mini golf cards. A beer (`state.buzz`, 4 min a can, up to 10) doubles every trick's caps and makes the aim wobble (x1.6); a cigarette
   (`state.steady`, 5 min) halves the slingshot drift and disc scatter and slows the mini golf meter, and takes 20% of the sprint reserve
   (`state.lungs`, up to half, back over 5 min of riding each; `b.lungs` in physics.js). Timers run only while riding. Skids now pay a cap
@@ -218,6 +230,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Landings over 4.5 m/s knock the wheels out of true (`knock`, by `wheelStrength`); under 85% true they rub the
   pads (drag, squeal, weaker brakes, a brushing sound once a turn). Workshops true wheels (1 cap) and cold-set
   steel frames to 126/130/135 mm (5 caps, kept in `build.cold`). Braking wears rims, much faster in mud.
+- Fixies and single speeds (Finn, 2026-12-19: "Add like fixies and single speeds and stuff"). A cassette of `kind: 'fixed'` is a
+  track cog: it needs a hub with a `fixed` body (track hubs, 120 mm, and Surly's 135 mm fixed/free) and no rear derailleur or tensioner
+  (both lock each other out). On a fixed gear (`tune.fixed`) the cranks turn whenever the wheel does, coasting too (`b.cranksTurning`:
+  pedals strike in corners, the animation follows); the rear brake input adds the legs' back-pressure (2.2 m/s² at full); past about
+  140 rpm the legs fight the cranks (`b.spunOut`), so it tops out near 49 km/h down 10% on 48×17; the stick back from a stop pedals it
+  backwards at 2 m/s (a cap per 10 m, up to 3). It is silent: no freewheel. Single-speed freewheels click with their own `points`.
+  Frames have `dropout` ('vertical', 'horizontal', 'track'); a bike with no rear derailleur in vertical dropouts, without a tensioner
+  (rear mech `kind: 'tensioner'`, drawn as one jockey wheel pushing up into the chain) or an eccentric hub, runs a slack chain
+  (`tune.slack`): it comes off on a landing over 2.5 m/s and gives no drive for 2 s. Build book: Fixed gear, Single speed. No road
+  caliper brakes yet: track frames wear the rim brakes the game has.
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
@@ -249,8 +271,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   2x front derailleurs (small `capacity`). Headset (Cockpit tab) matches the steerer; chainring bolts and crank caps (Drivetrain
   tab; caps match the crank's `spindle`) are looks only.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
-  6 m/s), or stopped with a camp stove opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
-  Space/1 or Cross, 2 or Triangle; Esc or Circle closes it). The range offers practice (five cans now, no clock) or the biathlon race.
+  6 m/s), or stopped anywhere else opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
+  Space/1 or Cross, 2 or Triangle; Esc or Circle closes it).
+  Hopping off anywhere (Finn, 2026-12-19: "hop off the bike and choose from your discs or guns... throw or shoot... same with kendama"):
+  stopped away from any game, the card is "Off the bike": throw a disc, set up some cans and shoot, play kendama, then coffee, a beer
+  or a smoke. With more than one disc, or slingshot or gun, a second card picks which (it becomes the one in hand). A disc is thrown
+  from beside the bike as in disc golf, for as long as you like (`mode.field`): each throw says how far, and the longest with each
+  disc is kept (`state.fieldBest`). Cans: `setUpCans` in venues.js stakes two to four targets out, the nearest at 10 m, straight ahead
+  or swung round to open ground, never towards a shopkeeper or a dominoes player, and only where every slingshot and gun can hit each
+  with its mark (check.mjs: room at most trail corners on every map); they stand back up each time all are down, with no count of shots.
+  Kendama is played where you stand (you carry one); goals and bests are the same as at the bench.
+  Empties and litter (Finn, 2026-12-19: "when you have beer cans, you should be able to set them up in the forest and shoot them... pick
+  up cans and stuff, and that gives you points"): a beer drunk leaves an empty can in the bag (`state.empties`, in `drink()`), and with
+  any empties the cans you set up are your beer cans (they go back in the bag). `LITTER` in world.js: 60 cans, bottles and wrappers per
+  map just off the trails (own dice, appended last); ride or walk over one under 5 m/s to pick it up (`state.litter`): a cap every
+  fifth, 10 more for the lot, and a picked-up beer can is another empty. Shown on the minimap within 40 m; counted on the Book tab. The range offers practice (five cans now, no clock) or the biathlon race.
   Shooting (Finn, 2026-12-17: "make the can shooting better") is first person with a reticle. The five targets stand on posts at
   10, 14, 18, 24 and 30 m (2026-12-18, "have the targets be at different distances"): cans, a paint tin, steel plates that ring
   (`LAYOUTS`/`TARGETS` in venues.js; RANGE.cans are target centres). The slingshot is sighted in at 10 m (`sightIn`) and the reticle
@@ -273,6 +308,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Places to play show on both maps as icons in white discs (`icon` on a mark).
   While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
   ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
+- Fishing (Finn, 2026-12-19: "Fly rods, spin rods, lures, different kinds of fish ... pull out your fishing rod same way you can pull
+  out your kendama ... in first person"): stopped within 14 m of water with a rod, the hop-off card offers Go fishing first. You stand on the
+  bank in first person. Hold ✕/Space to load the rod and let go to cast (a gold ring shows where); a fly rod false-casts while held, one
+  stroke a second, each adding 3.2 m of line, and let go on the back stroke it piles up and spooks the fish. Then fish it the lure's way
+  (`how`): a worm sits under a bobber, spinners are reeled (hold), poppers and minnows twitched (□), streamers stripped (tap ✕), dry flies
+  and nymphs drift with a stream's current. A take: nibbles then the bobber under, a knock on the rod, or a rise; □ sets the hook in its
+  window (too soon on a dry fly pulls it away). The fight (`createFight`): reel while it rests, not on its runs; the drag gives at 0.7 of the
+  line, so a line parts only when you reel into a run or a jump; lean the stick against the run to tire it; two seconds slack and it falls
+  off. Tenkara has no drag or reel and breaks on big fish. Six rods (Zebco 33 to start; Featherlight, Ugly Stik, Redington 4wt sold at
+  odd-numbered workshops; Fenglass 7wt and Tenkara Hane lie by the water on each map), 13 lures and flies, nightcrawlers at every shop.
+  Every fish goes back: 2 caps for a first of its kind, 1 for a personal best, 3 for a trophy, 10 for the map's lunker (one bite in 40 of
+  its kind in its water). Bites at noon about every 20-30 s fished right, faster at dawn and dusk and in rain. `state.fishing`; Book tab.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
   (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
