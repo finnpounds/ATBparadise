@@ -8,25 +8,33 @@ const css = hex => '#' + hex.toString(16).padStart(6, '0');
 // marks are things to show on top: [{ x, z, color, guide }]. A guide mark that is out of range is
 // drawn at the rim, pointing the way.
 export function createMinimap() {
-  // Paint the whole world once, one pixel per metre.
+  // Paint the whole world, one pixel per metre. Each pixel's surface is kept, so the season (seasons.js) can
+  // repaint it from a palette: paint(colourOf, treeColour), where colourOf(surface name) gives a colour.
   const map = document.createElement('canvas');
   map.width = map.height = 2 * world.HALF;
   const g = map.getContext('2d');
   const img = g.createImageData(map.width, map.height);
+  const names = Object.keys(world.SURFACES), under = new Uint8Array(map.width * map.height);
   for (let z = 0; z < map.height; z++) {
     for (let x = 0; x < map.width; x++) {
-      const c = world.SURFACES[world.surfaceAt(x - world.HALF + 0.5, z - world.HALF + 0.5)].color;
-      img.data.set([c >> 16, c >> 8 & 255, c & 255, 255], (z * map.width + x) * 4);
+      const s = world.surfaceAt(x - world.HALF + 0.5, z - world.HALF + 0.5);
+      under[z * map.width + x] = names.indexOf(s === 'ice' ? 'water' : s);   // the water is painted as the season has it
     }
   }
-  g.putImageData(img, 0, 0);
-  g.translate(world.HALF, world.HALF);
-  g.fillStyle = '#3f7a44';
-  for (const [x, z] of world.TREES) g.fillRect(x - 1.5, z - 1.5, 3, 3);
-  for (const b of world.BUILDINGS) {
-    g.fillStyle = css(b.color);
-    g.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
-  }
+  const paint = (colourOf = name => world.SURFACES[name].color, tree = 0x3f7a44) => {
+    const pal = names.map(colourOf);
+    for (let i = 0; i < under.length; i++) { const c = pal[under[i]]; img.data[i * 4] = c >> 16; img.data[i * 4 + 1] = c >> 8 & 255; img.data[i * 4 + 2] = c & 255; img.data[i * 4 + 3] = 255; }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.putImageData(img, 0, 0);
+    g.translate(world.HALF, world.HALF);
+    g.fillStyle = css(tree);
+    for (const [x, z] of world.TREES) g.fillRect(x - 1.5, z - 1.5, 3, 3);
+    for (const b of world.BUILDINGS) {
+      g.fillStyle = css(b.color);
+      g.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
+    }
+  };
+  paint();
 
   const el = document.createElement('canvas');
   const px = SIZE * Math.min(devicePixelRatio, 2), k = px / SIZE;
@@ -110,5 +118,5 @@ export function createMinimap() {
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5 * k;
     ctx.fill(); ctx.stroke();
   };
-  return { map, draw };
+  return { map, draw, paint };
 }

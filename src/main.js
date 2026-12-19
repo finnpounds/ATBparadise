@@ -243,8 +243,11 @@ function makeTile(tx, tz, cell) {
   const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), d = cell / 4;
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i), z = pos.getZ(i);
-    const edge = x < tx || x > tx + TILE || z < tz || z > tz + TILE;   // a skirt vertex: under the tile's edge
-    if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
+    let edge = x < tx || x > tx + TILE || z < tz || z > tz + TILE;   // a skirt vertex: under the tile's edge
+    // Out on a frozen pond the skirt's dark wall showed through as lines along the tile edges: there, where the
+    // ice is flat and goes on past the edge, the skirt lies out flat over the next tile's ice instead.
+    if (edge && look.frozen && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
+    else if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
     pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
@@ -946,6 +949,20 @@ let bikeMesh = buildBike(state.build);
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick);
+// The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
+// (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
+// Mid-October paints exactly the old map.
+{
+  const c = new THREE.Color(), WOODS = new THREE.Color(0x3f7a44), BARE_WOODS = new THREE.Color(0x6e6252), ICE = world.SURFACES.ice.color;
+  const mapLook = L => minimap.paint(name => {
+    if (name === 'water') return L.frozen ? c.setHex(ICE).lerp(SNOW, 0.5 * L.snow).getHex() : world.SURFACES.water.color;
+    if (name === 'grass') c.copy(grassNow); else c.setHex(world.SURFACES[name].color);
+    if (SNOW_ON[name]) c.lerp(SNOW_ON[name][0], L.snow * SNOW_ON[name][1] * 0.9);
+    return c.getHex();
+  }, c.copy(WOODS).lerp(BARE_WOODS, 1 - L.leaves).lerp(SNOW, 0.35 * L.snow).getHex());
+  if (look.snow || look.frozen || Math.abs(lookKey - 7.5) > 0.01) mapLook(look);
+  seasonals.push(mapLook);
+}
 setWaypoint(state.waypoint);
 const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
@@ -1021,7 +1038,15 @@ function award(p, where) {
   sound.pickup();
   save();
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), takeCamera: () => photo.camera() });
+// On foot, the bike is left leaning on a tree, on its kickstand or laid down; getting back on puts it back as it was.
+let parked = null;
+function parkPose(p) {
+  if (p) { parked ??= { x: bike.x, z: bike.z, heading: bike.heading }; Object.assign(bike, p); }
+  else if (parked) { Object.assign(bike, parked, { lean: 0, onStand: false }); parked = null; }
+  bike.y = world.height(bike.x, bike.z);
+  poseBike(bikeMesh, bike, false, 0.02);
+}
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), parkPose, takeCamera: () => photo.camera() });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
@@ -1115,6 +1140,31 @@ function joinRider(r) {
         save();
       }, r.at.spot);
     } }]);
+}
+// A rider going by while you're stopped: call them over to hang out (activities.hangWith). They pull over and stand facing
+// where you'll stand off the bike. The first time with each of them on a map, they tell you of a stash near by (a waypoint).
+const hungAt = new Map();                     // rider id -> when you last hung out, so the same one isn't offered again straight off
+const callable = () => Math.hypot(bike.vx, bike.vz) < 1 && !sprint && !activities.racing() && !activities.busy()
+  && riders.passing(bike.x, bike.z, 15, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
+function hangOut(r) {
+  const side = bike.heading + Math.PI / 2, mx = bike.x + Math.sin(side) * 0.9, mz = bike.z + Math.cos(side) * 0.9, face = bike.heading + Math.PI;
+  riders.hang(r, [mx + Math.sin(face) * 1.7, mz + Math.cos(face) * 1.7]);
+  hungAt.set(r.id, performance.now());
+  activities.hangWith(r, result => {
+    riders.join(r, false);
+    hungAt.set(r.id, performance.now());
+    state.hung ??= {};
+    let tip = '';
+    if (!state.hung[r.id]) {
+      state.hung[r.id] = true;
+      const near = world.STASHES.map((s, i) => ({ s, i, d: Math.hypot(s.x - bike.x, s.z - bike.z) }))
+        .filter(o => !state.found.includes(o.i) && o.d > 60 && o.d < 700).sort((a, b) => a.d - b.d)[0];
+      if (near) { state.waypoint = { x: near.s.x, z: near.s.z }; tip = ` Oh, and there's something stashed out that way, about ${Math.round(near.d / 10) * 10} m. I'll mark it for you.`; }
+    }
+    const line = result === 'chat' ? r.chat[Math.floor(Math.random() * r.chat.length)] : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
+    speak(r.name, result === 'chat' ? `${r.name} stops for a chat` : 'See you out there', `“${line}${tip}”`, tip ? 10 : 7);
+    save();
+  });
 }
 function helpMenu(r) {
   const can = helps(state, r.broken.need, r.wheel);
@@ -1339,7 +1389,7 @@ function mapMarks(full) {
   // Other riders: one broken down by the trail shows in orange once you're near; the rest only close by, in pale blue.
   for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - bike.x, r.z - bike.z) < 300 : !full && Math.hypot(r.x - bike.x, r.z - bike.z) < 120)
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd',
-      label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue].name}`) });
+      label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', label: full && `${STATION.name}: trains to the other maps` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - bike.x, p.z - bike.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants a ${p.kind.name.toLowerCase()}`}` : p.name) });
@@ -1437,7 +1487,9 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (photo.busy()) { photo.key(e); if (e.code !== 'F12') e.preventDefault(); return; }
   if (e.code === 'KeyP' && !e.repeat && !activities.busy() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) return photo.photo();
+  if (activities.busy() && e.code === 'Tab') e.preventDefault();   // on foot, Tab opens the bag, not the next link
   if (activities.busy() && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
+  if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) activities.hopOff();
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
   if (bigmap.isOpen() && ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) bigmap.zoom(/Equal|Add/.test(e.code) ? 1 : -1);   // + and - zoom the full map
@@ -1595,6 +1647,8 @@ function doAction() {
   if (stuckRider) return helpMenu(stuckRider);
   const pal = !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
   if (pal) return joinRider(pal);
+  const by = callable();
+  if (by) return hangOut(by);
   if (state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5) return fixMenu();
   if (nearGarage()) return activities.menu('Your shed', [
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
@@ -1660,7 +1714,7 @@ renderer.setAnimationLoop(now => {
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), l3: !!aim.l3,
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), l3: !!aim.l3,
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = 0;
     promptEl.classList.remove('show');
@@ -1695,7 +1749,7 @@ renderer.setAnimationLoop(now => {
   // The time of year changes it (seasons.js): dry spells run out faster in spring and slower in summer; once snow
   // lies it falls as snow, which leaves fresh powder (deeper, slower going) that packs down over ten minutes
   // instead of wetting the trails; and in mud season the trails are never dry.
-  const W = state.weather, wetBefore = W.wet;
+  const W = state.weather, wetBefore = W.wet, puddlesBefore = W.puddles || 0;
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
   if (turned) toast(turned === 'start' ? (year.snowing ? 'Snow is coming in. Fresh powder is slow going: wide tyres float on it.' : `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.`)
@@ -1705,7 +1759,11 @@ renderer.setAnimationLoop(now => {
   W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
   bike.wet = Math.max(W.wet, year.mud);
   bike.snow = year.snow * (0.6 + 0.4 * W.powder);
-  bike.puddles = W.puddles || 0;
+  // Puddles don't fill with snow (it lies on them), and once the ponds freeze they are ice: slick patches in the
+  // low spots of the trails, less of them showing under fresh powder.
+  if (snowing) W.puddles = Math.max(0, puddlesBefore - dt / 900);
+  bike.puddleIce = look.frozen;
+  bike.puddles = look.frozen ? 0.7 * (1 - 0.7 * W.powder) : W.puddles || 0;
   // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
   // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
   state.wind ??= freshWind();
@@ -1911,9 +1969,10 @@ renderer.setAnimationLoop(now => {
   const folk = talk < 0 && nearFolk(), home = talk < 0 && !folk && nearGarage(), downRider = talk < 0 && !folk && riders.near(bike.x, bike.z, TALK + 1);
   const mine = state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5 && troubleName(state.trouble);
   const pal = talk < 0 && !folk && !downRider && !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
+  const by = talk < 0 && !folk && !downRider && !pal && callable();
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? `ride the ${lifts[lift].name} up`
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? `ride the ${lifts[lift].name} up`
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';

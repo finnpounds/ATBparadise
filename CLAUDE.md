@@ -348,6 +348,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   colour, `finish`, `base`), identical but for `color`, so saves, rules and wear need nothing new; partMesh.js keys its look tables by
   `base`. Stashes, shelves and free bins pick a part by its first colour, then a colour (`colourway`). The parts screen shows one
   tile a part (the colour fitted or owned) and a Colour row of the fitted part's colours over the slot, greyed where not found.
+- Framebuilder and 650b (Finn, 2026-12-19: "a metalworking shop that ... does the frame bending ... adding disc brake mount posts to old
+  90s mountain bikes ... run like 650B wheels ... depending on ... brake situation and clearance"): one framebuilder per map (`kind: 'frames'`,
+  the last of `WORKSHOPS`, a grey shed placed by a search at the very end of world.js so nothing else moved; no parcels go to it, it is
+  no alleycat checkpoint). It alone cold-sets (other workshops point to it), brazes disc tabs on a steel rim-brake frame and fork
+  (`build.mods[frame].disc`: mounts become 'both') and moves a steel 26" frame's brake posts up 12.5 mm (`mods.posts`); its shelf is
+  steel frames. Any 26" frame can run 650b wheels (`build.wheel`, the Wheel size row on the Wheels tab, a wheel build): tyres up to 43 mm
+  (`CLEAR_26` 56 less `LIFT_650` 12.5; Babyshoe Pass and Pari-Moto 650b × 42 added), cantilevers reach but bite 10% weaker unless the
+  posts are moved, V-brakes need the posts moved (and then can't reach a 26" rim), discs don't care. `wheelOf`, `mountsOf`, `modsOf` in catalogue.js.
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
@@ -379,12 +387,27 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   2x front derailleurs (small `capacity`). Headset (Cockpit tab) matches the steerer; chainring bolts and crank caps (Drivetrain
   tab; caps match the crank's `spindle`) are looks only.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
-  6 m/s), or stopped anywhere else opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
+  6 m/s) opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
   Space/1 or Cross, 2 or Triangle; Esc or Circle closes it).
+  On foot (Finn, 2026-12-19: "hop off the bike and sort of access your inventory... walk around when you get off a bike... lean your
+  bike up on a tree... add option for kickstand"): stopped away from any game, or pushing or carrying the bike under 2.5 m/s (Finn:
+  "shouldered walking the bike... put the bike down somewhere"), the action button (or H) puts you on your feet
+  (`mode.kind === 'foot'`, `afoot`). The bike is leaned on the nearest trunk within 2.6 m (moved alongside it, `lean` ±0.27 towards
+  it), else stood on its kickstand (`b.onStand`; a single leg leans it 0.12 left, a double stands it upright), else laid down drive
+  side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. Walk 1.7 m/s (slower uphill, half in water)
+  relative to the camera, which J L or the right stick turn; trunks, rocks and buildings are in the way, anything under 0.5 m is not;
+  150 m from the bike at most. Cross or Space within 2.2 m of the bike gets on; Circle or Esc gets on from anywhere. The bag (Square,
+  Tab, I or R) is a grid of tiles, four across: coffee, beer, cigarettes, each disc, each slingshot or gun, the kendama, empties;
+  greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.
+  A disc, slingshot or gun, or the kendama can be carried (Finn, 2026-12-19: "equip it as your thing that you use when you're off the
+  bike"): △ or F on its tile (`gear.hand`, and `gear.disc`/`gear.sling`); using a tile carries it too. ✕ or Space away from the bike,
+  or △/F anywhere, uses what is in hand. A beer or a cigarette from the bag is opened and carried as you walk (no break screen): V or N
+  (L3 on a controller) takes a sip or a drag, the can drawn in hand ('foot' is one of `SIDE_GAMES`); Make camp is a tile too when the kit is packed.
+  Kickstands are a slot (`kickstand`, Cargo tab: Greenfield, Pletscher Comp and Multi, Ursus Jumbo), three lost in the woods per map
+  (appended stashes, own dice), sold where cargo parts are.
   Hopping off anywhere (Finn, 2026-12-19: "hop off the bike and choose from your discs or guns... throw or shoot... same with kendama"):
-  stopped away from any game, the card is "Off the bike": throw a disc, set up some cans and shoot, play kendama, then coffee, a beer
-  or a smoke. With more than one disc, or slingshot or gun, a second card picks which (it becomes the one in hand). A disc is thrown
-  from beside the bike as in disc golf, for as long as you like (`mode.field`): each throw says how far, and the longest with each
+  from the bag on foot: throw a disc, set up some cans and shoot, play kendama, or coffee, a beer or a smoke. A disc is thrown
+  from where you stand as in disc golf, for as long as you like (`mode.field`): each throw says how far, and the longest with each
   disc is kept (`state.fieldBest`). Cans: `setUpCans` in venues.js stakes two to four targets out, the nearest at 10 m, straight ahead
   or swung round to open ground, never towards a shopkeeper or a dominoes player, and only where every slingshot and gun can hit each
   with its mark (check.mjs: room at most trail corners on every map); they stand back up each time all are down, with no count of shots.
@@ -545,6 +568,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   plays a while, hole to hole, then rides on. Green on the minimap. Within 6 m, Enter plays against them (`activities.playWith`): the rest
   of the round from their hole (their scores are par plus or minus by `skill`, `rivalHoles`), the biathlon against their time, or kendama
   against their moshikame; a coffee with them is a free coffee. Joined, they wait and walk with you hole to hole; a win pays 3-6 caps.
+  Hanging out (Finn, 2026-12-19: "It's fun when you find someone in the woods ... just chill and smoke a cig with them, have a beer"):
+  stopped, with a rider riding by within 15 m, Enter calls them over (`riders.hang`, `activities.hangWith`). They lean the bike and stand
+  facing you. Share a smoke or a beer (a beer or smoke break; each rider's `has` says what they carry, and they hand you one if you have
+  none) or just chat; they talk (`chat`, a line every 10 s) until you're done, then ride on. The first time with each rider on a map
+  (`state.hung`) they mark a stash 60-700 m away as the waypoint. Not offered again by the same rider for 3 minutes.
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried
@@ -583,7 +611,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   patches as it comes and goes, packed on trails, slush on roads. From January to mid-March the ponds (and streams) freeze:
   `world.setFrozen` makes their surface `ice` at the water's level, rideable, glass unless the tyres have `studs`. Snow (`b.snow` in
   physics.js) drags narrow tyres and costs grip; a fat tyre floats (`snowFloat` from its width); packed snow glazes pavement and rock,
-  which studs bite into. Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
+  which studs bite into. Frozen, the trails' puddles are ice too (`b.puddleIce`: no drag or splash, slick unless studded), and snow doesn't fill them. The minimap and full map are repainted with the season (`minimap.paint`). Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
   rarer. Winter parts (`winter: true`, kept out of the older stash pickers): five studded tyres, three fat tyres, two fat rims and the
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:

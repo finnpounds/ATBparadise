@@ -60,7 +60,15 @@ export function partModel(slot, part) {
     g.userData.thumb = { at: [0, R + 0.01, 0], from: [-0.3, 0.24, 0.15] };   // the tile is a close look at the top: tread and name
   }
   else if (slot === 'hubs') g.add(hub(part, mat, { rear: true }));
-  else if (slot === 'light') {
+  else if (slot === 'kickstand' && part.id !== 'none') {   // the leg (two for a double) and its clamp, folded out
+    const c = part.color ?? 0x1c1c1e;
+    tube(g, v(0, 0, -0.03), v(0, 0, 0.03), 0.016, c);
+    for (const s of part.mount === 'double' ? [-1, 1] : [0]) {
+      const foot = v(s * 0.06, -0.27, 0.02);
+      tube(g, v(s * 0.015, 0, 0), foot, 0.009, c);
+      add(g, new THREE.BoxGeometry(0.03, 0.01, 0.05), c, [foot.x, foot.y, foot.z]);
+    }
+  } else if (slot === 'light') {
     g.add(lamp(part, mat));
     if (part.mount === 'bar') tube(g, v(-0.06, 0, 0), v(0.06, 0, 0), 0.011, SILVER);    // a stub of bar under it
     if (part.mount === 'crown') { const d = bottleDynamo(part, mat); d.position.set(0.07, 0, 0); g.add(d); }
@@ -259,7 +267,7 @@ const MAKE = {
     add(g, new THREE.DodecahedronGeometry(0.2), 0x8d8f8a, [0, 0.12, -0.2]);
   },
   // Parts drawn by partMesh.js, laid down on the stump.
-  ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light']
+  ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'kickstand']
     .map(slot => [slot, (g, part) => onStump(g, t => lay(t, partModel(slot, part), LIE[slot]))])),
 };
 

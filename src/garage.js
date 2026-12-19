@@ -35,7 +35,7 @@ export function spareBike(state) {
     pick[s] = ids[0] ?? (PARTS[s].some(p => p.id === 'none') ? 'none' : null);
   }
   for (const s of SHARED) pick[s] = state.build[s];
-  const build = normalise({ ...pick, paint: state.build.paint, fit: state.build.fit, lacing: state.build.lacing }, spare);
+  const build = normalise({ ...pick, paint: state.build.paint, fit: state.build.fit, lacing: state.build.lacing, cold: state.build.cold, mods: state.build.mods }, spare);   // frame work stays with its frame
   const lacking = Object.keys(SLOTS).filter(s => s !== 'paint' && !spare(s, build[s]));
   return lacking.length ? { lacking } : { build };
 }

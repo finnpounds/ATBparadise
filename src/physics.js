@@ -74,6 +74,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     whipMost: 0, landDrift: 0,
     carry: false,       // walking with the bike up on the shoulder
     puddles: 0,         // how full the puddles are, 0 dry to 1 brimming; the game sets it (weather.js)
+    puddleIce: false,   // the puddles are frozen (set by the game in deep winter)
     inPuddle: 0,        // how deep in one the bike is, 0 to 1 (for the splash)
     wind: null,         // [x, z] m/s of wind where the bike is; the game sets it (none: still air)
     hopped: false, hopTip: 0,           // in the air from a hop (not off a lip), and how far the front is lifted by it (rad)          // the most the bike was whipped sideways this jump (rad); seconds left of drifting out of a crossed-up landing             // a tabletop in the air: how far the bike is laid over (rad), and the most this jump
@@ -110,7 +111,9 @@ export function stepBike(b, input, dt, world) {
   const wet = b.wet || 0;
   // A puddle under the bike (world.puddleAt, how full they are: b.puddles, set by the game): water to push
   // through, which drags more the faster the bike goes (the bow wave and the spray), and a slick bottom.
-  const pud = b.grounded && world.puddleAt && b.puddles ? world.puddleAt(b.x, b.z) * b.puddles : 0;
+  // Frozen over (b.puddleIce, in deep winter) a puddle is a patch of ice instead: no drag, but glass unless the tyres are studded.
+  const pudAt = b.grounded && world.puddleAt && b.puddles ? world.puddleAt(b.x, b.z) * b.puddles : 0;
+  const pud = b.puddleIce ? 0 : pudAt, icy = b.puddleIce ? Math.min(1, pudAt * 3) : 0;
   b.inPuddle = pud;
   // Snow (seasons.js; the game sets b.snow, 0 bare to 1 deep): on soft ground it drags like sand unless the
   // tyre is wide enough to float on it (T.snowFloat: a fat tyre does, a 2.1" one half sinks), and costs
@@ -120,7 +123,7 @@ export function stepBike(b, input, dt, world) {
   const sink = snow * (hard ? 0.25 : 2 * (1 - 0.6 * (T.snowFloat ?? 0.3)));
   const roll = (surf.roll + sink) * (hard ? T.rollHard : T.rollLoose) * (1 + wet * (b.surface === 'mud' || b.surface === 'grass' ? 0.5 : hard ? 0 : 0.2));
   const grip = surf.grip * (hard ? T.gripHard : T.gripLoose) * (1 - wet * (hard ? 0.15 : 0.38 - 0.2 * (T.knob ?? 0.8)))
-    * (1 - snow * (hard ? 0.6 * (1 - 0.85 * studs) : 0.3 * (1 - 0.4 * studs))) * (ice ? 1 + 3.5 * studs : 1) * (1 - 0.25 * pud);
+    * (1 - snow * (hard ? 0.6 * (1 - 0.85 * studs) : 0.3 * (1 - 0.4 * studs))) * (ice ? 1 + 3.5 * studs : 1) * (1 - 0.25 * pud) * (1 - 0.75 * icy * (1 - 0.85 * studs));
   const brakeMax = T.brake * (1 - wet * (T.wetBrake ?? 0));   // rim brakes lose bite in the wet
 
   // Two brakes. The front does most of the stopping; the rear is half as strong and locks into a
