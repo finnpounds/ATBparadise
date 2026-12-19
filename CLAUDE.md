@@ -464,6 +464,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Every 4 to 9 minutes one of them, out of sight, breaks down (needs a tube or patch, a quick link or a spare chain, a tyre for their wheel
   size or a patch to boot it, or a multitool) and waits 9 minutes, orange on the minimap within 300 m; helping pays caps and sometimes a beer
   or a part (`state.helped`, a challenge at three).
+  Riders at the games (Finn, 2026-12-19: "other riders in the map riding around, like doing these basic activities? And you could
+  like play with them in mini games"): every so often (2-7 min) a rider rides to one of the games they like (`does`: disc golf, mini golf,
+  the range, kendama, coffee at the café; `VENUES` in riders.js, routed over the path graph), leans the bike, walks to the tee or mat and
+  plays a while, hole to hole, then rides on. Green on the minimap. Within 6 m, Enter plays against them (`activities.playWith`): the rest
+  of the round from their hole (their scores are par plus or minus by `skill`, `rivalHoles`), the biathlon against their time, or kendama
+  against their moshikame; a coffee with them is a free coffee. Joined, they wait and walk with you hole to hole; a win pays 3-6 caps.
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried

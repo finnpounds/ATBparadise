@@ -388,6 +388,43 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     me.visible = true;
     snap = true;                                  // the camera cuts straight to the new spot
   }
+  // ---- Playing with another rider (riders.js) ----
+  // A rival's round is made up when you start, from their skill: each hole par, a stroke better more often the better they
+  // are, a stroke or two worse less often. The biathlon: their lap at their pace, a few seconds a target, and a miss or two.
+  // Kendama: how many moshikame in a row they have, to beat. settle() says who won when your game ends.
+  let versus = null;                 // { name, skill, kind, holes | time | mosh, done(result) }
+  const rivalHoles = (pars, skill) => pars.map(par => { const u = Math.random(); return Math.max(1, par + (u < 0.08 + 0.22 * skill ? -1 : u < 0.55 + 0.25 * skill ? 0 : u < 0.9 + 0.08 * skill ? 1 : 2)); });
+  const VS_KIND = { disc: 'disc', golf: 'golf', range: 'shoot', kendama: 'kendama' };
+  // from: the hole they're on, so you play the rest of the round together.
+  function playWith(rival, kind, done, from = 0) {
+    versus = { name: rival.name, skill: rival.skill, kind, done };
+    if (kind === 'disc') { useCourse(0); versus.holes = rivalHoles(HOLES.map(h => h.par), rival.skill); startRound(Math.min(from, HOLES.length - 1)); }
+    if (kind === 'golf') { versus.holes = rivalHoles(GOLF.map(h => h.par), rival.skill); startGolf(Math.min(from, GOLF.length - 1)); }
+    if (kind === 'range') {
+      const lap = 2.6 * Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]);
+      versus.time = Math.round(lap / (rival.pace * 0.85) + 5 * (5 - 2 * rival.skill) + Math.round((1 - rival.skill) * 2.5 * Math.random()) * MISS);
+      startRun();
+      toast(`${rival.name} did it in ${clock(versus.time)}. Beat that! Round the red flag and back, then five targets.`, 6);
+    }
+    if (kind === 'kendama') {
+      versus.mosh = 6 + Math.round(rival.skill * 16 + Math.random() * 4);
+      startKendama();
+      toast(`${rival.name}'s best moshikame today: ${versus.mosh} in a row. Beat it, then put it down (Esc or ◯).`, 6);
+    }
+  }
+  // Your result against theirs (lower is better, unless more), with a line and caps for a win.
+  function settle(mine, theirs, more = false, unit = '') {
+    if (!versus) return;
+    const v = versus, win = more ? mine > theirs : mine < theirs, tie = mine === theirs;
+    versus = null;
+    const pay = win ? 3 + Math.round(3 * v.skill) : 0, said = `${unit ? `${mine} ${unit} to ${theirs}` : `${clock(mine)} to ${clock(theirs)}`}`;
+    if (win) earn(pay, `You beat ${v.name}, ${said}!`);
+    else toast(tie ? `A tie with ${v.name}, ${said}.` : `${v.name} wins, ${said}.`, 6);
+    v.done?.(win ? 'won' : tie ? 'tie' : 'lost');
+  }
+  // Left before the end: they shrug and head off.
+  function forfeit() { if (!versus) return; const v = versus; versus = null; v.done?.('left'); }
+
   function getOff(kind, extra) {
     Object.assign(bike, { vx: 0, vz: 0, vy: 0 });  // off the bike, it stays where it is left
     setRider(false);
@@ -396,6 +433,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     panel.style.display = 'block';
   }
   function getOn() {
+    if (versus && mode?.kind === 'kendama' && versus.kind === 'kendama') settle(mode.moshMost ?? 0, versus.mosh, true, 'moshikame');
+    if (versus && VS_KIND[versus.kind] === mode?.kind) forfeit();      // left the game before the end
     if (mode?.kind === 'shoot') endShooting();
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
     held.material.color.setHex(0xf2c531);
@@ -593,6 +632,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       + row('Hole', i => `<td style="${cell}opacity:.8">${i + 1}</td>`, 'Tot')
       + row('Par', i => `<td style="${cell}opacity:.8">${HOLES_[i].par}</td>`, holes.reduce((n, i) => n + HOLES_[i].par, 0))
       + row('You', i => { const n = mine[i - mode.first]; return `<td style="${cell}${colour(n, HOLES_[i].par)}">${n ?? '·'}</td>`; }, `${total} <span style="opacity:.75">(${vs === 0 ? 'E' : vs > 0 ? '+' + vs : vs})</span>`)
+      + (versus?.holes && versus.kind === (golf ? 'golf' : 'disc') ? row(versus.name, i => { const k = i - mode.first, n = k < mine.length ? versus.holes[i] : null;
+          return `<td style="${cell}${colour(n, HOLES_[i].par)}">${n ?? '·'}</td>`; }, versus.holes.slice(mode.first, mode.first + mine.length).reduce((a, b) => a + b, 0)) : '')
       + row('Best', i => `<td style="${cell}opacity:.6">${bests?.[i] ?? '·'}</td>`, bestRound ?? '·')
       + `</table>${final ? `<div style="text-align:center;margin-top:6px">${final}</div>` : ''}`;
     card.style.display = 'block';
@@ -609,6 +650,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       earn(best == null ? 5 : total < best ? 3 : 1, `Round done: ${said}.${best == null ? '' : total < best ? ' A new best.' : ` Your best is ${best}.`}`);
     } else toast(`Done: ${said}. Start from hole 1 for a round that counts.`, 6);
     showCard(wild ? (vs <= 0 ? 'Par made!' : 'Make par for the part left here.') : full ? (best == null || total < best ? 'A new best round!' : `Round done. Best ${rec().discBest}.`) : 'Start from hole 1 for a round that counts.');
+    if (versus?.kind === 'disc') settle(total, versus.holes.slice(mode.first).reduce((a, b) => a + b, 0), false, 'throws');
     park(mode.lie[0] + 1.5, mode.lie[1]);
     getOn();
   }
@@ -1152,6 +1194,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const time = run.t + missed * MISS, best = state.biathlonBest;
       state.biathlonBest = Math.min(best ?? Infinity, time);
       run = null;
+      if (versus?.kind === 'range') settle(Math.round(time), versus.time);
       getOn();
       earn((best == null ? 5 : time < best ? 3 : 0) + hit + (hit === 5 ? 3 : 0),
         `Biathlon: ${clock(time)} (${hit}/5 targets${missed ? `, +${missed * MISS} s` : ', clean!'}).${best == null ? '' : time < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
@@ -1584,6 +1627,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; mode.dy = 0; }
       else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); pop(`${e.name}!`, 1.8, '#facc15'); goal(e.id, e.name); }
       else if (e.type === 'mosh') {
+        mode.moshMost = Math.max(mode.moshMost ?? 0, e.n);
+        if (versus?.kind === 'kendama' && e.n === versus.mosh + 1) kSay(`${e.n}! That beats ${versus.name}`);
         if (e.n >= 10) goal('mosh10', 'Moshikame ×10');
         if (e.n > best.mosh) { best.mosh = e.n; if (e.n % 10 === 0) kSay(`Moshikame ${e.n}, a new best`); }
       } else if (e.type === 'lineEnd' && e.clean && e.moves > best.line) {
@@ -1823,6 +1868,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       earn(best == null ? 5 : total < best ? 3 : 1, `Mini golf round: ${said}.${best == null ? '' : total < best ? ' A new best.' : ` Your best is ${best}.`}`);
     } else toast(`Done: ${said}. Start from hole 1 for a round that counts.`, 6);
     showCard(full ? (best == null || total < best ? 'A new best round!' : `Round done. Best ${state.golfBest}.`) : 'Start from hole 1 for a round that counts.');
+    if (versus?.kind === 'golf') settle(total, versus.holes.slice(mode.first).reduce((a, b) => a + b, 0), false, 'strokes');
     const [x, z] = MINIGOLF.toWorld(mode.hole, GOLF[mode.hole].tee[0], -1.6);
     park(x, z);
     getOn();
@@ -2033,6 +2079,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   return {
     busy: () => !!mode,
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
+    playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
+    rival: () => versus,
+    hole: () => (mode?.kind === 'disc' || mode?.kind === 'golf') ? mode.hole : -1,   // the hole being played, for a rider playing along
     work: offerWork,               // trail work here (main.js finds the job): offerWork(job, has the tool, { progress, finished })
     // What the action button (Enter, or d-pad left/right) would do here, as words for the prompt, or ''.
     // What the action button would offer here, as words for the prompt, or ''. The spots answer at
@@ -2108,7 +2157,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     },
     // The biathlon being ridden, if any: give it up (the action button does this mid-race).
     racing: () => !!run,
-    giveUp() { if (!run) return false; run = null; toast('Biathlon given up.'); return true; },
+    giveUp() { if (!run) return false; run = null; toast('Biathlon given up.'); if (versus?.kind === 'range') forfeit(); return true; },
     // Esc or Circle: back on the bike. A round of disc golf or a biathlon is given up.
     quit() {
       if (!mode) return false;
