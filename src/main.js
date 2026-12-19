@@ -24,7 +24,7 @@ import { createCritters } from './critters.js';
 import { createAnimals } from './animals.js';
 import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
-import { DISCS, SLINGS, freshGear } from './gear.js';
+import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 
@@ -370,7 +370,20 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
     m.updateMatrix();
     logs.setMatrixAt(i, m.matrix);
   });
-  for (const mesh of [rocks, logs]) { mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
+  // Roots across the trail: each a tapered pair of sticks, high in the middle and dipping into the ground at the ends.
+  const roots = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 1, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5), flat(0x6b4a2e), world.ROOTS.length * 2);
+  world.ROOTS.forEach(([x1, z1, x2, z2, tall, thick], i) => {
+    const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, top = world.height(mx, mz) + tall - thick;
+    [[x1, z1], [x2, z2]].forEach(([ex, ez], j) => {
+      const end = world.height(ex, ez) - thick, run = Math.hypot(ex - mx, ez - mz);
+      m.position.set(mx, top, mz);
+      m.rotation.set(Math.atan2(top - end, run), Math.atan2(ex - mx, ez - mz), 0, 'YXZ');
+      m.scale.set(thick, thick, Math.hypot(run, top - end));
+      m.updateMatrix();
+      roots.setMatrixAt(i * 2 + j, m.matrix);
+    });
+  });
+  for (const mesh of [rocks, logs, roots]) { mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
   // A trail over bare slickrock wears no line into it, so it is marked with painted white dashes.
   const dashes = [];
   for (const p of world.PATHS) if (p.surface === 'rock') {
@@ -396,7 +409,7 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 // Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
 const crates = world.STASHES.map((s, i) => {
   if (state.found.includes(i)) return null;
-  const item = buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits || s.gear ? {} : PARTS[s.slot].find(q => q.id === s.id));
+  const item = buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : {}) : PARTS[s.slot].find(q => q.id === s.id));
   item.position.set(s.x, world.height(s.x, s.z), s.z);
   item.rotation.y = i * 2.4;
   scene.add(item);
@@ -981,7 +994,7 @@ function crashFrame(dt, pad) {
   minimap.draw(bike, mapMarks(false), []);
   renderer.render(scene, camera);
 }
-let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
+let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
 let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
@@ -1130,8 +1143,13 @@ renderer.setAnimationLoop(now => {
     }
   }
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
+  if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
+    camKick = Math.max(camKick, bike.rockHit * 0.35);
+    rumble(pad?.pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * 5), 70);
+    bike.rockHit = 0;
+  }
   if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
-  poseBike(bikeMesh, bike, input.pedal > 0.1, dt);
+  poseBike(bikeMesh, bike, input.pedal > 0.1 || bike.cranksTurning, dt);   // a fixed gear's cranks go round coasting too
   updateTiles(bike.x, bike.z);
 
   // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
@@ -1199,10 +1217,10 @@ renderer.setAnimationLoop(now => {
     else if (s.gear) {                    // a lost disc or a slingshot: into the bag, or caps if you have one already
       state.gear ??= freshGear();
       const g = (s.gear === 'disc' ? DISCS : SLINGS)[s.id], list = s.gear === 'disc' ? state.gear.discs : state.gear.slings, had = list.includes(s.id);
-      if (!had) list.push(s.id);
+      if (!had) { list.push(s.id); if (s.gear === 'sling') state.gear.sling = s.id; }
       if (had) state.caps += 3;
       found(g.name, s.gear === 'disc' ? `Golf disc: ${g.kind}, flight ${g.flight}${had ? ' · you have one, so 3 caps' : ' · in the bag for disc golf'}${paid}`
-        : `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones${had ? ' · you have one, so 3 caps' : ' · the best one you own is the one you shoot'}${paid}`);
+        : `${slingNote(g)}${had ? ' · you have one, so 3 caps' : ` · at the range, △ or 2 changes what you shoot`}${paid}`);
     }
     else {                                // straight into your parts; keep the better copy if you already have one
       take(s.slot, s.id, s.condition);
@@ -1379,9 +1397,16 @@ renderer.setAnimationLoop(now => {
     if (skidRun >= 10 && !bike.looped) trick(Math.min(3, Math.floor(skidRun / 10)), `Skid, ${skidRun.toFixed(0)} m!`);
     skidRun = 0;
   }
+  // Pedalling a fixed gear backwards (the stick pulled back while stopped) pays a cap for every 10 m, up to three.
+  const backwards = T.fixed && bike.grounded && bike.vx * Math.sin(bike.heading) + bike.vz * Math.cos(bike.heading) < -0.5 && !bike.backing;
+  if (backwards) backRun += speed * dt;
+  else {
+    if (backRun >= 10) trick(Math.min(3, Math.floor(backRun / 10)), `Backwards, ${backRun.toFixed(0)} m!`);
+    backRun = 0;
+  }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
-    : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
-    : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
+    : bike.dropped ? 'dropped the chain!' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
+    : bike.walking ? 'walking' : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${backRun.toFixed(0)} m` : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
   // the dark end is what the cigarettes have taken.
   const legs = bike.reserve / RESERVE, gone = Math.min(1, state.lungs || 0);

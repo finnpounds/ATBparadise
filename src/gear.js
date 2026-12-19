@@ -13,19 +13,43 @@ export const DISCS = {
   roc3: { name: 'Innova Roc3', kind: 'midrange', flight: '5 / 4 / 0 / 3', found: true, color: 0x8b5cf6 },
   river: { name: 'Latitude 64 River', kind: 'fairway driver', flight: '7 / 7 / -1 / 1', found: true, color: 0x84cc16 },
 };
+// Slingshots and BB guns ("slings" in the save, since slingshots came first). Each has a type, which says how it
+// shoots on the range:
+//   sling:  hold to draw (0.7 s to full), let go. A stone: slow and heavy, so it drops a lot; the aim drifts, more
+//           as the arm tires at full draw. speed scales the stone's speed.
+//   lever:  a lever-action BB gun. One press works the lever (cocks it), the next fires, always at full power.
+//   pump:   a multi-pump gun. Hold to pump (pump s a stroke, up to pumps); let go to fire. More pumps, a faster BB;
+//           sighted in at full pumps, so a short-pumped shot hits low.
+//   pistol: a CO2 BB pistol. Each press fires; held out at arm's length, so it sways more.
+// spread is how far the aim drifts (radians); scatter is a BB gun's random throw off the aim on each shot (a
+// smooth bore and a round BB: they never group as tight as the drift alone would say). A BB gun's muzzle is the
+// BB's speed in m/s at full power, from the maker's printed fps (Red Ryder 350, Buck 240, 760 Pumpmaster 625 at
+// ten pumps, Powerline 15XT 480); drag is a 4.5 mm steel BB's (it loses a third of its speed over 30 m).
+const BB = 0.0136;
 export const SLINGS = {
-  fork: { name: 'Forked stick and band', speed: 1, spread: 0.006 },
-  b52: { name: 'Daisy B52', speed: 1.08, spread: 0.004 },
-  rocket: { name: 'Saunders Wrist-Rocket', speed: 1.15, spread: 0.0025, price: 14 },
-  scout: { name: 'SimpleShot Scout', speed: 1.2, spread: 0.002, found: true },   // found only, in the woods
-  widow: { name: 'Barnett Black Widow', speed: 1.25, spread: 0.0015, price: 24 },
+  fork: { name: 'Forked stick and band', type: 'sling', speed: 1, spread: 0.006 },
+  b52: { name: 'Daisy B52', type: 'sling', speed: 1.08, spread: 0.004 },
+  rocket: { name: 'Saunders Wrist-Rocket', type: 'sling', speed: 1.15, spread: 0.0025, price: 14 },
+  scout: { name: 'SimpleShot Scout', type: 'sling', speed: 1.2, spread: 0.002, found: true },   // found only, in the woods
+  widow: { name: 'Barnett Black Widow', type: 'sling', speed: 1.25, spread: 0.0015, price: 24 },
+  // BB guns (2026-12-18). Faster and flatter than any stone, but they throw wider and take their time between shots.
+  buck: { name: 'Daisy Buck', type: 'lever', muzzle: 73, drag: BB, spread: 0.002, scatter: 0.004, cock: 0.45, found: true },
+  ryder: { name: 'Daisy Red Ryder', type: 'lever', muzzle: 107, drag: BB, spread: 0.0018, scatter: 0.003, cock: 0.45, price: 20 },
+  xt15: { name: 'Daisy Powerline 15XT', type: 'pistol', muzzle: 146, drag: BB, spread: 0.005, scatter: 0.0035, cock: 0.25, found: true },
+  pump760: { name: 'Crosman 760 Pumpmaster', type: 'pump', muzzle: 190, drag: BB, spread: 0.0015, scatter: 0.0015, pump: 0.3, pumps: 10, price: 32 },
 };
+export const isGun = g => g.type !== 'sling';
+// What it says on a shop shelf or a found card.
+export const slingNote = g => g.type === 'sling' ? `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very steady' : g.spread < 0.005 ? 'steadier' : 'a wobbly'} aim`
+  : `${{ lever: 'Lever-action BB gun', pump: 'Pump BB gun', pistol: 'CO2 BB pistol' }[g.type]}: ${Math.round(g.muzzle * 3.281)} fps, `
+    + { lever: 'work the lever between shots', pump: `pump it up to ${g.pumps} times, more for a flatter shot`, pistol: 'a shot each press, but it sways' }[g.type];
 // How you get each one that you don't start with. Lost discs lie in the rough by the course (LOST in
 // venues.js); the B52 is the prize for the first clean five at the range; the rest are sold at every
 // other workshop (sellsGear). Those marked found lie in the woods on every map (world.js, after the stashes).
 export const LOST_DISCS = ['buzzz', 'leopard'];
 export const PRIZE_SLING = 'b52';
 export const sellsGear = shop => shop % 2 === 0;
-// What a new save holds: the disc in hand, the discs and slingshots owned (the best slingshot is always
-// the one used), and which lost discs have been picked up (by place in LOST).
+// What a new save holds: the disc in hand, the discs and slingshots owned, and which lost discs have been picked
+// up (by place in LOST). gear.sling, once set, is the slingshot or gun in hand (△ or 2 changes it at the range);
+// without one it is the best slingshot owned.
 export const freshGear = () => ({ discs: ['aviar'], slings: ['fork'], disc: 'aviar', lost: [] });
