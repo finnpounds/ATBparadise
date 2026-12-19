@@ -454,6 +454,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   odd-numbered workshops; Fenglass 7wt and Tenkara Hane lie by the water on each map), 13 lures and flies, nightcrawlers at every shop.
   Every fish goes back: 2 caps for a first of its kind, 1 for a personal best, 3 for a trophy, 10 for the map's lunker (one bite in 40 of
   its kind in its water). Bites at noon about every 20-30 s fished right, faster at dawn and dusk and in rain. `state.fishing`; Book tab.
+  Ice fishing (with seasons): stopped on frozen water at least 0.7 m deep (`iceAt`), the card offers fishing on the ice. Hold ✕ to drill
+  (about 3 s; holes stay open while you are there), then ✕ drops it down: bait (worms, shiners) goes on a tip-up whose flag springs up on
+  a take; anything else is jigged on the rod, □ lifting it, and bites mostly come as it flutters back down (`presentation(..., { ice })`).
+  `WINTER` in fishing.js says how much each fish feeds under the ice: perch, pickerel, crappie and trout keep on, bass hardly; nothing
+  takes a floating lure. The fight is straight down the hole, no jumps, the fish showing as it comes up. Two lures were added for it,
+  sold with the rest: a Swedish Pimple jigging spoon and shiners. check.mjs: a jig fished right gets a bite in 17-40 s through the ice.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
   (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
@@ -576,6 +582,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   facing you. Share a smoke or a beer (a beer or smoke break; each rider's `has` says what they carry, and they hand you one if you have
   none) or just chat; they talk (`chat`, a line every 10 s) until you're done, then ride on. The first time with each rider on a map
   (`state.hung`) they mark a stash 60-700 m away as the waypoint. Not offered again by the same rider for 3 minutes.
+  On foot (walk-around mode), a rider going by within 6 m shows on the panel and ✕/Space hangs out with no card (`hangOnFoot`): they
+  stop in front of you and chat, handing you a smoke or a beer you're out of (it goes in the bag); walk 10 m off or get on and they ride on.
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried

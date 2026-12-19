@@ -432,6 +432,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     opts.push({ label: 'Just chat', note: `See what ${rival.name}'s been up to`, go: () => { const v = versus; versus = null; v.done?.('chat'); } });
     openMenu(`${rival.name} stops to hang out`, opts);
   }
+  // On foot, walking up to a rider: no card. They stop where you stand and chat; if they carry a smoke or a beer you're out
+  // of, they hand you one (the bag opens it). Walk off, or get back on, and they ride on.
+  let nearby = null;                 // main.js: (x, z) => { name, go(x, z, yaw) } for a rider you could hang out with here
+  function hangOnFoot(rival, done, x, z) {
+    versus = { name: rival.name, kind: 'hang', foot: true, done, chat: [...rival.chat].sort(() => Math.random() - 0.5), t: 0, next: 2, at: [x, z] };
+    const gift = rival.has.find(w => !has(w));
+    if (gift === 'beer') state.beers = (state.beers || 0) + 1; else if (gift === 'smoke') state.smokes = (state.smokes || 0) + 1;
+    toast(gift ? `${rival.name} stops and hands you ${gift === 'beer' ? 'a cold one' : 'a cigarette'}. It's in the bag.` : `${rival.name} stops for a chat.`, 4);
+  }
   // from: the hole they're on, so you play the rest of the round together.
   function playWith(rival, kind, done, from = 0) {
     versus = { name: rival.name, skill: rival.skill, kind, done };
@@ -473,7 +482,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (mode?.kind === 'foot') { bagEl.style.display = 'none'; afoot = false; parkPose(null); }   // back on: the bike as it was left
     if (versus && mode?.kind === 'kendama' && versus.kind === 'kendama') settle(mode.moshMost ?? 0, versus.mosh, true, 'moshikame');
     if (versus && VS_KIND[versus.kind] === mode?.kind) forfeit();      // left the game before the end
-    if (versus?.kind === 'hang' && (mode?.kind === 'menu' || mode?.kind === 'break')) forfeit();   // done hanging out: they ride on
+    if (versus?.kind === 'hang' && (mode?.kind === 'menu' || mode?.kind === 'break' || mode?.kind === 'foot')) forfeit();   // done hanging out: they ride on
     if (mode?.kind === 'shoot') endShooting();
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
     if (mode?.kind === 'fish') fishing.stop();
@@ -2211,10 +2220,17 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     [[0, 1, 1], [2, 3, -1]].forEach(([leg, boot, s]) => { me.children[leg].rotation.x = s * sw; me.children[boot].position.z = 0.04 - s * 0.42 * sw; });
     if (fp()) { const e = eye(); follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y - 1.2, e.z + fz * 6), dt); }
     else follow(p.x - fx * 3.6, p.y + 1.9, p.z - fz * 3.6, new THREE.Vector3(p.x + fx * 1.5, p.y + 1.1, p.z + fz * 1.5), dt);
-    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (can.visible ? `A beer in hand (${aim.pad ? 'L3' : 'V'} sips) · ` : state.cig > 0 && holding === 'smoke' ? `A cigarette going (${aim.pad ? 'L3' : 'N'} drags) · ` : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
+    // Another rider here (main.js's nearby): ✕ calls them over to hang out where you stand; they chat while you're near.
+    const pal = !near && !versus && nearby?.(p.x, p.z);
+    if (versus?.kind === 'hang' && versus.foot) {
+      versus.t += dt;
+      if (versus.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = versus.t + 10; }
+      if (Math.hypot(p.x - versus.at[0], p.z - versus.at[1]) > 10 || (!versus.chat.length && versus.t > versus.next + 6)) forfeit();   // walked off, or talked out
+    }
+    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${aim.pad ? '✕' : 'Space'} hangs out · ` : '') + (can.visible ? `A beer in hand (${aim.pad ? 'L3' : 'V'} sips) · ` : state.cig > 0 && holding === 'smoke' ? `A cigarette going (${aim.pad ? 'L3' : 'N'} drags) · ` : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
       + (handName() ? ` · in hand: ${handName()} (${aim.pad ? (near ? '△' : '✕') : (near ? 'F' : 'Space')})` : '');
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
-    if (aim.a && !wasA) { if (near) getOn(); else if (!useHand()) openBag(); }
+    if (aim.a && !wasA) { if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (!useHand()) openBag(); }
     else if (aim.b && !wasB) { if (!useHand()) toast(`Nothing in hand. Pick a disc, a slingshot or gun, or the kendama in the bag and press ${aim.pad ? '△' : 'F'} to carry it.`, 4); }
     else if (bagKey && !wasBag) openBag();
     wasA = aim.a; wasB = aim.b; wasBag = bagKey;
@@ -2350,13 +2366,14 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     fishing.start(spot);
   }
   // The start card's fishing option, when stopped within reach of water with a rod.
-  const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z) : null;
+  const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z, bike.heading) : null;
   return {
     busy: () => !!mode,
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     hopOff() { if (mode || run || (speed() > 1 && !afootOk())) return false; hopDown(); return true; },
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
     home: startHome,               // the couch in your shed yard (main.js's home card)
+    hangOnFoot, setNearby: f => { nearby = f; },
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,

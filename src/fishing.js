@@ -48,6 +48,11 @@ export const LURES = {
     note: 'Chugs on top. Best early and late, over weeds', likes: { largemouth: 1, smallmouth: 0.5, pickerel: 0.6, bluegill: 0.3 } },
   beetlespin: { name: 'Johnson Beetle Spin', on: 'spin', how: 'steady', at: 'mid', speed: 0.6, big: 0.3, pack: 3, price: 3, look: 'jig', color: 0xf4f4f4,
     note: 'Little grub on a safety-pin spinner: crappie, perch, sunfish', likes: { crappie: 1, perch: 0.9, bluegill: 0.7, pumpkinseed: 0.7, rockbass: 0.9, largemouth: 0.4, smallmouth: 0.4, fallfish: 0.5 } },
+  // For the ice (they work in open water too): a jigging spoon to lift and let flutter down, and shiners for a tip-up.
+  jig: { name: 'Bay de Noc Swedish Pimple', on: 'spin', how: 'jig', at: 'deep', speed: 0.3, big: 0.3, pack: 2, price: 3, look: 'spoon', color: 0xd8d8d8,
+    note: 'Jigging spoon: lift it and let it flutter down. Perch, crappie and trout through the ice', likes: { perch: 1, crappie: 0.9, pickerel: 0.7, brook: 0.8, brown: 0.7, rainbow: 0.8, bluegill: 0.6, pumpkinseed: 0.5, rockbass: 0.6, smallmouth: 0.5, largemouth: 0.4, fallfish: 0.5 } },
+  shiners: { name: 'Shiners', on: 'spin', how: 'still', at: 'mid', big: 0.5, pack: 12, price: 2, bait: true, look: 'bobber', color: 0xc8d0d8,
+    note: 'Live minnows. On the ice they go under a tip-up: watch for the flag. Pickerel and bass', likes: { pickerel: 1, largemouth: 0.8, crappie: 0.8, smallmouth: 0.6, brown: 0.7, rainbow: 0.5, perch: 0.6, bullhead: 0.4 } },
   // Flies.
   adams: { name: 'Parachute Adams #14', on: 'fly', how: 'drift', at: 'top', big: 0.15, pack: 3, price: 2, look: 'dry', color: 0x8a8a8a,
     note: 'Dry fly: cast upstream, let it float down. Trout rise to it at dusk', likes: { brook: 1, brown: 0.8, rainbow: 1, fallfish: 0.6, bluegill: 0.5 } },
@@ -122,23 +127,29 @@ export function hourFactor(hours, h) {
 
 // How well a lure is being fished right now. v: how fast it is moving through the water (m/s); twitched: seconds since
 // the last twitch; flow: the current (a dry fly or nymph drifts best at the current's own speed: no drag).
-export function presentation(lure, v, { flow = 0, twitched = 9, settled = 9 } = {}) {
-  const L = LURES[lure];
-  if (L.how === 'still') return v < 0.12 ? Math.min(1, 0.35 + settled / 3) : v < 0.4 ? 0.3 : 0.05;
-  if (L.how === 'drift') return flow > 0 ? Math.exp(-(((v - flow) / 0.25) ** 2)) : v < 0.1 ? 0.55 : Math.exp(-((v / 0.3) ** 2)) * 0.5;
+export function presentation(lure, v, { flow = 0, twitched = 9, settled = 9, ice = false } = {}) {
+  const L = LURES[lure], how = ice ? (L.bait ? 'still' : 'jig') : L.how;   // through the ice: bait sits, anything else is jigged
+  // A jig takes most fish as it flutters back down after a lift, and some just hanging there.
+  if (how === 'jig') return v < 0.12 ? (twitched < 2.5 ? 1.5 : 0.35) : 0.25;
+  if (how === 'still') return v < 0.12 ? Math.min(1, 0.35 + settled / 3) : v < 0.4 ? 0.3 : 0.05;
+  if (how === 'drift') return flow > 0 ? Math.exp(-(((v - flow) / 0.25) ** 2)) : v < 0.1 ? 0.55 : Math.exp(-((v / 0.3) ** 2)) * 0.5;
   if (L.how === 'twitch') return (v < 0.05 ? 0.45 : Math.exp(-(((v - L.speed) / 0.45) ** 2))) * (twitched < 1.2 ? 1.6 : 0.8);
   if (L.how === 'strip') return v < 0.05 ? 0.15 : Math.exp(-(((v - L.speed) / 0.35) ** 2)) * (twitched < 0.8 ? 1.25 : 1);
   return v < 0.05 ? 0.15 : Math.exp(-(((v - L.speed) / 0.4) ** 2));
 }
 // What would bite here, and how often: a list of [fish, bites per second], for this water, lure, depth, hour and weather.
 export const BASE = 0.015;                        // bites a second with everything right for a fish that is everywhere
-export function biters({ kind, lure, depth, how = 1, hour = 12.5, rain = 0, spooked = 0 }) {
+// Under the ice: how much each fish still feeds in the cold. Perch, pickerel, crappie and trout keep at it; the bass
+// and the sunfish slow right down; carp and bullhead sit on the bottom.
+export const WINTER = { perch: 1.3, pickerel: 1.2, crappie: 1.1, brook: 1, rainbow: 1, brown: 0.8, bluegill: 0.7, pumpkinseed: 0.5, fallfish: 0.4, rockbass: 0.3, largemouth: 0.3, smallmouth: 0.15, bullhead: 0.1, carp: 0.05 };
+export function biters({ kind, lure, depth, how = 1, hour = 12.5, rain = 0, spooked = 0, ice = false }) {
   const L = LURES[lure], W = WATER[kind];
   return Object.entries(FISH).map(([id, f]) => {
     const n = f.lives[kind] ?? 0;
     if (!n) return [id, 0];
     let like = L.likes[id] ?? L.likes.all ?? 0;
-    if (L.at === 'top') like *= f.top;                    // something on the surface: only fish that look up
+    if (ice) like *= (L.at === 'top' && !L.bait ? 0 : 1) * (WINTER[id] ?? 0.3);   // nothing floats under the ice; the cold slows most fish
+    else if (L.at === 'top') like *= f.top;               // something on the surface: only fish that look up
     if (L.at === 'deep' && f.top > 0.85) like *= 0.8;
     if (depth < 0.6 && (f.len[1] > 18)) like *= 0.5;      // big fish keep off the shallows
     // Big lures put the small fish off; tiny ones get past the big fish.
@@ -160,8 +171,9 @@ export function pickFish(list, lure, rnd) {
 // from the first sign. A worm: a few nibbles (setting on one pulls it away), then the bobber goes under for a second.
 // A lure being reeled: the hit, and a moment to set (or it hooks itself, sometimes). A dry fly: the rise, and the
 // trout has to turn down with it first: too quick a strike pulls it out of its mouth. ----
-export function take(lure, id, rnd) {
+export function take(lure, id, rnd, ice = false) {
   const L = LURES[lure], f = FISH[id];
+  if (ice && !L.bait) return { nibbles: [], under: 0, window: [0, 0.7], self: 0.15 };   // a jig: the rod tip knocks, or the line goes slack on the fall
   if (L.how === 'still' && L.bait) {
     const n = Math.floor(rnd() * 3), nibbles = Array.from({ length: n }, (_, i) => 0.4 + i * (0.5 + rnd() * 0.6));
     const under = (nibbles.at(-1) ?? 0) + 0.7 + rnd() * 0.8;
@@ -297,9 +309,10 @@ export const LUNKER = lunkerFor(BODIES, Object.keys(MAPS).indexOf(MAP_ID));
 const inPoly = (p, x, z) => { let inside = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i], zi = p[i + 1], xj = p[j], zj = p[j + 1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside; } return inside; };
 export const pieceAt = (x, z) => PIECES.find(q => x >= q.box[0] && x <= q.box[1] && z >= q.box[2] && z <= q.box[3] && inPoly(q.p, x, z)) ?? null;
 const wet = (x, z) => world.surfaceAt(x, z) === 'water';
+const water = (x, z) => { const s = world.surfaceAt(x, z); return s === 'water' || s === 'ice'; };   // frozen or not
 // How far a point in the water is from the nearest bank, looking out to 40 m.
 export function fromBank(x, z) {
-  for (let r = 0.5; r < 40; r += r < 6 ? 0.5 : 1.5) for (let a = 0; a < 12; a++) if (!wet(x + r * Math.cos(a * 0.5236), z + r * Math.sin(a * 0.5236))) return r;
+  for (let r = 0.5; r < 40; r += r < 6 ? 0.5 : 1.5) for (let a = 0; a < 12; a++) if (!water(x + r * Math.cos(a * 0.5236), z + r * Math.sin(a * 0.5236))) return r;
   return 40;
 }
 // Where to stand to fish from here: the nearest water within reach, and the dry bank just short of it, facing out.
@@ -319,3 +332,12 @@ export function bankNear(x, z, reach = 14) {
   return null;
 }
 
+// Ice fishing: standing on frozen water (seasons.js freezes it all in winter), where a hole can be drilled. Not right
+// at the edge, where the ice is thin and the water a few inches deep.
+export function iceAt(x, z) {
+  if (!world.isFrozen() || world.surfaceAt(x, z) !== 'ice') return null;
+  const piece = pieceAt(x, z);
+  if (!piece) return null;
+  const bank = fromBank(x, z);
+  return { x, z, piece, body: piece.body, ice: true, bank, depth: depthAt(piece.body.kind, bank) };
+}
