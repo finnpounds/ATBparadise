@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
-import { dressRider, bone, clothMaterial } from './riderMesh.js';
+import { dressRider, bone, bone2, joint as bend, burnDown, clothMaterial } from './riderMesh.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
 
@@ -802,7 +802,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   if (rider) {
     const r = dressRider(bike, L, who, parts.pedals, rk);
     ({ limbs, body, dyed } = r);
-    Object.assign(u, { hide: r.hide, eye: r.eye });   // first person (main.js) hides the head and looks from the eye
+    Object.assign(u, { hide: r.hide, eye: r.eye, mouth: r.mouth });   // first person (main.js) hides the head and looks from the eye
     if (light.mount === 'helmet') fit('light', body, lamp(light, mat), r.lampAt);   // a headlamp on the hat
   }
 
@@ -813,7 +813,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   let beam = null;
   const lenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
-  bike.userData = { L, k: rk, slots, kick, kickMount: ks?.mount, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, k: rk, slots, kick, kickMount: ks?.mount, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, eye: u.eye, mouth: u.mouth, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 
@@ -911,17 +911,37 @@ export function poseBike(bike, b, pedalling, dt) {
     const gx = s * (L.hand[0] - 0.02), gz = L.hand[2] - L.pivotZ;
     const grip = v(gx * cs - gz * sn, L.hand[1] + 0.03, L.pivotZ + gx * sn + gz * cs);
     const shoulder = onBody(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]);
-    bone(limb.arm, shoulder, grip);
-    limb.hand.position.copy(grip);
+    // A cigarette (b.smoke: { lift, left }, main.js) rides in the left hand on the grip; for a drag the hand comes off
+    // the bar to the mouth (lift 0 to 1) and back.
+    const sm = i === 1 && b.smoke && u.mouth, lift = sm ? b.smoke.lift : 0;
+    const hand = lift > 0 ? grip.clone().lerp(onBody(...u.mouth.toArray()).add(v(s * 0.025 * u.k, -0.055 * u.k, 0.065 * u.k)), lift) : grip;
+    // The elbow bends out and down, more as the hand comes in to the body.
+    const elbow = bend(shoulder, hand, 0.3 * u.k, 0.32 * u.k, v(s * (1 - 0.4 * lift), -0.35 - 0.8 * lift, -0.2));
+    bone2(limb.arm, shoulder, elbow, hand);
+    limb.elbow.position.copy(elbow);
+    limb.hand.position.copy(hand);
+    if (limb.cig) {
+      limb.cig.visible = !!sm && limb.hand.visible && !(u.carryK > 0.3);
+      if (limb.cig.visible) {
+        // On the bar it pokes out between two fingers, forward and out; at the mouth the filter is at the lips.
+        const at = hand.clone().add(v(s * 0.035 * u.k, 0.03 * u.k, 0.02 * u.k)), lips = onBody(...u.mouth.toArray());
+        limb.cig.position.copy(at.lerp(lips, lift));
+        limb.cig.rotation.set(-0.35 * (1 - lift), s * 0.5 * (1 - lift) - b.steer * (1 - lift), 0, 'YXZ');
+        burnDown(limb.cig, b.smoke.left);
+        // Where the smoke comes from, in the world, for activities.js's wisps (a frame late does not show).
+        bike.updateMatrixWorld();
+        u.smokeAt = { tip: limb.cig.localToWorld(v(0, 0, limb.cig.userData.ember.position.z)), mouth: lips.applyMatrix4(bike.matrixWorld) };
+      }
+    }
     // Fingers: resting on the lever, pulled in with the brake (b.pull: right hand rear, left hand front, 0 to 1);
     // thumb: pushed forward for a quarter of a second at each shift (right hand rear, left hand front).
     limb.grip.position.copy(grip);
-    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3);    // off the bars when the bike is shouldered
+    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3) && lift < 0.05;    // off the bars when the bike is shouldered, or the hand is up
     limb.grip.rotation.y = -b.steer;
     limb.fingers.rotation.x = 0.55 + 0.65 * (b.pull?.[i] || 0);
     const flick = Math.max(0, u.flick[i]) / 0.25;
     limb.thumb.rotation.set(0.25, s * (0.5 - 0.7 * Math.sin(flick * Math.PI)), 0);
-    joints.push({ hip, knee, foot, shoulder, grip });
+    joints.push({ hip, knee, foot, shoulder, grip: hand });
   });
   if (u.carryK > 0.002) carryPose(bike, b, u, L, joints, dt);
 }
@@ -1001,7 +1021,9 @@ function carryPose(bike, b, u, L, joints, dt) {
     bone(limb.shin, knee, foot);
     limb.knee.position.copy(knee);
     limb.shoe.position.set(foot.x, foot.y - 0.05, foot.z + 0.04);
-    bone(limb.arm, shoulder, hand);
+    const elbow = bend(shoulder, hand, 0.31 * u.k, 0.34 * u.k, v(s * 0.5, -0.4, -0.6).applyAxisAngle(v(0, 1, 0), b.heading).applyQuaternion(bike.quaternion.clone().invert()));
+    bone2(limb.arm, shoulder, elbow, hand);
+    limb.elbow.position.copy(elbow);
     limb.hand.position.copy(hand);
   });
 }

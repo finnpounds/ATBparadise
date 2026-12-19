@@ -17,6 +17,8 @@ import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve } from './catalogue.js';
+import { dressRider, bone, bone2, joint, burnDown } from './riderMesh.js';
+import { riderScale } from './apparel.js';
 import { CAMPSITES, SHELTERS, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome } from './camp.js';
 import { windAt, exposure } from './wind.js';
 
@@ -212,18 +214,30 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   beam.visible = false;
   scene.add(beam);
 
-  // ---- You, on foot: boots, legs, a jersey, a helmet, and a right arm that throws. ----
+  // ---- You, on foot: dressed as on the bike, in your own clothes and looks (riderMesh.js, rebuilt when they change), the
+  // legs and arms set every frame by poseMe. The left arm (+x) throws: `arm` is its shoulder, a group the games swing, with
+  // the disc and the tools in it. The right hand holds a can, a cigarette or a mug, and brings it up to the mouth. ----
   const me = new THREE.Group(), arm = new THREE.Group();
-  for (const s of [-1, 1]) { put(new THREE.CylinderGeometry(0.07, 0.06, 0.85, 6), 0x3b4252, s * 0.1, 0.45, 0, me); put(new THREE.BoxGeometry(0.11, 0.08, 0.26), 0x2b2b2b, s * 0.1, 0.04, 0.04, me); }
-  put(new THREE.CylinderGeometry(0.19, 0.17, 0.6, 8), 0x2f6fa8, 0, 1.15, 0, me);
-  put(new THREE.SphereGeometry(0.12, 10, 8), 0xd9a47a, 0, 1.58, 0, me);
-  put(new THREE.SphereGeometry(0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xe8742c, 0, 1.62, 0, me);
-  put(new THREE.CylinderGeometry(0.045, 0.04, 0.6, 6).translate(0, -0.3, 0), 0x2f6fa8, -0.24, 0, 0, me).position.y = 1.4;   // left arm hangs
-  arm.position.set(0.24, 1.4, 0);
-  put(new THREE.CylinderGeometry(0.045, 0.04, 0.6, 6).translate(0, -0.3, 0), 0x2f6fa8, 0, 0, 0, arm);
+  arm.position.set(0.19, 1.4, 0);
   const held = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), 0xf2c531, 0, -0.62, 0.05, arm);   // a disc (in its colour), or the slingshot's pouch
-  const meBody = [...me.children];                  // in first person only the throwing arm is drawn (and what it holds)
   me.add(arm);
+  let dressed = null;                               // { group, body, limbs, hide, mouth, k, key }
+  function dressMe() {
+    const pedal = resolve(state.build).pedals, key = JSON.stringify([state.kit, state.look, pedal?.name]);
+    if (dressed?.key === key) return dressed;
+    if (dressed) { me.remove(dressed.group); dressed.group.traverse(o => o.geometry?.dispose()); }
+    const k = riderScale(state.look?.height), group = new THREE.Group();
+    const r = dressRider(group, { hip: [0, HIP * k, 0], shoulder: [0.19 * k, (HIP + 0.48) * k, 0] }, { kit: state.kit, look: state.look }, pedal, k);
+    for (const l of r.limbs) l.grip.visible = false;       // the fingers on the levers are the bike's
+    r.body.matrixAutoUpdate = false;
+    me.add(group);
+    return (dressed = { ...r, group, k, key });
+  }
+  const HIP = 0.94, UPPER = 0.31, FORE = 0.34;
+  // What the figure is doing, set by each frame's mode: the stride (step, moving 0 to 1), sat down, and the right hand
+  // (what it holds, lift 0 at rest to 1 at the mouth). The games swing `arm` themselves.
+  let meDo = { step: 0, moving: 0, sit: false, what: null, lift: 0 };
+  const meIdle = () => { meDo = { step: 0, moving: 0, sit: false, what: null, lift: 0, full: null }; };
   // A putter for mini golf, from the hand down to the ball 35 cm in front of the feet.
   const putter = new THREE.Group();
   put(new THREE.CylinderGeometry(0.009, 0.009, 0.83, 6), 0x9aa0a6, 0, -0.975, 0.175, putter).rotation.x = -0.437;
@@ -309,8 +323,76 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   arm.add(saw, mcleod);
   // A break by the trail: a can of beer in the hand, or a cigarette's smoke drifting off.
   const can = put(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), 0xc8ccd2, 0, 0, 0);
+  put(new THREE.CylinderGeometry(0.0335, 0.0335, 0.07, 10), 0x2d5aa8, 0, -0.008, 0, can);        // the label, plain colours
+  put(new THREE.CylinderGeometry(0.0336, 0.0336, 0.012, 10), 0xc23b2e, 0, 0.012, 0, can);
   can.visible = false;
-  const puffs = [...Array(7)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xdedede, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return m; });
+  const puffs = [...Array(7)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 7), new THREE.MeshBasicMaterial({ color: 0xdedede, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return m; });
+  // A mug of coffee, for the fire and the café, and the can: both ride in the right hand (poseMe).
+  const mug = new THREE.Group();
+  put(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 10), 0xe8e2d4, 0, 0, 0, mug);
+  put(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 10), 0x3b2414, 0, 0.04, 0, mug);         // the coffee
+  put(new THREE.TorusGeometry(0.024, 0.007, 5, 10), 0xe8e2d4, -0.045, 0, 0, mug);              // the handle, on the thumb's side
+  mug.visible = false;
+  me.add(can, mug);
+  // The figure posed for this frame (meDo): hips and legs, the throwing arm wherever `arm` swings it, the right hand
+  // with what it holds. Where its smoke comes from goes in meSmoke (world space) for the wisps.
+  let meSmoke = null;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  function poseMe() {
+    const d = dressMe(), k = d.k, o = meDo, body = d.body;
+    if (o.sit) { body.position.set(0, 0.46 - HIP * k, -0.03); body.rotation.set(-0.12, 0, 0); }
+    else { body.position.set(0, -0.015 * o.moving * Math.abs(Math.sin(o.step)), 0); body.rotation.set(fp() ? 0 : 0.05 * o.moving, 0, 0); }   // in first person no lean: the shoulders would come up into the view
+    body.updateMatrix();
+    const on = (x, y, z) => V(x, y, z).applyMatrix4(body.matrix), mouth = d.mouth.clone().applyMatrix4(body.matrix);
+    if (mode?.kind === 'foot' || o.sit) arm.rotation.set(o.sit ? 0 : -0.35 * Math.sin(o.step) * o.moving, 0, 0);   // walking, the arm swings against its leg
+    [-1, 1].forEach((s, i) => {
+      const L = d.limbs[i], hip = on(s * 0.09 * k, HIP * k, 0), p = o.step + (s > 0 ? Math.PI : 0);
+      // Legs: standing, a stride (each foot pushes back, then lifts and swings through), or sat with the feet out in front.
+      const foot = o.sit ? V(s * 0.15 * k, 0.07, 0.5 * k) : V(s * 0.1 * k, 0.07 + 0.09 * Math.max(0, Math.cos(p)) * o.moving, 0.24 * k * Math.sin(p) * o.moving);
+      const knee = joint(hip, foot, 0.44 * k, 0.47 * k, V(s * 0.1, o.sit ? 1 : 0, 1));
+      bone(L.thigh, hip, knee); bone(L.shin, knee, foot);
+      L.knee.position.copy(knee);
+      L.shoe.position.set(foot.x, foot.y - 0.05, foot.z + 0.04);
+      // Arms: the left one hangs from `arm` (the games swing it); the right one holds the drink at the waist and lifts it.
+      const shoulder = on(s * 0.19 * k, (HIP + 0.48) * k, 0);
+      let hand;
+      if (s > 0) {
+        arm.position.copy(shoulder);
+        arm.updateMatrix();
+        hand = o.sit ? knee.clone().add(V(0.01, 0.07, -0.05)) : V(0, -0.6 * k, 0.02).applyMatrix4(arm.matrix);
+      } else {
+        const rest = o.what ? on(-0.19 * k, 1.0 * k, 0.24 * k) : o.sit ? knee.clone().add(V(-0.01, 0.07, -0.05)) : on(-0.23 * k, 0.8 * k, -0.12 * k * Math.sin(o.step) * o.moving);
+        // At the lips; in first person, in front of the face, low, where the view sees it come up.
+        const to = mouth.clone().add(fp() && mode?.kind !== 'camp' ? V(-0.07, -0.07, 0.3) : o.what === 'smoke' ? V(-0.015, -0.03, 0.075) : V(-0.02, -0.075, 0.085));
+        hand = rest.lerp(to, o.lift);
+      }
+      const elbow = joint(shoulder, hand, UPPER * k, FORE * k, V(s * 0.6, -0.5 - (s < 0 ? o.lift : 0), -0.7));
+      bone2(L.arm, shoulder, elbow, hand);
+      L.elbow.position.copy(elbow);
+      L.hand.position.copy(hand);
+      if (s > 0) return;
+      // What the right hand holds. A can tips back as it comes up (further as it empties); a cigarette sits between two
+      // fingers pointing ahead, and at the mouth its filter is at the lips.
+      const cig = d.limbs[1].cig;
+      can.visible = o.what === 'beer'; mug.visible = o.what === 'coffee'; cig.visible = o.what === 'smoke';
+      const tip = -o.lift * (1 + 0.6 * (1 - Math.min(1, o.full ?? state.can ?? 0)));
+      // The fingers wrap round the can or the mug from the outside, so it sits on the thumb's side of the fist.
+      if (can.visible) { can.position.copy(hand).add(V(0.035, 0.03, 0.005)); can.rotation.set(fp() && mode?.kind !== 'camp' ? tip * 0.4 : tip, 0, 0); }   // in first person tipped less, so its side shows
+      if (mug.visible) { mug.position.copy(hand).add(V(0.04, 0.025, 0.005)); mug.rotation.set(tip * 0.8, 0, 0); }
+      meSmoke = null;
+      if (cig.visible) {
+        const eyes = fp() && mode?.kind !== 'camp';        // in first person it comes up into view, standing up between the fingers
+        cig.position.copy(hand).add(V(0.015, 0.045, 0.03)).lerp(eyes ? hand.clone().add(V(0.015, 0.025, 0.02)) : mouth.clone().add(V(0, 0, 0.005)), o.lift);
+        cig.rotation.set(eyes ? 0.2 - 1.2 * o.lift : 0.2 * (1 - o.lift), -0.45 * (1 - o.lift), 0, 'YXZ');
+        burnDown(cig, state.cig || 0);
+        me.updateMatrixWorld();
+        meSmoke = { tip: cig.localToWorld(V(0, 0, cig.userData.ember.position.z)), mouth: me.localToWorld(mouth.clone().add(V(0, 0, 0.06))) };
+      }
+    });
+    // In first person your own head is not drawn (the eye is in it); the rest of you is.
+    const own = !(fp() && mode?.kind !== 'camp');
+    for (const m of d.hide) m.visible = own;
+  }
 
   // The HUD for off the bike: what is going on, a power bar and, for the slingshot, a crosshair.
   // A meter for what is left: a can that empties from the top, or a cigarette that burns down from its tip.
@@ -476,9 +558,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     setRider(false);
     charge = 0; rising = true; wasHeld = true;   // a button still held from getting off does not throw
     mode = { kind, ...extra };
+    meIdle();
+    if (ride.lit) { holding = 'smoke'; ride.lit = false; }       // a cigarette smoked riding is still going on foot
     panel.style.display = 'block';
   }
   function getOn() {
+    ride.lit = mode?.kind === 'foot' && holding === 'smoke' && state.cig > 0;   // a cigarette going as you walk rides on in the hand
     if (mode?.kind === 'foot') { bagEl.style.display = 'none'; afoot = false; parkPose(null); }   // back on: the bike as it was left
     if (versus && mode?.kind === 'kendama' && versus.kind === 'kendama') settle(mode.moshMost ?? 0, versus.mosh, true, 'moshikame');
     if (versus && VS_KIND[versus.kind] === mode?.kind) forfeit();      // left the game before the end
@@ -488,7 +573,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (mode?.kind === 'fish') fishing.stop();
     held.material.color.setHex(0xf2c531);
     if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = cancelTag.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
-    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = can.visible = saw.visible = mcleod.visible = false;
+    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = can.visible = mug.visible = saw.visible = mcleod.visible = false;
     if (mode?.kind === 'work') { arm.rotation.set(0, 0, 0); held.visible = true; bar.style.display = 'none'; }
     puffs.forEach(p => { p.visible = false; });
     for (const sh of Object.values(shelters)) sh.visible = false;
@@ -1309,6 +1394,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // beer for cigarette. An open can or a lit one is used first; else a new one is opened. The meter shows in the corner.
   const SIDE_GAMES = ['disc', 'golf', 'dominoes', 'shoot', 'foot'];
   let sipping = null, holding = 'beer', l3At = -1, was = { v: true, n: true, l3: true };
+  const ride = { lit: false, t: -1, puffAt: -9, clock: 0 };   // a cigarette smoked riding (rideSmoke)
   const have = what => (what === 'beer' ? state.can > 0 || state.beers > 0 : state.cig > 0 || state.smokes > 0);
   function sideFrame(dt, aim) {
     const v = !!aim.sipBeer, n = !!aim.sipSmoke, l3 = !!aim.l3;
@@ -1337,16 +1423,28 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const shown = sipping?.what ?? (state.can > 0 && holding === 'beer' ? 'beer' : state.cig > 0 && holding === 'smoke' ? 'smoke' : state.can > 0 ? 'beer' : state.cig > 0 ? 'smoke' : null);
     meter.style.display = shown ? 'block' : 'none';
     if (shown) drawMeter(shown);
-    // A wisp after a drag, from wherever you stand (not in the table screen's view, but it does no harm).
-    const since = (performance.now() - puffAt) / 1000;
+    // In the right hand, coming up to the mouth for each sip or drag (poseMe draws it).
+    meDo.what = shown; meDo.lift = sipping ? Math.sin(Math.PI * sipping.t / SIP_TIME) ** 2 : 0;
+    // Smoke: a thin wisp off the lit end, and a cloud breathed out after a drag. With no one drawn (dominoes), from where you are.
+    const since = (performance.now() - puffAt) / 1000, t = performance.now() / 1000;
     puffs.forEach((p, i) => {
-      if (since > 3 || mode.kind === 'break') { if (mode.kind !== 'break') p.visible = false; return; }
+      if (meSmoke) { smokeFrom(p, i, t, since, meSmoke); return; }
+      if (since > 3) { p.visible = false; return; }
       const k = (since * 0.5 + i / puffs.length) % 1, at = me.visible ? me.position : bike.position;
       p.visible = true;
       p.position.set(at.x + Math.sin(i * 2.3) * 0.15 * k, at.y + 1.6 + k * 1.2, at.z + Math.cos(i * 1.9) * 0.12 * k);
       p.material.opacity = 0.45 * (1 - k) * (1 - since / 3);
       p.scale.setScalar(1 + k * 4);
     });
+  }
+  // One puff of a cigarette's smoke at time t, `since` seconds after the last drag: off the lit end, or breathed out.
+  function smokeFrom(p, i, t, since, at) {
+    const k = (t * 0.35 + i / puffs.length) % 1, blow = since > 0.45 && since < 2.4 ? 1 - (since - 0.45) / 1.95 : 0, o = blow > 0.05 && i % 2 ? at.mouth : at.tip;
+    p.visible = true;
+    const age = k / 0.35, [vx, vz] = at.vel ?? [0, 0];   // riding, the smoke is left behind in the air
+    p.position.set(o.x + Math.sin(i * 2.3 + t) * 0.1 * k - vx * age * 0.9, o.y + k * 0.9, o.z + Math.cos(i * 1.9 + t * 0.7) * 0.1 * k - vz * age * 0.9);
+    p.material.opacity = (o === at.tip ? 0.14 : 0.42 * blow) * (1 - k);
+    p.scale.setScalar(o === at.tip ? 0.3 + k * 1.6 : 0.6 + k * 2.6);
   }
   let puffAt = -1e9;
   function startBreak(what) {
@@ -1391,21 +1489,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         : `Down to the filter.${state.smokes ? ` △ or 2 lights another (${state.smokes} left).` : ''}`, 4);
     }
     if (mode.done && pressB && (beer ? state.beers : state.smokes) > 0) { openOne(state, mode.what); mode.done = false; }
-    const p = me.position, yaw = me.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-    const lift = mode.sipT >= 0 ? Math.sin(Math.PI * mode.sipT / SIP_TIME) ** 2 : 0;
-    const hx = p.x + rx * 0.22 + fx * (0.18 + 0.05 * lift), hz = p.z + rz * 0.22 + fz * (0.18 + 0.05 * lift), hy = p.y + 1.0 + 0.48 * lift;
-    can.position.set(hx, hy, hz);
-    can.rotation.set(0, 0, 0);
-    can.rotateOnWorldAxis(new THREE.Vector3(rx, 0, rz), -lift * (1 + 0.6 * (1 - (state.can || 0))));   // tipped further as it empties
-    if (!beer) puffs.forEach((s, i) => {
-      // A wisp off the tip all the time; a cloud breathed out after each drag.
-      const k = (mode.t * 0.35 + i / puffs.length) % 1, since = mode.t - (mode.puffAt ?? -9), blow = since > 0.5 && since < 2.5 ? 1 - (since - 0.5) / 2 : 0;
-      s.position.set(p.x + fx * 0.25 + Math.sin(i * 2.3 + mode.t) * 0.12 * k, p.y + 1.55 + k * 1.1, p.z + fz * 0.25 + Math.cos(i * 1.9) * 0.1 * k);
-      s.material.opacity = (state.cig > 0 ? 0.18 : 0) + 0.5 * blow * (1 - k);
-      s.scale.setScalar(1 + k * (3 + 3 * blow));
-    });
+    const p = me.position, yaw = me.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw);
+    meDo.what = now > 0 || mode.sipT >= 0 ? mode.what : null;      // the hand comes up for each sip or drag (poseMe)
+    meDo.lift = mode.sipT >= 0 ? Math.sin(Math.PI * mode.sipT / SIP_TIME) ** 2 : 0;
+    if (!beer) puffs.forEach((s, i) => { if (meSmoke) smokeFrom(s, i, mode.t, mode.t - (mode.puffAt ?? -9), meSmoke); else s.visible = false; });
     const a = mode.t * 0.2 + yaw + 0.6, e = eye();
-    if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x + fx * 6, p.y + 1.2, p.z + fz * 6), dt);   // the view, and the can coming up
+    if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x + fx * 6, p.y + 1.2, p.z + fz * 6), dt, true);   // the view, and the can coming up
     else follow(p.x + Math.sin(a) * 3.2, p.y + 1.7, p.z + Math.cos(a) * 3.2, new THREE.Vector3(p.x, p.y + 1.2, p.z), dt);
     help.textContent = help.textContent.replace(/sip \(a drag\)/, beer ? 'sip' : 'drag');
     drawMeter(mode.what);
@@ -1563,20 +1652,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     bivy: (() => { const g = new THREE.Group(); const m = put(new THREE.SphereGeometry(1, 12, 8), 0x55603a, 0, 0.08, 0, g); m.scale.set(0.38, 0.22, 1.05); tubeTo(g, 0x9aa0a6, 0.01, V3(-0.3, 0, 0.6), V3(0, 0.3, 0.6)); tubeTo(g, 0x9aa0a6, 0.01, V3(0.3, 0, 0.6), V3(0, 0.3, 0.6)); return g; })(),
   };
   for (const s of Object.values(shelters)) { s.visible = false; scene.add(s); }
-  // You, sat on a log by the fire, hands on the knees.
+  // Where you sit by the fire: a log (at a campsite, its bench), and you on it, dressed as you are (poseMe, meDo.sit).
   const sitter = new THREE.Group(), seat = logAt(sitter, 1.2, 0.16, 0, 0.16, -0.05, 0);
-  {
-    const shirt = 0x2f6fa8, legs = 0x3b4252;
-    tubeTo(sitter, shirt, 0.17, V3(0, 0.42, -0.05), V3(0, 0.95, 0.04), 8);
-    put(new THREE.SphereGeometry(0.12, 10, 8), 0xd9a47a, 0, 1.1, 0.07, sitter);
-    put(new THREE.SphereGeometry(0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xe8742c, 0, 1.14, 0.07, sitter);
-    for (const s of [-1, 1]) {
-      tubeTo(sitter, legs, 0.07, V3(s * 0.1, 0.4, -0.02), V3(s * 0.11, 0.46, 0.42));
-      tubeTo(sitter, legs, 0.06, V3(s * 0.11, 0.46, 0.42), V3(s * 0.12, 0.05, 0.5));
-      put(new THREE.BoxGeometry(0.11, 0.08, 0.26), 0x2b2b2b, s * 0.12, 0.04, 0.56, sitter);
-      tubeTo(sitter, shirt, 0.045, V3(s * 0.21, 0.9, 0.04), V3(s * 0.16, 0.6, 0.36));
-    }
-  }
+  const sitDown = () => { me.position.copy(sitter.position); me.rotation.y = sitter.rotation.y; me.visible = true; meDo.sit = true; held.visible = false; };
   sitter.visible = false;
   scene.add(sitter);
   const dusk = document.createElement('div');    // the dark of a night's sleep
@@ -1616,6 +1694,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Sat beside the fire, a quarter of the way round from the tent; on a bench at a campsite.
     const sa = Math.atan2(tx - fx, tz - fz) + Math.PI / 2, sx = fx + Math.sin(sa) * 1.9, sz = fz + Math.cos(sa) * 1.9;
     sitter.position.set(sx, ground(sx, sz), sz); sitter.rotation.y = sa + Math.PI; seat.visible = !spot.site; sitter.visible = true;
+    sitDown();
     snap = true;
     sound.stove?.();
     toast(`${spot.site ? `Camp at ${spot.site.name}.` : 'Camp made.'} ${SHELTERS[kit].name} up${spot.wood ? ', a fire going' : '; no dead wood about, so no fire tonight'}.`
@@ -1631,6 +1710,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     fireG.visible = true; ownRing.visible = false;
     flames.forEach(f => { f.visible = true; });
     sitter.position.set(cx, ground(cx, cz), cz); sitter.rotation.y = Math.atan2(fx - cx, fz - cz); seat.visible = false; sitter.visible = true;
+    sitDown();
     snap = true;
     toast(`Feet up on the couch, the fire drum going.${state.settings.daynight ? '' : ' Day and night is off in settings, so it stays just after noon.'}`, 4);
   }
@@ -1673,11 +1753,22 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       } else toast(`Too early to sleep at ${hhmm(state.clock)}. Bed is from ${BED}:00: hold △ or 2 to let the evening go by.`, 4);
     }
     if (aim.b && state.settings.daynight && !mode.morning && !sleepy(state.clock, true)) state.clock = Math.min(BED, state.clock + dt * 0.5);   // half an hour a second, up to bed time
-    if (press('style')) {
-      if (state.beers > 0 && drink(state)) toast(`A beer by the fire. ${state.beers} left.`, 3);
-      else if (mode.home) { state.boost = Math.max(state.boost, COFFEE_LASTS * 1.25); toast(`Coffee from the kitchen. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
-      else if (state.stove && state.beans > 0) { state.beans--; state.boost = Math.max(state.boost, COFFEE_LASTS * 1.25); toast(`Coffee on the stove. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
+    if (press('style') && !mode.cup) {
+      const cup = what => { mode.cup = { what, t: 0 }; };
+      if (state.beers > 0 && drink(state)) { cup('beer'); toast(`A beer by the fire. ${state.beers} left.`, 3); }
+      else if (mode.home) { cup('coffee'); state.boost = Math.max(state.boost, COFFEE_LASTS * 1.25); toast(`Coffee from the kitchen. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
+      else if (state.stove && state.beans > 0) { cup('coffee'); state.beans--; state.boost = Math.max(state.boost, COFFEE_LASTS * 1.25); toast(`Coffee on the stove. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
       else toast('Nothing to drink: beer and coffee beans are at the workshops.', 3);
+    }
+    // The beer or the mug in hand, brought up for a sip every few seconds, a slow pull at a time, until it is done.
+    if (mode.cup) {
+      const c = mode.cup, PULL = 1.8, EVERY = 4.2, SIPS_BY_FIRE = 5;
+      c.t += dt;
+      const ph = c.t % EVERY, n = Math.floor(c.t / EVERY);
+      meDo.what = c.what === 'beer' ? 'beer' : 'coffee';
+      meDo.lift = ph < PULL ? Math.sin(Math.PI * ph / PULL) ** 2 : 0;
+      meDo.full = 1 - (n + Math.min(1, ph / PULL)) / SIPS_BY_FIRE;     // tipped further as it empties
+      if (n >= SIPS_BY_FIRE) { mode.cup = null; meDo.what = null; meDo.lift = 0; }
     }
     k.a = aim.a; k.style = aim.style;
     panel.textContent = `${where}${time}${mode.morning ? '\nMorning. Pack up when you are ready.' : mode.fire ? '\nThe fire is going.' : ''}`;
@@ -2213,19 +2304,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (fp()) me.rotation.y = c;
     held.visible = gear.hand === 'disc';           // a disc in hand shows, in its colour
     if (held.visible) held.material.color.setHex(disc().color);
-    // An open can in hand goes along as you walk, and comes up to the mouth for each sip (sideFrame takes it).
-    can.visible = state.can > 0 && (sipping?.what ?? holding) === 'beer';
-    if (can.visible) {
-      const lift = sipping?.what === 'beer' ? Math.sin(Math.PI * sipping.t / SIP_TIME) ** 2 : 0, yaw = me.rotation.y;
-      const hf = [Math.sin(yaw), Math.cos(yaw)], hr = [Math.cos(yaw), -Math.sin(yaw)];
-      can.position.set(p.x + hr[0] * 0.22 + hf[0] * (0.18 + 0.05 * lift), p.y + 1.0 + 0.48 * lift, p.z + hr[1] * 0.22 + hf[1] * (0.18 + 0.05 * lift));
-      can.rotation.set(0, 0, 0);
-      can.rotateOnWorldAxis(new THREE.Vector3(hr[0], 0, hr[1]), -lift * (1 + 0.6 * (1 - state.can)));
-    }
-    // Legs scissor with the stride; the boots go with them.
-    const sw = Math.sin(mode.step) * 0.38;
-    [[0, 1, 1], [2, 3, -1]].forEach(([leg, boot, s]) => { me.children[leg].rotation.x = s * sw; me.children[boot].position.z = 0.04 - s * 0.42 * sw; });
-    if (fp()) { const e = eye(); follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(footPitch - 0.2), e.z + fz * 6), dt); }
+    // The stride for poseMe (an open can or a lit cigarette in hand goes along; sideFrame lifts it for each sip or drag).
+    meDo.step = mode.step; meDo.moving += ((m > 0.15 ? 1 : 0) - meDo.moving) * Math.min(1, dt * 6);
+    if (fp()) { const e = eye(); follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(footPitch - 0.2), e.z + fz * 6), dt, true); }
     else follow(p.x - fx * 3.6, p.y + 1.9 - 1.4 * footPitch, p.z - fz * 3.6, new THREE.Vector3(p.x + fx * 1.5, p.y + 1.1 + 4 * footPitch, p.z + fz * 1.5), dt);
     // Another rider here (main.js's nearby): ✕ calls them over to hang out where you stand; they chat while you're near.
     const pal = !near && !versus && nearby?.(p.x, p.z);
@@ -2234,7 +2315,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (versus.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = versus.t + 10; }
       if (Math.hypot(p.x - versus.at[0], p.z - versus.at[1]) > 10 || (!versus.chat.length && versus.t > versus.next + 6)) forfeit();   // walked off, or talked out
     }
-    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${aim.pad ? '✕' : 'Space'} hangs out · ` : '') + (can.visible ? `A beer in hand (${aim.pad ? 'R3' : 'V'} sips) · ` : state.cig > 0 && holding === 'smoke' ? `A cigarette going (${aim.pad ? 'R3' : 'N'} drags) · ` : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
+    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${aim.pad ? '✕' : 'Space'} hangs out · ` : '') + (state.can > 0 && holding === 'beer' ? `A beer in hand (${aim.pad ? 'R3' : 'V'} sips) · ` : state.cig > 0 && holding === 'smoke' ? `A cigarette going (${aim.pad ? 'R3' : 'N'} drags) · ` : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
       + (handName() ? ` · in hand: ${handName()} (${aim.pad ? (near ? '△' : '✕') : (near ? 'F' : 'Space')})` : '');
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
     if (aim.a && !wasA) { if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (!useHand()) openBag(); }
@@ -2355,9 +2436,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   let snap = false;
   // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
   const fp = () => !!state.settings.firstPerson;
-  const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.6, Math.cos(me.rotation.y) * 0.12).add(me.position);
-  function follow(x, y, z, at, dt) {
-    camera.position.lerp(new THREE.Vector3(x, Math.max(y, ground(x, z) + 1), z), snap ? 1 : 1 - Math.exp(-4 * dt));
+  const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(me.rotation.y) * 0.12).add(me.position);
+  function follow(x, y, z, at, dt, eyes = false) {        // eyes: the camera is your head, so it goes with you at once
+    camera.position.lerp(new THREE.Vector3(x, Math.max(y, ground(x, z) + 1), z), snap || eyes ? 1 : 1 - Math.exp(-4 * dt));
     look.lerp(at, snap ? 1 : 1 - Math.exp(-6 * dt));
     snap = false;
     camera.lookAt(look);
@@ -2532,7 +2613,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (SIDE_GAMES.includes(mode.kind) && (have('beer') || have('smoke')))
         help.textContent += aim.pad ? ` · L3 ${holding === 'beer' ? 'sip' : 'drag'} (hold: swap)` : `${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}`;
       help.style.display = help.textContent ? 'block' : 'none';
-      for (const m of meBody) m.visible = !fp();
       if (mode.kind === 'menu') menuFrame(dt, aim);
       else if (mode.kind === 'foot') footFrame(dt, aim);
       else if (mode.kind === 'disc') discFrame(dt, aim);
@@ -2547,6 +2627,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else brewFrame(dt);
       if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, mode.kind === 'foot' ? { ...aim, l3: aim.r3 } : aim);   // on foot L3 runs, so R3 sips
       else if (mode?.kind !== 'break') meter.style.display = 'none';
+      if (mode && me.visible) poseMe();
       return true;
     },
     // Markers for the maps, and places to travel to.
@@ -2572,6 +2653,41 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       return out;
     },
     cancelRun() { run = null; },
+    poking: () => ({ me, meDo, dressed }),     // for poking at from the browser console
+    // Smoking while riding (main.js, every riding frame): press is N or a tap of R3. The first lights one (the rest of the
+    // last one if there is any), each press takes a drag: the left hand comes off the bar to the mouth and back (bikeMesh,
+    // from what this returns: { lift, left } or null). It burns down as you ride; the meter shows what is left. at is
+    // where bikeMesh last put the lit end and the mouth, in the world.
+    rideSmoke(dt, press, at) {
+      if (press && ride.t < 0) {
+        const had = state.cig > 0;
+        if (!ride.lit && !openOne(state, 'smoke')) toast('No cigarettes left: a pack of ten at any workshop.', 2.5);
+        else {
+          if (!ride.lit) toast(had ? 'Lit the rest of that cigarette.' : `Lit a cigarette. ${state.smokes} left in the pack.`, 2.5);
+          ride.lit = true; ride.t = 0; holding = 'smoke';
+        }
+      }
+      if (!ride.lit) { if (ride.shown) { ride.shown = false; meter.style.display = 'none'; puffs.forEach(p => { p.visible = false; }); } return null; }
+      ride.clock += dt;
+      burn(state, dt);
+      let lift = 0;
+      if (ride.t >= 0) {
+        const t0 = ride.t;
+        ride.t += dt;
+        if (t0 < SIP_TIME * 0.5 && ride.t >= SIP_TIME * 0.5) { takeDrag(state); ride.puffAt = ride.clock; }
+        if (ride.t >= SIP_TIME) ride.t = -1; else lift = Math.sin(Math.PI * ride.t / SIP_TIME) ** 2;
+      }
+      if (!(state.cig > 0) && ride.t < 0) {
+        ride.lit = false;
+        toast(`Down to the filter.${state.smokes ? ` N or R3 lights another (${state.smokes} left).` : ''}`, 3);
+        return null;
+      }
+      ride.shown = true;
+      meter.style.display = 'block';
+      drawMeter('smoke');
+      if (at) { const it = { ...at, vel: [bike.vx, bike.vz] }; puffs.forEach((p, i) => smokeFrom(p, i, ride.clock, ride.clock - ride.puffAt, it)); }
+      return { lift, left: state.cig };
+    },
     // A line to light up on the minimap: the way to the flag and back in the biathlon, the line to the basket in disc golf.
     route() {
       if (run && !mode) return { pts: RANGE.route, color: '#ef4444' };

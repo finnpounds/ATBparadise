@@ -258,15 +258,19 @@ export function dressRider(bike, L, who, pedal, k) {
       piece(L.shin, socksMat, 0.048 * k, Math.max(legTo, sockFrom), 1);
       if (socks.trim && sockFrom >= legTo) for (const t of socks.kind === 'tube' ? [0.39, 0.46] : [0.72]) piece(L.shin, socksTrim, 0.05 * k, t, t + 0.035);
     }
-    // Arm: the sleeve (with its cuff), bare arm, a watch or band on the wrist, a glove's cuff.
-    if (sleeve > 0) piece(L.arm, topM, 0.046 * k, 0, sleeve);
-    if (sleeve > 0 && sleeve < 0.9 && top.kind === 'ringer') piece(L.arm, topTrim, 0.048 * k, sleeve - 0.05, sleeve);
-    if (sleeve > 0.9 && top.trim && top.kind !== 'shell') piece(L.arm, topTrim, 0.047 * k, sleeve - 0.04, sleeve);
-    if (sleeve < 1) piece(L.arm, skin, 0.038 * k, Math.max(0, sleeve - 0.02), 1);
-    if (wrist && (wrist.kind === 'watch' ? s > 0 : s < 0)) piece(L.arm, cloth(wrist), 0.043 * k, 0.86, 0.9);
-    if (hands) piece(L.arm, handMat, 0.044 * k, 0.9, 0.98);
+    // Arm: the sleeve (with its cuff), bare arm, a watch or band on the wrist, a glove's cuff. The elbow is halfway
+    // (bone2), so a piece that crosses it is drawn as two.
+    const armPiece = (m, r, t0, t1) => { if (t0 < 0.5 && t1 > 0.5) { piece(L.arm, m, r, t0, 0.5); piece(L.arm, m, r, 0.5, t1); } else piece(L.arm, m, r, t0, t1); };
+    if (sleeve > 0) armPiece(topM, 0.046 * k, 0, sleeve);
+    if (sleeve > 0 && sleeve < 0.9 && top.kind === 'ringer') armPiece(topTrim, 0.048 * k, sleeve - 0.05, sleeve);
+    if (sleeve > 0.9 && top.trim && top.kind !== 'shell') armPiece(topTrim, 0.047 * k, sleeve - 0.04, sleeve);
+    if (sleeve < 1) armPiece(skin, 0.038 * k, Math.max(0, sleeve - 0.02), 1);
+    if (wrist && (wrist.kind === 'watch' ? s > 0 : s < 0)) armPiece(cloth(wrist), 0.043 * k, 0.86, 0.9);
+    if (hands) armPiece(handMat, 0.044 * k, 0.9, 0.98);
+    L.elbow = ball(bike, sleeve > 0.5 ? topM : skin, (sleeve > 0.5 ? 0.046 : 0.038) * k, v(0, 0, 0));
     L.knee = ball(bike, len >= 1 ? botM : skin, 0.05 * k, v(0, 0, 0));
     L.hand = ball(bike, handMat, 0.045 * k, v(0, 0, 0));
+    L.hand.scale.set(0.8, 1, 1.12);           // a fist is longer than it is wide
     // Two fingers on the brake lever (bikeMesh pulls them in) and a thumb on the shifter (it flicks with each shift), in a
     // group that sits on the grip and turns with the bars. Fingerless gloves leave the fingers bare.
     const digits = hands?.kind === 'fingerless' ? skin : handMat;
@@ -282,7 +286,18 @@ export function dressRider(bike, L, who, pedal, k) {
     bike.add(L.shoe);
     return L;
   });
-  return { body, limbs, dyed, hide, sleeves, eye, lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
+  // A cigarette for the left hand (bikeMesh and activities.js hold it and bring it to the mouth): filter, paper and a
+  // glowing end, along +z with the filter at the origin. Its paper is scaled by what is left.
+  const cig = new THREE.Group();
+  mesh(cig, new THREE.CylinderGeometry(0.0045, 0.0045, 0.022, 6).rotateX(Math.PI / 2).translate(0, 0, 0.011), new THREE.MeshLambertMaterial({ color: 0xc98a4a }));
+  const paper = mesh(cig, new THREE.CylinderGeometry(0.0045, 0.0045, 0.06, 6).rotateX(Math.PI / 2).translate(0, 0, 0.03), new THREE.MeshLambertMaterial({ color: 0xf2efe6 }));
+  const ember = mesh(cig, new THREE.CylinderGeometry(0.0047, 0.0047, 0.005, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a1f }));
+  paper.position.z = 0.022; ember.position.z = 0.082;
+  cig.userData = { paper, ember };
+  cig.visible = false;
+  bike.add(cig);
+  limbs[1].cig = cig;
+  return { body, limbs, dyed, hide, sleeves, eye, mouth: head.clone().add(v(0, -0.045 * k, headR * 0.95)), lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
 }
 
 // Put a bone's pieces between a and b.
@@ -293,6 +308,35 @@ export function bone(list, a, b) {
     m.scale.y = Math.max(1e-4, d.length());
     if (d.lengthSq() > 1e-12) m.quaternion.setFromUnitVectors(UP, d.normalize());
   }
+}
+
+// A cigarette burnt down to `left` (0 to 1): the paper shortens and the glowing end follows it.
+export function burnDown(cig, left) {
+  const { paper, ember } = cig.userData, k = Math.max(0.05, left);
+  paper.scale.z = k;
+  ember.position.z = 0.022 + 0.06 * k;
+}
+
+// Put a bone's pieces from a through the joint m to b: the first half of the bone (t up to 0.5) from a to m, the rest from m to b.
+export function bone2(list, a, m, b) {
+  for (const piece of list) {
+    const [t0, t1] = piece.userData.t, lo = t1 <= 0.5 + 1e-9, s = lo ? 0 : 0.5;
+    const p = lo ? a.clone().lerp(m, t0 * 2) : m.clone().lerp(b, (t0 - s) * 2), q = lo ? a.clone().lerp(m, t1 * 2) : m.clone().lerp(b, (t1 - s) * 2), d = q.clone().sub(p);
+    piece.position.copy(p).addScaledVector(d, 0.5);
+    piece.scale.y = Math.max(1e-4, d.length());
+    if (d.lengthSq() > 1e-12) piece.quaternion.setFromUnitVectors(UP, d.normalize());
+  }
+}
+
+// The joint between two bones of lengths l1 and l2 from a to b (an elbow or a knee), bent towards the direction `toward`.
+// Out of reach, the limb is straight.
+export function joint(a, b, l1, l2, toward) {
+  const ab = b.clone().sub(a), d = Math.max(1e-6, ab.length()), u = ab.clone().divideScalar(d);
+  const along = Math.min(l1, Math.max(0, (l1 * l1 + d * d - l2 * l2) / (2 * d)));
+  const out = d >= l1 + l2 ? 0 : Math.sqrt(Math.max(0, l1 * l1 - along * along));
+  const side = toward.clone().addScaledVector(u, -toward.dot(u));
+  if (side.lengthSq() < 1e-9) side.set(0, -1, 0).addScaledVector(u, u.y);
+  return a.clone().addScaledVector(u, d >= l1 + l2 ? d * l1 / (l1 + l2) : along).addScaledVector(side.normalize(), out);
 }
 
 // Mud and rain on the clothes: dirt (0 to 1) browns them, wet (0 to 1) darkens them.
