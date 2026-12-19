@@ -1349,7 +1349,7 @@ function readPad() {
   if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
-  const l3 = hit(10);
+  const l3 = hit(10), drag = l3 && !busy && !settings.isOpen() ? 1 : 0;   // L3, riding: a drag on a cigarette (as in the games)
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
@@ -1368,7 +1368,7 @@ function readPad() {
   return { pedal: Math.max(B(0), Math.min(1, (-ay - 0.2) / 0.35)), back: Math.max(0, (ay - 0.4) / 0.6), front: B(6), rear: B(7), steer: curve(ax), lean: curve(ay), hop: circle ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
     stand: B(2) > 0.5 ? 1 : 0, walk: B(3) > 0.5 ? 1 : 0, shift: r1 - l1, shiftFront: up - down, nav,
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
-    lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), pad };
+    lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), drag, pad };
 }
 const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
 
@@ -1580,6 +1580,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit1') tap.shiftFront = -1;
   if (e.code === 'Digit2') tap.shiftFront = 1;
   if (e.code === 'KeyG') bike.auto = true;
+  if (e.code === 'KeyN' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) tap.drag = 1;   // a drag on a cigarette, riding
   if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) unstick();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1814,7 +1815,7 @@ renderer.setAnimationLoop(now => {
     front: held('KeyC'), rear: held('KeyX'),          // each brake on its own; X pulled hard is the skid
     stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
   };
-  tap.hop = tap.shift = tap.shiftFront = 0;
+  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   const fixingNow = now < fixingUntil;                // hands busy by the trail: the bike waits
   if (pad && !fixingNow) {                            // whichever of keyboard and controller asks for more wins
     for (const k of ['pedal', 'front', 'rear', 'stand', 'walk']) input[k] = Math.max(input[k], pad[k]);
@@ -1825,6 +1826,7 @@ renderer.setAnimationLoop(now => {
     input.hopHeld = input.hopHeld || pad.hopHeld;
     input.shift = input.shift || pad.shift;
     input.shiftFront = input.shiftFront || pad.shiftFront;
+    input.drag = input.drag || pad.drag;
   }
   const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz), v0 = [bike.vx, bike.vy, bike.vz], loopedBefore = bike.looped;
   // Weather (weather.js): passing showers, showers and steady rain, with dry spells of 4 to 22 minutes between,
@@ -1897,6 +1899,9 @@ renderer.setAnimationLoop(now => {
   if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
   bike.pull = [Math.max(input.rear || 0, input.brake || 0), Math.max(input.front || 0, input.brake || 0)];   // the hands on the levers (looks only)
   const turning = input.pedal > 0.1 || bike.cranksTurning;   // a fixed gear's cranks go round coasting too
+  // Smoking while riding (Finn, 2026-12-19): N or L3 lights one and takes a drag; it rides in the left hand on the
+  // bar and burns down. activities.js keeps the count, the meter and the smoke; bikeMesh brings the hand up.
+  bike.smoke = activities.rideSmoke(dt, !!input.drag && !fixingNow, bikeMesh.userData.smokeAt);
   poseBike(bikeMesh, bike, turning, dt);
   photo.record(now / 1000, bike, turning);              // the last half minute, for the replay
   updateTiles(bike.x, bike.z);

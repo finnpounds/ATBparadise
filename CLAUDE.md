@@ -238,6 +238,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
   time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
   and N drags; on a controller L3 takes one of whichever is in hand, L3 held swaps (`sideFrame` in activities.js).
+  In the hand (Finn, 2026-12-19: "the cigarette should like come up and like be in the hand of the dude ... When you're drinking beers
+  by the fire, you should see it. It should be animated"): the can, a cigarette (riderMesh.js, burnt down with `state.cig`) or a mug rides
+  in the right hand on foot and comes up to the lips for each sip or drag (`poseMe`, `meDo.lift`); smoke wisps off the lit end and is
+  breathed out after a drag (`smokeFrom`). By the fire or on the home couch you sit in your clothes; □/3 is a beer or coffee taken in
+  five slow pulls. Riding (Finn: "need to be able to smoke cigarettes while riding the bike"): N, or L3 on a controller (free on
+  the bike since photos went on foot), lights one and takes a drag; it rides between two fingers of the left hand on the bar, the
+  hand comes up to the mouth for each drag (`b.smoke` from `activities.rideSmoke`, drawn by bikeMesh.js) and it burns down as you
+  ride. One going on foot rides on when you get on, and the other way round.
 - Light (Finn, 2026-12-19: "one of my favorite things about being outside is how the light hits things... make it beautiful"):
   the sky is a gradient dome whose horizon is the fog's colour; the haze and the horizon glow toward the sun (gold to orange
   at sunset) and stay blue away from it, by the same sum in the dome and the fog; soft cloud shadows (about 30% of the land,
@@ -551,8 +559,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   show over the shoulders at the bottom of the view (lower, the shoulders hide the bars; at the face, the bars are 68° down, out of view).
   Each hand has two fingers on the brake lever, pulled in with that brake (`b.pull`, set by main.js: right hand rear, left front), and a
   thumb that flicks at each shift (right rear, left front); looks only, in third person too. Off the bike: disc golf from
-  your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes; only the
-  throwing arm is drawn. Shooting, kendama and dominoes were first person already; crashes are still watched from behind.
+  your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes.
+  On foot you are drawn by riderMesh.js's `dressRider`, as on the bike (Finn: "the character should just be rendered like significantly
+  better, so you can like look at the outfit"): your clothes, hair and height, rebuilt when they change; only the head is hidden in first
+  person, and the camera is fixed to the eye (no lag, which showed the shoulders). Arms on and off the bike bend at an elbow (`joint`,
+  `bone2`). Shooting, kendama and dominoes were first person already; crashes are still watched from behind.
 - Shops, people and story (Finn, 2026-12-18: "missions and story mode... challenges... a bike shop where you can buy newer parts and
   groupsets, a bike co-op with old parts... more NPC's... ones who want bikes... your own garage"). The town's workshop (`WORKSHOPS[0]`)
   is a co-op (`kind: 'coop'`): eight used parts from before 2000 (or undated), cheap. A bike shop (`kind: 'shop'`, appended after the
