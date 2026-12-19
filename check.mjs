@@ -406,7 +406,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (const h of PARTS.hubs) expect(PARTS.rims.some(r => r.track !== false && holesOf(r, h)), `no rim is drilled for the ${title(h)}`);
   for (const r of PARTS.rims) if (r.track !== false) expect(PARTS.frame.some(f => r.sizes.includes(f.wheel)), `no frame takes the ${title(r)}`);
   for (const t of PARTS.tyres) for (const [wheel, [, w]] of Object.entries(t.fit))
-    expect(PARTS.rims.some(r => r.track !== false && r.sizes.includes(wheel) && w >= tyreRange(r.inner)[0] && w <= tyreRange(r.inner)[1]), `no rim takes the ${title(t)} in ${wheel}`);
+    expect(PARTS.rims.some(r => (r.track !== false || w > 65) && r.sizes.includes(wheel) && w >= tyreRange(r.inner)[0] && w <= tyreRange(r.inner)[1]), `no rim takes the ${title(t)} in ${wheel}`);
   const locked = [
     ['rims', 'velocity-dyad', STOCK, 'a 700c rim on a 26" frame'],
     ['rims', 'stans-flow-mk3', STOCK, 'a disc-only rim'],
@@ -1239,6 +1239,34 @@ console.log('\nHandling:');
   const wetGrip = (wet, knob) => { const w = flat('dirt'), b = createBike(0, 0, 0, w, { ...createBike(0, 0, 0, w).tune, knob }); b.wet = wet; b.vz = 25 / 3.6; let most = 0, h = Math.atan2(b.vx, b.vz); run(b, { pedal: 0, brake: 0, steer: 1 }, 1, w, () => { const d = Math.atan2(b.vx, b.vz); most = Math.max(most, Math.hypot(b.vx, b.vz) * Math.abs(d - h) / DT); h = d; }); return most / 9.8; };   // how hard the path actually bends
   console.log(`  wet dirt, full steer at 25 km/h: corners at up to ${wetGrip(0, 0.8).toFixed(2)} g dry, ${wetGrip(1, 0.95).toFixed(2)} g soaked on knobbies, ${wetGrip(1, 0.1).toFixed(2)} g soaked on slicks`);
   expect(wetGrip(1, 0.1) < wetGrip(1, 0.95) && wetGrip(1, 0.95) < wetGrip(0, 0.8) - 0.1, 'wet trails should cost grip, slicks most');
+  // Seasons: snow drags narrow tyres and a fat tyre floats; packed snow on pavement and a frozen pond are slick
+  // unless the tyres are studded.
+  {
+    const { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js');
+    const fatRig = { ...STOCK, frame: 'surly-pugsley', brakes: 'hope-tech-3-e4', rims: 'surly-marge-lite', tyres: 'surly-nate' }, studRig = { ...STOCK, tyres: 'nokian-extreme-294' };
+    const ride = (build, surface, snow) => { const w = flat(surface), b = createBike(0, 0, 0, w, tuneFor(build)); b.snow = snow; run(b, { pedal: 1, brake: 0, steer: 0 }, 40, w); const top = kmh(b), z0 = b.z; while (b.vz > 0) stepBike(b, { pedal: 0, brake: 1, steer: 0 }, DT, w); return [top, b.z - z0]; };
+    const [stockSnow] = ride(STOCK, 'dirt', 0.6), [fatSnow] = ride(fatRig, 'dirt', 0.6), [stockDry] = ride(STOCK, 'dirt', 0), [fatDry] = ride(fatRig, 'dirt', 0);
+    const [, iceStop] = ride(STOCK, 'ice', 0), [, studIce] = ride(studRig, 'ice', 0), [, glaze] = ride(STOCK, 'road', 1), [, studGlaze] = ride(studRig, 'road', 1);
+    console.log(`  snow on a dirt trail (0.6 deep): stock bike ${stockSnow.toFixed(1)} km/h flat out, Pugsley on Nates ${fatSnow.toFixed(1)} (dry: ${stockDry.toFixed(1)} and ${fatDry.toFixed(1)}); stop on a frozen pond: ${iceStop.toFixed(1)} m, on studs ${studIce.toFixed(1)} m; on snowy pavement ${glaze.toFixed(1)} m, on studs ${studGlaze.toFixed(1)} m`);
+    expect(fatSnow > stockSnow * 1.25 && fatDry < stockDry && stockSnow < stockDry * 0.6, 'snow should slow a narrow tyre and a fat one float, and a fat one should be slower on dry dirt');
+    expect(studIce < iceStop / 2.5 && studGlaze < glaze * 0.75, 'studded tyres should stop far shorter on ice and packed snow');
+    const { seasonAt, HOLD } = await import('./src/seasons.js');
+    const L = Object.fromEntries(Object.entries(HOLD).filter(([, t]) => t != null).map(([k, t]) => [k, seasonAt(t)]));
+    console.log(`  the year: ${Object.entries(L).map(([k, y]) => `${k} snow ${y.snow.toFixed(2)}, mud ${y.mud.toFixed(2)}, leaves ${y.leaves.toFixed(2)}${y.frozen ? ', ponds frozen' : ''}`).join('; ')}`);
+    expect(L.winter.frozen && L.winter.snow > 0.8 && L.spring.mud > 0.6 && !L.summer.frozen && L.summer.leaves === 1 && L.autumn.turn === 1 && L.autumn.leaves === 1 && L.autumn.snow === 0, 'the year should hold snow and ice in winter, mud in spring, and autumn should look as it always did');
+    const pond = WATERS[0], [px, pz] = [pond.p[0], pond.p[1]];
+    let wx = null, wz = null;
+    for (let r = 1; r < 200 && wx === null; r++) for (let a = 0; a < 16; a++) { const x = px + r * Math.cos(a * 0.39), z = pz + r * Math.sin(a * 0.39); if (surfaceAt(x, z) === 'water') { wx = x; wz = z; break; } }
+    const wading = height(wx, wz);
+    world.setFrozen(true);
+    const iceAt = [surfaceAt(wx, wz), height(wx, wz)];
+    world.setFrozen(false);
+    console.log(`  a frozen ${pond.name ?? 'pond'}: the surface is ${iceAt[0]}, ${(iceAt[1] - wading).toFixed(2)} m above wading depth`);
+    expect(iceAt[0] === 'ice' && Math.abs(iceAt[1] - (pond.y - 0.05)) < 0.01 && surfaceAt(wx, wz) === 'water', 'a frozen pond should be ice at the water level, and open again after');
+    const part = (slot, id) => PARTS[slot].find(p => p.id === id);
+    expect(why('tyres', part('tyres', 'surly-nate'), STOCK) && why('rims', part('rims', 'surly-marge-lite'), STOCK) && !why('rims', part('rims', 'surly-marge-lite'), fatRig) && !why('tyres', part('tyres', 'surly-nate'), fatRig),
+      'fat tyres and rims should go on a fat bike and nothing else');
+  }
 }
 
 // Getting unstuck: from anywhere in the water, and from random spots in the woods, the rescue spot is

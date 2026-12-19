@@ -21,6 +21,7 @@ export const SURFACES = {
   mud:    { roll: 2.05,  grip: 0.35, color: 0x5c4230 },
   water:  { roll: 3.3,  grip: 0.4,  color: 0x6d8c7c },
   rock:   { roll: 0.3,  grip: 0.95, color: 0xbf8a68 },   // bare slickrock: fast and very grippy
+  ice:    { roll: 0.12, grip: 0.12, color: 0xbcd3df },   // a frozen pond (seasons.js): glass, unless the tyres are studded
 };
 const NAMES = Object.keys(SURFACES), WATER0 = 10;   // grid values from WATER0 up are water bodies
 
@@ -144,7 +145,12 @@ for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
 
 export const woodsAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] === 0 && grid[cell(x, z)] === 0;   // under the trees
 export const openAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] >= 2;   // meadow, park or garden rather than woods
-export const surfaceAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? 'water' : NAMES[g]; };
+// In deep winter (seasons.js) the ponds freeze: the water is ice you can ride on, at the water's level.
+// The world is laid out with the water open; only the game, at run time, freezes it.
+let frozen = false;
+export const surfaceAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (frozen ? 'ice' : 'water') : NAMES[g]; };
+export const setFrozen = on => { frozen = !!on; };
+export const isFrozen = () => frozen;
 const ROCK = NAMES.indexOf('rock');
 const dry = (x, z) => inside(x, z) && (grid[cell(x, z)] === 0 || grid[cell(x, z)] === ROCK);   // plain ground or bare rock: not water, not a path
 
@@ -343,7 +349,7 @@ function jumpHeight(x, z, [jx, jz, angle, len, h, kind]) {
 export function height(x, z, deck = true) {
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
-  if (g >= WATER0) return WATERS[g - WATER0].y - 0.6;           // the water is wading depth
+  if (g >= WATER0) return WATERS[g - WATER0].y - (frozen ? 0.05 : 0.6);   // the water is wading depth, or ice
   let h = ground(x, z) + lumps(x, z);
   for (const [sx, sz, flat, y] of SITES) {
     const t = Math.min(1, Math.max(0, (flat + 25 - Math.hypot(x - sx, z - sz)) / 25));
@@ -594,10 +600,10 @@ export const SUMMITS = [];
     for (let r = 0; r <= 4; r++) for (let a = 0; a < 8; a++) {
       const sx = x + r * Math.cos(a * 0.785), sz = z + r * Math.sin(a * 0.785);
       if (!dry(sx, sz) || blocked(sx, sz) || STASHES.some(t => Math.hypot(t.x - sx, t.z - sz) < gap)) continue;
-      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !taken.has(part.id)));
+      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !part.winter && !taken.has(part.id)));
       if (n % 5 === 4 || !slot) STASHES.push({ x: sx, z: sz, kits: 2, spot });
       else {
-        const part = PARTS[slot].find(q => q.id !== 'none' && !taken.has(q.id));
+        const part = PARTS[slot].find(q => q.id !== 'none' && !q.winter && !taken.has(q.id));
         taken.add(part.id);
         STASHES.push({ x: sx, z: sz, slot, id: part.id, condition: 0.45 + (n * 37 % 50) / 100, spot });
       }
@@ -648,7 +654,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   const first = STASHES.length, mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const taken = new Set([...STASHES.map(s => s.id), ...Object.values(STOCK)]);
   // Each map starts the frame list at a different place, so the three maps hide different frames.
-  const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id)), grails = GRAILS.filter(id => !taken.has(id));
+  const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id) && !f.winter), grails = GRAILS.filter(id => !taken.has(id));
   const frameAt = k => frames[(k + mapNo * 19) % frames.length];
   let nextFrame = 0;
   const frame = () => { for (let k = 0; k < frames.length; k++) { const f = frameAt(nextFrame++); if (!taken.has(f.id)) return f.id; } return null; };
@@ -656,7 +662,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   let nextSlot = mapNo * 5;
   const part = () => {
     for (let k = 0; k < slots.length; k++) {
-      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !taken.has(q.id));
+      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.winter && !taken.has(q.id));
       if (list.length) return [slot, list[(mapNo * 3 + nextSlot) % list.length].id];
     }
     return null;
@@ -783,6 +789,35 @@ export const PLATES = [];
       if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120
         || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
       STASHES.push({ x, z, slot: 'light', id: lights[(k * 3 + mapNo * 2) % lights.length].id, condition: Math.round((0.5 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
+      break;
+    }
+  }
+}
+
+// ---- Winter parts (seasons.js, 2026-12-19): a fat bike and studded tyres, hidden on every map: the Pugsley frame,
+// a pair of fat rims, a fat tyre and two studded tyres, off the trails. The parts screen and the shops know them
+// all year; they matter once the snow lies. Appended after every other stash, with their own dice, so nothing
+// before them moves; the other stashes' pickers skip parts marked winter. ----
+{
+  let seed5 = 6600 + Object.keys(MAPS).indexOf(MAP_ID) * 89;
+  const dice = () => {
+    let t = seed5 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const mapNo = Object.keys(MAPS).indexOf(MAP_ID), winter = slot => PARTS[slot].filter(p => p.winter);
+  const fatTyres = winter('tyres').filter(p => p.fit['26']?.[1] > 65), studded = winter('tyres').filter(p => p.studs && !(p.fit['26']?.[1] > 65));
+  const hidden = [['frame', 'surly-pugsley'], ['rims', winter('rims')[mapNo % 2].id], ['tyres', fatTyres[mapNo % fatTyres.length].id],
+    ['tyres', studded[mapNo % studded.length].id], ['tyres', studded[(mapNo + 2) % studded.length].id]];
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
+  for (const [slot, id] of hidden) {
+    for (let tries = 0; tries < 300; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 6 + dice() * 8;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
+      STASHES.push({ x, z, slot, id, condition: Math.round((0.55 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
       break;
     }
   }

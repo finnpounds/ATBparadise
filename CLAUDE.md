@@ -61,6 +61,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
+| `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/sky.js` | The sun and moon you can see, the stars, and low-poly clouds; all ride with the camera, scaled with the view distance. Looks only; main.js's `skyNow()` drives it. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
@@ -336,6 +337,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
+- Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month every 24 minutes (`state.year`,
+  `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); `?season=winter` or `?month=10.5`
+  hold it for testing. A new save starts in mid-October, which looks exactly as the game always did. The land is redrawn a quarter
+  month at a time (`look` in main.js; ground tiles one a frame, nearest first; trees all at once): leaves pale green in May, green in
+  summer, turning from September, bare branches from November; leaf litter, grass and bushes follow; snow lies December to March in
+  patches as it comes and goes, packed on trails, slush on roads. From January to mid-March the ponds (and streams) freeze:
+  `world.setFrozen` makes their surface `ice` at the water's level, rideable, glass unless the tyres have `studs`. Snow (`b.snow` in
+  physics.js) drags narrow tyres and costs grip; a fat tyre floats (`snowFloat` from its width); packed snow glazes pavement and rock,
+  which studs bite into. Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
+  rarer. Winter parts (`winter: true`, kept out of the older stash pickers): five studded tyres, three fat tyres, two fat rims and the
+  Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
@@ -357,5 +369,5 @@ is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came
 and choosable: lugged frames, cantilever hangers, front hubs. Not now.
 Falling off without the ragdoll setting (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
-more of the Fells, a trick list (the moves exist; a list to work through does not), seasons, menus that work from the controller, and
+more of the Fells, a trick list (the moves exist; a list to work through does not), menus that work from the controller, and
 putting it online.

@@ -57,6 +57,9 @@
 // (seat tube +51 mm, top tube +25, head tube +20): Karakoram, Apex, Lava Dome, Zaskar. Already medium and kept: the 49 cm
 // Bridgestones (about 19.3"), the Clem Smith Jr. 52 (its M), the Atlantis 53 (the 26" size; 56 up are 700c), and Finn's own 18" Hardrock.
 // The Crumbworks Chunk's colour (raw steel) is from the photos in Bikepacking.com's review (2024-11); how it is drawn is in partMesh.js.
+// Winter parts (2026-12-19): the Pugsley's geometry is Bike Insights' 2016 Pugsley, 18" (medium); the Large Marge's 59 mm inside
+// width is from kstoerz.com's rim database, the Marge Lite's is taken to match. The studded and fat tyres' names and sizes are real,
+// their years from memory; studs is yes or no, not a count.
 // Everything else is from memory and still wants checking: frame years, frame colours, chainring and cog sizes,
 // the other tyres, saddles, grips, pedals and racks. `back` on a bar (how far the grips sit behind the clamp, mm)
 // is an estimate except on the Bosco. Derailleur capacities and largest cogs, and every `shift` score,
@@ -180,6 +183,8 @@ export const PARTS = {
     { ...mtb, id: 'marin-eldridge-grade-93', brand: 'Marin', name: 'Eldridge Grade', year: 1993, size: '19"', color: 0x3a6a8a, stack: 0.525, reach: 0.445, seatTube: 0.448, seatAngle: 74, headAngle: 71, headTube: 0.12, chainstay: 0.427, bbDrop: 0.04, rake: 0.045 },
     { ...mtb, id: 'ritchey-commando-86', brand: 'Ritchey', name: 'Commando', year: 1986, size: '19"', color: 0x8a2a2a, stack: 0.482, reach: 0.408, seatTube: 0.47, seatAngle: 73, headAngle: 69, headTube: 0.089, chainstay: 0.442, bbDrop: 0.036, rake: 0.051 },
     { ...mtb, id: 'stridsland-barge', brand: 'Stridsland', name: 'Barge', year: 2025, size: 'M (44)', color: 0x4a5a3a, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.586, reach: 0.48, seatTube: 0.425, seatAngle: 75, headAngle: 65, headTube: 0.17, chainstay: 0.42, bbDrop: 0.05, rake: 0.043 },
+    // Winter (seasons.js, 2026-12-19): a fat bike, for snow. Disc only, its tyres need its own rims.
+    { ...mtb, id: 'surly-pugsley', winter: true, brand: 'Surly', name: 'Pugsley', year: 2016, size: '18" (M)', color: 0x4f6a7a, mounts: 'disc', fat: 1.3, fatTyres: true, stack: 0.577, reach: 0.407, seatTube: 0.457, seatAngle: 72, headAngle: 70.5, headTube: 0.112, chainstay: 0.448, bbDrop: 0.055, rake: 0.043 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -216,6 +221,17 @@ export const PARTS = {
     { id: 'rene-herse-snoqualmie-pass', brand: 'Rene Herse', name: 'Snoqualmie Pass', knob: 0.05, wall: 'tan', fit: { '700c': ['700 × 44', 44] } },
     { id: 'teravail-rutland', brand: 'Teravail', name: 'Rutland', knob: 0.5, wall: 'tan', fit: { '650b': ['650b × 47', 47], '700c': ['700 × 42', 42] } },
     { id: 'surly-extraterrestrial', brand: 'Surly', name: 'ExtraTerrestrial', knob: 0.4, wall: 'black', fit: { '26': ['26 × 2.5', 63], '700c': ['700 × 46', 46] } },
+    // Winter (seasons.js, 2026-12-19). studs: carbide studs that bite into ice and packed snow. Past 65 mm a tyre is a fat
+    // bike's: it needs a fat frame and a fat rim, and floats on snow.
+    { id: 'nokian-hakkapeliitta-w106', winter: true, brand: 'Nokian', name: 'Hakkapeliitta W106', knob: 0.45, studs: true, wall: 'black', fit: { '26': ['26 × 1.9', 50] } },
+    { id: 'nokian-extreme-294', winter: true, brand: 'Nokian', name: 'Extreme 294', knob: 0.95, studs: true, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'schwalbe-ice-spiker-pro', winter: true, brand: 'Schwalbe', name: 'Ice Spiker Pro', knob: 0.9, studs: true, wall: 'black', fit: { '26': ['26 × 2.1', 54], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.25', 57] } },
+    { id: 'schwalbe-marathon-winter', winter: true, brand: 'Schwalbe', name: 'Marathon Winter', knob: 0.3, studs: true, wall: 'black', fit: { '26': ['26 × 1.75', 47], '700c': ['700 × 42', 42] } },
+    { id: '45nrth-gravdal', winter: true, brand: '45NRTH', name: 'Gravdal', year: 2016, knob: 0.35, studs: true, wall: 'black', fit: { '700c': ['700 × 38', 38] } },
+    { id: 'surly-endomorph', winter: true, brand: 'Surly', name: 'Endomorph', year: 2005, knob: 0.35, wall: 'black', fit: { '26': ['26 × 3.7', 94] } },
+    { id: 'surly-larry', winter: true, brand: 'Surly', name: 'Larry', year: 2007, knob: 0.55, wall: 'black', fit: { '26': ['26 × 3.8', 97] } },
+    { id: 'surly-nate', winter: true, brand: 'Surly', name: 'Nate', year: 2009, knob: 0.95, wall: 'black', fit: { '26': ['26 × 3.8', 97] } },
+    { id: '45nrth-dillinger-4', winter: true, brand: '45NRTH', name: 'Dillinger 4', year: 2014, knob: 0.85, studs: true, wall: 'black', fit: { '26': ['26 × 4.0', 101] } },
   ],
 
   // points is how many clicks the freewheel makes in one turn of the wheel, pitch how bright each
@@ -261,6 +277,9 @@ export const PARTS = {
     { id: 'h-plus-son-archetype', brand: 'H Plus Son', name: 'Archetype', year: 2012, sizes: ['650b', '700c'], holes: [28, 32, 36], inner: 17, weight: 480, strength: 1, color: 0x1c1c1e },
     { id: 'wtb-kom-light-i25', brand: 'WTB', name: 'KOM Light i25 (disc only)', year: 2018, sizes: ['650b', '700c'], holes: [28, 32], inner: 25, weight: 470, strength: 1.1, track: false, color: 0x1c1c1e },
     { id: 'stans-flow-mk3', brand: "Stan's NoTubes", name: 'Flow MK3 (disc only)', year: 2017, sizes: ['26', '650b', '700c'], holes: [32], inner: 29, weight: 480, strength: 1.2, track: false, color: 0x1c1c1e },
+    // Fat bike rims (2026-12-19): 65 mm wide, too wide for any brake to reach, and only a fat frame has room for them.
+    { id: 'surly-large-marge', winter: true, brand: 'Surly', name: 'Large Marge (disc only)', year: 2005, sizes: ['26'], holes: [32], inner: 59, weight: 1100, strength: 1.4, track: false, fat: true, color: 0xb9bdc4 },
+    { id: 'surly-marge-lite', winter: true, brand: 'Surly', name: 'Marge Lite (disc only)', year: 2011, sizes: ['26'], holes: [32], inner: 59, weight: 780, strength: 1.15, track: false, fat: true, color: 0x1c1c1e },
   ],
 
   // Spokes, a wheelset's worth. gauge: the thickness (mm) at the ends and in the middle; butted spokes
@@ -891,7 +910,8 @@ export const lacingOf = build => ({
 
 // The tyre widths (mm) a rim of this inner width takes. A rough fit to the ETRTO tyre and rim chart:
 // narrower and the tyre's beads are pinched together, wider and it sits flat and can roll off.
-export const tyreRange = inner => [Math.round(inner * 1.75), Math.round(inner * 3.5)];
+// A fat bike's rim (40 mm and up inside) runs its own tyres, about one and a half to twice its width.
+export const tyreRange = inner => inner >= 40 ? [Math.round(inner * 1.4), Math.round(inner * 2)] : [Math.round(inner * 1.75), Math.round(inner * 3.5)];
 // The frame's rear spacing on this build: a workshop may have cold-set it (build.cold, by frame id).
 const rearOf = (frame, build) => +build?.cold?.[frame.id] || frame.rear;
 // The spoke count of a wheel: the most holes that the rim and hub both come drilled for.
@@ -916,6 +936,7 @@ export function why(slot, part, build) {
     return null;
   }
   if (slot === 'rims') return !part.sizes.includes(frame.wheel) ? `not made in ${wheelName(frame.wheel)}`
+    : part.fat && !frame.fatTyres ? 'a fat bike rim: the frame and fork have no room for it'
     : part.track === false && !disc ? 'disc-only: no braking surface for rim brakes' : null;
   if (slot === 'hubs') {
     if (!holesOf(on('rims'), part)) return `needs a ${part.holes.join(' or ')}-hole rim`;
@@ -928,6 +949,7 @@ export function why(slot, part, build) {
   if (slot === 'tyres') {
     if (!(frame.wheel in part.fit)) return `not made in ${wheelName(frame.wheel)}`;
     const w = part.fit[frame.wheel][1], inner = on('rims').inner, [lo, hi] = tyreRange(inner);
+    if (w > 65 && !frame.fatTyres) return `${part.fit[frame.wheel][0]}: a fat bike tyre, far too wide for this frame`;
     return w < lo ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
   }
   if (slot === 'rotors') {
@@ -1104,7 +1126,7 @@ export function detail(slot, p, build) {
   const frame = find('frame', build.frame) ?? find('frame', STOCK.frame);
   const bits = p.id === 'none' ? () => [] : {
     frame: () => [p.year, p.size, p.mounts === 'disc' ? 'disc only' : p.mounts === 'both' ? 'disc or rim brakes' : null, `${wheelName(p.wheel)} wheels`, `${+build.cold?.[p.id] || p.rear} mm rear`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
-    tyres: () => [p.fit[frame.wheel]?.[0] ?? Object.values(p.fit)[0][0], p.wall === 'tan' ? 'tan wall' : 'black wall'],
+    tyres: () => [p.fit[frame.wheel]?.[0] ?? Object.values(p.fit)[0][0], p.studs ? 'studded' : null, p.wall === 'tan' ? 'tan wall' : 'black wall'],
     bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),
     cranks: () => [p.year, p.rings.join('/'), p.spindle === 'external' ? 'external bearings' : 'square taper'],

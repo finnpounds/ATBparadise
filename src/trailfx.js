@@ -1,12 +1,14 @@
 // Trail effects, looks only: dirt and gravel kicked up behind a skid (or a slide, a drift out of a whip,
 // a spinning back wheel), and leaves drifting down under the trees, lying on the trail and blown up
-// again by a bike going through them.
+// again by a bike going through them. How many leaves, and what colour, goes by the time of year (season(),
+// seasons.js): October's storm of gold and rust, a few green ones in summer, petals in May, none on snow.
 import * as THREE from 'three';
 
 const SPRAY = 220, LEAVES = 260;
 const SHADES = [0xc8642a, 0xd9a03a, 0x9c3b22, 0xb5892f, 0x8a6a2a, 0x7d8a34, 0xe0b04a];
+const GREEN = [0x5a8a3a, 0x4f7d35, 0x6f8f3a, 0x8a7a3a], PETALS = [0xf2eeee, 0xf6e4ea, 0xece6e4], BROWN = [0x7a5a36, 0x8a6a40, 0x6a4a2c, 0x9c7a4a];
 
-export function createTrailFx({ scene, world, bike }) {
+export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 }) }) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   const mesh = (geo, n, mat) => {
     const m = new THREE.InstancedMesh(geo, mat, n);
@@ -31,8 +33,9 @@ export function createTrailFx({ scene, world, bike }) {
   };
   const place = (l, x, z) => {                     // a leaf somewhere, its colour and how it tumbles
     Object.assign(l, { x, z, rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, phase: Math.random() * 6, age: 0, sway: 0.5 + Math.random() });
-    const i = leaves.indexOf(l);
-    leafMesh.setColorAt(i, col.set(SHADES[Math.floor(Math.random() * SHADES.length)]).offsetHSL(0, 0, (Math.random() - 0.5) * 0.1));
+    const i = leaves.indexOf(l), L = season();
+    const shades = L.fresh > 0.5 && L.leaves > 0.3 ? PETALS : L.turn < 0.3 ? GREEN : L.leaves < 0.5 ? BROWN : SHADES;
+    leafMesh.setColorAt(i, col.set(shades[Math.floor(Math.random() * shades.length)]).offsetHSL(0, 0, (Math.random() - 0.5) * 0.1));
     leafMesh.instanceColor.needsUpdate = true;
   };
   const free = () => leaves.find(l => l.state === 0);
@@ -43,7 +46,7 @@ export function createTrailFx({ scene, world, bike }) {
     // it, more the faster it is going. Pavement gives a little grey grit, water a splash.
     const sliding = bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05 || bike.dab);
     if (sliding) {
-      const surf = bike.surface, color = surf === 'water' ? 0xdfeef0 : surf === 'road' ? 0x6a6a6e : world.SURFACES[surf]?.color ?? 0x8a6a4a;
+      const surf = bike.surface, color = surf === 'water' || surf === 'ice' || (bike.snow > 0.3 && surf !== 'road') ? 0xdfeef0 : surf === 'road' ? 0x6a6a6e : world.SURFACES[surf]?.color ?? 0x8a6a4a;
       owed += dt * Math.min(90, speed * (surf === 'road' ? 2 : 9));
       const rx = bike.x - fx * 0.5, rz = bike.z - fz * 0.5, side = Math.sign(bike.drift || bike.steer || 1);
       for (; owed >= 1; owed--) {
@@ -75,7 +78,8 @@ export function createTrailFx({ scene, world, bike }) {
       for (let a = 0; a < 8; a++) n += world.woodsAt(bike.x + 9 * Math.sin(a * 0.785), bike.z + 9 * Math.cos(a * 0.785)) ? 1 : 0;
       woods = n / 8;
     }
-    fallOwed += dt * 7 * woods;
+    const L = season(), litter = L.snow > 0.4 ? 0 : Math.min(1, L.fall + 0.5 * (1 - L.leaves) * L.turn + 0.15);   // leaves lying about: none under snow
+    fallOwed += dt * 7 * woods * L.fall;
     for (; fallOwed >= 1; fallOwed--) {
       const l = free();
       if (!l) break;
@@ -84,7 +88,7 @@ export function createTrailFx({ scene, world, bike }) {
       place(l, x, z);
       l.state = 1; l.y = world.height(x, z) + 5 + Math.random() * 6; l.vx = 0; l.vz = 0; l.vy = -0.7;
     }
-    if (woods > 0 && Math.random() < dt * 40 * woods) {    // lying about, mostly ahead
+    if (woods > 0 && Math.random() < dt * 40 * woods * litter) {    // lying about, mostly ahead
       const l = free();
       const a = (Math.random() - 0.5) * 2.4, r = 5 + Math.random() * 22, x = bike.x + Math.sin(bike.heading + a) * r, z = bike.z + Math.cos(bike.heading + a) * r;
       if (l) { place(l, x, z); l.state = 2; l.y = world.height(x, z) + 0.015; }

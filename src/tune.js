@@ -23,14 +23,16 @@ export function tuneFor(build, condition = {}) {
   const L = layout(p), ha = p.frame.headAngle * Math.PI / 180, trail = (L.R * Math.cos(ha) - (p.frame.rake ?? 0.045)) / Math.sin(ha);
   const wheelbase = L.front[2] - L.rear[2], clampTo = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const float = clamp01((p.tyres.width - 32) / 28) - 0.75, knob = p.tyres.knob - 0.8;
+  const fat = clamp01((p.tyres.width - 60) / 40);        // past 60 mm: a fat bike's tyre, heavy and draggy on hard ground
   // Tyre pressure, -1 soft to +1 firm. Firm rolls faster on smooth pavement; soft lets the tyre wrap
   // over roots and stones, so off-road it rolls faster, grips more and shakes the rider less (the
   // casing soaks up what would otherwise be lost lifting the bike and rider over every bump), until
   // it is so soft the rim bottoms out on a hard landing.
   const psi = (p.fit?.psi || 0) / 10;
   return {
-    rollHard: Math.max(0.4, 1 + knob + 0.3 * float) * (1 - 0.15 * psi) * (1 + 0.8 * rub),        // knobs and width drag on pavement
-    rollLoose: (1 - 0.6 * float - 0.15 * knob) * (1 + 0.12 * psi) * (1 + 0.5 * rub),            // width floats, knobs dig in a little
+    rollHard: Math.max(0.4, 1 + knob + 0.3 * float) * (1 - 0.15 * psi) * (1 + 0.8 * rub)        // knobs and width drag on pavement,
+      * (1 + 0.5 * fat) * (p.tyres.studs ? 1.25 : 1),                                          // and so do fat tyres and studs (they buzz on dry tarmac)
+    rollLoose: (1 - 0.6 * float - 0.15 * knob) * (1 + 0.12 * psi) * (1 + 0.5 * rub) * (1 + 0.3 * fat),   // width floats, knobs dig in a little; a fat tyre is heavy work off the snow
     gripHard: (1 - 0.1 * knob) * (0.85 + 0.15 * c('tyres')) * (1 - 0.04 * psi),              // perished rubber grips less
     gripLoose: (1 + 0.5 * knob + 0.3 * float) * (0.85 + 0.15 * c('tyres')) * (1 - 0.1 * psi),
     rimHit: Math.max(2.5, 3.5 + 2.5 * psi + 4 * clamp01((p.tyres.width - 32) / 28)),   // m/s into the ground that bottoms the rim out
@@ -56,6 +58,8 @@ export function tuneFor(build, condition = {}) {
     wheelbase,
     bbHeight: L.bb[1],                                       // m off the ground: a low bottom bracket strikes its pedals sooner in corners
     knob: p.tyres.knob,                                      // knobs shed mud: wet trails cost them less grip
+    studs: p.tyres.studs ? 1 : 0,                            // carbide studs bite into ice and packed snow
+    snowFloat: clamp01((p.tyres.width - 35) / 65),           // how well the tyre rides on top of snow: 0 at 35 mm, 1 for a 100 mm fat tyre
     soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi),   // fat, soft tyres soak up the chatter
     trail,
     hub: { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },   // how the freewheel sounds
