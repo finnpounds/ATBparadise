@@ -166,7 +166,7 @@ function skyNow(dt, going) {
     headlamp.color.setHex(light.tint);
     headlamp.intensity = 8 * (lm / 100) ** 0.45 * output * Math.min(1, (night - 0.35) / 0.3);
     headlamp.distance = 20 + 60 * Math.sqrt(lm / 1000);
-    headlamp.angle = Math.min(0.5, light.beam * Math.PI / 180 * 0.75);
+    headlamp.angle = Math.min(0.6, light.beam * Math.PI / 180 * 0.75);   // 40° (the Lupine) is a 30° half-angle flood, 12° a pencil spot
     headlamp.shadow.camera.far = headlamp.distance;
     headlamp.target.position.set(0, high ? -0.45 : -0.25, 9);
   }
