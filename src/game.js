@@ -26,7 +26,7 @@ const fresh = () => ({
   summits: [],     // summits reached, by index
   plates: [],      // race plates taken off the trees, by index (world.PLATES)
   waypoint: null,  // { x, z } set on the full map
-  settings: { rumble: true, volume: 0.6, view: 'normal', ragdoll: false, daynight: false },   // view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle
+  settings: { rumble: true, volume: 0.6, view: 'normal', ragdoll: false, daynight: false, discLine: false },   // view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle; discLine: disc golf's far view with the flight line, instead of the close view with a target
   clock: 9,        // the time of day, in hours, when day and night is on (main.js)
   odo: 0,          // metres ridden; shops restock as it grows
   lube: 0,         // bottles of chain lube carried
@@ -58,6 +58,14 @@ const fresh = () => ({
   shooed: [],      // flocks of geese shooed, as "flock:restock", so each pays once a restock
   journal: [],     // past rides, newest first: { date, km, climb, top, mins, trails }
   got: [],        // the last parts taken in, oldest first: { slot, id, at } with at the odometer then, in metres
+  story: null,     // where the story is: { step, base: the save's counts when the step began, said: the step last spoken } (story.js)
+  challenges: [],  // challenges done, by id (story.js CHALLENGES)
+  records: {},     // longest manual, wheelie and skid (m), longest air (s), top speed on the ground (km/h)
+  tricks: 0,       // tricks landed, all told
+  garage: [],      // bikes kept in your garage: { name, build, parts: [[slot, id, condition]] } (garage.js)
+  sold: {},        // bikes sold to people by the trails, by person id: { name, build }
+  pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
+  alleycat: null,  // { won, rode, best (s), spare (s) }
   weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
 });
 

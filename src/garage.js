@@ -1,0 +1,65 @@
+// Your garage (Finn, 2026-12-18: "your own garage where you can work on bikes and store builds"): whole bikes kept in
+// town, each with its parts. A part in a stored bike is out of your parts until the bike is ridden again or sold.
+// Nothing here draws, so check.mjs runs it. state.garage = [{ name, build, parts: [[slot, id, condition]] }].
+import { SLOTS, PARTS, normalise, title, resolve } from './catalogue.js';
+import { price } from './economy.js';
+
+export const ROOM = 6;               // bikes the garage holds, besides the one being ridden
+// The slots a bike takes parts from. Paint is not a part; cable housing (a coil, cut to length), chainring bolts and crank
+// caps are small hardware you have plenty of once you have any, so they are shared by every bike and never stored.
+export const SHARED = ['brakeHousing', 'shiftHousing', 'ringBolts', 'crankCaps'];
+const REAL = Object.keys(SLOTS).filter(s => s !== 'paint' && !SHARED.includes(s));
+const partsOf = build => REAL.filter(s => build[s] && build[s] !== 'none').map(s => [s, build[s]]);
+export const bikeName = build => { const f = resolve(build).frame; return [f.year, title(f)].filter(Boolean).join(' '); };
+
+// What a bike is worth to someone who wants it: its parts at their shape, new price.
+export const worth = bike => bike.parts.reduce((n, [s, , c]) => n + price(s, c), 0);
+
+// The parts off the bike being ridden, taken out of your parts: [[slot, id, condition]].
+function strip(state, build) {
+  const out = partsOf(build).map(([s, id]) => [s, id, state.owned[s][id] ?? 1]);
+  for (const [s, id] of out) delete state.owned[s][id];
+  return out;
+}
+function putBack(state, bike) {
+  for (const [s, id, c] of bike.parts) state.owned[s][id] = Math.max(state.owned[s][id] ?? 0, c);
+}
+
+// The bike your spare parts would make, with this one in the garage: the best-kept spare in each slot (or nothing,
+// where nothing is a choice), put together as the rules allow. { build } or { lacking: [slots with no spare that fits] }.
+export function spareBike(state) {
+  const using = partsOf(state.build), spare = (s, id) => id === 'none' || (id in state.owned[s] && (SHARED.includes(s) || !using.some(([t, u]) => t === s && u === id)));
+  const pick = {};
+  for (const s of REAL) {
+    const ids = PARTS[s].map(p => p.id).filter(id => id !== 'none' && spare(s, id)).sort((a, b) => state.owned[s][b] - state.owned[s][a]);
+    pick[s] = ids[0] ?? (PARTS[s].some(p => p.id === 'none') ? 'none' : null);
+  }
+  for (const s of SHARED) pick[s] = state.build[s];
+  const build = normalise({ ...pick, paint: state.build.paint, fit: state.build.fit, lacing: state.build.lacing }, spare);
+  const lacking = Object.keys(SLOTS).filter(s => s !== 'paint' && !spare(s, build[s]));
+  return lacking.length ? { lacking } : { build };
+}
+
+// Leave the bike being ridden in the garage and ride out on the spare parts' bike. Returns '' or why not.
+export function store(state, name) {
+  if (state.free) return 'Not in free build: every part is yours there, so there is nothing to keep apart.';
+  if ((state.garage ??= []).length >= ROOM) return `The garage is full (${ROOM} bikes). Sell one, or ride one out.`;
+  const next = spareBike(state);
+  if (next.lacking) return `Your spare parts don't make a whole bike: no spare ${next.lacking.map(s => SLOTS[s].toLowerCase()).join(', ')}.`;
+  state.garage.push({ name: name || bikeName(state.build), build: state.build, parts: strip(state, state.build) });
+  state.build = next.build;
+  return '';
+}
+
+// Ride a stored bike out; the one being ridden takes its place in the garage.
+export function swap(state, i) {
+  if (state.free) return 'Not in free build.';
+  const out = state.garage[i];
+  state.garage[i] = { name: bikeName(state.build), build: state.build, parts: strip(state, state.build) };
+  putBack(state, out);
+  state.build = normalise(out.build, (s, id) => id === 'none' || id in state.owned[s]);
+  return '';
+}
+
+// A stored bike leaves for good (sold): its parts go with it. Returns the bike.
+export const sell = (state, i) => state.garage.splice(i, 1)[0];

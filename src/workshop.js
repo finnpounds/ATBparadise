@@ -5,7 +5,10 @@
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
-import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail } from './catalogue.js';
+import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack } from './catalogue.js';
+import { ROOM, spareBike, store, swap, worth, bikeName } from './garage.js';
+import { PEOPLE } from './people.js';
+import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
 import { picture, want, drawSome } from './thumbs.js';
 import { rideStats } from './tune.js';
@@ -14,7 +17,7 @@ import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, rarity, RARITY } from './world.js';
 import { DISCS, SLINGS, sellsGear } from './gear.js';
 import { COURSES, TABLES } from './venues.js';
-import { shelf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { shelf, groupsets, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 
 const RIGS_KEY = 'altbike.rigs';
@@ -29,7 +32,8 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // changed() is called when something other than the build changes how the bike rides (a tune-up,
 // free build); sound is the game's sound maker.
 // onJob(job) is called when a delivery is taken, so the game can point the way.
-export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, onJob }) {
+// onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
+export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, onJob, onAlleycat }) {
   const scene = new THREE.Scene();
   {                               // studio backdrop: light in the middle, darker towards the corners
     const c = document.createElement('canvas');
@@ -78,7 +82,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   const el = { card: $('.card'), bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('input'), slots: $('nav'), parts: $('ul'),
     chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('[data-free]'), mine: $('[data-mine]') };
 
-  let open = false, where = '', shop = -1, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
+  let open = false, where = '', shop = -1, garage = false, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
 
   // A part's picture on its tile: drawn once by thumbs.js, filled in when ready (see wantPictures).
   const pic = (of, id) => { const key = `${of}|${id}`, src = picture(key); return `<img data-thumb="${key}" alt=""${src ? ` src="${src}"` : ''}>`; };
@@ -102,7 +106,13 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   // screen, and the ride numbers, without buying it. Picking it again, or its Buy button, buys it.
   // peek is { key, slot, id } of the part being tried, or null.
   let peek = null;
-  const tryOn = () => withPart(getBuild(), peek.slot, peek.id, (of, id) => owns(of, id) || (of === peek.slot && id === peek.id));
+  // A boxed groupset (at the bike shop) is tried on as its six parts.
+  const tryOn = () => {
+    if (peek.slot !== 'drivetrain') return withPart(getBuild(), peek.slot, peek.id, (of, id) => owns(of, id) || (of === peek.slot && id === peek.id));
+    const box = unpack(peek.id);
+    return normalise({ ...getBuild(), ...box }, (of, id) => owns(of, id) || box[of] === id);
+  };
+  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state)];
   const shown = () => peek ? tryOn() : getBuild();
   function unpeek() {
     if (!peek) return;
@@ -141,7 +151,15 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
     const li = (name, note, done) => `<li class="${done ? 'on' : done === false ? 'locked' : ''}"><b>${done ? '✓ ' : ''}${name}</b><small>${note}</small></li>`;
     const head = text => `<li class="head">${text}</li>`;
-    return head(`Build book · ${state.book.length}/${BOOK.length}`)
+    const story = current(state), done = STORY.slice(0, state.story?.step ?? 0).filter(q => q.chapter).map(q => q.chapter);
+    return head(story ? `Story · ${STORY.slice(0, story.n + 1).filter(q => q.chapter).at(-1)?.chapter}` : 'Story · done')
+      + (story ? li(story.goal + story.progress, `${story.who ? story.who + ': ' : ''}“${story.say}”`, null) : li('The story is done', 'Alleycats and the people who want bikes are still out there.', true))
+      + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
+      + head(`Challenges · ${(state.challenges ?? []).length}/${CHALLENGES.length}`)
+      + CHALLENGES.map(c => li(c.name, `${c.pay} caps`, (state.challenges ?? []).includes(c.id))).join('')
+      + head('People who want bikes')
+      + PEOPLE.filter(q => q.kind).map(q => li(`${q.name}: ${q.kind.name}`, state.sold?.[q.id] ? `Sold them a ${state.sold[q.id].name}.` : `${q.kind.blurb} By the ${q.segment.replace(/ sprint$/, '')}.`, !!state.sold?.[q.id])).join('')
+      + head(`Build book · ${state.book.length}/${BOOK.length}`)
       + BOOK.map(e => li(e.name, e.blurb + (!state.book.includes(e.id) && e.test(p) ? (state.free ? ' · this build fits, but not in free build' : ' · this build fits') : ''), state.book.includes(e.id))).join('')
       + head('Finds')
       + ['legendary', 'rare', 'common'].map(t => {
@@ -172,7 +190,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     el.status.textContent = `${where} · ${state.kits} kit${state.kits === 1 ? '' : 's'} · ${state.caps} caps`;
     el.free.checked = state.free;
     if (slot === 'shop' && shop < 0) slot = 'mine';
-    el.slots.innerHTML = [['mine', 'My parts'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...Object.entries(TABS), ['fit', 'Fit'], ['book', 'Book']].map(([id, label]) =>
+    if (slot === 'garage' && !garage) slot = 'mine';
+    el.slots.innerHTML = [['mine', 'My parts'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ...Object.entries(TABS), ['fit', 'Fit'], ['book', 'Book']].map(([id, label]) =>
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
     // One row of the list. Parts not found yet are greyed out, and so are parts that can't go on this
     // bike (wrong wheel size, hub fitting or bar) or would need another part you haven't found; the
@@ -210,12 +229,17 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // The shop: this workshop's shelf, free bin, supplies, notice board and trade-in counter.
     const shopList = () => {
       const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !state.found.includes(i) && !state.revealed.includes(i));
-      const sale = shelf(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${pct(o.condition)}`, o.slot, o.id));
+      const sale = shelf(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id));
+      const boxes = groupsets(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
+        `Whole groupset, new in the box · ${partOf(o.slot, o.id).year} · ${Object.keys(unpack(o.id)).map(q => SLOTS[q].toLowerCase()).join(', ')}`, o.slot, o.id));
       const board = jobs(shop, state).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
         `Parcel for ${state.known.includes(j.to) ? WORKSHOPS[j.to].name : 'a shed you have not found yet'}`, `size ${j.size} · pays ${j.pay} caps · ${(j.metres / 1000).toFixed(1)} km away`));
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && of !== 'shiftHousing').flatMap(of => Object.keys(state.owned[of]).filter(id => build[of] !== id && id !== 'none')
         .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`, of, id)));
-      return head(`For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
+      return (shop === 0 ? head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
+          'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : '')) : '')
+        + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
+        + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')
         + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`, bin.slot, bin.id) : none('Empty. It fills again after a few kilometres of riding.'))
         + head('Supplies')
         + item('data-supply="kit"', `Buy · ${KIT_PRICE}`, state.caps >= KIT_PRICE, 'Tune-up kit', 'Makes one part as new')
@@ -257,8 +281,19 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       return `<li class="lace" data-lace="${end}|${next}"><b>${end === 'front' ? 'Front' : 'Rear'}</b> ${kinds.map(k =>
         `<button data-lace="${end}|${k}" class="${lacing[end] === k ? 'on' : ''}">${LACING[k].name}</button>`).join(' ')}</li>`;
     }).join('')
-      + none(`${p.holes} spokes a wheel. ${shop >= 0 || state.free ? `Rims, spokes, hubs and lacing are built here: ${state.free ? 'free in free build' : BUILD_PRICE + ' caps a wheel build'}.` : 'Rims, spokes, hubs and lacing are changed by a wheel builder, at any workshop. Tyres change anywhere.'}`);
-    el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'shop' ? shopList() : slot === 'book' ? bookRows(p)
+      + none(`${p.holes} spokes a wheel. ${shop >= 0 || garage || state.free ? `Rims, spokes, hubs and lacing are built here: ${state.free ? 'free in free build' : BUILD_PRICE + ' caps a wheel build'}.` : 'Rims, spokes, hubs and lacing are changed by a wheel builder, at any workshop. Tyres change anywhere.'}`);
+    // The garage: the bikes kept here, each with its parts; leave this one and ride out on another, or on your spares.
+    const garageList = () => {
+      const spare = spareBike(state), kept = state.garage ?? [];
+      return head(`Your garage · ${kept.length}/${ROOM} bikes`)
+        + item('data-garage="store"', 'Store it', !state.free && kept.length < ROOM && !spare.lacking, `Leave the ${bikeName(build)} here`,
+          state.free ? 'Not in free build.' : kept.length >= ROOM ? 'The garage is full.' : spare.lacking ? `Then ride out on your spare parts: you have no spare ${spare.lacking.map(q => SLOTS[q].toLowerCase()).join(', ')}.`
+            : `And ride out on a bike made of your spare parts: the ${bikeName(spare.build)}. Its parts come out of My parts while it's stored.`)
+        + kept.map((b, i) => item(`data-garage="swap|${i}"`, 'Ride it', !state.free, b.name, `${b.parts.length} parts · worth ${worth(b)} caps`
+          + (() => { const fits = PEOPLE.filter(q => q.kind && !state.sold?.[q.id] && q.kind.test(resolve(b.build))); return fits.length ? ` · ${fits.map(q => q.name).join(' and ')} would buy it` : ''; })(), 'frame', resolve(b.build).frame.id)).join('')
+        + none('Wheels can be rebuilt here, as at a workshop. People who want a bike buy it from your garage: ride out to them and press Enter.');
+    };
+    el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p)
       : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + (PARTS[of].filter(part => !mineOnly || owns(of, part.id) || build[of] === part.id).map(part => row(of, part)).join('') || none('None found yet'))).join('')
       : warnings() + bag() + recent() + head('All your parts') + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(of, part))).join('');
     showStats(build);
@@ -490,16 +525,29 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
 
   ui.addEventListener('click', e => {
     if (play) return stopPlay();
+    // The garage: leave this bike and ride out on the spares, or on a bike kept here. The alleycat, from the co-op.
+    const keep = e.target.closest('[data-garage]');
+    if (keep && !keep.classList.contains('locked')) {
+      const [what, i] = keep.dataset.garage.split('|'), before = bikeName(getBuild());
+      const no = what === 'store' ? store(state) : swap(state, +i);
+      if (no) return say('Garage', no);
+      setBuild(state.build);
+      rebuild();
+      save();
+      refresh();
+      return say(`Left the ${before} in the garage`, `Riding the ${bikeName(state.build)}`);
+    }
+    if (e.target.closest('[data-alleycat]')) { api.close(); onAlleycat?.(planAlleycat(state)); return; }
     // The shop counter: buying, the free bin, supplies, jobs and selling.
     const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-service]');
     // A part for sale, picked on its row rather than its button, is tried on first.
-    const offer = deal?.dataset.buy ? shelf(shop, state).find(q => q.key === deal.dataset.buy) : deal && 'bin' in deal.dataset ? freeBin(shop, state) : null;
+    const offer = deal?.dataset.buy ? forSale().find(q => q.key === deal.dataset.buy) : deal && 'bin' in deal.dataset ? freeBin(shop, state) : null;
     const key = deal?.dataset.buy ?? (offer && deal.dataset.bin);
     if (offer && !e.target.closest('button') && peek?.key !== key) {
       peek = { key, slot: offer.slot, id: offer.id };
       rebuild();
       refresh();
-      const misfit = why(offer.slot, PARTS[offer.slot].find(q => q.id === offer.id), getBuild());
+      const misfit = offer.slot === 'drivetrain' ? '' : why(offer.slot, PARTS[offer.slot].find(q => q.id === offer.id), getBuild());
       return say(misfit ? `Trying it on · won't fit: ${misfit}` : `Trying it on · ${SLOTS[offer.slot]}`, deal.classList.contains('locked') ? `${title(PARTS[offer.slot].find(q => q.id === offer.id))} · not enough caps`
         : `${title(PARTS[offer.slot].find(q => q.id === offer.id))} · pick it again to ${offer.price ? 'buy, ' + offer.price + ' caps' : 'take it'}`);
     }
@@ -507,7 +555,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (deal.classList.contains('locked')) return;
       if (offer) peek = null;               // bought: it is on the bike only if you fit it
       const d = deal.dataset;
-      if (d.buy) { const o = shelf(shop, state).find(q => q.key === d.buy); state.caps -= o.price; take(o.slot, o.id, o.condition); state.bought.push(o.key); }
+      if (d.buy) { const o = forSale().find(q => q.key === d.buy); state.caps -= o.price; take(o.slot, o.id, o.condition); state.bought.push(o.key); }
       if ('bin' in d) { const b = freeBin(shop, state); take(b.slot, b.id, b.condition); state.bins[shop] = restock(state); }
       if (d.supply === 'kit') { state.caps -= KIT_PRICE; state.kits++; }
       if (d.supply === 'lube') { state.caps -= LUBE_PRICE; state.lube++; }
@@ -555,7 +603,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const rebuilding = lace ? lacingOf(getBuild())[lace[0]] !== lace[1]
       : t.dataset.part && WHEEL.includes(of) && getBuild()[of] !== t.dataset.part && owns(of, t.dataset.part) && !t.classList.contains('locked');
     if (rebuilding && !state.free) {
-      if (shop < 0) return say('Wheel builder', 'Wheels are built at a workshop');
+      if (shop < 0 && !garage) return say('Wheel builder', 'Wheels are built at a workshop or in your garage');
       if (state.caps < BUILD_PRICE) return say('Wheel builder', `A wheel build costs ${BUILD_PRICE} caps`);
       state.caps -= BUILD_PRICE;
       state.true = 1;
@@ -631,9 +679,10 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
 
   const api = {
     isOpen: () => open,
-    open(name, atWorkshop, tab) {  // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail; tab: the tab to start on
+    open(name, atWorkshop, tab, inGarage = false) {  // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail; tab: the tab to start on; inGarage: at your garage
       where = name;
       shop = atWorkshop;
+      garage = inGarage;
       if (tab) slot = tab;
       open = true;
       ui.hidden = false;
