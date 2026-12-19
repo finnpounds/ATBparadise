@@ -36,7 +36,8 @@ export function createMinimap() {
   const ctx = el.getContext('2d');
 
   // routes: lines to light up, such as the sprint being ridden: [{ pts: [x, z, x, z, ...], color }].
-  const draw = (bike, marks, routes = []) => {
+  // wind: [x, z] m/s at the bike, drawn as a white arrow below the bike, pointing the way the air is going.
+  const draw = (bike, marks, routes = [], wind = null) => {
     ctx.setTransform(1, 0, 0, 1, px / 2, px / 2);
     ctx.fillStyle = '#35573a';                       // beyond the edge of the world
     ctx.fillRect(-px / 2, -px / 2, px, px);
@@ -81,6 +82,26 @@ export function createMinimap() {
       ctx.fillStyle = letter === 'N' ? '#ff5a4a' : '#fff';
       ctx.strokeText(letter, x, y);
       ctx.fillText(letter, x, y);
+    }
+
+    const ws = wind ? Math.hypot(wind[0], wind[1]) : 0;
+    if (ws > 0.4) {                                  // the wind: an arrow the way it blows, longer the harder, and its speed
+      const ux = wind[0] / ws, uz = wind[1] / ws, x = ux * Math.cos(turn) - uz * Math.sin(turn), y = ux * Math.sin(turn) + uz * Math.cos(turn);
+      const cx = 0, cy = rim * 0.58, len = (8 + Math.min(16, ws * 2.2)) * k;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = 'rgba(20, 24, 22, .7)'; ctx.fillStyle = '#e8f4ff'; ctx.lineCap = 'round';
+      for (const [w, c] of [[5 * k, 'rgba(20, 24, 22, .7)'], [2.2 * k, '#e8f4ff']]) {
+        ctx.lineWidth = w; ctx.strokeStyle = c;
+        ctx.beginPath(); ctx.moveTo(-x * len, -y * len); ctx.lineTo(x * len, y * len);
+        ctx.moveTo(x * len, y * len); ctx.lineTo(x * len - (x * 0.8 - y * 0.6) * 6 * k, y * len - (y * 0.8 + x * 0.6) * 6 * k);
+        ctx.moveTo(x * len, y * len); ctx.lineTo(x * len - (x * 0.8 + y * 0.6) * 6 * k, y * len - (y * 0.8 - x * 0.6) * 6 * k);
+        ctx.stroke();
+      }
+      ctx.font = `700 ${Math.round(10 * k)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`;
+      ctx.lineWidth = 3 * k; ctx.strokeStyle = 'rgba(20, 24, 22, .8)';
+      ctx.strokeText(`${ws.toFixed(0)} m/s`, 0, 13 * k); ctx.fillText(`${ws.toFixed(0)} m/s`, 0, 13 * k);
+      ctx.restore();
     }
 
     ctx.beginPath();                                 // the bike: an arrow pointing ahead

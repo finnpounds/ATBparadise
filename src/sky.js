@@ -103,11 +103,11 @@ export function createSky(scene) {
   return {
     // camera: where the sky is drawn round; sunDir, moonDir: unit vectors toward each; day 0 to 1 (night 0);
     // dusk 0 to 1 near sunrise and sunset; shower 0 to 1.
-    update({ camera, sunDir, moonDir, day, dusk, shower, dt }) {
+    update({ camera, sunDir, moonDir, day, dusk, shower, dt, wind = 2 }) {   // wind: m/s over open ground (wind.js)
       const night = 1 - day, R = BASE * 0.92;
       group.position.copy(camera.position);
       group.scale.setScalar(camera.far / BASE);
-      clouds.rotation.y += dt * 0.004;
+      clouds.rotation.y += dt * 0.0012 * (1 + wind);      // the clouds go round faster on a blowy day
       stars.visible = night > 0.05;
       stars.material.opacity = night * (1 - shower);
       // The sun sinks below the horizon (the land in front hides it) and fades behind rain.
