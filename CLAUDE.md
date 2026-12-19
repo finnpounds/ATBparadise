@@ -68,6 +68,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
+| `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/sky.js` | The sun and moon you can see, the stars, and low-poly clouds; all ride with the camera, scaled with the view distance. Looks only; main.js's `skyNow()` drives it. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
@@ -463,6 +464,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Every 4 to 9 minutes one of them, out of sight, breaks down (needs a tube or patch, a quick link or a spare chain, a tyre for their wheel
   size or a patch to boot it, or a multitool) and waits 9 minutes, orange on the minimap within 300 m; helping pays caps and sometimes a beer
   or a part (`state.helped`, a challenge at three).
+- Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
+  ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
+  runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried
+  with the physics on load (deadfall must stop a bike, a dug jump must give air). Stopped by one, Enter or d-pad left/right opens its card; the
+  work is a stroke per press of ✕/Space (held, one every 0.45 s): 16 to saw out deadfall (a Silky Pocketboy saw), 22 to armour a mud hole
+  with stone (a McLeod; the tread becomes `rock`), 36 to dig a 12 m, 1 m table (`digJump`, drawn by rebuilding the ground tiles). Tools are
+  supplies at every workshop, bought once (`state.tools`); jobs pay 3, 2 and 5 caps once and stay done (`state.trail`). Book tab counts them.
 - Frame provenance (Finn, 2026-12-19: "I really like frame provenance"): every frame you own has papers (`state.papers[id] =
   { seed, how, date }`, written by `take()` the first time a frame comes to you; old saves get them on load). provenance.js makes the
   serial, what the years left on it and up to four owners before you from the seed, ending with how it came to you (found where and

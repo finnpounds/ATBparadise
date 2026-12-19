@@ -1275,6 +1275,64 @@ export function tread(tyre, R, w, m) {
   return mesh;
 }
 
+// ---- tyre ----
+// A tyre on its own (axle along x, tread at radius R, w its half width): the casing, a tan wall if it has one,
+// the tread and the sidewall labels. Used for the parts screen's pictures, the stashes and the gallery.
+export function tyre(part, M, { R = 0.335, w = (Object.values(part.fit ?? {})[0]?.[1] ?? 50) / 2000 } = {}) {
+  const g = new THREE.Group(), rubber = M(part.tread ?? RUBBER);
+  const ring = (major, color, sx = 1) => { const m = put(g, new THREE.TorusGeometry(major, w, 14, 72), M(color), [0, 0, 0], [0, Math.PI / 2, 0]); m.scale.z = sx; return m; };
+  ring(R - w, part.tread ?? RUBBER);
+  if (part.wall === 'tan') ring(R - w - 0.007, 0xb98a55, 1.07);
+  const knobs = tread(part, R, w * 2, rubber);
+  if (knobs) g.add(knobs);
+  for (const m of tyreLabels(part, R, w)) g.add(m);
+  return g;
+}
+
+// The words on a tyre's sidewalls: the maker's name on one half and the model's on the other (a quarter turn from
+// the valve, so both show on a bike standing still), on both sides, as plain text (names, not logos). Real tyres print
+// them on the sidewall between the tread's shoulder and the bead, dark on a tan wall and light on a black one.
+const LABELS = new Map();
+export function tyreLabels(part, R, w) {
+  const tan = part.wall === 'tan', c0 = R - w - (tan ? 0.007 : 0), sx = tan ? 1.07 : 1, ink = tan ? '#2a2420' : '#d9d9d4';
+  const out = [];
+  const label = (text, at) => {
+    const key = text + ink;
+    let tex = LABELS.get(key), aspect;
+    if (!tex) {
+      const c = document.createElement('canvas'), x = c.getContext('2d'), font = 'italic 900 80px "Helvetica Neue", Arial, sans-serif';
+      x.font = font;
+      c.width = Math.ceil(x.measureText(text).width) + 30; c.height = 100;
+      x.font = font; x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 54);
+      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      tex.userData = { aspect: c.width / c.height };
+      LABELS.set(key, tex);
+    }
+    aspect = tex.userData.aspect;
+    const r0 = c0 - w * 0.45, r1 = c0 + w * 0.3, h = r1 - r0, span = h * aspect / ((r0 + r1) / 2);   // arc, in radians, for the text's width
+    const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const sd of [-1, 1]) {
+      const pos = [], uv = [], idx = [], N = 24;
+      for (let i = 0; i <= N; i++) for (let j = 0; j <= 1; j++) {
+        // read left to right from side sd: going round the wheel one way on one side and the other way on the other
+        const u = i / N, a = at + (u - 0.5) * span * -sd, r = j ? r1 : r0, d = r - c0;
+        const xx = sd * (sx * Math.sqrt(Math.max(0, w * w - d * d)) + 0.0012);
+        pos.push(xx, Math.cos(a) * r, Math.sin(a) * r); uv.push(u, j);
+      }
+      for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); m.material.side = THREE.DoubleSide; m.userData.keep = true;   // bake() would drop the uvs
+      out.push(m);
+    }
+  };
+  if (typeof document === 'undefined') return out;
+  label((part.brand ?? '').toUpperCase(), Math.PI / 2);                       // ahead of the axle when the valve is at the top
+  label((part.name ?? '').replace(/,.*$/, '').toUpperCase(), -Math.PI / 2);
+  return out;
+}
+
 // ---- stem ----
 // A stem from `top` (where it meets the steerer, the axis running up the steerer along `axis`) out to
 // the bar clamp at `clamp`. A quill dives down into the steerer to the headset at `head` and has a
