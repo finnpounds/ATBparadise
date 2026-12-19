@@ -334,6 +334,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   it becomes the waypoint, the map goes to it, and the goal line and gold pin follow it instead of the story; clicking it again lets
   go. On a controller, Square tracks the next mission with a place and Triangle swaps Missions and Key. The story's next place has a gold map pin over it in the
   world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
+- Touch and phone play (2026-12-19, from the list of next adds: "On-screen controls, so people without a controller can try it";
+  `src/touch.js`): shown from the first touch (or `?touch`), hidden by a real key. A thumb stick bottom left steers smoothly (`steer()`,
+  read in main.js) and pedals pushed up; past a third of the way it also holds W A S D, so walking, aiming and menus work. Nine buttons
+  bottom right (gears, Act = Enter, front and rear brake, Lean, Walk, Pump = Shift, Hop = Space) and six along the top (Map, Parts,
+  Off bike, Bag, Unstick, Menu = Esc) are sent as those keys, so every screen that reads keys works unchanged. `body.touching` moves the
+  minimap, HUD and prompt clear of them and hides the keyboard help.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
   tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.

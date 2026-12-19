@@ -42,6 +42,7 @@ import { bikeName } from './garage.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createRiders, VENUES, groupRoute } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
+import { createTouch } from './touch.js';
 import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS as GROUP_N } from './groupride.js';
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
@@ -1650,6 +1651,7 @@ const keySteer = (want, dt) => {
   return keySteered;
 };
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
+const touch = createTouch();   // on-screen controls on a phone or tablet (touch.js): its buttons are sent as these keys
 addEventListener('keydown', e => {
   sound.start();
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
@@ -1931,6 +1933,8 @@ renderer.setAnimationLoop(now => {
     stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
   };
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  if (touch.steer() != null) input.steer = touch.steer();           // the on-screen stick steers smoothly, not as a key
+  if (touch.pedal() != null) input.pedal = Math.max(input.pedal, touch.pedal());
   const fixingNow = now < fixingUntil;                // hands busy by the trail: the bike waits
   if (pad && !fixingNow) {                            // whichever of keyboard and controller asks for more wins
     for (const k of ['pedal', 'front', 'rear', 'stand', 'walk']) input[k] = Math.max(input[k], pad[k]);
