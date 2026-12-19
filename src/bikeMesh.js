@@ -9,7 +9,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const CRANK = 0.17, PEDAL_X = 0.12, THIGH = 0.44, SHIN = 0.47;
-const SILVER = 0xc4c8cf, BLACK = 0x1c1c1e, TAN = 0xb98a55;
+const SILVER = 0xc4c8cf, BLACK = 0x1c1c1e, TAN = 0xb98a55, WALL = { tan: TAN, grey: 0x5c5f63 };   // grey: Vittoria's anthracite
 
 // Stretch a unit cylinder so it runs from a to b.
 function setTube(mesh, a, b) {
@@ -308,7 +308,7 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
     };
     const rubber = tyres.tread ?? BLACK;   // coloured tread compounds (grey, red) on some tyres
     ring(L.R - w, w, rubber);
-    if (tyres.wall === 'tan') ring(L.R - w - 0.007, w, TAN).scale.z = 1.07;   // a little wider, so it shows on the sidewalls
+    if (WALL[tyres.wall]) ring(L.R - w - 0.007, w, WALL[tyres.wall]).scale.z = 1.07;   // a little wider, so it shows on the sidewalls
     for (const m of tyreLabels(tyres, L.R, w)) g.add(m);
     const knobs = tread(tyres, L.R, w * 2, mat(rubber));
     if (knobs) g.add(knobs);

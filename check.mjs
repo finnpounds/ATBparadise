@@ -420,6 +420,7 @@ const { layout } = await import('./src/geometry.js');
 const { tuneFor, rideStats } = await import('./src/tune.js');
 let builds = 0;
 for (const slot in SLOTS) for (const part of PARTS[slot]) {
+  if (part.base) continue;                 // a colourway rides as its part does (checked below)
   for (const frame of PARTS.frame) {
     const build = withPart(withPart(STOCK, 'frame', frame.id), slot, part.id);
     const L = layout(resolve(build)), nums = [...Object.values(tuneFor(build)).flat().filter(v => typeof v === 'number'), L.R, L.lean, ...L.front, ...L.hand, ...L.cluster, ...L.bar.line.flat()];
@@ -429,6 +430,25 @@ for (const slot in SLOTS) for (const part of PARTS[slot]) {
   }
 }
 for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).length > 0, `no tyre fits ${title(frame)}`);
+// Colourways: each is its part with only the id, colour (a tyre's tread and wall) and finish changed, rides the same, and is drawn by the same
+// builder; stashes and shelves hold a part's colours no more often than a part in one colour.
+{
+  const { coloursOf, colourway } = await import('./src/catalogue.js');
+  let ways = 0, families = 0;
+  for (const slot in SLOTS) for (const part of PARTS[slot]) {
+    if (!part.base) { if (part.finish) families++; continue; }
+    ways++;
+    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, finish, base: b, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, finish: f0, ...rest0 } = base;
+    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
+    expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
+  }
+  const s0 = withPart(STOCK, 'hubs', 'chris-king-classic'), s1 = withPart(STOCK, 'hubs', 'chris-king-classic-matte-mango');
+  expect(JSON.stringify(rideStats(s0)) === JSON.stringify(rideStats(s1)), 'a hub rides differently in another colour');
+  const stashed = world.STASHES.filter(s => s.slot).map(s => PARTS[s.slot].find(q => q.id === s.id));
+  expect(stashed.every(Boolean), 'a stash holds a part that does not exist');
+  console.log(`  colourways: ${families} parts in ${families + ways} colours; ${stashed.filter(q => q.finish).length} of ${stashed.length} stashed parts come in colours, ${stashed.filter(q => q.base).length} not in their first`);
+  expect(families >= 15 && PARTS.brakeHousing === PARTS.shiftHousing, 'colourways missing, or the housing slots no longer share one list');
+}
 expect(JSON.stringify(normalise({ frame: 'nope', tyres: 'rene-herse-barlow-pass' })) === JSON.stringify(normalise(STOCK)), 'normalise does not repair a bad build');
 
 const row = (name, build) => {

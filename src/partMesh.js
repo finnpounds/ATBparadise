@@ -189,7 +189,9 @@ const LOOK = {
   'cook-bros-e': { arm: 'cook' }, 'sugino-xd2': { arm: 'forged' }, 'white-industries-mr30': { arm: 'xtr' },
   'rivendell-silver2-thumb': { thumb: 'silver' },
 };
-const look = part => LOOK[part.id] ?? LOOK[part.id.replace(/-(rd|fd|cranks|shifters?)$/, '')] ?? {};
+// A colourway of a part (catalogue.js) looks like the part: tables here are keyed by the first colour's id.
+const pid = part => part.base ?? part.id;
+const look = part => LOOK[pid(part)] ?? LOOK[pid(part).replace(/-(rd|fd|cranks|shifters?)$/, '')] ?? {};
 
 // A flat plate in the y-z plane, extruded along -x from x: points are [z, y] pairs.
 function plateYZ(g, m, pts, x, t = 0.002, holes = []) {
@@ -356,7 +358,7 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, bolts = null, ca
 // windows and a quill on the outer end; SPD and ATAC as a rounded body with a steel binding on each face.
 export function pedal(part, M, s = 1) {
   const g = new THREE.Group(), [w, l] = part.size ?? [0.09, 0.08], c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL);
-  const style = PEDAL[part.id] ?? 'ribbed', bright = M(0xd8dbe0);
+  const style = PEDAL[pid(part)] ?? 'ribbed', bright = M(0xd8dbe0);
   const barrel = (r, m = steel, len = w * 0.92) => discX(g, m, r, len, 0, 0, 0, 12);
   const ends = (r, m = steel) => {          // the dust cap outboard, the locknut boss where the spindle goes in
     discX(g, m, r, 0.006, s * (w / 2 + 0.003), 0, 0, 12);
@@ -426,7 +428,7 @@ export function pedal(part, M, s = 1) {
     ends(0.0085, M(SILVER));
   } else if (style === 'spd' || style === 'atac' || style === 'onza') {
     const a = w / 2, b = l / 2, t = 0.018;
-    if (style === 'spd' && part.id === 'shimano-pd-m520') {   // an open body: two side wings round a middle block
+    if (style === 'spd' && pid(part) === 'shimano-pd-m520') {   // an open body: two side wings round a middle block
       slab(c, oct(a, b, 0.012), t * 0.8, 0, [oct(a * 0.72, b * 0.7, 0.006).reverse()]);
       slab(c, oct(a * 0.42, b * 0.86, 0.004), t);
     } else slab(c, oct(a, b, 0.012), t);
@@ -743,7 +745,7 @@ export function lever(part, M) {
     for (let k = 0; k < 4; k++) rod(g, bright, 0.0062, b0.clone().lerp(b1, 0.15 + k * 0.08), b0.clone().lerp(b1, 0.19 + k * 0.08), 10);
     rod(g, steel, 0.0016, v(0.01, -0.003, 0.03), v(0.02, -0.003, 0.03), 5);                    // reach adjust screw
   }
-  if (part.id === 'avid-speed-dial-7') discX(g, dark, 0.008, 0.004, -0.012, 0.004, 0.024, 10);   // the Speed Dial
+  if (pid(part) === 'avid-speed-dial-7') discX(g, dark, 0.008, 0.004, -0.012, 0.004, 0.024, 10);   // the Speed Dial
   return bake(g);
 }
 
@@ -841,7 +843,7 @@ export function shifter(part, M) {
 
 // A flat-bar grip from x = 0 to x = len, radius r.
 export function grip(part, M, len = 0.13, r = 0.016) {
-  const g = new THREE.Group(), c = M(part.color ?? RUBBER), style = GRIP[part.id] ?? 'plain';
+  const g = new THREE.Group(), c = M(part.color ?? RUBBER), style = GRIP[pid(part)] ?? 'plain';
   const body = (rr, from = 0, to = len) => discX(g, c, rr, to - from, (from + to) / 2, 0, 0, 12);
   if (style === 'mushroom') {
     body(r * 0.9);
@@ -900,7 +902,7 @@ export function brakeSet(part, M) {
     g.add(discCaliper(part, M, { R: 0.08 }));
     return g;
   }
-  const fin = TSECTION[part.id], canti = part.type === 'canti', wide = CANTI[part.id] === 'wide';
+  const fin = TSECTION[pid(part)], canti = part.type === 'canti', wide = CANTI[pid(part)] === 'wide';
   const h = part.type === 'mini-v' ? 0.08 : 0.105;
   for (const s of [-1, 1]) {
     const boss = v(s * 0.045, 0, 0), padAt = v(s * 0.03, 0.03, 0);
@@ -918,7 +920,7 @@ export function brakeSet(part, M) {
       put(g, new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 6), steel, [boss.x, boss.y, 0.012], [Math.PI / 2, 0, 0]);
       const out = [[boss.x - s * 0.006, -0.008], [boss.x + s * 0.016, -0.002], [tip.x + s * 0.007, tip.y - 0.004], [tip.x - s * 0.002, tip.y + 0.006], [eye.x - s * 0.006, eye.y + 0.008], [eye.x - s * 0.007, eye.y - 0.006]];
       const tri = [[boss.x + s * 0.008, 0.008], [tip.x - s * 0.003, tip.y - 0.01], [eye.x + s * 0.002, eye.y + 0.006]];
-      plateXY(g, c, out, 0.004, 0.006, NOWINDOW[part.id] || wide ? [] : [shrink(tri, 0.72)]);
+      plateXY(g, c, out, 0.004, 0.006, NOWINDOW[pid(part)] || wide ? [] : [shrink(tri, 0.72)]);
       if (fin) bar(g, c, 0.004, 0.01, boss.clone().add(v(0, 0, 0.01)), tip.clone().add(v(0, 0, 0.01)), v(0, 0, 1));
       put(g, new THREE.CylinderGeometry(0.0055, 0.0055, 0.012, 10), steel, [eye.x, eye.y, 0.004], [0, 0, Math.PI / 2]);   // the pad eye bolt
       ball(g, steel, 0.0045, [tip.x, tip.y, tip.z]);                                                                     // straddle wire's end
@@ -931,7 +933,7 @@ export function brakeSet(part, M) {
       const arm = [[boss.x - s * 0.007, -0.01], [boss.x + s * 0.013, -0.006], [s * 0.059, 0.04], [s * 0.054, top], [s * 0.041, top], [s * 0.041, 0.05], [s * 0.037, 0.014]];
       plateXY(g, c, arm, 0.004, 0.008);
       if (fin) bar(g, c, 0.004, 0.01, boss.clone().add(v(0, 0, 0.01)), v(s * 0.048, h, 0.01), v(0, 0, 1));
-      if (PARALLEL[part.id]) for (const z of [-0.012, 0.012])                                                         // the parallel link
+      if (PARALLEL[pid(part)]) for (const z of [-0.012, 0.012])                                                         // the parallel link
         bar(g, bright, 0.006, 0.003, v(s * 0.05, 0.016, z + 0.004), v(s * 0.044, 0.036, z + 0.004), v(0, 0, 1));
       if (s < 0) {                                                                                                    // cable clamp
         put(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 6), steel, [s * 0.048, h, 0.006], [Math.PI / 2, 0, 0]);
@@ -965,7 +967,7 @@ function outline(w) {
 
 // Origin at the top of the saddle, where the rider sits; nose towards +z.
 export function saddle(part, M) {
-  const g = new THREE.Group(), w = part.w ?? 0.15, look = SADDLE[part.id] ?? { shape: 'padded', kick: 0.2 };
+  const g = new THREE.Group(), w = part.w ?? 0.15, look = SADDLE[pid(part)] ?? { shape: 'padded', kick: 0.2 };
   const top = M(part.color ?? BLACK), steel = M(STEEL), frame = M(look.shape === 'cambium' ? SILVER : 0x2a2a2e);
   const sh = outline(w);
   if (look.slot) {
@@ -1060,8 +1062,8 @@ export function seatpostHead(M, dir = UP, tilt = 0) {
 }
 
 export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes?.[part.holes.length - 1] ?? 28 } = {}) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), fr = FLANGE[part.id] ?? 0.027;
-  const king = part.id === 'chris-king-classic';
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), fr = FLANGE[pid(part)] ?? 0.027;
+  const king = pid(part) === 'chris-king-classic';
   rod(g, c, king ? 0.013 : 0.016, v(-flangeX, 0, 0), v(0, 0, 0), 10, king ? 0.019 : 0.016);
   rod(g, c, king ? 0.019 : 0.016, v(0, 0, 0), v(flangeX, 0, 0), 10, king ? 0.013 : 0.016);
   for (const x of [-flangeX, flangeX]) {
@@ -1282,7 +1284,7 @@ export function tyre(part, M, { R = 0.335, w = (Object.values(part.fit ?? {})[0]
   const g = new THREE.Group(), rubber = M(part.tread ?? RUBBER);
   const ring = (major, color, sx = 1) => { const m = put(g, new THREE.TorusGeometry(major, w, 14, 72), M(color), [0, 0, 0], [0, Math.PI / 2, 0]); m.scale.z = sx; return m; };
   ring(R - w, part.tread ?? RUBBER);
-  if (part.wall === 'tan') ring(R - w - 0.007, 0xb98a55, 1.07);
+  if (WALLS[part.wall]) ring(R - w - 0.007, WALLS[part.wall], 1.07);
   const knobs = tread(part, R, w * 2, rubber);
   if (knobs) g.add(knobs);
   for (const m of tyreLabels(part, R, w)) g.add(m);
@@ -1293,8 +1295,10 @@ export function tyre(part, M, { R = 0.335, w = (Object.values(part.fit ?? {})[0]
 // the valve, so both show on a bike standing still), on both sides, as plain text (names, not logos). Real tyres print
 // them on the sidewall between the tread's shoulder and the bead, dark on a tan wall and light on a black one.
 const LABELS = new Map();
+// Coloured sidewalls: tan (gumwall) and grey (Vittoria's anthracite). Black walls are the tread's rubber.
+export const WALLS = { tan: 0xb98a55, grey: 0x5c5f63 };
 export function tyreLabels(part, R, w) {
-  const tan = part.wall === 'tan', c0 = R - w - (tan ? 0.007 : 0), sx = tan ? 1.07 : 1, ink = tan ? '#2a2420' : '#d9d9d4';
+  const walled = !!WALLS[part.wall], c0 = R - w - (walled ? 0.007 : 0), sx = walled ? 1.07 : 1, ink = part.wall === 'tan' ? '#2a2420' : '#d9d9d4';
   const out = [];
   const label = (text, at) => {
     const key = text + ink;
