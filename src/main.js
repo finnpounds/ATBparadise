@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
+import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
@@ -10,7 +11,7 @@ import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { tick as storyTick, current as storyNow, record, alleycatFrame, ALLEYCAT_PAY, CHECK } from './story.js';
-import { worth, sell as sellBike } from './garage.js';
+import { worth, sell as sellBike, hang } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
@@ -686,7 +687,7 @@ function refit() {
 function checkBook() {
   if (state.free) return;
   const p = resolve(state.build);
-  for (const e of BOOK) if (!state.book.includes(e.id) && e.test(p)) { state.book.push(e.id); earn(4, `Build book: ${e.name}. ${state.book.length}/${BOOK.length} built.`); }
+  for (const e of BOOK) if (!state.book.includes(e.id) && e.test(p)) { state.book.push(e.id); hang(state, `Build book: ${e.name}`); earn(4, `Build book: ${e.name}. ${state.book.length}/${BOOK.length} built.`); }
 }
 // This ride, for the journal: started when the page opens, kept as the first entry.
 const ride = { date: new Date().toISOString().slice(0, 10), km: 0, climb: 0, top: 0, mins: 0, trails: [] };
@@ -735,7 +736,7 @@ const workshop = createWorkshop(renderer, {
 
 // A part won off the bike (a lone hole's par, a shooting stand cleaned): into your parts, with the found card.
 function award(p, where) {
-  take(p.slot, p.id, p.condition);
+  take(p.slot, p.id, p.condition, true, `won it: ${where.toLowerCase()}`);
   found(title(PARTS[p.slot].find(q => q.id === p.id)), `${SLOTS[p.slot]} · ${where} · ${Math.round(p.condition * 100)}% · press I to fit it`);
   sound.pickup();
   save();
@@ -1124,6 +1125,7 @@ function talk(p) {
       const i = state.garage.indexOf(b), pay = offer(p, worth(b));
       sellBike(state, i);
       (state.sold ??= {})[p.id] = { name: b.name, build: b.build };
+      hang(state, `Sold to ${p.name}`, b.build);
       earn(pay, `Sold the ${b.name} to ${p.name}.`);
       buildFolk(PEOPLE.indexOf(p));
     },
@@ -1332,10 +1334,11 @@ renderer.setAnimationLoop(now => {
         : `${slingNote(g)}${had ? ' · you have one, so 3 caps' : ` · at the range, △ or 2 changes what you shoot`}${paid}`);
     }
     else {                                // straight into your parts; keep the better copy if you already have one
-      take(s.slot, s.id, s.condition);
+      take(s.slot, s.id, s.condition, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       const c = s.condition;
       found((tier === 'legendary' ? 'Grail! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${paid} · press I to fit it`);
+        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${paid}`
+        + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
     sound.pickup();
     save();

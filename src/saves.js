@@ -16,7 +16,7 @@ export const riderKey = suffix => 'altbike.rider' + suffix;
 // A new field in the save that belongs to the bike, the parts or the rider (not to a place on one map) must be added here,
 // or it stays behind on the map where it was written.
 export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
-  'beans', 'beers', 'smokes', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'weather',
+  'beans', 'beers', 'smokes', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'papers', 'wall', 'weather',
   'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide'];
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
@@ -48,10 +48,11 @@ export function mergeRiders(saves, here) {
   const odo = sum('odo');
   const rider = {
     build: most.build, true: most.true, owned, odo,
-    kits: sum('kits'), caps: sum('caps'), lube: sum('lube'), beans: sum('beans'), beers: sum('beers'), smokes: sum('smokes'), tricks: sum('tricks'),
+    kits: sum('kits'), caps: sum('caps'), lube: sum('lube'), beans: sum('beans'), beers: sum('beers'), empties: sum('empties'), smokes: sum('smokes'), tricks: sum('tricks'),
     stove: list.some(([, s]) => s.stove), free: now.free, settings: now.settings, clock: now.clock, weather: now.weather, golfGuide: now.golfGuide,
     lubed: most.lubed, boost: most.boost, buzz: most.buzz, steady: most.steady, lungs: most.lungs,
     book: union('book'), garage: list.flatMap(([, s]) => s.garage ?? []), records,
+    papers: Object.assign({}, ...list.map(([, s]) => s.papers ?? {})), wall: list.flatMap(([, s]) => s.wall ?? []),
     journal: list.flatMap(([, s]) => s.journal ?? []).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20),
     got: (most.got ?? []).map(g => ({ ...g, at: (g.at ?? 0) + odo - (most.odo ?? 0) })),   // kept as far back from the odometer as before
     gear: { discs: union2(list.map(([, s]) => s.gear?.discs)), slings: union2(list.map(([, s]) => s.gear?.slings)), disc: most.gear?.disc, ...(most.gear?.sling ? { sling: most.gear.sling } : {}) },
