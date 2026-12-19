@@ -80,8 +80,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - The world is real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
   The OpenStreetMap credit must stay on screen.
 - Paradise Valley (Finn, 2026-12-17: "how would you make the most fun possible map for this game?") is a
-  second, made-up map beside the Fells, picked on the settings screen. Each map has its own save
-  (`altbike.save` stays the Fells'; others are `altbike.save.<map>`). A made-up map brings its own
+  second, made-up map beside the Fells, picked on the settings screen. Each map has its own save of what was found and done there
+  (`altbike.save` stays the Fells'; others are `altbike.save.<map>`); the rider's part is shared (below). A made-up map brings its own
   places (town, workshops, sprints with par speeds, hides) in `MAP.places`; without them world.js uses
   the Fells'. Its paths are routed by a search that keeps each kind under a grade and charges for turns,
   so roads switchback. Extras a map can carry: `jumps` (tables, drops, pump-track rollers, added in
@@ -107,6 +107,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   laid out by venues.js round a spot; ones beyond the first must have room 4 m either side of each throw). `COURSES` lists every course;
   `HOLES`/`COURSE_PAR` are live bindings to the one being played (`useCourse`); the first course's bests stay in `state.discHoles` and
   `discBest`, others' in `state.discCourses[name]`. Buildings can have `roof: 'gable'`.
+- One bike across every map (Finn, 2026-12-19: "the one bike across all 4 maps idea. The train station in each town is a great
+  call"). The save is two parts (`saves.js`): the rider's (`altbike.rider`, fields in `RIDER`: bike, parts, garage, caps, kits,
+  supplies, gear, records, build book, settings, clock, weather) and each map's own (stashes, workshops, sprints, story, people,
+  parcels, which lost discs were picked up). The first load after this merged every old map save into one rider: parts at their
+  best copy, caps and supplies summed, every garage's bikes, the bike from the most-ridden map. Every map has a train stop near
+  town (`STATION` in venues.js; Ridge and Gap's is its old depot, `places.station`): Enter there offers the other three maps,
+  and you get off at that map's stop. A test tab's train keeps `?test` and says the map in the address, not in `altbike.map`.
 - Rocks and roots (Finn, 2026-12-19: weave between rocks, "bump up and over" small ones, easier de-weighting; "root clusters near
   trees"). Rocks up to `ROLLABLE` (28 cm) are ridden over: `rockUnder` lifts the bike over a dome (the wheel rounds it off), the
   strike costs speed by (height / wheel radius)², 30% as much with the front light (a stand press in the 0.35 s before, a manual or

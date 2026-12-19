@@ -17,7 +17,8 @@ import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
 import { wear, knock, wearOff, trickPay } from './economy.js';
-import { MAP_ID } from './maps.js';
+import { MAP_ID, MAPS, chooseMap } from './maps.js';
+import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER } from './camp.js';
 import { createGhost } from './ghost.js';
@@ -566,6 +567,70 @@ for (const br of world.BRIDGES) {
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
   scene.add(g);
 }
+// The train station (venues.js STATION): a timber platform, a shelter with a bench, a sign with the station's name, and
+// a length of track with a buffer stop at each end and a coach waiting. Ridge and Gap's is its old depot on the rail
+// trail, so there it is only the sign and a bench. Looks only: Enter (d-pad left/right) beside the sign boards.
+if (STATION) {
+  const { x: sx, z: sz, facing: f } = STATION, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
+  const at = (a, b) => [sx + rx * a + fx * b, sz + rz * a + fz * b];
+  const part = (w, h, d, color, a, b, up, ground) => {             // a box in the station's frame, up metres over the ground at (a, b)
+    const [x, z] = at(a, b), m = box(w, h, d, color, x, (ground ?? world.height(x, z)) + up, z);
+    m.rotation.y = f;
+    m.receiveShadow = true;
+    return m;
+  };
+  if (!STATION.depot) {
+    for (let a = -PLATFORM / 2 + 1; a < PLATFORM / 2; a += 2) {     // the platform, in 2 m lengths that follow the ground
+      const [x, z] = at(a, 2.75), y = Math.max(...[[a - 1, 1], [a + 1, 1], [a - 1, 4.5], [a + 1, 4.5]].map(p => world.height(...at(...p))));
+      part(2.02, 0.4, 3.5, 0x8d8577, a, 2.75, 0.05, y);
+      part(2.02, 0.03, 0.25, 0xe8c547, a, 4.3, 0.26, y);
+    }
+    const roofY = world.height(...at(4, 2.7)) + 2.8;               // the shelter: four posts, a roof, a bench under it
+    for (const [a, b] of [[1.5, 1.5], [6.5, 1.5], [1.5, 3.9], [6.5, 3.9]]) { const h = roofY - world.height(...at(a, b)); part(0.15, h, 0.15, 0x5a4a40, a, b, h / 2); }
+    part(6, 0.15, 3.2, 0x7a3b2c, 4, 2.7, 0.05, roofY);
+    part(3, 0.1, 0.5, 0x8b5a2b, 4, 3.6, 0.75, roofY - 2.8);
+    // The track: sleepers, two rails, a red buffer stop at each end, and a green coach on it.
+    for (let a = -TRACK / 2; a <= TRACK / 2; a += 0.75) part(0.22, 0.12, 2.5, 0x5b4636, a, 6.4, 0.02);
+    for (let a = -TRACK / 2 + 2; a < TRACK / 2; a += 4) for (const s of [-0.72, 0.72]) part(4.02, 0.12, 0.08, 0x7c7f84, a, 6.4 + s, 0.14);
+    for (const a of [-TRACK / 2 - 0.4, TRACK / 2 + 0.4]) part(0.4, 0.9, 2.2, 0xb83a2e, a, 6.4, 0.45);
+    const cy = world.height(...at(-4, 6.4));
+    part(13, 2.5, 2.8, 0x2f5d3a, -4, 6.4, 2.1, cy);                 // the coach
+    part(13.2, 0.25, 3, 0x4b4f54, -4, 6.4, 3.45, cy);
+    for (const b of [6.4 - 1.41, 6.4 + 1.41]) part(11, 0.75, 0.02, 0x1d2730, -4, b, 2.5, cy);
+    for (const a of [-8.5, 0.5]) part(2.2, 0.6, 1.9, 0x222222, a, 6.4, 0.55, cy);
+  } else part(3, 0.1, 0.5, 0x8b5a2b, -4, 0.8, 0.5);                // at the depot, a bench by the door
+  // The sign: two posts and a board with the station's name on it, both sides.
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1f3b5a'; g.fillRect(0, 0, 512, 96);
+  g.fillStyle = '#f4f1e6'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(STATION.name, 256, 50);
+  const [bx, bz] = at(-PLATFORM / 2 + 2.5, 0.4), by = world.height(bx, bz);
+  for (const a of [-PLATFORM / 2 + 0.7, -PLATFORM / 2 + 4.3]) part(0.12, 2.6, 0.12, 0x3a3a3a, a, 0.4, 1.3, by);
+  const face = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) });
+  for (const turn of [0, Math.PI]) {                               // one face toward the track, one toward the way in
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.68), face);
+    board.position.set(bx + Math.sin(f + turn) * 0.03, by + 2.3, bz + Math.cos(f + turn) * 0.03);
+    board.rotation.y = f + turn;
+    scene.add(board);
+  }
+  part(3.6, 0.68, 0.04, 0x1f3b5a, -PLATFORM / 2 + 2.5, 0.4, 2.3, by);
+}
+// Standing by the station, slow enough to get off.
+const atStation = () => STATION && Math.hypot(STATION.x - bike.x, STATION.z - bike.z) < BOARD && Math.hypot(bike.vx, bike.vz) < 3;
+// The start card for the train: one line to each other map. Everything you carry comes along; this map keeps what you
+// found here (main.js reads the arrival back in on the next page load).
+function trainCard() {
+  activities.menu(`${STATION.name}: the train`, Object.keys(MAPS).filter(id => id !== MAP_ID).map(id => ({
+    label: `Take the train to ${MAPS[id].name}`, note: MAPS[id].blurb,
+    go() {
+      save();
+      sessionStorage.setItem('altbike.train', MAP_ID);
+      document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#111;color:#eee;display:flex;align-items:center;justify-content:center;font:20px sans-serif;z-index:99">All aboard for ${MAPS[id].name}…</div>`);
+      setTimeout(() => chooseMap(id), 400);
+    },
+  })));
+}
 // Skinnies: a plank bridge on posts, or a felled log with its top flattened, each with a ramp at both ends.
 // The deck follows world.onSkinny, which is what the bike rides.
 {
@@ -882,6 +947,7 @@ function mapMarks(full) {
   if (state.waypoint) marks.push({ ...state.waypoint, color: '#d946ef', guide: true, label: full && 'Waypoint' });
   // The garage, the people who want bikes (on the full map), the story's next place and the alleycat's checkpoints.
   marks.push({ x: world.GARAGE.x, z: world.GARAGE.z, color: '#84cc16', label: full && 'Your garage' });
+  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', label: full && `${STATION.name}: trains to the other maps` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - bike.x, p.z - bike.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants a ${p.kind.name.toLowerCase()}`}` : p.name) });
   const goal = storyNow(state);
@@ -923,6 +989,7 @@ function travelSpots() {
     spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name}`, mark: [s.pts[0], s.pts[1]] });
   }
   for (const i of state.summits) spots.push({ x: world.SUMMITS[i].x + 3, z: world.SUMMITS[i].z, heading: 0, name: `the ${world.SUMMITS[i].asl} m summit` });
+  if (STATION) spots.push({ x: STATION.arrive[0], z: STATION.arrive[1], heading: STATION.arrive[2], name: STATION.name, mark: [STATION.x, STATION.z] });
   spots.push({ x: world.GARAGE.x + world.GARAGE.face[0] * 4, z: world.GARAGE.z + world.GARAGE.face[1] * 4, heading: Math.atan2(-world.GARAGE.face[0], -world.GARAGE.face[1]), name: 'your garage' });
   return spots.concat(activities.spots());
 }
@@ -1120,9 +1187,20 @@ function doAction() {
   if (nearFolk()) return talk(nearFolk());
   if (nearGarage()) return openParts('garage');
   if (liftHere() >= 0) return rideLift(liftHere());
+  if (atStation() && !sprint && !activities.racing()) return trainCard();
   if (sprint) { toast(`${sprint.s.name}: given up.`); declined = sprint.s; sprint = null; ghost.cancel(); return; }
   if (activities.giveUp()) return;
   activities.action();
+}
+
+// Off the train from another map: the bike is set down on this map's platform, facing away from the track.
+{
+  const from = sessionStorage.getItem('altbike.train');
+  sessionStorage.removeItem('altbike.train');
+  if (from && STATION) {
+    putBike(...STATION.arrive);
+    setTimeout(() => toast(`Off the train from ${MAPS[from]?.name ?? 'the other map'} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
+  }
 }
 
 renderer.setAnimationLoop(now => {
@@ -1365,10 +1443,10 @@ renderer.setAnimationLoop(now => {
   // Stuck: in the water, or trying to go and going nowhere, for a few seconds. Say how to get out.
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
-  const talk = talkTo(), stuck = stuckFor > 3, lift = talk < 0 ? liftHere() : -1;
+  const talk = talkTo(), stuck = stuckFor > 3, lift = talk < 0 ? liftHere() : -1, train = talk < 0 && lift < 0 && atStation();
   const folk = talk < 0 && nearFolk(), home = talk < 0 && !folk && nearGarage();
   const offer = talk >= 0 ? 'talk to the shopkeeper' : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}` : home ? 'open your garage' : lift >= 0 ? `ride the ${lifts[lift].name} up`
-    : sprint || activities.racing() ? 'give up the race' : activities.prompt();
+    : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);

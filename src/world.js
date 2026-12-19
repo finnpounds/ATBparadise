@@ -149,7 +149,7 @@ const ROCK = NAMES.indexOf('rock');
 const dry = (x, z) => inside(x, z) && (grid[cell(x, z)] === 0 || grid[cell(x, z)] === ROCK);   // plain ground or bare rock: not water, not a path
 
 // The nearest path to a point: [distance, path, index of its nearest corner].
-function nearestPath(x, z, only = () => true) {
+export function nearestPath(x, z, only = () => true) {
   let best = [Infinity, null, 0];
   for (const p of PATHS) if (only(p)) {
     for (let i = 0; i < p.pts.length; i += 2) {
@@ -262,6 +262,7 @@ export const SPAWN = PLACES.spawn;
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
+export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z] }, ridden from the bottom
 export const REACH = 16;                                // metres from a workshop at which it can be used
 
