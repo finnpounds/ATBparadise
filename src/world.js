@@ -3,7 +3,7 @@
 // built by tools/build_map.py into fells.js); Paradise Valley is made up (tools/build_paradise.mjs).
 // Plain data and maths, no rendering, so the physics check can run without a browser.
 import { MAPS, MAP_ID } from './maps.js';
-import { PARTS, STOCK } from './catalogue.js';
+import { PARTS, STOCK, colourway, baseOf } from './catalogue.js';
 import { createBike, stepBike } from './physics.js';
 const { default: MAP } = await import(MAPS[MAP_ID].file);
 
@@ -847,12 +847,12 @@ export const SUMMITS = [];
     for (let r = 0; r <= 4; r++) for (let a = 0; a < 8; a++) {
       const sx = x + r * Math.cos(a * 0.785), sz = z + r * Math.sin(a * 0.785);
       if (!dry(sx, sz) || blocked(sx, sz) || STASHES.some(t => Math.hypot(t.x - sx, t.z - sz) < gap)) continue;
-      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !part.winter && !taken.has(part.id)));
+      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !part.base && !part.winter && !taken.has(part.id)));
       if (n % 5 === 4 || !slot) STASHES.push({ x: sx, z: sz, kits: 2, spot });
       else {
-        const part = PARTS[slot].find(q => q.id !== 'none' && !q.winter && !taken.has(q.id));
+        const part = PARTS[slot].find(q => q.id !== 'none' && !q.base && !q.winter && !taken.has(q.id));   // a part, then one of its colours
         taken.add(part.id);
-        STASHES.push({ x: sx, z: sz, slot, id: part.id, condition: 0.45 + (n * 37 % 50) / 100, spot });
+        STASHES.push({ x: sx, z: sz, slot, id: colourway(slot, part.id, n * 7), condition: 0.45 + (n * 37 % 50) / 100, spot });
       }
       n++;
       return true;
@@ -899,7 +899,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const first = STASHES.length, mapNo = Object.keys(MAPS).indexOf(MAP_ID);
-  const taken = new Set([...STASHES.map(s => s.id), ...Object.values(STOCK)]);
+  const taken = new Set([...STASHES.map(s => baseOf(s.slot, s.id)), ...Object.values(STOCK)]);
   // Each map starts the frame list at a different place, so the three maps hide different frames.
   const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id) && !f.winter), grails = GRAILS.filter(id => !taken.has(id));
   const frameAt = k => frames[(k + mapNo * 19) % frames.length];
@@ -909,8 +909,8 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   let nextSlot = mapNo * 5;
   const part = () => {
     for (let k = 0; k < slots.length; k++) {
-      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.winter && !taken.has(q.id));
-      if (list.length) return [slot, list[(mapNo * 3 + nextSlot) % list.length].id];
+      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.base && !q.winter && !taken.has(q.id));
+      if (list.length) return [slot, colourway(slot, list[(mapNo * 3 + nextSlot) % list.length].id, nextSlot * 5 + mapNo)];
     }
     return null;
   };
@@ -925,7 +925,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
       const id = n % 3 === 0 && frame(), pick = id ? ['frame', id] : part();
       s = pick ? { x, z, slot: pick[0], id: pick[1], condition, spot } : { x, z, kits: 2, spot };
     }
-    if (s.slot) taken.add(s.id);
+    if (s.slot) taken.add(baseOf(s.slot, s.id));
     STASHES.push(s);
     n++;
   };
