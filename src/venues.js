@@ -3,7 +3,7 @@
 // searching the map, the same on every load.
 import * as world from './world.js';
 import { GOLF } from './minigolf.js';
-import { PARTS, STOCK } from './catalogue.js';
+import { PARTS, STOCK, baseOf } from './catalogue.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { launch, step, passBy, sightIn, holdover } from './throws.js';
 import { SLINGS } from './gear.js';
@@ -372,12 +372,12 @@ export const WILD_RANGES = [];
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   // The prizes: frames and the better kinds of part, none of them in a stash on this map or stock.
-  const taken = new Set([...world.STASHES.map(s => s.id), ...Object.values(STOCK)]);
+  const taken = new Set([...world.STASHES.map(s => baseOf(s.slot, s.id)), ...Object.values(STOCK)]);
   const kinds = ['frame', 'hubs', 'rims', 'cranks', 'rearMech', 'frame', 'brakes', 'pedals', 'saddle', 'tyres', 'frame', 'shifters', 'light'];
   let k = Math.max(0, mapNo) * 2;
   const prize = () => {
     for (let n = 0; n < kinds.length * 3; n++) {
-      const slot = kinds[k++ % kinds.length], list = (PARTS[slot] ?? []).filter(q => q.id !== 'none' && !taken.has(q.id) && !world.GRAILS.includes(q.id));
+      const slot = kinds[k++ % kinds.length], list = (PARTS[slot] ?? []).filter(q => q.id !== 'none' && !q.base && !taken.has(q.id) && !world.GRAILS.includes(q.id));
       if (!list.length) continue;
       const id = list[Math.floor(dice() * list.length)].id;
       taken.add(id);
