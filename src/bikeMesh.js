@@ -175,7 +175,7 @@ export function buildBike(build, { rider = true } = {}) {
   if (factory && typeof document !== 'undefined') {
     const lum = base.r * 0.3 + base.g * 0.59 + base.b * 0.11, ink = lum > 0.55 ? 0x1c1c1e : 0xf4f4f0;
     for (const s of [-1, 1]) {
-      decal(fr, f.brand.toUpperCase(), bb, dtEnd, 0.018 * k, 0.56, v(s, 0, 0), ink, 1.15);
+      decal(fr, f.brand.toUpperCase(), bb, dtEnd, 0.018 * k, 0.56, v(s, 0, 0), ink, 1.4);
       if (!look.step) decal(fr, f.name.toUpperCase(), cluster, ttEnd, 0.015 * k, f.triple ? 0.6 : 0.52, v(s, 0, 0), ink, 0.85);
     }
   }

@@ -103,6 +103,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   laid out by venues.js round a spot; ones beyond the first must have room 4 m either side of each throw). `COURSES` lists every course;
   `HOLES`/`COURSE_PAR` are live bindings to the one being played (`useCourse`); the first course's bests stay in `state.discHoles` and
   `discBest`, others' in `state.discCourses[name]`. Buildings can have `roof: 'gable'`.
+- Rocks and roots (Finn, 2026-12-19: weave between rocks, "bump up and over" small ones, easier de-weighting; "root clusters near
+  trees"). Rocks up to `ROLLABLE` (28 cm) are ridden over: `rockUnder` lifts the bike over a dome (the wheel rounds it off), the
+  strike costs speed by (height / wheel radius)², 30% as much with the front light (a stand press in the 0.35 s before, a manual or
+  wheelie) and 60% standing; over 17 cm at walking pace the front wheel stops. A rock's lift is soaked up, not a launch. Low rocks
+  (under 0.5 m) block only the tyres (22 cm), so the bike weaves past; boulders still need its whole width (`bikeBlocked`, physics only).
+  Two in five trail rocks are small, and a third of trail rock spots are gardens of three staggered side to side. Root clusters (2-5
+  roots, 4-12 cm, `ROOTS`) cross dirt trails in the woods. Gardens, small rocks and roots use dice of their own and `blocked()` still
+  sees the rocks as first made (`LAID`), so stashes, venues and everything else placed round them did not move.
 - Slickrock is its own surface (`rock`): fast and grippy, ridden like pavement by the tyres. Rock trails
   are marked with white painted dashes, since they wear no line.
 - More to find (Finn, 2026-12-17: "more of all of that"): about 45 more stashes per map, appended after the rest with their
