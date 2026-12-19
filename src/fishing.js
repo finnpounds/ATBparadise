@@ -1,0 +1,321 @@
+// Fishing, with no drawing: rods, lures and flies, the fish of New England's ponds, lakes and brooks, where each
+// lives, what it bites, and the fight. angling.js draws it in first person; check.mjs fishes every map with it.
+//
+// A day out: hop off by the water, pick a rod and a lure, cast (hold to load the rod, let go), then fish it the way
+// that lure wants: a worm sits still under a bobber, a spinner is reeled steadily, a dry fly drifts, a streamer is
+// stripped in. A fish takes (the bobber goes under, the rod tip knocks, a ring where the fly was) and you set the
+// hook. Then the fight: reel while the fish rests, ease off while it runs, lean the rod against the way it swims.
+// Too much pull and the line parts; none at all and the hook falls out. Every fish goes back.
+//
+// The water: each lake, pond and stream on the map, its kind, its current, and where to stand on its bank (the end of
+// this file). Real names, as text only. Sizes are inches (and weights pounds) because that is how a New England angler says them;
+// weight is k x length^3, with k fitted to the usual length-weight tables for each fish (a 15" largemouth is about
+// 1.6 lb, a 10" brook trout 0.4 lb, an 18" pickerel 1.5 lb). Where each fish lives and what it bites follows the
+// Massachusetts and Vermont fish and wildlife guides; the numbers that turn that into a bite are the game's.
+import * as world from './world.js';
+import { MAPS, MAP_ID } from './maps.js';
+
+// ---- Rods. kind: spin (a reel and a drag), fly (a fly reel, a drag too), tenkara (no reel: a fixed line on a long
+// rod, light and packable, as bikepackers carry). reach: the longest cast, metres. line: what the line holds, lb
+// (a fly rod's is its tippet). reel: metres a second it winds in. soft: how much the rod bends and forgives (0..1). ----
+export const RODS = {
+  zebco33: { name: 'Zebco 33 spincast', kind: 'spin', reach: 24, line: 8, reel: 1.4, soft: 0.45, note: 'Push-button spincast, the rod everyone learned on' },
+  featherlight: { name: 'Eagle Claw Featherlight', kind: 'spin', reach: 20, line: 4, reel: 1.2, soft: 0.95, price: 16, note: 'Ultralight fibreglass: every bluegill feels big; a bass is a fight' },
+  uglystik: { name: 'Shakespeare Ugly Stik GX2', kind: 'spin', reach: 32, line: 12, reel: 1.6, soft: 0.4, price: 28, note: 'Medium spinning: long casts, heavy line, hard to break' },
+  redington: { name: 'Redington Classic Trout 4wt', kind: 'fly', reach: 18, line: 4.5, reel: 1.0, soft: 0.8, price: 40, note: 'Fly rod with a 5X tippet: dry flies and nymphs for trout' },
+  fenglass: { name: 'Fenwick Fenglass 7wt', kind: 'fly', reach: 23, line: 10, reel: 1.1, soft: 0.75, found: true, note: 'Old fibreglass fly rod: throws big streamers and poppers for bass' },
+  tenkara: { name: 'Tenkara USA Hane', kind: 'tenkara', reach: 7, line: 5, reel: 0.55, soft: 1, found: true, note: 'Telescopic tenkara: no reel, a fixed line. Packs in a frame bag. For trout and sunfish: a big bass breaks it' },
+};
+export const START_ROD = 'zebco33';
+
+// ---- Lures, bait and flies. on: which rods throw it (spin, or fly, which tenkara throws too). how: still (sits under
+// a bobber), steady (reeled), twitch (reeled with jerks), drift (floats with the current), strip (pulled in by hand in
+// short pulls). at: top (floats), mid, deep (runs near the bottom, so it snags in shallow water). speed: the retrieve it
+// swims best at, m/s. big: how big a lure it is (big lures draw big fish and fewer small ones). pack: how many come in a
+// purchase. likes: how much each fish wants it, 0..1 (all: anything not named). ----
+export const LURES = {
+  worm: { name: 'Nightcrawlers', on: 'spin', how: 'still', at: 'mid', big: 0.25, pack: 12, price: 1, bait: true, look: 'bobber', color: 0xb46a6a,
+    note: 'Live bait under a bobber. Everything eats a worm, mostly little things', likes: { all: 0.7, bluegill: 1, pumpkinseed: 1, perch: 1, bullhead: 1, crappie: 0.7, carp: 0.5, pickerel: 0.25, largemouth: 0.45, smallmouth: 0.45 } },
+  mepps: { name: 'Mepps Aglia spinner #2', on: 'spin', how: 'steady', at: 'mid', speed: 0.8, big: 0.4, pack: 2, price: 4, look: 'spinner', color: 0xd8d8d8,
+    note: 'A spinning blade: trout, bass, perch and pickerel', likes: { brook: 0.9, brown: 0.8, rainbow: 0.9, smallmouth: 0.8, largemouth: 0.6, perch: 0.8, pickerel: 0.9, rockbass: 0.8, fallfish: 0.7, crappie: 0.5, bluegill: 0.25 } },
+  rapala: { name: 'Rapala Original Floater F7', on: 'spin', how: 'twitch', at: 'top', speed: 0.7, big: 0.6, pack: 1, price: 6, look: 'minnow', color: 0x9aa6b4,
+    note: 'Balsa minnow: twitch it on top for bass and pickerel', likes: { largemouth: 1, smallmouth: 0.8, pickerel: 1, brown: 0.6, rainbow: 0.4, perch: 0.3 } },
+  trickworm: { name: 'Zoom Trick Worm, wacky rigged', on: 'spin', how: 'still', at: 'deep', speed: 0.2, big: 0.55, pack: 5, price: 4, look: 'plastic', color: 0x3f2d6b,
+    note: 'Soft plastic: let it sink and wait. Bass can\'t leave it alone', likes: { largemouth: 1, smallmouth: 0.9, rockbass: 0.4, pickerel: 0.3 } },
+  dardevle: { name: 'Eppinger Dardevle spoon', on: 'spin', how: 'steady', at: 'deep', speed: 1.1, big: 0.75, pack: 1, price: 5, look: 'spoon', color: 0xd52b1e,
+    note: 'Red and white wobbling spoon: big pickerel, lake trout water', likes: { pickerel: 1, smallmouth: 0.6, largemouth: 0.5, rainbow: 0.5, brown: 0.6, perch: 0.2 } },
+  hulapopper: { name: 'Arbogast Hula Popper', on: 'spin', how: 'twitch', at: 'top', speed: 0.3, big: 0.7, pack: 1, price: 5, look: 'popper', color: 0xf2d22e,
+    note: 'Chugs on top. Best early and late, over weeds', likes: { largemouth: 1, smallmouth: 0.5, pickerel: 0.6, bluegill: 0.3 } },
+  beetlespin: { name: 'Johnson Beetle Spin', on: 'spin', how: 'steady', at: 'mid', speed: 0.6, big: 0.3, pack: 3, price: 3, look: 'jig', color: 0xf4f4f4,
+    note: 'Little grub on a safety-pin spinner: crappie, perch, sunfish', likes: { crappie: 1, perch: 0.9, bluegill: 0.7, pumpkinseed: 0.7, rockbass: 0.9, largemouth: 0.4, smallmouth: 0.4, fallfish: 0.5 } },
+  // Flies.
+  adams: { name: 'Parachute Adams #14', on: 'fly', how: 'drift', at: 'top', big: 0.15, pack: 3, price: 2, look: 'dry', color: 0x8a8a8a,
+    note: 'Dry fly: cast upstream, let it float down. Trout rise to it at dusk', likes: { brook: 1, brown: 0.8, rainbow: 1, fallfish: 0.6, bluegill: 0.5 } },
+  caddis: { name: 'Elk Hair Caddis #14', on: 'fly', how: 'drift', at: 'top', big: 0.15, pack: 3, price: 2, look: 'dry', color: 0xb8925a,
+    note: 'Dry fly that skitters: trout, and sunfish on still water', likes: { brook: 1, brown: 0.9, rainbow: 0.9, bluegill: 0.8, pumpkinseed: 0.8, fallfish: 0.7 } },
+  pheasant: { name: 'Pheasant Tail Nymph #16', on: 'fly', how: 'drift', at: 'deep', big: 0.1, pack: 3, price: 2, look: 'nymph', color: 0x7a4a2a,
+    note: 'Nymph under an indicator: dead-drifted along the bottom, where trout feed most of the day', likes: { brook: 1, brown: 1, rainbow: 1, fallfish: 0.8, perch: 0.4, bluegill: 0.4, bullhead: 0.2 } },
+  woolly: { name: 'Woolly Bugger #8, olive', on: 'fly', how: 'strip', at: 'mid', speed: 0.5, big: 0.45, pack: 2, price: 3, look: 'streamer', color: 0x4b5a2a,
+    note: 'Streamer: strip it in. Everything that swims eats one', likes: { all: 0.6, brown: 1, brook: 0.9, rainbow: 0.9, smallmouth: 0.9, largemouth: 0.8, pickerel: 0.8, crappie: 0.7, perch: 0.7 } },
+  foamspider: { name: 'Foam spider', on: 'fly', how: 'twitch', at: 'top', speed: 0.15, big: 0.2, pack: 3, price: 2, look: 'spider', color: 0x2f9e44,
+    note: 'Rubber legs on foam: twitch it and the sunfish can\'t stand it', likes: { bluegill: 1, pumpkinseed: 1, largemouth: 0.5, smallmouth: 0.4, rockbass: 0.6, crappie: 0.4 } },
+  clouser: { name: 'Clouser Minnow, chartreuse', on: 'fly', how: 'strip', at: 'deep', speed: 0.6, big: 0.6, pack: 2, price: 3, look: 'streamer', color: 0xc6e32a,
+    note: 'Weighted streamer: jigs along the bottom for bass and pickerel', likes: { smallmouth: 1, largemouth: 0.8, pickerel: 0.9, perch: 0.6, crappie: 0.5, brown: 0.6, rockbass: 0.6 } },
+};
+// What a new save holds: the rod and lures it starts with, and what has been caught.
+export const freshFishing = () => ({ rods: [START_ROD], rod: START_ROD, lures: { worm: 12, mepps: 2, beetlespin: 2 }, lure: 'worm', caught: {}, total: 0, log: [], lunkers: [] });
+// Tackle is sold at every other workshop (the ones that don't sell discs and slingshots); nightcrawlers at every one.
+export const sellsTackle = shop => shop % 2 === 1;
+// Lures that go on this rod.
+export const fits = (rod, lure) => (RODS[rod].kind === 'spin') === (LURES[lure].on === 'spin');
+
+// ---- Fish. len: [smallest kept to hand, biggest], inches. k: pounds per inch cubed. fight: how hard it pulls for
+// its weight. speed: m/s on a run. jumps: chance a run ends in a jump. top: how readily it comes up for something on
+// the surface. hours: when it feeds most (day, dawn and dusk, night). trophy: the length that counts as a trophy
+// (about Massachusetts' Freshwater Sportfishing Awards' minimums). lives: how many of it there are in each kind of
+// water, 0..1. Colours: back, side, belly; pattern: bars, spots, chain, plain, stripes. ----
+export const FISH = {
+  bluegill: { name: 'Bluegill', len: [4, 11], k: 0.00068, fight: 1.6, speed: 0.9, jumps: 0, top: 0.8, hours: 'day', trophy: 9, lives: { pond: 1, lake: 0.7, marsh: 0.6, quarry: 0.3 }, color: [0x2d4a3a, 0x6f8a5a, 0xe0a040], pattern: 'bars' },
+  pumpkinseed: { name: 'Pumpkinseed', len: [4, 9], k: 0.00072, fight: 1.5, speed: 0.8, jumps: 0, top: 0.7, hours: 'day', trophy: 8, lives: { pond: 0.8, marsh: 0.9, lake: 0.4 }, color: [0x4a5a2a, 0x8aa050, 0xf0a030], pattern: 'spots' },
+  perch: { name: 'Yellow perch', len: [5, 13], k: 0.00042, fight: 1.2, speed: 0.9, jumps: 0, top: 0.2, hours: 'day', trophy: 12, lives: { pond: 0.6, lake: 1, quarry: 0.7, marsh: 0.3 }, color: [0x4a5a20, 0xc8b040, 0xf0f0e0], pattern: 'bars' },
+  crappie: { name: 'Black crappie', len: [6, 14], k: 0.00045, fight: 1.0, speed: 0.8, jumps: 0, top: 0.3, hours: 'dusk', trophy: 12, lives: { pond: 0.5, lake: 0.7, marsh: 0.4 }, color: [0x3a4a3a, 0xa0a890, 0xe8e8e0], pattern: 'spots' },
+  rockbass: { name: 'Rock bass', len: [5, 11], k: 0.00075, fight: 1.4, speed: 0.9, jumps: 0, top: 0.4, hours: 'day', trophy: 10, lives: { river: 0.7, quarry: 0.6, lake: 0.3 }, color: [0x3a3a2a, 0x7a6a4a, 0xc8b890], pattern: 'spots' },
+  largemouth: { name: 'Largemouth bass', len: [9, 24], k: 0.00047, fight: 1.3, speed: 1.6, jumps: 0.35, top: 0.9, hours: 'dusk', trophy: 20, lives: { pond: 0.7, lake: 0.6, marsh: 0.5, quarry: 0.2 }, color: [0x2f4a22, 0x7a9a50, 0xe8e8d0], pattern: 'stripe' },
+  smallmouth: { name: 'Smallmouth bass', len: [8, 21], k: 0.00048, fight: 1.8, speed: 1.8, jumps: 0.5, top: 0.6, hours: 'day', trophy: 18, lives: { lake: 0.6, river: 0.8, quarry: 1 }, color: [0x4a3a20, 0x9a8050, 0xe0d8c0], pattern: 'bars' },
+  pickerel: { name: 'Chain pickerel', len: [12, 26], k: 0.00025, fight: 1.4, speed: 2.0, jumps: 0.15, top: 0.6, hours: 'day', trophy: 22, lives: { pond: 0.6, marsh: 1, lake: 0.5 }, color: [0x2a4a2a, 0x7a9a40, 0xe8e8c8], pattern: 'chain' },
+  bullhead: { name: 'Brown bullhead', len: [7, 15], k: 0.00055, fight: 1.1, speed: 0.7, jumps: 0, top: 0, hours: 'night', trophy: 14, lives: { pond: 0.6, marsh: 0.8, lake: 0.4 }, color: [0x3a2a1a, 0x6a5030, 0xd8c890], pattern: 'plain' },
+  carp: { name: 'Common carp', len: [16, 34], k: 0.00052, fight: 1.6, speed: 1.4, jumps: 0, top: 0, hours: 'day', trophy: 30, lives: { lake: 0.25, pond: 0.15, river: 0.15 }, color: [0x5a4a20, 0xb09040, 0xe8d8a0], pattern: 'scales' },
+  fallfish: { name: 'Fallfish', len: [5, 16], k: 0.00035, fight: 1.3, speed: 1.2, jumps: 0.05, top: 0.6, hours: 'day', trophy: 14, lives: { river: 0.8, brook: 0.5 }, color: [0x4a5a6a, 0xc0c8d0, 0xf0f0f0], pattern: 'plain' },
+  brook: { name: 'Brook trout', len: [5, 15], k: 0.0004, fight: 1.5, speed: 1.5, jumps: 0.25, top: 0.9, hours: 'dusk', trophy: 14, lives: { brook: 1, river: 0.4 }, color: [0x2a3a2a, 0x6a7a4a, 0xe86030], pattern: 'brookie' },
+  brown: { name: 'Brown trout', len: [7, 24], k: 0.0004, fight: 1.6, speed: 1.6, jumps: 0.35, top: 0.7, hours: 'dusk', trophy: 20, lives: { river: 0.8, brook: 0.5, quarry: 0.3, lake: 0.2 }, color: [0x5a4a2a, 0xb8984a, 0xf0e0b0], pattern: 'brownie' },
+  rainbow: { name: 'Rainbow trout', len: [8, 22], k: 0.00042, fight: 1.7, speed: 1.7, jumps: 0.6, top: 0.8, hours: 'day', trophy: 20, lives: { river: 0.6, quarry: 0.8, lake: 0.3, brook: 0.3 }, color: [0x3a5a4a, 0xc8c8c0, 0xf0f0f0], pattern: 'rainbow' },
+};
+export const weightOf = (id, inches) => FISH[id].k * inches ** 3;
+export const sayLen = inches => `${Math.floor(inches)}${inches % 1 >= 0.5 ? '½' : ''}"`;
+export const sayWeight = lb => lb < 1 ? `${Math.max(1, Math.round(lb * 16))} oz` : `${Math.floor(lb)} lb${Math.round(lb % 1 * 16) ? ` ${Math.round(lb % 1 * 16)} oz` : ''}`;
+
+// ---- The water: what kind each body is. Streams come as many short pieces with the same name. ----
+// brook: small cold stream; river: a bigger stream; pond; lake (and the reservoirs); marsh; quarry (deep, clear, steep).
+export function kindOf(name = '', width = 30) {
+  if (/marsh/i.test(name)) return 'marsh';
+  if (/quarry|blue hole/i.test(name)) return 'quarry';
+  if (/river|branch/i.test(name) || (/creek|brook|outlet|stream/i.test(name) && width > 9)) return 'river';
+  if (/creek|brook|outlet|stream/i.test(name) || width < 9) return 'brook';
+  if (/reservoir|lake/i.test(name) || width > 70) return 'lake';
+  return 'pond';
+}
+// How deep the water gets, and how fast it deepens from the bank (m of depth per m out), by kind; and its current.
+export const WATER = {
+  brook: { deep: 0.7, shelf: 0.35, flow: 0.55, name: 'brook' }, river: { deep: 1.8, shelf: 0.3, flow: 0.4, name: 'river' },
+  pond: { deep: 3.5, shelf: 0.2, flow: 0, name: 'pond' }, lake: { deep: 9, shelf: 0.12, flow: 0, name: 'lake' },
+  marsh: { deep: 1.1, shelf: 0.15, flow: 0, weedy: true, name: 'marsh' }, quarry: { deep: 14, shelf: 1.2, flow: 0, name: 'quarry' },
+};
+export const depthAt = (kind, fromBank) => Math.min(WATER[kind].deep, 0.25 + fromBank * WATER[kind].shelf);
+
+// ---- When fish feed. h: the hour (0-24). Dawn and dusk are best for most; bullhead feed at night. ----
+export function hourFactor(hours, h) {
+  const dawn = Math.exp(-((h - 6.5) ** 2) / 3), dusk = Math.exp(-((h - 19.5) ** 2) / 3), night = h < 5 || h > 21 ? 1 : 0;
+  if (hours === 'night') return 0.35 + 1.4 * night + 0.6 * dusk;
+  if (hours === 'dusk') return 0.6 + 1.1 * (dawn + dusk) - 0.3 * night;
+  return 0.85 + 0.5 * (dawn + dusk) - 0.45 * night;
+}
+
+// How well a lure is being fished right now. v: how fast it is moving through the water (m/s); twitched: seconds since
+// the last twitch; flow: the current (a dry fly or nymph drifts best at the current's own speed: no drag).
+export function presentation(lure, v, { flow = 0, twitched = 9, settled = 9 } = {}) {
+  const L = LURES[lure];
+  if (L.how === 'still') return v < 0.12 ? Math.min(1, 0.35 + settled / 3) : v < 0.4 ? 0.3 : 0.05;
+  if (L.how === 'drift') return flow > 0 ? Math.exp(-(((v - flow) / 0.25) ** 2)) : v < 0.1 ? 0.55 : Math.exp(-((v / 0.3) ** 2)) * 0.5;
+  if (L.how === 'twitch') return (v < 0.05 ? 0.45 : Math.exp(-(((v - L.speed) / 0.45) ** 2))) * (twitched < 1.2 ? 1.6 : 0.8);
+  if (L.how === 'strip') return v < 0.05 ? 0.15 : Math.exp(-(((v - L.speed) / 0.35) ** 2)) * (twitched < 0.8 ? 1.25 : 1);
+  return v < 0.05 ? 0.15 : Math.exp(-(((v - L.speed) / 0.4) ** 2));
+}
+// What would bite here, and how often: a list of [fish, bites per second], for this water, lure, depth, hour and weather.
+export const BASE = 0.015;                        // bites a second with everything right for a fish that is everywhere
+export function biters({ kind, lure, depth, how = 1, hour = 12.5, rain = 0, spooked = 0 }) {
+  const L = LURES[lure], W = WATER[kind];
+  return Object.entries(FISH).map(([id, f]) => {
+    const n = f.lives[kind] ?? 0;
+    if (!n) return [id, 0];
+    let like = L.likes[id] ?? L.likes.all ?? 0;
+    if (L.at === 'top') like *= f.top;                    // something on the surface: only fish that look up
+    if (L.at === 'deep' && f.top > 0.85) like *= 0.8;
+    if (depth < 0.6 && (f.len[1] > 18)) like *= 0.5;      // big fish keep off the shallows
+    // Big lures put the small fish off; tiny ones get past the big fish.
+    like *= 1 - Math.max(0, L.big - 0.35) * (f.len[1] < 12 ? 1.4 : 0);
+    return [id, BASE * n * like * how * hourFactor(f.hours, hour) * (1 + 0.4 * rain) * (W.weedy ? 1.1 : 1) * (1 - spooked)];
+  }).filter(([, r]) => r > 0);
+}
+// Which fish and how long, from a roll. big: the lure's size, which tips it toward the bigger end.
+export function pickFish(list, lure, rnd) {
+  const total = list.reduce((s, [, r]) => s + r, 0);
+  let u = rnd() * total, id = list[0][0];
+  for (const [f, r] of list) { if ((u -= r) <= 0) { id = f; break; } }
+  const f = FISH[id], big = LURES[lure].big, shape = 2.4 - 1.4 * big;
+  const inches = f.len[0] + (f.len[1] - f.len[0]) * rnd() ** shape;
+  return { id, inches: Math.round(inches * 4) / 4, lb: weightOf(id, inches) };
+}
+
+// ---- The take: what the hook-set button has to catch. Returns { nibbles: [times], window: [from, to] } in seconds
+// from the first sign. A worm: a few nibbles (setting on one pulls it away), then the bobber goes under for a second.
+// A lure being reeled: the hit, and a moment to set (or it hooks itself, sometimes). A dry fly: the rise, and the
+// trout has to turn down with it first: too quick a strike pulls it out of its mouth. ----
+export function take(lure, id, rnd) {
+  const L = LURES[lure], f = FISH[id];
+  if (L.how === 'still' && L.bait) {
+    const n = Math.floor(rnd() * 3), nibbles = Array.from({ length: n }, (_, i) => 0.4 + i * (0.5 + rnd() * 0.6));
+    const under = (nibbles.at(-1) ?? 0) + 0.7 + rnd() * 0.8;
+    return { nibbles, under, window: [under, under + 1.1], self: 0 };
+  }
+  if (L.at === 'top') { const slow = /brook|brown|rainbow/.test(id) ? 0.18 : 0.05; return { nibbles: [], under: 0, window: [slow, slow + 0.8], self: 0.05, rise: true }; }
+  if (L.how === 'still') return { nibbles: [], under: 0, window: [0, 1.2], self: 0.1 };   // a soft plastic on the drop: the line twitches
+  return { nibbles: [], under: 0, window: [0, f.len[1] > 15 ? 0.6 : 0.75], self: L.how === 'drift' ? 0.05 : 0.35 };
+}
+
+// ---- The fight. Tension is the line's pull as a part of what it holds: over 1 for a quarter second and it parts.
+// The fish runs (pulling hard, away and to one side), then rests. Reeling while it rests gains line; reeling into a
+// run piles on tension, but the reel's drag slips and gives line at 0.7 of the line's strength, so the line only parts
+// on the head-shakes and jumps on top of that. A tenkara rod has no drag: its fixed line stops a fish dead, and only
+// the soft rod saves it. Leaning the rod against the way the fish swims turns it and tires it twice as fast. With no
+// pull at all for two seconds, the hook falls out; reeling through a jump (instead of bowing to the fish) often throws
+// it. Landed when it is to hand (two metres out).
+export function createFight(fish, rod, out, rnd) {
+  const f = FISH[fish.id], R = RODS[rod], max = R.kind === 'tenkara' ? R.reach + 0.5 : Infinity;
+  const pull = Math.max(0.35, fish.lb * f.fight * 1.3) + 0.25;   // lb, flat out on a run, fresh
+  const s = { d: Math.min(out, max - 0.5), stamina: 1, run: 0, rest: 0.6 + rnd() * 0.8, side: 0, tension: 0.3, over: 0, slack: 0, jump: 0, jumped: 0, t: 0, shake: 0, giving: false, end: null };
+  const fishSpeed = () => f.speed * (0.35 + 0.65 * s.stamina) * Math.min(1.5, 0.3 + fish.lb * 0.5);
+  s.step = (dt, { reel = false, lean = 0 } = {}) => {
+    const ev = [];
+    if (s.end) return ev;
+    s.t += dt;
+    // The fish: runs and rests, tiring.
+    if (s.run > 0) {
+      s.run -= dt;
+      if (s.run <= 0) {
+        s.rest = 0.8 + rnd() * 1.6 * (0.5 + s.stamina);
+        if (rnd() < f.jumps * (0.4 + 0.6 * s.stamina)) { s.jump = 0.8; s.jumped++; ev.push({ type: 'jump' }); }
+      }
+    } else if ((s.rest -= dt) <= 0) {
+      s.run = (0.8 + rnd() * 2.2) * (0.3 + 0.7 * s.stamina);
+      s.side = rnd() < 0.5 ? -1 : 1;                 // which way it swims, as you look: +1 right, -1 left (lean is the same way)
+      ev.push({ type: 'run', side: s.side });
+    }
+    if (s.jump > 0) s.jump -= dt;
+    const running = s.run > 0;
+    // Pulls, in lb. The rod's bend is a spring: a soft rod soaks up the shakes.
+    const shake = running ? (Math.sin(s.t * 23) * 0.5 + 0.5) * 0.35 * pull * (1.2 - R.soft) : 0;
+    const against = running && lean * s.side < -0.3;                  // rod leaned the other way from the run
+    const fishPull = (pull * (0.25 + 0.75 * s.stamina) * (running ? 1 : 0.3) + shake) * (against ? 0.85 : 1);
+    const reelPull = reel ? R.line * 0.38 * (1.1 - 0.4 * R.soft) : 0;
+    let T = fishPull + reelPull;
+    const speed = fishSpeed() * (against ? 0.55 : 1);
+    let dd = running ? speed * (reel ? 0.5 : 1) - (reel && fishPull < reelPull ? R.reel * (1 - fishPull / reelPull) : 0) : reel ? -R.reel : 0;
+    const drag = R.kind === 'tenkara' ? Infinity : R.line * 0.7;
+    s.giving = T > drag;
+    if (s.giving) {                                   // the drag slips and gives line; reeling against it still loads the line
+      T = drag + Math.min((fishPull - drag) * 0.25, R.line * 0.22) + reelPull * 0.8;
+      dd = Math.max(dd, speed * 0.5);
+    }
+    if (s.d + dd * dt > max) { dd = 0; T += fishPull * (1 - 0.6 * R.soft); }             // tenkara: all the line is out
+    s.d = Math.max(0, s.d + dd * dt);
+    s.tension = T / R.line;
+    // Tiring: the more the rod and line work on it, the faster; side pressure doubles it.
+    s.stamina = Math.max(0, s.stamina - dt * (0.02 + 0.09 * Math.min(1.2, T / pull)) * (against ? 2 : 1) / Math.max(0.6, Math.sqrt(fish.lb)));
+    // Endings.
+    if (s.tension > 1) { s.over += dt; if (s.over > 0.25) { s.end = 'snapped'; ev.push({ type: 'snapped' }); } } else s.over = Math.max(0, s.over - dt * 2);
+    if (T < 0.12 && !running) {   // under two ounces of pull: slack
+      s.slack += dt; if (s.slack > 2) { s.end = 'unhooked'; ev.push({ type: 'unhooked', why: 'slack' }); } } else s.slack = 0;
+    if (s.jump > 0 && s.jump < 0.6 && reel && !s.jumpRoll) { s.jumpRoll = true; if (rnd() < 0.45) { s.end = 'unhooked'; ev.push({ type: 'unhooked', why: 'jump' }); } }
+    if (s.jump <= 0) s.jumpRoll = false;
+    if (s.d < 2) { s.end = 'landed'; ev.push({ type: 'landed' }); }
+    return ev;
+  };
+  return s;
+}
+
+// ---- The book: a catch goes in the log. Pays a cap or two: 2 for a fish never caught before, 1 for beating your best
+// of it, 3 for a trophy (first of each kind). Returns the caps and what to say. ----
+export const LOG_KEEP = 12;
+export function record(fishing, fish, where) {
+  const f = FISH[fish.id], c = fishing.caught[fish.id] ??= { n: 0, best: 0, lb: 0, trophy: false };
+  let caps = 0; const said = [];
+  if (!c.n) { caps += 2; said.push(`first ${f.name.toLowerCase()}`); }
+  else if (fish.inches > c.best) { caps += 1; said.push(`your best ${f.name.toLowerCase()} (was ${sayLen(c.best)})`); }
+  if (fish.inches >= f.trophy && !c.trophy) { c.trophy = true; caps += 3; said.push('a trophy'); }
+  if (fish.lunker && !fishing.lunkers.includes(fish.lunker)) { fishing.lunkers.push(fish.lunker); caps += 10; said.push(`${fish.lunker}, the fish everyone talks about`); }
+  c.n++; fishing.total++;
+  if (fish.inches > c.best) { c.best = fish.inches; c.lb = fish.lb; }
+  fishing.log.unshift({ id: fish.id, inches: fish.inches, lb: Math.round(fish.lb * 100) / 100, where });
+  fishing.log.length = Math.min(fishing.log.length, LOG_KEEP);
+  return { caps, said };
+}
+
+// ---- Lunkers: on each map one fish everyone talks about, in its biggest water that holds the right fish: much
+// bigger than the rest, and rare (one bite in forty of its kind there). ----
+export const LUNKER_NAMES = ['Old Mossback', 'Big Bertha', 'the General', 'Old Silver'];
+export const LUNKER_ODDS = 1 / 40;
+export function lunkerFor(bodies, mapNo) {
+  const order = ['largemouth', 'brown', 'pickerel', 'smallmouth', 'rainbow'];
+  const best = [...bodies].filter(b => b.name).sort((a, b) => b.area - a.area);
+  for (const b of best) {
+    const id = order.find(s => FISH[s].lives[b.kind] >= 0.5);
+    if (id) return { id, body: b.name, name: LUNKER_NAMES[mapNo % LUNKER_NAMES.length], inches: FISH[id].len[1] * 1.12 };
+  }
+  return null;
+}
+
+// ---- The water, as fishing sees it: each named lake, pond or stream (streams come in pieces), its kind and level. ----
+const area = p => { let a = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; a += p[i] * p[j + 1] - p[j] * p[i + 1]; } return Math.abs(a / 2); };
+const perimeter = p => { let s = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; s += Math.hypot(p[j] - p[i], p[j + 1] - p[i + 1]); } return s; };
+const PIECES = world.WATERS.map((w, i) => {
+  const p = w.p; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, cx = 0, cz = 0;
+  for (let k = 0; k < p.length; k += 2) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); z0 = Math.min(z0, p[k + 1]); z1 = Math.max(z1, p[k + 1]); cx += p[k]; cz += p[k + 1]; }
+  const n = p.length / 2, a = area(p);
+  return { i, name: w.name || '', y: w.y, p, box: [x0, x1, z0, z1], cx: cx / n, cz: cz / n, area: a, width: 2 * a / perimeter(p) };
+});
+// Each body: the pieces with one name (a nameless one on its own), its kind from its name and how wide it is.
+export const BODIES = [];
+for (const piece of PIECES) {
+  let b = piece.name && BODIES.find(q => q.name === piece.name);
+  if (!b) BODIES.push(b = { name: piece.name, pieces: [], area: 0, width: 0 });
+  b.pieces.push(piece); b.area += piece.area; b.width = Math.max(b.width, piece.width);
+  piece.body = b;
+}
+for (const b of BODIES) b.kind = kindOf(b.name, b.width);
+// A stream piece's current: along its long axis, toward the next piece downhill (lower water).
+for (const piece of PIECES) {
+  if (!WATER[piece.body.kind].flow) continue;
+  let sxx = 0, szz = 0, sxz = 0;
+  for (let k = 0; k < piece.p.length; k += 2) { const dx = piece.p[k] - piece.cx, dz = piece.p[k + 1] - piece.cz; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; }
+  const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+  let fx = Math.cos(ang), fz = Math.sin(ang);
+  const next = piece.body.pieces.filter(q => q !== piece).sort((a, b) => Math.hypot(a.cx - piece.cx, a.cz - piece.cz) - Math.hypot(b.cx - piece.cx, b.cz - piece.cz))[0];
+  if (next && (next.y < piece.y) !== ((next.cx - piece.cx) * fx + (next.cz - piece.cz) * fz > 0)) { fx = -fx; fz = -fz; }
+  piece.flow = [fx, fz];
+}
+export const LUNKER = lunkerFor(BODIES, Object.keys(MAPS).indexOf(MAP_ID));
+const inPoly = (p, x, z) => { let inside = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i], zi = p[i + 1], xj = p[j], zj = p[j + 1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside; } return inside; };
+export const pieceAt = (x, z) => PIECES.find(q => x >= q.box[0] && x <= q.box[1] && z >= q.box[2] && z <= q.box[3] && inPoly(q.p, x, z)) ?? null;
+const wet = (x, z) => world.surfaceAt(x, z) === 'water';
+// How far a point in the water is from the nearest bank, looking out to 40 m.
+export function fromBank(x, z) {
+  for (let r = 0.5; r < 40; r += r < 6 ? 0.5 : 1.5) for (let a = 0; a < 12; a++) if (!wet(x + r * Math.cos(a * 0.5236), z + r * Math.sin(a * 0.5236))) return r;
+  return 40;
+}
+// Where to stand to fish from here: the nearest water within reach, and the dry bank just short of it, facing out.
+export function bankNear(x, z, reach = 14) {
+  for (let r = 1; r <= reach; r += 0.5) for (let a = 0; a < 32; a++) {
+    const ang = a / 32 * Math.PI * 2, wx = x + r * Math.sin(ang), wz = z + r * Math.cos(ang);
+    if (!wet(wx, wz)) continue;
+    const piece = pieceAt(wx, wz);
+    if (!piece) continue;
+    // Walk out to the water's edge, and stand half a metre short of it.
+    let k = 0;
+    while (k < r && !wet(x + k * Math.sin(ang), z + k * Math.cos(ang))) k += 0.25;
+    const back = Math.max(0, k - 0.6), sx = x + back * Math.sin(ang), sz = z + back * Math.cos(ang);
+    if (world.height(sx, sz) - piece.y > 2.5 || world.blocked(sx, sz)) continue;   // not from the top of a drop, or inside a trunk
+    return { x: sx, z: sz, yaw: ang, piece, body: piece.body };
+  }
+  return null;
+}
+
