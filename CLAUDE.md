@@ -333,7 +333,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   6 m/s) opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
   Space/1 or Cross, 2 or Triangle; Esc or Circle closes it).
   On foot (Finn, 2026-12-19: "hop off the bike and sort of access your inventory... walk around when you get off a bike... lean your
-  bike up on a tree... add option for kickstand"): stopped away from any game, the action button (or H) puts you on your feet
+  bike up on a tree... add option for kickstand"): stopped away from any game, or pushing or carrying the bike under 2.5 m/s (Finn:
+  "shouldered walking the bike... put the bike down somewhere"), the action button (or H) puts you on your feet
   (`mode.kind === 'foot'`, `afoot`). The bike is leaned on the nearest trunk within 2.6 m (moved alongside it, `lean` ±0.27 towards
   it), else stood on its kickstand (`b.onStand`; a single leg leans it 0.12 left, a double stands it upright), else laid down drive
   side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. Walk 1.7 m/s (slower uphill, half in water)
