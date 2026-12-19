@@ -69,15 +69,45 @@ export const sells = shop => WORKSHOPS[shop].sells.flatMap(slotsIn);
 export const price = (slot, condition) => Math.max(1, Math.round(BASE[slot] * (0.4 + 0.6 * condition)));
 export const tradeIn = (slot, condition) => Math.max(1, Math.round(price(slot, condition) * 0.4));
 
-// The parts on a workshop's shelf: up to five from its specialty that you don't own and haven't
-// bought from this shelf. [{ key, slot, id, condition, price }]
+// The co-op and the bike shop (Finn, 2026-12-18): the co-op in town sells used parts from before 2000 (and the undated
+// odds and ends), worn and cheap, eight at a time; the bike shop across the street sells new parts from 2005 on, at
+// full condition and half as much again, and boxed groupsets. The sheds sell their specialty as before.
+export const OLD_BEFORE = 2000, NEW_FROM = 2005;
+export const KINDS = {
+  coop: { shelf: 8, fits: p => !(p.year >= OLD_BEFORE), condition: roll => 0.35 + roll() * 0.45, mark: 0.7,
+    blurb: `Used parts from before ${OLD_BEFORE}, cheap` },
+  shop: { shelf: 6, fits: p => p.year >= NEW_FROM, condition: () => 1, mark: 1.5, blurb: `New parts from ${NEW_FROM} on, and boxed groupsets` },
+};
+const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
+// The slots a workshop has something for, and the parts it can stock in one.
+const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && (!kindOf(shop) || kindOf(shop).fits(p)));
+const charge = (shop, slot, condition) => Math.max(1, Math.round(price(slot, condition) * (kindOf(shop)?.mark ?? 1)));
+
+// The parts on a workshop's shelf: up to five (eight at the co-op, six at the bike shop) from what it sells that you
+// don't own and haven't bought from this shelf. [{ key, slot, id, condition, price }]
 export function shelf(shop, state) {
-  const roll = dice(shop * 7919 + restock(state) * 104729 + 13), out = [];
-  for (let tries = 0; out.length < 5 && tries < 120; tries++) {
-    const slot = from(sells(shop), roll), part = from(PARTS[slot], roll), condition = Math.round((0.55 + roll() * 0.45) * 100) / 100;
+  const roll = dice(shop * 7919 + restock(state) * 104729 + 13), out = [], K = kindOf(shop);
+  const slots = sells(shop).filter(slot => stock(shop, slot).length);
+  for (let tries = 0; out.length < (K?.shelf ?? 5) && tries < 160; tries++) {
+    const slot = from(slots, roll), part = from(K ? stock(shop, slot) : PARTS[slot], roll);
+    const condition = Math.round((K ? K.condition(roll) : 0.55 + roll() * 0.45) * 100) / 100;
     const key = `${restock(state)}-${shop}-${slot}-${part.id}`;
     if (part.id === 'none' || part.id in state.owned[slot] || state.bought.includes(key) || out.some(o => o.key === key)) continue;
-    out.push({ key, slot, id: part.id, condition, price: price(slot, condition) });
+    out.push({ key, slot, id: part.id, condition, price: charge(shop, slot, condition) });
+  }
+  return out;
+}
+
+// Boxed groupsets at the bike shop: two new ones a restock, of those you don't already have every part of. A box
+// costs what its six parts would, new, less a fifth. [{ key, slot: 'drivetrain', id, condition: 1, price }]
+export function groupsets(shop, state) {
+  if (WORKSHOPS[shop].kind !== 'shop') return [];
+  const roll = dice(shop * 211 + restock(state) * 7717 + 3), out = [];
+  const boxes = PARTS.drivetrain.filter(g => g.year >= NEW_FROM && !Object.entries(g.parts).every(([slot, id]) => id in state.owned[slot]));
+  for (let tries = 0; out.length < 2 && tries < 20 && boxes.length; tries++) {
+    const g = from(boxes, roll), key = `${restock(state)}-${shop}-drivetrain-${g.id}`;
+    if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
+    out.push({ key, slot: 'drivetrain', id: g.id, condition: 1, price: Math.round(0.8 * Object.entries(g.parts).reduce((n, [slot]) => n + charge(shop, slot, 1), 0)) });
   }
   return out;
 }
