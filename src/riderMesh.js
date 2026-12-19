@@ -1,0 +1,301 @@
+// The rider as drawn on the bike: body, head, hair and beard, and the clothes from apparel.js. bikeMesh.js calls
+// dressRider() and moves the limbs every frame (poseBike). Arms and legs are bones: each is drawn as a few pieces along
+// the same line (a sleeve, then bare arm, then a glove's cuff), so a short sleeve or short shorts show skin past them.
+// Clothes have their own materials, kept in `dyed` with their clean colour, so mud and rain can tint them (tint()).
+// Local axes as the bike's: +z forward, +y up, +x the rider's left.
+import * as THREE from 'three';
+import { CLOTH, SKIN, HAIR_COLOR, START, START_LOOK, wearing } from './apparel.js';
+
+const UP = new THREE.Vector3(0, 1, 0);
+const v = (x, y, z) => new THREE.Vector3(x, y, z);
+const MUD = new THREE.Color(0x5a4632);
+
+// Cloth prints, drawn once on a small canvas each.
+const prints = {};
+function print(name) {
+  if (prints[name]) return prints[name];
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d'), fill = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  if (name.startsWith('plaid')) {
+    const [base, a, b] = name === 'plaid-red' ? ['#a8262b', 'rgba(20,30,25,0.55)', 'rgba(240,220,160,0.5)'] : ['#2f5a3a', 'rgba(15,20,45,0.55)', 'rgba(230,200,60,0.45)'];
+    fill(base, 0, 0, 64, 64);
+    for (const o of [0, 32]) { fill(a, o + 4, 0, 14, 64); fill(a, 0, o + 4, 64, 14); fill(b, o + 24, 0, 2, 64); fill(b, 0, o + 24, 64, 2); }
+  } else if (name === 'tiedye') {
+    const hues = [0, 35, 55, 120, 200, 280];
+    for (let r = 46; r > 0; r -= 3) { g.fillStyle = `hsl(${hues[(r / 3 | 0) % hues.length]},75%,58%)`; g.beginPath(); g.ellipse(32 + r * 0.15, 32, r, r * 0.8, r * 0.2, 0, 7); g.fill(); }
+  } else if (name === 'aloha') {
+    fill('#1f3550', 0, 0, 64, 64);
+    for (const [x, y, col] of [[12, 14, '#f2d6a0'], [44, 10, '#e07a5a'], [30, 38, '#f2d6a0'], [8, 50, '#e07a5a'], [52, 46, '#f2d6a0']]) {
+      g.fillStyle = '#3f7a4a'; g.beginPath(); g.ellipse(x + 6, y + 6, 8, 3, 0.7, 0, 7); g.fill();
+      g.fillStyle = col; for (let p = 0; p < 5; p++) { g.beginPath(); g.ellipse(x + 4 * Math.cos(p * 1.26), y + 4 * Math.sin(p * 1.26), 4, 2.5, p * 1.26, 0, 7); g.fill(); }
+    }
+  } else if (name === 'team') {
+    for (const [y, col] of [[0, '#f2d22a'], [16, '#1d5fd1'], [30, '#e83f8a'], [44, '#111111'], [52, '#f2d22a']]) fill(col, 0, y, 64, 16);
+    g.fillStyle = '#ffffff'; for (let x = 0; x < 64; x += 8) { g.beginPath(); g.moveTo(x, 30); g.lineTo(x + 4, 22); g.lineTo(x + 8, 30); g.fill(); }
+  } else if (name === 'checker') {
+    for (let x = 0; x < 64; x += 8) for (let y = 0; y < 64; y += 8) fill((x + y) % 16 ? '#f2f2ee' : '#1c1c1e', x, y, 8, 8);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(name === 'checker' ? 1 : 2, 1);
+  return prints[name] = t;
+}
+
+// A material for a piece of clothing (its print or its colour), or for its trim.
+export function clothMaterial(item, trim = false) {
+  const m = new THREE.MeshLambertMaterial(item.pattern && !trim ? { color: 0xffffff, map: print(item.pattern) } : { color: trim ? item.trim ?? item.color : item.color });
+  m.userData.clean = m.color.clone();
+  return m;
+}
+
+// Shapes on a parent, positioned (and scaled) in its frame.
+function mesh(parent, geometry, mat, at, scale) {
+  const m = new THREE.Mesh(geometry, mat);
+  m.castShadow = true;
+  if (at) m.position.copy(at);
+  if (scale) m.scale.set(...scale);
+  parent.add(m);
+  return m;
+}
+const ball = (parent, mat, r, at, scale) => mesh(parent, new THREE.SphereGeometry(r, 14, 10), mat, at, scale);
+const box = (parent, mat, w, h, d, at) => mesh(parent, new THREE.BoxGeometry(w, h, d), mat, at);
+function stick(parent, mat, r, a, b, sides = 12) {
+  const m = mesh(parent, new THREE.CylinderGeometry(r, r, 1, sides), mat);
+  const d = b.clone().sub(a);
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.scale.y = d.length();
+  m.quaternion.setFromUnitVectors(UP, d.normalize());
+  return m;
+}
+// A dome over a head of radius r: thetaLength 0.5π is the top half. Tilted back by tilt, so the front edge rides higher.
+function dome(parent, mat, r, theta, tilt, at, scale) {
+  const m = mesh(parent, new THREE.SphereGeometry(r, 16, 9, 0, Math.PI * 2, 0, theta), mat, at, scale);
+  m.rotation.x = tilt;
+  return m;
+}
+
+// ---- Head pieces, shared with the found clothes and the Kit tab's pictures (itemMesh.js). r is the head's radius;
+// the group's origin is the head's centre, facing +z. ----
+export function hat(item, r, mat = clothMaterial(item), trim = clothMaterial(item, true)) {
+  const g = new THREE.Group(), o = v(0, 0, 0), k = item.kind;
+  if (k === 'cycling' || k === 'flipped' || k === 'fivepanel' || k === 'trucker') {
+    dome(g, mat, r * 1.07, Math.PI / 2, -0.25, v(0, r * 0.11, 0), k === 'fivepanel' ? [1.02, 0.85, 1.02] : undefined);
+    const long = k === 'cycling' || k === 'flipped' ? 0.85 : 1.15, peak = box(g, k === 'flipped' ? trim : mat, r * 1.25, r * 0.11, r * long, v(0, r * 0.29, r * 1.12));
+    if (k === 'flipped') { peak.rotation.x = -1.25; peak.position.set(0, r * 0.62, r * 0.95); }
+    if (k === 'trucker') box(g, trim, r * 1.1, r * 0.55, r * 0.12, v(0, r * 0.62, r * 0.84)).rotation.x = -0.3;   // the white front panel
+    if (k === 'fivepanel') box(g, trim, r * 1.6, r * 0.1, r * 0.1, v(0, r * 0.35, r * 0.95));                      // the strap
+  } else if (k === 'bucket') {
+    dome(g, mat, r * 1.1, Math.PI / 2, -0.12, v(0, r * 0.05, 0), [1, 0.95, 1]);
+    mesh(g, new THREE.CylinderGeometry(r * 1.12, r * 1.65, r * 0.32, 18, 1, true), mat, v(0, r * 0.1, -r * 0.05)).material.side = THREE.DoubleSide;
+  } else if (k === 'bandana') {
+    dome(g, mat, r * 1.04, Math.PI * 0.52, -0.35, o);
+    ball(g, mat, r * 0.22, v(0, r * 0.1, -r * 1.02));
+  } else if (k === 'beanie') {
+    dome(g, mat, r * 1.08, Math.PI / 2, -0.2, v(0, r * 0.1, 0), [1, 1.3, 1]);
+    mesh(g, new THREE.TorusGeometry(r * 1.06, r * 0.13, 6, 18), mat, v(0, r * 0.18, -r * 0.02)).rotation.x = Math.PI / 2 - 0.2;
+  } else if (k === 'helmet') {
+    dome(g, mat, r * 1.28, Math.PI * 0.52, -0.2, v(0, r * 0.05, -r * 0.05), [1, 0.88, 1.18]);
+    for (const x of [-0.35, 0, 0.35]) box(g, trim, r * 0.16, r * 0.08, r * 1.3, v(x * r, r * 1.12, -r * 0.1)).rotation.x = -0.15;   // vents
+    box(g, trim, r * 1.3, r * 0.06, r * 0.5, v(0, r * 0.62, r * 1.3)).rotation.x = 0.35;                                             // visor
+  } else if (k === 'skate') {
+    dome(g, mat, r * 1.25, Math.PI * 0.58, -0.1, v(0, r * 0.05, 0), [1, 0.95, 1.05]);
+  }
+  return g;
+}
+export function glasses(item, r, mat = clothMaterial(item), lens = clothMaterial(item, true)) {
+  const g = new THREE.Group(), y = r * 0.18, z = r * 0.97;
+  if (item.kind === 'wrap') {
+    const band = mesh(g, new THREE.CylinderGeometry(r * 1.03, r * 1.03, r * 0.33, 18, 1, true, -1.15, 2.3), lens, v(0, y, 0));
+    band.material.side = THREE.DoubleSide;
+    box(g, mat, r * 1.5, r * 0.07, r * 0.1, v(0, y + r * 0.17, z - r * 0.05));
+  } else if (item.kind === 'specs') {
+    for (const s of [-1, 1]) mesh(g, new THREE.TorusGeometry(r * 0.2, r * 0.03, 5, 14), mat, v(s * r * 0.36, y, z));
+  } else {
+    for (const s of [-1, 1]) box(g, lens, r * 0.5, r * 0.32, r * 0.06, v(s * r * 0.33, y, z));
+    box(g, mat, r * 1.6, r * 0.07, r * 0.07, v(0, y + r * 0.16, z));
+  }
+  return g;
+}
+// A shoe, its sole on the group's origin, toe towards +z. k is the rider's size; skin shows in a sandal.
+export function shoe(item, k = 1, mat = clothMaterial(item), trim = clothMaterial(item, true), skin = new THREE.MeshLambertMaterial({ color: SKIN[2] })) {
+  const g = new THREE.Group(), w = 0.095 * k, l = 0.26 * k, kind = item.kind;
+  box(g, kind === 'skate' || kind === 'hitop' ? trim : mat === trim ? mat : trim, w * 1.04, 0.018, l * 1.02, v(0, 0.009, 0));   // sole
+  if (kind === 'sandal') {
+    box(g, skin, w * 0.9, 0.04, l * 0.95, v(0, 0.035, 0));
+    for (const z of [-0.06, 0.04]) box(g, mat, w * 1.02, 0.014, 0.025, v(0, 0.05, z * k));
+  } else {
+    const h = kind === 'hitop' ? 0.1 : kind === 'boot' ? 0.11 : 0.055;
+    box(g, mat, w, h, l * 0.97, v(0, 0.018 + h / 2, -0.005));
+    if (kind === 'hitop') box(g, trim, w * 1.02, 0.03, 0.05 * k, v(0, 0.035, l * 0.44));          // the rubber toe cap
+    if (kind === 'skate' && !item.pattern) for (const s of [-1, 1]) box(g, trim, 0.004, 0.02, 0.09 * k, v(s * w / 2, 0.045, -0.02)).rotation.x = -0.35;   // the side stripe
+    if (kind === 'cleat') box(g, trim, w * 1.02, 0.012, 0.05 * k, v(0, 0.075, 0.02));               // the strap
+  }
+  return g;
+}
+
+// Hair on a head of radius r (origin the head's centre); hatted is true when something covers the top.
+function hair(g, style, mat, r, hatted) {
+  const top = !hatted;
+  if (style === 'bald') return;
+  if (style === 'buzz' && top) dome(g, mat, r * 1.015, Math.PI * 0.5, -0.3, v(0, 0, 0));
+  if (['short', 'mullet', 'ponytail', 'bun'].includes(style) && top) dome(g, mat, r * 1.05, Math.PI * 0.52, -0.38, v(0, 0, 0));
+  if (style === 'shaggy' || style === 'long') dome(g, mat, r * (top ? 1.1 : 1.02), Math.PI * 0.62, -0.5, v(0, -r * 0.02, -r * 0.02), [1, 1.05, 1]);
+  if (style === 'curly') for (let i = 0; i < 11; i++) {
+    const a = i * 2.4, up = 0.35 + 0.55 * ((i * 7) % 11) / 11;
+    if (top || up < 0.6) ball(g, mat, r * 0.32, v(Math.cos(a) * r * Math.sqrt(1 - up * up), r * up, Math.sin(a) * r * Math.sqrt(1 - up * up) - r * 0.15));
+  }
+  if (style === 'afro') ball(g, mat, r * 1.32, v(0, r * 0.3, -r * 0.15));
+  if (style === 'mullet') ball(g, mat, r * 0.5, v(0, -r * 0.75, -r * 0.72), [1.3, 1.6, 0.6]);
+  if (style === 'long') ball(g, mat, r * 0.6, v(0, -r * 0.95, -r * 0.7), [1.6, 2.1, 0.7]);
+  if (style === 'ponytail') { ball(g, mat, r * 0.2, v(0, 0, -r * 1.05)); ball(g, mat, r * 0.18, v(0, -r * 0.45, -r * 1.12), [1, 2.4, 1]); }
+  if (style === 'bun') ball(g, mat, r * 0.3, v(0, r * 0.75, -r * 0.75));
+}
+function beard(g, style, mat, stubble, r) {
+  const jaw = (mat, R, from) => mesh(g, new THREE.SphereGeometry(R, 14, 7, Math.PI / 2 - 1.25, 2.5, from * Math.PI, (1 - from) * Math.PI * 0.92), mat);
+  const lip = () => box(g, mat, r * 0.75, r * 0.13, r * 0.16, v(0, -r * 0.33, r * 0.95));
+  if (style === 'stubble') jaw(stubble, r * 1.01, 0.56);
+  if (style === 'moustache') lip();
+  if (style === 'goatee') { lip(); ball(g, mat, r * 0.28, v(0, -r * 0.82, r * 0.55), [1, 1.2, 0.9]); }
+  if (style === 'chops') { lip(); for (const s of [-1, 1]) ball(g, mat, r * 0.3, v(s * r * 0.82, -r * 0.35, r * 0.3), [0.5, 1.4, 1]); }
+  if (style === 'full' || style === 'big') { jaw(mat, r * 1.06, 0.55); lip(); ball(g, mat, r * 0.42, v(0, -r * 0.78, r * 0.5)); }
+  if (style === 'big') ball(g, mat, r * 0.55, v(0, -r * 1.25, r * 0.55), [1.2, 1.5, 0.9]);
+}
+
+// Dress a rider on the bike. L is the bike's layout for this rider's size k; who is { kit, look }. Returns the body
+// (a group that moves as one), the limbs (bones of pieces, re-aimed by poseBike), where a helmet lamp goes, and the
+// clothes' materials (for tint()).
+export function dressRider(bike, L, who, pedal, k) {
+  const look = { ...START_LOOK, ...who?.look }, on = wearing({ ...START, ...who?.kit }, pedal);
+  const item = slot => on[slot] && on[slot] !== 'none' ? CLOTH[on[slot]] : null;
+  const top = item('top'), bottoms = item('bottoms'), socks = item('socks'), shoes = item('shoes');
+  const dyed = [], skin = new THREE.MeshLambertMaterial({ color: SKIN[look.skin] ?? SKIN[2] });
+  const hairCol = HAIR_COLOR[look.hairColor] ?? HAIR_COLOR.brown, hairMat = new THREE.MeshLambertMaterial({ color: hairCol });
+  const stubble = new THREE.MeshLambertMaterial({ color: new THREE.Color(SKIN[look.skin] ?? SKIN[2]).lerp(new THREE.Color(hairCol), 0.5) });
+  const cloth = (it, trim) => { const m = clothMaterial(it, trim); dyed.push(m); return m; };
+  const topM = cloth(top), topTrim = cloth(top, true), botM = cloth(bottoms), botTrim = cloth(bottoms, true);
+  const V = p => v(p[0], p[1], p[2]);
+  const hip = V(L.hip), neck = V(L.shoulder).setX(0), spine = neck.clone().sub(hip).normalize(), back = v(0, spine.z, -spine.y);
+  const body = new THREE.Group();
+  bike.add(body);
+
+  // Torso and hips.
+  const R = 0.125 * k, chestTop = neck.clone().addScaledVector(spine, 0.02);
+  const chest = stick(body, topM, R, hip.clone().addScaledVector(spine, 0.05), chestTop);
+  if (top.pattern) chest.material.map = chest.material.map;   // prints wrap round the chest
+  ball(body, top.kind === 'tank' ? skin : topM, R, chestTop, top.kind === 'tank' ? [1.15, 0.7, 0.9] : [1.35, 0.8, 1]);   // shoulders
+  if (top.kind === 'tank') ball(body, topM, R * 0.98, chestTop.clone().addScaledVector(spine, -0.02), [1.05, 0.75, 0.95]);
+  ball(body, botM, 0.13 * k, hip.clone().addScaledVector(spine, 0.04), [1.15, 0.9, 1]);
+  const front = (along, out) => hip.clone().addScaledVector(spine, along).addScaledVector(back, -out);
+  const collar = (m, r = 0.055) => mesh(body, new THREE.TorusGeometry(r * k, 0.014 * k, 6, 16), m, neck.clone().addScaledVector(spine, 0.06)).quaternion.setFromUnitVectors(v(0, 0, 1), spine);
+  if (top.kind === 'pocket') box(body, topTrim, 0.07 * k, 0.08 * k, 0.012, front(0.36 * k, R)).position.x = 0.055 * k;
+  if (top.kind === 'graphic') box(body, topTrim, 0.13 * k, 0.1 * k, 0.012, front(0.3 * k, R)).quaternion.setFromUnitVectors(UP, spine);
+  if (top.kind === 'ringer' || top.kind === 'jersey' || top.kind === 'fleece') collar(topTrim, top.kind === 'ringer' ? 0.055 : 0.06);
+  if (top.kind === 'fleece') box(body, topTrim, 0.05 * k, 0.12 * k, 0.012, front(0.39 * k, R)).quaternion.setFromUnitVectors(UP, spine);   // the snap placket
+  if (top.kind === 'shell') { collar(topM, 0.07); stick(body, topTrim, 0.006, front(0.06, R + 0.003), front(0.43 * k, R + 0.003)); }
+  if (top.kind === 'shirt') for (const s of [-1, 1]) box(body, topM, 0.06 * k, 0.012, 0.05 * k, neck.clone().addScaledVector(spine, 0.04).add(v(s * 0.04 * k, 0, 0.05 * k))).rotation.z = s * 0.5;
+  if (bottoms.kind === 'gshorts') mesh(body, new THREE.TorusGeometry(0.135 * k, 0.012 * k, 6, 20), botTrim, hip.clone().addScaledVector(spine, 0.1)).quaternion.setFromUnitVectors(v(0, 0, 1), spine);
+
+  // Head, neck, face, hair and beard, then the hat and glasses.
+  const headR = 0.105 * (0.6 + 0.4 * k), head = neck.clone().addScaledVector(spine, 0.19 * k).add(v(0, 0.04 * k, 0.02 * k));
+  const neckM = stick(body, skin, 0.045 * k, neck.clone().addScaledVector(spine, 0.04), head), headM = ball(body, skin, headR, head);
+  const face = new THREE.Group();
+  face.position.copy(head);
+  body.add(face);
+  const eyeM = new THREE.MeshLambertMaterial({ color: 0x1c1c1e }), hatItem = item('head'), glass = item('eyes');
+  if (!glass) for (const s of [-1, 1]) ball(face, eyeM, headR * 0.12, v(s * headR * 0.38, headR * 0.15, headR * 0.93));
+  hair(face, look.hair, hairMat, headR, !!hatItem && look.hair !== 'afro');
+  beard(face, look.beard, hairMat, stubble, headR);
+  if (hatItem) { const h = hat(hatItem, headR, cloth(hatItem), cloth(hatItem, true)); if (look.hair === 'afro' && hatItem.kind !== 'bandana') h.position.y = headR * 0.4; face.add(h); }
+  if (glass) face.add(glasses(glass, headR, cloth(glass), cloth(glass, true)));
+
+  // In first person (main.js) the head, neck, hair, hat and glasses are hidden, and the eye is a helmet camera 35 cm over
+  // the head and 20 cm back: high enough to see the bars, hands and levers over the shoulders.
+  const hide = [neckM, headM, face], sleeves = [];
+  const eye = new THREE.Object3D();
+  eye.position.copy(head).add(v(0, 0.35 * k, -0.2 * k));
+  body.add(eye);
+
+  // Carried things.
+  const carry = item('carry');
+  if (carry?.kind === 'hippack') {
+    box(body, cloth(carry), 0.22 * k, 0.1 * k, 0.08 * k, hip.clone().addScaledVector(spine, 0.06).addScaledVector(back, 0.15 * k)).quaternion.setFromUnitVectors(UP, spine);
+    mesh(body, new THREE.TorusGeometry(0.142 * k, 0.01 * k, 5, 20), cloth(carry, true), hip.clone().addScaledVector(spine, 0.06)).quaternion.setFromUnitVectors(v(0, 0, 1), spine);
+  }
+  if (carry?.kind === 'daypack') {
+    box(body, cloth(carry), 0.26 * k, 0.34 * k, 0.12 * k, hip.clone().addScaledVector(spine, 0.27 * k).addScaledVector(back, R + 0.03 * k)).quaternion.setFromUnitVectors(UP, spine);
+    for (const s of [-1, 1]) stick(body, cloth(carry, true), 0.012 * k, chestTop.clone().add(v(s * 0.08 * k, 0, 0)).addScaledVector(back, -R * 0.9), hip.clone().addScaledVector(spine, 0.2).add(v(s * 0.1 * k, 0, 0)).addScaledVector(back, -R * 0.95));
+  }
+  if (carry?.kind === 'musette') {
+    stick(body, cloth(carry, true), 0.01 * k, chestTop.clone().add(v(0.1 * k, 0.02, 0)), hip.clone().add(v(-0.15 * k, 0.04, 0)).addScaledVector(back, -0.02));
+    box(body, cloth(carry), 0.05 * k, 0.2 * k, 0.22 * k, hip.clone().add(v(-0.16 * k, -0.06, 0.05)));
+  }
+  if (carry?.kind === 'neckerchief') {
+    const n = neck.clone().addScaledVector(spine, 0.05);
+    mesh(body, new THREE.TorusGeometry(0.05 * k, 0.018 * k, 6, 14), cloth(carry), n).quaternion.setFromUnitVectors(v(0, 0, 1), spine);
+    mesh(body, new THREE.ConeGeometry(0.05 * k, 0.09 * k, 4), cloth(carry), n.clone().addScaledVector(back, -0.06 * k).addScaledVector(spine, -0.05 * k)).rotation.x = Math.PI;
+  }
+
+  // Limbs: pieces along each bone, from its start (0) to its end (1). The bike moves them; they hang off the bike.
+  const piece = (list, m, r, t0, t1) => { const s = stick(bike, m, r, v(0, 0, 0), v(0, 1, 0)); s.userData.t = [t0, t1]; list.push(s); };
+  const len = bottoms.len ?? 0.6, sleeve = top.sleeve ?? 0.3, hands = item('hands'), wrist = item('wrist');
+  const handMat = hands ? cloth(hands) : skin, socksMat = socks ? cloth(socks) : null, socksTrim = socks ? cloth(socks, true) : null;
+  const wide = bottoms.kind === 'baggies' || bottoms.kind === 'cargo' ? 1.15 : bottoms.kind === 'lycra' ? 0.97 : 1.05;
+  const limbs = [-1, 1].map(s => {
+    const L = { thigh: [], shin: [], arm: [] };
+    // Thigh: the shorts to their hem (a frayed or turned-up hem in the trim colour), then bare leg.
+    piece(L.thigh, botM, 0.068 * k * wide, 0, Math.min(1, len));
+    if (len < 1 && bottoms.trim && bottoms.kind !== 'gshorts') piece(L.thigh, botTrim, 0.07 * k * wide, len - 0.05, len);
+    if (len < 1) piece(L.thigh, skin, 0.058 * k, len - 0.02, 1);
+    // Shin: trousers (the drive side rolled up to mid-shin), the sock from the shoe up, bare leg between.
+    const rolled = bottoms.roll && s < 0, legTo = len > 1 ? (rolled ? 0.5 : 1) : 0;
+    if (legTo) piece(L.shin, botM, 0.06 * k * wide, 0, legTo);
+    if (rolled) piece(L.shin, botTrim, 0.066 * k, 0.43, 0.53);
+    const sockFrom = !socks ? 1 : socks.kind === 'tube' ? 0.35 : 0.68;
+    if (legTo < 1 && sockFrom > legTo) piece(L.shin, skin, 0.045 * k, legTo, sockFrom);
+    if (socks && legTo < 1) {
+      piece(L.shin, socksMat, 0.048 * k, Math.max(legTo, sockFrom), 1);
+      if (socks.trim && sockFrom >= legTo) for (const t of socks.kind === 'tube' ? [0.39, 0.46] : [0.72]) piece(L.shin, socksTrim, 0.05 * k, t, t + 0.035);
+    }
+    // Arm: the sleeve (with its cuff), bare arm, a watch or band on the wrist, a glove's cuff.
+    if (sleeve > 0) piece(L.arm, topM, 0.046 * k, 0, sleeve);
+    if (sleeve > 0 && sleeve < 0.9 && top.kind === 'ringer') piece(L.arm, topTrim, 0.048 * k, sleeve - 0.05, sleeve);
+    if (sleeve > 0.9 && top.trim && top.kind !== 'shell') piece(L.arm, topTrim, 0.047 * k, sleeve - 0.04, sleeve);
+    if (sleeve < 1) piece(L.arm, skin, 0.038 * k, Math.max(0, sleeve - 0.02), 1);
+    if (wrist && (wrist.kind === 'watch' ? s > 0 : s < 0)) piece(L.arm, cloth(wrist), 0.043 * k, 0.86, 0.9);
+    if (hands) piece(L.arm, handMat, 0.044 * k, 0.9, 0.98);
+    L.knee = ball(bike, len >= 1 ? botM : skin, 0.05 * k, v(0, 0, 0));
+    L.hand = ball(bike, handMat, 0.045 * k, v(0, 0, 0));
+    // Two fingers on the brake lever (bikeMesh pulls them in) and a thumb on the shifter (it flicks with each shift), in a
+    // group that sits on the grip and turns with the bars. Fingerless gloves leave the fingers bare.
+    const digits = hands?.kind === 'fingerless' ? skin : handMat;
+    L.grip = new THREE.Group(); L.fingers = new THREE.Group(); L.thumb = new THREE.Group();
+    bike.add(L.grip);
+    L.grip.add(L.fingers, L.thumb);
+    L.fingers.position.set(-s * 0.03 * k, 0.03 * k, 0.01 * k);
+    mesh(L.fingers, new THREE.BoxGeometry(0.04 * k, 0.02 * k, 0.075 * k).translate(0, 0, 0.0375 * k), digits);
+    L.thumb.position.set(-s * 0.045 * k, -0.005 * k, 0);
+    mesh(L.thumb, new THREE.BoxGeometry(0.018 * k, 0.018 * k, 0.05 * k).translate(0, 0, 0.025 * k), digits);
+    L.shoe = shoe(shoes, k, cloth(shoes), cloth(shoes, true), skin);
+    L.shoe.position.y = -0.03;
+    bike.add(L.shoe);
+    return L;
+  });
+  return { body, limbs, dyed, hide, sleeves, eye, lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
+}
+
+// Put a bone's pieces between a and b.
+export function bone(list, a, b) {
+  for (const m of list) {
+    const [t0, t1] = m.userData.t, p = a.clone().lerp(b, t0), q = a.clone().lerp(b, t1), d = q.clone().sub(p);
+    m.position.copy(p).addScaledVector(d, 0.5);
+    m.scale.y = Math.max(1e-4, d.length());
+    if (d.lengthSq() > 1e-12) m.quaternion.setFromUnitVectors(UP, d.normalize());
+  }
+}
+
+// Mud and rain on the clothes: dirt (0 to 1) browns them, wet (0 to 1) darkens them.
+export function tint(dyed, dirt, wet) {
+  for (const m of dyed) m.color.copy(m.userData.clean).lerp(MUD, Math.min(1, dirt) * 0.5).multiplyScalar(1 - 0.25 * wet);
+}

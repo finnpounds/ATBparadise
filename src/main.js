@@ -3,6 +3,11 @@ import * as world from './world.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
+import { tint } from './riderMesh.js';
+import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR } from './apparel.js';
+// A rider's clothes and looks as the colours a person standing about is drawn in (itemMesh.js buildPerson).
+const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOTH[kit.top]?.color ?? 0xd9603b, CLOTH[kit.bottoms]?.color ?? 0x2d3a4f,
+  SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
 import { createMinimap } from './minimap.js';
 import { createBigMap } from './bigmap.js';
@@ -16,6 +21,7 @@ import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
+import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS } from './economy.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
@@ -633,7 +639,7 @@ function workHere(job) {
 // Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
 const crates = world.STASHES.map((s, i) => {
   if (state.found.includes(i)) return null;
-  const item = buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
+  const item = s.cloth ? buildItem('cloth', CLOTH[s.cloth]) : buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
   item.position.set(s.x, world.height(s.x, s.z), s.z);
   item.rotation.y = i * 2.4;
   scene.add(item);
@@ -945,7 +951,8 @@ function tuneNow() {
 }
 world.WORKSHOPS.forEach((w, i) => { if (!w.hidden && !state.known.includes(i)) state.known.push(i); });   // shops that are on the map from the start
 const bike = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneNow());
-let bikeMesh = buildBike(state.build);
+const who = () => ({ kit: state.kit, look: state.look });   // the rider's clothes and looks (apparel.js)
+let bikeMesh = buildBike(state.build, { who: who() });
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick);
@@ -975,8 +982,9 @@ window.sound = sound;
 function refit() {
   scene.remove(bikeMesh);
   disposeBike(bikeMesh);
-  bikeMesh = buildBike(state.build);
+  bikeMesh = buildBike(state.build, { who: who() });
   scene.add(bikeMesh);
+  if (ragdoll) { scene.remove(ragdoll); ragdoll.traverse(o => o.geometry?.dispose()); ragdoll = null; }   // dressed again when next needed
   bike.tune = tuneNow();
   bike.ring = Math.min(bike.ring, bike.tune.rings.length - 1);
   bike.cog = Math.min(bike.cog, bike.tune.cogs.length - 1);
@@ -998,7 +1006,7 @@ state.journal.unshift(ride);
 function setRider(on) {
   scene.remove(bikeMesh);
   disposeBike(bikeMesh);
-  bikeMesh = buildBike(state.build, { rider: on });
+  bikeMesh = buildBike(state.build, { rider: on, who: who() });
   scene.add(bikeMesh);
   poseBike(bikeMesh, bike, false, 0.02);
 }
@@ -1063,11 +1071,11 @@ function drawRiders(dt) {
     if (far > 200) return;
     let d = riderMeshes[i];
     if (!d) {
-      const g = new THREE.Group(), ride = buildBike(PRESETS[r.rig], { rider: !down, look: r.look });
+      const g = new THREE.Group(), ride = buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1) });   // dressed from the same racks as you (apparel.js)
       g.add(ride);
       let me = null;
       if (down) {
-        me = buildPerson(r.look);
+        me = buildPerson(personLook(someone(i + 1)));   // standing by the broken bike in the same clothes
         g.add(me);
         ride.rotation.order = 'YXZ';
       }
@@ -1534,7 +1542,7 @@ let crash = null, crashThud = 0, ragdoll = null;   // a crash under way (ragdoll
 function riderShows(on) {
   const u = bikeMesh.userData;
   if (u.body) u.body.visible = on;
-  for (const l of u.limbs || []) for (const m of Object.values(l)) m.visible = on;
+  for (const l of u.limbs || []) for (const m of Object.values(l).flat()) m.visible = on;
 }
 // Back on the bike where it lies, stopped and upright. (Also when the crash is cut short by going back to a path.)
 function endCrash(getBack) {
@@ -1566,7 +1574,7 @@ function crashFrame(dt, pad) {
   bikeMesh.position.set(...f.origin);
   bikeMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.x), new THREE.Vector3(...f.y), new THREE.Vector3(...f.z)));
   riderShows(false);
-  if (!ragdoll) { ragdoll = buildRagdoll(); scene.add(ragdoll); }
+  if (!ragdoll) { ragdoll = buildRagdoll(who()); scene.add(ragdoll); }
   ragdoll.visible = true;
   poseRagdoll(ragdoll, n => joint(crash, n));
   const [px, py, pz] = joint(crash, 'pelvis'), cx = Math.sin(camYaw), cz = Math.cos(camYaw);
@@ -1680,6 +1688,7 @@ renderer.setAnimationLoop(now => {
   if (now > toastUntil) toastEl.classList.remove('show');
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
   padSeen = !!pad;
+  stockUp(state);                                     // unlimited inventory: nothing carried runs out
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen()) sound.quiet();   // a paused world makes no noise
   if (settings.isOpen()) return settings.frame(pad);
   if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
@@ -1819,6 +1828,7 @@ renderer.setAnimationLoop(now => {
 
   // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
   // coffee runs down.
+  soil(state, Math.hypot(bike.vx, bike.vz) * dt, bike.surface, state.weather.wet, state.weather.raining);
   const metres = Math.hypot(bike.vx, bike.vz) * dt;
   if (state.trouble && !breakdownsOn(state)) { state.trouble = null; bike.tune = tuneNow(); }   // turned off in settings, or free build: it's fixed
   wear(state, metres, { braking: Math.max(input.brake, input.front, input.rear), skidding: bike.skid, surface: bike.surface });
@@ -1896,7 +1906,12 @@ renderer.setAnimationLoop(now => {
     scene.remove(crates[i], hovers[i]);
     const bonus = world.RARITY[tier].caps, paid = bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '';
     state.caps += bonus;
-    if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
+    if (s.cloth) {                        // clothes: into the closet, or caps if you have them already
+      const c = CLOTH[s.cloth], had = state.closet.includes(c.id);
+      if (had) state.caps += 2; else state.closet.push(c.id);
+      found(`${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · press I, then Kit, to wear it'}${paid}`);
+    }
+    else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
     else if (s.gear === 'rod') {          // a rod left by the water, with a few flies in its tube
       const fs = state.fishing ??= freshFishing(), g = RODS[s.id], had = fs.rods.includes(s.id);
       if (!had) { fs.rods.push(s.id); fs.rod = s.id; }
@@ -2096,6 +2111,7 @@ renderer.setAnimationLoop(now => {
   firstFrame = false;
 
   shower += (rainHeavy(state.weather) - shower) * Math.min(1, dt / 8);
+  tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : shower);   // mud and rain on the clothes
   rain.visible = shower > 0.02 && !year.snowing;
   snowfall.visible = shower > 0.02 && year.snowing;
   if (snowfall.visible) {                    // flakes drift down at a metre a second, swaying, and go round again

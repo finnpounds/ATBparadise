@@ -2,6 +2,7 @@
 // each workshop, and the repair stand beside them. All low-poly, built from a few primitives.
 // Every group's origin is on the ground; +z is its front.
 import * as THREE from 'three';
+import { hat, glasses, shoe, clothMaterial } from './riderMesh.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
@@ -265,6 +266,47 @@ const MAKE = {
     w.position.set(0, 0.2, 0.1);
     g.add(w);
     add(g, new THREE.DodecahedronGeometry(0.2), 0x8d8f8a, [0, 0.12, -0.2]);
+  },
+  // Clothes (apparel.js), dropped on the ground: a shirt or shorts folded flat, shoes in a pair, a hat, glasses, the rest
+  // as they'd sit. Also the Kit tab's pictures.
+  cloth(g, c) {
+    const m = clothMaterial(c), t = clothMaterial(c, true), put = (geo, mat, at, turn = [0, 0, 0]) => {
+      const o = new THREE.Mesh(geo, mat); o.position.set(...at); o.rotation.set(...turn); o.castShadow = true; g.add(o); return o; };
+    if (c.slot === 'top') {
+      put(new THREE.BoxGeometry(0.3, 0.03, 0.36), m, [0, 0.015, 0]);
+      const arm = c.sleeve > 0.6 ? 0.28 : c.sleeve > 0 ? 0.14 : 0;
+      if (arm) for (const s of [-1, 1]) put(new THREE.BoxGeometry(arm, 0.025, 0.1), m, [s * (0.14 + arm / 2 * Math.cos(0.45)), 0.014, 0.12 - arm / 2 * Math.sin(0.45)], [0, s * 0.45, 0]);   // sleeves out and a little down, as a shirt lies
+      put(new THREE.TorusGeometry(0.05, 0.012, 6, 14), c.trim && c.kind !== 'pocket' ? t : m, [0, 0.03, 0.16], [Math.PI / 2, 0, 0]);
+      if (c.kind === 'graphic') put(new THREE.BoxGeometry(0.12, 0.004, 0.1), t, [0, 0.032, 0.02]);
+      if (c.kind === 'pocket') put(new THREE.BoxGeometry(0.06, 0.004, 0.07), t, [0.06, 0.032, 0.07]);
+    } else if (c.slot === 'bottoms') {
+      const leg = Math.min(2, c.len ?? 0.6) * 0.2 + 0.06;
+      put(new THREE.BoxGeometry(0.32, 0.035, 0.1), m, [0, 0.018, 0.12]);
+      for (const s of [-1, 1]) {
+        put(new THREE.BoxGeometry(0.15, 0.03, leg), m, [s * 0.085, 0.016, 0.07 - leg / 2], [0, s * 0.12, 0]);
+        if (c.trim) put(new THREE.BoxGeometry(0.15, 0.032, 0.02), t, [s * (0.085 + leg * 0.12), 0.017, 0.07 - leg], [0, s * 0.12, 0]);
+      }
+    } else if (c.slot === 'shoes' || c.slot === 'cleats') {
+      for (const s of [-1, 1]) { const o = shoe(c, 1, m, t); o.position.set(s * 0.065, 0, s * 0.03); o.rotation.y = s * 0.15; g.add(o); }
+    } else if (c.slot === 'head') {
+      const h = hat(c, 0.105, m, t); h.position.y = 0.04; g.add(h);
+    } else if (c.slot === 'eyes') {
+      const e = glasses(c, 0.105, m, t); e.position.set(0, 0.01, -0.1); e.rotation.x = -0.3; g.add(e);
+    } else if (c.slot === 'socks') {
+      for (const s of [-1, 1]) { put(new THREE.BoxGeometry(0.07, 0.02, c.kind === 'tube' ? 0.3 : 0.2), m, [s * 0.045, 0.01, 0]); if (c.trim) put(new THREE.BoxGeometry(0.072, 0.022, 0.02), t, [s * 0.045, 0.011, -0.1]); }
+    } else if (c.slot === 'hands') {
+      for (const s of [-1, 1]) { put(new THREE.BoxGeometry(0.09, 0.025, 0.12), m, [s * 0.06, 0.013, 0]); put(new THREE.BoxGeometry(0.025, 0.022, 0.06), m, [s * 0.11, 0.012, 0.03], [0, -s * 0.5, 0]); }
+    } else if (c.slot === 'wrist') {
+      put(new THREE.TorusGeometry(0.035, 0.008, 6, 16), c.kind === 'band' ? t : m, [0, 0.008, 0], [Math.PI / 2, 0, 0]);
+      put(new THREE.TorusGeometry(0.035, 0.006, 6, 16), m, [0, 0.012, 0], [Math.PI / 2, 0, 0.3]);
+      if (c.kind === 'watch') put(new THREE.BoxGeometry(0.035, 0.012, 0.04), new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), [0, 0.02, 0.035]);
+    } else if (c.kind === 'neckerchief') {
+      put(new THREE.ConeGeometry(0.16, 0.01, 3), m, [0, 0.005, 0], [0, 0.4, 0]);
+    } else {
+      const big = c.kind === 'daypack';
+      put(new THREE.BoxGeometry(big ? 0.3 : 0.24, big ? 0.36 : 0.1, big ? 0.13 : 0.08), m, [0, big ? 0.18 : 0.05, 0], [big ? -0.25 : 0, 0, 0]);
+      put(new THREE.TorusGeometry(big ? 0.12 : 0.16, 0.01, 5, 18), t, [0, 0.008, big ? 0.16 : 0], [Math.PI / 2, 0, 0]);
+    }
   },
   // Parts drawn by partMesh.js, laid down on the stump.
   ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'kickstand']
