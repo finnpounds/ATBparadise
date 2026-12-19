@@ -76,6 +76,12 @@ const fresh = () => ({
   alleycat: null,  // { won, rode, best (s), spare (s) }
   weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
   wind: null,      // the breeze over the map (wind.js): where it is from, how hard, where it is heading; made on first ride
+  toolkit: { roll: false, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0 },   // the tool roll and what it is used up on (breakdowns.js)
+  trouble: null,   // a breakdown on your bike: { kind: flat | chain | loose | spoke, where: rear | front, burp } (breakdowns.js)
+  troubleAt: 0,    // the odometer at the last breakdown: never two within a few km
+  tubeless: null,  // the wheels set up tubeless: { tyres, rims, kind: ready | ghetto, sealant: metres left }
+  helped: 0,       // riders helped by the trail
+  fixed: 0,        // your own breakdowns fixed by the trail
   papers: {},      // each frame's papers, by id: { seed, how it came to you, date } (provenance.js makes its serial and history)
   wall: [],        // the photo wall in your garage, oldest first: { id, build, name, caption, date, at (odometer) }
 });
