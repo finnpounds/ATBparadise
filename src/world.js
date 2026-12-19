@@ -594,6 +594,9 @@ export const DEADFALL = [], DEADFALL_R = 0.24, DEADFALL_TALL = 0.62;   // filled
 // (rockUnder). Anything else under half a metre stops only the tyres, so the bike can weave past with the pedals and
 // bars over it; taller things need the bike's whole width.
 export const ROLLABLE = 0.28;
+// Up to CLIMBABLE a rock can be ridden up onto with the front wheel lifted (or, to 36 cm, hit hard enough to bounce up it);
+// the bike is let through it only while it is climbing (physics.js, b.climb).
+export const CLIMBABLE = 0.5;
 const rideBuckets = new Map(), bumps = new Map();
 for (const s of [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...ROCKS.filter(r => r[3] > ROLLABLE),
   ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]]),
@@ -602,7 +605,7 @@ for (const s of [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinit
   if (!rideBuckets.has(k)) rideBuckets.set(k, []);
   rideBuckets.get(k).push(s);
 }
-for (const r of ROCKS) if (r[3] <= ROLLABLE) {
+for (const r of ROCKS) if (r[3] <= CLIMBABLE) {
   const k = bucket(r[0], r[1]);
   if (!bumps.has(k)) bumps.set(k, []);
   bumps.get(k).push(r);
@@ -614,18 +617,19 @@ for (const r of ROOTS) {
   roots.get(k).push(r);
 }
 const TYRE = 0.22;
-export function bikeBlocked(x, z, up = 0, y) {
+export function bikeBlocked(x, z, up = 0, y, climbing = false) {
   const fallen = deadfallHit(x, z, up);
   if (fallen) return fallen;
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     for (const [sx, sz, radius, tall] of rideBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
+      if (climbing && tall <= CLIMBABLE) continue;      // up on it, front wheel first
       const dx = x - sx, dz = z - sz, r = radius + (tall < 0.5 ? TYRE : BIKE), d = Math.hypot(dx, dz);
       if (d < r && d > 0 && tall > up) return [dx / d, dz / d, r - d];
     }
   }
   return blocked(x, z, Infinity, y);                   // buildings, bridge walls and the side of a skinny
 }
-// A small rock under the wheels: [its height, how far it lifts the bike here]. The wheel (0.33 m) rounds its
+// A rock under the wheels (one small enough to roll, or to climb): [its height, how far it lifts the bike here]. The wheel (0.33 m) rounds its
 // shape off, so the bike rises onto it over a hand's breadth before the rock itself.
 const under = [0, 0];
 export function rockUnder(x, z) {

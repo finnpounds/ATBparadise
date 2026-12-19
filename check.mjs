@@ -177,6 +177,24 @@ const { ROCKS, LOGS } = world;
   const [, seated] = over(0.18, 15), [, timed] = over(0.18, 15, {}, 9.1), [, standing] = over(0.18, 15, { stand: 1 }), [crawl] = over(0.22, 5, {}, -1, 9.2), [crawlLight] = over(0.22, 5, {}, 9.3, 9.2), [, none] = over(0, 15), [big] = over(0.4, 15);
   console.log(`  ${small} rocks low enough to roll over (up to ${Math.round(ROLLABLE * 100)} cm); an 18 cm rock at 15 km/h (coasting, no rock: ${none.toFixed(1)} km/h): seated leaves ${seated.toFixed(1)} km/h, standing ${standing.toFixed(1)}, front lifted on time ${timed.toFixed(1)}; a 22 cm rock at walking pace ${crawl ? 'rolls over' : 'stops the front wheel'}, ${crawlLight ? 'unless the front is lifted' : 'even lifted'}; a 40 cm one ${big ? 'is ridden over' : 'stops the bike'}`);
   expect(small > 30 && seated < standing && standing < timed && timed < 15 && !crawl && crawlLight && !big, 'small rocks should roll over (cheaper unweighted), and big ones block');
+  // Big rocks (28-50 cm): ride up them front wheel first (Finn, 2026-12-19: "monster truck up over rocks"), pedalling at 15 km/h
+  // towards one 10 m ahead; the front lifted with a manual from 7 m, and stand pressed (or a hop) as the back wheel meets it.
+  {
+    const { CLIMBABLE } = world;
+    const climb = (h, speed, inp) => {
+      const reach = 0.55, w = { ...flat('dirt'), ROLLABLE, rockUnder: (x, z) => { const d = Math.hypot(x, z - 10); return d < reach ? [h, h * 1.2 * (1 - (d / reach) ** 2)] : [0, 0]; },
+        bikeBlocked: (x, z, up, y, climbing) => !(climbing && h <= CLIMBABLE) && Math.hypot(x, z - 10) < 0.52 && up < h ? [0, -1, 0.1] : null };
+      const b = createBike(0, 0, 0, w); b.vz = speed / 3.6;
+      for (let t = 0; t < 5 && b.z < 12; t += DT) stepBike(b, { pedal: 0, brake: 0, steer: 0, ...inp(b, t) }, DT, w);
+      return [b.z > 10.6, kmh(b), b.looped];
+    };
+    const manual = (b, rear = {}) => ({ pedal: b.z < 7 ? 1 : 0, lean: b.z > 7 && b.z < 9.6 ? 1 : 0, ...(b.z > 9.9 && b.z < 10.5 ? rear : {}) });
+    const [stuffed] = climb(0.4, 15, () => ({ pedal: 1 })), [bounced, bounceV] = climb(0.32, 15, () => ({ pedal: 1 }));
+    const [, seatedV] = climb(0.45, 10, b => manual(b)), [up45, standV] = climb(0.45, 10, b => manual(b, { stand: 1 }));
+    const [fromStill] = climb(0.45, 6, (b, t) => t < 2 ? {} : t < 2.6 ? { pedal: 1, lean: 1 } : { pedal: 1 });
+    console.log(`  big rocks: a 40 cm one ridden into pedalling ${stuffed ? 'is ridden over' : 'stops the front wheel'}; a 32 cm one hit square at 15 km/h ${bounced ? `bounces up it (${bounceV.toFixed(0)} km/h after)` : 'stops it'}; 45 cm with the front up in a manual at 10 km/h: over at ${seatedV.toFixed(0)} km/h seated, ${standV.toFixed(0)} with stand pressed as the back wheel meets it; from a standstill against it, a wheelie and pedalling ${fromStill ? 'gets up it' : 'does not'}`);
+    expect(!stuffed && bounced && up45 && standV > seatedV && fromStill, 'big rocks should need the front lifted, with the back wheel easier unweighted');
+  }
   // Roots: a cluster of four 8 cm roots across the way, 0.8 m apart, at 20 km/h.
   const rootsRun = (input, n = 4) => { const w = { ...flat('dirt'), rockUnder: (x, z) => { for (let k = 0; k < n; k++) { const d = Math.abs(z - 10 - k * 0.8); if (d < 0.19) return [0.08, 0.08 * (1 - (d / 0.19) ** 2)]; } return [0, 0]; } };
     const b = createBike(0, 0, 0, w); b.vz = 20 / 3.6; let hits = 0; for (let t = 0; t < 3 && b.z < 14; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, ...input }, DT, w); if (b.rockHit) { hits++; b.rockHit = 0; } } return [kmh(b), hits]; };
@@ -791,9 +809,9 @@ console.log('\nRiding moves on flat pavement:');
   console.log(`  skidding with the pedal held: stops in ${pedalled.toFixed(1)} m, cranks turned ${(still.crank - crank0).toFixed(2)} rad, pedalling ${still.pedalling}`);
   run(still, { pedal: 1, brake: 0, steer: 0, skid: 1 }, 5, w);        // ...and once stopped it stays put, it does not back up
   const xOnly = createBike(0, 0, 0, w);
-  run(xOnly, { pedal: 0, brake: 0, steer: 0, rear: 1 }, 2, w);        // rear brake alone at a standstill backs up, without counting as a skid
+  run(xOnly, { pedal: 0, brake: 0, steer: 0, rear: 1 }, 2, w);        // rear brake alone at a standstill holds it still, a foot down, and is not a skid
   expect(Math.abs(pedalled - seated) < 0.05 && still.crank === crank0 && !still.pedalling && Math.hypot(still.vx, still.vz) < 0.01 && !still.backing, 'pedalling while skidding should do nothing');
-  expect(xOnly.backing && !xOnly.skid, 'backing up with the rear brake should not be a skid');
+  expect(!xOnly.backing && !xOnly.skid && xOnly.foot && Math.hypot(xOnly.x, xOnly.z) < 0.01, 'the rear brake held at a standstill should hold the bike, a foot down, not skid or back up');
 
   const wh = createBike(0, 0, 0, w); run(wh, go(), 3, w);
   run(wh, go({ wheelie: 1 }), 0.5, w);
@@ -1406,6 +1424,33 @@ console.log('\nHandling:');
   run(sb, { pedal: 0, brake: 0, steer: 0 }, 0.6, sw, () => { pivotTrick ||= sb.trick; });
   console.log(`  stoppie from 15 km/h, front brake and weight forward: back wheel up ${(noseTop * 57.3).toFixed(0)}°; steering pivots it ${(Math.abs(sb.heading - h0) * 57.3).toFixed(0)}° round the front wheel (${pivotTrick || 'no trick'})`);
   expect(noseTop > 0.15 && Math.abs(sb.heading - h0) > 1.4 && pivotTrick === 'nose-pivot' && !sb.looped, 'a stoppie should lift the back wheel and pivot on the front');
+  // Stopped: a foot goes down and the bike stays put, whatever the brakes and the stick do (it used to back up and swing round
+  // its back wheel with R2 held); stand held instead is a track stand, kept up by moving the stick against the tip.
+  {
+    const [fb, fw] = at('road', 4);
+    run(fb, { pedal: 0, brake: 0, steer: 0, front: 0.6, rear: 0.6 }, 2, fw);
+    const x0 = fb.x, z0 = fb.z, footed = fb.foot;
+    run(fb, { pedal: 0, brake: 0, steer: 1, front: 0, rear: 1 }, 2, fw);
+    run(fb, { pedal: 0, brake: 0, steer: -1, front: 1, rear: 0 }, 2, fw);
+    const crept = Math.hypot(fb.x - x0, fb.z - z0);
+    run(fb, { pedal: 0, brake: 0, steer: 0, back: 1 }, 1.5, fw);
+    const backed = Math.hypot(fb.x - x0, fb.z - z0) - crept;
+    const stand = (gain, lag) => {
+      const [tb, tw] = at('road', 0); run(tb, { pedal: 0, brake: 0, steer: 0 }, 0.5, tw);
+      const seen = []; let held = 0, paid = '';
+      stepBike(tb, { pedal: 0, brake: 0, steer: 0, stand: 1 }, DT, tw);   // up off the planted foot
+      for (let t = 0; t < 20 && !tb.foot; t += DT, held = t) {
+        seen.push([tb.trackLean, tb.trackRate]); const [l, r] = seen[Math.max(0, seen.length - lag)];
+        stepBike(tb, { pedal: 0, brake: 0, steer: Math.max(-1, Math.min(1, -gain * (l + 0.25 * r))), stand: 1 }, DT, tw); paid ||= tb.trick;
+      }
+      return [held, paid];
+    };
+    const [alone] = stand(0, 1), [kept, paid] = stand(2.5, 12);
+    console.log(`  stopped: foot ${footed < 0 ? 'left' : 'right'} down; brakes and stick held 4 s moved it ${crept.toFixed(2)} m; stick back walks it back ${backed.toFixed(1)} m`);
+    console.log(`  track stand: left alone a foot comes down after ${alone.toFixed(1)} s; balanced with 0.2 s reactions it stays up ${kept.toFixed(0)} s (${paid || 'no trick'})`);
+    expect(footed && crept < 0.05 && backed > 1, 'stopped, a foot should go down and the bike stay put unless backed up with the stick');
+    expect(alone > 0.4 && alone < 2 && kept >= 19.9 && paid === 'Track stand!', 'a track stand should fall without balancing and hold with it');
+  }
   const [bb, bw] = at('road', 30); run(bb, { pedal: 0, brake: 1, steer: 0 }, 3, bw);
   expect(!bb.looped, 'an ordinary hard stop on the flat should not throw the rider over the bars');
   // Tabletop: off a 1.5 m ledge at 8 m/s, lay it over with stand and steer, then straighten it before landing (or don't).
