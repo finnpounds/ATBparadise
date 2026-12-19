@@ -432,11 +432,11 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     const m = mode, wall = (state.wall ?? []).filter(w => w.photo).map(w => w.photo);
     const g = padUsed ? ['✕', '◯', '△', '□', 'R1'] : ['Enter', 'Esc', 'H', 'S', 'Delete'];
     const keys = `<div class="keys"><b>${g[0]}</b> ${m.big ? 'back to all' : 'look closer'} · <b>${g[2]}</b> hang in the garage or take down · <b>${g[3]}</b> save to the computer · <b>${g[4]}</b> delete · <b>${g[1]}</b> close</div>`;
-    const here = m.list.filter(p => !p.map || p.map === mapId);
+    const here = m.list;                 // every map's: the rider carries one album (saves.js)
     m.shown = here;
     m.at = Math.max(0, Math.min(here.length - 1, m.at));
     const cur = here[m.at];
-    albumEl.innerHTML = `<h2>Photo album</h2><div style="opacity:.8">${here.length} picture${here.length === 1 ? '' : 's'} on this map · ${wall.length}/${WALL} on the garage wall · field guide ${guideCount()}`
+    albumEl.innerHTML = `<h2>Photo album</h2><div style="opacity:.8">${here.length} picture${here.length === 1 ? '' : 's'} · ${wall.length}/${WALL} on the garage wall · field guide ${guideCount()}`
       + ` · cameras: ${camerasOf(state).map(id => CAMERAS[id].name).join(', ')}</div>`
       + `<div class="grid">${here.map((p, i) => `<figure data-i="${i}" class="${i === m.at ? 'on' : ''}"><img src="${p.thumb}">${wall.includes(p.id) ? '<span class="pin">📌</span>' : ''}<figcaption>${p.caption}</figcaption></figure>`).join('') || '<p>No pictures yet. Press P (or L3) while riding for photo mode, or stop and get the camera out.</p>'}</div>`
       + (cur ? `<div><button data-a="hang">${wall.includes(cur.id) ? 'Take down from the garage' : 'Hang in the garage'}</button><button data-a="save">Save to the computer</button><button data-a="del">Delete</button><button data-a="close">Close</button></div>` : '<div><button data-a="close">Close</button></div>')
