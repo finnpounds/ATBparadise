@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -20,8 +20,8 @@ function setTube(mesh, a, b) {
   return mesh;
 }
 
-function tube(parent, mat, radius, a, b, sides = 12) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, sides), mat);
+function tube(parent, mat, radius, a, b, sides = 12, rb = radius) {     // rb: the radius at b, for a tapered tube
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rb, radius, 1, sides), mat);
   m.castShadow = true;
   parent.add(m);
   return setTube(m, a, b);
@@ -92,9 +92,12 @@ export function buildBike(build, { rider = true } = {}) {
   const lo = bb.y - 0.05, hi = headTop.y + 0.02;
   // The paint at a point: a fade runs from the frame's colour low down into the second colour up top, in six bands.
   const coat = p => scheme !== 'fade' ? paint : mat(base.clone().lerp(to, Math.round(Math.max(0, Math.min(1, (p.y - lo) / (hi - lo))) * 6) / 6 * 0.85).getHex());
-  const ptube = (r, a, b) => {
+  const ptube = (r, a, b, rb = r) => {
     const n = scheme === 'fade' ? Math.max(1, Math.ceil(a.distanceTo(b) / 0.06)) : 1;
-    for (let i = 0; i < n; i++) { const p = a.clone().lerp(b, i / n), q = a.clone().lerp(b, (i + 1) / n); tube(fr, coat(p.clone().lerp(q, 0.5)), r, p, q); }
+    for (let i = 0; i < n; i++) {
+      const p = a.clone().lerp(b, i / n), q = a.clone().lerp(b, (i + 1) / n);
+      tube(fr, coat(p.clone().lerp(q, 0.5)), r + (rb - r) * i / n, p, q, 12, r + (rb - r) * (i + 1) / n);
+    }
   };
   const ttEnd = headTop.clone().addScaledVector(steerer, 0.02), dtEnd = headBot.clone().addScaledVector(steerer, -0.02);
   ptube(0.016 * k, bb, seatTop);
@@ -109,8 +112,9 @@ export function buildBike(build, { rider = true } = {}) {
   const chainDir = s => bb.clone().add(v(s * 0.02, 0, 0)).sub(rear.clone().add(side(s))).normalize();
   for (const s of [-1, 1]) {
     const drop = rear.clone().add(side(s)), stayEnd = stayTop.clone().add(v(s * (f.triple ? 0.024 : 0.012), 0, 0));
-    ptube(0.01 * k, drop.clone().addScaledVector(chainDir(s), 0.03), bb.clone().add(v(s * 0.02, 0, 0)));
-    ptube(0.008 * k, drop.clone().addScaledVector(stayEnd.clone().sub(drop).normalize(), 0.03), stayEnd);
+    // Stays taper toward the dropouts, as drawn steel and alloy stays do.
+    ptube(0.0065 * k, drop.clone().addScaledVector(chainDir(s), 0.03), bb.clone().add(v(s * 0.02, 0, 0)), 0.011 * k);
+    ptube(0.0058 * k, drop.clone().addScaledVector(stayEnd.clone().sub(drop).normalize(), 0.03), stayEnd, 0.0085 * k);
     dropout(fr, coat(rear), drop, chainDir(s).setX(0).normalize(), stayEnd.clone().sub(drop).setX(0).normalize(), look.dropout, s < 0);
   }
   tube(fr, coat(bb), 0.006 * k, along(bb, rear, 0.17).add(side(-0.38)), along(bb, rear, 0.17).add(side(0.38)), 8);   // chainstay bridge
@@ -276,7 +280,9 @@ export function buildBike(build, { rider = true } = {}) {
 
   // Saddle and post.
   const top = V(L.saddle);
-  tube(part('saddle', bike), metal, 0.012, cluster, top.clone().add(v(0, -0.045, 0)));
+  const postTop = top.clone().add(v(0, -0.062, 0));
+  tube(part('saddle', bike), metal, 0.0136, cluster, postTop, 16);                   // a 27.2 mm post
+  fit('saddle', bike, seatpostHead(mat, postTop.clone().sub(cluster).normalize()), top);
   fit('saddle', bike, saddleMesh(saddle, mat), top);
 
   // Drivetrain: cranks and rings (turn with the pedals), cogs (turn with the wheel), derailleurs and
