@@ -14,7 +14,7 @@ import { picture, want, drawSome } from './thumbs.js';
 import { rideStats } from './tune.js';
 import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
-import { WORKSHOPS, STASHES, PLATES, PLATE_SET, rarity, RARITY } from './world.js';
+import { WORKSHOPS, STASHES, PLATES, PLATE_SET, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY } from './world.js';
 import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
@@ -170,6 +170,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       }).join('')
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
+      + li(`Litter picked up · ${(state.litter ?? []).length}/${LITTER.length}`, `Cans, bottles and wrappers just off the trails. A cap for every ${LITTER_EVERY}th, ${LITTER_SET} more for the lot`
+        + (state.empties ? ` · ${state.empties} empty can${state.empties > 1 ? 's' : ''} in the bag, to set up and shoot` : ''), (state.litter ?? []).length === LITTER.length)
       + head('Trail work')
       + Object.entries(tally(state)).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug' }[k]} · ${done}/${of}`,
         { deadfall: `Trees down across the trails. A ${TOOLS.saw.name} saws them out; ${JOBS.deadfall.pay} caps each`,

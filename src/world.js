@@ -958,6 +958,31 @@ export const PLATES = [];
   }
 }
 
+// ---- Litter (Finn, 2026-12-19: "pick up cans and stuff, and that gives you points"): crushed cans, bottles and
+// wrappers dropped just off the trails, 60 to a map, spread out (none within 40 m of another). Ride or walk over one
+// to pick it up (main.js): a cap for every fifth, LITTER_SET more for the lot, and a can goes in the bag as an empty
+// you can set up and shoot. Own dice, after everything else, so nothing before it moves. [{ x, z, kind, yaw }] ----
+export const LITTER_KINDS = { can: 'a crushed beer can', soda: 'a soda can', bottle: 'a glass bottle', gel: 'an energy gel wrapper', bar: 'a granola bar wrapper' };
+export const LITTER_EVERY = 5, LITTER_SET = 10;
+export const LITTER = [];
+{
+  let seed6 = 7300 + Object.keys(MAPS).indexOf(MAP_ID) * 59;
+  const dice = () => {
+    let t = seed6 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(p => p.pts.length >= 4), kinds = ['can', 'can', 'can', 'soda', 'bottle', 'gel', 'bar'];
+  for (let tries = 0; tries < 4000 && LITTER.length < 60; tries++) {
+    const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * (p.pts.length / 2 - 1));
+    const dx = p.pts[i + 2] - p.pts[i], dz = p.pts[i + 3] - p.pts[i + 1], len = Math.hypot(dx, dz) || 1, side = dice() < 0.5 ? 1 : -1, off = p.half + 0.2 + dice() * 0.9;
+    const x = p.pts[i] + dz / len * off * side, z = p.pts[i + 1] - dx / len * off * side;
+    if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || LITTER.some(l => Math.hypot(l.x - x, l.z - z) < 40)) continue;
+    LITTER.push({ x, z, kind: kinds[Math.floor(dice() * kinds.length)], yaw: dice() * 6.283 });
+  }
+}
+
 // ---- Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): deadfall to saw out, mud holes to armour with
 // stone, and spots to dig a jump. Placed last, with their own dice, so nothing before them moves. What has been
 // done is kept in the save (trailwork.js) and put back with clearDeadfall, armourMud and digJump. None of it
