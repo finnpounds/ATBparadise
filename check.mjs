@@ -129,6 +129,10 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   const near = PLATES.map(p => toTrail(p.x, p.z)), open = p => [0, 1, 2, 3, 4, 5, 6, 7].some(a => { const x = p.x + 1.8 * Math.sin(p.facing + a * 0.3 - 1), z = p.z + 1.8 * Math.cos(p.facing + a * 0.3 - 1); return !blocked(x, z) && surfaceAt(x, z) !== 'water'; });
   console.log(`Race plates: ${PLATES.length}, ${Math.min(...near).toFixed(1)} to ${Math.max(...near).toFixed(1)} m from a trail. ${PLATES.slice(0, 2).map(p => `#${p.n} ${p.race}`).join('; ')}`);
   expect(PLATES.length === 12 && Math.max(...near) < 10 && PLATES.every(open), 'race plates are missing, far from the trails, or boxed in');
+  // Litter: 60 pieces just off the trails, on dry open ground, each reachable from the trail (picked up within 1.6 m).
+  const { LITTER } = world, allPts = PATHS.flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]])), offTrail = LITTER.map(l => Math.min(...allPts.map(([a, b]) => Math.hypot(a - l.x, b - l.z))));
+  console.log(`Litter: ${LITTER.length} pieces (${['can', 'soda', 'bottle', 'gel', 'bar'].map(k => `${LITTER.filter(l => l.kind === k).length} ${k}`).join(', ')}), ${Math.min(...offTrail).toFixed(1)} to ${Math.max(...offTrail).toFixed(1)} m from a trail's middle`);
+  expect(LITTER.length === 60 && Math.max(...offTrail) < 8 && LITTER.every(l => !blocked(l.x, l.z) && surfaceAt(l.x, l.z) !== 'water'), 'litter is missing, far from the trails, or in a tree or the water');
 }
 expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 'spawn is blocked or wet');
 // Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.
@@ -786,7 +790,18 @@ console.log('\nRiding moves on flat pavement:');
   expect(wildHoles.length >= 4 && WILD_RANGES.length >= 4 && [...wildHoles, ...WILD_RANGES].every(w => w.prize && PARTS[w.prize.slot].some(q => q.id === w.prize.id)),
     'too few lone holes or shooting stands in the woods, or one with no part left at it');
   expect(new Set([...wildHoles, ...WILD_RANGES].map(w => w.key)).size === wildHoles.length + WILD_RANGES.length, 'two wild spots share a save key');
-  for (const RANGE of [RANGE_, ...WILD_RANGES].filter(Boolean)) {
+  // Cans set up anywhere off the bike (setUpCans): from most trail corners a layout fits, and a sample of them must be
+  // shootable like the ranges are.
+  const { setUpCans } = await import('./src/venues.js'), FREE = [];
+  let tried = 0;
+  for (const p of world.PATHS) for (let i = 0; i < p.pts.length - 2; i += 40) {
+    tried++;
+    const r = setUpCans(p.pts[i], p.pts[i + 1], Math.atan2(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]));
+    if (r) FREE.push(Object.assign(r, { name: `cans set up on ${p.name || 'a trail'}` }));
+  }
+  console.log(`  cans set up off the bike: room at ${FREE.length} of ${tried} trail corners (${(FREE.length / tried * 100).toFixed(0)}%)`);
+  expect(FREE.length >= tried * 0.6, 'too few places to set up cans off the bike');
+  for (const RANGE of [RANGE_, ...WILD_RANGES, ...FREE.filter((r, k) => k % Math.ceil(FREE.length / 8) === 0)].filter(Boolean)) {
     const ZERO = RANGE_ ? RANGE_.dist[0] : 10;
     const eye = [RANGE.mat[0], height(...RANGE.mat) + 1.55, RANGE.mat[1]];
     const { TARGETS } = await import('./src/venues.js'), hitR = i => TARGETS[RANGE.kind[i]].hit;
@@ -800,10 +815,10 @@ console.log('\nRiding moves on flat pavement:');
       }
       return null;
     });
-    if (RANGE.wild) console.log(`  ${RANGE.name}: targets at ${RANGE.dist.map((d, i) => `${d} m (${RANGE.kind[i]})`).join(', ')}, ${RANGE.stones} stones`);
+    if (RANGE.wild || RANGE.free) console.log(`  ${RANGE.name}: targets at ${RANGE.dist.map((d, i) => `${d} m (${RANGE.kind[i]})`).join(', ')}, ${RANGE.free ? 'as many shots as you like' : `${RANGE.stones} stones`}`);
     else console.log(`  biathlon range by ${RANGE.trail}: targets at ${RANGE.dist.map((d, i) => `${d} m (${RANGE.kind[i]})`).join(', ')}, hit at full draw aiming ${down.map(p => p == null ? 'never' : (p * 57.3).toFixed(1) + '°').join(', ')} up; flag ${Math.hypot(RANGE.turn[0] - RANGE.mat[0], RANGE.turn[1] - RANGE.mat[1]).toFixed(0)} m away`);
-    expect(down.every(p => p != null), `a target on ${RANGE.wild ? RANGE.name : 'the biathlon range'} cannot be hit`);
-    expect(RANGE.dist[RANGE.dist.length - 1] >= RANGE.dist[0] * 2, 'the targets are not at a spread of distances');
+    expect(down.every(p => p != null), `a target on ${RANGE.wild || RANGE.free ? RANGE.name : 'the biathlon range'} cannot be hit`);
+    expect(RANGE.free || RANGE.dist[RANGE.dist.length - 1] >= RANGE.dist[0] * 2, 'the targets are not at a spread of distances');
     // Sighted in for the nearest target, with a holdover mark for each farther one: with every slingshot, a
     // full-draw stone with the right mark dead on each target hits it.
     const { sightIn, holdover } = await import('./src/throws.js'), { SLINGS } = await import('./src/gear.js');
@@ -816,7 +831,7 @@ console.log('\nRiding moves on flat pavement:');
       return best < hitR(i) / 2;
     }).length);
     if (!RANGE.wild) console.log(`  the reticle's mark dead on each target at full draw: ${dead.join(', ')} of 5 hit, by slingshot`);
-    expect(dead.every(n => n === RANGE.cans.length), `the slingshot is not sighted in on the targets at ${RANGE.wild ? RANGE.name : 'the range'}`);
+    expect(dead.every(n => n === RANGE.cans.length), `the slingshot is not sighted in on the targets at ${RANGE.wild || RANGE.free ? RANGE.name : 'the range'}`);
   }
   // Gear: each better disc flies farther than the last at full power on flat ground, and each better
   // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.
