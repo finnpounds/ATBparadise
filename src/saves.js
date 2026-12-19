@@ -13,6 +13,8 @@ const RIGS = 'altbike.rigs';
 // settings), and each map's own (what has been found, discovered and ridden there: stashes, workshops, sprints,
 // summits, the story, the people there, parcels for its workshops, which lost discs are picked up).
 export const riderKey = suffix => 'altbike.rider' + suffix;
+// A new field in the save that belongs to the bike, the parts or the rider (not to a place on one map) must be added here,
+// or it stays behind on the map where it was written.
 export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
   'beans', 'beers', 'smokes', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'weather',
   'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide'];
