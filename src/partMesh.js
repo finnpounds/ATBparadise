@@ -493,6 +493,20 @@ export function cassette(part, M) {
   return bake(g);
 }
 
+// A chain tensioner (Singleator, Melvin): a round sprung body bolted to the derailleur hanger, one arm down to a single
+// jockey wheel that pushes up into the chain's slack. `to` is the pulley's centre from the mounting bolt.
+export function tensioner(part, M, { to = v(0, -0.06, 0.05) } = {}) {
+  const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), pulley = M(BLACK), bright = M(0xe2e5ea);
+  discX(g, c, 0.013, 0.014, -0.004, 0, 0, 16);                     // the spring body on the hanger
+  discX(g, bright, 0.006, 0.003, -0.0125, 0, 0, 8);                 // its bolt
+  const arm = to.clone().add(v(0, 0, 0)), w = 0.0045;
+  rod(g, c, w, v(-0.008, 0, 0), v(-0.008, arm.y, arm.z), 8);         // the arm
+  put(g, pulleyGeometry(13), pulley, [0, arm.y, arm.z]);
+  discX(g, steel, 0.0045, 0.019, 0, arm.y, arm.z, 6);               // its bolt
+  discX(g, c, 0.0075, 0.003, -0.008, arm.y, arm.z, 10);
+  return bake(g);
+}
+
 // A jockey wheel, axis along x: a solid disc with short rounded teeth, its hub standing proud.
 export function pulleyGeometry(teeth = 11, R = 0.0215, thick = 0.0045) {
   const s = new THREE.Shape(), n = teeth * 6;
@@ -513,6 +527,7 @@ export function pulleyGeometry(teeth = 11, R = 0.0215, thick = 0.0045) {
 // block, nearly as tall as the knuckles, carrying the model's label; a cast P-knuckle that curls
 // down to the cage pivot; jockey wheels with short rounded teeth on a solid web.
 export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } = {}) {
+  if (part.kind === 'tensioner') return tensioner(part, M, { to: lower });
   const g = new THREE.Group(), st = look(part), c = M(st.body ?? part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL);
   const style = st.rd ?? (part.cage === 'shadow' ? 'shadow' : 'teardrop'), shadow = style === 'shadow';
   const plate = M(st.plate ?? part.color ?? SILVER), pulley = M(st.pulley ?? BLACK), bright = M(0xe2e5ea);
@@ -1011,13 +1026,34 @@ export function saddle(part, M) {
       rod(g, steel, 0.003, v(x * w * 0.3, -0.06, -0.095), v(x * 0.02, -0.045, 0.02), 6);
     }
   } else box(g, M(0x2a2a2e), [w * 0.5, 0.008, 0.012], [0, -0.022 + lift(-0.11), -0.11]);         // the shell's tail
-  box(g, steel, [0.03, 0.012, 0.035], [0, -0.048, -0.02]);                         // seatpost clamp
   return bake(g);
 }
 
 // ---- wheels ----
 // One hub: shell and flanges, axis along x. The rear hub carries a freehub body on its drive side.
 // Both have a quick-release lever on the left.
+// The seatpost's head, in the saddle's frame (rails at y -0.038): after the Deore XT SP-M730 and its kin,
+// the post flares into a laid-back forged head, a cradle under the rails, a plate over them, and one
+// bolt up through the cradle from underneath. `dir` is the post's axis, pointing up.
+export function seatpostHead(M, dir = UP) {
+  const g = new THREE.Group(), alloy = M(SILVER), steel = M(STEEL);
+  const base = v(0, -0.062, 0), neckTop = v(0, -0.041, -0.007);
+  rod(g, alloy, 0.0136, base.clone().addScaledVector(dir, -0.004), base, 16);
+  rod(g, alloy, 0.0136, base, neckTop, 16, 0.0175);                                   // the head flares out of the post
+  const cr = new THREE.Shape();                                                         // the cradle, seen from the side
+  cr.moveTo(-0.034, -0.0045); cr.quadraticCurveTo(-0.03, -0.01, -0.016, -0.011); cr.lineTo(0.014, -0.011);
+  cr.quadraticCurveTo(0.024, -0.009, 0.026, -0.0045); cr.closePath();
+  const cg = new THREE.ExtrudeGeometry(cr, { depth: 0.036, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 2 });
+  cg.translate(0, 0, -0.018); cg.rotateY(-Math.PI / 2); cg.translate(0, -0.0375, -0.004);
+  put(g, cg, alloy);
+  const pg = new THREE.BoxGeometry(0.056, 0.003, 0.04);                                // the top plate over the rails
+  put(g, pg, alloy, [0, -0.0325, -0.006]);
+  for (const x of [-1, 1]) box(g, alloy, [0.008, 0.007, 0.034], [x * 0.0255, -0.037, -0.006]);   // the plate's lips round the rails
+  rod(g, steel, 0.0026, v(0, -0.0525, 0.017), v(0, -0.04, 0.017), 8);                // the clamp bolt, up from under the cradle's nose
+  rod(g, steel, 0.0048, v(0, -0.0545, 0.017), v(0, -0.0505, 0.017), 6);               // its hex head
+  return bake(g);
+}
+
 export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes?.[part.holes.length - 1] ?? 28 } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), fr = FLANGE[part.id] ?? 0.027;
   const king = part.id === 'chris-king-classic';

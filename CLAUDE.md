@@ -136,6 +136,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   grip budget. Landings keep the speed along the ground and lose the part into it (downslope landings are fast, flat ones hurt, cased
   ones lose speed). Pumping: each press of stand is one push of the legs, which gains speed in dips and costs it over crests.
   Chatter: bumps cost a seated rider speed and shake the camera; standing and fat, soft tyres soak most of it up. Short chainstays lift the front easier (`lift`).
+  Progressive steering (Finn, 2026-12-19: "the front wheel really starts the turn"): half the turn asked for comes from the bars at once,
+  before the lean catches up; small lean changes come in gently (a 30% weave reaches its lean in 0.3 s), big ones fast; in a gentle
+  weave the rider's upper body stays quieter than the bike. A held steering key eases in over 0.25 s. In the air the nose follows the
+  arc only at jump speeds; a hop comes down level, and falling, the bike points at the ground it will land on (`hopTip`, `hopped`).
 - Power (2026-12-18, "more enjoyable and true to life"): the rider is a strong amateur, 6.2 W/kg all day plus a 4 W/kg surge
   from a 100 J/kg reserve (about 25 s flat out, refilling while riding easy; "legs burning" on the HUD when low), with real air drag.
   On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
@@ -143,6 +147,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   to a gear that gives 4% more. A power bar over the legs bar (Finn, 2026-12-18: "a little bar that shows power so you kinda know
   when to shift") shows `b.gearPower`, this gear against the best: amber ▼ too hard, blue ▲ past 110 rpm. Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
   braking for tight bends, plus a sixth); the made-up maps' `pace` numbers are no longer used.
+  Seated vs standing (Finn, 2026-12-19: "make the stamina decrease way slower for riding, but for standing up it's pretty solid"):
+  seated, the rider uses half the surge at half the cost (`SEATED_SURGE`, `SEATED_DRAIN`), so the legs bar falls a quarter as fast
+  (70 of 100 J/kg left after 30 s flat out); standing is the sprint, full surge, empty in about 20 s. Now 35 km/h flat, 18 up 10%.
 - Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
   the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
   in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
@@ -222,6 +229,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Landings over 4.5 m/s knock the wheels out of true (`knock`, by `wheelStrength`); under 85% true they rub the
   pads (drag, squeal, weaker brakes, a brushing sound once a turn). Workshops true wheels (1 cap) and cold-set
   steel frames to 126/130/135 mm (5 caps, kept in `build.cold`). Braking wears rims, much faster in mud.
+- Fixies and single speeds (Finn, 2026-12-19: "Add like fixies and single speeds and stuff"). A cassette of `kind: 'fixed'` is a
+  track cog: it needs a hub with a `fixed` body (track hubs, 120 mm, and Surly's 135 mm fixed/free) and no rear derailleur or tensioner
+  (both lock each other out). On a fixed gear (`tune.fixed`) the cranks turn whenever the wheel does, coasting too (`b.cranksTurning`:
+  pedals strike in corners, the animation follows); the rear brake input adds the legs' back-pressure (2.2 m/s² at full); past about
+  140 rpm the legs fight the cranks (`b.spunOut`), so it tops out near 49 km/h down 10% on 48×17; the stick back from a stop pedals it
+  backwards at 2 m/s (a cap per 10 m, up to 3). It is silent: no freewheel. Single-speed freewheels click with their own `points`.
+  Frames have `dropout` ('vertical', 'horizontal', 'track'); a bike with no rear derailleur in vertical dropouts, without a tensioner
+  (rear mech `kind: 'tensioner'`, drawn as one jockey wheel pushing up into the chain) or an eccentric hub, runs a slack chain
+  (`tune.slack`): it comes off on a landing over 2.5 m/s and gives no drive for 2 s. Build book: Fixed gear, Single speed. No road
+  caliper brakes yet: track frames wear the rim brakes the game has.
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
@@ -291,17 +308,30 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Gear (Finn, 2026-12-17: "be able to find better slingshots and better discs"): four discs, putter to distance driver (Aviar, Buzzz,
   Leopard, Destroyer), and four slingshots (forked stick, Daisy B52, Wrist-Rocket, Black Widow). Two discs lie lost in the rough by
   the course (`LOST` in venues.js; ride over them), the B52 is the prize for the first clean five at the range, and the rest are sold
-  at every other workshop. △ or 2 changes disc in disc golf; the best slingshot owned is always the one used. Slingshots fly
-  as before; discs fly on their printed flight numbers (below).
+  at every other workshop. △ or 2 changes disc in disc golf. Slingshots fly as before; discs fly on their printed flight numbers (below).
+  BB guns (Finn, 2026-12-18: "find different types of slingshots and bb guns and the like") share the slingshots' list (`SLINGS`,
+  `state.gear.slings`), each with a `type` that sets how it shoots: `sling` draws, `lever` (Daisy Buck, Red Ryder) is cocked by one
+  press and fired by the next, `pump` (Crosman 760) pumps while held (0.3 s a pump, sighted in at ten; fewer shoot low), `pistol`
+  (Daisy Powerline 15XT, CO2) fires each press and sways more. BBs fly at the maker's fps with a steel BB's drag, much flatter than a
+  stone, but each shot is thrown off the aim within the gun's `scatter`. △ or 2 at the range changes what is in hand (`state.gear.sling`;
+  without it, the best slingshot). The Buck and the 15XT lie in the woods on every map (appended stashes, own dice); the Red Ryder and
+  760 are sold with the other gear.
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
-  fade rolls it hyzer as it slows; airspeed, so wind changes both) and a skid on landing. A throw: aim, aim up/down (W S, stick,
+  fade rolls it hyzer as it slows or comes down; airspeed, so wind changes both) and a skid on landing. Drag slows a disc by a
+  third or more, so each one's flat full throw has its flight chart's shape (2026-12-18, "refine disc golf more": `AIR` in
+  throws.js was fitted to it, check.mjs checks it): an S for the Leopard, a hook for the Destroyer, a little finish left for an
+  Aviar; changing disc says the shape in words. Each disc has its own colour and a stamp that shows the spin; each new hole
+  opens with a flyover from the basket back to the tee, with its length and par (any input skips).
+  The aiming view (Finn, 2026-12-18: "a closer third person with a target, not ... the flight prediction line. make that a toggle")
+  is close over the shoulder with a gold target standing where the throw will land (for a putt, where it passes the basket); the
+  settings' "Disc golf flight line" box (`state.settings.discLine`, off by default) brings back the far view with the line and ring. A throw: aim, aim up/down (W S, stick,
   d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then the throw as in Disc Golf Valley (Finn, 2026-12-17):
   pull back (right stick down, or drag the mouse down) for power, tip it sideways to curve that way (adds up to 34° of hyzer or
   anhyzer), flick back to throw; easing the stick back, or dragging back to the start, puts it away. Space or Cross held still
   draws power, straight. A small random scatter grows with power. The throw pad (bottom left, 2026-12-18) draws the pull as a dot
   on a string, with quarter-power lines, a gold line at the chains power and the throw in words; a gold ring marks the landing and a
-  faint ring the 10 m circle. A gold line shows the flight in
+  faint ring the 10 m circle. With the line on, a gold line shows the flight in
   still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
   (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Wind is new each hole.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
