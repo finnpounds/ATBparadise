@@ -52,6 +52,8 @@ const fresh = () => ({
   beans: 0,        // pots of coffee left in the bag of beans
   beers: 0,        // cans of beer carried
   smokes: 0,       // cigarettes carried
+  can: 0,          // what is left of an open can of beer, 0 to 1 (economy.js sip)
+  cig: 0,          // what is left of a lit cigarette, 0 to 1 (economy.js drag)
   buzz: 0,         // seconds of riding left of the beer's buzz (tricks pay double)
   steady: 0,       // seconds of riding left of a cigarette's calm (a steadier aim)
   lungs: 0,        // share of the sprint reserve the cigarettes have taken, 0 to 0.5; it comes back while riding

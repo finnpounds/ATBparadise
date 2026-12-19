@@ -1257,6 +1257,15 @@ console.log('\nHandling:');
     console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), tricks pay ${pay} for 2, aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
     expect(sober === 1 && buzzed > 1 && calm < 1 && pay === 4 && E.trickPay({}, 2) === 2 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
       'beer and cigarettes should do what the shop says');
+    // A sip or a drag at a time: a whole can's sips are worth one can, a whole cigarette's drags one cigarette; a half is kept.
+    const sp = { beers: 1, smokes: 1 };
+    E.open(sp, 'beer'); E.sip(sp); E.sip(sp); E.sip(sp);
+    const halfCan = sp.can, halfBuzz = sp.buzz; let sips = 3; while (E.sip(sp)) sips++;
+    E.open(sp, 'smoke'); let drags = 0; while (E.drag(sp)) drags++;
+    const held = { cig: 1 }; E.burn(held, 60);
+    console.log(`  sips and drags: ${sips} sips a can (half a can left after 3, ${halfBuzz / 60} min buzz), ${drags} drags a cigarette (${sp.steady / 60} min steady, ${Math.round(sp.lungs * 100)}% of the legs); a held cigarette burns ${Math.round((1 - held.cig) * 100)}% a minute`);
+    expect(sips === E.SIPS && Math.abs(halfCan - 0.5) < 1e-9 && sp.buzz === E.BUZZ_LASTS && sp.empties === 1 && drags === E.DRAGS && sp.steady === E.STEADY_LASTS
+      && Math.abs(sp.lungs - E.LUNGS_PER) < 1e-9 && !E.open(sp, 'beer') && held.cig > 0.4 && held.cig < 0.6, 'sips and drags should add up to the whole one');
     const w = slopeW(-0.1), climb = lungs => { const b = createBike(0, 0, 0, w); b.lungs = lungs; let most = 0; run(b, { pedal: 1, brake: 0, steer: 0, stand: 1 }, 15, w, () => { most = Math.max(most, b.reserve); }); return [kmh(b), most]; };
     const [fresh] = climb(1), [smokedUp, top] = climb(0.6);
     console.log(`  standing up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
@@ -1801,8 +1810,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const { loadSaves, writeSaves } = await import('./src/saves.js');
   const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } });
   const st = store({
-    'altbike.save?t': JSON.stringify({ build: { frame: 'a' }, owned: { frame: { a: 0.9, b: 0.2 } }, caps: 7, found: [1, 2], odo: 5000, garage: [{ name: 'One' }], gear: { discs: ['aviar', 'buzzz'], slings: ['fork'], disc: 'buzzz', lost: [0] } }),
-    'altbike.save.paradise?t': JSON.stringify({ build: { frame: 'b' }, owned: { frame: { b: 0.8 } }, caps: 3, found: [9], odo: 1000, garage: [{ name: 'Two' }], gear: { discs: ['aviar'], slings: ['fork', 'b52'], disc: 'aviar', lost: [] } }),
+    'altbike.save?t': JSON.stringify({ build: { frame: 'a' }, owned: { frame: { a: 0.9, b: 0.2 } }, caps: 7, found: [1, 2], odo: 5000, garage: [{ name: 'One' }], gear: { discs: ['aviar', 'buzzz'], slings: ['fork'], disc: 'buzzz', lost: [0] }, camp: { shelter: 'bivy', bag: true, left: true, nights: 2, sites: ['fells:site0'], wild: 1 } }),
+    'altbike.save.paradise?t': JSON.stringify({ build: { frame: 'b' }, owned: { frame: { b: 0.8 } }, caps: 3, found: [9], odo: 1000, garage: [{ name: 'Two' }], gear: { discs: ['aviar'], slings: ['fork', 'b52'], disc: 'aviar', lost: [] }, camp: { shelter: 'tent', bag: false, nights: 1, sites: ['paradise:site2'], wild: 0 } }),
   });
   const p = loadSaves(st, 'paradise', '?t');
   p.caps += 1; p.found.push(10);
@@ -1810,7 +1819,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const f = loadSaves(st, 'fells', '?t'), pm = JSON.parse(st.m['altbike.save.paradise?t']);
   console.log(`\nOne bike on every map: old saves merged into ${p.caps - 1} caps, frames ${Object.keys(p.owned.frame).join(' and ')}, ${p.garage.length} bikes in the garage, riding frame ${p.build.frame}; on to the Fells with ${f.caps} caps and its own ${f.found.length} stashes found.`);
   expect(p.caps === 11 && p.owned.frame.a === 0.9 && p.owned.frame.b === 0.8 && p.build.frame === 'a' && p.garage.length === 2 && p.odo === 6000
-    && p.gear.discs.length === 2 && p.gear.slings.includes('b52') && p.gear.lost.length === 0 && String(p.found) === '9,10'
+    && p.gear.discs.length === 2 && p.gear.slings.includes('b52')
+    && p.camp.shelter === 'tent' && p.camp.bag && p.camp.nights === 3 && p.camp.sites.length === 2 && !('camp' in pm) && f.camp.nights === 3 && p.gear.lost.length === 0 && String(p.found) === '9,10'
     && !('build' in pm) && !('caps' in pm) && String(pm.found) === '9,10' && f.caps === 11 && String(f.found) === '1,2' && String(f.gear.lost) === '0' && f.build.frame === 'a',
     'the bike, parts and caps are not carried from map to map, or a map loses what was found on it');
   // A save file carries the rider too, and an old file (a bike on each map) has the rider put together again from it.
