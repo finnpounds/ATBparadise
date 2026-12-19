@@ -672,6 +672,14 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     expect(shops.length > 0, 'no workshop sells lights');
     expect(lost.length === 5, `only ${lost.length} lights could be hidden`);
   }
+  // Plants (2026-12-18, "research local shrubs and plants"): looks only, so none may stand in water or on a path,
+  // and every kind grows somewhere on every map.
+  {
+    const n = world.PLANT_KINDS.map((_, k) => world.PLANTS.filter(p => p[3] === k).length);
+    console.log(`Plants: ${world.PLANTS.length} (${world.PLANT_KINDS.map((k, i) => `${k} ${n[i]}`).join(', ')}).`);
+    expect(world.PLANTS.every(([x, z]) => ['grass', 'mud', 'rock'].includes(world.surfaceAt(x, z))), 'a plant grows in water or on a path');
+    expect(n.every(c => c > 50), 'a kind of plant grows almost nowhere');
+  }
   const later = { ...save(), odo: RESTOCK + 1 };
   expect(JSON.stringify(shelf(0, later)) !== JSON.stringify(shelf(0, state)) && JSON.stringify(shelf(0, state)) === JSON.stringify(shelf(0, save())), 'shelves should hold still, then change at a restock');
   const dry = save(), oiled = { ...save(), lubed: 1e9 }, muddy = save();
