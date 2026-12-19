@@ -12,6 +12,7 @@ import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke, shake } from './economy.js';
 import * as KD from './kendama.js';
+import { JOBS, TOOLS } from './trailwork.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
@@ -284,6 +285,14 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const steam = [...Array(8)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })); stove.add(m); return m; });
   stove.visible = false;
   scene.add(stove);
+  // Trail tools, in the hand: a folding saw (blade along the forearm's line), a McLeod (a long handle, a flat head).
+  const saw = new THREE.Group(), mcleod = new THREE.Group();
+  put(new THREE.BoxGeometry(0.035, 0.13, 0.04), 0x2b2b2b, 0, -0.64, 0, saw);
+  put(new THREE.BoxGeometry(0.004, 0.32, 0.045), 0xc8ccd2, 0, -0.86, 0.01, saw);
+  put(new THREE.CylinderGeometry(0.018, 0.018, 1.3, 6), 0x9a7a52, 0, -0.62, 0.35, mcleod).rotation.x = Math.PI / 2;
+  put(new THREE.BoxGeometry(0.28, 0.2, 0.012), 0x5b6066, 0, -0.62, 1.0, mcleod);
+  saw.visible = mcleod.visible = false;
+  arm.add(saw, mcleod);
   // A break by the trail: a can of beer in the hand, or a cigarette's smoke drifting off.
   const can = put(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), 0xc8ccd2, 0, 0, 0);
   can.visible = false;
@@ -317,6 +326,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     break: ['Esc back on the bike', '◯ back on the bike'],
+    work: ['Tap Space for each stroke, or hold it · Esc stops (the work so far is lost)', 'Tap ✕ for each stroke, or hold it · ◯ stops (the work so far is lost)'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
   };
   document.body.append(panel, bar, cross, help);
@@ -370,7 +380,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
     held.material.color.setHex(0xf2c531);
     if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = cancelTag.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
-    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = can.visible = false;
+    me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = can.visible = saw.visible = mcleod.visible = false;
+    if (mode?.kind === 'work') { arm.rotation.set(0, 0, 0); held.visible = true; bar.style.display = 'none'; }
     puffs.forEach(p => { p.visible = false; });
     hideDisc();
     cue.style.display = 'none';
@@ -1075,6 +1086,50 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     panel.textContent = mode.what === 'beer' ? `A cold one… ${state.beers} left` : `Smoking… ${state.smokes} left`;
     if (mode.t >= BREAK[mode.what]) { const then = mode.then; getOn(); then?.(); }
   }
+  // ---- Trail work (trailwork.js): stood by the job, a stroke for each press of the button (held, it keeps going at an
+  // easy pace). The saw goes back and forth, the McLeod chops. Done, the rider gets back on; a dug jump is ridden from the top. ----
+  function startWork(job, { progress, finished }) {
+    const J = JOBS[job.kind], [jx, jz] = job.at;
+    // Stand a metre and a bit off the job, on the bike's side of it, facing it.
+    const away = Math.atan2(bike.x - jx, bike.z - jz), off = job.kind === 'deadfall' ? 1.2 : job.kind === 'mud' ? 0.6 : 1.4;
+    getOff('work', { job, J, strokes: 0, t: 0, swing: 0, gap: 0, progress, finished });
+    stand(jx + Math.sin(away) * off, jz + Math.cos(away) * off, away + Math.PI);
+    held.visible = false;
+    saw.visible = J.tool === 'saw'; mcleod.visible = J.tool === 'mcleod';
+    bar.style.display = 'block';
+    fill.style.width = '0%';
+  }
+  function workFrame(dt, aim) {
+    const m = mode, press = aim.a && !wasA;
+    wasA = aim.a;
+    m.t += dt; m.gap -= dt;
+    if (m.strokes < m.J.strokes && ((press && m.swing <= 0.12) || (aim.a && !press && m.gap <= 0 && m.swing <= 0))) {   // a tap is a quick stroke; held, one every 0.45 s
+      m.strokes++; m.swing = 0.3; m.gap = 0.45;
+      if (m.J.tool === 'saw') sound.saw?.(m.strokes % 2); else if (m.job.kind === 'mud') sound.stone?.(); else sound.chop?.();
+      m.progress?.(m.job, m.strokes / m.J.strokes);
+    }
+    m.swing = Math.max(0, m.swing - dt);
+    const k = 1 - m.swing / 0.3;                  // 0 to 1 through a stroke
+    if (m.J.tool === 'saw') arm.rotation.set(-0.55 + 0.3 * Math.sin(k * Math.PI) * (m.strokes % 2 ? 1 : -1), 0, 0);   // reaching down to the trunk, pushing and pulling
+    else arm.rotation.set(m.swing > 0 ? -2.3 + 2.0 * k * k : -0.6, 0, 0);   // up over the shoulder, then down into the ground
+    fill.style.width = `${Math.min(1, m.strokes / m.J.strokes) * 100}%`;
+    const p = me.position, a = m.t * 0.15 + me.rotation.y + 0.9;
+    follow(p.x + Math.sin(a) * 4, p.y + 2.2, p.z + Math.cos(a) * 4, new THREE.Vector3(...[m.job.at[0], p.y + 0.5, m.job.at[1]]), dt);
+    panel.textContent = `${m.J.doing} · ${Math.min(m.strokes, m.J.strokes)} of ${m.J.strokes} strokes${m.job.trail ? ` · ${m.job.trail}` : ''}`;
+    if (m.strokes >= m.J.strokes && m.swing <= 0) {
+      const { job, finished } = m;
+      getOn();
+      finished(job);
+    }
+  }
+  // The start card for a job: the tool's name and what it pays, or where to get the tool.
+  function offerWork(job, has, hooks) {
+    const J = JOBS[job.kind], T = TOOLS[J.tool], what = J.verb[0].toUpperCase() + J.verb.slice(1);
+    openMenu(`${what}${job.trail ? ` on ${job.trail}` : ''}`, has
+      ? [{ label: `${what} with the ${T.name.split(' ').slice(-2).join(' ')}`, note: `${J.strokes} strokes: tap or hold ${'✕ or Space'} · +${J.pay} caps`, go: () => startWork(job, hooks) }]
+      : [{ label: `It needs a ${T.name}`, note: `${T.price} caps at any workshop, with the supplies. ${T.note}.`, go: getOn }]);
+  }
+
   // What can be had here off the bike, as start card options (no more than three).
   function breaks() {
     return [
@@ -1600,6 +1655,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   return {
     busy: () => !!mode,
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
+    work: offerWork,               // trail work here (main.js finds the job): offerWork(job, has the tool, { progress, finished })
     // What the action button (Enter, or d-pad left/right) would do here, as words for the prompt, or ''.
     // What the action button would offer here, as words for the prompt, or ''. The spots answer at
     // up to 6 m/s (pressing stops the bike); a break (coffee, a beer, a smoke) only when stopped.
@@ -1674,6 +1730,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (!mode) return false;
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
       if (mode.kind === 'menu') { getOn(); return true; }
+      if (mode.kind === 'work') { mode.progress?.(mode.job, 0); toast(`Left it for now: ${mode.J.verb}, ${mode.J.strokes} strokes, starts over.`); getOn(); return true; }
       if (mode.kind === 'dominoes') {
         if (mode.table?.back()) return true;      // only stepped back from choosing an end
         if (mode.table?.playing()) toast(`Left the game. ${mode.at.rival} shuffles the tiles back.`);
@@ -1736,6 +1793,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'kendama') kendamaFrame(dt, aim);
       else if (mode.kind === 'dominoes') dominoesFrame(dt, aim);
       else if (mode.kind === 'break') breakFrame(dt);
+      else if (mode.kind === 'work') workFrame(dt, aim);
       else brewFrame(dt);
       return true;
     },

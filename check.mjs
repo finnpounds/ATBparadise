@@ -1381,6 +1381,65 @@ console.log('\nHandling:');
     && b.m['altbike.rigs'] === '{"Mine":{}}' && !('ridgegap' in read.saves) && refused.length === 4, 'a save file does not carry progress across, or a bad one is let in');
 }
 
+// Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): deadfall stops a bike ridden into it, but can be walked over,
+// and once sawn out the trail rides straight through; an armoured mud hole is stone where the tread was; a dug jump gives air
+// and has no tree, cap or stash in its footprint. None is on a sprint's timed stretch. A job pays once and stays done
+// through a save. (Last in this file: it changes the world.)
+{
+  const tw = await import('./src/trailwork.js');
+  const { DEADFALL, MUD, DIGS, clearDeadfall, armourMud, digJump } = world;
+  const nearSprint = (x, z, r) => SEGMENTS.some(s => { for (let i = 0; i < s.pts.length; i += 2) if (Math.hypot(s.pts[i] - x, s.pts[i + 1] - z) < r) return true; return false; });
+  expect(DEADFALL.length >= 6 && MUD.length >= 8 && DIGS.length >= 3, `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
+  for (const j of [...DEADFALL, ...MUD, ...DIGS]) expect(!nearSprint(j.x, j.z, 8), `trail work on a sprint at ${j.x.toFixed(0)}, ${j.z.toFixed(0)}`);
+  // From `back` metres back along the trail: how far past the trunk's line the bike ends (negative: still in front of it).
+  const across = (d, speed, input, seconds, back = 8) => {
+    const ax = Math.sin(d.along), az = Math.cos(d.along), b = createBike(d.x - ax * back, d.z - az * back, d.along, world);
+    const past = () => -((b.x - d.x) * Math.cos(d.angle) - (b.z - d.z) * Math.sin(d.angle)) * Math.sign(-ax * Math.cos(d.angle) + az * Math.sin(d.angle));
+    b.vx = ax * speed; b.vz = az * speed;
+    run(b, input, seconds, world);
+    return past();
+  };
+  const stopped = DEADFALL.filter(d => across(d, 7, { pedal: 1, brake: 0, steer: 0 }, 3) < 0).length;
+  const walked = DEADFALL.filter(d => across(d, 0, { pedal: 0, brake: 0, steer: 0, walk: 1 }, 6, 3) > 1.5).length;
+  DEADFALL.forEach((d, i) => clearDeadfall(i));
+  const through = DEADFALL.filter(d => across(d, 7, { pedal: 1, brake: 0, steer: 0 }, 3) > 4).length;
+  console.log(`\nTrail work: ${DEADFALL.length} deadfall (${stopped} stop a bike at 25 km/h, ${walked} walked over, ${through} ridden through once sawn), ${MUD.length} mud holes, ${DIGS.length} jump spots`);
+  expect(stopped === DEADFALL.length && walked === DEADFALL.length && through === DEADFALL.length, 'deadfall does not behave: it should stop a bike, be walked over, and be ridden through once sawn');
+  let tread = 0, stone = 0;
+  MUD.forEach((m, i) => {
+    const was = m.cells.filter(([, w]) => w).length;
+    armourMud(i);
+    tread += was;
+    stone += m.cells.filter(([c, w]) => w && surfaceAt(((c % (4 * HALF)) / 2 - HALF + 0.25), Math.floor(c / (4 * HALF)) / 2 - HALF + 0.25) === 'rock').length;
+  });
+  expect(stone === tread && tread > 0, `armoured mud holes are not stone where the trail was (${stone} of ${tread} cells)`);
+  const footprint = d => { const fx = Math.sin(d.angle), fz = Math.cos(d.angle); return (x, z) => Math.abs((x - d.x) * fx + (z - d.z) * fz) < d.len / 2 + 0.5 && Math.abs((x - d.x) * fz - (z - d.z) * fx) < 2.8 * d.wide; };
+  const airs = DIGS.map((d, i) => {
+    const inside = footprint(d);
+    expect(!TREES.some(([x, z]) => inside(x, z)) && !CAPS.some(([x, z]) => inside(x, z)) && !STASHES.some(s => inside(s.x, s.z)), `something stands where the jump on ${d.trail || 'a trail'} would be dug`);
+    const before = height(d.x, d.z);
+    digJump(i);
+    expect(Math.abs(height(d.x, d.z) - before - d.h) < 0.05, `the jump on ${d.trail || 'a trail'} did not rise when dug`);
+    const fx = Math.sin(d.angle), fz = Math.cos(d.angle), b = createBike(d.x - fx * (d.len / 2 + 14), d.z - fz * (d.len / 2 + 14), d.angle, world);
+    let air = 0, longest = 0;
+    for (let t = 0; t < 6 && (b.x - d.x) * fx + (b.z - d.z) * fz < d.len / 2 + 6; t += DT) {
+      stepBike(b, { pedal: kmh(b) < 30 ? 1 : 0, brake: 0, steer: 0 }, DT, world);
+      air = b.grounded ? 0 : air + DT; longest = Math.max(longest, air);
+    }
+    return longest;
+  });
+  console.log(`Dug jumps, ridden at up to 30 km/h from the top of the run-in: ${airs.map(a => a.toFixed(2) + ' s').join(', ')} in the air`);
+  expect(airs.every(a => a > 0.25), 'a dug jump gives no air');
+  // The rules: each job is found where it is, pays once, and a save brings it back.
+  const st = {};
+  const j = tw.jobHere(st, DEADFALL[0].x, DEADFALL[0].z);
+  const pay1 = j && tw.finishJob(st, j), pay2 = j && tw.finishJob(st, j);
+  const bought = tw.buyTool(Object.assign(st, { caps: 20 }), 'saw') && !tw.buyTool(st, 'saw') && st.caps === 20 - tw.TOOLS.saw.price;
+  expect(j?.kind === 'deadfall' && pay1 === tw.JOBS.deadfall.pay && pay2 === 0 && !tw.jobHere(st, DEADFALL[0].x, DEADFALL[0].z) && tw.hasTool(st, 'deadfall') && !tw.hasTool(st, 'dig') && bought,
+    'trail work rules: a job should be found, pay once, and a tool be bought once');
+  expect(JSON.parse(JSON.stringify(st)).trail.cleared[0] === 0, 'trail work is not kept in the save');
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, 12).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
