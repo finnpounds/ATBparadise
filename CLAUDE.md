@@ -398,7 +398,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`mode.kind === 'foot'`, `afoot`). The bike is leaned on the nearest trunk within 2.6 m (moved alongside it, `lean` ±0.27 towards
   it), else stood on its kickstand (`b.onStand`; a single leg leans it 0.12 left, a double stands it upright), else laid down drive
   side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. Walk 1.7 m/s (slower uphill, half in water)
-  relative to the camera, which J L or the right stick turn; trunks, rocks and buildings are in the way, anything under 0.5 m is not;
+  relative to the camera, which J L or the right stick turn (I K or the stick up and down look up and down); L3 clicked runs
+  (2.2x, until you stop; Shift held on keys), so on foot R3 takes the sip or drag; trunks, rocks and buildings are in the way, anything under 0.5 m is not;
   150 m from the bike at most. Cross or Space within 2.2 m of the bike gets on; Circle or Esc gets on from anywhere. The bag (Square,
   Tab, I or R) is a grid of tiles, four across: coffee, beer, cigarettes, each disc, each slingshot or gun, the kendama, empties;
   greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.

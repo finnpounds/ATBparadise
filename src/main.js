@@ -166,7 +166,7 @@ function skyNow(dt, going) {
     headlamp.color.setHex(light.tint);
     headlamp.intensity = 8 * (lm / 100) ** 0.45 * output * Math.min(1, (night - 0.35) / 0.3);
     headlamp.distance = 20 + 60 * Math.sqrt(lm / 1000);
-    headlamp.angle = Math.min(0.5, light.beam * Math.PI / 180 * 0.75);
+    headlamp.angle = Math.min(0.6, light.beam * Math.PI / 180 * 0.75);   // 40° (the Lupine) is a 30° half-angle flood, 12° a pencil spot
     headlamp.shadow.camera.far = headlamp.distance;
     headlamp.target.position.set(0, high ? -0.45 : -0.25, 9);
   }
@@ -1732,7 +1732,7 @@ renderer.setAnimationLoop(now => {
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), l3: !!aim.l3,
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), l3: !!aim.l3,
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = 0;
     promptEl.classList.remove('show');
