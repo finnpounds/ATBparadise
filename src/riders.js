@@ -7,23 +7,26 @@
 import { PATHS, height, HALF } from './world.js';
 import { PRESETS, resolve } from './catalogue.js';
 import { NEED_KINDS, NEEDS } from './breakdowns.js';
+import { COURSES, RANGE, KENDAMA, CAFE, MINIGOLF } from './venues.js';
+import { GOLF } from './minigolf.js';
 
 const G = 9.8;
 // look: shirt, shorts, skin, hair, cap (or null). pace: m/s on flat dirt. likes: how keen they are on each kind of path.
+// does: the things off the bike they ride to (VENUES), and skill (0 to 1) how good they are at them, as a rival.
 export const ROSTER = [
-  { id: 'kai', name: 'Kai', rig: 'XTR race bike', pace: 7.6, likes: { dirt: 3, rock: 3, gravel: 1, road: 0.3 },
+  { id: 'kai', name: 'Kai', rig: 'XTR race bike', skill: 0.8, does: ['disc', 'range'], pace: 7.6, likes: { dirt: 3, rock: 3, gravel: 1, road: 0.3 },
     look: [0x0ea5e9, 0x111827, 0xc68e62, 0x1a1a1a, null], says: ['On your left!', 'Rider back!', "Flow's good today."] },
-  { id: 'june', name: 'June', rig: 'Basket bike', pace: 4.6, likes: { road: 2, gravel: 3, dirt: 1, rock: 0.2 },
+  { id: 'june', name: 'June', rig: 'Basket bike', skill: 0.35, does: ['coffee', 'golf'], pace: 4.6, likes: { road: 2, gravel: 3, dirt: 1, rock: 0.2 },
     look: [0xfbbf24, 0x3b82f6, 0xf1c9a5, 0x7c2d12, 0xe11d48], says: ['Morning!', 'Lovely out, isn\'t it?', 'Mind the geese down by the water.'] },
-  { id: 'dez', name: 'Dez', rig: 'Freewheel klunker', pace: 6, likes: { dirt: 3, rock: 2, gravel: 1, road: 0.5 },
+  { id: 'dez', name: 'Dez', rig: 'Freewheel klunker', skill: 0.55, does: ['range', 'kendama'], pace: 6, likes: { dirt: 3, rock: 2, gravel: 1, road: 0.5 },
     look: [0x7c3aed, 0x4b5563, 0x8d5a3b, 0x111111, 0xf97316], says: ['Coaster brakes, baby!', 'Nice rig.', 'Yeehaw.'] },
-  { id: 'ola', name: 'Ola', rig: 'Drop-bar tourer', pace: 6.4, likes: { gravel: 3, road: 2, dirt: 1, rock: 0.3 },
+  { id: 'ola', name: 'Ola', rig: 'Drop-bar tourer', skill: 0.6, does: ['coffee', 'disc'], pace: 6.4, likes: { gravel: 3, road: 2, dirt: 1, rock: 0.3 },
     look: [0x16a34a, 0x1f2937, 0xe8bf9a, 0xd6b370, null], says: ['Hello there!', "Thirty miles in. Who's counting?", 'Beautiful light today.'] },
-  { id: 'remy', name: 'Remy', rig: 'Modern 1×12 ripper', pace: 7.2, likes: { rock: 3, dirt: 3, gravel: 0.6, road: 0.2 },
+  { id: 'remy', name: 'Remy', rig: 'Modern 1×12 ripper', skill: 0.75, does: ['range', 'disc'], pace: 7.2, likes: { rock: 3, dirt: 3, gravel: 0.6, road: 0.2 },
     look: [0xdc2626, 0x0f172a, 0xa86b45, 0x111111, null], says: ['Sick bike, dude.', 'Did you hit the drop back there?', 'Heads up!'] },
-  { id: 'bea', name: 'Bea', rig: "Stock '92 Karakoram", pace: 5.6, likes: { dirt: 2, gravel: 2, road: 1, rock: 1 },
+  { id: 'bea', name: 'Bea', rig: "Stock '92 Karakoram", skill: 0.65, does: ['kendama', 'golf', 'coffee'], pace: 5.6, likes: { dirt: 2, gravel: 2, road: 1, rock: 1 },
     look: [0xf472b6, 0x6b4f2e, 0xd9a47a, 0x9ca3af, 0x2f5d8a], says: ['Same bike!', 'Hiya.', "Don't tell anyone where the blueberries are."] },
-  { id: 'sam', name: 'Sam', rig: 'Disc 2× monstercross', pace: 6.8, likes: { gravel: 3, dirt: 2, road: 1, rock: 1 },
+  { id: 'sam', name: 'Sam', rig: 'Disc 2× monstercross', skill: 0.7, does: ['disc', 'golf'], pace: 6.8, likes: { gravel: 3, dirt: 2, road: 1, rock: 1 },
     look: [0x65a30d, 0x57534e, 0xf0c8a0, 0xc08a3e, 0x111827], says: ['Morning.', 'Passing on your left.', 'Good day for it.'] },
 ];
 
@@ -43,6 +46,49 @@ const LINKS = new Map();
   });
 }
 export const JUNCTIONS = LINKS.size;
+
+// Places riders go to off the bike (Finn, 2026-12-19: "other riders in the map riding around, like doing these basic
+// activities ... you could like play with them in mini games and like join up"): the first disc golf course's tees, the
+// mini golf, the slingshot range, the kendama bench and the café. spots: where they stand, in turn (a tee each hole).
+export const VENUES = {};
+{
+  const c = COURSES[0]?.holes;
+  if (c?.length) VENUES.disc = { name: 'disc golf', spots: c.map(h => h.tee), each: 45 };
+  if (MINIGOLF) VENUES.golf = { name: 'mini golf', spots: GOLF.map((h, i) => MINIGOLF.toWorld(i, h.tee[0], -1.2)), each: 25 };
+  if (RANGE) VENUES.range = { name: 'the range', spots: [RANGE.mat], each: 200 };
+  if (KENDAMA) VENUES.kendama = { name: 'kendama', spots: [[KENDAMA.x, KENDAMA.z]], each: 200 };
+  if (CAFE) VENUES.coffee = { name: 'coffee', spots: [[CAFE.x, CAFE.z]], each: 220 };
+}
+// The way to each venue from anywhere on the paths: for every path point, the next point to ride to (a Dijkstra search
+// out from the venue's nearest point, over the paths and their junctions), worked out once. node = key(path, point).
+const NEXT = {};
+{
+  const nodes = [];
+  PATHS.forEach((p, i) => { for (let k = 0; k < p.pts.length; k += 2) nodes.push(key(i, k)); });
+  const xz = n => { const P = PATHS[Math.floor(n / 65536)].pts, k = n % 65536; return [P[k], P[k + 1]]; };
+  const around = n => {
+    const i = Math.floor(n / 65536), k = n % 65536, P = PATHS[i].pts, out = [];
+    for (const d of [-2, 2]) if (k + d >= 0 && k + d <= P.length - 2) out.push([key(i, k + d), Math.hypot(P[k + d] - P[k], P[k + d + 1] - P[k + 1])]);
+    for (const [q, m] of LINKS.get(n) ?? []) out.push([key(q, m), 0.5]);
+    return out;
+  };
+  for (const [id, v] of Object.entries(VENUES)) {
+    const [vx, vz] = v.spots[0];
+    let start = null, best = Infinity;
+    for (const n of nodes) { const [x, z] = xz(n), d = Math.hypot(x - vx, z - vz); if (d < best) { best = d; start = n; } }
+    if (best > 120) { delete VENUES[id]; continue; }      // too far off any path to ride to
+    v.from = start;
+    const dist = new Map([[start, 0]]), next = new Map(), heap = [[0, start]];
+    const push = e => { heap.push(e); let i = heap.length - 1; while (i) { const j = (i - 1) >> 1; if (heap[j][0] <= heap[i][0]) break; [heap[i], heap[j]] = [heap[j], heap[i]]; i = j; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } } return top; };
+    while (heap.length) {
+      const [d, n] = pop();
+      if (d > dist.get(n)) continue;
+      for (const [m, w] of around(n)) if (d + w < (dist.get(m) ?? Infinity)) { dist.set(m, d + w); next.set(m, n); push([d + w, m]); }
+    }
+    NEXT[id] = next;
+  }
+}
 const SPEEDS = { road: 1.15, gravel: 1.05, dirt: 1, rock: 0.85 };
 const BREAK_EVERY = [240, 540];   // seconds of riding between one rider breaking down and the next (only one at a time)
 export const WAITS = 540;         // seconds a broken-down rider waits for help before sorting it out themselves
@@ -59,7 +105,7 @@ export function createRiders(rand = Math.random) {
     const p = (liked.length ? liked : usable)[Math.floor(rand() * (liked.length || usable.length))];
     const k = 2 * Math.floor(rand() * (PATHS[p].pts.length / 2 - 1));
     const r = { ...who, wheel: resolve(PRESETS[who.rig]).frame.wheel, p, k, dir: 1, t: 0, v: who.pace * 0.6, x: 0, z: 0, y: 0, heading: 0, lean: 0, pitch: 0,
-      crank: rand() * 6, steer: 0, pedalling: true, broken: null, swerve: 0, metres: 0, paths: new Set([p]), saidAt: -1e9, called: false };
+      crank: rand() * 6, steer: 0, pedalling: true, broken: null, swerve: 0, goal: null, at: null, outing: 120 + rand() * 300, metres: 0, paths: new Set([p]), saidAt: -1e9, called: false };
     place(r, 0);
     r.heading = dirOf(r.p, r.k, r.dir);
     return r;
@@ -82,6 +128,7 @@ export function createRiders(rand = Math.random) {
   }
   // At a point: carry on along this path, or turn onto another one here; at a dead end, turn round.
   function choose(r) {
+    if (r.goal && follow(r)) return;
     const P = pts(r), last = P.length - 2, comingFrom = r.heading, options = [];
     const add = (q, m, d) => {
       const n = m + 2 * d;
@@ -99,6 +146,29 @@ export function createRiders(rand = Math.random) {
     r.paths.add(o.q);
   }
 
+  // Heading for a venue: take the next step on the way there. At a junction the next point is on another path at the same
+  // place, so hop onto that path and look again. False if lost (not on the way), and they pick a way as usual.
+  function follow(r) {
+    const next = NEXT[r.goal];
+    for (let hop = 0; hop < 4; hop++) {
+      const here = key(r.p, r.k);
+      if (here === VENUES[r.goal].from) return arrive(r), true;
+      const n = next.get(here);
+      if (n == null) return false;
+      const q = Math.floor(n / 65536), m = n % 65536;
+      if (q === r.p) { r.dir = m > r.k ? 1 : -1; return true; }
+      r.p = q; r.k = m; r.paths.add(q);
+    }
+    return false;
+  }
+  // At the venue's path point: off the bike, and walk over to the first spot.
+  function arrive(r) {
+    const v = VENUES[r.goal];
+    r.at = { venue: r.goal, spot: 0, t: 0, left: v.each * v.spots.length * (0.8 + 0.4 * rand()), walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading };
+    r.goal = null; r.v = 0;
+    r.visits = (r.visits || 0) + 1;
+  }
+
   // dt seconds go by. player: { x, z, v (m/s), heading }. Returns what was said or happened, for main.js to show.
   function step(dt, player = { x: 1e9, z: 1e9, v: 0, heading: 0 }) {
     clock += dt;
@@ -106,13 +176,21 @@ export function createRiders(rand = Math.random) {
     if (!riders.some(r => r.broken) && (nextBreak -= dt) <= 0) {
       // Someone breaks down where you can't see it happen, so they're come across rather than watched.
       // Out of sight: 150 to 600 m away if anyone is, otherwise the nearest one past 150 m.
-      const far = r => Math.hypot(r.x - player.x, r.z - player.z), out = riders.filter(r => far(r) > 150 && far(r) < 600);
-      const r = out.length ? out[Math.floor(rand() * out.length)] : riders.filter(r => far(r) > 150).sort((a, b) => far(a) - far(b))[0];
+      const far = r => Math.hypot(r.x - player.x, r.z - player.z), out = riders.filter(r => !r.at && far(r) > 150 && far(r) < 600);
+      const r = out.length ? out[Math.floor(rand() * out.length)] : riders.filter(r => !r.at && far(r) > 150).sort((a, b) => far(a) - far(b))[0];
       if (r) { r.broken = { need: NEED_KINDS[Math.floor(rand() * NEED_KINDS.length)], left: WAITS }; r.v = 0; r.called = false; place(r, 0); nextBreak = BREAK_EVERY[0] + rand() * (BREAK_EVERY[1] - BREAK_EVERY[0]); }
       else nextBreak = 30;
     }
     for (const r of riders) {
       const gap = Math.hypot(r.x - player.x, r.z - player.z);
+      if (r.at) { atVenue(r, dt); continue; }
+      if (r.goal && (r.goalFor += dt) > 500) r.goal = null;    // couldn't find the way (a venue off this part of the paths): another time
+      if (!r.goal && !r.broken && (r.outing -= dt) <= 0) {     // time for something off the bike
+        const can = r.does.filter(d => VENUES[d] && !riders.some(o => o !== r && (o.at?.venue === d || o.goal === d)));
+        r.goal = can.length ? can[Math.floor(rand() * can.length)] : null;
+        r.goalFor = 0;
+        r.outing = 240 + rand() * 360;
+      }
       if (r.broken) {
         r.pedalling = false;
         if (!r.called && gap < 50) { r.called = true; events.push({ kind: 'calls', r, text: NEEDS[r.broken.need].says }); }
@@ -147,7 +225,36 @@ export function createRiders(rand = Math.random) {
     }
     return events;
   }
+  // At a venue: walk to the spot, play there a while (each disc golf tee or mini golf hole in turn), then walk back to the
+  // bike and ride on. joined: you're playing with them, so they wait for you.
+  function atVenue(r, dt) {
+    const a = r.at, v = VENUES[a.venue], at = v.spots[a.spot];
+    // Playing with you, they stand a couple of metres off your spot and keep up with you from hole to hole.
+    const spot = a.joined ? [at[0] + 2.2, at[1] + 1.2] : at, pace = a.joined ? 3 : 1.4;
+    r.pedalling = false;
+    const walkTo = ([tx, tz]) => {
+      const dx = tx - a.walk[0], dz = tz - a.walk[1], d = Math.hypot(dx, dz);
+      if (d < 0.3) return true;
+      if (a.joined && d > 40) { a.walk = [tx, tz]; return true; }   // you were put at the next tee: so are they
+      a.walk = [a.walk[0] + dx / d * Math.min(d, pace * dt), a.walk[1] + dz / d * Math.min(d, pace * dt)];
+      a.facing = Math.atan2(dx, dz);
+      return false;
+    };
+    if (a.leaving) { if (walkTo(a.bike)) { r.at = null; place(r, 0); } return; }
+    if (!walkTo(spot)) return;
+    const aim = a.venue === 'disc' ? COURSES[0].holes[a.spot].basket : a.venue === 'range' ? [RANGE.cans[0][0], RANGE.cans[0][2]]
+      : a.venue === 'kendama' ? [KENDAMA.x + Math.sin(KENDAMA.facing), KENDAMA.z + Math.cos(KENDAMA.facing)] : null;
+    if (aim) a.facing = Math.atan2(aim[0] - spot[0], aim[1] - spot[1]);
+    if (a.joined) return;
+    a.t += dt; a.left -= dt;
+    if (a.t > v.each && a.spot < v.spots.length - 1) { a.spot++; a.t = 0; }
+    else if (a.left <= 0 || (a.t > v.each && a.spot === v.spots.length - 1)) a.leaving = true;
+  }
+  // You join in (they wait for you), and when you're done they head off.
+  // hole: the disc golf or mini golf hole you're on, which they walk to with you.
+  const join = (r, on, hole = -1) => { if (r.at) { r.at.joined = on; if (!on) r.at.leaving = true; else if (hole >= 0) r.at.spot = Math.min(hole, VENUES[r.at.venue].spots.length - 1); } };
   // Helped, or given up on: they get going again.
   const mend = r => { r.broken = null; r.v = 0; place(r, 0); };
-  return { riders, step, mend, near: (x, z, d) => riders.find(r => r.broken && Math.hypot(r.x - x, r.z - z) < d) };
+  return { riders, step, mend, join, near: (x, z, d) => riders.find(r => r.broken && Math.hypot(r.x - x, r.z - z) < d),
+    playing: (x, z, d) => riders.find(r => r.at && !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d) };
 }

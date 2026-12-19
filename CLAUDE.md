@@ -43,7 +43,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/apparel.js` | What the rider wears (85 real pieces in ten places: head, eyes, top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
 | `src/riderMesh.js` | Draws the rider and the clothes: limbs are bones of pieces (sleeve, bare arm, glove cuff), so short sleeves and shorts show skin; hats, glasses and shoes are shared with found clothes. `tint()` muddies and wets them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
-| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
+| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?colours` (every colourway), `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
 | `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
@@ -216,6 +216,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the woods per map, appended stashes with their own dice): bar, helmet or fork-crown dynamo mounts, lumens, beam width and tint.
   The beam is one shadow-casting SpotLight on the lens (`userData.beam` from bikeMesh), switched on only after dark; strength grows
   with lumens to the 0.45 power; a dynamo lights only while moving. `window.headlamp` for poking at it.
+  Every workshop has a rack of two lights a restock (`lightRack` in economy.js; Finn, 2026-12-19: "most shops should sell lights ...
+  certain shops should sell brighter lights"): the co-op up to 250 lumens, sheds 700, hidden sheds 1100, the bike shop anything (the
+  3000-lumen Lupine only there). Deep in the night (Finn, same day: "at the darkest of night, maybe make render distance a little
+  shorter, for the sake of the light") the fog comes in to 55% and the camera's far end to 60% at midnight (`deep` in `skyNow`).
 - Beer and cigarettes (Finn, 2026-12-18: "smoking cigarettes makes you more dialed at the mini games... beers give you more points
   for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at every workshop
   (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: the "Off the bike" card, which also holds coffee; start
@@ -333,6 +337,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   slam on L2, it'll lock up... only when the pedals are flat"): brakes and levers 'No brakes' (`id: 'none'`, only with a fixed cog;
   `tune.brakeless`). Then R2 (or X) pedals, L2 (or C, or S) pushes back on the pedals (3 m/s² at full), and at a stop pushes it backwards;
   L2 past 90% locks the back wheel into a skid only once the cranks are within 15° of level (`b.skidWait` until then, `b.skidLock`).
+- Colourways (Finn, 2026-12-19: "Chris King hubs come in all sorts of anodization colors. Same with the Paul ones ... Simworks
+  cable housing"): `COLOURWAYS` in catalogue.js lists a part's real colours, by the maker's names (sources in the comment over it):
+  Chris King hubs and headsets, Paul brakes, levers and Boxcar, Hope hubs, Tech 3 brakes and levers, White Industries hubs, the Phil
+  Wood track hub, SimWorks by Nissen brake and shift housing (new), and tyres, whose colours set `tread` and `wall`: Ultradynamico's
+  four casings (JFF, Race grey tread, Rozzo, Robusto) on Rosé, Mars, Cava and Brut, and Vittoria's anthracite (grey) walls (Terreno
+  Dry/Mix/Wet, Mezcal, Barzo; `wall: 'grey'`). Each colour after the first is a part of its own (id plus the
+  colour, `finish`, `base`), identical but for `color`, so saves, rules and wear need nothing new; partMesh.js keys its look tables by
+  `base`. Stashes, shelves and free bins pick a part by its first colour, then a colour (`colourway`). The parts screen shows one
+  tile a part (the colour fitted or owned) and a Colour row of the fitted part's colours over the slot, greyed where not found.
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
@@ -517,6 +530,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Every 4 to 9 minutes one of them, out of sight, breaks down (needs a tube or patch, a quick link or a spare chain, a tyre for their wheel
   size or a patch to boot it, or a multitool) and waits 9 minutes, orange on the minimap within 300 m; helping pays caps and sometimes a beer
   or a part (`state.helped`, a challenge at three).
+  Riders at the games (Finn, 2026-12-19: "other riders in the map riding around, like doing these basic activities? And you could
+  like play with them in mini games"): every so often (2-7 min) a rider rides to one of the games they like (`does`: disc golf, mini golf,
+  the range, kendama, coffee at the café; `VENUES` in riders.js, routed over the path graph), leans the bike, walks to the tee or mat and
+  plays a while, hole to hole, then rides on. Green on the minimap. Within 6 m, Enter plays against them (`activities.playWith`): the rest
+  of the round from their hole (their scores are par plus or minus by `skill`, `rivalHoles`), the biathlon against their time, or kendama
+  against their moshikame; a coffee with them is a free coffee. Joined, they wait and walk with you hole to hole; a win pays 3-6 caps.
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried
