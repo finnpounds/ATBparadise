@@ -18,7 +18,7 @@ export const SURFACES = {
   road:   { roll: 0.15, grip: 0.9,  color: 0x55555c },
   gravel: { roll: 0.5,  grip: 0.6,  color: 0xc2ad82 },
   dirt:   { roll: 0.4,  grip: 0.7,  color: 0xb08d5e },
-  mud:    { roll: 2.2,  grip: 0.35, color: 0x5c4230 },
+  mud:    { roll: 2.05,  grip: 0.35, color: 0x5c4230 },
   water:  { roll: 3.3,  grip: 0.4,  color: 0x6d8c7c },
   rock:   { roll: 0.3,  grip: 0.95, color: 0xbf8a68 },   // bare slickrock: fast and very grippy
 };
@@ -234,13 +234,30 @@ const yard = (door, face) => {
   return { door, face, keeper: at(1.8, -0.6), stand: at(2.3, 2.0), parked: at(0.45, -2.1) };
 };
 const { name: coopName, x: coopX, z: coopZ, sells: coopSells, coffee: coopCoffee, maps: coopMaps, door: coopDoor, face: coopFace } = PLACES.coop;
-export const WORKSHOPS = [{ name: coopName, x: coopX, z: coopZ, hidden: false, sells: coopSells, coffee: coopCoffee, maps: coopMaps, ...yard(coopDoor, coopFace) }];
+// The town's workshop is a co-op (Finn, 2026-12-18: "a bike co-op with old parts"): its shelf holds used parts from before
+// 2000, from every tab (economy.js). coopSells, the specialty it had before, is no longer used.
+const EVERYTHING = ['frame', 'tyres', 'bars', 'grips', 'drivetrain', 'brakes', 'saddle', 'pedals', 'cargo'];
+export const WORKSHOPS = [{ name: coopName, x: coopX, z: coopZ, hidden: false, kind: 'coop', sells: EVERYTHING, coffee: coopCoffee, maps: coopMaps, ...yard(coopDoor, coopFace) }];
 for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
   const [sx, sz, px, pz] = beside(x, z, 9);
   const face = Math.abs(px - sx) > Math.abs(pz - sz) ? [Math.sign(px - sx), 0] : [0, Math.sign(pz - sz)];
   BUILDINGS.push({ x: sx, z: sz, w: 6, d: 5, h: 3, color: hidden ? 0x7b6a55 : 0xa9864f });
   WORKSHOPS.push({ name, x: sx, z: sz, hidden, sells, coffee: !!coffee, maps: !!maps, ...yard([sx + face[0] * 3, sz + face[1] * 2.5], face) });
 }
+// The bike shop (Finn, 2026-12-18: "a bike shop where you can buy newer parts and groupsets"): new parts from 2005 on,
+// and boxed groupsets. It is the town's third building on every map (the one across the street from the co-op), its door
+// on the street side. It goes after the sheds, as saves count workshops by position.
+const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery' };
+const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
+{
+  const b = BUILDINGS[2], { door, face } = streetSide(b);
+  WORKSHOPS.push({ name: PLACES.shopName ?? SHOP_NAMES[MAP_ID] ?? 'Main Street Cycles', x: door[0], z: door[1] + face[1] * 2, hidden: false, kind: 'shop',
+    sells: EVERYTHING, coffee: false, maps: false, ...yard(door, face) });
+}
+// Your garage (Finn, 2026-12-18: "your own garage where you can work on bikes and store builds"): the town's fourth
+// building, its door on the street side. Bikes kept in it are in game.js (state.garage).
+export const GARAGE = { name: 'Your garage', ...streetSide(BUILDINGS[3]) };
+GARAGE.x = GARAGE.door[0] + GARAGE.face[0] * 2; GARAGE.z = GARAGE.door[1] + GARAGE.face[1] * 2;   // in front of the door
 export const SPAWN = PLACES.spawn;
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
@@ -391,39 +408,7 @@ function onBridge(x, z, margin = 0) {
 // 0.5 m wide and up to 0.9 m up. The deck is H above the line joining the ground at the tops of its ramps.
 // Their own dice, so nothing else on the map moves.
 export const SKINNIES = [];
-{
-  let sd = 1919;
-  const roll = () => { let t = sd += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const clear = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && !WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 40)
-    && !JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 12) && !ROLLERS.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 12)
-    && !BRIDGES.some(b => Math.hypot(x - (b.a[0] + b.b[0]) / 2, z - (b.a[1] + b.b[1]) / 2) < b.len / 2 + 15)
-    && !SKINNIES.some(s => Math.hypot(x - s.a[0], z - s.a[1]) < 150);
-  const trails = PATHS.filter(p => p.surface === 'dirt' && !p.groomed && p.name && p.pts.length > 30);
-  for (let tries = 0; tries < 4000 && SKINNIES.length < 10; tries++) {
-    const p = trails[Math.floor(roll() * trails.length)], kind = roll() < 0.45 ? 'log' : 'ladder', len = kind === 'log' ? 9 + roll() * 5 : 12 + roll() * 8;
-    const i = 2 * Math.floor(roll() * (p.pts.length / 2 - 2)), A = [p.pts[i], p.pts[i + 1]];
-    let k = i, run = 0;                                // the point len metres on along the trail
-    while (k < p.pts.length - 2 && run < len) { run += Math.hypot(p.pts[k + 2] - p.pts[k], p.pts[k + 3] - p.pts[k + 1]); k += 2; }
-    if (run < len) continue;
-    const B = [p.pts[k], p.pts[k + 1]], L = Math.hypot(B[0] - A[0], B[1] - A[1]), heading = Math.atan2(B[0] - A[0], B[1] - A[1]);
-    const sx = Math.sin(heading), cz = Math.cos(heading);
-    let bent = 0;                                      // the trail must run straight along it
-    for (let m = i; m <= k; m += 2) bent = Math.max(bent, Math.abs((p.pts[m] - A[0]) * cz - (p.pts[m + 1] - A[1]) * sx));
-    if (bent > 0.4 || L < len * 0.97 || L > len * 1.15) continue;
-    const off = (roll() < 0.5 ? -1 : 1) * Math.min(0.5, p.half * 0.45), a = [A[0] + cz * off, A[1] - sx * off], b = [B[0] + cz * off, B[1] - sx * off];
-    const at = u => [a[0] + sx * u, a[1] + cz * u];
-    let ok = true;
-    for (let u = -4; u <= L + 4 && ok; u += 1) { const [x, z] = at(u); ok = inside(x, z) && surfaceAt(x, z) === 'dirt' && clear(x, z); }
-    const [mx, mz] = at(L / 2);
-    if (!ok || !woodsAt(mx + cz * 4, mz - sx * 4) || !woodsAt(mx - cz * 4, mz + sx * 4)) continue;   // in the trees, both sides
-    const w = kind === 'log' ? 0.4 : 0.5, ramp = kind === 'log' ? 1.6 : 2.4, want = kind === 'log' ? 0.35 + roll() * 0.15 : 0.5 + roll() * 0.4;
-    const ya = height(...at(ramp)), yb = height(...at(L - ramp));
-    let H = want;
-    for (let u = ramp; u <= L - ramp; u += 0.5) H = Math.max(H, height(...at(u)) + 0.2 - (ya + (yb - ya) * (u - ramp) / (L - 2 * ramp)));
-    if (H > want + 0.25 || Math.abs(yb - ya) / L > 0.1 || height(...at(0)) - ya > 0.3 || height(...at(L)) - yb > 0.3) continue;   // too lumpy or steep under it
-    SKINNIES.push({ kind, a, b, w, len: L, heading, ramp, ya, yb, H: +H.toFixed(2), trail: p.name });
-  }
-}
+
 // The skinny at (x, z), if any, within `margin` metres of its edges, with the deck height there: { skinny, u, v, y }.
 export function onSkinny(x, z, margin = 0) {
   for (const s of SKINNIES) {
@@ -458,9 +443,9 @@ for (let i = 0; i < 40000; i++) {
 // ---- Rocks and fallen logs on the singletrack, to steer round or hop ----
 // ROCKS are [x, z, radius, height]; LOGS are [x, z, angle, length] and lie across the trail.
 export const ROCKS = [], LOGS = [];
+const TRAIL_ROCKS = [];                         // [rock, path, index] of each rock put on a trail, for the rock gardens below
 {
   const quiet = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) < 60 || WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 30)
-    || onSkinny(x, z, 3) || SKINNIES.some(s => Math.hypot(x - s.a[0], z - s.a[1]) < 10 || Math.hypot(x - s.b[0], z - s.b[1]) < 10)   // nothing on or in the run-in to a skinny
     || JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 15);   // nothing in the run-in or the landing of a jump
   for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
     let since = 20 + rand() * 60;               // metres of trail since the last obstacle
@@ -473,6 +458,7 @@ export const ROCKS = [], LOGS = [];
       else {                                    // a rock to one side, leaving room to pass on the other
         const off = (rand() < 0.5 ? -1 : 1) * p.half * (0.3 + rand() * 0.6), r = 0.3 + rand() * 0.35;
         ROCKS.push([x - dz / len * off, z + dx / len * off, r, r * (0.8 + rand() * 0.7)]);
+        TRAIL_ROCKS.push([ROCKS[ROCKS.length - 1], p, i]);
       }
     }
   }
@@ -483,10 +469,106 @@ export const ROCKS = [], LOGS = [];
   }
   if (MAP.rocks) ROCKS.push(...MAP.rocks.filter(([x, z]) => !quiet(x, z)));   // a made-up map's own boulder fields and rock gardens
 }
+// What the rest of the world was laid out round: stashes, venues and the rest are placed with blocked(), so it
+// keeps seeing the rocks as they were first made, and the changes below only reach the bike.
+const LAID = ROCKS.map(r => [...r]);
+// Rock gardens (Finn, 2026-12-19: "when there's like 3 rocks on the trail, you should be able to weave between
+// them... small rocks to weave here and there, but then some sections where it's open"). With dice of their own,
+// so nothing else moves: two in five trail rocks are small enough to roll over, and a third of the places with a
+// rock become a garden of three, staggered side to side a few metres apart, to weave through. Open trail between.
+{
+  let seed2 = 2019;
+  const dice = () => { let t = seed2 += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const small = rock => { rock[2] = 0.2 + dice() * 0.15; rock[3] = 0.08 + dice() * 0.14; };
+  for (const [rock, p, i] of TRAIL_ROCKS) {
+    if (dice() < 0.4) small(rock);
+    if (dice() > 0.33) continue;
+    const side = Math.sign((rock[0] - p.pts[i]) * (p.pts[i + 3] - p.pts[i + 1]) - (rock[1] - p.pts[i + 1]) * (p.pts[i + 2] - p.pts[i])) || 1;
+    let j = i, gone = 0;
+    for (let k = 1; k <= 2; k++) {
+      const want = k * (3.5 + dice() * 1.5);   // metres on along the trail
+      while (j < p.pts.length - 4 && gone + Math.hypot(p.pts[j + 2] - p.pts[j], p.pts[j + 3] - p.pts[j + 1]) < want) { gone += Math.hypot(p.pts[j + 2] - p.pts[j], p.pts[j + 3] - p.pts[j + 1]); j += 2; }
+      if (j >= p.pts.length - 4) break;
+      const dx = p.pts[j + 2] - p.pts[j], dz = p.pts[j + 3] - p.pts[j + 1], len = Math.hypot(dx, dz) || 1, f = Math.min(1, (want - gone) / len);
+      const cx = p.pts[j] + dx * f, cz = p.pts[j + 1] + dz * f, off = (k % 2 ? -side : side) * p.half * (0.35 + dice() * 0.45);
+      const x = cx - dz / len * off, z = cz + dx / len * off;
+      if (surfaceAt(x, z) !== 'dirt') continue;
+      const r = 0.25 + dice() * 0.25, rock = [x, z, r, r * (0.6 + dice() * 0.9)];
+      if (dice() < 0.4) small(rock);
+      ROCKS.push(rock);
+    }
+  }
+}
+
+// Roots (Finn, 2026-12-19: "small roots and like little sections of root clusters near trees"): where a dirt
+// trail runs through the woods, every so often a cluster of two to five roots crosses it, a hand high or less,
+// to bump over. [x1, z1, x2, z2, height, thickness]. Dice of their own, so nothing else moves.
+export const ROOTS = [];
+{
+  let seed3 = 1219;
+  const dice = () => { let t = seed3 += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
+    let since = 10 + dice() * 40;
+    for (let i = 0; i < p.pts.length - 2; i += 2) {
+      const x = p.pts[i], z = p.pts[i + 1], dx = p.pts[i + 2] - x, dz = p.pts[i + 3] - z, len = Math.hypot(dx, dz) || 1;
+      since -= len;
+      if (since > 0 || !inside(x, z)) continue;
+      const ux = dx / len, uz = dz / len, side = p.half + 1.5;
+      if (!woodsAt(x + uz * side, z - ux * side) && !woodsAt(x - uz * side, z + ux * side)) continue;   // roots only where trees stand by the trail
+      since = 30 + dice() * 80;
+      const n = 2 + Math.floor(dice() * 4);
+      let at = 0;
+      for (let k = 0; k < n && at < len; k++) {
+        const cx = x + ux * at, cz = z + uz * at, a = Math.atan2(dx, dz) + Math.PI / 2 + (dice() - 0.5) * 1.1, half = p.half * (0.7 + dice() * 0.6);
+        const ox = (dice() - 0.5) * p.half * 0.6;   // not always centred
+        const mx = cx + uz * ox, mz = cz - ux * ox;
+        if (surfaceAt(mx, mz) === 'dirt') ROOTS.push([mx - Math.sin(a) * half, mz - Math.cos(a) * half, mx + Math.sin(a) * half, mz + Math.cos(a) * half, 0.04 + dice() * 0.08, 0.05 + dice() * 0.05]);
+        at += 0.5 + dice() * 1.1;
+      }
+    }
+  }
+}
+
+// Where the skinnies go (declared above, so height() can see them).
+{
+  let sd = 1919;
+  const roll = () => { let t = sd += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const clear = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && !WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 40)
+    && !JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 12) && !ROLLERS.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 12)
+    && !BRIDGES.some(b => Math.hypot(x - (b.a[0] + b.b[0]) / 2, z - (b.a[1] + b.b[1]) / 2) < b.len / 2 + 15)
+    && !SKINNIES.some(s => Math.hypot(x - s.a[0], z - s.a[1]) < 150)
+    && !ROCKS.some(r => Math.abs(x - r[0]) < 3 && Math.abs(z - r[1]) < 3) && !LOGS.some(l => Math.hypot(x - l[0], z - l[1]) < 3.5)
+    && !ROOTS.some(r => Math.hypot(x - (r[0] + r[2]) / 2, z - (r[1] + r[3]) / 2) < 3);   // nothing on it or in its run-in
+  const trails = PATHS.filter(p => p.surface === 'dirt' && !p.groomed && p.name && p.pts.length > 30);
+  for (let tries = 0; tries < 4000 && SKINNIES.length < 10; tries++) {
+    const p = trails[Math.floor(roll() * trails.length)], kind = roll() < 0.45 ? 'log' : 'ladder', len = kind === 'log' ? 9 + roll() * 5 : 12 + roll() * 8;
+    const i = 2 * Math.floor(roll() * (p.pts.length / 2 - 2)), A = [p.pts[i], p.pts[i + 1]];
+    let k = i, run = 0;                                // the point len metres on along the trail
+    while (k < p.pts.length - 2 && run < len) { run += Math.hypot(p.pts[k + 2] - p.pts[k], p.pts[k + 3] - p.pts[k + 1]); k += 2; }
+    if (run < len) continue;
+    const B = [p.pts[k], p.pts[k + 1]], L = Math.hypot(B[0] - A[0], B[1] - A[1]), heading = Math.atan2(B[0] - A[0], B[1] - A[1]);
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    let bent = 0;                                      // the trail must run straight along it
+    for (let m = i; m <= k; m += 2) bent = Math.max(bent, Math.abs((p.pts[m] - A[0]) * cz - (p.pts[m + 1] - A[1]) * sx));
+    if (bent > 0.4 || L < len * 0.97 || L > len * 1.15) continue;
+    const off = (roll() < 0.5 ? -1 : 1) * Math.min(0.5, p.half * 0.45), a = [A[0] + cz * off, A[1] - sx * off], b = [B[0] + cz * off, B[1] - sx * off];
+    const at = u => [a[0] + sx * u, a[1] + cz * u];
+    let ok = true;
+    for (let u = -4; u <= L + 4 && ok; u += 1) { const [x, z] = at(u); ok = inside(x, z) && surfaceAt(x, z) === 'dirt' && clear(x, z); }
+    const [mx, mz] = at(L / 2);
+    if (!ok || !woodsAt(mx + cz * 4, mz - sx * 4) || !woodsAt(mx - cz * 4, mz + sx * 4)) continue;   // in the trees, both sides
+    const w = kind === 'log' ? 0.4 : 0.5, ramp = kind === 'log' ? 1.6 : 2.4, want = kind === 'log' ? 0.35 + roll() * 0.15 : 0.5 + roll() * 0.4;
+    const ya = height(...at(ramp)), yb = height(...at(L - ramp));
+    let H = want;
+    for (let u = ramp; u <= L - ramp; u += 0.5) H = Math.max(H, height(...at(u)) + 0.2 - (ya + (yb - ya) * (u - ramp) / (L - 2 * ramp)));
+    if (H > want + 0.25 || Math.abs(yb - ya) / L > 0.1 || height(...at(0)) - ya > 0.3 || height(...at(L)) - yb > 0.3) continue;   // too lumpy or steep under it
+    SKINNIES.push({ kind, a, b, w, len: L, heading, ramp, ya, yb, H: +H.toFixed(2), trail: p.name });
+  }
+}
 
 // Everything the bike can hit: [x, z, radius, height]. A log is a row of low posts.
 export const BIKE = 0.55;                              // how much room the bike needs around its centre
-const solids = [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...ROCKS,
+const solids = [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...LAID,
   ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]])];   // the shopkeeper and the repair stand
 for (const [x, z, angle, len] of LOGS) {
   for (let t = -len / 2; t <= len / 2; t += 0.45) solids.push([x + Math.sin(angle) * t, z + Math.cos(angle) * t, 0.18, 0.34]);
@@ -496,6 +578,62 @@ for (const s of solids) {
   const k = bucket(s[0], s[1]);
   if (!buckets.has(k)) buckets.set(k, []);
   buckets.get(k).push(s);
+}
+
+// The bike's own view of the rocks. A rock up to ROLLABLE high is not in the way: the wheels roll up and over it
+// (rockUnder). Anything else under half a metre stops only the tyres, so the bike can weave past with the pedals and
+// bars over it; taller things need the bike's whole width.
+export const ROLLABLE = 0.28;
+const rideBuckets = new Map(), bumps = new Map();
+for (const s of [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...ROCKS.filter(r => r[3] > ROLLABLE),
+  ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]]),
+  ...LOGS.flatMap(([x, z, angle, len]) => { const out = []; for (let t = -len / 2; t <= len / 2; t += 0.45) out.push([x + Math.sin(angle) * t, z + Math.cos(angle) * t, 0.18, 0.34]); return out; })]) {
+  const k = bucket(s[0], s[1]);
+  if (!rideBuckets.has(k)) rideBuckets.set(k, []);
+  rideBuckets.get(k).push(s);
+}
+for (const r of ROCKS) if (r[3] <= ROLLABLE) {
+  const k = bucket(r[0], r[1]);
+  if (!bumps.has(k)) bumps.set(k, []);
+  bumps.get(k).push(r);
+}
+const roots = new Map();
+for (const r of ROOTS) {
+  const k = bucket((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+  if (!roots.has(k)) roots.set(k, []);
+  roots.get(k).push(r);
+}
+const TYRE = 0.22;
+export function bikeBlocked(x, z, up = 0, y) {
+  for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
+    for (const [sx, sz, radius, tall] of rideBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
+      const dx = x - sx, dz = z - sz, r = radius + (tall < 0.5 ? TYRE : BIKE), d = Math.hypot(dx, dz);
+      if (d < r && d > 0 && tall > up) return [dx / d, dz / d, r - d];
+    }
+  }
+  return blocked(x, z, Infinity, y);                   // buildings, bridge walls and the side of a skinny
+}
+// A small rock under the wheels: [its height, how far it lifts the bike here]. The wheel (0.33 m) rounds its
+// shape off, so the bike rises onto it over a hand's breadth before the rock itself.
+const under = [0, 0];
+export function rockUnder(x, z) {
+  under[0] = under[1] = 0;
+  for (const [sx, sz, radius, tall] of bumps.get(bucket(x, z)) || []) {
+    const reach = radius + 0.25, d = Math.hypot(x - sx, z - sz);
+    if (d < reach) { const lift = tall * 1.2 * (1 - (d / reach) ** 2); if (lift > under[1]) { under[0] = tall; under[1] = lift; } }
+  }
+  for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
+    if (bx || bz) for (const [sx, sz, radius, tall] of bumps.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
+      const reach = radius + 0.25, d = Math.hypot(x - sx, z - sz);
+      if (d < reach) { const lift = tall * 1.2 * (1 - (d / reach) ** 2); if (lift > under[1]) { under[0] = tall; under[1] = lift; } }
+    }
+    for (const [x1, z1, x2, z2, tall, thick] of roots.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {   // a root: across, not round
+      const ex = x2 - x1, ez = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * ex + (z - z1) * ez) / (ex * ex + ez * ez)));
+      const d = Math.hypot(x - x1 - ex * t, z - z1 - ez * t), reach = thick + 0.12;
+      if (d < reach) { const lift = tall * (1 - (d / reach) ** 2); if (lift > under[1]) { under[0] = tall; under[1] = lift; } }
+    }
+  }
+  return under;
 }
 
 // If (x, z) is inside a tree, rock, log or building, returns [nx, nz, depth]: the direction out and
@@ -859,5 +997,53 @@ export const PLATES = [];
       STASHES.push({ x, z, slot: 'light', id: lights[(k * 3 + mapNo * 2) % lights.length].id, condition: Math.round((0.5 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
       break;
     }
+  }
+}
+
+// ---- BB guns (2026-12-18): a Daisy Buck and a Powerline 15XT lost in the woods on each map, a little farther off
+// the trails than the lights. Appended after every other stash, with their own dice, so nothing before them moves. ----
+{
+  let seed5 = 6100 + Object.keys(MAPS).indexOf(MAP_ID) * 37;
+  const dice = () => {
+    let t = seed5 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
+  for (const id of ['buck', 'xt15']) {
+    for (let tries = 0; tries < 400; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 8 + dice() * 8;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 200
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
+      STASHES.push({ x, z, gear: 'sling', id, spot: 'in the woods' });
+      break;
+    }
+  }
+}
+
+// ---- Litter (Finn, 2026-12-19: "pick up cans and stuff, and that gives you points"): crushed cans, bottles and
+// wrappers dropped just off the trails, 60 to a map, spread out (none within 40 m of another). Ride or walk over one
+// to pick it up (main.js): a cap for every fifth, LITTER_SET more for the lot, and a can goes in the bag as an empty
+// you can set up and shoot. Own dice, after everything else, so nothing before it moves. [{ x, z, kind, yaw }] ----
+export const LITTER_KINDS = { can: 'a crushed beer can', soda: 'a soda can', bottle: 'a glass bottle', gel: 'an energy gel wrapper', bar: 'a granola bar wrapper' };
+export const LITTER_EVERY = 5, LITTER_SET = 10;
+export const LITTER = [];
+{
+  let seed6 = 7300 + Object.keys(MAPS).indexOf(MAP_ID) * 59;
+  const dice = () => {
+    let t = seed6 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(p => p.pts.length >= 4), kinds = ['can', 'can', 'can', 'soda', 'bottle', 'gel', 'bar'];
+  for (let tries = 0; tries < 4000 && LITTER.length < 60; tries++) {
+    const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * (p.pts.length / 2 - 1));
+    const dx = p.pts[i + 2] - p.pts[i], dz = p.pts[i + 3] - p.pts[i + 1], len = Math.hypot(dx, dz) || 1, side = dice() < 0.5 ? 1 : -1, off = p.half + 0.2 + dice() * 0.9;
+    const x = p.pts[i] + dz / len * off * side, z = p.pts[i + 1] - dx / len * off * side;
+    if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || LITTER.some(l => Math.hypot(l.x - x, l.z - z) < 40)) continue;
+    LITTER.push({ x, z, kind: kinds[Math.floor(dice() * kinds.length)], yaw: dice() * 6.283 });
   }
 }

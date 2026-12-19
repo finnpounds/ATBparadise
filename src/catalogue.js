@@ -48,6 +48,18 @@
 // the 1989 Outback's stack and reach are worked back too, as the site's ignore the head tube); the M800's head tube and bottom bracket drop on the site are wrong, so those
 // are typical too. Every other frame is not on Bike Insights in its era and gets the typical 90s
 // frame below (mtb), with its old guessed tweaks.
+// Fixed gear and single speed (2026-12-19): the Steamroller, 1x1 and Pista geometry is from Bike Insights (see the frame list);
+// the track hubs, cogs, freewheels, tensioners, track cranks and chains, the Deep V and Open Pro rims, the Pasela and Gatorskin,
+// and which frames have horizontal dropouts are from memory.
+// Sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large. Those that were
+// smaller moved up on 2026-12-18: to 20" (19.5" for the Tassajara, the largest it came in), 56 cm (Long Haul Trucker, Pack Rat)
+// or 57 cm (Appaloosa, Sam Hillborne). Read off Bike Insights' charts for the new size: Adroit, Crisscross, Long Haul Trucker,
+// Appaloosa, Sam Hillborne and Pack Rat whole; the Alpina's, Tassajara's, Fire Mountain's, Fusion's and 1989 Outback's top tube,
+// seat tube and angles (and the Tassajara's head tube), the change from the old size added to the old numbers, the head tube
+// otherwise 10 mm longer per inch. Not on the site in a bigger size, so stepped up as a typical 90s frame grows from 18" to 20"
+// (seat tube +51 mm, top tube +25, head tube +20): Karakoram, Apex, Lava Dome, Zaskar. Already medium and kept: the 49 cm
+// Bridgestones (about 19.3"), the Clem Smith Jr. 52 (its M), the Atlantis 53 (the 26" size; 56 up are 700c), and Finn's own 18" Hardrock.
+// The Crumbworks Chunk's colour (raw steel) is from the photos in Bikepacking.com's review (2024-11); how it is drawn is in partMesh.js.
 // Everything else is from memory and still wants checking: frame years, frame colours, chainring and cog sizes,
 // the other tyres, saddles, grips, pedals and racks. `back` on a bar (how far the grips sit behind the clamp, mm)
 // is an estimate except on the Bosco. Derailleur capacities and largest cogs, and every `shift` score,
@@ -90,7 +102,7 @@ const HOUSING = [
 
 export const PARTS = {
   frame: [
-    { ...mtb, id: 'gt-karakoram-92', brand: 'GT', name: 'Karakoram', year: 1992, size: '18"', color: 0x3f4f2c, triple: true, stack: 0.475, reach: 0.44, seatTube: 0.46, seatAngle: 73, headAngle: 70, headTube: 0.1, chainstay: 0.42, bbDrop: 0.032, rake: 0.036 },
+    { ...mtb, id: 'gt-karakoram-92', brand: 'GT', name: 'Karakoram', year: 1992, size: '20"', color: 0x3f4f2c, triple: true, stack: 0.494, reach: 0.459, seatTube: 0.511, seatAngle: 73, headAngle: 70, headTube: 0.12, chainstay: 0.42, bbDrop: 0.032, rake: 0.036 },
     { ...mtb, id: 'specialized-stumpjumper-92', brand: 'Specialized', name: 'Stumpjumper', year: 1992, size: '19"', color: 0xb3261e, seatTube: 0.468 },
     { ...mtb, id: 'bridgestone-mb1-93', brand: 'Bridgestone', name: 'MB-1', year: 1993, size: '49 cm', color: 0x2a4d8f, stack: 0.519, reach: 0.422, seatTube: 0.473, seatAngle: 73.5, headAngle: 72, headTube: 0.107, chainstay: 0.425, bbDrop: 0.04, rake: 0.04 },
     { ...mtb, id: 'trek-970-93', brand: 'Trek', name: '970', year: 1993, size: '19.5"', color: 0x4b2a6b, stack: 0.506, reach: 0.433, seatTube: 0.48, seatAngle: 73, headAngle: 71, headTube: 0.107, chainstay: 0.43, bbDrop: 0.03, rake: 0.038 },
@@ -102,17 +114,17 @@ export const PARTS = {
     { ...mtb, id: 'specialized-hardrock', brand: 'Specialized', name: 'Hardrock', year: 1993, size: '18"', color: 0x6a4fa3, forkColor: 0xc23a5e, seatTube: 0.468 },
     { ...mtb, id: 'crust-romanceur', brand: 'Crust', name: 'Romanceür', year: 2022, size: 'M', color: 0x9d8cc4, wheel: '650b', stack: 0.551, reach: 0.374, seatTube: 0.55, seatAngle: 72, headAngle: 73, headTube: 0.135, chainstay: 0.45, bbDrop: 0.065, rake: 0.065 },
     { ...mtb, id: 'crust-evasion', brand: 'Crust', name: 'Evasion', year: 2016, size: 'M', color: 0xd9c8a0, stack: 0.584, reach: 0.37, seatTube: 0.49, seatAngle: 73, headAngle: 71, headTube: 0.145, chainstay: 0.431, bbDrop: 0.064, rake: 0.045 },
-    { ...mtb, id: 'surly-long-haul-trucker', brand: 'Surly', name: 'Long Haul Trucker', year: 2004, size: '54 cm', color: 0x2b2b2e, stack: 0.568, reach: 0.379, seatTube: 0.525, seatAngle: 73, headAngle: 71, headTube: 0.182, chainstay: 0.46, bbDrop: 0.047, rake: 0.045 },
+    { ...mtb, id: 'surly-long-haul-trucker', brand: 'Surly', name: 'Long Haul Trucker', year: 2004, size: '56 cm', color: 0x2b2b2e, stack: 0.588, reach: 0.388, seatTube: 0.545, seatAngle: 73, headAngle: 71, headTube: 0.203, chainstay: 0.46, bbDrop: 0.047, rake: 0.045 },
     { ...mtb, id: 'rivendell-clem-smith-jr', brand: 'Rivendell', name: 'Clem Smith Jr.', year: 2015, size: '52 cm', color: 0x3f6f9f, wheel: '650b', stack: 0.589, reach: 0.413, seatTube: 0.505, seatAngle: 71.5, headAngle: 71, headTube: 0.17, chainstay: 0.52, bbDrop: 0.067, rake: 0.054 },
     { ...mtb, id: 'black-mountain-monstercross', brand: 'Black Mountain Cycles', name: 'Monstercross', year: 2008, size: '56 cm', color: 0xe07b2a, wheel: '700c', stack: 0.58, reach: 0.38, headAngle: 72, chainstay: 0.44, bbDrop: 0.07, seatTube: 0.545 },
     { ...mtb, id: 'marin-pine-mountain-90', brand: 'Marin', name: 'Pine Mountain', year: 1990, size: '19"', color: 0x1d4e89, seatTube: 0.468 },
     { ...mtb, id: 'rocky-mountain-blizzard-92', brand: 'Rocky Mountain', name: 'Blizzard', year: 1992, size: '19"', color: 0xc8102e, seatTube: 0.438 },
     { ...mtb, id: 'schwinn-high-sierra-86', brand: 'Schwinn', name: 'High Sierra', year: 1986, size: '20"', color: 0x8a8d91, headAngle: 69, chainstay: 0.46, seatTube: 0.468 },
-    { ...mtb, id: 'diamondback-apex-89', brand: 'Diamondback', name: 'Apex', year: 1989, size: '18"', color: 0x2f2f33, stack: 0.495, reach: 0.439, seatTube: 0.444, seatAngle: 73, headAngle: 71, headTube: 0.1, chainstay: 0.424, bbDrop: 0.026, rake: 0.041 },
+    { ...mtb, id: 'diamondback-apex-89', brand: 'Diamondback', name: 'Apex', year: 1989, size: '20"', color: 0x2f2f33, stack: 0.514, reach: 0.458, seatTube: 0.495, seatAngle: 73, headAngle: 71, headTube: 0.12, chainstay: 0.424, bbDrop: 0.026, rake: 0.041 },
     { ...mtb, id: 'gary-fisher-hoo-koo-e-koo-92', brand: 'Gary Fisher', name: 'Hoo Koo E Koo', year: 1992, size: '19"', color: 0x0f7a6c, seatTube: 0.428 },
     { ...mtb, id: 'miyata-ridge-runner-87', brand: 'Miyata', name: 'Ridge Runner', year: 1987, size: '19.5"', color: 0x7d1f2a, stack: 0.498, reach: 0.378, seatTube: 0.495, seatAngle: 70, headAngle: 69.3, headTube: 0.107, chainstay: 0.465, bbDrop: 0.033, rake: 0.041 },
     { ...mtb, id: 'klein-attitude-91', brand: 'Klein', name: 'Attitude', year: 1991, size: '19"', color: 0xd43a6a, fat: 1.8, stack: 0.51, reach: 0.411, seatTube: 0.468, seatAngle: 72.5, headAngle: 71, chainstay: 0.425 },
-    { ...mtb, id: 'univega-alpina-pro-90', brand: 'Univega', name: 'Alpina Pro', year: 1990, size: '18"', color: 0x3d6b4f, stack: 0.506, reach: 0.423, seatTube: 0.442, seatAngle: 74, headAngle: 70.5, headTube: 0.107, chainstay: 0.426, bbDrop: 0.036, rake: 0.044 },
+    { ...mtb, id: 'univega-alpina-pro-90', brand: 'Univega', name: 'Alpina Pro', year: 1990, size: '20"', color: 0x3d6b4f, stack: 0.525, reach: 0.443, seatTube: 0.493, seatAngle: 74, headAngle: 70.5, headTube: 0.127, chainstay: 0.426, bbDrop: 0.036, rake: 0.044 },
     { ...mtb, id: 'surly-bridge-club', brand: 'Surly', name: 'Bridge Club', year: 2018, size: 'M', color: 0x2f4f7f, wheel: '650b', stack: 0.576, reach: 0.419, seatTube: 0.442, seatAngle: 73, headAngle: 71, headTube: 0.13, chainstay: 0.435, bbDrop: 0.06, rake: 0.043 },
     { ...mtb, id: 'tumbleweed-stargazer', brand: 'Tumbleweed', name: 'Stargazer', year: 2021, size: 'M', color: 0x6b7f5a, wheel: '700c', stack: 0.597, reach: 0.372, seatTube: 0.415, seatAngle: 73, headAngle: 69, headTube: 0.14, chainstay: 0.45, bbDrop: 0.064, rake: 0.055 },
     { ...mtb, id: 'bontrager-privateer-93', brand: 'Bontrager', name: 'Privateer', year: 1993, size: 'M', color: 0x2e6f9e, stack: 0.514, reach: 0.416, seatTube: 0.381, seatAngle: 74, headAngle: 71, headTube: 0.107, chainstay: 0.425, bbDrop: 0.034, rake: 0.032 },
@@ -121,9 +133,9 @@ export const PARTS = {
     { ...mtb, id: 'specialized-rockhopper-91', brand: 'Specialized', name: 'Rockhopper', year: 1991, size: '19"', color: 0x2c2c30, stack: 0.51, reach: 0.412, seatTube: 0.468, seatAngle: 73, headAngle: 71, chainstay: 0.429, bbDrop: 0.035, rake: 0.042 },
     { ...mtb, id: 'trek-830-antelope-93', brand: 'Trek', name: '830 Antelope', year: 1993, size: '19.5"', color: 0x7a1e2c, stack: 0.512, reach: 0.417, seatTube: 0.48, seatAngle: 72.5, headAngle: 70.5, headTube: 0.105, chainstay: 0.43, bbDrop: 0.038, rake: 0.043 },
     { ...mtb, id: 'kona-cinder-cone-93', brand: 'Kona', name: 'Cinder Cone', year: 1993, size: '19"', color: 0xd0a419, stack: 0.507, reach: 0.441, seatTube: 0.468, seatAngle: 74, headAngle: 71, headTube: 0.107, chainstay: 0.426, bbDrop: 0.032, rake: 0.041 },
-    { ...mtb, id: 'kona-lava-dome-92', brand: 'Kona', name: 'Lava Dome', year: 1992, size: '18"', color: 0xb5402a, stack: 0.509, reach: 0.43, seatTube: 0.445, seatAngle: 73.5, headAngle: 71.5, headTube: 0.1, chainstay: 0.425, bbDrop: 0.038, rake: 0.041 },
+    { ...mtb, id: 'kona-lava-dome-92', brand: 'Kona', name: 'Lava Dome', year: 1992, size: '20"', color: 0xb5402a, stack: 0.528, reach: 0.449, seatTube: 0.496, seatAngle: 73.5, headAngle: 71.5, headTube: 0.12, chainstay: 0.425, bbDrop: 0.038, rake: 0.041 },
     { ...mtb, id: 'bridgestone-mb3-92', brand: 'Bridgestone', name: 'MB-3', year: 1992, size: '49 cm', color: 0x6b8f3a, stack: 0.524, reach: 0.423, seatTube: 0.48, seatAngle: 73.5, headAngle: 72, headTube: 0.115, chainstay: 0.422, bbDrop: 0.038, rake: 0.041 },
-    { ...mtb, id: 'gt-zaskar-93', brand: 'GT', name: 'Zaskar', year: 1993, size: '18"', color: 0xa9adb3, fat: 1.6, triple: true, seatTube: 0.468 },
+    { ...mtb, id: 'gt-zaskar-93', brand: 'GT', name: 'Zaskar', year: 1993, size: '20"', color: 0xa9adb3, fat: 1.6, triple: true, seatTube: 0.519, stack: 0.525, reach: 0.442, headTube: 0.127 },
     { ...mtb, id: 'cannondale-beast-of-the-east-91', brand: 'Cannondale', name: 'Beast of the East', year: 1991, size: '19"', color: 0x2b2b2e, fat: 1.7, seatTube: 0.428 },
     { ...mtb, id: 'merlin-mountain-90', brand: 'Merlin', name: 'Mountain', year: 1990, size: '19"', color: 0xa8acb2, fat: 1.2, stack: 0.557, reach: 0.423, seatTube: 0.483, seatAngle: 72.5, headAngle: 71.5, headTube: 0.152, chainstay: 0.426, bbDrop: 0.031, rake: 0.044 },
     { ...mtb, id: 'ibis-mojo-93', brand: 'Ibis', name: 'Mojo', year: 1993, size: '19"', color: 0x7e3f98, seatTube: 0.428 },
@@ -135,12 +147,12 @@ export const PARTS = {
     { ...mtb, id: 'surly-ogre', brand: 'Surly', name: 'Ogre', year: 2011, size: 'M', color: 0x4a5a3a, wheel: '700c', stack: 0.603, reach: 0.415, seatTube: 0.442, seatAngle: 73, headAngle: 71.5, headTube: 0.1, chainstay: 0.431, bbDrop: 0.068, rake: 0.043 },
     { ...mtb, id: 'surly-karate-monkey', brand: 'Surly', name: 'Karate Monkey', year: 2004, size: 'M', color: 0x9a1f2e, wheel: '700c', stack: 0.601, reach: 0.415, seatTube: 0.442, seatAngle: 73, headAngle: 71.5, headTube: 0.09, chainstay: 0.426, bbDrop: 0.068, rake: 0.043 },
     { ...mtb, id: 'crust-lightning-bolt', brand: 'Crust', name: 'Lightning Bolt', year: 2019, size: 'M', color: 0x2f8f7f, wheel: '650b', stack: 0.575, reach: 0.374, seatTube: 0.552, seatAngle: 72, headAngle: 73, headTube: 0.173, chainstay: 0.425, bbDrop: 0.064, rake: 0.065 },
-    { ...mtb, id: 'rivendell-appaloosa', brand: 'Rivendell', name: 'Appaloosa', year: 2020, size: '54 cm', color: 0x6b7f9e, wheel: '700c', stack: 0.574, reach: 0.406, seatTube: 0.525, seatAngle: 71.5, headAngle: 72, headTube: 0.17, chainstay: 0.525, bbDrop: 0.078, rake: 0.054 },
+    { ...mtb, id: 'rivendell-appaloosa', brand: 'Rivendell', name: 'Appaloosa', year: 2020, size: '57 cm', color: 0x6b7f9e, wheel: '700c', stack: 0.605, reach: 0.423, seatTube: 0.555, seatAngle: 71.5, headAngle: 72, headTube: 0.203, chainstay: 0.53, bbDrop: 0.078, rake: 0.054 },
     { ...mtb, id: 'velo-orange-piolet', brand: 'Velo Orange', name: 'Piolet', year: 2018, size: 'M', color: 0xd9c35a, wheel: '700c', stack: 0.591, reach: 0.408, seatTube: 0.49, seatAngle: 74, headAngle: 71.5, headTube: 0.135, chainstay: 0.46, bbDrop: 0.07, rake: 0.066 },
     { ...mtb, id: 'bridgestone-xo1-92', brand: 'Bridgestone', name: 'XO-1', year: 1992, size: '55 cm', color: 0xd8642a, stack: 0.559, reach: 0.394, seatTube: 0.55, seatAngle: 73, headAngle: 73, headTube: 0.139, chainstay: 0.425, bbDrop: 0.045, rake: 0.04 },
     { ...mtb, id: 'bridgestone-mb0-91', brand: 'Bridgestone', name: 'MB-0', year: 1991, size: '49 cm', color: 0x3a7fc4, stack: 0.47, reach: 0.444, seatTube: 0.462, seatAngle: 73.5, headAngle: 72, headTube: 0.057, chainstay: 0.425, bbDrop: 0.04, rake: 0.04 },
     { ...mtb, id: 'bridgestone-mb2-91', brand: 'Bridgestone', name: 'MB-2', year: 1991, size: '49 cm', color: 0x8a2a3a, stack: 0.519, reach: 0.422, seatTube: 0.473, seatAngle: 73.5, headAngle: 72, headTube: 0.107, chainstay: 0.425, bbDrop: 0.04, rake: 0.04 },
-    { ...mtb, id: 'ritchey-outback-89', brand: 'Ritchey', name: 'Outback', year: 1989, size: '18.5"', color: 0x5a3f8f, stack: 0.511, reach: 0.401, seatTube: 0.455, seatAngle: 73, headAngle: 71.5, headTube: 0.107, chainstay: 0.434, bbDrop: 0.036, rake: 0.046 },
+    { ...mtb, id: 'ritchey-outback-89', brand: 'Ritchey', name: 'Outback', year: 1989, size: '20"', color: 0x5a3f8f, stack: 0.525, reach: 0.409, seatTube: 0.493, seatAngle: 73, headAngle: 71.5, headTube: 0.122, chainstay: 0.434, bbDrop: 0.036, rake: 0.046 },
     { ...mtb, id: 'surly-troll', brand: 'Surly', name: 'Troll', year: 2015, size: 'M', color: 0x7a8a3a, fat: 1.1, stack: 0.57, reach: 0.421, seatTube: 0.443, seatAngle: 73, headAngle: 71, headTube: 0.11, chainstay: 0.419, bbDrop: 0.04, rake: 0.04 },
     { ...mtb, id: 'ritchey-outback-20', brand: 'Ritchey', name: 'Outback', year: 2020, size: 'M', color: 0x2f4f3f, wheel: '650b', stack: 0.567, reach: 0.383, seatTube: 0.475, seatAngle: 73, headAngle: 70.5, headTube: 0.15, chainstay: 0.453, bbDrop: 0.068, rake: 0.05 },
     { ...mtb, id: 'surly-krampus', brand: 'Surly', name: 'Krampus', year: 2014, size: 'M', color: 0x5a7a3a, fat: 1.2, wheel: '700c', stack: 0.595, reach: 0.422, seatTube: 0.41, seatAngle: 72.5, headAngle: 69.5, headTube: 0.088, chainstay: 0.446, bbDrop: 0.06, rake: 0.047 },
@@ -151,26 +163,32 @@ export const PARTS = {
     { ...mtb, id: 'crust-noreaster', brand: 'Crust', name: 'Nor\'Easter', year: 2023, size: 'M', color: 0x1f3f5f, wheel: '650b', mounts: 'disc', stack: 0.559, reach: 0.393, seatTube: 0.55, seatAngle: 73, headAngle: 72, headTube: 0.123, chainstay: 0.46, bbDrop: 0.073, rake: 0.065 },
     { ...mtb, id: 'crust-dreamer', brand: 'Crust', name: 'Dreamer', year: 2021, size: 'M', color: 0xd4a5c0, wheel: '650b', mounts: 'disc', stack: 0.572, reach: 0.378, seatTube: 0.505, seatAngle: 73, headAngle: 71.5, headTube: 0.136, chainstay: 0.43, bbDrop: 0.068, rake: 0.047 },
     { ...mtb, id: 'crust-malocchio', brand: 'Crust', name: 'Malocchio', year: 2022, size: '55 cm', color: 0x2b2b2e, wheel: '700c', stack: 0.553, reach: 0.376, seatTube: 0.55, seatAngle: 73, headAngle: 72.5, headTube: 0.119, chainstay: 0.43, bbDrop: 0.08, rake: 0.052 },
-    { ...mtb, id: 'crumbworks-chunk', brand: 'Crumbworks', name: 'Chunk', year: 2024, size: 'M', color: 0xe0a020, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.617, reach: 0.399, seatTube: 0.485, seatAngle: 71, headAngle: 69, headTube: 0.2, chainstay: 0.47, bbDrop: 0.05, rake: 0.05 },
+    { ...mtb, id: 'crumbworks-chunk', brand: 'Crumbworks', name: 'Chunk', year: 2024, size: 'M', color: 0x8c867b, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.617, reach: 0.399, seatTube: 0.485, seatAngle: 71, headAngle: 69, headTube: 0.2, chainstay: 0.47, bbDrop: 0.05, rake: 0.05 },
     { ...mtb, id: 'stridsland-beachcomber', brand: 'Stridsland', name: 'Beachcomber', year: 2026, size: 'M (54)', color: 0xb04a2a, mounts: 'disc', fat: 1.1, stack: 0.555, reach: 0.425, seatTube: 0.49, seatAngle: 74, headAngle: 70, headTube: 0.16, chainstay: 0.415, bbDrop: 0.035, rake: 0.043 },
     { ...mtb, id: 'all-city-space-horse', brand: 'All-City', name: 'Space Horse', year: 2022, size: '55 cm', color: 0x2f6f6f, wheel: '700c', mounts: 'disc', stack: 0.589, reach: 0.38, seatTube: 0.525, seatAngle: 73, headAngle: 72, headTube: 0.15, chainstay: 0.44, bbDrop: 0.075, rake: 0.047 },
     { ...mtb, id: 'all-city-gorilla-monsoon', brand: 'All-City', name: 'Gorilla Monsoon', year: 2024, size: '55 cm', color: 0x4a6b3a, wheel: '650b', mounts: 'disc', stack: 0.598, reach: 0.382, seatTube: 0.525, seatAngle: 73, headAngle: 71.5, headTube: 0.175, chainstay: 0.43, bbDrop: 0.0625, rake: 0.047 },
     { ...mtb, id: 'all-city-log-lady', brand: 'All-City', name: 'Log Lady', year: 2017, size: 'M', color: 0x6f3f2f, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.571, reach: 0.42, seatTube: 0.43, seatAngle: 72.5, headAngle: 70.5, headTube: 0.1, chainstay: 0.415, bbDrop: 0.04, rake: 0.042 },
     { ...mtb, id: 'all-city-macho-king', brand: 'All-City', name: 'Macho King', year: 2019, size: '55 cm', color: 0xc0392b, wheel: '700c', mounts: 'disc', stack: 0.589, reach: 0.386, seatTube: 0.525, seatAngle: 73, headAngle: 72, headTube: 0.155, chainstay: 0.425, bbDrop: 0.0665, rake: 0.047 },
-    { ...mtb, id: 'rivendell-sam-hillborne', brand: 'Rivendell', name: 'Sam Hillborne', year: 2022, size: '54 cm', color: 0xc8572a, wheel: '700c', stack: 0.602, reach: 0.379, seatTube: 0.525, seatAngle: 71.5, headAngle: 72, headTube: 0.157, chainstay: 0.46, bbDrop: 0.08, rake: 0.052 },
+    { ...mtb, id: 'rivendell-sam-hillborne', brand: 'Rivendell', name: 'Sam Hillborne', year: 2022, size: '57 cm', color: 0xc8572a, wheel: '700c', stack: 0.633, reach: 0.389, seatTube: 0.555, seatAngle: 71.5, headAngle: 72, headTube: 0.19, chainstay: 0.475, bbDrop: 0.08, rake: 0.052 },
     { ...mtb, id: 'surly-cross-check', brand: 'Surly', name: 'Cross-Check', year: 2022, size: '56 cm', color: 0x7a2a4a, wheel: '700c', stack: 0.557, reach: 0.394, seatTube: 0.545, seatAngle: 72.5, headAngle: 72, headTube: 0.121, chainstay: 0.425, bbDrop: 0.066, rake: 0.044 },
-    { ...mtb, id: 'surly-pack-rat', brand: 'Surly', name: 'Pack Rat', year: 2020, size: '54 cm', color: 0x9c3f2a, wheel: '650b', stack: 0.566, reach: 0.392, seatTube: 0.525, seatAngle: 73, headAngle: 74, headTube: 0.145, chainstay: 0.415, bbDrop: 0.055, rake: 0.044 },
+    { ...mtb, id: 'surly-pack-rat', brand: 'Surly', name: 'Pack Rat', year: 2020, size: '56 cm', color: 0x9c3f2a, wheel: '650b', stack: 0.58, reach: 0.397, seatTube: 0.545, seatAngle: 72.5, headAngle: 74, headTube: 0.16, chainstay: 0.415, bbDrop: 0.055, rake: 0.044 },
     { ...mtb, id: 'surly-grappler', brand: 'Surly', name: 'Grappler', year: 2025, size: 'M', color: 0x3f4f6f, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.623, reach: 0.42, seatTube: 0.422, seatAngle: 73, headAngle: 69.5, headTube: 0.2, chainstay: 0.425, bbDrop: 0.05, rake: 0.05 },
     { ...mtb, id: 'rune-knightwood', brand: 'Rune', name: 'Knightwood', year: 2025, size: 'M', color: 0x6b7a3a, wheel: '650b', stack: 0.57, reach: 0.37, seatTube: 0.55, seatAngle: 72, headAngle: 73, headTube: 0.155, chainstay: 0.425, bbDrop: 0.065, rake: 0.055 },
-    { ...mtb, id: 'gary-fisher-tassajara-95', brand: 'Gary Fisher', name: 'Tassajara', year: 1995, size: '18"', color: 0x2a6f9a, stack: 0.551, reach: 0.417, seatTube: 0.442, seatAngle: 73.5, headAngle: 71.5, headTube: 0.145, chainstay: 0.42, bbDrop: 0.037, rake: 0.038 },
-    { ...mtb, id: 'klein-adroit-95', brand: 'Klein', name: 'Adroit', year: 1995, size: '18"', color: 0x7a3ab0, fat: 1.8, stack: 0.531, reach: 0.397, seatTube: 0.442, seatAngle: 73.2, headAngle: 71, headTube: 0.111, chainstay: 0.417, bbDrop: 0.05, rake: 0.035 },
-    { ...mtb, id: 'kona-fire-mountain-95', brand: 'Kona', name: 'Fire Mountain', year: 1995, size: '18"', color: 0x2f8f4f, stack: 0.509, reach: 0.43, seatTube: 0.457, seatAngle: 74, headAngle: 71, headTube: 0.107, chainstay: 0.419, bbDrop: 0.033, rake: 0.041 },
+    { ...mtb, id: 'gary-fisher-tassajara-95', brand: 'Gary Fisher', name: 'Tassajara', year: 1995, size: '19.5"', color: 0x2a6f9a, stack: 0.57, reach: 0.425, seatTube: 0.48, seatAngle: 73.5, headAngle: 71.5, headTube: 0.165, chainstay: 0.42, bbDrop: 0.037, rake: 0.038 },
+    { ...mtb, id: 'klein-adroit-95', brand: 'Klein', name: 'Adroit', year: 1995, size: '20"', color: 0x7a3ab0, fat: 1.8, stack: 0.527, reach: 0.434, seatTube: 0.493, seatAngle: 73.2, headAngle: 72, headTube: 0.119, chainstay: 0.417, bbDrop: 0.05, rake: 0.035 },
+    { ...mtb, id: 'kona-fire-mountain-95', brand: 'Kona', name: 'Fire Mountain', year: 1995, size: '20"', color: 0x2f8f4f, stack: 0.528, reach: 0.44, seatTube: 0.508, seatAngle: 73, headAngle: 71, headTube: 0.127, chainstay: 0.419, bbDrop: 0.033, rake: 0.041 },
     { ...mtb, id: 'breezer-series-1-77', brand: 'Breezer', name: 'Series 1', year: 1977, size: '56 cm', color: 0xc0a040, stack: 0.517, reach: 0.401, seatTube: 0.541, seatAngle: 70, headAngle: 68, headTube: 0.135, chainstay: 0.47, bbDrop: 0.032, rake: 0.051 },
-    { ...mtb, id: 'schwinn-crisscross-94', brand: 'Schwinn', name: 'Crisscross', year: 1994, size: '18"', color: 0x2a3f7a, wheel: '700c', stack: 0.532, reach: 0.404, seatTube: 0.442, seatAngle: 73, headAngle: 72, headTube: 0.1, chainstay: 0.432, bbDrop: 0.059, rake: 0.045 },
-    { ...mtb, id: 'rocky-mountain-fusion-92', brand: 'Rocky Mountain', name: 'Fusion', year: 1992, size: '18.5"', color: 0xd02a2a, stack: 0.526, reach: 0.399, seatTube: 0.455, seatAngle: 73, headAngle: 70.5, headTube: 0.127, chainstay: 0.424, bbDrop: 0.038, rake: 0.051 },
+    { ...mtb, id: 'schwinn-crisscross-94', brand: 'Schwinn', name: 'Crisscross', year: 1994, size: '20"', color: 0x2a3f7a, wheel: '700c', stack: 0.532, reach: 0.433, seatTube: 0.493, seatAngle: 73, headAngle: 72, headTube: 0.1, chainstay: 0.432, bbDrop: 0.059, rake: 0.045 },
+    { ...mtb, id: 'rocky-mountain-fusion-92', brand: 'Rocky Mountain', name: 'Fusion', year: 1992, size: '20"', color: 0xd02a2a, stack: 0.54, reach: 0.397, seatTube: 0.493, seatAngle: 72.5, headAngle: 70.5, headTube: 0.142, chainstay: 0.429, bbDrop: 0.038, rake: 0.051 },
     { ...mtb, id: 'marin-eldridge-grade-93', brand: 'Marin', name: 'Eldridge Grade', year: 1993, size: '19"', color: 0x3a6a8a, stack: 0.525, reach: 0.445, seatTube: 0.448, seatAngle: 74, headAngle: 71, headTube: 0.12, chainstay: 0.427, bbDrop: 0.04, rake: 0.045 },
     { ...mtb, id: 'ritchey-commando-86', brand: 'Ritchey', name: 'Commando', year: 1986, size: '19"', color: 0x8a2a2a, stack: 0.482, reach: 0.408, seatTube: 0.47, seatAngle: 73, headAngle: 69, headTube: 0.089, chainstay: 0.442, bbDrop: 0.036, rake: 0.051 },
     { ...mtb, id: 'stridsland-barge', brand: 'Stridsland', name: 'Barge', year: 2025, size: 'M (44)', color: 0x4a5a3a, wheel: '650b', mounts: 'disc', fat: 1.1, stack: 0.586, reach: 0.48, seatTube: 0.425, seatAngle: 75, headAngle: 65, headTube: 0.17, chainstay: 0.42, bbDrop: 0.05, rake: 0.043 },
+    // Fixed-gear and single-speed frames (2026-12-19), from Bike Insights: the Steamroller (2017, 56 cm), the 1x1
+    // (2017, Medium) and the steel Pista (2010, 57 cm), medium or large like every frame. The Pista's head tube and fork rake aren't on the site: the head
+    // tube is set so its stack fits, the rake is a typical track fork's. Seat tubes are the site's figure less 15 mm.
+    { ...mtb, id: 'surly-steamroller', brand: 'Surly', name: 'Steamroller', year: 2017, size: '56 cm', color: 0x6f2a2a, wheel: '700c', stack: 0.559, reach: 0.402, seatTube: 0.545, seatAngle: 73.5, headAngle: 73.5, headTube: 0.136, chainstay: 0.398, bbDrop: 0.07, rake: 0.038 },
+    { ...mtb, id: 'surly-1x1', brand: 'Surly', name: '1x1', year: 2017, size: 'M (18")', color: 0xd8c43a, stack: 0.57, reach: 0.421, seatTube: 0.443, seatAngle: 73, headAngle: 71, headTube: 0.11, chainstay: 0.419, bbDrop: 0.04, rake: 0.04 },
+    { ...mtb, id: 'bianchi-pista-10', brand: 'Bianchi', name: 'Pista', year: 2010, size: '57 cm', color: 0x7fd1c4, wheel: '700c', stack: 0.552, reach: 0.417, seatTube: 0.555, seatAngle: 75.5, headAngle: 74.5, headTube: 0.145, chainstay: 0.383, bbDrop: 0.058, rake: 0.035 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -207,6 +225,9 @@ export const PARTS = {
     { id: 'rene-herse-snoqualmie-pass', brand: 'Rene Herse', name: 'Snoqualmie Pass', knob: 0.05, wall: 'tan', fit: { '700c': ['700 × 44', 44] } },
     { id: 'teravail-rutland', brand: 'Teravail', name: 'Rutland', knob: 0.5, wall: 'tan', fit: { '650b': ['650b × 47', 47], '700c': ['700 × 42', 42] } },
     { id: 'surly-extraterrestrial', brand: 'Surly', name: 'ExtraTerrestrial', knob: 0.4, wall: 'black', fit: { '26': ['26 × 2.5', 63], '700c': ['700 × 46', 46] } },
+    // Skinny tyres for track and road frames (from memory): they want a narrow rim (see tyreRange).
+    { id: 'panaracer-pasela', brand: 'Panaracer', name: 'Pasela', knob: 0, wall: 'tan', fit: { '700c': ['700 × 28', 28], '26': ['26 × 1.25', 32] } },
+    { id: 'continental-gatorskin', brand: 'Continental', name: 'Gatorskin', knob: 0, wall: 'black', fit: { '700c': ['700 × 25', 25] } },
   ],
 
   // points is how many clicks the freewheel makes in one turn of the wheel, pitch how bright each
@@ -232,6 +253,15 @@ export const PARTS = {
     { id: 'hope-pro-2-evo', brand: 'Hope', name: 'Pro 2 Evo', year: 2010, points: 24, pitch: 4400, loud: 1.4, color: 0x2a5bc0, body: ['hg'], holes: [28, 32, 36], width: 135, disc: '6-bolt' },
     { id: 'chris-king-iso-disc', brand: 'Chris King', name: 'ISO Disc', points: 72, pitch: 5200, loud: 1.2, color: 0xc02a24, body: ['hg', 'microspline'], holes: [28, 32, 36], width: 135, disc: '6-bolt' },
     { id: 'white-industries-xmr', brand: 'White Industries', name: 'XMR', points: 24, pitch: 4300, loud: 1.1, color: 0xd8dbe0, body: ['hg', 'microspline'], holes: [28, 32], width: 135, disc: '6-bolt' },
+    // Track and single-speed hubs (from memory). A 'fixed' body is a track hub's thread: a fixed cog and a reverse-threaded
+    // lockring, and the same thread takes a single-speed freewheel too. Flip-flops have one each side. They click only
+    // through a freewheel (the freewheel's clicks, see cassette). eccentric: the axle sits off-centre, so turning it takes up
+    // chain slack in vertical dropouts (White Industries ENO).
+    { id: 'formula-flip-flop', brand: 'Formula', name: 'flip-flop track hub', points: 0, pitch: 0, loud: 0, color: 0xc4c8cf, body: ['fixed', 'freewheel'], holes: [32, 36], width: 120 },
+    { id: 'phil-wood-track', brand: 'Phil Wood', name: 'track hub', points: 0, pitch: 0, loud: 0, color: 0xd8dbe0, body: ['fixed', 'freewheel'], holes: [28, 32, 36], width: 120 },
+    { id: 'shimano-dura-ace-7600-track', brand: 'Shimano', name: 'Dura-Ace HB-7600 track hub', points: 0, pitch: 0, loud: 0, color: 0xc9cdd3, body: ['fixed', 'freewheel'], holes: [32, 36], width: 120 },
+    { id: 'surly-ultra-new-135', brand: 'Surly', name: 'Ultra New fixed/free hub, 135', points: 0, pitch: 0, loud: 0, color: 0x26262a, body: ['fixed', 'freewheel'], holes: [32, 36], width: 135 },
+    { id: 'white-industries-eno-eccentric', brand: 'White Industries', name: 'ENO eccentric hub', points: 0, pitch: 0, loud: 0, color: 0xd8dbe0, body: ['freewheel'], holes: [32, 36], width: 135, eccentric: true },
   ],
 
   // Rims. sizes: the wheel sizes it is made in. holes: its spoke drillings. inner: width between the
@@ -252,6 +282,9 @@ export const PARTS = {
     { id: 'h-plus-son-archetype', brand: 'H Plus Son', name: 'Archetype', year: 2012, sizes: ['650b', '700c'], holes: [28, 32, 36], inner: 17, weight: 480, strength: 1, color: 0x1c1c1e },
     { id: 'wtb-kom-light-i25', brand: 'WTB', name: 'KOM Light i25 (disc only)', year: 2018, sizes: ['650b', '700c'], holes: [28, 32], inner: 25, weight: 470, strength: 1.1, track: false, color: 0x1c1c1e },
     { id: 'stans-flow-mk3', brand: "Stan's NoTubes", name: 'Flow MK3 (disc only)', year: 2017, sizes: ['26', '650b', '700c'], holes: [32], inner: 29, weight: 480, strength: 1.2, track: false, color: 0x1c1c1e },
+    // Narrow rims for skinny tyres (from memory). The Deep V is the fixed-gear rim of the 2000s.
+    { id: 'velocity-deep-v', brand: 'Velocity', name: 'Deep V', year: 1996, sizes: ['700c', '26'], holes: [32, 36], inner: 14, weight: 560, strength: 1.35, color: 0x2a5bc0 },
+    { id: 'mavic-open-pro', brand: 'Mavic', name: 'Open Pro', year: 1994, sizes: ['700c'], holes: [28, 32, 36], inner: 15, weight: 435, strength: 1, color: 0xc9cdd3 },
   ],
 
   // Spokes, a wheelset's worth. gauge: the thickness (mm) at the ends and in the middle; butted spokes
@@ -364,6 +397,10 @@ export const PARTS = {
     { id: 'white-industries-vbc-46-30', brand: 'White Industries', name: 'VBC double, 46/30', year: 2014, rings: [46, 30], arms: 5, bcd: 110, spindle: 'external', color: 0xd8dbe0 },
     { id: 'shimano-105-r7000-cranks', brand: 'Shimano', name: '105 R7000 compact crankset', year: 2018, rings: [50, 34], arms: 4, bcd: 110, spindle: 'external', color: 0x26262a },
     { id: 'suntour-xc-pro-double', brand: 'SunTour', name: 'XC Pro crankset, 44/32 double', year: 1992, rings: [44, 32], arms: 5, bcd: 110, color: 0x77797f },
+    // Track and single-speed cranks (from memory): one ring, 144 mm bolt circle on the track ones.
+    { id: 'sugino-75-track', brand: 'Sugino', name: '75 track crankset', year: 1975, rings: [48], arms: 5, bcd: 144, color: 0xd8dbe0 },
+    { id: 'shimano-dura-ace-7600-track-cranks', brand: 'Shimano', name: 'Dura-Ace FC-7600 track crankset', year: 1985, rings: [49], arms: 5, bcd: 144, color: 0xc9cdd3 },
+    { id: 'surly-od-crankset', brand: 'Surly', name: 'O.D. crankset, 33 single', year: 2008, rings: [33], arms: 4, color: 0x26262a },
   ],
 
   // top: the biggest chainrings the cage is shaped for; capacity: the most teeth between the
@@ -415,6 +452,10 @@ export const PARTS = {
     { id: 'shimano-deore-m6000-rd', brand: 'Shimano', name: 'Deore M6000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 41, cage: 'shadow', shift: 0.9, color: 0x26262a },
     { id: 'shimano-xt-m8000-rd', brand: 'Shimano', name: 'Deore XT M8000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 47, cage: 'shadow', shift: 0.95, color: 0x55585e },
     { id: 'shimano-grx-rx810-rd', brand: 'Shimano', name: 'GRX RX810 rear derailleur', year: 2019, pull: 'road11', maxCog: 34, capacity: 40, cage: 'shadow', shift: 0.93, color: 0x26262a },
+    // Chain tensioners (kind 'tensioner', from memory): one sprung pulley on the derailleur hanger, to take up a single
+    // speed's slack in vertical dropouts. They don't shift.
+    { id: 'surly-singleator', brand: 'Surly', name: 'Singleator chain tensioner', year: 1999, kind: 'tensioner', shift: 1, color: 0x26262a },
+    { id: 'paul-melvin', brand: 'Paul Component Engineering', name: 'Melvin chain tensioner', kind: 'tensioner', shift: 1, color: 0xc4c8cf },
   ],
 
   // cogs: every cog's tooth count, smallest first. fits: the hub fittings it goes on (see BODY).
@@ -434,10 +475,18 @@ export const PARTS = {
     { id: 'microshift-advent-x-11-48', brand: 'microSHIFT', name: 'Advent X 10-speed 11–48', year: 2020, kind: 'cassette', cogs: [11, 13, 15, 18, 21, 24, 28, 34, 40, 48], fits: ['hg'], color: 0x26262a },
     { id: 'shimano-cues-lg400-11-50', brand: 'Shimano', name: 'CUES LG400 11-speed 11–50', year: 2023, kind: 'cassette', cogs: [11, 13, 15, 17, 20, 23, 26, 30, 36, 43, 50], fits: ['hg'], color: 0x55585e },
     { id: 'shimano-deore-m6100-10-51', brand: 'Shimano', name: 'Deore M6100 12-speed 10–51', year: 2020, kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 51], fits: ['microspline'], color: 0x55585e },
-    { id: 'single-cog-18', brand: '', name: 'Single cog, 18', kind: 'cog', cogs: [18], fits: ['uniglide', 'hg7', 'hg', 'freewheel'], color: 0xc9cdd3 },
+    { id: 'single-cog-18', brand: '', name: 'Single cog, 18', kind: 'cog', cogs: [18], fits: ['uniglide', 'hg7', 'hg'], color: 0xc9cdd3 },
     { id: 'shimano-hg50-10-11-36', brand: 'Shimano', name: 'HG50 10-speed 11–36', year: 2013, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 24, 28, 32, 36], fits: ['hg'], color: 0xaeb2b8 },
     { id: 'shimano-xt-m8000-11-40', brand: 'Shimano', name: 'Deore XT M8000 11-speed 11–40', year: 2015, kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 24, 27, 31, 35, 40], fits: ['hg'], color: 0x8b8f97 },
     { id: 'shimano-105-r7000-11-32', brand: 'Shimano', name: '105 R7000 11-speed 11–32', year: 2018, kind: 'cassette', cogs: [11, 12, 13, 14, 16, 18, 20, 22, 25, 28, 32], fits: ['hg'], color: 0x8b8f97 },
+    // Single cogs for a track hub (from memory). 'fixed': screwed straight on with a lockring, so the cranks turn whenever
+    // the wheel does. A single-speed freewheel screws onto the same thread and clicks like a hub (points, pitch, loud).
+    { id: 'surly-track-cog-17', brand: 'Surly', name: 'track cog, 17', kind: 'fixed', cogs: [17], fits: ['fixed'], color: 0xc9cdd3 },
+    { id: 'shimano-dura-ace-track-cog-15', brand: 'Shimano', name: 'Dura-Ace track cog, 15', kind: 'fixed', cogs: [15], fits: ['fixed'], color: 0xd8dbe0 },
+    { id: 'phil-wood-track-cog-18', brand: 'Phil Wood', name: 'track cog, 18', kind: 'fixed', cogs: [18], fits: ['fixed'], color: 0xd8dbe0 },
+    { id: 'white-industries-eno-freewheel-18', brand: 'White Industries', name: 'ENO single-speed freewheel, 18', kind: 'freewheel', cogs: [18], fits: ['freewheel'], points: 36, pitch: 4600, loud: 1.1, color: 0xd8dbe0 },
+    { id: 'dicta-freewheel-16', brand: 'Dicta', name: 'single-speed freewheel, 16', kind: 'freewheel', cogs: [16], fits: ['freewheel'], points: 18, pitch: 3400, loud: 1.2, color: 0x8d9096 },
+    { id: 'acs-crossfire-18', brand: 'ACS', name: 'Crossfire freewheel, 18', kind: 'freewheel', cogs: [18], fits: ['freewheel'], points: 24, pitch: 3900, loud: 1, color: 0x26262a },
   ],
 
   // speeds: the most cogs the chain is narrow enough for (8 covers 5- to 8-speed; 1 is a wide
@@ -454,6 +503,8 @@ export const PARTS = {
     { id: 'shimano-linkglide-chain', brand: 'Shimano', name: 'Linkglide chain', year: 2023, speeds: 11, color: 0x55585e },
     { id: 'shimano-m6100-chain', brand: 'Shimano', name: 'Deore M6100 12-speed chain', year: 2020, speeds: 12, color: 0x55585e },
     { id: 'kmc-z1', brand: 'KMC', name: 'Z1 single-speed chain', speeds: 1, color: 0x3a3a3e },
+    { id: 'izumi-standard-track', brand: 'Izumi', name: 'Standard track chain', speeds: 1, color: 0x9a9da2 },
+    { id: 'kmc-z510', brand: 'KMC', name: 'Z510 single-speed chain', speeds: 1, color: 0x8d9096 },
   ],
 
   // speeds: rear clicks (0 for friction only); front: front positions; pull must match the rear
@@ -738,7 +789,7 @@ export const PARTS = {
     { id: 'shimano-cues-u6000', brand: 'Shimano', name: 'CUES U6000', year: 2023, color: 0x26262a,
       parts: { cranks: 'shimano-cues-u6000-cranks', frontMech: 'none', rearMech: 'shimano-cues-u6000-rd', cassette: 'shimano-cues-lg400-11-50', chain: 'shimano-linkglide-chain', shifters: 'shimano-cues-u6000-shifter' } },
     { id: 'single-speed', brand: '', name: 'Single speed 36 × 18', color: 0xc9cdd3,
-      parts: { cranks: 'single-ring-36', frontMech: 'none', rearMech: 'none', cassette: 'single-cog-18', chain: 'kmc-z1', shifters: 'none' } },
+      parts: { cranks: 'single-ring-36', frontMech: 'none', rearMech: 'surly-singleator', cassette: 'single-cog-18', chain: 'kmc-z1', shifters: 'none' } },
     { id: 'shimano-deore-m6100', brand: 'Shimano', name: 'Deore M6100', year: 2020, color: 0x26262a,
       parts: { cranks: 'shimano-deore-m6100-cranks', frontMech: 'none', rearMech: 'shimano-deore-m6100-rd', cassette: 'shimano-deore-m6100-10-51', chain: 'shimano-m6100-chain', shifters: 'shimano-deore-m6100-shifter' } },
     { id: 'shimano-deore-m6000-2x', brand: 'Shimano', name: 'Deore M6000 2×10', year: 2015, color: 0x26262a,
@@ -747,6 +798,8 @@ export const PARTS = {
       parts: { cranks: 'shimano-xt-m8000-2x-cranks', frontMech: 'shimano-xt-m8025-fd', rearMech: 'shimano-xt-m8000-rd', cassette: 'shimano-xt-m8000-11-40', chain: 'kmc-x11', shifters: 'shimano-xt-m8000-shifters' } },
     { id: 'shimano-grx-rx810-2x', brand: 'Shimano', name: 'GRX RX810 2×11 (bar-end shifters)', year: 2019, color: 0x26262a,
       parts: { cranks: 'shimano-grx-rx810-cranks', frontMech: 'shimano-grx-rx810-fd', rearMech: 'shimano-grx-rx810-rd', cassette: 'shimano-105-r7000-11-32', chain: 'kmc-x11', shifters: 'microshift-bs-r11-barend' } },
+    { id: 'track-fixed', brand: '', name: 'Track fixed gear 48 × 17', color: 0xd8dbe0,
+      parts: { cranks: 'sugino-75-track', frontMech: 'none', rearMech: 'none', cassette: 'surly-track-cog-17', chain: 'izumi-standard-track', shifters: 'none' } },
   ],
 };
 
@@ -765,12 +818,21 @@ const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis'
 // drive-side seat stay. 'down': earlier mountain bikes and today's tourers and monstercross frames run
 // the gear cables under the down tube, round a guide under the bottom bracket. 'internal': Klein ran
 // them inside the top tube. The rear brake cable runs along the top tube on all of them. From memory.
-const ROUTING = { 'klein-attitude-91': 'internal' };
+const ROUTING = { 'klein-attitude-91': 'internal', 'crumbworks-chunk': 'full' };
 // mounts: what brakes the frame and fork take: 'rim' (cantilever or V-brake bosses), 'disc' (caliper
 // mounts only) or 'both'. From memory; the rest are rim.
 const MOUNTS = { 'surly-krampus': 'disc', 'surly-bridge-club': 'disc', 'tumbleweed-stargazer': 'disc', 'velo-orange-piolet': 'disc',
-  'ritchey-outback-20': 'disc', 'surly-ogre': 'both', 'surly-troll': 'both', 'surly-karate-monkey': 'both' };
+  'ritchey-outback-20': 'disc', 'surly-1x1': 'both', 'surly-ogre': 'both', 'surly-troll': 'both', 'surly-karate-monkey': 'both' };
+// dropout: how the rear axle sits in the frame. 'vertical' slots hold it in one place, so only a derailleur or a chain
+// tensioner can take up a single speed's slack; 'horizontal' (rear-facing, with a hanger) and 'track' ends let the wheel
+// slide back to tension the chain. From memory: Surly's horizontal dropouts on the Karate Monkey, Ogre, Troll, Krampus and
+// Cross-Check; track ends on the fixed-gear frames. rear: track hubs are 120 mm.
+const DROPOUT = { 'surly-karate-monkey': 'horizontal', 'surly-ogre': 'horizontal', 'surly-troll': 'horizontal', 'surly-krampus': 'horizontal',
+  'surly-cross-check': 'horizontal', 'surly-steamroller': 'track', 'surly-1x1': 'track', 'bianchi-pista-10': 'track' };
+const REAR = { 'surly-steamroller': 120, 'bianchi-pista-10': 120 };
 for (const f of PARTS.frame) {
+  f.dropout ??= DROPOUT[f.id] ?? 'vertical';
+  f.rear ??= REAR[f.id];
   f.routing ??= ROUTING[f.id] ?? (f.wheel === '26' && f.year >= 1988 && f.year <= 1999 ? 'top' : 'down');
   f.mounts ??= MOUNTS[f.id] ?? 'rim';
   f.rear ??= !f.year || f.year >= 1990 ? 135 : f.year >= 1987 ? 130 : 126;
@@ -811,7 +873,7 @@ export const slotsIn = tab => GROUPS[tab] ?? [tab];
 
 // How a cassette fits a hub. A hub lists the fittings it takes; a cassette lists the ones it goes on.
 export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hyperglide', microspline: 'Micro Spline',
-  microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel' };
+  microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel', fixed: 'track (fixed-cog)' };
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
   dynasys: 'Shimano 10/11-speed mountain', road11: 'Shimano 11-speed road' };
@@ -856,6 +918,11 @@ export const PRESETS = {
     brakes: 'trp-hy-rd', rotors: 'shimano-sm-rt56-160', levers: 'cane-creek-scr5', hubs: 'hope-pro-2-evo', rims: 'velocity-dyad', spokes: 'dt-swiss-competition',
     headset: 'chris-king-nothreadset-purple', ringBolts: 'wolf-tooth-ring-bolts-purple', crankCaps: 'shimano-preload-cap',
     saddle: 'brooks-c17', pedals: 'mks-sylvan-touring', cargo: 'none', paint: 'factory' },
+  'Track fixie': { frame: 'surly-steamroller', tyres: 'continental-gatorskin', rims: 'velocity-deep-v', hubs: 'formula-flip-flop', drivetrain: 'track-fixed',
+    bars: 'nitto-noodle', grips: 'cork', brakes: 'shimano-xt-m732-canti', levers: 'tektro-rl340', saddle: 'selle-italia-flite', pedals: 'mks-sylvan-touring', cargo: 'none', paint: 'factory' },
+  'Singlespeed 1x1': { frame: 'surly-1x1', tyres: 'maxxis-ardent', rims: 'velocity-cliffhanger', hubs: 'surly-ultra-new-135', cranks: 'surly-od-crankset',
+    frontMech: 'none', rearMech: 'none', cassette: 'white-industries-eno-freewheel-18', chain: 'kmc-z510', shifters: 'none', bars: 'answer-hyperlite', grips: 'ergon-gp1',
+    brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory' },
 };
 
 // How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), and
@@ -941,7 +1008,10 @@ export function why(slot, part, build) {
     if (bar.type !== 'bullmoose' && part.clamp < bar.clamp) return `${part.clamp} mm clamp: the bar is ${bar.clamp} mm`;
     return null;
   }
-  if (slot === 'cassette') return part.fits.some(b => on('hubs').body.includes(b)) ? null : `needs a ${part.fits.map(b => BODY[b]).join(' or ')} hub`;
+  // A fixed cog turns the cranks backwards whenever the wheel goes back, and would fold a derailleur or tensioner into the spokes.
+  if (slot === 'cassette') return !part.fits.some(b => on('hubs').body.includes(b)) ? `needs a ${part.fits.map(b => BODY[b]).join(' or ')} hub`
+    : part.kind === 'fixed' && on('rearMech').id !== 'none' ? `fixed cog: back-pedalling would tear the ${on('rearMech').kind === 'tensioner' ? 'tensioner' : 'rear derailleur'} off (take it off first)` : null;
+  if (slot === 'rearMech') return part.id !== 'none' && on('cassette').kind === 'fixed' ? `the fixed cog would tear it off: back-pedalling winds the chain back through it` : null;
   if (slot === 'levers') {
     const brakes = on('brakes');
     if (part.bar !== barKind(on('bars'))) return part.bar === 'drop' ? 'road levers: need drop bars' : 'needs flat or swept bars';
@@ -1030,10 +1100,11 @@ export function gearing(p) {
     }
   } else if (fd.id !== 'none') notes.push('The front derailleur has nothing to do on a single ring');
 
+  const tensioner = rd.kind === 'tensioner';
   if (n > 1) {                                // the back
-    if (rd.id === 'none' || (!sh.speeds && !sh.friction)) {
+    if (rd.id === 'none' || tensioner || (!sh.speeds && !sh.friction)) {
       cogs = [middle(cogs)];
-      notes.push(rd.id === 'none' ? `No rear derailleur: one cog only, the ${cogs[0]}` : `No shifters: stuck on the ${cogs[0]} cog`);
+      notes.push(rd.id === 'none' ? `No rear derailleur: one cog only, the ${cogs[0]}` : tensioner ? `A chain tensioner doesn't shift: one cog only, the ${cogs[0]}` : `No shifters: stuck on the ${cogs[0]} cog`);
     } else {
       const far = cogs.filter(c => c > rd.maxCog + 2);
       if (far.length) {
@@ -1055,6 +1126,15 @@ export function gearing(p) {
       }
     }
   }
+
+  // Chain tension. With no derailleur the chain is tensioned by pulling the wheel back in horizontal or track ends, by an
+  // eccentric hub, or by a tensioner; in vertical dropouts with none of those it hangs slack and comes off on hard landings.
+  const slack = rd.id === 'none' && p.frame.dropout === 'vertical' && !p.hubs.eccentric;
+  if (slack) notes.push('Vertical dropouts and no derailleur or tensioner: the chain hangs slack and comes off on hard landings');
+  if (tensioner && p.frame.dropout !== 'vertical') notes.push(`The ${p.frame.name}'s ${p.frame.dropout} dropouts tension the chain: the tensioner isn't needed`);
+  const fixed = cs.kind === 'fixed';
+  if (fixed) notes.push('Fixed gear: no coasting. The cranks turn whenever the wheel does; back-pedal to slow, lock it up to skid');
+  if (fixed && sh.id !== 'none') notes.push('Shifters with nothing to shift: a fixed gear has one cog');
 
   const width = s => s <= 8 ? 8 : s;          // 5- to 8-speed chains are all one width
   if (chain.speeds === 1 && n > 1) { shift *= 0.4; notes.push('A single-speed chain is too wide for these cogs: it rubs and skips'); }
@@ -1085,7 +1165,7 @@ export function gearing(p) {
   }
   const { rotors } = p;
   if (rotors?.mount === '6-bolt' && hubs.disc === 'centerlock') notes.push('A 6-bolt rotor on a Center Lock hub: it goes on with an adapter');
-  return { rings, cogs, shift, brake, notes };
+  return { rings, cogs, shift, brake, notes, fixed, slack };
 }
 
 export const title = p => `${p.brand} ${p.name}`.trim();
@@ -1094,14 +1174,14 @@ export const title = p => `${p.brand} ${p.name}`.trim();
 export function detail(slot, p, build) {
   const frame = find('frame', build.frame) ?? find('frame', STOCK.frame);
   const bits = p.id === 'none' ? () => [] : {
-    frame: () => [p.year, p.size, p.mounts === 'disc' ? 'disc only' : p.mounts === 'both' ? 'disc or rim brakes' : null, `${wheelName(p.wheel)} wheels`, `${+build.cold?.[p.id] || p.rear} mm rear`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
+    frame: () => [p.year, p.size, p.mounts === 'disc' ? 'disc only' : p.mounts === 'both' ? 'disc or rim brakes' : null, `${wheelName(p.wheel)} wheels`, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
     tyres: () => [p.fit[frame.wheel]?.[0] ?? Object.values(p.fit)[0][0], p.wall === 'tan' ? 'tan wall' : 'black wall'],
     bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),
     cranks: () => [p.year, p.rings.join('/'), p.spindle === 'external' ? 'external bearings' : 'square taper'],
     frontMech: () => [p.year, `for ${p.top[0]}–${p.top[1]} big rings`],
-    rearMech: () => [p.year, `up to ${p.maxCog} teeth`, PULL[p.pull]],
-    cassette: () => [p.year, `${p.cogs.length}-speed`, `${p.cogs[0]}–${p.cogs[p.cogs.length - 1]}`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`],
+    rearMech: () => p.kind === 'tensioner' ? [p.year, 'single speed only'] : [p.year, `up to ${p.maxCog} teeth`, PULL[p.pull]],
+    cassette: () => p.cogs.length === 1 ? [p.year, p.kind === 'fixed' ? 'fixed' : p.kind === 'freewheel' ? 'freewheel' : 'single cog', `${p.cogs[0]} teeth`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`] : [p.year, `${p.cogs.length}-speed`, `${p.cogs[0]}–${p.cogs[p.cogs.length - 1]}`, `${p.fits.map(b => BODY[b]).join(' or ')} hub`],
     chain: () => [p.year, p.speeds === 1 ? 'single speed' : p.speeds === 8 ? '5–8-speed' : `${p.speeds}-speed`],
     shifters: () => [p.year, p.speeds ? `${p.speeds}-speed ${PULL[p.pull]}` : 'friction', p.speeds && p.friction ? 'friction mode' : null, p.type === 'barend' ? 'bar-end' : p.type],
     brakes: () => [p.year, { v: 'V-brake', 'mini-v': 'mini V-brake', canti: 'cantilever', disc: p.hydraulic ? 'hydraulic disc' : 'cable disc' }[p.type],
@@ -1114,7 +1194,7 @@ export function detail(slot, p, build) {
     saddle: () => [p.year],
     grips: () => [],
     stem: () => [p.year, p.kind, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, `${p.rise > 0 ? '+' : ''}${p.rise}°`],
-    hubs: () => [p.year, p.disc ? `${p.disc === 'centerlock' ? 'Center Lock' : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
+    hubs: () => [p.year, p.eccentric ? 'eccentric' : null, p.body.includes('fixed') ? 'fixed or free' : null, p.disc ? `${p.disc === 'centerlock' ? 'Center Lock' : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : p.body.includes('freewheel') && !p.body.some(b => b !== 'freewheel' && b !== 'fixed') ? null : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
     rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, `${p.weight} g`],
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],
