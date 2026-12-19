@@ -643,6 +643,18 @@ export const PARTS = {
     { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 28, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'twin', color: 0x26262a },
   ],
 
+  // Kickstands (Finn, 2026-12-19: "add option for kickstand"), for leaving the bike standing when you get off it. mount:
+  // 'rear' clamps the left chain stay and seat stay near the dropout; 'center' clamps both chain stays just behind the
+  // bottom bracket and stands on one leg; 'double' is a centre stand with two legs that holds the bike upright with
+  // its back wheel off the ground. All clamp on, so they go on any frame. Names, years and weights from memory.
+  kickstand: [
+    { id: 'none', brand: '', name: 'No kickstand' },
+    { id: 'greenfield-sk2', brand: 'Greenfield', name: 'Stabilizer SK2', year: 1975, mount: 'rear', weight: 300, color: 0x1c1c1e },
+    { id: 'pletscher-comp', brand: 'Pletscher', name: 'Comp', year: 1982, mount: 'center', weight: 280, color: 0xc9ced4 },
+    { id: 'pletscher-multi', brand: 'Pletscher', name: 'Multi double leg', year: 1996, mount: 'double', weight: 560, color: 0x26262a },
+    { id: 'ursus-jumbo', brand: 'Ursus', name: 'Jumbo double leg', year: 2008, mount: 'double', weight: 620, color: 0x1c1c1e },
+  ],
+
   paint: [
     { id: 'factory', brand: '', name: 'Factory colour', color: null },
     { id: 'olive', brand: '', name: 'Olive', color: 0x4a5a2a },
@@ -859,14 +871,14 @@ for (const c of PARTS.cranks) {
 
 export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Spokes', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
-  ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', light: 'Light', paint: 'Paint' };
+  ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', kickstand: 'Kickstand', light: 'Light', paint: 'Paint' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
 export const GROUPS = { bars: ['bars', 'stem', 'headset', 'light'], tyres: ['tyres', 'rims', 'spokes', 'hubs'],
   drivetrain: ['cranks', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
-  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing'] };
+  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing'], cargo: ['cargo', 'kickstand'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
 export const WHEEL = ['rims', 'spokes', 'hubs'];
 export const slotsIn = tab => GROUPS[tab] ?? [tab];
@@ -887,7 +899,7 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory',
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
-  ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none' };
+  ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none' };
 
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
 // Thumb shifters can't clamp to the Romanceür's drop bars, so it has bar-end shifters here.
@@ -1201,6 +1213,7 @@ export function detail(slot, p, build) {
     pedals: () => [p.year],
     cargo: () => [{ none: null, porteur: 'front rack', basket: 'front basket', rear: 'rear rack' }[p.type]],
     light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', helmet: 'on the helmet', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
+    kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], `${p.weight} g`],
     paint: () => [],
   }[slot === 'shiftHousing' ? 'brakeHousing' : slot];
   return bits().filter(Boolean).join(' · ');
