@@ -21,7 +21,7 @@ export function createTrailFx({ scene, world, bike }) {
   const leafMesh = mesh(new THREE.PlaneGeometry(0.16, 0.11), LEAVES, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
   const bits = [...Array(SPRAY)].map(() => ({ life: 0 }));
   const leaves = [...Array(LEAVES)].map(() => ({ state: 0 }));   // 0 unused, 1 falling (or blown up), 2 lying
-  let nextBit = 0, owed = 0, woods = 0, sinceWoods = 1, fallOwed = 0;
+  let splashOwed = 0, nextBit = 0, owed = 0, woods = 0, sinceWoods = 1, fallOwed = 0;
 
   // Tyre tracks: thin dark strips pressed into dirt, gravel, grass and mud, the oldest reused.
   const TRACKS = 3000, trackAt = new Float32Array(TRACKS * 18), trackGeo = new THREE.BufferGeometry();
@@ -47,9 +47,9 @@ export function createTrailFx({ scene, world, bike }) {
   };
 
   // A bit of the ground thrown up from where the back tyre is sliding.
-  const kick = (x, z, y, vx, vz, color, size) => {
+  const kick = (x, z, y, vx, vz, color, size, vy = 0.8 + Math.random() * 1.8) => {
     const b = bits[nextBit = (nextBit + 1) % SPRAY];
-    Object.assign(b, { x, y, z, vx, vy: 0.8 + Math.random() * 1.8, vz, life: 1.1 + Math.random() * 0.8, size, spin: Math.random() * 6 });
+    Object.assign(b, { x, y, z, vx, vy, vz, life: 1.1 + Math.random() * 0.8, size, spin: Math.random() * 6 });
     sprayMesh.setColorAt(nextBit, col.set(color).offsetHSL(0, 0, (Math.random() - 0.5) * 0.16));
     sprayMesh.instanceColor.needsUpdate = true;
   };
@@ -61,8 +61,50 @@ export function createTrailFx({ scene, world, bike }) {
   };
   const free = () => leaves.find(l => l.state === 0);
 
+  // Puddles (world.PUDDLES): each an ellipse of water draped over the ground just above it, all in one mesh,
+  // shown as they fill (bike.puddles, from the weather) and gone once dry. Glossy, so they catch the sky.
+  let puddleMat = null;
+  if (world.PUDDLES?.length) {
+    const pos = [], idx = [], N = 14;
+    for (const pd of world.PUDDLES) {
+      const s = Math.sin(pd.heading), c = Math.cos(pd.heading), base = pos.length / 3;
+      const at = (u, v) => { const x = pd.x + s * u + c * v, z = pd.z + c * u - s * v; pos.push(x, world.height(x, z) + 0.02, z); };
+      at(0, 0);
+      for (const k of [0.55, 1]) for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2; at(Math.cos(t) * pd.a * k, Math.sin(t) * pd.b * k); }
+      for (let i = 0; i < N; i++) {
+        const j = (i + 1) % N, i1 = base + 1 + i, j1 = base + 1 + j, i2 = i1 + N, j2 = j1 + N;
+        idx.push(base, j1, i1, i1, j1, j2, i1, j2, i2);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    puddleMat = new THREE.MeshPhongMaterial({ color: 0x5d7884, specular: 0xd8e8f0, shininess: 110, transparent: true, opacity: 0, depthWrite: false,
+      side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const puddleMesh = new THREE.Mesh(geo, puddleMat);
+    puddleMesh.receiveShadow = true;
+    puddleMesh.visible = false;
+    scene.add(puddleMesh);
+    puddleMat.userData.mesh = puddleMesh;
+  }
+
   function frame(dt) {
     const speed = Math.hypot(bike.vx, bike.vz), fx = Math.sin(bike.heading), fz = Math.cos(bike.heading);
+    if (puddleMat) {
+      const fill = bike.puddles || 0;
+      puddleMat.opacity = Math.min(0.85, fill * 1.6);
+      puddleMat.userData.mesh.visible = fill > 0.02;
+    }
+    // Riding through a puddle throws water up off both wheels and out to both sides, more the faster and deeper.
+    if ((bike.inPuddle || 0) > 0.05 && speed > 1.2) {
+      splashOwed += dt * Math.min(220, speed * speed * 7 * bike.inPuddle);
+      for (; splashOwed >= 1; splashOwed--) {
+        const k = Math.random() < 0.5 ? 0.53 : -0.53, wx = bike.x + fx * k, wz = bike.z + fz * k, out = (Math.random() < 0.5 ? 1 : -1) * (0.6 + Math.random() * 1.4) * Math.min(1, speed / 6);
+        kick(wx, wz, world.height(wx, wz) + 0.05, bike.vx * 0.3 - fz * out, bike.vz * 0.3 + fx * out, Math.random() < 0.88 ? 0xe4f0f4 : 0x9c8c70,
+          0.5 + Math.random() * 0.6, 1.2 + Math.random() * Math.min(3.5, speed * 0.5));
+      }
+    }
     const soft = ['dirt', 'gravel', 'grass', 'mud'].includes(bike.surface), half = (bike.tune?.wheelbase || 1.07) / 2;
     if (bike.grounded && soft && speed > 0.5 && !bike.walking) {
       if (bike.wheelie > 0.1) wheels[0] = null; else press(0, bike.x + fx * half, bike.z + fz * half);   // front up in a wheelie: no line from it

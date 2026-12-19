@@ -116,6 +116,17 @@ export function createCritters({ scene, world, bike, state, earn, sound }) {
         squirrel.visible = true;
       }
     },
+    flocks, squirrel,   // for the camera (photo.js): what can be photographed
+    // On foot with the camera, now and then a squirrel scurries across the ground ahead of (x, z), facing yaw, slower than one
+    // crossing in front of a bike.
+    scurry(x, z, yaw) {
+      if (dash || world.openAt(x, z)) return false;
+      const fx = Math.sin(yaw), fz = Math.cos(yaw), side = Math.random() < 0.5 ? 1 : -1, cx = x + fx * 7, cz = z + fz * 7;
+      dash = { t: 0, time: 2.4, from: [cx + fz * 5 * side, cz - fx * 5 * side], to: [cx - fz * 5 * side, cz + fx * 5 * side] };
+      squirrel.rotation.y = Math.atan2(dash.to[0] - dash.from[0], dash.to[1] - dash.from[1]);
+      squirrel.visible = true;
+      return true;
+    },
     marks(full) { return full ? flocks.map(f => ({ x: f.x, z: f.z, color: '#a8a29e' })) : []; },
   };
 }

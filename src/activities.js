@@ -31,7 +31,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award }) {
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, takeCamera }) {
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
   const put = (geo, color, x, y, z, parent = scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const ground = (x, z) => world.height(x, z);
@@ -1361,9 +1361,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       : [{ label: `It needs a ${T.name}`, note: `${T.price} caps at any workshop, with the supplies. ${T.note}.`, go: getOn }]);
   }
 
-  // What can be had here off the bike, as start card options (no more than three).
+  // What can be had here off the bike, as start card options (no more than four): the camera (photo.js), always, and the supplies.
   function breaks() {
     return [
+      takeCamera && { label: 'Get the camera out', note: 'Walk about, set the bike up, photograph the animals', go: takeCamera },
       state.stove && state.beans > 0 && { label: 'Brew a pot of coffee', note: `${state.beans} left in the bag${viewAt(bike.x, bike.z) ? ' · a view: it lasts twice as long' : ''}`, go: startBrew },
       (state.can > 0 || state.beers > 0) && { label: state.can > 0 ? 'Finish your beer' : 'Crack a beer', note: `${state.can > 0 ? `${Math.ceil(state.can * SIPS - 1e-6)} sips left in the can · ` : ''}${state.beers} in the bag · a can is ${BUZZ_LASTS / 60} minutes of double tricks; the aim wobbles`, go: () => startBreak('beer') },
       (state.cig > 0 || state.smokes > 0) && { label: state.cig > 0 ? 'Finish your cigarette' : 'Have a smoke', note: `${state.cig > 0 ? `half-smoked · ` : ''}${state.smokes} in the pack · a steady aim for ${STEADY_LASTS / 60} minutes; ${Math.round(LUNGS_PER * 100)}% less sprint`, go: () => startBreak('smoke') },
