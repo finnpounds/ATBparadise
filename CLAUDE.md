@@ -517,6 +517,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`story.js`, 19 steps, 6 chapters) runs by itself from the first load: goals top right, the place marked on the minimap, lines on the
   found card; counting goals count from the step's start and shrink to what is left on the map. The alleycat (from the co-op's Shop
   tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.
+- Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
+  yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
+  stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on
+  your bikes (the Garage tab, now with a Workbench, free truing, lube, breakdown fixes and wheel builds at home, and the parts bin), sit on
+  the couch (camp's evening, `mode.home` in activities.js: a beer or free coffee, sleep in your own bed, always a full night, `sleepHome`
+  in camp.js), or off the bike. The parts bin (`state.bin`, rider save; `toBin`/`fromBin` in garage.js) takes spares out of My parts
+  until taken back out at home; their tiles say "in the parts bin at home". Not walkable on foot yet.
 - Breakdowns and other riders (Finn, 2026-12-19: "possible, but also kind of a sparse occurrence" since the game is a best day ever;
   "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
   right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 60 km, more on gravel and

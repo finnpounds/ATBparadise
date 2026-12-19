@@ -1746,6 +1746,19 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(lone > 0 && !no && !unowned.length && sameAsRig && back && JSON.stringify(st.owned) === kept && kept !== before && G.worth(st.garage[0]) > 0, `the garage does not keep bikes right ${no} ${unowned}`);
   G.swap(st, 0);
 
+  // The shed's parts bin: every spare goes in and comes back out as it was; the parts on the bike and shared hardware stay out.
+  for (const s of ['frame', 'tyres', 'saddle']) { const other = PARTS[s].find(q => q.id !== st.build[s] && q.id !== 'none'); st.owned[s][other.id] = 0.6; }
+  const owned0 = JSON.stringify(st.owned), spareN = G.spares(st).length;
+  for (const [s, id] of G.spares(st)) G.toBin(st, s, id);
+  const binnedN = G.binned(st).length, onBike = Object.keys(SLOTS).every(s => s === 'paint' || st.build[s] === 'none' || st.build[s] in st.owned[s]);
+  const refused = G.toBin(st, 'frame', st.build.frame) || G.toBin(st, 'ringBolts', st.build.ringBolts);
+  for (const [s, id] of G.binned(st)) G.fromBin(st, s, id);
+  const sameBack = JSON.stringify(st.owned) === owned0 && !G.binned(st).length;
+  const camp = await import('./src/camp.js'), night = { buzz: 3, steady: 2, lungs: 0.5 }, slept = camp.sleepHome(night);
+  const SH = world.GARAGE.shed, wet = Object.entries(SH).filter(([k, p]) => Array.isArray(p) && world.surfaceAt(...p) === 'water').map(([k]) => k);
+  console.log(`Shed: ${spareN} spares into the parts bin (${binnedN} in it), the bike's own parts kept: ${onBike ? 'yes' : 'no'}; the frame on the bike refused: ${refused ? 'no' : 'yes'}; all back out as they were: ${sameBack ? 'yes' : 'no'}. A night at home: ${Math.round(slept.rest * 100)}% rested, ${night.rested} s of riding.${wet.length ? ` In the water: ${wet}` : ''}`);
+  expect(spareN > 0 && binnedN === spareN && onBike && !refused && sameBack && slept.rest === 1 && night.rested === camp.RESTED && !night.buzz && !wet.length, 'the shed\'s parts bin or bed is wrong');
+
   // People: eight on every map, clear of the trees and the water, every buyer's kind in the build book.
   const { PEOPLE, BAG } = P;
   console.log(`People: ${PEOPLE.map(p => `${p.name}${p.kind ? ` (${p.kind.name})` : ''} by the ${p.segment}`).join('; ')}. Pete's bag ${BAG ? Math.round(Math.hypot(BAG.x - P.person('pete').x, BAG.z - P.person('pete').z)) + ' m from him' : 'nowhere'}.`);

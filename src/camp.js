@@ -58,6 +58,15 @@ export function sleep(state, { shelter, fire, rain, site }) {
   return { rest, pay: (firstHere ? SITE_PAY : 0) + (firstEver ? FIRST_NIGHT_PAY : 0), firstHere, firstEver };
 }
 
+// A night at home, in your own bed: always a full night, rain or not, and no campsite or night out counted.
+export function sleepHome(state) {
+  state.rested = RESTED;
+  state.buzz = 0;
+  state.steady = 0;
+  state.lungs = Math.max(0, (state.lungs || 0) - 0.2);
+  return { rest: 1, pay: 0 };
+}
+
 // Can a camp go here? '' if so, or why not. Flat (under 0.9 m of rise across the tent and fire), not water, a path or a
 // road, clear of trees and rocks, and out of town.
 const FLAT = 0.9;

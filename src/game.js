@@ -74,6 +74,7 @@ const fresh = () => ({
   records: {},     // longest manual, wheelie and skid (m), longest air (s), top speed on the ground (km/h)
   tricks: 0,       // tricks landed, all told
   garage: [],      // bikes kept in your garage: { name, build, parts: [[slot, id, condition]] } (garage.js)
+  bin: {},        // the parts bin in your shed: spares put out of the way, { slot: { id: condition } } (garage.js)
   sold: {},        // bikes sold to people by the trails, by person id: { name, build }
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
   peteAsked: false, // Pete has asked you to find it: its stretch of trail lights up on the minimap

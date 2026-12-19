@@ -267,6 +267,12 @@ const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door
 // building, its door on the street side. Bikes kept in it are in game.js (state.garage).
 export const GARAGE = { name: 'Your garage', ...streetSide(BUILDINGS[3]) };
 GARAGE.x = GARAGE.door[0] + GARAGE.face[0] * 2; GARAGE.z = GARAGE.door[1] + GARAGE.face[1] * 2;   // in front of the door
+// Its shed yard along the front wall (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"):
+// where each thing stands, as [x, z], by how far along the wall from the door and how far out from it. Looks, and the couch.
+{
+  const [dx, dz] = GARAGE.door, [fx, fz] = GARAGE.face, at = (along, out) => [dx - fz * along + fx * out, dz + fx * along + fz * out];
+  GARAGE.shed = { at, bench: at(2.4, 0.4), crates: at(4.1, 0.45), stand: at(2.4, 2.1), couch: at(-2.7, 0.55), drum: at(-2.7, 3), cooler: at(-4.3, 0.5) };
+}
 export const SPAWN = PLACES.spawn;
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.

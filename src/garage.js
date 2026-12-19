@@ -74,3 +74,26 @@ export function hang(state, caption, build = state.build) {
   state.wall.splice(0, state.wall.length - WALL);
 }
 export const takeDown = (state, id) => { state.wall = (state.wall ?? []).filter(p => p.id !== id); };
+
+// The parts bin in your shed (Finn, 2026-12-19: "a little home shed where you can dump parts"): spares put out of the way.
+// A binned part is out of your parts (it stops cluttering the lists and can't be fitted out on the trail) until it is
+// taken out again, at home. state.bin[slot][id] = condition. Hardware that is shared and the parts on the bike stay out.
+export const bin = state => state.bin ??= {};
+export const binnable = (state, s, id) => REAL.includes(s) && id !== 'none' && id in state.owned[s] && state.build[s] !== id;
+export function toBin(state, s, id) {
+  if (!binnable(state, s, id)) return false;
+  (bin(state)[s] ??= {})[id] = Math.max(bin(state)[s][id] ?? 0, state.owned[s][id]);
+  delete state.owned[s][id];
+  return true;
+}
+export function fromBin(state, s, id) {
+  const c = bin(state)[s]?.[id];
+  if (c === undefined) return false;
+  state.owned[s][id] = Math.max(state.owned[s][id] ?? 0, c);
+  delete state.bin[s][id];
+  if (!Object.keys(state.bin[s]).length) delete state.bin[s];
+  return true;
+}
+// [[slot, id, condition]] in the bin, and the spares that could go in it.
+export const binned = state => Object.entries(bin(state)).flatMap(([s, ids]) => Object.entries(ids).map(([id, c]) => [s, id, c]));
+export const spares = state => REAL.flatMap(s => Object.keys(state.owned[s]).filter(id => binnable(state, s, id)).map(id => [s, id, state.owned[s][id]]));
