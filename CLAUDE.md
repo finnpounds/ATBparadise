@@ -126,6 +126,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Two in five trail rocks are small, and a third of trail rock spots are gardens of three staggered side to side. Root clusters (2-5
   roots, 4-12 cm, `ROOTS`) cross dirt trails in the woods. Gardens, small rocks and roots use dice of their own and `blocked()` still
   sees the rocks as first made (`LAID`), so stashes, venues and everything else placed round them did not move.
+  Big rocks (Finn, 2026-12-19: "monster truck up over rocks"): from 28 cm to `CLIMBABLE` (50 cm) a rock is climbed front wheel
+  first. Reaching its face with the front up (manual, wheelie, even from a standstill against it) sets `b.climb` and `bikeBlocked`
+  lets the bike onto it; hit square over 3 m/s, up to 36 cm bounces the front up anyway at a cost; otherwise the front stops against
+  it, rider still on. The back wheel meets it a wheelbase later (`b.rearDue`): a stand press or a hop then makes it light; seated, slow
+  and tall, it hangs up and the pedals grind it over at a walk.
+- Stopping (Finn, 2026-12-19): stopped, a foot goes down (`b.foot`, the side the bike leant, bike tipped 7° that way, drawn planted
+  beside it) and the bike stays put on the flat; brakes held at a stop hold it still (only the stick back, or S, backs it up).
+  Stand held while stopped is a track stand (`b.track`): the bike tips like an upside-down pendulum (slowed to about half a second)
+  with a little wobble of its own, the stick throws the weight against it (tipping left, push right), past 17° the foot comes down;
+  5 s pays a cap. The on-the-spot turn (stick, stopped) turns about the bike's middle, not round the back wheel (that swing scooted it).
+  The hands ease the stick in (`STEER_EASE`, about 0.2 s at a walk, quicker with speed), so flicking the stick is a wiggle, not a wobble.
 - Bike parks (Finn, 2026-12-19: "like Whistler Mountain Bike Park with some big berms and jumps"): each made-up map's lift hill has
   lift-served trails laid last in its generator with `park: 'jump'|'flow'|'berms'` (Paradise: Huckleberry, Roller Derby; Ridge and Gap:
   Freight Train, plus berms on the Lift Line; Covered Bridge: Barn Burner, Covered Wagon). `tools/bikepark.mjs` swings hairpins out wide,
