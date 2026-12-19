@@ -58,6 +58,14 @@ const fresh = () => ({
   shooed: [],      // flocks of geese shooed, as "flock:restock", so each pays once a restock
   journal: [],     // past rides, newest first: { date, km, climb, top, mins, trails }
   got: [],        // the last parts taken in, oldest first: { slot, id, at } with at the odometer then, in metres
+  story: null,     // where the story is: { step, base: the save's counts when the step began, said: the step last spoken } (story.js)
+  challenges: [],  // challenges done, by id (story.js CHALLENGES)
+  records: {},     // longest manual, wheelie and skid (m), longest air (s), top speed on the ground (km/h)
+  tricks: 0,       // tricks landed, all told
+  garage: [],      // bikes kept in your garage: { name, build, parts: [[slot, id, condition]] } (garage.js)
+  sold: {},        // bikes sold to people by the trails, by person id: { name, build }
+  pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
+  alleycat: null,  // { won, rode, best (s), spare (s) }
   weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
 });
 
