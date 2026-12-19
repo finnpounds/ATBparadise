@@ -1,0 +1,75 @@
+// Rain: when it comes and how long it stays, planned a few spells ahead so a forecast can be told truthfully.
+// No rendering. main.js steps it and draws the rain; workshops read the forecast out (workshop.js Shop tab).
+//
+// Finn, 2026-12-19: "make the periodicity of the rain kind of random so that like sometimes there's really short
+// rain and sometimes it rains for a little longer. Maybe you have like a little weather forecast". So a spell of
+// rain is one of three kinds, and the dry gaps between run from a few minutes to most of twenty, mostly shortish:
+//   a passing shower, 30-90 s (about 45% of spells): the trails only get damp (they soak through in 90 s);
+//   a shower, 2-4 minutes (about 40%), as rain always was before;
+//   steady rain, 6-12 minutes (about 15%): properly wet, with the wind up.
+// Dry gaps are 4 to 22 minutes (240 + 1080 x^1.3 s, mean about 12). Rain is about a fifth of the time, as before.
+
+export const KINDS = {
+  passing: { name: 'a passing shower', lo: 30, hi: 90 },
+  shower: { name: 'a shower', lo: 120, hi: 240 },
+  steady: { name: 'steady rain', lo: 360, hi: 720 },
+};
+const dryLen = (r = Math.random) => 240 + 1080 * r() ** 1.3;
+const rainKind = (r = Math.random) => { const x = r(); return x < 0.45 ? 'passing' : x < 0.85 ? 'shower' : 'steady'; };
+const spell = (rain, r = Math.random) => {
+  if (!rain) return { rain: false, len: dryLen(r) };
+  const kind = rainKind(r), K = KINDS[kind];
+  return { rain: true, kind, len: K.lo + (K.hi - K.lo) * r() };
+};
+
+// Keep three spells planned after the one now. Old saves ({ wet, raining, next }) get a plan on their first step.
+function plan(W, r) {
+  W.plan ??= [];
+  while (W.plan.length < 3) W.plan.push(spell(!(W.plan.at(-1)?.rain ?? W.raining), r));
+}
+
+// Move the weather on by dt seconds. Returns 'start' or 'stop' on the step the rain does, else ''. start: begin a
+// spell of rain now (?rain, for testing). r: a random source (check.mjs passes a seeded one).
+export function stepWeather(W, dt, { start = false, r = Math.random } = {}) {
+  plan(W, r);
+  let changed = '';
+  if (start && !W.raining) {
+    const s = spell(true, r);
+    Object.assign(W, { raining: true, kind: s.kind, next: s.len });
+    W.plan = [spell(false, r)];
+    plan(W, r);
+    changed = 'start';
+  } else if ((W.next -= dt) <= 0) {
+    const s = W.plan.shift();
+    Object.assign(W, { raining: s.rain, kind: s.kind || null, next: s.len });
+    plan(W, r);
+    changed = s.rain ? 'start' : 'stop';
+  }
+  W.wet = Math.max(0, Math.min(1, W.wet + dt * (W.raining ? 1 / 90 : -1 / 300)));
+  return changed;
+}
+
+// How hard the rain is falling, 0 to 1, for the rain drawn and the wind it brings: a passing shower is light.
+export const rainHeavy = W => !W.raining ? 0 : W.kind === 'passing' ? 0.5 : W.kind === 'steady' ? 1 : 0.8;
+
+// The forecast as a workshop would give it: about the next half hour, to the nearest minute, and the wind.
+// wind is state.wind (wind.js) or null.
+const mins = s => { const m = Math.max(1, Math.round(s / 60)); return m === 1 ? 'a minute' : `${m} minutes`; };
+const about = s => s < 90 ? 'a minute or so' : `about ${mins(s)}`;
+export function forecast(W, wind = null, fromWord = null) {
+  plan(W);
+  const lines = [];
+  lines.push(W.raining ? `Raining now (${KINDS[W.kind ?? 'shower'].name}), clearing in ${about(W.next)}.` : `Dry now${W.wet > 0.15 ? ', the trails still drying' : ''}.`);
+  let t = W.next;
+  for (const s of W.plan) {
+    if (t > 40 * 60) break;
+    lines.push(s.rain ? `In ${mins(t)}: ${KINDS[s.kind].name}, ${about(s.len)}.` : `In ${mins(t)}: clearing, dry for ${about(s.len)}.`);
+    t += s.len;
+  }
+  if (wind) {
+    const word = v => v < 1.5 ? 'calm' : v < 3.5 ? 'a light breeze' : v < 6 ? 'breezy' : 'windy';
+    const trend = wind.goal > wind.speed + 0.8 ? ', picking up' : wind.goal < wind.speed - 0.8 ? ', easing' : '';
+    lines.push(`Wind: ${word(wind.speed)}${wind.speed >= 1.5 && fromWord ? ` from the ${fromWord(wind.from)}` : ''}, ${wind.speed.toFixed(0)} m/s in the open${trend}.`);
+  }
+  return lines;
+}

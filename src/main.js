@@ -27,6 +27,8 @@ import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
+import { freshWind, stepWind, windAt, exposure, fromWord } from './wind.js';
+import { stepWeather, rainHeavy, KINDS } from './weather.js';
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
 const SKY = 0xa8d4e6;
@@ -123,7 +125,7 @@ function skyNow(dt, going) {
     sun.intensity = 0.3 * night * (1 - 0.6 * shower);
   }
   sun.target.position.set(bike.x, bike.y, bike.z);
-  skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt });
+  skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, wind: state.wind?.speed });
   // The bike's light: on once it is getting dark.
   const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], beam = bikeMesh.userData.beam;
   const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent;
@@ -635,6 +637,14 @@ function setRider(on) {
   scene.add(bikeMesh);
   poseBike(bikeMesh, bike, false, 0.02);
 }
+// First person, on the bike and off it (a setting): the rider's own head and body are not drawn.
+const firstPerson = () => !!state.settings.firstPerson;
+const FP = { pitch: -0.42, fov: 88 };     // the first-person gaze below level (rad) and the view's height (degrees)
+window.fp = FP;                           // for poking at from the browser console
+function setHead(on) {
+  for (const m of bikeMesh.userData.hide || []) m.visible = on;
+  for (const m of bikeMesh.userData.sleeves || []) m.visible = !on;
+}
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
@@ -671,6 +681,7 @@ const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const trailFx = createTrailFx({ scene, world, bike });
+let shelterAt = [Infinity, 0], shelterGoal = 1, shelter = 1;   // how much of the open-ground wind reaches the bike (wind.js exposure)
 window.scene = scene; window.camera = camera; window.animals = animals;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
@@ -1131,16 +1142,20 @@ renderer.setAnimationLoop(now => {
     input.shiftFront = input.shiftFront || pad.shiftFront;
   }
   const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz), v0 = [bike.vx, bike.vy, bike.vz], loopedBefore = bike.looped;
-  // Weather: a shower every eight to fourteen minutes, two to four minutes long. Rain soaks the trails
-  // in a minute and a half; they take five minutes to dry. ?rain starts one at once (for testing).
+  // Weather (weather.js): passing showers, showers and steady rain, with dry spells of 4 to 22 minutes between,
+  // planned a few spells ahead so the workshops can forecast it. Rain soaks the trails in a minute and a half;
+  // they take five minutes to dry. ?rain starts a spell at once (for testing).
   const W = state.weather;
-  if ((W.next -= dt) <= 0 || (firstFrame && /rain/.test(location.search) && !W.raining)) {
-    W.raining = !W.raining;
-    W.next = W.raining ? 120 + Math.random() * 120 : 480 + Math.random() * 360;
-    toast(W.raining ? 'Rain is coming in. The trails will get slick: knobby tyres help.' : 'The rain has stopped. The trails will dry out.');
-  }
-  W.wet = Math.max(0, Math.min(1, W.wet + dt * (W.raining ? 1 / 90 : -1 / 300)));
+  const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
+  if (turned) toast(turned === 'start' ? `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.` : 'The rain has stopped. The trails will dry out.');
   bike.wet = W.wet;
+  // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
+  // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
+  state.wind ??= freshWind();
+  stepWind(state.wind, dt, W.raining && W.kind !== 'passing');
+  if (!(Math.hypot(bike.x - shelterAt[0], bike.z - shelterAt[1]) < 2)) { shelterAt = [bike.x, bike.z]; shelterGoal = exposure(world, bike.x, bike.z); }
+  shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
+  bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
   stepBike(bike, input, dt, world);
   if (bike.trick) {                                   // a trick landed: a cap for each
@@ -1386,9 +1401,22 @@ renderer.setAnimationLoop(now => {
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
   camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-3.5 * dt));
   const down = Math.max(0, -bike.pitch), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
-  camGoal.set(bike.x - cx * back, bike.y + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
-  camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
-  camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+  const fp = firstPerson();
+  setHead(!fp);
+  if (fp) {
+    // First person (a setting): from the rider's eyes, which ride on the body as it moves on the bike. The
+    // gaze is the chase camera's (where the bike is going, a little into the corner, the right stick looks
+    // round), tipped with the slope, a little down the trail, and rolled with part of the lean.
+    bikeMesh.updateMatrixWorld(true);
+    bikeMesh.userData.eye.getWorldPosition(camera.position);
+    const pitch = Math.max(-0.5, Math.min(0.4, bike.pitch * 0.8 + FP.pitch + camTilt * 0.6)), d = Math.cos(pitch);
+    camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
+    camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
+  } else {
+    camGoal.set(bike.x - cx * back, bike.y + 2.8 + down * 5 - camTilt * 2, bike.z - cz * back);
+    camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
+    camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+  }
   camera.position.y -= camKick;                      // a landing knocks the camera down for a moment
   // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
   const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
@@ -1398,11 +1426,11 @@ renderer.setAnimationLoop(now => {
     if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
   }
   camKick *= Math.exp(-9 * dt);
-  camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
+  if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 
-  shower += ((state.weather.raining ? 1 : 0) - shower) * Math.min(1, dt / 8);
+  shower += (rainHeavy(state.weather) - shower) * Math.min(1, dt / 8);
   rain.visible = shower > 0.02;
   if (rain.visible) {
     const P = rainGeo.attributes.position.array, fall = dt * 14;
@@ -1414,7 +1442,7 @@ renderer.setAnimationLoop(now => {
   skyNow(dt, going);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
-  camera.fov += (58 + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed
+  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, speed / 13) - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
   camera.updateProjectionMatrix();
   if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
@@ -1440,7 +1468,7 @@ renderer.setAnimationLoop(now => {
   }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
     : bike.dropped ? 'dropped the chain!' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
-    : bike.walking ? 'walking' : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${backRun.toFixed(0)} m` : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
+    : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${backRun.toFixed(0)} m` : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
   // the dark end is what the cigarettes have taken.
   const legs = bike.reserve / RESERVE, gone = Math.min(1, state.lungs || 0);
@@ -1470,6 +1498,6 @@ renderer.setAnimationLoop(now => {
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
-  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route()].filter(Boolean));   // the race being ridden, lit up
+  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route()].filter(Boolean), bike.wind);   // the race being ridden, lit up
   renderer.render(scene, camera);
 });
