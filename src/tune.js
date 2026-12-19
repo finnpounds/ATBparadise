@@ -62,7 +62,11 @@ export function tuneFor(build, condition = {}) {
     snowFloat: clamp01((p.tyres.width - 35) / 65),           // how well the tyre rides on top of snow: 0 at 35 mm, 1 for a 100 mm fat tyre
     soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi),   // fat, soft tyres soak up the chatter
     trail,
-    hub: { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },   // how the freewheel sounds
+    // How the freewheel sounds: a threaded single-speed freewheel clicks with its own pawls; a fixed cog never coasts.
+    hub: gear.fixed ? { points: 0, pitch: 0, loud: 0 } : p.cassette.kind === 'freewheel' ? { points: p.cassette.points ?? 18, pitch: p.cassette.pitch ?? 3300, loud: p.cassette.loud ?? 0.85 }
+      : { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },
+    fixed: gear.fixed,                                       // a fixed cog: the cranks turn with the wheel, no coasting
+    slack: gear.slack,                                       // a slack chain (vertical dropouts, nothing to tension it): it comes off on hard landings
     tread: { knob: p.tyres.knob, width: p.tyres.width },    // knobby tyres hum on tarmac
     chain: c('chain'),                                      // a worn chain is noisier
   };

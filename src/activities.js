@@ -269,7 +269,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   discMesh.visible = stoneMesh.visible = false;
   // Your discs and slingshots (gear.js): what you own and what is in your hand.
   state.gear ??= freshGear();
-  const gear = state.gear, disc = () => DISCS[gear.disc] ?? DISCS.aviar, sling = () => SLINGS[Object.keys(SLINGS).filter(k => gear.slings.includes(k)).pop() ?? 'fork'];   // the best one you own
+  const gear = state.gear, disc = () => DISCS[gear.disc] ?? DISCS.aviar;
+  // The slingshot or BB gun in hand: the one picked with △ or 2 at the range, else the best slingshot you own.
+  const owned = () => Object.keys(SLINGS).filter(k => gear.slings.includes(k));
+  const slingId = () => gear.slings.includes(gear.sling) ? gear.sling : owned().filter(k => SLINGS[k].type === 'sling').pop() ?? 'fork';
+  const sling = () => SLINGS[slingId()];
   // Lost discs lying in the rough by the course, each a different colour from the stock yellow.
   const lostMesh = LOST.map((l, i) => {
     const m = discLook(DISCS[LOST_DISCS[i]]?.color ?? 0xe0399a); m.position.set(l.x, ground(l.x, l.z) + 0.03, l.z);
@@ -310,7 +314,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const CONTROLS = {
     disc: ['A D aim · W S aim up, down · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick or d-pad aim, up and down · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike'],
-    shoot: ['A D W S or the mouse aim · hold Space or a mouse button to draw all the way, dot on the 10 m can, the matching mark on a farther one, let go · Esc gives up', 'Left stick aim · hold ✕ or R2, or pull the right stick down, to draw all the way; dot on the 10 m can, the matching mark on a farther one, let go · ◯ gives up'],
     kendama: ['Space tosses · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R juggles (a kenflip) · F or 2 swaps grip, or puts it down · Esc back on the bike',
       '✕ tosses · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ juggles (a kenflip) · △ swaps grip, or puts it down · ◯ back on the bike'],
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
@@ -318,6 +321,14 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     break: ['Esc back on the bike', '◯ back on the bike'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
+  };
+  // Shooting's controls depend on what is in hand: a slingshot draws, a lever gun is cocked then fired, a pump gun
+  // is pumped, a pistol just fires.
+  const shootHelp = (pad, type, swap) => {
+    const fire = pad ? '✕ or R2' : 'Space or a mouse button';
+    const how = { sling: `hold ${fire}${pad ? ', or pull the right stick down,' : ''} to draw all the way, let go`,
+      lever: `${fire} works the lever, again fires`, pump: `hold ${fire} to pump (it is sighted in at ten pumps; fewer shoot low), let go to fire`, pistol: `${fire} fires` }[type];
+    return `${pad ? 'Left stick aim' : 'A D W S or the mouse aim'} · ${how} · dot on the 10 m target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : '2'} changes ${type === 'sling' ? 'slingshot' : 'gun'}` : ''} · ${pad ? '◯' : 'Esc'} gives up`;
   };
   document.body.append(panel, bar, cross, help);
 
@@ -822,6 +833,40 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   sightGroup.add(bands, pouch);
   sightGroup.visible = false;
   scene.add(sightGroup);
+  // A BB gun in your hands instead, under the line of sight: a rifle (barrel, wooden stock, and a lever loop or a pump
+  // arm under it) or a pistol held out. Built when the shooting starts, for whatever is in hand.
+  const gunGroup = new THREE.Group();
+  gunGroup.visible = false;
+  scene.add(gunGroup);
+  let gunMoving = null;           // the lever or pump arm, which moves as it is worked
+  const gunMats = { steel: flat(0x2a2b2e), wood: flat(0x8a5a2b), gold: flat(0xb8893a), black: flat(0x161616) };
+  const gunBox = (w, h, d, mat, x, y, z, parent = gunGroup) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; };
+  function buildGun(g) {
+    gunGroup.clear(); gunMoving = null;
+    if (g.type === 'pistol') {                     // held out at arm's length, under the targets: the back of the slide and the grip
+      gunBox(0.026, 0.03, 0.17, gunMats.black, 0.01, -0.085, -0.72);
+      gunBox(0.024, 0.075, 0.035, gunMats.black, 0.01, -0.13, -0.66).rotation.x = -0.25;
+      gunBox(0.004, 0.008, 0.004, gunMats.black, 0.01, -0.067, -0.8);   // the front sight
+      return;
+    }
+    // A rifle, shouldered: the barrel and receiver low and to the right, the stock running off the bottom corner.
+    const X = 0.045, Y = -0.075;
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.62, 8), gunMats.steel);
+    barrel.rotation.x = Math.PI / 2; barrel.position.set(X, Y, -0.75); gunGroup.add(barrel);
+    gunBox(0.03, 0.045, 0.22, g.id === 'ryder' ? gunMats.gold : gunMats.steel, X, Y - 0.015, -0.42);   // the receiver
+    gunBox(0.034, 0.06, 0.22, gunMats.wood, X, Y - 0.05, -0.22).rotation.x = 0.2;                       // the stock, to the shoulder
+    gunBox(0.003, 0.012, 0.003, gunMats.steel, X, Y + 0.013, -1.04);                                    // the front sight
+    if (g.type === 'lever') {
+      const pivot = new THREE.Group(); pivot.position.set(X, Y - 0.04, -0.48); gunGroup.add(pivot);
+      gunBox(0.008, 0.008, 0.12, gunMats.steel, 0, -0.01, 0.06, pivot);
+      gunBox(0.008, 0.035, 0.008, gunMats.steel, 0, -0.025, 0.12, pivot);
+      gunMoving = pivot;
+    } else {                                        // the pump arm under the barrel, swinging down and back
+      const pivot = new THREE.Group(); pivot.position.set(X, Y - 0.018, -1.0); gunGroup.add(pivot);
+      gunBox(0.03, 0.026, 0.3, gunMats.wood, 0, -0.01, 0.17, pivot);
+      gunMoving = pivot;
+    }
+  }
   // A stoneTrail behind the stone in flight, so you can see where it went.
   const TRAIL = 24, trailGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3));
   const stoneTrail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
@@ -868,20 +913,26 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     park(...R.mat);
     setCans(true);
     const first = R.cans[0], eyeY = ground(...R.mat) + EYE, d = Math.hypot(first[0] - R.mat[0], first[2] - R.mat[1]);
-    const g = sling(), farther = R.dist.filter(D => D !== ZERO);
-    ticks.forEach(t => t.remove());
-    makeTicks(farther);
-    holds = farther.map(D => holdover(g, ZERO, D));
-    getOff('shoot', { yaw: Math.atan2(first[0] - R.mat[0], first[2] - R.mat[1]), pitch: Math.atan2(first[1] - eyeY, d), stones: [], left: R.stones ?? cans.length, wait: 0, practice, t: Math.random() * 9, draw: 0, full: 0, armed: false, slow: 0, noteT: 0 });
+    getOff('shoot', { yaw: Math.atan2(first[0] - R.mat[0], first[2] - R.mat[1]), pitch: Math.atan2(first[1] - eyeY, d), stones: [], left: R.stones ?? cans.length, wait: 0, practice, t: Math.random() * 9, draw: 0, full: 0, armed: false, slow: 0, noteT: 0, wasB: true });
+    inHand();
     stand(...R.mat, mode.yaw);
     me.visible = false;                            // first person
     cross.style.display = 'block';
     bar.style.display = 'block';
-    sightGroup.visible = true;
     mouseDX = mouseDY = 0;
   }
+  // Whatever is in hand: its holdover marks (each sights in differently), its model, and a fresh start: a lever gun
+  // comes up uncocked, a pistol ready.
+  function inHand() {
+    const g = sling(), farther = R.dist.filter(D => D !== ZERO);
+    ticks.forEach(t => t.remove());
+    makeTicks(farther);
+    holds = farther.map(D => holdover(g, ZERO, D));
+    if (g.type !== 'sling') buildGun({ ...g, id: slingId() });
+    Object.assign(mode, { draw: 0, full: 0, armed: false, cocked: g.type === 'pistol', cockT: 0 });
+  }
   function endShooting() {
-    sightGroup.visible = stoneTrail.visible = false;
+    sightGroup.visible = gunGroup.visible = stoneTrail.visible = false;
     shotNote.style.display = 'none';
     if (document.pointerLockElement) document.exitPointerLock?.();
   }
@@ -942,7 +993,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
           const [i, [up, side]] = off, cm = v => `${Math.round(Math.abs(v) * 100)} cm`;
           const parts = [Math.abs(up) > 0.05 && `${cm(up)} ${up > 0 ? 'high' : 'low'}`, Math.abs(side) > 0.05 && `${cm(side)} ${side > 0 ? 'right' : 'left'}`].filter(Boolean);
           note(`Missed the ${R.dist[i]} m ${R.kind[i]}: ${parts.join(', ') || 'just past it'}`, '#fca5a5');
-        } else note(s.drawn < 0.9 ? 'Short: draw it all the way back' : 'Way off: nowhere near a target', '#fca5a5');
+        } else note(s.drawn < 0.9 ? (g.type === 'pump' ? 'Low: pump it all the way' : 'Short: draw it all the way back') : 'Way off: nowhere near a target', '#fca5a5');
       }
     }
     if (missPuff.material.opacity > 0) { missPuff.material.opacity = Math.max(0, missPuff.material.opacity - dt * 1.2); missPuff.scale.multiplyScalar(1 + dt * 2); }
@@ -951,7 +1002,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     stoneMesh.visible = stoneTrail.visible = !!live;
     if (live) {
       stoneMesh.position.set(live.x, live.y, live.z);
-      stoneMesh.scale.setScalar(1.6);
+      stoneMesh.scale.setScalar(g.type === 'sling' ? 1.6 : 0.6);   // a BB is smaller than a stone
       const pts = live.stoneTrail ??= [];
       pts.unshift(live.x, live.y, live.z); pts.length = Math.min(pts.length, TRAIL * 3);
       const arr = trailGeo.attributes.position.array;
@@ -963,30 +1014,62 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.yaw -= aim.x * 0.35 * realDt + mouseDX * 0.0011;
     mode.pitch = Math.max(-0.25, Math.min(0.35, mode.pitch + aim.y * 0.25 * realDt - mouseDY * 0.0011));
     mouseDX = mouseDY = 0;
-    // Draw: a fresh press of Space, ✕, R2 or a mouse button; let go to shoot.
-    const pull = !!(aim.held || aim.r2 || mouseHeld || (aim.ry || 0) > 0.5);   // as in disc golf, pulling the right stick down draws
-    if (pull && !wasHeld && mode.left > 0 && !live) mode.armed = true;
-    if (pull && mode.armed) { mode.draw = Math.min(DRAW, mode.draw + realDt); if (mode.draw >= DRAW) mode.full += realDt; }
-    const drawn = mode.draw / DRAW;
+    // △ or 2: the next slingshot or gun you own, between shots.
+    if (aim.b && !mode.wasB && !live && !mode.armed && !(mode.cockT > 0) && owned().length > 1) {
+      const list = owned();
+      gear.sling = list[(list.indexOf(slingId()) + 1) % list.length];
+      inHand();
+      note(sling().name, '#facc15');
+    }
+    mode.wasB = aim.b;
+    // Shooting. A slingshot: a fresh press of Space, ✕, R2 or a mouse button draws; let go to shoot. A pump gun:
+    // held, it pumps; let go to fire. A lever gun: a press works the lever, the next fires. A pistol: a press fires.
+    const type = g.type, pull = !!(aim.held || aim.r2 || mouseHeld || (aim.ry || 0) > 0.5);   // as in disc golf, pulling the right stick down draws
+    const press = pull && !wasHeld, ready = mode.left > 0 && !live;
+    if (mode.cockT > 0 && (mode.cockT -= realDt) <= 0) mode.cocked = true;
+    let fire = null, drawn = 1;
+    if (type === 'sling' || type === 'pump') {
+      const T = type === 'pump' ? g.pump * g.pumps : DRAW;
+      if (press && ready) mode.armed = true;
+      if (pull && mode.armed) {
+        const was = mode.draw;
+        mode.draw = Math.min(T, mode.draw + realDt);
+        if (mode.draw >= T) mode.full += realDt;
+        if (type === 'pump' && Math.floor(mode.draw / g.pump + 1e-6) > Math.floor(was / g.pump + 1e-6)) sound.pumpStroke();
+      }
+      drawn = type === 'pump' ? Math.floor(mode.draw / g.pump + 1e-6) / g.pumps : mode.draw / DRAW;
+      if (!pull && wasHeld && mode.armed) {
+        if (drawn > (type === 'pump' ? 0 : 0.15)) fire = drawn;
+        mode.armed = false; mode.draw = 0; mode.full = 0;
+      }
+    } else {
+      if (press && ready) {
+        if (mode.cocked) fire = 1;
+        else if (type === 'lever' && !(mode.cockT > 0)) { mode.cockT = g.cock; sound.lever(); }
+      }
+      drawn = mode.cocked ? 1 : mode.cockT > 0 ? 1 - mode.cockT / g.cock : 0;
+    }
     // The drift: always a little, less with a better slingshot, least just after full draw; it grows as the arm tires.
+    // A gun is shouldered (or held out): its drift is steady.
     mode.t += realDt;
-    const amp = (g.spread * (mode.armed ? (drawn < 1 ? 1.4 : 0.8) : 1.2) + Math.max(0, mode.full - HOLD) * 0.007) * shake(state);   // a cigarette halves it, a beer adds to it
+    const amp = (type === 'sling' ? g.spread * (mode.armed ? (drawn < 1 ? 1.4 : 0.8) : 1.2) + Math.max(0, mode.full - HOLD) * 0.007 : g.spread) * shake(state);   // a cigarette halves it, a beer adds to it
     const swayY = amp * (Math.sin(mode.t * 2.3) * 0.7 + Math.sin(mode.t * 3.7 + 1.3) * 0.3);
     const swayP = amp * (Math.sin(mode.t * 1.9 + 0.7) * 0.7 + Math.sin(mode.t * 4.1) * 0.3);
     const yaw = mode.yaw + swayY, pitch = mode.pitch + swayP;
-    if (!pull && wasHeld && mode.armed) {
-      if (drawn > 0.15) {
-        mode.left--;
-        sound.snap();
-        const e = [me.position.x, me.position.y + EYE, me.position.z];
-        mode.stones.push(Object.assign(launch('stone', ...e, yaw, zero(pitch, g), drawn, g), { drawn }));
-      }
-      mode.armed = false; mode.draw = 0; mode.full = 0;
+    if (fire != null) {
+      mode.left--;
+      if (type === 'sling') sound.snap(); else sound.pop(type === 'pistol');
+      // A BB gun throws each BB a little off the aim, anywhere within its scatter.
+      const r = (g.scatter ?? 0) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
+      const e = [me.position.x, me.position.y + EYE, me.position.z];
+      mode.stones.push(Object.assign(launch('stone', ...e, yaw + r * Math.cos(a), zero(pitch + r * Math.sin(a), g), fire, g), { drawn: fire }));
+      if (type !== 'sling') { mode.cocked = false; if (type === 'pistol') mode.cockT = g.cock; }
     }
     wasHeld = pull;
     fill.style.width = `${drawn * 100}%`;
-    drawRing.style.width = drawRing.style.height = `${(1.9 - 0.9 * drawn) * 100}%`;
-    drawRing.style.borderColor = mode.full > HOLD ? '#ef4444' : drawn >= 1 ? '#4ade80' : '#facc15';
+    const tight = type === 'sling' || type === 'pump' ? drawn : mode.cocked ? 1 : 0;
+    drawRing.style.width = drawRing.style.height = `${(1.9 - 0.9 * tight) * 100}%`;
+    drawRing.style.borderColor = type === 'sling' && mode.full > HOLD ? '#ef4444' : tight >= 1 ? '#4ade80' : '#facc15';
     if ((mode.noteT -= realDt) <= 0) shotNote.style.display = 'none';
 
     // Done: a moment to watch the last stone and cans, then the result.
@@ -1023,14 +1106,27 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     camera.position.set(p.x, ey, p.z);
     if (mode.slow > 0 && mode.lastCan) camera.lookAt(mode.lastCan.position);
     else camera.lookAt(p.x + Math.sin(yaw) * cp * 10, ey + Math.sin(pitch) * 10, p.z + Math.cos(yaw) * cp * 10);
-    const fov = mode.slow > 0 ? 16 : 42 - 14 * drawn;   // narrower than riding, to see the cans; closer still at full draw
+    const fov = mode.slow > 0 ? 16 : type === 'sling' ? 42 - 14 * drawn : type === 'pistol' ? 36 : 30;   // narrower than riding, to see the cans; closer still at full draw, or down a rifle's sights
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, realDt * 8); camera.updateProjectionMatrix(); }
     const perRad = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);   // screen pixels per radian, near the middle
-    ticks.forEach((t, k) => { t.style.top = `${22 + Math.tan(holds[k]) * perRad - 1}px`; });
+    let lastLabel = -99;                         // a flat-shooting gun bunches the marks: a label only where there is room for it
+    ticks.forEach((t, k) => {
+      const y = 22 + Math.tan(holds[k]) * perRad - 1;
+      t.style.top = `${y}px`;
+      t.firstChild.style.display = y - lastLabel >= 11 ? '' : 'none';
+      if (y - lastLabel >= 11) lastLabel = y;
+    });
     me.rotation.y = mode.yaw;
     // The slingshot in front of the camera: bands from the prong tips back to the pouch.
     sightGroup.position.copy(camera.position); sightGroup.quaternion.copy(camera.quaternion);
-    sightGroup.visible = mode.slow <= 0;
+    sightGroup.visible = type === 'sling' && mode.slow <= 0;
+    gunGroup.visible = type !== 'sling' && mode.slow <= 0;
+    if (gunGroup.visible) {
+      gunGroup.position.copy(camera.position); gunGroup.quaternion.copy(camera.quaternion);
+      if (type === 'pistol' && mode.cockT > 0) gunGroup.rotateX(0.12 * mode.cockT / g.cock);   // the kick
+      if (gunMoving) gunMoving.rotation.x = type === 'lever' ? (mode.cockT > 0 ? Math.sin(Math.PI * (1 - mode.cockT / g.cock)) * 0.9 : 0)
+        : mode.armed ? Math.sin(Math.PI * ((mode.draw / g.pump) % 1)) * 0.5 : 0;
+    }
     const pz = -0.5 + 0.28 * drawn, b = bandGeo.attributes.position.array;
     const py = -0.05 - 0.05 * drawn;            // drawn back to the cheek, below the line of sight
     b.set([-0.026, -0.055, -0.5, 0, py, pz, 0.026, -0.055, -0.5]);
@@ -1038,7 +1134,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     pouch.position.set(0, py, pz);
     pouch.visible = mode.left > 0 && !live;
     const marks = cans.map((c, i) => `${R.dist[i]} ${c.userData.down ? '●' : '○'}`).join('  ');
-    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : 'Practice'} · ${marks} · stones left ${mode.left}\n${g.name}${document.pointerLockElement ? '' : aim.pad ? '' : ' · click the view to aim with the mouse'}`;
+    const state_ = type === 'lever' ? (mode.cocked ? ' · cocked' : mode.cockT > 0 ? '' : ' · uncocked') : type === 'pump' && mode.armed ? ` · ${Math.round(drawn * g.pumps)} pump${Math.round(drawn * g.pumps) === 1 ? "" : "s"}` : '';
+    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : 'Practice'} · ${marks} · ${type === 'sling' ? 'stones' : 'BBs'} left ${mode.left}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : ' · click the view to aim with the mouse'}`;
   }
 
   // The mini golf meter runs a quarter slower after a cigarette, and a little faster after a beer.
@@ -1727,7 +1824,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
-      help.textContent = CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '';
+      help.textContent = mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '';
       help.style.display = help.textContent ? 'block' : 'none';
       if (mode.kind === 'menu') menuFrame(dt, aim);
       else if (mode.kind === 'disc') discFrame(dt, aim);
