@@ -1086,7 +1086,17 @@ function hangOut(r) {
   const side = bike.heading + Math.PI / 2, mx = bike.x + Math.sin(side) * 0.9, mz = bike.z + Math.cos(side) * 0.9, face = bike.heading + Math.PI;
   riders.hang(r, [mx + Math.sin(face) * 1.7, mz + Math.cos(face) * 1.7]);
   hungAt.set(r.id, performance.now());
-  activities.hangWith(r, result => {
+  activities.hangWith(r, result => hangDone(r, result));
+}
+activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
+  const r = riders.passing(x, z, 6, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
+  return r && { name: r.name, go(x, z, yaw) {
+    riders.hang(r, [x + Math.sin(yaw) * 1.5, z + Math.cos(yaw) * 1.5]);
+    hungAt.set(r.id, performance.now());
+    activities.hangOnFoot(r, result => hangDone(r, result), x, z);
+  } };
+});
+function hangDone(r, result) {
     riders.join(r, false);
     hungAt.set(r.id, performance.now());
     state.hung ??= {};
@@ -1100,7 +1110,6 @@ function hangOut(r) {
     const line = result === 'chat' ? r.chat[Math.floor(Math.random() * r.chat.length)] : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
     speak(r.name, result === 'chat' ? `${r.name} stops for a chat` : 'See you out there', `“${line}${tip}”`, tip ? 10 : 7);
     save();
-  });
 }
 function helpMenu(r) {
   const can = helps(state, r.broken.need, r.wheel);

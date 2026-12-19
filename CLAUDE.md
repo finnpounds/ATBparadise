@@ -566,6 +566,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   facing you. Share a smoke or a beer (a beer or smoke break; each rider's `has` says what they carry, and they hand you one if you have
   none) or just chat; they talk (`chat`, a line every 10 s) until you're done, then ride on. The first time with each rider on a map
   (`state.hung`) they mark a stash 60-700 m away as the waypoint. Not offered again by the same rider for 3 minutes.
+  On foot (walk-around mode), a rider going by within 6 m shows on the panel and ✕/Space hangs out with no card (`hangOnFoot`): they
+  stop in front of you and chat, handing you a smoke or a beer you're out of (it goes in the bag); walk 10 m off or get on and they ride on.
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried
