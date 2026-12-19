@@ -466,6 +466,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const landRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.8, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85, depthWrite: false }));
   landRing.visible = false;
   scene.add(landRing);
+  // The target, in the close view (the setting's default; the settings' "Disc golf flight line" brings back the line):
+  // no flight line, just a target where the throw will come down, or for a putt where it will pass the basket.
+  // It stands up and faces you; it grows with distance so it reads from the tee.
+  const target = new THREE.Group(), tmat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+  target.add(new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), tmat), new THREE.Mesh(new THREE.RingGeometry(0.1, 0.15, 20), tmat));
+  for (const a of [0, 1, 2, 3]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.05), tmat); t.position.set(Math.cos(a * Math.PI / 2) * 0.62, Math.sin(a * Math.PI / 2) * 0.62, 0); t.rotation.z = a * Math.PI / 2; target.add(t); }
+  target.renderOrder = 5; target.visible = false;
+  scene.add(target);
+  const lineView = () => !!state.settings.discLine;
   const circle = line(65, 0xffffff, 0.45);
   function drawCircle(h) {
     setLine(circle, [...Array(65).keys()].map(i => { const a = i / 64 * Math.PI * 2, x = h.basket[0] + Math.sin(a) * 10, z = h.basket[1] + Math.cos(a) * 10; return [x, ground(x, z) + 0.06, z]; }));
@@ -477,12 +486,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
   document.body.append(pad, dragSvg, card);
   let cardTimer = 0;
-  const discBar = on => { pad.style.display = on ? 'block' : 'none'; if (!on) { landRing.visible = false; dragSvg.style.display = 'none'; } };
-  const hideDisc = () => { trail.visible = path.visible = circle.visible = false; discBar(false); };
+  const discBar = on => { pad.style.display = on ? 'block' : 'none'; if (!on) { landRing.visible = target.visible = false; dragSvg.style.display = 'none'; } };
+  const hideDisc = () => { trail.visible = path.visible = circle.visible = target.visible = false; discBar(false); };
 
   function startRound(first) {
-    const h = HOLES[first];
-    park(h.tee[0] + 2, h.tee[1]);
+    const h = HOLES[first], d = Math.hypot(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]) || 1, ux = (h.basket[0] - h.tee[0]) / d, uz = (h.basket[1] - h.tee[1]) / d;
+    park(h.tee[0] - ux * 3 - uz * 1.5, h.tee[1] - uz * 3 + ux * 1.5);   // behind you and off to the side away from the camera
     getOff('disc', { first, hole: first, strokes: [], throws: 0, lie: [...h.tee], disc: null, wait: 0, hand: 1, bank: 0, wind: [0, 0], said: '', pull: null, tip: 0, pullPower: 0 });
     toHole(true);
     toast(`${courseName()}: ${HOLES.length - first} hole${HOLES.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${COURSE_PAR}`}. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 6);
@@ -554,13 +563,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function preview(putt, left, fresh) {
     const p = me.position, h = HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand };
     const chains = ground(...h.basket) + 1.05;
-    let landed = null;
+    let landed = null, passes = null;
     const go = (power, pts) => {
       const d = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw, mode.pitch, power * scale, disc(), o);
       let at = -Infinity;
       for (let k = 0; !step(d, 1 / 120, world) && k < 1500; k++) {
         if (pts && k % 6 === 0) pts.push([d.x, d.y, d.z]);
-        if (at === -Infinity && !d.slide && Math.hypot(d.x - p.x, d.z - p.z) >= left) { at = d.y; if (!pts) break; }
+        if (at === -Infinity && !d.slide && Math.hypot(d.x - p.x, d.z - p.z) >= left) { at = d.y; if (pts) passes = [d.x, d.y, d.z]; else break; }
       }
       if (pts) { pts.push([d.x, d.y, d.z]); landed = d.done === 'ground' || d.done === 'tree' ? (d.landed ?? [d.x, d.z]) : null; }
       return at;                                    // its height as it passes the basket's distance
@@ -576,7 +585,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     const pts = [];
     go(mode.pull ? Math.max(0.02, mode.pullPower) : need ?? 1, pts);
-    return { pts, need, lands: landed && Math.hypot(landed[0] - p.x, landed[1] - p.z), at: landed };
+    return { pts, need, lands: landed && Math.hypot(landed[0] - p.x, landed[1] - p.z), at: landed, passes };
   }
   function discFrame(dt, aim) {
     const h = HOLES[mode.hole], by = ground(...h.basket);
@@ -662,15 +671,26 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (key !== mode.key && mode.since > 0.04) {
         const fresh = lineKey !== mode.lineKey;
         mode.key = key; mode.lineKey = lineKey; mode.since = 0;
-        const { pts, need, lands, at } = preview(putt, left, fresh);
+        const { pts, need, lands, at, passes } = preview(putt, left, fresh);
         setLine(path, pts);
         mode.need = need; mode.lands = lands;
         if (at) landRing.position.set(at[0], ground(...at) + 0.05, at[1]);
-        landRing.visible = !!at;
+        // The target: for a putt, where it passes the basket; otherwise where it lands (stood up off the ground).
+        mode.aimAt = putt && passes ? passes : at ? [at[0], ground(...at) + 0.9, at[1]] : null;
+        mode.aimPutt = putt && !!passes;
       }
-      path.visible = true;
+      const line = lineView();
+      path.visible = line;
+      landRing.visible = line && !!mode.lands;
+      target.visible = !line && !!mode.aimAt;
+      if (target.visible) {
+        const [x, y, z] = mode.aimAt, far = Math.hypot(x - me.position.x, z - me.position.z);
+        target.position.set(x, y, z);
+        target.scale.setScalar(mode.aimPutt ? 0.45 : Math.max(1.2, far / 11));
+        target.quaternion.copy(camera.quaternion);
+      }
       drawPad(dt, putt, aim);
-    } else { path.visible = landRing.visible = false; dragSvg.style.display = 'none'; }
+    } else { path.visible = landRing.visible = target.visible = false; dragSvg.style.display = 'none'; }
     // The camera: behind your shoulder while you aim, then after the disc. Putting, it drops to your eyes and
     // zooms in on the basket (the basket about a quarter of the screen high), and stays there while the putt flies.
     const fx = Math.sin(mode.yaw), fz = Math.cos(mode.yaw), p = me.position;
@@ -682,7 +702,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const at = Math.max(3, left);
       follow(p.x - fx * 0.3, p.y + 1.6, p.z - fz * 0.3, new THREE.Vector3(p.x + fx * at, p.y + 1.25 + Math.tan(mode.pitch) * at, p.z + fz * at), dt);
     } else if (mode.disc) follow(mode.disc.x - Math.sin(mode.yaw) * 6, mode.disc.y + 3, mode.disc.z - Math.cos(mode.yaw) * 6, discMesh.position, dt);
-    else follow(p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6, new THREE.Vector3(p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12), dt);
+    else if (lineView()) follow(p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6, new THREE.Vector3(p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12), dt);
+    else follow(...closeCam(p, fx, fz), closeLook(p, fx, fz), dt);   // close over the shoulder, looking down the line you aim
     const sofar = mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
     const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
@@ -697,20 +718,23 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const fin = end >= 8 ? `hooks hard ${l}` : end >= 1.5 ? `fades ${l} at the end` : end > -1.5 ? 'finishes straight' : `finishes ${r}`;
     return `Thrown flat and full: ${turn}${fin}, about ${Math.round(far / 5) * 5} m.`;
   }
+  // The close view: just behind and beside your shoulder, looking down the aim (up and down with it) at 25 m.
+  const closeCam = (p, fx, fz) => [p.x - fx * 1.8 + fz * 0.95, p.y + 1.7, p.z - fz * 1.8 - fx * 0.95];
+  const closeLook = (p, fx, fz) => new THREE.Vector3(p.x + fx * 25, p.y + 1.25 + Math.tan(mode.pitch) * 25, p.z + fz * 25);
   // The hole flyover: from high behind the basket, along the fairway and down to your shoulder at the tee. Any
   // aim, pull or button cuts it short (the press only skips; it does not throw).
   function flyover(dt, aim, h) {
     const f = mode.fly, p = me.position, fx = Math.sin(mode.yaw), fz = Math.cos(mode.yaw), [bx, bz] = h.basket, by = ground(bx, bz);
     const skip = f.t > 0.3 && (aim.held || aim.b || aim.style || drag.on || Math.abs(aim.x) > 0.3 || Math.abs(aim.y) > 0.3 || (aim.ry || 0) > 0.3);
     f.t += dt;
-    const u = Math.min(1, f.t / f.len), e = u * u * (3 - 2 * u), shoulder = [p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6];
+    const u = Math.min(1, f.t / f.len), e = u * u * (3 - 2 * u), shoulder = lineView() ? [p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6] : closeCam(p, fx, fz);
     const start = [bx - fx * 9, by + 5, bz - fz * 9], arc = Math.sin(e * Math.PI) * (4 + h.length * 0.1);   // just short of the basket, looking at it
     const cam = start.map((v, i) => v + (shoulder[i] - v) * e + (i === 1 ? arc : 0));
-    const k = Math.max(0, (u - 0.7) / 0.3), want = [p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12];   // the last part turns to your aim
+    const k = Math.max(0, (u - 0.7) / 0.3), want = lineView() ? [p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12] : closeLook(p, fx, fz).toArray();   // the last part turns to your aim
     const at = new THREE.Vector3(bx + (want[0] - bx) * k, by + 1 + (want[1] - by - 1) * k, bz + (want[2] - bz) * k);
     if (f.t <= dt) snap = true;
     follow(...cam, at, dt * 4);
-    me.visible = true; path.visible = landRing.visible = false; discBar(false);
+    me.visible = true; path.visible = landRing.visible = target.visible = false; discBar(false);
     cue.style.display = 'block'; cue.style.color = '#fff'; cue.style.transform = 'translate(-50%, -50%) scale(1)';
     cue.innerHTML = `Hole ${mode.hole + 1}<div style="font:600 18px system-ui,sans-serif;margin-top:4px">${h.length.toFixed(0)} m · par ${h.par}${HOLES.length > 1 ? ` · ${mode.hole + 1} of ${HOLES.length}` : ''}</div>`;
     panel.textContent = `${courseName()} · hole ${mode.hole + 1}\n${aim.pad ? 'any button' : 'any key'} to skip`;
