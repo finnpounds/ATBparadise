@@ -1879,6 +1879,18 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   }
   console.log(`Riders at the games: ${Object.entries(went).map(([k, n]) => `${VENUES[k].name} ${Math.round(n / 10)} s`).join(', ') || 'none'} (of ${Object.keys(VENUES).join(', ')}); ${joined ? `${joined.r.name} played with you at ${VENUES[joined.r.at?.venue]?.name ?? 'a venue'}, ${waited ? 'waited' : 'did not wait'}, ${left ? 'then rode on' : 'and stayed'}` : 'nobody to play with'}`);
   expect(!bad && Object.keys(went).length >= 2 && joined && waited && left, 'the other riders don\'t go to the games, or wait for you there');
+  // Stopped, you call over a rider going by to hang out (Finn, 2026-12-19: "smoke a cig with them, have a beer"): they pull
+  // over, walk to beside you and stay until you're done, then get back on and ride on. Some have a smoke or a beer to share.
+  const by = R.riders.find(r => !r.at && !r.broken), st = [by.x + 2, by.z + 1];
+  R.hang(by, st);
+  for (let i = 0; i < 600; i++) R.step(0.1, me);
+  const stood = by.at && Math.hypot(by.at.walk[0] - st[0], by.at.walk[1] - st[1]) < 0.5 && !R.passing(by.x, by.z, 1);
+  R.join(by, false);
+  let gone = false;
+  for (let i = 0; i < 300 && !gone; i++) { R.step(0.1, me); gone = !by.at && Number.isFinite(by.x + by.z); }
+  const sharers = R.riders.filter(r => r.has.length).map(r => `${r.name} (${r.has.join(', ')})`);
+  console.log(`Hanging out: ${by.name} ${stood ? 'stood with you a minute' : 'did not stay'}, ${gone ? 'then rode on' : 'and never left'}; ${sharers.join(', ')} have something to share`);
+  expect(stood && gone && sharers.length >= 3 && R.riders.every(r => r.chat.length >= 3), 'a rider called over to hang out doesn\'t stop, stay or ride on');
 }
 
 // Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit

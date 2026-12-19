@@ -534,6 +534,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   plays a while, hole to hole, then rides on. Green on the minimap. Within 6 m, Enter plays against them (`activities.playWith`): the rest
   of the round from their hole (their scores are par plus or minus by `skill`, `rivalHoles`), the biathlon against their time, or kendama
   against their moshikame; a coffee with them is a free coffee. Joined, they wait and walk with you hole to hole; a win pays 3-6 caps.
+  Hanging out (Finn, 2026-12-19: "It's fun when you find someone in the woods ... just chill and smoke a cig with them, have a beer"):
+  stopped, with a rider riding by within 15 m, Enter calls them over (`riders.hang`, `activities.hangWith`). They lean the bike and stand
+  facing you. Share a smoke or a beer (a beer or smoke break; each rider's `has` says what they carry, and they hand you one if you have
+  none) or just chat; they talk (`chat`, a line every 10 s) until you're done, then ride on. The first time with each rider on a map
+  (`state.hung`) they mark a stash 60-700 m away as the waypoint. Not offered again by the same rider for 3 minutes.
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried

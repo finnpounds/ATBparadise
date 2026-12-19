@@ -948,6 +948,31 @@ function joinRider(r) {
       }, r.at.spot);
     } }]);
 }
+// A rider going by while you're stopped: call them over to hang out (activities.hangWith). They pull over and stand facing
+// where you'll stand off the bike. The first time with each of them on a map, they tell you of a stash near by (a waypoint).
+const hungAt = new Map();                     // rider id -> when you last hung out, so the same one isn't offered again straight off
+const callable = () => Math.hypot(bike.vx, bike.vz) < 1 && !sprint && !activities.racing() && !activities.busy()
+  && riders.passing(bike.x, bike.z, 15, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
+function hangOut(r) {
+  const side = bike.heading + Math.PI / 2, mx = bike.x + Math.sin(side) * 0.9, mz = bike.z + Math.cos(side) * 0.9, face = bike.heading + Math.PI;
+  riders.hang(r, [mx + Math.sin(face) * 1.7, mz + Math.cos(face) * 1.7]);
+  hungAt.set(r.id, performance.now());
+  activities.hangWith(r, result => {
+    riders.join(r, false);
+    hungAt.set(r.id, performance.now());
+    state.hung ??= {};
+    let tip = '';
+    if (!state.hung[r.id]) {
+      state.hung[r.id] = true;
+      const near = world.STASHES.map((s, i) => ({ s, i, d: Math.hypot(s.x - bike.x, s.z - bike.z) }))
+        .filter(o => !state.found.includes(o.i) && o.d > 60 && o.d < 700).sort((a, b) => a.d - b.d)[0];
+      if (near) { state.waypoint = { x: near.s.x, z: near.s.z }; tip = ` Oh, and there's something stashed out that way, about ${Math.round(near.d / 10) * 10} m. I'll mark it for you.`; }
+    }
+    const line = result === 'chat' ? r.chat[Math.floor(Math.random() * r.chat.length)] : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
+    speak(r.name, result === 'chat' ? `${r.name} stops for a chat` : 'See you out there', `“${line}${tip}”`, tip ? 10 : 7);
+    save();
+  });
+}
 function helpMenu(r) {
   const can = helps(state, r.broken.need, r.wheel);
   if (!can.length) {
@@ -1163,7 +1188,7 @@ function mapMarks(full) {
   // Other riders: one broken down by the trail shows in orange once you're near; the rest only close by, in pale blue.
   for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - bike.x, r.z - bike.z) < 300 : !full && Math.hypot(r.x - bike.x, r.z - bike.z) < 120)
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd',
-      label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue].name}`) });
+      label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', label: full && `${STATION.name}: trains to the other maps` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - bike.x, p.z - bike.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants a ${p.kind.name.toLowerCase()}`}` : p.name) });
@@ -1410,6 +1435,8 @@ function doAction() {
   if (stuckRider) return helpMenu(stuckRider);
   const pal = !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
   if (pal) return joinRider(pal);
+  const by = callable();
+  if (by) return hangOut(by);
   if (state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5) return fixMenu();
   if (nearGarage()) return openParts('garage');
   if (liftHere() >= 0) return rideLift(liftHere());
@@ -1710,9 +1737,10 @@ renderer.setAnimationLoop(now => {
   const folk = talk < 0 && nearFolk(), home = talk < 0 && !folk && nearGarage(), downRider = talk < 0 && !folk && riders.near(bike.x, bike.z, TALK + 1);
   const mine = state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5 && troubleName(state.trouble);
   const pal = talk < 0 && !folk && !downRider && !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
+  const by = talk < 0 && !folk && !downRider && !pal && callable();
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : mine ? `fix the ${mine}` : home ? 'open your garage' : lift >= 0 ? `ride the ${lifts[lift].name} up`
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : mine ? `fix the ${mine}` : home ? 'open your garage' : lift >= 0 ? `ride the ${lifts[lift].name} up`
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
