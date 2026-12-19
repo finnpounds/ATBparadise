@@ -164,6 +164,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   per 10 m (up to 3). The legs bar over the speed (`#legs`) is the sprint reserve; its dark end is what the cigarettes took. Rules in economy.js.
 - Weather: a shower every 8-14 minutes (`state.weather`), 2-4 minutes long; trails soak in 90 s and dry in 5 minutes. Wet costs grip
   on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
+- Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
+  where each upsized frame's numbers came from.
 - Frame geometry (stack, reach, seat tube, angles, head tube, chainstay, BB drop, fork rake) comes from Bike Insights where it has the frame (Finn, 2026-12-17); the catalogue header lists which. Drawn wheelbases match the site's within a few mm.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
@@ -224,6 +226,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Routing follows the frame's era (`routing` in catalogue.js, looks only): 'top' for 26" frames from 1988 to 1999 (all three
   cables along the top tube, rear derailleur down the drive-side seat stay, top-pull front derailleur), 'down' otherwise
   (gear cables under the down tube, round a guide under the bottom bracket, rear along the chain stay), 'internal' for the Klein.
+  'full' (the Crumbworks Chunk, from photos): every line in housing from the bars to the brake or derailleur, under the down tube and a
+  chain stay in brazed tube guides, the front brake down the back of the fork blade; ferrules only at the ends. A frame's odd shape
+  (step-through top tube, extra stays, swept fork, badge) is in partMesh.js's FRAMELOOK, drawn by bikeMesh.js.
   Every housing end has a ferrule; stops and guides are brazed on in frame paint; front cantis end at a headset hanger, rear
   ones at a hanger on the seat-stay bridge. Rear brakes stand square to the seat stays, front ones upright.
 - The drivetrain is six slots (crankset, front and rear derailleur, cassette, chain, shifters) and brakes
