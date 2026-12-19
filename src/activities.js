@@ -341,8 +341,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
-    foot: ['W A S D walk · J L look round · Tab, I or R opens the bag · Space uses what is in hand, or by the bike gets on · F uses what is in hand anywhere · V sips, N drags · Esc back on the bike',
-      'Left stick walk · right stick looks round · □ opens the bag · ✕ uses what is in hand, or by the bike gets on · △ uses what is in hand anywhere · L3 a sip or a drag (held: swap) · ◯ back on the bike'],
+    foot: ['W A S D walk · J L look round · Tab, I or R opens the bag · Space uses what is in hand, or by the bike gets on · F uses what is in hand anywhere · Esc back on the bike',
+      'Left stick walk · right stick looks round · □ opens the bag · ✕ uses what is in hand, or by the bike gets on · △ uses what is in hand anywhere · ◯ back on the bike'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
       '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp'],
     break: ['Space takes a sip (a drag) · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag) · △ another when it is done · ◯ back on the bike, keeping what is left'],
@@ -2035,6 +2035,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function hopDown() {
     const at = place();
     footCam = bike.heading;
+    Object.assign(bike, { walking: false, carry: false });   // off the shoulder, or let go of the bars
     toFoot(at.x, at.z, bike.heading);
     afoot = true;
     const how = parkBike();
@@ -2075,6 +2076,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     else return false;
     return true;
   }
+  const afootOk = () => (bike.walking || bike.carry) && speed() < 2.5;   // pushing or carrying the bike, you can put it down as you go
   const toBike = () => Math.hypot(me.position.x - bike.x, me.position.z - bike.z);
   // A step on foot is in the way of trunks, rocks, buildings and walls, but not of anything under half a metre.
   const solid = (x, z) => { const hit = world.blocked(x, z, 0.5); return hit && hit[2] > 0.3; };
@@ -2249,7 +2251,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   return {
     busy: () => !!mode,
     // Off the bike on foot (H, or the action button stopped with nothing else here).
-    hopOff() { if (mode || run || speed() > 1) return false; hopDown(); return true; },
+    hopOff() { if (mode || run || (speed() > 1 && !afootOk())) return false; hopDown(); return true; },
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
     work: offerWork,               // trail work here (main.js finds the job): offerWork(job, has the tool, { progress, finished })
     // What the action button (Enter, or d-pad left/right) would do here, as words for the prompt, or ''.
@@ -2264,7 +2266,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (standHere()) return 'shooting stand';
       if (tableHere()) return 'dominoes';
       if (speed() < 1 && !hasKit(state) && siteAt(bike.x, bike.z, 14)) return 'campsite';
-      if (speed() < 1) return hasKit(state) ? 'make camp or hop off' : 'hop off';
+      if (speed() < 1 || afootOk()) return bike.carry ? 'put the bike down' : 'hop off';
       return '';
     },
     // The action button: a start card for the spot, saying what can be done and with which button.
@@ -2318,7 +2320,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         openMenu(site.name, [{ label: 'Read the sign', note: 'Campers welcome. Bring a shelter and a sleeping bag: the co-op and the workshops with coffee sell them', go: () => toast(`${site.name}: a fire ring, benches and a woodpile. Bring a tent, tarp or bivy and a sleeping bag, and room in your bags to carry them.`, 7) }]);
         return true;
       }
-      if (speed() < 1) { hopDown(); return true; }
+      if (speed() < 1 || afootOk()) { hopDown(); return true; }
       return false;
     },
     // The biathlon being ridden, if any: give it up (the action button does this mid-race).
