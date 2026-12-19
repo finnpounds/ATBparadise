@@ -12,6 +12,7 @@ import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear, slingNote } from './
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke, shake } from './economy.js';
 import * as KD from './kendama.js';
+import { windAt, exposure } from './wind.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
@@ -531,10 +532,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     toHole(true);
     toast(`${courseName()}: ${HOLES.length - first} hole${HOLES.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${COURSE_PAR}`}. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 6);
   }
-  // Stands at the lie, facing the basket. A new hole brings new wind: mostly light, now and then a fair breeze.
+  // Stands at the lie, facing the basket. A new hole brings the wind as it is at that tee just then (the same breeze
+  // the bike rides in, sheltered by the trees round the tee and caught at its gust), held for the hole.
   function toHole(fresh) {
     const h = HOLES[mode.hole];
-    if (fresh) { const w = Math.random() ** 1.5 * 4.5, a = Math.random() * Math.PI * 2; mode.wind = [Math.sin(a) * w, Math.cos(a) * w]; }
+    if (fresh) mode.wind = state.wind ? windAt(state.wind, h.tee[0], h.tee[1], exposure(world, h.tee[0], h.tee[1])) : [0, 0];
     // On each new hole, the camera flies from over the basket back to the tee while the hole's number, length and par show.
     mode.fly = fresh ? { t: 0, len: Math.min(3.6, 2 + h.length / 60) } : null;
     mode.yaw = Math.atan2(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
