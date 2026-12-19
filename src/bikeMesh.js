@@ -432,10 +432,17 @@ export function buildBike(build, { rider = true } = {}) {
   fit('cassette', rearWheel, cassette(parts.cassette, mat));
   const [small] = dt.cogs.map(t => t * TOOTH);
   const links = part('chain', bike), ringR = rings[0] * TOOTH, cx = ringX(0);
-  const chain = mat(parts.chain.color ?? 0x3a3a3e), cage = parts.rearMech.id !== 'none' ? 0.05 + dt.cogs[1] * 0.0015 : 0;
+  const tensioner = parts.rearMech.kind === 'tensioner';
+  const chain = mat(parts.chain.color ?? 0x3a3a3e), cage = parts.rearMech.id !== 'none' && !tensioner ? 0.05 + dt.cogs[1] * 0.0015 : 0;
   const upper = rear.clone().add(v(cx, -0.065, 0)), lower = rear.clone().add(v(cx, -0.06 - cage, 0.03));
   chainRun(links, chain, v(cx, bb.y + ringR, bb.z), v(cx, rear.y + small, rear.z));
-  chainRun(links, chain, v(cx, bb.y - ringR, bb.z), cage ? lower.clone().add(v(0, -0.02, 0)) : v(cx, rear.y - small, rear.z));
+  if (tensioner) {                       // one jockey wheel pushing up into the bottom run, a little ahead of the cog
+    const ring = v(cx, bb.y - ringR, bb.z), cog = v(cx, rear.y - small, rear.z + 0.006), z = rear.z + 0.085;
+    const top = v(cx, cog.y + (ring.y - cog.y) * (z - cog.z) / (ring.z - cog.z) + 0.014, z), hanger = rear.clone().add(v(cx, -0.012, -0.004));
+    fit('rearMech', bike, rearMech(parts.rearMech, mat, { lower: top.clone().add(v(0, -0.0225, 0)).sub(hanger) }), hanger);
+    chainRun(links, chain, ring, top);
+    chainRun(links, chain, top, cog);
+  } else chainRun(links, chain, v(cx, bb.y - ringR, bb.z), cage ? lower.clone().add(v(0, -0.02, 0)) : v(cx, rear.y - small, rear.z));
   if (cage) {
     fit('rearMech', bike, rearMech(parts.rearMech, mat, { lower: lower.clone().sub(upper), axleY: 0.065 }), upper);
     chainRun(links, chain, lower.clone().add(v(0, 0.02, 0)), upper.clone().add(v(0, -0.022, 0)));
@@ -613,7 +620,7 @@ export function buildBike(build, { rider = true } = {}) {
     }
 
     // Gear cables.
-    const rd = sh.id !== 'none' && parts.rearMech.id !== 'none' && shifterAt[-1];
+    const rd = sh.id !== 'none' && parts.rearMech.id !== 'none' && parts.rearMech.kind !== 'tensioner' && shifterAt[-1];
     const fd = sh.id !== 'none' && sh.front && parts.frontMech.id !== 'none' && shifterAt[1] && fdAnchor;
     const rdBarrel = upper.clone().add(v(-0.02, 0.059, 0.012)), rdIn = flat(v(0, 0.006, 0.018));   // the derailleur's barrel adjuster
     const gs = part('shiftHousing', steer), gb = part('shiftHousing', bike);
