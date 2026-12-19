@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
+import * as fx from './fx.js';   // graphics experiments, only with ?fx= in the address
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
@@ -91,6 +92,7 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
+fx.setupRenderer(renderer, sun);
 
 // Day and night (a setting, off unless chosen). A day takes 24 minutes, an hour a minute, and runs only
 // while you ride or play. The sun climbs and sets across the sky; after dusk the moon gives a faint blue
@@ -225,6 +227,7 @@ const box = (w, h, d, color, x, y, z) => {
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
 const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+fx.groundDetail(groundMat);
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 const sum = new THREE.Color();
@@ -340,6 +343,7 @@ function retile(x, z, r) {
     waterSheets.push(sheet);
     scene.add(sheet);
   }
+  fx.reflections(renderer, scene, camera, waterSheets, mat);
 }
 
 // Trees and undergrowth, in 250 m blocks so that blocks out of view are skipped. Pines are a trunk
@@ -370,6 +374,7 @@ function retile(x, z, r) {
     leafy: [new THREE.CylinderGeometry(0.1, 0.2, 6.6, 5).translate(0, 3.3, 0), new THREE.IcosahedronGeometry(1, 0).scale(2.5, 2.1, 2.5).translate(0, 7.7, 0)],   // tall thin trunks, canopy overhead
     bushes: [null, new THREE.IcosahedronGeometry(0.6, 0).scale(1, 0.7, 1).translate(0, 0.3, 0)],
   };
+  const swap = fx.treeShapes(shapes), branchShapeNow = swap.branchShape ?? branchShape;
   const bark = flat(0x5f4630), white = Object.assign(flat(0xffffff), { defines: { LEAFY: '' } });   // LEAFY: crowns let the sun through from behind (sky.js)
   const m = new THREE.Object3D(), tint = new THREE.Color(), other = new THREE.Color();
   const needles = [0x2f6b3c, 0x285c36, 0x386f3a], bush = [0x4f7a3a, 0x6b7a35, 0x8a6a35];
@@ -383,8 +388,8 @@ function retile(x, z, r) {
     for (const kind of ['pines', 'leafy', 'bushes']) {
       const list = block[kind], [trunkShape, crownShape] = shapes[kind];
       if (!list.length) continue;
-      const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, bark, list.length), crowns = new THREE.InstancedMesh(crownShape, white, list.length);
-      const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, bark, list.length) : null;
+      const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, bark, list.length), crowns = new THREE.InstancedMesh(crownShape, kind === 'leafy' && swap.crownMat || white, list.length);
+      const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShapeNow, bark, list.length) : null;
       const base = list.map(([x, z, size], i) => {
         m.position.set(x, world.height(x, z) - 0.15, z);
         m.rotation.y = x + z;
@@ -567,7 +572,7 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 // Rocks and fallen logs on the trails.
 {
   const m = new THREE.Object3D();
-  const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), flat(0x8b8d88), world.ROCKS.length);
+  const rocks = new THREE.InstancedMesh(fx.rockShape(new THREE.IcosahedronGeometry(1, 0)), flat(0x8b8d88), world.ROCKS.length);
   world.ROCKS.forEach(([x, z, r, h], i) => {
     m.position.set(x, world.height(x, z) + h * 0.3, z);
     m.rotation.set(x, z, x + z);
