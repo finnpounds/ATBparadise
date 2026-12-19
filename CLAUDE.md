@@ -301,7 +301,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Naming and saving a rig still needs the keyboard.
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
   The full map zooms (Finn, 2026-12-19), 1x to 8x: mouse wheel about the pointer, + and - about the bike, drag to pan, R2/L2 about
-  the cursor on a controller (the view follows the cursor to its edges). The story's next place has a gold map pin over it in the
+  the cursor on a controller (the view follows the cursor to its edges). A key down its side (Finn, 2026-12-19: "a lot of things are overlapping ... make like a
+  lexicon or a key"; `KINDS` in bigmap.js, every mark has a `kind`) counts each kind and hides or shows it on a click
+  (`state.settings.mapHide`; goals can't be hidden). Marks are placed most important first; one that would sit on another shrinks to a
+  small dot until zoom parts them; names show for workshops from the start and for everything from 2.5x, never overlapping; the
+  mark under the pointer or the controller's cursor always gets a card with its whole name. The story's next place has a gold map pin over it in the
   world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing

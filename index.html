@@ -60,6 +60,20 @@
   #bigmap canvas { border: 3px solid rgba(255, 255, 255, .9); border-radius: 8px; cursor: crosshair; }
   #bigmap p { margin: 0; min-height: 1.3em; text-align: center; }
   #bigmap small { font-weight: 400; opacity: .8; }
+  #bigmap .row { display: flex; gap: 14px; align-items: flex-start; }
+  #bigmap .key { list-style: none; margin: 0; padding: 10px 8px; width: 190px; background: rgba(250, 250, 247, .96); color: #1d1d1f; border-radius: 10px;
+    font: 600 13px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif; max-height: calc(100vh - 140px); overflow: auto; }
+  #bigmap .key[hidden] { display: none; }
+  #bigmap .key li { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; cursor: pointer; user-select: none; }
+  #bigmap .key li:hover { background: rgba(0, 0, 0, .07); }
+  #bigmap .key li.off { opacity: .38; text-decoration: line-through; }
+  #bigmap .key li.fixed { cursor: default; }
+  #bigmap .key li.head { font: 800 15px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase; cursor: default; padding-bottom: 8px; }
+  #bigmap .key li.note { font-weight: 400; font-size: 11px; color: #666; cursor: default; padding-top: 8px; }
+  #bigmap .key li.head:hover, #bigmap .key li.note:hover, #bigmap .key li.fixed:hover { background: none; }
+  #bigmap .key i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25);
+    display: grid; place-items: center; font: 11px/1 system-ui, "Apple Color Emoji", sans-serif; font-style: normal; background: #fff; }
+  #bigmap .key b { margin-left: auto; font-weight: 500; color: #777; }
   #minimap { position: fixed; right: 16px; bottom: 16px; width: 170px; height: 170px; border-radius: 50%;
     border: 3px solid rgba(255, 255, 255, .9); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
   .in-workshop .hud, .in-workshop #minimap { display: none; }
