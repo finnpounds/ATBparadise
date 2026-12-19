@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -20,8 +20,8 @@ function setTube(mesh, a, b) {
   return mesh;
 }
 
-function tube(parent, mat, radius, a, b, sides = 12) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, sides), mat);
+function tube(parent, mat, radius, a, b, sides = 12, rb = radius) {     // rb: the radius at b, for a tapered tube
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rb, radius, 1, sides), mat);
   m.castShadow = true;
   parent.add(m);
   return setTube(m, a, b);
@@ -35,8 +35,18 @@ function shape(parent, geometry, mat, at) {
   return m;
 }
 // A tube along a curve.
-function curved(parent, mat, radius, curve, segments = 24) {
-  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, 10), mat);
+function curved(parent, mat, radius, curve, segments = 24, r1 = radius) {     // r1: the radius at the curve's end
+  const geo = new THREE.TubeGeometry(curve, segments, radius, 10);
+  if (r1 !== radius) {             // taper: pull each ring of vertices toward the centre line
+    const p = geo.attributes.position, c = new THREE.Vector3(), q = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      const ring = Math.floor(i / 11), t = ring / segments;
+      curve.getPointAt(t, c); q.fromBufferAttribute(p, i).sub(c).multiplyScalar((radius + (r1 - radius) * t) / radius).add(c);
+      p.setXYZ(i, q.x, q.y, q.z);
+    }
+    geo.computeVertexNormals();
+  }
+  const m = new THREE.Mesh(geo, mat);
   m.castShadow = true;
   parent.add(m);
   return m;
@@ -44,6 +54,53 @@ function curved(parent, mat, radius, curve, segments = 24) {
 const ball = (parent, mat, r, at) => shape(parent, new THREE.SphereGeometry(r, 14, 10), mat, at);
 // A unit vector square to d.
 const perpTo = d => (Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).cross(d).normalize();
+
+// A fork end: a flat forged tab round the axle, tapering up into the blade, with the slot open downward.
+function forkEnd(m, at) {
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.0075, 0.03); sh.lineTo(0.0075, 0.03); sh.quadraticCurveTo(0.012, 0.012, 0.0105, -0.002);
+  sh.quadraticCurveTo(0.0095, -0.0095, 0.0045, -0.0105); sh.lineTo(0.0024, -0.0105); sh.lineTo(0.0024, 0);
+  sh.absarc(0, 0, 0.0024, 0, Math.PI, false); sh.lineTo(-0.0024, -0.0105); sh.lineTo(-0.0045, -0.0105);
+  sh.quadraticCurveTo(-0.0095, -0.0095, -0.0105, -0.002); sh.quadraticCurveTo(-0.012, 0.012, -0.0075, 0.03);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.0035, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 1, curveSegments: 6 });
+  geo.translate(0, 0, -0.00175); geo.rotateY(-Math.PI / 2);      // shape x runs along the bike (z), the plate stands in the wheel's plane
+  return shape(new THREE.Group(), geo, m, at).parent;
+}
+
+// A decal: text printed round a tube, centred at t (0-1 from a to b), on the side `out` points to. It reads left to
+// right for someone looking at that side, upright, in plain bold capitals (names as text, no logos).
+function decal(parent, text, a, b, r, t, out, color, cap = 0.6) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), font = '900 92px "Helvetica Neue", Arial, sans-serif';
+  x.font = font;
+  const w = Math.ceil(x.measureText(text).width) + 24;
+  c.width = w; c.height = 128;
+  x.font = font; x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (x.letterSpacing !== undefined) x.letterSpacing = '6px';
+  x.fillText(text, w / 2, 68);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const d = b.clone().sub(a).normalize(), n = out.clone().addScaledVector(d, -out.dot(d)).normalize();
+  let m = d.clone().cross(n);
+  if (m.y < 0) m.negate();
+  const right = m.clone().cross(n), flip = right.dot(d) < 0;
+  const arc = 2 * cap * r, len = arc * w / 128 * 0.95, mid = a.clone().lerp(b, t), R = r * 1.012, N = 8, M = 16;
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= M; i++) for (let j = 0; j <= N; j++) {
+    const u = i / M, phi = (j / N * 2 - 1) * cap;
+    const p = mid.clone().addScaledVector(d, (u - 0.5) * len).addScaledVector(n, Math.cos(phi) * R).addScaledVector(m, Math.sin(phi) * R);
+    pos.push(p.x, p.y, p.z); uv.push(flip ? 1 - u : u, j / N);
+  }
+  for (let i = 0; i < M; i++) for (let j = 0; j < N; j++) {
+    const k = i * (N + 1) + j;
+    idx.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+  parent.add(mesh);
+  return mesh;
+}
 
 // A flat rectangle of tubing, centred on c, w wide (x) and l long (z).
 function rect(parent, mat, r, c, w, l) {
@@ -62,8 +119,14 @@ export function buildBike(build, { rider = true } = {}) {
   const parts = resolve(build), L = layout(parts);
   const { frame: f, tyres, bars, drivetrain: dt, brakes, saddle, cargo } = parts;
   const mats = {};
-  const mat = color => mats[color] ??= new THREE.MeshLambertMaterial({ color });   // smooth shading: round tubes look round
-  const paint = mat(parts.paint.color ?? f.color), metal = mat(SILVER);
+  // Smooth shading, so round tubes look round. Polished alloy and steel catch a bright highlight and the
+  // frame's paint a softer gloss (gloss() below); rubber, leather, cloth and the rider stay matte.
+  const shiny = c => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return Math.min(r, g, b) > 0x80 && Math.max(r, g, b) - Math.min(r, g, b) < 0x1c; };
+  const mat = color => mats[color] ??= shiny(color)
+    ? new THREE.MeshPhongMaterial({ color, specular: 0x8c8c8c, shininess: 70 })
+    : new THREE.MeshLambertMaterial({ color });
+  const glosses = {}, gloss = color => glosses[color] ??= new THREE.MeshPhongMaterial({ color, specular: 0x5a5a5a, shininess: 45 });
+  const paint = gloss(parts.paint.color ?? f.color), metal = mat(SILVER);
 
   const bike = new THREE.Group(), slots = {};
   const part = (slot, parent) => {
@@ -94,17 +157,28 @@ export function buildBike(build, { rider = true } = {}) {
   const fr = part('frame', bike), k = f.fat, look = frameLook(f), factory = parts.paint.color == null;
   const stayTop = f.triple ? along(cluster, headTop, 0.17) : cluster;   // GT's triple triangle: stays run on to the top tube
   const seatTop = cluster.clone().addScaledVector(seatDir, 0.03);
-  const scheme = factory ? look.scheme : 'solid', second = mat(look.second);
+  const scheme = factory ? look.scheme : 'solid', second = gloss(look.second);
   const base = new THREE.Color(parts.paint.color ?? f.color), to = new THREE.Color(look.second);
   const lo = bb.y - 0.05, hi = headTop.y + 0.02;
   // The paint at a point: a fade runs from the frame's colour low down into the second colour up top, in six bands.
-  const coat = p => scheme !== 'fade' ? paint : mat(base.clone().lerp(to, Math.round(Math.max(0, Math.min(1, (p.y - lo) / (hi - lo))) * 6) / 6 * 0.85).getHex());
-  const ptube = (r, a, b) => {
+  const coat = p => scheme !== 'fade' ? paint : gloss(base.clone().lerp(to, Math.round(Math.max(0, Math.min(1, (p.y - lo) / (hi - lo))) * 6) / 6 * 0.85).getHex());
+  const ptube = (r, a, b, rb = r) => {
     const n = scheme === 'fade' ? Math.max(1, Math.ceil(a.distanceTo(b) / 0.06)) : 1;
-    for (let i = 0; i < n; i++) { const p = a.clone().lerp(b, i / n), q = a.clone().lerp(b, (i + 1) / n); tube(fr, coat(p.clone().lerp(q, 0.5)), r, p, q); }
+    for (let i = 0; i < n; i++) {
+      const p = a.clone().lerp(b, i / n), q = a.clone().lerp(b, (i + 1) / n);
+      tube(fr, coat(p.clone().lerp(q, 0.5)), r + (rb - r) * i / n, p, q, 12, r + (rb - r) * (i + 1) / n);
+    }
   };
   const ttEnd = headTop.clone().addScaledVector(steerer, 0.02), dtEnd = headBot.clone().addScaledVector(steerer, -0.02);
   ptube(0.016 * k, bb, seatTop);
+  // Decals, on the factory paint only (a repaint goes over them): the maker down the down tube, the model along the top tube.
+  if (factory && typeof document !== 'undefined') {
+    const lum = base.r * 0.3 + base.g * 0.59 + base.b * 0.11, ink = lum > 0.55 ? 0x1c1c1e : 0xf4f4f0;
+    for (const s of [-1, 1]) {
+      decal(fr, f.brand.toUpperCase(), bb, dtEnd, 0.018 * k, 0.56, v(s, 0, 0), ink, 1.4);
+      if (!look.step) decal(fr, f.name.toUpperCase(), cluster, ttEnd, 0.015 * k, f.triple ? 0.6 : 0.52, v(s, 0, 0), ink, 0.85);
+    }
+  }
   // A step-through (look.step): the top tube bows up from the head tube and meets the seat tube low down.
   const stepAt = look.step ? along(bb, cluster, look.step) : null;
   const ttCurve = stepAt && new THREE.QuadraticBezierCurve3(ttEnd, ttEnd.clone().lerp(stepAt, 0.5).add(v(0, 0.035, 0)), stepAt);
@@ -120,8 +194,9 @@ export function buildBike(build, { rider = true } = {}) {
   const chainDir = s => bb.clone().add(v(s * 0.02, 0, 0)).sub(rear.clone().add(side(s))).normalize();
   for (const s of [-1, 1]) {
     const drop = rear.clone().add(side(s)), stayEnd = stayTop.clone().add(v(s * (f.triple ? 0.024 : 0.012), 0, 0));
-    ptube(0.01 * k, drop.clone().addScaledVector(chainDir(s), 0.03), bb.clone().add(v(s * 0.02, 0, 0)));
-    ptube(0.008 * k, drop.clone().addScaledVector(stayEnd.clone().sub(drop).normalize(), 0.03), stayEnd);
+    // Stays taper toward the dropouts, as drawn steel and alloy stays do.
+    ptube(0.0065 * k, drop.clone().addScaledVector(chainDir(s), 0.03), bb.clone().add(v(s * 0.02, 0, 0)), 0.011 * k);
+    ptube(0.0058 * k, drop.clone().addScaledVector(stayEnd.clone().sub(drop).normalize(), 0.03), stayEnd, 0.0085 * k);
     dropout(fr, coat(rear), drop, chainDir(s).setX(0).normalize(), stayEnd.clone().sub(drop).setX(0).normalize(), look.dropout, s < 0);
   }
   tube(fr, coat(bb), 0.006 * k, along(bb, rear, 0.17).add(side(-0.38)), along(bb, rear, 0.17).add(side(0.38)), 8);   // chainstay bridge
@@ -178,7 +253,7 @@ export function buildBike(build, { rider = true } = {}) {
   // Fork: a flat crown on lugged and fillet frames, a unicrown on welded ones; blades that run straight down
   // the steering axis and bend forward to the dropouts (the rake).
   const fork = part('frame', steer), crown = headBot.clone().addScaledVector(steerer, 0.025);
-  const forkPaint = factory && f.forkColor ? mat(f.forkColor) : coat(bb);   // some frames came with a contrasting fork
+  const forkPaint = factory && f.forkColor ? gloss(f.forkColor) : coat(bb);   // some frames came with a contrasting fork
   const uni = look.joins === 'tig' || look.joins === 'smooth';
   if (!uni) {
     const cb = shape(fork, new THREE.BoxGeometry(0.13, 0.024, 0.034), forkPaint, rel(crown));
@@ -194,19 +269,19 @@ export function buildBike(build, { rider = true } = {}) {
     else ball(fork, forkPaint, 0.014, top);
     if (look.sweptFork) {          // straight down the steering axis for half its length, then one long sweep forward
       const c = new THREE.CubicBezierCurve3(top, top.clone().addScaledVector(down, along1 * 0.45), top.clone().addScaledVector(down, along1 * 0.85), tip);
-      curved(fork, forkPaint, 0.0115, c, 20);
+      curved(fork, forkPaint, 0.0122, c, 20, 0.0095);
       blades[s] = c;
       for (let i = 0; i < look.bosses.fork; i++) {   // three-pack bosses on the outside of each blade
         const at = c.getPointAt(0.34 + i * 0.1);
         tube(fork, metal, 0.0026, at.clone().add(v(s * 0.011, 0, 0)), at.clone().add(v(s * 0.016, 0, 0)), 6);
       }
       if (edge) joint(fork, forkPaint, 'fillet', tip, [c.getTangentAt(1).negate()], 0.0105, edge);
-    } else {
-      tube(fork, forkPaint, 0.013, top, bend, 10);
-      tube(fork, forkPaint, 0.0115, bend, mid, 10);
-      tube(fork, forkPaint, 0.0105, mid, tip, 10);
+    } else {                       // one smooth blade, tapering from the crown to the fork end
+      const c = new THREE.CatmullRomCurve3([top, top.clone().lerp(bend, 0.5), bend, mid, tip], false, 'centripetal');
+      curved(fork, forkPaint, 0.013, c, 24, 0.0095);
+      blades[s] = c;
     }
-    shape(fork, new THREE.BoxGeometry(0.005, 0.03, 0.022), forkPaint, tip.clone().add(v(0, 0.008, 0)));   // fork end
+    fork.add(forkEnd(forkPaint, tip));
   }
   if (uni) tube(fork, forkPaint, 0.016, rel(crown).add(v(0, 0.012, 0)), rel(crown).add(v(0, -0.012, 0)));
   if (look.badge != null) {          // a head badge on the front of the head tube
@@ -237,18 +312,24 @@ export function buildBike(build, { rider = true } = {}) {
     if (knobs) g.add(knobs);
     const valve = shape(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), metal, v(0, L.rim - 0.025, 0));   // valve stem
     valve.rotation.x = Math.PI;
-    // The rim: a box-section hoop as wide as the rim really is, in its own colour.
-    const rim = shape(part('rims', spin), new THREE.TorusGeometry(L.rim - 0.009, 0.011, 8, 56), mat(parts.rims.color ?? SILVER), v(0, 0, 0));
-    rim.rotation.y = Math.PI / 2;
-    rim.scale.z = (parts.rims.inner + 5) / 22;
+    // The rim: a box-section hoop as wide as the rim really is, in its own colour, turned from its cross-section:
+    // flat braking walls, hooked bead seats round a dropped well for the tyre, and a box below to the spoke bed.
+    const R = L.rim, hw = (parts.rims.inner + 5) / 2000;
+    const section = [[-hw, R + 0.002], [-hw, R - 0.008], [-hw * 0.72, R - 0.0175], [0, R - 0.0205], [hw * 0.72, R - 0.0175], [hw, R - 0.008],
+      [hw, R + 0.002], [hw * 0.8, R + 0.002], [hw * 0.8, R - 0.0015], [0, R - 0.005], [-hw * 0.8, R - 0.0015], [-hw * 0.8, R + 0.002], [-hw, R + 0.002]];
+    const rg = new THREE.LatheGeometry(section.map(([x, r]) => new THREE.Vector2(r, x)), 72);
+    rg.rotateZ(-Math.PI / 2);                // the lathe's axis (y) becomes the axle (x)
+    shape(part('rims', spin), rg, mat(parts.rims.color ?? SILVER), v(0, 0, 0));
     // Spokes, as many as the rim and hub are drilled for, alternately to each hub flange. Crossed
     // lacing leaves the hub at an angle (k crossings: k × 720° / n round from the spoke's rim hole),
     // leading and trailing in turn; radial spokes run straight out.
-    const n = parts.holes, cross = LACING[parts.lacing[at === rear ? 'rear' : 'front']].cross, spokes = part('spokes', spin), sm = mat(parts.spokes.color ?? SILVER);
+    const n = parts.holes, cross = LACING[parts.lacing[at === rear ? 'rear' : 'front']].cross, spokes = part('spokes', spin), sm = mat(parts.spokes.color ?? SILVER), nipple = mat(0xc9ccd2);
     for (let i = 0; i < n; i++) {
       const a = i * 2 * Math.PI / n, r = L.rim - 0.012, x = i % 2 ? 0.026 : -0.026;
       const h = a + (Math.floor(i / 2) % 2 ? 1 : -1) * cross * 4 * Math.PI / n;
-      tube(spokes, sm, 0.0012, v(x, Math.cos(h) * 0.022, Math.sin(h) * 0.022), v(x * 0.15, Math.cos(a) * r, Math.sin(a) * r), 4);
+      const hubEnd = v(x, Math.cos(h) * 0.022, Math.sin(h) * 0.022), rimEnd = v(x * 0.15, Math.cos(a) * r, Math.sin(a) * r);
+      tube(spokes, sm, 0.0012, hubEnd, rimEnd, 4);
+      tube(spokes, nipple, 0.0021, rimEnd.clone().lerp(hubEnd, 0.03), rimEnd.clone().lerp(hubEnd, -0.012), 6);   // the nipple, out of the rim
     }
     fit('hubs', spin, hubMesh(parts.hubs, mat, { rear: at === rear, holes: n }));
     if (disc) fit('rotors', spin, rotorMesh(disc, mat), v(ROTOR_X, 0, 0));
@@ -332,7 +413,9 @@ export function buildBike(build, { rider = true } = {}) {
 
   // Saddle and post.
   const top = V(L.saddle);
-  tube(part('saddle', bike), metal, 0.012, cluster, top.clone().add(v(0, -0.045, 0)));
+  const postTop = top.clone().add(v(0, -0.062, 0));
+  tube(part('saddle', bike), metal, 0.0136, cluster, postTop, 16);                   // a 27.2 mm post
+  fit('saddle', bike, seatpostHead(mat, postTop.clone().sub(cluster).normalize()), top);
   fit('saddle', bike, saddleMesh(saddle, mat), top);
 
   // Drivetrain: cranks and rings (turn with the pedals), cogs (turn with the wheel), derailleurs and
@@ -349,10 +432,17 @@ export function buildBike(build, { rider = true } = {}) {
   fit('cassette', rearWheel, cassette(parts.cassette, mat));
   const [small] = dt.cogs.map(t => t * TOOTH);
   const links = part('chain', bike), ringR = rings[0] * TOOTH, cx = ringX(0);
-  const chain = mat(parts.chain.color ?? 0x3a3a3e), cage = parts.rearMech.id !== 'none' ? 0.05 + dt.cogs[1] * 0.0015 : 0;
+  const tensioner = parts.rearMech.kind === 'tensioner';
+  const chain = mat(parts.chain.color ?? 0x3a3a3e), cage = parts.rearMech.id !== 'none' && !tensioner ? 0.05 + dt.cogs[1] * 0.0015 : 0;
   const upper = rear.clone().add(v(cx, -0.065, 0)), lower = rear.clone().add(v(cx, -0.06 - cage, 0.03));
   chainRun(links, chain, v(cx, bb.y + ringR, bb.z), v(cx, rear.y + small, rear.z));
-  chainRun(links, chain, v(cx, bb.y - ringR, bb.z), cage ? lower.clone().add(v(0, -0.02, 0)) : v(cx, rear.y - small, rear.z));
+  if (tensioner) {                       // one jockey wheel pushing up into the bottom run, a little ahead of the cog
+    const ring = v(cx, bb.y - ringR, bb.z), cog = v(cx, rear.y - small, rear.z + 0.006), z = rear.z + 0.085;
+    const top = v(cx, cog.y + (ring.y - cog.y) * (z - cog.z) / (ring.z - cog.z) + 0.014, z), hanger = rear.clone().add(v(cx, -0.012, -0.004));
+    fit('rearMech', bike, rearMech(parts.rearMech, mat, { lower: top.clone().add(v(0, -0.0225, 0)).sub(hanger) }), hanger);
+    chainRun(links, chain, ring, top);
+    chainRun(links, chain, top, cog);
+  } else chainRun(links, chain, v(cx, bb.y - ringR, bb.z), cage ? lower.clone().add(v(0, -0.02, 0)) : v(cx, rear.y - small, rear.z));
   if (cage) {
     fit('rearMech', bike, rearMech(parts.rearMech, mat, { lower: lower.clone().sub(upper), axleY: 0.065 }), upper);
     chainRun(links, chain, lower.clone().add(v(0, 0.02, 0)), upper.clone().add(v(0, -0.022, 0)));
@@ -530,7 +620,7 @@ export function buildBike(build, { rider = true } = {}) {
     }
 
     // Gear cables.
-    const rd = sh.id !== 'none' && parts.rearMech.id !== 'none' && shifterAt[-1];
+    const rd = sh.id !== 'none' && parts.rearMech.id !== 'none' && parts.rearMech.kind !== 'tensioner' && shifterAt[-1];
     const fd = sh.id !== 'none' && sh.front && parts.frontMech.id !== 'none' && shifterAt[1] && fdAnchor;
     const rdBarrel = upper.clone().add(v(-0.02, 0.059, 0.012)), rdIn = flat(v(0, 0.006, 0.018));   // the derailleur's barrel adjuster
     const gs = part('shiftHousing', steer), gb = part('shiftHousing', bike);
