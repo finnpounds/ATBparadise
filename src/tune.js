@@ -13,7 +13,7 @@ export function tuneFor(build, condition = {}) {
   // A wheel knocked out of true rubs the brake pads once in every turn: drag, a squeal, and brakes
   // that grab and let go. Under 85% true it starts to rub.
   // Disc brakes grip a rotor on the hub, so a wobbly rim rubs nothing.
-  const disc = p.brakes.type === 'disc', rub = disc ? 0 : Math.max(0, (0.85 - (condition.true ?? 1)) / 0.85);
+  const disc = p.brakes.type === 'disc', rub = disc || p.brakes.id === 'none' ? 0 : Math.max(0, (0.85 - (condition.true ?? 1)) / 0.85);
   // float: how well the tyre rides on top of soft ground, 0 at 32 mm wide to 1 at 60 mm.
   // The numbers are centred on a 53 mm, fairly knobby tyre.
   // Handling from the frame. Trail (how far the tyre's contact patch sits behind where the steering
@@ -65,6 +65,7 @@ export function tuneFor(build, condition = {}) {
     // How the freewheel sounds: a threaded single-speed freewheel clicks with its own pawls; a fixed cog never coasts.
     hub: gear.fixed ? { points: 0, pitch: 0, loud: 0 } : p.cassette.kind === 'freewheel' ? { points: p.cassette.points ?? 18, pitch: p.cassette.pitch ?? 3300, loud: p.cassette.loud ?? 0.85 }
       : { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },
+    brakeless: p.brakes.id === 'none',                      // a brakeless fixed gear: the brake buttons push and resist the pedals
     fixed: gear.fixed,                                       // a fixed cog: the cranks turn with the wheel, no coasting
     slack: gear.slack,                                       // a slack chain (vertical dropouts, nothing to tension it): it comes off on hard landings
     tread: { knob: p.tyres.knob, width: p.tyres.width },    // knobby tyres hum on tarmac

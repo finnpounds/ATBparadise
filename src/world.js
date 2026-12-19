@@ -1342,3 +1342,54 @@ export function digJump(i) {
     }
   }
 }
+// ---- Puddles (Finn, 2026-12-19: "There should be puddles when it rains and like they slow you down and splash") ----
+// In the low spots of the trails, where water would sit: a point of dirt, gravel, mud or grass path that is lower
+// than the trail 4 m either way, on ground nearly level across, plus the odd rut on a flat stretch. Each is an
+// ellipse along the trail, up to the trail's width across. How full they are is the weather's (weather.js
+// W.puddles); here is only where they are and how deep they get when full. Appended last with dice of their own,
+// so nothing else moves. [{ x, z, heading, a (half-length along), b (half-width across), deep (m when full) }]
+export const PUDDLES = [];
+{
+  let seed7 = 8800 + Object.keys(MAPS).indexOf(MAP_ID) * 61;
+  const dice = () => { let t = seed7 += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const wet = s => s === 'dirt' || s === 'gravel' || s === 'mud' || s === 'grass';
+  const away = (x, z) => !JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 6) && !ROLLERS.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 8)
+    && !BRIDGES.some(b => Math.hypot(x - (b.a[0] + b.b[0]) / 2, z - (b.a[1] + b.b[1]) / 2) < b.len / 2 + 6)
+    && !SKINNIES.some(s => Math.hypot(x - (s.a[0] + s.b[0]) / 2, z - (s.a[1] + s.b[1]) / 2) < Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) / 2 + 6)
+    && Math.hypot(x - SPAWN.x, z - SPAWN.z) > 30;
+  for (const p of PATHS) if (wet(p.surface) && !p.groomed) {
+    const q = p.pts;
+    let gap = 0;
+    for (let i = 0; i < q.length - 2; i += 2) {
+      const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
+      for (let d = 0; d < len; d += 3) {
+        gap -= 3;
+        if (gap > 0) continue;
+        const x = q[i] + ux * d, z = q[i + 1] + uz * d;
+        if (!inside(x, z) || !wet(surfaceAt(x, z)) || !away(x, z)) continue;
+        const h = height(x, z), back = height(x - ux * 4, z - uz * 4), on = height(x + ux * 4, z + uz * 4);
+        const across = Math.abs(height(x + uz * 1.5, z - ux * 1.5) - height(x - uz * 1.5, z + ux * 1.5)) / 3;
+        const dip = Math.min(back, on) - h, flat = Math.abs(on - back) / 8 < 0.02;
+        if (across > 0.06 || !(dip > 0.03 || (flat && dice() < 0.04))) continue;
+        const a = 0.9 + dice() * 1.4, b = Math.min(p.half + 0.3, 0.6 + dice() * 0.9);
+        PUDDLES.push({ x: x + uz * (dice() - 0.5) * p.half * 0.5, z: z - ux * (dice() - 0.5) * p.half * 0.5, heading: Math.atan2(ux, uz), a, b,
+          deep: Math.min(0.12, 0.04 + Math.max(0, dip) * 0.4 + dice() * 0.04) });
+        gap = 12 + dice() * 25;
+      }
+    }
+  }
+}
+const puddleBuckets = new Map();
+for (const pd of PUDDLES) { const k = bucket(pd.x, pd.z); if (!puddleBuckets.has(k)) puddleBuckets.set(k, []); puddleBuckets.get(k).push(pd); }
+// How deep a full puddle is at (x, z), as a share of its deepest (1 in the middle, easing to 0 at its edge).
+export function puddleAt(x, z) {
+  let most = 0;
+  for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
+    for (const pd of puddleBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
+      const dx = x - pd.x, dz = z - pd.z, s = Math.sin(pd.heading), c = Math.cos(pd.heading);
+      const r = Math.hypot((dx * s + dz * c) / pd.a, (dx * c - dz * s) / pd.b);
+      if (r < 1) most = Math.max(most, (1 - r * r) * pd.deep / 0.12);
+    }
+  }
+  return most;
+}
