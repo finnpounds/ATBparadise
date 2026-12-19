@@ -53,6 +53,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
+| `src/breakdowns.js` | Breakdowns (flat, snapped chain, loose stem, broken spoke): when they happen, how they ride, the tool roll and its fixes, tubeless setups, and what a broken-down rider needs. No rendering. |
+| `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/weather.js` | Rain spells (passing shower, shower, steady rain) planned ahead, and the forecast the workshops give. No rendering. |
@@ -66,8 +68,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
+| `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
-| `src/sky.js` | The sun and moon you can see, the stars, and low-poly clouds; all ride with the camera, scaled with the view distance. Looks only; main.js's `skyNow()` drives it. |
+| `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs`, `build_ridgegap.mjs` and `build_bridges.mjs` (the made-up maps; the later ones copy the first's noise, shapes and path router), `cut_sounds.py`. |
@@ -217,6 +220,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.steady`, 5 min) halves the slingshot drift and disc scatter and slows the mini golf meter, and takes 20% of the sprint reserve
   (`state.lungs`, up to half, back over 5 min of riding each; `b.lungs` in physics.js). Timers run only while riding. Skids now pay a cap
   per 10 m (up to 3). The legs bar over the speed (`#legs`) is the sprint reserve; its dark end is what the cigarettes took. Rules in economy.js.
+  Sips and drags (Finn, 2026-12-19: "a button where you take a drag or take a sip and a little capacity meter"; "smoke and drink when you
+  play dominoes and golf and disc golf"): a break no longer runs itself: ✕/Space takes a sip (a can is `SIPS` 6) or a drag (a cigarette is
+  `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
+  time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
+  and N drags; on a controller L3 takes one of whichever is in hand, L3 held swaps (`sideFrame` in activities.js).
+- Light (Finn, 2026-12-19: "one of my favorite things about being outside is how the light hits things... make it beautiful"):
+  the sky is a gradient dome whose horizon is the fog's colour; the haze and the horizon glow toward the sun (gold to orange
+  at sunset) and stay blue away from it, by the same sum in the dome and the fog; soft cloud shadows (about 30% of the land,
+  80-200 m patches, the sun down to 40% inside) drift downwind by day (`state.wind`); the sky fill is a little blue so shade is cool.
+  Heaps light pink and gold from below at sunset and have silver edges against the sun. No light shafts (Finn, 2026-12-17).
+  In software GL it costs about 13% of the frame rate; draw calls are unchanged.
 - Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
   last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
   description): blueberry and huckleberry mats and mountain laurel thickets under the oaks (more on high ground), ferns in low and damp
@@ -240,7 +254,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   longer ... a little weather forecast ... at certain places on the map"): a spell of rain is a passing shower (30-90 s, 45%, lighter
   rain drawn), a shower (2-4 min, 40%) or steady rain (6-12 min, 15%, wind up); dry spells 4-22 min (240 + 1080 x^1.3 s); rain about a
   fifth of the time, as before. Three spells are planned ahead (`W.plan`), so every workshop's Shop tab opens with a forecast that is
-  right to the minute: the next half hour or so, and the wind (strength, from where, picking up or easing). Trails soak in 90 s and dry in 5 minutes. Wet costs grip
+  right to the minute: the next half hour or so, and the wind (strength, from where, picking up or easing). Trails soak in 90 s and dry in 5 minutes.
+  Puddles (Finn, 2026-12-19: "puddles when it rains and like they slow you down and splash"): `world.PUDDLES` (appended last, own dice)
+  sit in the low spots of dirt, gravel, mud and grass trails (lower than the trail 4 m either way, level across) and the odd flat rut:
+  291 on the Fells, 77-142 on the others. `W.puddles` fills with the rain (a passing shower to about a quarter, a full shower to the
+  brim) and takes 15 minutes to dry. physics.js (`b.puddles`, `world.puddleAt`) adds drag `pud x (0.3 + 0.04 v²)` and takes up to a
+  quarter of the grip: a full 4 m puddle costs about 3 km/h from 25. trailfx.js drapes each as a glossy ellipse and throws water off both
+  wheels; sound.js splashes as in shallow water. Wet costs grip
   on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
   where each upsized frame's numbers came from.
@@ -457,6 +477,28 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`story.js`, 19 steps, 6 chapters) runs by itself from the first load: goals top right, the place marked on the minimap, lines on the
   found card; counting goals count from the step's start and shrink to what is left on the map. The alleycat (from the co-op's Shop
   tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.
+- Breakdowns and other riders (Finn, 2026-12-19: "possible, but also kind of a sparse occurrence" since the game is a best day ever;
+  "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
+  right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 60 km, more on gravel and
+  rock and on perished tyres; or a pinch flat on a third of rim strikes), a snapped chain (only a chain under 35% stood on, or under 20%),
+  a loose stem (shaking ground), a broken spoke (huge landings, knocks the wheel to 55% true). Never two within 8 km, none in a new save's
+  first 8 km, none in free build; a settings checkbox (`breakdowns`, on by default) turns them off. `state.trouble`; `troubled()` changes the
+  tune (a flat drags and squirms, `snapped` in physics.js drives nothing so pedalling scoots at a walk, a loose stem slows `quick`). Fixed
+  stopped, with the action button, from the tool roll (`state.toolkit`: roll once, tubes, patches, quick links, spokes, plugs; sold at every
+  workshop) or at any workshop's Repairs row for a few caps. Tubeless (`state.tubeless`, set up at a workshop, tied to the fitted rims and
+  tyres): rim and tyre both from 2010 on are tubeless-ready, anything else gets the split-tube "ghetto" setup that burps more; no pinch
+  flats, sealant seals 85% of thorns for 60 km, plugs keep it tubeless, a tube by the trail ends it. `riders.js`: seven riders (`ROSTER`) on
+  rigs from `PRESETS` ride the paths, choosing at junctions by the surfaces they like, keep right, swing round you, and say hello going by.
+  Every 4 to 9 minutes one of them, out of sight, breaks down (needs a tube or patch, a quick link or a spare chain, a tyre for their wheel
+  size or a patch to boot it, or a multitool) and waits 9 minutes, orange on the minimap within 300 m; helping pays caps and sometimes a beer
+  or a part (`state.helped`, a challenge at three).
+- Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
+  ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
+  runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried
+  with the physics on load (deadfall must stop a bike, a dug jump must give air). Stopped by one, Enter or d-pad left/right opens its card; the
+  work is a stroke per press of ✕/Space (held, one every 0.45 s): 16 to saw out deadfall (a Silky Pocketboy saw), 22 to armour a mud hole
+  with stone (a McLeod; the tread becomes `rock`), 36 to dig a 12 m, 1 m table (`digJump`, drawn by rebuilding the ground tiles). Tools are
+  supplies at every workshop, bought once (`state.tools`); jobs pay 3, 2 and 5 caps once and stay done (`state.trail`). Book tab counts them.
 - Frame provenance (Finn, 2026-12-19: "I really like frame provenance"): every frame you own has papers (`state.papers[id] =
   { seed, how, date }`, written by `take()` the first time a frame comes to you; old saves get them on load). provenance.js makes the
   serial, what the years left on it and up to four owners before you from the seed, ending with how it came to you (found where and

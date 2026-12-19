@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING } from './catalogue.js';
 import { layout } from './geometry.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -115,7 +115,8 @@ export function disposeBike(bike) {
 
 // build: one part id per slot. Returns a group; userData.slots lists the groups that make up each
 // slot, so the workshop can fly a part off and on.
-export function buildBike(build, { rider = true } = {}) {
+// look: another rider's colours, [shirt, shorts, skin, hair, cap or null] (riders.js); without it, the player's.
+export function buildBike(build, { rider = true, look: kit = null } = {}) {
   const parts = resolve(build), L = layout(parts);
   const { frame: f, tyres, bars, drivetrain: dt, brakes, saddle, cargo } = parts;
   const mats = {};
@@ -308,6 +309,7 @@ export function buildBike(build, { rider = true } = {}) {
     const rubber = tyres.tread ?? BLACK;   // coloured tread compounds (grey, red) on some tyres
     ring(L.R - w, w, rubber);
     if (tyres.wall === 'tan') ring(L.R - w - 0.007, w, TAN).scale.z = 1.07;   // a little wider, so it shows on the sidewalls
+    for (const m of tyreLabels(tyres, L.R, w)) g.add(m);
     const knobs = tread(tyres, L.R, w * 2, mat(rubber));
     if (knobs) g.add(knobs);
     const valve = shape(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), metal, v(0, L.rim - 0.025, 0));   // valve stem
@@ -770,7 +772,8 @@ export function buildBike(build, { rider = true } = {}) {
   let limbs = null, body = null;
   const u = {};
   if (rider) {
-    const shirt = mat(0xd9603b), skin = mat(0xe0b090), shorts = mat(0x2d3a4f), hip = V(L.hip), neck = V(L.shoulder).setX(0);
+    const [cShirt, cShorts, cSkin, cHair, cCap] = kit ?? [0xd9603b, 0x2d3a4f, 0xe0b090, 0x2f6b3c, 0x2f6b3c];
+    const shirt = mat(cShirt), skin = mat(cSkin), shorts = mat(cShorts), hip = V(L.hip), neck = V(L.shoulder).setX(0);
     const spine = neck.clone().sub(hip).normalize();
     body = new THREE.Group();
     bike.add(body);
@@ -789,10 +792,11 @@ export function buildBike(build, { rider = true } = {}) {
     u.eye = new THREE.Object3D();
     u.eye.position.copy(head).add(v(0, 0.2, -0.4));
     body.add(u.eye);
-    const cap = shape(body, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x2f6b3c), head.clone().add(v(0, 0.012, 0)));
+    const cap = shape(body, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(cCap ?? cHair), head.clone().add(v(0, 0.012, 0)));
     cap.rotation.x = -0.25;
     if (light.mount === 'helmet') fit('light', body, lamp(light, mat), head.clone().add(v(0, 0.05, 0.12)));   // a headlamp on the cap
-    u.hide.push(cap, shape(body, new THREE.BoxGeometry(0.13, 0.012, 0.09), mat(0x2f6b3c), head.clone().add(v(0, 0.03, 0.12))));   // the cap's peak
+    u.hide.push(cap);
+    if (cCap != null) u.hide.push(shape(body, new THREE.BoxGeometry(0.13, 0.012, 0.09), mat(cCap), head.clone().add(v(0, 0.03, 0.12))));   // the cap's peak (bare hair has none)
     const limb = (m, r) => tube(bike, m, r, v(0, 0, 0), v(0, 1, 0));
     limbs = [-1, 1].map(() => ({
       thigh: limb(shorts, 0.068), shin: limb(skin, 0.045), arm: limb(skin, 0.038),

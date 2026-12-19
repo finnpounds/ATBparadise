@@ -38,7 +38,7 @@ const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses t
 // rings are the chainrings' tooth counts, smallest first; cogs are the rear cogs', largest first, so
 // a higher index is a harder gear on both. shiftTime is how long a rear shift interrupts the drive
 // (a front shift takes longer); eff is how much of the rider's effort a worn drivetrain passes on;
-// aero scales air drag; brake is m/s².
+// aero scales air drag; brake is m/s². snapped (a broken chain, breakdowns.js) drives nothing.
 export const G_PUSH = { G, PUSH };
 export { RESERVE };
 export const NEUTRAL = { rollHard: 1, rollLoose: 1, gripHard: 1, gripLoose: 1, rings: [38],
@@ -73,6 +73,8 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     table: 0, tableMost: 0,
     whipMost: 0, landDrift: 0,
     carry: false,       // walking with the bike up on the shoulder
+    puddles: 0,         // how full the puddles are, 0 dry to 1 brimming; the game sets it (weather.js)
+    inPuddle: 0,        // how deep in one the bike is, 0 to 1 (for the splash)
     wind: null,         // [x, z] m/s of wind where the bike is; the game sets it (none: still air)
     hopped: false, hopTip: 0,           // in the air from a hop (not off a lip), and how far the front is lifted by it (rad)          // the most the bike was whipped sideways this jump (rad); seconds left of drifting out of a crossed-up landing             // a tabletop in the air: how far the bike is laid over (rad), and the most this jump
     slide: 0, dab: false,               // seconds the tyres have been sliding sideways; a foot down to save it
@@ -104,8 +106,12 @@ export function stepBike(b, input, dt, world) {
   // Wet trails: loose ground loses grip (knobby tyres shed the mud and keep more of it), pavement and
   // rock a little, and everything soft drags more; mud most of all.
   const wet = b.wet || 0;
+  // A puddle under the bike (world.puddleAt, how full they are: b.puddles, set by the game): water to push
+  // through, which drags more the faster the bike goes (the bow wave and the spray), and a slick bottom.
+  const pud = b.grounded && world.puddleAt && b.puddles ? world.puddleAt(b.x, b.z) * b.puddles : 0;
+  b.inPuddle = pud;
   const roll = surf.roll * (hard ? T.rollHard : T.rollLoose) * (1 + wet * (b.surface === 'mud' || b.surface === 'grass' ? 0.5 : hard ? 0 : 0.2));
-  const grip = surf.grip * (hard ? T.gripHard : T.gripLoose) * (1 - wet * (hard ? 0.15 : 0.38 - 0.2 * (T.knob ?? 0.8)));
+  const grip = surf.grip * (hard ? T.gripHard : T.gripLoose) * (1 - wet * (hard ? 0.15 : 0.38 - 0.2 * (T.knob ?? 0.8))) * (1 - 0.25 * pud);
   const brakeMax = T.brake * (1 - wet * (T.wetBrake ?? 0));   // rim brakes lose bite in the wet
 
   // Two brakes. The front does most of the stopping; the rear is half as strong and locks into a
@@ -138,7 +144,7 @@ export function stepBike(b, input, dt, world) {
   const cadence = input.pedal > 0.1 ? Math.max(1.5, Math.min(16, Math.abs(vf) / WHEEL / b.ratio)) : 0;   // crank speed, rad/s
   // A fixed cog is screwed to the back wheel: the cranks turn whenever it does, forwards or backwards, pedalled or not.
   // Locked in a skid, or with the chain off, they stop.
-  const fixedTurn = T.fixed && !locked && !b.dropped ? vf / WHEEL / b.ratio : 0;
+  const fixedTurn = T.fixed && !locked && !b.dropped && !T.snapped ? vf / WHEEL / b.ratio : 0;
   b.crank += (T.fixed ? fixedTurn : cadence) * dt;
   b.cranksTurning = !!cadence || Math.abs(fixedTurn) > 1;
   b.dropped = Math.max(0, b.dropped - dt);
@@ -400,7 +406,7 @@ export function stepBike(b, input, dt, world) {
     // along; standing up is the sprint, with the whole surge at full cost (Finn, 2026-12-19: "way slower for riding, but for
     // standing up it's pretty solid"). Seated flat out empties it in about 100 s, standing in about 20 s.
     const power = (POWER + SURGE * (b.stand ? 1 : SEATED_SURGE) * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
-    const drive = !b.skid && !b.dropped && vf < b.ratio * SPIN * 1.5
+    const drive = !b.skid && !b.dropped && !T.snapped && vf < b.ratio * SPIN * 1.5
       ? Math.min(power * spun(vf, b.ratio) / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) / b.ratio,
           grip * G * (b.stand && !hard ? 0.75 : 1) / T.eff)        // out of the saddle the back tyre bites less on loose ground
         * T.eff * (b.shifting ? 0.3 : 1)
@@ -424,7 +430,7 @@ export function stepBike(b, input, dt, world) {
     b.reserve = Math.max(0, Math.min(RESERVE * (b.lungs ?? 1), b.reserve + (spend < 0 && !b.stand ? spend * SEATED_DRAIN : spend) * dt));
 
     const back = input.back || 0;                      // the stick pulled back, 0 to 1
-    const fixedLegs = T.fixed && !b.skid && !b.dropped;
+    const fixedLegs = T.fixed && !b.skid && !b.dropped && !T.snapped;
     b.spunOut = fixedLegs && vf > b.ratio * SPIN * 1.4;
     // Only the stick back or the both-brakes key backs it up: a brake lever held at a stop (L2, R2, C, X) holds the bike still.
     if (((input.brake || 0) > 0.1 && vf <= 0 || back > 0 && vf <= 1.5) && !asked && b.nose < 0.05 && !b.track) {   // at a crawl the stick puts the feet down first
@@ -440,7 +446,7 @@ export function stepBike(b, input, dt, world) {
       const [wx, wz] = b.wind || NO_WIND, airF = vf - (wx * fx + wz * fz), airL = -(-wx * fz + wz * fx);
       const air = AERO * T.aero * (1 + 0.25 * b.stand) * Math.hypot(airF, airL) * airF;   // m/s² back along the bike
       if (air < 0 && Math.abs(vf) > 0.3) vf -= air * dt;                                  // blown along
-      const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + CHATTER * b.chatter * Math.abs(vf) + Math.max(0, air) + braking * Math.min(brakeMax, grip * G)
+      const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + pud * (0.3 + 0.04 * vf * vf) + CHATTER * b.chatter * Math.abs(vf) + Math.max(0, air) + braking * Math.min(brakeMax, grip * G)
         + (b.skid ? (b.stand ? 0.28 : 0.5) * grip * G : 0)   // standing takes weight off the locked wheel, so it slides farther
         + (drift !== null && !b.skid ? 0.5 * grip * G * Math.abs(Math.sin(drift)) : 0)   // a crossed-up landing scrubs speed as it straightens
         // A fixed gear's legs: the rear brake input is the rider resisting the pedals (back-pressure, up to about a fifth of a g),

@@ -36,6 +36,8 @@ export function createSettings({ bike, sound, actions }) {
       <small>See the trail from the rider's eyes, and play disc golf, mini golf and the rest from them too. Off, the camera rides behind.</small></label>
     <label><input type="checkbox" data-opt="ragdoll"> Ragdoll crashes
       <small>Hit a tree, a rock or a wall hard, go over the bars or wash out, and the rider is thrown off and tumbles. Space or Circle gets up.</small></label>
+    <label><input type="checkbox" data-opt="breakdowns"> Breakdowns
+      <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
     <label><input type="checkbox" data-opt="free"> Free build
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
     <label><input type="checkbox" data-opt="daynight"> Day and night
@@ -62,6 +64,7 @@ export function createSettings({ bike, sound, actions }) {
     opt('rumble').checked = state.settings.rumble;
     opt('firstPerson').checked = !!state.settings.firstPerson;
     opt('ragdoll').checked = !!state.settings.ragdoll;
+    opt('breakdowns').checked = state.settings.breakdowns !== false;
     opt('free').checked = !!state.free;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
