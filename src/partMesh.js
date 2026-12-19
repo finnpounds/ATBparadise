@@ -493,6 +493,20 @@ export function cassette(part, M) {
   return bake(g);
 }
 
+// A chain tensioner (Singleator, Melvin): a round sprung body bolted to the derailleur hanger, one arm down to a single
+// jockey wheel that pushes up into the chain's slack. `to` is the pulley's centre from the mounting bolt.
+export function tensioner(part, M, { to = v(0, -0.06, 0.05) } = {}) {
+  const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), pulley = M(BLACK), bright = M(0xe2e5ea);
+  discX(g, c, 0.013, 0.014, -0.004, 0, 0, 16);                     // the spring body on the hanger
+  discX(g, bright, 0.006, 0.003, -0.0125, 0, 0, 8);                 // its bolt
+  const arm = to.clone().add(v(0, 0, 0)), w = 0.0045;
+  rod(g, c, w, v(-0.008, 0, 0), v(-0.008, arm.y, arm.z), 8);         // the arm
+  put(g, pulleyGeometry(13), pulley, [0, arm.y, arm.z]);
+  discX(g, steel, 0.0045, 0.019, 0, arm.y, arm.z, 6);               // its bolt
+  discX(g, c, 0.0075, 0.003, -0.008, arm.y, arm.z, 10);
+  return bake(g);
+}
+
 // A jockey wheel, axis along x: a solid disc with short rounded teeth, its hub standing proud.
 export function pulleyGeometry(teeth = 11, R = 0.0215, thick = 0.0045) {
   const s = new THREE.Shape(), n = teeth * 6;
@@ -513,6 +527,7 @@ export function pulleyGeometry(teeth = 11, R = 0.0215, thick = 0.0045) {
 // block, nearly as tall as the knuckles, carrying the model's label; a cast P-knuckle that curls
 // down to the cage pivot; jockey wheels with short rounded teeth on a solid web.
 export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } = {}) {
+  if (part.kind === 'tensioner') return tensioner(part, M, { to: lower });
   const g = new THREE.Group(), st = look(part), c = M(st.body ?? part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL);
   const style = st.rd ?? (part.cage === 'shadow' ? 'shadow' : 'teardrop'), shadow = style === 'shadow';
   const plate = M(st.plate ?? part.color ?? SILVER), pulley = M(st.pulley ?? BLACK), bright = M(0xe2e5ea);
@@ -1011,13 +1026,34 @@ export function saddle(part, M) {
       rod(g, steel, 0.003, v(x * w * 0.3, -0.06, -0.095), v(x * 0.02, -0.045, 0.02), 6);
     }
   } else box(g, M(0x2a2a2e), [w * 0.5, 0.008, 0.012], [0, -0.022 + lift(-0.11), -0.11]);         // the shell's tail
-  box(g, steel, [0.03, 0.012, 0.035], [0, -0.048, -0.02]);                         // seatpost clamp
   return bake(g);
 }
 
 // ---- wheels ----
 // One hub: shell and flanges, axis along x. The rear hub carries a freehub body on its drive side.
 // Both have a quick-release lever on the left.
+// The seatpost's head, in the saddle's frame (rails at y -0.038): after the Deore XT SP-M730 and its kin,
+// the post flares into a laid-back forged head, a cradle under the rails, a plate over them, and one
+// bolt up through the cradle from underneath. `dir` is the post's axis, pointing up.
+export function seatpostHead(M, dir = UP) {
+  const g = new THREE.Group(), alloy = M(SILVER), steel = M(STEEL);
+  const base = v(0, -0.062, 0), neckTop = v(0, -0.041, -0.007);
+  rod(g, alloy, 0.0136, base.clone().addScaledVector(dir, -0.004), base, 16);
+  rod(g, alloy, 0.0136, base, neckTop, 16, 0.0175);                                   // the head flares out of the post
+  const cr = new THREE.Shape();                                                         // the cradle, seen from the side
+  cr.moveTo(-0.034, -0.0045); cr.quadraticCurveTo(-0.03, -0.01, -0.016, -0.011); cr.lineTo(0.014, -0.011);
+  cr.quadraticCurveTo(0.024, -0.009, 0.026, -0.0045); cr.closePath();
+  const cg = new THREE.ExtrudeGeometry(cr, { depth: 0.036, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 2 });
+  cg.translate(0, 0, -0.018); cg.rotateY(-Math.PI / 2); cg.translate(0, -0.0375, -0.004);
+  put(g, cg, alloy);
+  const pg = new THREE.BoxGeometry(0.056, 0.003, 0.04);                                // the top plate over the rails
+  put(g, pg, alloy, [0, -0.0325, -0.006]);
+  for (const x of [-1, 1]) box(g, alloy, [0.008, 0.007, 0.034], [x * 0.0255, -0.037, -0.006]);   // the plate's lips round the rails
+  rod(g, steel, 0.0026, v(0, -0.0525, 0.017), v(0, -0.04, 0.017), 8);                // the clamp bolt, up from under the cradle's nose
+  rod(g, steel, 0.0048, v(0, -0.0545, 0.017), v(0, -0.0505, 0.017), 6);               // its hex head
+  return bake(g);
+}
+
 export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes?.[part.holes.length - 1] ?? 28 } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), fr = FLANGE[part.id] ?? 0.027;
   const king = part.id === 'chris-king-classic';
@@ -1072,15 +1108,23 @@ const FRAMELOOK = {
   'fat-chance-yo-eddy-91': { scheme: 'fade', second: 0x2f9a4a }, 'ibis-mojo-93': { scheme: 'fade', second: 0x2a2a6a },
   'rocky-mountain-blizzard-92': { scheme: 'splatter', second: 0xf2f2f2 }, 'kona-explosif-93': { scheme: 'splatter', second: 0xe8e0c0 },
   'gary-fisher-hoo-koo-e-koo-92': { scheme: 'fade', second: 0x1a1a1e },
+  // The Crumbworks Chunk, from the photos in Bikepacking.com's review (2024-11): raw fillet-brazed steel, the brass showing as
+  // a bright edge round each fillet; a step-through top tube bowed up from the head tube, meeting the seat tube 59% of the way
+  // up and running on past it as a pair of curved stays that join the seat stays a third of the way up from the dropouts; an
+  // arched seat-stay bridge; a fork whose blades sweep forward in one curve; a brass head badge; flat-mount calipers, the rear
+  // on the chain stay; bosses: two sets on the down tube, one under the top tube, three on each fork blade.
+  'crumbworks-chunk': { joins: 'fillet', edge: 0xc9a24a, step: 0.59, lowStays: 0.33, arch: true, sweptFork: true, badge: 0xc9a24a,
+    caliper: 'chainstay', bosses: { down: 2, top: 1, fork: 3 } },
 };
 export function frameLook(f) {
   const own = FRAMELOOK[f.id] ?? {};
-  return { joins: own.joins ?? 'tig', scheme: own.scheme ?? 'solid', second: own.second ?? 0xffffff, lug: own.lug,
-    dropout: own.dropout ?? ((f.year ?? 2000) < 2000 ? 'forged' : 'plate') };
+  return { ...own, joins: own.joins ?? 'tig', scheme: own.scheme ?? 'solid', second: own.second ?? 0xffffff, lug: own.lug,
+    dropout: own.dropout ?? ((f.year ?? 2000) < 2000 ? 'forged' : 'plate'), bosses: { down: 1, top: 0, fork: 0, ...own.bosses } };
 }
 // A joint where tubes meet at `at`, each leaving along a unit vector in dirs with radius r. Lugs are sleeves
 // ending in points; fillets a smooth swelling; TIG welds a bead round each tube; smooth welds a slight swell.
-export function joint(g, m, kind, at, dirs, r) {
+// edge: a material for a thin line round where each fillet ends (bare brass on a raw frame).
+export function joint(g, m, kind, at, dirs, r, edge) {
   if (kind === 'lugs') for (const d of dirs) {
     const len = 0.024, q = new THREE.Quaternion().setFromUnitVectors(UP, d);
     const sleeve = put(g, new THREE.CylinderGeometry(r * 1.16, r * 1.16, len, 12), m);
@@ -1093,6 +1137,10 @@ export function joint(g, m, kind, at, dirs, r) {
     for (const d of dirs) {
       const q = new THREE.Quaternion().setFromUnitVectors(UP, d), c = put(g, new THREE.CylinderGeometry(r * 1.02, r * 1.3, 0.02, 12, 1, true), m);
       c.position.copy(at).addScaledVector(d, 0.01); c.quaternion.copy(q);
+      if (edge) {
+        const t = put(g, new THREE.TorusGeometry(r * 1.03, 0.0011, 4, 16), edge);
+        t.position.copy(at).addScaledVector(d, 0.02); t.quaternion.setFromUnitVectors(v(0, 0, 1), d);
+      }
     }
   } else for (const d of dirs) {
     const t = put(g, new THREE.TorusGeometry(r * 1.02, 0.0016, 4, 14), m);
@@ -1197,8 +1245,11 @@ export function tread(tyre, R, w, m) {
   const k = tyre.knob ?? 0, o = new THREE.Object3D(), rows = [];
   let geo, N;
   if (k >= 0.85) {
-    geo = new THREE.BoxGeometry(w * 0.3, 0.012, 0.024); N = 40;
-    rows.push([0, 0, R], [-0.31, 0.5, R - w * 0.04], [0.31, 0.5, R - w * 0.04], [-0.55, 0, R - w * 0.2], [0.55, 0, R - w * 0.2]);
+    // A full knobby (the Smoke and its kin, from photos): many small tall knobs, a staggered pair down the middle,
+    // a row either side between, and shoulder knobs leaning out over the tan wall.
+    geo = new THREE.BoxGeometry(w * 0.15, 0.008, 0.0095); N = 76;
+    rows.push([-0.13, 0, R + 0.001], [0.13, 0.5, R + 0.001], [-0.36, 0.25, R - w * 0.06], [0.36, 0.75, R - w * 0.06],
+      [-0.58, 0, R - w * 0.2], [0.58, 0.5, R - w * 0.2]);
   } else if (k >= 0.45) {
     geo = new THREE.BoxGeometry(w * 0.2, 0.007, 0.012); N = 64;
     rows.push([-0.18, 0, R - 0.002], [0.18, 0.5, R - 0.002], [-0.5, 0.5, R - w * 0.12], [0.5, 0, R - w * 0.12]);
