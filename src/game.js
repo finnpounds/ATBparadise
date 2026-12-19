@@ -31,8 +31,9 @@ const fresh = () => ({
   litter: [],      // litter picked up off the trails, by index (world.LITTER)
   empties: 0,      // empty beer cans in the bag: from beers drunk and cans picked up; set up as targets off the bike
   waypoint: null,  // { x, z } set on the full map
-  settings: { rumble: true, volume: 0.6, view: 'normal', ragdoll: false, daynight: false, discLine: false },   // view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle; discLine: disc golf's far view with the flight line, instead of the close view with a target
+  settings: { rumble: true, volume: 0.6, view: 'normal', ragdoll: false, daynight: false, discLine: false, seasons: 'turn' },   // seasons: 'turn' or a season to hold at (seasons.js HOLD); view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle; discLine: disc golf's far view with the flight line, instead of the close view with a target
   clock: 9,        // the time of day, in hours, when day and night is on (main.js)
+  year: 7.5,       // the time of year, in months from 1 March (seasons.js); a new save starts in mid-October
   odo: 0,          // metres ridden; shops restock as it grows
   lube: 0,         // bottles of chain lube carried
   lubed: 0,        // metres of protection left from the last application
@@ -75,6 +76,7 @@ const fresh = () => ({
   garage: [],      // bikes kept in your garage: { name, build, parts: [[slot, id, condition]] } (garage.js)
   sold: {},        // bikes sold to people by the trails, by person id: { name, build }
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
+  peteAsked: false, // Pete has asked you to find it: its stretch of trail lights up on the minimap
   alleycat: null,  // { won, rode, best (s), spare (s) }
   weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
   wind: null,      // the breeze over the map (wind.js): where it is from, how hard, where it is heading; made on first ride

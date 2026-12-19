@@ -411,6 +411,26 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   let versus = null;                 // { name, skill, kind, holes | time | mosh, done(result) }
   const rivalHoles = (pars, skill) => pars.map(par => { const u = Math.random(); return Math.max(1, par + (u < 0.08 + 0.22 * skill ? -1 : u < 0.55 + 0.25 * skill ? 0 : u < 0.9 + 0.08 * skill ? 1 : 2)); });
   const VS_KIND = { disc: 'disc', golf: 'golf', range: 'shoot', kendama: 'kendama' };
+  // A rider stopped beside you on the trail (riders.js hang), after Finn (2026-12-19: "It's fun when you find someone in the
+  // woods ... just chill and smoke a cig with them, have a beer"): share a smoke or a beer (they hand you one if you've none and
+  // they have some), or just talk. While you have it they chat; ◯ or Esc and they ride on. done('left' | 'chat').
+  const has = what => what === 'beer' ? state.can > 0 || state.beers > 0 : state.cig > 0 || state.smokes > 0;
+  function hangWith(rival, done) {
+    versus = { name: rival.name, kind: 'hang', done, chat: [...rival.chat].sort(() => Math.random() - 0.5), next: 3 };
+    const share = what => {
+      const gift = !has(what);
+      if (gift) { if (what === 'beer') state.beers = (state.beers || 0) + 1; else state.smokes = (state.smokes || 0) + 1; }
+      startBreak(what);
+      toast(gift ? `${rival.name} hands you ${what === 'beer' ? 'a cold one' : 'a cigarette'}. ✕ or Space for a ${what === 'beer' ? 'sip' : 'drag'}.`
+        : `${rival.name} ${what === 'beer' ? 'cracks one too' : rival.has.includes('smoke') ? 'lights one too' : "doesn't smoke, but stands with you"}.`, 4);
+    };
+    const opts = ['smoke', 'beer'].filter(w => rival.has.includes(w) || has(w)).map(what => ({
+      label: what === 'smoke' ? `Share a smoke with ${rival.name}` : `Have a beer with ${rival.name}`,
+      note: rival.has.includes(what) ? (has(what) ? `${rival.name} has one too` : `${rival.name} has one for you`) : `${rival.name} passes, but they'll stand with you`,
+      go: () => share(what) }));
+    opts.push({ label: 'Just chat', note: `See what ${rival.name}'s been up to`, go: () => { const v = versus; versus = null; v.done?.('chat'); } });
+    openMenu(`${rival.name} stops to hang out`, opts);
+  }
   // from: the hole they're on, so you play the rest of the round together.
   function playWith(rival, kind, done, from = 0) {
     versus = { name: rival.name, skill: rival.skill, kind, done };
@@ -452,6 +472,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (mode?.kind === 'foot') { bagEl.style.display = 'none'; afoot = false; parkPose(null); }   // back on: the bike as it was left
     if (versus && mode?.kind === 'kendama' && versus.kind === 'kendama') settle(mode.moshMost ?? 0, versus.mosh, true, 'moshikame');
     if (versus && VS_KIND[versus.kind] === mode?.kind) forfeit();      // left the game before the end
+    if (versus?.kind === 'hang' && (mode?.kind === 'menu' || mode?.kind === 'break')) forfeit();   // done hanging out: they ride on
     if (mode?.kind === 'shoot') endShooting();
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
     if (mode?.kind === 'fish') fishing.stop();
@@ -1340,6 +1361,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.t += dt;
     const beer = mode.what === 'beer', left = beer ? state.can : state.cig;
     if (!beer) burn(state, dt);                    // a lit cigarette burns down by itself, more slowly than drags take it
+    if (versus?.kind === 'hang' && mode.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = mode.t + 10; }
     // ✕ or Space: the hand comes up for a sip or a drag (one at a time); △ or 2, once it's finished, opens another.
     const pressA = aim.a && !mode.wasA, pressB = aim.b && !mode.wasB;
     mode.wasA = aim.a; mode.wasB = aim.b;
@@ -2312,6 +2334,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     hopOff() { if (mode || run || (speed() > 1 && !afootOk())) return false; hopDown(); return true; },
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
+    hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,
     hole: () => (mode?.kind === 'disc' || mode?.kind === 'golf') ? mode.hole : -1,   // the hole being played, for a rider playing along
