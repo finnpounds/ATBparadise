@@ -131,14 +131,17 @@ for (const surface of ['rock', 'dirt', 'gravel', 'road']) {  // wider kinds pain
 }
 
 // Mud: boggy patches in the flat stretches of singletrack. Narrow slick tyres hate them.
+// Each patch is kept (MUD_HOLES: { x, z, r, cells: [cell, what it was before] }) so trail work can armour it.
+const MUD_HOLES = [];
 for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
   for (let i = 0; i < p.pts.length - 2; i += 2) {
     const x = p.pts[i], z = p.pts[i + 1], flatHere = Math.abs(ground(p.pts[i + 2], p.pts[i + 3]) - ground(x, z)) < 0.15;
     if (rand() > 0.03 || !flatHere || !inside(x, z)) continue;
-    const r = 2 + rand() * 1.5, dirt = NAMES.indexOf('dirt'), mud = NAMES.indexOf('mud');
+    const r = 2 + rand() * 1.5, dirt = NAMES.indexOf('dirt'), mud = NAMES.indexOf('mud'), cells = [];
     for (let cz = z - r; cz <= z + r; cz += 0.5) for (let cx = x - r; cx <= x + r; cx += 0.5) {
-      if (Math.hypot(cx - x, cz - z) <= r && inside(cx, cz) && (grid[cell(cx, cz)] === dirt || grid[cell(cx, cz)] === 0)) grid[cell(cx, cz)] = mud;
+      if (Math.hypot(cx - x, cz - z) <= r && inside(cx, cz) && (grid[cell(cx, cz)] === dirt || grid[cell(cx, cz)] === 0)) { cells.push([cell(cx, cz), grid[cell(cx, cz)]]); grid[cell(cx, cz)] = mud; }
     }
+    if (cells.length) MUD_HOLES.push({ x, z, r, cells, trail: p.name || '' });
   }
 }
 
@@ -330,9 +333,11 @@ const ROLLERS = [];
 // it (heading: 0 is +z). A table is a kicker that steepens to its lip, a flat deck and a long landing
 // ramp; a drop is a long ramp up and a sudden edge; a roll is a pump-track roller. Both are 3.2 m wide at the top.
 export const JUMPS = MAP.jumps || [];
+const DUG = [];   // jumps dug by trail work (digJump below), in the same shape
 const ease = t => t * t * (3 - 2 * t);
-function jumpHeight(x, z, [jx, jz, angle, len, h, kind]) {
-  const dx = x - jx, dz = z - jz, s = (dx * Math.sin(angle) + dz * Math.cos(angle)) / len + 0.5, side = Math.abs(dx * Math.cos(angle) - dz * Math.sin(angle));
+// A seventh number, if given, narrows it (a dug trail jump is 0.8 as wide).
+function jumpHeight(x, z, [jx, jz, angle, len, h, kind, wide = 1]) {
+  const dx = x - jx, dz = z - jz, s = (dx * Math.sin(angle) + dz * Math.cos(angle)) / len + 0.5, side = Math.abs(dx * Math.cos(angle) - dz * Math.sin(angle)) / wide;
   if (s <= 0 || s >= 1 || side > 2.8) return 0;
   const across = side < 1.6 ? 1 : ease(1 - (side - 1.6) / 1.2);
   if (kind === 'roll' || kind === 'wave') return across * h * 0.5 * (1 - Math.cos(2 * Math.PI * s));   // a wave is a bike park's roller
@@ -381,6 +386,7 @@ export function height(x, z, deck = true) {
     if (d2 < 60) h += roller(d2);
   }
   for (const j of JUMPS) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
+  for (const j of DUG) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   if (BERMS.length) h += bermLift(x, z);
   return h;
 }
@@ -581,6 +587,7 @@ for (const s of solids) {
   buckets.get(k).push(s);
 }
 
+export const DEADFALL = [], DEADFALL_R = 0.24, DEADFALL_TALL = 0.62;   // filled in at the end of this file: trunk radius and height
 // The bike's own view of the rocks. A rock up to ROLLABLE high is not in the way: the wheels roll up and over it
 // (rockUnder). Anything else under half a metre stops only the tyres, so the bike can weave past with the pedals and
 // bars over it; taller things need the bike's whole width.
@@ -606,6 +613,8 @@ for (const r of ROOTS) {
 }
 const TYRE = 0.22;
 export function bikeBlocked(x, z, up = 0, y) {
+  const fallen = deadfallHit(x, z, up);
+  if (fallen) return fallen;
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     for (const [sx, sz, radius, tall] of rideBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
       const dx = x - sx, dz = z - sz, r = radius + (tall < 0.5 ? TYRE : BIKE), d = Math.hypot(dx, dz);
@@ -637,9 +646,30 @@ export function rockUnder(x, z) {
   return under;
 }
 
+// Deadfall across a trail (trail work, at the end of this file): a trunk the height of a hop, its root plate and its crown.
+// Once sawn, only the ends are left, off the trail. The same for blocked and bikeBlocked.
+function deadfallHit(x, z, up) {
+  for (const d of DEADFALL) {
+    if (Math.abs(x - d.x) > 6 || Math.abs(z - d.z) > 6) continue;
+    // The trunk, as a rod in up to three pieces (the middle one goes when it is sawn), so the bike is pushed square off it.
+    if (DEADFALL_TALL > up) for (const [u1, u2, mid] of [[d.lo, d.cut[0], false], [d.cut[0], d.cut[1], true], [d.cut[1], d.hi, false]]) {
+      if (mid && d.cleared) continue;
+      const sx = Math.sin(d.angle), sz = Math.cos(d.angle), u = Math.max(u1, Math.min(u2, (x - d.x) * sx + (z - d.z) * sz));
+      const dx = x - (d.x + sx * u), dz = z - (d.z + sz * u), r = DEADFALL_R + BIKE, dist = Math.hypot(dx, dz);
+      if (dist < r && dist > 0) return [dx / dist, dz / dist, r - dist];
+    }
+    for (const [sx, sz, radius, tall] of d.posts) {   // the root plate and the crown
+      const dx = x - sx, dz = z - sz, r = radius + BIKE, dist = Math.hypot(dx, dz);
+      if (dist < r && dist > 0 && tall > up) return [dx / dist, dz / dist, r - dist];
+    }
+  }
+  return null;
+}
 // If (x, z) is inside a tree, rock, log or building, returns [nx, nz, depth]: the direction out and
 // how far. up is how high the bike is off the ground: anything lower than that is cleared.
 export function blocked(x, z, up = 0, y) {
+  const fallen = deadfallHit(x, z, up);   // first, so a tree touching the bike beside it can't let it squeeze through the trunk
+  if (fallen) return fallen;
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     for (const [sx, sz, radius, tall] of buckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
       const dx = x - sx, dz = z - sz, r = radius + BIKE, d = Math.hypot(dx, dz);
@@ -1145,6 +1175,137 @@ export const PLANTS = [];
       }
     }
   }
+}
+
+
+// ---- Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): deadfall to saw out, mud holes to armour with
+// stone, and spots to dig a jump. Placed last, with their own dice, so nothing before them moves. What has been
+// done is kept in the save (trailwork.js) and put back with clearDeadfall, armourMud and digJump. None of it
+// goes on a groomed trail, or on the timed stretch of a sprint (its par is worked out on load from the trail as it was).
+const workable = p => p.surface === 'dirt' && !p.groomed && p.pts.length >= 8;
+const sprinted = new Set();                    // 10 m squares a sprint runs through, and the ones round them
+for (const s of SEGMENTS) for (let i = 0; i < s.pts.length; i += 2) {
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) sprinted.add((Math.floor(s.pts[i] / 10) + a) * 4096 + Math.floor(s.pts[i + 1] / 10) + b);
+}
+const onSprint = (x, z) => sprinted.has(Math.floor(x / 10) * 4096 + Math.floor(z / 10));
+// Mud holes worth armouring: on a workable trail, off the sprints, and still mostly mud.
+export const MUD = MUD_HOLES.filter(m => {
+  const p = nearestPath(m.x, m.z, workable)[1];
+  return p && !onSprint(m.x, m.z) && Math.hypot(m.x - SPAWN.x, m.z - SPAWN.z) > 40 && m.cells.filter(([c]) => grid[c] === NAMES.indexOf('mud')).length > m.cells.length / 2;
+});
+export const DIGS = [];      // { x, z, angle, len, h, wide, trail }: a good run for a table, 12 m long, angle the way it is ridden (downhill)
+// The point `dist` metres along path p from its corner i (back along it if negative), and the heading there.
+function along(p, i, dist) {
+  const q = p.pts, step = dist < 0 ? -2 : 2;
+  let left = Math.abs(dist), k = i;
+  while (k + step >= 0 && k + step <= q.length - 2) {
+    const len = Math.hypot(q[k + step] - q[k], q[k + step + 1] - q[k + 1]);
+    if (len >= left) { const t = left / (len || 1); return [q[k] + (q[k + step] - q[k]) * t, q[k + 1] + (q[k + step + 1] - q[k + 1]) * t]; }
+    left -= len; k += step;
+  }
+  return null;
+}
+// A bike ridden straight along `heading` from `back` metres before (x, z), set going at `speed` and pedalled up to `upTo`
+// m/s, for 4 s: whether it got past (x, z) the way it was heading, and its longest time in the air.
+function rideAt(x, z, heading, back, speed, upTo = speed) {
+  const fx = Math.sin(heading), fz = Math.cos(heading), world = { SURFACES, HALF, height, surfaceAt, blocked, bikeBlocked, rockUnder };
+  const b = createBike(x - fx * back, z - fz * back, heading, world);
+  b.vx = fx * speed; b.vz = fz * speed;
+  let air = 0, longest = 0;
+  for (let t = 0; t < 4; t += 1 / 60) {
+    stepBike(b, { pedal: Math.hypot(b.vx, b.vz) < upTo ? 1 : 0, brake: 0, steer: 0 }, 1 / 60, world);
+    air = b.grounded ? 0 : air + 1 / 60; longest = Math.max(longest, air);
+  }
+  return { crossed: (b.x - x) * fx + (b.z - z) * fz > 0.5, air: longest };
+}
+{
+  let seed6 = 6700 + Object.keys(MAPS).indexOf(MAP_ID) * 37;
+  const dice = () => {
+    let t = seed6 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(workable);
+  const quiet = (x, z, r) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40)
+    && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20)
+    && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 10)
+    && CAPS.every(([cx, cz]) => Math.hypot(x - cx, z - cz) > r) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && !onSprint(x, z)
+    && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25);   // clear of the skinnies and their run-ins
+  // A corner of a trail with `reach` metres of it straight on either side: { p, i, x, z, heading }, or null.
+  const straight = (p, i, reach) => {
+    const a = along(p, i, -reach), b = along(p, i, reach);
+    if (!a || !b) return null;
+    for (let d = -reach + 2; d < reach; d += 2) {
+      const [x, z] = along(p, i, d), t = (d + reach) / (2 * reach);
+      if (Math.hypot(x - (a[0] + (b[0] - a[0]) * t), z - (a[1] + (b[1] - a[1]) * t)) > 0.6) return null;
+    }
+    return { x: p.pts[i], z: p.pts[i + 1], heading: Math.atan2(b[0] - a[0], b[1] - a[1]) };
+  };
+  // Deadfall: a tree down across the trail, 7.5 m of trunk at about the height of a hop, its roots one side, its crown the other.
+  for (let k = 0; k < 8; k++) {
+    for (let tries = 0; tries < 400; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * (2 + Math.floor(dice() * (p.pts.length / 2 - 4))), s = straight(p, i, 8);
+      if (!s || surfaceAt(s.x, s.z) !== 'dirt' || !quiet(s.x, s.z, 12) || blocked(s.x, s.z)
+        || DEADFALL.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 250) || LOGS.some(([lx, lz]) => Math.hypot(lx - s.x, lz - s.z) < 25)
+        || ROCKS.some(([rx, rz]) => Math.hypot(rx - s.x, rz - s.z) < 8)) continue;
+      // The trunk runs from lo to hi metres along `angle` from the trail's middle; the stretch from cut[0] to cut[1] is over the trail.
+      const angle = s.heading + Math.PI / 2 + (dice() - 0.5) * 0.3, shift = (dice() - 0.5) * 2, len = 7.5, posts = [];
+      const lo = shift - len / 2, hi = shift + len / 2, w = (p.half + 0.9) / Math.abs(Math.cos(angle - s.heading - Math.PI / 2));
+      // The root plate stands on end at the thick end, the bare crown spreads at the thin end: neither can be stepped over.
+      const tip = u => [s.x + Math.sin(angle) * u, s.z + Math.cos(angle) * u];
+      posts.push([...tip(lo - 0.1), 0.6, Infinity]);
+      for (const [u, v] of [[hi - 0.6, 0.6], [hi - 0.6, -0.6], [hi + 0.3, 1], [hi + 0.3, -1], [hi + 1.1, 0.5], [hi + 1.1, -0.5]]) {
+        const [x, z] = tip(u);
+        posts.push([x + Math.cos(angle) * v, z - Math.sin(angle) * v, 0.45, 1.5]);
+      }
+      if ([...posts, tip(lo), tip(0), tip(hi)].some(([x, z]) => surfaceAt(x, z) === 'water' || !inside(x, z))) continue;
+      const d = { x: s.x, z: s.z, angle, lo, hi, cut: [Math.max(lo + 0.5, -w), Math.min(hi - 0.5, w)], along: s.heading, posts, trail: p.name || '' };
+      DEADFALL.push(d);
+      if (rideAt(s.x, s.z, s.heading, 8, 7).crossed) { DEADFALL.pop(); continue; }   // only where a bike can't go flying over it, or round it
+      break;
+    }
+  }
+  // Places to dig a jump: a straight 30 m of trail, level or a little downhill, with room either side and nothing in the way.
+  const LEN = 12, H = 1, WIDE = 0.8;
+  for (let k = 0; k < 5; k++) {
+    for (let tries = 0; tries < 1500; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * (2 + Math.floor(dice() * (p.pts.length / 2 - 4))), s = straight(p, i, 15);
+      if (!s || !quiet(s.x, s.z, 16) || DIGS.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 150) || DEADFALL.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 40)
+        || MUD.some(m => Math.hypot(m.x - s.x, m.z - s.z) < m.r + 15)) continue;
+      let fx = Math.sin(s.heading), fz = Math.cos(s.heading), heading = s.heading;
+      const grade = (height(s.x + fx * 10, s.z + fz * 10) - height(s.x - fx * 10, s.z - fz * 10)) / 20;
+      if (grade > 0) { fx = -fx; fz = -fz; heading += Math.PI; }   // ridden downhill
+      if (Math.abs(grade) > 0.1) continue;
+      let ok = true;
+      for (let u = -LEN / 2 - 8; u <= LEN / 2 + 6 && ok; u += 1) for (let v = -2.4; v <= 2.4 && ok; v += 0.6) {
+        const x = s.x + fx * u + fz * v, z = s.z + fz * u - fx * v;
+        ok = !blocked(x, z) && !['water', 'road', 'mud'].includes(surfaceAt(x, z));
+      }
+      if (!ok) continue;
+      DUG.push([s.x, s.z, heading, LEN, H, 'table', WIDE]);   // tried out: it must throw a bike ridden at it into the air
+      const { air } = rideAt(s.x, s.z, heading, LEN / 2 + 14, 7, 8.3);
+      DUG.pop();
+      if (air < 0.3) continue;
+      DIGS.push({ x: s.x, z: s.z, angle: heading, len: LEN, h: H, wide: WIDE, trail: p.name || '' });
+      break;
+    }
+  }
+}
+// Trail work done: the deadfall sawn out of the trail (its ends stay, rolled aside), a mud hole armoured (the tread
+// laid with flat stone, ridden like rock; the edges drained to plain ground), a jump dug (a table, in height()).
+export function clearDeadfall(i) { if (DEADFALL[i]) DEADFALL[i].cleared = true; }
+export function armourMud(i) {
+  const m = MUD[i];
+  if (!m || m.armoured) return;
+  m.armoured = true;
+  for (const [c, was] of m.cells) if (grid[c] === NAMES.indexOf('mud')) grid[c] = was ? ROCK : 0;
+}
+export function digJump(i) {
+  const d = DIGS[i];
+  if (!d || d.dug) return;
+  d.dug = true;
+  DUG.push([d.x, d.z, d.angle, d.len, d.h, 'table', d.wide]);
 }
 
 // ---- Kickstands (2026-12-19): three lost in the woods on each map, just off the trails. Appended after every other

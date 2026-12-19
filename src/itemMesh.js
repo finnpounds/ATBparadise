@@ -2,7 +2,7 @@
 // each workshop, and the repair stand beside them. All low-poly, built from a few primitives.
 // Every group's origin is on the ground; +z is its front.
 import * as THREE from 'three';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b;
 const mats = {};
@@ -51,6 +51,14 @@ export function partModel(slot, part) {
     else onBar(() => lever(part, mat), 0.03);
   } else if (slot === 'brakes') g.add(brakeSet(part, mat));
   else if (slot === 'saddle') g.add(saddle(part, mat));
+  else if (slot === 'tyres') {          // the tyre on a bare rim, turned a little to show the tread and the drive-side wall
+    const t = tyre(part, mat), R = 0.335, w = (Object.values(part.fit ?? {})[0]?.[1] ?? 50) / 2000;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R - 2 * w + 0.004, 0.007, 8, 64), mat(SILVER));
+    rim.rotation.y = Math.PI / 2; t.add(rim);
+    t.rotation.set(-Math.PI / 2, 0.55, 0, 'YXZ');   // spun so the maker's name is at the top
+    g.add(t);
+    g.userData.thumb = { at: [0, R + 0.01, 0], from: [-0.3, 0.24, 0.15] };   // the tile is a close look at the top: tread and name
+  }
   else if (slot === 'hubs') g.add(hub(part, mat, { rear: true }));
   else if (slot === 'kickstand' && part.id !== 'none') {   // the leg (two for a double) and its clamp, folded out
     const c = part.color ?? 0x1c1c1e;
