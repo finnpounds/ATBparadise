@@ -1,7 +1,7 @@
 // Shops, jobs and wear: what each workshop sells, gives away and asks for, what things cost, and
 // how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
-import { PARTS, slotsIn } from './catalogue.js';
+import { PARTS, slotsIn, colourway } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 
 export const RESTOCK = 4000;        // metres ridden between restocks of every shelf, bin and notice board
@@ -114,7 +114,9 @@ export const KINDS = {
 };
 const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 // The slots a workshop has something for, and the parts it can stock in one.
-const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && (!kindOf(shop) || kindOf(shop).fits(p)));
+// A part in several colours is stocked as one part, in a colour picked when it goes on the shelf (colourway).
+const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && (!kindOf(shop) || kindOf(shop).fits(p)));
+const plain = slot => PARTS[slot].filter(p => !p.base);
 const charge = (shop, slot, condition) => Math.max(1, Math.round(price(slot, condition) * (kindOf(shop)?.mark ?? 1)));
 
 // The parts on a workshop's shelf: up to five (eight at the co-op, six at the bike shop) from what it sells that you
@@ -123,7 +125,7 @@ export function shelf(shop, state) {
   const roll = dice(shop * 7919 + restock(state) * 104729 + 13), out = [], K = kindOf(shop);
   const slots = sells(shop).filter(slot => stock(shop, slot).length);
   for (let tries = 0; out.length < (K?.shelf ?? 5) && tries < 160; tries++) {
-    const slot = from(slots, roll), part = from(K ? stock(shop, slot) : PARTS[slot], roll);
+    const slot = from(slots, roll), id = colourway(slot, from(K ? stock(shop, slot) : plain(slot), roll).id, roll() * 97), part = PARTS[slot].find(q => q.id === id);
     const condition = Math.round((K ? K.condition(roll) : 0.55 + roll() * 0.45) * 100) / 100;
     const key = `${restock(state)}-${shop}-${slot}-${part.id}`;
     if (part.id === 'none' || part.id in state.owned[slot] || state.bought.includes(key) || out.some(o => o.key === key)) continue;
@@ -170,8 +172,8 @@ export function freeBin(shop, state) {
   if (state.bins[shop] === restock(state)) return null;
   const roll = dice(shop * 31 + restock(state) * 977 + 5);
   let slot, part;
-  do { slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'levers', 'hubs', 'chain', 'shifters', 'frontMech', 'rims', 'spokes', 'brakeHousing', 'stem', 'rotors', 'headset', 'ringBolts', 'crankCaps'], roll); part = from(PARTS[slot], roll); } while (part.id === 'none');
-  return { slot, id: part.id, condition: Math.round((0.25 + roll() * 0.25) * 100) / 100 };
+  do { slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'levers', 'hubs', 'chain', 'shifters', 'frontMech', 'rims', 'spokes', 'brakeHousing', 'stem', 'rotors', 'headset', 'ringBolts', 'crankCaps'], roll); part = from(plain(slot), roll); } while (part.id === 'none');
+  return { slot, id: colourway(slot, part.id, roll() * 97), condition: Math.round((0.25 + roll() * 0.25) * 100) / 100 };
 }
 
 // The notice board: parcels wanting carrying to other workshops. size is how much saddlebag room a

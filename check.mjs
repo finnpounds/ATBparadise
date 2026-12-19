@@ -420,6 +420,7 @@ const { layout } = await import('./src/geometry.js');
 const { tuneFor, rideStats } = await import('./src/tune.js');
 let builds = 0;
 for (const slot in SLOTS) for (const part of PARTS[slot]) {
+  if (part.base) continue;                 // a colourway rides as its part does (checked below)
   for (const frame of PARTS.frame) {
     const build = withPart(withPart(STOCK, 'frame', frame.id), slot, part.id);
     const L = layout(resolve(build)), nums = [...Object.values(tuneFor(build)).flat().filter(v => typeof v === 'number'), L.R, L.lean, ...L.front, ...L.hand, ...L.cluster, ...L.bar.line.flat()];
@@ -429,6 +430,25 @@ for (const slot in SLOTS) for (const part of PARTS[slot]) {
   }
 }
 for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).length > 0, `no tyre fits ${title(frame)}`);
+// Colourways: each is its part with only the id, colour (a tyre's tread and wall) and finish changed, rides the same, and is drawn by the same
+// builder; stashes and shelves hold a part's colours no more often than a part in one colour.
+{
+  const { coloursOf, colourway } = await import('./src/catalogue.js');
+  let ways = 0, families = 0;
+  for (const slot in SLOTS) for (const part of PARTS[slot]) {
+    if (!part.base) { if (part.finish) families++; continue; }
+    ways++;
+    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, finish, base: b, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, finish: f0, ...rest0 } = base;
+    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
+    expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
+  }
+  const s0 = withPart(STOCK, 'hubs', 'chris-king-classic'), s1 = withPart(STOCK, 'hubs', 'chris-king-classic-matte-mango');
+  expect(JSON.stringify(rideStats(s0)) === JSON.stringify(rideStats(s1)), 'a hub rides differently in another colour');
+  const stashed = world.STASHES.filter(s => s.slot).map(s => PARTS[s.slot].find(q => q.id === s.id));
+  expect(stashed.every(Boolean), 'a stash holds a part that does not exist');
+  console.log(`  colourways: ${families} parts in ${families + ways} colours; ${stashed.filter(q => q.finish).length} of ${stashed.length} stashed parts come in colours, ${stashed.filter(q => q.base).length} not in their first`);
+  expect(families >= 15 && PARTS.brakeHousing === PARTS.shiftHousing, 'colourways missing, or the housing slots no longer share one list');
+}
 expect(JSON.stringify(normalise({ frame: 'nope', tyres: 'rene-herse-barlow-pass' })) === JSON.stringify(normalise(STOCK)), 'normalise does not repair a bad build');
 
 const row = (name, build) => {
@@ -804,7 +824,7 @@ console.log('\nRiding moves on flat pavement:');
   const seated = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1 }), standing = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, stand: 1 });
   console.log(`  skid from 30 km/h: stops in ${seated.toFixed(1)} m seated, ${standing.toFixed(1)} m standing (brakes ${stopFrom30({ pedal: 0, brake: 1, steer: 0 }).toFixed(1)} m); skid-turning slides sideways at up to ${slide.toFixed(1)} m/s`);
   expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
-  // A skid turn is a drift: the back steps out as far as the hips throw it (20-35 degrees), not sideways, and the front still turns the bike.
+  // A skid turn is a drift: the back steps out as far as the hips kick it (about 37 degrees seated, 46 standing), not sideways, and the front still turns the bike.
   const drift = (steer, stand = 0) => {
     const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0;
     run(d, { pedal: 0, brake: 0, steer, skid: 1, stand }, 1.5, w, () => { const v = Math.hypot(d.vx, d.vz); if (v > 1) most = Math.max(most, Math.abs(Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)))); });
@@ -812,7 +832,20 @@ console.log('\nRiding moves on flat pavement:');
   };
   const [seatedAngle, turned] = drift(1), [standAngle] = drift(1, 1), [straightAngle] = drift(0);
   console.log(`  skid turn from 25 km/h: the back steps out ${seatedAngle.toFixed(0)}° seated, ${standAngle.toFixed(0)}° standing, ${straightAngle.toFixed(0)}° skidding straight; the path turns ${turned.toFixed(0)}° in 1.5 s`);
-  expect(seatedAngle > 15 && seatedAngle < 35 && standAngle > seatedAngle && straightAngle < 2 && turned > 45, 'a skid turn should be a controlled drift, not a spin');
+  expect(seatedAngle > 28 && seatedAngle < 42 && standAngle > seatedAngle && standAngle < 52 && straightAngle < 2 && turned > 45, 'a skid turn should be a controlled drift, not a spin');
+  // Kicked out and caught (Finn, 2026-12-19: "kick a skid out a little bit more... counter steer, but make it feel nice"): stick
+  // centred, the slide holds a moment and drags in; countersteered, it comes in briskly without flipping far the other way;
+  // brake let go crossed up, the back swings in line in about a quarter second instead of washing out.
+  {
+    const slip = d => Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)) * 57.3;
+    const kick = plan => { const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let at = 0, past = 0, t = 0;
+      for (; t < 1.6; t += DT) { stepBike(d, { pedal: 0, brake: 0, steer: 0, ...plan(t) }, DT, w); if (Math.abs(t - 1.05) < DT / 2) at = slip(d); if (t > 0.7) past = Math.max(past, slip(d)); }
+      return [at, past, d.crash || '', kmh(d)]; };
+    const [held] = kick(t => ({ skid: 1, steer: t > 0.2 && t < 0.7 ? 1 : 0 })), [caught, flipped] = kick(t => ({ skid: 1, steer: t > 0.2 && t < 0.7 ? 1 : t > 0.7 ? -0.6 : 0 }));
+    const [inLine, , crash, after] = kick(t => ({ skid: t < 0.8 ? 1 : 0, steer: t > 0.2 && t < 0.8 ? 1 : 0, ...(t > 1.1 ? { pedal: 0 } : {}) }));
+    console.log(`  kicked out to the left, 0.35 s after letting go of the stick it is still ${Math.abs(held).toFixed(0)}° out; countersteered, ${Math.abs(caught).toFixed(0)}° (and ${flipped.toFixed(0)}° the other way at most); brake let go crossed up: ${Math.abs(inLine).toFixed(0)}° out 0.25 s later${crash ? ', ' + crash : ''}, rolling on at ${after.toFixed(0)} km/h`);
+    expect(Math.abs(held) > 15 && Math.abs(caught) < 8 && flipped < 12 && Math.abs(inLine) < 20 && !crash && after > 4, 'a skid should hold when let be, come in when countersteered, and straighten when the brake is let go');
+  }
   // Pedalling does nothing while the rear wheel is locked: the skid is the same length and the cranks stay still.
   const pedalled = stopFrom30({ pedal: 1, brake: 0, steer: 0, skid: 1 }), still = createBike(0, 0, 0, w);
   still.vz = 30 / 3.6;
@@ -1858,6 +1891,25 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   R.mend(down);
   console.log(`Other riders: ${R.riders.length}, ${JUNCTIONS} junctions; in 15 minutes ${R.riders.map(r => `${r.name} ${(r.metres / 1000).toFixed(1)} km on ${r.paths.size} paths`).join(', ')}; ${(wet / steps * 100).toFixed(1)}% of the time in water; ${broke} broke down; a tube helps one with a flat for ${paid} caps`);
   expect(!bad && R.riders.every(r => r.metres > 1500 && r.paths.size >= 2) && wet / steps < 0.01 && broke >= 1 && paid > 0 && !down.broken && !helper.toolkit.tubes, 'the other riders don\'t ride about, break down or get helped properly');
+  // ... and go to the games (Finn, 2026-12-19: "doing these basic activities? And you could like play with them"): another 30
+  // minutes, counting who got off at a venue, and one joined game where they wait for you, then head off.
+  const { VENUES } = await import('./src/riders.js');
+  const went = {};
+  let joined = null, waited = true, left = false;
+  for (let i = 0; i < 18000; i++) {
+    R.step(0.1, me);
+    for (const r of R.riders) {
+      if (!Number.isFinite(r.x + r.z + r.y + r.heading)) bad++;
+      if (r.at && !r.at.leaving) went[r.at.venue] = (went[r.at.venue] || 0) + 1;
+      if (!joined && r.at && !r.at.leaving && r.at.spot === 0 && !['disc', 'golf'].includes(r.at.venue)) { joined = { r, at: [...r.at.walk], t: 0 }; R.join(r, true); }
+    }
+    if (joined && joined.t >= 0 && (joined.t += 0.1) > 400) {
+      waited = !!joined.r.at && !joined.r.at.leaving; R.join(joined.r, false); joined.t = -1e9;
+    }
+    if (joined?.t < 0 && !joined.r.at) left = true;
+  }
+  console.log(`Riders at the games: ${Object.entries(went).map(([k, n]) => `${VENUES[k].name} ${Math.round(n / 10)} s`).join(', ') || 'none'} (of ${Object.keys(VENUES).join(', ')}); ${joined ? `${joined.r.name} played with you at ${VENUES[joined.r.at?.venue]?.name ?? 'a venue'}, ${waited ? 'waited' : 'did not wait'}, ${left ? 'then rode on' : 'and stayed'}` : 'nobody to play with'}`);
+  expect(!bad && Object.keys(went).length >= 2 && joined && waited && left, 'the other riders don\'t go to the games, or wait for you there');
 }
 
 // Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit

@@ -41,7 +41,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
-| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
+| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?colours` (every colourway), `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
 | `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
@@ -201,7 +201,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   speed and catches a slide; a slide crossed up past 22° for half a second washes out. Tricks pay a cap (`b.trick`).
   Whips and skids (Finn, 2026-12-18: "throw a little whip skid... the controls aren't super intuitive"): steering in the air kicks
   the bike up to about 50° across its flight and letting go brings it back in line (it no longer turns the bike for good); landed
-  crossed up it drifts out straight over about 0.8 s, scrubbing speed (`landDrift`), and past 57° it goes down. A whip over 34° pays
+  crossed up it drifts out straight over about 0.8 s, scrubbing speed (`landDrift`), and past 57° it goes down. Skid kicks (Finn, 2026-12-19:
+  "kick a skid out a little bit more... counter steer, but make it feel nice"): the back steps out about 37° seated, 46° standing, on a
+  spring with its own swing (`b.driftRate`, a little overshoot); stick centred it holds a moment and drags in; countersteered it is caught
+  briskly and swings only a few degrees past straight; let go of the brake crossed up and it snaps in line (`b.letGo`), not a washout. A whip over 34° pays
   a cap. A skid throws the hips in about a quarter of a second. Dirt, gravel, grit or splash fly from a sliding back tyre, and
   leaves fall under the trees, lie on the trail and blow up as a bike goes through (`trailfx.js`, looks only).
 - Day and night (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights and stuff.
@@ -335,6 +338,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   slam on L2, it'll lock up... only when the pedals are flat"): brakes and levers 'No brakes' (`id: 'none'`, only with a fixed cog;
   `tune.brakeless`). Then R2 (or X) pedals, L2 (or C, or S) pushes back on the pedals (3 m/s² at full), and at a stop pushes it backwards;
   L2 past 90% locks the back wheel into a skid only once the cranks are within 15° of level (`b.skidWait` until then, `b.skidLock`).
+- Colourways (Finn, 2026-12-19: "Chris King hubs come in all sorts of anodization colors. Same with the Paul ones ... Simworks
+  cable housing"): `COLOURWAYS` in catalogue.js lists a part's real colours, by the maker's names (sources in the comment over it):
+  Chris King hubs and headsets, Paul brakes, levers and Boxcar, Hope hubs, Tech 3 brakes and levers, White Industries hubs, the Phil
+  Wood track hub, SimWorks by Nissen brake and shift housing (new), and tyres, whose colours set `tread` and `wall`: Ultradynamico's
+  four casings (JFF, Race grey tread, Rozzo, Robusto) on Rosé, Mars, Cava and Brut, and Vittoria's anthracite (grey) walls (Terreno
+  Dry/Mix/Wet, Mezcal, Barzo; `wall: 'grey'`). Each colour after the first is a part of its own (id plus the
+  colour, `finish`, `base`), identical but for `color`, so saves, rules and wear need nothing new; partMesh.js keys its look tables by
+  `base`. Stashes, shelves and free bins pick a part by its first colour, then a colour (`colourway`). The parts screen shows one
+  tile a part (the colour fitted or owned) and a Colour row of the fitted part's colours over the slot, greyed where not found.
 - Framebuilder and 650b (Finn, 2026-12-19: "a metalworking shop that ... does the frame bending ... adding disc brake mount posts to old
   90s mountain bikes ... run like 650B wheels ... depending on ... brake situation and clearance"): one framebuilder per map (`kind: 'frames'`,
   the last of `WORKSHOPS`, a grey shed placed by a search at the very end of world.js so nothing else moved; no parcels go to it, it is
@@ -527,6 +539,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Every 4 to 9 minutes one of them, out of sight, breaks down (needs a tube or patch, a quick link or a spare chain, a tyre for their wheel
   size or a patch to boot it, or a multitool) and waits 9 minutes, orange on the minimap within 300 m; helping pays caps and sometimes a beer
   or a part (`state.helped`, a challenge at three).
+  Riders at the games (Finn, 2026-12-19: "other riders in the map riding around, like doing these basic activities? And you could
+  like play with them in mini games"): every so often (2-7 min) a rider rides to one of the games they like (`does`: disc golf, mini golf,
+  the range, kendama, coffee at the café; `VENUES` in riders.js, routed over the path graph), leans the bike, walks to the tee or mat and
+  plays a while, hole to hole, then rides on. Green on the minimap. Within 6 m, Enter plays against them (`activities.playWith`): the rest
+  of the round from their hole (their scores are par plus or minus by `skill`, `rivalHoles`), the biathlon against their time, or kendama
+  against their moshikame; a coffee with them is a free coffee. Joined, they wait and walk with you hole to hole; a win pays 3-6 caps.
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried

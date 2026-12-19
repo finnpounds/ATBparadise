@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
-import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, CLEAR_26, LIFT_650 } from './catalogue.js';
+import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, CLEAR_26, LIFT_650 } from './catalogue.js';
 import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL } from './garage.js';
 import { papers } from './provenance.js';
 import { PEOPLE } from './people.js';
@@ -397,6 +397,20 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         `<button data-wheel="${w}" class="${now === w ? 'on' : ''}">${w === '26' ? '26"' : '650b'}</button>`).join(' ')}</li>`
         + none(`A 26" frame takes 650b wheels with tyres up to ${Math.floor(CLEAR_26 - LIFT_650)} mm (a 650b × 42 stands as tall as a 26 × 2.1). Cantilever pads slide up to reach the rims; V-brakes need a framebuilder to move the posts up; disc brakes don't mind.`);
     };
+    // A slot's tiles. A part that comes in several colours (catalogue.js, COLOURWAYS) has one tile: the colour fitted,
+    // or each colour you own, or else its first colour. Over the tiles, a row of the fitted part's colours, picked like
+    // the lacing: ones not found yet are greyed. Changing a hub's colour is a wheel build, as any hub change is.
+    const hex = c => '#' + c.toString(16).padStart(6, '0'), WALLS = { tan: 0xb98a55, grey: 0x5c5f63, black: 0x1c1c1e };
+    // A swatch: the part's colour, or a tyre's tread over its wall.
+    const swatch = q => q.color != null ? hex(q.color) : `linear-gradient(${hex(q.tread ?? 0x1c1c1e)} 50%, ${hex(WALLS[q.wall] ?? 0x1c1c1e)} 50%)`;
+    const slotRows = of => {
+      const mine = q => build[of] === q.id || (!state.free && q.id in state.owned[of]);
+      const shown = part => !part.finish || (coloursOf(of, part).some(mine) ? mine(part) : !part.base);
+      const fitted = PARTS[of].find(q => q.id === build[of]), all = fitted ? coloursOf(of, fitted) : [];
+      const colours = all.length < 2 ? '' : `<li class="lace colours"><b>Colour</b> ${all.map(q =>
+        `<button data-part="${q.id}" data-in="${of}" class="${q.id === build[of] ? 'on' : ''} ${owns(of, q.id) ? '' : 'locked'}"><i style="background:${swatch(q)}"></i>${q.finish}</button>`).join(' ')}</li>`;
+      return colours + (PARTS[of].filter(part => shown(part) && (!mineOnly || owns(of, part.id) || build[of] === part.id)).map(part => row(of, part)).join('') || none('None found yet'));
+    };
     // The garage: the bikes kept here, each with its parts; leave this one and ride out on another, or on your spares.
     const garageList = () => {
       const spare = spareBike(state), kept = state.garage ?? [];
@@ -414,7 +428,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
           return item(`data-wall="down|${ph.id}"`, 'Take down', true, esc(ph.name), `${esc(ph.caption)} · ${ph.date} · ${(ph.at / 1000).toFixed(1)} km on the clock`, ph.thumb ? 'snap' : 'wall', ph.id); }).join('');
     };
     el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p)
-      : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + (PARTS[of].filter(part => !mineOnly || owns(of, part.id) || build[of] === part.id).map(part => row(of, part)).join('') || none('None found yet'))).join('')
+      : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + slotRows(of)).join('')
       : warnings() + bag() + recent() + head('All your parts') + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(of, part))).join('');
     showStats(build);
     const rigs = { ...PRESETS, ...savedRigs() }, mine = savedRigs();
