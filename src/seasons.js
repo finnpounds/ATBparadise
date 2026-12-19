@@ -1,0 +1,79 @@
+// Seasons (Finn, 2026-12-19: "Seasons are great"): a New England year, as data and maths, no rendering.
+// The year is state.year, in months from the first of March (0) to the end of February (12). It turns
+// while you ride or play, a month every 24 minutes (as long as a day with day and night on), so a year
+// is under five hours of riding; the settings screen can hold it at one time of year instead.
+// main.js draws what this says (trees, ground, snow, ice, falling leaves) and feeds the ride numbers to
+// physics.js (b.snow, a floor under b.wet); world.js's setFrozen() turns ponds to ice.
+//
+// The calendar, as it goes in the Fells: snow lies into March and the ponds stay frozen to the middle of
+// it; April is mud season, when the frost comes out of the ground and the trails are soft; leaves come
+// out in May; June to August are green and dry; the maples turn in late September and peak in mid
+// October (the game always looked like that); November is bare oaks hanging on to brown leaves; snow
+// comes in December and stays, and the ponds freeze over by the new year.
+
+export const MONTH_MINUTES = 24;        // real minutes of play in a month
+export const MONTHS = ['March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February'];
+export const SEASON_OF = ['spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter', 'winter', 'winter'];
+export const START = 7.5;               // a new save starts in mid-October, as the game has always looked
+
+// Times of year the settings screen can hold at, as state.year values.
+export const HOLD = { turn: null, spring: 1.6, summer: 4.5, autumn: 7.5, winter: 10.5 };
+
+// Keyframes through the year (t in months from 1 March). Between them every number goes in a straight line.
+//   snow:   how much of the ground lies under snow, 0 to 1
+//   frozen: the ponds bear a bike (0 or 1; held until the next keyframe that changes it)
+//   mud:    the least the trails are ever wet (the frost coming out of the ground), 0 to 1
+//   leaves: how much of a broadleaf crown is there, 0 bare to 1 full
+//   turn:   how far the leaves have turned, 0 green to 1 the full autumn colours
+//   fresh:  how new and pale the green is (spring), 0 to 1
+//   fall:   leaves coming down in the woods, 0 to 1 (1 is mid-October's rate)
+//   showers: how often it rains, 1 as before (summer has fewer, spring more)
+const KEYS = [
+  { t: 0,    snow: 0.75, frozen: 1, mud: 0.2,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1 },
+  { t: 0.6,  snow: 0.2,  frozen: 0, mud: 0.7,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1.2 },
+  { t: 1.2,  snow: 0,    frozen: 0, mud: 0.85, leaves: 0.1,  turn: 0,    fresh: 1, fall: 0,    showers: 1.3 },
+  { t: 2,    snow: 0,    frozen: 0, mud: 0.35, leaves: 0.75, turn: 0,    fresh: 1, fall: 0.05, showers: 1.2 },
+  { t: 3,    snow: 0,    frozen: 0, mud: 0.05, leaves: 1,    turn: 0,    fresh: 0, fall: 0.05, showers: 0.8 },
+  { t: 5.5,  snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0,    fresh: 0, fall: 0.1,  showers: 0.7 },
+  { t: 6.6,  snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0.35, fresh: 0, fall: 0.4,  showers: 0.9 },
+  { t: 7.5,  snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 1,    fresh: 0, fall: 1,    showers: 1 },
+  { t: 8.3,  snow: 0,    frozen: 0, mud: 0.1,  leaves: 0.3,  turn: 1,    fresh: 0, fall: 0.8,  showers: 1 },
+  { t: 9,    snow: 0.15, frozen: 0, mud: 0.1,  leaves: 0,    turn: 1,    fresh: 0, fall: 0.1,  showers: 1 },
+  { t: 9.7,  snow: 0.8,  frozen: 1, mud: 0,    leaves: 0,    turn: 1,    fresh: 0, fall: 0,    showers: 1 },
+  { t: 11.5, snow: 1,    frozen: 1, mud: 0,    leaves: 0,    turn: 1,    fresh: 0, fall: 0,    showers: 1 },
+  { t: 12,   snow: 0.75, frozen: 1, mud: 0.2,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1 },
+];
+
+// What the year is like at t (months from 1 March, any number: it wraps).
+export function seasonAt(t) {
+  t = ((t % 12) + 12) % 12;
+  let i = 0;
+  while (KEYS[i + 1].t < t) i++;
+  const a = KEYS[i], b = KEYS[i + 1], k = (t - a.t) / (b.t - a.t), out = { t };
+  for (const key of ['snow', 'mud', 'leaves', 'turn', 'fresh', 'fall', 'showers']) out[key] = a[key] + (b[key] - a[key]) * k;
+  out.frozen = !!a.frozen;
+  out.month = Math.floor(t);
+  out.season = SEASON_OF[out.month];
+  // Precipitation falls as snow once the ground holds it.
+  out.snowing = out.snow > 0.3;
+  return out;
+}
+
+// "mid-October", "early January": for the HUD.
+export function dateName(t) {
+  t = ((t % 12) + 12) % 12;
+  const m = Math.floor(t), f = t - m;
+  return `${f < 1 / 3 ? 'early' : f < 2 / 3 ? 'mid' : 'late'} ${MONTHS[m]}`;
+}
+
+// What changed between two times of year that is worth a word on screen, or null.
+export function news(before, now) {
+  if (!before.frozen && now.frozen) return 'The ponds have frozen over: you can ride on the ice. Studded tyres bite into it; without them it is like glass.';
+  if (before.frozen && !now.frozen) return 'The ice has gone out on the ponds.';
+  if (before.snow < 0.3 && now.snow >= 0.3) return 'Snow is lying in the woods. Wide tyres float on it; narrow ones sink and wallow. Pavement and rock are icy: studded tyres grip.';
+  if (before.mud < 0.6 && now.mud >= 0.6) return 'Mud season: the frost is coming out of the ground and the trails are soft. Knobby tyres help.';
+  if (before.leaves < 0.5 && now.leaves >= 0.5) return 'The leaves are out.';
+  if (before.turn < 0.3 && now.turn >= 0.3) return 'The maples are starting to turn.';
+  if (before.leaves > 0.5 && now.leaves <= 0.5) return 'Most of the leaves are down.';
+  return null;
+}
