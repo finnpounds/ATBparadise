@@ -1,4 +1,4 @@
-// Things thrown or shot on foot: a golf disc and a slingshot stone. Plain maths, no rendering, so
+// Things thrown or shot on foot: a golf disc and a slingshot stone or BB (a stone with a BB gun's g). Plain maths, no rendering, so
 // check.mjs can throw them. A throw is { x, y, z, vx, vy, vz, kind, t, done } in world metres; step()
 // moves it and says when it stops: 'ground', 'tree' (dropped out of a tree), 'water' or 'gone'.
 const G = 9.81;
@@ -35,7 +35,9 @@ const STOCK_DISC = { flight: '2 / 3 / 0 / 1' };              // the stock putter
 // g is the disc or slingshot (gear.js); without one it is the stock putter or forked stick. For a disc, o may
 // give bank (release angle, hyzer positive, radians), hand (1 backhand, -1 forehand) and wind ([x, z] m/s).
 export function launch(kind, x, y, z, yaw, pitch, power, g, o = {}) {
-  const speed = kind === 'disc' ? armFor(flight(g)[0]) * Math.sqrt(power) : (STONE.min + (STONE.speed - STONE.min) * power) * (g?.speed ?? 1);
+  const speed = kind === 'disc' ? armFor(flight(g)[0]) * Math.sqrt(power)
+    : g?.muzzle ? g.muzzle * power ** 0.4                    // a BB gun: a pump gun's speed with the pumps (3 of 10 make about 60%)
+    : (STONE.min + (STONE.speed - STONE.min) * power) * (g?.speed ?? 1);
   const c = Math.cos(pitch);
   return { kind, x, y, z, vx: Math.sin(yaw) * c * speed, vy: Math.sin(pitch) * speed, vz: Math.cos(yaw) * c * speed, t: 0, done: null, hitTree: false,
     g: kind === 'disc' ? g ?? STOCK_DISC : g, bank: o.bank ?? 0, hand: o.hand ?? 1, wind: o.wind ?? [0, 0], slide: false };
@@ -65,7 +67,7 @@ export function step(p, dt, world) {
     p.vz += (-drag * air * az - side * ax / h) * dt;
     p.vy += (lift * Math.cos(p.bank) - G - drag * air * p.vy) * dt;
   } else {
-    const drag = STONE.drag * v;
+    const drag = (p.g?.drag ?? STONE.drag) * v;
     p.vx -= drag * p.vx * dt;
     p.vz -= drag * p.vz * dt;
     p.vy -= (G + drag * p.vy) * dt;
@@ -171,13 +173,19 @@ export function basket(p, [px, py, pz], bx, by, bz) {
 // The slingshot is sighted in for the cans: the launch pitch that puts a full-draw stone from g on the
 // line of sight (pitch, from the eye) dist metres out.
 const nowhere = { height: () => -1e4, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e6 };
+// How high a stone or BB launched along +z is as it passes dist metres out: read between the two steps either side,
+// since a BB moves most of a metre a step.
+function heightAt(q, dist) {
+  let y = q.y, z = q.z;
+  while (q.z < dist && !step(q, 1 / 240, nowhere)) if (q.z < dist) { y = q.y; z = q.z; }
+  return q.z > z ? y + (q.y - y) * (dist - z) / (q.z - z) : q.y;
+}
 export function sightIn(pitch, g, dist) {
   const want = Math.tan(pitch) * dist;
   let lo = pitch - 0.05, hi = pitch + 0.2;
   for (let i = 0; i < 20; i++) {
-    const m = (lo + hi) / 2, q = launch('stone', 0, 0, 0, 0, m, 1, g);
-    while (q.z < dist && !step(q, 1 / 240, nowhere));
-    if (q.y < want) lo = m; else hi = m;
+    const m = (lo + hi) / 2;
+    if (heightAt(launch('stone', 0, 0, 0, 0, m, 1, g), dist) < want) lo = m; else hi = m;
   }
   return (lo + hi) / 2;
 }
@@ -187,9 +195,8 @@ export function sightIn(pitch, g, dist) {
 export function holdover(g, zero, dist) {
   let lo = -0.1, hi = 0.3;
   for (let i = 0; i < 18; i++) {
-    const c = (lo + hi) / 2, q = launch('stone', 0, 0, 0, 0, sightIn(c, g, zero), 1, g);
-    while (q.z < dist && !step(q, 1 / 240, nowhere));
-    if (q.y < 0) lo = c; else hi = c;
+    const c = (lo + hi) / 2;
+    if (heightAt(launch('stone', 0, 0, 0, 0, sightIn(c, g, zero), 1, g), dist) < 0) lo = c; else hi = c;
   }
   return (lo + hi) / 2;
 }
