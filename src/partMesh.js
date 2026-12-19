@@ -493,6 +493,20 @@ export function cassette(part, M) {
   return bake(g);
 }
 
+// A chain tensioner (Singleator, Melvin): a round sprung body bolted to the derailleur hanger, one arm down to a single
+// jockey wheel that pushes up into the chain's slack. `to` is the pulley's centre from the mounting bolt.
+export function tensioner(part, M, { to = v(0, -0.06, 0.05) } = {}) {
+  const g = new THREE.Group(), c = M(part.color ?? BLACK), steel = M(STEEL), pulley = M(BLACK), bright = M(0xe2e5ea);
+  discX(g, c, 0.013, 0.014, -0.004, 0, 0, 16);                     // the spring body on the hanger
+  discX(g, bright, 0.006, 0.003, -0.0125, 0, 0, 8);                 // its bolt
+  const arm = to.clone().add(v(0, 0, 0)), w = 0.0045;
+  rod(g, c, w, v(-0.008, 0, 0), v(-0.008, arm.y, arm.z), 8);         // the arm
+  put(g, pulleyGeometry(13), pulley, [0, arm.y, arm.z]);
+  discX(g, steel, 0.0045, 0.019, 0, arm.y, arm.z, 6);               // its bolt
+  discX(g, c, 0.0075, 0.003, -0.008, arm.y, arm.z, 10);
+  return bake(g);
+}
+
 // A jockey wheel, axis along x: a solid disc with short rounded teeth, its hub standing proud.
 export function pulleyGeometry(teeth = 11, R = 0.0215, thick = 0.0045) {
   const s = new THREE.Shape(), n = teeth * 6;
@@ -513,6 +527,7 @@ export function pulleyGeometry(teeth = 11, R = 0.0215, thick = 0.0045) {
 // block, nearly as tall as the knuckles, carrying the model's label; a cast P-knuckle that curls
 // down to the cage pivot; jockey wheels with short rounded teeth on a solid web.
 export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } = {}) {
+  if (part.kind === 'tensioner') return tensioner(part, M, { to: lower });
   const g = new THREE.Group(), st = look(part), c = M(st.body ?? part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL);
   const style = st.rd ?? (part.cage === 'shadow' ? 'shadow' : 'teardrop'), shadow = style === 'shadow';
   const plate = M(st.plate ?? part.color ?? SILVER), pulley = M(st.pulley ?? BLACK), bright = M(0xe2e5ea);
@@ -1230,8 +1245,11 @@ export function tread(tyre, R, w, m) {
   const k = tyre.knob ?? 0, o = new THREE.Object3D(), rows = [];
   let geo, N;
   if (k >= 0.85) {
-    geo = new THREE.BoxGeometry(w * 0.3, 0.012, 0.024); N = 40;
-    rows.push([0, 0, R], [-0.31, 0.5, R - w * 0.04], [0.31, 0.5, R - w * 0.04], [-0.55, 0, R - w * 0.2], [0.55, 0, R - w * 0.2]);
+    // A full knobby (the Smoke and its kin, from photos): many small tall knobs, a staggered pair down the middle,
+    // a row either side between, and shoulder knobs leaning out over the tan wall.
+    geo = new THREE.BoxGeometry(w * 0.15, 0.008, 0.0095); N = 76;
+    rows.push([-0.13, 0, R + 0.001], [0.13, 0.5, R + 0.001], [-0.36, 0.25, R - w * 0.06], [0.36, 0.75, R - w * 0.06],
+      [-0.58, 0, R - w * 0.2], [0.58, 0.5, R - w * 0.2]);
   } else if (k >= 0.45) {
     geo = new THREE.BoxGeometry(w * 0.2, 0.007, 0.012); N = 64;
     rows.push([-0.18, 0, R - 0.002], [0.18, 0.5, R - 0.002], [-0.5, 0.5, R - w * 0.12], [0.5, 0, R - w * 0.12]);
