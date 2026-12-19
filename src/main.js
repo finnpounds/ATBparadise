@@ -26,6 +26,7 @@ import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
+import { freshWind, stepWind, windAt, exposure, fromWord } from './wind.js';
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
 const SKY = 0xa8d4e6;
@@ -122,7 +123,7 @@ function skyNow(dt, going) {
     sun.intensity = 0.3 * night * (1 - 0.6 * shower);
   }
   sun.target.position.set(bike.x, bike.y, bike.z);
-  skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt });
+  skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, wind: state.wind?.speed });
   // The bike's light: on once it is getting dark.
   const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], beam = bikeMesh.userData.beam;
   const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent;
@@ -638,6 +639,7 @@ const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const trailFx = createTrailFx({ scene, world, bike });
+let shelterAt = [Infinity, 0], shelterGoal = 1, shelter = 1;   // how much of the open-ground wind reaches the bike (wind.js exposure)
 window.scene = scene; window.camera = camera; window.animals = animals;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
@@ -1107,6 +1109,13 @@ renderer.setAnimationLoop(now => {
   }
   W.wet = Math.max(0, Math.min(1, W.wet + dt * (W.raining ? 1 / 90 : -1 / 300)));
   bike.wet = W.wet;
+  // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
+  // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
+  state.wind ??= freshWind();
+  stepWind(state.wind, dt, W.raining);
+  if (!(Math.hypot(bike.x - shelterAt[0], bike.z - shelterAt[1]) < 2)) { shelterAt = [bike.x, bike.z]; shelterGoal = exposure(world, bike.x, bike.z); }
+  shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
+  bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
   stepBike(bike, input, dt, world);
   if (bike.trick) {                                   // a trick landed: a cap for each
@@ -1378,7 +1387,7 @@ renderer.setAnimationLoop(now => {
   }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
     : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
-    : bike.walking ? 'walking' : bike.backing ? 'backing up' : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
+    : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
   // the dark end is what the cigarettes have taken.
   const legs = bike.reserve / RESERVE, gone = Math.min(1, state.lungs || 0);
@@ -1408,6 +1417,6 @@ renderer.setAnimationLoop(now => {
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
-  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route()].filter(Boolean));   // the race being ridden, lit up
+  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route()].filter(Boolean), bike.wind);   // the race being ridden, lit up
   renderer.render(scene, camera);
 });

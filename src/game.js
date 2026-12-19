@@ -67,6 +67,7 @@ const fresh = () => ({
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
   alleycat: null,  // { won, rode, best (s), spare (s) }
   weather: { wet: 0, raining: false, next: 480 },   // how wet the trails are (0 to 1), whether it is raining, seconds until that changes
+  wind: null,      // the breeze over the map (wind.js): where it is from, how hard, where it is heading; made on first ride
 });
 
 export const state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };

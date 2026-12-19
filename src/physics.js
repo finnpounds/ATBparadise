@@ -17,11 +17,17 @@ const HOP = 3.7;        // m/s upward from a bunny hop
 const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too deep), the rider pushes it
 const HUG = 0.06;       // m: how far the ground can drop away from a rolling bike before it counts as airborne
 const WADDLE = 1.0;     // m/s: backing up astride the bike, feet on the ground
-const STROLL = 1.8;     // m/s: walking beside the bike on purpose (input.walk)
+const STROLL = 1.8;     // m/s: walking beside the bike on purpose (input.walk), on firm flat ground
+const SHOULDER = 1.5;   // m/s: walking with the bike on the shoulder (stand pressed while walking), on firm flat ground
+// Pushing a bike is quick on the flat, but the wheels sink and clog in mud and drag in water, and up a steep bank
+// the bike has to be hauled up behind. On the shoulder the rider walks a little slower but the ground hardly matters:
+// past about 17% uphill, or in mud or water, carrying is quicker. Shares of the flat pace, by surface:
+const PUSHED = { mud: 0.55, water: 0.5, grass: 0.9 }, CARRIED = { mud: 0.8, water: 0.7 };
 const WHEEL = 0.335;    // wheel radius in metres, for turning road speed into crank speed
 const ROLL = 3.6;       // rad/s: how fast the rider can tip the bike into a lean (and out of it)
 const PUMP = 0.45;      // share of the extra weight in a dip that a well-timed push turns into speed
 const PUMP_TIME = 0.35; // s: one push of the legs, from pressing stand
+const NO_WIND = [0, 0];
 const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses to bumps (per v² per 1/m of curvature)
 
 // What the parts on the bike change. This one rides like the bike before parts existed.
@@ -63,6 +69,8 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
     table: 0, tableMost: 0,
     whipMost: 0, landDrift: 0,
+    carry: false,       // walking with the bike up on the shoulder
+    wind: null,         // [x, z] m/s of wind where the bike is; the game sets it (none: still air)
     hopped: false, hopTip: 0,           // in the air from a hop (not off a lip), and how far the front is lifted by it (rad)          // the most the bike was whipped sideways this jump (rad); seconds left of drifting out of a crossed-up landing             // a tabletop in the air: how far the bike is laid over (rad), and the most this jump
     slide: 0, dab: false,               // seconds the tyres have been sliding sideways; a foot down to save it
     manual: false,                      // the front is up with the pedals still: a manual, not a wheelie
@@ -177,6 +185,9 @@ export function stepBike(b, input, dt, world) {
   b.dab = dab;
   const walking = !!input.walk && b.grounded && !dab;
   b.walking = walking;
+  // Carrying: walking, a press of stand swings the bike up onto the shoulder, and another puts it back down.
+  // Getting back on (letting go of walk) puts it down too.
+  if (walking) { if (input.stand && !b.standWas) b.carry = !b.carry; } else b.carry = false;
   b.stand = input.stand || walking ? 1 : 0;
   b.looped = Math.max(0, b.looped - dt);
 
@@ -276,7 +287,9 @@ export function stepBike(b, input, dt, world) {
   b.backing = false;
   if (walking) {                                       // pushing the bike: forwards, or backwards with the brake held
     b.heading -= input.steer * 2.2 * dt;
-    const pace = STROLL * (input.brake ? -1 : 1);
+    const grade = Math.tan(pitchGoal), up = Math.max(0, grade), down = Math.max(0, -grade - 0.15);   // steep downhill is careful too
+    const pace = (b.carry ? SHOULDER * (CARRIED[b.surface] ?? 1) / (1 + 1.2 * up) : STROLL * (PUSHED[b.surface] ?? 1) / (1 + 3 * up))
+      / (1 + 1.5 * down) * (input.brake ? -1 : 1);
     b.vx = Math.sin(b.heading) * pace; b.vz = Math.cos(b.heading) * pace;
     b.lean *= 0.8;
   } else if (b.grounded) {
@@ -352,7 +365,13 @@ export function stepBike(b, input, dt, world) {
       b.skid = false;                                  // stepping it back is not a slide
     } else {
       // Rolling drag, air drag and brakes only ever slow the bike; they never reverse it.
-      const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + CHATTER * b.chatter * Math.abs(vf) + AERO * T.aero * (1 + 0.25 * b.stand) * vf * vf + braking * Math.min(brakeMax, grip * G)
+      // Air drag is on the speed through the air, not over the ground (b.wind, [x, z] m/s, set by the game): a
+      // headwind adds to it, a crosswind adds a little (the air comes at an angle), and a tailwind faster than
+      // the bike pushes it along. Only the push goes outside resist, which can only slow the bike.
+      const [wx, wz] = b.wind || NO_WIND, airF = vf - (wx * fx + wz * fz), airL = -(-wx * fz + wz * fx);
+      const air = AERO * T.aero * (1 + 0.25 * b.stand) * Math.hypot(airF, airL) * airF;   // m/s² back along the bike
+      if (air < 0 && Math.abs(vf) > 0.3) vf -= air * dt;                                  // blown along
+      const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + CHATTER * b.chatter * Math.abs(vf) + Math.max(0, air) + braking * Math.min(brakeMax, grip * G)
         + (b.skid ? (b.stand ? 0.28 : 0.5) * grip * G : 0)
         + (drift !== null && !b.skid ? 0.5 * grip * G * Math.abs(Math.sin(drift)) : 0)) * dt;   // a crossed-up landing scrubs speed as it straightens   // standing takes weight off the locked wheel, so it slides farther
       vf = Math.abs(vf) <= resist ? 0 : vf - Math.sign(vf) * resist;
@@ -391,6 +410,9 @@ export function stepBike(b, input, dt, world) {
       b.whipMost = Math.max(b.whipMost, Math.abs(w));
       b.drift = w;                                     // for drawing: the rider's chest keeps facing the way they are flying
     } else if (!input.stand) b.heading -= input.steer * 1.4 * dt;
+    // Air drag in flight too, on the speed through the air, so a crosswind drifts a jump sideways a little.
+    const [wx, wz] = b.wind || NO_WIND, ax = b.vx - wx, az = b.vz - wz, drag = AERO * T.aero * (1 + 0.25 * b.stand) * Math.hypot(ax, az) * dt;
+    b.vx -= ax * drag; b.vz -= az * drag;
     b.chatter = 0;
   }
   b.pump = Math.max(0, b.pump - dt);
@@ -405,7 +427,7 @@ export function stepBike(b, input, dt, world) {
   if (Math.abs(b.z) > lim) { b.z = Math.sign(b.z) * lim; b.vz = 0; }
 
   // Trees, rocks, logs and buildings: step back out, and lose the part of the speed that was going in.
-  const hit = world.blocked(b.x, b.z, Math.max(b.y - world.height(b.x, b.z), walking ? 0.7 : 0));   // a hop, or walking, clears low rocks and logs
+  const hit = world.blocked(b.x, b.z, Math.max(b.y - world.height(b.x, b.z), walking ? (b.carry ? 1.1 : 0.7) : 0));   // a hop, or walking, clears low rocks and logs; with the bike up on the shoulder, a boulder to the hip
   // b.hit is how fast it went in (m/s, square to the trunk or wall) and b.hitN the way out, for a crash
   // with the rider thrown off (ragdoll.js, when the setting is on); the ride itself goes on as before.
   b.hit = 0;

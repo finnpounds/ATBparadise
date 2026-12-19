@@ -105,8 +105,9 @@ export function createTrailFx({ scene, world, bike }) {
         l.phase += dt * 2.6;
         l.vy = Math.max(l.vy - 6 * dt, -0.6 - 0.3 * l.sway);
         l.vx *= 1 - 2 * dt; l.vz *= 1 - 2 * dt;
-        l.x += (l.vx + Math.cos(l.phase) * 0.5 * l.sway + 0.15) * dt;
-        l.z += (l.vz + Math.sin(l.phase * 0.7) * 0.4 * l.sway) * dt;
+        const [wx, wz] = bike.wind || [0.15, 0];     // falling leaves drift with the wind where the bike is
+        l.x += (l.vx + Math.cos(l.phase) * 0.5 * l.sway + wx * 0.6) * dt;
+        l.z += (l.vz + Math.sin(l.phase * 0.7) * 0.4 * l.sway + wz * 0.6) * dt;
         l.y += l.vy * dt;
         l.rx += dt * 3 * l.sway; l.rz += dt * 2.1;
         if (l.y <= ground + 0.015) { l.state = 2; l.y = ground + 0.015; l.age = 0; l.rx = -Math.PI / 2 + (Math.random() - 0.5) * 0.3; l.rz = 0; }
