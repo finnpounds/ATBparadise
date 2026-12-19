@@ -343,8 +343,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
-    foot: ['W A S D walk · J L look round · Tab, I or R opens the bag · Space uses what is in hand, or by the bike gets on · F uses what is in hand anywhere · Esc back on the bike',
-      'Left stick walk · right stick looks round · □ opens the bag · ✕ uses what is in hand, or by the bike gets on · △ uses what is in hand anywhere · ◯ back on the bike'],
+    foot: ['W A S D walk (Shift held runs) · J L look round, I K up and down · Tab, I or R opens the bag · Space uses what is in hand, or by the bike gets on · F uses what is in hand anywhere · Esc back on the bike',
+      'Left stick walk (click L3 to run) · right stick looks round and up and down · R3 a sip or a drag · □ opens the bag · ✕ uses what is in hand, or by the bike gets on · △ uses what is in hand anywhere · ◯ back on the bike'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
       '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp'],
     break: ['Space takes a sip (a drag) · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag) · △ another when it is done · ◯ back on the bike, keeping what is left'],
@@ -1354,8 +1354,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (!openOne(state, what)) return;
     if (afoot) {                                   // on foot, you walk about with it: V (or L3) sips, N drags
       holding = what;
-      toast(what === 'beer' ? (had ? 'Back to that beer.' : 'Cracked a beer.') + ' Walk about with it: V or L3 takes a sip.'
-        : (had ? 'Lit the rest of that cigarette.' : 'Lit a cigarette.') + ' Walk about with it: N or L3 takes a drag.', 4);
+      toast(what === 'beer' ? (had ? 'Back to that beer.' : 'Cracked a beer.') + ' Walk about with it: V or R3 takes a sip.'
+        : (had ? 'Lit the rest of that cigarette.' : 'Lit a cigarette.') + ' Walk about with it: N or R3 takes a drag.', 4);
       return;
     }
     const side = bike.heading + Math.PI / 2;
@@ -2132,7 +2132,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // or laid down on its left side. The bag (□, Tab or I) holds everything to do off the bike: coffee, a beer, a smoke,
   // each disc, each slingshot or gun, the kendama. Whatever you start, you start where you stand, and finish on foot. ----
   const WALK = 1.7, FAR_FROM_BIKE = 150;          // m/s on the flat; how far you can wander from the bike
-  let footCam = 0;                                // the way the camera looks while walking, kept between games
+  let footCam = 0, footPitch = 0;                                // the way the camera looks while walking, kept between games
   function hopDown() {
     const at = place();
     footCam = bike.heading;
@@ -2189,12 +2189,19 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const p = me.position, near = toBike() < 2.2;
     const look = (Math.abs(aim.rx) > 0.15 ? aim.rx : 0) + (aim.cam?.[0] || 0);
     footCam -= look * dt * 2.2;                  // right turns the view right, a smaller heading
+    const tilt = (Math.abs(aim.ry || 0) > 0.15 ? -aim.ry : 0) + (aim.cam?.[1] || 0);   // the right stick back, or I, looks up; forward, or K, down
+    footPitch = Math.max(-0.7, Math.min(0.8, footPitch + tilt * dt * 1.5));
     const c = footCam, fx = Math.sin(c), fz = Math.cos(c), rx = -Math.cos(c), rz = Math.sin(c);
     const m = Math.min(1, Math.hypot(aim.x, aim.y));
+    // Running: a click of L3 (on until you stop), or Shift held.
+    if (aim.l3 && !mode.wasL3) mode.run = true;
+    mode.wasL3 = aim.l3;
+    if (m <= 0.15) mode.run = false;
+    const running = mode.run || aim.run;
     if (m > 0.15) {
       const k = Math.hypot(aim.x, aim.y), dx = (fx * aim.y + rx * aim.x) / k, dz = (fz * aim.y + rz * aim.x) / k;
       const grade = Math.max(0, (ground(p.x + dx * 0.5, p.z + dz * 0.5) - ground(p.x, p.z)) / 0.5);
-      const v = WALK * m * (world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1) / (1 + 3 * grade);
+      const v = WALK * (running ? 2.2 : 1) * m * (world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1) / (1 + 3 * grade);
       let nx = p.x + dx * v * dt, nz = p.z + dz * v * dt;
       if (solid(nx, nz)) { if (!solid(nx, p.z)) nz = p.z; else if (!solid(p.x, nz)) nx = p.x; else { nx = p.x; nz = p.z; } }   // slide along what is in the way
       if (Math.hypot(nx - bike.x, nz - bike.z) > FAR_FROM_BIKE) { nx = p.x; nz = p.z; panel.textContent = 'Better not leave the bike any farther.'; }
@@ -2218,8 +2225,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Legs scissor with the stride; the boots go with them.
     const sw = Math.sin(mode.step) * 0.38;
     [[0, 1, 1], [2, 3, -1]].forEach(([leg, boot, s]) => { me.children[leg].rotation.x = s * sw; me.children[boot].position.z = 0.04 - s * 0.42 * sw; });
-    if (fp()) { const e = eye(); follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y - 1.2, e.z + fz * 6), dt); }
-    else follow(p.x - fx * 3.6, p.y + 1.9, p.z - fz * 3.6, new THREE.Vector3(p.x + fx * 1.5, p.y + 1.1, p.z + fz * 1.5), dt);
+    if (fp()) { const e = eye(); follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(footPitch - 0.2), e.z + fz * 6), dt); }
+    else follow(p.x - fx * 3.6, p.y + 1.9 - 1.4 * footPitch, p.z - fz * 3.6, new THREE.Vector3(p.x + fx * 1.5, p.y + 1.1 + 4 * footPitch, p.z + fz * 1.5), dt);
     // Another rider here (main.js's nearby): ✕ calls them over to hang out where you stand; they chat while you're near.
     const pal = !near && !versus && nearby?.(p.x, p.z);
     if (versus?.kind === 'hang' && versus.foot) {
@@ -2227,7 +2234,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (versus.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = versus.t + 10; }
       if (Math.hypot(p.x - versus.at[0], p.z - versus.at[1]) > 10 || (!versus.chat.length && versus.t > versus.next + 6)) forfeit();   // walked off, or talked out
     }
-    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${aim.pad ? '✕' : 'Space'} hangs out · ` : '') + (can.visible ? `A beer in hand (${aim.pad ? 'L3' : 'V'} sips) · ` : state.cig > 0 && holding === 'smoke' ? `A cigarette going (${aim.pad ? 'L3' : 'N'} drags) · ` : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
+    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${aim.pad ? '✕' : 'Space'} hangs out · ` : '') + (can.visible ? `A beer in hand (${aim.pad ? 'R3' : 'V'} sips) · ` : state.cig > 0 && holding === 'smoke' ? `A cigarette going (${aim.pad ? 'R3' : 'N'} drags) · ` : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
       + (handName() ? ` · in hand: ${handName()} (${aim.pad ? (near ? '△' : '✕') : (near ? 'F' : 'Space')})` : '');
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
     if (aim.a && !wasA) { if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (!useHand()) openBag(); }
@@ -2239,7 +2246,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // The bag: a grid of tiles, four across. Things you have none of are greyed, with what it would take.
   const bagEl = document.createElement('div');
   Object.assign(bagEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 18px', borderRadius: '14px',
-    background: 'rgba(30,30,32,.93)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', width: 'min(560px, 90vw)', border: '2px solid #facc15' });
+    background: 'rgba(30,30,32,.93)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', width: 'min(560px, 90vw)', border: '2px solid #facc15', zIndex: 60 });
   document.body.append(bagEl);
   function bagItems() {
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
@@ -2538,7 +2545,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'work') workFrame(dt, aim);
       else if (mode.kind === 'camp') campFrame(dt, aim);
       else brewFrame(dt);
-      if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, aim);
+      if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, mode.kind === 'foot' ? { ...aim, l3: aim.r3 } : aim);   // on foot L3 runs, so R3 sips
       else if (mode?.kind !== 'break') meter.style.display = 'none';
       return true;
     },
