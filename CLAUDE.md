@@ -53,6 +53,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
+| `src/weather.js` | Rain spells (passing shower, shower, steady rain) planned ahead, and the forecast the workshops give. No rendering. |
+| `src/wind.js` | The breeze over the map: strength and direction that wander, gusts rolling downwind, shelter in the woods and hollows (`exposure`), `windAt`. No rendering; main.js sets `b.wind`. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
@@ -140,6 +142,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   before the lean catches up; small lean changes come in gently (a 30% weave reaches its lean in 0.3 s), big ones fast; in a gentle
   weave the rider's upper body stays quieter than the bike. A held steering key eases in over 0.25 s. In the air the nose follows the
   arc only at jump speeds; a hop comes down level, and falling, the bike points at the ground it will land on (`hopTip`, `hopped`).
+  The wheels track apart (Finn, 2026-12-19, after the game Cranked's trailer): the bike swings round its back wheel, so in a
+  turn the back tyre runs inside the front's line; tyre tracks in loose ground draw both lines (`trailfx.js`). How much of a
+  turn comes from the bars grows with the frame's `quick` (0.5 x quick^1.2, at most 0.7), so a steep, low-trail frame answers the
+  bars at once and a slack, long one waits for the lean. Finn's direction for handling: chill Grant Petersen hillibike riding, each
+  old bike handling its own way, "immaculate handling that just is fun and intuitive is maybe the cornerstone of the game".
 - Power (2026-12-18, "more enjoyable and true to life"): the rider is a strong amateur, 6.2 W/kg all day plus a 4 W/kg surge
   from a 100 J/kg reserve (about 25 s flat out, refilling while riding easy; "legs burning" on the HUD when low), with real air drag.
   On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
@@ -177,7 +184,24 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.steady`, 5 min) halves the slingshot drift and disc scatter and slows the mini golf meter, and takes 20% of the sprint reserve
   (`state.lungs`, up to half, back over 5 min of riding each; `b.lungs` in physics.js). Timers run only while riding. Skids now pay a cap
   per 10 m (up to 3). The legs bar over the speed (`#legs`) is the sprint reserve; its dark end is what the cigarettes took. Rules in economy.js.
-- Weather: a shower every 8-14 minutes (`state.weather`), 2-4 minutes long; trails soak in 90 s and dry in 5 minutes. Wet costs grip
+- Wind (Finn, 2026-12-19: "a huge fan of wind and carrying the bike"): one breeze over the map (`state.wind`, `src/wind.js`), from the
+  west-ish, a new goal strength every 4-10 minutes (0.5 + 5.5x² m/s over open ground, so mostly light; showers blow harder), easing in
+  over a minute or two and veering slowly. Gusts (0.6-1.4x) roll downwind across the land. The woods round about cut it to about a third,
+  ridges and summits catch up to 1.4x (`exposure`, looked up every 2 m). physics.js takes `b.wind` ([x, z] m/s) and puts the air drag on
+  the speed through the air: flat out on dirt 36.8 km/h in still air, 28.5 into 5 m/s, 46.1 with it behind; a tailwind carries a rolling
+  bike but never starts a stopped one. Air drag now acts in flight too (a jump is about 1% shorter; an 8 m/s crosswind drifts a 1 s
+  jump 13 cm). The minimap shows the wind at the bike as an arrow with its speed; the wind sound is the speed through the air; falling
+  leaves drift with it; clouds go round faster on a blowy day.
+- Carrying (same ask): walking, a press of stand (Shift / Square) puts the bike on the right shoulder, cyclocross style; another
+  press, or getting back on, puts it down (`b.carry`). Pushing is 1.8 m/s on the flat but slows hard uphill (÷ 1 + 3 x grade), in mud
+  (x0.55) and water (x0.5); carried it is 1.5 m/s, ÷ 1 + 1.2 x grade, mud x0.8, water x0.7, so carrying wins past about 17% and in mud
+  and water. Carried, the rider steps over anything up to 1.1 m (pushing: 0.7). bikeMesh.js `carryPose` stands the rider up, walks the
+  legs and lifts the bike, blended in over about a sixth of a second.
+- Weather (`src/weather.js`, `state.weather`; Finn, 2026-12-19: "sometimes there's really short rain and sometimes it rains for a little
+  longer ... a little weather forecast ... at certain places on the map"): a spell of rain is a passing shower (30-90 s, 45%, lighter
+  rain drawn), a shower (2-4 min, 40%) or steady rain (6-12 min, 15%, wind up); dry spells 4-22 min (240 + 1080 x^1.3 s); rain about a
+  fifth of the time, as before. Three spells are planned ahead (`W.plan`), so every workshop's Shop tab opens with a forecast that is
+  right to the minute: the next half hour or so, and the wind (strength, from where, picking up or easing). Trails soak in 90 s and dry in 5 minutes. Wet costs grip
   on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
   where each upsized frame's numbers came from.
@@ -350,7 +374,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   on a string, with quarter-power lines, a gold line at the chains power and the throw in words; a gold ring marks the landing and a
   faint ring the 10 m circle. With the line on, a gold line shows the flight in
   still air; for throws within 40 m a gold tick on the power bar marks the power that reaches the chains. Within 20 m it is a putt
-  (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Wind is new each hole.
+  (Finn asked for a putting view): finer power, camera at eye level zoomed on the basket. Each hole's wind is the map's wind at its tee
+  when the hole starts (wind.js, sheltered by the trees round the tee), held for the hole.
   `basket()` catches, spits out (fast and off-centre), lets through (very fast), and knocks back off band, cage or pole. A scorecard
   shows after each hole and at the end; `state.discHoles` keeps each hole's best.
 - Mini golf (Finn, 2026-12-18: "take a look at the tiki minigolf folder on my computer and build mini golf into the game"): nine
@@ -368,6 +393,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   or crashes in any way physics.js already names (over the bars, looped out, washed out, landed sideways) above 2.5 m/s. Rider and bike
   tumble (ragdoll.js) until still (at most 4.5 s; Space or Circle gets up after 1 s), then the bike stands where it fell, stopped.
   physics.js only reports the hit; with the setting off the ride is exactly as before (check.mjs numbers unchanged).
+- First person (Finn, 2026-12-19: "an option ... for first person mode on the bike ... and when you're doing the activities ... I like the
+  third person as well"): a settings checkbox, off by default (`state.settings.firstPerson`). On the bike it is a helmet camera (Finn, 2026-12-19: "a little
+  farther back ... see the handlebars and ... your knees just a little tiny bit, like a first-person cycling video on YouTube"):
+  `userData.eye` in bikeMesh.js sits 20 cm over and 40 cm behind the head, riding on the body (standing and soaking bumps move it), looking
+  the chase camera's way 24° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 88° tall. Torso,
+  head and cap are hidden (`userData.hide`) and short sleeves drawn (`userData.sleeves`): bars, arms and a knee at the top of the stroke show
+  in the bottom third. Off the bike: disc golf from
+  your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes; only the
+  throwing arm is drawn. Shooting, kendama and dominoes were first person already; crashes are still watched from behind.
 - Shops, people and story (Finn, 2026-12-18: "missions and story mode... challenges... a bike shop where you can buy newer parts and
   groupsets, a bike co-op with old parts... more NPC's... ones who want bikes... your own garage"). The town's workshop (`WORKSHOPS[0]`)
   is a co-op (`kind: 'coop'`): eight used parts from before 2000 (or undated), cheap. A bike shop (`kind: 'shop'`, appended after the
