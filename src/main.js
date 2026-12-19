@@ -461,6 +461,25 @@ const plates = world.PLATES.map((p, i) => {
   scene.add(m);
   return m;
 });
+// Litter just off the trails: a crushed can, a soda can, a bottle or a wrapper, lying in the grass.
+const litter = world.LITTER.map((l, i) => {
+  const g = new THREE.Group();
+  if (l.kind === 'can' || l.kind === 'soda') {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.09, 8).scale(1, 1, 0.6), flat(l.kind === 'can' ? 0xc8ccd2 : 0xc2342b));
+    c.rotation.z = Math.PI / 2; c.position.y = 0.025; g.add(c);
+  } else if (l.kind === 'bottle') {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.2, 8), new THREE.MeshLambertMaterial({ color: 0x3f7a3a, transparent: true, opacity: 0.85 }));
+    c.rotation.z = Math.PI / 2; c.position.y = 0.035; g.add(c);
+  } else {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(l.kind === 'gel' ? 0.06 : 0.13, 0.01, l.kind === 'gel' ? 0.11 : 0.05), flat(l.kind === 'gel' ? 0xf59e0b : 0x2563eb));
+    c.position.y = 0.01; g.add(c);
+  }
+  g.position.set(l.x, world.height(l.x, l.z), l.z);
+  g.rotation.y = l.yaw;
+  g.visible = !state.litter.includes(i);
+  scene.add(g);
+  return g;
+});
 const hideCap = i => { capMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); capMesh.instanceMatrix.needsUpdate = true; };
 
 // Sprints: a green start gate and a red finish gate across the trail.
@@ -1293,6 +1312,21 @@ renderer.setAnimationLoop(now => {
     state.caps++;
     hideCap(i);
     sound.coin();
+    save();
+  });
+  // Litter: ride or walk over it, not too fast, to pick it up. A cap for every fifth piece, more for the lot; a can
+  // goes in the bag as an empty to shoot at.
+  world.LITTER.forEach((l, i) => {
+    if (Math.abs(l.x - bike.x) > 40 || Math.abs(l.z - bike.z) > 40 || state.litter.includes(i)) return;
+    marks.push({ x: l.x, z: l.z, color: '#9ca3af' });
+    if (Math.hypot(l.x - bike.x, l.z - bike.z) > 1.6 || Math.hypot(bike.vx, bike.vz) > 5) return;
+    state.litter.push(i);
+    litter[i].visible = false;
+    const n = state.litter.length, all = n === world.LITTER.length, pay = (n % world.LITTER_EVERY === 0 ? 1 : 0) + (all ? world.LITTER_SET : 0);
+    if (l.kind === 'can') state.empties = (state.empties || 0) + 1;
+    state.caps += pay;
+    toast(`Picked up ${world.LITTER_KINDS[l.kind]} · ${n}/${world.LITTER.length}${all ? ', every last piece!' : ''}${pay ? ` · +${pay} cap${pay > 1 ? 's' : ''}` : ` · a cap every ${world.LITTER_EVERY}`}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
+    sound.pickup();
     save();
   });
   // Race plates on the trees: ride up to the trunk to take one down.
