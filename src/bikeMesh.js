@@ -71,11 +71,11 @@ function forkEnd(m, at) {
 // right for someone looking at that side, upright, in plain bold capitals (names as text, no logos).
 function decal(parent, text, a, b, r, t, out, color, cap = 0.6) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), font = '900 92px "Helvetica Neue", Arial, sans-serif';
-  x.font = font;
-  const w = Math.ceil(x.measureText(text).width) + 24;
-  c.width = w; c.height = 128;
-  x.font = font; x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (x.letterSpacing !== undefined) x.letterSpacing = '6px';
+  const setup = () => { x.font = font; if (x.letterSpacing !== undefined) x.letterSpacing = '6px'; };
+  setup();                                   // measure with the spacing on, or the first and last letters are cut off
+  const w = Math.ceil(x.measureText(text).width + 6 * text.length) + 32;
+  c.width = w; c.height = 128;               // (resizing clears the context's settings)
+  setup(); x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText(text, w / 2, 68);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -355,6 +355,7 @@ export function buildBike(build, { rider = true } = {}) {
     return { at: line[0].clone(), dir: line[1].clone().sub(line[0]).normalize() };
   };
   const leverAt = {}, shifterAt = {};       // where each cable leaves the bars, by side, for the cables below
+  const leverTurn = (parts.fit.lever ?? 0) * Math.PI / 180;   // the fit's lever angle: positive tips the blades down
   for (const s of [-1, 1]) {
     const line = L.bar.line.map(p => clamp.clone().add(v(s * p[0], p[1], p[2])));
     for (let i = 0; i < line.length - 1; i++) {
@@ -370,7 +371,7 @@ export function buildBike(build, { rider = true } = {}) {
       }
       ball(tape, wrap, 0.014, end);
       part('grips', steer).add(bake(tape));
-      if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), line[2].clone().add(v(0, 0.008, -0.012)));
+      if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), line[2].clone().add(v(0, 0.008, -0.012))).rotation.x = leverTurn;   // hoods rolled up or down the bend
       leverAt[s] = line[1].clone().lerp(line[2], 0.6).add(v(0, -0.01, 0));   // road cables run under the tape and come out by the stem
       shifterAt[s] = leverAt[s];
     } else {
@@ -379,8 +380,11 @@ export function buildBike(build, { rider = true } = {}) {
       const twist = sh.type === 'grip';
       if (parts.levers.id !== 'none') {             // the lever clamps inboard of the grip (and of a twist shifter)
         const at = back(line, g0, twist ? 0.068 : 0.012);
-        fit('levers', steer, orient(lever(parts.levers, mat), dir, s < 0), at.at);   // lined up with the grip, even on a bend
-        leverAt[s] = at.at.clone().add(v(-s * 0.01, 0.012, 0.02));
+        const lv = fit('levers', steer, orient(lever(parts.levers, mat), dir, s < 0), at.at);   // lined up with the grip, even on a bend
+        const turned = new THREE.Quaternion().setFromAxisAngle(v(1, 0, 0), leverTurn);              // then turned round the bar, as its clamp allows
+        const round = lv.quaternion.clone().multiply(turned).multiply(lv.quaternion.clone().invert());
+        lv.quaternion.multiply(turned);
+        leverAt[s] = at.at.clone().add(v(-s * 0.01, 0.012, 0.02).applyQuaternion(round));   // the cable leaves the turned barrel adjuster
       }
       if (sh.id !== 'none' && sh.type !== 'barend') {
         const at = back(line, g0, twist ? 0.055 : 0.045);
@@ -436,8 +440,12 @@ export function buildBike(build, { rider = true } = {}) {
   const top = V(L.saddle);
   const postTop = top.clone().add(v(0, -0.062, 0));
   tube(part('saddle', bike), metal, 0.0136, cluster, postTop, 16);                   // a 27.2 mm post
-  fit('saddle', bike, seatpostHead(mat, postTop.clone().sub(cluster).normalize()), top);
-  fit('saddle', bike, saddleMesh(saddle, mat), top);
+  // The fit's tilt turns the saddle, and the post's cradle with it, about the clamp on its rails.
+  const tilt = -(parts.fit.tilt ?? 0) * Math.PI / 180, clampAt = v(0, -0.038, -0.006);
+  fit('saddle', bike, seatpostHead(mat, postTop.clone().sub(cluster).normalize(), -tilt), top);
+  const seat = fit('saddle', bike, saddleMesh(saddle, mat), top);
+  seat.rotation.x = tilt;
+  seat.position.add(clampAt.clone().sub(clampAt.clone().applyEuler(seat.rotation)));
 
   // Drivetrain: cranks and rings (turn with the pedals), cogs (turn with the wheel), derailleurs and
   // chain. Each is its own slot, so each flies on and off by itself.
@@ -567,8 +575,9 @@ export function buildBike(build, { rider = true } = {}) {
     };
 
     // Top tube: up to three lines along its top, rear brake on the left, then front and rear derailleur.
-    const ttDir = flat(headTop.clone().sub(cluster)), ttUp = perp(ttDir, UP), ttR = 0.015 * k;
-    const onTT = (t, x) => along(cluster, headTop, t).addScaledVector(ttUp, ttR + 0.0035 - Math.abs(x) * 0.25).add(v(x, 0, 0));
+    // Along the top tube as drawn: it meets the head tube 2 cm below its top (ttEnd), not at headTop.
+    const ttDir = flat(ttEnd.clone().sub(cluster)), ttUp = perp(ttDir, UP), ttR = 0.015 * k;
+    const onTT = (t, x) => along(cluster, ttEnd, t).addScaledVector(ttUp, ttR + 0.0035 - Math.abs(x) * 0.25).add(v(x, 0, 0));
     const ttLine = (x, { inside = false } = {}) => {
       const front = onTT(0.84, x), back = onTT(0.13, x);
       if (inside) {                                   // ports: a grommet where the wire goes in and comes out
@@ -740,6 +749,41 @@ export function buildBike(build, { rider = true } = {}) {
       tube(g, m, 0.005, axle, s < 0 ? deck[0] : deck[1]);
       tube(g, m, 0.005, axle, c.clone().add(v(s * 0.065, 0, 0.05)));
       tube(g, m, 0.004, s < 0 ? deck[3] : deck[2], cluster.clone().add(v(s * 0.015, -0.03, 0)));
+    }
+  }
+
+  // Bikepacking bags: a roll strapped under the saddle, a roll under the bars, a bag filling the main triangle; or a
+  // Carradice hanging off the saddle's loops. Soft bags, in the bag's colour, with darker straps.
+  const types = cargo.type === 'bikepacking' ? ['seatpack', 'framebag', 'barroll'] : [cargo.type];
+  if (types.some(t => ['seatpack', 'framebag', 'barroll', 'saddlebag'].includes(t))) {
+    const cloth = mat(cargo.color ?? 0x2b2d2f), strap = mat(0x151515), seatAt = V(L.saddle);
+    const roll = (g, a, b, r1, r2) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, 1, 10), cloth); m.castShadow = true; g.add(m); return setTube(m, a, b); };
+    const band = (g, at, dir, r) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.006, 4, 12), strap); m.position.copy(at); m.quaternion.setFromUnitVectors(v(0, 0, 1), dir.clone().normalize()); g.add(m); };
+    if (types.includes('seatpack')) {
+      const g = part('cargo', bike), a = seatAt.clone().add(v(0, -0.1, -0.05)), b = a.clone().add(v(0, 0.11, -0.38)), d = b.clone().sub(a);
+      roll(g, a, b, 0.08, 0.045);
+      for (const t of [0.15, 0.55]) band(g, a.clone().addScaledVector(d, t), d, 0.072 - 0.02 * t);
+      tube(g, strap, 0.008, a.clone().add(v(0, -0.02, 0.03)), seatAt.clone().addScaledVector(seatDir, -0.16), 6);   // the strap round the seatpost
+    }
+    if (types.includes('barroll')) {
+      const g = part('cargo', steer), c = clamp.clone().add(v(0, -0.07, 0.08));
+      roll(g, c.clone().add(v(-0.17, 0, 0)), c.clone().add(v(0.17, 0, 0)), 0.07, 0.07);
+      for (const s of [-1, 1]) { band(g, c.clone().add(v(s * 0.08, 0, 0)), v(1, 0, 0), 0.073); tube(g, strap, 0.006, c.clone().add(v(s * 0.08, 0.07, 0)), clamp.clone().add(v(s * 0.08, 0, 0)), 5); }
+      for (const s of [-1, 1]) shape(g, new THREE.CircleGeometry(0.07, 10).rotateY(s * Math.PI / 2), strap, c.clone().add(v(s * 0.171, 0, 0)));   // rolled ends
+    }
+    if (types.includes('framebag')) {
+      // The main triangle, pulled in 2.5 cm from the tubes: under the top tube, behind the head tube, above the down tube, ahead of the seat tube.
+      const pts = [along(bb, cluster, 0.45), cluster.clone().addScaledVector(seatDir, -0.04), along(cluster, ttEnd, 0.92).add(v(0, -0.03, 0)), along(dtEnd, bb, 0.12), along(dtEnd, bb, 0.55)];
+      const mid = pts.reduce((s, p) => s.add(p), v(0, 0, 0)).multiplyScalar(1 / pts.length);
+      const shp = new THREE.Shape(pts.map(p => { const q = p.clone().lerp(mid, 0.12); return new THREE.Vector2(q.z, q.y); }));
+      const geo = new THREE.ExtrudeGeometry(shp, { depth: 0.06, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.03, 0, 0);
+      const m = new THREE.Mesh(geo, cloth); m.castShadow = true; part('cargo', bike).add(m);
+    }
+    if (types.includes('saddlebag')) {
+      const g = part('cargo', bike), c = seatAt.clone().add(v(0, -0.16, -0.17));
+      shape(g, new THREE.BoxGeometry(0.3, 0.18, 0.17), cloth, c);
+      shape(g, new THREE.BoxGeometry(0.31, 0.02, 0.18), mat(0x1f2a1c), c.clone().add(v(0, 0.095, 0)));                  // the flap
+      for (const s of [-1, 1]) { shape(g, new THREE.BoxGeometry(0.08, 0.11, 0.07), cloth, c.clone().add(v(s * 0.19, -0.02, 0))); tube(g, strap, 0.006, c.clone().add(v(s * 0.06, 0.09, 0.05)), seatAt.clone().add(v(s * 0.04, -0.03, -0.1)), 5); }
     }
   }
 

@@ -623,6 +623,17 @@ export const PARTS = {
     { id: 'nitto-m18', brand: 'Nitto', name: 'M18 front rack', type: 'porteur', carry: 2 },
     { id: 'pass-and-stow', brand: 'Pass & Stow', name: 'Porteur rack', type: 'porteur', carry: 4 },
     { id: 'blackburn-mountain', brand: 'Blackburn', name: 'Mountain rear rack', type: 'rear', carry: 4 },
+    // Bikepacking bags (Finn, 2026-12-19: overnighters): strapped to the saddle rails and seatpost, inside the main
+    // triangle and under the bars, no rack needed. 'bikepacking' is all three. A Carradice hangs off a saddle's loops.
+    // Years are when each bag came out, from memory: unchecked.
+    { id: 'revelate-viscacha', brand: 'Revelate Designs', name: 'Viscacha seat bag', type: 'seatpack', carry: 3, year: 2010, color: 0x2b2d2f },
+    { id: 'revelate-sweetroll', brand: 'Revelate Designs', name: 'Sweetroll handlebar bag', type: 'barroll', carry: 2, year: 2011, color: 0x3a3d40 },
+    { id: 'revelate-tangle', brand: 'Revelate Designs', name: 'Tangle frame bag', type: 'framebag', carry: 2, year: 2009, color: 0x2b2d2f },
+    { id: 'ortlieb-seat-pack', brand: 'Ortlieb', name: 'Seat-Pack', type: 'seatpack', carry: 3, year: 2016, color: 0xd8d2c0 },
+    { id: 'apidura-expedition', brand: 'Apidura', name: 'Expedition saddle, frame and handlebar packs', type: 'bikepacking', carry: 5, year: 2014, color: 0x34383b },
+    { id: 'revelate-full-kit', brand: 'Revelate Designs', name: 'Viscacha, Tangle and Sweetroll', type: 'bikepacking', carry: 5, year: 2011, color: 0x4a5a3a },
+    { id: 'ortlieb-bikepacking', brand: 'Ortlieb', name: 'Seat-Pack, Frame-Pack and Handlebar-Pack', type: 'bikepacking', carry: 6, year: 2017, color: 0xb5402f },
+    { id: 'carradice-camper', brand: 'Carradice', name: 'Camper Longflap saddlebag', type: 'saddlebag', carry: 3, color: 0x2f3b2a },
   ],
 
   // Lights, for riding after dark (the day and night setting). lumens is roughly what the maker claims (the old
@@ -937,9 +948,11 @@ export const PRESETS = {
     brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory' },
 };
 
-// How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), and
-// the bars rolled in the stem (degrees, positive tips them up and back). Limits are [low, high].
-export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], psi: [-10, 10] };
+// How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), the
+// bars rolled in the stem (degrees, positive tips them up and back), the saddle tilted in the post's
+// clamp (degrees, positive is nose up), and the brake levers turned round the bar (degrees from as
+// built, positive tips them down). Tilt and levers are looks only. Limits are [low, high].
+export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10] };
 // Tyre pressure: the fit's psi setting runs from -10 (soft) to +10 (firm) around a middle pressure that
 // suits the tyre's width, roughly what tyre makers suggest for a 75 kg rider: 2.1" MTB about 35 psi,
 // 38 mm gravel about 60, 28 mm road about 75. Each step is 3.5% of it.
@@ -1211,7 +1224,8 @@ export function detail(slot, p, build) {
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],
     pedals: () => [p.year],
-    cargo: () => [{ none: null, porteur: 'front rack', basket: 'front basket', rear: 'rear rack' }[p.type]],
+    cargo: () => [p.year, { none: null, porteur: 'front rack', basket: 'front basket', rear: 'rear rack', seatpack: 'seat bag', barroll: 'handlebar roll', framebag: 'frame bag',
+      bikepacking: 'seat, frame and bar bags', saddlebag: 'saddlebag' }[p.type], p.id === 'none' ? null : `carries ${p.carry}`],
     light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', helmet: 'on the helmet', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
     kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], `${p.weight} g`],
     paint: () => [],
