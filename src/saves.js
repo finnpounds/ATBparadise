@@ -17,7 +17,7 @@ export const riderKey = suffix => 'altbike.rider' + suffix;
 // or it stays behind on the map where it was written.
 export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
   'beans', 'beers', 'smokes', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'papers', 'wall', 'weather',
-  'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide'];
+  'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide', 'camp', 'rested'];   // camp: the overnighters' kit and nights (campsite keys carry their map)
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
 // the disc bag they went into is the rider's.
@@ -61,6 +61,11 @@ export function mergeRiders(saves, here) {
     kendamaDone: list.some(([, s]) => s.kendamaDone) ? union('kendamaDone') : null,
     kendamaBest: best.length ? { line: Math.max(...best.map(b => b.line ?? 0)), mosh: Math.max(...best.map(b => b.mosh ?? 0)) } : null,
   };
+  // The camp kit: the best shelter any map's rider had, a sleeping bag if any had one, the nights and campsites of all.
+  const camps = list.map(([, s]) => s.camp).filter(Boolean);
+  if (camps.length) rider.camp = { shelter: ['tent', 'tarp', 'bivy'].find(k => camps.some(c => c.shelter === k)) ?? null, bag: camps.some(c => c.bag), left: false,
+    nights: camps.reduce((n, c) => n + (c.nights || 0), 0), sites: union2(camps.map(c => c.sites)), wild: camps.reduce((n, c) => n + (c.wild || 0), 0) };
+  rider.rested = most.rested;
   if (!rider.gear.discs.length) delete rider.gear;
   for (const k in rider) if (rider[k] === undefined) delete rider[k];
   return rider;
