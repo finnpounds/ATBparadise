@@ -6,7 +6,7 @@
 // draws it, economy.js sells it, world.js hides some of it in the woods.
 
 // The places clothes go, in the order the Kit tab lists them.
-export const KIT = { head: 'Head', eyes: 'Eyes', top: 'Top', hands: 'Hands', wrist: 'Wrist', bottoms: 'Bottoms', socks: 'Socks',
+export const KIT = { head: 'Head', eyes: 'Eyes', mouth: 'Mouth', top: 'Top', hands: 'Hands', wrist: 'Wrist', bottoms: 'Bottoms', socks: 'Socks',
   shoes: 'Shoes for flat pedals', cleats: 'Shoes for clipless pedals', carry: 'Carried' };
 
 // One piece of clothing: id, slot, brand, name, kind (how riderMesh.js draws it), color (and trim, a second colour),
@@ -118,14 +118,22 @@ export const CLOTHES = [
   c('carry', 'musette', 'Thrifted', 'Cotton musette', 'musette', 0xd8ccb0, { trim: 0x8a6a3f, price: 2 }),
   c('carry', 'neck-bandana', 'Thrifted', 'Bandana round the neck, blue', 'neckerchief', 0x2f5fb0, { price: 1 }),
   c('carry', 'daypack', 'JanSport', 'Daypack, maroon', 'daypack', 0x6b2a32, { trim: 0x2b2b2e, year: 1967, price: 6 }),
+
+  // ---- Iced out (Finn, 2026-12-19: "Bussdown grill and rollie hidden as well. socks blinding with diamonds") ----
+  // bling: 'gold' or 'ice' is the piece's main material, its trim the other (bling.js), and it glistens. Never on a rack
+  // or on another rider: one of each is hidden on every map (world.js), with the iced-out frame.
+  c('mouth', 'grill', 'Custom', 'Bust-down grill, gold and diamonds', 'grill', 0xd4af37, { bling: 'gold', trim: 0xeaf6ff, year: 2026, price: 60 }),
+  c('wrist', 'rolex', 'Rolex', 'Day-Date "President", bust down', 'watch', 0xd4af37, { bling: 'gold', trim: 0xeaf6ff, year: 1956, price: 80 }),
+  c('socks', 'diamond-socks', 'Custom', 'Crew socks, blinding with diamonds', 'crew', 0xeaf6ff, { bling: 'ice', trim: 0xd4af37, year: 2026, price: 50 }),
 ];
+export const BLING = CLOTHES.filter(c => c.bling).map(c => c.id);
 // Nothing in a slot: bare head, no glasses, bare hands. Tops, bottoms and shoes are never empty.
-export const NONE = { head: 'Bare head', eyes: 'No glasses', hands: 'Bare hands', wrist: 'Nothing', socks: 'No-show socks', carry: 'Nothing', cleats: 'No clipless shoes' };
+export const NONE = { head: 'Bare head', eyes: 'No glasses', mouth: 'Own teeth', hands: 'Bare hands', wrist: 'Nothing', socks: 'No-show socks', carry: 'Nothing', cleats: 'No clipless shoes' };
 export const CLOTH = Object.fromEntries(CLOTHES.map(p => [p.id, p]));
 export const inKit = slot => CLOTHES.filter(p => p.slot === slot);
 
 // What the rider starts in: the tee and shorts the rider has always worn (rust tee, now with jorts), Vans and a cycling cap.
-export const START = { head: 'cap-green', eyes: 'none', top: 'tee-rust', hands: 'none', wrist: 'none', bottoms: 'jorts-short', socks: 'tube-red',
+export const START = { head: 'cap-green', eyes: 'none', mouth: 'none', top: 'tee-rust', hands: 'none', wrist: 'none', bottoms: 'jorts-short', socks: 'tube-red',
   shoes: 'vans-old-skool', cleats: 'none', carry: 'none' };
 
 // ---- The rider ----
@@ -186,7 +194,8 @@ export function someone(n) {
   const pick = list => list[Math.floor(roll() * list.length)];
   const kit = {};
   for (const slot in KIT) {
-    const list = inKit(slot).map(p => p.id);
+    if (slot === 'mouth') { kit[slot] = 'none'; continue; }    // no rolls, so everyone looks as they did before the grill came
+    const list = inKit(slot).filter(p => !p.bling).map(p => p.id);
     kit[slot] = slot in NONE && roll() < (slot === 'head' ? 0.25 : slot === 'cleats' ? 0.6 : 0.55) ? 'none' : pick(list);
   }
   return { kit, look: { skin: Math.floor(roll() * SKIN.length), hair: pick(Object.keys(HAIR)), hairColor: pick(Object.keys(HAIR_COLOR).slice(0, 9)),

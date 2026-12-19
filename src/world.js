@@ -856,10 +856,10 @@ export const SUMMITS = [];
     for (let r = 0; r <= 4; r++) for (let a = 0; a < 8; a++) {
       const sx = x + r * Math.cos(a * 0.785), sz = z + r * Math.sin(a * 0.785);
       if (!dry(sx, sz) || blocked(sx, sz) || STASHES.some(t => Math.hypot(t.x - sx, t.z - sz) < gap)) continue;
-      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !part.base && !part.winter && !taken.has(part.id)));
+      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !part.base && !part.winter && !part.bling && !taken.has(part.id)));
       if (n % 5 === 4 || !slot) STASHES.push({ x: sx, z: sz, kits: 2, spot });
       else {
-        const part = PARTS[slot].find(q => q.id !== 'none' && !q.base && !q.winter && !taken.has(q.id));   // a part, then one of its colours
+        const part = PARTS[slot].find(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !taken.has(q.id));   // a part, then one of its colours
         taken.add(part.id);
         STASHES.push({ x: sx, z: sz, slot, id: colourway(slot, part.id, n * 7), condition: 0.45 + (n * 37 % 50) / 100, spot });
       }
@@ -895,9 +895,10 @@ export const SUMMITS = [];
 // set or a piece of gear is rare; the rest is common (rarity() below). Each tier has its own marker colour.
 export const GRAILS = ['fat-chance-yo-eddy-91', 'ritchey-p23-91', 'yeti-fro-91', 'bridgestone-xo1-92', 'bridgestone-mb0-91', 'breezer-series-1-77',
   'salsa-ala-carte-91', 'merlin-mountain-90', 'ibis-mojo-93', 'bontrager-privateer-93', 'cannondale-beast-of-the-east-91', 'klein-attitude-91'];
-export const rarity = s => s.kits ? 'kit' : s.cloth ? 'common' : GRAILS.includes(s.id) ? 'legendary' : s.gear || ['frame', 'hubs', 'rims'].includes(s.slot) ? 'rare' : 'common';
+export const rarity = s => s.bling ? 'iced' : s.kits ? 'kit' : s.cloth ? 'common' : GRAILS.includes(s.id) ? 'legendary' : s.gear || ['frame', 'hubs', 'rims'].includes(s.slot) ? 'rare' : 'common';
 export const RARITY = { common: { name: 'Common', color: 0xffd23a, caps: 0 }, rare: { name: 'Rare', color: 0x3fa9ff, caps: 2 },
-  legendary: { name: 'Legendary', color: 0xc45cff, caps: 10 }, kit: { name: 'Kits', color: 0xff5a4a, caps: 0 } };
+  legendary: { name: 'Legendary', color: 0xc45cff, caps: 10 }, kit: { name: 'Kits', color: 0xff5a4a, caps: 0 },
+  iced: { name: 'Iced out', color: 0xeafcff, caps: 15 } };   // the four iced-out pieces, at the end of this file
 const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sling', 'scout']];
 {
   let seed2 = 2600 + Object.keys(MAPS).indexOf(MAP_ID) * 101;
@@ -910,7 +911,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   const first = STASHES.length, mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const taken = new Set([...STASHES.map(s => baseOf(s.slot, s.id)), ...Object.values(STOCK)]);
   // Each map starts the frame list at a different place, so the three maps hide different frames.
-  const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id) && !f.winter), grails = GRAILS.filter(id => !taken.has(id));
+  const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id) && !f.winter && !f.bling), grails = GRAILS.filter(id => !taken.has(id));
   const frameAt = k => frames[(k + mapNo * 19) % frames.length];
   let nextFrame = 0;
   const frame = () => { for (let k = 0; k < frames.length; k++) { const f = frameAt(nextFrame++); if (!taken.has(f.id)) return f.id; } return null; };
@@ -918,7 +919,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   let nextSlot = mapNo * 5;
   const part = () => {
     for (let k = 0; k < slots.length; k++) {
-      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.base && !q.winter && !taken.has(q.id));
+      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !taken.has(q.id));
       if (list.length) return [slot, colourway(slot, list[(mapNo * 3 + nextSlot) % list.length].id, nextSlot * 5 + mapNo)];
     }
     return null;
@@ -1083,7 +1084,7 @@ export const PLATES = [];
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  const lost = CLOTHES.filter(c => !Object.values(START_KIT).includes(c.id)), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  const lost = CLOTHES.filter(c => !c.bling && !Object.values(START_KIT).includes(c.id)), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
   for (let k = 0; k < 8; k++) {
     for (let tries = 0; tries < 300; tries++) {
@@ -1526,4 +1527,65 @@ export function puddleAt(x, z) {
       break;
     }
   }
+}
+
+// ---- Iced out (Finn, 2026-12-19: "hide some options on the map in like rare locations, make them rare challenge items where
+// the bike is just like straight diamonds and gold ... Bussdown grill and rollie hidden as well. socks blinding with
+// diamonds"): on every map the four pieces, each in the rarest place of its kind: the Rolex on the highest summit, the grill
+// as deep in the woods as the map goes, the socks on the farthest bank of water from town, the iced-out frame past the end of
+// the trail that ends farthest from town. Found by searching the land, no dice; appended after every other stash, so nothing
+// before them moves. Stash maps don't show them (workshop.js) and the minimap only within ICED_SEEN. ----
+export const ICED = [['frame', 'iced-out-bust-down'], ['cloth', 'rolex'], ['cloth', 'grill'], ['cloth', 'diamond-socks']];
+export const ICED_SEEN = 50;
+{
+  const spaced = (x, z, gap = 25) => STASHES.every(t => Math.hypot(t.x - x, t.z - z) > (t.bling ? 120 : gap));
+  const open = (x, z, gap) => dry(x, z) && !blocked(x, z) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && spaced(x, z, gap);
+  const home = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z);
+  const put = (what, x, z, spot) => {
+    const [kind, id] = what;
+    STASHES.push(kind === 'cloth' ? { x, z, cloth: id, bling: true, spot } : { x, z, slot: kind, id, condition: 1, bling: true, spot });
+  };
+  const ring = (cx, cz, from, to, gap) => {       // the first open spot on rings round a point
+    for (let r = from; r <= to; r += 2) for (let a = 0; a < 16; a++) {
+      const x = cx + r * Math.cos(a * 0.3927 + r), z = cz + r * Math.sin(a * 0.3927 + r);
+      if (open(x, z, gap)) return [x, z];
+    }
+    return null;
+  };
+  const grid = (step, score) => {                 // every open spot on a grid with a score above zero, best first
+    const out = [];
+    for (let z = -HALF + 40; z < HALF - 40; z += step) for (let x = -HALF + 40; x < HALF - 40; x += step) {
+      const v = score(x, z);
+      if (v > 0) out.push([v, x, z]);
+    }
+    return out.sort((a, b) => b[0] - a[0]);
+  };
+  const first = (list, gap) => { for (const [, x, z] of list) if (open(x, z, gap)) return [x, z]; return null; };
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
+
+  // The frame: past the end of the dead-end trail farthest from town, round a bend of the woods.
+  const ends = [];
+  for (const p of trails) for (const end of [0, p.pts.length - 2]) {
+    const x = p.pts[end], z = p.pts[end + 1], back = end ? end - 2 : 2, dx = x - p.pts[back], dz = z - p.pts[back + 1], len = Math.hypot(dx, dz) || 1;
+    if (PATHS.every(q => q === p || q.pts.every((v, i) => i % 2 || Math.hypot(v - x, q.pts[i + 1] - z) > 15))) ends.push([home(x, z), x + dx / len * 14, z + dz / len * 14]);
+  }
+  ends.sort((a, b) => b[0] - a[0]);
+  let at = null;
+  for (const [, x, z] of ends) if ((at = ring(x, z, 0, 12, 20))) break;
+  // A map with no dead ends: the trail corner farthest from town, 15 m into the trees.
+  at ??= first(trails.flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [home(x, p.pts[2 * i + 1]), x + 15, p.pts[2 * i + 1]])).sort((a, b) => b[0] - a[0]), 20);
+  if (at) put(ICED[0], ...at, 'past the farthest trail end');
+
+  // The Rolex: on the highest summit, a few metres off the top (another stash sits on it).
+  const top = SUMMITS[0];
+  if (top && (at = ring(top.x, top.z, 4, 20, 3))) put(ICED[1], ...at, 'on the highest summit');
+
+  // The grill: in the deepest woods, as far from any path as the map goes (but no more than 110 m; it has to be found).
+  at = first(grid(10, (x, z) => { const d = woodsAt(x, z) ? nearestPath(x, z)[0] : 0; return d <= 110 ? d + home(x, z) / 1e4 : 0; }), 30);
+  if (at) put(ICED[2], ...at, 'in the deepest woods');
+
+  // The socks: on the bank of water farthest from town.
+  const bank = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(x + 5 * Math.cos(a * 0.785), z + 5 * Math.sin(a * 0.785)) === 'water');
+  at = first(grid(6, (x, z) => dry(x, z) && bank(x, z) ? home(x, z) : 0), 30);
+  if (at) put(ICED[3], ...at, 'on the farthest bank');
 }
