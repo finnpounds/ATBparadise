@@ -1036,12 +1036,17 @@ export function saddle(part, M) {
 // Both have a quick-release lever on the left.
 // The seatpost's head, in the saddle's frame (rails at y -0.038): after the Deore XT SP-M730 and its kin,
 // the post flares into a laid-back forged head, a cradle under the rails, a plate over them, and one
-// bolt up through the cradle from underneath. `dir` is the post's axis, pointing up.
-export function seatpostHead(M, dir = UP) {
-  const g = new THREE.Group(), alloy = M(SILVER), steel = M(STEEL);
+// bolt up through the cradle from underneath. `dir` is the post's axis, pointing up; `tilt` (radians,
+// positive nose up) turns the cradle, plate and bolt with the saddle about the rails' clamp.
+export function seatpostHead(M, dir = UP, tilt = 0) {
+  const root = new THREE.Group(), alloy = M(SILVER), steel = M(STEEL);
+  const pivot = new THREE.Group(), clampAt = v(0, -0.038, -0.006);
+  pivot.position.copy(clampAt); pivot.rotation.x = -tilt; root.add(pivot);
+  const g = new THREE.Group(); g.position.copy(clampAt).negate(); pivot.add(g);
+  const neck = root;
   const base = v(0, -0.062, 0), neckTop = v(0, -0.041, -0.007);
-  rod(g, alloy, 0.0136, base.clone().addScaledVector(dir, -0.004), base, 16);
-  rod(g, alloy, 0.0136, base, neckTop, 16, 0.0175);                                   // the head flares out of the post
+  rod(neck, alloy, 0.0136, base.clone().addScaledVector(dir, -0.004), base, 16);
+  rod(neck, alloy, 0.0136, base, neckTop, 16, 0.0175);                                // the head flares out of the post
   const cr = new THREE.Shape();                                                         // the cradle, seen from the side
   cr.moveTo(-0.034, -0.0045); cr.quadraticCurveTo(-0.03, -0.01, -0.016, -0.011); cr.lineTo(0.014, -0.011);
   cr.quadraticCurveTo(0.024, -0.009, 0.026, -0.0045); cr.closePath();
@@ -1053,7 +1058,7 @@ export function seatpostHead(M, dir = UP) {
   for (const x of [-1, 1]) box(g, alloy, [0.008, 0.007, 0.034], [x * 0.0255, -0.037, -0.006]);   // the plate's lips round the rails
   rod(g, steel, 0.0026, v(0, -0.0525, 0.017), v(0, -0.04, 0.017), 8);                // the clamp bolt, up from under the cradle's nose
   rod(g, steel, 0.0048, v(0, -0.0545, 0.017), v(0, -0.0505, 0.017), 6);               // its hex head
-  return bake(g);
+  return bake(root);
 }
 
 export function hub(part, M, { rear = false, flangeX = 0.026, holes = part.holes?.[part.holes.length - 1] ?? 28 } = {}) {

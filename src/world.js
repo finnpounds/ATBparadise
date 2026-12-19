@@ -149,7 +149,7 @@ const ROCK = NAMES.indexOf('rock');
 const dry = (x, z) => inside(x, z) && (grid[cell(x, z)] === 0 || grid[cell(x, z)] === ROCK);   // plain ground or bare rock: not water, not a path
 
 // The nearest path to a point: [distance, path, index of its nearest corner].
-function nearestPath(x, z, only = () => true) {
+export function nearestPath(x, z, only = () => true) {
   let best = [Infinity, null, 0];
   for (const p of PATHS) if (only(p)) {
     for (let i = 0; i < p.pts.length; i += 2) {
@@ -262,6 +262,7 @@ export const SPAWN = PLACES.spawn;
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
+export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z] }, ridden from the bottom
 export const REACH = 16;                                // metres from a workshop at which it can be used
 
@@ -1045,5 +1046,103 @@ export const LITTER = [];
     const x = p.pts[i] + dz / len * off * side, z = p.pts[i + 1] - dx / len * off * side;
     if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || LITTER.some(l => Math.hypot(l.x - x, l.z - z) < 40)) continue;
     LITTER.push({ x, z, kind: kinds[Math.floor(dice() * kinds.length)], yaw: dice() * 6.283 });
+  }
+}
+
+// ---- Plants (2026-12-18, Finn: "research local shrubs and plants and add more detail to the landscape") ----
+// What grows under and between the trees, after the Fells' own surveys (DCR's Middlesex Fells Resource
+// Management Plan; the mixed-oak forest community description): lowbush blueberry and huckleberry mats with
+// mountain laurel thickets under the oaks, witch hazel in the understory, Pennsylvania sedge on the floor,
+// hay-scented and cinnamon ferns in the damp hollows, highbush blueberry and sweet pepperbush shrub swamp round
+// the ponds, cattails and reeds at the edge, scrub oak on the rocky tops, goldenrod and little bluestem in the
+// meadows. Looks only: nothing here blocks the bike. Appended last, with their own dice, so nothing moves.
+// [x, z, size, kind]; kind indexes PLANT_KINDS.
+export const PLANT_KINDS = ['fern', 'blueberry', 'laurel', 'witchhazel', 'swampshrub', 'cattail', 'sedge', 'goldenrod', 'scruboak'];
+export const PLANTS = [];
+{
+  let seed5 = 6100 + Object.keys(MAPS).indexOf(MAP_ID) * 53;
+  const dice = () => {
+    let t = seed5 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  // Smooth patchiness (value noise, about `scale` metres across), so plants grow in thickets and glades.
+  const hash = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x, z, scale, k) => {
+    const fx = x / scale, fz = z / scale, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+    const su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+    return (hash(i, j, k) * (1 - su) + hash(i + 1, j, k) * su) * (1 - sv) + (hash(i, j + 1, k) * (1 - su) + hash(i + 1, j + 1, k) * su) * sv;
+  };
+  const isWater = (x, z) => inside(x, z) && grid[cell(x, z)] >= WATER0;
+  const boxes = WATERS.map(w => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (let i = 0; i < w.p.length; i += 2) { a = Math.min(a, w.p[i]); b = Math.max(b, w.p[i]); c = Math.min(c, w.p[i + 1]); d = Math.max(d, w.p[i + 1]); } return [a - 10, b + 10, c - 10, d + 10]; });
+  const waterNear = (x, z, r) => {
+    if (!boxes.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)) return false;
+    for (let a = 0; a < 8; a++) if (isWater(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)) return true;
+    return false;
+  };
+  // How high a spot is for its map, 0 the lowest ground and 1 the top, from a coarse look over the square.
+  let lo = Infinity, hi = -Infinity;
+  for (let z = -HALF + 20; z < HALF; z += 40) for (let x = -HALF + 20; x < HALF; x += 40) { const h = height(x, z, false); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  const MUD = NAMES.indexOf('mud'), ROCKY = NAMES.indexOf('rock');
+  const add = (x0, z0, size, kind) => {
+    const x = Math.round(x0 * 100) / 100, z = Math.round(z0 * 100) / 100, g = grid[cell(x, z)];
+    if ((g === 0 || g === MUD || g === ROCKY) && !BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 3 && Math.abs(z - b.z) < b.d / 2 + 3)) PLANTS.push([x, z, Math.round(size * 100) / 100, kind]);
+  };
+  const [FERN, BERRY, LAUREL, HAZEL, SWAMP, CATTAIL, SEDGE, GOLDEN, SCRUB] = PLANT_KINDS.keys();
+  // One try at growing something at (x, z): what grows depends on the ground, the water near, the height
+  // and patch noise; often nothing does.
+  const grow = (x, z) => {
+    const c = cell(x, z), g = grid[c], clear = keepClear[c], r = dice();
+    if (!inside(x, z) || g >= WATER0 || (g !== 0 && g !== MUD && g !== ROCKY)) return;   // not in water, not on a path
+    if (g === MUD) { if (clear === 3 && r < 0.5) add(x, z, 0.8 + dice() * 0.6, CATTAIL); return; }   // marsh
+    const shore = waterNear(x, z, 2.5), damp = shore || waterNear(x, z, 9);
+    if (shore) { if (r < 0.45) add(x, z, 0.8 + dice() * 0.7, CATTAIL); return; }
+    if (damp && r < 0.35) { add(x, z, 0.7 + dice() * 0.7, dice() < 0.6 ? SWAMP : FERN); return; }
+    const e = (height(x, z, false) - lo) / (hi - lo || 1);
+    if (g === ROCKY) { if (r < 0.04) add(x, z, 0.5 + dice() * 0.5, dice() < 0.6 ? BERRY : SCRUB); return; }   // cracks in the slickrock
+    if (clear === 3) {                                       // meadow or park, in drifts
+      if (r < 0.06 + 0.25 * noise(x, z, 30, 7)) add(x, z, 0.6 + dice() * 0.7, dice() < 0.55 ? GOLDEN : SEDGE);
+      return;
+    }
+    if (clear === 2) { if (r < 0.12) add(x, z, 0.6 + dice() * 0.6, [BERRY, SEDGE, GOLDEN, HAZEL][Math.floor(dice() * 4)]); return; }
+    // The woods and the trail edges. Each kind grows where its patch noise is high and the ground suits it.
+    const edge = clear === 1, roll = r;
+    const fern = noise(x, z, 45, 1) * (1.3 - e), laurel = noise(x, z, 60, 2) * (0.5 + e), berry = noise(x, z, 35, 3) * (0.4 + e);
+    if (e > 0.7 && noise(x, z, 50, 4) > 0.55 && roll < 0.3) add(x, z, 0.6 + dice() * 0.6, SCRUB);         // rocky tops
+    else if (laurel > 0.7 && roll < (edge ? 0.2 : 0.45)) add(x, z, 0.7 + dice() * 0.7, LAUREL);
+    else if (fern > 0.55 && roll < 0.6) add(x, z, 0.6 + dice() * 0.8, FERN);
+    else if (berry > 0.5 && roll < 0.55) add(x, z, 0.6 + dice() * 0.7, BERRY);
+    else if (roll < (edge ? 0.4 : 0.16)) add(x, z, 0.5 + dice() * 0.6, SEDGE);
+    else if (!edge && roll < 0.2) add(x, z, 0.7 + dice() * 0.6, HAZEL);
+  };
+  for (let i = 0; i < 300000; i++) grow((dice() * 2 - 1) * HALF, (dice() * 2 - 1) * HALF);
+  // Thicker along the trails, where the rider sees them: a try every 1.5 m on each side, up to 4 m out.
+  for (const p of PATHS) {
+    const q = p.pts;
+    for (let i = 0; i < q.length - 2; i += 2) {
+      const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], len = Math.hypot(dx, dz) || 1;
+      for (let d = dice() * 1.5; d < len; d += 1.5) {
+        const side = dice() < 0.5 ? 1 : -1, out = side * (p.half + 0.3 + dice() * 3.7);
+        grow(q[i] + dx * d / len - dz / len * out, q[i + 1] + dz * d / len + dx / len * out);
+      }
+    }
+  }
+  // Round every pond: a fringe of cattails and reed at the water's edge, shrub swamp a few metres back.
+  for (const w of WATERS) {
+    const p = w.p, n = p.length;
+    for (let i = 0; i < n; i += 2) {
+      const x1 = p[i], z1 = p[i + 1], x2 = p[(i + 2) % n], z2 = p[(i + 3) % n], len = Math.hypot(x2 - x1, z2 - z1);
+      for (let d = dice() * 2; d < len; d += 1.2 + dice() * 2) {
+        const t = d / len, bx = x1 + (x2 - x1) * t, bz = z1 + (z2 - z1) * t, nx = -(z2 - z1) / len, nz = (x2 - x1) / len;
+        for (const side of [1, -1]) {                       // the shoreline's dry side, whichever way round it was drawn
+          const out = side * (0.6 + dice() * 1.6), x = bx + nx * out, z = bz + nz * out;
+          if (!dry(x, z)) continue;
+          if (dice() < 0.55) add(x, z, 0.8 + dice() * 0.7, CATTAIL);
+          const back = side * (3 + dice() * 5), sx = bx + nx * back, sz = bz + nz * back;
+          if (dice() < 0.22 && dry(sx, sz)) add(sx, sz, 0.7 + dice() * 0.7, dice() < 0.7 ? SWAMP : FERN);
+        }
+      }
+    }
   }
 }
