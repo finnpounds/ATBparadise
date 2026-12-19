@@ -2,7 +2,7 @@
 // each workshop, and the repair stand beside them. All low-poly, built from a few primitives.
 // Every group's origin is on the ground; +z is its front.
 import * as THREE from 'three';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b;
 const mats = {};
@@ -51,6 +51,14 @@ export function partModel(slot, part) {
     else onBar(() => lever(part, mat), 0.03);
   } else if (slot === 'brakes') g.add(brakeSet(part, mat));
   else if (slot === 'saddle') g.add(saddle(part, mat));
+  else if (slot === 'tyres') {          // the tyre on a bare rim, turned a little to show the tread and the drive-side wall
+    const t = tyre(part, mat), R = 0.335, w = (Object.values(part.fit ?? {})[0]?.[1] ?? 50) / 2000;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R - 2 * w + 0.004, 0.007, 8, 64), mat(SILVER));
+    rim.rotation.y = Math.PI / 2; t.add(rim);
+    t.rotation.set(-Math.PI / 2, 0.55, 0, 'YXZ');   // spun so the maker's name is at the top
+    g.add(t);
+    g.userData.thumb = { at: [0, R + 0.01, 0], from: [-0.3, 0.24, 0.15] };   // the tile is a close look at the top: tread and name
+  }
   else if (slot === 'hubs') g.add(hub(part, mat, { rear: true }));
   else if (slot === 'light') {
     g.add(lamp(part, mat));
@@ -178,6 +186,17 @@ const MAKE = {
   }),
   // A basket or a rack: an open wire box.
   cargo(g, part) {
+    if (['seatpack', 'barroll', 'framebag', 'bikepacking', 'saddlebag'].includes(part.type)) {   // soft bags, lying in a heap
+      const c = part.color ?? 0x2b2d2f, kinds = part.type === 'bikepacking' ? ['seatpack', 'barroll', 'framebag'] : [part.type];
+      kinds.forEach((k, i) => {
+        const at = [(i - (kinds.length - 1) / 2) * 0.2, 0, i % 2 ? 0.1 : -0.05];
+        if (k === 'seatpack') add(g, new THREE.CylinderGeometry(0.05, 0.075, 0.38, 10), c, [at[0], 0.075, at[2]], [Math.PI / 2, 0.3, 0]);
+        if (k === 'barroll') add(g, new THREE.CylinderGeometry(0.07, 0.07, 0.34, 10), c, [at[0], 0.07, at[2]], [0, 0, Math.PI / 2]);
+        if (k === 'framebag') add(g, new THREE.BoxGeometry(0.4, 0.05, 0.22), c, [at[0], 0.03, at[2]], [0, 0.4, 0]);
+        if (k === 'saddlebag') { add(g, new THREE.BoxGeometry(0.3, 0.18, 0.17), c, [0, 0.09, 0]); add(g, new THREE.BoxGeometry(0.31, 0.02, 0.18), 0x1f2a1c, [0, 0.185, 0]); }
+      });
+      return;
+    }
     const w = 0.36, h = part.type === 'rack' ? 0.03 : 0.22, d = 0.26, c = part.color ?? 0x55585c;
     for (const y of [0.02, h]) for (const s of [-1, 1]) {
       tube(g, v(-w / 2, y, s * d / 2), v(w / 2, y, s * d / 2), 0.008, c);

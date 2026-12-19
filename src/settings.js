@@ -2,7 +2,7 @@
 // Keyboard and controller both work all the time; there is nothing to switch between.
 import { state, save, freeze } from './game.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
-import { MAPS, MAP_ID, chooseMap } from './maps.js';
+import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range, the kendama bench or stopped with a stove: a start card (Space or 1 · 2 · Esc); in a race: give it up'],
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop). Steer in the air alone to whip it sideways; let go to land straight'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
@@ -36,6 +36,8 @@ export function createSettings({ bike, sound, actions }) {
       <small>See the trail from the rider's eyes, and play disc golf, mini golf and the rest from them too. Off, the camera rides behind.</small></label>
     <label><input type="checkbox" data-opt="ragdoll"> Ragdoll crashes
       <small>Hit a tree, a rock or a wall hard, go over the bars or wash out, and the rider is thrown off and tumbles. Space or Circle gets up.</small></label>
+    <label><input type="checkbox" data-opt="breakdowns"> Breakdowns
+      <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
     <label><input type="checkbox" data-opt="free"> Free build
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
     <label><input type="checkbox" data-opt="daynight"> Day and night
@@ -62,6 +64,7 @@ export function createSettings({ bike, sound, actions }) {
     opt('rumble').checked = state.settings.rumble;
     opt('firstPerson').checked = !!state.settings.firstPerson;
     opt('ragdoll').checked = !!state.settings.ragdoll;
+    opt('breakdowns').checked = state.settings.breakdowns !== false;
     opt('free').checked = !!state.free;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
@@ -79,7 +82,7 @@ export function createSettings({ bike, sound, actions }) {
   };
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
-    if (name === 'map') chooseMap(e.target.value);
+    if (name === 'map') { save(); chooseMap(e.target.value); }
     else if (name === 'view') set('view', e.target.value);
     else if (name) set(name, name === 'volume' ? Number(e.target.value) : e.target.checked);
   });
@@ -96,7 +99,7 @@ export function createSettings({ bike, sound, actions }) {
       if (n.up || n.down) { focus = (focus + (n.down ? 1 : -1) + rows.length) % rows.length; show(); }
       if (n.circle) return api.close();
       if (n.cross && row.dataset.do) return act(row.dataset.do);
-      if (n.cross && name === 'map') { const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
+      if (n.cross && name === 'map') { save(); const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
         const ids = Object.keys(VIEWS), at = ids.indexOf(state.settings.view ?? 'normal');
         set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
@@ -110,7 +113,7 @@ export function createSettings({ bike, sound, actions }) {
   const note = el.querySelector('.saves'), picker = el.querySelector('input[type=file]');
   const exportFile = () => {
     save();
-    const blob = new Blob([JSON.stringify(exportSaves(localStorage, location.search), null, 1)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(exportSaves(localStorage, SAVE_TAG), null, 1)], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `altbike-save-${new Date().toISOString().slice(0, 10)}.json` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -125,7 +128,7 @@ export function createSettings({ bike, sound, actions }) {
       const read = readSaveFile(await file.text());
       if (!confirm(`Load this save? It replaces your progress here on:\n\n${read.summary.join('\n')}${read.rigs ? '\n\nand your saved rigs' : ''}.\n\nMaps not in the file keep their progress. Export first if you want to keep what you have.`)) return;
       freeze();
-      importSaves(localStorage, read, location.search);
+      importSaves(localStorage, read, SAVE_TAG);
       location.reload();
     } catch (e) { note.textContent = e.message; }
   });

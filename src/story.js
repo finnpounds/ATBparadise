@@ -104,6 +104,7 @@ export const CHALLENGES = [
   { id: 'stashes', name: 'Twenty-five stashes', pay: 8, test: s => s.found.length >= Math.min(25, STASHES.length) },
   { id: 'plates', name: 'Five race plates', pay: 5, test: s => s.plates.length >= Math.min(5, PLATES.length) },
   { id: 'parcels', name: 'Ten parcels delivered', pay: 8, test: s => s.jobsDone.length >= 10 },
+  { id: 'helped', name: 'Help three riders broken down by the trail', pay: 6, test: s => (s.helped || 0) >= 3 },
   { id: 'book', name: 'Five kinds of bike in the build book', pay: 8, test: s => s.book.length >= 5 },
   { id: 'garage', name: 'Three bikes in the garage', pay: 5, test: s => (s.garage?.length ?? 0) >= 3 },
   { id: 'sold', name: 'Three bikes sold', pay: 10, test: s => Object.keys(s.sold ?? {}).length >= 3 },
