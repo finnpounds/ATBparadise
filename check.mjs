@@ -2,6 +2,8 @@
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL } from './src/physics.js';
 import { MAPS, MAP_ID } from './src/maps.js';
+import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
+import { stepWeather, forecast } from './src/weather.js';
 
 const { SURFACES, PATHS, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, roller, treeRadius } = world;
 const DT = 1 / 60;
@@ -1347,6 +1349,88 @@ console.log('\nHandling:');
   const wetGrip = (wet, knob) => { const w = flat('dirt'), b = createBike(0, 0, 0, w, { ...createBike(0, 0, 0, w).tune, knob }); b.wet = wet; b.vz = 25 / 3.6; let most = 0, h = Math.atan2(b.vx, b.vz); run(b, { pedal: 0, brake: 0, steer: 1 }, 1, w, () => { const d = Math.atan2(b.vx, b.vz); most = Math.max(most, Math.hypot(b.vx, b.vz) * Math.abs(d - h) / DT); h = d; }); return most / 9.8; };   // how hard the path actually bends
   console.log(`  wet dirt, full steer at 25 km/h: corners at up to ${wetGrip(0, 0.8).toFixed(2)} g dry, ${wetGrip(1, 0.95).toFixed(2)} g soaked on knobbies, ${wetGrip(1, 0.1).toFixed(2)} g soaked on slicks`);
   expect(wetGrip(1, 0.1) < wetGrip(1, 0.95) && wetGrip(1, 0.95) < wetGrip(0, 0.8) - 0.1, 'wet trails should cost grip, slicks most');
+}
+
+console.log('\nWind (wind.js; the game sets b.wind where the bike is):');
+{
+  const cruise = wind => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.wind = wind; run(b, { pedal: 1, brake: 0, steer: 0 }, 40, w); return kmh(b); };
+  const still = cruise(null), head = cruise([0, -5]), tail = cruise([0, 5]), cross = cruise([5, 0]);
+  console.log(`  flat out on flat dirt: still air ${still.toFixed(1)} km/h; into a 5 m/s headwind ${head.toFixed(1)}, with it behind ${tail.toFixed(1)}, across ${cross.toFixed(1)}`);
+  expect(head < still - 4 && tail > still + 3 && cross < still && cross > head, 'a headwind should slow the bike, a tailwind speed it up, a crosswind cost a little');
+  const coast = wind => { const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 5; b.wind = wind; run(b, { pedal: 0, brake: 0, steer: 0 }, 60, w); return b.z; };
+  const coastStill = coast(null), coastTail = coast([0, 8]);
+  const parked = (() => { const w = flat('road'), b = createBike(0, 0, 0, w); b.wind = [0, 8]; run(b, { pedal: 0, brake: 0, steer: 0 }, 10, w); return b.z; })();
+  console.log(`  coasting on pavement from 18 km/h: ${coastStill.toFixed(0)} m in still air, ${coastTail.toFixed(0)} m with an 8 m/s wind behind; standing still in it the bike moves ${parked.toFixed(2)} m`);
+  expect(coastTail > coastStill * 1.3 && parked === 0, 'a tailwind should carry a rolling bike further, but not blow away a stopped one');
+  // In the air: a crosswind drifts a jump a little.
+  const drift = (() => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.vz = 8; b.y = 2; b.vy = 2; b.grounded = false; b.wind = [8, 0];
+    while (!b.grounded || b.y > 0.5) { stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w); if (b.grounded) break; } return b.x; })();
+  console.log(`  a 1 s jump at 29 km/h in an 8 m/s crosswind lands ${(drift * 100).toFixed(0)} cm downwind`);
+  expect(drift > 0.03 && drift < 0.5, 'a crosswind should drift a jump a little, not blow it off line');
+  // The breeze over the map: mostly light, sheltered in the woods, stronger on high ground.
+  const W = freshWind(); W.next = 0;
+  let most = 0, sum = 0, n = 0;
+  for (let t = 0; t < 4 * 3600; t += 1) { stepWind(W, 1, false); most = Math.max(most, W.speed); sum += W.speed; n++; }
+  let woodsE = 0, woodsN = 0, openE = 0, openN = 0;
+  for (let i = 0; i < 4000; i++) {
+    const x = (Math.sin(i * 12.9898) * 0.5) * 2 * world.HALF * 0.9, z = (Math.sin(i * 78.233) * 0.5) * 2 * world.HALF * 0.9, e = exposure(world, x, z);
+    if (world.woodsAt(x, z)) { woodsE += e; woodsN++; } else if (world.openAt(x, z)) { openE += e; openN++; }
+  }
+  let lo = Infinity, hi = 0;
+  for (let t = 0; t < 600; t += 0.5) { W.t = t; const g = Math.hypot(...windAt(W, 0, 0, 1)) / W.speed; lo = Math.min(lo, g); hi = Math.max(hi, g); }
+  console.log(`  four hours of breeze over open ground: averages ${(sum / n).toFixed(1)} m/s, strongest ${most.toFixed(1)}; gusts run ${lo.toFixed(2)}-${hi.toFixed(2)} times the mean. Share of it reaching the woods ${(woodsE / woodsN).toFixed(2)}, open ground ${(openE / openN).toFixed(2)}`);
+  expect(sum / n > 1 && sum / n < 4.5 && most < 8 && woodsE / woodsN < 0.6 * openE / openN && lo > 0.5 && hi < 1.6, 'the wind should be mostly light, gusty, and sheltered in the woods');
+}
+
+console.log('\nRain (weather.js): spells of three kinds, planned ahead so the workshops can forecast them:');
+{
+  let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const W = { wet: 0, raining: false, next: 480 }, spells = { passing: [], shower: [], steady: [] }, gaps = [];
+  let wetTime = 0, total = 10 * 3600, since = 0, told = null, right = 0, checked = 0, kind = null;
+  for (let t = 0; t < total; t += 1) {
+    if (!told) { const f = forecast(W); told = { at: t + W.next, line: f[1] }; }
+    const turned = stepWeather(W, 1, { r });
+    since += 1; if (W.raining) wetTime += 1;
+    if (turned) {
+      checked++; if (Math.abs(t + 1 - told.at) <= 1) right++;
+      if (turned === 'start') { gaps.push(since); kind = W.kind; } else spells[kind].push(since);
+      since = 0; told = null;
+    }
+  }
+  const n = k => spells[k].length, span = a => a.length ? `${Math.round(Math.min(...a))}-${Math.round(Math.max(...a))} s` : 'none';
+  console.log(`  ten hours: ${n('passing')} passing showers (${span(spells.passing)}), ${n('shower')} showers (${span(spells.shower)}), ${n('steady')} spells of steady rain (${span(spells.steady)}); dry spells ${span(gaps)}; raining ${(100 * wetTime / total).toFixed(0)}% of the time. The forecast named the next change to the second ${right} times of ${checked}.`);
+  console.log(`  a forecast: ${forecast({ wet: 0.3, raining: false, next: 400, plan: [{ rain: true, kind: 'passing', len: 60 }, { rain: false, len: 700 }, { rain: true, kind: 'steady', len: 500 }] }, { speed: 4, goal: 6, from: Math.PI * 1.5 }, fromWord).join(' ')}`);
+  expect(n('passing') >= 3 && n('shower') >= 3 && n('steady') >= 1 && wetTime / total > 0.08 && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
+}
+
+console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed while walking):');
+{
+  const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => z * slope });   // forward (+z) is uphill
+  const pace = (w, carry, t = 6) => {
+    const b = createBike(0, 0, 0, w);
+    run(b, { pedal: 0, brake: 0, steer: 0, walk: 1, stand: carry ? 1 : 0 }, DT, w);
+    run(b, { pedal: 0, brake: 0, steer: 0, walk: 1 }, t, w);
+    return { v: b.z / t, carry: b.carry };
+  };
+  const rows = [0, 0.1, 0.25, 0.4].map(g => [g, pace(slopeW(g), false), pace(slopeW(g), true)]);
+  console.log('  ' + rows.map(([g, p, c]) => `${(g * 100).toFixed(0)}% up: pushed ${p.v.toFixed(2)} m/s, carried ${c.v.toFixed(2)}`).join('; '));
+  const mudP = pace(flat('mud'), false), mudC = pace(flat('mud'), true), wetP = pace(flat('water'), false), wetC = pace(flat('water'), true);
+  console.log(`  in mud: pushed ${mudP.v.toFixed(2)} m/s, carried ${mudC.v.toFixed(2)}; wading: pushed ${wetP.v.toFixed(2)}, carried ${wetC.v.toFixed(2)}`);
+  expect(rows[0][2].carry && !rows[0][1].carry && rows[0][1].v > rows[0][2].v && rows[2][2].v > rows[2][1].v && rows[3][2].v > rows[3][1].v && mudC.v > mudP.v && wetC.v > wetP.v,
+    'pushing should be quicker on the flat, carrying quicker up steep banks and through mud and water');
+  // A waist-high boulder on the way: pushing stops at it, the bike on the shoulder steps over.
+  const boulder = { ...flat('dirt'), blocked: (x, z, up = 0) => { const d = Math.hypot(x, z - 3); return d < 0.9 + 0.55 && d > 0 && 0.95 > up ? [x / d, (z - 3) / d, 0.9 + 0.55 - d] : null; } };
+  const past = pace(boulder, false), over = pace(boulder, true);
+  console.log(`  a 0.95 m boulder on the way: walking for 6 s the bike gets ${(past.v * 6).toFixed(1)} m, carried ${(over.v * 6).toFixed(1)} m`);
+  expect(past.v * 6 < 2.5 && over.v * 6 > 5, 'a carried bike should get over a boulder that stops a pushed one');
+  // Another press of stand puts it down; letting go of walk does too.
+  const b = createBike(0, 0, 0, flat('dirt'));
+  run(b, { walk: 1, stand: 1, pedal: 0, brake: 0, steer: 0 }, DT, flat('dirt')); const up = b.carry;
+  run(b, { walk: 1, pedal: 0, brake: 0, steer: 0 }, 0.5, flat('dirt'));
+  run(b, { walk: 1, stand: 1, pedal: 0, brake: 0, steer: 0 }, DT, flat('dirt')); const down = !b.carry;
+  run(b, { walk: 1, stand: 0, pedal: 0, brake: 0, steer: 0 }, 0.2, flat('dirt')); run(b, { walk: 1, stand: 1, pedal: 0, brake: 0, steer: 0 }, DT, flat('dirt'));
+  run(b, { walk: 0, pedal: 0, brake: 0, steer: 0 }, DT, flat('dirt'));
+  expect(up && down && !b.carry, 'stand while walking should shoulder the bike, and again, or getting back on, put it down');
 }
 
 // Getting unstuck: from anywhere in the water, and from random spots in the woods, the rescue spot is
