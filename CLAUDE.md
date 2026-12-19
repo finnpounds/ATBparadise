@@ -49,6 +49,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
+| `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 14 New England fish (where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
@@ -213,6 +214,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the woods per map, appended stashes with their own dice): bar, helmet or fork-crown dynamo mounts, lumens, beam width and tint.
   The beam is one shadow-casting SpotLight on the lens (`userData.beam` from bikeMesh), switched on only after dark; strength grows
   with lumens to the 0.45 power; a dynamo lights only while moving. `window.headlamp` for poking at it.
+  Every workshop has a rack of two lights a restock (`lightRack` in economy.js; Finn, 2026-12-19: "most shops should sell lights ...
+  certain shops should sell brighter lights"): the co-op up to 250 lumens, sheds 700, hidden sheds 1100, the bike shop anything (the
+  3000-lumen Lupine only there). Deep in the night (Finn, same day: "at the darkest of night, maybe make render distance a little
+  shorter, for the sake of the light") the fog comes in to 55% and the camera's far end to 60% at midnight (`deep` in `skyNow`).
 - Beer and cigarettes (Finn, 2026-12-18: "smoking cigarettes makes you more dialed at the mini games... beers give you more points
   for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at every workshop
   (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: the "Off the bike" card, which also holds coffee; start
@@ -398,6 +403,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Places to play show on both maps as icons in white discs (`icon` on a mark).
   While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
   ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
+- Fishing (Finn, 2026-12-19: "Fly rods, spin rods, lures, different kinds of fish ... pull out your fishing rod same way you can pull
+  out your kendama ... in first person"): stopped within 14 m of water with a rod, the hop-off card offers Go fishing first. You stand on the
+  bank in first person. Hold ✕/Space to load the rod and let go to cast (a gold ring shows where); a fly rod false-casts while held, one
+  stroke a second, each adding 3.2 m of line, and let go on the back stroke it piles up and spooks the fish. Then fish it the lure's way
+  (`how`): a worm sits under a bobber, spinners are reeled (hold), poppers and minnows twitched (□), streamers stripped (tap ✕), dry flies
+  and nymphs drift with a stream's current. A take: nibbles then the bobber under, a knock on the rod, or a rise; □ sets the hook in its
+  window (too soon on a dry fly pulls it away). The fight (`createFight`): reel while it rests, not on its runs; the drag gives at 0.7 of the
+  line, so a line parts only when you reel into a run or a jump; lean the stick against the run to tire it; two seconds slack and it falls
+  off. Tenkara has no drag or reel and breaks on big fish. Six rods (Zebco 33 to start; Featherlight, Ugly Stik, Redington 4wt sold at
+  odd-numbered workshops; Fenglass 7wt and Tenkara Hane lie by the water on each map), 13 lures and flies, nightcrawlers at every shop.
+  Every fish goes back: 2 caps for a first of its kind, 1 for a personal best, 3 for a trophy, 10 for the map's lunker (one bite in 40 of
+  its kind in its water). Bites at noon about every 20-30 s fished right, faster at dawn and dusk and in rain. `state.fishing`; Book tab.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
   (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
