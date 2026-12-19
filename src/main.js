@@ -114,8 +114,11 @@ function skyNow(dt, going) {
   sky.copy(SKY_NIGHT).lerp(SKY_CLEAR, day).lerp(SKY_DUSK, dusk * 0.4);
   scene.background.copy(sky).lerp(SKY_RAIN.clone().lerp(SKY_NIGHT, night * 0.9), shower * 0.8);
   scene.fog.color.copy(scene.background);
-  scene.fog.near = (90 - 40 * shower) * view(); scene.fog.far = (280 - 90 * shower) * view();
-  camera.far = 320 * view();
+  // Deep in the night the dark closes in (Finn, 2026-12-19: "at the darkest of night, maybe make render distance a little
+  // shorter, for the sake of the light"): from early night to midnight the fog and the far end come in to 55% and 60%.
+  const deep = smooth(0.3, 1, -elev), closeIn = 1 - 0.45 * deep;
+  scene.fog.near = (90 - 40 * shower) * view() * closeIn; scene.fog.far = (280 - 90 * shower) * view() * closeIn;
+  camera.far = 320 * view() * (1 - 0.4 * deep);
   hemi.intensity = 1.7 * (0.06 + 0.94 * day);   // a little blue: shade (and cloud shadow) is cool, sunlight warm
   hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);

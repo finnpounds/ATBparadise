@@ -24,7 +24,7 @@ import { CAMERAS, camerasOf } from './gear.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
 import { SHELTERS, BAG, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
-import { shelf, groupsets, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { shelf, groupsets, lightRack, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, GHETTO_PRICE, SEALANT_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setTubeless } from './breakdowns.js';
@@ -128,7 +128,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const box = unpack(peek.id);
     return normalise({ ...getBuild(), ...box }, (of, id) => owns(of, id) || box[of] === id);
   };
-  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state)];
+  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state)];
   const shown = () => peek ? tryOn() : getBuild();
   function unpeek() {
     if (!peek) return;
@@ -296,6 +296,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const shopList = () => {
       const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !state.found.includes(i) && !state.revealed.includes(i));
       const sale = shelf(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id));
+      const lamps = lightRack(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
+        `Light · ${partOf(o.slot, o.id).lumens} lumens · ${partOf(o.slot, o.id).year} · ${pct(o.condition)}`, o.slot, o.id));
       const boxes = groupsets(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
         `Whole groupset, new in the box · ${partOf(o.slot, o.id).year} · ${Object.keys(unpack(o.id)).map(q => SLOTS[q].toLowerCase()).join(', ')}`, o.slot, o.id));
       const board = jobs(shop, state).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
@@ -307,6 +309,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       return outlook + (shop === 0 ? head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
           'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : '')) : '')
         + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
+        + head('Lights') + (lamps.join('') || none('No lights in until the next delivery.'))
         + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')
         + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`, bin.slot, bin.id) : none('Empty. It fills again after a few kilometres of riding.'))
         + (state.trouble ? head('Repairs') + item('data-supply="shopfix"', `Fix · ${Math.min(state.caps, TROUBLE[state.trouble.kind].shop)}`, true, `Sort out the ${troubleName(state.trouble)}`,
