@@ -46,6 +46,9 @@ export function stepWeather(W, dt, { start = false, r = Math.random } = {}) {
     changed = s.rain ? 'start' : 'stop';
   }
   W.wet = Math.max(0, Math.min(1, W.wet + dt * (W.raining ? 1 / 90 : -1 / 300)));
+  // Puddles (world.PUDDLES): fill with how hard it is raining, full after two minutes of a shower (a passing
+  // shower leaves them under half), and take fifteen minutes to dry, so they outlast the wet trails.
+  W.puddles = Math.max(0, Math.min(1, (W.puddles || 0) + dt * (W.raining ? rainHeavy(W) / 120 : -1 / 900)));
   return changed;
 }
 
