@@ -348,6 +348,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   colour, `finish`, `base`), identical but for `color`, so saves, rules and wear need nothing new; partMesh.js keys its look tables by
   `base`. Stashes, shelves and free bins pick a part by its first colour, then a colour (`colourway`). The parts screen shows one
   tile a part (the colour fitted or owned) and a Colour row of the fitted part's colours over the slot, greyed where not found.
+- Framebuilder and 650b (Finn, 2026-12-19: "a metalworking shop that ... does the frame bending ... adding disc brake mount posts to old
+  90s mountain bikes ... run like 650B wheels ... depending on ... brake situation and clearance"): one framebuilder per map (`kind: 'frames'`,
+  the last of `WORKSHOPS`, a grey shed placed by a search at the very end of world.js so nothing else moved; no parcels go to it, it is
+  no alleycat checkpoint). It alone cold-sets (other workshops point to it), brazes disc tabs on a steel rim-brake frame and fork
+  (`build.mods[frame].disc`: mounts become 'both') and moves a steel 26" frame's brake posts up 12.5 mm (`mods.posts`); its shelf is
+  steel frames. Any 26" frame can run 650b wheels (`build.wheel`, the Wheel size row on the Wheels tab, a wheel build): tyres up to 43 mm
+  (`CLEAR_26` 56 less `LIFT_650` 12.5; Babyshoe Pass and Pari-Moto 650b × 42 added), cantilevers reach but bite 10% weaker unless the
+  posts are moved, V-brakes need the posts moved (and then can't reach a 26" rim), discs don't care. `wheelOf`, `mountsOf`, `modsOf` in catalogue.js.
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
