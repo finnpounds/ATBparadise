@@ -31,6 +31,25 @@ export const ROSTER = [
     look: [0x65a30d, 0x57534e, 0xf0c8a0, 0xc08a3e, 0x111827], says: ['Morning.', 'Passing on your left.', 'Good day for it.'], has: ['beer'], chat: ['Monstercross is just a mountain bike that lies about it.', 'Found a frame in the woods once. Rusty, but real.', 'That gravel climb out of town gets me every time.'] },
 ];
 
+// The crowd (2026-12-19, "draw far-away riders more simply so 20 to 30 can be out at once"): 21 more riders, made from these
+// lists the same way every load, so the trails feel busy. Far off they are drawn as one simple shape (main.js); close up,
+// like the seven above, as a whole bike and rider.
+const CROWD = ['Ari', 'Moss', 'Tess', 'Cal', 'Nina', 'Otis', 'Pia', 'Rob', 'Lou', 'Vic', 'Ida', 'Gus', 'Wren', 'Hank', 'Suki', 'Nell', 'Bo', 'Fern', 'Jules', 'Mack', 'Rue'];
+const CROWD_RIGS = ['My Fuji Sundance', 'My Hardrock', 'My Crust Romanceür', "Stock '92 Karakoram", 'Basket bike', 'Freewheel klunker', 'Drop-bar tourer', 'Singlespeed 1x1', 'Disc 2× monstercross', 'Track fixie'];
+const CROWD_SAYS = [['Hey!', 'Nice day for it.', 'Howdy.'], ['Morning!', 'On your left.', 'Good riding!'], ['Yo.', 'Cool bike.', 'Lovely out.']];
+const CROWD_CHAT = [
+  ['Just out for a spin. No plan.', 'I come out here to think. Mostly I think about snacks.', 'The light under the oaks this time of day, though.'],
+  ['Built this one up from a free bin. Every part.', 'There are race plates nailed to trees, did you know?', 'Lunch by the water, then home. Perfect day.'],
+  ['My knees say one more loop. My legs say no.', 'Saw a cat riding in somebody\'s basket. Living the dream.', 'Somebody sawed out that tree that was down. Hero.'],
+];
+const LIKES = [{ dirt: 3, rock: 2, gravel: 1, road: 0.5 }, { gravel: 3, road: 2, dirt: 1, rock: 0.3 }, { dirt: 2, gravel: 2, road: 1, rock: 1 }, { road: 2, gravel: 3, dirt: 1, rock: 0.2 }];
+const DOES = [['coffee'], ['disc'], ['golf', 'coffee'], ['range'], ['kendama', 'coffee'], ['disc', 'golf']];
+CROWD.forEach((name, i) => ROSTER.push({
+  id: name.toLowerCase(), name, rig: CROWD_RIGS[i % CROWD_RIGS.length], skill: 0.3 + ((i * 37) % 50) / 100, does: DOES[i % DOES.length],
+  pace: 4.8 + ((i * 53) % 26) / 10, likes: LIKES[i % LIKES.length], says: CROWD_SAYS[i % 3], chat: CROWD_CHAT[(i + 1) % 3],
+  has: [[], ['beer'], ['smoke'], ['beer', 'smoke']][i % 4], crowd: true,
+}));
+
 // The junctions: path points within 2 m of a point on another path. key(path, point index) -> [[path, point index], ...]
 const key = (p, k) => p * 65536 + k;
 const LINKS = new Map();

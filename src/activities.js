@@ -36,7 +36,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, parkPose = () => {}, takeCamera, photoMode }) {
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, parkPose = () => {}, takeCamera, photoMode, openShed = () => {} }) {
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
   const put = (geo, color, x, y, z, parent = scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const ground = (x, z) => world.height(x, z);
@@ -2310,15 +2310,20 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     else follow(p.x - fx * 3.6, p.y + 1.9 - 1.4 * footPitch, p.z - fz * 3.6, new THREE.Vector3(p.x + fx * 1.5, p.y + 1.1 + 4 * footPitch, p.z + fz * 1.5), dt);
     // Another rider here (main.js's nearby): ✕ calls them over to hang out where you stand; they chat while you're near.
     const pal = !near && !versus && nearby?.(p.x, p.z);
+    // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, ✕ works on your bikes; up to the
+    // couch, the drum or the cooler, ✕ sits down by the fire.
+    const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
+      .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
     if (versus?.kind === 'hang' && versus.foot) {
       versus.t += dt;
       if (versus.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = versus.t + 10; }
       if (Math.hypot(p.x - versus.at[0], p.z - versus.at[1]) > 10 || (!versus.chat.length && versus.t > versus.next + 6)) forfeit();   // walked off, or talked out
     }
-    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${aim.pad ? '✕' : 'Space'} hangs out · ` : '') + (state.can > 0 && holding === 'beer' ? `A beer in hand (${aim.pad ? 'R3' : 'V'} sips) · ` : state.cig > 0 && holding === 'smoke' ? `A cigarette going (${aim.pad ? 'R3' : 'N'} drags) · ` : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
+    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${aim.pad ? '✕' : 'Space'} hangs out · ` : '')
+      + (shed === 'work' ? `Your workbench · ${aim.pad ? '✕' : 'Space'} works on your bikes · ` : shed === 'couch' ? `The couch · ${aim.pad ? '✕' : 'Space'} sits down by the fire · ` : '') + (state.can > 0 && holding === 'beer' ? `A beer in hand (${aim.pad ? 'R3' : 'V'} sips) · ` : state.cig > 0 && holding === 'smoke' ? `A cigarette going (${aim.pad ? 'R3' : 'N'} drags) · ` : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
       + (handName() ? ` · in hand: ${handName()} (${aim.pad ? (near ? '△' : '✕') : (near ? 'F' : 'Space')})` : '');
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
-    if (aim.a && !wasA) { if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (!useHand()) openBag(); }
+    if (aim.a && !wasA) { if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') startHome(); else if (!useHand()) openBag(); }
     else if (aim.b && !wasB) { if (!useHand()) toast(`Nothing in hand. Pick a disc, a slingshot or gun, or the kendama in the bag and press ${aim.pad ? '△' : 'F'} to carry it.`, 4); }
     else if (bagKey && !wasBag) openBag();
     wasA = aim.a; wasB = aim.b; wasBag = bagKey;

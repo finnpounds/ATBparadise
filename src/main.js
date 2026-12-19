@@ -1102,7 +1102,7 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo() });
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true) });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 // The basket's seat on the bike as drawn now (for a cat to ride in), or null with no basket.
@@ -1118,11 +1118,50 @@ const trailFx = createTrailFx({ scene, world, bike, season: () => look });
 // down, the bike laid on its side by the trail and the rider standing over it.
 const riders = createRiders();
 const riderMeshes = riders.riders.map(() => null);
+// Far off (past about 70 m) a rider riding is one simple mesh in one draw call: two wheels, a frame in its colour, legs,
+// a body in their top's colour and a head, so 28 riders can be out at once. Close up they become a whole bike and rider.
+const SIMPLE = new THREE.MeshLambertMaterial({ vertexColors: true }), simples = riders.riders.map(() => null);
+function simpleRider(i, r) {
+  const who = someone(i + 1), col = c => new THREE.Color(c ?? 0x555555);
+  const top = col(CLOTH[who.kit.top]?.color), legs = col(CLOTH[who.kit.bottoms]?.color), skin = col(SKIN[who.look.skin] ?? SKIN[2]);
+  const frame = col(resolve(PRESETS[r.rig]).frame.color), tyre = col(0x1c1c1e), pos = [], nor = [], cols = [];
+  const add = (geo, c, x, y, z, rx = 0) => {
+    geo.applyMatrix4(new THREE.Matrix4().makeRotationX(rx).setPosition(x, y, z));
+    const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position.array, N = g.attributes.normal.array;
+    for (let k = 0; k < P.length; k += 3) { pos.push(P[k], P[k + 1], P[k + 2]); nor.push(N[k], N[k + 1], N[k + 2]); cols.push(c.r, c.g, c.b); }
+  };
+  for (const z of [-0.53, 0.53]) add(new THREE.TorusGeometry(0.33, 0.035, 4, 12).rotateY(Math.PI / 2), tyre, 0, 0.34, z);
+  add(new THREE.BoxGeometry(0.05, 0.06, 0.62), frame, 0, 0.62, 0.05, -0.12);        // top tube
+  add(new THREE.BoxGeometry(0.05, 0.42, 0.05), frame, 0, 0.5, -0.12, -0.3);         // seat tube
+  add(new THREE.BoxGeometry(0.05, 0.05, 0.62), frame, 0, 0.42, 0.22, 0.6);          // down tube
+  add(new THREE.BoxGeometry(0.16, 0.5, 0.13), legs, 0, 0.62, 0.0, 0.25);            // legs, to the cranks
+  add(new THREE.BoxGeometry(0.3, 0.5, 0.2), top, 0, 1.12, 0.12, 0.75);              // body, leant over the bars
+  add(new THREE.BoxGeometry(0.06, 0.06, 0.4), top, 0, 1.05, 0.42, 0.2);             // arms
+  add(new THREE.SphereGeometry(0.11, 6, 4), skin, 0, 1.36, 0.42);                   // head
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const m = new THREE.Mesh(g, SIMPLE);
+  m.castShadow = false;
+  m.rotation.order = 'YXZ';
+  return m;
+}
 function drawRiders(dt) {
   riders.riders.forEach((r, i) => {
-    const far = Math.hypot(r.x - bike.x, r.z - bike.z), m = riderMeshes[i], down = r.broken ? 'down' : r.at ? 'at' : '';
-    if (m && (far > 260 || m.down !== down)) { scene.remove(m.g); m.g.traverse(o => o.geometry?.dispose()); riderMeshes[i] = null; }
-    if (far > 200) return;
+    const far = Math.hypot(r.x - bike.x, r.z - bike.z), down = r.broken ? 'down' : r.at ? 'at' : '';
+    // The simple shape, riding past about 70 m (back to the whole bike inside 60 m), out to 220 m.
+    const simple = !down && far > (riderMeshes[i] ? 75 : 60) && far < 220;
+    if (simple) {
+      const mesh = simples[i] ?? (simples[i] = simpleRider(i, r));
+      if (!mesh.parent) scene.add(mesh);
+      mesh.visible = true;
+      mesh.position.set(r.x, r.y, r.z);
+      mesh.rotation.set(-r.pitch, r.heading, r.lean);
+    } else if (simples[i]) simples[i].visible = false;
+    const m = riderMeshes[i];
+    if (m && (far > 260 || simple || m.down !== down)) { scene.remove(m.g); m.g.traverse(o => o.geometry?.dispose()); riderMeshes[i] = null; }
+    if (far > 200 || simple) return;
     let d = riderMeshes[i];
     if (!d) {
       const g = new THREE.Group(), ride = buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1) });   // dressed from the same racks as you (apparel.js)
@@ -1285,7 +1324,7 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit;   // for poking at from the browser console
+window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -1481,7 +1520,7 @@ const nearWorkshop = () => {
 };
 
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
-function openParts(tab) {
+function openParts(tab, atHome) {
   if (workshop.isOpen()) return workshop.close();
   const at = nearWorkshop();
   const here = state.parcels.filter(q => q.to === at);      // parcels for this workshop are handed over at the door
@@ -1491,7 +1530,7 @@ function openParts(tab) {
     state.jobsDone.push(...here.map(q => q.key));
     earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
   }
-  const home = nearGarage(8);                            // at your garage: its tab, and the wheel builder
+  const home = atHome ?? nearGarage(8);                  // at your garage (or walked up to its workbench): its tab, and the wheel builder
   workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? world.GARAGE.name : 'Trailside', at, tab, home);
 }
 

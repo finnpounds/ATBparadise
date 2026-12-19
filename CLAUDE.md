@@ -591,7 +591,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   your bikes (the Garage tab, now with a Workbench, free truing, lube, breakdown fixes and wheel builds at home, and the parts bin), sit on
   the couch (camp's evening, `mode.home` in activities.js: a beer or free coffee, sleep in your own bed, always a full night, `sleepHome`
   in camp.js), or off the bike. The parts bin (`state.bin`, rider save; `toBin`/`fromBin` in garage.js) takes spares out of My parts
-  until taken back out at home; their tiles say "in the parts bin at home". Not walkable on foot yet.
+  until taken back out at home; their tiles say "in the parts bin at home". Walkable on foot (2026-12-19): walk up to the
+  workbench, stand or crates and ✕/Space opens the Garage tab (`openShed`); to the couch, drum or cooler and it sits you down by the fire.
 - Breakdowns and other riders (Finn, 2026-12-19: "possible, but also kind of a sparse occurrence" since the game is a best day ever;
   "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
   right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 60 km, more on gravel and
@@ -603,7 +604,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   workshop) or at any workshop's Repairs row for a few caps. Tubeless (`state.tubeless`, set up at a workshop, tied to the fitted rims and
   tyres): rim and tyre both from 2010 on are tubeless-ready, anything else gets the split-tube "ghetto" setup that burps more; no pinch
   flats, sealant seals 85% of thorns for 60 km, plugs keep it tubeless, a tube by the trail ends it. `riders.js`: seven riders (`ROSTER`) on
-  rigs from `PRESETS` ride the paths, choosing at junctions by the surfaces they like, keep right, swing round you, and say hello going by.
+  rigs from `PRESETS` ride the paths (and since 2026-12-19 21 more, the crowd, made from lists in riders.js: 28 in all; past about 70 m
+  each is one simple mesh in one draw call, `simpleRider` in main.js, and a whole bike and rider inside 60 m), choosing at junctions by the surfaces they like, keep right, swing round you, and say hello going by.
   Every 4 to 9 minutes one of them, out of sight, breaks down (needs a tube or patch, a quick link or a spare chain, a tyre for their wheel
   size or a patch to boot it, or a multitool) and waits 9 minutes, orange on the minimap within 300 m; helping pays caps and sometimes a beer
   or a part (`state.helped`, a challenge at three).
