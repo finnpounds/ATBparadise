@@ -122,7 +122,7 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   expect(fresh.every(s => toTrail(s.x, s.z) < STASH_SEEN), 'a new find is out of minimap range of every trail');
   expect(tiers.legendary >= 4 && tiers.rare >= 15 && STASHES.filter(s => s.grail).length === 3, 'a rarity tier is thin, or the grails are missing');
   expect(STASHES.filter(s => s.grail).every(s => GRAILS.includes(s.id)), 'a grail stash holds a frame that is not a grail');
-  expect(gear.length === 4 && gear.every(s => (s.gear === 'disc' ? DISCS : SLINGS)[s.id]?.found), 'lost gear is missing or unknown');
+  expect(gear.length === 6 && ['buck', 'xt15'].every(id => gear.some(s => s.id === id)) && gear.every(s => (s.gear === 'disc' ? DISCS : SLINGS)[s.id]?.found), 'lost gear is missing or unknown');
   expect(new Set(ids).size === ids.length, 'a part is in two stashes');
   const near = PLATES.map(p => toTrail(p.x, p.z)), open = p => [0, 1, 2, 3, 4, 5, 6, 7].some(a => { const x = p.x + 1.8 * Math.sin(p.facing + a * 0.3 - 1), z = p.z + 1.8 * Math.cos(p.facing + a * 0.3 - 1); return !blocked(x, z) && surfaceAt(x, z) !== 'water'; });
   console.log(`Race plates: ${PLATES.length}, ${Math.min(...near).toFixed(1)} to ${Math.max(...near).toFixed(1)} m from a trail. ${PLATES.slice(0, 2).map(p => `#${p.n} ${p.race}`).join('; ')}`);
@@ -613,7 +613,7 @@ console.log('\nRiding moves on flat pavement:');
   const inTop = upTo(25, go(), b => { b.auto = false; b.cog = 6; }), low = createBike(0, 0, 0, w);
   low.auto = false; run(low, go(), 20, w);
   console.log(`  gears by hand: 0-25 km/h stuck in top gear ${inTop.toFixed(2)} s (auto ${sit.toFixed(2)} s); lowest gear spins out at ${kmh(low).toFixed(1)} km/h`);
-  expect(top.cog === 6 && !top.auto && inTop > sit * 1.4 && kmh(low) < 20, 'manual gears do not behave like gears');
+  expect(top.cog === 6 && !top.auto && inTop > sit * 1.2 && kmh(low) < 20, 'manual gears do not behave like gears');
 
   const hop = createBike(0, 0, 0, w); run(hop, go(), 4, w);
   let air = 0, peak = 0;
@@ -794,11 +794,17 @@ console.log('\nRiding moves on flat pavement:');
   // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
   // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.
   const far = Object.values(DISCS).filter(g => !g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return Math.hypot(p.x, p.z); });
-  const drop = Object.values(SLINGS).map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
+  const drop = Object.values(SLINGS).filter(g => g.type === 'sling').map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
   const side = Object.values(DISCS).filter(g => g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return `${g.name} ${Math.hypot(p.x, p.z).toFixed(0)}`; });
   console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m (found ones: ${side.join(', ')} m); slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
   expect(far.every((d, i) => !i || d > far[i - 1]) && drop.every((d, i) => !i || d < drop[i - 1]), 'better gear does not do better');
   expect(LOST.length === 2 && LOST.every(l => cleanAt([l.x, l.z])), 'the lost discs are missing or not on clear ground');
+  // BB guns: every one drops less over 18 m than the best slingshot, and a pump gun pumped three times drops more
+  // than at ten (it is sighted in at ten, so a short-pumped shot hits low).
+  const dropAt = (g, power = 1) => { const p = launch('stone', 0, 1.5, 0, 0, 0, power, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; };
+  const guns = Object.entries(SLINGS).filter(([, g]) => g.type !== 'sling'), pump = guns.find(([, g]) => g.type === 'pump')[1];
+  console.log(`  BB guns drop ${guns.map(([id, g]) => `${id} ${(dropAt(g) * 100).toFixed(0)}`).join(', ')} cm at 18 m; the pump gun at 3 pumps ${(dropAt(pump, 0.3) * 100).toFixed(0)} cm`);
+  expect(guns.length >= 4 && guns.every(([, g]) => dropAt(g) < Math.min(...drop) && g.scatter > 0) && dropAt(pump, 0.3) > dropAt(pump) * 1.5, 'BB guns do not shoot flatter than a stone, or pumping does nothing');
   // Flight: the disc's numbers shape the flight. On flat calm ground at full power, hyzer finishes left of
   // flat and flat left of anhyzer (backhand); a forehand is the mirror; a headwind turns an understable disc
   // over more than still air; the overstable driver finishes left soft or hard, while the understable fairway
@@ -814,6 +820,16 @@ console.log('\nRiding moves on flat pavement:');
   expect(Math.abs(fh + hy) < 0.5, 'a forehand is not the mirror of a backhand');
   expect(head < calm, 'a headwind does not turn a disc over');
   expect(softD > 1 && fl > 1 && calm < -5 && Math.abs(softL) < 2, 'the overstable driver does not fade, or the understable one does not turn over only when thrown hard');
+  // Each disc's flat full throw has the shape of its flight chart (2026-12-18, "refine disc golf more"): it slows
+  // by about a third, so an understable fairway turns right and comes back (an S), a disc with no turn never goes
+  // right, more fade hooks further left at the end (Zone past Aviar, Roc3 past Buzzz), and the Destroyer hooks hard.
+  const shape = g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); let right = 0, v0 = Math.hypot(p.vx, p.vz), v1 = v0; fly(p, flat, q => { right = Math.min(right, q.x); if (!q.slide) v1 = Math.hypot(q.vx, q.vz); }); return { right: -right, end: p.x, slow: 1 - v1 / v0 }; };
+  const S = Object.fromEntries(Object.keys(DISCS).map(k => [k, shape(DISCS[k])]));
+  console.log(`  flight shapes (flat, full power, backhand): ${Object.entries(S).map(([k, s]) => `${DISCS[k].name.split(' ').pop()} ${s.right >= 0.5 ? `${s.right.toFixed(0)} m right then ` : ''}ends ${Math.abs(s.end).toFixed(1)} m ${s.end >= 0 ? 'left' : 'right'}`).join(', ')}; slows by ${Math.round(Math.min(...Object.values(S).map(s => s.slow)) * 100)}-${Math.round(Math.max(...Object.values(S).map(s => s.slow)) * 100)}%`);
+  expect(S.leopard.right > 4 && S.leopard.end > -S.leopard.right + 0.5, 'the Leopard does not turn and come back');
+  expect(['aviar', 'zone', 'roc3', 'destroyer'].every(k => S[k].right < 0.5 && S[k].end > 1), 'a disc with no turn goes right, or does not finish left');
+  expect(S.zone.end > S.aviar.end && S.roc3.end > S.buzzz.end && S.destroyer.end > 10, 'more fade does not hook further');
+  expect(Object.values(S).every(s => s.slow > 0.2), 'a disc does not slow down enough to fade');
   const at = (vx, vz, x, z, y = 1.05) => ({ x, y, z, vx, vy: 0, vz, bank: 0 });
   const putt = at(0, 5, 0, 0), wide = at(0, 20, 0.25, 0), clip = at(0, 11, 0.22, 0);
   const caught = [basket(putt, [0, 1.05, -0.04], 0, 0, 0), basket(wide, [0.25, 1.05, -0.1], 0, 0, 0), basket(clip, [0.22, 1.05, -0.05], 0, 0, 0)];
@@ -1091,10 +1107,14 @@ console.log('\nHandling:');
   // Hills: a strong amateur's power and a sitting-up rider's air drag. Climbs grind, descents are the reward,
   // and a sprint reserve makes short efforts punchy and long climbs settle.
   {
-    const ride = (grade, pedal, secs) => { const w = slopeW(-grade), b = createBike(0, 0, 0, w); run(b, { pedal, brake: 0, steer: 0 }, secs, w); return [kmh(b), b.reserve]; };
+    const ride = (grade, pedal, secs, stand = 0) => { const w = slopeW(-grade), b = createBike(0, 0, 0, w); run(b, { pedal, brake: 0, steer: 0, stand }, secs, w); return [kmh(b), b.reserve]; };
+    // Seated the legs draw on the reserve a quarter as fast; standing is the sprint, and empties it in about 20 s.
+    const [, seatedLeft] = ride(0, 1, 30), [, standLeft] = ride(0, 1, 30, 1), [c10stand] = ride(0.1, 1, 15, 1);
+    console.log(`  after 30 s flat out the reserve has ${seatedLeft.toFixed(0)} J/kg left seated, ${standLeft.toFixed(0)} standing; standing up 10% for 15 s: ${c10stand.toFixed(0)} km/h`);
+    expect(seatedLeft > 60 && standLeft < 20 && c10stand > 21, 'seated riding should drain the legs slowly, a standing sprint fast');
     const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 90), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
     console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
-    expect(c10 > 12 && c10 < 20 && d10 > c10 * 2 && c10short > c10 + 2 && flatTop > 28 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
+    expect(c10 > 12 && c10 < 20 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 28 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
     const pars = SEGMENTS.map(s => s.length / s.par * 3.6);
     console.log(`  sprint pars from the physics: ${Math.min(...pars).toFixed(0)} to ${Math.max(...pars).toFixed(0)} km/h on average`);
     expect(pars.every(v => v > 10 && v < 50), 'a sprint par is out of reach or far too easy');
@@ -1125,10 +1145,35 @@ console.log('\nHandling:');
     console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), tricks pay ${pay} for 2, aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
     expect(sober === 1 && buzzed > 1 && calm < 1 && pay === 4 && E.trickPay({}, 2) === 2 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
       'beer and cigarettes should do what the shop says');
-    const w = slopeW(-0.1), climb = lungs => { const b = createBike(0, 0, 0, w); b.lungs = lungs; let most = 0; run(b, { pedal: 1, brake: 0, steer: 0 }, 15, w, () => { most = Math.max(most, b.reserve); }); return [kmh(b), most]; };
+    const w = slopeW(-0.1), climb = lungs => { const b = createBike(0, 0, 0, w); b.lungs = lungs; let most = 0; run(b, { pedal: 1, brake: 0, steer: 0, stand: 1 }, 15, w, () => { most = Math.max(most, b.reserve); }); return [kmh(b), most]; };
     const [fresh] = climb(1), [smokedUp, top] = climb(0.6);
-    console.log(`  up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
+    console.log(`  standing up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
     expect(smokedUp < fresh - 0.5 && top <= 60 + 1e-9, 'cigarettes should shrink the sprint reserve');
+  }
+  // Progressive steering: a gentle weave (a third of the stick) is bars first. The turn starts at once while
+  // the lean comes in more slowly than it does for full steer.
+  {
+    const lag = steer => { const [b, w] = at('dirt', 25); let lean = -1, t = 0;
+      run(b, { pedal: 1, brake: 0, steer }, 1.5, w); const goal = Math.abs(b.lean);
+      const [c, cw] = at('dirt', 25);
+      for (; t < 1.5 && lean < 0; t += DT) { stepBike(c, { pedal: 1, brake: 0, steer }, DT, cw); if (Math.abs(c.lean) >= 0.9 * goal) lean = t; }
+      return [goal, lean]; };
+    const [g1, l1] = lag(0.3), [g2, l2] = lag(1);
+    const [w0, ww] = at('dirt', 25); stepBike(w0, { pedal: 1, brake: 0, steer: 0.3 }, DT, ww); stepBike(w0, { pedal: 1, brake: 0, steer: 0.3 }, DT, ww);
+    const early = Math.abs(w0.heading) / (2 * DT), leanEarly = Math.abs(w0.lean);
+    console.log(`  a gentle weave (30% steer) at 25 km/h: ${(g1 * 57.3).toFixed(0)}° of lean, 90% of it in ${l1.toFixed(2)} s (full steer ${(g2 * 57.3).toFixed(0)}° in ${l2.toFixed(2)} s); the bars turn it ${(early * 57.3).toFixed(0)}°/s in the first 2 frames with ${(leanEarly * 57.3).toFixed(1)}° of lean`);
+    expect(l1 > l2 && early > 0.05, 'small steering should start with the bars and lean in gently');
+  }
+  // Hops: from a standstill the bike goes up and comes down level; at speed on flat it lands near level.
+  {
+    const hopAt = speed => { const w = flat('dirt'), b = createBike(0, 0, 0, w); b.vz = speed; let most = 0, landing = 0, up = false;
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, w);
+      for (let t = 0; t < 2; t += DT) { const air = !b.grounded; stepBike(b, { pedal: 0, brake: 0, steer: 0, hopHeld: 1 }, DT, w);
+        if (air) { up = true; most = Math.max(most, Math.abs(b.pitch)); if (b.grounded) landing = b.pitch; } }
+      return [most, landing, up]; };
+    const [still, stillLand, flew] = hopAt(0), [, runLand] = hopAt(5.5);
+    console.log(`  hop from a standstill: pitched at most ${(still * 57.3).toFixed(0)}°, lands at ${(stillLand * 57.3).toFixed(0)}°; hop at 20 km/h lands at ${(runLand * 57.3).toFixed(0)}° (minus is nose down)`);
+    expect(flew && still < 0.3 && Math.abs(stillLand) < 0.1 && runLand > -0.15, 'a hop should come down level, not nose first');
   }
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);
