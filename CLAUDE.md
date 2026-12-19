@@ -207,6 +207,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Landings over 4.5 m/s knock the wheels out of true (`knock`, by `wheelStrength`); under 85% true they rub the
   pads (drag, squeal, weaker brakes, a brushing sound once a turn). Workshops true wheels (1 cap) and cold-set
   steel frames to 126/130/135 mm (5 caps, kept in `build.cold`). Braking wears rims, much faster in mud.
+- Fixies and single speeds (Finn, 2026-12-19: "Add like fixies and single speeds and stuff"). A cassette of `kind: 'fixed'` is a
+  track cog: it needs a hub with a `fixed` body (track hubs, 120 mm, and Surly's 135 mm fixed/free) and no rear derailleur or tensioner
+  (both lock each other out). On a fixed gear (`tune.fixed`) the cranks turn whenever the wheel does, coasting too (`b.cranksTurning`:
+  pedals strike in corners, the animation follows); the rear brake input adds the legs' back-pressure (2.2 m/s² at full); past about
+  140 rpm the legs fight the cranks (`b.spunOut`), so it tops out near 49 km/h down 10% on 48×17; the stick back from a stop pedals it
+  backwards at 2 m/s (a cap per 10 m, up to 3). It is silent: no freewheel. Single-speed freewheels click with their own `points`.
+  Frames have `dropout` ('vertical', 'horizontal', 'track'); a bike with no rear derailleur in vertical dropouts, without a tensioner
+  (rear mech `kind: 'tensioner'`, drawn as one jockey wheel pushing up into the chain) or an eccentric hub, runs a slack chain
+  (`tune.slack`): it comes off on a landing over 2.5 m/s and gives no drive for 2 s. Build book: Fixed gear, Single speed. No road
+  caliper brakes yet: track frames wear the rim brakes the game has.
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter

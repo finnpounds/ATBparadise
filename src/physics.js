@@ -68,6 +68,8 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     queued: { rear: 0, front: 0 },   // shifter clicks made while coasting, waiting for the cranks to turn
     lungs: 1,           // share of RESERVE the legs can hold (cigarettes lower it; the game sets it)
     reserve: RESERVE,   // J/kg left for efforts above what the rider can keep up (sprints, short climbs)
+    dropped: 0,         // seconds until a chain that came off is back on (a slack single speed, tune.slack)
+    cranksTurning: false, spunOut: false,   // the cranks going round (pedalled, or dragged round by a fixed cog); a fixed gear past its legs' speed
   };
 }
 
@@ -118,7 +120,12 @@ export function stepBike(b, input, dt, world) {
   // The chain only moves across while the cranks turn: a shift finishes sooner at a brisk cadence,
   // drags when soft-pedalling and all but waits while coasting.
   const cadence = input.pedal > 0.1 ? Math.max(1.5, Math.min(16, Math.abs(vf) / WHEEL / b.ratio)) : 0;   // crank speed, rad/s
-  b.crank += cadence * dt;
+  // A fixed cog is screwed to the back wheel: the cranks turn whenever it does, forwards or backwards, pedalled or not.
+  // Locked in a skid, or with the chain off, they stop.
+  const fixedTurn = T.fixed && !locked && !b.dropped ? vf / WHEEL / b.ratio : 0;
+  b.crank += (T.fixed ? fixedTurn : cadence) * dt;
+  b.cranksTurning = !!cadence || Math.abs(fixedTurn) > 1;
+  b.dropped = Math.max(0, b.dropped - dt);
   if (b.shifting > 0) {
     b.shifting = Math.max(0, b.shifting - dt * (cadence ? Math.max(0.5, Math.min(1.6, cadence / 8)) : 0.12));
     if (b.shifting === 0) b.shiftsDone++;
@@ -221,7 +228,7 @@ export function stepBike(b, input, dt, world) {
     // hits the ground. It knocks the bike up out of the lean and costs a little speed; coast with the
     // inside pedal up (stop pedalling) to lean further. A low bottom bracket strikes sooner.
     b.pedalStrike = Math.max(0, (b.pedalStrike || 0) - dt);
-    if (b.pedalling && v > 2 && !b.pedalStrike) {
+    if (b.cranksTurning && v > 2 && !b.pedalStrike) {           // on a fixed gear they turn coasting or not: no holding the inside pedal up
       const low = -Math.cos(b.crank), inside = Math.sign(b.lean) === Math.sign(low) ? Math.abs(low) : 0;   // how far down the inside pedal is, 0 to 1
       const clear = (T.bbHeight ?? 0.29) - 0.17 * inside - 0.01;                                            // its tip's height when upright
       if (inside > 0.8 && Math.abs(Math.tan(b.lean)) * 0.17 > clear) { b.pedalStrike = 0.4; b.lean *= 0.88; b.vx *= 0.97; b.vz *= 0.97; }
@@ -301,7 +308,7 @@ export function stepBike(b, input, dt, world) {
     // empties in about 25 s flat out and fills again while riding easy. So a short climb or a jump out of
     // a corner is punchy, and a long climb settles to a steady grind.
     const power = (POWER + SURGE * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
-    const drive = !b.skid && vf < b.ratio * SPIN * 1.5
+    const drive = !b.skid && !b.dropped && vf < b.ratio * SPIN * 1.5
       ? Math.min(power / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) / b.ratio,
           grip * G * (b.stand && !hard ? 0.75 : 1) / T.eff)        // out of the saddle the back tyre bites less on loose ground
         * T.eff * (b.shifting ? 0.3 : 1)
@@ -324,15 +331,21 @@ export function stepBike(b, input, dt, world) {
     b.reserve = Math.max(0, Math.min(RESERVE * (b.lungs ?? 1), b.reserve + (POWER - used) * dt));
 
     const back = input.back || 0;                      // the stick pulled back, 0 to 1
+    const fixedLegs = T.fixed && !b.skid && !b.dropped;
+    b.spunOut = fixedLegs && vf > b.ratio * SPIN * 1.4;
     if ((braking > 0.1 && vf <= 0 || back > 0 && vf <= 1.5) && !asked && b.nose < 0.05) {   // at a crawl the stick puts the feet down first
-      vf = Math.max(vf - 3 * dt, -WADDLE * (back || 1));   // stopped, with the stick back or a brake held: waddle it backwards
-      b.backing = vf < -0.05;                          // feet down, for the animation
+      // stopped, with the stick back or a brake held: waddle it backwards. On a fixed gear the stick back pedals it backwards, twice as fast, feet still on.
+      vf = Math.max(vf - 3 * dt, -WADDLE * (back || 1) * (T.fixed && back ? 2 : 1));
+      b.backing = vf < -0.05 && !(T.fixed && back);    // feet down, for the animation
       b.skid = false;                                  // stepping it back is not a slide
     } else {
       // Rolling drag, air drag and brakes only ever slow the bike; they never reverse it.
       const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + CHATTER * b.chatter * Math.abs(vf) + AERO * T.aero * (1 + 0.25 * b.stand) * vf * vf + braking * Math.min(brakeMax, grip * G)
-        + (b.skid ? (b.stand ? 0.28 : 0.5) * grip * G : 0)
-        + (drift !== null && !b.skid ? 0.5 * grip * G * Math.abs(Math.sin(drift)) : 0)) * dt;   // a crossed-up landing scrubs speed as it straightens   // standing takes weight off the locked wheel, so it slides farther
+        + (b.skid ? (b.stand ? 0.28 : 0.5) * grip * G : 0)   // standing takes weight off the locked wheel, so it slides farther
+        + (drift !== null && !b.skid ? 0.5 * grip * G * Math.abs(Math.sin(drift)) : 0)   // a crossed-up landing scrubs speed as it straightens
+        // A fixed gear's legs: the rear brake input is the rider resisting the pedals (back-pressure, up to about a fifth of a g),
+        // and past about 140 rpm the legs can't keep up and fight the cranks, so a fixed gear can't run away down a hill.
+        + (fixedLegs ? 2.2 * rear + 3 * Math.max(0, vf - b.ratio * SPIN * 1.45) : 0)) * dt;
       vf = Math.abs(vf) <= resist ? 0 : vf - Math.sign(vf) * resist;
       if (input.pedal) vf = Math.max(vf, Math.min(WALK, before + 3 * dt));   // hike-a-bike: never stuck
     }
@@ -405,6 +418,9 @@ export function stepBike(b, input, dt, world) {
     b.impact = Math.max(0, (s * vh - b.vy) / n) * (b.stand ? 0.7 : 1);   // standing, the legs soak up a third of it
     // A landing harder than the tyres can take bottoms the rim out (soft tyres sooner): it costs more speed.
     b.rimStrike = b.impact > T.rimHit;
+    // A slack chain (a single speed in vertical dropouts with nothing to tension it) jumps off on a hard landing: two
+    // seconds with no drive while the rider pops it back on.
+    if (T.slack && b.impact > 2.5) b.dropped = 2;
     // Land still laid over from a tabletop and the bike washes out; land it straight and it's a trick.
     if (Math.abs(b.table) > 0.45 && !b.looped) { b.looped = 1.5; b.crash = 'landed sideways!'; b.vx *= 0.4; b.vz *= 0.4; }
     else if (b.tableMost > 0.7) b.trick = 'tabletop';
