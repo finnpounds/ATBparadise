@@ -387,12 +387,27 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   2x front derailleurs (small `capacity`). Headset (Cockpit tab) matches the steerer; chainring bolts and crank caps (Drivetrain
   tab; caps match the crank's `spindle`) are looks only.
 - Off the bike (Finn approved 2026-12-17): Enter or d-pad left/right at a tee, the range's mat, the kendama bench (within 5 m, at up to
-  6 m/s), or stopped anywhere else opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
+  6 m/s) opens a start card (`openMenu` in activities.js; options are `{ label, note, go }`, picked with
   Space/1 or Cross, 2 or Triangle; Esc or Circle closes it).
+  On foot (Finn, 2026-12-19: "hop off the bike and sort of access your inventory... walk around when you get off a bike... lean your
+  bike up on a tree... add option for kickstand"): stopped away from any game, or pushing or carrying the bike under 2.5 m/s (Finn:
+  "shouldered walking the bike... put the bike down somewhere"), the action button (or H) puts you on your feet
+  (`mode.kind === 'foot'`, `afoot`). The bike is leaned on the nearest trunk within 2.6 m (moved alongside it, `lean` ±0.27 towards
+  it), else stood on its kickstand (`b.onStand`; a single leg leans it 0.12 left, a double stands it upright), else laid down drive
+  side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. Walk 1.7 m/s (slower uphill, half in water)
+  relative to the camera, which J L or the right stick turn; trunks, rocks and buildings are in the way, anything under 0.5 m is not;
+  150 m from the bike at most. Cross or Space within 2.2 m of the bike gets on; Circle or Esc gets on from anywhere. The bag (Square,
+  Tab, I or R) is a grid of tiles, four across: coffee, beer, cigarettes, each disc, each slingshot or gun, the kendama, empties;
+  greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.
+  A disc, slingshot or gun, or the kendama can be carried (Finn, 2026-12-19: "equip it as your thing that you use when you're off the
+  bike"): △ or F on its tile (`gear.hand`, and `gear.disc`/`gear.sling`); using a tile carries it too. ✕ or Space away from the bike,
+  or △/F anywhere, uses what is in hand. A beer or a cigarette from the bag is opened and carried as you walk (no break screen): V or N
+  (L3 on a controller) takes a sip or a drag, the can drawn in hand ('foot' is one of `SIDE_GAMES`); Make camp is a tile too when the kit is packed.
+  Kickstands are a slot (`kickstand`, Cargo tab: Greenfield, Pletscher Comp and Multi, Ursus Jumbo), three lost in the woods per map
+  (appended stashes, own dice), sold where cargo parts are.
   Hopping off anywhere (Finn, 2026-12-19: "hop off the bike and choose from your discs or guns... throw or shoot... same with kendama"):
-  stopped away from any game, the card is "Off the bike": throw a disc, set up some cans and shoot, play kendama, then coffee, a beer
-  or a smoke. With more than one disc, or slingshot or gun, a second card picks which (it becomes the one in hand). A disc is thrown
-  from beside the bike as in disc golf, for as long as you like (`mode.field`): each throw says how far, and the longest with each
+  from the bag on foot: throw a disc, set up some cans and shoot, play kendama, or coffee, a beer or a smoke. A disc is thrown
+  from where you stand as in disc golf, for as long as you like (`mode.field`): each throw says how far, and the longest with each
   disc is kept (`state.fieldBest`). Cans: `setUpCans` in venues.js stakes two to four targets out, the nearest at 10 m, straight ahead
   or swung round to open ground, never towards a shopkeeper or a dominoes player, and only where every slingshot and gun can hit each
   with its mark (check.mjs: room at most trail corners on every map); they stand back up each time all are down, with no count of shots.
