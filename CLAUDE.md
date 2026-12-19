@@ -130,6 +130,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
   95 rpm (`SPIN`). Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
   braking for tight bends, plus a sixth); the made-up maps' `pace` numbers are no longer used.
+  Seated vs standing (Finn, 2026-12-19: "make the stamina decrease way slower for riding, but for standing up it's pretty solid"):
+  seated, the rider uses half the surge at half the cost (`SEATED_SURGE`, `SEATED_DRAIN`), so the legs bar falls a quarter as fast
+  (70 of 100 J/kg left after 30 s flat out); standing is the sprint, full surge, empty in about 20 s. Now 35 km/h flat, 18 up 10%.
 - Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
   the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
   in the air and steering lays the bike over (tabletop), and landing still laid over washes out; walking at speed is a dab, which drags
