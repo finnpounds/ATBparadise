@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
+import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
@@ -10,7 +11,7 @@ import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { tick as storyTick, current as storyNow, record, alleycatFrame, ALLEYCAT_PAY, CHECK } from './story.js';
-import { worth, sell as sellBike } from './garage.js';
+import { worth, sell as sellBike, hang } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
@@ -28,6 +29,7 @@ import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { createPhoto } from './photo.js';
 import { bikeName } from './garage.js';
+import { plantsFor } from './plants.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './wind.js';
 import { stepWeather, rainHeavy, KINDS } from './weather.js';
 
@@ -190,16 +192,18 @@ function makeTile(tx, tz, cell) {
     }
     sum.multiplyScalar(0.25 * (0.85 + 0.3 * speckle(x, z))).toArray(colors, i * 3);
   }
-  // Where the ground is steep, bare rock shows through: the Fells is all ledges.
+  // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
   const row = n + 1;
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
-    if (steep > 0.42 && i % row < n) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
+    if (steep > 0.42 && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
   tile.cell = cell;
+  const plants = cell === 1 && plantsFor(tx, tz, TILE);   // ferns, blueberry, laurel and the rest, on near tiles only
+  if (plants) tile.add(plants);
   scene.add(tile);
   return tile;
 }
@@ -212,7 +216,7 @@ function updateTiles(x, z) {
   const reach = 330 * view(), todo = [];
   const build = (key, tx, tz, cell) => {
     const old = tiles.get(key);
-    if (old) { scene.remove(old); old.geometry.dispose(); }
+    if (old) { scene.remove(old); old.geometry.dispose(); old.children[0]?.geometry.dispose(); }
     tiles.set(key, makeTile(tx, tz, cell));
   };
   for (let tz = Math.floor((z - reach) / TILE) * TILE; tz <= z + reach; tz += TILE) {
@@ -220,6 +224,8 @@ function updateTiles(x, z) {
       if (tx < -world.HALF || tx >= world.HALF || tz < -world.HALF || tz >= world.HALF) continue;
       const key = `${tx},${tz}`, have = tiles.get(key)?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z);
       const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : 4;
+      const plants = tiles.get(key)?.children[0];
+      if (plants) plants.visible = far < 160;   // the plants are small: past this the fog has them anyway
       if (have !== cell) todo.push([far, key, tx, tz, cell]);
     }
   }
@@ -227,7 +233,7 @@ function updateTiles(x, z) {
   todo.forEach(([far, key, tx, tz, cell], i) => { if ((far < 150 && cell === 1) || i === 0) build(key, tx, tz, cell); });
   for (const [key, tile] of tiles) {
     const [tx, tz] = key.split(',').map(Number);
-    if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > reach + 150) { scene.remove(tile); tile.geometry.dispose(); tiles.delete(key); }
+    if (Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z) > reach + 150) { scene.remove(tile); tile.geometry.dispose(); tile.children[0]?.geometry.dispose(); tiles.delete(key); }
   }
 }
 
@@ -561,6 +567,46 @@ for (const br of world.BRIDGES) {
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
   scene.add(g);
 }
+// Skinnies: a plank bridge on posts, or a felled log with its top flattened, each with a ramp at both ends.
+// The deck follows world.onSkinny, which is what the bike rides.
+{
+  const plank = new THREE.BoxGeometry(1, 1, 1), postGeo = new THREE.CylinderGeometry(0.06, 0.07, 1, 6), logGeo = new THREE.CylinderGeometry(1, 1, 1, 9).rotateX(Math.PI / 2);
+  const wood = flat(0xc9b089), dark = flat(0x4a3a2a), bark = flat(0x7a5c3e);   // weathered planks stand out from the trail
+  for (const s of world.SKINNIES) {
+    const g = new THREE.Group(), sx = Math.sin(s.heading), cz = Math.cos(s.heading), at = u => [s.a[0] + sx * u, s.a[1] + cz * u];
+    const deckAt = u => { const [x, z] = at(Math.min(s.len - 0.01, Math.max(0.01, u))); return world.onSkinny(x, z)?.y ?? world.height(x, z, false); };
+    const stops = [];
+    for (let u = 0; u < s.ramp; u += 0.4) stops.push(u);
+    for (let u = s.ramp; u < s.len - s.ramp; u += 1) stops.push(u);
+    for (let u = s.len - s.ramp; u < s.len; u += 0.4) stops.push(u);
+    stops.push(s.len);
+    for (let i = 0; i < stops.length - 1; i++) {
+      const u0 = stops[i], u1 = stops[i + 1], y0 = deckAt(u0), y1 = deckAt(u1), L = Math.hypot(u1 - u0, y1 - y0);
+      const m = new THREE.Mesh(s.kind === 'log' ? logGeo : plank, s.kind === 'log' ? bark : wood);
+      const r = s.w / 2 + 0.06;
+      if (s.kind === 'log') { m.scale.set(r, r, L + 0.02); m.position.set(0, (y0 + y1) / 2 - r * 0.85, (u0 + u1) / 2); }
+      else { m.scale.set(s.w, 0.07, L + 0.02); m.position.set(0, (y0 + y1) / 2 - 0.035, (u0 + u1) / 2); }
+      m.rotation.x = -Math.atan2(y1 - y0, u1 - u0);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+    }
+    // Posts under a ladder's deck, in pairs; a log rests on two short stumps.
+    for (let u = s.kind === 'log' ? s.ramp + 0.5 : s.ramp; u <= s.len - s.ramp + 0.01; u += s.kind === 'log' ? Math.max(1, s.len - 2 * s.ramp - 1) : 1.5) {
+      const [x, z] = at(u), top = deckAt(u) - 0.05, low = world.height(x, z, false) - 0.2;
+      for (const side of s.kind === 'log' ? [0] : [-1, 1]) {
+        const p = new THREE.Mesh(postGeo, dark);
+        p.scale.set(s.kind === 'log' ? 2.5 : 1, top - low, s.kind === 'log' ? 2.5 : 1);
+        p.position.set(side * (s.w / 2 - 0.05), (top + low) / 2, u);
+        p.castShadow = true;
+        g.add(p);
+      }
+    }
+    g.position.set(s.a[0], 0, s.a[1]);
+    g.rotation.y = s.heading;
+    scene.add(g);
+  }
+}
+let skinnyRun = null;   // the skinny being ridden, and how much of its deck
 const moveChairs = now => lifts.forEach(l => l.chairs.forEach((c, i) => {
   const s = (now / 1000 * LIFT_SPEED + i * CHAIR_GAP) % (2 * l.len), up = s < l.len;
   c.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
@@ -624,7 +670,7 @@ function refit() {
 function checkBook() {
   if (state.free) return;
   const p = resolve(state.build);
-  for (const e of BOOK) if (!state.book.includes(e.id) && e.test(p)) { state.book.push(e.id); earn(4, `Build book: ${e.name}. ${state.book.length}/${BOOK.length} built.`); }
+  for (const e of BOOK) if (!state.book.includes(e.id) && e.test(p)) { state.book.push(e.id); hang(state, `Build book: ${e.name}`); earn(4, `Build book: ${e.name}. ${state.book.length}/${BOOK.length} built.`); }
 }
 // This ride, for the journal: started when the page opens, kept as the first entry.
 const ride = { date: new Date().toISOString().slice(0, 10), km: 0, climb: 0, top: 0, mins: 0, trails: [] };
@@ -673,7 +719,7 @@ const workshop = createWorkshop(renderer, {
 
 // A part won off the bike (a lone hole's par, a shooting stand cleaned): into your parts, with the found card.
 function award(p, where) {
-  take(p.slot, p.id, p.condition);
+  take(p.slot, p.id, p.condition, true, `won it: ${where.toLowerCase()}`);
   found(title(PARTS[p.slot].find(q => q.id === p.id)), `${SLOTS[p.slot]} · ${where} · ${Math.round(p.condition * 100)}% · press I to fit it`);
   sound.pickup();
   save();
@@ -1090,6 +1136,7 @@ function talk(p) {
       const i = state.garage.indexOf(b), pay = offer(p, worth(b));
       sellBike(state, i);
       (state.sold ??= {})[p.id] = { name: b.name, build: b.build };
+      hang(state, `Sold to ${p.name}`, b.build);
       earn(pay, `Sold the ${b.name} to ${p.name}.`);
       buildFolk(PEOPLE.indexOf(p));
     },
@@ -1190,6 +1237,18 @@ renderer.setAnimationLoop(now => {
   bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
   stepBike(bike, input, dt, world);
+  // A skinny ridden from one end to the other without coming off pays like a trick.
+  {
+    const on = bike.grounded && world.SKINNIES.length ? world.onSkinny(bike.x, bike.z) : null;
+    if (on && on.u > on.skinny.ramp + 0.3 && on.u < on.skinny.len - on.skinny.ramp - 0.3) {
+      if (!skinnyRun || skinnyRun.s !== on.skinny) skinnyRun = { s: on.skinny, from: on.u, to: on.u };
+      skinnyRun.from = Math.min(skinnyRun.from, on.u); skinnyRun.to = Math.max(skinnyRun.to, on.u);
+    } else if (!on && skinnyRun && bike.grounded) {
+      const { s, from, to } = skinnyRun, deck = s.len - 2 * s.ramp;
+      if (from < s.ramp + 1 && to > s.len - s.ramp - 1 && deck > 4 && !bike.trick) bike.trick = s.kind === 'log' ? 'Log ride!' : 'Skinny!';
+      skinnyRun = null;
+    }
+  }
   if (bike.trick) {                                   // a trick landed: a cap for each
     trick(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick === 'whip' ? 'Whip!' : bike.trick);
     bike.trick = '';
@@ -1290,10 +1349,11 @@ renderer.setAnimationLoop(now => {
         : `${slingNote(g)}${had ? ' · you have one, so 3 caps' : ` · at the range, △ or 2 changes what you shoot`}${paid}`);
     }
     else {                                // straight into your parts; keep the better copy if you already have one
-      take(s.slot, s.id, s.condition);
+      take(s.slot, s.id, s.condition, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       const c = s.condition;
       found((tier === 'legendary' ? 'Grail! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${paid} · press I to fit it`);
+        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${paid}`
+        + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
     sound.pickup();
     save();

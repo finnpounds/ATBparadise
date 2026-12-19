@@ -12,6 +12,7 @@
 // garage tab) carrying a small copy of the picture, and the newest WALL of those framed on the wall by the garage door.
 import * as THREE from 'three';
 import { CAMERAS, camerasOf } from './gear.js';
+import { WALL as GARAGE_WALL } from './garage.js';
 import { fovFor, framed, lineClear, caption, newEntries, createReplay, GUIDE, GOOD_FILL } from './lens.js';
 
 const WALL = 8;                       // camera pictures framed on the garage's front wall
@@ -470,7 +471,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
         if (wall.filter(w => w.photo).length >= WALL) { toast(`The garage wall holds ${WALL} pictures. Take one down first.`); return; }
         wall.push({ id: `photo-${cur.id}`, photo: cur.id, thumb: small(cur), name: cur.caption.replace(/[,.].*$/, ''), caption: cur.caption,
           date: new Date(cur.t).toISOString().slice(0, 10), at: Math.round(state.odo ?? 0) });
-        wall.splice(0, Math.max(0, wall.length - 24));   // the garage's wall holds 24 in all (garage.js); the oldest comes down
+        wall.splice(0, Math.max(0, wall.length - GARAGE_WALL));   // the garage's wall holds 24 in all (garage.js); the oldest comes down
         toast('Hung on the garage wall, by the door.', 2.5);
       }
       save();
@@ -535,6 +536,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       wallGroup.add(hold);
     }
   }
+  let wallNow = (state.wall ?? []).filter(w => w.photo).map(w => w.id).join();
   hangWall();
 
   function stopAll() {
@@ -555,7 +557,11 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     busy: () => !!mode,
     camerasOf: () => camerasOf(state),
     // Every frame of riding: keep it for the replay. A crash, fast travel or a chairlift cuts it.
-    record(t, b, pedalling) { replay.push(t, b, pedalling); },
+    record(t, b, pedalling) {
+      replay.push(t, b, pedalling);
+      const hung = (state.wall ?? []).filter(w => w.photo).map(w => w.id).join();   // taken down in the garage tab, or come down off a full wall
+      if (hung !== wallNow) { wallNow = hung; hangWall(); }
+    },
     cut: () => replay.cut(),
     // P or L3 while riding: photo mode, the world stopped where it is.
     photo: () => { if (!mode) startPhoto(null); },
