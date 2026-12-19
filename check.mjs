@@ -277,6 +277,59 @@ if (JUMPS.length) {
     if (kind !== 'roll') expect(list.every(j => airOff(j, 9) > 0.25), `a ${kind} gives no air at 9 m/s`);
   }
 }
+// Bike parks (Finn, 2026-12-19: "like Whistler Mountain Bike Park with some big berms and jumps"): on a map with a
+// chairlift, trails from its top berm their turns and carry jumps. A berm stands up round the outside of its turn,
+// and the bank lets a bike leaning into it at 8 m/s turn harder than full steering on flat dirt can.
+const { BERMS, SKINNIES } = world;
+if (world.LIFTS.length) {
+  const parks = PATHS.filter(p => p.name && p.surface === 'dirt' && world.LIFTS.some(l => Math.hypot(p.pts[0] - l.to[0], p.pts[1] - l.to[1]) < 40) && BERMS.some(b => Math.hypot(b.p[0] - p.pts[0], b.p[1] - p.pts[1]) < 1500 && p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - b.p[0], p.pts[i + 1] - b.p[1]) < 2)));
+  const count = (p, list, at) => list.filter(f => p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - at(f)[0], p.pts[i + 1] - at(f)[1]) < 2)).length;
+  const rows = parks.map(p => [p.name, Math.round(p.pts.length / 2 * 3), count(p, BERMS, b => b.p), count(p, JUMPS, j => j)]);
+  console.log(`Bike park trails from the top of the lift: ${rows.map(([n, m, b, j]) => `${n} ${m} m, ${b} berms, ${j} jumps`).join('; ')}`);
+  expect(rows.some(r => r[2] >= 6 && r[3] >= 3), 'no bike park trail with berms and jumps from the top of a lift');
+  const yaw = (w, x, z, heading, steer) => {
+    const b = createBike(x, z, heading, w);
+    b.vx = Math.sin(heading) * 8; b.vz = Math.cos(heading) * 8;
+    let most = 0, h0 = b.heading;
+    run(b, { pedal: 1, brake: 0, steer }, 0.5, w, () => { most = Math.max(most, Math.abs(b.heading - h0)); });
+    return most;
+  };
+  let tighter = 0, banks = [];
+  for (const b of BERMS) {
+    const k = 2 * Math.floor(b.p.length / 4), x = b.p[k], z = b.p[k + 1], heading = Math.atan2(b.p[k + 2] - b.p[k - 2], b.p[k + 3] - b.p[k - 1]);
+    const rx = -Math.cos(heading) * b.side, rz = Math.sin(heading) * b.side;   // toward the outside
+    banks.push(height(x + rx * 0.5, z + rz * 0.5) - height(x - rx * 0.5, z - rz * 0.5));
+    const steer = -b.side;                             // into the turn: the outside on the right is a left turn
+    if (yaw(world, x, z, heading, steer) > yaw(flat('dirt'), x, z, heading, steer) * 1.3) tighter++;
+  }
+  banks.sort((a, b) => a - b);
+  console.log(`${BERMS.length} berms, ${BERMS.map(b => b.h).sort()[0]}-${BERMS.map(b => b.h).sort().pop()} m high, banked ${Math.round(Math.atan(banks[0]) * 57.3)}-${Math.round(Math.atan(banks[banks.length - 1]) * 57.3)} degrees where the bike rides; ${tighter} let a bike at 8 m/s turn 30% harder than flat dirt`);
+  expect(banks[Math.floor(banks.length / 10)] > 0.25 && tighter >= BERMS.length * 0.8, 'berms are not banked, or do not hold the bike in the turn');
+}
+// Skinnies (Finn, 2026-12-19: "in the forest, add a few little like skinny sections"): on every map, in the trees by
+// woodland trails. A bike rolled straight on from 6 m back at about 11 km/h rides up the ramp, along the whole deck and off the far
+// end; one ridden at the side from the ground is stopped, not lifted on.
+{
+  let clean = 0, side = 0;
+  for (const s of SKINNIES) {
+    const sx = Math.sin(s.heading), cz = Math.cos(s.heading), b = createBike(s.a[0] - sx * 6, s.a[1] - cz * 6, s.heading, world);
+    b.vx = sx * 3; b.vz = cz * 3;
+    let most = 0, off = false;
+    for (let t = 0; t < 12; t += DT) {
+      stepBike(b, { pedal: kmh(b) < 11 ? 1 : 0, brake: 0, steer: 0 }, DT, world);
+      const on = world.onSkinny(b.x, b.z);
+      if (on && on.u > s.ramp && on.u < s.len - s.ramp) most = Math.max(most, on.u);
+      const u = (b.x - s.a[0]) * sx + (b.z - s.a[1]) * cz;
+      if (u > s.ramp && u < s.len - s.ramp && !on) off = true;
+    }
+    if (!off && most > s.len - s.ramp - 1) clean++;
+    const mid = [s.a[0] + sx * s.len / 2, s.a[1] + cz * s.len / 2], w = createBike(mid[0] + cz * 3, mid[1] - sx * 3, s.heading - Math.PI / 2, world);
+    run(w, { pedal: 1, brake: 0, steer: 0 }, 2, world);
+    if (Math.abs((w.x - mid[0]) * cz - (w.z - mid[1]) * sx) > s.w / 2) side++;
+  }
+  console.log(`${SKINNIES.length} skinnies (${SKINNIES.filter(s => s.kind === 'log').length} logs, ${SKINNIES.filter(s => s.kind === 'ladder').length} ladders), ${Math.min(...SKINNIES.map(s => s.len)).toFixed(0)}-${Math.max(...SKINNIES.map(s => s.len)).toFixed(0)} m long, decks ${Math.min(...SKINNIES.map(s => s.H))}-${Math.max(...SKINNIES.map(s => s.H))} m up; ridden straight end to end: ${clean}; side ridden into and stopped: ${side}`);
+  expect(SKINNIES.length >= 6 && clean === SKINNIES.length && side === SKINNIES.length, 'skinnies missing, or one cannot be ridden along, or can be ridden onto from the side');
+}
 console.log(`${TREES.length} trees, ${BUILDINGS.length} buildings, ${WORKSHOPS.length} workshops (${WORKSHOPS.filter(w => w.hidden).map(w => `${w.name} near ${trailAt(w.x, w.z) || 'an unnamed trail'}`).join('; ')}), ${STASHES.length} stashes`);
 
 // Collisions on the real map: ride straight at a tree and at the co-op wall at 6 m/s.
@@ -1579,6 +1632,36 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const night = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] }), again = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] });
   console.log(`  a night: tent ${rest("tent", false).toFixed(2)}/${rest("tent", true).toFixed(2)} dry/rain, tarp ${rest("tarp", false).toFixed(2)}/${rest("tarp", true).toFixed(2)}, bivy ${rest("bivy", false).toFixed(2)}/${rest("bivy", true).toFixed(2)}; first night at a site pays ${night.pay}, the next ${again.pay}`);
   expect(rest('tent', true) > rest('tarp', true) && rest('tent', true) > rest('bivy', true) && night.pay === C.SITE_PAY + C.FIRST_NIGHT_PAY && again.pay === 0 && s.camp.nights === 2 && s.buzz === 0 && s.rested > 0, 'a night\'s sleep is scored wrong');
+}
+
+// Frame papers (provenance.js): every frame, many saves. Owners in order, inside the frame's years; no event outside the
+// years it ran or the frame it suits; grail stories only on grails; none before you for a frame bought new; the photo wall
+// keeps its last WALL photos.
+{
+  const P = await import('./src/provenance.js'), { GRAILS } = world, { hang, WALL } = await import('./src/garage.js');
+  const { PARTS } = await import('./src/catalogue.js');
+  const hows = ['found it in the deep woods near Cross Fells Trail', 'bought it at the co-op', 'bought it new at Main Street Cycles', 'took it from the free bin at a shed', undefined];
+  let made = 0, bad = [], owners = 0, grailLines = 0, serials = new Set();
+  for (const f of PARTS.frame) for (let seed = 1; seed <= 40; seed++) {
+    const how = hows[seed % hows.length], grail = GRAILS.includes(f.id), p = P.papers(f, { seed, how, date: '2026-12-19' }, grail, seed % 3 ? 1 : 0.4);
+    made++; owners += p.owners; serials.add(p.serial);
+    const spans = p.lines.slice(0, -1).map(l => l.match(/^(\d{4})(?:–(\d{4}))? · /)).map(m => m && [+m[1], +(m[2] ?? m[1])]);
+    const year = f.year ?? 2000;
+    if (p.lines.length !== p.owners + 1 || spans.some(s => !s) || /undefined|NaN/.test(p.lines.join() + p.short + p.marks.join())) bad.push(`${f.id}: malformed`);
+    else if (spans.some(([a, b], k) => a < year || b > 2026 || a > b || (k && a !== spans[k - 1][1]))) bad.push(`${f.id}: years out of order ${JSON.stringify(spans)}`);
+    if (/^bought it new/.test(how ?? '') && p.owners) bad.push(`${f.id}: bought new, but ${p.owners} owners before`);
+    p.lines.slice(0, -1).forEach((l, k) => {
+      if (/Repack|world championships|Kamikaze|team, expert/.test(l)) { grailLines++; if (!grail) bad.push(`${f.id}: a grail story on a plain frame`); }
+      for (const [re, from, to] of [[/Repack/, 1976, 1979], [/world championships/, 1990, 1990], [/Kamikaze/, 1985, 1999], [/Canaan/, 1992, 2026], [/Kingdom Trails/, 1994, 2026], [/D2R2/, 2005, 2026], [/Tour Divide/, 2008, 2026], [/Rasputitsa/, 2013, 2026]])
+        if (re.test(l) && (spans[k][1] < from || spans[k][0] > to)) bad.push(`${f.id}: ${re.source} in ${spans[k].join('-')}`);
+    });
+  }
+  const st = { odo: 0, build: { frame: PARTS.frame[0].id } };
+  for (let k = 0; k < WALL + 5; k++) hang(st, `photo ${k}`);
+  console.log(`\nFrame papers: ${made} drawn up (${PARTS.frame.length} frames x 40 saves), ${(owners / made).toFixed(1)} owners before you on average, ${grailLines} grail stories, ${serials.size} serials; the wall keeps ${st.wall.length} of ${WALL + 5}, newest ${st.wall.at(-1).caption}.`);
+  expect(!bad.length, `frame papers are wrong: ${bad.slice(0, 3).join('; ')}`);
+  expect(grailLines > 0 && serials.size > made * 0.95, 'frame papers: no grail stories, or serials repeat');
+  expect(st.wall.length === WALL && st.wall[0].caption === 'photo 5', 'the photo wall does not keep its newest photos');
 }
 
 // A save file: what one browser exports, another reads back the same, and bad files are refused.
