@@ -13,6 +13,8 @@ import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke, shake } from './economy.js';
 import * as KD from './kendama.js';
 import { JOBS, TOOLS } from './trailwork.js';
+import { resolve } from './catalogue.js';
+import { CAMPSITES, SHELTERS, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight } from './camp.js';
 import { windAt, exposure } from './wind.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
@@ -333,6 +335,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
+    camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
+      '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp'],
     break: ['Esc back on the bike', '◯ back on the bike'],
     work: ['Tap Space for each stroke, or hold it · Esc stops (the work so far is lost)', 'Tap ✕ for each stroke, or hold it · ◯ stops (the work so far is lost)'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
@@ -399,6 +403,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = can.visible = saw.visible = mcleod.visible = false;
     if (mode?.kind === 'work') { arm.rotation.set(0, 0, 0); held.visible = true; bar.style.display = 'none'; }
     puffs.forEach(p => { p.visible = false; });
+    for (const sh of Object.values(shelters)) sh.visible = false;
+    fireG.visible = sitter.visible = false; fireLight.intensity = 0; dusk.style.display = 'none';
     hideDisc();
     cue.style.display = 'none';
     menuEl.style.display = 'none';
@@ -1282,11 +1288,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const side = bike.heading + Math.PI / 2, here = { x: bike.x + Math.sin(side) * 0.9, z: bike.z + Math.cos(side) * 0.9, facing: bike.heading };
     const best = state.kendamaBest;
     return [
+      hasKit(state) && { label: 'Make camp', note: packed(state, carry()) || campSpot().why || `${siteAt(bike.x, bike.z, 14)?.name ?? 'Here, off the trail'}: pitch the ${SHELTERS[camp(state).shelter].name}, light a fire, sleep till morning`, go: startCamp },
       { label: 'Throw a disc', note: `${disc().name} in hand${gear.discs.length > 1 ? ` · ${gear.discs.length} discs in the bag` : ''}`, go: pickDisc },
       { label: state.empties ? 'Set up your empties and shoot' : 'Set up some cans and shoot', note: `${sling().name}${owned().length > 1 ? ` · ${owned().length} to choose from` : ''}${state.empties ? ` · ${state.empties} empty beer can${state.empties > 1 ? 's' : ''} in the bag` : ''}`, go: pickSling },
       { label: 'Play kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · best moshikame ${best.mosh}` : ''}`, go: () => startKendama(here) },
       ...breaks(),
-    ];
+    ].filter(Boolean);
   }
   const inHandFirst = (list, now) => [now, ...list.filter(k => k !== now)].filter(k => list.includes(k));
   function pickDisc() {
@@ -1350,6 +1357,183 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     getOn();
     if (first) { state.brewedAt.push(view.summit); earn(3, `Coffee outside at ${view.name}. Good for ${Math.round(state.boost / 60)} minutes.`); }
     else toast(`Coffee's good. ${Math.round(state.boost / 60)} minutes of it${view ? ', with a view' : ''}.`);
+  }
+
+  // ---- Overnighters (camp.js has the rules): a shelter pitched off the trail, a fire if there is wood, sitting by it as
+  // the light goes, and a night slept through to the morning. The campsites have a stone ring, log benches and a woodpile.
+  const tubeTo = (parent, color, r, a, b, sides = 7) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, sides), flat(color)), d = b.clone().sub(a);
+    m.position.copy(a).addScaledVector(d, 0.5); m.scale.y = d.length(); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    m.castShadow = true; parent.add(m); return m;
+  };
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  // A ring of stones round a bed of ash, centred on the group.
+  const fireRing = parent => {
+    put(new THREE.CircleGeometry(0.5, 12).rotateX(-Math.PI / 2), 0x2b2622, 0, 0.02, 0, parent).receiveShadow = true;
+    for (let i = 0; i < 9; i++) put(new THREE.DodecahedronGeometry(0.12 + (i % 3) * 0.02, 0), [0x8a877f, 0x6f6c66, 0x9b978d][i % 3], Math.sin(i * 0.698) * 0.6, 0.07, Math.cos(i * 0.698) * 0.6, parent).rotation.set(i, i * 2, 0);
+  };
+  const logAt = (parent, len, r, x, y, z, yaw) => { const m = put(new THREE.CylinderGeometry(r, r * 1.05, len, 8).rotateZ(Math.PI / 2), 0x6b4a2f, x, y, z, parent); m.rotation.y = yaw; return m; };
+  for (const c of CAMPSITES) {
+    const g = new THREE.Group(), y = ground(c.x, c.z);
+    g.position.set(c.x, y, c.z); g.rotation.y = c.facing;
+    fireRing(g);
+    for (const s of [-1, 1]) logAt(g, 1.7, 0.17, s * 1.9, 0.17, 0.2, Math.PI / 2);                 // benches either side, looking at the view past the fire
+    for (let i = 0; i < 5; i++) logAt(g, 0.7, 0.07, 1.6 + (i % 3) * 0.15, 0.07 + Math.floor(i / 3) * 0.13, -2 - (i % 3) * 0.02, 0.1 * i);   // the woodpile
+    tubeTo(g, 0x6b4f33, 0.04, V3(-1.4, 0, -2.2), V3(-1.4, 1.1, -2.2));                                  // a signpost
+    put(new THREE.BoxGeometry(0.5, 0.22, 0.04), 0x8b6a44, -1.4, 1.05, -2.18, g);
+    scene.add(g);
+  }
+  // The fire: logs, flames that flicker, embers rising, smoke, and a warm light that matters only after dark.
+  const fireG = new THREE.Group(), ownRing = new THREE.Group();
+  fireRing(ownRing); fireG.add(ownRing);
+  for (let i = 0; i < 4; i++) { const m = logAt(fireG, 0.7, 0.06, Math.sin(i * 1.57) * 0.12, 0.12, Math.cos(i * 1.57) * 0.12, i * 1.57 + 0.4); m.rotation.z = 0.5; m.material.color.setHex(0x3d2a1a); }
+  const flameMat = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  const flames = [[0xff7a1c, 0.22, 0.75], [0xffa531, 0.16, 0.6], [0xffd36b, 0.1, 0.45], [0xff6a14, 0.14, 0.5], [0xffb347, 0.12, 0.55]].map(([c, r, h], i) => {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6).translate(0, h / 2, 0), flameMat(c));
+    m.position.set(i ? Math.sin(i * 1.9) * 0.13 : 0, 0.12, i ? Math.cos(i * 1.9) * 0.13 : 0); fireG.add(m); return m;
+  });
+  const embers = [...Array(14)].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.025), flameMat(0xffb347)); fireG.add(m); return m; });
+  const smokeP = [...Array(6)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), new THREE.MeshBasicMaterial({ color: 0x9a9a9a, transparent: true, opacity: 0, depthWrite: false })); fireG.add(m); return m; });
+  const fireLight = new THREE.PointLight(0xff8a3d, 0, 22, 1.4);
+  fireLight.position.set(0, 0.7, 0);
+  fireG.add(fireLight);
+  fireG.visible = false;
+  scene.add(fireG);
+  // Shelters, each built along +z with its door at +z, toward the fire.
+  const ridge = (w, h, l, color, ends) => {   // an A-frame: two sloping sides, and the end triangles if it is closed
+    const p = [], q = (a, b, c) => p.push(...a, ...b, ...c), W = w / 2, L = l / 2;
+    const A = [-W, 0, -L], B = [W, 0, -L], C = [W, 0, L], D = [-W, 0, L], R1 = [0, h, -L], R2 = [0, h, L];
+    q(A, R1, R2); q(A, R2, D); q(B, C, R2); q(B, R2, R1);
+    if (ends) { q(A, B, R1); q(D, R2, C); }
+    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, flat(color)); m.material.side = THREE.DoubleSide; m.castShadow = true; return m;
+  };
+  const shelters = {
+    tent: (() => { const g = new THREE.Group(); g.add(ridge(1.15, 0.95, 2.1, 0xc9a24a, true)); put(new THREE.CircleGeometry(0.3, 3).rotateZ(Math.PI / 2), 0x3a3426, 0, 0.3, 1.052, g); tubeTo(g, 0x9aa0a6, 0.012, V3(0, 0, 1.15), V3(0, 1, 1.05)); tubeTo(g, 0x9aa0a6, 0.012, V3(0, 0, -1.15), V3(0, 1, -1.05)); return g; })(),
+    tarp: (() => { const g = new THREE.Group(); g.add(ridge(1.7, 0.95, 2.4, 0x7c8466, false)); tubeTo(g, 0x6b4f33, 0.02, V3(0, 0, 1.2), V3(0, 0.98, 1.2)); tubeTo(g, 0x6b4f33, 0.02, V3(0, 0, -1.2), V3(0, 0.98, -1.2)); put(new THREE.CylinderGeometry(0.22, 0.2, 1.8, 8).rotateX(Math.PI / 2), 0xd9602a, 0, 0.12, 0, g); return g; })(),
+    bivy: (() => { const g = new THREE.Group(); const m = put(new THREE.SphereGeometry(1, 12, 8), 0x55603a, 0, 0.08, 0, g); m.scale.set(0.38, 0.22, 1.05); tubeTo(g, 0x9aa0a6, 0.01, V3(-0.3, 0, 0.6), V3(0, 0.3, 0.6)); tubeTo(g, 0x9aa0a6, 0.01, V3(0.3, 0, 0.6), V3(0, 0.3, 0.6)); return g; })(),
+  };
+  for (const s of Object.values(shelters)) { s.visible = false; scene.add(s); }
+  // You, sat on a log by the fire, hands on the knees.
+  const sitter = new THREE.Group(), seat = logAt(sitter, 1.2, 0.16, 0, 0.16, -0.05, 0);
+  {
+    const shirt = 0x2f6fa8, legs = 0x3b4252;
+    tubeTo(sitter, shirt, 0.17, V3(0, 0.42, -0.05), V3(0, 0.95, 0.04), 8);
+    put(new THREE.SphereGeometry(0.12, 10, 8), 0xd9a47a, 0, 1.1, 0.07, sitter);
+    put(new THREE.SphereGeometry(0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xe8742c, 0, 1.14, 0.07, sitter);
+    for (const s of [-1, 1]) {
+      tubeTo(sitter, legs, 0.07, V3(s * 0.1, 0.4, -0.02), V3(s * 0.11, 0.46, 0.42));
+      tubeTo(sitter, legs, 0.06, V3(s * 0.11, 0.46, 0.42), V3(s * 0.12, 0.05, 0.5));
+      put(new THREE.BoxGeometry(0.11, 0.08, 0.26), 0x2b2b2b, s * 0.12, 0.04, 0.56, sitter);
+      tubeTo(sitter, shirt, 0.045, V3(s * 0.21, 0.9, 0.04), V3(s * 0.16, 0.6, 0.36));
+    }
+  }
+  sitter.visible = false;
+  scene.add(sitter);
+  const dusk = document.createElement('div');    // the dark of a night's sleep
+  Object.assign(dusk.style, { position: 'fixed', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', display: 'none' });
+  document.body.append(dusk);
+  const hhmm = h => { const m = Math.floor(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  const nightNow = () => { if (!state.settings.daynight) return 0; const e = Math.sin((state.clock - 6) / 24 * Math.PI * 2), t = Math.max(0, Math.min(1, (e + 0.35) / 0.6)); return 1 - t * t * (3 - 2 * t); };
+  // How much the bags carry, worked out again only when the build changes.
+  let carryOf = { build: null, n: 1 };
+  const carry = () => { if (carryOf.build !== state.build) carryOf = { build: state.build, n: resolve(state.build).cargo.carry }; return carryOf.n; };
+  // Where a camp would go from here: at a campsite, its ring; otherwise beside the bike, on whichever side is flat and clear.
+  function campSpot() {
+    const site = siteAt(bike.x, bike.z, 14);
+    if (site) { const [tx, tz] = tentSpot(site); return { site, fire: [site.x, site.z], tent: [tx, tz], face: site.facing, wood: true }; }
+    const why = campable(bike.x, bike.z);
+    if (why) return { why };
+    for (const s of [1, -1]) {
+      const a = bike.heading + s * Math.PI / 2, f = [bike.x + Math.sin(a) * 3, bike.z + Math.cos(a) * 3], t = [bike.x + Math.sin(a) * 6.5, bike.z + Math.cos(a) * 6.5];
+      if (campable(...f) || campable(...t) || world.blocked(...f, 0) || world.blocked(...t, 0)) continue;
+      return { fire: f, tent: t, face: a + Math.PI, wood: firewood(...f) };
+    }
+    return { why: 'No room for a tent here: trees or rocks in the way. Try a more open spot.' };
+  }
+  function startCamp() {
+    const why = packed(state, carry()), spot = !why && campSpot();
+    if (why || spot.why) { toast(why || spot.why, 5); return; }
+    const [fx, fz] = spot.fire, [tx, tz] = spot.tent, kit = camp(state).shelter;
+    getOff('camp', { t: 0, site: spot.site, fire: spot.wood, yaw: spot.face + 0.9, sleep: null, morning: false, keys: { a: true, style: true } });
+    me.visible = false;
+    fireG.position.set(fx, ground(fx, fz), fz);
+    fireG.visible = true; ownRing.visible = !spot.site;
+    flames.forEach(f => { f.visible = spot.wood; });
+    const sh = shelters[kit];
+    sh.position.set(tx, ground(tx, tz), tz);
+    sh.rotation.y = Math.atan2(fx - tx, fz - tz);
+    sh.visible = true;
+    // Sat beside the fire, a quarter of the way round from the tent; on a bench at a campsite.
+    const sa = Math.atan2(tx - fx, tz - fz) + Math.PI / 2, sx = fx + Math.sin(sa) * 1.9, sz = fz + Math.cos(sa) * 1.9;
+    sitter.position.set(sx, ground(sx, sz), sz); sitter.rotation.y = sa + Math.PI; seat.visible = !spot.site; sitter.visible = true;
+    snap = true;
+    sound.stove?.();
+    toast(`${spot.site ? `Camp at ${spot.site.name}.` : 'Camp made.'} ${SHELTERS[kit].name} up${spot.wood ? ', a fire going' : '; no dead wood about, so no fire tonight'}.`
+      + (state.settings.daynight ? '' : ' Day and night is off in settings, so it stays just after noon.'), 6);
+  }
+  function campFrame(dt, aim) {
+    mode.t += dt;
+    const t = mode.t, night = nightNow(), k = mode.keys, press = n => aim[n] && !k[n];
+    // The fire: flames dance, embers float up and fade, smoke drifts; the light is a glow by day and the whole world by night.
+    const burn = mode.morning ? 0.25 : 1;
+    flames.forEach((f, i) => { f.scale.set(burn * (0.9 + 0.15 * Math.sin(t * 9 + i)), burn * (0.75 + 0.3 * Math.sin(t * (11 + i * 2.3)) * Math.sin(t * 5.7 + i)), burn * (0.9 + 0.15 * Math.cos(t * 8 + i))); f.rotation.y = t * (0.5 + i * 0.2); });
+    embers.forEach((e, i) => { const u = (t * (0.35 + (i % 4) * 0.08) + i / embers.length) % 1; e.visible = mode.fire; e.position.set(Math.sin(i * 2.4 + t * 0.7) * 0.25 * u, 0.25 + u * 2.4, Math.cos(i * 1.7 + t * 0.6) * 0.25 * u); e.material.opacity = burn * (1 - u); });
+    smokeP.forEach((s, i) => { const u = (t * 0.12 + i / smokeP.length) % 1; s.visible = mode.fire; s.position.set(Math.sin(i * 2.1) * 0.2 + u * 0.6, 0.6 + u * 3.5, Math.cos(i * 1.3) * 0.2); s.scale.setScalar(1 + u * 4); s.material.opacity = 0.3 * (1 - u) * (0.4 + 0.6 * (1 - night)); });
+    fireLight.intensity = mode.fire ? burn * (3 + 22 * night) * (0.85 + 0.1 * Math.sin(t * 17) + 0.05 * Math.sin(t * 31)) : 0;
+    // The camera turns slowly round the fire; the stick turns it. Asleep, it lifts to the sky.
+    mode.yaw += (0.04 - aim.x * 0.9) * dt;
+    const p = fireG.position, lift = mode.sleep ? Math.sin(Math.min(1, mode.sleep.t / mode.sleep.len) * Math.PI) : 0;
+    follow(p.x + Math.sin(mode.yaw) * (6.5 + lift * 3), p.y + 2.3 + lift * 5, p.z + Math.cos(mode.yaw) * (6.5 + lift * 3), V3(p.x, p.y + 0.7 + lift * 6, p.z), dt);
+    const where = mode.site ? mode.site.name : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
+    if (mode.sleep) {
+      const s = mode.sleep;
+      s.t += dt;
+      const u = Math.min(1, s.t / s.len);
+      if (state.settings.daynight) state.clock = (s.from + s.hours * u) % 24;
+      dusk.style.display = 'block';
+      dusk.style.opacity = String((state.settings.daynight ? 0.35 : 0.95) * Math.sin(u * Math.PI));
+      panel.textContent = `${where}${time}\nAsleep… z z z`;
+      if (u >= 1) wake();
+      return;
+    }
+    if (press('a')) {
+      if (mode.morning) toast('You have slept. ◯ or Esc packs up camp.', 3);
+      else if (sleepy(state.clock, state.settings.daynight)) {
+        const hours = state.settings.daynight ? nightLength(state.clock) : 0;
+        mode.sleep = { t: 0, from: state.clock, hours, len: state.settings.daynight ? 4 + hours * 0.4 : 2.5, rain: state.weather.raining || Math.random() < RAIN_CHANCE };
+      } else toast(`Too early to sleep at ${hhmm(state.clock)}. Bed is from ${BED}:00: hold △ or 2 to let the evening go by.`, 4);
+    }
+    if (aim.b && state.settings.daynight && !mode.morning && !sleepy(state.clock, true)) state.clock = Math.min(BED, state.clock + dt * 0.5);   // half an hour a second, up to bed time
+    if (press('style')) {
+      if (state.beers > 0 && drink(state)) toast(`A beer by the fire. ${state.beers} left.`, 3);
+      else if (state.stove && state.beans > 0) { state.beans--; state.boost = Math.max(state.boost, COFFEE_LASTS * 1.25); toast(`Coffee on the stove. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
+      else toast('Nothing to drink: beer and coffee beans are at the workshops.', 3);
+    }
+    k.a = aim.a; k.style = aim.style;
+    panel.textContent = `${where}${time}${mode.morning ? '\nMorning. Pack up when you are ready.' : mode.fire ? '\nThe fire is going.' : ''}`;
+  }
+  function wake() {
+    const s = mode.sleep, W = state.weather;
+    dusk.style.display = 'none';
+    mode.sleep = null; mode.morning = true;
+    const r = sleepNight(state, { shelter: camp(state).shelter, fire: mode.fire, rain: s.rain, site: mode.site });
+    bike.reserve = 1e9;                          // the legs are fresh (physics holds it to what the lungs allow)
+    if (s.rain) { W.wet = 1; W.raining = false; W.next = 480; }
+    let coffee = '';
+    if (state.stove && state.beans > 0) { state.beans--; state.boost = COFFEE_LASTS * 2; coffee = ` Coffee on the stove: ${Math.round(state.boost / 60)} minutes of it.`; }
+    const said = `${state.settings.daynight ? 'Morning' : 'Up again'}${mode.site ? ` at ${mode.site.name}` : ''}. ${s.rain ? `It rained in the night${SHELTERS[camp(state).shelter].wet >= 1 ? ', but the tent kept you dry' : ', and it got in'}; the trails are wet.` : 'A clear night.'}`
+      + ` Slept ${Math.round(r.rest * 100)}%: ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
+      + (r.firstHere ? ` First night here: ${SITE_PAY} caps.` : '') + (r.firstEver ? ` Your first night out: ${FIRST_NIGHT_PAY} caps.` : '');
+    if (r.pay) earn(r.pay, said); else toast(said, 8);
+    save();
+  }
+  function packUp() {
+    for (const s of Object.values(shelters)) s.visible = false;
+    fireG.visible = sitter.visible = false; fireLight.intensity = 0; dusk.style.display = 'none';
+    toast(mode.morning ? 'Camp packed up. Leave no trace.' : 'Camp packed up.', 3);
+    getOn();
   }
 
   // ---- Kendama: the rules are in kendama.js; this draws them, reads the buttons and keeps the score. ----
@@ -1861,7 +2045,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (RANGE && near(RANGE.mat, 5)) return 'slingshot range';
       if (standHere()) return 'shooting stand';
       if (tableHere()) return 'dominoes';
-      if (speed() < 1) return 'hop off';
+      if (speed() < 1 && !hasKit(state) && siteAt(bike.x, bike.z, 14)) return 'campsite';
+      if (speed() < 1) return hasKit(state) ? 'make camp or hop off' : 'hop off';
       return '';
     },
     // The action button: a start card for the spot, saying what can be done and with which button.
@@ -1910,8 +2095,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         openMenu(`Dominoes at ${table.name}`, [{ label: `Play ${table.rival}`, note: r ? `Won ${r.won}, lost ${r.lost}${r.drawn ? `, drawn ${r.drawn}` : ''}` : `Draw seven tiles each. First out wins, or close the line.`, go: () => startDominoes(table) }]);
         return true;
       }
+      const site = speed() < 1 && siteAt(bike.x, bike.z, 14);
+      if (site && !hasKit(state)) {
+        openMenu(site.name, [{ label: 'Read the sign', note: 'Campers welcome. Bring a shelter and a sleeping bag: the co-op and the workshops with coffee sell them', go: () => toast(`${site.name}: a fire ring, benches and a woodpile. Bring a tent, tarp or bivy and a sleeping bag, and room in your bags to carry them.`, 7) }]);
+        return true;
+      }
       if (speed() < 1) {
-        openMenu('Off the bike', hopOff());
+        openMenu(site ? site.name : 'Off the bike', hopOff());
         return true;
       }
       return false;
@@ -1923,6 +2113,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     quit() {
       if (!mode) return false;
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
+      if (mode.kind === 'camp') { if (!mode.sleep) packUp(); return true; }   // asleep, you sleep on
       if (mode.kind === 'menu') { getOn(); return true; }
       if (mode.kind === 'work') { mode.progress?.(mode.job, 0); toast(`Left it for now: ${mode.J.verb}, ${mode.J.strokes} strokes, starts over.`); getOn(); return true; }
       if (mode.kind === 'dominoes') {
@@ -1989,6 +2180,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'dominoes') dominoesFrame(dt, aim);
       else if (mode.kind === 'break') breakFrame(dt);
       else if (mode.kind === 'work') workFrame(dt, aim);
+      else if (mode.kind === 'camp') campFrame(dt, aim);
       else brewFrame(dt);
       return true;
     },
@@ -2001,7 +2193,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       for (const r of WILD_RANGES) out.push({ x: r.mat[0], z: r.mat[1], color: '#b45309', icon: '🎯', label: full && `${r.name}: ${r.cans.length} targets, ${r.dist[0]} to ${r.dist[r.dist.length - 1]} m${state.wild?.[r.key] ? ' · cleaned' : ' · knock them all down for a part'}` });
       if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', label: full && `Kendama by the water (${kendamaDone(state).length}/${TRICKS.length})` });
       for (const t of TABLES) out.push({ x: t.x, z: t.z, color: '#7c3aed', icon: '🎲', label: full && `Dominoes with ${t.rival} at ${t.name}${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
-      if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, label: full && 'Flag' });
+      for (const c of CAMPSITES) out.push({ x: c.x, z: c.z, color: '#a16207', icon: '⛺', label: full && `${c.name}${camp(state).sites.includes(c.key) ? ' · slept here' : ` · first night pays ${SITE_PAY} caps`}` });
+            if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, label: full && 'Flag' });
       return out;
     },
     spots() {

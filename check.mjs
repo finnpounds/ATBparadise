@@ -1624,6 +1624,28 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(race.stops.length === 4 && race.par > 180 && race.par < 1500 && end === 'won' && cat.alleycat.won === 1, 'the alleycat is wrong');
 }
 
+// Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit
+// takes the bags' room; you sleep only at night (or any time with day and night off), wake at half six, and a tent
+// sleeps a rainy night better than a tarp or bivy.
+{
+  const C = await import('./src/camp.js'), { PARTS: P } = await import('./src/catalogue.js');
+  const sites = C.CAMPSITES;
+  console.log(`\nCampsites: ${sites.map(c => `${c.name} (${Math.round(Math.hypot(c.x - SPAWN.x, c.z - SPAWN.z))} m out)`).join('; ')}`);
+  expect(sites.length >= 3, 'fewer than three campsites');
+  expect(sites.every(c => !C.campable(c.x, c.z) && !C.campable(...C.tentSpot(c)) && !blocked(c.x, c.z, 0) && !blocked(...C.tentSpot(c), 0)), 'a campsite or its tent spot is not flat, clear, dry ground');
+  expect(sites.every((c, i) => sites.every((d, j) => i === j || Math.hypot(c.x - d.x, c.z - d.z) >= 400)) && new Set(sites.map(c => c.key)).size === sites.length, 'two campsites are too close, or share a key');
+  expect(sites.every(c => PATHS.some(p => { for (let j = 0; j < p.pts.length; j += 2) if (Math.hypot(p.pts[j] - c.x, p.pts[j + 1] - c.z) < 60) return true; return false; })), 'a campsite is not within 60 m of a path');
+  expect(C.campable(SPAWN.x, SPAWN.z) !== '', 'you can camp in town');
+  const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
+  const bags = P.cargo.filter(q => q.type === 'bikepacking');
+  expect(C.packed(s, 1) !== '' && C.packed(s, 3) === '' && bags.every(b => C.packed(s, b.carry) === '') && C.packed({ ...s, camp: { ...s.camp, left: true } }, 6) !== '', 'the camp kit does not take the bags\' room');
+  expect(C.sleepy(22, true) && C.sleepy(2, true) && !C.sleepy(15, true) && C.sleepy(15, false) && Math.abs(C.nightLength(22) - 8.5) < 1e-9 && Math.abs(C.nightLength(1) - 5.5) < 1e-9, 'bed time or the length of the night is wrong');
+  const rest = (shelter, rain) => C.sleep({ ...s, camp: { ...s.camp, nights: 1, sites: [] } }, { shelter, fire: false, rain, site: null }).rest;
+  const night = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] }), again = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] });
+  console.log(`  a night: tent ${rest("tent", false).toFixed(2)}/${rest("tent", true).toFixed(2)} dry/rain, tarp ${rest("tarp", false).toFixed(2)}/${rest("tarp", true).toFixed(2)}, bivy ${rest("bivy", false).toFixed(2)}/${rest("bivy", true).toFixed(2)}; first night at a site pays ${night.pay}, the next ${again.pay}`);
+  expect(rest('tent', true) > rest('tarp', true) && rest('tent', true) > rest('bivy', true) && night.pay === C.SITE_PAY + C.FIRST_NIGHT_PAY && again.pay === 0 && s.camp.nights === 2 && s.buzz === 0 && s.rested > 0, 'a night\'s sleep is scored wrong');
+}
+
 // Frame papers (provenance.js): every frame, many saves. Owners in order, inside the frame's years; no event outside the
 // years it ran or the frame it suits; grail stories only on grails; none before you for a frame bought new; the photo wall
 // keeps its last WALL photos.

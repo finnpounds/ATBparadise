@@ -730,6 +730,41 @@ export function buildBike(build, { rider = true } = {}) {
     }
   }
 
+  // Bikepacking bags: a roll strapped under the saddle, a roll under the bars, a bag filling the main triangle; or a
+  // Carradice hanging off the saddle's loops. Soft bags, in the bag's colour, with darker straps.
+  const types = cargo.type === 'bikepacking' ? ['seatpack', 'framebag', 'barroll'] : [cargo.type];
+  if (types.some(t => ['seatpack', 'framebag', 'barroll', 'saddlebag'].includes(t))) {
+    const cloth = mat(cargo.color ?? 0x2b2d2f), strap = mat(0x151515), seatAt = V(L.saddle);
+    const roll = (g, a, b, r1, r2) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, 1, 10), cloth); m.castShadow = true; g.add(m); return setTube(m, a, b); };
+    const band = (g, at, dir, r) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.006, 4, 12), strap); m.position.copy(at); m.quaternion.setFromUnitVectors(v(0, 0, 1), dir.clone().normalize()); g.add(m); };
+    if (types.includes('seatpack')) {
+      const g = part('cargo', bike), a = seatAt.clone().add(v(0, -0.1, -0.05)), b = a.clone().add(v(0, 0.11, -0.38)), d = b.clone().sub(a);
+      roll(g, a, b, 0.08, 0.045);
+      for (const t of [0.15, 0.55]) band(g, a.clone().addScaledVector(d, t), d, 0.072 - 0.02 * t);
+      tube(g, strap, 0.008, a.clone().add(v(0, -0.02, 0.03)), seatAt.clone().addScaledVector(seatDir, -0.16), 6);   // the strap round the seatpost
+    }
+    if (types.includes('barroll')) {
+      const g = part('cargo', steer), c = clamp.clone().add(v(0, -0.07, 0.08));
+      roll(g, c.clone().add(v(-0.17, 0, 0)), c.clone().add(v(0.17, 0, 0)), 0.07, 0.07);
+      for (const s of [-1, 1]) { band(g, c.clone().add(v(s * 0.08, 0, 0)), v(1, 0, 0), 0.073); tube(g, strap, 0.006, c.clone().add(v(s * 0.08, 0.07, 0)), clamp.clone().add(v(s * 0.08, 0, 0)), 5); }
+      for (const s of [-1, 1]) shape(g, new THREE.CircleGeometry(0.07, 10).rotateY(s * Math.PI / 2), strap, c.clone().add(v(s * 0.171, 0, 0)));   // rolled ends
+    }
+    if (types.includes('framebag')) {
+      // The main triangle, pulled in 2.5 cm from the tubes: under the top tube, behind the head tube, above the down tube, ahead of the seat tube.
+      const pts = [along(bb, cluster, 0.45), cluster.clone().addScaledVector(seatDir, -0.04), along(cluster, ttEnd, 0.92).add(v(0, -0.03, 0)), along(dtEnd, bb, 0.12), along(dtEnd, bb, 0.55)];
+      const mid = pts.reduce((s, p) => s.add(p), v(0, 0, 0)).multiplyScalar(1 / pts.length);
+      const shp = new THREE.Shape(pts.map(p => { const q = p.clone().lerp(mid, 0.12); return new THREE.Vector2(q.z, q.y); }));
+      const geo = new THREE.ExtrudeGeometry(shp, { depth: 0.06, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.03, 0, 0);
+      const m = new THREE.Mesh(geo, cloth); m.castShadow = true; part('cargo', bike).add(m);
+    }
+    if (types.includes('saddlebag')) {
+      const g = part('cargo', bike), c = seatAt.clone().add(v(0, -0.16, -0.17));
+      shape(g, new THREE.BoxGeometry(0.3, 0.18, 0.17), cloth, c);
+      shape(g, new THREE.BoxGeometry(0.31, 0.02, 0.18), mat(0x1f2a1c), c.clone().add(v(0, 0.095, 0)));                  // the flap
+      for (const s of [-1, 1]) { shape(g, new THREE.BoxGeometry(0.08, 0.11, 0.07), cloth, c.clone().add(v(s * 0.19, -0.02, 0))); tube(g, strap, 0.006, c.clone().add(v(s * 0.06, 0.09, 0.05)), seatAt.clone().add(v(s * 0.04, -0.03, -0.1)), 5); }
+    }
+  }
+
   // Rider: torso, head and cap move as one when standing; arms and legs are re-aimed every frame.
   let limbs = null, body = null;
   const u = {};
