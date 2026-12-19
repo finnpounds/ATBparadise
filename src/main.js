@@ -189,11 +189,11 @@ function makeTile(tx, tz, cell) {
     }
     sum.multiplyScalar(0.25 * (0.85 + 0.3 * speckle(x, z))).toArray(colors, i * 3);
   }
-  // Where the ground is steep, bare rock shows through: the Fells is all ledges.
+  // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
   const row = n + 1;
   for (let i = 0; i < pos.count - row - 1; i++) {
     const steep = Math.max(Math.abs(pos.getY(i + 1) - pos.getY(i)), Math.abs(pos.getY(i + row) - pos.getY(i))) / cell;
-    if (steep > 0.42 && i % row < n) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
+    if (steep > 0.42 && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const tile = new THREE.Mesh(geo, groundMat);
@@ -560,6 +560,46 @@ for (const br of world.BRIDGES) {
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
   scene.add(g);
 }
+// Skinnies: a plank bridge on posts, or a felled log with its top flattened, each with a ramp at both ends.
+// The deck follows world.onSkinny, which is what the bike rides.
+{
+  const plank = new THREE.BoxGeometry(1, 1, 1), postGeo = new THREE.CylinderGeometry(0.06, 0.07, 1, 6), logGeo = new THREE.CylinderGeometry(1, 1, 1, 9).rotateX(Math.PI / 2);
+  const wood = flat(0xc9b089), dark = flat(0x4a3a2a), bark = flat(0x7a5c3e);   // weathered planks stand out from the trail
+  for (const s of world.SKINNIES) {
+    const g = new THREE.Group(), sx = Math.sin(s.heading), cz = Math.cos(s.heading), at = u => [s.a[0] + sx * u, s.a[1] + cz * u];
+    const deckAt = u => { const [x, z] = at(Math.min(s.len - 0.01, Math.max(0.01, u))); return world.onSkinny(x, z)?.y ?? world.height(x, z, false); };
+    const stops = [];
+    for (let u = 0; u < s.ramp; u += 0.4) stops.push(u);
+    for (let u = s.ramp; u < s.len - s.ramp; u += 1) stops.push(u);
+    for (let u = s.len - s.ramp; u < s.len; u += 0.4) stops.push(u);
+    stops.push(s.len);
+    for (let i = 0; i < stops.length - 1; i++) {
+      const u0 = stops[i], u1 = stops[i + 1], y0 = deckAt(u0), y1 = deckAt(u1), L = Math.hypot(u1 - u0, y1 - y0);
+      const m = new THREE.Mesh(s.kind === 'log' ? logGeo : plank, s.kind === 'log' ? bark : wood);
+      const r = s.w / 2 + 0.06;
+      if (s.kind === 'log') { m.scale.set(r, r, L + 0.02); m.position.set(0, (y0 + y1) / 2 - r * 0.85, (u0 + u1) / 2); }
+      else { m.scale.set(s.w, 0.07, L + 0.02); m.position.set(0, (y0 + y1) / 2 - 0.035, (u0 + u1) / 2); }
+      m.rotation.x = -Math.atan2(y1 - y0, u1 - u0);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+    }
+    // Posts under a ladder's deck, in pairs; a log rests on two short stumps.
+    for (let u = s.kind === 'log' ? s.ramp + 0.5 : s.ramp; u <= s.len - s.ramp + 0.01; u += s.kind === 'log' ? Math.max(1, s.len - 2 * s.ramp - 1) : 1.5) {
+      const [x, z] = at(u), top = deckAt(u) - 0.05, low = world.height(x, z, false) - 0.2;
+      for (const side of s.kind === 'log' ? [0] : [-1, 1]) {
+        const p = new THREE.Mesh(postGeo, dark);
+        p.scale.set(s.kind === 'log' ? 2.5 : 1, top - low, s.kind === 'log' ? 2.5 : 1);
+        p.position.set(side * (s.w / 2 - 0.05), (top + low) / 2, u);
+        p.castShadow = true;
+        g.add(p);
+      }
+    }
+    g.position.set(s.a[0], 0, s.a[1]);
+    g.rotation.y = s.heading;
+    scene.add(g);
+  }
+}
+let skinnyRun = null;   // the skinny being ridden, and how much of its deck
 const moveChairs = now => lifts.forEach(l => l.chairs.forEach((c, i) => {
   const s = (now / 1000 * LIFT_SPEED + i * CHAIR_GAP) % (2 * l.len), up = s < l.len;
   c.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
@@ -1158,6 +1198,18 @@ renderer.setAnimationLoop(now => {
   bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
   stepBike(bike, input, dt, world);
+  // A skinny ridden from one end to the other without coming off pays like a trick.
+  {
+    const on = bike.grounded && world.SKINNIES.length ? world.onSkinny(bike.x, bike.z) : null;
+    if (on && on.u > on.skinny.ramp + 0.3 && on.u < on.skinny.len - on.skinny.ramp - 0.3) {
+      if (!skinnyRun || skinnyRun.s !== on.skinny) skinnyRun = { s: on.skinny, from: on.u, to: on.u };
+      skinnyRun.from = Math.min(skinnyRun.from, on.u); skinnyRun.to = Math.max(skinnyRun.to, on.u);
+    } else if (!on && skinnyRun && bike.grounded) {
+      const { s, from, to } = skinnyRun, deck = s.len - 2 * s.ramp;
+      if (from < s.ramp + 1 && to > s.len - s.ramp - 1 && deck > 4 && !bike.trick) bike.trick = s.kind === 'log' ? 'Log ride!' : 'Skinny!';
+      skinnyRun = null;
+    }
+  }
   if (bike.trick) {                                   // a trick landed: a cap for each
     trick(1, bike.trick === 'tabletop' ? 'Tabletop!' : bike.trick === 'nose-pivot' ? 'Nose-pivot!' : bike.trick === 'whip' ? 'Whip!' : bike.trick);
     bike.trick = '';
