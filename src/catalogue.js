@@ -204,45 +204,46 @@ export const PARTS = {
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
-  // knob: 0 is a slick, 1 is a full knobby.
+  // knob: 0 is a slick, 1 is a full knobby. tubeless: sold tubeless-ready (TLR, TLE, TCS, TNT, Rene Herse's TC) in the version
+  // made now (2026-12-19, from the makers' and shops' listings and memory, not each checked); no 90s tyre was.
   tyres: [
     { id: 'panaracer-smoke', brand: 'Panaracer', name: 'Smoke Classic', year: 1990, knob: 1, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'specialized-ground-control', brand: 'Specialized', name: 'Ground Control', year: 1988, knob: 0.9, wall: 'black', fit: { '26': ['26 × 1.95', 50] } },
     { id: 'wtb-velociraptor', brand: 'WTB', name: 'VelociRaptor', year: 1994, knob: 1, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
-    { id: 'schwalbe-billy-bonkers', brand: 'Schwalbe', name: 'Billy Bonkers', knob: 0.5, wall: 'tan', fit: { '26': ['26 × 2.1', 54] } },
+    { id: 'schwalbe-billy-bonkers', brand: 'Schwalbe', name: 'Billy Bonkers', tubeless: true, knob: 0.5, wall: 'tan', fit: { '26': ['26 × 2.1', 54] } },
     { id: 'maxxis-dth', brand: 'Maxxis', name: 'DTH', knob: 0.3, wall: 'tan', fit: { '26': ['26 × 2.15', 54] } },
-    { id: 'rene-herse-rat-trap-pass', brand: 'Rene Herse', name: 'Rat Trap Pass', knob: 0.05, wall: 'tan', fit: { '26': ['26 × 2.3', 54] } },
+    { id: 'rene-herse-rat-trap-pass', brand: 'Rene Herse', name: 'Rat Trap Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '26': ['26 × 2.3', 54] } },
     { id: 'schwalbe-big-apple', brand: 'Schwalbe', name: 'Big Apple', knob: 0.1, wall: 'black', fit: { '26': ['26 × 2.35', 60] } },
-    { id: 'panaracer-gravelking-sk', brand: 'Panaracer', name: 'GravelKing SK', knob: 0.6, wall: 'tan', fit: { '26': ['26 × 2.1', 53], '650b': ['650b × 48', 48], '700c': ['700 × 43', 43] } },
-    { id: 'ultradynamico-rose', brand: 'Ultradynamico', name: 'Rosé', knob: 0.7, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
-    { id: 'rene-herse-barlow-pass', brand: 'Rene Herse', name: 'Barlow Pass', knob: 0.05, wall: 'tan', fit: { '700c': ['700 × 38', 38] } },
+    { id: 'panaracer-gravelking-sk', brand: 'Panaracer', name: 'GravelKing SK', tubeless: true, knob: 0.6, wall: 'tan', fit: { '26': ['26 × 2.1', 53], '650b': ['650b × 48', 48], '700c': ['700 × 43', 43] } },
+    { id: 'ultradynamico-rose', brand: 'Ultradynamico', name: 'Rosé', tubeless: true, knob: 0.7, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
+    { id: 'rene-herse-barlow-pass', brand: 'Rene Herse', name: 'Barlow Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '700c': ['700 × 38', 38] } },
     { id: 'irc-mythos-xc', brand: 'IRC', name: 'Mythos XC', year: 1993, knob: 0.95, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'ritchey-z-max', brand: 'Ritchey', name: 'Z-Max', year: 1992, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'panaracer-dart', brand: 'Panaracer', name: 'Dart Classic', year: 1990, knob: 0.9, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'kenda-small-block-eight', brand: 'Kenda', name: 'Small Block Eight', knob: 0.55, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'schwalbe-fat-frank', brand: 'Schwalbe', name: 'Fat Frank', knob: 0.1, wall: 'tan', fit: { '26': ['26 × 2.35', 60] } },
-    { id: 'ultradynamico-mars', brand: 'Ultradynamico', name: 'Mars', knob: 0.95, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
+    { id: 'ultradynamico-mars', brand: 'Ultradynamico', name: 'Mars', tubeless: true, knob: 0.95, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
     // Ultradynamico's other two, and Vittoria's anthracite-walled gravel and mountain tyres (casings and colours: see COLOURWAYS).
-    { id: 'ultradynamico-cava', brand: 'Ultradynamico', name: 'Cava', knob: 0.35, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
-    { id: 'ultradynamico-brut', brand: 'Ultradynamico', name: 'Brut', knob: 0.9, wall: 'tan', fit: { '700c': ['29 × 2.4', 61] } },
-    { id: 'vittoria-terreno-dry', brand: 'Vittoria', name: 'Terreno Dry', year: 2018, knob: 0.35, wall: 'grey', fit: { '650b': ['650b × 47', 47], '700c': ['700 × 40', 40] } },
-    { id: 'vittoria-terreno-mix', brand: 'Vittoria', name: 'Terreno Mix', year: 2018, knob: 0.55, wall: 'grey', fit: { '700c': ['700 × 37', 37] } },
-    { id: 'vittoria-terreno-wet', brand: 'Vittoria', name: 'Terreno Wet', year: 2018, knob: 0.85, wall: 'grey', fit: { '700c': ['700 × 45', 45] } },
-    { id: 'vittoria-mezcal', brand: 'Vittoria', name: 'Mezcal', year: 2016, knob: 0.5, wall: 'grey', fit: { '26': ['26 × 2.1', 53], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.35', 60] } },
-    { id: 'vittoria-barzo', brand: 'Vittoria', name: 'Barzo', year: 2016, knob: 0.8, wall: 'grey', fit: { '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.35', 60] } },
-    { id: 'teravail-sparwood', brand: 'Teravail', name: 'Sparwood', knob: 0.7, wall: 'tan', fit: { '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.2', 56] } },
+    { id: 'ultradynamico-cava', brand: 'Ultradynamico', name: 'Cava', tubeless: true, knob: 0.35, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
+    { id: 'ultradynamico-brut', brand: 'Ultradynamico', name: 'Brut', tubeless: true, knob: 0.9, wall: 'tan', fit: { '700c': ['29 × 2.4', 61] } },
+    { id: 'vittoria-terreno-dry', brand: 'Vittoria', name: 'Terreno Dry', tubeless: true, year: 2018, knob: 0.35, wall: 'grey', fit: { '650b': ['650b × 47', 47], '700c': ['700 × 40', 40] } },
+    { id: 'vittoria-terreno-mix', brand: 'Vittoria', name: 'Terreno Mix', tubeless: true, year: 2018, knob: 0.55, wall: 'grey', fit: { '700c': ['700 × 37', 37] } },
+    { id: 'vittoria-terreno-wet', brand: 'Vittoria', name: 'Terreno Wet', tubeless: true, year: 2018, knob: 0.85, wall: 'grey', fit: { '700c': ['700 × 45', 45] } },
+    { id: 'vittoria-mezcal', brand: 'Vittoria', name: 'Mezcal', tubeless: true, year: 2016, knob: 0.5, wall: 'grey', fit: { '26': ['26 × 2.1', 53], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.35', 60] } },
+    { id: 'vittoria-barzo', brand: 'Vittoria', name: 'Barzo', tubeless: true, year: 2016, knob: 0.8, wall: 'grey', fit: { '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.35', 60] } },
+    { id: 'teravail-sparwood', brand: 'Teravail', name: 'Sparwood', tubeless: true, knob: 0.7, wall: 'tan', fit: { '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.2', 56] } },
     { id: 'ritchey-megabite', brand: 'Ritchey', name: 'Megabite', year: 1990, knob: 1, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'tioga-psycho', brand: 'Tioga', name: 'Psycho', year: 1991, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'irc-kujo', brand: 'IRC', name: 'Kujo', year: 1994, knob: 0.85, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'onza-porcupine', brand: 'Onza', name: 'Porcupine', year: 1993, knob: 1, wall: 'black', fit: { '26': ['26 × 2.25', 56] } },
     { id: 'panaracer-fire-xc', brand: 'Panaracer', name: 'Fire XC Pro', year: 1995, knob: 0.95, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
-    { id: 'wtb-nano', brand: 'WTB', name: 'Nano', knob: 0.6, wall: 'black', fit: { '26': ['26 × 2.1', 53], '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.1', 53] } },
+    { id: 'wtb-nano', brand: 'WTB', name: 'Nano', tubeless: true, knob: 0.6, wall: 'black', fit: { '26': ['26 × 2.1', 53], '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.1', 53] } },
     { id: 'schwalbe-smart-sam', brand: 'Schwalbe', name: 'Smart Sam', knob: 0.65, wall: 'black', fit: { '26': ['26 × 2.1', 54], '700c': ['700 × 40', 40] } },
-    { id: 'maxxis-ardent', brand: 'Maxxis', name: 'Ardent', knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.25', 57], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.25', 57] } },
-    { id: 'continental-race-king', brand: 'Continental', name: 'Race King', knob: 0.45, wall: 'black', fit: { '26': ['26 × 2.2', 55], '650b': ['27.5 × 2.2', 55], '700c': ['29 × 2.2', 55] } },
-    { id: 'rene-herse-snoqualmie-pass', brand: 'Rene Herse', name: 'Snoqualmie Pass', knob: 0.05, wall: 'tan', fit: { '700c': ['700 × 44', 44] } },
-    { id: 'teravail-rutland', brand: 'Teravail', name: 'Rutland', knob: 0.5, wall: 'tan', fit: { '650b': ['650b × 47', 47], '700c': ['700 × 42', 42] } },
-    { id: 'surly-extraterrestrial', brand: 'Surly', name: 'ExtraTerrestrial', knob: 0.4, wall: 'black', fit: { '26': ['26 × 2.5', 63], '700c': ['700 × 46', 46] } },
+    { id: 'maxxis-ardent', brand: 'Maxxis', name: 'Ardent', tubeless: true, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.25', 57], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.25', 57] } },
+    { id: 'continental-race-king', brand: 'Continental', name: 'Race King', tubeless: true, knob: 0.45, wall: 'black', fit: { '26': ['26 × 2.2', 55], '650b': ['27.5 × 2.2', 55], '700c': ['29 × 2.2', 55] } },
+    { id: 'rene-herse-snoqualmie-pass', brand: 'Rene Herse', name: 'Snoqualmie Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '700c': ['700 × 44', 44] } },
+    { id: 'teravail-rutland', brand: 'Teravail', name: 'Rutland', tubeless: true, knob: 0.5, wall: 'tan', fit: { '650b': ['650b × 47', 47], '700c': ['700 × 42', 42] } },
+    { id: 'surly-extraterrestrial', brand: 'Surly', name: 'ExtraTerrestrial', tubeless: true, knob: 0.4, wall: 'black', fit: { '26': ['26 × 2.5', 63], '700c': ['700 × 46', 46] } },
     // Skinny tyres for track and road frames (from memory): they want a narrow rim (see tyreRange).
     { id: 'panaracer-pasela', brand: 'Panaracer', name: 'Pasela', knob: 0, wall: 'tan', fit: { '700c': ['700 × 28', 28], '26': ['26 × 1.25', 32] } },
     { id: 'continental-gatorskin', brand: 'Continental', name: 'Gatorskin', knob: 0, wall: 'black', fit: { '700c': ['700 × 25', 25] } },
@@ -250,16 +251,16 @@ export const PARTS = {
     // bike's: it needs a fat frame and a fat rim, and floats on snow.
     { id: 'nokian-hakkapeliitta-w106', winter: true, brand: 'Nokian', name: 'Hakkapeliitta W106', knob: 0.45, studs: true, wall: 'black', fit: { '26': ['26 × 1.9', 50] } },
     { id: 'nokian-extreme-294', winter: true, brand: 'Nokian', name: 'Extreme 294', knob: 0.95, studs: true, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
-    { id: 'schwalbe-ice-spiker-pro', winter: true, brand: 'Schwalbe', name: 'Ice Spiker Pro', knob: 0.9, studs: true, wall: 'black', fit: { '26': ['26 × 2.1', 54], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.25', 57] } },
+    { id: 'schwalbe-ice-spiker-pro', winter: true, brand: 'Schwalbe', name: 'Ice Spiker Pro', tubeless: true, knob: 0.9, studs: true, wall: 'black', fit: { '26': ['26 × 2.1', 54], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.25', 57] } },
     { id: 'schwalbe-marathon-winter', winter: true, brand: 'Schwalbe', name: 'Marathon Winter', knob: 0.3, studs: true, wall: 'black', fit: { '26': ['26 × 1.75', 47], '700c': ['700 × 42', 42] } },
-    { id: '45nrth-gravdal', winter: true, brand: '45NRTH', name: 'Gravdal', year: 2016, knob: 0.35, studs: true, wall: 'black', fit: { '700c': ['700 × 38', 38] } },
+    { id: '45nrth-gravdal', winter: true, brand: '45NRTH', name: 'Gravdal', tubeless: true, year: 2016, knob: 0.35, studs: true, wall: 'black', fit: { '700c': ['700 × 38', 38] } },
     { id: 'surly-endomorph', winter: true, brand: 'Surly', name: 'Endomorph', year: 2005, knob: 0.35, wall: 'black', fit: { '26': ['26 × 3.7', 94] } },
     { id: 'surly-larry', winter: true, brand: 'Surly', name: 'Larry', year: 2007, knob: 0.55, wall: 'black', fit: { '26': ['26 × 3.8', 97] } },
     { id: 'surly-nate', winter: true, brand: 'Surly', name: 'Nate', year: 2009, knob: 0.95, wall: 'black', fit: { '26': ['26 × 3.8', 97] } },
-    { id: '45nrth-dillinger-4', winter: true, brand: '45NRTH', name: 'Dillinger 4', year: 2014, knob: 0.85, studs: true, wall: 'black', fit: { '26': ['26 × 4.0', 101] } },
+    { id: '45nrth-dillinger-4', winter: true, brand: '45NRTH', name: 'Dillinger 4', tubeless: true, year: 2014, knob: 0.85, studs: true, wall: 'black', fit: { '26': ['26 × 4.0', 101] } },
     // 650b × 42: the tyre for turning a 26" mountain bike into a 650b one (its outside is about as tall as a 26 × 2.1's).
     // Babyshoe Pass from Rene Herse's page (42-584, tan wall standard); the Pari-Moto from retailers' listings.
-    { id: 'rene-herse-babyshoe-pass', brand: 'Rene Herse', name: 'Babyshoe Pass', knob: 0.05, wall: 'tan', fit: { '650b': ['650b × 42', 42] } },
+    { id: 'rene-herse-babyshoe-pass', brand: 'Rene Herse', name: 'Babyshoe Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '650b': ['650b × 42', 42] } },
     { id: 'panaracer-pari-moto', brand: 'Panaracer', name: 'Pari-Moto', knob: 0, wall: 'black', fit: { '650b': ['650b × 42', 42] } },
   ],
 
@@ -300,7 +301,9 @@ export const PARTS = {
   // Rims. sizes: the wheel sizes it is made in. holes: its spoke drillings. inner: width between the
   // hooks in mm, which sets the tyres it takes (see TYRE_ON_RIM). track: false for a disc-only rim,
   // with no braking surface; every brake in the game grips the rim, so those can't be used. weight in
-  // grams; strength is a game number (1 a sound 90s rim). All from memory, not checked.
+  // grams; strength is a game number (1 a sound 90s rim). All from memory, not checked. tubeless: a tubeless-ready bed
+  // and bead hook (Velocity's current Cliffhanger and Dyad are sold tubeless-compatible; WTB TCS; Stan's); H Plus Son's
+  // Archetype and Surly's Marges are not (2026-12-19).
   rims: [
     { id: 'araya-rm-20', brand: 'Araya', name: 'RM-20', year: 1988, sizes: ['26'], holes: [36], inner: 18, weight: 480, strength: 1, color: 0xc4c8cf },
     { id: 'mavic-m231', brand: 'Mavic', name: 'M231', year: 1991, sizes: ['26'], holes: [32, 36], inner: 17, weight: 450, strength: 1, color: 0xc9cdd3 },
@@ -309,12 +312,12 @@ export const PARTS = {
     { id: 'sun-mistral', brand: 'Sun', name: 'Mistral', year: 1990, sizes: ['26'], holes: [36], inner: 17, weight: 520, strength: 0.9, color: 0xb9bdc4 },
     { id: 'sun-rhyno-lite', brand: 'Sun', name: 'Rhyno Lite', year: 1996, sizes: ['26', '700c'], holes: [32, 36], inner: 22, weight: 590, strength: 1.35, color: 0x26262a },
     { id: 'sun-cr18', brand: 'Sun', name: 'CR18', sizes: ['26', '650b', '700c'], holes: [36], inner: 18, weight: 540, strength: 0.95, color: 0xc4c8cf },
-    { id: 'velocity-cliffhanger', brand: 'Velocity', name: 'Cliffhanger', year: 2004, sizes: ['26', '650b', '700c'], holes: [32, 36], inner: 25, weight: 600, strength: 1.15, color: 0x26262a },
-    { id: 'velocity-dyad', brand: 'Velocity', name: 'Dyad', sizes: ['650b', '700c'], holes: [32, 36], inner: 19, weight: 540, strength: 1.2, color: 0xc4c8cf },
+    { id: 'velocity-cliffhanger', brand: 'Velocity', name: 'Cliffhanger', tubeless: true, year: 2004, sizes: ['26', '650b', '700c'], holes: [32, 36], inner: 25, weight: 600, strength: 1.15, color: 0x26262a },
+    { id: 'velocity-dyad', brand: 'Velocity', name: 'Dyad', tubeless: true, sizes: ['650b', '700c'], holes: [32, 36], inner: 19, weight: 540, strength: 1.2, color: 0xc4c8cf },
     { id: 'mavic-a719', brand: 'Mavic', name: 'A719', sizes: ['700c'], holes: [32, 36], inner: 19, weight: 520, strength: 1.15, color: 0xc9cdd3 },
     { id: 'h-plus-son-archetype', brand: 'H Plus Son', name: 'Archetype', year: 2012, sizes: ['650b', '700c'], holes: [28, 32, 36], inner: 17, weight: 480, strength: 1, color: 0x1c1c1e },
-    { id: 'wtb-kom-light-i25', brand: 'WTB', name: 'KOM Light i25 (disc only)', year: 2018, sizes: ['650b', '700c'], holes: [28, 32], inner: 25, weight: 470, strength: 1.1, track: false, color: 0x1c1c1e },
-    { id: 'stans-flow-mk3', brand: "Stan's NoTubes", name: 'Flow MK3 (disc only)', year: 2017, sizes: ['26', '650b', '700c'], holes: [32], inner: 29, weight: 480, strength: 1.2, track: false, color: 0x1c1c1e },
+    { id: 'wtb-kom-light-i25', brand: 'WTB', name: 'KOM Light i25 (disc only)', tubeless: true, year: 2018, sizes: ['650b', '700c'], holes: [28, 32], inner: 25, weight: 470, strength: 1.1, track: false, color: 0x1c1c1e },
+    { id: 'stans-flow-mk3', brand: "Stan's NoTubes", name: 'Flow MK3 (disc only)', tubeless: true, year: 2017, sizes: ['26', '650b', '700c'], holes: [32], inner: 29, weight: 480, strength: 1.2, track: false, color: 0x1c1c1e },
     // Narrow rims for skinny tyres (from memory). The Deep V is the fixed-gear rim of the 2000s.
     { id: 'velocity-deep-v', brand: 'Velocity', name: 'Deep V', year: 1996, sizes: ['700c', '26'], holes: [32, 36], inner: 14, weight: 560, strength: 1.35, color: 0x2a5bc0 },
     { id: 'mavic-open-pro', brand: 'Mavic', name: 'Open Pro', year: 1994, sizes: ['700c'], holes: [28, 32, 36], inner: 15, weight: 435, strength: 1, color: 0xc9cdd3 },

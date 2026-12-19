@@ -895,7 +895,7 @@ export const SUMMITS = [];
 // set or a piece of gear is rare; the rest is common (rarity() below). Each tier has its own marker colour.
 export const GRAILS = ['fat-chance-yo-eddy-91', 'ritchey-p23-91', 'yeti-fro-91', 'bridgestone-xo1-92', 'bridgestone-mb0-91', 'breezer-series-1-77',
   'salsa-ala-carte-91', 'merlin-mountain-90', 'ibis-mojo-93', 'bontrager-privateer-93', 'cannondale-beast-of-the-east-91', 'klein-attitude-91'];
-export const rarity = s => s.bling ? 'iced' : s.kits ? 'kit' : s.cloth ? 'common' : GRAILS.includes(s.id) ? 'legendary' : s.gear || ['frame', 'hubs', 'rims'].includes(s.slot) ? 'rare' : 'common';
+export const rarity = s => s.bling ? 'iced' : s.kits || s.supply ? 'kit' : s.cloth ? 'common' : GRAILS.includes(s.id) ? 'legendary' : s.gear || ['frame', 'hubs', 'rims'].includes(s.slot) ? 'rare' : 'common';
 export const RARITY = { common: { name: 'Common', color: 0xffd23a, caps: 0 }, rare: { name: 'Rare', color: 0x3fa9ff, caps: 2 },
   legendary: { name: 'Legendary', color: 0xc45cff, caps: 10 }, kit: { name: 'Kits', color: 0xff5a4a, caps: 0 },
   iced: { name: 'Iced out', color: 0xeafcff, caps: 15 } };   // the four iced-out pieces, at the end of this file
@@ -1588,4 +1588,31 @@ export const ICED_SEEN = 50;
   const bank = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(x + 5 * Math.cos(a * 0.785), z + 5 * Math.sin(a * 0.785)) === 'water');
   at = first(grid(6, (x, z) => dry(x, z) && bank(x, z) ? home(x, z) : 0), 30);
   if (at) put(ICED[3], ...at, 'on the farthest bank');
+}
+
+// ---- Tubeless supplies (Finn, 2026-12-19: "add tubeless. make it so you gotta get sealant or find it. same with stems. be
+// able to have a spare tube as well"): on every map four bottles of sealant, three pairs of tubeless valves and three spare
+// tubes, dropped by riders a few metres off the trails ({ supply, n }: into the tool roll, breakdowns.js). Own dice, and
+// appended after every other stash (the iced-out pieces too), so no stash number before them moves. ----
+export const SUPPLIES = { sealant: 'Bottle of tubeless sealant', valves: 'Pair of tubeless valves', tubes: 'Spare tube' };
+{
+  const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  let seed8 = 9100 + mapNo * 67;
+  const dice = () => {
+    let t = seed8 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
+  for (const [supply, count, n] of [['sealant', 4, 1], ['valves', 3, 1], ['tubes', 3, 1]]) for (let k = 0; k < count; k++) {
+    for (let tries = 0; tries < 400; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 4 + dice() * 5;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < (t.supply ? 150 : 60))) continue;
+      STASHES.push({ x, z, supply, n, spot: 'by the trail' });
+      break;
+    }
+  }
 }

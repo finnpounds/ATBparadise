@@ -1821,7 +1821,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const A = await import('./src/apparel.js'), E = await import('./src/economy.js'), S = await import('./src/story.js');
   const iced = STASHES.filter(s => s.bling), at = STASHES.findIndex(s => s.bling);
   expect(iced.length === 4 && world.ICED.every(([k, id]) => iced.some(s => (k === 'cloth' ? s.cloth : s.id) === id)), `${iced.length} iced-out pieces hidden here, not the four`);
-  expect(at === STASHES.length - 4, 'the iced-out pieces are not the last stashes, so stash numbers would move');
+  // The tubeless supplies (2026-12-19) came after them: every stash before the iced-out pieces keeps its number.
+  const later = STASHES.length - STASHES.findIndex(s => s.supply);
+  expect(at === STASHES.length - 4 - later && STASHES.slice(-later).every(s => s.supply), 'the iced-out pieces are not the last stashes before the tubeless supplies, so stash numbers would move');
   expect(iced.every(s => !blocked(s.x, s.z) && surfaceAt(s.x, s.z) !== 'water' && world.rarity(s) === 'iced'), 'an iced-out piece sits in water, in a trunk or rock, or is not iced');
   expect(iced.every((s, i) => iced.every((t, j) => i === j || Math.hypot(s.x - t.x, s.z - t.z) > 120)), 'two iced-out pieces are within 120 m of each other');
   expect(STASHES.filter(s => !s.bling).every(s => !(s.slot && PARTS[s.slot].find(q => q.id === s.id)?.bling) && !A.CLOTH[s.cloth]?.bling), 'an ordinary stash holds an iced-out piece');
@@ -2031,6 +2033,22 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   });
   console.log(`  fixes with a tool roll: ${fixed.map(f => `${f.kind} → ${f.f.label.toLowerCase()} (${f.f.minutes} min)`).join(', ')}; without one: ${fixed.some(f => f.bare) ? 'some' : 'none'}`);
   expect(fixed.every(f => f.ok && !f.bare), 'a breakdown has no fix, or can be fixed without a tool roll');
+  // Tubeless needs what you bring (Finn, 2026-12-19: "you gotta get sealant or find it. same with stems"): tubeless-ready is the
+  // rim's and tyre's own word; a setup takes a bottle of sealant, and valves on a ready pair; the valves come back when it goes.
+  {
+    const { PARTS } = await import('./src/catalogue.js'), part = (of, id) => PARTS[of].find(q => q.id === id);
+    const rim = part('rims', 'wtb-kom-light-i25'), tyre = part('tyres', 'vittoria-mezcal'), old = part('tyres', 'panaracer-smoke'), oldRim = part('rims', 'mavic-m231');
+    const ready = B.tubelessKind(rim, tyre), mixed = B.tubelessKind(rim, old), classic = B.tubelessKind(oldRim, old);
+    const bare = rider(), noValves = rider({ toolkit: { ...B.freshKit(), sealant: 1 } }), both = rider({ toolkit: { ...B.freshKit(), sealant: 2, valves: 1 } });
+    const got = [B.setUp(bare, rim, tyre), B.setUp(noValves, rim, tyre), B.setUp(noValves, oldRim, old), B.setUp(both, rim, tyre)];
+    const used = both.toolkit.sealant === 1 && both.toolkit.valves === 0 && noValves.toolkit.sealant === 0;
+    both.tubeless.sealant = 100; const topped = B.topUp(both) && both.tubeless.sealant === B.SEALANT_LASTS && both.toolkit.sealant === 0 && !B.topUp(both);
+    both.build = { ...both.build, tyres: both.build.tyres === 'maxxis-ardent' ? 'wtb-nano' : 'maxxis-ardent' }; const back = !B.tubeless(both) && both.toolkit.valves === 1;
+    const tl = PARTS.tyres.filter(q => q.tubeless && !q.base), tr = PARTS.rims.filter(q => q.tubeless);
+    console.log(`  tubeless: ${tr.length} rims and ${tl.length} tyres tubeless-ready; a ready pair ${ready}, ready rim with a 1990 tyre ${mixed}, 90s pair ${classic}; set up with nothing: ${got[0] ?? 'no'}, sealant but no valves: ${got[1] ?? 'no'} (ghetto: ${got[2]}), both: ${got[3]}; top-up ${topped ? 'uses a bottle' : 'broken'}; valves back on a tyre swap: ${back ? 'yes' : 'no'}`);
+    expect(ready === 'ready' && mixed === 'ghetto' && classic === 'ghetto' && !got[0] && !got[1] && got[2] === 'ghetto' && got[3] === 'ready' && used && topped && back
+      && tl.every(q => !(q.year < 2000)) && tr.every(q => PARTS.rims.includes(q)), 'tubeless setups don\'t take sealant and valves as they should');
+  }
   // How a broken bike rides: pedalled flat out on flat dirt for 30 s.
   const flatTop = trouble => { const w = flat('dirt'), b = createBike(0, 0, 0, w, B.troubled(tuneFor(STOCK), trouble)); run(b, { pedal: 1, brake: 0, steer: 0 }, 30, w); return kmh(b); };
   const ok = flatTop(null), rear = flatTop({ kind: 'flat', where: 'rear' }), snapped = flatTop({ kind: 'chain' });
@@ -2122,6 +2140,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 {
   const C = await import('./src/camp.js'), { PARTS: P } = await import('./src/catalogue.js');
   const sites = C.CAMPSITES;
+  const kept = world.STASHES.filter(q => q.supply), kinds = ['sealant', 'valves', 'tubes'].map(k => kept.filter(q => q.supply === k).length);
+  console.log(`Tubeless supplies by the trails: ${kinds[0]} sealant, ${kinds[1]} valve pairs, ${kinds[2]} tubes, ${Math.max(...kept.map(q => world.nearestPath(q.x, q.z)[0])).toFixed(0)} m from a path at most`);
+  expect(kinds.every(n => n >= 2) && kept.every(q => world.nearestPath(q.x, q.z)[0] < 20 && sites.every(c => Math.hypot(c.x - q.x, c.z - q.z) > 15)), 'tubeless supplies are missing, far from the trails or in a campsite');
   console.log(`\nCampsites: ${sites.map(c => `${c.name} (${Math.round(Math.hypot(c.x - SPAWN.x, c.z - SPAWN.z))} m out)`).join('; ')}`);
   expect(sites.length >= 3, 'fewer than three campsites');
   expect(sites.every(c => !C.campable(c.x, c.z) && !C.campable(...C.tentSpot(c)) && !blocked(c.x, c.z, 0) && !blocked(...C.tentSpot(c), 0)), 'a campsite or its tent spot is not flat, clear, dry ground');

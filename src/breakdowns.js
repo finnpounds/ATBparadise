@@ -16,7 +16,7 @@ export const ROLL_PRICE = 14, TUBE_PRICE = 3, PATCH_PRICE = 3, PATCHES_IN = 6, L
 export const GAP = 8000;        // metres between two breakdowns, at least
 export const EARNED_GAP = 1500; // ...for one the rider brought on (a rim strike, a huge landing)
 export const GRACE = 8000;      // metres a new save rides before the first
-export const freshKit = () => ({ roll: false, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0 });
+export const freshKit = () => ({ roll: false, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0, sealant: 0, valves: 0 });
 export const PLUG_PRICE = 2, PLUGS_IN = 3;
 export const kitOf = state => (state.toolkit ??= freshKit());
 export const on = state => !state.free && state.settings?.breakdowns !== false;
@@ -132,8 +132,8 @@ export function fixes(state) {
 export function fix(state, id) {
   const f = fixes(state).find(o => o.id === id), k = kitOf(state), t = state.trouble;
   if (!f?.ok) return null;
-  if (id === 'tube') { k.tubes--; state.tubeless = null; }   // a tube in a tubeless tyre: tubed again until a workshop sets it up
-  if (id === 'patch') { k.patches--; state.tubeless = null; }
+  if (id === 'tube') { k.tubes--; untubeless(state); }   // a tube in a tubeless tyre: tubed again until it's set up again
+  if (id === 'patch') { k.patches--; untubeless(state); }
   if (id === 'plug') k.plugs--;
   if (id === 'link') k.links--;
   if (id === 'pin') { const c = state.build.chain; if (c in state.owned.chain) state.owned.chain[c] = Math.max(0.15, state.owned.chain[c] - 0.15); }
@@ -155,25 +155,59 @@ export function shopFix(state) {
   return pay;
 }
 
-// ---- Tubeless (Finn, 2026-12-19: "You should also be able to have tubeless") ----
-// A workshop sets the wheels up tubeless: tape, valves and sealant in the tyre. A rim and tyre both from 2010 on are taken
-// as tubeless-ready (the catalogue has no tubeless field: most rims and tyres made since are, older ones aren't); any other
-// pair gets the old split-tube trick, "ghetto tubeless", which works but burps air more readily. Either way there's no tube
-// to pinch on a rim strike (it can burp instead), the sealant seals most thorns before you notice, and the tyre rolls a
-// little easier with no tube rubbing inside it. Sealant dries out over about 60 km; a workshop tops it up. Change the
-// tyres or the rims and the setup goes with them. A tube put in by the trail makes it tubed again.
-export const TUBELESS_PRICE = 6, GHETTO_PRICE = 4, SEALANT_PRICE = 2, SEALANT_LASTS = 60000;
+// ---- Tubeless (Finn, 2026-12-19: "You should also be able to have tubeless"; then "add tubeless. make it so you gotta get
+// sealant or find it. same with stems. be able to have a spare tube as well") ----
+// Wheels are set up tubeless at a workshop or on the home workbench, with sealant and valves you bring: a bottle of sealant
+// (both tyres) and, for a tubeless-ready rim and tyre, a pair of tubeless valve stems. Both are sold (sealant at every
+// workshop, valves at the co-op, the bike shop and the framebuilder) and lie about in the woods. Tubeless-ready is the
+// catalogue's own `tubeless` on the rim and the tyre; any other pair gets the old split-tube trick, "ghetto tubeless": a
+// split 20" tube as rim strip, its own valve, and the sealant. It works, but burps air more readily. Either way there's no
+// tube to pinch on a rim strike (it can burp instead), the sealant seals most thorns before you notice, and the tyre rolls
+// a little easier with no tube rubbing inside it. Sealant dries out over about 60 km; a bottle tops it up, anywhere with
+// the tool roll. Change the tyres or the rims, or put a tube in by the trail, and the setup goes (the valves come back
+// to the tool roll; the sealant is lost).
+export const TUBELESS_PRICE = 3, GHETTO_PRICE = 2, TOPUP_PRICE = 1, SEALANT_PRICE = 3, VALVES_PRICE = 3, SEALANT_LASTS = 60000;
 export const SEALS = 0.85, BURPS = { ready: 0.06, ghetto: 0.18 };
-export const tubelessKind = (rim, tyre) => rim && tyre && rim.year >= 2010 && tyre.year >= 2010 ? 'ready' : 'ghetto';
+export const tubelessKind = (rim, tyre) => rim?.tubeless && tyre?.tubeless ? 'ready' : 'ghetto';
+export const sellsValves = kind => ['coop', 'shop', 'frames'].includes(kind);
+// The setup going: tubed again. A tubeless-ready setup's valves come out and go back in the tool roll.
+function untubeless(state) {
+  if (state.tubeless?.kind === 'ready') kitOf(state).valves = (kitOf(state).valves || 0) + 1;
+  state.tubeless = null;
+}
 // The setup on the bike now, or null (and forgotten) if the tyres or rims have changed since.
 export function tubeless(state) {
   const t = state.tubeless;
-  if (t && (t.tyres !== state.build.tyres || t.rims !== state.build.rims)) state.tubeless = null;
+  if (t && (t.tyres !== state.build.tyres || t.rims !== state.build.rims)) untubeless(state);
   return state.tubeless || null;
 }
 export function setTubeless(state, kind) {
   state.tubeless = { tyres: state.build.tyres, rims: state.build.rims, kind, sealant: SEALANT_LASTS };
   if (state.trouble?.kind === 'flat') state.trouble = null;
+}
+// What setting these wheels up takes that isn't in the bag, in words ([] when it can be done).
+export function setupMissing(state, rim, tyre) {
+  const k = kitOf(state), out = [];
+  if (!(k.sealant > 0)) out.push('a bottle of sealant');
+  if (tubelessKind(rim, tyre) === 'ready' && !(k.valves > 0)) out.push('a pair of tubeless valves');
+  return out;
+}
+// Set them up, using the sealant and (tubeless-ready) the valves. Returns the kind, or null if something is missing.
+export function setUp(state, rim, tyre) {
+  if (setupMissing(state, rim, tyre).length) return null;
+  const k = kitOf(state), kind = tubelessKind(rim, tyre);
+  k.sealant--;
+  if (kind === 'ready') k.valves--;
+  setTubeless(state, kind);
+  return kind;
+}
+// A bottle into the tyres: the sealant is fresh again. Needs the tool roll (a valve core tool and the pump) by the trail.
+export function topUp(state) {
+  const k = kitOf(state), tl = tubeless(state);
+  if (!tl || !(k.sealant > 0)) return false;
+  k.sealant--;
+  tl.sealant = SEALANT_LASTS;
+  return true;
 }
 export const ROLLS_TUBELESS = 0.96;   // rolling drag off-road, with no tube inside
 

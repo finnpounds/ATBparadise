@@ -29,8 +29,8 @@ import { COURSES, TABLES } from './venues.js';
 import { SHELTERS, BAG, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
 import { shelf, groupsets, rack, RACKS, lightRack, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
-import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, GHETTO_PRICE, SEALANT_PRICE, SEALANT_LASTS,
-  TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setTubeless } from './breakdowns.js';
+import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, GHETTO_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
+  TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
 const FRAMER = WORKSHOPS.find(w => w.kind === 'frames');   // the framebuilder, for pointing riders to it
 
 const RIGS_KEY = 'altbike.rigs';
@@ -273,13 +273,16 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const trueNow = state.free ? 1 : state.true ?? 1;
     const toolNote = () => {
       const k = kitOf(state), tl = tubeless(state);
-      return (k.roll ? `Tool roll: multitool, levers, pump, chain tool, spoke key · ${k.tubes} tubes, ${k.patches} patches, ${k.links} quick links, ${k.spokes} spokes, ${k.plugs} plugs` : 'No tool roll: a breakdown out on the trail means a walk to a workshop. They sell them.')
+      return (k.roll ? `Tool roll: multitool, levers, pump, chain tool, spoke key · ${k.tubes} tubes, ${k.patches} patches, ${k.links} quick links, ${k.spokes} spokes, ${k.plugs} plugs` : `No tool roll: a breakdown out on the trail means a walk to a workshop. They sell them.${k.tubes ? ` ${k.tubes} spare tube${k.tubes > 1 ? 's' : ''} carried.` : ''}`)
+        + (k.sealant || k.valves ? ` · ${k.sealant || 0} bottle${k.sealant === 1 ? '' : 's'} of sealant, ${k.valves || 0} pair${k.valves === 1 ? '' : 's'} of tubeless valves` : '')
         + (tl ? ` · Tubeless (${tl.kind === 'ready' ? 'tubeless-ready' : 'split-tube ghetto'}), sealant ${tl.sealant > 0 ? `good for ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out: get it topped up'}` : '');
     };
     const bag = () => head(`Saddlebag ${used}/${carry === Infinity ? '∞' : carry} · ${state.kits} kits · ${state.lube} lube`)
       + none(toolNote())
       + (state.trouble ? none(`⚠ ${troubleName(state.trouble)[0].toUpperCase() + troubleName(state.trouble).slice(1)}: stop by the trail and press Enter (d-pad ◀ ▶) to fix it, or a workshop sorts it.`) : '')
       + (trueNow < 0.995 ? none(`Wheels ${Math.round(trueNow * 100)}% true${trueNow < 0.85 ? ': rubbing the brake pads. Any workshop can true them.' : '.'}`) : '')
+      + (tubeless(state) && kitOf(state).sealant > 0 && tubeless(state).sealant < SEALANT_LASTS * 0.9
+        ? item('data-supply="topup"', 'Use', kitOf(state).roll, 'Top up the sealant', kitOf(state).roll ? `A bottle from the bag: good for ${SEALANT_LASTS / 1000} km again · ${kitOf(state).sealant} carried` : 'You need a tool roll (the pump and a valve core tool)') : '')
       + (state.lubed > 0 ? none(`Chain lubed for another ${(state.lubed / 1000).toFixed(1)} km.`)
         : state.lube ? item('data-supply="uselube"', 'Use', true, 'Lube the chain', `Slows chain wear for ${LUBE_LASTS / 1000} km`) : '')
       + (state.beers > 0 ? item('data-supply="drink"', 'Drink', true, `Beer · ${state.beers} left`, state.buzz > 0 ? `Buzzed for ${Math.ceil(state.buzz / 60)} more min: tricks pay double. Another adds ${BUZZ_LASTS / 60}` : `Tricks pay double for ${BUZZ_LASTS / 60} minutes of riding; the aim wobbles more`) : '')
@@ -299,14 +302,20 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + none(`${CAMPSITES.length} campsites are marked on the map, far out by the water or up high. Anywhere flat off the trail will do too.`);
     };
     // The shop: this workshop's shelf, free bin, supplies, notice board and trade-in counter.
-    // Tubeless: set up on the wheels as they are (rims and tyres from 2010 on are tubeless-ready; older ones get the split-tube trick).
-    const tubelessRows = () => {
-      const tl = tubeless(state), kind = tubelessKind(p.rims, p.tyres), cost = kind === 'ready' ? TUBELESS_PRICE : GHETTO_PRICE;
-      if (tl) return item('data-service="sealant"', `Top up · ${SEALANT_PRICE}`, state.caps >= SEALANT_PRICE && tl.sealant < SEALANT_LASTS * 0.9, 'Top up the sealant',
-        `Tubeless now; the sealant is ${tl.sealant > 0 ? `good for another ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out and seals nothing'}`);
-      return item('data-service="tubeless"', `Set up · ${cost}`, state.caps >= cost, kind === 'ready' ? 'Set the wheels up tubeless' : 'Ghetto tubeless (split tube)',
-        (kind === 'ready' ? 'Tape, valves and sealant: no pinch flats, most thorns seal themselves, a little faster off-road'
-          : `The ${p.rims.name} and ${p.tyres.name} aren't tubeless-ready: a split 20" tube as rim strip, and sealant. It works, but it burps air on hard hits more readily`) + ' · goes if you change rims or tyres');
+    // Tubeless: set up on the wheels as they are, with your own sealant and (on tubeless-ready rims and tyres) valves.
+    // At home it costs nothing; a workshop charges a little for the work.
+    const tubelessRows = (home = false) => {
+      const tl = tubeless(state), k = kitOf(state), kind = tubelessKind(p.rims, p.tyres), at = home ? 'data-home="' : 'data-service="';
+      const cost = home ? 0 : kind === 'ready' ? TUBELESS_PRICE : GHETTO_PRICE, top = home ? 0 : TOPUP_PRICE, label = (verb, c) => c ? `${verb} · ${c}` : verb;
+      const where = home ? 'sold at the workshops, or lying about in the woods' : `sold under Supplies${kind === 'ready' && !sellsValves(WORKSHOPS[shop]?.kind) ? ' (valves at the co-op, the bike shop and the framebuilder)' : ''}, or found in the woods`;
+      if (tl) return item(`${at}sealant"`, label('Top up', top), state.caps >= top && k.sealant > 0 && tl.sealant < SEALANT_LASTS * 0.9, 'Top up the sealant',
+        `Tubeless (${tl.kind === 'ready' ? 'tubeless-ready' : 'split-tube ghetto'}); the sealant is ${tl.sealant > 0 ? `good for another ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out and seals nothing'}`
+        + (k.sealant > 0 ? ` · a bottle of yours (${k.sealant} carried)` : ` · you need a bottle of sealant: ${where}`));
+      const miss = setupMissing(state, p.rims, p.tyres);
+      return item(`${at}tubeless"`, label('Set up', cost), state.caps >= cost && !miss.length, kind === 'ready' ? 'Set the wheels up tubeless' : 'Ghetto tubeless (split tube)',
+        (kind === 'ready' ? `The ${p.rims.name} and ${p.tyres.name} are tubeless-ready: tape, your valves and your sealant. No pinch flats, most thorns seal themselves, a little faster off-road`
+          : `The ${p.rims.name} and ${p.tyres.name} aren't ${p.rims.tubeless ? 'both ' : ''}tubeless-ready: a split 20" tube as rim strip (its own valve) and your sealant. It works, but it burps air on hard hits more readily`)
+        + (miss.length ? ` · you need ${miss.join(' and ')}: ${where}` : ` · uses ${kind === 'ready' ? 'a bottle of sealant and a pair of valves' : 'a bottle of sealant'}`) + ' · goes if you change rims or tyres');
     };
     const shopList = () => {
       const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !st.bling && !state.found.includes(i) && !state.revealed.includes(i));
@@ -337,6 +346,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + item('data-supply="patches"', `Buy · ${PATCH_PRICE}`, state.caps >= PATCH_PRICE, 'Patch kit', `${PATCHES_IN} patches and glue: slower than a tube · ${kitOf(state).patches} left`)
         + item('data-supply="links"', `Buy · ${LINK_PRICE}`, state.caps >= LINK_PRICE, 'Quick links', `${LINKS_IN} of them, for a snapped chain · ${kitOf(state).links} carried`)
         + item('data-supply="spokes"', `Buy · ${SPOKE_PRICE}`, state.caps >= SPOKE_PRICE, 'Spare spokes', `${SPOKES_IN}, taped to the chainstay · ${kitOf(state).spokes} carried`)
+        + item('data-supply="sealant"', `Buy · ${SEALANT_PRICE}`, state.caps >= SEALANT_PRICE, 'Tubeless sealant', `A bottle: sets up both tyres, or tops them up for another ${SEALANT_LASTS / 1000} km · ${kitOf(state).sealant || 0} carried`)
+        + (sellsValves(W.kind) ? item('data-supply="valves"', `Buy · ${VALVES_PRICE}`, state.caps >= VALVES_PRICE, 'Tubeless valves', `A pair of valve stems, for tubeless-ready rims and tyres · ${kitOf(state).valves || 0} carried`) : '')
         + (tubeless(state) ? item('data-supply="plugs"', `Buy · ${PLUG_PRICE}`, state.caps >= PLUG_PRICE, 'Tyre plugs', `${PLUGS_IN} sticky strings for a hole the sealant can't close: stays tubeless · ${kitOf(state).plugs} left`) : '')
         + item('data-supply="kit"', `Buy · ${KIT_PRICE}`, state.caps >= KIT_PRICE, 'Tune-up kit', 'Makes one part as new')
         + item('data-supply="lube"', `Buy · ${LUBE_PRICE}`, state.caps >= LUBE_PRICE, 'Chain lube', `One use slows chain wear for ${LUBE_LASTS / 1000} km`)
@@ -494,6 +505,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + item('data-home="true"', 'True', !state.free && (state.true ?? 1) < 0.995, 'True the wheels', `On your own truing stand: free · they are ${Math.round((state.free ? 1 : state.true ?? 1) * 100)}% true`)
         + item('data-home="lube"', 'Lube', !(state.lubed > 0), 'Lube the chain', state.lubed > 0 ? `Lubed for another ${(state.lubed / 1000).toFixed(1)} km` : `From the bottle on the bench: free · slows chain wear for ${LUBE_LASTS / 1000} km`)
         + (state.trouble ? item('data-home="fix"', 'Fix', true, `Sort out the ${troubleName(state.trouble)}`, 'With the tools on the pegboard: free') : '')
+        + tubelessRows(true)
         + none('Rims, spokes, hubs and lacing are built here for nothing: pick them on the Wheels tab.')
         // The parts bin: spares out of the way. Binned parts leave My parts until they are taken out again, here.
         + head(`Parts bin · ${binned(state).length} in it`)
@@ -799,6 +811,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       const [what, of, id] = home.dataset.home.split('|');
       if (what === 'true') { state.true = 1; say('Workbench', 'Wheels trued on your own stand'); }
       if (what === 'lube') { state.lubed = LUBE_LASTS; say('Workbench', 'Chain lubed'); }
+      if (what === 'tubeless') { const kind = setUp(state, resolve(getBuild()).rims, resolve(getBuild()).tyres); if (kind) say('Workbench', kind === 'ready' ? 'Set up tubeless' : 'Set up ghetto tubeless, on a split tube'); }
+      if (what === 'sealant' && topUp(state)) say('Workbench', 'Sealant topped up');
       if (what === 'fix' && state.trouble) { const t = state.trouble, said = troubleName(t); if (t.kind === 'spoke') state.true = Math.max(state.true ?? 1, 0.95); state.trouble = null; say('Workbench', `Sorted the ${said}`); }
       if (what === 'in' && toBin(state, of, id)) say('In the parts bin', title(PARTS[of].find(q => q.id === id)));
       if (what === 'out' && fromBin(state, of, id)) say('Out of the bin', `${title(PARTS[of].find(q => q.id === id))} · back in My parts`);
@@ -874,8 +888,10 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.supply === 'spokes') { state.caps -= SPOKE_PRICE; k.spokes += SPOKES_IN; }
       if (d.supply === 'plugs') { state.caps -= PLUG_PRICE; k.plugs += PLUGS_IN; }
       if (d.supply === 'shopfix') { const what = troubleName(state.trouble), paid = shopFix(state); say('Fixed', `The ${what}, for ${paid} cap${paid === 1 ? '' : 's'}`); }
-      if (d.service === 'tubeless') { const kind = tubelessKind(PARTS.rims.find(q => q.id === state.build.rims), PARTS.tyres.find(q => q.id === state.build.tyres)); state.caps -= kind === 'ready' ? TUBELESS_PRICE : GHETTO_PRICE; setTubeless(state, kind); }
-      if (d.service === 'sealant') { state.caps -= SEALANT_PRICE; tubeless(state).sealant = SEALANT_LASTS; }
+      if (d.service === 'tubeless') { const q = resolve(getBuild()), kind = setUp(state, q.rims, q.tyres); if (kind) state.caps -= kind === 'ready' ? TUBELESS_PRICE : GHETTO_PRICE; }
+      if (d.service === 'sealant' && topUp(state)) state.caps -= TOPUP_PRICE;
+      if (d.supply === 'sealant') { state.caps -= SEALANT_PRICE; k.sealant = (k.sealant || 0) + 1; }
+      if (d.supply === 'valves') { state.caps -= VALVES_PRICE; k.valves = (k.valves || 0) + 1; }
       if (d.supply === 'lube') { state.caps -= LUBE_PRICE; state.lube++; }
       if (d.supply === 'coffee') { state.caps -= COFFEE_PRICE; state.boost = COFFEE_LASTS; }
       if (d.supply === 'stove') { state.caps -= STOVE_PRICE; state.stove = true; }
@@ -899,6 +915,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       }
       if (d.camera) { state.caps -= CAMERAS[d.camera].price; camerasOf(state).push(d.camera); state.gear.cam = d.camera; }   // the newest camera is the one carried
       if (d.supply === 'tool') buyTool(state, d.tool);
+      if (d.supply === 'topup' && topUp(state)) say('Sealant', `Topped up by the trail: good for ${SEALANT_LASTS / 1000} km`);
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }
       if (d.supply === 'beer') { state.caps -= BEER_PRICE; state.beers = (state.beers || 0) + BEERS_IN; }
       if (d.supply === 'cigs') { state.caps -= SMOKES_PRICE; state.smokes = (state.smokes || 0) + SMOKES_IN; }
