@@ -179,6 +179,17 @@ const MAKE = {
   }),
   // A basket or a rack: an open wire box.
   cargo(g, part) {
+    if (['seatpack', 'barroll', 'framebag', 'bikepacking', 'saddlebag'].includes(part.type)) {   // soft bags, lying in a heap
+      const c = part.color ?? 0x2b2d2f, kinds = part.type === 'bikepacking' ? ['seatpack', 'barroll', 'framebag'] : [part.type];
+      kinds.forEach((k, i) => {
+        const at = [(i - (kinds.length - 1) / 2) * 0.2, 0, i % 2 ? 0.1 : -0.05];
+        if (k === 'seatpack') add(g, new THREE.CylinderGeometry(0.05, 0.075, 0.38, 10), c, [at[0], 0.075, at[2]], [Math.PI / 2, 0.3, 0]);
+        if (k === 'barroll') add(g, new THREE.CylinderGeometry(0.07, 0.07, 0.34, 10), c, [at[0], 0.07, at[2]], [0, 0, Math.PI / 2]);
+        if (k === 'framebag') add(g, new THREE.BoxGeometry(0.4, 0.05, 0.22), c, [at[0], 0.03, at[2]], [0, 0.4, 0]);
+        if (k === 'saddlebag') { add(g, new THREE.BoxGeometry(0.3, 0.18, 0.17), c, [0, 0.09, 0]); add(g, new THREE.BoxGeometry(0.31, 0.02, 0.18), 0x1f2a1c, [0, 0.185, 0]); }
+      });
+      return;
+    }
     const w = 0.36, h = part.type === 'rack' ? 0.03 : 0.22, d = 0.26, c = part.color ?? 0x55585c;
     for (const y of [0.02, h]) for (const s of [-1, 1]) {
       tube(g, v(-w / 2, y, s * d / 2), v(w / 2, y, s * d / 2), 0.008, c);

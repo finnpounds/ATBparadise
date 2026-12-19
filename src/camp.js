@@ -1,0 +1,146 @@
+// Bikepacking overnighters (Finn, 2026-12-19: "bike packing overnighters ... packing a tent and making fires at night"):
+// a shelter and a sleeping bag packed in the bags, a camp made anywhere flat and out of town, a fire if there is dead wood
+// about (or the wood stacked at a campsite), and a night slept through to the morning. The campsites are found by searching
+// each map, the same on every load: out past the far trails, on level ground a short push off a trail, with a view of the
+// water or from high ground. Plain data and rules, no rendering, so check.mjs can check them; activities.js draws the camp.
+import * as world from './world.js';
+import { COURSES, RANGE, KENDAMA, TABLES, MINIGOLF, WILD_RANGES, LOST } from './venues.js';
+import { MAPS, MAP_ID } from './maps.js';
+
+const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, WORKSHOPS, height, surfaceAt, blocked, woodsAt } = world;
+
+// Shelters, by id: room is how much of the bags it fills (a parcel's size is counted the same way); rest is how well you
+// sleep in it on a dry night, wet how much of that a night of rain leaves you.
+export const SHELTERS = {
+  bivy: { name: 'Outdoor Research Helium bivy', room: 1, price: 14, rest: 0.8, wet: 0.75, note: 'A waterproof sack round the sleeping bag. Small; a cramped night' },
+  tarp: { name: 'Mountain Laurel Designs Grace tarp', room: 1, price: 12, rest: 0.9, wet: 0.6, note: 'A tarp pitched on the bike and a stick. Airy, but the rain blows in' },
+  tent: { name: 'Big Agnes Copper Spur UL1', room: 2, price: 30, rest: 1, wet: 1, note: 'A one-person tent. Dry whatever the night does' },
+};
+export const BAG = { name: 'Sleeping bag and pad', room: 1, price: 16 };
+export const SITE_PAY = 5, FIRST_NIGHT_PAY = 3;     // caps: the first night at each campsite; the first night out of all
+export const RESTED = 900;                          // seconds of riding the morning after a full night's sleep...
+export const RESTED_POWER = 1.06;                   // ...with this much more power
+export const BED = 19, UP = 4, WAKE = 6.5;          // hours: sleep is from seven at night to four in the morning; you wake at half six
+export const RAIN_CHANCE = 0.25;                    // a dry evening still rains in the night this often
+
+// The camp kit rides in the bags and takes their room, like a parcel, unless it has been left at a workshop (left: true)
+// to make room; any workshop hands it back.
+export const camp = state => state.camp ??= { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 };
+// How much of the bags the camp kit fills: all of it, or none if it is left at a workshop.
+export const kitSize = state => { const c = camp(state); return (SHELTERS[c.shelter]?.room ?? 0) + (c.bag ? BAG.room : 0); };
+export const kitRoom = state => camp(state).left ? 0 : kitSize(state);
+export const hasKit = state => { const c = camp(state); return !!SHELTERS[c.shelter] && c.bag; };
+// Why the kit can't go with you with these bags and these parcels, or ''.
+export function packed(state, carry) {
+  if (!hasKit(state)) return camp(state).shelter ? 'You need a sleeping bag and pad too.' : 'You need a shelter (a tent, tarp or bivy) and a sleeping bag.';
+  if (camp(state).left) return 'Your camp kit is left at a workshop. Any workshop\'s Shop tab hands it back.';
+  const parcels = state.parcels.reduce((n, q) => n + q.size, 0), room = kitRoom(state);
+  if (room + parcels > carry) return `The camp kit takes ${room} of the bags' room and they hold ${carry}${parcels ? ` with ${parcels} taken by parcels` : ''}. Fit bikepacking bags or a rack.`;
+  return '';
+}
+// Bed time? With day and night off it is always just after noon, and you can sleep whenever.
+export const sleepy = (clock, daynight) => !daynight || clock >= BED || clock < UP;
+// Hours from now until you wake.
+export const nightLength = clock => ((WAKE - clock) % 24 + 24) % 24;
+
+// A night's sleep: how well it went (0 to 1) and what it did. fire: there was one; rain: it rained in the night.
+export function sleep(state, { shelter, fire, rain, site }) {
+  const s = SHELTERS[shelter], c = camp(state);
+  const rest = Math.min(1, s.rest * (rain ? s.wet : 1) + (fire ? 0.1 : 0));
+  const firstEver = c.nights === 0, firstHere = site && !c.sites.includes(site.key);
+  c.nights++;
+  if (site && firstHere) c.sites.push(site.key);
+  if (!site) c.wild++;
+  state.rested = Math.round(RESTED * rest);
+  state.buzz = 0;                                    // slept off
+  state.steady = 0;
+  state.lungs = Math.max(0, (state.lungs || 0) - 0.2 * rest);
+  return { rest, pay: (firstHere ? SITE_PAY : 0) + (firstEver ? FIRST_NIGHT_PAY : 0), firstHere, firstEver };
+}
+
+// Can a camp go here? '' if so, or why not. Flat (under 0.9 m of rise across the tent and fire), not water, a path or a
+// road, clear of trees and rocks, and out of town.
+const FLAT = 0.9;
+export function campable(x, z) {
+  const s = surfaceAt(x, z);
+  if (s === 'water') return 'Not in the water.';
+  if (s === 'road' || s === 'gravel' || s === 'dirt' || s === 'boardwalk') return 'Get off the trail first: camp on the grass beside it.';
+  if (Math.hypot(x - SPAWN.x, z - SPAWN.z) < 180 || BUILDINGS.some(b => Math.hypot(b.x - x, b.z - z) < Math.max(b.w, b.d) / 2 + 25)) return 'Not in town: ride out a way.';
+  if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 15) return 'Too near the edge of the map.';
+  const hs = [];
+  for (let a = 0; a < 8; a++) for (const r of [2, 4]) {
+    const px = x + Math.sin(a * 0.785) * r, pz = z + Math.cos(a * 0.785) * r;
+    if (surfaceAt(px, pz) === 'water') return 'Too near the water.';
+    hs.push(height(px, pz));
+  }
+  if (Math.max(...hs) - Math.min(...hs) > FLAT) return 'Too steep to pitch a tent. Find flatter ground.';
+  return '';
+}
+// Dead wood for a fire: under the trees, or nearly (at a campsite it is stacked by the ring).
+export const firewood = (x, z) => [...Array(12).keys()].filter(a => woodsAt(x + Math.sin(a * 0.524) * 14, z + Math.cos(a * 0.524) * 14)).length >= 3;
+
+// ---- The campsites: four per map (fewer on a map with less room), far out, a fire ring and log benches on level
+// ground 20 to 45 m off a trail, each a long way from the others and from the places to play. ----
+export const CAMPSITES = [];
+{
+  const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  let seed = 7300 + Math.max(0, mapNo) * 131;
+  const dice = () => {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const used = [...COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...(RANGE ? [RANGE.mat, RANGE.turn] : []), ...WILD_RANGES.map(r => r.mat),
+    ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), ...TABLES.map(t => [t.x, t.z]), ...(MINIGOLF ? [[MINIGOLF.x, MINIGOLF.z]] : []), ...LOST.map(l => [l.x, l.z]),
+    ...WORKSHOPS.map(w => [w.x, w.z]), ...world.STASHES.map(s => [s.x, s.z])];
+  const wetAround = (x, z, r) => { let k = 0; for (let a = 0; a < 16; a++) if (surfaceAt(x + r * Math.cos(a * 0.3927), z + r * Math.sin(a * 0.3927)) === 'water') k++; return k / 16; };
+  // The spot must be clear for the whole camp: ring, benches, tent and the bike, 8 m round.
+  const roomy = (x, z) => [...Array(12).keys()].every(a => { const px = x + Math.sin(a * 0.524) * 7, pz = z + Math.cos(a * 0.524) * 7; return !blocked(px, pz, 0) && surfaceAt(px, pz) !== 'water'; }) && !blocked(x, z, 0);
+  const far = Math.min(650, HALF * 0.5);
+  // Every path's points in 25 m cells, to find quickly whether a spot is within 12 m of one.
+  const cells = new Map(), key = (x, z) => `${Math.floor(x / 25)},${Math.floor(z / 25)}`;
+  for (const q of PATHS) for (let j = 0; j < q.pts.length; j += 2) { const k = key(q.pts[j], q.pts[j + 1]); if (!cells.has(k)) cells.set(k, []); cells.get(k).push([q.pts[j], q.pts[j + 1], q.half]); }
+  const nearPath = (x, z) => { for (const ox of [-25, 0, 25]) for (const oz of [-25, 0, 25]) for (const [px, pz, h] of cells.get(key(x + ox, z + oz)) ?? []) if (Math.hypot(px - x, pz - z) < 12 + h) return true; return false; };
+  const found = [];
+  for (const p of PATHS) {
+    if (p.surface !== 'dirt' && p.surface !== 'gravel') continue;
+    for (let i = 0; i < p.pts.length - 2; i += 10) {
+      const x0 = p.pts[i], z0 = p.pts[i + 1], dx = p.pts[i + 2] - x0, dz = p.pts[i + 3] - z0, len = Math.hypot(dx, dz) || 1;
+      if (Math.hypot(x0 - SPAWN.x, z0 - SPAWN.z) < far) continue;
+      for (const s of [1, -1]) for (const off of [20, 30, 45]) {
+        const x = x0 + s * dz / len * off, z = z0 - s * dx / len * off;
+        // Nearer than 12 m to any path, the trail runs through camp.
+        if (used.some(([ux, uz]) => Math.hypot(ux - x, uz - z) < 60) || nearPath(x, z) || campable(x, z) || !roomy(x, z)) continue;
+        const wet = wetAround(x, z, 30), top = SUMMITS.some(t => Math.hypot(t.x - x, t.z - z) < 120);
+        const score = (wet > 0.05 && wet < 0.6 ? 3 : 0) + (top ? 2 : 0) + height(x, z) / 60 + dice() * 1.5;
+        found.push({ x, z, score, wet: wet > 0.05, top, trail: p.name });
+        break;
+      }
+    }
+  }
+  found.sort((a, b) => b.score - a.score);
+  const names = new Set();
+  for (const f of found) {
+    if (CAMPSITES.length >= 4) break;
+    if (CAMPSITES.some(c => Math.hypot(c.x - f.x, c.z - f.z) < 400)) continue;
+    // The fire ring faces the best of the view: the water if there is some, otherwise downhill.
+    let face = 0, most = -Infinity;
+    for (let k = 0; k < 16; k++) {
+      const ang = k * Math.PI / 8; let v = 0;
+      for (const r of [15, 30, 50]) { const px = f.x + Math.sin(ang) * r, pz = f.z + Math.cos(ang) * r; v += (surfaceAt(px, pz) === 'water' ? 3 : 0) + (height(f.x, f.z) - height(px, pz)) * 0.2; }
+      if (v > most) { most = v; face = ang; }
+    }
+    const [tx, tz] = tentSpot({ x: f.x, z: f.z, facing: face });
+    if (campable(tx, tz) || blocked(tx, tz, 0)) continue;
+    const a = Math.atan2(f.x, -f.z), dir = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'][Math.round(a / 0.785 + 8) % 8];
+    let name = `${dir} ${f.wet ? 'water' : f.top ? 'summit' : 'woods'} camp`;
+    if (f.trail && !names.has(`${f.trail}`)) name = `${f.wet ? 'Waterside' : f.top ? 'Hilltop' : 'Woods'} camp off ${f.trail}`;
+    names.add(f.trail);
+    CAMPSITES.push({ name, x: Math.round(f.x * 10) / 10, z: Math.round(f.z * 10) / 10, facing: face, key: `${MAP_ID}:site${CAMPSITES.length}` });   // keyed by map, so the camp record can be the rider's across maps
+  }
+}
+// The campsite at (x, z), within r metres, or null.
+export const siteAt = (x, z, r = 10) => CAMPSITES.find(c => Math.hypot(c.x - x, c.z - z) < r) ?? null;
+// Where the tent goes at a campsite: behind the ring, away from the view.
+export function tentSpot(c) { return [c.x - Math.sin(c.facing) * 4.5, c.z - Math.cos(c.facing) * 4.5]; }
