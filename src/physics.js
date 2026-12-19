@@ -367,20 +367,33 @@ export function stepBike(b, input, dt, world) {
   } else if (b.grounded) {
     // A skid is a drift, not a spin. With the back wheel locked the front tyre still steers where the
     // bike goes (a little less sharply, with only one tyre gripping), and the back end steps out only as
-    // far as the rider throws the hips: about 24 degrees seated, 32 standing (lighter on the back
+    // far as the rider throws the hips: about 37 degrees seated, 46 standing (lighter on the back
     // wheel), none when not steering. Straighten up and the back swings in line again.
     let drift = null;
     b.landDrift = Math.max(0, b.landDrift - dt);
+    if (!b.landDrift) b.letGo = false;
+    // Letting go of the back brake crossed up, the tyre grips and the back swings in line over the next moment, scrubbing
+    // speed, rather than the bike sliding on sideways and washing out.
+    if (b.skidWas && !b.skid && Math.abs(b.drift || 0) > 0.12 && b.grounded) { b.landDrift = 0.6; b.letGo = true; }
+    b.skidWas = b.skid;
     if (b.skid || b.landDrift) {
       const v0 = Math.hypot(b.vx, b.vz);
       let path = v0 > 0.3 ? Math.atan2(b.vx, b.vz) : b.heading;
       drift = Math.atan2(Math.sin(b.heading - path), Math.cos(b.heading - path));
       path -= yaw * 0.8 * dt;
-      // The hips are thrown quickly (most of the way in a quarter of a second). Out of a whipped landing
-      // there is no throw: the tyres pull the bike back in line.
-      const hips = b.skid ? -input.steer * (b.stand ? 0.55 : 0.42) * Math.min(1, v0 / 3) : 0;
-      drift += (hips - drift) * Math.min(1, dt * (b.skid ? 7 : 3.5));
-      if (!b.skid && Math.abs(drift) < 0.04) b.landDrift = 0;
+      // The hips kick the back out (Finn, 2026-12-19: "kick a skid out a little bit more"): about 34 degrees seated, 43
+      // standing, swung out with a little overshoot like a real kick, the back end carrying its own swing (b.driftRate).
+      // Stick back to the middle and the slide holds a moment, then drags back in line. Countersteer (stick the other way
+      // from the slide) and it's caught: the back comes in briskly and swings only a little past straight, the bike
+      // carrying on round the way it was sliding. Out of a whipped landing there is no throw: the tyres pull it in line.
+      const reach = (b.stand ? 0.75 : 0.6) * Math.min(1, v0 / 3), st = input.steer || 0;
+      const catching = b.skid && st && drift && Math.sign(-st) !== Math.sign(drift);
+      const hips = !b.skid ? 0 : catching ? -st * reach * 0.2 : -st * reach;
+      const spring = !b.skid ? (b.letGo ? 45 : 12) : catching ? 45 : st ? 70 : 6, damp = !b.skid ? (b.letGo ? 13 : 7) : catching ? 12 : st ? 10 : 5;
+      b.driftRate = (b.driftRate || 0) + (spring * (hips - drift) - damp * (b.driftRate || 0)) * dt;
+      drift += b.driftRate * dt;
+      if (!b.skid && Math.abs(drift) < 0.04) { b.landDrift = 0; b.driftRate = 0; b.letGo = false; }
+      if (b.skid) b.letGo = false;
       b.heading = path + drift;
       b.vx = Math.sin(path) * v0; b.vz = Math.cos(path) * v0;
     } else {

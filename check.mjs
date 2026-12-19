@@ -777,7 +777,7 @@ console.log('\nRiding moves on flat pavement:');
   const seated = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1 }), standing = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, stand: 1 });
   console.log(`  skid from 30 km/h: stops in ${seated.toFixed(1)} m seated, ${standing.toFixed(1)} m standing (brakes ${stopFrom30({ pedal: 0, brake: 1, steer: 0 }).toFixed(1)} m); skid-turning slides sideways at up to ${slide.toFixed(1)} m/s`);
   expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
-  // A skid turn is a drift: the back steps out as far as the hips throw it (20-35 degrees), not sideways, and the front still turns the bike.
+  // A skid turn is a drift: the back steps out as far as the hips kick it (about 37 degrees seated, 46 standing), not sideways, and the front still turns the bike.
   const drift = (steer, stand = 0) => {
     const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0;
     run(d, { pedal: 0, brake: 0, steer, skid: 1, stand }, 1.5, w, () => { const v = Math.hypot(d.vx, d.vz); if (v > 1) most = Math.max(most, Math.abs(Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)))); });
@@ -785,7 +785,20 @@ console.log('\nRiding moves on flat pavement:');
   };
   const [seatedAngle, turned] = drift(1), [standAngle] = drift(1, 1), [straightAngle] = drift(0);
   console.log(`  skid turn from 25 km/h: the back steps out ${seatedAngle.toFixed(0)}° seated, ${standAngle.toFixed(0)}° standing, ${straightAngle.toFixed(0)}° skidding straight; the path turns ${turned.toFixed(0)}° in 1.5 s`);
-  expect(seatedAngle > 15 && seatedAngle < 35 && standAngle > seatedAngle && straightAngle < 2 && turned > 45, 'a skid turn should be a controlled drift, not a spin');
+  expect(seatedAngle > 28 && seatedAngle < 42 && standAngle > seatedAngle && standAngle < 52 && straightAngle < 2 && turned > 45, 'a skid turn should be a controlled drift, not a spin');
+  // Kicked out and caught (Finn, 2026-12-19: "kick a skid out a little bit more... counter steer, but make it feel nice"): stick
+  // centred, the slide holds a moment and drags in; countersteered, it comes in briskly without flipping far the other way;
+  // brake let go crossed up, the back swings in line in about a quarter second instead of washing out.
+  {
+    const slip = d => Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)) * 57.3;
+    const kick = plan => { const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let at = 0, past = 0, t = 0;
+      for (; t < 1.6; t += DT) { stepBike(d, { pedal: 0, brake: 0, steer: 0, ...plan(t) }, DT, w); if (Math.abs(t - 1.05) < DT / 2) at = slip(d); if (t > 0.7) past = Math.max(past, slip(d)); }
+      return [at, past, d.crash || '', kmh(d)]; };
+    const [held] = kick(t => ({ skid: 1, steer: t > 0.2 && t < 0.7 ? 1 : 0 })), [caught, flipped] = kick(t => ({ skid: 1, steer: t > 0.2 && t < 0.7 ? 1 : t > 0.7 ? -0.6 : 0 }));
+    const [inLine, , crash, after] = kick(t => ({ skid: t < 0.8 ? 1 : 0, steer: t > 0.2 && t < 0.8 ? 1 : 0, ...(t > 1.1 ? { pedal: 0 } : {}) }));
+    console.log(`  kicked out to the left, 0.35 s after letting go of the stick it is still ${Math.abs(held).toFixed(0)}° out; countersteered, ${Math.abs(caught).toFixed(0)}° (and ${flipped.toFixed(0)}° the other way at most); brake let go crossed up: ${Math.abs(inLine).toFixed(0)}° out 0.25 s later${crash ? ', ' + crash : ''}, rolling on at ${after.toFixed(0)} km/h`);
+    expect(Math.abs(held) > 15 && Math.abs(caught) < 8 && flipped < 12 && Math.abs(inLine) < 20 && !crash && after > 4, 'a skid should hold when let be, come in when countersteered, and straighten when the brake is let go');
+  }
   // Pedalling does nothing while the rear wheel is locked: the skid is the same length and the cranks stay still.
   const pedalled = stopFrom30({ pedal: 1, brake: 0, steer: 0, skid: 1 }), still = createBike(0, 0, 0, w);
   still.vz = 30 / 3.6;

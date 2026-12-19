@@ -200,7 +200,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   speed and catches a slide; a slide crossed up past 22° for half a second washes out. Tricks pay a cap (`b.trick`).
   Whips and skids (Finn, 2026-12-18: "throw a little whip skid... the controls aren't super intuitive"): steering in the air kicks
   the bike up to about 50° across its flight and letting go brings it back in line (it no longer turns the bike for good); landed
-  crossed up it drifts out straight over about 0.8 s, scrubbing speed (`landDrift`), and past 57° it goes down. A whip over 34° pays
+  crossed up it drifts out straight over about 0.8 s, scrubbing speed (`landDrift`), and past 57° it goes down. Skid kicks (Finn, 2026-12-19:
+  "kick a skid out a little bit more... counter steer, but make it feel nice"): the back steps out about 37° seated, 46° standing, on a
+  spring with its own swing (`b.driftRate`, a little overshoot); stick centred it holds a moment and drags in; countersteered it is caught
+  briskly and swings only a few degrees past straight; let go of the brake crossed up and it snaps in line (`b.letGo`), not a washout. A whip over 34° pays
   a cap. A skid throws the hips in about a quarter of a second. Dirt, gravel, grit or splash fly from a sliding back tyre, and
   leaves fall under the trees, lie on the trail and blow up as a bike goes through (`trailfx.js`, looks only).
 - Day and night (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights and stuff.
