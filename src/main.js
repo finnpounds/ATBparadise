@@ -787,14 +787,11 @@ function setRider(on) {
   scene.add(bikeMesh);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-// First person, on the bike and off it (a setting): the rider's own head and body are not drawn.
+// First person, on the bike and off it (a setting): the rider's own head is not drawn.
 const firstPerson = () => !!state.settings.firstPerson;
-const FP = { pitch: -0.42, fov: 88 };     // the first-person gaze below level (rad) and the view's height (degrees)
+const FP = { pitch: -0.46, fov: 90 };     // the first-person gaze below level (rad) and the view's height (degrees)
 window.fp = FP;                           // for poking at from the browser console
-function setHead(on) {
-  for (const m of bikeMesh.userData.hide || []) m.visible = on;
-  for (const m of bikeMesh.userData.sleeves || []) m.visible = !on;
-}
+function setHead(on) { for (const m of bikeMesh.userData.hide || []) m.visible = on; }
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
@@ -1456,6 +1453,7 @@ renderer.setAnimationLoop(now => {
     bike.rockHit = 0;
   }
   if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
+  bike.pull = [Math.max(input.rear || 0, input.brake || 0), Math.max(input.front || 0, input.brake || 0)];   // the hands on the levers (looks only)
   poseBike(bikeMesh, bike, input.pedal > 0.1 || bike.cranksTurning, dt);   // a fixed gear's cranks go round coasting too
   updateTiles(bike.x, bike.z);
 
