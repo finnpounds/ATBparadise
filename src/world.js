@@ -3,7 +3,7 @@
 // built by tools/build_map.py into fells.js); Paradise Valley is made up (tools/build_paradise.mjs).
 // Plain data and maths, no rendering, so the physics check can run without a browser.
 import { MAPS, MAP_ID } from './maps.js';
-import { PARTS, STOCK } from './catalogue.js';
+import { PARTS, STOCK, colourway, baseOf } from './catalogue.js';
 import { createBike, stepBike } from './physics.js';
 const { default: MAP } = await import(MAPS[MAP_ID].file);
 
@@ -841,12 +841,12 @@ export const SUMMITS = [];
     for (let r = 0; r <= 4; r++) for (let a = 0; a < 8; a++) {
       const sx = x + r * Math.cos(a * 0.785), sz = z + r * Math.sin(a * 0.785);
       if (!dry(sx, sz) || blocked(sx, sz) || STASHES.some(t => Math.hypot(t.x - sx, t.z - sz) < gap)) continue;
-      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !taken.has(part.id)));
+      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !part.base && !taken.has(part.id)));
       if (n % 5 === 4 || !slot) STASHES.push({ x: sx, z: sz, kits: 2, spot });
       else {
-        const part = PARTS[slot].find(q => q.id !== 'none' && !taken.has(q.id));
+        const part = PARTS[slot].find(q => q.id !== 'none' && !q.base && !taken.has(q.id));   // a part, then one of its colours
         taken.add(part.id);
-        STASHES.push({ x: sx, z: sz, slot, id: part.id, condition: 0.45 + (n * 37 % 50) / 100, spot });
+        STASHES.push({ x: sx, z: sz, slot, id: colourway(slot, part.id, n * 7), condition: 0.45 + (n * 37 % 50) / 100, spot });
       }
       n++;
       return true;
@@ -893,7 +893,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const first = STASHES.length, mapNo = Object.keys(MAPS).indexOf(MAP_ID);
-  const taken = new Set([...STASHES.map(s => s.id), ...Object.values(STOCK)]);
+  const taken = new Set([...STASHES.map(s => baseOf(s.slot, s.id)), ...Object.values(STOCK)]);
   // Each map starts the frame list at a different place, so the three maps hide different frames.
   const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id)), grails = GRAILS.filter(id => !taken.has(id));
   const frameAt = k => frames[(k + mapNo * 19) % frames.length];
@@ -903,8 +903,8 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   let nextSlot = mapNo * 5;
   const part = () => {
     for (let k = 0; k < slots.length; k++) {
-      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !taken.has(q.id));
-      if (list.length) return [slot, list[(mapNo * 3 + nextSlot) % list.length].id];
+      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.base && !taken.has(q.id));
+      if (list.length) return [slot, colourway(slot, list[(mapNo * 3 + nextSlot) % list.length].id, nextSlot * 5 + mapNo)];
     }
     return null;
   };
@@ -919,7 +919,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
       const id = n % 3 === 0 && frame(), pick = id ? ['frame', id] : part();
       s = pick ? { x, z, slot: pick[0], id: pick[1], condition, spot } : { x, z, kits: 2, spot };
     }
-    if (s.slot) taken.add(s.id);
+    if (s.slot) taken.add(baseOf(s.slot, s.id));
     STASHES.push(s);
     n++;
   };
@@ -1362,4 +1362,27 @@ export function puddleAt(x, z) {
     }
   }
   return most;
+}
+
+// ---- Fishing rods (2026-12-19): an old Fenwick fly rod and a tenkara rod left on the bank somewhere on each map, beside a
+// pond, lake or stream and off the trails. Appended after every other stash, with their own dice. ----
+{
+  let seed7 = 8500 + Object.keys(MAPS).indexOf(MAP_ID) * 41;
+  const dice = () => {
+    let t = seed7 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const bank = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(x + 6 * Math.cos(a * 0.785), z + 6 * Math.sin(a * 0.785)) === 'water');
+  for (const id of ['fenglass', 'tenkara']) {
+    for (let tries = 0; tries < 4000; tries++) {
+      const w = WATERS[Math.floor(dice() * WATERS.length)], k = 2 * Math.floor(dice() * w.p.length / 2), a = dice() * 6.283, off = 3 + dice() * 5;
+      const x = w.p[k] + Math.cos(a) * off, z = w.p[k + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || !bank(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 60)) continue;
+      STASHES.push({ x, z, gear: 'rod', id, spot: 'by the water' });
+      break;
+    }
+  }
 }

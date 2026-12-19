@@ -41,7 +41,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
-| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
+| `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?colours` (every colourway), `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
 | `src/thumbs.js` | The parts screen's tile pictures: each part drawn once on a small canvas of its own, kept as an image. |
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
@@ -49,6 +49,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
+| `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 14 New England fish (where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
@@ -216,6 +217,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the woods per map, appended stashes with their own dice): bar, helmet or fork-crown dynamo mounts, lumens, beam width and tint.
   The beam is one shadow-casting SpotLight on the lens (`userData.beam` from bikeMesh), switched on only after dark; strength grows
   with lumens to the 0.45 power; a dynamo lights only while moving. `window.headlamp` for poking at it.
+  Every workshop has a rack of two lights a restock (`lightRack` in economy.js; Finn, 2026-12-19: "most shops should sell lights ...
+  certain shops should sell brighter lights"): the co-op up to 250 lumens, sheds 700, hidden sheds 1100, the bike shop anything (the
+  3000-lumen Lupine only there). Deep in the night (Finn, same day: "at the darkest of night, maybe make render distance a little
+  shorter, for the sake of the light") the fog comes in to 55% and the camera's far end to 60% at midnight (`deep` in `skyNow`).
 - Beer and cigarettes (Finn, 2026-12-18: "smoking cigarettes makes you more dialed at the mini games... beers give you more points
   for doing skids and wheelies... the cigarettes decrease your stamina... a little stamina bar for sprinting"): sold at every workshop
   (a six-pack, a pack of ten; `state.beers`, `state.smokes`), had stopped (Enter: the "Off the bike" card, which also holds coffee; start
@@ -333,6 +338,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   slam on L2, it'll lock up... only when the pedals are flat"): brakes and levers 'No brakes' (`id: 'none'`, only with a fixed cog;
   `tune.brakeless`). Then R2 (or X) pedals, L2 (or C, or S) pushes back on the pedals (3 m/s² at full), and at a stop pushes it backwards;
   L2 past 90% locks the back wheel into a skid only once the cranks are within 15° of level (`b.skidWait` until then, `b.skidLock`).
+- Colourways (Finn, 2026-12-19: "Chris King hubs come in all sorts of anodization colors. Same with the Paul ones ... Simworks
+  cable housing"): `COLOURWAYS` in catalogue.js lists a part's real colours, by the maker's names (sources in the comment over it):
+  Chris King hubs and headsets, Paul brakes, levers and Boxcar, Hope hubs, Tech 3 brakes and levers, White Industries hubs, the Phil
+  Wood track hub, SimWorks by Nissen brake and shift housing (new), and tyres, whose colours set `tread` and `wall`: Ultradynamico's
+  four casings (JFF, Race grey tread, Rozzo, Robusto) on Rosé, Mars, Cava and Brut, and Vittoria's anthracite (grey) walls (Terreno
+  Dry/Mix/Wet, Mezcal, Barzo; `wall: 'grey'`). Each colour after the first is a part of its own (id plus the
+  colour, `finish`, `base`), identical but for `color`, so saves, rules and wear need nothing new; partMesh.js keys its look tables by
+  `base`. Stashes, shelves and free bins pick a part by its first colour, then a colour (`colourway`). The parts screen shows one
+  tile a part (the colour fitted or owned) and a Colour row of the fitted part's colours over the slot, greyed where not found.
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
@@ -401,6 +415,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Places to play show on both maps as icons in white discs (`icon` on a mark).
   While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
   ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
+- Fishing (Finn, 2026-12-19: "Fly rods, spin rods, lures, different kinds of fish ... pull out your fishing rod same way you can pull
+  out your kendama ... in first person"): stopped within 14 m of water with a rod, the hop-off card offers Go fishing first. You stand on the
+  bank in first person. Hold ✕/Space to load the rod and let go to cast (a gold ring shows where); a fly rod false-casts while held, one
+  stroke a second, each adding 3.2 m of line, and let go on the back stroke it piles up and spooks the fish. Then fish it the lure's way
+  (`how`): a worm sits under a bobber, spinners are reeled (hold), poppers and minnows twitched (□), streamers stripped (tap ✕), dry flies
+  and nymphs drift with a stream's current. A take: nibbles then the bobber under, a knock on the rod, or a rise; □ sets the hook in its
+  window (too soon on a dry fly pulls it away). The fight (`createFight`): reel while it rests, not on its runs; the drag gives at 0.7 of the
+  line, so a line parts only when you reel into a run or a jump; lean the stick against the run to tire it; two seconds slack and it falls
+  off. Tenkara has no drag or reel and breaks on big fish. Six rods (Zebco 33 to start; Featherlight, Ugly Stik, Redington 4wt sold at
+  odd-numbered workshops; Fenglass 7wt and Tenkara Hane lie by the water on each map), 13 lures and flies, nightcrawlers at every shop.
+  Every fish goes back: 2 caps for a first of its kind, 1 for a personal best, 3 for a trophy, 10 for the map's lunker (one bite in 40 of
+  its kind in its water). Bites at noon about every 20-30 s fished right, faster at dawn and dusk and in rain. `state.fishing`; Book tab.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
   (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
@@ -472,10 +498,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - First person (Finn, 2026-12-19: "an option ... for first person mode on the bike ... and when you're doing the activities ... I like the
   third person as well"): a settings checkbox, off by default (`state.settings.firstPerson`). On the bike it is a helmet camera (Finn, 2026-12-19: "a little
   farther back ... see the handlebars and ... your knees just a little tiny bit, like a first-person cycling video on YouTube"):
-  `userData.eye` in bikeMesh.js sits 20 cm over and 40 cm behind the head, riding on the body (standing and soaking bumps move it), looking
-  the chase camera's way 24° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 88° tall. Torso,
-  head and cap are hidden (`userData.hide`) and short sleeves drawn (`userData.sleeves`): bars, arms and a knee at the top of the stroke show
-  in the bottom third. Off the bike: disc golf from
+  `userData.eye` in bikeMesh.js sits 35 cm over and 20 cm behind the head, riding on the body (standing and soaking bumps move it), looking
+  the chase camera's way 26° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Only
+  head and cap are hidden (`userData.hide`; Finn, 2026-12-19: "render the rest of the character"): from that high the bars, hands and arms
+  show over the shoulders at the bottom of the view (lower, the shoulders hide the bars; at the face, the bars are 68° down, out of view).
+  Each hand has two fingers on the brake lever, pulled in with that brake (`b.pull`, set by main.js: right hand rear, left front), and a
+  thumb that flicks at each shift (right rear, left front); looks only, in third person too. Off the bike: disc golf from
   your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes; only the
   throwing arm is drawn. Shooting, kendama and dominoes were first person already; crashes are still watched from behind.
 - Shops, people and story (Finn, 2026-12-18: "missions and story mode... challenges... a bike shop where you can buy newer parts and
@@ -503,6 +531,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Every 4 to 9 minutes one of them, out of sight, breaks down (needs a tube or patch, a quick link or a spare chain, a tyre for their wheel
   size or a patch to boot it, or a multitool) and waits 9 minutes, orange on the minimap within 300 m; helping pays caps and sometimes a beer
   or a part (`state.helped`, a challenge at three).
+  Riders at the games (Finn, 2026-12-19: "other riders in the map riding around, like doing these basic activities? And you could
+  like play with them in mini games"): every so often (2-7 min) a rider rides to one of the games they like (`does`: disc golf, mini golf,
+  the range, kendama, coffee at the café; `VENUES` in riders.js, routed over the path graph), leans the bike, walks to the tee or mat and
+  plays a while, hole to hole, then rides on. Green on the minimap. Within 6 m, Enter plays against them (`activities.playWith`): the rest
+  of the round from their hole (their scores are par plus or minus by `skill`, `rivalHoles`), the biathlon against their time, or kendama
+  against their moshikame; a coffee with them is a free coffee. Joined, they wait and walk with you hole to hole; a win pays 3-6 caps.
 - Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): on every map, 8 trees down across trails (`DEADFALL`: a trunk 0.62 m high,
   ridden into it stops you, walked or hopped it can be crossed, root plate and crown can't), every mud hole on a trail (`MUD`) and 5 straight
   runs flagged for a jump (`DIGS`), placed last in world.js with their own dice, never on a sprint's timed stretch or a groomed path, each tried

@@ -1,6 +1,7 @@
 // The player's progress: the build on the bike, the parts they own and what shape each is in,
 // tune-up kits, caps, and what has been found. Kept in the browser between visits.
 import { freshGear } from './gear.js';
+import { freshFishing } from './fishing.js';
 import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
 import { MAP_ID, SAVE_TAG } from './maps.js';
 import { loadSaves, writeSaves } from './saves.js';
@@ -48,6 +49,7 @@ const fresh = () => ({
   camp: { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 },   // overnighters (camp.js): the shelter and bag, whether left at a workshop, nights out, campsites slept at
   rested: 0,       // seconds of riding left of a night's sleep (a little more power)
   gear: freshGear(),  // discs and slingshots (gear.js)
+  fishing: freshFishing(),   // rods, lures and bait, and what has been caught (fishing.js)
   beans: 0,        // pots of coffee left in the bag of beans
   beers: 0,        // cans of beer carried
   smokes: 0,       // cigarettes carried
@@ -114,8 +116,10 @@ export function take(slot, id, condition, remember = true, how) {
 // part it is missing is given (worn), so nobody loses their bike.
 {
   for (const slot in SLOTS) state.owned[slot] ??= {};
-  // Parts whose id changed when a spec was corrected (2026-12-17: 105 R7000 is made up to 11-32, not 11-34).
-  for (const [slot, from, to] of [['cassette', 'shimano-105-r7000-11-34', 'shimano-105-r7000-11-32']]) {
+  // Parts whose id changed when a spec was corrected (2026-12-17: 105 R7000 is made up to 11-32, not 11-34;
+  // 2026-12-19: the grey-tread Ultradynamicos are the Race casing, and no red-tread Mars was found, so it is one too).
+  for (const [slot, from, to] of [['cassette', 'shimano-105-r7000-11-34', 'shimano-105-r7000-11-32'], ['tyres', 'ultradynamico-rose-grey', 'ultradynamico-rose-race'],
+    ['tyres', 'ultradynamico-mars-red', 'ultradynamico-mars-race']]) {
     if (from in state.owned[slot]) { state.owned[slot][to] = state.owned[slot][from]; delete state.owned[slot][from]; }
     if (state.build?.[slot] === from) state.build[slot] = to;
     for (const g of state.got ?? []) if (g.slot === slot && g.id === from) g.id = to;

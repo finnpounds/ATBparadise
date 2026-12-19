@@ -118,7 +118,7 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   const fresh = STASHES.filter(s => ['trail end', 'by the water', 'in the woods', 'far from town'].includes(s.spot));
   const tiers = {};
   for (const s of STASHES) tiers[rarity(s)] = (tiers[rarity(s)] ?? 0) + 1;
-  const gear = STASHES.filter(s => s.gear), ids = STASHES.filter(s => s.slot).map(s => s.id);
+  const gear = STASHES.filter(s => s.gear && s.gear !== 'rod'), ids = STASHES.filter(s => s.slot).map(s => s.id);
   console.log(`Finds: ${STASHES.length} stashes (${fresh.length} new): ${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}; gear ${gear.map(s => s.id).join(', ')}; farthest new one ${Math.max(...fresh.map(s => toTrail(s.x, s.z))).toFixed(0)} m from a trail.`);
   expect(fresh.length >= 35, `only ${fresh.length} new finds could be placed`);
   expect(fresh.every(s => toTrail(s.x, s.z) < STASH_SEEN), 'a new find is out of minimap range of every trail');
@@ -420,6 +420,7 @@ const { layout } = await import('./src/geometry.js');
 const { tuneFor, rideStats } = await import('./src/tune.js');
 let builds = 0;
 for (const slot in SLOTS) for (const part of PARTS[slot]) {
+  if (part.base) continue;                 // a colourway rides as its part does (checked below)
   for (const frame of PARTS.frame) {
     const build = withPart(withPart(STOCK, 'frame', frame.id), slot, part.id);
     const L = layout(resolve(build)), nums = [...Object.values(tuneFor(build)).flat().filter(v => typeof v === 'number'), L.R, L.lean, ...L.front, ...L.hand, ...L.cluster, ...L.bar.line.flat()];
@@ -429,6 +430,25 @@ for (const slot in SLOTS) for (const part of PARTS[slot]) {
   }
 }
 for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).length > 0, `no tyre fits ${title(frame)}`);
+// Colourways: each is its part with only the id, colour (a tyre's tread and wall) and finish changed, rides the same, and is drawn by the same
+// builder; stashes and shelves hold a part's colours no more often than a part in one colour.
+{
+  const { coloursOf, colourway } = await import('./src/catalogue.js');
+  let ways = 0, families = 0;
+  for (const slot in SLOTS) for (const part of PARTS[slot]) {
+    if (!part.base) { if (part.finish) families++; continue; }
+    ways++;
+    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, finish, base: b, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, finish: f0, ...rest0 } = base;
+    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
+    expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
+  }
+  const s0 = withPart(STOCK, 'hubs', 'chris-king-classic'), s1 = withPart(STOCK, 'hubs', 'chris-king-classic-matte-mango');
+  expect(JSON.stringify(rideStats(s0)) === JSON.stringify(rideStats(s1)), 'a hub rides differently in another colour');
+  const stashed = world.STASHES.filter(s => s.slot).map(s => PARTS[s.slot].find(q => q.id === s.id));
+  expect(stashed.every(Boolean), 'a stash holds a part that does not exist');
+  console.log(`  colourways: ${families} parts in ${families + ways} colours; ${stashed.filter(q => q.finish).length} of ${stashed.length} stashed parts come in colours, ${stashed.filter(q => q.base).length} not in their first`);
+  expect(families >= 15 && PARTS.brakeHousing === PARTS.shiftHousing, 'colourways missing, or the housing slots no longer share one list');
+}
 expect(JSON.stringify(normalise({ frame: 'nope', tyres: 'rene-herse-barlow-pass' })) === JSON.stringify(normalise(STOCK)), 'normalise does not repair a bad build');
 
 const row = (name, build) => {
@@ -672,7 +692,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
 {
-  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells } = await import('./src/economy.js');
+  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS } = await import('./src/economy.js');
   const save = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])), free: false, odo: 0, lubed: 0,
     parcels: [], bins: {}, bought: [], jobsDone: [], known: [0] });
   const state = save();
@@ -690,7 +710,19 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   {
     const lights = ALL.light.filter(p => p.id !== 'none'), lost = STASHES.filter(s => s.slot === 'light');
     const shops = WORKSHOPS.filter((w, i) => sells(i).includes('light')).map(w => w.name);
-    console.log(`Lights: ${lights.length} (${lights.map(p => `${p.name} ${p.lumens} lm`).join(', ')}); sold at ${shops.join(', ')}; ${lost.length} lost in the woods.`);
+    console.log(`Lights: ${lights.length} (${lights.map(p => `${p.name} ${p.lumens} lm`).join(', ')}); on the shelf at ${shops.join(', ')}; ${lost.length} lost in the woods.`);
+    // Finn, 2026-12-19: "most shops should sell lights ... certain shops should sell brighter lights": every workshop has a
+    // rack of two, never brighter than its tier allows; over 12 restocks the co-op stays dim and the bike shop has the brightest.
+    const fresh = { ...save(), owned: { ...save().owned, light: { none: 1 } } }, brightest = {};
+    WORKSHOPS.forEach((w, i) => {
+      for (let r = 0; r < 12; r++) for (const o of lightRack(i, { ...fresh, odo: r * RESTOCK })) {
+        const lm = ALL.light.find(p => p.id === o.id).lumens;
+        expect(lm <= LIGHT_TIERS[lightTier(i)] && o.price > 0, `${w.name} sells a light brighter than its tier`);
+        brightest[w.name] = Math.max(brightest[w.name] ?? 0, lm);
+      }
+      expect(lightRack(i, fresh).length === 2, `${w.name} has no lights on its rack`);
+    });
+    console.log(`Light racks (brightest over 12 restocks): ${Object.entries(brightest).map(([n, lm]) => `${n} ${lm}`).join(', ')}.`);
     expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'helmet', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
     expect(shops.length > 0, 'no workshop sells lights');
     expect(lost.length === 5, `only ${lost.length} lights could be hidden`);
@@ -1722,6 +1754,63 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(race.stops.length === 4 && race.par > 180 && race.par < 1500 && end === 'won' && cat.alleycat.won === 1, 'the alleycat is wrong');
 }
 
+// Fishing (fishing.js): every map has water to fish with fish in it, a bank to stand on, bites at a sensible pace for a lure
+// fished right, and fights a careful angler wins and a careless one mostly loses.
+{
+  const Fi = await import('./src/fishing.js');
+  let seed = 9; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const kinds = [...new Set(Fi.BODIES.map(b => b.kind))];
+  const species = k => Object.entries(Fi.FISH).filter(([, f]) => f.lives[k]).map(([id]) => id);
+  // A bank for each body: from a point 5 m off its shore, the bank search finds water of that body.
+  const banks = Fi.BODIES.filter(b => b.area > 300).map(b => {
+    const q = b.pieces[0], p = q.p;
+    for (let k = 0; k < p.length; k += 2) for (let a = 0; a < 8; a++) {
+      const x = p[k] + 5 * Math.cos(a * 0.785), z = p[k + 1] + 5 * Math.sin(a * 0.785);
+      if (surfaceAt(x, z) === 'water' || blocked(x, z)) continue;
+      const s = Fi.bankNear(x, z);
+      if (s) return s;
+    }
+    return null;
+  });
+  const reachable = banks.filter(Boolean).length;
+  // Bites: seconds to a bite for the best and the worst thing to fish in each kind of water, at noon and at dusk.
+  const rate = (kind, lure, how, hour = 12.5) => Fi.biters({ kind, lure, depth: Fi.depthAt(kind, 12), how, hour }).reduce((s, [, r]) => s + r, 0);
+  const rows = kinds.map(k => {
+    const all = Object.keys(Fi.LURES).map(l => [l, rate(k, l, 1)]).sort((a, b) => b[1] - a[1]);
+    return [k, species(k), all[0], all.at(-1), rate(k, 'worm', 1), rate(k, all[0][0], 1, 19.5)];
+  });
+  console.log(`\nFishing: ${Fi.BODIES.length} bodies of water (${kinds.join(', ')}); a bank found at ${reachable} of ${banks.length}; ${Fi.LUNKER ? `${Fi.LUNKER.name}, a ${Fi.LUNKER.inches.toFixed(0)}" ${Fi.FISH[Fi.LUNKER.id].name.toLowerCase()} in ${Fi.LUNKER.body}` : 'no lunker'}.`);
+  for (const [k, sp, best, worst, worm, dusk] of rows)
+    console.log(`  ${k.padEnd(7)} ${sp.length} kinds of fish · best ${Fi.LURES[best[0]].name} a bite in ${(1 / best[1]).toFixed(0)} s (${(1 / dusk).toFixed(0)} s at dusk) · worm ${(1 / worm).toFixed(0)} s · worst ${Fi.LURES[worst[0]].name} ${worst[1] ? (1 / worst[1]).toFixed(0) + ' s' : 'never'}`);
+  expect(Fi.BODIES.length && reachable >= banks.length * 0.8, 'fishing: there is no water, or no bank to stand on beside most of it');
+  expect(rows.every(([, sp, best, , worm, dusk]) => sp.length >= 3 && 1 / best[1] > 6 && 1 / best[1] < 60 && 1 / worm < 150 && dusk >= best[1] * 0.95), 'fishing: a kind of water has too few fish, or bites come too fast or too slow');
+  // Presentation: a worm left still beats one dragged; a spinner reeled at its speed beats one left; a dry fly drifting with the current beats one dragging.
+  expect(Fi.presentation('worm', 0, { settled: 4 }) > 3 * Fi.presentation('worm', 0.8) && Fi.presentation('mepps', 0.8) > 3 * Fi.presentation('mepps', 0)
+    && Fi.presentation('adams', 0.55, { flow: 0.55 }) > 3 * Fi.presentation('adams', 1.2, { flow: 0.55 }), 'fishing: fishing a lure the right way is no better than the wrong way');
+  // Fights: careful (reel only while it rests, lean against the run, ease off on jumps), steady (reel unless the line is near its limit), careless (reel through everything).
+  const fight = (id, inches, rod, how) => {
+    const s = Fi.createFight({ id, inches, lb: Fi.weightOf(id, inches) }, rod, 18, rnd);
+    for (let t = 0; t < 240; t += DT) {
+      const inp = how === 'careful' ? { reel: s.run <= 0 && s.tension < 0.8 && s.jump <= 0, lean: -s.side } : how === 'steady' ? { reel: s.tension < 0.85 && s.jump <= 0 } : { reel: true };
+      for (const e of s.step(DT, inp)) if (e.type === 'landed' || e.type === 'snapped' || e.type === 'unhooked') return [e.type, t];
+    }
+    return ['timeout', 240];
+  };
+  const tally = (id, inches, rod, how, n = 20) => { let won = 0, secs = 0; for (let i = 0; i < n; i++) { const [e, t] = fight(id, inches, rod, how); if (e === 'landed') { won++; secs += t; } } return [won / n, won ? secs / won : 0]; };
+  const cases = [['bluegill', 8, 'zebco33'], ['brook', 10, 'tenkara'], ['largemouth', 15, 'zebco33'], ['largemouth', 22, 'zebco33'], ['smallmouth', 18, 'featherlight'], ['rainbow', 20, 'redington'], ['carp', 30, 'uglystik']];
+  const results = cases.map(([id, inch, rod]) => [id, inch, rod, tally(id, inch, rod, 'careful'), tally(id, inch, rod, 'careless')]);
+  for (const [id, inch, rod, [cw, ct], [xw]] of results) console.log(`  a ${inch}" ${Fi.FISH[id].name.toLowerCase()} (${Fi.sayWeight(Fi.weightOf(id, inch))}) on the ${Fi.RODS[rod].name}: careful lands ${Math.round(cw * 100)}% in ${ct.toFixed(0)} s, careless ${Math.round(xw * 100)}%`);
+  const big = results.filter(([id, inch]) => Fi.weightOf(id, inch) > 2.5);
+  expect(results.every(([, , , [cw, ct]]) => cw >= 0.9 && ct < 160) && big.every(([, , , , [xw]]) => xw <= 0.4) && tally('largemouth', 22, 'tenkara', 'careful')[0] < 0.2,
+    'fishing: a careful angler loses fish, a fight drags on, reeling through everything lands the big ones, or a tenkara rod lands a big bass');
+  // The log: a first fish pays 2, a trophy 3 more, a lunker 10.
+  const fs = Fi.freshFishing(), first = Fi.record(fs, { id: 'pickerel', inches: 23, lb: 3 }, 'x'), again = Fi.record(fs, { id: 'pickerel', inches: 12, lb: 0.5 }, 'x');
+  expect(first.caps === 5 && again.caps === 0 && fs.caught.pickerel.n === 2 && fs.caught.pickerel.best === 23 && fs.log.length === 2, 'fishing: the catch log or its caps are wrong');
+  // The two rods left by the water.
+  const rods = world.STASHES.filter(t => t.gear === 'rod');
+  expect(rods.length === 2 && rods.every(t => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(t.x + 6 * Math.cos(a * 0.785), t.z + 6 * Math.sin(a * 0.785)) === 'water')), 'fishing: the rods left by the water are missing or not by water');
+}
+
 // Breakdowns and other riders (Finn, 2026-12-19: breakdowns "possible, but also kind of a sparse occurrence", other riders
 // "doing their own thing" who break down and can be helped, and tubeless). A cared-for bike goes tens of km between
 // troubles and never has two within GAP; a worn chain stood on snaps far sooner; a rim strike pinches a tube about a third
@@ -1784,6 +1873,25 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   R.mend(down);
   console.log(`Other riders: ${R.riders.length}, ${JUNCTIONS} junctions; in 15 minutes ${R.riders.map(r => `${r.name} ${(r.metres / 1000).toFixed(1)} km on ${r.paths.size} paths`).join(', ')}; ${(wet / steps * 100).toFixed(1)}% of the time in water; ${broke} broke down; a tube helps one with a flat for ${paid} caps`);
   expect(!bad && R.riders.every(r => r.metres > 1500 && r.paths.size >= 2) && wet / steps < 0.01 && broke >= 1 && paid > 0 && !down.broken && !helper.toolkit.tubes, 'the other riders don\'t ride about, break down or get helped properly');
+  // ... and go to the games (Finn, 2026-12-19: "doing these basic activities? And you could like play with them"): another 30
+  // minutes, counting who got off at a venue, and one joined game where they wait for you, then head off.
+  const { VENUES } = await import('./src/riders.js');
+  const went = {};
+  let joined = null, waited = true, left = false;
+  for (let i = 0; i < 18000; i++) {
+    R.step(0.1, me);
+    for (const r of R.riders) {
+      if (!Number.isFinite(r.x + r.z + r.y + r.heading)) bad++;
+      if (r.at && !r.at.leaving) went[r.at.venue] = (went[r.at.venue] || 0) + 1;
+      if (!joined && r.at && !r.at.leaving && r.at.spot === 0 && !['disc', 'golf'].includes(r.at.venue)) { joined = { r, at: [...r.at.walk], t: 0 }; R.join(r, true); }
+    }
+    if (joined && joined.t >= 0 && (joined.t += 0.1) > 400) {
+      waited = !!joined.r.at && !joined.r.at.leaving; R.join(joined.r, false); joined.t = -1e9;
+    }
+    if (joined?.t < 0 && !joined.r.at) left = true;
+  }
+  console.log(`Riders at the games: ${Object.entries(went).map(([k, n]) => `${VENUES[k].name} ${Math.round(n / 10)} s`).join(', ') || 'none'} (of ${Object.keys(VENUES).join(', ')}); ${joined ? `${joined.r.name} played with you at ${VENUES[joined.r.at?.venue]?.name ?? 'a venue'}, ${waited ? 'waited' : 'did not wait'}, ${left ? 'then rode on' : 'and stayed'}` : 'nobody to play with'}`);
+  expect(!bad && Object.keys(went).length >= 2 && joined && waited && left, 'the other riders don\'t go to the games, or wait for you there');
 }
 
 // Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit

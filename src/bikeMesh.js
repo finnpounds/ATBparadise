@@ -9,7 +9,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const CRANK = 0.17, PEDAL_X = 0.12, THIGH = 0.44, SHIN = 0.47;
-const SILVER = 0xc4c8cf, BLACK = 0x1c1c1e, TAN = 0xb98a55;
+const SILVER = 0xc4c8cf, BLACK = 0x1c1c1e, TAN = 0xb98a55, WALL = { tan: TAN, grey: 0x5c5f63 };   // grey: Vittoria's anthracite
 
 // Stretch a unit cylinder so it runs from a to b.
 function setTube(mesh, a, b) {
@@ -308,7 +308,7 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
     };
     const rubber = tyres.tread ?? BLACK;   // coloured tread compounds (grey, red) on some tyres
     ring(L.R - w, w, rubber);
-    if (tyres.wall === 'tan') ring(L.R - w - 0.007, w, TAN).scale.z = 1.07;   // a little wider, so it shows on the sidewalls
+    if (WALL[tyres.wall]) ring(L.R - w - 0.007, w, WALL[tyres.wall]).scale.z = 1.07;   // a little wider, so it shows on the sidewalls
     for (const m of tyreLabels(tyres, L.R, w)) g.add(m);
     const knobs = tread(tyres, L.R, w * 2, mat(rubber));
     if (knobs) g.add(knobs);
@@ -782,20 +782,15 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
     const spine = neck.clone().sub(hip).normalize();
     body = new THREE.Group();
     bike.add(body);
-    // In first person the torso, head and cap are hidden (u.hide): the eye is a helmet camera, up and back
-    // from the head, that sees the bars, the arms and the tops of the knees below the trail ahead.
-    u.hide = [tube(body, shirt, 0.125, hip.clone().addScaledVector(spine, 0.05), neck.clone().addScaledVector(spine, 0.02))];
-    u.hide.push(ball(body, shirt, 0.125, neck.clone().addScaledVector(spine, 0.02)));
-    u.hide.at(-1).scale.set(1.35, 0.8, 1);          // shoulders
-    u.hide.push(ball(body, shorts, 0.13, hip.clone().addScaledVector(spine, 0.04)));
-    u.hide.at(-1).scale.set(1.15, 0.9, 1);          // hips
+    tube(body, shirt, 0.125, hip.clone().addScaledVector(spine, 0.05), neck.clone().addScaledVector(spine, 0.02));
+    ball(body, shirt, 0.125, neck.clone().addScaledVector(spine, 0.02)).scale.set(1.35, 0.8, 1);          // shoulders
+    ball(body, shorts, 0.13, hip.clone().addScaledVector(spine, 0.04)).scale.set(1.15, 0.9, 1);            // hips
     const head = neck.clone().addScaledVector(spine, 0.19).add(v(0, 0.04, 0.02));
-    u.hide.push(tube(body, skin, 0.045, neck.clone().addScaledVector(spine, 0.04), head), ball(body, skin, 0.105, head));
-    // ...and short sleeves are drawn instead, so the arms don't end in open tubes at the edge of the view (u.sleeves).
-    u.sleeves = [-1, 1].map(s => ball(body, shirt, 0.058, v(s * L.shoulder[0], L.shoulder[1], L.shoulder[2])));
-    u.sleeves.forEach(m => { m.visible = false; });
+    // In first person the head, neck and cap are hidden (u.hide) and the eye is a helmet camera 35 cm over the head
+    // and 20 cm back: high enough to see the bars, hands and levers over the shoulders, which sit at the bottom edge.
+    u.hide = [tube(body, skin, 0.045, neck.clone().addScaledVector(spine, 0.04), head), ball(body, skin, 0.105, head)];
     u.eye = new THREE.Object3D();
-    u.eye.position.copy(head).add(v(0, 0.2, -0.4));
+    u.eye.position.copy(head).add(v(0, 0.35, -0.2));
     body.add(u.eye);
     const cap = shape(body, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(cCap ?? cHair), head.clone().add(v(0, 0.012, 0)));
     cap.rotation.x = -0.25;
@@ -806,8 +801,20 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
     limbs = [-1, 1].map(() => ({
       thigh: limb(shorts, 0.068), shin: limb(skin, 0.045), arm: limb(skin, 0.038),
       knee: ball(bike, skin, 0.05, v(0, 0, 0)), hand: ball(bike, skin, 0.045, v(0, 0, 0)),
+      // Two fingers on the brake lever (they pull it in) and a thumb on the shifter (it flicks with each shift),
+      // in a group that sits on the grip and turns with the bars.
+      grip: new THREE.Group(), fingers: new THREE.Group(), thumb: new THREE.Group(),
       shoe: shape(bike, new THREE.BoxGeometry(0.095, 0.06, 0.26), mat(0x5a3b28), v(0, 0, 0)),
     }));
+    limbs.forEach((l, i) => {
+      const s = i ? 1 : -1;                         // +x is the rider's left
+      bike.add(l.grip);
+      l.grip.add(l.fingers, l.thumb);
+      l.fingers.position.set(-s * 0.03, 0.03, 0.01);
+      shape(l.fingers, new THREE.BoxGeometry(0.04, 0.02, 0.075).translate(0, 0, 0.0375), skin, v(0, 0, 0));
+      l.thumb.position.set(-s * 0.045, -0.005, 0.0);
+      shape(l.thumb, new THREE.BoxGeometry(0.018, 0.018, 0.05).translate(0, 0, 0.025), skin, v(0, 0, 0));
+    });
   }
 
   // Merge each slot's meshes per material: a detailed bike in a few dozen draw calls. Pedals turn by themselves.
@@ -817,7 +824,7 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
   let beam = null;
   const lenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
-  bike.userData = { L, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, hide: u.hide, sleeves: u.sleeves, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, hide: u.hide, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 
@@ -878,6 +885,11 @@ export function poseBike(bike, b, pedalling, dt) {
   const onBody = (x, y, z) => v(x, y, z).applyMatrix4(u.body.matrix);   // limbs exist only with a body
 
   const cs = Math.cos(b.steer), sn = Math.sin(b.steer);
+  u.flick ??= [0, 0];
+  if (u.cog !== undefined && b.cog !== u.cog) u.flick[0] = 0.25;
+  if (u.ring !== undefined && b.ring !== u.ring) u.flick[1] = 0.25;
+  u.cog = b.cog; u.ring = b.ring;
+  u.flick[0] -= dt; u.flick[1] -= dt;
   const joints = [];                            // where each limb's joints went, for the carry (below) to start from
   [-1, 1].forEach((s, i) => {
     u.pedals[i].rotation.x = -crankAngle;      // keep the pedals level
@@ -907,6 +919,14 @@ export function poseBike(bike, b, pedalling, dt) {
     const shoulder = onBody(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]);
     setTube(limb.arm, shoulder, grip);
     limb.hand.position.copy(grip);
+    // Fingers: resting on the lever, pulled in with the brake (b.pull: right hand rear, left hand front, 0 to 1);
+    // thumb: pushed forward for a quarter of a second at each shift (right hand rear, left hand front).
+    limb.grip.position.copy(grip);
+    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3);    // off the bars when the bike is shouldered
+    limb.grip.rotation.y = -b.steer;
+    limb.fingers.rotation.x = 0.55 + 0.65 * (b.pull?.[i] || 0);
+    const flick = Math.max(0, u.flick[i]) / 0.25;
+    limb.thumb.rotation.set(0.25, s * (0.5 - 0.7 * Math.sin(flick * Math.PI)), 0);
     joints.push({ hip, knee, foot, shoulder, grip });
   });
   if (u.carryK > 0.002) carryPose(bike, b, u, L, joints, dt);
