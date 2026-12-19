@@ -1626,6 +1626,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const standHere = () => WILD_RANGES.find(r => near(r.mat, 5));
   return {
     busy: () => !!mode,
+    menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
     // What the action button (Enter, or d-pad left/right) would do here, as words for the prompt, or ''.
     // What the action button would offer here, as words for the prompt, or ''. The spots answer at
     // up to 6 m/s (pressing stops the bike); a break (coffee, a beer, a smoke) only when stopped.

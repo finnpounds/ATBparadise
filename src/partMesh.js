@@ -1072,15 +1072,23 @@ const FRAMELOOK = {
   'fat-chance-yo-eddy-91': { scheme: 'fade', second: 0x2f9a4a }, 'ibis-mojo-93': { scheme: 'fade', second: 0x2a2a6a },
   'rocky-mountain-blizzard-92': { scheme: 'splatter', second: 0xf2f2f2 }, 'kona-explosif-93': { scheme: 'splatter', second: 0xe8e0c0 },
   'gary-fisher-hoo-koo-e-koo-92': { scheme: 'fade', second: 0x1a1a1e },
+  // The Crumbworks Chunk, from the photos in Bikepacking.com's review (2024-11): raw fillet-brazed steel, the brass showing as
+  // a bright edge round each fillet; a step-through top tube bowed up from the head tube, meeting the seat tube 59% of the way
+  // up and running on past it as a pair of curved stays that join the seat stays a third of the way up from the dropouts; an
+  // arched seat-stay bridge; a fork whose blades sweep forward in one curve; a brass head badge; flat-mount calipers, the rear
+  // on the chain stay; bosses: two sets on the down tube, one under the top tube, three on each fork blade.
+  'crumbworks-chunk': { joins: 'fillet', edge: 0xc9a24a, step: 0.59, lowStays: 0.33, arch: true, sweptFork: true, badge: 0xc9a24a,
+    caliper: 'chainstay', bosses: { down: 2, top: 1, fork: 3 } },
 };
 export function frameLook(f) {
   const own = FRAMELOOK[f.id] ?? {};
-  return { joins: own.joins ?? 'tig', scheme: own.scheme ?? 'solid', second: own.second ?? 0xffffff, lug: own.lug,
-    dropout: own.dropout ?? ((f.year ?? 2000) < 2000 ? 'forged' : 'plate') };
+  return { ...own, joins: own.joins ?? 'tig', scheme: own.scheme ?? 'solid', second: own.second ?? 0xffffff, lug: own.lug,
+    dropout: own.dropout ?? ((f.year ?? 2000) < 2000 ? 'forged' : 'plate'), bosses: { down: 1, top: 0, fork: 0, ...own.bosses } };
 }
 // A joint where tubes meet at `at`, each leaving along a unit vector in dirs with radius r. Lugs are sleeves
 // ending in points; fillets a smooth swelling; TIG welds a bead round each tube; smooth welds a slight swell.
-export function joint(g, m, kind, at, dirs, r) {
+// edge: a material for a thin line round where each fillet ends (bare brass on a raw frame).
+export function joint(g, m, kind, at, dirs, r, edge) {
   if (kind === 'lugs') for (const d of dirs) {
     const len = 0.024, q = new THREE.Quaternion().setFromUnitVectors(UP, d);
     const sleeve = put(g, new THREE.CylinderGeometry(r * 1.16, r * 1.16, len, 12), m);
@@ -1093,6 +1101,10 @@ export function joint(g, m, kind, at, dirs, r) {
     for (const d of dirs) {
       const q = new THREE.Quaternion().setFromUnitVectors(UP, d), c = put(g, new THREE.CylinderGeometry(r * 1.02, r * 1.3, 0.02, 12, 1, true), m);
       c.position.copy(at).addScaledVector(d, 0.01); c.quaternion.copy(q);
+      if (edge) {
+        const t = put(g, new THREE.TorusGeometry(r * 1.03, 0.0011, 4, 16), edge);
+        t.position.copy(at).addScaledVector(d, 0.02); t.quaternion.setFromUnitVectors(v(0, 0, 1), d);
+      }
     }
   } else for (const d of dirs) {
     const t = put(g, new THREE.TorusGeometry(r * 1.02, 0.0016, 4, 14), m);

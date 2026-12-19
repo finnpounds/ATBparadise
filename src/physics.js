@@ -10,7 +10,9 @@ const PUSH = 4.2;       // hardest shove on the pedals: m/s² in a 1:1 gear, mor
 const SURGE = 4;       // W/kg more the legs can give for a short effort (a sprint out of a corner, a short climb)
 const RESERVE = 100;   // J/kg in the tank for those efforts: about 25 s flat out. It refills while riding easy or coasting.
 const SPIN = 3.3;       // m/s per unit of gear ratio at the cadence where the legs make full power (about 95 rpm);
-                        // half as fast again and they spin out
+                        // faster than that the power falls away (spun), and half as fast again they spin out
+// Legs spinning faster than SPIN make less power: 96% at 105 rpm, 90% at 110, 73% at 120, 0 at 141 (1.5 SPIN).
+const spun = (v, ratio) => { const c = v / (ratio * SPIN); return c <= 1 ? 1 : Math.max(0, 1 - ((c - 1) / 0.5) ** 2); };
 const HOP = 3.7;        // m/s upward from a bunny hop
 const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too deep), the rider pushes it
 const HUG = 0.06;       // m: how far the ground can drop away from a rolling bike before it counts as airborne
@@ -145,16 +147,29 @@ export function stepBike(b, input, dt, world) {
   // gear is one the bike can pull away in, whoever is doing the shifting. Then the gear is left alone.
   b.stalled = cadence && vf < 1.5 ? b.stalled + dt : 0;
   if (b.stalled > 0.4 && b.shifting === 0 && b.ratio > 1.3 && (b.cog > 0 || b.ring > 0)) { change(b.cog === 0, b.cog === 0 ? -1 : -2); b.stalled = 0; }
+  // What a gear lets the legs put down at this speed, W/kg: the same limits as the drive below. Too hard a gear caps
+  // the push (PUSH / ratio), too easy a one loses power past SPIN (spun) and gives nothing once spun out.
+  const vGo = Math.max(vf, 0.3), fullW = (POWER + SURGE * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
+  const can = ratio => vGo < ratio * SPIN * 1.5 ? Math.min(fullW * spun(vGo, ratio), PUSH * (1 + 0.5 * b.stand) / ratio * vGo) : 0;
   if (b.auto && b.shifting === 0 && cadence) {
-    const want = Math.max(vf, 0) / SPIN, now = R[b.ring] / C[b.cog], last = C.length - 1;   // want: the ratio that suits this speed
-    // After a front shift the back moves to match in the same motion, as a rider double-shifts.
-    const match = () => { for (b.cog = 0; b.cog < last && R[b.ring] / C[b.cog + 1] <= want;) b.cog++; };
-    if (b.cog < last && R[b.ring] / C[b.cog + 1] <= want) change(false, 1);
-    else if (b.cog >= last - 1 && b.ring < R.length - 1 && now <= want) { change(true, 1); match(); }
-    else if (now > want * 1.08 && b.cog > 0) change(false, -1);
-    else if (now > want * 1.08 && b.ring > 0) { change(true, -1); match(); }
+    // The automatic moves to a neighbouring gear only when it gives the legs at least 4% more to push with, so it
+    // never hunts: each shift soft-pedals for a moment, and in mud that can cost more than the gear gains.
+    const now = R[b.ring] / C[b.cog], last = C.length - 1, better = r => can(r) > can(now) * 1.04 + 1e-9 || (can(now) === 0 && r > now);   // spun out: any harder gear is a step on the way
+    // After a front shift the back moves to match in the same motion, as a rider double-shifts: to the cog that
+    // gives most, the cranks nearest 90% of SPIN among equals.
+    const score = (r, c) => can(r / c) - 0.01 * Math.abs(vGo / (r / c * SPIN) - 0.9);
+    const match = () => { let k = 0; C.forEach((c, i) => { if (score(R[b.ring], c) > score(R[b.ring], C[k])) k = i; }); b.cog = k; };
+    if (b.cog < last && better(R[b.ring] / C[b.cog + 1])) change(false, 1);
+    else if (b.cog >= last - 1 && b.ring < R.length - 1 && better(R[b.ring + 1] / C[b.cog])) { change(true, 1); match(); }
+    else if (b.cog > 0 && better(R[b.ring] / C[b.cog - 1])) change(false, -1);
+    else if (b.cog === 0 && b.ring > 0 && better(R[b.ring - 1] / C[b.cog])) { change(true, -1); match(); }
   }
   b.ratio = R[b.ring] / C[b.cog];
+  // The power bar on the HUD (nothing here reads it back): this gear against the bestW on the bike, 0 to 1, and the cadence.
+  let bestW = 0;
+  for (const r of R) for (const c of C) bestW = Math.max(bestW, can(r / c));
+  b.gearPower = bestW > 0 ? can(b.ratio) / bestW : 0;
+  b.rpm = Math.max(vf, 0) / WHEEL / b.ratio * 60 / (2 * Math.PI);
   // Walk at speed and the rider puts a foot down instead: a dab, which drags speed off and catches a
   // slide. Below a jog it is getting off and walking.
   const dab = !!input.walk && b.grounded && Math.abs(vf) > 2.5 && !b.walking;
@@ -302,7 +317,7 @@ export function stepBike(b, input, dt, world) {
     // a corner is punchy, and a long climb settles to a steady grind.
     const power = (POWER + SURGE * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
     const drive = !b.skid && vf < b.ratio * SPIN * 1.5
-      ? Math.min(power / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) / b.ratio,
+      ? Math.min(power * spun(vf, b.ratio) / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) / b.ratio,
           grip * G * (b.stand && !hard ? 0.75 : 1) / T.eff)        // out of the saddle the back tyre bites less on loose ground
         * T.eff * (b.shifting ? 0.3 : 1)
         * (1 + (b.stand ? 0.25 : 0.12) * Math.cos(2 * b.crank)) : 0;   // power comes in two surges per turn of the cranks

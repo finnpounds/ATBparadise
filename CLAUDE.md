@@ -57,6 +57,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. Looks only. |
+| `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
+| `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
+| `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/sky.js` | The sun and moon you can see, the stars, and low-poly clouds; all ride with the camera, scaled with the view distance. Looks only; main.js's `skyNow()` drives it. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
@@ -128,7 +131,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Power (2026-12-18, "more enjoyable and true to life"): the rider is a strong amateur, 6.2 W/kg all day plus a 4 W/kg surge
   from a 100 J/kg reserve (about 25 s flat out, refilling while riding easy; "legs burning" on the HUD when low), with real air drag.
   On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
-  95 rpm (`SPIN`). Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
+  95 rpm (`SPIN`); spinning faster loses power (`spun`: 90% at 110 rpm, 73% at 120, none at 141), and the automatic shifts only
+  to a gear that gives 4% more. A power bar over the legs bar (Finn, 2026-12-18: "a little bar that shows power so you kinda know
+  when to shift") shows `b.gearPower`, this gear against the best: amber ▼ too hard, blue ▲ past 110 rpm. Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
   braking for tight bends, plus a sixth); the made-up maps' `pace` numbers are no longer used.
 - Moves (Finn approved 2026-12-17): a manual is lean back while coasting (balance about 25°, dies as speed runs out); a stoppie is
   the front brake alone pulled hard (or L2 with the stick forward), and steering while up on the front wheel nose-pivots; holding stand
@@ -159,6 +164,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   per 10 m (up to 3). The legs bar over the speed (`#legs`) is the sprint reserve; its dark end is what the cigarettes took. Rules in economy.js.
 - Weather: a shower every 8-14 minutes (`state.weather`), 2-4 minutes long; trails soak in 90 s and dry in 5 minutes. Wet costs grip
   on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
+- Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
+  where each upsized frame's numbers came from.
 - Frame geometry (stack, reach, seat tube, angles, head tube, chainstay, BB drop, fork rake) comes from Bike Insights where it has the frame (Finn, 2026-12-17); the catalogue header lists which. Drawn wheelbases match the site's within a few mm.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
@@ -219,6 +226,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Routing follows the frame's era (`routing` in catalogue.js, looks only): 'top' for 26" frames from 1988 to 1999 (all three
   cables along the top tube, rear derailleur down the drive-side seat stay, top-pull front derailleur), 'down' otherwise
   (gear cables under the down tube, round a guide under the bottom bracket, rear along the chain stay), 'internal' for the Klein.
+  'full' (the Crumbworks Chunk, from photos): every line in housing from the bars to the brake or derailleur, under the down tube and a
+  chain stay in brazed tube guides, the front brake down the back of the fork blade; ferrules only at the ends. A frame's odd shape
+  (step-through top tube, extra stays, swept fork, badge) is in partMesh.js's FRAMELOOK, drawn by bikeMesh.js.
   Every housing end has a ferrule; stops and guides are brazed on in frame paint; front cantis end at a headset hanger, rear
   ones at a hanger on the seat-stay bridge. Rear brakes stand square to the seat stays, front ones upright.
 - The drivetrain is six slots (crankset, front and rear derailleur, cassette, chain, shifters) and brakes
@@ -309,6 +319,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   or crashes in any way physics.js already names (over the bars, looped out, washed out, landed sideways) above 2.5 m/s. Rider and bike
   tumble (ragdoll.js) until still (at most 4.5 s; Space or Circle gets up after 1 s), then the bike stands where it fell, stopped.
   physics.js only reports the hit; with the setting off the ride is exactly as before (check.mjs numbers unchanged).
+- Shops, people and story (Finn, 2026-12-18: "missions and story mode... challenges... a bike shop where you can buy newer parts and
+  groupsets, a bike co-op with old parts... more NPC's... ones who want bikes... your own garage"). The town's workshop (`WORKSHOPS[0]`)
+  is a co-op (`kind: 'coop'`): eight used parts from before 2000 (or undated), cheap. A bike shop (`kind: 'shop'`, appended after the
+  sheds) sits in the town's third building on every map: six new parts from 2005 on at 1.5x, and two boxed groupsets (`groupsets()`).
+  The town's fourth building is your garage (`world.GARAGE`): up to six whole bikes kept with their parts (`state.garage`); storing one
+  needs a whole second bike in spare parts (housing, chainring bolts and crank caps are shared). Eight people (`people.js`) stand by
+  sprint gates; six want a build-book kind of bike and buy it from your garage at 0.7x its parts' new worth plus a bonus. The story
+  (`story.js`, 19 steps, 6 chapters) runs by itself from the first load: goals top right, the place marked on the minimap, lines on the
+  found card; counting goals count from the step's start and shrink to what is left on the map. The alleycat (from the co-op's Shop
+  tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:

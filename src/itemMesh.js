@@ -269,6 +269,27 @@ export function buildKeeper(apron = 0x3f6b4f) {
   return g;
 }
 
+// Someone standing about by the trail (people.js): shirt, trousers, skin, hair and a cap (or none), arms loose, the
+// right hand on the hip. About 1.72 m tall; faces +z.
+export function buildPerson([shirt, legs, skin, hair, cap]) {
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) {
+    tube(g, v(s * 0.1, 0.08, 0), v(s * 0.11, 0.84, 0), 0.07, legs);
+    block(g, 0.1, 0.07, 0.25, 0x2b2b2e, [s * 0.1, 0.035, 0.04]);                         // shoes
+  }
+  tube(g, v(0, 0.8, 0), v(0, 1.4, 0), 0.18, shirt);
+  add(g, new THREE.SphereGeometry(0.12, 12, 9), skin, [0, 1.58, 0]);
+  const top = add(g, new THREE.SphereGeometry(0.127, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), cap ?? hair, [0, 1.6, -0.01]);
+  if (cap != null) block(g, 0.16, 0.015, 0.1, cap, [0, 1.61, 0.15]);                    // the peak
+  else top.scale.set(1, 0.8, 1.05);
+  for (const s of [-1, 1]) add(g, new THREE.SphereGeometry(0.015, 6, 5), 0x1c1c1e, [s * 0.045, 1.6, 0.11]);   // eyes
+  tube(g, v(0.2, 1.36, 0), v(0.26, 1.08, -0.02), 0.048, shirt);                          // left arm hangs
+  tube(g, v(0.26, 1.08, -0.02), v(0.27, 0.86, 0.04), 0.04, skin);
+  tube(g, v(-0.2, 1.36, 0), v(-0.32, 1.12, 0), 0.048, shirt);                            // right hand on the hip
+  tube(g, v(-0.32, 1.12, 0), v(-0.18, 0.95, 0.06), 0.04, skin);
+  return g;
+}
+
 // A repair stand: a foot, a post and an arm ending in a clamp. A bike lifted CLAMP.y off the ground
 // with its seat tube at the clamp hangs in it; the post stands to the bike's left.
 export const CLAMP = { y: 0.42 };
