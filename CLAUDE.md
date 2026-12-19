@@ -637,6 +637,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   with you when you're on the front; halfway they pull over (Enter by them: coffee brewed for everyone, or a beer, through `hangWith`),
   and go on after two minutes if you ride past. Back at the co-op it pays 4 caps (10 the first time, `state.groupRides`). Leave them 500 m
   for a minute and they ride on without you. On the Missions tab while it's on.
+- Sounds on foot (2026-12-19, from the list of next adds: "footsteps on gravel, leaves, wood; kickstand click; can crack"): made in
+  sound.js, no new recordings. A footstep each stride on foot (`footstep(kind, run)`, louder running): gravel crunch, leaves rustling under
+  the trees (`woodsAt`), hollow boards on a covered bridge or a skinny, a click on road, rock or ice, mud squelch, splash, snow crunch.
+  The kickstand clicks down when the bike is stood on it and up when you get on; opening a beer cracks the can, lighting a cigarette
+  strikes a lighter (`openOne` in activities.js). Measured with `sound.level()` (peaks 0.004 to 0.03, a coin 0.034); not heard.
 - Sharing builds (2026-12-19: "Export your bike as a link or a picture card friends can load"; `src/share.js`): Share on the parts
   screen (by the rigs) copies a link, `…/ATBparadise/#bike=<code>` (the parts that differ from `STOCK`, the fit, lacing, wheel, frame
   work and the rig's name, as base64url JSON; in the hash, so the friend's own save is used), shows it to copy, and downloads a 1200 × 630
