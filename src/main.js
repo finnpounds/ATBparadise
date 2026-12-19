@@ -36,7 +36,7 @@ import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { RODS, LURES, freshFishing } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
-import { seasonAt, dateName, news, HOLD, MONTH_MINUTES } from './seasons.js';
+import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { createPhoto } from './photo.js';
 import { bikeName } from './garage.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
@@ -121,7 +121,7 @@ function daylight() {
 }
 const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 function skyNow(dt, going) {
-  if (state.settings.daynight) state.clock = (state.clock + dt / 60) % 24;
+  if (state.settings.daynight) state.clock = (state.clock + dt * 24 / (dayMinutes(state.settings) * 60)) % 24;   // a day of the settings' length
   const { h, elev, day, dusk } = daylight(), night = 1 - day;
   // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
   // (This is the horizon's colour and the fog's; sky.js darkens the dome overhead and adds the sun's glow on top.)
@@ -193,7 +193,7 @@ const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redr
 world.setFrozen(look.frozen);   // with the look, so the ponds freeze as the ground is redrawn at the ice's level
 function seasonNow(dt) {
   const held = heldYear();
-  state.year = held ?? (state.year + dt / (MONTH_MINUTES * 60)) % 12;
+  state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12;
   year = seasonAt(state.year);
   const key = Math.round(state.year * 4) / 4;
   if (key !== lookKey) {
@@ -955,7 +955,7 @@ const who = () => ({ kit: state.kit, look: state.look });   // the rider's cloth
 let bikeMesh = buildBike(state.build, { who: who() });
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
-const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick);
+const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings);
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
 // Mid-October paints exactly the old map.
@@ -1396,32 +1396,32 @@ function earn(caps, why) {
 // What both maps show: workshops found, sprint starts (blue; grey once ridden; gold under par),
 // summits reached, and the waypoint. full adds labels, for the big map.
 function mapMarks(full) {
-  const marks = state.known.map(i => ({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#e8742c', label: full && world.WORKSHOPS[i].name }));
+  const marks = state.known.map(i => ({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#e8742c', kind: 'shop', label: full && world.WORKSHOPS[i].name }));
   for (const s of world.SEGMENTS) {
-    marks.push({ x: s.pts[0], z: s.pts[1], color: state.golds.includes(s.name) ? '#f2c531' : s.name in state.best ? '#9ca3af' : '#3b82f6',
+    marks.push({ x: s.pts[0], z: s.pts[1], color: state.golds.includes(s.name) ? '#f2c531' : s.name in state.best ? '#9ca3af' : '#3b82f6', kind: 'sprint',
       label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
   }
-  for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', label: full && `${world.SUMMITS[i].asl} m` });
+  for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', kind: 'summit', label: full && `${world.SUMMITS[i].asl} m` });
   marks.push(...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full));
   for (const i of state.revealed) if (!state.found.includes(i)) {
     const s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
-    marks.push({ x: s.x, z: s.z, color: '#' + r.color.toString(16).padStart(6, '0'), label: full && (r.caps ? `${r.name} stash` : 'Stash') });
+    marks.push({ x: s.x, z: s.z, color: '#' + r.color.toString(16).padStart(6, '0'), kind: 'stash', label: full && (r.caps ? `${r.name} stash` : 'Stash') });
   }
-  if (state.waypoint) marks.push({ ...state.waypoint, color: '#d946ef', guide: true, label: full && 'Waypoint' });
+  if (state.waypoint) marks.push({ ...state.waypoint, color: '#d946ef', guide: true, kind: 'goal', label: full && 'Waypoint' });
   // The garage, the people who want bikes (on the full map), the story's next place and the alleycat's checkpoints.
-  marks.push({ x: world.GARAGE.x, z: world.GARAGE.z, color: '#84cc16', label: full && 'Your garage' });
+  marks.push({ x: world.GARAGE.x, z: world.GARAGE.z, color: '#84cc16', kind: 'places', label: full && 'Your garage' });
   // Other riders: one broken down by the trail shows in orange once you're near; the rest only close by, in pale blue.
   for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - bike.x, r.z - bike.z) < 300 : !full && Math.hypot(r.x - bike.x, r.z - bike.z) < 120)
-    marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd',
+    marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
-  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', label: full && `${STATION.name}: trains to the other maps` });
+  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - bike.x, p.z - bike.z) < 150)
-    marks.push({ x: p.x, z: p.z, color: '#f9fafb', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants a ${p.kind.name.toLowerCase()}`}` : p.name) });
+    marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants a ${p.kind.name.toLowerCase()}`}` : p.name) });
   const goal = storyNow(state);
-  if (goal?.target && !alleycat) marks.push({ x: goal.target.x, z: goal.target.z, color: '#facc15', guide: true, label: full && `Story: ${goal.goal}` });
+  if (goal?.target && !alleycat) marks.push({ x: goal.target.x, z: goal.target.z, color: '#facc15', guide: true, kind: 'goal', label: full && `Story: ${goal.goal}` });
   if (alleycat) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i));
-    for (const i of left.length ? left : [0]) marks.push({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#ef4444', guide: true, label: full && `Alleycat: ${world.WORKSHOPS[i].name}` });
+    for (const i of left.length ? left : [0]) marks.push({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#ef4444', guide: true, kind: 'goal', label: full && `Alleycat: ${world.WORKSHOPS[i].name}` });
   }
   return marks;
 }

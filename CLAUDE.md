@@ -301,7 +301,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Naming and saving a rig still needs the keyboard.
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
   The full map zooms (Finn, 2026-12-19), 1x to 8x: mouse wheel about the pointer, + and - about the bike, drag to pan, R2/L2 about
-  the cursor on a controller (the view follows the cursor to its edges). The story's next place has a gold map pin over it in the
+  the cursor on a controller (the view follows the cursor to its edges). A key down its side (Finn, 2026-12-19: "a lot of things are overlapping ... make like a
+  lexicon or a key"; `KINDS` in bigmap.js, every mark has a `kind`) counts each kind and hides or shows it on a click
+  (`state.settings.mapHide`; goals can't be hidden). Marks are placed most important first; one that would sit on another shrinks to a
+  small dot until zoom parts them; names show for workshops from the start and for everything from 2.5x, never overlapping; the
+  mark under the pointer or the controller's cursor always gets a card with its whole name. The story's next place has a gold map pin over it in the
   world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
@@ -629,8 +633,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `settings.stockWas`; off puts it back.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
-- Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month every 24 minutes (`state.year`,
-  `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); `?season=winter` or `?month=10.5`
+- Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month every 48 minutes by default (`state.year`,
+  `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); Day length (6-96 min, `settings.dayMinutes`, default 24) and Month length (a third of a day, a season a day, up to 30 days; `settings.monthDays`, default 2, Finn's pick) set the speeds (`dayMinutes`, `monthMinutes` in seasons.js); `?season=winter` or `?month=10.5`
   hold it for testing. A new save starts in mid-October, which looks exactly as the game always did. The land is redrawn a quarter
   month at a time (`look` in main.js; ground tiles one a frame, nearest first; trees all at once): leaves pale green in May, green in
   summer, turning from September, bare branches from November; leaf litter, grass and bushes follow; snow lies December to March in

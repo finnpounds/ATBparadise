@@ -127,6 +127,6 @@ export function createCritters({ scene, world, bike, state, earn, sound }) {
       squirrel.visible = true;
       return true;
     },
-    marks(full) { return full ? flocks.map(f => ({ x: f.x, z: f.z, color: '#a8a29e' })) : []; },
+    marks(full) { return full ? flocks.map(f => ({ x: f.x, z: f.z, color: '#a8a29e', kind: 'geese', label: 'Geese' })) : []; },
   };
 }
