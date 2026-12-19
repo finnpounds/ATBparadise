@@ -243,7 +243,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   longer ... a little weather forecast ... at certain places on the map"): a spell of rain is a passing shower (30-90 s, 45%, lighter
   rain drawn), a shower (2-4 min, 40%) or steady rain (6-12 min, 15%, wind up); dry spells 4-22 min (240 + 1080 x^1.3 s); rain about a
   fifth of the time, as before. Three spells are planned ahead (`W.plan`), so every workshop's Shop tab opens with a forecast that is
-  right to the minute: the next half hour or so, and the wind (strength, from where, picking up or easing). Trails soak in 90 s and dry in 5 minutes. Wet costs grip
+  right to the minute: the next half hour or so, and the wind (strength, from where, picking up or easing). Trails soak in 90 s and dry in 5 minutes.
+  Puddles (Finn, 2026-12-19: "puddles when it rains and like they slow you down and splash"): `world.PUDDLES` (appended last, own dice)
+  sit in the low spots of dirt, gravel, mud and grass trails (lower than the trail 4 m either way, level across) and the odd flat rut:
+  291 on the Fells, 77-142 on the others. `W.puddles` fills with the rain (a passing shower to about a quarter, a full shower to the
+  brim) and takes 15 minutes to dry. physics.js (`b.puddles`, `world.puddleAt`) adds drag `pud x (0.3 + 0.04 v²)` and takes up to a
+  quarter of the grip: a full 4 m puddle costs about 3 km/h from 25. trailfx.js drapes each as a glossy ellipse and throws water off both
+  wheels; sound.js splashes as in shallow water. Wet costs grip
   on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
   where each upsized frame's numbers came from.
@@ -305,6 +311,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (rear mech `kind: 'tensioner'`, drawn as one jockey wheel pushing up into the chain) or an eccentric hub, runs a slack chain
   (`tune.slack`): it comes off on a landing over 2.5 m/s and gives no drive for 2 s. Build book: Fixed gear, Single speed. No road
   caliper brakes yet: track frames wear the rim brakes the game has.
+  Brakeless (Finn, 2026-12-19: "the option to not run brakes... R2 is your pedalling force, and L2 is your reverse pedalling force...
+  slam on L2, it'll lock up... only when the pedals are flat"): brakes and levers 'No brakes' (`id: 'none'`, only with a fixed cog;
+  `tune.brakeless`). Then R2 (or X) pedals, L2 (or C, or S) pushes back on the pedals (3 m/s² at full), and at a stop pushes it backwards;
+  L2 past 90% locks the back wheel into a skid only once the cranks are within 15° of level (`b.skidWait` until then, `b.skidLock`).
 - Framebuilder and 650b (Finn, 2026-12-19: "a metalworking shop that ... does the frame bending ... adding disc brake mount posts to old
   90s mountain bikes ... run like 650B wheels ... depending on ... brake situation and clearance"): one framebuilder per map (`kind: 'frames'`,
   the last of `WORKSHOPS`, a grey shed placed by a search at the very end of world.js so nothing else moved; no parcels go to it, it is
