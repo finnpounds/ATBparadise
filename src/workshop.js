@@ -19,10 +19,13 @@ import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY } from './world.js';
 import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
+import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
 import { SHELTERS, BAG, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
 import { shelf, groupsets, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
+import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, GHETTO_PRICE, SEALANT_PRICE, SEALANT_LASTS,
+  TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setTubeless } from './breakdowns.js';
 
 const RIGS_KEY = 'altbike.rigs';
 // Which way each slot's part flies, in metres from where it belongs.
@@ -185,6 +188,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
       + li(`Litter picked up · ${(state.litter ?? []).length}/${LITTER.length}`, `Cans, bottles and wrappers just off the trails. A cap for every ${LITTER_EVERY}th, ${LITTER_SET} more for the lot`
         + (state.empties ? ` · ${state.empties} empty can${state.empties > 1 ? 's' : ''} in the bag, to set up and shoot` : ''), (state.litter ?? []).length === LITTER.length)
+      + head('Trail work')
+      + Object.entries(tally(state)).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug' }[k]} · ${done}/${of}`,
+        { deadfall: `Trees down across the trails. A ${TOOLS.saw.name} saws them out; ${JOBS.deadfall.pay} caps each`,
+          mud: `Boggy holes in the singletrack. A ${TOOLS.mcleod.name} lays them with stone; ${JOBS.mud.pay} caps each`,
+          dig: `Spots flagged for a jump. Dig a table with the ${TOOLS.mcleod.name}; ${JOBS.dig.pay} caps each` }[k], done === of)).join('')
       + head('Off the bike')
       + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
@@ -239,7 +247,14 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // Parts that go on but don't work well together, shown on the tabs they concern.
     const warnings = () => gear.notes.length ? head('Fits, but') + gear.notes.map(none).join('') : '';
     const trueNow = state.free ? 1 : state.true ?? 1;
+    const toolNote = () => {
+      const k = kitOf(state), tl = tubeless(state);
+      return (k.roll ? `Tool roll: multitool, levers, pump, chain tool, spoke key · ${k.tubes} tubes, ${k.patches} patches, ${k.links} quick links, ${k.spokes} spokes, ${k.plugs} plugs` : 'No tool roll: a breakdown out on the trail means a walk to a workshop. They sell them.')
+        + (tl ? ` · Tubeless (${tl.kind === 'ready' ? 'tubeless-ready' : 'split-tube ghetto'}), sealant ${tl.sealant > 0 ? `good for ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out: get it topped up'}` : '');
+    };
     const bag = () => head(`Saddlebag ${used}/${carry} · ${state.kits} kits · ${state.lube} lube`)
+      + none(toolNote())
+      + (state.trouble ? none(`⚠ ${troubleName(state.trouble)[0].toUpperCase() + troubleName(state.trouble).slice(1)}: stop by the trail and press Enter (d-pad ◀ ▶) to fix it, or a workshop sorts it.`) : '')
       + (trueNow < 0.995 ? none(`Wheels ${Math.round(trueNow * 100)}% true${trueNow < 0.85 ? ': rubbing the brake pads. Any workshop can true them.' : '.'}`) : '')
       + (state.lubed > 0 ? none(`Chain lubed for another ${(state.lubed / 1000).toFixed(1)} km.`)
         : state.lube ? item('data-supply="uselube"', 'Use', true, 'Lube the chain', `Slows chain wear for ${LUBE_LASTS / 1000} km`) : '')
@@ -260,6 +275,15 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + none(`${CAMPSITES.length} campsites are marked on the map, far out by the water or up high. Anywhere flat off the trail will do too.`);
     };
     // The shop: this workshop's shelf, free bin, supplies, notice board and trade-in counter.
+    // Tubeless: set up on the wheels as they are (rims and tyres from 2010 on are tubeless-ready; older ones get the split-tube trick).
+    const tubelessRows = () => {
+      const tl = tubeless(state), kind = tubelessKind(p.rims, p.tyres), cost = kind === 'ready' ? TUBELESS_PRICE : GHETTO_PRICE;
+      if (tl) return item('data-service="sealant"', `Top up · ${SEALANT_PRICE}`, state.caps >= SEALANT_PRICE && tl.sealant < SEALANT_LASTS * 0.9, 'Top up the sealant',
+        `Tubeless now; the sealant is ${tl.sealant > 0 ? `good for another ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out and seals nothing'}`);
+      return item('data-service="tubeless"', `Set up · ${cost}`, state.caps >= cost, kind === 'ready' ? 'Set the wheels up tubeless' : 'Ghetto tubeless (split tube)',
+        (kind === 'ready' ? 'Tape, valves and sealant: no pinch flats, most thorns seal themselves, a little faster off-road'
+          : `The ${p.rims.name} and ${p.tyres.name} aren't tubeless-ready: a split 20" tube as rim strip, and sealant. It works, but it burps air on hard hits more readily`) + ' · goes if you change rims or tyres');
+    };
     const shopList = () => {
       const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !state.found.includes(i) && !state.revealed.includes(i));
       const sale = shelf(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id));
@@ -276,7 +300,15 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
         + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')
         + head('Free bin') + (bin ? item(`data-bin="bin-${shop}-${restock(state)}"`, 'Take', true, title(partOf(bin.slot, bin.id)), `${SLOTS[bin.slot]} · ${pct(bin.condition)} · free`, bin.slot, bin.id) : none('Empty. It fills again after a few kilometres of riding.'))
+        + (state.trouble ? head('Repairs') + item('data-supply="shopfix"', `Fix · ${Math.min(state.caps, TROUBLE[state.trouble.kind].shop)}`, true, `Sort out the ${troubleName(state.trouble)}`,
+          state.caps >= TROUBLE[state.trouble.kind].shop ? 'Done while you wait' : 'You are short of caps: they do it for what you have') : '')
         + head('Supplies')
+        + (kitOf(state).roll ? '' : item('data-supply="roll"', `Buy · ${ROLL_PRICE}`, state.caps >= ROLL_PRICE, 'Tool roll', 'Multitool, tyre levers, a mini pump, a chain tool and a spoke key: fix breakdowns by the trail'))
+        + item('data-supply="tube"', `Buy · ${TUBE_PRICE}`, state.caps >= TUBE_PRICE, 'Spare tube', `Fixes a flat in eight minutes, or helps a rider who has one · ${kitOf(state).tubes} carried`)
+        + item('data-supply="patches"', `Buy · ${PATCH_PRICE}`, state.caps >= PATCH_PRICE, 'Patch kit', `${PATCHES_IN} patches and glue: slower than a tube · ${kitOf(state).patches} left`)
+        + item('data-supply="links"', `Buy · ${LINK_PRICE}`, state.caps >= LINK_PRICE, 'Quick links', `${LINKS_IN} of them, for a snapped chain · ${kitOf(state).links} carried`)
+        + item('data-supply="spokes"', `Buy · ${SPOKE_PRICE}`, state.caps >= SPOKE_PRICE, 'Spare spokes', `${SPOKES_IN}, taped to the chainstay · ${kitOf(state).spokes} carried`)
+        + (tubeless(state) ? item('data-supply="plugs"', `Buy · ${PLUG_PRICE}`, state.caps >= PLUG_PRICE, 'Tyre plugs', `${PLUGS_IN} sticky strings for a hole the sealant can't close: stays tubeless · ${kitOf(state).plugs} left`) : '')
         + item('data-supply="kit"', `Buy · ${KIT_PRICE}`, state.caps >= KIT_PRICE, 'Tune-up kit', 'Makes one part as new')
         + item('data-supply="lube"', `Buy · ${LUBE_PRICE}`, state.caps >= LUBE_PRICE, 'Chain lube', `One use slows chain wear for ${LUBE_LASTS / 1000} km`)
         + (W.coffee ? item('data-supply="coffee"', `Buy · ${COFFEE_PRICE}`, state.caps >= COFFEE_PRICE, 'Coffee', `12% more power for ${COFFEE_LASTS / 60} minutes`) : '')
@@ -288,11 +320,13 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
           ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, slingNote(g), state.gear.slings.includes(id)])]
           .filter(([, , g, , owned]) => g.price && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
+        + Object.entries(TOOLS).filter(([id]) => !state.tools?.[id]).map(([id, t]) => item(`data-supply="tool" data-tool="${id}"`, `Buy · ${t.price}`, state.caps >= t.price, t.name, `Trail tool, kept for good. ${t.note}`)).join('')
         + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Stash map', 'Marks the five nearest stashes you have not found') : '')
         + head('Wheel builder')
         + item('data-service="true"', `True · ${TRUE_PRICE}`, state.caps >= TRUE_PRICE && trueNow < 0.995, 'True the wheels', `They are ${Math.round(trueNow * 100)}% true`)
         + (p.frame.metal === 'steel' ? [126, 130, 135].filter(w => w !== p.frame.rear).map(w => item(`data-service="cold" data-width="${w}"`, `Bend · ${COLDSET_PRICE}`, state.caps >= COLDSET_PRICE,
           `Cold-set the frame to ${w} mm`, `Bends the steel rear stays from ${p.frame.rear} mm, to take a ${w} mm hub`)).join('') : none(`A ${p.frame.metal} frame can't be cold-set.`))
+        + tubelessRows()
         + none(`Rims, spokes, hubs and lacing are changed on the Wheels tab: ${BUILD_PRICE} caps a wheel build.`)
         + head(`Notice board · saddlebag ${used}/${carry}`) + (board.join('') || none('Nothing needs carrying just now.'))
         + head('Trade in') + (mine.join('') || none('You have nothing spare to sell.'));
@@ -613,6 +647,16 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.buy) { const o = forSale().find(q => q.key === d.buy); state.caps -= o.price; take(o.slot, o.id, o.condition, true, `bought it ${WORKSHOPS[shop].kind === 'shop' ? 'new ' : ''}at ${WORKSHOPS[shop].name}`); state.bought.push(o.key); }
       if ('bin' in d) { const b = freeBin(shop, state); take(b.slot, b.id, b.condition, true, `took it from the free bin at ${WORKSHOPS[shop].name}`); state.bins[shop] = restock(state); }
       if (d.supply === 'kit') { state.caps -= KIT_PRICE; state.kits++; }
+      const k = kitOf(state);
+      if (d.supply === 'roll') { state.caps -= ROLL_PRICE; k.roll = true; }
+      if (d.supply === 'tube') { state.caps -= TUBE_PRICE; k.tubes++; }
+      if (d.supply === 'patches') { state.caps -= PATCH_PRICE; k.patches += PATCHES_IN; }
+      if (d.supply === 'links') { state.caps -= LINK_PRICE; k.links += LINKS_IN; }
+      if (d.supply === 'spokes') { state.caps -= SPOKE_PRICE; k.spokes += SPOKES_IN; }
+      if (d.supply === 'plugs') { state.caps -= PLUG_PRICE; k.plugs += PLUGS_IN; }
+      if (d.supply === 'shopfix') { const what = troubleName(state.trouble), paid = shopFix(state); say('Fixed', `The ${what}, for ${paid} cap${paid === 1 ? '' : 's'}`); }
+      if (d.service === 'tubeless') { const kind = tubelessKind(PARTS.rims.find(q => q.id === state.build.rims), PARTS.tyres.find(q => q.id === state.build.tyres)); state.caps -= kind === 'ready' ? TUBELESS_PRICE : GHETTO_PRICE; setTubeless(state, kind); }
+      if (d.service === 'sealant') { state.caps -= SEALANT_PRICE; tubeless(state).sealant = SEALANT_LASTS; }
       if (d.supply === 'lube') { state.caps -= LUBE_PRICE; state.lube++; }
       if (d.supply === 'coffee') { state.caps -= COFFEE_PRICE; state.boost = COFFEE_LASTS; }
       if (d.supply === 'stove') { state.caps -= STOVE_PRICE; state.stove = true; }
@@ -629,6 +673,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         state.caps -= g.price;
         if (kind === 'disc') { state.gear.discs.push(id); state.gear.disc = id; } else { state.gear.slings.push(id); state.gear.sling = id; }
       }
+      if (d.supply === 'tool') buyTool(state, d.tool);
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }
       if (d.supply === 'beer') { state.caps -= BEER_PRICE; state.beers = (state.beers || 0) + BEERS_IN; }
       if (d.supply === 'cigs') { state.caps -= SMOKES_PRICE; state.smokes = (state.smokes || 0) + SMOKES_IN; }
