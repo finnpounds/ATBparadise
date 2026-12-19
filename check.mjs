@@ -1469,6 +1469,21 @@ console.log('\nRain (weather.js): spells of three kinds, planned ahead so the wo
   expect(n('passing') >= 3 && n('shower') >= 3 && n('steady') >= 1 && wetTime / total > 0.08 && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
 }
 
+console.log('\nPuddles (world.PUDDLES, filled by the rain):');
+{
+  const { PUDDLES, puddleAt } = world;
+  const offTrail = PUDDLES.filter(p => !['dirt', 'gravel', 'mud', 'grass'].includes(surfaceAt(p.x, p.z))).length;
+  const fill = (kind, len) => { const W = { wet: 0, raining: true, kind, next: len, plan: [{ rain: false, len: 9999 }, { rain: true, kind: 'shower', len: 1 }, { rain: false, len: 9999 }] }; let t = 0; for (; t < len; t++) stepWeather(W, 1); const full = W.puddles; let dryT = 0; while (W.puddles > 0.02) { stepWeather(W, 1); dryT++; } return [full, dryT]; };
+  const [afterPassing] = fill('passing', 60), [afterShower, dries] = fill('shower', 180);
+  const through = (full, kph) => { const w = { ...flat('dirt'), puddleAt: (x, z) => Math.max(0, 1 - ((z - 10) / 2) ** 2 - (x / 0.9) ** 2) }, b = createBike(0, 6, 0, w); b.vz = kph / 3.6; b.puddles = full;
+    let wet = 0; for (let t = 0; b.z < 13 && t < 10; t += DT) stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w), wet = Math.max(wet, b.inPuddle); return [kmh(b), wet]; };
+  const [dryK] = through(0, 25), [fullK, deepest] = through(1, 25), [slowDry] = through(0, 15), [slowFull] = through(1, 15);
+  console.log(`  ${PUDDLES.length} puddles in the trails' low spots (${offTrail} off a trail); a passing shower fills them to ${(afterPassing * 100).toFixed(0)}%, a 3-minute shower to ${(afterShower * 100).toFixed(0)}%, and they dry in ${(dries / 60).toFixed(0)} minutes`);
+  console.log(`  coasting through a full 4 m puddle: from 25 km/h it comes out at ${fullK.toFixed(1)} (${dryK.toFixed(1)} when dry), from 15 km/h at ${slowFull.toFixed(1)} (${slowDry.toFixed(1)})`);
+  expect(PUDDLES.length > 40 && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
+    'puddles should sit on the trails, fill in the rain, dry slowly and slow a bike riding through');
+}
+
 console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed while walking):');
 {
   const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => z * slope });   // forward (+z) is uphill

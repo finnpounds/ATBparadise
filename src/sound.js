@@ -37,7 +37,7 @@ export function createSound() {
   let ctx, out, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain, buzz, buzzTone, buzzGain;
   let hum, humTone, humGain, whir, whirGain, leaves, lake, lastShift = -1, drift = 0, gust = 0, rolled = 0;
   let fwNext = 0, gritNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0, squeakAt = 0;
-  let lastSurface = '', hubPitch = 0, env = { water: 0, open: 0, lubed: true };
+  let wasWading = false, lastSurface = '', hubPitch = 0, env = { water: 0, open: 0, lubed: true };
   const shifts = [], loops = {};      // decoded shift recordings; rolling loops by name: { src, filter, gain }
   const bank = {};                    // rendered one-shot variants by kind
   let volume = 0.6;
@@ -293,10 +293,13 @@ export function createSound() {
       } else gritNext = 0;
 
       // Water: splashing grains and the odd bubble while wading; a big splash going in.
-      if (b.surface === 'water' && lastSurface && lastSurface !== 'water' && speed > 2) {
+      // A puddle splashes like a shallow wade: a splash going in at speed, then the spray.
+      const wading = b.surface === 'water' || (b.inPuddle || 0) > 0.08;
+      if ((b.surface === 'water' && lastSurface && lastSurface !== 'water' || wading && !wasWading) && speed > 2) {
         for (let i = 0; i < 14; i++) grain(now + i * 0.018, 400, 2400, rnd(0.08, 0.25), 0.08 * Math.min(1, speed / 6) * (1 - i / 16), { q: 0.6, wet: 0.2 });
       }
-      if (b.surface === 'water' && speed > 0.5) {
+      wasWading = wading;
+      if (wading && speed > 0.5) {
         if (splashNext < now) splashNext = now;
         for (; splashNext < ahead; splashNext += rnd(0.04, 0.12) / Math.min(1.5, 0.3 + speed / 5)) {
           grain(splashNext, 500, 3000, rnd(0.04, 0.12), 0.035 * Math.min(1, speed / 5), { q: 0.8, wet: 0.15 });
