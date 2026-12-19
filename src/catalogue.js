@@ -253,6 +253,10 @@ export const PARTS = {
     { id: 'surly-larry', winter: true, brand: 'Surly', name: 'Larry', year: 2007, knob: 0.55, wall: 'black', fit: { '26': ['26 × 3.8', 97] } },
     { id: 'surly-nate', winter: true, brand: 'Surly', name: 'Nate', year: 2009, knob: 0.95, wall: 'black', fit: { '26': ['26 × 3.8', 97] } },
     { id: '45nrth-dillinger-4', winter: true, brand: '45NRTH', name: 'Dillinger 4', year: 2014, knob: 0.85, studs: true, wall: 'black', fit: { '26': ['26 × 4.0', 101] } },
+    // 650b × 42: the tyre for turning a 26" mountain bike into a 650b one (its outside is about as tall as a 26 × 2.1's).
+    // Babyshoe Pass from Rene Herse's page (42-584, tan wall standard); the Pari-Moto from retailers' listings.
+    { id: 'rene-herse-babyshoe-pass', brand: 'Rene Herse', name: 'Babyshoe Pass', knob: 0.05, wall: 'tan', fit: { '650b': ['650b × 42', 42] } },
+    { id: 'panaracer-pari-moto', brand: 'Panaracer', name: 'Pari-Moto', knob: 0, wall: 'black', fit: { '650b': ['650b × 42', 42] } },
   ],
 
   // points is how many clicks the freewheel makes in one turn of the wheel, pitch how bright each
@@ -1087,6 +1091,19 @@ export const lacingOf = build => ({
 export const tyreRange = inner => inner >= 40 ? [Math.round(inner * 1.4), Math.round(inner * 2)] : [Math.round(inner * 1.75), Math.round(inner * 3.5)];
 // The frame's rear spacing on this build: a workshop may have cold-set it (build.cold, by frame id).
 const rearOf = (frame, build) => +build?.cold?.[frame.id] || frame.rear;
+// What the framebuilder has done to a frame on this build (build.mods, by frame id): disc tabs brazed on (disc), the rim
+// brake posts moved up 12.5 mm for 650b (posts). Kept with the build, as cold-setting is.
+export const modsOf = (frame, build) => build?.mods?.[frame.id] ?? {};
+export const mountsOf = (frame, build) => frame.mounts === 'rim' && modsOf(frame, build).disc ? 'both' : frame.mounts;
+// 650b conversions (Finn, 2026-12-19): a 26" frame can run 650b wheels (build.wheel). A 650b rim (584 mm bead seat) is
+// 25 mm bigger round than a 26" one (559), so the tyre must be 12.5 mm less tall to clear the fork crown, seat-stay bridge
+// and chain stays: a 26" frame here clears about a 26 × 2.2 (56 mm, from memory), so up to a 650b × 43, and a 650b × 42
+// stands about as tall as the 26 × 2.1 it replaces. Rim brake pads must sit 12.5 mm higher: cantilever pads slide up
+// their arms' slots (bolted high they bite a little weaker), V-brake pads can't go that far, so V-brakes need the
+// framebuilder to move the posts up, after which they no longer reach a 26" rim. Disc brakes don't care.
+export const CLEAR_26 = 56, LIFT_650 = 12.5;
+export const wheelOf = (frame, build) => frame.wheel === '26' && !frame.fatTyres && build?.wheel === '650b' ? '650b' : frame.wheel;   // not a fat bike
+const converted = (frame, build) => wheelOf(frame, build) !== frame.wheel;
 // The spoke count of a wheel: the most holes that the rim and hub both come drilled for.
 export const holesOf = (rim, hub) => Math.max(0, ...rim.holes.filter(h => hub.holes.includes(h)));
 
@@ -1103,12 +1120,16 @@ const wheelName = w => w === '26' ? '26"' : w;
 export function why(slot, part, build) {
   const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
   if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
-    if (part.id === 'none') return on('cassette').kind === 'fixed' ? null : 'no brakes: only a fixed gear can be slowed by the legs';    if (part.type === 'disc' && frame.mounts === 'rim') return 'disc brake: the frame has no disc mounts';
-    if (part.type !== 'disc' && frame.mounts === 'disc') return 'rim brake: the frame has disc mounts only';
+    if (part.id === 'none') return on('cassette').kind === 'fixed' ? null : 'no brakes: only a fixed gear can be slowed by the legs';
+    const mounts = mountsOf(frame, build), posts = modsOf(frame, build).posts, v = part.type === 'v' || part.type === 'mini-v';
+    if (part.type === 'disc' && mounts === 'rim') return 'disc brake: the frame has no disc mounts (a framebuilder can braze them on)';
+    if (part.type !== 'disc' && mounts === 'disc') return 'rim brake: the frame has disc mounts only';
+    if (v && converted(frame, build) && !posts) return 'V-brake: its pads can\'t reach 12.5 mm up to the 650b rim (cantilevers can, or a framebuilder can move the posts)';
+    if (v && posts && !converted(frame, build)) return 'V-brake: the posts were moved up for 650b, and its pads can\'t reach down to a 26" rim';
     if (part.hydraulic && barKind(on('bars')) === 'drop') return 'hydraulic: its levers are for flat bars';
     return null;
   }
-  if (slot === 'rims') return !part.sizes.includes(frame.wheel) ? `not made in ${wheelName(frame.wheel)}`
+  if (slot === 'rims') return !part.sizes.includes(wheelOf(frame, build)) ? `not made in ${wheelName(wheelOf(frame, build))}`
     : part.fat && !frame.fatTyres ? 'a fat bike rim: the frame and fork have no room for it'
     : part.track === false && !disc && on('brakes').id !== 'none' ? 'disc-only: no braking surface for rim brakes' : null;
   if (slot === 'hubs') {
@@ -1116,13 +1137,15 @@ export function why(slot, part, build) {
     if (disc && !part.disc) return 'no rotor mount: the disc brakes need one';
     const rear = rearOf(frame, build), gap = part.width - rear;
     if (gap && frame.metal !== 'steel') return `${part.width} mm wide: the ${frame.metal} frame is ${rear} mm and can't be bent to fit`;
-    if (Math.abs(gap) > 5) return `${part.width} mm wide: the frame is ${rear} mm (a workshop can cold-set a steel frame)`;
+    if (Math.abs(gap) > 5) return `${part.width} mm wide: the frame is ${rear} mm (a framebuilder can cold-set a steel frame)`;
     return null;
   }
   if (slot === 'tyres') {
-    if (!(frame.wheel in part.fit)) return `not made in ${wheelName(frame.wheel)}`;
-    const w = part.fit[frame.wheel][1], inner = on('rims').inner, [lo, hi] = tyreRange(inner);
-    if (w > 65 && !frame.fatTyres) return `${part.fit[frame.wheel][0]}: a fat bike tyre, far too wide for this frame`;
+    const wheel = wheelOf(frame, build);
+    if (!(wheel in part.fit)) return `not made in ${wheelName(wheel)}`;
+    const w = part.fit[wheel][1], inner = on('rims').inner, [lo, hi] = tyreRange(inner);
+    if (converted(frame, build) && w > CLEAR_26 - LIFT_650) return `too tall for a 26" frame on 650b wheels: it rubs the fork crown (up to ${Math.floor(CLEAR_26 - LIFT_650)} mm fits)`;
+    if (w > 65 && !frame.fatTyres) return `${part.fit[wheel][0]}: a fat bike tyre, far too wide for this frame`;
     return w < lo ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
   }
   if (slot === 'rotors') {
@@ -1176,10 +1199,12 @@ export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, bu
 export function normalise(build, has = () => true) {
   const out = { fit: fitOf(build), lacing: lacingOf(build) }, group = unpack(build?.drivetrain);
   if (build?.cold && Object.keys(build.cold).length) out.cold = { ...build.cold };
+  if (build?.mods && Object.keys(build.mods).length) out.mods = Object.fromEntries(Object.entries(build.mods).map(([id, m]) => [id, { ...m }]));
   for (const slot in SLOTS) {
     const id = build?.[slot] ?? group[slot];
     out[slot] = find(slot, id) ? id : STOCK[slot];
   }
+  if (converted(find('frame', out.frame), build)) out.wheel = '650b';   // a 26" frame on 650b wheels
   for (const slot of [...DEPENDS, ...DEPENDS]) if (why(slot, find(slot, out[slot]), out)) {   // twice: no brakes hangs on the cassette, which comes later
     let real = options(slot, out).filter(p => p.id !== 'none');   // an empty slot only as a last resort
     if (slot === 'rims') {                     // a rim the hub already fits, so the hub can stay
@@ -1205,7 +1230,7 @@ export function needs(build, slot, id, has) {
 export function resolve(build) {
   const b = normalise(build), p = { fit: b.fit, lacing: b.lacing };
   for (const slot in SLOTS) p[slot] = find(slot, b[slot]);
-  p.frame = { ...p.frame, rear: rearOf(p.frame, b) };
+  p.frame = { ...p.frame, rear: rearOf(p.frame, b), wheel: wheelOf(p.frame, b), mounts: mountsOf(p.frame, b), mods: modsOf(p.frame, b), converted: converted(p.frame, b) };
   // A tyre measures about 0.4 mm wider for each mm of rim width over the 19 mm it is sized on (Continental).
   const [size, nominal] = p.tyres.fit[p.frame.wheel], width = Math.round((nominal + 0.4 * (p.rims.inner - 19)) * 10) / 10;
   p.tyres = { ...p.tyres, size, width };
@@ -1292,9 +1317,13 @@ export function gearing(p) {
     if (stem.clamp > bars.clamp) notes.push(`A ${bars.clamp} mm bar in a ${stem.clamp} mm stem: it clamps with a shim`);
   }
   // a hub a little wider or narrower than the frame
-  if (hubs.width !== frame.rear) notes.push(`The ${hubs.width} mm hub goes in with the ${frame.rear} mm frame's stays ${hubs.width > frame.rear ? 'sprung apart' : 'squeezed in'}: fine on steel, and a workshop can cold-set the frame to match`);
+  if (hubs.width !== frame.rear) notes.push(`The ${hubs.width} mm hub goes in with the ${frame.rear} mm frame's stays ${hubs.width > frame.rear ? 'sprung apart' : 'squeezed in'}: fine on steel, and a framebuilder can cold-set the frame to match`);
 
   let brake = brakes.hydraulic ? 1 : 1 - 0.2 * br_h.drag;   // a hydraulic brake runs in a sealed hose, not the cable
+  if (frame.converted && brakes.type === 'canti' && !frame.mods?.posts) {   // pads bolted at the top of the arms' slots
+    brake *= 0.9;
+    notes.push('Cantilever pads set at the top of their slots to reach the 650b rims: they bite a little weaker (a framebuilder can move the posts up)');
+  }
   if (brakes.id === 'none') notes.push('No brakes: push back on the pedals to slow (front brake button), hard with the pedals level to skid; the rear brake button pedals');
   else if (!brakes.hydraulic) {
     const wants = brakes.pull ?? (brakes.type === 'v' ? 'long' : 'short'), what = { v: 'V-brakes', disc: 'Cable disc brakes' }[brakes.type] ?? 'Cantilevers';
@@ -1314,8 +1343,10 @@ export const title = p => `${p.brand} ${p.name}${p.finish ? `, ${p.finish}` : ''
 export function detail(slot, p, build) {
   const frame = find('frame', build.frame) ?? find('frame', STOCK.frame);
   const bits = p.id === 'none' ? () => [] : {
-    frame: () => [p.year, p.size, p.mounts === 'disc' ? 'disc only' : p.mounts === 'both' ? 'disc or rim brakes' : null, `${wheelName(p.wheel)} wheels`, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
-    tyres: () => [p.fit[frame.wheel]?.[0] ?? Object.values(p.fit)[0][0], p.studs ? 'studded' : null, `${p.wall} wall`],
+    frame: () => [p.year, p.size, mountsOf(p, build) === 'disc' ? 'disc only' : mountsOf(p, build) === 'both' ? 'disc or rim brakes' : null,
+      `${wheelName(p.wheel)} wheels${build.frame === p.id && wheelOf(p, build) !== p.wheel ? `, running ${wheelName(wheelOf(p, build))}` : ''}`,
+      modsOf(p, build).disc ? 'disc tabs brazed on' : null, modsOf(p, build).posts ? 'brake posts moved up' : null, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
+    tyres: () => [p.fit[wheelOf(frame, build)]?.[0] ?? Object.values(p.fit)[0][0], p.studs ? 'studded' : null, `${p.wall} wall`],
     bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),
     cranks: () => [p.year, p.rings.join('/'), p.spindle === 'external' ? 'external bearings' : 'square taper'],
