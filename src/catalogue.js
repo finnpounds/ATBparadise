@@ -541,6 +541,7 @@ export const PARTS = {
   // power is the hardest the brakes can slow the bike, in m/s². Cantilevers and mini V-brakes want
   // short-pull levers; full V-brakes want long-pull ones.
   brakes: [
+    { id: 'none', brand: '', name: 'No brakes', type: 'none', power: 0 },     // a fixed gear only: the legs are the brake
     { id: 'shimano-xt-m732-canti', brand: 'Shimano', name: 'Deore XT M732 cantilever', year: 1989, type: 'canti', power: 6, color: 0xc9cdd3 },
     { id: 'shimano-xtr-m950-v', brand: 'Shimano', name: 'XTR M950 V-Brake', year: 1996, type: 'v', power: 7.5, color: 0x9a9ea6 },
     { id: 'avid-single-digit-7', brand: 'Avid', name: 'Single Digit 7', year: 1999, type: 'v', power: 7.5, color: 0x26262a },
@@ -572,6 +573,7 @@ export const PARTS = {
 
   // pull: 'short' for cantilevers and mini V-brakes, 'long' for V-brakes. bar: 'flat' or 'drop'.
   levers: [
+    { id: 'none', brand: '', name: 'No brake levers', type: 'none', bar: 'any' },
     { id: 'shimano-xt-m732-levers', brand: 'Shimano', name: 'Deore XT M732 brake levers', year: 1989, type: 'mtb', bar: 'flat', pull: 'short', color: 0xc9cdd3 },
     { id: 'dia-compe-ss5', brand: 'Dia-Compe', name: 'SS-5 brake levers', year: 1984, type: 'mtb', bar: 'flat', pull: 'short', color: 0xc4c8cf },
     { id: 'suntour-xc-pro-levers', brand: 'SunTour', name: 'XC Pro brake levers', year: 1990, type: 'mtb', bar: 'flat', pull: 'short', color: 0x77797f },
@@ -931,6 +933,9 @@ export const PRESETS = {
     saddle: 'brooks-c17', pedals: 'mks-sylvan-touring', cargo: 'none', paint: 'factory' },
   'Track fixie': { frame: 'surly-steamroller', tyres: 'continental-gatorskin', rims: 'velocity-deep-v', hubs: 'formula-flip-flop', drivetrain: 'track-fixed',
     bars: 'nitto-noodle', grips: 'cork', brakes: 'shimano-xt-m732-canti', levers: 'tektro-rl340', saddle: 'selle-italia-flite', pedals: 'mks-sylvan-touring', cargo: 'none', paint: 'factory' },
+  'Brakeless fixie': { frame: 'bianchi-pista-10', tyres: 'continental-gatorskin', rims: 'velocity-deep-v', hubs: 'phil-wood-track', cranks: 'shimano-dura-ace-7600-track-cranks',
+    frontMech: 'none', rearMech: 'none', cassette: 'shimano-dura-ace-track-cog-15', chain: 'izumi-standard-track', shifters: 'none', brakes: 'none', levers: 'none',
+    bars: 'answer-hyperlite', grips: 'oury-black', saddle: 'selle-italia-flite', pedals: 'mks-sylvan-touring', cargo: 'none', paint: 'factory' },
   'Singlespeed 1x1': { frame: 'surly-1x1', tyres: 'maxxis-ardent', rims: 'velocity-cliffhanger', hubs: 'surly-ultra-new-135', cranks: 'surly-od-crankset',
     frontMech: 'none', rearMech: 'none', cassette: 'white-industries-eno-freewheel-18', chain: 'kmc-z510', shifters: 'none', bars: 'answer-hyperlite', grips: 'ergon-gp1',
     brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory' },
@@ -981,13 +986,13 @@ const wheelName = w => w === '26' ? '26"' : w;
 export function why(slot, part, build) {
   const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
   if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
-    if (part.type === 'disc' && frame.mounts === 'rim') return 'disc brake: the frame has no disc mounts';
+    if (part.id === 'none') return on('cassette').kind === 'fixed' ? null : 'no brakes: only a fixed gear can be slowed by the legs';    if (part.type === 'disc' && frame.mounts === 'rim') return 'disc brake: the frame has no disc mounts';
     if (part.type !== 'disc' && frame.mounts === 'disc') return 'rim brake: the frame has disc mounts only';
     if (part.hydraulic && barKind(on('bars')) === 'drop') return 'hydraulic: its levers are for flat bars';
     return null;
   }
   if (slot === 'rims') return !part.sizes.includes(frame.wheel) ? `not made in ${wheelName(frame.wheel)}`
-    : part.track === false && !disc ? 'disc-only: no braking surface for rim brakes' : null;
+    : part.track === false && !disc && on('brakes').id !== 'none' ? 'disc-only: no braking surface for rim brakes' : null;
   if (slot === 'hubs') {
     if (!holesOf(on('rims'), part)) return `needs a ${part.holes.join(' or ')}-hole rim`;
     if (disc && !part.disc) return 'no rotor mount: the disc brakes need one';
@@ -1027,6 +1032,8 @@ export function why(slot, part, build) {
   if (slot === 'rearMech') return part.id !== 'none' && on('cassette').kind === 'fixed' ? `the fixed cog would tear it off: back-pedalling winds the chain back through it` : null;
   if (slot === 'levers') {
     const brakes = on('brakes');
+    if ((part.id === 'none') !== (brakes.id === 'none')) return part.id === 'none' ? 'the brakes need levers' : 'no brakes to pull';
+    if (part.id === 'none') return null;
     if (part.bar !== barKind(on('bars'))) return part.bar === 'drop' ? 'road levers: need drop bars' : 'needs flat or swept bars';
     if (brakes.hydraulic && part.hose !== brakes.hose) return `the ${brakes.brand} brakes need ${brakes.brand} hydraulic levers`;
     if (!brakes.hydraulic && part.hose) return 'hydraulic levers: the brakes are cable-pulled';
@@ -1054,7 +1061,7 @@ export function normalise(build, has = () => true) {
     const id = build?.[slot] ?? group[slot];
     out[slot] = find(slot, id) ? id : STOCK[slot];
   }
-  for (const slot of DEPENDS) if (why(slot, find(slot, out[slot]), out)) {
+  for (const slot of [...DEPENDS, ...DEPENDS]) if (why(slot, find(slot, out[slot]), out)) {   // twice: no brakes hangs on the cassette, which comes later
     let real = options(slot, out).filter(p => p.id !== 'none');   // an empty slot only as a last resort
     if (slot === 'rims') {                     // a rim the hub already fits, so the hub can stay
       const hub = find('hubs', out.hubs);
@@ -1169,7 +1176,8 @@ export function gearing(p) {
   if (hubs.width !== frame.rear) notes.push(`The ${hubs.width} mm hub goes in with the ${frame.rear} mm frame's stays ${hubs.width > frame.rear ? 'sprung apart' : 'squeezed in'}: fine on steel, and a workshop can cold-set the frame to match`);
 
   let brake = brakes.hydraulic ? 1 : 1 - 0.2 * br_h.drag;   // a hydraulic brake runs in a sealed hose, not the cable
-  if (!brakes.hydraulic) {
+  if (brakes.id === 'none') notes.push('No brakes: push back on the pedals to slow (front brake button), hard with the pedals level to skid; the rear brake button pedals');
+  else if (!brakes.hydraulic) {
     const wants = brakes.pull ?? (brakes.type === 'v' ? 'long' : 'short'), what = { v: 'V-brakes', disc: 'Cable disc brakes' }[brakes.type] ?? 'Cantilevers';
     if (levers.pull !== wants) {
       brake *= 0.6;
