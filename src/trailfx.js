@@ -95,8 +95,9 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
   function frame(dt) {
     const speed = Math.hypot(bike.vx, bike.vz), fx = Math.sin(bike.heading), fz = Math.cos(bike.heading);
     if (puddleMat) {
-      const fill = bike.puddles || 0;
-      puddleMat.opacity = Math.min(0.85, fill * 1.6);
+      const fill = bike.puddles || 0, ice = !!bike.puddleIce;   // frozen over: pale, milky ice
+      if (puddleMat.userData.ice !== ice) { puddleMat.userData.ice = ice; puddleMat.color.setHex(ice ? 0xc4d6df : 0x5d7884); puddleMat.shininess = ice ? 160 : 110; }
+      puddleMat.opacity = Math.min(ice ? 0.9 : 0.85, fill * 1.6);
       puddleMat.userData.mesh.visible = fill > 0.02;
     }
     // Riding through a puddle throws water up off both wheels and out to both sides, more the faster and deeper.

@@ -576,7 +576,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   patches as it comes and goes, packed on trails, slush on roads. From January to mid-March the ponds (and streams) freeze:
   `world.setFrozen` makes their surface `ice` at the water's level, rideable, glass unless the tyres have `studs`. Snow (`b.snow` in
   physics.js) drags narrow tyres and costs grip; a fat tyre floats (`snowFloat` from its width); packed snow glazes pavement and rock,
-  which studs bite into. Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
+  which studs bite into. Frozen, the trails' puddles are ice too (`b.puddleIce`: no drag or splash, slick unless studded), and snow doesn't fill them. The minimap and full map are repainted with the season (`minimap.paint`). Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
   rarer. Winter parts (`winter: true`, kept out of the older stash pickers): five studded tyres, three fat tyres, two fat rims and the
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
