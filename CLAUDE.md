@@ -57,6 +57,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
+| `src/lens.js`, `src/photo.js` | Photos with no drawing (what a camera's frame holds, captions, the field guide, the replay's last 30 s), and photo mode, the replay, the camera on foot, the photo album (IndexedDB) and the pictures on the garage wall. |
 | `src/weather.js` | Rain spells (passing shower, shower, steady rain) planned ahead, and the forecast the workshops give. No rendering. |
 | `src/wind.js` | The breeze over the map: strength and direction that wander, gusts rolling downwind, shelter in the woods and hollows (`exposure`), `windAt`. No rendering; main.js sets `b.wind`. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
@@ -70,7 +71,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
-| `src/sky.js` | The sun and moon you can see, the stars, and low-poly clouds; all ride with the camera, scaled with the view distance. Looks only; main.js's `skyNow()` drives it. |
+| `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs`, `build_ridgegap.mjs` and `build_bridges.mjs` (the made-up maps; the later ones copy the first's noise, shapes and path router), `cut_sounds.py`. |
@@ -209,6 +210,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.steady`, 5 min) halves the slingshot drift and disc scatter and slows the mini golf meter, and takes 20% of the sprint reserve
   (`state.lungs`, up to half, back over 5 min of riding each; `b.lungs` in physics.js). Timers run only while riding. Skids now pay a cap
   per 10 m (up to 3). The legs bar over the speed (`#legs`) is the sprint reserve; its dark end is what the cigarettes took. Rules in economy.js.
+  Sips and drags (Finn, 2026-12-19: "a button where you take a drag or take a sip and a little capacity meter"; "smoke and drink when you
+  play dominoes and golf and disc golf"): a break no longer runs itself: ✕/Space takes a sip (a can is `SIPS` 6) or a drag (a cigarette is
+  `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
+  time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
+  and N drags; on a controller L3 takes one of whichever is in hand, L3 held swaps (`sideFrame` in activities.js).
+- Light (Finn, 2026-12-19: "one of my favorite things about being outside is how the light hits things... make it beautiful"):
+  the sky is a gradient dome whose horizon is the fog's colour; the haze and the horizon glow toward the sun (gold to orange
+  at sunset) and stay blue away from it, by the same sum in the dome and the fog; soft cloud shadows (about 30% of the land,
+  80-200 m patches, the sun down to 40% inside) drift downwind by day (`state.wind`); the sky fill is a little blue so shade is cool.
+  Heaps light pink and gold from below at sunset and have silver edges against the sun. No light shafts (Finn, 2026-12-17).
+  In software GL it costs about 13% of the frame rate; draw calls are unchanged.
 - Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
   last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
   description): blueberry and huckleberry mats and mountain laurel thickets under the oaks (more on high ground), ferns in low and damp
@@ -232,7 +244,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   longer ... a little weather forecast ... at certain places on the map"): a spell of rain is a passing shower (30-90 s, 45%, lighter
   rain drawn), a shower (2-4 min, 40%) or steady rain (6-12 min, 15%, wind up); dry spells 4-22 min (240 + 1080 x^1.3 s); rain about a
   fifth of the time, as before. Three spells are planned ahead (`W.plan`), so every workshop's Shop tab opens with a forecast that is
-  right to the minute: the next half hour or so, and the wind (strength, from where, picking up or easing). Trails soak in 90 s and dry in 5 minutes. Wet costs grip
+  right to the minute: the next half hour or so, and the wind (strength, from where, picking up or easing). Trails soak in 90 s and dry in 5 minutes.
+  Puddles (Finn, 2026-12-19: "puddles when it rains and like they slow you down and splash"): `world.PUDDLES` (appended last, own dice)
+  sit in the low spots of dirt, gravel, mud and grass trails (lower than the trail 4 m either way, level across) and the odd flat rut:
+  291 on the Fells, 77-142 on the others. `W.puddles` fills with the rain (a passing shower to about a quarter, a full shower to the
+  brim) and takes 15 minutes to dry. physics.js (`b.puddles`, `world.puddleAt`) adds drag `pud x (0.3 + 0.04 v²)` and takes up to a
+  quarter of the grip: a full 4 m puddle costs about 3 km/h from 25. trailfx.js drapes each as a glossy ellipse and throws water off both
+  wheels; sound.js splashes as in shallow water. Wet costs grip
   on loose ground (knobby tyres keep more) and adds drag. `?rain` starts one. Paradise Valley's pump track is a timed lap (a segment with `lap: true`).
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
   where each upsized frame's numbers came from.
@@ -294,6 +312,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (rear mech `kind: 'tensioner'`, drawn as one jockey wheel pushing up into the chain) or an eccentric hub, runs a slack chain
   (`tune.slack`): it comes off on a landing over 2.5 m/s and gives no drive for 2 s. Build book: Fixed gear, Single speed. No road
   caliper brakes yet: track frames wear the rim brakes the game has.
+  Brakeless (Finn, 2026-12-19: "the option to not run brakes... R2 is your pedalling force, and L2 is your reverse pedalling force...
+  slam on L2, it'll lock up... only when the pedals are flat"): brakes and levers 'No brakes' (`id: 'none'`, only with a fixed cog;
+  `tune.brakeless`). Then R2 (or X) pedals, L2 (or C, or S) pushes back on the pedals (3 m/s² at full), and at a stop pushes it backwards;
+  L2 past 90% locks the back wheel into a skid only once the cranks are within 15° of level (`b.skidWait` until then, `b.skidLock`).
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
@@ -485,6 +507,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Rasputitsa). Grails keep original decals and their first owner gets a race story. Papers show on frame tiles' card, the found card
   and the Book tab; they are story only and change no numbers. The garage tab has a photo wall (`state.wall`, last 24): a build
   book entry and a bike sold go up by themselves, Hang it adds the bike on the stand, thumbs.js draws each photo as its whole bike.
+- Photo mode, replay and a camera (Finn, 2026-12-19: "photo mode and replay is great. You should be able to have a camera also and like set
+  your bike up and take pictures ... of animals", and "put up the pictures that you take with the camera in the garage"). P or L3 while riding
+  stops the world (mid-air too) for a free camera on a 25 m lead from the bike: fly, look, zoom, a film look (Portra, disposable with an orange
+  date, Tri-X, Velvia, faded; a CSS filter on screen and in the saved picture), the sun moved an hour at a time (put back after). Y or △ in
+  photo mode replays the last 30 s of riding (`createReplay` in lens.js keeps the bike's plain numbers each frame; fast travel and the lift cut
+  it): a filmer by the trail who zooms to keep the rider a size, a chase camera or one circling, paused, stepped, ¼ to 2×, and any frame to
+  photo mode. The camera is gear (`CAMERAS` in gear.js: Kodak FunSaver to start, then an Olympus Stylus Epic, Pentax K1000, Nikon FM2 with a
+  70-210 zoom, sold where discs are): stopped, "Get the camera out" on the Off the bike card (after kendama) gets it out; you walk about in first person (120 m from the bike),
+  can lay the bike down drive side up, and the world goes on (animals react to the bike, not you; squirrels scurry across now and then). A 3:2
+  viewfinder names what is in frame; a deer, rabbit, goose, squirrel or each cat by name big enough in the frame (`GOOD_FILL`) and not behind
+  a trunk or the ground (`lineClear`) goes in the field guide once (`state.guide`) and pays caps. Every picture goes in the album (IndexedDB
+  `altbike.photos`, not the save): look closer, save to the computer, delete, or hang it in the garage: an entry in `state.wall` (with
+  `photo` and a small `thumb`) and the newest eight framed on the garage's front wall by the door.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:

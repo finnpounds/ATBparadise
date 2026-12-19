@@ -1210,6 +1210,21 @@ console.log('\nHandling:');
   run(d, { pedal: 1, brake: 0, steer: 0 }, 1, dw);
   console.log(`  slack chain off a 1.2 m drop: off for ${off.toFixed(1)} s; pedalling 1 s meanwhile ${v0.toFixed(1)} -> ${kmh(d).toFixed(1)} km/h`);
   expect(off > 1 && kmh(d) <= v0, 'a slack chain should come off on a hard landing and give no drive while it is off');
+  // Brakeless (Finn, 2026-12-19): only on a fixed gear, with no levers. The rear brake input pedals, the front pushes back; pushed
+  // back hard it skids, but only once the pedals have come round level. At a stop, pushing back pedals it backwards.
+  const bl = normalise(PRESETS['Brakeless fixie']), blT = tuneFor(bl);
+  const freed = normalise({ ...bl, cassette: 'white-industries-eno-freewheel-18' });
+  expect(bl.brakes === 'none' && bl.levers === 'none' && blT.brakeless && why('brakes', part('brakes', 'none'), STOCK) && why('levers', part('levers', 'none'), STOCK)
+    && freed.brakes !== 'none' && freed.levers !== 'none', 'no brakes should go only on a fixed gear, with no levers, and a freewheel should bring brakes back');
+  const blStop = (() => { const [b, w] = go(blT, 'road', 30); let t = 0; while (b.vz > 0.05 && t < 30) { stepBike(b, { pedal: 0, brake: 0, front: 0.6, steer: 0 }, DT, w); t += DT; } return b.z; })();
+  const blGo = (() => { const [b, w] = go(blT, 'road', 0); run(b, { pedal: 0, brake: 0, rear: 1, steer: 0 }, 6, w); return kmh(b); })();
+  const lockAt = (() => { const [b, w] = go(blT, 'road', 20); b.crank = 0; let t = 0; while (!b.skidLock && t < 2) { stepBike(b, { pedal: 0, brake: 0, front: 1, steer: 0 }, DT, w); t += DT; }
+    const level = Math.abs(Math.cos(b.crank)); run(b, { pedal: 0, brake: 0, front: 1, steer: 0 }, 0.3, w); return [t, level, b.skid]; })();
+  const blBack = (() => { const [b, w] = go(blT, 'road', 0); run(b, { pedal: 0, brake: 0, front: 0.5, steer: 0 }, 2, w); return b.vz * 3.6; })();
+  console.log(`  Brakeless fixie (${blT.rings[0]}×${blT.cogs[0]}): back-pressure (60% L2) stops from 30 km/h in ${blStop.toFixed(1)} m; R2 alone pedals it to ${blGo.toFixed(0)} km/h in 6 s;`
+    + ` L2 slammed with the pedals up and down locks after ${(lockAt[0] * 1000).toFixed(0)} ms, cranks ${(90 - Math.acos(Math.min(1, lockAt[1])) * 57.3).toFixed(0)}° off level, ${lockAt[2] ? 'skidding' : 'not skidding'}; half L2 at a stop rolls it ${blBack.toFixed(1)} km/h`);
+  expect(blStop < 30 && blGo > 15 && lockAt[0] > 0.03 && lockAt[0] < 0.5 && lockAt[1] < 0.27 && lockAt[2] && blBack < -2,
+    'a brakeless fixie should slow on back-pressure, pedal on the rear button, skid only with level pedals, and back-pedal from a stop');
 }
   // Weight transfer: down a 15% slope the rear brake stops less and locks with a lighter pull.
   const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => -z * slope });
@@ -1257,6 +1272,15 @@ console.log('\nHandling:');
     console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), tricks pay ${pay} for 2, aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
     expect(sober === 1 && buzzed > 1 && calm < 1 && pay === 4 && E.trickPay({}, 2) === 2 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
       'beer and cigarettes should do what the shop says');
+    // A sip or a drag at a time: a whole can's sips are worth one can, a whole cigarette's drags one cigarette; a half is kept.
+    const sp = { beers: 1, smokes: 1 };
+    E.open(sp, 'beer'); E.sip(sp); E.sip(sp); E.sip(sp);
+    const halfCan = sp.can, halfBuzz = sp.buzz; let sips = 3; while (E.sip(sp)) sips++;
+    E.open(sp, 'smoke'); let drags = 0; while (E.drag(sp)) drags++;
+    const held = { cig: 1 }; E.burn(held, 60);
+    console.log(`  sips and drags: ${sips} sips a can (half a can left after 3, ${halfBuzz / 60} min buzz), ${drags} drags a cigarette (${sp.steady / 60} min steady, ${Math.round(sp.lungs * 100)}% of the legs); a held cigarette burns ${Math.round((1 - held.cig) * 100)}% a minute`);
+    expect(sips === E.SIPS && Math.abs(halfCan - 0.5) < 1e-9 && sp.buzz === E.BUZZ_LASTS && sp.empties === 1 && drags === E.DRAGS && sp.steady === E.STEADY_LASTS
+      && Math.abs(sp.lungs - E.LUNGS_PER) < 1e-9 && !E.open(sp, 'beer') && held.cig > 0.4 && held.cig < 0.6, 'sips and drags should add up to the whole one');
     const w = slopeW(-0.1), climb = lungs => { const b = createBike(0, 0, 0, w); b.lungs = lungs; let most = 0; run(b, { pedal: 1, brake: 0, steer: 0, stand: 1 }, 15, w, () => { most = Math.max(most, b.reserve); }); return [kmh(b), most]; };
     const [fresh] = climb(1), [smokedUp, top] = climb(0.6);
     console.log(`  standing up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
@@ -1467,6 +1491,21 @@ console.log('\nRain (weather.js): spells of three kinds, planned ahead so the wo
   console.log(`  ten hours: ${n('passing')} passing showers (${span(spells.passing)}), ${n('shower')} showers (${span(spells.shower)}), ${n('steady')} spells of steady rain (${span(spells.steady)}); dry spells ${span(gaps)}; raining ${(100 * wetTime / total).toFixed(0)}% of the time. The forecast named the next change to the second ${right} times of ${checked}.`);
   console.log(`  a forecast: ${forecast({ wet: 0.3, raining: false, next: 400, plan: [{ rain: true, kind: 'passing', len: 60 }, { rain: false, len: 700 }, { rain: true, kind: 'steady', len: 500 }] }, { speed: 4, goal: 6, from: Math.PI * 1.5 }, fromWord).join(' ')}`);
   expect(n('passing') >= 3 && n('shower') >= 3 && n('steady') >= 1 && wetTime / total > 0.08 && wetTime / total < 0.35 && right === checked, 'rain should come in short and long spells, about a fifth of the time, as forecast');
+}
+
+console.log('\nPuddles (world.PUDDLES, filled by the rain):');
+{
+  const { PUDDLES, puddleAt } = world;
+  const offTrail = PUDDLES.filter(p => !['dirt', 'gravel', 'mud', 'grass'].includes(surfaceAt(p.x, p.z))).length;
+  const fill = (kind, len) => { const W = { wet: 0, raining: true, kind, next: len, plan: [{ rain: false, len: 9999 }, { rain: true, kind: 'shower', len: 1 }, { rain: false, len: 9999 }] }; let t = 0; for (; t < len; t++) stepWeather(W, 1); const full = W.puddles; let dryT = 0; while (W.puddles > 0.02) { stepWeather(W, 1); dryT++; } return [full, dryT]; };
+  const [afterPassing] = fill('passing', 60), [afterShower, dries] = fill('shower', 180);
+  const through = (full, kph) => { const w = { ...flat('dirt'), puddleAt: (x, z) => Math.max(0, 1 - ((z - 10) / 2) ** 2 - (x / 0.9) ** 2) }, b = createBike(0, 6, 0, w); b.vz = kph / 3.6; b.puddles = full;
+    let wet = 0; for (let t = 0; b.z < 13 && t < 10; t += DT) stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w), wet = Math.max(wet, b.inPuddle); return [kmh(b), wet]; };
+  const [dryK] = through(0, 25), [fullK, deepest] = through(1, 25), [slowDry] = through(0, 15), [slowFull] = through(1, 15);
+  console.log(`  ${PUDDLES.length} puddles in the trails' low spots (${offTrail} off a trail); a passing shower fills them to ${(afterPassing * 100).toFixed(0)}%, a 3-minute shower to ${(afterShower * 100).toFixed(0)}%, and they dry in ${(dries / 60).toFixed(0)} minutes`);
+  console.log(`  coasting through a full 4 m puddle: from 25 km/h it comes out at ${fullK.toFixed(1)} (${dryK.toFixed(1)} when dry), from 15 km/h at ${slowFull.toFixed(1)} (${slowDry.toFixed(1)})`);
+  expect(PUDDLES.length > 40 && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
+    'puddles should sit on the trails, fill in the rain, dry slowly and slow a bike riding through');
 }
 
 console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed while walking):');
@@ -1774,14 +1813,38 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     && b.m['altbike.rigs'] === '{"Mine":{}}' && !('ridgegap' in read.saves) && refused.length === 4, 'a save file does not carry progress across, or a bad one is let in');
 }
 
+// Photos (lens.js): what a camera sees and what a picture is of, the replay's last half minute, and room on the garage wall.
+{
+  const L = await import('./src/lens.js');
+  const cam = (mm, at = [0, 1.6, 0]) => ({ at, fwd: [0, 0, 1], up: [0, 1, 0], fov: L.fovFor(mm), aspect: 1.5 });
+  const deer = z => [{ kind: 'doe', at: [0.5, 0.8, z], h: 1.4 }];
+  const at20 = L.framed(cam(50), deer(20)), at120 = L.framed(cam(50), deer(120)), zoomed = L.framed(cam(210), deer(120)), behind = L.framed(cam(50), deer(-20));
+  // A tree on this map with the camera 6 m one side and the subject 6 m the other: hidden.
+  const [tx, tz] = TREES.find(([x, z]) => Math.abs(x) < HALF - 50 && Math.abs(z) < HALF - 50), ty = height(tx, tz);
+  const hid = !L.lineClear(world, [tx - 6, ty + 1.2, tz], [tx + 6, ty + 1.2, tz]);
+  const herd = [{ kind: 'buck', at: [0, 1, 15], h: 1.7 }, { kind: 'doe', at: [1, 1, 16], h: 1.4 }, { kind: 'doe', at: [-1, 1, 16], h: 1.4 }, { kind: 'cat', name: 'Pepper', at: [0.3, 1.3, 2.5], h: 0.35 }];
+  const seen = L.framed(cam(35), herd), words = L.caption(seen), news = L.newEntries(seen, { doe: 1 });
+  const r = L.createReplay(30), b = createBike(SPAWN.x, SPAWN.z, SPAWN.heading, world);
+  for (let t = 0; t < 40; t += DT) { stepBike(b, { pedal: 1, brake: 0, steer: 0.1 }, DT, world); r.push(t, b, true); }
+  const len = r.length(), first = r.at(0), plain = Object.values(first).every(v => typeof v !== 'object');
+  r.cut();
+  const g = world.GARAGE, gb = BUILDINGS[3], wall = (g.face[0] ? gb.d : gb.w) / 2;
+  console.log(`\nPhotos: a doe at 20 m fills ${(at20[0]?.fill * 100 || 0).toFixed(0)}% of a 50 mm frame, at 120 m ${at120.length ? 'still counts' : 'is too small'} (${(zoomed[0]?.fill * 100 || 0).toFixed(0)}% at 210 mm);`
+    + ` "${words}" adds ${news.map(e => e.name).join(', ')}; replay keeps ${len.toFixed(1)} s from ${first.t.toFixed(1)} s; garage wall ${(2 * wall).toFixed(1)} m wide.`);
+  expect(at20.length === 1 && !at120.length && zoomed.length === 1 && !behind.length && hid, 'photos: the frame or line of sight is wrong');
+  expect(words === 'Pepper the cat, a buck and two does, 3 m.' && news.map(e => e.key).join() === 'cat:Pepper,buck', `photos: caption or field guide wrong: "${words}"`);
+  expect(len > 29.9 && len <= 30.1 && first.t > 9.9 && plain && r.length() === 0, 'photos: the replay does not keep the last 30 s');
+  expect(wall - 0.55 >= 2.2, 'photos: the garage wall is too narrow for four pictures each side of the door');
+}
+
 // One bike across every map: old saves (a bike on each map) become one rider the first time, which then rides from map to
 // map while each map keeps what was found on it. And the train stop on this map is somewhere a bike can get to.
 {
   const { loadSaves, writeSaves } = await import('./src/saves.js');
   const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } });
   const st = store({
-    'altbike.save?t': JSON.stringify({ build: { frame: 'a' }, owned: { frame: { a: 0.9, b: 0.2 } }, caps: 7, found: [1, 2], odo: 5000, garage: [{ name: 'One' }], gear: { discs: ['aviar', 'buzzz'], slings: ['fork'], disc: 'buzzz', lost: [0] } }),
-    'altbike.save.paradise?t': JSON.stringify({ build: { frame: 'b' }, owned: { frame: { b: 0.8 } }, caps: 3, found: [9], odo: 1000, garage: [{ name: 'Two' }], gear: { discs: ['aviar'], slings: ['fork', 'b52'], disc: 'aviar', lost: [] } }),
+    'altbike.save?t': JSON.stringify({ build: { frame: 'a' }, owned: { frame: { a: 0.9, b: 0.2 } }, caps: 7, found: [1, 2], odo: 5000, garage: [{ name: 'One' }], gear: { discs: ['aviar', 'buzzz'], slings: ['fork'], disc: 'buzzz', lost: [0] }, camp: { shelter: 'bivy', bag: true, left: true, nights: 2, sites: ['fells:site0'], wild: 1 } }),
+    'altbike.save.paradise?t': JSON.stringify({ build: { frame: 'b' }, owned: { frame: { b: 0.8 } }, caps: 3, found: [9], odo: 1000, garage: [{ name: 'Two' }], gear: { discs: ['aviar'], slings: ['fork', 'b52'], disc: 'aviar', lost: [] }, camp: { shelter: 'tent', bag: false, nights: 1, sites: ['paradise:site2'], wild: 0 } }),
   });
   const p = loadSaves(st, 'paradise', '?t');
   p.caps += 1; p.found.push(10);
@@ -1789,7 +1852,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const f = loadSaves(st, 'fells', '?t'), pm = JSON.parse(st.m['altbike.save.paradise?t']);
   console.log(`\nOne bike on every map: old saves merged into ${p.caps - 1} caps, frames ${Object.keys(p.owned.frame).join(' and ')}, ${p.garage.length} bikes in the garage, riding frame ${p.build.frame}; on to the Fells with ${f.caps} caps and its own ${f.found.length} stashes found.`);
   expect(p.caps === 11 && p.owned.frame.a === 0.9 && p.owned.frame.b === 0.8 && p.build.frame === 'a' && p.garage.length === 2 && p.odo === 6000
-    && p.gear.discs.length === 2 && p.gear.slings.includes('b52') && p.gear.lost.length === 0 && String(p.found) === '9,10'
+    && p.gear.discs.length === 2 && p.gear.slings.includes('b52')
+    && p.camp.shelter === 'tent' && p.camp.bag && p.camp.nights === 3 && p.camp.sites.length === 2 && !('camp' in pm) && f.camp.nights === 3 && p.gear.lost.length === 0 && String(p.found) === '9,10'
     && !('build' in pm) && !('caps' in pm) && String(pm.found) === '9,10' && f.caps === 11 && String(f.found) === '1,2' && String(f.gear.lost) === '0' && f.build.frame === 'a',
     'the bike, parts and caps are not carried from map to map, or a map loses what was found on it');
   // A save file carries the rider too, and an old file (a bike on each map) has the rider put together again from it.
