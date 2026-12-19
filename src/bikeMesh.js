@@ -782,20 +782,15 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
     const spine = neck.clone().sub(hip).normalize();
     body = new THREE.Group();
     bike.add(body);
-    // In first person the torso, head and cap are hidden (u.hide): the eye is a helmet camera, up and back
-    // from the head, that sees the bars, the arms and the tops of the knees below the trail ahead.
-    u.hide = [tube(body, shirt, 0.125, hip.clone().addScaledVector(spine, 0.05), neck.clone().addScaledVector(spine, 0.02))];
-    u.hide.push(ball(body, shirt, 0.125, neck.clone().addScaledVector(spine, 0.02)));
-    u.hide.at(-1).scale.set(1.35, 0.8, 1);          // shoulders
-    u.hide.push(ball(body, shorts, 0.13, hip.clone().addScaledVector(spine, 0.04)));
-    u.hide.at(-1).scale.set(1.15, 0.9, 1);          // hips
+    tube(body, shirt, 0.125, hip.clone().addScaledVector(spine, 0.05), neck.clone().addScaledVector(spine, 0.02));
+    ball(body, shirt, 0.125, neck.clone().addScaledVector(spine, 0.02)).scale.set(1.35, 0.8, 1);          // shoulders
+    ball(body, shorts, 0.13, hip.clone().addScaledVector(spine, 0.04)).scale.set(1.15, 0.9, 1);            // hips
     const head = neck.clone().addScaledVector(spine, 0.19).add(v(0, 0.04, 0.02));
-    u.hide.push(tube(body, skin, 0.045, neck.clone().addScaledVector(spine, 0.04), head), ball(body, skin, 0.105, head));
-    // ...and short sleeves are drawn instead, so the arms don't end in open tubes at the edge of the view (u.sleeves).
-    u.sleeves = [-1, 1].map(s => ball(body, shirt, 0.058, v(s * L.shoulder[0], L.shoulder[1], L.shoulder[2])));
-    u.sleeves.forEach(m => { m.visible = false; });
+    // In first person the head, neck and cap are hidden (u.hide) and the eye is a helmet camera 35 cm over the head
+    // and 20 cm back: high enough to see the bars, hands and levers over the shoulders, which sit at the bottom edge.
+    u.hide = [tube(body, skin, 0.045, neck.clone().addScaledVector(spine, 0.04), head), ball(body, skin, 0.105, head)];
     u.eye = new THREE.Object3D();
-    u.eye.position.copy(head).add(v(0, 0.2, -0.4));
+    u.eye.position.copy(head).add(v(0, 0.35, -0.2));
     body.add(u.eye);
     const cap = shape(body, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(cCap ?? cHair), head.clone().add(v(0, 0.012, 0)));
     cap.rotation.x = -0.25;
@@ -806,8 +801,20 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
     limbs = [-1, 1].map(() => ({
       thigh: limb(shorts, 0.068), shin: limb(skin, 0.045), arm: limb(skin, 0.038),
       knee: ball(bike, skin, 0.05, v(0, 0, 0)), hand: ball(bike, skin, 0.045, v(0, 0, 0)),
+      // Two fingers on the brake lever (they pull it in) and a thumb on the shifter (it flicks with each shift),
+      // in a group that sits on the grip and turns with the bars.
+      grip: new THREE.Group(), fingers: new THREE.Group(), thumb: new THREE.Group(),
       shoe: shape(bike, new THREE.BoxGeometry(0.095, 0.06, 0.26), mat(0x5a3b28), v(0, 0, 0)),
     }));
+    limbs.forEach((l, i) => {
+      const s = i ? 1 : -1;                         // +x is the rider's left
+      bike.add(l.grip);
+      l.grip.add(l.fingers, l.thumb);
+      l.fingers.position.set(-s * 0.03, 0.03, 0.01);
+      shape(l.fingers, new THREE.BoxGeometry(0.04, 0.02, 0.075).translate(0, 0, 0.0375), skin, v(0, 0, 0));
+      l.thumb.position.set(-s * 0.045, -0.005, 0.0);
+      shape(l.thumb, new THREE.BoxGeometry(0.018, 0.018, 0.05).translate(0, 0, 0.025), skin, v(0, 0, 0));
+    });
   }
 
   // Merge each slot's meshes per material: a detailed bike in a few dozen draw calls. Pedals turn by themselves.
@@ -817,7 +824,7 @@ export function buildBike(build, { rider = true, look: kit = null } = {}) {
   let beam = null;
   const lenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
-  bike.userData = { L, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, hide: u.hide, sleeves: u.sleeves, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, slots, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, hide: u.hide, eye: u.eye, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 
@@ -837,6 +844,10 @@ export function poseBike(bike, b, pedalling, dt) {
   u.waddle = (u.waddle || 0) + ((b.backing ? 1 : 0) - (u.waddle || 0)) * Math.min(1, dt * 8);
   u.step = (u.step || 0) + Math.abs(vf) * dt / 0.7 * Math.PI * 2 * (b.backing ? 1 : 0);
   const sway = Math.sin(u.step) * u.waddle;
+  // Stopped, one foot comes off its pedal onto the ground (b.foot: -1 left, 1 right; the bike's right is its -x side),
+  // and the rider slides forward off the saddle onto the top tube, the bike leaning a little towards that foot.
+  u.footK = (u.footK || 0) + ((b.foot && !b.backing ? 1 : 0) - (u.footK || 0)) * Math.min(1, dt * 7);
+  if (b.foot) u.footX = -b.foot;
   const rock = (pedalling && !b.walking ? 0.075 * u.stand * Math.sin(b.crank) : 0) + 0.035 * sway;
   bike.rotation.set(-b.pitch - tip, b.heading, b.lean + (b.table || 0) + rock, 'YXZ');   // table: laid over in a tabletop
 
@@ -860,9 +871,9 @@ export function poseBike(bike, b, pedalling, dt) {
   if (Math.abs(u.floatY - b.y) > 1) u.floatY = b.y;      // a teleport, not a bump
   const legs = 0.3 + 0.7 * Math.max(u.stand, u.level);
   const soak = Math.max(-0.11, Math.min(0.13, u.floatY - b.y)) * legs;
-  const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle;
-  const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle;
-  const side = 0.05 * sway;                  // the waddle shifts the rider's weight from foot to foot
+  const up = 0.11 * u.stand + soak - (b.grounded ? 0 : 0.05) - 0.1 * u.waddle - 0.06 * u.footK;
+  const fwd = 0.1 * u.stand + Math.max(-0.1, Math.min(0.08, b.pitch * 0.35)) + 0.12 * u.waddle + 0.09 * u.footK;
+  const side = 0.05 * sway + 0.05 * (u.footX || 0) * u.footK;   // the waddle shifts the rider's weight from foot to foot
   if (u.body) {
     u.body.position.set(side, up, fwd);
     // At a crawl a rider keeps the body upright and leans the bike under it; at speed body and bike lean together.
@@ -874,6 +885,11 @@ export function poseBike(bike, b, pedalling, dt) {
   const onBody = (x, y, z) => v(x, y, z).applyMatrix4(u.body.matrix);   // limbs exist only with a body
 
   const cs = Math.cos(b.steer), sn = Math.sin(b.steer);
+  u.flick ??= [0, 0];
+  if (u.cog !== undefined && b.cog !== u.cog) u.flick[0] = 0.25;
+  if (u.ring !== undefined && b.ring !== u.ring) u.flick[1] = 0.25;
+  u.cog = b.cog; u.ring = b.ring;
+  u.flick[0] -= dt; u.flick[1] -= dt;
   const joints = [];                            // where each limb's joints went, for the carry (below) to start from
   [-1, 1].forEach((s, i) => {
     u.pedals[i].rotation.x = -crankAngle;      // keep the pedals level
@@ -887,6 +903,7 @@ export function poseBike(bike, b, pedalling, dt) {
       const p = u.step + (s > 0 ? Math.PI : 0);
       foot.lerp(v(s * 0.25, 0.04 + 0.08 * Math.max(0, Math.sin(p)), L.bb[2] + 0.12 + 0.17 * Math.cos(p)), u.waddle);
     }
+    if (u.footK > 0.001 && s === u.footX) foot.lerp(v(s * 0.34, 0.06, L.bb[2] + 0.14), u.footK);   // the foot planted beside the bike
     // A saddle set higher than the legs reach: the hip rocks down towards the low pedal, as a rider's does.
     const over = hip.distanceTo(foot) - (THIGH + SHIN - 0.002);
     if (over > 0) hip.lerp(foot, over / hip.distanceTo(foot));
@@ -902,6 +919,14 @@ export function poseBike(bike, b, pedalling, dt) {
     const shoulder = onBody(s * L.shoulder[0], L.shoulder[1], L.shoulder[2]);
     setTube(limb.arm, shoulder, grip);
     limb.hand.position.copy(grip);
+    // Fingers: resting on the lever, pulled in with the brake (b.pull: right hand rear, left hand front, 0 to 1);
+    // thumb: pushed forward for a quarter of a second at each shift (right hand rear, left hand front).
+    limb.grip.position.copy(grip);
+    limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3);    // off the bars when the bike is shouldered
+    limb.grip.rotation.y = -b.steer;
+    limb.fingers.rotation.x = 0.55 + 0.65 * (b.pull?.[i] || 0);
+    const flick = Math.max(0, u.flick[i]) / 0.25;
+    limb.thumb.rotation.set(0.25, s * (0.5 - 0.7 * Math.sin(flick * Math.PI)), 0);
     joints.push({ hip, knee, foot, shoulder, grip });
   });
   if (u.carryK > 0.002) carryPose(bike, b, u, L, joints, dt);
