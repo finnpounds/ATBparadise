@@ -335,14 +335,40 @@ function jumpHeight(x, z, [jx, jz, angle, len, h, kind]) {
   const dx = x - jx, dz = z - jz, s = (dx * Math.sin(angle) + dz * Math.cos(angle)) / len + 0.5, side = Math.abs(dx * Math.cos(angle) - dz * Math.sin(angle));
   if (s <= 0 || s >= 1 || side > 2.8) return 0;
   const across = side < 1.6 ? 1 : ease(1 - (side - 1.6) / 1.2);
-  if (kind === 'roll') return across * h * 0.5 * (1 - Math.cos(2 * Math.PI * s));
+  if (kind === 'roll' || kind === 'wave') return across * h * 0.5 * (1 - Math.cos(2 * Math.PI * s));   // a wave is a bike park's roller
   if (kind === 'drop') return across * h * (s < 0.88 ? ease(Math.min(1, s / 0.6)) : Math.max(0, 1 - (s - 0.88) / 0.03));
   return across * h * (s < 0.3 ? (s / 0.3) ** 1.7 : s < 0.55 ? 1 : ease(1 - (s - 0.55) / 0.45));
 }
 
-// deck: false gives the ground under a covered bridge rather than its deck (the terrain is drawn that way).
+// Berms (a made-up map's bike park, tools/bikepark.mjs): a banked wall of dirt round the outside of a turn,
+// [side, height, x0, z0, x1, z1, ...] along the trail's line, side 1 when the outside is on the right going along it.
+// Across the trail the ground rises from 1.2 m inside the line to the full height 1.8 m outside it (a bank of
+// about 30 degrees where the bike rides), then drops away behind; it fades in and out over 5 m at each end.
+export const BERMS = (MAP.berms || []).map(([side, h, ...p]) => {
+  const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2);
+  return { side, h, p, x0: Math.min(...xs) - 3.5, x1: Math.max(...xs) + 3.5, z0: Math.min(...zs) - 3.5, z1: Math.max(...zs) + 3.5 };
+});
+export function bermLift(x, z) {
+  let top = 0;
+  for (const b of BERMS) {
+    if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
+    let best = Infinity, d = 0, s = 0, run = 0;
+    for (let i = 0; i < b.p.length - 2; i += 2) {
+      const ax = b.p[i], az = b.p[i + 1], dx = b.p[i + 2] - ax, dz = b.p[i + 3] - az, L = Math.hypot(dx, dz) || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (L * L))), dist = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (dist < best) { best = dist; d = ((x - ax) * -dz + (z - az) * dx) / L * b.side; s = run + t * L; }
+      run += L;
+    }
+    const across = d < -1.2 || d > 3 ? 0 : d < 1.8 ? ease((d + 1.2) / 3) : ease((3 - d) / 1.2);
+    if (across) top = Math.max(top, b.h * across * ease(Math.min(1, s / 5, (run - s) / 5)));
+  }
+  return top;
+}
+
+// deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 export function height(x, z, deck = true) {
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
+  if (deck && SKINNIES.length) { const s = onSkinny(x, z); if (s) return s.y; }
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
   if (g >= WATER0) return WATERS[g - WATER0].y - 0.6;           // the water is wading depth
   let h = ground(x, z) + lumps(x, z);
@@ -355,6 +381,7 @@ export function height(x, z, deck = true) {
     if (d2 < 60) h += roller(d2);
   }
   for (const j of JUMPS) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
+  if (BERMS.length) h += bermLift(x, z);
   return h;
 }
 
@@ -371,6 +398,28 @@ function onBridge(x, z, margin = 0) {
     if (Math.abs(dx) > br.len + 10 && Math.abs(dz) > br.len + 10) continue;
     const sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz, v = dx * cz - dz * sx;
     if (u >= 0 && u <= br.len && Math.abs(v) <= br.w / 2 + margin) return { bridge: br, u, v, y: br.ya + (br.yb - br.ya) * u / br.len };
+  }
+  return null;
+}
+
+// ---- Skinnies (Finn, 2026-12-19: "in the forest, add a few little like skinny sections") ----
+// A narrow raised line on a straight bit of woodland singletrack, set to one side so there is room to ride
+// round it: a ramp up, a run of plank or log, a ramp down. { kind, a, b, w, len, heading, ramp, ya, yb, H }:
+// 'log' is a felled trunk with its top flattened, 0.4 m wide and low; 'ladder' a plank bridge on posts,
+// 0.5 m wide and up to 0.9 m up. The deck is H above the line joining the ground at the tops of its ramps.
+// Their own dice, so nothing else on the map moves.
+export const SKINNIES = [];
+
+// The skinny at (x, z), if any, within `margin` metres of its edges, with the deck height there: { skinny, u, v, y }.
+export function onSkinny(x, z, margin = 0) {
+  for (const s of SKINNIES) {
+    const dx = x - s.a[0], dz = z - s.a[1];
+    if (Math.abs(dx) > s.len + 2 || Math.abs(dz) > s.len + 2) continue;
+    const sx = Math.sin(s.heading), cz = Math.cos(s.heading), u = dx * sx + dz * cz, v = dx * cz - dz * sx;
+    if (u < 0 || u > s.len || Math.abs(v) > s.w / 2 + margin) continue;
+    const r = Math.min(1, u / s.ramp, (s.len - u) / s.ramp), lo = u < s.ramp ? height(x, z, false) : u > s.len - s.ramp ? height(x, z, false) : 0;
+    const top = s.ya + (s.yb - s.ya) * Math.max(0, Math.min(1, (u - s.ramp) / (s.len - 2 * s.ramp))) + s.H;
+    return { skinny: s, u, v, y: r < 1 ? lo + (top - lo) * r : top };
   }
   return null;
 }
@@ -481,6 +530,43 @@ export const ROOTS = [];
   }
 }
 
+// Where the skinnies go (declared above, so height() can see them).
+{
+  let sd = 1919;
+  const roll = () => { let t = sd += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const clear = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && !WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 40)
+    && !JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 12) && !ROLLERS.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 12)
+    && !BRIDGES.some(b => Math.hypot(x - (b.a[0] + b.b[0]) / 2, z - (b.a[1] + b.b[1]) / 2) < b.len / 2 + 15)
+    && !SKINNIES.some(s => Math.hypot(x - s.a[0], z - s.a[1]) < 150)
+    && !ROCKS.some(r => Math.abs(x - r[0]) < 3 && Math.abs(z - r[1]) < 3) && !LOGS.some(l => Math.hypot(x - l[0], z - l[1]) < 3.5)
+    && !ROOTS.some(r => Math.hypot(x - (r[0] + r[2]) / 2, z - (r[1] + r[3]) / 2) < 3);   // nothing on it or in its run-in
+  const trails = PATHS.filter(p => p.surface === 'dirt' && !p.groomed && p.name && p.pts.length > 30);
+  for (let tries = 0; tries < 4000 && SKINNIES.length < 10; tries++) {
+    const p = trails[Math.floor(roll() * trails.length)], kind = roll() < 0.45 ? 'log' : 'ladder', len = kind === 'log' ? 9 + roll() * 5 : 12 + roll() * 8;
+    const i = 2 * Math.floor(roll() * (p.pts.length / 2 - 2)), A = [p.pts[i], p.pts[i + 1]];
+    let k = i, run = 0;                                // the point len metres on along the trail
+    while (k < p.pts.length - 2 && run < len) { run += Math.hypot(p.pts[k + 2] - p.pts[k], p.pts[k + 3] - p.pts[k + 1]); k += 2; }
+    if (run < len) continue;
+    const B = [p.pts[k], p.pts[k + 1]], L = Math.hypot(B[0] - A[0], B[1] - A[1]), heading = Math.atan2(B[0] - A[0], B[1] - A[1]);
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    let bent = 0;                                      // the trail must run straight along it
+    for (let m = i; m <= k; m += 2) bent = Math.max(bent, Math.abs((p.pts[m] - A[0]) * cz - (p.pts[m + 1] - A[1]) * sx));
+    if (bent > 0.4 || L < len * 0.97 || L > len * 1.15) continue;
+    const off = (roll() < 0.5 ? -1 : 1) * Math.min(0.5, p.half * 0.45), a = [A[0] + cz * off, A[1] - sx * off], b = [B[0] + cz * off, B[1] - sx * off];
+    const at = u => [a[0] + sx * u, a[1] + cz * u];
+    let ok = true;
+    for (let u = -4; u <= L + 4 && ok; u += 1) { const [x, z] = at(u); ok = inside(x, z) && surfaceAt(x, z) === 'dirt' && clear(x, z); }
+    const [mx, mz] = at(L / 2);
+    if (!ok || !woodsAt(mx + cz * 4, mz - sx * 4) || !woodsAt(mx - cz * 4, mz + sx * 4)) continue;   // in the trees, both sides
+    const w = kind === 'log' ? 0.4 : 0.5, ramp = kind === 'log' ? 1.6 : 2.4, want = kind === 'log' ? 0.35 + roll() * 0.15 : 0.5 + roll() * 0.4;
+    const ya = height(...at(ramp)), yb = height(...at(L - ramp));
+    let H = want;
+    for (let u = ramp; u <= L - ramp; u += 0.5) H = Math.max(H, height(...at(u)) + 0.2 - (ya + (yb - ya) * (u - ramp) / (L - 2 * ramp)));
+    if (H > want + 0.25 || Math.abs(yb - ya) / L > 0.1 || height(...at(0)) - ya > 0.3 || height(...at(L)) - yb > 0.3) continue;   // too lumpy or steep under it
+    SKINNIES.push({ kind, a, b, w, len: L, heading, ramp, ya, yb, H: +H.toFixed(2), trail: p.name });
+  }
+}
+
 // Everything the bike can hit: [x, z, radius, height]. A log is a row of low posts.
 export const BIKE = 0.55;                              // how much room the bike needs around its centre
 const solids = [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...LAID,
@@ -519,14 +605,14 @@ for (const r of ROOTS) {
   roots.get(k).push(r);
 }
 const TYRE = 0.22;
-export function bikeBlocked(x, z, up = 0) {
+export function bikeBlocked(x, z, up = 0, y) {
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     for (const [sx, sz, radius, tall] of rideBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
       const dx = x - sx, dz = z - sz, r = radius + (tall < 0.5 ? TYRE : BIKE), d = Math.hypot(dx, dz);
       if (d < r && d > 0 && tall > up) return [dx / d, dz / d, r - d];
     }
   }
-  return blocked(x, z, Infinity);                      // buildings and bridge walls
+  return blocked(x, z, Infinity, y);                   // buildings, bridge walls and the side of a skinny
 }
 // A small rock under the wheels: [its height, how far it lifts the bike here]. The wheel (0.33 m) rounds its
 // shape off, so the bike rises onto it over a hand's breadth before the rock itself.
@@ -553,7 +639,7 @@ export function rockUnder(x, z) {
 
 // If (x, z) is inside a tree, rock, log or building, returns [nx, nz, depth]: the direction out and
 // how far. up is how high the bike is off the ground: anything lower than that is cleared.
-export function blocked(x, z, up = 0) {
+export function blocked(x, z, up = 0, y) {
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     for (const [sx, sz, radius, tall] of buckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
       const dx = x - sx, dz = z - sz, r = radius + BIKE, d = Math.hypot(dx, dz);
@@ -564,6 +650,15 @@ export function blocked(x, z, up = 0) {
     const dx = x - b.x, dz = z - b.z;
     const px = b.w / 2 + BIKE - Math.abs(dx), pz = b.d / 2 + BIKE - Math.abs(dz);
     if (px > 0 && pz > 0) return px < pz ? [Math.sign(dx) || 1, 0, px] : [0, Math.sign(dz) || 1, pz];
+  }
+  // A skinny's side, to a bike down beside it (y, when given, is the bike's own height): it can't be ridden
+  // up onto from the side, only along from a ramp, or hopped onto.
+  if (y !== undefined && SKINNIES.length) {
+    const on = onSkinny(x, z, 0.15);
+    if (on && y < on.y - 0.25) {
+      const sx = Math.sin(on.skinny.heading), cz = Math.cos(on.skinny.heading), side = Math.sign(on.v) || 1;
+      return [cz * side, -sx * side, on.skinny.w / 2 + 0.15 - Math.abs(on.v) + 0.01];
+    }
   }
   // A covered bridge's walls, 0.2 m thick, the length of the bridge: pushed back the way you came.
   const on = BRIDGES.length && onBridge(x, z, 0.2 + BIKE);
@@ -951,5 +1046,103 @@ export const LITTER = [];
     const x = p.pts[i] + dz / len * off * side, z = p.pts[i + 1] - dx / len * off * side;
     if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || LITTER.some(l => Math.hypot(l.x - x, l.z - z) < 40)) continue;
     LITTER.push({ x, z, kind: kinds[Math.floor(dice() * kinds.length)], yaw: dice() * 6.283 });
+  }
+}
+
+// ---- Plants (2026-12-18, Finn: "research local shrubs and plants and add more detail to the landscape") ----
+// What grows under and between the trees, after the Fells' own surveys (DCR's Middlesex Fells Resource
+// Management Plan; the mixed-oak forest community description): lowbush blueberry and huckleberry mats with
+// mountain laurel thickets under the oaks, witch hazel in the understory, Pennsylvania sedge on the floor,
+// hay-scented and cinnamon ferns in the damp hollows, highbush blueberry and sweet pepperbush shrub swamp round
+// the ponds, cattails and reeds at the edge, scrub oak on the rocky tops, goldenrod and little bluestem in the
+// meadows. Looks only: nothing here blocks the bike. Appended last, with their own dice, so nothing moves.
+// [x, z, size, kind]; kind indexes PLANT_KINDS.
+export const PLANT_KINDS = ['fern', 'blueberry', 'laurel', 'witchhazel', 'swampshrub', 'cattail', 'sedge', 'goldenrod', 'scruboak'];
+export const PLANTS = [];
+{
+  let seed5 = 6100 + Object.keys(MAPS).indexOf(MAP_ID) * 53;
+  const dice = () => {
+    let t = seed5 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  // Smooth patchiness (value noise, about `scale` metres across), so plants grow in thickets and glades.
+  const hash = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x, z, scale, k) => {
+    const fx = x / scale, fz = z / scale, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+    const su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+    return (hash(i, j, k) * (1 - su) + hash(i + 1, j, k) * su) * (1 - sv) + (hash(i, j + 1, k) * (1 - su) + hash(i + 1, j + 1, k) * su) * sv;
+  };
+  const isWater = (x, z) => inside(x, z) && grid[cell(x, z)] >= WATER0;
+  const boxes = WATERS.map(w => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (let i = 0; i < w.p.length; i += 2) { a = Math.min(a, w.p[i]); b = Math.max(b, w.p[i]); c = Math.min(c, w.p[i + 1]); d = Math.max(d, w.p[i + 1]); } return [a - 10, b + 10, c - 10, d + 10]; });
+  const waterNear = (x, z, r) => {
+    if (!boxes.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)) return false;
+    for (let a = 0; a < 8; a++) if (isWater(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)) return true;
+    return false;
+  };
+  // How high a spot is for its map, 0 the lowest ground and 1 the top, from a coarse look over the square.
+  let lo = Infinity, hi = -Infinity;
+  for (let z = -HALF + 20; z < HALF; z += 40) for (let x = -HALF + 20; x < HALF; x += 40) { const h = height(x, z, false); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  const MUD = NAMES.indexOf('mud'), ROCKY = NAMES.indexOf('rock');
+  const add = (x0, z0, size, kind) => {
+    const x = Math.round(x0 * 100) / 100, z = Math.round(z0 * 100) / 100, g = grid[cell(x, z)];
+    if ((g === 0 || g === MUD || g === ROCKY) && !BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 3 && Math.abs(z - b.z) < b.d / 2 + 3)) PLANTS.push([x, z, Math.round(size * 100) / 100, kind]);
+  };
+  const [FERN, BERRY, LAUREL, HAZEL, SWAMP, CATTAIL, SEDGE, GOLDEN, SCRUB] = PLANT_KINDS.keys();
+  // One try at growing something at (x, z): what grows depends on the ground, the water near, the height
+  // and patch noise; often nothing does.
+  const grow = (x, z) => {
+    const c = cell(x, z), g = grid[c], clear = keepClear[c], r = dice();
+    if (!inside(x, z) || g >= WATER0 || (g !== 0 && g !== MUD && g !== ROCKY)) return;   // not in water, not on a path
+    if (g === MUD) { if (clear === 3 && r < 0.5) add(x, z, 0.8 + dice() * 0.6, CATTAIL); return; }   // marsh
+    const shore = waterNear(x, z, 2.5), damp = shore || waterNear(x, z, 9);
+    if (shore) { if (r < 0.45) add(x, z, 0.8 + dice() * 0.7, CATTAIL); return; }
+    if (damp && r < 0.35) { add(x, z, 0.7 + dice() * 0.7, dice() < 0.6 ? SWAMP : FERN); return; }
+    const e = (height(x, z, false) - lo) / (hi - lo || 1);
+    if (g === ROCKY) { if (r < 0.04) add(x, z, 0.5 + dice() * 0.5, dice() < 0.6 ? BERRY : SCRUB); return; }   // cracks in the slickrock
+    if (clear === 3) {                                       // meadow or park, in drifts
+      if (r < 0.06 + 0.25 * noise(x, z, 30, 7)) add(x, z, 0.6 + dice() * 0.7, dice() < 0.55 ? GOLDEN : SEDGE);
+      return;
+    }
+    if (clear === 2) { if (r < 0.12) add(x, z, 0.6 + dice() * 0.6, [BERRY, SEDGE, GOLDEN, HAZEL][Math.floor(dice() * 4)]); return; }
+    // The woods and the trail edges. Each kind grows where its patch noise is high and the ground suits it.
+    const edge = clear === 1, roll = r;
+    const fern = noise(x, z, 45, 1) * (1.3 - e), laurel = noise(x, z, 60, 2) * (0.5 + e), berry = noise(x, z, 35, 3) * (0.4 + e);
+    if (e > 0.7 && noise(x, z, 50, 4) > 0.55 && roll < 0.3) add(x, z, 0.6 + dice() * 0.6, SCRUB);         // rocky tops
+    else if (laurel > 0.7 && roll < (edge ? 0.2 : 0.45)) add(x, z, 0.7 + dice() * 0.7, LAUREL);
+    else if (fern > 0.55 && roll < 0.6) add(x, z, 0.6 + dice() * 0.8, FERN);
+    else if (berry > 0.5 && roll < 0.55) add(x, z, 0.6 + dice() * 0.7, BERRY);
+    else if (roll < (edge ? 0.4 : 0.16)) add(x, z, 0.5 + dice() * 0.6, SEDGE);
+    else if (!edge && roll < 0.2) add(x, z, 0.7 + dice() * 0.6, HAZEL);
+  };
+  for (let i = 0; i < 300000; i++) grow((dice() * 2 - 1) * HALF, (dice() * 2 - 1) * HALF);
+  // Thicker along the trails, where the rider sees them: a try every 1.5 m on each side, up to 4 m out.
+  for (const p of PATHS) {
+    const q = p.pts;
+    for (let i = 0; i < q.length - 2; i += 2) {
+      const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], len = Math.hypot(dx, dz) || 1;
+      for (let d = dice() * 1.5; d < len; d += 1.5) {
+        const side = dice() < 0.5 ? 1 : -1, out = side * (p.half + 0.3 + dice() * 3.7);
+        grow(q[i] + dx * d / len - dz / len * out, q[i + 1] + dz * d / len + dx / len * out);
+      }
+    }
+  }
+  // Round every pond: a fringe of cattails and reed at the water's edge, shrub swamp a few metres back.
+  for (const w of WATERS) {
+    const p = w.p, n = p.length;
+    for (let i = 0; i < n; i += 2) {
+      const x1 = p[i], z1 = p[i + 1], x2 = p[(i + 2) % n], z2 = p[(i + 3) % n], len = Math.hypot(x2 - x1, z2 - z1);
+      for (let d = dice() * 2; d < len; d += 1.2 + dice() * 2) {
+        const t = d / len, bx = x1 + (x2 - x1) * t, bz = z1 + (z2 - z1) * t, nx = -(z2 - z1) / len, nz = (x2 - x1) / len;
+        for (const side of [1, -1]) {                       // the shoreline's dry side, whichever way round it was drawn
+          const out = side * (0.6 + dice() * 1.6), x = bx + nx * out, z = bz + nz * out;
+          if (!dry(x, z)) continue;
+          if (dice() < 0.55) add(x, z, 0.8 + dice() * 0.7, CATTAIL);
+          const back = side * (3 + dice() * 5), sx = bx + nx * back, sz = bz + nz * back;
+          if (dice() < 0.22 && dry(sx, sz)) add(sx, sz, 0.7 + dice() * 0.7, dice() < 0.7 ? SWAMP : FERN);
+        }
+      }
+    }
   }
 }
