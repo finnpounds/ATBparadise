@@ -464,6 +464,12 @@ export function createSound() {
     boing() { blip({ type: 'sine', freq: 150, to: 290, len: 0.16, vol: 0.22 }); },
     cup() { [0, 0.07, 0.12].forEach((at, i) => blip({ type: 'triangle', at, freq: rnd(900, 1100) - i * 120, to: 500, len: 0.06, vol: 0.14 })); blip({ type: 'sine', at: 0.16, freq: 140, to: 90, len: 0.14, vol: 0.3 }); },
     splash() { blip({ noise: true, freq: 400, len: 0.4, vol: 0.18 }); },
+    // Fishing: a lure landing (bigger, louder), a fish rising, a knock on the rod tip, the drag paying out, a turn of the reel.
+    plop(big = 0.5) { blip({ type: 'sine', freq: rnd(500, 700) - big * 200, to: rnd(1100, 1500), len: 0.05 + big * 0.05, vol: 0.06 + big * 0.1, wet: 0.2 }); blip({ noise: true, freq: 900, len: 0.08 + big * 0.2, vol: 0.04 + big * 0.1 }); },
+    rise() { blip({ type: 'sine', freq: rnd(260, 340), to: rnd(700, 900), len: 0.07, vol: 0.12, wet: 0.25 }); blip({ noise: true, at: 0.02, freq: 1400, len: 0.12, vol: 0.05 }); },
+    tick() { blip({ type: 'triangle', freq: 1800, to: 1200, len: 0.025, vol: 0.1 }); },
+    drag() { blip({ noise: true, freq: rnd(3800, 4600), len: 0.03, vol: 0.06 }); blip({ type: 'square', freq: rnd(2100, 2400), len: 0.015, vol: 0.025 }); },
+    reel() { blip({ type: 'triangle', freq: rnd(2600, 3000), len: 0.012, vol: 0.035 }); },
     stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 
     // How loud the output is right now (0 is silence), for checking that sound is being made.

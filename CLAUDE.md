@@ -49,6 +49,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
+| `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 14 New England fish (where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
@@ -126,6 +127,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Two in five trail rocks are small, and a third of trail rock spots are gardens of three staggered side to side. Root clusters (2-5
   roots, 4-12 cm, `ROOTS`) cross dirt trails in the woods. Gardens, small rocks and roots use dice of their own and `blocked()` still
   sees the rocks as first made (`LAID`), so stashes, venues and everything else placed round them did not move.
+  Big rocks (Finn, 2026-12-19: "monster truck up over rocks"): from 28 cm to `CLIMBABLE` (50 cm) a rock is climbed front wheel
+  first. Reaching its face with the front up (manual, wheelie, even from a standstill against it) sets `b.climb` and `bikeBlocked`
+  lets the bike onto it; hit square over 3 m/s, up to 36 cm bounces the front up anyway at a cost; otherwise the front stops against
+  it, rider still on. The back wheel meets it a wheelbase later (`b.rearDue`): a stand press or a hop then makes it light; seated, slow
+  and tall, it hangs up and the pedals grind it over at a walk.
+- Stopping (Finn, 2026-12-19): stopped, a foot goes down (`b.foot`, the side the bike leant, bike tipped 7° that way, drawn planted
+  beside it) and the bike stays put on the flat; brakes held at a stop hold it still (only the stick back, or S, backs it up).
+  Stand held while stopped is a track stand (`b.track`): the bike tips like an upside-down pendulum (slowed to about half a second)
+  with a little wobble of its own, the stick throws the weight against it (tipping left, push right), past 17° the foot comes down;
+  5 s pays a cap. The on-the-spot turn (stick, stopped) turns about the bike's middle, not round the back wheel (that swing scooted it).
+  The hands ease the stick in (`STEER_EASE`, about 0.2 s at a walk, quicker with speed), so flicking the stick is a wiggle, not a wobble.
 - Bike parks (Finn, 2026-12-19: "like Whistler Mountain Bike Park with some big berms and jumps"): each made-up map's lift hill has
   lift-served trails laid last in its generator with `park: 'jump'|'flow'|'berms'` (Paradise: Huckleberry, Roller Derby; Ridge and Gap:
   Freight Train, plus berms on the Lift Line; Covered Bridge: Barn Burner, Covered Wagon). `tools/bikepark.mjs` swings hairpins out wide,
@@ -402,6 +414,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Places to play show on both maps as icons in white discs (`icon` on a mark).
   While playing, the controls for it (keyboard or controller, whichever is in use) sit along the bottom. The race being
   ridden lights up on the minimap: the sprint ahead (blue), the biathlon's way to the flag (red), the line to the basket (yellow).
+- Fishing (Finn, 2026-12-19: "Fly rods, spin rods, lures, different kinds of fish ... pull out your fishing rod same way you can pull
+  out your kendama ... in first person"): stopped within 14 m of water with a rod, the hop-off card offers Go fishing first. You stand on the
+  bank in first person. Hold ✕/Space to load the rod and let go to cast (a gold ring shows where); a fly rod false-casts while held, one
+  stroke a second, each adding 3.2 m of line, and let go on the back stroke it piles up and spooks the fish. Then fish it the lure's way
+  (`how`): a worm sits under a bobber, spinners are reeled (hold), poppers and minnows twitched (□), streamers stripped (tap ✕), dry flies
+  and nymphs drift with a stream's current. A take: nibbles then the bobber under, a knock on the rod, or a rise; □ sets the hook in its
+  window (too soon on a dry fly pulls it away). The fight (`createFight`): reel while it rests, not on its runs; the drag gives at 0.7 of the
+  line, so a line parts only when you reel into a run or a jump; lean the stick against the run to tire it; two seconds slack and it falls
+  off. Tenkara has no drag or reel and breaks on big fish. Six rods (Zebco 33 to start; Featherlight, Ugly Stik, Redington 4wt sold at
+  odd-numbered workshops; Fenglass 7wt and Tenkara Hane lie by the water on each map), 13 lures and flies, nightcrawlers at every shop.
+  Every fish goes back: 2 caps for a first of its kind, 1 for a personal best, 3 for a trophy, 10 for the map's lunker (one bite in 40 of
+  its kind in its water). Bites at noon about every 20-30 s fished right, faster at dawn and dusk and in rain. `state.fishing`; Book tab.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
   (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
@@ -473,10 +497,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - First person (Finn, 2026-12-19: "an option ... for first person mode on the bike ... and when you're doing the activities ... I like the
   third person as well"): a settings checkbox, off by default (`state.settings.firstPerson`). On the bike it is a helmet camera (Finn, 2026-12-19: "a little
   farther back ... see the handlebars and ... your knees just a little tiny bit, like a first-person cycling video on YouTube"):
-  `userData.eye` in bikeMesh.js sits 20 cm over and 40 cm behind the head, riding on the body (standing and soaking bumps move it), looking
-  the chase camera's way 24° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 88° tall. Torso,
-  head and cap are hidden (`userData.hide`) and short sleeves drawn (`userData.sleeves`): bars, arms and a knee at the top of the stroke show
-  in the bottom third. Off the bike: disc golf from
+  `userData.eye` in bikeMesh.js sits 35 cm over and 20 cm behind the head, riding on the body (standing and soaking bumps move it), looking
+  the chase camera's way 26° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Only
+  head and cap are hidden (`userData.hide`; Finn, 2026-12-19: "render the rest of the character"): from that high the bars, hands and arms
+  show over the shoulders at the bottom of the view (lower, the shoulders hide the bars; at the face, the bars are 68° down, out of view).
+  Each hand has two fingers on the brake lever, pulled in with that brake (`b.pull`, set by main.js: right hand rear, left front), and a
+  thumb that flicks at each shift (right rear, left front); looks only, in third person too. Off the bike: disc golf from
   your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes; only the
   throwing arm is drawn. Shooting, kendama and dominoes were first person already; crashes are still watched from behind.
 - Shops, people and story (Finn, 2026-12-18: "missions and story mode... challenges... a bike shop where you can buy newer parts and
