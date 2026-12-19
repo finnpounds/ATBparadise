@@ -459,3 +459,50 @@ export const WILD_RANGES = [];
     }
   }
 }
+
+// ---- The train (Finn, 2026-12-19: "the one bike across all 4 maps idea. The train station in each town is a great
+// call"): a stop near town on every map, where the train takes you, the bike and everything you carry to another map.
+// A map can name its own (Ridge and Gap's old depot on the rail trail). Otherwise it goes on the nearest clear, level
+// ground to the start, within a few metres of a path, that has room for a platform and a short length of track, away from the other places to play.
+// x, z is where you stand to take the train; facing points from there across the platform to the track. ----
+// The track's length, the platform's, and how near you must be to board.
+export const TRACK = 40, PLATFORM = 20, BOARD = 5;
+const STATION_NAMES = { fells: 'Sheepfold Halt', paradise: 'Paradise Valley Depot', bridges: 'Hartwell Station' };
+// arrive is where the train sets you down: [x, z, heading], a few steps off the platform toward the start of the map,
+// facing that way, or at a depot (the town is behind it), a step out toward the line.
+const arriving = st => {
+  if (st.depot) return { ...st, arrive: [st.x + Math.sin(st.facing) * 2.5, st.z + Math.cos(st.facing) * 2.5, st.facing] };
+  const h = Math.atan2(SPAWN.x - st.x, SPAWN.z - st.z), off = Math.min(0, -1.5 - Math.cos(h - st.facing) * 3);   // kept off the platform
+  return { ...st, arrive: [st.x + Math.sin(h) * 3 + Math.sin(st.facing) * off, st.z + Math.cos(h) * 3 + Math.cos(st.facing) * off, h] };
+};
+export const STATION = (() => {
+  if (world.STATION_SPOT) return arriving(world.STATION_SPOT);
+  const others = [...COURSES.filter(c => !c.wild).flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...(RANGE ? [RANGE.mat, RANGE.turn, ...RANGE.cans.map(c => [c[0], c[2]])] : []),
+    ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), ...TABLES.map(t => [t.x, t.z]), ...LOST.map(l => [l.x, l.z])];
+  if (MINIGOLF) for (let i = 0; i < MINIGOLF.holes.length; i++) others.push(MINIGOLF.toWorld(i, 0, 0), MINIGOLF.toWorld(i, 0, MINIGOLF.length));
+  // The ground it takes, in its own frame: along the track (a) and out from where you stand toward it (b).
+  const footprint = (x, z, f) => {
+    const fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx, pts = [];
+    for (let a = -TRACK / 2; a <= TRACK / 2; a += 1.25) for (let b = -2; b <= 9; b += 1.1) pts.push([x + rx * a + fx * b, z + rz * a + fz * b]);
+    return pts;
+  };
+  let best = null;
+  const R = 420;
+  const spots = [];
+  for (let dx = -R; dx <= R; dx += 6) for (let dz = -R; dz <= R; dz += 6) if (Math.hypot(dx, dz) <= R && Math.hypot(dx, dz) > 20) spots.push([Math.hypot(dx, dz), SPAWN.x + dx, SPAWN.z + dz]);
+  spots.sort((a, b) => a[0] - b[0]);
+  for (const [far, x, z] of spots) {
+    if (best && far / 40 >= best.score) break;
+    if (!clear(x, z) || others.some(([px, pz]) => Math.hypot(px - x, pz - z) < TRACK / 2 + 14) || world.nearestPath(x, z)[0] > 16) continue;
+    for (let k = 0; k < 8; k++) {
+      const f = k * Math.PI / 4, pts = footprint(x, z, f);
+      if (!pts.every(p => clear(...p))) continue;
+      const hs = pts.map(p => height(...p)), range = Math.max(...hs) - Math.min(...hs);
+      if (range > 2.5) continue;
+      const score = far / 40 + range * 2;
+      if (!best || score < best.score) best = { score, x, z, facing: f };
+    }
+  }
+  if (!best) return null;
+  return arriving({ name: STATION_NAMES[MAP_ID] ?? `${MAPS[MAP_ID].name} Station`, x: best.x, z: best.z, facing: best.facing });
+})();

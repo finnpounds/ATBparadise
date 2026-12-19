@@ -53,6 +53,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
+| `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/weather.js` | Rain spells (passing shower, shower, steady rain) planned ahead, and the forecast the workshops give. No rendering. |
 | `src/wind.js` | The breeze over the map: strength and direction that wander, gusts rolling downwind, shelter in the woods and hollows (`exposure`), `windAt`. No rendering; main.js sets `b.wind`. |
@@ -65,6 +66,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
+| `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
@@ -78,8 +80,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - The world is real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
   The OpenStreetMap credit must stay on screen.
 - Paradise Valley (Finn, 2026-12-17: "how would you make the most fun possible map for this game?") is a
-  second, made-up map beside the Fells, picked on the settings screen. Each map has its own save
-  (`altbike.save` stays the Fells'; others are `altbike.save.<map>`). A made-up map brings its own
+  second, made-up map beside the Fells, picked on the settings screen. Each map has its own save of what was found and done there
+  (`altbike.save` stays the Fells'; others are `altbike.save.<map>`); the rider's part is shared (below). A made-up map brings its own
   places (town, workshops, sprints with par speeds, hides) in `MAP.places`; without them world.js uses
   the Fells'. Its paths are routed by a search that keeps each kind under a grade and charges for turns,
   so roads switchback. Extras a map can carry: `jumps` (tables, drops, pump-track rollers, added in
@@ -105,6 +107,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   laid out by venues.js round a spot; ones beyond the first must have room 4 m either side of each throw). `COURSES` lists every course;
   `HOLES`/`COURSE_PAR` are live bindings to the one being played (`useCourse`); the first course's bests stay in `state.discHoles` and
   `discBest`, others' in `state.discCourses[name]`. Buildings can have `roof: 'gable'`.
+- One bike across every map (Finn, 2026-12-19: "the one bike across all 4 maps idea. The train station in each town is a great
+  call"). The save is two parts (`saves.js`): the rider's (`altbike.rider`, fields in `RIDER`: bike, parts, garage, caps, kits,
+  supplies, gear, records, build book, settings, clock, weather) and each map's own (stashes, workshops, sprints, story, people,
+  parcels, which lost discs were picked up). The first load after this merged every old map save into one rider: parts at their
+  best copy, caps and supplies summed, every garage's bikes, the bike from the most-ridden map. Every map has a train stop near
+  town (`STATION` in venues.js; Ridge and Gap's is its old depot, `places.station`): Enter there offers the other three maps,
+  and you get off at that map's stop. A test tab's train keeps `?test` and says the map in the address, not in `altbike.map`.
 - Rocks and roots (Finn, 2026-12-19: weave between rocks, "bump up and over" small ones, easier de-weighting; "root clusters near
   trees"). Rocks up to `ROLLABLE` (28 cm) are ridden over: `rockUnder` lifts the bike over a dome (the wheel rounds it off), the
   strike costs speed by (height / wheel radius)², 30% as much with the front light (a stand press in the 0.35 s before, a manual or
@@ -142,7 +151,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
   card naming it. 50 are scattered; 19 more sit in chosen places (summits, spits of land, deep woods,
   giant trees, behind town buildings) and are added after the scattered ones so stash numbers hold.
-- A build carries a fit: seatpost (-80 to +200 mm, and no lower than the frame's seat tube allows: `lowestPost` in geometry.js), stem height (-20 to +60 mm), bar roll (±30°), set on the Fit tab; those are looks only.
+- A build carries a fit: seatpost (-80 to +200 mm, and no lower than the frame's seat tube allows: `lowestPost` in geometry.js), stem height (-20 to +60 mm), bar roll (±30°), saddle tilt (±15°, nose up positive, turning the post's cradle with it) and brake lever angle
+  (-20 to +50° from as built, down positive; on drop bars it rolls the hoods), set on the Fit tab; those are looks only.
   The fit also holds tyre pressure (`psi`, -10 soft to +10 firm around a middle pressure for the tyre's width, `psiFor`), which does change
   the ride: firm is quicker on pavement, soft grips and rolls better off-road and shakes less, but bottoms the rim out on hard landings.
 - Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
@@ -202,6 +212,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   80-200 m patches, the sun down to 40% inside) drift downwind by day (`state.wind`); the sky fill is a little blue so shade is cool.
   Heaps light pink and gold from below at sunset and have silver edges against the sun. No light shafts (Finn, 2026-12-17).
   In software GL it costs about 13% of the frame rate; draw calls are unchanged.
+- Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
+  last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
+  description): blueberry and huckleberry mats and mountain laurel thickets under the oaks (more on high ground), ferns in low and damp
+  ground, witch hazel, Pennsylvania sedge, shrub swamp and cattails round every pond, scrub oak on the tops, goldenrod and little
+  bluestem in meadows. Patches come from value noise, and the trail edges get extra tries. Late-October colours. Looks only:
+  nothing blocks the bike; check.mjs keeps them off paths and water. The old green `BUSHES` blobs are still there.
 - Wind (Finn, 2026-12-19: "a huge fan of wind and carrying the bike"): one breeze over the map (`state.wind`, `src/wind.js`), from the
   west-ish, a new goal strength every 4-10 minutes (0.5 + 5.5x² m/s over open ground, so mostly light; showers blow harder), easing in
   over a minute or two and veering slowly. Gusts (0.6-1.4x) roll downwind across the land. The woods round about cut it to about a third,
@@ -401,6 +417,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc cancels the shot while the meter runs (no stroke, a tag over the bar says so; Finn asked 2026-12-18), and otherwise gives up the round on a second press, △/2 looks over the hole,
   □/R the shot guide (the first two bounces at the meter's power). The camera pans round the ball (Finn, 2026-12-18): right stick
   (R1 held: zoom), J L I K and U O, or a mouse drag and the wheel; R3 or C puts it back behind; it is kept until the next hole. A hole in one pays 3 caps, under par 1; `state.golfHoles`, `state.golfBest`.
+- Bikepacking overnighters (Finn, 2026-12-19: "bike packing overnighters ... packing a tent and making fires at night"): a shelter
+  (Big Agnes Copper Spur UL1 tent, 2 room; MLD Grace tarp or OR Helium bivy, 1) and a sleeping bag and pad (1) are sold under Camping at the
+  co-op, the bike shop and the workshops with coffee (`state.camp`). The kit rides in the bags and takes their room like a parcel, or is left at
+  any workshop to free it (`left`). Bikepacking bags are cargo parts (seat pack, bar roll, frame bag, or all three as `bikepacking`; a
+  Carradice `saddlebag`), drawn by bikeMesh. Stopped on flat grass out of town (`campable`), Enter offers Make camp: the shelter goes up
+  beside the bike, a fire if there is wood under the trees near (`firewood`), and you sit by it. ✕/1 sleeps from 19:00 to 04:00 (any
+  time with day and night off) and the night plays as a time-lapse to 06:30; hold △/2 to let the evening go by; □/3 a beer or coffee;
+  ◯/Esc packs up. A night: rested (6% more power for up to 15 min of riding, less in rain under a tarp or bivy), buzz and calm gone, coffee
+  if you carry beans; it rains in the night a quarter of the time. Four campsites per map (`CAMPSITES`: far out, flat, off a trail, by water
+  or up high; a ring, benches and a woodpile) pay 5 caps the first night, the first night out 3 more. The Book tab counts nights.
 - Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
   a checkbox on the settings screen, off by default (`state.settings.ragdoll`). On, the rider is thrown off when the bike goes into a
   trunk, rock or wall at over 5 m/s square to it (about 18 km/h head-on; `b.hit` from physics.js), lands at over 9 m/s into the ground,
