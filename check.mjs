@@ -156,8 +156,9 @@ const { ROCKS, LOGS } = world;
   const walker = createBike(lx - ax * 4, lz - az * 4, Math.atan2(ax, az), world);
   run(walker, { pedal: 0, brake: 0, steer: 0, walk: 1 }, 5, world);
   const walked = (walker.x - lx) * ax + (walker.z - lz) * az;
+  // Past means clear of the log (1.5 m, as for the hop): mud just beyond some logs halves walking pace.
   console.log(`${ROCKS.length} rocks and boulders, ${LOGS.length} logs. Riding at a log at 25 km/h: ${ridden ? 'rides through' : 'stopped by it'}; with a bunny hop: ${hopped ? 'clears it' : 'stopped by it'}; walking the bike for 5 s ends ${walked.toFixed(1)} m past it`);
-  expect(!ridden && hopped && walked > 3, 'logs do not behave: riding in should stop the bike; a hop or walking should get past');
+  expect(!ridden && hopped && walked > 1.5, 'logs do not behave: riding in should stop the bike; a hop or walking should get past');
 }
 // Small rocks: ridden up and over (cheaper with the front lifted just before), weaved past (only the tyres
 // need room by a low rock), and in gardens of three along the trails with open trail between.
