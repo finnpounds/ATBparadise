@@ -12,6 +12,7 @@ import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear, slingNote } from './
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke, shake } from './economy.js';
 import * as KD from './kendama.js';
+import { windAt, exposure } from './wind.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
@@ -215,6 +216,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   arm.position.set(0.24, 1.4, 0);
   put(new THREE.CylinderGeometry(0.045, 0.04, 0.6, 6).translate(0, -0.3, 0), 0x2f6fa8, 0, 0, 0, arm);
   const held = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), 0xf2c531, 0, -0.62, 0.05, arm);   // a disc (in its colour), or the slingshot's pouch
+  const meBody = [...me.children];                  // in first person only the throwing arm is drawn (and what it holds)
   me.add(arm);
   // A putter for mini golf, from the hand down to the ball 35 cm in front of the feet.
   const putter = new THREE.Group();
@@ -530,10 +532,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     toHole(true);
     toast(`${courseName()}: ${HOLES.length - first} hole${HOLES.length - first > 1 ? 's' : ''}${first ? ` from hole ${first + 1}` : `, par ${COURSE_PAR}`}. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 6);
   }
-  // Stands at the lie, facing the basket. A new hole brings new wind: mostly light, now and then a fair breeze.
+  // Stands at the lie, facing the basket. A new hole brings the wind as it is at that tee just then (the same breeze
+  // the bike rides in, sheltered by the trees round the tee and caught at its gust), held for the hole.
   function toHole(fresh) {
     const h = HOLES[mode.hole];
-    if (fresh) { const w = Math.random() ** 1.5 * 4.5, a = Math.random() * Math.PI * 2; mode.wind = [Math.sin(a) * w, Math.cos(a) * w]; }
+    if (fresh) mode.wind = state.wind ? windAt(state.wind, h.tee[0], h.tee[1], exposure(world, h.tee[0], h.tee[1])) : [0, 0];
     // On each new hole, the camera flies from over the basket back to the tee while the hole's number, length and par show.
     mode.fly = fresh ? { t: 0, len: Math.min(3.6, 2 + h.length / 60) } : null;
     mode.yaw = Math.atan2(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
@@ -737,6 +740,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (view) {
       const at = Math.max(3, left);
       follow(p.x - fx * 0.3, p.y + 1.6, p.z - fz * 0.3, new THREE.Vector3(p.x + fx * at, p.y + 1.25 + Math.tan(mode.pitch) * at, p.z + fz * at), dt);
+    } else if (fp()) {                             // first person: from your eyes, then watching the disc go from where you threw
+      const e = eye();
+      if (mode.disc) follow(e.x, e.y, e.z, discMesh.position, dt);
+      else follow(e.x, e.y, e.z, new THREE.Vector3(p.x + fx * 12, p.y + 1.25 + Math.tan(mode.pitch) * 12, p.z + fz * 12), dt);
     } else if (mode.disc) follow(mode.disc.x - Math.sin(mode.yaw) * 6, mode.disc.y + 3, mode.disc.z - Math.cos(mode.yaw) * 6, discMesh.position, dt);
     else if (lineView()) follow(p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6, new THREE.Vector3(p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12), dt);
     else follow(...closeCam(p, fx, fz), closeLook(p, fx, fz), dt);   // close over the shoulder, looking down the line you aim
@@ -1200,8 +1207,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       s.material.opacity = Math.min(1, mode.t) * 0.45 * (1 - k);
       s.scale.setScalar(1 + k * 4);
     });
-    const a = mode.t * 0.2 + yaw + 0.6;
-    follow(p.x + Math.sin(a) * 3.2, p.y + 1.7, p.z + Math.cos(a) * 3.2, new THREE.Vector3(p.x, p.y + 1.2, p.z), dt);
+    const a = mode.t * 0.2 + yaw + 0.6, e = eye();
+    if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x + fx * 6, p.y + 1.2, p.z + fz * 6), dt);   // the view, and the can coming up
+    else follow(p.x + Math.sin(a) * 3.2, p.y + 1.7, p.z + Math.cos(a) * 3.2, new THREE.Vector3(p.x, p.y + 1.2, p.z), dt);
     panel.textContent = mode.what === 'beer' ? `A cold one… ${state.beers} left` : `Smoking… ${state.smokes} left`;
     if (mode.t >= BREAK[mode.what]) { const then = mode.then; getOn(); then?.(); }
   }
@@ -1277,8 +1285,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       s.material.opacity = Math.min(1, mode.t / 2) * 0.5 * (1 - k);
       s.scale.setScalar(1 + k * 2);
     });
-    const a = mode.t * 0.25 + bike.heading, p = stove.position;
-    follow(p.x + Math.sin(a) * 4, p.y + 1.8, p.z + Math.cos(a) * 4, new THREE.Vector3(p.x, p.y + 0.6, p.z), dt);
+    const a = mode.t * 0.25 + bike.heading, p = stove.position, e = eye();
+    if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x, p.y + 0.3, p.z), dt);   // looking down at the pot
+    else follow(p.x + Math.sin(a) * 4, p.y + 1.8, p.z + Math.cos(a) * 4, new THREE.Vector3(p.x, p.y + 0.6, p.z), dt);
     panel.textContent = `Brewing… ${Math.max(0, BREW - mode.t).toFixed(0)} s`;
     if (mode.t < BREW) return;
     const view = mode.view, first = view?.summit != null && !(state.brewedAt ??= []).includes(view.summit);
@@ -1647,6 +1656,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const b = mode.base;
     me.position.set(b.x - 0.24 * F[0] - 0.35 * P[0], b.y, b.z - 0.24 * F[1] - 0.35 * P[1]);
     me.rotation.y = W - Math.PI / 2;
+    me.visible = !fp();                           // crouched behind the ball in first person, not stood beside it
     if (mode.meter) arm.rotation.z = -meterPower(mode.meter) * 0.75;
     else if (mode.swing > 0) { mode.swing -= dt; arm.rotation.z = 0.35 * Math.sin((1 - mode.swing / 0.3) * Math.PI / 2); }
     else arm.rotation.z *= 0.9;
@@ -1693,6 +1703,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const mid = golfAt(i, (h.min[0] + h.max[0]) / 2, (h.min[1] + h.max[1]) / 2), len = h.max[1] - h.min[1];
       const fx = Math.sin(MINIGOLF.yaw), fz = Math.cos(MINIGOLF.yaw);
       follow(mid.x - fx * len * 0.55, mid.y + len * 0.75, mid.z - fz * len * 0.55, mid, dt);
+    } else if (fp()) {
+      // First person: crouched behind the ball reading the line (standing over it, your own arm hid the line);
+      // you stay there and watch it roll.
+      const rolling = ball.state === 'roll' || ball.state === 'pipe';
+      follow(b.x - F[0] * 1.6, b.y + 0.7, b.z - F[1] * 1.6, rolling ? golfBall.position : golfAt(i, ball.u + Math.sin(mode.yaw) * 1.1, ball.v + Math.cos(mode.yaw) * 1.1), dt);
     } else if (ball.state === 'roll' || ball.state === 'pipe') orbit(golfBall.position, 0.2, golfBall.position);
     else orbit(at, 0.4, golfAt(i, ball.u + Math.sin(mode.yaw) * ahead, ball.v + Math.cos(mode.yaw) * ahead));
     const left = Math.hypot(h.cup[0] - ball.u, h.cup[1] - ball.v);
@@ -1764,6 +1779,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   const look = new THREE.Vector3();
   let snap = false;
+  // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
+  const fp = () => !!state.settings.firstPerson;
+  const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.6, Math.cos(me.rotation.y) * 0.12).add(me.position);
   function follow(x, y, z, at, dt) {
     camera.position.lerp(new THREE.Vector3(x, Math.max(y, ground(x, z) + 1), z), snap ? 1 : 1 - Math.exp(-4 * dt));
     look.lerp(at, snap ? 1 : 1 - Math.exp(-6 * dt));
@@ -1905,6 +1923,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (!mode) return false;
       help.textContent = mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '';
       help.style.display = help.textContent ? 'block' : 'none';
+      for (const m of meBody) m.visible = !fp();
       if (mode.kind === 'menu') menuFrame(dt, aim);
       else if (mode.kind === 'disc') discFrame(dt, aim);
       else if (mode.kind === 'golf') golfFrame(dt, aim);
