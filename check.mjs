@@ -153,6 +153,35 @@ const { ROCKS, LOGS } = world;
   console.log(`${ROCKS.length} rocks and boulders, ${LOGS.length} logs. Riding at a log at 25 km/h: ${ridden ? 'rides through' : 'stopped by it'}; with a bunny hop: ${hopped ? 'clears it' : 'stopped by it'}; walking the bike for 5 s ends ${walked.toFixed(1)} m past it`);
   expect(!ridden && hopped && walked > 3, 'logs do not behave: riding in should stop the bike; a hop or walking should get past');
 }
+// Small rocks: ridden up and over (cheaper with the front lifted just before), weaved past (only the tyres
+// need room by a low rock), and in gardens of three along the trails with open trail between.
+{
+  const { ROLLABLE, rockUnder, bikeBlocked } = world;
+  const small = ROCKS.filter(r => r[3] <= ROLLABLE).length;
+  // On flat dirt, one rock in the middle of the way, 10 m ahead, ridden at with the real rockUnder's shape.
+  const over = (h, speed, input = {}, pressAt = -1, start = 0) => {
+    const rock = [0, 10, 0.3, h], reach = rock[2] + 0.25;
+    const w = { ...flat('dirt'), rockUnder: (x, z) => { const d = Math.hypot(x, z - 10); return d < reach && h <= ROLLABLE ? [h, h * 1.2 * (1 - (d / reach) ** 2)] : [0, 0]; },
+      bikeBlocked: (x, z, up) => h > ROLLABLE && Math.hypot(x, z - 10) < 0.3 + 0.22 && up < h ? [0, -1, 0.1] : null };
+    const b = createBike(0, start, 0, w); b.vz = speed / 3.6;
+    for (let t = 0; t < 4 && b.z < 12; t += DT) stepBike(b, { pedal: 0, brake: 0, steer: 0, ...input, stand: pressAt >= 0 && b.z > pressAt && b.z < pressAt + 0.6 ? 1 : input.stand || 0 }, DT, w);
+    return [b.z > 10.6, kmh(b)];
+  };
+  const [, seated] = over(0.18, 15), [, timed] = over(0.18, 15, {}, 9.1), [, standing] = over(0.18, 15, { stand: 1 }), [crawl] = over(0.22, 5, {}, -1, 9.2), [crawlLight] = over(0.22, 5, {}, 9.3, 9.2), [, none] = over(0, 15), [big] = over(0.4, 15);
+  console.log(`  ${small} rocks low enough to roll over (up to ${Math.round(ROLLABLE * 100)} cm); an 18 cm rock at 15 km/h (coasting, no rock: ${none.toFixed(1)} km/h): seated leaves ${seated.toFixed(1)} km/h, standing ${standing.toFixed(1)}, front lifted on time ${timed.toFixed(1)}; a 22 cm rock at walking pace ${crawl ? 'rolls over' : 'stops the front wheel'}, ${crawlLight ? 'unless the front is lifted' : 'even lifted'}; a 40 cm one ${big ? 'is ridden over' : 'stops the bike'}`);
+  expect(small > 30 && seated < standing && standing < timed && timed < 15 && !crawl && crawlLight && !big, 'small rocks should roll over (cheaper unweighted), and big ones block');
+  // Roots: a cluster of four 8 cm roots across the way, 0.8 m apart, at 20 km/h.
+  const rootsRun = (input, n = 4) => { const w = { ...flat('dirt'), rockUnder: (x, z) => { for (let k = 0; k < n; k++) { const d = Math.abs(z - 10 - k * 0.8); if (d < 0.19) return [0.08, 0.08 * (1 - (d / 0.19) ** 2)]; } return [0, 0]; } };
+    const b = createBike(0, 0, 0, w); b.vz = 20 / 3.6; let hits = 0; for (let t = 0; t < 3 && b.z < 14; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, ...input }, DT, w); if (b.rockHit) { hits++; b.rockHit = 0; } } return [kmh(b), hits]; };
+  const [rootSeat, rootHits] = rootsRun({}), [rootStand] = rootsRun({ stand: 1 }), [rootNone] = rootsRun({}, 0), clusters = new Set(world.ROOTS.map(r => Math.round(r[0] / 6) + ',' + Math.round(r[1] / 6))).size;
+  console.log(`  ${world.ROOTS.length} roots in about ${clusters} clusters by the wooded trails; four 8 cm roots at 20 km/h: ${rootHits} knocks, ${rootSeat.toFixed(1)} km/h seated, ${rootStand.toFixed(1)} standing (${rootNone.toFixed(1)} with no roots)`);
+  expect(world.ROOTS.length > 40 && rootHits === 4 && rootSeat < rootStand && rootStand < rootNone && rootSeat > rootNone * 0.8, 'roots should knock the bike a little, less standing');
+  // Weaving: beside a low rock only the tyre needs room; beside a boulder, the whole bike.
+  const lowRock = ROCKS.find(r => r[3] > ROLLABLE && r[3] < 0.5), boulder = ROCKS.find(r => r[3] > 0.8);
+  expect(!bikeBlocked(lowRock[0] + lowRock[2] + 0.3, lowRock[1]) && blocked(lowRock[0] + lowRock[2] + 0.3, lowRock[1]) !== undefined
+    && bikeBlocked(boulder[0] + boulder[2] + 0.3, boulder[1]), 'the bike should pass close by a low rock but not a boulder');
+  console.log(`  weaving: the bike's middle can pass ${(0.22 * 100).toFixed(0)} cm from a low rock's edge (a boulder's ${(world.BIKE * 100).toFixed(0)} cm); rockUnder on top of a small rock lifts ${(rockUnder(...ROCKS.find(r => r[3] <= ROLLABLE)).slice(0, 2)[1] * 100).toFixed(0)} cm`);
+}
 // Things to do: caps on the trails, sprints along named trails, summits to reach.
 const { CAPS, SEGMENTS, SUMMITS, BASE } = world;
 for (const [x, z] of CAPS) expect(!blocked(x, z) && !['grass', 'water', 'road'].includes(surfaceAt(x, z)), `cap off the trail at ${x.toFixed(0)}, ${z.toFixed(0)}`);

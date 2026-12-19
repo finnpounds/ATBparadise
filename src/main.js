@@ -369,7 +369,20 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
     m.updateMatrix();
     logs.setMatrixAt(i, m.matrix);
   });
-  for (const mesh of [rocks, logs]) { mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
+  // Roots across the trail: each a tapered pair of sticks, high in the middle and dipping into the ground at the ends.
+  const roots = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 1, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5), flat(0x6b4a2e), world.ROOTS.length * 2);
+  world.ROOTS.forEach(([x1, z1, x2, z2, tall, thick], i) => {
+    const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, top = world.height(mx, mz) + tall - thick;
+    [[x1, z1], [x2, z2]].forEach(([ex, ez], j) => {
+      const end = world.height(ex, ez) - thick, run = Math.hypot(ex - mx, ez - mz);
+      m.position.set(mx, top, mz);
+      m.rotation.set(Math.atan2(top - end, run), Math.atan2(ex - mx, ez - mz), 0, 'YXZ');
+      m.scale.set(thick, thick, Math.hypot(run, top - end));
+      m.updateMatrix();
+      roots.setMatrixAt(i * 2 + j, m.matrix);
+    });
+  });
+  for (const mesh of [rocks, logs, roots]) { mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
   // A trail over bare slickrock wears no line into it, so it is marked with painted white dashes.
   const dashes = [];
   for (const p of world.PATHS) if (p.surface === 'rock') {
@@ -1128,6 +1141,11 @@ renderer.setAnimationLoop(now => {
     }
   }
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
+  if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
+    camKick = Math.max(camKick, bike.rockHit * 0.35);
+    rumble(pad?.pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * 5), 70);
+    bike.rockHit = 0;
+  }
   if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
   poseBike(bikeMesh, bike, input.pedal > 0.1 || bike.cranksTurning, dt);   // a fixed gear's cranks go round coasting too
   updateTiles(bike.x, bike.z);
