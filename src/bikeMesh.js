@@ -67,6 +67,41 @@ function forkEnd(m, at) {
   return shape(new THREE.Group(), geo, m, at).parent;
 }
 
+// A decal: text printed round a tube, centred at t (0-1 from a to b), on the side `out` points to. It reads left to
+// right for someone looking at that side, upright, in plain bold capitals (names as text, no logos).
+function decal(parent, text, a, b, r, t, out, color, cap = 0.6) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), font = '900 92px "Helvetica Neue", Arial, sans-serif';
+  x.font = font;
+  const w = Math.ceil(x.measureText(text).width) + 24;
+  c.width = w; c.height = 128;
+  x.font = font; x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (x.letterSpacing !== undefined) x.letterSpacing = '6px';
+  x.fillText(text, w / 2, 68);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const d = b.clone().sub(a).normalize(), n = out.clone().addScaledVector(d, -out.dot(d)).normalize();
+  let m = d.clone().cross(n);
+  if (m.y < 0) m.negate();
+  const right = m.clone().cross(n), flip = right.dot(d) < 0;
+  const arc = 2 * cap * r, len = arc * w / 128 * 0.95, mid = a.clone().lerp(b, t), R = r * 1.012, N = 8, M = 16;
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= M; i++) for (let j = 0; j <= N; j++) {
+    const u = i / M, phi = (j / N * 2 - 1) * cap;
+    const p = mid.clone().addScaledVector(d, (u - 0.5) * len).addScaledVector(n, Math.cos(phi) * R).addScaledVector(m, Math.sin(phi) * R);
+    pos.push(p.x, p.y, p.z); uv.push(flip ? 1 - u : u, j / N);
+  }
+  for (let i = 0; i < M; i++) for (let j = 0; j < N; j++) {
+    const k = i * (N + 1) + j;
+    idx.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+  parent.add(mesh);
+  return mesh;
+}
+
 // A flat rectangle of tubing, centred on c, w wide (x) and l long (z).
 function rect(parent, mat, r, c, w, l) {
   const p = [v(-w / 2, 0, -l / 2), v(w / 2, 0, -l / 2), v(w / 2, 0, l / 2), v(-w / 2, 0, l / 2)].map(q => q.add(c));
@@ -84,8 +119,14 @@ export function buildBike(build, { rider = true } = {}) {
   const parts = resolve(build), L = layout(parts);
   const { frame: f, tyres, bars, drivetrain: dt, brakes, saddle, cargo } = parts;
   const mats = {};
-  const mat = color => mats[color] ??= new THREE.MeshLambertMaterial({ color });   // smooth shading: round tubes look round
-  const paint = mat(parts.paint.color ?? f.color), metal = mat(SILVER);
+  // Smooth shading, so round tubes look round. Polished alloy and steel catch a bright highlight and the
+  // frame's paint a softer gloss (gloss() below); rubber, leather, cloth and the rider stay matte.
+  const shiny = c => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return Math.min(r, g, b) > 0x80 && Math.max(r, g, b) - Math.min(r, g, b) < 0x1c; };
+  const mat = color => mats[color] ??= shiny(color)
+    ? new THREE.MeshPhongMaterial({ color, specular: 0x8c8c8c, shininess: 70 })
+    : new THREE.MeshLambertMaterial({ color });
+  const glosses = {}, gloss = color => glosses[color] ??= new THREE.MeshPhongMaterial({ color, specular: 0x5a5a5a, shininess: 45 });
+  const paint = gloss(parts.paint.color ?? f.color), metal = mat(SILVER);
 
   const bike = new THREE.Group(), slots = {};
   const part = (slot, parent) => {
@@ -116,11 +157,11 @@ export function buildBike(build, { rider = true } = {}) {
   const fr = part('frame', bike), k = f.fat, look = frameLook(f), factory = parts.paint.color == null;
   const stayTop = f.triple ? along(cluster, headTop, 0.17) : cluster;   // GT's triple triangle: stays run on to the top tube
   const seatTop = cluster.clone().addScaledVector(seatDir, 0.03);
-  const scheme = factory ? look.scheme : 'solid', second = mat(look.second);
+  const scheme = factory ? look.scheme : 'solid', second = gloss(look.second);
   const base = new THREE.Color(parts.paint.color ?? f.color), to = new THREE.Color(look.second);
   const lo = bb.y - 0.05, hi = headTop.y + 0.02;
   // The paint at a point: a fade runs from the frame's colour low down into the second colour up top, in six bands.
-  const coat = p => scheme !== 'fade' ? paint : mat(base.clone().lerp(to, Math.round(Math.max(0, Math.min(1, (p.y - lo) / (hi - lo))) * 6) / 6 * 0.85).getHex());
+  const coat = p => scheme !== 'fade' ? paint : gloss(base.clone().lerp(to, Math.round(Math.max(0, Math.min(1, (p.y - lo) / (hi - lo))) * 6) / 6 * 0.85).getHex());
   const ptube = (r, a, b, rb = r) => {
     const n = scheme === 'fade' ? Math.max(1, Math.ceil(a.distanceTo(b) / 0.06)) : 1;
     for (let i = 0; i < n; i++) {
@@ -130,6 +171,14 @@ export function buildBike(build, { rider = true } = {}) {
   };
   const ttEnd = headTop.clone().addScaledVector(steerer, 0.02), dtEnd = headBot.clone().addScaledVector(steerer, -0.02);
   ptube(0.016 * k, bb, seatTop);
+  // Decals, on the factory paint only (a repaint goes over them): the maker down the down tube, the model along the top tube.
+  if (factory && typeof document !== 'undefined') {
+    const lum = base.r * 0.3 + base.g * 0.59 + base.b * 0.11, ink = lum > 0.55 ? 0x1c1c1e : 0xf4f4f0;
+    for (const s of [-1, 1]) {
+      decal(fr, f.brand.toUpperCase(), bb, dtEnd, 0.018 * k, 0.56, v(s, 0, 0), ink, 1.15);
+      if (!look.step) decal(fr, f.name.toUpperCase(), cluster, ttEnd, 0.015 * k, f.triple ? 0.6 : 0.52, v(s, 0, 0), ink, 0.85);
+    }
+  }
   // A step-through (look.step): the top tube bows up from the head tube and meets the seat tube low down.
   const stepAt = look.step ? along(bb, cluster, look.step) : null;
   const ttCurve = stepAt && new THREE.QuadraticBezierCurve3(ttEnd, ttEnd.clone().lerp(stepAt, 0.5).add(v(0, 0.035, 0)), stepAt);
@@ -204,7 +253,7 @@ export function buildBike(build, { rider = true } = {}) {
   // Fork: a flat crown on lugged and fillet frames, a unicrown on welded ones; blades that run straight down
   // the steering axis and bend forward to the dropouts (the rake).
   const fork = part('frame', steer), crown = headBot.clone().addScaledVector(steerer, 0.025);
-  const forkPaint = factory && f.forkColor ? mat(f.forkColor) : coat(bb);   // some frames came with a contrasting fork
+  const forkPaint = factory && f.forkColor ? gloss(f.forkColor) : coat(bb);   // some frames came with a contrasting fork
   const uni = look.joins === 'tig' || look.joins === 'smooth';
   if (!uni) {
     const cb = shape(fork, new THREE.BoxGeometry(0.13, 0.024, 0.034), forkPaint, rel(crown));
