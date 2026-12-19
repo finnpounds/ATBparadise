@@ -581,6 +581,17 @@ export const PARTS = {
     { id: 'nitto-m18', brand: 'Nitto', name: 'M18 front rack', type: 'porteur', carry: 2 },
     { id: 'pass-and-stow', brand: 'Pass & Stow', name: 'Porteur rack', type: 'porteur', carry: 4 },
     { id: 'blackburn-mountain', brand: 'Blackburn', name: 'Mountain rear rack', type: 'rear', carry: 4 },
+    // Bikepacking bags (Finn, 2026-12-19: overnighters): strapped to the saddle rails and seatpost, inside the main
+    // triangle and under the bars, no rack needed. 'bikepacking' is all three. A Carradice hangs off a saddle's loops.
+    // Years are when each bag came out, from memory: unchecked.
+    { id: 'revelate-viscacha', brand: 'Revelate Designs', name: 'Viscacha seat bag', type: 'seatpack', carry: 3, year: 2010, color: 0x2b2d2f },
+    { id: 'revelate-sweetroll', brand: 'Revelate Designs', name: 'Sweetroll handlebar bag', type: 'barroll', carry: 2, year: 2011, color: 0x3a3d40 },
+    { id: 'revelate-tangle', brand: 'Revelate Designs', name: 'Tangle frame bag', type: 'framebag', carry: 2, year: 2009, color: 0x2b2d2f },
+    { id: 'ortlieb-seat-pack', brand: 'Ortlieb', name: 'Seat-Pack', type: 'seatpack', carry: 3, year: 2016, color: 0xd8d2c0 },
+    { id: 'apidura-expedition', brand: 'Apidura', name: 'Expedition saddle, frame and handlebar packs', type: 'bikepacking', carry: 5, year: 2014, color: 0x34383b },
+    { id: 'revelate-full-kit', brand: 'Revelate Designs', name: 'Viscacha, Tangle and Sweetroll', type: 'bikepacking', carry: 5, year: 2011, color: 0x4a5a3a },
+    { id: 'ortlieb-bikepacking', brand: 'Ortlieb', name: 'Seat-Pack, Frame-Pack and Handlebar-Pack', type: 'bikepacking', carry: 6, year: 2017, color: 0xb5402f },
+    { id: 'carradice-camper', brand: 'Carradice', name: 'Camper Longflap saddlebag', type: 'saddlebag', carry: 3, color: 0x2f3b2a },
   ],
 
   // Lights, for riding after dark (the day and night setting). lumens is roughly what the maker claims (the old
@@ -1128,7 +1139,8 @@ export function detail(slot, p, build) {
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],
     pedals: () => [p.year],
-    cargo: () => [{ none: null, porteur: 'front rack', basket: 'front basket', rear: 'rear rack' }[p.type]],
+    cargo: () => [p.year, { none: null, porteur: 'front rack', basket: 'front basket', rear: 'rear rack', seatpack: 'seat bag', barroll: 'handlebar roll', framebag: 'frame bag',
+      bikepacking: 'seat, frame and bar bags', saddlebag: 'saddlebag' }[p.type], p.id === 'none' ? null : `carries ${p.carry}`],
     light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', helmet: 'on the helmet', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
     paint: () => [],
   }[slot === 'shiftHousing' ? 'brakeHousing' : slot];

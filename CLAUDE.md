@@ -52,6 +52,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
+| `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
@@ -318,6 +319,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc cancels the shot while the meter runs (no stroke, a tag over the bar says so; Finn asked 2026-12-18), and otherwise gives up the round on a second press, △/2 looks over the hole,
   □/R the shot guide (the first two bounces at the meter's power). The camera pans round the ball (Finn, 2026-12-18): right stick
   (R1 held: zoom), J L I K and U O, or a mouse drag and the wheel; R3 or C puts it back behind; it is kept until the next hole. A hole in one pays 3 caps, under par 1; `state.golfHoles`, `state.golfBest`.
+- Bikepacking overnighters (Finn, 2026-12-19: "bike packing overnighters ... packing a tent and making fires at night"): a shelter
+  (Big Agnes Copper Spur UL1 tent, 2 room; MLD Grace tarp or OR Helium bivy, 1) and a sleeping bag and pad (1) are sold under Camping at the
+  co-op, the bike shop and the workshops with coffee (`state.camp`). The kit rides in the bags and takes their room like a parcel, or is left at
+  any workshop to free it (`left`). Bikepacking bags are cargo parts (seat pack, bar roll, frame bag, or all three as `bikepacking`; a
+  Carradice `saddlebag`), drawn by bikeMesh. Stopped on flat grass out of town (`campable`), Enter offers Make camp: the shelter goes up
+  beside the bike, a fire if there is wood under the trees near (`firewood`), and you sit by it. ✕/1 sleeps from 19:00 to 04:00 (any
+  time with day and night off) and the night plays as a time-lapse to 06:30; hold △/2 to let the evening go by; □/3 a beer or coffee;
+  ◯/Esc packs up. A night: rested (6% more power for up to 15 min of riding, less in rain under a tarp or bivy), buzz and calm gone, coffee
+  if you carry beans; it rains in the night a quarter of the time. Four campsites per map (`CAMPSITES`: far out, flat, off a trail, by water
+  or up high; a ring, benches and a woodpile) pay 5 caps the first night, the first night out 3 more. The Book tab counts nights.
 - Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
   a checkbox on the settings screen, off by default (`state.settings.ragdoll`). On, the rider is thrown off when the bike goes into a
   trunk, rock or wall at over 5 m/s square to it (about 18 km/h head-on; `b.hit` from physics.js), lands at over 9 m/s into the ground,
