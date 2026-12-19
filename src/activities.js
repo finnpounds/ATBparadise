@@ -2174,7 +2174,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     fishing.start(spot);
   }
   // The start card's fishing option, when stopped within reach of water with a rod.
-  const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z) : null;
+  const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z, bike.heading) : null;
   return {
     busy: () => !!mode,
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)

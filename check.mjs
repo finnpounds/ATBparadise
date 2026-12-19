@@ -1837,6 +1837,30 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   // The two rods left by the water.
   const rods = world.STASHES.filter(t => t.gear === 'rod');
   expect(rods.length === 2 && rods.every(t => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(t.x + 6 * Math.cos(a * 0.785), t.z + 6 * Math.sin(a * 0.785)) === 'water')), 'fishing: the rods left by the water are missing or not by water');
+  // Ice fishing (2026-12-19, with seasons): frozen water can be fished through a hole wherever it is deep enough. Under
+  // the ice perch, pickerel, crappie and trout feed, the bass hardly; a jig fished with lifts beats one left hanging.
+  world.setFrozen(true);
+  const iceSpots = Fi.BODIES.filter(b => b.area > 300).map(b => {
+    const p = b.pieces[0].p;
+    let cx = 0, cz = 0; for (let k = 0; k < p.length; k += 2) { cx += p[k]; cz += p[k + 1]; } cx /= p.length / 2; cz /= p.length / 2;
+    for (let k = 0; k < p.length; k += 2) for (const t of [0.5, 0.3, 0.7, 0.15]) { const s = Fi.iceAt(p[k] + (cx - p[k]) * t, p[k + 1] + (cz - p[k + 1]) * t); if (s && s.depth >= 0.7) return s; }
+    return null;
+  });
+  const onIce = iceSpots.filter(Boolean).length, openBank = Fi.bankNear(...(() => { const b = Fi.BODIES[0].pieces[0].p; return [b[0] + 3, b[1] + 3]; })());
+  world.setFrozen(false);
+  const iceKinds = kinds.filter(k => k !== 'brook' && k !== 'marsh');
+  const iceRows = iceKinds.map(k => {
+    const list = Fi.biters({ kind: k, lure: 'jig', depth: Fi.depthAt(k, 15), how: Fi.presentation('jig', 0, { twitched: 1, ice: true }), ice: true });
+    const hung = Fi.biters({ kind: k, lure: 'jig', depth: Fi.depthAt(k, 15), how: Fi.presentation('jig', 0, { twitched: 9, ice: true }), ice: true });
+    const tip = Fi.biters({ kind: k, lure: 'shiners', depth: Fi.depthAt(k, 15), how: Fi.presentation('shiners', 0, { settled: 5, ice: true }), ice: true });
+    const sum = l => l.reduce((s, [, r]) => s + r, 0), top = [...list].sort((a, b) => b[1] - a[1])[0];
+    return [k, sum(list), sum(hung), sum(tip), top?.[0], list];
+  });
+  console.log(`  ice: a hole can be drilled in ${onIce} of ${iceSpots.length} frozen bodies; ${iceRows.map(([k, j, h, t, top]) => `${k} jigged a bite in ${(1 / j).toFixed(0)} s (hung still ${(1 / h).toFixed(0)} s), tip-up ${(1 / t).toFixed(0)} s, mostly ${top}`).join('; ')}`);
+  const bassShare = iceRows.map(([, j, , , , list]) => (list.find(([id]) => id === 'largemouth')?.[1] ?? 0) / j);
+  expect(onIce >= iceSpots.length * 0.6 && iceRows.every(([, j, h, t]) => 1 / j > 8 && 1 / j < 90 && j > 2 * h && 1 / t < 150) && bassShare.every(b => b < 0.15)
+    && Fi.biters({ kind: 'pond', lure: 'hulapopper', depth: 2, ice: true }).length === 0,
+    'ice fishing: no hole to be had on frozen water, bites too fast or slow through the ice, a jig left hanging does as well as one jigged, bass bite well, or a popper works under the ice');
 }
 
 // Breakdowns and other riders (Finn, 2026-12-19: breakdowns "possible, but also kind of a sparse occurrence", other riders
