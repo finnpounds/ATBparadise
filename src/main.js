@@ -870,6 +870,14 @@ function unstick() {
   stuckFor = 0;
   toast(`Back on ${world.trailAt(r.x, r.z, 30) || 'the nearest path'}.`);
 }
+// A steering key held eases the steer in over a quarter of a second, so a tap is a small correction and
+// a hold builds to full lock, like a stick pushed over; let go and it comes back twice as fast.
+let keySteered = 0;
+const keySteer = (want, dt) => {
+  const rate = Math.abs(want) > Math.abs(keySteered) && Math.sign(want) !== -Math.sign(keySteered) ? 4 : 8;
+  keySteered += Math.max(-rate * dt, Math.min(rate * dt, want - keySteered));
+  return keySteered;
+};
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 addEventListener('keydown', e => {
   sound.start();
@@ -1073,7 +1081,7 @@ renderer.setAnimationLoop(now => {
   const input = {
     pedal: held('KeyW', 'ArrowUp'),
     brake: held('KeyS', 'ArrowDown'),
-    steer: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
+    steer: keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt),
     front: held('KeyC'), rear: held('KeyX'),          // each brake on its own; X pulled hard is the skid
     stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
   };

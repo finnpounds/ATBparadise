@@ -128,6 +128,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   grip budget. Landings keep the speed along the ground and lose the part into it (downslope landings are fast, flat ones hurt, cased
   ones lose speed). Pumping: each press of stand is one push of the legs, which gains speed in dips and costs it over crests.
   Chatter: bumps cost a seated rider speed and shake the camera; standing and fat, soft tyres soak most of it up. Short chainstays lift the front easier (`lift`).
+  Progressive steering (Finn, 2026-12-19: "the front wheel really starts the turn"): half the turn asked for comes from the bars at once,
+  before the lean catches up; small lean changes come in gently (a 30% weave reaches its lean in 0.3 s), big ones fast; in a gentle
+  weave the rider's upper body stays quieter than the bike. A held steering key eases in over 0.25 s. In the air the nose follows the
+  arc only at jump speeds; a hop comes down level, and falling, the bike points at the ground it will land on (`hopTip`, `hopped`).
 - Power (2026-12-18, "more enjoyable and true to life"): the rider is a strong amateur, 6.2 W/kg all day plus a 4 W/kg surge
   from a 100 J/kg reserve (about 25 s flat out, refilling while riding easy; "legs burning" on the HUD when low), with real air drag.
   On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
