@@ -18,7 +18,7 @@ export const SURFACES = {
   road:   { roll: 0.15, grip: 0.9,  color: 0x55555c },
   gravel: { roll: 0.5,  grip: 0.6,  color: 0xc2ad82 },
   dirt:   { roll: 0.4,  grip: 0.7,  color: 0xb08d5e },
-  mud:    { roll: 2.2,  grip: 0.35, color: 0x5c4230 },
+  mud:    { roll: 2.05,  grip: 0.35, color: 0x5c4230 },
   water:  { roll: 3.3,  grip: 0.4,  color: 0x6d8c7c },
   rock:   { roll: 0.3,  grip: 0.95, color: 0xbf8a68 },   // bare slickrock: fast and very grippy
 };

@@ -693,6 +693,7 @@ const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibratio
 
 const promptEl = document.getElementById('prompt');
 const legsEl = document.getElementById('legs'), legsFill = legsEl.querySelector('i'), legsGone = legsEl.querySelector('s');
+const powerEl = document.getElementById('power'), powerFill = powerEl.querySelector('i'), shiftEl = document.getElementById('shift');
 const helpEl = document.getElementById('help'), hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
 let toastUntil = 0;
 // The card that says what was just picked up: its full name, big, with what it is underneath.
@@ -953,7 +954,7 @@ renderer.setAnimationLoop(now => {
   }
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
-  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = offBike ? 'hidden' : '';
+  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
@@ -1241,6 +1242,16 @@ renderer.setAnimationLoop(now => {
   legsGone.style.width = `${(gone * 100).toFixed(1)}%`;
   legsEl.classList.toggle('low', bike.pedalling && bike.reserve < 25);
   legsEl.classList.toggle('full', legs > 0.995 - gone && !bike.stand);
+  // Power: how much of the legs' power this gear lets them put down at this speed, against the best gear on the bike.
+  // Green is a good gear. Amber and ▼ is too hard a gear (the push is capped): shift down. Blue and ▲ is spinning
+  // past 110 rpm, where the legs start to lose power (spun in physics.js; none left by 141): shift up. Dim while coasting, out when walking.
+  const topGear = Math.max(...T.rings) / Math.min(...T.cogs);   // the hardest gear: no ▲ in it
+  const gp = bike.walking ? 0 : bike.gearPower ?? 0, shiftUp = bike.rpm > 110 && bike.ratio < topGear - 1e-6, shiftDown = !shiftUp && gp < 0.8 && (speed > 0.5 || bike.pedalling);
+  powerFill.style.width = `${(gp * 100).toFixed(1)}%`;
+  powerFill.style.background = shiftUp ? '#38bdf8' : shiftDown ? '#f59e0b' : '#4ade80';
+  powerEl.classList.toggle('coast', !bike.pedalling);
+  shiftEl.textContent = bike.walking || speed < 0.5 && !bike.pedalling ? '' : shiftUp ? '▲' : shiftDown ? '▼' : '';
+  shiftEl.style.color = shiftUp ? '#38bdf8' : '#f59e0b';
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${state.weather.wet > 0.5 ? ', wet' : state.weather.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, activities.ride(dt), trail, state.settings.daynight && timeOfDay(),

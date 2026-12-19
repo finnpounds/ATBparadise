@@ -18,6 +18,12 @@
   #legs.full { opacity: .45; }
   #legs.low { animation: legs-low .5s ease-in-out infinite alternate; }
   @keyframes legs-low { to { box-shadow: 0 0 8px #ef4444; } }
+  #power { position: fixed; left: 16px; bottom: 83px; width: 150px; height: 7px; border-radius: 4px; background: rgba(0, 0, 0, .35); overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: opacity .3s; }
+  #power i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; transition: width .12s, background .2s; }
+  #power::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 13px, rgba(0, 0, 0, .55) 13px 15px); }
+  #power.coast { opacity: .4; }
+  #shift { position: fixed; left: 172px; bottom: 79px; font: 700 13px/1 ui-monospace, Menlo, monospace; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
   #credit { left: auto; right: 16px; bottom: 198px; font-size: 10px; font-weight: 400; opacity: .8; }
   #toast { position: fixed; left: 50%; top: 90px; transform: translateX(-50%); max-width: min(560px, 80vw); padding: 10px 16px; border-radius: 10px;
     background: rgba(30, 30, 32, .88); color: #fff; font: 600 15px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center;
@@ -155,6 +161,7 @@
 </head>
 <body>
 <div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc settings<br>C front brake · X rear brake (skid) · Shift stand, pump · Z lean back (wheelie, manual) · Space hop · F walk, dab<br>Q E rear gears · 1 2 front gears · G auto gears · R stuck? back to a path</div>
+<div id="power" title="Power: how much of your legs' power this gear lets you put down"><i></i></div><div id="shift"></div>
 <div id="legs" title="Legs: the sprint reserve"><i></i><s></s></div>
 <div id="hud" class="hud"></div>
 <div id="info" class="hud"></div>
