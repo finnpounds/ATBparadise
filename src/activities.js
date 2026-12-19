@@ -2345,7 +2345,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     fishing.start(spot);
   }
   // The start card's fishing option, when stopped within reach of water with a rod.
-  const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z) : null;
+  const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z, bike.heading) : null;
   return {
     busy: () => !!mode,
     // Off the bike on foot (H, or the action button stopped with nothing else here).
