@@ -35,8 +35,18 @@ function shape(parent, geometry, mat, at) {
   return m;
 }
 // A tube along a curve.
-function curved(parent, mat, radius, curve, segments = 24) {
-  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, 10), mat);
+function curved(parent, mat, radius, curve, segments = 24, r1 = radius) {     // r1: the radius at the curve's end
+  const geo = new THREE.TubeGeometry(curve, segments, radius, 10);
+  if (r1 !== radius) {             // taper: pull each ring of vertices toward the centre line
+    const p = geo.attributes.position, c = new THREE.Vector3(), q = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      const ring = Math.floor(i / 11), t = ring / segments;
+      curve.getPointAt(t, c); q.fromBufferAttribute(p, i).sub(c).multiplyScalar((radius + (r1 - radius) * t) / radius).add(c);
+      p.setXYZ(i, q.x, q.y, q.z);
+    }
+    geo.computeVertexNormals();
+  }
+  const m = new THREE.Mesh(geo, mat);
   m.castShadow = true;
   parent.add(m);
   return m;
@@ -44,6 +54,18 @@ function curved(parent, mat, radius, curve, segments = 24) {
 const ball = (parent, mat, r, at) => shape(parent, new THREE.SphereGeometry(r, 14, 10), mat, at);
 // A unit vector square to d.
 const perpTo = d => (Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).cross(d).normalize();
+
+// A fork end: a flat forged tab round the axle, tapering up into the blade, with the slot open downward.
+function forkEnd(m, at) {
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.0075, 0.03); sh.lineTo(0.0075, 0.03); sh.quadraticCurveTo(0.012, 0.012, 0.0105, -0.002);
+  sh.quadraticCurveTo(0.0095, -0.0095, 0.0045, -0.0105); sh.lineTo(0.0024, -0.0105); sh.lineTo(0.0024, 0);
+  sh.absarc(0, 0, 0.0024, 0, Math.PI, false); sh.lineTo(-0.0024, -0.0105); sh.lineTo(-0.0045, -0.0105);
+  sh.quadraticCurveTo(-0.0095, -0.0095, -0.0105, -0.002); sh.quadraticCurveTo(-0.012, 0.012, -0.0075, 0.03);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.0035, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 1, curveSegments: 6 });
+  geo.translate(0, 0, -0.00175); geo.rotateY(-Math.PI / 2);      // shape x runs along the bike (z), the plate stands in the wheel's plane
+  return shape(new THREE.Group(), geo, m, at).parent;
+}
 
 // A flat rectangle of tubing, centred on c, w wide (x) and l long (z).
 function rect(parent, mat, r, c, w, l) {
@@ -198,19 +220,19 @@ export function buildBike(build, { rider = true } = {}) {
     else ball(fork, forkPaint, 0.014, top);
     if (look.sweptFork) {          // straight down the steering axis for half its length, then one long sweep forward
       const c = new THREE.CubicBezierCurve3(top, top.clone().addScaledVector(down, along1 * 0.45), top.clone().addScaledVector(down, along1 * 0.85), tip);
-      curved(fork, forkPaint, 0.0115, c, 20);
+      curved(fork, forkPaint, 0.0122, c, 20, 0.0095);
       blades[s] = c;
       for (let i = 0; i < look.bosses.fork; i++) {   // three-pack bosses on the outside of each blade
         const at = c.getPointAt(0.34 + i * 0.1);
         tube(fork, metal, 0.0026, at.clone().add(v(s * 0.011, 0, 0)), at.clone().add(v(s * 0.016, 0, 0)), 6);
       }
       if (edge) joint(fork, forkPaint, 'fillet', tip, [c.getTangentAt(1).negate()], 0.0105, edge);
-    } else {
-      tube(fork, forkPaint, 0.013, top, bend, 10);
-      tube(fork, forkPaint, 0.0115, bend, mid, 10);
-      tube(fork, forkPaint, 0.0105, mid, tip, 10);
+    } else {                       // one smooth blade, tapering from the crown to the fork end
+      const c = new THREE.CatmullRomCurve3([top, top.clone().lerp(bend, 0.5), bend, mid, tip], false, 'centripetal');
+      curved(fork, forkPaint, 0.013, c, 24, 0.0095);
+      blades[s] = c;
     }
-    shape(fork, new THREE.BoxGeometry(0.005, 0.03, 0.022), forkPaint, tip.clone().add(v(0, 0.008, 0)));   // fork end
+    fork.add(forkEnd(forkPaint, tip));
   }
   if (uni) tube(fork, forkPaint, 0.016, rel(crown).add(v(0, 0.012, 0)), rel(crown).add(v(0, -0.012, 0)));
   if (look.badge != null) {          // a head badge on the front of the head tube
@@ -241,18 +263,24 @@ export function buildBike(build, { rider = true } = {}) {
     if (knobs) g.add(knobs);
     const valve = shape(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), metal, v(0, L.rim - 0.025, 0));   // valve stem
     valve.rotation.x = Math.PI;
-    // The rim: a box-section hoop as wide as the rim really is, in its own colour.
-    const rim = shape(part('rims', spin), new THREE.TorusGeometry(L.rim - 0.009, 0.011, 8, 56), mat(parts.rims.color ?? SILVER), v(0, 0, 0));
-    rim.rotation.y = Math.PI / 2;
-    rim.scale.z = (parts.rims.inner + 5) / 22;
+    // The rim: a box-section hoop as wide as the rim really is, in its own colour, turned from its cross-section:
+    // flat braking walls, hooked bead seats round a dropped well for the tyre, and a box below to the spoke bed.
+    const R = L.rim, hw = (parts.rims.inner + 5) / 2000;
+    const section = [[-hw, R + 0.002], [-hw, R - 0.008], [-hw * 0.72, R - 0.0175], [0, R - 0.0205], [hw * 0.72, R - 0.0175], [hw, R - 0.008],
+      [hw, R + 0.002], [hw * 0.8, R + 0.002], [hw * 0.8, R - 0.0015], [0, R - 0.005], [-hw * 0.8, R - 0.0015], [-hw * 0.8, R + 0.002], [-hw, R + 0.002]];
+    const rg = new THREE.LatheGeometry(section.map(([x, r]) => new THREE.Vector2(r, x)), 72);
+    rg.rotateZ(-Math.PI / 2);                // the lathe's axis (y) becomes the axle (x)
+    shape(part('rims', spin), rg, mat(parts.rims.color ?? SILVER), v(0, 0, 0));
     // Spokes, as many as the rim and hub are drilled for, alternately to each hub flange. Crossed
     // lacing leaves the hub at an angle (k crossings: k × 720° / n round from the spoke's rim hole),
     // leading and trailing in turn; radial spokes run straight out.
-    const n = parts.holes, cross = LACING[parts.lacing[at === rear ? 'rear' : 'front']].cross, spokes = part('spokes', spin), sm = mat(parts.spokes.color ?? SILVER);
+    const n = parts.holes, cross = LACING[parts.lacing[at === rear ? 'rear' : 'front']].cross, spokes = part('spokes', spin), sm = mat(parts.spokes.color ?? SILVER), nipple = mat(0xc9ccd2);
     for (let i = 0; i < n; i++) {
       const a = i * 2 * Math.PI / n, r = L.rim - 0.012, x = i % 2 ? 0.026 : -0.026;
       const h = a + (Math.floor(i / 2) % 2 ? 1 : -1) * cross * 4 * Math.PI / n;
-      tube(spokes, sm, 0.0012, v(x, Math.cos(h) * 0.022, Math.sin(h) * 0.022), v(x * 0.15, Math.cos(a) * r, Math.sin(a) * r), 4);
+      const hubEnd = v(x, Math.cos(h) * 0.022, Math.sin(h) * 0.022), rimEnd = v(x * 0.15, Math.cos(a) * r, Math.sin(a) * r);
+      tube(spokes, sm, 0.0012, hubEnd, rimEnd, 4);
+      tube(spokes, nipple, 0.0021, rimEnd.clone().lerp(hubEnd, 0.03), rimEnd.clone().lerp(hubEnd, -0.012), 6);   // the nipple, out of the rim
     }
     fit('hubs', spin, hubMesh(parts.hubs, mat, { rear: at === rear, holes: n }));
     if (disc) fit('rotors', spin, rotorMesh(disc, mat), v(ROTOR_X, 0, 0));
