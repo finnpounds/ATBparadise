@@ -3,6 +3,7 @@
 // check can run it without a browser.
 import { PARTS, slotsIn, colourway } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
+import { CLOTHES } from './apparel.js';
 
 export const RESTOCK = 4000;        // metres ridden between restocks of every shelf, bin and notice board
 export const KIT_PRICE = 8, LUBE_PRICE = 4;   // caps
@@ -144,6 +145,25 @@ export function groupsets(shop, state) {
     const g = from(boxes, roll), key = `${restock(state)}-${shop}-drivetrain-${g.id}`;
     if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
     out.push({ key, slot: 'drivetrain', id: g.id, condition: 1, price: Math.round(0.8 * Object.entries(g.parts).reduce((n, [slot]) => n + charge(shop, slot, 1), 0)) });
+  }
+  return out;
+}
+
+// Clothes (apparel.js): a thrift rack at the co-op, used and cheap (pieces from before 2000, or undated), and a rack
+// of new things at the bike shop (the dearer pieces: helmets, gloves, clipless shoes, technical tops). Four of
+// what you don't own, new each restock. [{ key, id, price }]
+export const RACKS = {
+  coop: { fits: c => !(c.year >= 2000), price: c => Math.max(1, Math.round(c.price * 0.6)), blurb: 'Thrift rack' },
+  shop: { fits: c => c.price >= 6, price: c => Math.round(c.price * 1.3), blurb: 'Clothes' },
+};
+export function rack(shop, state) {
+  const R = RACKS[WORKSHOPS[shop].kind];
+  if (!R) return [];
+  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(R.fits);
+  for (let tries = 0; out.length < 4 && tries < 60; tries++) {
+    const c = from(stock, roll), key = `${restock(state)}-${shop}-cloth-${c.id}`;
+    if (state.closet?.includes(c.id) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
+    out.push({ key, id: c.id, price: R.price(c) });
   }
   return out;
 }

@@ -40,6 +40,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/catalogue.js` | Real frames and parts, by slot, and the compatibility rules (`why`, `gearing`). Its header says which facts were checked against a source and which fields say how a part looks. |
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
+| `src/apparel.js` | What the rider wears (85 real pieces in ten places: head, eyes, top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
+| `src/riderMesh.js` | Draws the rider and the clothes: limbs are bones of pieces (sleeve, bare arm, glove cuff), so short sleeves and shorts show skin; hats, glasses and shoes are shared with found clothes. `tint()` muddies and wets them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
 | `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?colours` (every colourway), `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
 | `src/itemMesh.js` | Found parts as they lie at a stash, the shopkeeper, the repair stand. |
@@ -582,6 +584,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Rasputitsa). Grails keep original decals and their first owner gets a race story. Papers show on frame tiles' card, the found card
   and the Book tab; they are story only and change no numbers. The garage tab has a photo wall (`state.wall`, last 24): a build
   book entry and a bike sold go up by themselves, Hang it adds the bike on the stand, thumbs.js draws each photo as its whole bike.
+- Clothes and the rider (Finn, 2026-12-19: "primarily ... t-shirts and jean shorts ... cut off jorts and some Patagonia baggies";
+  "change the rider too. Hair, beard, skin tone ... height correlating with frame size could be very cool"): a Kit tab on the parts screen
+  dresses the rider (`state.kit`, `state.closet`, `state.look`, all in the shared rider save). Clothes are looks only. The rider keeps a
+  pair of flat shoes and a pair of clipless ones and wears the clipless pair on SPD, ATAC or H.O. pedals (`wearing`). Height scales
+  the drawn rider (`riderScale`, `layout(parts, k)`); the ride numbers always use 178 cm. The Fit tab says what seatpost your legs
+  want and whether the frame is big or small for you, with a button to set the post. Clothes come from the co-op's thrift rack (used,
+  before 2000), the bike shop's rack (the dearer pieces), and 8 per map in the woods (appended stashes, seed 5900, after the BB guns).
+  Mud and water dirty them (`state.dirt`), rain rinses them down to 30% and darkens them while it falls; a wash at any workshop is 1 cap.
 - Photo mode, replay and a camera (Finn, 2026-12-19: "photo mode and replay is great. You should be able to have a camera also and like set
   your bike up and take pictures ... of animals", and "put up the pictures that you take with the camera in the garage"). P or L3 while riding
   stops the world (mid-air too) for a free camera on a 25 m lead from the bike: fly, look, zoom, a film look (Portra, disposable with an orange
