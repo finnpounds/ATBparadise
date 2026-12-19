@@ -392,7 +392,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // Wheel size, for a 26" frame: 26" or 650b (a conversion; see wheelOf in catalogue.js). A wheel build, like a rim.
     const sizeRows = () => {
       const f = partOf('frame', build.frame), now = build.wheel === '650b' ? '650b' : '26';
-      if (f.wheel !== '26') return '';
+      if (f.wheel !== '26' || f.fatTyres) return '';   // a fat bike's frame is built round its own fat wheels
       return head('Wheel size') + `<li class="lace" data-wheel="${now === '26' ? '650b' : '26'}"><b>Wheels</b> ${['26', '650b'].map(w =>
         `<button data-wheel="${w}" class="${now === w ? 'on' : ''}">${w === '26' ? '26"' : '650b'}</button>`).join(' ')}</li>`
         + none(`A 26" frame takes 650b wheels with tyres up to ${Math.floor(CLEAR_26 - LIFT_650)} mm (a 650b × 42 stands as tall as a 26 × 2.1). Cantilever pads slide up to reach the rims; V-brakes need a framebuilder to move the posts up; disc brakes don't mind.`);
