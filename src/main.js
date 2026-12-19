@@ -19,6 +19,7 @@ import { state, save, conditions, take } from './game.js';
 import { wear, knock, wearOff, trickPay } from './economy.js';
 import { MAP_ID } from './maps.js';
 import { createActivities } from './activities.js';
+import { RESTED_POWER } from './camp.js';
 import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
 import { createAnimals } from './animals.js';
@@ -635,6 +636,7 @@ function setWaypoint(p) {
 function tuneNow() {
   const tune = tuneFor(state.build, conditions());
   if (state.boost > 0) tune.eff *= 1.12;
+  if (state.rested > 0) tune.eff *= RESTED_POWER;   // a night out under the stars
   return tune;
 }
 world.WORKSHOPS.forEach((w, i) => { if (!w.hidden && !state.known.includes(i)) state.known.push(i); });   // shops that are on the map from the start
@@ -1246,10 +1248,11 @@ renderer.setAnimationLoop(now => {
   // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
   // coffee runs down.
   wear(state, Math.hypot(bike.vx, bike.vz) * dt, { braking: Math.max(input.brake, input.front, input.rear), skidding: bike.skid, surface: bike.surface });
-  const hadBoost = state.boost > 0;
+  const hadBoost = state.boost > 0, wasRested = state.rested > 0;
   state.boost = Math.max(0, state.boost - dt);
+  state.rested = Math.max(0, (state.rested || 0) - dt);
   wearOff(state, dt);                                 // the beer's buzz and the cigarette's calm wear off; the lungs come back
-  if ((sinceTune += dt) > 3 || hadBoost !== state.boost > 0) { sinceTune = 0; bike.tune = tuneNow(); }
+  if ((sinceTune += dt) > 3 || hadBoost !== state.boost > 0 || wasRested !== state.rested > 0) { sinceTune = 0; bike.tune = tuneNow(); }
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
 
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
@@ -1553,7 +1556,7 @@ renderer.setAnimationLoop(now => {
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,
     alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, activities.ride(dt), trail, state.settings.daynight && timeOfDay(),
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
-    state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
+    state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
   minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route()].filter(Boolean), bike.wind);   // the race being ridden, lit up
   renderer.render(scene, camera);
