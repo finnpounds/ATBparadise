@@ -244,6 +244,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   80-200 m patches, the sun down to 40% inside) drift downwind by day (`state.wind`); the sky fill is a little blue so shade is cool.
   Heaps light pink and gold from below at sunset and have silver edges against the sun. No light shafts (Finn, 2026-12-17).
   In software GL it costs about 13% of the frame rate; draw calls are unchanged.
+  Ponds (Finn, 2026-12-19: "continue along that track, just making it nice to look at") mirror the dome (deep blue-green
+  looking down, the sky toward the far shore), ripple downwind (stronger in wind and rain) and glitter under the sun or moon
+  (`water` from sky.js). Materials with the `LEAFY` define (tree crowns, bushes, plants) let the light through: backlit
+  crowns glow gold-green at the edges and on their shaded side.
 - Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
   last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
   description): blueberry and huckleberry mats and mountain laurel thickets under the oaks (more on high ground), ferns in low and damp
