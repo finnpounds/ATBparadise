@@ -327,8 +327,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
-    foot: ['W A S D walk · J L look round · Tab, I or R opens the bag · Space by the bike gets on · Esc back on the bike',
-      'Left stick walk · right stick looks round · □ opens the bag · ✕ by the bike gets on · ◯ back on the bike'],
+    foot: ['W A S D walk · J L look round · Tab, I or R opens the bag · Space uses what is in hand, or by the bike gets on · F uses what is in hand anywhere · Esc back on the bike',
+      'Left stick walk · right stick looks round · □ opens the bag · ✕ uses what is in hand, or by the bike gets on · △ uses what is in hand anywhere · ◯ back on the bike'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
       '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp'],
     break: ['Esc finishes up', '◯ finishes up'],
@@ -1925,6 +1925,17 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     return 'down';
   }
   const IN_HAND = { beer: 45, smoke: 30 };            // seconds a beer or a cigarette lasts in hand on foot
+  // What you carry on foot (Finn, 2026-12-19: "equip it as your thing that you use when you're off the bike"): a disc, a
+  // slingshot or gun, or the kendama, picked in the bag. ✕ away from the bike, or △ anywhere, uses it.
+  const HAND = { disc: () => disc().name, sling: () => sling().name, kendama: () => 'Kendama' };
+  const handName = () => HAND[gear.hand]?.();
+  function useHand() {
+    if (gear.hand === 'disc') startField();
+    else if (gear.hand === 'sling') startCans();
+    else if (gear.hand === 'kendama') { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); }
+    else return false;
+    return true;
+  }
   function dropHold() { if (mode) mode.hold = null; can.visible = false; puffs.forEach(p => { p.visible = false; }); }
   const toBike = () => Math.hypot(me.position.x - bike.x, me.position.z - bike.z);
   // A step on foot is in the way of trunks, rocks, buildings and walls, but not of anything under half a metre.
@@ -1952,6 +1963,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (!fp()) { let turn = Math.atan2(dx, dz) - me.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); me.rotation.y += turn * Math.min(1, dt * 10); }
     } else mode.step += (Math.round(mode.step / Math.PI) * Math.PI - mode.step) * Math.min(1, dt * 8);   // feet together
     if (fp()) me.rotation.y = c;
+    held.visible = gear.hand === 'disc';           // a disc in hand shows, in its colour
+    if (held.visible) held.material.color.setHex(disc().color);
     if (mode.hold) {                             // a beer or a smoke on the go: it lasts a while, walking or stood still
       sip(mode.hold.t += dt, mode.hold.what);
       if (mode.hold.t > IN_HAND[mode.hold.what]) { dropHold(); toast('Finished it.', 1.5); }
@@ -1961,11 +1974,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     [[0, 1, 1], [2, 3, -1]].forEach(([leg, boot, s]) => { me.children[leg].rotation.x = s * sw; me.children[boot].position.z = 0.04 - s * 0.42 * sw; });
     if (fp()) { const e = eye(); follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y - 1.2, e.z + fz * 6), dt); }
     else follow(p.x - fx * 3.6, p.y + 1.9, p.z - fz * 3.6, new THREE.Vector3(p.x + fx * 1.5, p.y + 1.1, p.z + fz * 1.5), dt);
-    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (mode.hold ? (mode.hold.what === 'beer' ? `A beer in hand · ${state.beers} left · ` : `A smoke on the go · ${state.smokes} left · `) : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`);
-    if ((mode.wait -= dt) > 0) { wasA = aim.a; wasBag = bagKey; return; }
-    if (aim.a && !wasA) { if (near) getOn(); else openBag(); }
+    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (mode.hold ? (mode.hold.what === 'beer' ? `A beer in hand · ${state.beers} left · ` : `A smoke on the go · ${state.smokes} left · `) : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
+      + (handName() ? ` · in hand: ${handName()} (${aim.pad ? (near ? '△' : '✕') : (near ? 'F' : 'Space')})` : '');
+    if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
+    if (aim.a && !wasA) { if (near) getOn(); else if (!useHand()) openBag(); }
+    else if (aim.b && !wasB) { if (!useHand()) toast(`Nothing in hand. Pick a disc, a slingshot or gun, or the kendama in the bag and press ${aim.pad ? '△' : 'F'} to carry it.`, 4); }
     else if (bagKey && !wasBag) openBag();
-    wasA = aim.a; wasBag = bagKey;
+    wasA = aim.a; wasB = aim.b; wasBag = bagKey;
   }
 
   // The bag: a grid of tiles, four across. Things you have none of are greyed, with what it would take.
@@ -1980,9 +1995,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
       { icon: '🍺', name: 'Beer', note: state.beers > 0 ? `${state.beers} left · tricks pay double` : 'None: six-packs at any workshop', go: state.beers > 0 && (() => startBreak('beer')) },
       { icon: '🚬', name: 'Cigarettes', note: state.smokes > 0 ? `${state.smokes} left · a steady aim` : 'None: packs at any workshop', go: state.smokes > 0 && (() => startBreak('smoke')) },
-      ...gear.discs.map(id => ({ icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${far(id)} m` : ''}`, go: () => { gear.disc = id; startField(); } })),
-      ...owned().map(id => ({ icon: SLINGS[id].type === 'sling' ? '🪨' : '🔫', name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', go: () => { gear.sling = id; startCans(); } })),
-      { icon: '🪀', name: 'Kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
+      ...gear.discs.map(id => ({ icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${far(id)} m` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } })),
+      ...owned().map(id => ({ icon: SLINGS[id].type === 'sling' ? '🪨' : '🔫', name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } })),
+      { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
       { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets when you shoot` : 'None yet: drink a beer, or pick up cans', go: null, have: state.empties > 0 },
     ].filter(Boolean);
   }
@@ -2001,13 +2016,17 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     bagEl.innerHTML = `<div style="font-size:20px;margin-bottom:10px">The bag</div>`
       + `<div style="display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px">` + items.map((o, i) => `<div style="padding:8px 4px;border-radius:10px;text-align:center;`
         + `background:${i === mode.sel ? 'rgba(250,204,21,.22)' : 'rgba(255,255,255,.06)'};border:2px solid ${i === mode.sel ? '#facc15' : 'transparent'};opacity:${o.go || o.have ? 1 : 0.45}">`
-        + `<div style="font-size:30px;line-height:1.2">${o.icon}</div><div style="font-size:13px;margin-top:2px">${o.name}</div></div>`).join('') + '</div>'
+        + `<div style="font-size:30px;line-height:1.2">${o.icon}</div><div style="font-size:13px;margin-top:2px">${o.name}</div>${o.on ? '<div style="font-size:11px;color:#facc15">in hand</div>' : ''}</div>`).join('') + '</div>'
       + `<div style="margin-top:10px;min-height:2.6em"><b>${it.name}</b><div style="font:500 13px system-ui;opacity:.8">${it.note}</div></div>`
-      + `<div style="margin-top:6px;opacity:.8">${aim.pad ? 'D-pad or stick moves' : 'W A S D or the arrows move'} · <b style="color:#facc15">${go}</b> ${it.go ? 'uses it' : '—'} · <b>${back}</b> closes</div>`;
-    if ((mode.wait -= dt) > 0) { wasA = aim.a; wasBag = bagKey; return; }
-    if (bagKey && !wasBag) { mode.bag = false; bagEl.style.display = 'none'; }
-    else if (aim.a && !wasA && it.go) { mode.bag = false; bagEl.style.display = 'none'; dropHold(); it.go(); }
-    wasA = aim.a; wasBag = bagKey;
+      + `<div style="margin-top:6px;opacity:.8">${aim.pad ? 'D-pad or stick moves' : 'W A S D or the arrows move'} · <b style="color:#facc15">${go}</b> ${it.go ? 'uses it' : '—'}${it.hand ? ` · <b style="color:#facc15">${aim.pad ? '△' : 'F'}</b> ${it.on ? 'puts it away' : 'carries it'}` : ''} · <b>${back}</b> closes</div>`;
+    if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
+    if (aim.b && !wasB && it.hand) {             // carry it, or put it away
+      if (it.on) delete gear.hand; else it.hand();
+      toast(gear.hand ? `${handName()} in hand. ${aim.pad ? '✕' : 'Space'} away from the bike uses it.` : 'Put away.', 2.5);
+      mode.items = bagItems(); save();
+    } else if (bagKey && !wasBag) { mode.bag = false; bagEl.style.display = 'none'; }
+    else if (aim.a && !wasA && it.go) { mode.bag = false; bagEl.style.display = 'none'; dropHold(); it.hand?.(); it.go(); }
+    wasA = aim.a; wasB = aim.b; wasBag = bagKey;
   }
 
   // ---- The start card: what can be done at this spot, one button each, or back on the bike. ----

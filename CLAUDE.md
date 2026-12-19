@@ -333,6 +333,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   150 m from the bike at most. Cross or Space within 2.2 m of the bike gets on; Circle or Esc gets on from anywhere. The bag (Square,
   Tab, I or R) is a grid of tiles, four across: coffee, beer, cigarettes, each disc, each slingshot or gun, the kendama, empties;
   greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.
+  A disc, slingshot or gun, or the kendama can be carried (Finn, 2026-12-19: "equip it as your thing that you use when you're off the
+  bike"): △ or F on its tile (`gear.hand`, and `gear.disc`/`gear.sling`); using a tile carries it too. ✕ or Space away from the bike,
+  or △/F anywhere, uses what is in hand. A beer or a cigarette from the bag is had on the go (`mode.hold`: 45 s, 30 s, can and smoke
+  drawn while walking); Make camp is a tile too when the kit is packed.
   Kickstands are a slot (`kickstand`, Cargo tab: Greenfield, Pletscher Comp and Multi, Ursus Jumbo), three lost in the woods per map
   (appended stashes, own dice), sold where cargo parts are.
   Hopping off anywhere (Finn, 2026-12-19: "hop off the bike and choose from your discs or guns... throw or shoot... same with kendama"):
