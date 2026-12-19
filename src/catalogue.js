@@ -1192,7 +1192,7 @@ export function normalise(build, has = () => true) {
     const id = build?.[slot] ?? group[slot];
     out[slot] = find(slot, id) ? id : STOCK[slot];
   }
-  if (wheelOf(find('frame', out.frame), build) === '650b') out.wheel = '650b';
+  if (converted(find('frame', out.frame), build)) out.wheel = '650b';   // a 26" frame on 650b wheels
   for (const slot of [...DEPENDS, ...DEPENDS]) if (why(slot, find(slot, out[slot]), out)) {   // twice: no brakes hangs on the cassette, which comes later
     let real = options(slot, out).filter(p => p.id !== 'none');   // an empty slot only as a last resort
     if (slot === 'rims') {                     // a rim the hub already fits, so the hub can stay
