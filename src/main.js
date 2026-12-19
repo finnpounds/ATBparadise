@@ -7,7 +7,10 @@ import { createMinimap } from './minimap.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
 import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
-import { buildItem, buildKeeper, buildStand, CLAMP } from './itemMesh.js';
+import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
+import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
+import { tick as storyTick, current as storyNow, record, alleycatFrame, ALLEYCAT_PAY, CHECK } from './story.js';
+import { worth, sell as sellBike } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
@@ -324,6 +327,28 @@ function buildYard(i) {
 }
 // The workshop whose shopkeeper is within talking distance, or -1.
 const talkTo = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.keeper[0] - bike.x, w.keeper[1] - bike.z) < 4.5);
+// People by the trails (people.js), each beside a parked bike, built as the rider nears, as the yards are. Someone you
+// sold a bike to stands by that bike from then on.
+const folks = [];
+function buildFolk(k) {
+  const p = PEOPLE[k], g = new THREE.Group();
+  if (folks[k]) { scene.remove(folks[k].g); folks[k].g.traverse(o => o.geometry?.dispose()); }
+  const me = buildPerson(p.look);
+  me.position.set(p.x, world.height(p.x, p.z), p.z);
+  me.rotation.y = p.facing;
+  const parked = buildBike(state.sold?.[p.id]?.build ?? RIGS[(k + 2) % RIGS.length], { rider: false });
+  parked.position.set(p.bikeAt[0], world.height(...p.bikeAt), p.bikeAt[1]);
+  parked.rotation.order = 'YXZ';
+  parked.rotation.set(0, p.along, -0.12);         // on its kickstand
+  g.add(me, parked);
+  scene.add(g);
+  return folks[k] = { g, me };
+}
+const nearFolk = () => PEOPLE.find(p => Math.hypot(p.x - bike.x, p.z - bike.z) < TALK);
+const nearGarage = (r = 4.5) => Math.hypot(world.GARAGE.x - bike.x, world.GARAGE.z - bike.z) < r;
+// Pete's saddlebag, lying by the trail until it is picked up.
+const bagMesh = BAG && !state.pete ? buildItem('kit') : null;
+if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); scene.add(bagMesh); }
 
 // Rocks and fallen logs on the trails.
 {
@@ -612,6 +637,12 @@ const workshop = createWorkshop(renderer, {
     const to = world.WORKSHOPS[job.to], known = state.known.includes(job.to);
     setWaypoint(known ? { x: to.x, z: to.z } : { x: to.x + 70 * Math.sin(job.to * 2.4), z: to.z + 70 * Math.cos(job.to * 2.4) });
   },
+  // An alleycat, started from the co-op's Shop tab: the clock starts now.
+  onAlleycat(race) {
+    alleycat = race;
+    toast(`Alleycat! Checkpoints: ${race.stops.map(i => world.WORKSHOPS[i].name).join(', ')}, any order, then back here inside ${clock(race.par).slice(0, -2)}. Enter or d-pad ◀ ▶ gives up.`, 8);
+    sound.go();
+  },
 });
 
 // A part won off the bike (a lone hole's par, a shooting stand cleaned): into your parts, with the found card.
@@ -712,18 +743,37 @@ const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibratio
 
 const promptEl = document.getElementById('prompt');
 const legsEl = document.getElementById('legs'), legsFill = legsEl.querySelector('i'), legsGone = legsEl.querySelector('s');
+const powerEl = document.getElementById('power'), powerFill = powerEl.querySelector('i'), shiftEl = document.getElementById('shift');
 const helpEl = document.getElementById('help'), hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
 let toastUntil = 0;
 // The card that says what was just picked up: its full name, big, with what it is underneath.
-const foundEl = document.getElementById('found');
-let foundTimer = 0;
+const foundEl = document.getElementById('found'), goalEl = document.getElementById('goal');
+// A find shows at once; a line being spoken (below) is put back to be said again after it.
 function found(name, note) {
-  foundEl.innerHTML = '<small>You found</small><b></b><span></span>';
-  foundEl.querySelector('b').textContent = name;
-  foundEl.querySelector('span').textContent = note;
+  if (speaking && saying) lines.unshift(saying);
+  lines.unshift(['You found', name, note, 6]);
+  clearTimeout(speaking);
+  nextLine();
+}
+// Someone talking (the story, the people by the trails): who, a heading, and what they say, on the found card.
+// Lines wait their turn, so one doesn't hide another.
+const lines = [];
+let speaking = 0, saying = null;
+function speak(who, heading, text, seconds = 11) {
+  lines.push([who, heading, text, seconds]);
+  if (!speaking) nextLine();
+}
+function nextLine() {
+  const line = saying = lines.shift();
+  speaking = 0;
+  if (!line) return foundEl.classList.remove('show');
+  const [who, heading, text, seconds] = line;
+  foundEl.innerHTML = '<small></small><b></b><span></span>';
+  foundEl.querySelector('small').textContent = who;
+  foundEl.querySelector('b').textContent = heading;
+  foundEl.querySelector('span').textContent = text;
   foundEl.classList.add('show');
-  clearTimeout(foundTimer);
-  foundTimer = setTimeout(() => foundEl.classList.remove('show'), 6000);
+  speaking = setTimeout(nextLine, seconds * 1000);
 }
 function toast(text, seconds = 4) {
   toastEl.textContent = text;
@@ -734,6 +784,7 @@ function toast(text, seconds = 4) {
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 // A trick's caps: double with a beer in you.
 function trick(caps, why) {
+  state.tricks = (state.tricks || 0) + 1;            // counted for the story
   earn(trickPay(state, caps), state.buzz > 0 ? `${why} Double, with the beer.` : why);
 }
 function earn(caps, why) {
@@ -757,11 +808,25 @@ function mapMarks(full) {
     marks.push({ x: s.x, z: s.z, color: '#' + r.color.toString(16).padStart(6, '0'), label: full && (r.caps ? `${r.name} stash` : 'Stash') });
   }
   if (state.waypoint) marks.push({ ...state.waypoint, color: '#d946ef', guide: true, label: full && 'Waypoint' });
+  // The garage, the people who want bikes (on the full map), the story's next place and the alleycat's checkpoints.
+  marks.push({ x: world.GARAGE.x, z: world.GARAGE.z, color: '#84cc16', label: full && 'Your garage' });
+  for (const p of PEOPLE) if (full || Math.hypot(p.x - bike.x, p.z - bike.z) < 150)
+    marks.push({ x: p.x, z: p.z, color: '#f9fafb', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants a ${p.kind.name.toLowerCase()}`}` : p.name) });
+  const goal = storyNow(state);
+  if (goal?.target && !alleycat) marks.push({ x: goal.target.x, z: goal.target.z, color: '#facc15', guide: true, label: full && `Story: ${goal.goal}` });
+  if (alleycat) {
+    const left = alleycat.stops.filter(i => !alleycat.got.includes(i));
+    for (const i of left.length ? left : [0]) marks.push({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#ef4444', guide: true, label: full && `Alleycat: ${world.WORKSHOPS[i].name}` });
+  }
   return marks;
 }
 
 // The workshop within reach, if any.
-const nearWorkshop = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.x - bike.x, w.z - bike.z) < world.REACH);
+// The nearest, since the co-op and the bike shop face each other across the street.
+const nearWorkshop = () => {
+  const far = w => Math.hypot(w.x - bike.x, w.z - bike.z), i = world.WORKSHOPS.reduce((b, w, k) => b < 0 || far(w) < far(world.WORKSHOPS[b]) ? k : b, -1);
+  return far(world.WORKSHOPS[i]) < world.REACH ? i : -1;
+};
 
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
 function openParts(tab) {
@@ -774,7 +839,8 @@ function openParts(tab) {
     state.jobsDone.push(...here.map(q => q.key));
     earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
   }
-  workshop.open(at >= 0 ? world.WORKSHOPS[at].name : 'Trailside', at, tab);
+  const home = nearGarage(8);                            // at your garage: its tab, and the wheel builder
+  workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? world.GARAGE.name : 'Trailside', at, tab, home);
 }
 
 // Fast travel: every marker on the full map is somewhere you can jump to.
@@ -785,6 +851,7 @@ function travelSpots() {
     spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name}`, mark: [s.pts[0], s.pts[1]] });
   }
   for (const i of state.summits) spots.push({ x: world.SUMMITS[i].x + 3, z: world.SUMMITS[i].z, heading: 0, name: `the ${world.SUMMITS[i].asl} m summit` });
+  spots.push({ x: world.GARAGE.x + world.GARAGE.face[0] * 4, z: world.GARAGE.z + world.GARAGE.face[1] * 4, heading: Math.atan2(-world.GARAGE.face[0], -world.GARAGE.face[1]), name: 'your garage' });
   return spots.concat(activities.spots());
 }
 // What a click on the full map does: on a marker it travels there, on the waypoint it clears it,
@@ -822,6 +889,14 @@ function unstick() {
   stuckFor = 0;
   toast(`Back on ${world.trailAt(r.x, r.z, 30) || 'the nearest path'}.`);
 }
+// A steering key held eases the steer in over a quarter of a second, so a tap is a small correction and
+// a hold builds to full lock, like a stick pushed over; let go and it comes back twice as fast.
+let keySteered = 0;
+const keySteer = (want, dt) => {
+  const rate = Math.abs(want) > Math.abs(keySteered) && Math.sign(want) !== -Math.sign(keySteered) ? 4 : 8;
+  keySteered += Math.max(-rate * dt, Math.min(rate * dt, want - keySteered));
+  return keySteered;
+};
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 addEventListener('keydown', e => {
   sound.start();
@@ -929,11 +1004,48 @@ let mapCursor = null, stuckFor = 0;   // where the controller points on the full
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
 let declined = null; // the sprint just given up, which does not start again until you have left its gate
+let alleycat = null; // the alleycat being ridden: { stops, got, t, par } (story.js)
+let sinceStory = 0;
+
+// Talking to someone by the trail: what they want, and a sale if a bike in your garage is what they want.
+function talk(p) {
+  const kept = state.garage ?? [];
+  if (p.role === 'lost') {
+    if (state.pete === 'carried') {
+      state.pete = 'returned';
+      earn(BAG_PAY, `Gave Pete back the saddlebag.`);
+      return speak(p.name, 'You found it!', 'My keys, my wallet, my good tyre levers. Here, have this for your trouble.');
+    }
+    if (state.pete === 'returned') return speak(p.name, 'Thanks again', 'Never riding with a rubber-band saddlebag again.');
+    setWaypoint(BAG);
+    return speak(p.name, 'Find my saddlebag?', `${p.line} It'll be beside the trail somewhere past here. I've marked about where on your map.`);
+  }
+  if (p.role === 'racer') {
+    const s = world.SEGMENTS.find(q => q.name === p.segment), best = state.best[s.name];
+    return speak(p.name, `The ${s.name}`, `${p.line} Par's ${clock(s.par).slice(0, -2)}.${best ? ` Your best is ${clock(best).slice(0, -2)}${best <= s.par ? '. Not bad.' : '. Keep trying.'}` : ' Have a go.'}`);
+  }
+  if (state.sold?.[p.id]) return speak(p.name, `The ${state.sold[p.id].name}`, 'Riding it every day. Best bike I ever had.');
+  const fits = kept.map((b, i) => ({ b, i })).filter(({ b }) => p.kind.test(resolve(b.build)));
+  if (!fits.length) return speak(p.name, `Wants a ${p.kind.name.toLowerCase()}`, `${p.line} (${p.kind.blurb}) Build one, keep it in your garage, then come and find me.`);
+  activities.menu(`${p.name} wants a ${p.kind.name.toLowerCase()}`, fits.slice(0, 3).map(({ b }) => ({
+    label: `Sell them the ${b.name} for ${offer(p, worth(b))} caps`, note: `From your garage, with its ${b.parts.length} parts`,
+    go() {
+      const i = state.garage.indexOf(b), pay = offer(p, worth(b));
+      sellBike(state, i);
+      (state.sold ??= {})[p.id] = { name: b.name, build: b.build };
+      earn(pay, `Sold the ${b.name} to ${p.name}.`);
+      buildFolk(PEOPLE.indexOf(p));
+    },
+  })));
+}
 
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 function doAction() {
   if (talkTo() >= 0) return openParts('shop');
+  if (alleycat) { toast('Alleycat: given up.'); alleycat = null; return; }
+  if (nearFolk()) return talk(nearFolk());
+  if (nearGarage()) return openParts('garage');
   if (liftHere() >= 0) return rideLift(liftHere());
   if (sprint) { toast(`${sprint.s.name}: given up.`); declined = sprint.s; sprint = null; ghost.cancel(); return; }
   if (activities.giveUp()) return;
@@ -972,7 +1084,7 @@ renderer.setAnimationLoop(now => {
   }
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
-  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = offBike ? 'hidden' : '';
+  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
@@ -988,7 +1100,7 @@ renderer.setAnimationLoop(now => {
   const input = {
     pedal: held('KeyW', 'ArrowUp'),
     brake: held('KeyS', 'ArrowDown'),
-    steer: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
+    steer: keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt),
     front: held('KeyC'), rear: held('KeyX'),          // each brake on its own; X pulled hard is the skid
     stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
   };
@@ -1066,6 +1178,7 @@ renderer.setAnimationLoop(now => {
       bike.tune = tuneNow();
     }
     if (airTime >= 0.9) trick(1, `Big air, ${airTime.toFixed(1)} s!`);
+    record(state, 'air', airTime);
   }
   airTime = bike.grounded ? 0 : airTime + dt;
 
@@ -1123,11 +1236,42 @@ renderer.setAnimationLoop(now => {
     if (far < 160) yards[i] ??= buildYard(i);
     if (far < 20 && yards[i]) yards[i].keeper.rotation.y = Math.atan2(bike.x - w.keeper[0], bike.z - w.keeper[1]);
   });
+  // People by the trails turn to watch a bike come close. Pete's saddlebag is picked up by riding over it.
+  PEOPLE.forEach((p, k) => {
+    const far = Math.hypot(p.x - bike.x, p.z - bike.z);
+    if (far < 160 && !folks[k]) buildFolk(k);
+    if (far < 15 && folks[k]) folks[k].me.rotation.y = Math.atan2(bike.x - p.x, bike.z - p.z);
+  });
+  if (bagMesh?.parent && Math.hypot(BAG.x - bike.x, BAG.z - bike.z) < 2.6) {
+    scene.remove(bagMesh);
+    state.pete = 'carried';
+    if (state.waypoint && Math.hypot(state.waypoint.x - BAG.x, state.waypoint.z - BAG.z) < 1) state.waypoint = null;
+    found("Pete's saddlebag", 'Take it back to Pete, by the start of the sprint');
+    sound.pickup();
+    save();
+  }
+  // The story and the challenges (story.js), a few times a second; the alleycat every frame.
+  if ((sinceStory += dt) > 0.3) {
+    sinceStory = 0;
+    if (bike.grounded) record(state, 'speed', Math.hypot(bike.vx, bike.vz) * 3.6);
+    for (const e of storyTick(state, bike, ride)) {
+      if (e.kind === 'say') speak(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who ? `“${e.text}”` : e.text);
+      else { toast(`${e.kind === 'challenge' ? 'Challenge' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
+      save();
+    }
+  }
+  if (alleycat) {
+    const was = alleycat, end = alleycatFrame(state, alleycat, bike, dt), left = was.stops.length - was.got.length;
+    if (end === 'stop') { toast(`Checkpoint: ${world.WORKSHOPS[was.got.at(-1)].name}. ${left ? `${left} to go` : `Now back to ${world.WORKSHOPS[0].name}!`}`); sound.pickup(); }
+    if (end === 'won') { alleycat = null; earn(ALLEYCAT_PAY(state, state.alleycat.won === 1), `Alleycat won: ${clock(was.t).slice(0, -2)}, inside ${clock(was.par).slice(0, -2)}!`); }
+    if (end === 'late') { alleycat = null; toast(`Alleycat done in ${clock(was.t).slice(0, -2)}, but over the ${clock(was.par).slice(0, -2)} allowed.`, 6); save(); }
+  }
   // Stuck: in the water, or trying to go and going nowhere, for a few seconds. Say how to get out.
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
   const talk = talkTo(), stuck = stuckFor > 3, lift = talk < 0 ? liftHere() : -1;
-  const offer = talk >= 0 ? 'talk to the shopkeeper' : lift >= 0 ? `ride the ${lifts[lift].name} up`
+  const folk = talk < 0 && nearFolk(), home = talk < 0 && !folk && nearGarage();
+  const offer = talk >= 0 ? 'talk to the shopkeeper' : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}` : home ? 'open your garage' : lift >= 0 ? `ride the ${lifts[lift].name} up`
     : sprint || activities.racing() ? 'give up the race' : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
@@ -1255,12 +1399,14 @@ renderer.setAnimationLoop(now => {
   else {
     // A manual (front up with no pedalling the whole way) pays every 15 m; a wheelie every 25 m.
     const each = pedalledUp ? 25 : 15, kind = pedalledUp ? 'Wheelie' : 'Manual';
+    if (wheelieRun && !bike.looped) record(state, pedalledUp ? 'wheelie' : 'manual', wheelieRun);
     if (wheelieRun >= each && !bike.looped) trick(Math.min(3, Math.floor(wheelieRun / each)), `${kind}, ${wheelieRun.toFixed(0)} m!`);
     wheelieRun = 0; pedalledUp = false;
   }
   // A skid (straight, or thrown out sideways) pays a cap for every 10 m it lasts, up to three.
   if (bike.skid && bike.grounded && speed > 1) skidRun += speed * dt;
   else if (!bike.skid) {
+    if (skidRun && !bike.looped) record(state, 'skid', skidRun);
     if (skidRun >= 10 && !bike.looped) trick(Math.min(3, Math.floor(skidRun / 10)), `Skid, ${skidRun.toFixed(0)} m!`);
     skidRun = 0;
   }
@@ -1275,9 +1421,24 @@ renderer.setAnimationLoop(now => {
   legsGone.style.width = `${(gone * 100).toFixed(1)}%`;
   legsEl.classList.toggle('low', bike.pedalling && bike.reserve < 25);
   legsEl.classList.toggle('full', legs > 0.995 - gone && !bike.stand);
+  // Power: how much of the legs' power this gear lets them put down at this speed, against the best gear on the bike.
+  // Green is a good gear. Amber and ▼ is too hard a gear (the push is capped): shift down. Blue and ▲ is spinning
+  // past 110 rpm, where the legs start to lose power (spun in physics.js; none left by 141): shift up. Dim while coasting, out when walking.
+  const topGear = Math.max(...T.rings) / Math.min(...T.cogs);   // the hardest gear: no ▲ in it
+  const gp = bike.walking ? 0 : bike.gearPower ?? 0, shiftUp = bike.rpm > 110 && bike.ratio < topGear - 1e-6, shiftDown = !shiftUp && gp < 0.8 && (speed > 0.5 || bike.pedalling);
+  powerFill.style.width = `${(gp * 100).toFixed(1)}%`;
+  powerFill.style.background = shiftUp ? '#38bdf8' : shiftDown ? '#f59e0b' : '#4ade80';
+  powerEl.classList.toggle('coast', !bike.pedalling);
+  shiftEl.textContent = bike.walking || speed < 0.5 && !bike.pedalling ? '' : shiftUp ? '▲' : shiftDown ? '▼' : '';
+  shiftEl.style.color = shiftUp ? '#38bdf8' : '#f59e0b';
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${state.weather.wet > 0.5 ? ', wet' : state.weather.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
-  info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`, activities.ride(dt), trail, state.settings.daynight && timeOfDay(),
+  {
+    const g = storyNow(state), far = g?.target && Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z));
+    goalEl.textContent = g ? `▸ ${g.goal}${g.progress}${far > 10 ? ` · ${far} m` : ''}` : '';
+  }
+  info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,
+    alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, activities.ride(dt), trail, state.settings.daynight && timeOfDay(),
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
