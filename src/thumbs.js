@@ -8,8 +8,8 @@ import { CLOTH } from './apparel.js';
 import { buildBike, disposeBike } from './bikeMesh.js';
 
 const SIZE = 160;
-const VIEW = { frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6], kit: [-0.6, 1.3, 1.0] };   // clothes from above, as they lie   // frames nearly side on, bars from in front and above
-const FAR = { frame: 0.95, bars: 0.95 };   // how far back, by the part's size: long thin parts need more room
+const VIEW = { frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6], kit: [-0.35, 1.6, 0.75] };   // clothes from above, as they lie   // frames nearly side on, bars from in front and above
+const FAR = { frame: 0.95, bars: 0.95, kit: 1.05 };   // how far back, by the part's size: long thin parts need more room
 const done = new Map();      // 'slot|id' -> image URL (a short blob: URL, so lists of them stay small)
 let wanted = [], ready = [], gl = null, scene, camera;
 const whole = new Map();   // 'wall|photo id' -> the build in that photo on the garage wall: drawn whole, side on

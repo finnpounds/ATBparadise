@@ -304,7 +304,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         : want > FIT.post[1] ? `The frame is small for you: your legs want the seatpost at +${want} mm, more than the ${FIT.post[1]} mm a post can show.`
         : `Your legs want the seatpost at ${want > 0 ? '+' : ''}${want} mm${at('post') === want ? ', where it is.' : ` (it is at ${at('post') > 0 ? '+' : ''}${at('post')} mm).`}`;
       const reach = L.lean <= 14 ? `Sitting bolt upright (${L.lean}° from upright) to reach the bars: the bike is short for you. A longer stem or lower bars would stretch you out.`
-        : L.lean >= 40 ? `Leaning well forward (${L.lean}° from upright) to reach the bars: the bike is long for you. A shorter stem or higher bars would help.`
+        : L.lean >= 55 ? `Leaning well forward (${L.lean}° from upright) to reach the bars: the bike is long for you. A shorter stem or higher bars would help.`
         : `Your back leans ${L.lean}° from upright to reach the bars: it fits.`;
       return none(`${h} cm · ${saddle} ${reach}`)
         + (want >= lo && want <= FIT.post[1] && at('post') !== want ? `<li data-postfit="${want}"><button>Set it</button><b>Set the seatpost for my legs</b></li>` : '');

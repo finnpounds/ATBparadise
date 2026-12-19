@@ -146,7 +146,7 @@ function hair(g, style, mat, r, hatted) {
     const a = i * 2.4, up = 0.35 + 0.55 * ((i * 7) % 11) / 11;
     if (top || up < 0.6) ball(g, mat, r * 0.32, v(Math.cos(a) * r * Math.sqrt(1 - up * up), r * up, Math.sin(a) * r * Math.sqrt(1 - up * up) - r * 0.15));
   }
-  if (style === 'afro') ball(g, mat, r * 1.45, v(0, r * 0.35, -r * 0.18));
+  if (style === 'afro') ball(g, mat, r * 1.32, v(0, r * 0.3, -r * 0.15));
   if (style === 'mullet') ball(g, mat, r * 0.5, v(0, -r * 0.75, -r * 0.72), [1.3, 1.6, 0.6]);
   if (style === 'long') ball(g, mat, r * 0.6, v(0, -r * 0.95, -r * 0.7), [1.6, 2.1, 0.7]);
   if (style === 'ponytail') { ball(g, mat, r * 0.2, v(0, 0, -r * 1.05)); ball(g, mat, r * 0.18, v(0, -r * 0.45, -r * 1.12), [1, 2.4, 1]); }
@@ -204,8 +204,8 @@ export function dressRider(bike, L, who, pedal, k) {
   const face = new THREE.Group();
   face.position.copy(head);
   body.add(face);
-  const eye = new THREE.MeshLambertMaterial({ color: 0x1c1c1e }), hatItem = item('head'), glass = item('eyes');
-  if (!glass) for (const s of [-1, 1]) ball(face, eye, headR * 0.12, v(s * headR * 0.38, headR * 0.15, headR * 0.93));
+  const eyeM = new THREE.MeshLambertMaterial({ color: 0x1c1c1e }), hatItem = item('head'), glass = item('eyes');
+  if (!glass) for (const s of [-1, 1]) ball(face, eyeM, headR * 0.12, v(s * headR * 0.38, headR * 0.15, headR * 0.93));
   hair(face, look.hair, hairMat, headR, !!hatItem && look.hair !== 'afro');
   beard(face, look.beard, hairMat, stubble, headR);
   if (hatItem) { const h = hat(hatItem, headR, cloth(hatItem), cloth(hatItem, true)); if (look.hair === 'afro' && hatItem.kind !== 'bandana') h.position.y = headR * 0.4; face.add(h); }
@@ -226,12 +226,12 @@ export function dressRider(bike, L, who, pedal, k) {
     mesh(body, new THREE.TorusGeometry(0.142 * k, 0.01 * k, 5, 20), cloth(carry, true), hip.clone().addScaledVector(spine, 0.06)).quaternion.setFromUnitVectors(v(0, 0, 1), spine);
   }
   if (carry?.kind === 'daypack') {
-    box(body, cloth(carry), 0.26 * k, 0.34 * k, 0.12 * k, hip.clone().addScaledVector(spine, 0.27 * k).addScaledVector(back, R + 0.06 * k)).quaternion.setFromUnitVectors(UP, spine);
+    box(body, cloth(carry), 0.26 * k, 0.34 * k, 0.12 * k, hip.clone().addScaledVector(spine, 0.27 * k).addScaledVector(back, R + 0.03 * k)).quaternion.setFromUnitVectors(UP, spine);
     for (const s of [-1, 1]) stick(body, cloth(carry, true), 0.012 * k, chestTop.clone().add(v(s * 0.08 * k, 0, 0)).addScaledVector(back, -R * 0.9), hip.clone().addScaledVector(spine, 0.2).add(v(s * 0.1 * k, 0, 0)).addScaledVector(back, -R * 0.95));
   }
   if (carry?.kind === 'musette') {
     stick(body, cloth(carry, true), 0.01 * k, chestTop.clone().add(v(0.1 * k, 0.02, 0)), hip.clone().add(v(-0.15 * k, 0.04, 0)).addScaledVector(back, -0.02));
-    box(body, cloth(carry), 0.05 * k, 0.2 * k, 0.24 * k, hip.clone().add(v(-0.17 * k, -0.04, -0.02)));
+    box(body, cloth(carry), 0.05 * k, 0.2 * k, 0.22 * k, hip.clone().add(v(-0.16 * k, -0.06, 0.05)));
   }
   if (carry?.kind === 'neckerchief') {
     const n = neck.clone().addScaledVector(spine, 0.05);

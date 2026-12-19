@@ -239,8 +239,8 @@ const MAKE = {
       const o = new THREE.Mesh(geo, mat); o.position.set(...at); o.rotation.set(...turn); o.castShadow = true; g.add(o); return o; };
     if (c.slot === 'top') {
       put(new THREE.BoxGeometry(0.3, 0.03, 0.36), m, [0, 0.015, 0]);
-      const arm = c.sleeve > 0.6 ? 0.26 : c.sleeve > 0 ? 0.11 : 0;
-      if (arm) for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.09, 0.025, arm), m, [s * (0.15 + arm * 0.3), 0.014, 0.12 - arm * 0.35], [0, s * 0.9, 0]);
+      const arm = c.sleeve > 0.6 ? 0.28 : c.sleeve > 0 ? 0.14 : 0;
+      if (arm) for (const s of [-1, 1]) put(new THREE.BoxGeometry(arm, 0.025, 0.1), m, [s * (0.14 + arm / 2 * Math.cos(0.45)), 0.014, 0.12 - arm / 2 * Math.sin(0.45)], [0, s * 0.45, 0]);   // sleeves out and a little down, as a shirt lies
       put(new THREE.TorusGeometry(0.05, 0.012, 6, 14), c.trim && c.kind !== 'pocket' ? t : m, [0, 0.03, 0.16], [Math.PI / 2, 0, 0]);
       if (c.kind === 'graphic') put(new THREE.BoxGeometry(0.12, 0.004, 0.1), t, [0, 0.032, 0.02]);
       if (c.kind === 'pocket') put(new THREE.BoxGeometry(0.06, 0.004, 0.07), t, [0.06, 0.032, 0.07]);
