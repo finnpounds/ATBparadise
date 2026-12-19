@@ -36,7 +36,7 @@ import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { RODS, LURES, freshFishing } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
-import { seasonAt, dateName, news, HOLD, MONTH_MINUTES } from './seasons.js';
+import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { createPhoto } from './photo.js';
 import { bikeName } from './garage.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
@@ -121,7 +121,7 @@ function daylight() {
 }
 const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 function skyNow(dt, going) {
-  if (state.settings.daynight) state.clock = (state.clock + dt / 60) % 24;
+  if (state.settings.daynight) state.clock = (state.clock + dt * 24 / (dayMinutes(state.settings) * 60)) % 24;   // a day of the settings' length
   const { h, elev, day, dusk } = daylight(), night = 1 - day;
   // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
   // (This is the horizon's colour and the fog's; sky.js darkens the dome overhead and adds the sun's glow on top.)
@@ -193,7 +193,7 @@ const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redr
 world.setFrozen(look.frozen);   // with the look, so the ponds freeze as the ground is redrawn at the ice's level
 function seasonNow(dt) {
   const held = heldYear();
-  state.year = held ?? (state.year + dt / (MONTH_MINUTES * 60)) % 12;
+  state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12;
   year = seasonAt(state.year);
   const key = Math.round(state.year * 4) / 4;
   if (key !== lookKey) {

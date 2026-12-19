@@ -4,7 +4,7 @@ import { state, save, freeze } from './game.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
-import { MONTHS } from './seasons.js';
+import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off and walk (W A S D, J L look round); Tab, I or R opens the bag; Space by the bike gets back on'],
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop). Steer in the air alone to whip it sideways; let go to land straight. Held when stopped: a track stand (A D to balance; let go and a foot goes down)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
@@ -50,11 +50,15 @@ export function createSettings({ bike, sound, actions }) {
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
       <small>Off: a close view over your shoulder with a target where the throw will land. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
     <label>Seasons <select data-opt="seasons">${Object.entries(SEASONS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
-      <small>A month passes every 24 minutes of riding: snow and frozen ponds in winter, mud in April, green summers, autumn leaves.</small></label>
+      <small>The year turns as you ride (as fast as the Month length below): snow and frozen ponds in winter, mud in April, green summers, autumn leaves.</small></label>
     <label>Month <select data-opt="month">${MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select>
       <small>Jump to a month (mid-month). If the season is held, the year starts turning again from there.</small></label>
     <label>Time of day <input type="range" min="0" max="23.5" step="0.5" data-opt="clock"> <b class="clockNow"></b>
       <small>Sets the clock and turns Day and night on. Left and right on the controller move it half an hour.</small></label>
+    <label>Day length <input type="range" min="0" max="${DAY_MINUTES.length - 1}" step="1" data-opt="dayMinutes"> <b class="dayNow"></b>
+      <small>Real minutes for a day and night, when Day and night is on. The year goes by days too, so this speeds it up or slows it down.</small></label>
+    <label>Month length <input type="range" min="0" max="${MONTH_DAYS.length - 1}" step="1" data-opt="monthDays"> <b class="monthNow"></b>
+      <small>Days to a month. At its shortest every day is a new season, and they still blend into each other.</small></label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How far you can see before the haze. Far asks more of the computer.</small></label>
@@ -64,7 +68,7 @@ export function createSettings({ bike, sound, actions }) {
     <small class="saves">Progress is kept in this browser. Export writes every map's progress and your saved rigs to a file, to back up or to load on another computer or browser.</small>
     <input type="file" accept=".json,application/json" hidden>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation)', PAD)}</div>
-    <small>On the controller: D-pad up and down to move, Cross to choose, left and right for volume, view distance, seasons, month and time of day, Circle or Options to close.</small>
+    <small>On the controller: D-pad up and down to move, Cross to choose, left and right for volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
   </div>`;
   const status = el.querySelector('.pad'), rows = [...el.querySelectorAll('[data-opt], button')];
   const opt = name => el.querySelector(`[data-opt=${name}]`);
@@ -86,6 +90,11 @@ export function createSettings({ bike, sound, actions }) {
     opt('month').value = String(Math.floor((((state.year ?? 7.5) % 12) + 12) % 12));
     opt('clock').value = state.clock ?? 9;
     const m = Math.round((state.clock ?? 9) * 60) % 1440;
+    const dm = state.settings.dayMinutes ?? 24, md = state.settings.monthDays ?? 2;
+    opt('dayMinutes').value = Math.max(0, DAY_MINUTES.indexOf(dm));
+    opt('monthDays').value = Math.max(0, MONTH_DAYS.indexOf(md));
+    el.querySelector('.dayNow').textContent = `${dm} min`;
+    el.querySelector('.monthNow').textContent = `${monthDaysName(md)} (a month is ${Math.round(dm * md)} min)`;
     el.querySelector('.clockNow').textContent = state.settings.daynight ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` : 'off (always just after noon)';
     rows.forEach((r, i) => (r.closest('label') || r).classList.toggle('focus', i === focus));
   };
@@ -94,6 +103,8 @@ export function createSettings({ bike, sound, actions }) {
     if (name === 'auto') bike.auto = value;
     else if (name === 'unlimited') setUnlimited(state, value);
     else if (name === 'month') { state.year = Number(value) + 0.5; if (state.settings.seasons && state.settings.seasons !== 'turn') state.settings.seasons = 'turn'; }
+    else if (name === 'dayMinutes') state.settings.dayMinutes = DAY_MINUTES[Math.max(0, Math.min(DAY_MINUTES.length - 1, value))];
+    else if (name === 'monthDays') state.settings.monthDays = MONTH_DAYS[Math.max(0, Math.min(MONTH_DAYS.length - 1, value))];
     else if (name === 'clock') { state.clock = ((Number(value) % 24) + 24) % 24; state.settings.daynight = true; }
     else state.settings[name] = value;
     if (name === 'volume') sound.setVolume(value);
@@ -104,7 +115,7 @@ export function createSettings({ bike, sound, actions }) {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
     else if (name === 'view' || name === 'seasons' || name === 'month') set(name, e.target.value);
-    else if (name) set(name, name === 'volume' || name === 'clock' ? Number(e.target.value) : e.target.checked);
+    else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' ? Number(e.target.value) : e.target.checked);
   });
 
   const api = {
@@ -129,8 +140,9 @@ export function createSettings({ bike, sound, actions }) {
         set('seasons', ids[(at + (n.left ? -1 : 1) + ids.length) % ids.length]);
       }
       else if ((n.cross || n.left || n.right) && name === 'month') set('month', (Math.floor((((state.year ?? 7.5) % 12) + 12) % 12) + (n.left ? -1 : 1) + 12) % 12);
+      else if ((n.left || n.right) && (name === 'dayMinutes' || name === 'monthDays')) set(name, Number(row.value) + (n.right ? 1 : -1));
       else if ((n.left || n.right) && name === 'clock') set('clock', (state.clock ?? 9) + (n.right ? 0.5 : -0.5));
-      else if (n.cross && name && name !== 'volume' && name !== 'clock') set(name, !row.checked);
+      else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays') set(name, !row.checked);
       if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
     },
   };
