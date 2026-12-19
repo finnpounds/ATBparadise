@@ -1397,3 +1397,26 @@ export function puddleAt(x, z) {
   }
   return most;
 }
+
+// ---- Fishing rods (2026-12-19): an old Fenwick fly rod and a tenkara rod left on the bank somewhere on each map, beside a
+// pond, lake or stream and off the trails. Appended after every other stash, with their own dice. ----
+{
+  let seed7 = 8500 + Object.keys(MAPS).indexOf(MAP_ID) * 41;
+  const dice = () => {
+    let t = seed7 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const bank = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(x + 6 * Math.cos(a * 0.785), z + 6 * Math.sin(a * 0.785)) === 'water');
+  for (const id of ['fenglass', 'tenkara']) {
+    for (let tries = 0; tries < 4000; tries++) {
+      const w = WATERS[Math.floor(dice() * WATERS.length)], k = 2 * Math.floor(dice() * w.p.length / 2), a = dice() * 6.283, off = 3 + dice() * 5;
+      const x = w.p[k] + Math.cos(a) * off, z = w.p[k + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || !bank(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 60)) continue;
+      STASHES.push({ x, z, gear: 'rod', id, spot: 'by the water' });
+      break;
+    }
+  }
+}

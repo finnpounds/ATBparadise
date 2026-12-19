@@ -27,6 +27,7 @@ import { createAnimals } from './animals.js';
 import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
+import { RODS, LURES, freshFishing } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { seasonAt, dateName, news, HOLD, MONTH_MINUTES } from './seasons.js';
@@ -121,8 +122,11 @@ function skyNow(dt, going) {
   sky.copy(SKY_NIGHT).lerp(SKY_CLEAR, day).lerp(SKY_DUSK, dusk * 0.4);
   scene.background.copy(sky).lerp(SKY_RAIN.clone().lerp(SKY_NIGHT, night * 0.9), shower * 0.8);
   scene.fog.color.copy(scene.background);
-  scene.fog.near = (90 - 40 * shower) * view(); scene.fog.far = (280 - 90 * shower) * view();
-  camera.far = 320 * view();
+  // Deep in the night the dark closes in (Finn, 2026-12-19: "at the darkest of night, maybe make render distance a little
+  // shorter, for the sake of the light"): from early night to midnight the fog and the far end come in to 55% and 60%.
+  const deep = smooth(0.3, 1, -elev), closeIn = 1 - 0.45 * deep;
+  scene.fog.near = (90 - 40 * shower) * view() * closeIn; scene.fog.far = (280 - 90 * shower) * view() * closeIn;
+  camera.far = 320 * view() * (1 - 0.4 * deep);
   hemi.intensity = 1.7 * (0.06 + 0.94 * day);   // a little blue: shade (and cloud shadow) is cool, sunlight warm
   hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
@@ -562,7 +566,7 @@ function workHere(job) {
 // Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
 const crates = world.STASHES.map((s, i) => {
   if (state.found.includes(i)) return null;
-  const item = buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : {}) : PARTS[s.slot].find(q => q.id === s.id));
+  const item = buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
   item.position.set(s.x, world.height(s.x, s.z), s.z);
   item.rotation.y = i * 2.4;
   scene.add(item);
@@ -1709,6 +1713,14 @@ renderer.setAnimationLoop(now => {
     const bonus = world.RARITY[tier].caps, paid = bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '';
     state.caps += bonus;
     if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
+    else if (s.gear === 'rod') {          // a rod left by the water, with a few flies in its tube
+      const fs = state.fishing ??= freshFishing(), g = RODS[s.id], had = fs.rods.includes(s.id);
+      if (!had) { fs.rods.push(s.id); fs.rod = s.id; }
+      const extra = g.kind === 'spin' ? {} : g.kind === 'tenkara' ? { caddis: 3, pheasant: 3 } : { woolly: 2, clouser: 2, foamspider: 3 };
+      for (const [id, n] of Object.entries(extra)) fs.lures[id] = (fs.lures[id] ?? 0) + n;
+      if (had) state.caps += 3;
+      found(g.name, `${g.note}${had ? ' · you have one, so 3 caps' : ` · with ${Object.entries(extra).map(([id, n]) => `${n} ${LURES[id].name}`).join(', ')} · stop by water and press Enter to fish`}${paid}`);
+    }
     else if (s.gear) {                    // a lost disc or a slingshot: into the bag, or caps if you have one already
       state.gear ??= freshGear();
       const g = (s.gear === 'disc' ? DISCS : SLINGS)[s.id], list = s.gear === 'disc' ? state.gear.discs : state.gear.slings, had = list.includes(s.id);
