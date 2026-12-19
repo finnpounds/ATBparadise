@@ -1230,8 +1230,11 @@ export function tread(tyre, R, w, m) {
   const k = tyre.knob ?? 0, o = new THREE.Object3D(), rows = [];
   let geo, N;
   if (k >= 0.85) {
-    geo = new THREE.BoxGeometry(w * 0.3, 0.012, 0.024); N = 40;
-    rows.push([0, 0, R], [-0.31, 0.5, R - w * 0.04], [0.31, 0.5, R - w * 0.04], [-0.55, 0, R - w * 0.2], [0.55, 0, R - w * 0.2]);
+    // A full knobby (the Smoke and its kin, from photos): many small tall knobs, a staggered pair down the middle,
+    // a row either side between, and shoulder knobs leaning out over the tan wall.
+    geo = new THREE.BoxGeometry(w * 0.15, 0.008, 0.0095); N = 76;
+    rows.push([-0.13, 0, R + 0.001], [0.13, 0.5, R + 0.001], [-0.36, 0.25, R - w * 0.06], [0.36, 0.75, R - w * 0.06],
+      [-0.58, 0, R - w * 0.2], [0.58, 0.5, R - w * 0.2]);
   } else if (k >= 0.45) {
     geo = new THREE.BoxGeometry(w * 0.2, 0.007, 0.012); N = 64;
     rows.push([-0.18, 0, R - 0.002], [0.18, 0.5, R - 0.002], [-0.5, 0.5, R - w * 0.12], [0.5, 0, R - w * 0.12]);
