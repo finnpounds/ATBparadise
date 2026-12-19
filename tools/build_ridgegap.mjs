@@ -694,6 +694,11 @@ const PLACES = {
   // The chairlift: press Enter (or d-pad left/right) at the bottom station to ride up with the bike.
   lifts: [{ name: 'Hogback Double', from: LIFT_BOTTOM, to: LIFT_TOP }],
   spawn: { x: -66, z: -184, heading: Math.PI / 2 },    // outside the Cycle Works, facing east down Main Street
+  // The train to the other maps stops at the depot: you stand between it and the rail trail. facing points at the line.
+  station: (() => {
+    const [x, z] = RAIL[DEPOT_I], dx = x - depot[0], dz = z - depot[1], k = 5.5 / Math.hypot(dx, dz);
+    return { name: 'Gap Mills Depot', x: +(depot[0] + dx * k).toFixed(1), z: +(depot[1] + dz * k).toFixed(1), facing: +Math.atan2(dx, dz).toFixed(3), depot: true };
+  })(),
   sprints: PATHS.filter(p => p.pace).map(p => [p.n, p.pace]),
   hides: [[-84, -203.5, 'behind the Cycle Works'], [-80, -159.5, 'behind the general store'], [-10, -155, 'under the steeple']],
 };

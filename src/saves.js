@@ -4,8 +4,83 @@
 // into a real one and back.
 import { MAPS } from './maps.js';
 
-const keyFor = (id, suffix) => 'altbike.save' + (id === 'fells' ? '' : '.' + id) + suffix;
+export const keyFor = (id, suffix) => 'altbike.save' + (id === 'fells' ? '' : '.' + id) + suffix;
 const RIGS = 'altbike.rigs';
+
+// ---- One bike across every map (Finn, 2026-12-19: "the one bike across all 4 maps idea. The train station in each
+// town is a great call"). The save is in two parts: the rider's, kept once and carried from map to map by train (the
+// bike, every part and its shape, the garage, caps, what is in the saddlebag that isn't a parcel, gear, records,
+// settings), and each map's own (what has been found, discovered and ridden there: stashes, workshops, sprints,
+// summits, the story, the people there, parcels for its workshops, which lost discs are picked up).
+export const riderKey = suffix => 'altbike.rider' + suffix;
+export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
+  'beans', 'beers', 'smokes', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'weather',
+  'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide'];
+
+// A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
+// the disc bag they went into is the rider's.
+export function splitState(state) {
+  const rider = {}, map = {};
+  for (const k in state) (RIDER.includes(k) ? rider : map)[k] = state[k];
+  if (rider.gear) { const { lost, ...gear } = rider.gear; rider.gear = gear; map.gear = { lost: lost ?? [] }; }
+  return { rider, map };
+}
+// And put back together: the map's part, with the rider's over it.
+export const joinState = (map, rider) => ({ ...map, ...rider, ...(rider.gear || map.gear ? { gear: { ...rider.gear, lost: map.gear?.lost ?? [] } } : {}) });
+
+// The first time a save from before the train is loaded, the bikes and parts of every map's save become the one rider:
+// every part owned anywhere (the best copy of each), the caps, kits and supplies added up, every garage's bikes, the
+// gear and records of all of them. The bike being ridden, and its wheels' trueness, come from the map ridden most;
+// settings, the time and the weather from the map being loaded. saves: { mapId: save }.
+export function mergeRiders(saves, here) {
+  const list = Object.entries(saves).filter(([, s]) => s && typeof s === 'object');
+  if (!list.length) return null;
+  const most = list.reduce((a, b) => ((b[1].odo ?? 0) > (a[1].odo ?? 0) ? b : a))[1], now = saves[here] ?? most;
+  const sum = k => list.reduce((n, [, s]) => n + (+s[k] || 0), 0), union = k => [...new Set(list.flatMap(([, s]) => s[k] ?? []))];
+  const owned = {};
+  for (const [, s] of list) for (const slot in s.owned ?? {}) for (const [id, c] of Object.entries(s.owned[slot] ?? {}))
+    (owned[slot] ??= {})[id] = Math.max(owned[slot][id] ?? 0, c);
+  const records = {};
+  for (const [, s] of list) for (const [k, v] of Object.entries(s.records ?? {})) records[k] = Math.max(records[k] ?? 0, v);
+  const best = list.map(([, s]) => s.kendamaBest).filter(Boolean);
+  const odo = sum('odo');
+  const rider = {
+    build: most.build, true: most.true, owned, odo,
+    kits: sum('kits'), caps: sum('caps'), lube: sum('lube'), beans: sum('beans'), beers: sum('beers'), smokes: sum('smokes'), tricks: sum('tricks'),
+    stove: list.some(([, s]) => s.stove), free: now.free, settings: now.settings, clock: now.clock, weather: now.weather, golfGuide: now.golfGuide,
+    lubed: most.lubed, boost: most.boost, buzz: most.buzz, steady: most.steady, lungs: most.lungs,
+    book: union('book'), garage: list.flatMap(([, s]) => s.garage ?? []), records,
+    journal: list.flatMap(([, s]) => s.journal ?? []).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20),
+    got: (most.got ?? []).map(g => ({ ...g, at: (g.at ?? 0) + odo - (most.odo ?? 0) })),   // kept as far back from the odometer as before
+    gear: { discs: union2(list.map(([, s]) => s.gear?.discs)), slings: union2(list.map(([, s]) => s.gear?.slings)), disc: most.gear?.disc, ...(most.gear?.sling ? { sling: most.gear.sling } : {}) },
+    kendama: Math.max(0, ...list.map(([, s]) => s.kendama ?? 0)), kendamaFP: Math.max(0, ...list.map(([, s]) => s.kendamaFP ?? 0)),
+    kendamaTut: Math.max(0, ...list.map(([, s]) => s.kendamaTut ?? 0)),
+    kendamaDone: list.some(([, s]) => s.kendamaDone) ? union('kendamaDone') : null,
+    kendamaBest: best.length ? { line: Math.max(...best.map(b => b.line ?? 0)), mosh: Math.max(...best.map(b => b.mosh ?? 0)) } : null,
+  };
+  if (!rider.gear.discs.length) delete rider.gear;
+  for (const k in rider) if (rider[k] === undefined) delete rider[k];
+  return rider;
+}
+const union2 = lists => [...new Set(lists.flatMap(l => l ?? []))];
+
+// The save this visit plays: the rider (merged from the old saves the first time) joined to this map's own.
+export function loadSaves(storage, here, suffix = '') {
+  const mine = JSON.parse(storage.getItem(keyFor(here, suffix)) || '{}');
+  let rider = JSON.parse(storage.getItem(riderKey(suffix)) || 'null');
+  if (!rider) {
+    const saves = {};
+    for (const id in MAPS) { const raw = storage.getItem(keyFor(id, suffix)); if (raw) saves[id] = JSON.parse(raw); }
+    rider = mergeRiders(saves, here) ?? {};
+  }
+  return joinState(splitState(mine).map, rider);
+}
+// Writes the save back: the rider's part once, the map's part under this map.
+export function writeSaves(storage, here, state, suffix = '') {
+  const { rider, map } = splitState(state);
+  storage.setItem(riderKey(suffix), JSON.stringify(rider));
+  storage.setItem(keyFor(here, suffix), JSON.stringify(map));
+}
 
 // The file's contents for the saves in this storage (suffix: location.search, which names the save).
 export function exportSaves(storage, suffix = '') {
@@ -14,8 +89,8 @@ export function exportSaves(storage, suffix = '') {
     const raw = storage.getItem(keyFor(id, suffix));
     if (raw) saves[id] = JSON.parse(raw);
   }
-  const rigs = JSON.parse(storage.getItem(RIGS) || 'null');
-  return { game: 'altbike', version: 1, exported: new Date().toISOString(), saves, ...(rigs ? { rigs } : {}) };
+  const rigs = JSON.parse(storage.getItem(RIGS) || 'null'), rider = JSON.parse(storage.getItem(riderKey(suffix)) || 'null');
+  return { game: 'altbike', version: 2, exported: new Date().toISOString(), saves, ...(rider ? { rider } : {}), ...(rigs ? { rigs } : {}) };
 }
 
 // Reads a save file's text. Returns { saves, rigs, summary } or throws an Error saying what is wrong
@@ -24,22 +99,31 @@ export function readSaveFile(text) {
   let file;
   try { file = JSON.parse(text); } catch { throw new Error('That file is not an AltBike save (it is not JSON).'); }
   if (file?.game !== 'altbike' || typeof file.saves !== 'object' || !file.saves) throw new Error('That file is not an AltBike save.');
-  if (file.version > 1) throw new Error('That save is from a newer version of the game. Reload the page to get it, then try again.');
+  if (file.version > 2) throw new Error('That save is from a newer version of the game. Reload the page to get it, then try again.');
   const saves = {};
+  const rider = file.rider && typeof file.rider === 'object' ? file.rider : null;
+  if (rider && (typeof rider.build !== 'object' || typeof rider.owned !== 'object')) throw new Error('The bike and parts in that file are damaged.');
   for (const [id, s] of Object.entries(file.saves)) {
     if (!(id in MAPS)) continue;   // a map this version doesn't have: leave it out
-    if (typeof s !== 'object' || !s || typeof s.build !== 'object' || typeof s.owned !== 'object') throw new Error(`The ${MAPS[id].name} save in that file is damaged.`);
+    // A map's save from version 2 on holds no bike: that is the rider's.
+    if (typeof s !== 'object' || !s || (!rider && (typeof s.build !== 'object' || typeof s.owned !== 'object'))) throw new Error(`The ${MAPS[id].name} save in that file is damaged.`);
     saves[id] = s;
   }
   if (!Object.keys(saves).length) throw new Error('That file holds no saves for any map in this game.');
   const rigs = file.rigs && typeof file.rigs === 'object' ? file.rigs : null;
-  const summary = Object.entries(saves).map(([id, s]) =>
-    `${MAPS[id].name}: ${s.caps ?? 0} caps, ${s.found?.length ?? 0} stashes found, ${((s.odo ?? 0) / 1000).toFixed(1)} km ridden`);
-  return { saves, rigs, summary };
+  const summary = rider
+    ? [`Your bike and parts: ${rider.caps ?? 0} caps, ${rider.garage?.length ?? 0} bikes in the garage, ${((rider.odo ?? 0) / 1000).toFixed(1)} km ridden`,
+      ...Object.entries(saves).map(([id, s]) => `${MAPS[id].name}: ${s.found?.length ?? 0} stashes found`)]
+    : Object.entries(saves).map(([id, s]) =>
+      `${MAPS[id].name}: ${s.caps ?? 0} caps, ${s.found?.length ?? 0} stashes found, ${((s.odo ?? 0) / 1000).toFixed(1)} km ridden`);
+  return { saves, rider, rigs, summary };
 }
 
-// Writes what readSaveFile returned. Only the maps in the file are replaced; others are kept.
-export function importSaves(storage, { saves, rigs }, suffix = '') {
+// Writes what readSaveFile returned. Only the maps in the file are replaced; others are kept. A file from before the
+// train (version 1) has a bike in each map's save: the rider is dropped, to be put together from them again on load.
+export function importSaves(storage, { saves, rider, rigs }, suffix = '') {
   for (const [id, s] of Object.entries(saves)) storage.setItem(keyFor(id, suffix), JSON.stringify(s));
+  if (rider) storage.setItem(riderKey(suffix), JSON.stringify(rider));
+  else storage.removeItem(riderKey(suffix));
   if (rigs) storage.setItem(RIGS, JSON.stringify(rigs));
 }
