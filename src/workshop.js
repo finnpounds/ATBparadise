@@ -16,6 +16,7 @@ import { lowestPost } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, rarity, RARITY } from './world.js';
 import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
+import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen } from './fishing.js';
 import { COURSES, TABLES } from './venues.js';
 import { shelf, groupsets, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
@@ -176,6 +177,12 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       + li('Slingshots and BB guns', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
       + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
         + ` · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, state.kendama >= TRICKS.length)
+      + (() => {                              // fishing: what has been caught, the biggest of each
+        const fs = state.fishing ??= freshFishing(), kinds = Object.entries(fs.caught);
+        return li(`Fishing · ${kinds.length}/${Object.keys(FISH).length} kinds`, fs.total ? `${fs.total} caught: ` + kinds.map(([id, c]) => `${FISH[id].name} ${sayLen(c.best)}${c.trophy ? ' (trophy)' : ''}`).join(', ')
+          + (fs.lunkers.length ? ` · and ${fs.lunkers.join(', ')}` : '') : 'Nothing yet. Stop by any water with a rod and press Enter', kinds.length === Object.keys(FISH).length)
+          + li('Rods', fs.rods.map(id => RODS[id].name).join(', ') + ` · ${Object.keys(RODS).length - fs.rods.length} more to find or buy`, fs.rods.length > 1);
+      })()
       + li(`Dominoes with ${TABLES.map(t => t.rival).join(', ').replace(/, ([^,]*)$/, ' and $1')}`, state.dominoes ? `Won ${state.dominoes.won}, lost ${state.dominoes.lost}${state.dominoes.drawn ? `, drawn ${state.dominoes.drawn}` : ''}` : `Not played yet: the table outside the café${TABLES.length > 1 ? `, or ${TABLES.length - 1} porches round the hamlets` : ''}`, state.dominoes?.won > 0)
       + head('Ride journal')
       + state.journal.filter(r => r.km >= 0.05).slice(0, 10).map((r, i) => li(`${i ? r.date : 'Today, this ride'} · ${r.km.toFixed(1)} km`,
@@ -252,6 +259,12 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
           ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, slingNote(g), state.gear.slings.includes(id)])]
           .filter(([, , g, , owned]) => g.price && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
+        + (() => {                            // tackle: nightcrawlers everywhere; rods, lures and flies at every other workshop
+          const fs = state.fishing ??= freshFishing(), n = id => fs.lures[id] ?? 0;
+          return item('data-tackle="lure|worm"', `Buy · ${LURES.worm.price}`, state.caps >= LURES.worm.price, `${LURES.worm.name}, a dozen`, `${LURES.worm.note} · ${n('worm')} in the can`)
+            + (sellsTackle(shop) ? Object.entries(RODS).filter(([id, r]) => r.price && !fs.rods.includes(id)).map(([id, r]) => item(`data-tackle="rod|${id}"`, `Buy · ${r.price}`, state.caps >= r.price, r.name, `${{ spin: 'Spinning rod', fly: 'Fly rod', tenkara: 'Tenkara rod' }[r.kind]}: ${r.note}`)).join('')
+              + Object.entries(LURES).filter(([id, l]) => id !== 'worm').map(([id, l]) => item(`data-tackle="lure|${id}"`, `Buy · ${l.price}`, state.caps >= l.price, `${l.name}${l.pack > 1 ? ` ×${l.pack}` : ''}`, `${l.on === 'fly' ? 'Fly' : 'Lure'}: ${l.note} · ${n(id)} carried`)).join('') : '');
+        })()
         + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Stash map', 'Marks the five nearest stashes you have not found') : '')
         + head('Wheel builder')
         + item('data-service="true"', `True · ${TRUE_PRICE}`, state.caps >= TRUE_PRICE && trueNow < 0.995, 'True the wheels', `They are ${Math.round(trueNow * 100)}% true`)
@@ -566,6 +579,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         const [kind, id] = d.gear.split('|'), g = (kind === 'disc' ? DISCS : SLINGS)[id];
         state.caps -= g.price;
         if (kind === 'disc') { state.gear.discs.push(id); state.gear.disc = id; } else { state.gear.slings.push(id); state.gear.sling = id; }
+      }
+      if (d.tackle) {                         // a rod goes into your hands; lures and bait into the tackle box
+        const [kind, id] = d.tackle.split('|'), fs = state.fishing ??= freshFishing(), g = kind === 'rod' ? RODS[id] : LURES[id];
+        state.caps -= g.price;
+        if (kind === 'rod') { fs.rods.push(id); fs.rod = id; } else fs.lures[id] = (fs.lures[id] ?? 0) + g.pack;
       }
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }
       if (d.supply === 'beer') { state.caps -= BEER_PRICE; state.beers = (state.beers || 0) + BEERS_IN; }

@@ -24,6 +24,7 @@ import { createAnimals } from './animals.js';
 import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
+import { RODS, LURES, freshFishing } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 
@@ -395,7 +396,7 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 // Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
 const crates = world.STASHES.map((s, i) => {
   if (state.found.includes(i)) return null;
-  const item = buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : {}) : PARTS[s.slot].find(q => q.id === s.id));
+  const item = buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
   item.position.set(s.x, world.height(s.x, s.z), s.z);
   item.rotation.y = i * 2.4;
   scene.add(item);
@@ -1193,6 +1194,14 @@ renderer.setAnimationLoop(now => {
     const bonus = world.RARITY[tier].caps, paid = bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '';
     state.caps += bonus;
     if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
+    else if (s.gear === 'rod') {          // a rod left by the water, with a few flies in its tube
+      const fs = state.fishing ??= freshFishing(), g = RODS[s.id], had = fs.rods.includes(s.id);
+      if (!had) { fs.rods.push(s.id); fs.rod = s.id; }
+      const extra = g.kind === 'spin' ? {} : g.kind === 'tenkara' ? { caddis: 3, pheasant: 3 } : { woolly: 2, clouser: 2, foamspider: 3 };
+      for (const [id, n] of Object.entries(extra)) fs.lures[id] = (fs.lures[id] ?? 0) + n;
+      if (had) state.caps += 3;
+      found(g.name, `${g.note}${had ? ' · you have one, so 3 caps' : ` · with ${Object.entries(extra).map(([id, n]) => `${n} ${LURES[id].name}`).join(', ')} · stop by water and press Enter to fish`}${paid}`);
+    }
     else if (s.gear) {                    // a lost disc or a slingshot: into the bag, or caps if you have one already
       state.gear ??= freshGear();
       const g = (s.gear === 'disc' ? DISCS : SLINGS)[s.id], list = s.gear === 'disc' ? state.gear.discs : state.gear.slings, had = list.includes(s.id);

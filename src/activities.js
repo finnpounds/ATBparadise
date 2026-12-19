@@ -12,6 +12,7 @@ import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke, shake } from './economy.js';
 import * as KD from './kendama.js';
+import { createFishing } from './angling.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
@@ -379,6 +380,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function getOn() {
     if (mode?.kind === 'shoot') endShooting();
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode?.kind === 'fish') fishing.stop();
     held.material.color.setHex(0xf2c531);
     if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = cancelTag.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     me.visible = discMesh.visible = stoneMesh.visible = beam.visible = stove.visible = kd.visible = can.visible = false;
@@ -1694,6 +1696,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
 
 
   const standHere = () => WILD_RANGES.find(r => near(r.mat, 5));
+  // ---- Fishing (angling.js): from the bank, in first person. ----
+  const fishing = window.fishing = createFishing({ scene, camera, state, save, earn, toast, sound, panel });
+  function startFishing(spot) {
+    getOff('fish', {});
+    me.visible = false;
+    fishing.start(spot);
+  }
+  // The start card's fishing option, when stopped within reach of water with a rod.
+  const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z) : null;
   return {
     busy: () => !!mode,
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
@@ -1708,6 +1719,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (RANGE && near(RANGE.mat, 5)) return 'slingshot range';
       if (standHere()) return 'shooting stand';
       if (tableHere()) return 'dominoes';
+      if (fishHere()) return 'go fishing';
       if (speed() < 1 && breaks().length) { const b = breaks(); return b.length > 1 ? 'take a break' : b[0].label.toLowerCase(); }
       return '';
     },
@@ -1757,6 +1769,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         openMenu(`Dominoes at ${table.name}`, [{ label: `Play ${table.rival}`, note: r ? `Won ${r.won}, lost ${r.lost}${r.drawn ? `, drawn ${r.drawn}` : ''}` : `Draw seven tiles each. First out wins, or close the line.`, go: () => startDominoes(table) }]);
         return true;
       }
+      const fish = fishHere();
+      if (fish) {
+        openGame(fish.title, [{ label: 'Go fishing', note: fish.note, go: () => startFishing(fish.spot) }, ...(speed() < 1 ? breaks() : [])].slice(0, 3));
+        return true;
+      }
       if (speed() < 1 && breaks().length) {
         openMenu('A break by the trail', breaks());
         return true;
@@ -1771,6 +1788,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (!mode) return false;
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
       if (mode.kind === 'menu') { getOn(); return true; }
+      if (mode.kind === 'fish') { if (!fishing.back()) { toast('Rod back on the bike.'); getOn(); } return true; }
       if (mode.kind === 'dominoes') {
         if (mode.table?.back()) return true;      // only stepped back from choosing an end
         if (mode.table?.playing()) toast(`Left the game. ${mode.at.rival} shuffles the tiles back.`);
@@ -1824,7 +1842,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
-      help.textContent = mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '';
+      help.textContent = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '';
       help.style.display = help.textContent ? 'block' : 'none';
       if (mode.kind === 'menu') menuFrame(dt, aim);
       else if (mode.kind === 'disc') discFrame(dt, aim);
@@ -1833,6 +1851,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'kendama') kendamaFrame(dt, aim);
       else if (mode.kind === 'dominoes') dominoesFrame(dt, aim);
       else if (mode.kind === 'break') breakFrame(dt);
+      else if (mode.kind === 'fish') fishing.frame(dt, aim);
       else brewFrame(dt);
       return true;
     },

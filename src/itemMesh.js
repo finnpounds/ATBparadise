@@ -223,6 +223,14 @@ const MAKE = {
     tube(t, v(-0.045, 0.014, -0.07), v(0, 0.014, -0.12), 0.003, 0xd6a640);
     tube(t, v(0.045, 0.014, -0.07), v(0, 0.014, -0.12), 0.003, 0xd6a640);
   }),
+  // A fishing rod left on the bank: the blank in its colour across a rock, cork grip and reel at the butt.
+  rod(g, part) {
+    const color = { fenglass: 0xc89a3a, tenkara: 0x111111, featherlight: 0x8a5a2a, redington: 0x2a3a2a }[part.id] ?? 0x1c1c1c, len = part.kind === 'tenkara' ? 0.6 : 1.4;
+    add(g, new THREE.DodecahedronGeometry(0.16), 0x8d8f8a, [0, 0.08, 0.1]);
+    tube(g, v(-0.05, 0.03, -0.45), v(0.05, 0.2, -0.45 + len), 0.008, color);
+    tube(g, v(-0.06, 0.03, -0.5), v(-0.05, 0.05, -0.25), 0.016, 0xc8a070);
+    if (part.kind !== 'tenkara') add(g, new THREE.CylinderGeometry(0.04, 0.04, 0.025, 12), 0x3a3a40, [-0.1, 0.05, -0.4], [0, 0, Math.PI / 2]);
+  },
   // A bare rim, leaning against a rock.
   rims(g, part) {
     const w = partModel('rims', part);
