@@ -743,6 +743,8 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     for (const z of [-l / 4, 0, l / 4]) tube(g, metal, 0.004, c.clone().add(v(-w / 2, 0, z)), c.clone().add(v(w / 2, 0, z)));
     if (basket) {                   // wire sides
       const rim = rect(g, metal, 0.005, c.clone().add(v(0, 0.12, 0)), w + 0.03, l + 0.03);
+      const seat = new THREE.Object3D();   // where a cat sits (animals.js): on the floor, a little back so its front paws are in
+      seat.position.copy(c).add(v(0, 0.006, -0.08)); seat.userData.basket = true; g.add(seat);
       deck.forEach((p, i) => {
         for (const t of [0, 0.33, 0.66]) tube(g, metal, 0.003, along(p, deck[(i + 1) % 4], t), along(rim[i], rim[(i + 1) % 4], t));
       });

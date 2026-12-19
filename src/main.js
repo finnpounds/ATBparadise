@@ -975,7 +975,8 @@ const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
 const settings = createSettings({ bike, sound, actions: {
-  map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on) } });
+  map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
+  onFoot: () => activities.onFoot(), bike: () => activities.backToBike() } });
 window.sound = sound;
 
 // Refit the bike after anything changes: a part, its condition, free build.
@@ -1054,10 +1055,16 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), parkPose, takeCamera: () => photo.camera() });
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo() });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
-const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
+// The basket's seat on the bike as drawn now (for a cat to ride in), or null with no basket.
+let seatOf = null, seatObj = null;
+const basketSeat = () => {
+  if (seatOf !== bikeMesh) { seatOf = bikeMesh; seatObj = null; bikeMesh.traverse(o => { if (o.userData.basket) seatObj = o; }); }
+  return seatObj;
+};
+const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound, seat: basketSeat, toast: (...a) => toast(...a) });
 const trailFx = createTrailFx({ scene, world, bike, season: () => look });
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
@@ -1231,7 +1238,7 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities;   // for poking at from the browser console
+window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -1280,9 +1287,10 @@ function readPad() {
   };
   if (photo.busy()) return { raw: pad };            // photo mode, the replay, the camera: photo.js reads the controller itself
   const busy = workshop.isOpen() || bigmap.isOpen();
-  if (activities.busy()) {                            // off the bike: Circle or Options gets back on; nothing else here applies
+  if (activities.busy() && !settings.isOpen()) {      // off the bike: Circle or Options quits a game; nothing else here applies
     // Back on the bike: this frame rides with no controller input. (Returning the aim here used to hand
     // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
+    if (hit(9) && activities.onFoot()) { settings.open(); return null; }   // on foot, Options is the settings (Back to the bike is there)
     if (hit(1) | hit(9)) { activities.quit(); return null; }
     return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), r3: B(11) > 0.5, l3: B(10) > 0.5 }, pad };
   }
@@ -1295,7 +1303,6 @@ function readPad() {
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
   const l3 = hit(10);
-  if (l3 && !busy && !settings.isOpen()) { photo.photo(); return { raw: pad }; }   // L3: photo mode
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
@@ -1503,7 +1510,10 @@ addEventListener('keydown', e => {
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
   keys[e.code] = true;
   if (photo.busy()) { photo.key(e); if (e.code !== 'F12') e.preventDefault(); return; }
-  if (e.code === 'KeyP' && !e.repeat && !activities.busy() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) return photo.photo();
+  if (e.code === 'KeyP' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // photos are taken on foot
+    if (activities.onFoot()) return photo.photo();
+    if (!activities.busy()) toast('Photos are taken on foot: stop and hop off (H) first, then P, or the camera in the bag.', 3);
+  }
   if (activities.busy() && e.code === 'Tab') e.preventDefault();   // on foot, Tab opens the bag, not the next link
   if (activities.busy() && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) activities.hopOff();
@@ -1511,7 +1521,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
   if (bigmap.isOpen() && ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) bigmap.zoom(/Equal|Add/.test(e.code) ? 1 : -1);   // + and - zoom the full map
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike);
-  if (e.code === 'Escape' && activities.quit()) return;   // off the bike: back on it
+  if (e.code === 'Escape' && !settings.isOpen() && activities.quit()) return;   // off the bike: back on it (on foot, only by the bike)
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
     if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
     else settings.open();
@@ -1666,6 +1676,9 @@ function doAction() {
   if (pal) return joinRider(pal);
   const by = callable();
   if (by) return hangOut(by);
+  const kitty = animals.catHere();
+  if (kitty) return toast(animals.toBasket(kitty), 3);
+  if (animals.inBasket() && Math.hypot(bike.vx, bike.vz) < 1) return toast(animals.letOut(), 3);
   if (state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5) return fixMenu();
   if (nearGarage()) return activities.menu('Your shed', [
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
@@ -1731,6 +1744,7 @@ renderer.setAnimationLoop(now => {
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
     sound.quiet();
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
+    animals.ride();
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), l3: !!aim.l3,
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
@@ -1994,9 +2008,10 @@ renderer.setAnimationLoop(now => {
   const mine = state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5 && troubleName(state.trouble);
   const pal = talk < 0 && !folk && !downRider && !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
   const by = talk < 0 && !folk && !downRider && !pal && callable();
+  const kitty = talk < 0 && !folk && !downRider && !pal && !by && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? `ride the ${lifts[lift].name} up`
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} out` : `put ${kitty.c.name} in the basket`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? `ride the ${lifts[lift].name} up`
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
