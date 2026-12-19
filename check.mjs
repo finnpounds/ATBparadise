@@ -1228,6 +1228,21 @@ console.log('\nHandling:');
   run(d, { pedal: 1, brake: 0, steer: 0 }, 1, dw);
   console.log(`  slack chain off a 1.2 m drop: off for ${off.toFixed(1)} s; pedalling 1 s meanwhile ${v0.toFixed(1)} -> ${kmh(d).toFixed(1)} km/h`);
   expect(off > 1 && kmh(d) <= v0, 'a slack chain should come off on a hard landing and give no drive while it is off');
+  // Brakeless (Finn, 2026-12-19): only on a fixed gear, with no levers. The rear brake input pedals, the front pushes back; pushed
+  // back hard it skids, but only once the pedals have come round level. At a stop, pushing back pedals it backwards.
+  const bl = normalise(PRESETS['Brakeless fixie']), blT = tuneFor(bl);
+  const freed = normalise({ ...bl, cassette: 'white-industries-eno-freewheel-18' });
+  expect(bl.brakes === 'none' && bl.levers === 'none' && blT.brakeless && why('brakes', part('brakes', 'none'), STOCK) && why('levers', part('levers', 'none'), STOCK)
+    && freed.brakes !== 'none' && freed.levers !== 'none', 'no brakes should go only on a fixed gear, with no levers, and a freewheel should bring brakes back');
+  const blStop = (() => { const [b, w] = go(blT, 'road', 30); let t = 0; while (b.vz > 0.05 && t < 30) { stepBike(b, { pedal: 0, brake: 0, front: 0.6, steer: 0 }, DT, w); t += DT; } return b.z; })();
+  const blGo = (() => { const [b, w] = go(blT, 'road', 0); run(b, { pedal: 0, brake: 0, rear: 1, steer: 0 }, 6, w); return kmh(b); })();
+  const lockAt = (() => { const [b, w] = go(blT, 'road', 20); b.crank = 0; let t = 0; while (!b.skidLock && t < 2) { stepBike(b, { pedal: 0, brake: 0, front: 1, steer: 0 }, DT, w); t += DT; }
+    const level = Math.abs(Math.cos(b.crank)); run(b, { pedal: 0, brake: 0, front: 1, steer: 0 }, 0.3, w); return [t, level, b.skid]; })();
+  const blBack = (() => { const [b, w] = go(blT, 'road', 0); run(b, { pedal: 0, brake: 0, front: 0.5, steer: 0 }, 2, w); return b.vz * 3.6; })();
+  console.log(`  Brakeless fixie (${blT.rings[0]}×${blT.cogs[0]}): back-pressure (60% L2) stops from 30 km/h in ${blStop.toFixed(1)} m; R2 alone pedals it to ${blGo.toFixed(0)} km/h in 6 s;`
+    + ` L2 slammed with the pedals up and down locks after ${(lockAt[0] * 1000).toFixed(0)} ms, cranks ${(90 - Math.acos(Math.min(1, lockAt[1])) * 57.3).toFixed(0)}° off level, ${lockAt[2] ? 'skidding' : 'not skidding'}; half L2 at a stop rolls it ${blBack.toFixed(1)} km/h`);
+  expect(blStop < 30 && blGo > 15 && lockAt[0] > 0.03 && lockAt[0] < 0.5 && lockAt[1] < 0.27 && lockAt[2] && blBack < -2,
+    'a brakeless fixie should slow on back-pressure, pedal on the rear button, skid only with level pedals, and back-pedal from a stop');
 }
   // Weight transfer: down a 15% slope the rear brake stops less and locks with a lighter pull.
   const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => -z * slope });
@@ -1822,6 +1837,30 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nA save file: ${Object.keys(read.saves).join(', ')} exported; ${read.summary[0]}; ${refused.length} of 4 bad files refused.`);
   expect(JSON.parse(b.m['altbike.save']).caps === 7 && JSON.parse(b.m['altbike.save.paradise']).caps === 2 && JSON.parse(b.m['altbike.save.ridgegap']).caps === 5
     && b.m['altbike.rigs'] === '{"Mine":{}}' && !('ridgegap' in read.saves) && refused.length === 4, 'a save file does not carry progress across, or a bad one is let in');
+}
+
+// Photos (lens.js): what a camera sees and what a picture is of, the replay's last half minute, and room on the garage wall.
+{
+  const L = await import('./src/lens.js');
+  const cam = (mm, at = [0, 1.6, 0]) => ({ at, fwd: [0, 0, 1], up: [0, 1, 0], fov: L.fovFor(mm), aspect: 1.5 });
+  const deer = z => [{ kind: 'doe', at: [0.5, 0.8, z], h: 1.4 }];
+  const at20 = L.framed(cam(50), deer(20)), at120 = L.framed(cam(50), deer(120)), zoomed = L.framed(cam(210), deer(120)), behind = L.framed(cam(50), deer(-20));
+  // A tree on this map with the camera 6 m one side and the subject 6 m the other: hidden.
+  const [tx, tz] = TREES.find(([x, z]) => Math.abs(x) < HALF - 50 && Math.abs(z) < HALF - 50), ty = height(tx, tz);
+  const hid = !L.lineClear(world, [tx - 6, ty + 1.2, tz], [tx + 6, ty + 1.2, tz]);
+  const herd = [{ kind: 'buck', at: [0, 1, 15], h: 1.7 }, { kind: 'doe', at: [1, 1, 16], h: 1.4 }, { kind: 'doe', at: [-1, 1, 16], h: 1.4 }, { kind: 'cat', name: 'Pepper', at: [0.3, 1.3, 2.5], h: 0.35 }];
+  const seen = L.framed(cam(35), herd), words = L.caption(seen), news = L.newEntries(seen, { doe: 1 });
+  const r = L.createReplay(30), b = createBike(SPAWN.x, SPAWN.z, SPAWN.heading, world);
+  for (let t = 0; t < 40; t += DT) { stepBike(b, { pedal: 1, brake: 0, steer: 0.1 }, DT, world); r.push(t, b, true); }
+  const len = r.length(), first = r.at(0), plain = Object.values(first).every(v => typeof v !== 'object');
+  r.cut();
+  const g = world.GARAGE, gb = BUILDINGS[3], wall = (g.face[0] ? gb.d : gb.w) / 2;
+  console.log(`\nPhotos: a doe at 20 m fills ${(at20[0]?.fill * 100 || 0).toFixed(0)}% of a 50 mm frame, at 120 m ${at120.length ? 'still counts' : 'is too small'} (${(zoomed[0]?.fill * 100 || 0).toFixed(0)}% at 210 mm);`
+    + ` "${words}" adds ${news.map(e => e.name).join(', ')}; replay keeps ${len.toFixed(1)} s from ${first.t.toFixed(1)} s; garage wall ${(2 * wall).toFixed(1)} m wide.`);
+  expect(at20.length === 1 && !at120.length && zoomed.length === 1 && !behind.length && hid, 'photos: the frame or line of sight is wrong');
+  expect(words === 'Pepper the cat, a buck and two does, 3 m.' && news.map(e => e.key).join() === 'cat:Pepper,buck', `photos: caption or field guide wrong: "${words}"`);
+  expect(len > 29.9 && len <= 30.1 && first.t > 9.9 && plain && r.length() === 0, 'photos: the replay does not keep the last 30 s');
+  expect(wall - 0.55 >= 2.2, 'photos: the garage wall is too narrow for four pictures each side of the door');
 }
 
 // One bike across every map: old saves (a bike on each map) become one rider the first time, which then rides from map to
