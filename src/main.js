@@ -981,7 +981,7 @@ function crashFrame(dt, pad) {
   minimap.draw(bike, mapMarks(false), []);
   renderer.render(scene, camera);
 }
-let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
+let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
 let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
@@ -1138,7 +1138,7 @@ renderer.setAnimationLoop(now => {
   }
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
-  poseBike(bikeMesh, bike, input.pedal > 0.1, dt);
+  poseBike(bikeMesh, bike, input.pedal > 0.1 || bike.cranksTurning, dt);   // a fixed gear's cranks go round coasting too
   updateTiles(bike.x, bike.z);
 
   // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
@@ -1385,9 +1385,16 @@ renderer.setAnimationLoop(now => {
     if (skidRun >= 10 && !bike.looped) trick(Math.min(3, Math.floor(skidRun / 10)), `Skid, ${skidRun.toFixed(0)} m!`);
     skidRun = 0;
   }
+  // Pedalling a fixed gear backwards (the stick pulled back while stopped) pays a cap for every 10 m, up to three.
+  const backwards = T.fixed && bike.grounded && bike.vx * Math.sin(bike.heading) + bike.vz * Math.cos(bike.heading) < -0.5 && !bike.backing;
+  if (backwards) backRun += speed * dt;
+  else {
+    if (backRun >= 10) trick(Math.min(3, Math.floor(backRun / 10)), `Backwards, ${backRun.toFixed(0)} m!`);
+    backRun = 0;
+  }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
-    : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
-    : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
+    : bike.dropped ? 'dropped the chain!' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
+    : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${backRun.toFixed(0)} m` : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
   // the dark end is what the cigarettes have taken.
   const legs = bike.reserve / RESERVE, gone = Math.min(1, state.lungs || 0);

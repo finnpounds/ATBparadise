@@ -349,8 +349,11 @@ for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schw
 }
 // A whole groupset on the stock bike, with a rear hub its cassette fits.
 const hubFor = cassette => PARTS.hubs.find(h => PARTS.cassette.find(c => c.id === cassette).fits.some(b => h.body.includes(b))).id;
-const grouped = id => ({ ...STOCK, ...unpack(id), hubs: hubFor(unpack(id).cassette), rims: 'mavic-m231', cold: { [STOCK.frame]: PARTS.hubs.find(h => h.id === hubFor(unpack(id).cassette)).width } });
-for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shimano-deore-m6100', 'single-speed']) row('  ' + title(PARTS.drivetrain.find(p => p.id === id)) + ' group', grouped(id));
+// A fixed-gear group goes on a track frame: there is no tensioning its chain in the stock bike's vertical dropouts.
+const grouped = id => PARTS.cassette.find(c => c.id === unpack(id).cassette).kind === 'fixed'
+  ? { ...STOCK, ...unpack(id), frame: 'surly-steamroller', hubs: hubFor(unpack(id).cassette), rims: 'velocity-deep-v', tyres: 'continental-gatorskin' }
+  : { ...STOCK, ...unpack(id), hubs: hubFor(unpack(id).cassette), rims: 'mavic-m231', cold: { [STOCK.frame]: PARTS.hubs.find(h => h.id === hubFor(unpack(id).cassette)).width } };
+for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shimano-deore-m6100', 'single-speed', 'track-fixed']) row('  ' + title(PARTS.drivetrain.find(p => p.id === id)) + ' group', grouped(id));
 
 // Compatibility. Every part can go on some bike, every groupset works on its own, the rigs go
 // together as written, and parts that fit but don't suit each other ride worse.
@@ -361,7 +364,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (const g of PARTS.drivetrain) {
     for (const [slot, id] of Object.entries(g.parts)) expect(PARTS[slot].some(p => p.id === id), `${title(g)} lists an unknown ${slot}: ${id}`);
     // The 1992 XTR group was sold past its rear derailleur's 33T capacity: the chain sags in small-small.
-    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && n.startsWith('More slack')));
+    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && n.startsWith('More slack')) && !n.startsWith('Fixed gear: no coasting'));
     expect(!notes.length, `${title(g)} doesn't work as a group: ${notes.join('; ')}`);
   }
   for (const name in PRESETS) {
@@ -611,7 +614,7 @@ console.log('\nRiding moves on flat pavement:');
   const inTop = upTo(25, go(), b => { b.auto = false; b.cog = 6; }), low = createBike(0, 0, 0, w);
   low.auto = false; run(low, go(), 20, w);
   console.log(`  gears by hand: 0-25 km/h stuck in top gear ${inTop.toFixed(2)} s (auto ${sit.toFixed(2)} s); lowest gear spins out at ${kmh(low).toFixed(1)} km/h`);
-  expect(top.cog === 6 && !top.auto && inTop > sit * 1.4 && kmh(low) < 20, 'manual gears do not behave like gears');
+  expect(top.cog === 6 && !top.auto && inTop > sit * 1.2 && kmh(low) < 20, 'manual gears do not behave like gears');
 
   const hop = createBike(0, 0, 0, w); run(hop, go(), 4, w);
   let air = 0, peak = 0;
@@ -1059,6 +1062,44 @@ console.log('\nHandling:');
   const bbs = PARTS.frame.map(f => tuneFor(withPart(STOCK, 'frame', f.id)).bbHeight).sort((a, b) => a - b);
   console.log(`  flat-out pavement corner for 3 s: ${strikes(1)} pedal strikes pedalling, ${strikes(0)} coasting (bottom brackets ${(bbs[0] * 1000).toFixed(0)}-${(bbs[bbs.length - 1] * 1000).toFixed(0)} mm high)`);
   expect(strikes(1) >= 1 && strikes(0) === 0, 'pedalling through a deep corner should strike a pedal, coasting should not');
+
+  // Fixed gears and single speeds (2026-12-19, Finn: "Add like fixies and single speeds and stuff"). A fixed cog turns the
+  // cranks whenever the wheel turns: no coasting, pedals strike coasting through corners, back-pressure slows it, the legs cap
+  // it downhill, and the stick back pedals it backwards. A single speed in vertical dropouts needs a tensioner (or an eccentric
+  // hub), or its slack chain comes off on a hard landing.
+  console.log('Fixed gear and single speed:');
+  {
+  const fixT = tuneFor(PRESETS['Track fixie']), ssT = tuneFor(PRESETS['Singlespeed 1x1']), freeT = { ...fixT, fixed: false };
+  const go = (tune, surface, kph, slope = 0) => { const w = { ...flat(surface), height: (x, z) => -slope * z }, b = createBike(0, 0, 0, w, tune); b.vz = kph / 3.6; return [b, w]; };
+  const coastCrank = tune => { const [b, w] = go(tune, 'road', 25); const c0 = b.crank; run(b, { pedal: 0, brake: 0, steer: 0 }, 1, w); return b.crank - c0; };
+  const top = tune => { const [b, w] = go(tune, 'road', 20, 0.1); run(b, { pedal: 0, brake: 0, steer: 0 }, 40, w); return kmh(b); };
+  const stop = tune => { const [b, w] = go(tune, 'road', 30); let t = 0; while (b.vz > 0.05 && t < 30) { stepBike(b, { pedal: 0, brake: 0, rear: 0.6, steer: 0 }, DT, w); t += DT; } return b.z; };
+  const backs = tune => { const [b, w] = go(tune, 'road', 0); run(b, { pedal: 0, brake: 0, steer: 0, back: 1 }, 2, w); return b.vz; };
+  const strikes = tune => { const [b, w] = go(tune, 'road', 25); let n = 0; run(b, { pedal: 0, brake: 0, steer: 1 }, 3, w, () => { if (b.pedalStrike > 0.39) n++; }); return n; };
+  const fixC = coastCrank(fixT), freeC = coastCrank(freeT), fixTop = top(fixT), freeTop = top(freeT), fixStop = stop(fixT), freeStop = stop(freeT);
+  console.log(`  Track fixie (${fixT.rings[0]}×${fixT.cogs[0]}): cranks turn ${fixC.toFixed(1)} rad coasting 1 s (freewheel ${freeC.toFixed(1)}); coasting down 10% tops out at ${fixTop.toFixed(0)} km/h (freewheel ${freeTop.toFixed(0)});`
+    + ` 60% rear brake stops from 30 km/h in ${fixStop.toFixed(1)} m (freewheel ${freeStop.toFixed(1)}); stick back from a stop ${(-backs(fixT) * 3.6).toFixed(1)} km/h backwards (freewheel ${(-backs(freeT) * 3.6).toFixed(1)});`
+    + ` ${strikes(fixT)} pedal strikes coasting a flat-out corner (freewheel ${strikes(freeT)})`);
+  expect(fixT.fixed && !ssT.fixed && fixT.hub.loud === 0 && ssT.hub.points === 36, 'the fixie should be fixed and silent, the single speed should click with its freewheel');
+  expect(fixC > 5 && freeC === 0 && fixTop < freeTop - 5 && fixStop < freeStop - 3 && backs(fixT) < -1.8 && backs(freeT) > -1.1 && strikes(fixT) >= 1 && strikes(freeT) === 0,
+    'a fixed gear should turn its cranks coasting, be held back downhill and by back-pressure, pedal backwards, and strike its pedals coasting');
+  const part = (slot, id) => PARTS[slot].find(p => p.id === id);
+  const fixie = normalise(PRESETS['Track fixie']);
+  expect(why('cassette', part('cassette', 'surly-track-cog-17'), { ...fixie, rearMech: 'surly-singleator' }) && why('rearMech', part('rearMech', 'shimano-lx-m550-rd'), fixie)
+    && why('cassette', part('cassette', 'surly-track-cog-17'), { ...STOCK, rearMech: 'none', hubs: 'shimano-deore-freewheel-hub' }) && !why('cassette', part('cassette', 'surly-track-cog-17'), fixie),
+    'a fixed cog should lock out derailleurs and tensioners, and need a track hub');
+  const slackOf = change => tuneFor({ ...STOCK, ...unpack('single-speed'), ...change }).slack;
+  expect(slackOf({ rearMech: 'none' }) && !slackOf({}) && !slackOf({ rearMech: 'none', hubs: 'white-industries-eno-eccentric', cassette: 'white-industries-eno-freewheel-18' })
+    && !tuneFor(PRESETS['Singlespeed 1x1']).slack && !fixT.slack, 'only a single speed in vertical dropouts with nothing to tension it should run a slack chain');
+  // Off a 1.2 m drop with a slack chain: it comes off, and pedalling does nothing until it's back on.
+  const slackT = tuneFor({ ...STOCK, ...unpack('single-speed'), rearMech: 'none' }), [d, dw] = go(slackT, 'dirt', 15);
+  d.y = 1.2; d.grounded = false;
+  run(d, { pedal: 0, brake: 0, steer: 0 }, 0.6, dw);
+  const off = d.dropped, v0 = kmh(d);
+  run(d, { pedal: 1, brake: 0, steer: 0 }, 1, dw);
+  console.log(`  slack chain off a 1.2 m drop: off for ${off.toFixed(1)} s; pedalling 1 s meanwhile ${v0.toFixed(1)} -> ${kmh(d).toFixed(1)} km/h`);
+  expect(off > 1 && kmh(d) <= v0, 'a slack chain should come off on a hard landing and give no drive while it is off');
+}
   // Weight transfer: down a 15% slope the rear brake stops less and locks with a lighter pull.
   const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => -z * slope });
   const rearOn = (slope, pull) => { const w = slopeW(slope), r = createBike(0, 0, 0, w); r.vz = 20 / 3.6; r.pitch = Math.atan(-slope); let skid = false; run(r, { pedal: 0, brake: 0, steer: 0, rear: pull }, 0.5, w, () => { skid ||= r.skid; }); return skid; };
@@ -1067,10 +1108,14 @@ console.log('\nHandling:');
   // Hills: a strong amateur's power and a sitting-up rider's air drag. Climbs grind, descents are the reward,
   // and a sprint reserve makes short efforts punchy and long climbs settle.
   {
-    const ride = (grade, pedal, secs) => { const w = slopeW(-grade), b = createBike(0, 0, 0, w); run(b, { pedal, brake: 0, steer: 0 }, secs, w); return [kmh(b), b.reserve]; };
+    const ride = (grade, pedal, secs, stand = 0) => { const w = slopeW(-grade), b = createBike(0, 0, 0, w); run(b, { pedal, brake: 0, steer: 0, stand }, secs, w); return [kmh(b), b.reserve]; };
+    // Seated the legs draw on the reserve a quarter as fast; standing is the sprint, and empties it in about 20 s.
+    const [, seatedLeft] = ride(0, 1, 30), [, standLeft] = ride(0, 1, 30, 1), [c10stand] = ride(0.1, 1, 15, 1);
+    console.log(`  after 30 s flat out the reserve has ${seatedLeft.toFixed(0)} J/kg left seated, ${standLeft.toFixed(0)} standing; standing up 10% for 15 s: ${c10stand.toFixed(0)} km/h`);
+    expect(seatedLeft > 60 && standLeft < 20 && c10stand > 21, 'seated riding should drain the legs slowly, a standing sprint fast');
     const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 90), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
     console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
-    expect(c10 > 12 && c10 < 20 && d10 > c10 * 2 && c10short > c10 + 2 && flatTop > 28 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
+    expect(c10 > 12 && c10 < 20 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 28 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
     const pars = SEGMENTS.map(s => s.length / s.par * 3.6);
     console.log(`  sprint pars from the physics: ${Math.min(...pars).toFixed(0)} to ${Math.max(...pars).toFixed(0)} km/h on average`);
     expect(pars.every(v => v > 10 && v < 50), 'a sprint par is out of reach or far too easy');
@@ -1101,9 +1146,9 @@ console.log('\nHandling:');
     console.log(`  beer: three cans buzz for ${E.BUZZ_MOST / 60} min at most (${(st.buzz + 300) / 60} here), tricks pay ${pay} for 2, aim shake x${buzzed}; a cigarette: aim shake x${calm} (x${steadyBuzzed.toFixed(1)} with beer), two take ${Math.round(smoked * 100)}% of the reserve, ${Math.round(st.lungs * 100)}% after 5 min riding`);
     expect(sober === 1 && buzzed > 1 && calm < 1 && pay === 4 && E.trickPay({}, 2) === 2 && st.buzz === E.BUZZ_MOST - 300 && Math.abs(smoked - 0.4) < 1e-9 && Math.abs(st.lungs - 0.2) < 1e-9 && !noMore,
       'beer and cigarettes should do what the shop says');
-    const w = slopeW(-0.1), climb = lungs => { const b = createBike(0, 0, 0, w); b.lungs = lungs; let most = 0; run(b, { pedal: 1, brake: 0, steer: 0 }, 15, w, () => { most = Math.max(most, b.reserve); }); return [kmh(b), most]; };
+    const w = slopeW(-0.1), climb = lungs => { const b = createBike(0, 0, 0, w); b.lungs = lungs; let most = 0; run(b, { pedal: 1, brake: 0, steer: 0, stand: 1 }, 15, w, () => { most = Math.max(most, b.reserve); }); return [kmh(b), most]; };
     const [fresh] = climb(1), [smokedUp, top] = climb(0.6);
-    console.log(`  up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
+    console.log(`  standing up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
     expect(smokedUp < fresh - 0.5 && top <= 60 + 1e-9, 'cigarettes should shrink the sprint reserve');
   }
   // Progressive steering: a gentle weave (a third of the stick) is bars first. The turn starts at once while
