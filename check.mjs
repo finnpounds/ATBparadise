@@ -1770,8 +1770,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const { loadSaves, writeSaves } = await import('./src/saves.js');
   const store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } });
   const st = store({
-    'altbike.save?t': JSON.stringify({ build: { frame: 'a' }, owned: { frame: { a: 0.9, b: 0.2 } }, caps: 7, found: [1, 2], odo: 5000, garage: [{ name: 'One' }], gear: { discs: ['aviar', 'buzzz'], slings: ['fork'], disc: 'buzzz', lost: [0] } }),
-    'altbike.save.paradise?t': JSON.stringify({ build: { frame: 'b' }, owned: { frame: { b: 0.8 } }, caps: 3, found: [9], odo: 1000, garage: [{ name: 'Two' }], gear: { discs: ['aviar'], slings: ['fork', 'b52'], disc: 'aviar', lost: [] } }),
+    'altbike.save?t': JSON.stringify({ build: { frame: 'a' }, owned: { frame: { a: 0.9, b: 0.2 } }, caps: 7, found: [1, 2], odo: 5000, garage: [{ name: 'One' }], gear: { discs: ['aviar', 'buzzz'], slings: ['fork'], disc: 'buzzz', lost: [0] }, camp: { shelter: 'bivy', bag: true, left: true, nights: 2, sites: ['fells:site0'], wild: 1 } }),
+    'altbike.save.paradise?t': JSON.stringify({ build: { frame: 'b' }, owned: { frame: { b: 0.8 } }, caps: 3, found: [9], odo: 1000, garage: [{ name: 'Two' }], gear: { discs: ['aviar'], slings: ['fork', 'b52'], disc: 'aviar', lost: [] }, camp: { shelter: 'tent', bag: false, nights: 1, sites: ['paradise:site2'], wild: 0 } }),
   });
   const p = loadSaves(st, 'paradise', '?t');
   p.caps += 1; p.found.push(10);
@@ -1779,7 +1779,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const f = loadSaves(st, 'fells', '?t'), pm = JSON.parse(st.m['altbike.save.paradise?t']);
   console.log(`\nOne bike on every map: old saves merged into ${p.caps - 1} caps, frames ${Object.keys(p.owned.frame).join(' and ')}, ${p.garage.length} bikes in the garage, riding frame ${p.build.frame}; on to the Fells with ${f.caps} caps and its own ${f.found.length} stashes found.`);
   expect(p.caps === 11 && p.owned.frame.a === 0.9 && p.owned.frame.b === 0.8 && p.build.frame === 'a' && p.garage.length === 2 && p.odo === 6000
-    && p.gear.discs.length === 2 && p.gear.slings.includes('b52') && p.gear.lost.length === 0 && String(p.found) === '9,10'
+    && p.gear.discs.length === 2 && p.gear.slings.includes('b52')
+    && p.camp.shelter === 'tent' && p.camp.bag && p.camp.nights === 3 && p.camp.sites.length === 2 && !('camp' in pm) && f.camp.nights === 3 && p.gear.lost.length === 0 && String(p.found) === '9,10'
     && !('build' in pm) && !('caps' in pm) && String(pm.found) === '9,10' && f.caps === 11 && String(f.found) === '1,2' && String(f.gear.lost) === '0' && f.build.frame === 'a',
     'the bike, parts and caps are not carried from map to map, or a map loses what was found on it');
   // A save file carries the rider too, and an old file (a bike on each map) has the rider put together again from it.
