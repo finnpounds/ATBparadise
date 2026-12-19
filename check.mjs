@@ -1860,6 +1860,25 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   R.mend(down);
   console.log(`Other riders: ${R.riders.length}, ${JUNCTIONS} junctions; in 15 minutes ${R.riders.map(r => `${r.name} ${(r.metres / 1000).toFixed(1)} km on ${r.paths.size} paths`).join(', ')}; ${(wet / steps * 100).toFixed(1)}% of the time in water; ${broke} broke down; a tube helps one with a flat for ${paid} caps`);
   expect(!bad && R.riders.every(r => r.metres > 1500 && r.paths.size >= 2) && wet / steps < 0.01 && broke >= 1 && paid > 0 && !down.broken && !helper.toolkit.tubes, 'the other riders don\'t ride about, break down or get helped properly');
+  // ... and go to the games (Finn, 2026-12-19: "doing these basic activities? And you could like play with them"): another 30
+  // minutes, counting who got off at a venue, and one joined game where they wait for you, then head off.
+  const { VENUES } = await import('./src/riders.js');
+  const went = {};
+  let joined = null, waited = true, left = false;
+  for (let i = 0; i < 18000; i++) {
+    R.step(0.1, me);
+    for (const r of R.riders) {
+      if (!Number.isFinite(r.x + r.z + r.y + r.heading)) bad++;
+      if (r.at && !r.at.leaving) went[r.at.venue] = (went[r.at.venue] || 0) + 1;
+      if (!joined && r.at && !r.at.leaving && r.at.spot === 0 && !['disc', 'golf'].includes(r.at.venue)) { joined = { r, at: [...r.at.walk], t: 0 }; R.join(r, true); }
+    }
+    if (joined && joined.t >= 0 && (joined.t += 0.1) > 400) {
+      waited = !!joined.r.at && !joined.r.at.leaving; R.join(joined.r, false); joined.t = -1e9;
+    }
+    if (joined?.t < 0 && !joined.r.at) left = true;
+  }
+  console.log(`Riders at the games: ${Object.entries(went).map(([k, n]) => `${VENUES[k].name} ${Math.round(n / 10)} s`).join(', ') || 'none'} (of ${Object.keys(VENUES).join(', ')}); ${joined ? `${joined.r.name} played with you at ${VENUES[joined.r.at?.venue]?.name ?? 'a venue'}, ${waited ? 'waited' : 'did not wait'}, ${left ? 'then rode on' : 'and stayed'}` : 'nobody to play with'}`);
+  expect(!bad && Object.keys(went).length >= 2 && joined && waited && left, 'the other riders don\'t go to the games, or wait for you there');
 }
 
 // Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit
