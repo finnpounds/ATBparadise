@@ -43,6 +43,37 @@ export function smoke(state) {
   state.lungs = Math.min(LUNGS_MOST, (state.lungs || 0) + LUNGS_PER);
   return true;
 }
+// A sip or a drag at a time (Finn, 2026-12-19: "a button where you take a drag or take a sip and a little capacity meter").
+// A can is six sips and a cigarette eight drags, each worth its share of the whole one. What is left of an open can or a
+// lit cigarette is kept (`state.can`, `state.cig`, 0 to 1) for the next break; a cigarette also burns down slowly
+// while it is held, and that part does nothing.
+export const SIPS = 6, DRAGS = 8, BURN = 1 / 120;   // a cigarette held and not smoked burns away in two minutes
+export function open(state, what) {
+  const k = what === 'beer' ? 'can' : 'cig';
+  if (state[k] > 0) return true;
+  if (!((what === 'beer' ? state.beers : state.smokes) > 0)) return false;
+  if (what === 'beer') state.beers--; else state.smokes--;
+  state[k] = 1;
+  return true;
+}
+// One sip or drag: true if there was any to have. A can's last sip puts the empty in the bag.
+export function sip(state) {
+  if (!(state.can > 0)) return false;
+  const part = Math.min(state.can, 1 / SIPS);
+  state.can = state.can - part < 1e-6 ? 0 : state.can - part;
+  state.buzz = Math.min(BUZZ_MOST, (state.buzz || 0) + BUZZ_LASTS * part);
+  if (!state.can) state.empties = (state.empties || 0) + 1;
+  return true;
+}
+export function drag(state) {
+  if (!(state.cig > 0)) return false;
+  const part = Math.min(state.cig, 1 / DRAGS);
+  state.cig = state.cig - part < 1e-6 ? 0 : state.cig - part;
+  state.steady = Math.min(STEADY_LASTS, (state.steady || 0) + STEADY_LASTS * part * 2);   // half a cigarette steadies you fully
+  state.lungs = Math.min(LUNGS_MOST, (state.lungs || 0) + LUNGS_PER * part);
+  return true;
+}
+export function burn(state, dt) { if (state.cig > 0) state.cig = Math.max(0, state.cig - BURN * dt); }
 // Seconds of riding go by: the buzz and the calm wear off, and the lungs come back.
 export function wearOff(state, dt) {
   state.buzz = Math.max(0, (state.buzz || 0) - dt);
