@@ -925,9 +925,11 @@ export const PRESETS = {
     brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory' },
 };
 
-// How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), and
-// the bars rolled in the stem (degrees, positive tips them up and back). Limits are [low, high].
-export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], psi: [-10, 10] };
+// How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), the
+// bars rolled in the stem (degrees, positive tips them up and back), the saddle tilted in the post's
+// clamp (degrees, positive is nose up), and the brake levers turned round the bar (degrees from as
+// built, positive tips them down). Tilt and levers are looks only. Limits are [low, high].
+export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10] };
 // Tyre pressure: the fit's psi setting runs from -10 (soft) to +10 (firm) around a middle pressure that
 // suits the tyre's width, roughly what tyre makers suggest for a 75 kg rider: 2.1" MTB about 35 psi,
 // 38 mm gravel about 60, 28 mm road about 75. Each step is 3.5% of it.
