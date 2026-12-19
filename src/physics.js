@@ -257,7 +257,19 @@ export function stepBike(b, input, dt, world) {
   // limits the turn instead (asking for less lean), and the rider asks for little more than the tyres
   // on this surface can hold, so overcooking a corner on grass gives a slide, not a spin.
   const v = Math.abs(vf), WB = T.wheelbase, LOCK = Math.tan(0.6);
-  const want = input.steer * Math.min(CORNER, grip * G * 1.2, v * v * LOCK / WB) / G;   // tan of the lean asked for
+  // A berm (a bike park's banked turn) holds the bike in: leaning into a turn whose outside is built up, the
+  // bank carries part of the load the tyres would, so the turn can be tighter and faster, (grip + bank) / (1 - grip x bank)
+  // as on any banked track. Off the berms nothing changes.
+  let bermGrip = grip;
+  if (world.bermLift && input.steer && b.grounded && world.bermLift(b.x, b.z) > 0.05) {
+    const rx = -Math.cos(b.heading) * 0.5, rz = Math.sin(b.heading) * 0.5;   // half a metre to the right
+    const bank = (world.height(b.x - rx, b.z - rz) - world.height(b.x + rx, b.z + rz)) * Math.sign(input.steer);   // outside up: positive
+    if (bank > 0) bermGrip = Math.min(2.2, (grip + bank) / Math.max(0.3, 1 - grip * bank));
+  }
+  // On a berm a light touch on the stick still asks for what it would anywhere; the bank's extra hold comes in
+  // as the stick goes over, all of it at full lock.
+  const corner = bermGrip > grip ? CORNER + Math.max(0, bermGrip * G - CORNER) * input.steer * input.steer : CORNER;
+  const want = input.steer * Math.min(corner, bermGrip * G * 1.2, v * v * LOCK / WB) / G;   // tan of the lean asked for
   const leanWas = b.lean;
   if (b.grounded && !walking) {
     // A rolling wheel holds itself upright more the faster it spins, so at speed the bike is slower to
@@ -348,7 +360,7 @@ export function stepBike(b, input, dt, world) {
     // grip for braking and turning together: braking hard leaves little for the corner, so brake
     // before the turn, not in it.
     const braked = braking * Math.min(brakeMax, grip * G) / (grip * G);
-    const hold = grip * G * dt * (front > 0.7 && !hard ? 0.6 : 1)   // hard front braking on loose ground makes the front push
+    const hold = bermGrip * G * dt * (front > 0.7 && !hard ? 0.6 : 1)   // hard front braking on loose ground makes the front push
       * Math.sqrt(Math.max(0.2, 1 - braked * braked));
     if (drift === null) vl -= Math.max(-hold, Math.min(hold, vl));   // (in a skid the hips set the slide instead)
     // A slide that goes on too long (more than half a second crossed up past 22 degrees) washes out, unless the rider dabs a foot to catch it. A skid is
@@ -467,7 +479,7 @@ export function stepBike(b, input, dt, world) {
   if (Math.abs(b.z) > lim) { b.z = Math.sign(b.z) * lim; b.vz = 0; }
 
   // Trees, rocks, logs and buildings: step back out, and lose the part of the speed that was going in.
-  const hit = (world.bikeBlocked || world.blocked)(b.x, b.z, Math.max(b.y - world.height(b.x, b.z), walking ? (b.carry ? 1.1 : 0.7) : 0));   // a hop, or walking, clears low rocks and logs; with the bike up on the shoulder, a boulder to the hip
+  const hit = (world.bikeBlocked || world.blocked)(b.x, b.z, Math.max(b.y - world.height(b.x, b.z), walking ? (b.carry ? 1.1 : 0.7) : 0), b.y);   // a hop, or walking, clears low rocks and logs; with the bike up on the shoulder, a boulder to the hip
   // b.hit is how fast it went in (m/s, square to the trunk or wall) and b.hitN the way out, for a crash
   // with the rider thrown off (ragdoll.js, when the setting is on); the ride itself goes on as before.
   b.hit = 0;

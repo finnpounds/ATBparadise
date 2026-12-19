@@ -63,3 +63,14 @@ export function swap(state, i) {
 
 // A stored bike leaves for good (sold): its parts go with it. Returns the bike.
 export const sell = (state, i) => state.garage.splice(i, 1)[0];
+
+// The photo wall (Finn, 2026-12-19, frame provenance: "builds you finish appear in a garage photo wall"): a photo of a
+// bike, pinned up when it goes in the build book, when it is sold, or whenever you hang one. state.wall, oldest first;
+// past WALL photos the oldest comes down. The garage tab draws each photo as the bike, side on (thumbs.js).
+export const WALL = 24;
+export function hang(state, caption, build = state.build) {
+  (state.wall ??= []).push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), build: JSON.parse(JSON.stringify(build)),
+    name: bikeName(build), caption, date: new Date().toISOString().slice(0, 10), at: Math.round(state.odo ?? 0) });
+  state.wall.splice(0, state.wall.length - WALL);
+}
+export const takeDown = (state, id) => { state.wall = (state.wall ?? []).filter(p => p.id !== id); };
