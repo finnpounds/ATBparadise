@@ -389,7 +389,7 @@ export function stepBike(b, input, dt, world) {
   if (Math.abs(b.z) > lim) { b.z = Math.sign(b.z) * lim; b.vz = 0; }
 
   // Trees, rocks, logs and buildings: step back out, and lose the part of the speed that was going in.
-  const hit = world.blocked(b.x, b.z, Math.max(b.y - world.height(b.x, b.z), walking ? 0.7 : 0));   // a hop, or walking, clears low rocks and logs
+  const hit = (world.bikeBlocked || world.blocked)(b.x, b.z, Math.max(b.y - world.height(b.x, b.z), walking ? 0.7 : 0));   // a hop, or walking, clears low rocks and logs
   // b.hit is how fast it went in (m/s, square to the trunk or wall) and b.hitN the way out, for a crash
   // with the rider thrown off (ragdoll.js, when the setting is on); the ride itself goes on as before.
   b.hit = 0;
@@ -402,13 +402,31 @@ export function stepBike(b, input, dt, world) {
 
   // Fall under gravity. On the ground, take on the ground's own rise rate, so a crest
   // that drops away faster than gravity launches the bike.
-  const ground = world.height(b.x, b.z), wasAir = !b.grounded;
+  // A small rock or a root under the wheels lifts the bike up and over it. Hitting one costs speed: the wheel has to
+  // climb its face. Lifting the front over it (a press of stand just before, a manual or a wheelie) and
+  // letting the back roll over light costs about a third as much; seated, the most. Too slow and too tall
+  // and the front wheel stops against it.
+  let [rockH, lift] = world.rockUnder ? world.rockUnder(b.x, b.z) : [0, 0];
+  // At a low frame rate a step can be longer than a root is wide: look half a step back too.
+  const passed = !lift && world.rockUnder ? world.rockUnder(b.x - b.vx * dt / 2, b.z - b.vz * dt / 2)[0] : 0;
+  if (passed) rockH = passed;
+  if ((lift > 0 || passed) && !b.onRock && b.grounded && !walking) {
+    const v0 = Math.hypot(b.vx, b.vz), light = b.pump > 0 || b.wheelie > 0.05 || b.hopping;
+    if (rockH > 0.17 && !light && v0 < 2.5) { b.vx *= 0.1; b.vz *= 0.1; b.stuffed = 0.6; }
+    else { const k = 1 - Math.min(0.5, 0.6 * (rockH / WHEEL) ** 2 * (light ? 0.3 : b.stand ? 0.6 : 0.85)); b.vx *= k; b.vz *= k; }   // a root costs little, a rock half a wheel high a lot
+    b.rockHit = rockH * (light ? 0.4 : 1);              // for the camera and rumble
+    b.pitch += rockH * 1.5;                            // the front kicks up as it meets it
+  }
+  b.onRock = lift > 0;
+  b.liftWas = Math.max(lift, (b.liftWas || 0) - dt * 2);   // how far a rock or root has had the bike up, lately
+  b.stuffed = Math.max(0, (b.stuffed || 0) - dt);
+  const ground = world.height(b.x, b.z) + lift, wasAir = !b.grounded;
   b.vy -= G * dt;
   b.y += b.vy * dt;
   // Tyres and legs keep the wheels down over a small crease: a rolling bike still counts as on the
   // ground until it has floated HUG clear of it. A real crest carries it past that and it flies.
   const contact = b.y <= ground;
-  b.grounded = contact || (!wasAir && !b.hopping && b.y - ground < HUG);
+  b.grounded = contact || (!wasAir && !b.hopping && b.y - ground < HUG + b.liftWas);   // off the back of a rock or root the wheel follows it down rather than flying
   b.impact = 0;
   if (b.grounded && wasAir) {
     // Landing: the part of the speed square to the ground is the impact; the part along it is kept.
@@ -438,7 +456,7 @@ export function stepBike(b, input, dt, world) {
     b.y = ground;
     // The ground's rise rate, but never steeper than 45 degrees' worth: a sudden step (a kerb, the
     // bank of a reservoir) lifts the bike onto it instead of firing it into the sky.
-    const speed = Math.hypot(b.vx, b.vz), rise = (ground - world.height(b.x - b.vx * dt, b.z - b.vz * dt)) / dt;
+    const speed = Math.hypot(b.vx, b.vz), px = b.x - b.vx * dt, pz = b.z - b.vz * dt, rise = (ground - lift - world.height(px, pz)) / dt;   // the land's own rise: a rock or root's is soaked up by tyres and legs, not a launch
     b.vy = Math.max(-speed, Math.min(speed, rise)) + hop;
     b.hopping = hop > 0;
   } else if (b.grounded && hop) {                      // a hop from that light contact
