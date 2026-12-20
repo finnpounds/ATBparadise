@@ -111,10 +111,13 @@ export function weight(state, p) {
   return { kg: sum(() => true), front: sum(t => t.at === 'cargo' || t.at === 'stembag'), back: sum(t => t.at === 'back') };
 }
 // The ride with it all on: heavier to get going and up hills, and slower to steer with weight on the front.
+export const felt = kg => 8 * (1 - Math.exp(-Math.max(0, kg) / 16));
 export function laden(tune, w) {
   if (!w.kg) return tune;
-  tune.mass = (tune.mass ?? 1) + w.kg / 90;
-  tune.quick = (tune.quick ?? 1) / (1 + 0.015 * w.front);
+  // Felt, not punishing (Finn, 2026-12-20, with a full load: "going a little too slow climbing up the gravel"): the first few
+  // kilos count nearly whole, and however much is piled on it rides like 8 kg at most (`felt`).
+  tune.mass = (tune.mass ?? 1) + felt(w.kg) / 90;
+  tune.quick = (tune.quick ?? 1) / (1 + 0.015 * felt(w.front));
   return tune;
 }
 

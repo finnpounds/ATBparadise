@@ -932,7 +932,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Parcels and the camp kit need room as before (`bagRoom`, the sum). Everything carried is packed (`packed` in packing.js): little
   things into the little bags or pockets, the rest into the bag with most room left, overflow into a backpack (never a limit); the
   Cargo tab's Packing list moves a thing to the next place (`state.pack`). Parts found by the trail ride along (`state.load`) until you
-  stop at a workshop or home (`dropOff`); fitting one takes it off. It weighs: mass + kg/90, steering slowed 1.5% a kg up front; none
+  stop at a workshop or home (`dropOff`); fitting one takes it off. It weighs: mass + felt kg/90, steering slowed 1.5% a felt kg up front, where `felt` is 8 x (1 - e^(-kg/16)), so 10 kg rides like 3.7 and no load like more than 8
+  (Finn, 2026-12-20, loaded: "a little too slow climbing up the gravel"; 40 kg up 10% gravel went from 15.5 to 20.3 km/h, unloaded 21.2); none
   with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
   a bungee over the pile) and puts a backpack on the rider.
 - Unlimited inventory (Finn, 2026-12-19: "an unlimited inventory toggle in settings because, I mean, it is the best day ever after all"):
