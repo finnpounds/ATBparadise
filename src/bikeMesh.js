@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { resolve, LACING, BAGS, placeOf, PARTS, COAT, SPACER_COLOURS } from './catalogue.js';
 import { partModel } from './itemMesh.js';
-import { layout, TOP_STACK } from './geometry.js';
+import { layout, TOP_STACK, CROWN, REAR_GAP } from './geometry.js';
 import { dressRider, bone, bone2, joint as bend, burnDown, clothMaterial } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
@@ -250,7 +250,8 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
     ptube(0.0058 * k, drop.clone().addScaledVector(stayEnd.clone().sub(drop).normalize(), 0.03), stayEnd, 0.0085 * k, 'stay');
     dropout(fr, coat(rear, 'stay'), drop, chainDir(s).setX(0).normalize(), stayEnd.clone().sub(drop).setX(0).normalize(), look.dropout, s < 0);
   }
-  tube(fr, coat(bb, 'stay'), 0.006 * k, along(bb, rear, 0.17).add(side(-0.38)), along(bb, rear, 0.17).add(side(0.38)), 8);   // chainstay bridge
+  const csb = Math.max(0, Math.min(0.17, 1 - (L.R + REAR_GAP + 0.006 * k) / bb.distanceTo(rear)));   // ahead of the tyre on short stays
+  tube(fr, coat(bb, 'stay'), 0.006 * k, along(bb, rear, csb).add(side(-0.38)), along(bb, rear, csb).add(side(0.38)), 8);   // chainstay bridge
   // Bottle bosses: a pair on top of the down tube (a second pair underneath on some), and under the top tube on some.
   const boss = (at, out, r) => tube(fr, metal, 0.0028, at.clone().addScaledVector(out, r), at.clone().addScaledVector(out, r + 0.005), 6);
   const dtUp = perpTo(dtEnd.clone().sub(bb).normalize()).multiplyScalar(-1);   // square to the down tube, upward
@@ -303,7 +304,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   }
   // Fork: a flat crown on lugged and fillet frames, a unicrown on welded ones; blades that run straight down
   // the steering axis and bend forward to the dropouts (the rake).
-  const fork = part('frame', steer), crown = headBot.clone().addScaledVector(steerer, 0.025);
+  const fork = part('frame', steer), crown = headBot.clone().addScaledVector(steerer, CROWN - 0.012);   // its underside CROWN down: room() in geometry.js keeps the tyre clear of it
   const forkPaint = iced ? gold : factory && f.forkColor && job.scheme === 'maker' ? gloss(f.forkColor) : coat(scheme === 'sweep' ? headBot : bb, 'fork');   // some frames came with a contrasting fork
   const uni = look.joins === 'tig' || look.joins === 'smooth';
   if (!uni) {

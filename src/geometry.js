@@ -57,12 +57,47 @@ function barShape(b) {
 const SADDLE = 0.68, POST_SHOWS = 0.115;   // collar, clamp and a little post between the seat tube's top and the saddle
 export const lowestPost = frame => Math.ceil((frame.seatTube + POST_SHOWS - SADDLE) * 200) * 5;   // mm, in 5 mm steps
 
+// Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through the fork crown and down tube; "make some rules that make it
+// so that this will always work on all bikes"). The fork is as long as the frame's numbers make it: the front axle sits at
+// wheel height and the head tube's bottom is stack, head tube and angle from the bottom bracket, so the axle-to-crown length
+// doesn't change with the tyre. Below the head tube come the lower headset cup and the crown, whose underside is CROWN down
+// the steering axis (bikeMesh.js draws the crown's middle 12 mm above that). The front tyre must clear the crown and the
+// down tube by TYRE_GAP; the back one the seat tube by REAR_GAP, and in horizontal or track dropouts the axle slides back up
+// to SLOT to give it room, as a real one would. room() is the widest tyre, in mm, that this frame takes; catalogue.why()
+// locks anything wider, and check.mjs checks every frame against every tyre it allows.
+export const CROWN = 0.037, TYRE_GAP = 0.006, REAR_GAP = 0.003, SLOT = 0.02;
+// How far the front axle is from the crown and the down tube, and the back axle from the seat tube (as drawn, at the
+// chainstay's length), less the tubes' radii: metres the wheel has, rim and tyre together.
+function clearances(f) {
+  const ha = rad(f.headAngle), sa = rad(f.seatAngle), k = f.fat ?? 1;
+  const bb = [-f.bbDrop, 0], rear = [0, -Math.sqrt(f.chainstay ** 2 - f.bbDrop ** 2)];    // [y, z], from the axles' height
+  const headTop = [bb[0] + f.stack, bb[1] + f.reach], down = [-Math.sin(ha), Math.cos(ha)];
+  const at = (p, d, t) => [p[0] + d[0] * t, p[1] + d[1] * t];
+  const headBot = at(headTop, down, f.headTube), crown = at(headBot, down, CROWN);
+  const front = [0, headBot[1] + (headBot[0] + f.rake * Math.cos(ha)) / Math.sin(ha) * Math.cos(ha) + f.rake * Math.sin(ha)];
+  const seg = (a, b, p) => {                  // how far p is from the line a to b
+    const d = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2)));
+    return Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1]);
+  };
+  return {
+    front: Math.min(Math.hypot(crown[0] - front[0], crown[1] - front[1]), seg(at(headBot, down, -0.02), bb, front) - 0.018 * k) - TYRE_GAP,
+    rear: seg(bb, at(bb, [Math.sin(sa), -Math.cos(sa)], f.seatTube), rear) - 0.016 * k - REAR_GAP,
+    slot: f.dropout && f.dropout !== 'vertical' ? SLOT * Math.sin(sa) : 0,   // sliding back by SLOT moves the axle this much farther from the seat tube
+  };
+}
+export function room(f, wheel = f.wheel) {
+  const c = clearances(f);
+  return Math.floor((Math.min(c.front, c.rear + c.slot) - RIM[wheel]) * 1000 + 1e-6);
+}
+// How far back in its slots the axle sits so that a tyre of outer radius R clears the seat tube (0 in vertical dropouts).
+const slid = (f, R) => { const c = clearances(f); return c.slot ? Math.min(SLOT, Math.max(0, R - c.rear) / Math.sin(rad(f.seatAngle))) : 0; };
+
 // parts is what catalogue.resolve() returns. k is the rider's size (apparel.js riderScale: 1 for 178 cm): a taller rider's
 // back and arms are longer, so the rider sits more upright to reach the same grips. The ride numbers use k = 1.
 export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, bars: 0 } }, k = 1) {
   const rim = RIM[f.wheel], R = rim + tyres.width / 1000;
   const bb = [0, R - f.bbDrop, -0.03];
-  const rear = [0, R, bb[2] - Math.sqrt(f.chainstay ** 2 - f.bbDrop ** 2)];
+  const rear = [0, R, bb[2] - Math.sqrt(f.chainstay ** 2 - f.bbDrop ** 2) - slid(f, R)];   // horizontal dropouts: slid back for a big tyre
   const seatDir = [0, Math.sin(rad(f.seatAngle)), -Math.cos(rad(f.seatAngle))];  // up the seat tube
   const headTop = [0, bb[1] + f.stack, bb[2] + f.reach];
   const steerer = [0, -Math.sin(rad(f.headAngle)), Math.cos(rad(f.headAngle))];  // down the head tube
