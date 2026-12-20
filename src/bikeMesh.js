@@ -1191,8 +1191,19 @@ export function poseBike(bike, b, pedalling, dt) {
     bone2(limb.arm, shoulder, elbow, hand);
     limb.elbow.position.copy(elbow);
     limb.hand.position.copy(hand);
+    if (limb.held) {                                   // a can or a snack instead (b.smoke.what 'can' or 'snack'), to the mouth the same way
+      const H = limb.held, on = !!sm && b.smoke.what !== 'smoke' && limb.hand.visible && !(u.carryK > 0.3);
+      H.visible = on;
+      if (on) {
+        const can = b.smoke.what === 'can', lips = onBody(...u.mouth.toArray());
+        H.userData.can.visible = can; H.userData.bar.visible = !can;
+        if (H.userData.color !== b.smoke.color) { H.userData.color = b.smoke.color; (can ? H.userData.body : H.userData.bar).material.color.setHex(b.smoke.color); H.userData.band.material.color.setHex(b.smoke.band ?? 0xffffff); }
+        H.position.copy(hand.clone().add(v(s * 0.03 * u.k, 0.035 * u.k, 0.01 * u.k)).lerp(lips.add(v(0, can ? -0.065 * u.k : -0.03 * u.k, 0.03 * u.k)), lift));
+        H.rotation.set(can ? -1.3 * lift : -0.3 - 0.8 * lift, 0, 0);
+      }
+    }
     if (limb.cig) {
-      limb.cig.visible = !!sm && limb.hand.visible && !(u.carryK > 0.3);
+      limb.cig.visible = !!sm && b.smoke.what !== 'can' && b.smoke.what !== 'snack' && limb.hand.visible && !(u.carryK > 0.3);
       if (limb.cig.visible) {
         // On the bar it pokes out between two fingers, forward and out; at the mouth the filter is at the lips.
         const at = hand.clone().add(v(s * 0.035 * u.k, 0.03 * u.k, 0.02 * u.k)), lips = onBody(...u.mouth.toArray());
