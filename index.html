@@ -195,10 +195,84 @@
     #workshop .ride { bottom: calc(42% + 12px); }
     #workshop .play { bottom: calc(42% + 62px); }
   }
+
+  /* The loading screen (src/loading.js moves the bar): drawn before any script, gone once the game is on screen. */
+  #loading { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    background: radial-gradient(ellipse at 50% 38%, #fff7e2 0, #f6e7c4 48%, #e9cf9c 100%); color: #3a2a1c;
+    font: 600 14px/1.3 "Avenir Next", "Helvetica Neue", Arial, sans-serif; transition: opacity .7s ease; }
+  #loading.gone { opacity: 0; pointer-events: none; }
+  #loading svg.badge { width: min(340px, 62vmin); height: auto; filter: drop-shadow(0 6px 14px rgba(90, 50, 20, .25)); }
+  #loading .track { position: relative; width: min(320px, 70vw); height: 12px; border-radius: 6px; background: #d9bf8c;
+    box-shadow: inset 0 1px 3px rgba(60, 35, 10, .35); }
+  #loading .fill { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; transform-origin: left; transform: scaleX(0);
+    background: linear-gradient(90deg, #e8742c, #f2a03d); transition: transform .45s ease-out; }
+  /* A shine that runs along the bar on its own (the compositor draws it), so it looks alive while the world is being made. */
+  #loading .fill::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; animation: shine 1.4s linear infinite;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent); }
+  @keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+  #loading .rider { position: absolute; left: 0; bottom: 6px; width: 0; transition: transform .45s ease-out; }
+  #loading .rider svg { position: absolute; left: -17px; bottom: 0; width: 34px; animation: bob .5s ease-in-out infinite alternate; }
+  @keyframes bob { to { transform: translateY(-2px); } }
+  #loading p { margin: 0; min-height: 1.3em; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #7a5a3a; }
+  #loading p.oops { max-width: 70vw; text-transform: none; letter-spacing: 0; color: #a3261b; text-align: center; }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
+<div id="loading">
+<svg class="badge" viewBox="0 0 360 330" role="img" aria-label="Best Day Ever">
+  <defs>
+    <linearGradient id="ld-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc3d8"/><stop offset=".55" stop-color="#ffd38a"/><stop offset="1" stop-color="#ff9a56"/></linearGradient>
+    <linearGradient id="ld-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffb347"/></linearGradient>
+    <clipPath id="ld-in"><circle cx="180" cy="150" r="128"/></clipPath>
+    <mask id="ld-cut"><rect width="360" height="330" fill="#fff"/><rect x="0" y="140" width="360" height="3" fill="#000"/><rect x="0" y="151" width="360" height="4" fill="#000"/><rect x="0" y="163" width="360" height="5" fill="#000"/></mask>
+  </defs>
+  <circle cx="180" cy="150" r="142" fill="#3a2a1c"/>
+  <circle cx="180" cy="150" r="136" fill="#fff4dc"/>
+  <g clip-path="url(#ld-in)">
+    <rect x="40" y="10" width="280" height="290" fill="url(#ld-sky)"/>
+    <circle cx="180" cy="168" r="62" fill="url(#ld-sun)" mask="url(#ld-cut)"/>
+    <path d="M40 196 L92 150 L128 176 L176 128 L222 172 L262 140 L320 188 L320 300 L40 300 Z" fill="#5f8f86"/>
+    <path d="M40 214 C90 186 130 196 170 206 C215 218 260 190 320 204 L320 300 L40 300 Z" fill="#3c6b45"/>
+    <g fill="#24452c">
+      <path d="M62 214 l9 -30 l9 30 z"/><path d="M76 210 l7 -24 l7 24 z"/><path d="M262 206 l9 -32 l9 32 z"/><path d="M280 204 l7 -24 l7 24 z"/><path d="M296 206 l8 -28 l8 28 z"/>
+    </g>
+    <path d="M40 252 C100 228 150 236 190 246 C238 258 280 236 320 242 L320 300 L40 300 Z" fill="#2b5233"/>
+    <path d="M150 300 C160 270 200 262 196 246 C192 232 214 226 236 226" fill="none" stroke="#d9b277" stroke-width="7" stroke-linecap="round"/>
+    <g transform="translate(162 174)" fill="none" stroke="#3a2a1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="0" cy="22" r="11"/><circle cx="34" cy="22" r="11"/>
+      <path d="M0 22 L13 22 L10 6 M13 22 L28 8 L10 6 M28 8 L34 22 M26 3 L28 8 M23 3 L30 2 M7 4 L13 4"/>
+    </g>
+  </g>
+  <circle cx="180" cy="150" r="128" fill="none" stroke="#3a2a1c" stroke-width="3"/>
+  <g>
+    <path d="M22 238 L62 238 L62 276 L22 276 L36 257 Z M338 238 L298 238 L298 276 L338 276 L324 257 Z" fill="#a8371f" stroke="#3a2a1c" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M44 226 L316 226 L316 266 L44 266 Z" fill="#d2482a" stroke="#3a2a1c" stroke-width="3"/>
+    <text x="180" y="257" text-anchor="middle" fill="#fff4dc" font-family="'Avenir Next Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif"
+      font-weight="800" font-style="italic" font-size="30" letter-spacing="2">BEST DAY EVER</text>
+  </g>
+  <text x="180" y="312" text-anchor="middle" fill="#3a2a1c" font-family="'Avenir Next', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="13" letter-spacing="6">ALTBIKE</text>
+</svg>
+<div class="track"><div class="fill"></div><div class="rider"><svg viewBox="0 0 34 22" fill="none" stroke="#3a2a1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="7" cy="15" r="6"/><circle cx="27" cy="15" r="6"/><path d="M7 15 L15 15 L13 6 M15 15 L24 7 L13 6 M24 7 L27 15 M23 3 L24 7 M21 3 L26 2.5 M10 4.5 L15 4.5"/></svg></div></div>
+<p>Pumping up the tyres</p>
+</div>
+<script>
+// The loading screen's bar, for src/loading.js. Here, not in a module, so it works before any of the game has arrived.
+window.loading = (() => {
+  const el = document.getElementById('loading'), fill = el.querySelector('.fill'), rider = el.querySelector('.rider'), words = el.querySelector('p');
+  const set = (at, text) => {
+    fill.style.transform = `scaleX(${at})`;
+    rider.style.transform = `translateX(${at * el.querySelector('.track').offsetWidth}px)`;
+    if (text) words.textContent = text;
+  };
+  const oops = message => { words.className = 'oops'; words.textContent = `The game didn't start: ${message}`; };
+  addEventListener('error', e => el.isConnected && oops(e.message || 'a file did not load'));
+  addEventListener('unhandledrejection', e => el.isConnected && oops(e.reason?.message || String(e.reason)));
+  requestAnimationFrame(() => set(0.02));
+  return { set, done() { el.classList.add('gone'); setTimeout(() => el.remove(), 800); } };
+})();
+</script>
 <div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc settings<br>C front brake · X rear brake (skid) · Shift stand, pump · Z lean back (wheelie, manual) · Space hop · F walk, dab<br>Q E rear gears · 1 2 front gears · G auto gears · R stuck? back to a path</div>
 <div id="power" title="Power: how much of your legs' power this gear lets you put down"><i></i></div><div id="shift"></div>
 <div id="legs" title="Legs: the sprint reserve"><i></i><s></s></div>
