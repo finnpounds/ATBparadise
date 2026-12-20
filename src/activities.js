@@ -232,6 +232,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       out.rotation.set(Math.PI / 2, p.yaw, 0, 'YXZ');
       out.material.side = THREE.DoubleSide;
     }
+    // Rails, tee, cup, flag and tyres never move: one mesh a hole (they were 13 to 40, and as many again for their shadows).
+    // The deck and felt take shadows and the crank turns, so those stay as they are.
+    bakeFlat(g, o => o.parent === g && o !== base && o !== felt);
   });
   // The cranks turn on the course's clock, which the ball's maths uses too.
   let golfClock = 0;
