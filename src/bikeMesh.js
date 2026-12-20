@@ -1035,7 +1035,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
 
   // Merge each slot's meshes per material: a detailed bike in a few dozen draw calls. Pedals turn by themselves.
   pedals.forEach(p => { p.userData.keep = true; });
-  for (const list of Object.values(slots)) list.forEach(bake);
+  for (const list of Object.values(slots)) list.forEach(g => bake(g));
   // The iced-out frame and fork glisten; so do the grill, the Rolex and the diamond socks (riderMesh.js).
   if (iced) slots.frame.forEach(g => glitter(g, 2600, 0.045));
 
@@ -1074,8 +1074,8 @@ export function fuse(bike) {
   movers.delete(bike);
   const was = new Map([...movers].map(o => [o, o.userData.keep]));
   for (const o of movers) o.userData.keep = true;
-  bake(bike);
-  for (const o of movers) if (!o.isMesh && o.children.length) { o.userData.keep = false; bake(o); o.userData.keep = true; }
+  bake(bike, true);
+  for (const o of movers) if (!o.isMesh && o.children.length) { o.userData.keep = false; bake(o, true); o.userData.keep = true; }
   for (const [o, keep] of was) o.userData.keep = keep;
   return bike;
 }
