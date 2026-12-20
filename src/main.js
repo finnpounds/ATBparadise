@@ -3218,6 +3218,7 @@ renderer.setAnimationLoop(now => {
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); }
+  document.body.classList.toggle('in-game', offBike && !activities.onFoot());   // touch.js: on a phone a game's own lines want the objective line's room
   helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
     sound.quiet();
