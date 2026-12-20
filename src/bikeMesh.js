@@ -661,8 +661,14 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     const bare = (g, a, b) => tube(g, wire, 0.0008, a, b, 4);
     // A run of housing through pts, with a ferrule on each end along the run's direction there (ends: which
     // ends get one; a full-length run drawn in two pieces, bars and frame, has none where they meet).
+    // Runs are gathered and drawn at the end of this block (lay()), once those that cross have been laid against each other.
+    const runs = [];
     const housing = (g, of, pts, ends = [true, true]) => {
-      const h = parts[of], r = h.beads ? 0.0032 : 0.0025, curve = new THREE.CatmullRomCurve3(pts);
+      const r = parts[of].beads ? 0.0032 : 0.0025, c = new THREE.CatmullRomCurve3(pts), n = Math.max(16, Math.ceil(c.getLength() * 120));
+      runs.push({ g, of, r, ends, pts: c.getSpacedPoints(n) });
+    };
+    const drawRun = ({ g, of, r, ends, pts }) => {
+      const h = parts[of], curve = new THREE.CatmullRomCurve3(pts);
       g.add(Object.assign(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(28, Math.ceil(curve.getLength() * 60)), r, 6), mat(h.color)), { castShadow: true }));
       const t0 = curve.getTangentAt(0), t1 = curve.getTangentAt(1);
       if (ends[0]) tube(g, ferrule, r + 0.0008, pts[0], pts[0].clone().addScaledVector(t0, 0.008), 8);
@@ -682,7 +688,9 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     // Housing hung the way a mechanic cuts it: out of the lever or shifter forward and a little in and down, round in an
     // easy loop ahead of the bars, and into its stop along the stop's own line (inDir: the way it travels going in).
     // A cubic curve whose handles grow with the run, so long runs swing wider and none is pulled straight.
+    const cut = 1 + 0.09 * (parts.fit.slack ?? 0);   // the Cable slack setting: shorter or longer housing, so tighter or wider loops
     const drape = (from, to, inDir, slack = 1) => {
+      slack *= cut;
       const d = from.distanceTo(to), out = v(-Math.sign(from.x) * 0.28, -0.3, 1).normalize();
       return new THREE.CubicBezierCurve3(from, from.clone().addScaledVector(out, d * 0.5 * slack), to.clone().addScaledVector(inDir.clone().normalize(), -d * 0.4 * slack), to).getPoints(12);
     };
@@ -874,6 +882,39 @@ export function buildBike(build, { rider = true, who = null } = {}) {
         { const tail = fdAnchor.clone().add(v(-0.004, -0.016, 0.01)); bare(gb, fdAnchor, tail); tube(gb, crimp, 0.0015, tail.clone().add(v(0, 0.004, -0.002)), tail, 6); }   // the wire's tail and its crimped end cap
       }
     }
+    // Where two runs cross they lie against each other, one over the other, as real housing does, never through: points
+    // closer than the two radii are pushed apart (half each; the ends stay in their stops), then each run is eased smooth,
+    // a few times over. Only runs in the same frame (bars or bike) are compared.
+    const lay = () => {
+      const near = (a, b) => {                     // a quick test on the runs' boxes
+        const A = new THREE.Box3().setFromPoints(a.pts).expandByScalar(a.r + b.r), B = new THREE.Box3().setFromPoints(b.pts);
+        return A.intersectsBox(B);
+      };
+      const free = (run, i) => i > 1 && i < run.pts.length - 2;
+      const tmp = v(0, 0, 0);
+      for (let it = 0; it < 12; it++) {
+        for (let x = 0; x < runs.length; x++) for (let y = x + 1; y < runs.length; y++) {
+          const a = runs[x], b = runs[y];
+          if ((a.g.parent ?? a.g) !== (b.g.parent ?? b.g) || !near(a, b)) continue;
+          const gap = a.r + b.r + 0.0004;
+          for (let i = 0; i < a.pts.length; i++) for (let j = 0; j < b.pts.length; j++) {
+            const fa = free(a, i), fb = free(b, j);
+            if (!fa && !fb) continue;
+            tmp.subVectors(a.pts[i], b.pts[j]);
+            const d = tmp.length();
+            if (d >= gap) continue;
+            if (d < 1e-5) tmp.set(0, 0, 1); else tmp.divideScalar(d);
+            const push = gap - d, wa = fa ? (fb ? 0.5 : 1) : 0;
+            a.pts[i].addScaledVector(tmp, push * wa);
+            b.pts[j].addScaledVector(tmp, -push * (1 - wa));
+          }
+        }
+        for (const run of runs) for (let i = 2; i < run.pts.length - 2; i++)
+          run.pts[i].lerp(run.pts[i - 1].clone().add(run.pts[i + 1]).multiplyScalar(0.5), 0.3);
+      }
+    };
+    lay();
+    runs.forEach(drawRun);
   }
 
   // Racks and bags (catalogue.js BAGS): one in each place on the bike, front, back, under the saddle, in the frame, by the stem.
