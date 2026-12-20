@@ -2,6 +2,7 @@
 // and squirrels that dash across the trail ahead in the woods. Looks only; nothing blocks the bike.
 // Shooing a flock pays a cap, once per flock each time the shops restock.
 import * as THREE from 'three';
+import { bakeFlat } from './partMesh.js';
 import { GEESE } from './venues.js';
 import { restock } from './economy.js';
 
@@ -27,6 +28,7 @@ export function createCritters({ scene, world, bike, state, earn, sound }) {
     g.userData.wings = wings;
     g.userData.head = head;
     for (const m of g.children) m.castShadow = true;
+    bakeFlat(g, o => o !== head && !wings.includes(o));   // body, neck, legs, chin and beak: one mesh a goose (the head dips, the wings come out)
     return g;
   };
   // Each flock: its home, its geese (each with a spot it grazes round), and whether it is up and away.
