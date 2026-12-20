@@ -828,6 +828,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   change to the bike, the garage, the rack or the bin made while the parts screen is open; each part keeps its wear as it is now, and a
   part bought, sold or found since stops it (`undos` in workshop.js). The Wear % box (`settings.showWear`, also on the settings screen)
   badges every tile with its condition; This bike lists every part on the bike; Settings › How parts wear says what wear does to each.
+- The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
+  inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
+  [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way
+  chiller"). No limit on kept bikes or wheelsets (`ROOM`, `WHEELSETS` are Infinity). Frame pile (`framePile`, `buildPlan`, `buildUp` in
+  garage.js; top of the Garage tab): every owned frame not on the bike (binned ones too); Build it up keeps the bike you rode and makes
+  the frame up from spares and the parts bin, and where they run out from the bike just kept, which is left with gaps; `swap` likewise
+  takes a missing part off the bike going in. Duplicates (`src/spares.js`: `gain`, `lose`, `state.dupes`, rider save): a second copy of a
+  part is no longer turned into caps on the spot; the worse copy goes home, takes your copy's place when that goes onto a kept bike or
+  wheelset, and any workshop's Shop tab buys them (Sell, Sell all) at trade-in. Every place a part joins or leaves `state.owned` should
+  use `gain`/`lose`. Lights (`LIGHTS`: light, tail) come off a bike left at home and go onto the one ridden out where it has none.
+  Frames not found yet are hidden on the Frame tab unless `settings.hideFrames` is false (Settings › Hide frames not found yet, on by
+  default). The yard (`buildShed`): the newest kept bike in the stand, the seven before it in a row beside the building
+  (`GARAGE.shed.park(k)`), five spare frames in a rack (`shed.frames`), a rug, spool table, camp chair, boombox, plants, dartboard,
+  bunting, tyre stack, bird house, flamingo and embers in the drum after dark; all its boxes are baked into one mesh. The garage's map
+  mark is a house icon. Not done: parts on other kept bikes are not used by Build it up; a bare frame can't sit in the stand unbuilt.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on
