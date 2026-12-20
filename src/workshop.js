@@ -3,7 +3,7 @@
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
 import { MAPS } from './maps.js';
-import { EIGHTH, pantry, grams } from './snacks.js';
+import { EIGHTH, STRAINS, pantry, grams, addWeed } from './snacks.js';
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
@@ -440,7 +440,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         + (W.coffee || W.kind ? head('Camping') + campShop() : '')
         + item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Narragansett', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
         + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of Marlboro Reds', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`)
-        + (W.hidden ? item('data-supply="weed"', `Buy · ${EIGHTH.price}`, state.caps >= EIGHTH.price, 'An eighth of weed', `${EIGHTH.g} g, under the counter. Roll it with papers, or pack a pipe (the corner store has both) · ${grams(pantry(state).weed || 0)} carried`) : '')
+        + (W.hidden ? item('data-supply="weed"', `Buy · ${EIGHTH.price}`, state.caps >= EIGHTH.price, `An eighth of ${STRAINS[(shop * 5 + restock(state) * 2 + 13) % STRAINS.length].name}`, `${EIGHTH.g} g, under the counter. Roll it with papers, or pack a pipe (the corner store has both) · ${grams(pantry(state).weed || 0)} carried`) : '')
         + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
           ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, slingNote(g), state.gear.slings.includes(id)])]
           .filter(([, , g, , owned]) => g.price && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
@@ -1166,7 +1166,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }
       if (d.supply === 'beer') { state.caps -= BEER_PRICE; state.beers = (state.beers || 0) + BEERS_IN; }
       if (d.supply === 'cigs') { state.caps -= SMOKES_PRICE; state.smokes = (state.smokes || 0) + SMOKES_IN; }
-      if (d.supply === 'weed') { state.caps -= EIGHTH.price; pantry(state).weed = (pantry(state).weed || 0) + EIGHTH.g; }
+      if (d.supply === 'weed') { state.caps -= EIGHTH.price; addWeed(state, EIGHTH.g, shop * 5 + restock(state) * 2 + 13); }   // the strain this shed has this restock
       if (d.supply === 'drink') drink(state);
       if (d.supply === 'smoke') smoke(state);
       if (d.supply === 'map') {             // the five nearest stashes not yet found or shown

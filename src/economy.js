@@ -1,7 +1,7 @@
 // Shops, jobs and wear: what each workshop sells, gives away and asks for, what things cost, and
 // how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
-import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore } from './snacks.js';
+import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
 import { PARTS, slotsIn, colourway, BAGS } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { CLOTHES } from './apparel.js';
@@ -79,7 +79,7 @@ export function drag(state) {
   state.cig = state.cig - part < 1e-6 ? 0 : state.cig - part;
   state.steady = Math.min(STEADY_LASTS, (state.steady || 0) + STEADY_LASTS * part * 2 * K.steady);   // half a cigarette steadies you fully
   state.lungs = Math.min(LUNGS_MOST, (state.lungs || 0) + LUNGS_PER * part * K.lungs);
-  if (K.high) state.high = Math.min(HIGH_MOST, (state.high || 0) + HIGH_LASTS * part * K.high);
+  if (K.high) state.high = Math.min(HIGH_MOST, (state.high || 0) + HIGH_LASTS * part * K.high * strainOf(state).kick);   // the strain: Mids half, Couch Lock 3000 near double
   return true;
 }
 export function burn(state, dt) { if (state.cig > 0) state.cig = Math.max(0, state.cig - BURN * smokeKind(state).burn * dt); }
