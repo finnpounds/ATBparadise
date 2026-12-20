@@ -44,9 +44,9 @@ export function buildSights(SIGHTS, ground) {
         for (const [x, z, a] of s.more || []) { const dx = x - s.x, dz = z - s.z; torii(dx * ca - dz * sa, dx * sa + dz * ca, a - s.a, s.w); }
       },
       arch() {
-        const w = s.w + 1.4;
-        for (const sx of [-1, 1]) { const x = sx * (w / 2 + 0.9), g = drop(x, 0); add(lump(1.25), sx > 0 ? SAND : SAND2, x, g + 1.9, 0, [0.2 * sx, 0.6, 0], [1, 2.3, 1.15]); }
-        add(lump(1.3), SAND, 0, Math.max(drop(-w / 2, 0), drop(w / 2, 0)) + 4.9, 0, [0.1, 0.3, 0.05], [(w + 4.6) / 2.6, 0.62, 0.9]);
+        const w = s.w + 1.4, b = s.big || 1;                      // big: a taller, heavier arch (the ones over the half pipes)
+        for (const sx of [-1, 1]) { const x = sx * (w / 2 + 0.9 * b), g = drop(x, 0); add(lump(1.25 * b), sx > 0 ? SAND : SAND2, x, g + 1.9 * b, 0, [0.2 * sx, 0.6, 0], [1, 2.3, 1.15]); }
+        add(lump(1.3 * b), SAND, 0, Math.max(drop(-w / 2, 0), drop(w / 2, 0)) + 4.9 * b, 0, [0.1, 0.3, 0.05], [(w + 4.6 * b) / (2.6 * b), 0.62, 0.9]);
         add(lump(0.7), SAND2, -w / 2 - 1.7, drop(-w / 2 - 1.7, 0.8) + 0.3, 0.8, [0.4, 0.2, 0]);
       },
       hoodoo() {

@@ -189,6 +189,23 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   wash on the way, Juniper flats on red sand, the Hidden Oasis green all year. West: Golden hills with wide dark live oaks, the Fog
   forest's redwoods on Fog Ridge, grey Bluff scrub. The cays are green all year; Orchards lie between town and Momiji. Near a rim trees
   are dealt to one side or the other one by one, and the ground's colour fades across. The maps don't show biomes yet.
+  Area by area (Finn, 2026-12-20: north "rows of rolling building mountains ... lifts connecting all the stuff, and high alpine lakes and
+  ... Krumholtz"; slickrock "a giant flow skate park just carved into the rock ... arches and plateaus ... a few cactuses"; east "quarries
+  ... the Japan shoreline ... nice beaches"; foothills "rolling and scenic and sort of chill, almost kind of like the south of France ...
+  make those like gravel roads pretty good"; islands "flatter, beachier"). One rebuild, so Four Winds' stashes moved once more (other maps
+  untouched: only the generator, main.js's trees and sightMesh.js changed). North: the range climbs in rows 300 m apart (`rowsAt`), a
+  pitch, then a bench or hollow; Spiegelsee and Murmelsee in the high hollow, each with a loop; four more chairs (Spiegelsee and Westgrat
+  from Obergrat up to the Grat, Sakura and Murmel from Momiji up to its east end), eleven lifts in all; a Krummholz biome (knee-high dark
+  pine, 255-315 m) under the Hochalm. South: five mesas (`MESAS`: level tops, 12-17 m cliffs), three half pipes (`pipe: metres` on a rock
+  trail: The Halfpipe, Snake Run, Toilet Bowl; the rock is worn into a U along the trail, walls following its bends, not near its ends,
+  other paths or mesas), `flow: true` rock trails get berms from bikepark.mjs with no jumps or dirt pads, four more arches (`big` on an
+  arch sight scales it; pipe arches stand on the walls) and 130 saguaros (planted tree kind 3, drawn by main.js as `cacti`, all crown).
+  East: Shiosai Bay (`BAY`, a second sea at the east edge, 30 m of level sand, Pine Beach's path and black pines, the Floating Gate, a
+  torii standing in the water, the hamlet of Shiosai), Ishikiri Quarry (flooded, a rim trail) and the Bench Cut (dry, the Gooseneck
+  rides down its benches), both as on Covered Bridge Country. Foothills: easy swells in a ring round town and a gravel road right round
+  it in four quarters (Chemin des Vignes, Lavender Lane, Olive Road, Sunflower Road) lined with cypress pairs, through four field biomes
+  (vines, lavender's purple ground, olives, sunflowers), over three more covered bridges (Vineyard, Lavender, Olive Mill). To the path router a stream is wet all along its line (`seam`): pools
+  laid end to end leave slivers the water grid calls dry. Islands: 22 m of level beach and a 3.6 m rise.
 - Sprints forgive the corners (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the corners"): your place on
   the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
   four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old

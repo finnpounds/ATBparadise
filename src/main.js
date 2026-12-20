@@ -465,10 +465,10 @@ function retile(x, z, r) {
   const BLOCK = 250, blocks = new Map();
   const blockOf = (x, z) => {
     const key = `${Math.floor(x / BLOCK)},${Math.floor(z / BLOCK)}`;
-    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [], palms: [] });
+    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [], palms: [], cacti: [] });
     return blocks.get(key);
   };
-  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] === 2 ? 'palms' : t[3] ? 'leafy' : 'pines'].push(t);
+  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] === 3 ? 'cacti' : t[3] === 2 ? 'palms' : t[3] ? 'leafy' : 'pines'].push(t);
   for (const b of world.BUSHES) blockOf(b[0], b[1]).bushes.push(b);
   // Bare branches: five limbs out and up from high on the trunk, and a short leader, all inside the crown.
   const limbs = [];
@@ -486,7 +486,16 @@ function retile(x, z, r) {
   fronds.push(new THREE.IcosahedronGeometry(0.35, 0).translate(palmTop[0], palmTop[1] - 0.1, 0).toNonIndexed());
   const frondShape = new THREE.BufferGeometry();
   for (const name of ['position', 'normal']) frondShape.setAttribute(name, new THREE.Float32BufferAttribute(fronds.flatMap(g => [...g.attributes[name].array]), 3));
+  // A saguaro (Four Winds' Slickrock): a ribbed column with two arms that go out and then up. All crown, no bark.
+  const cactus = [new THREE.CylinderGeometry(0.3, 0.34, 5.2, 7).translate(0, 2.6, 0), new THREE.SphereGeometry(0.3, 7, 3, 0, 6.283, 0, 1.571).translate(0, 5.2, 0)];
+  for (const [side, y, up] of [[1, 2.3, 1.9], [-1, 3.0, 1.4]]) cactus.push(
+    new THREE.CylinderGeometry(0.19, 0.19, 0.9, 6).rotateZ(1.571).translate(side * 0.6, y, 0),
+    new THREE.CylinderGeometry(0.19, 0.2, up, 6).translate(side * 1.0, y + up / 2 - 0.1, 0),
+    new THREE.SphereGeometry(0.19, 6, 3, 0, 6.283, 0, 1.571).translate(side * 1.0, y + up - 0.1, 0));
+  const cactusShape = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal']) cactusShape.setAttribute(name, new THREE.Float32BufferAttribute(cactus.flatMap(g => [...g.toNonIndexed().attributes[name].array]), 3));
   const shapes = {
+    cacti: [null, cactusShape],
     palms: [new THREE.CylinderGeometry(0.13, 0.22, 7.4, 6).translate(0, 3.7, 0).rotateZ(-lean), frondShape],
     pines: [new THREE.CylinderGeometry(0.15, 0.27, 3.4, 5).translate(0, 1.7, 0), new THREE.ConeGeometry(1.5, 6.4, 7).translate(0, 5.9, 0)],
     leafy: [new THREE.CylinderGeometry(0.1, 0.2, 6.6, 5).translate(0, 3.3, 0), new THREE.IcosahedronGeometry(1, 0).scale(2.5, 2.1, 2.5).translate(0, 7.7, 0)],   // tall thin trunks, canopy overhead
@@ -498,19 +507,19 @@ function retile(x, z, r) {
   const autumn = [0xd8b23a, 0xc9a227, 0xe0bb4a, 0x9aa83a, 0x6f8f3a, 0xd9772b, 0xb5482a, 0xd8b23a];   // mostly gold, some green, some rust
   const summer = [0x4f7d35, 0x5a8a3a, 0x46733a, 0x628f3f, 0x4f7d35, 0x557f37, 0x4a7a36, 0x5a8a3a];
   const spring = [0x93c45e, 0x9fca6a, 0x86b852, 0xece6e4, 0x93c45e, 0x9fca6a, 0xa8cf72, 0x86b852];   // new leaves, and a shadbush in flower
-  const LARCH = [0xe0b040, 0xd9a02e, 0xe8c050], PALM = [0x4f8a3a, 0x5c9440, 0x46803a], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
+  const LARCH = [0xe0b040, 0xd9a02e, 0xe8c050], PALM = [0x4f8a3a, 0x5c9440, 0x46803a], CACTUS = [0x5a8a4a, 0x4f7f45, 0x668f52], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
   const bushSummer = [0x4f7a3a, 0x557f3a, 0x4a7536], bushSpring = [0x7fae52, 0x8ab85a, 0x76a64c], TWIGS = new THREE.Color(0x7a6650), SNOWY = new THREE.Color(0xeef2f5);
   const at = (list, x, z) => Math.floor(speckle(x, z) * list.length);
   const sets = [];
   for (const block of blocks.values()) {
-    for (const kind of ['pines', 'leafy', 'bushes', 'palms']) {
+    for (const kind of ['pines', 'leafy', 'bushes', 'palms', 'cacti']) {
       const list = block[kind], [trunkShape, crownShape] = shapes[kind];
       if (!list.length) continue;
       const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, bark, list.length), crowns = new THREE.InstancedMesh(crownShape, white, list.length);
       const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, bark, list.length) : null;
       const bios = [];                                             // each tree's biome (biomes.js), which shapes and colours it
       const base = list.map(([x, z, size], i) => {
-        const y = world.height(x, z), bio = bios[i] = kind === 'palms' ? null : biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
+        const y = world.height(x, z), bio = bios[i] = kind === 'palms' || kind === 'cacti' ? null : biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
         m.position.set(x, y - 0.15, z);
         m.rotation.y = x + z;
         m.scale.set(wide, size * (0.85 + 0.4 * speckle(z, x)) * (bio?.tall ?? 1), wide);
@@ -537,6 +546,7 @@ function retile(x, z, r) {
           tint.lerp(SNOWY, 0.4 * L.snow);
         }
         else if (kind === 'palms') tint.setHex(PALM[at(PALM, x, z)]).lerp(SNOWY, 0.15 * L.snow);
+        else if (kind === 'cacti') tint.setHex(CACTUS[at(CACTUS, x, z)]).lerp(SNOWY, 0.25 * L.snow);
         else if (kind === 'bushes') {
           const j = at(bush, x, z);
           tint.setHex(bushSummer[j]).lerp(other.setHex(bush[j]), L.turn).lerp(TWIGS, 1 - L.leaves).lerp(other.setHex(bushSpring[j]), L.fresh * L.leaves);

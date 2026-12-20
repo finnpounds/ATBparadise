@@ -2831,7 +2831,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   if (SG.length) {
     console.log(`Sights: ${SG.length} (${[...new Set(SG.map(s => s.k))].join(', ')}), ${SG.filter(s => s.on).length} over a trail`);
     for (const s of SG) {
-      expect(Math.max(Math.abs(s.x), Math.abs(s.z)) < HALF - 10 && world.surfaceAt(s.x, s.z) !== 'water', `sight ${s.n} is in the water or off the map`);
+      expect(Math.max(Math.abs(s.x), Math.abs(s.z)) < HALF - 10 && (world.surfaceAt(s.x, s.z) !== 'water' || s.afloat), `sight ${s.n} is in the water or off the map`);
       if (!s.on) expect(!world.blocked(s.x, s.z) && world.nearestPath(s.x, s.z)[0] - world.nearestPath(s.x, s.z)[1].half > 1.2, `sight ${s.n} is on a path or in a tree`);
       expect(world.nearestPath(s.x, s.z)[0] < 60, `sight ${s.n} is nowhere near a path`);
     }
