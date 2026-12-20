@@ -549,7 +549,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     // Recently acquired: the last eight parts found, bought or taken from a free bin, newest first,
     // with how far back down the trail. Ones since sold are left out.
     const ago = at => { const km = ((state.odo ?? 0) - at) / 1000; return km < 0.1 ? 'just now' : `${km.toFixed(1)} km ago`; };
-    const placed = (of, part) => (of === 'cargo' && placeOf(part)) || of;   // a rack or bag is shown in its own place on the bike
+    const placed = (of, part) => (of === 'cargo' && placeOf(part)) || (of === 'brakeHousing' && part.kind === 'shift' && 'shiftHousing') || of;   // a rack or bag is shown in its own place on the bike, shift housing on the gears
+    // Housing is one pile for two slots, so each cable tab shows both: brake housing beside the shift housing on the
+    // Drivetrain tab, shift housing after the brake housing on Brakes (Finn, 2026-12-20: a subcategory for L2/R2).
+    const tabSlots = tab => tab === 'drivetrain' ? [...slotsIn(tab), 'brakeHousing'] : tab === 'brakes' ? slotsIn(tab).flatMap(s => s === 'brakeHousing' ? [s, 'shiftHousing'] : [s]) : slotsIn(tab);
     const recent = () => head('Recently acquired') + (state.got.filter(g => g.id in state.owned[g.slot]).slice(-8).reverse()
       .map(g => [g, PARTS[g.slot].find(q => q.id === g.id)]).filter(([, part]) => part).map(([g, part]) => row(placed(g.slot, part), part, ago(g.at))).join('')
       || none('Parts you find, buy or take from a free bin show up here, newest first.'));
@@ -698,7 +701,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         + (kept.length ? '' : none('Build a pair of wheels here, keep them, and put them back on whenever: a set for gravel, a set for the woods.'));
     };
     el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'bike' ? bikeRows() : slot === 'kit' ? kitRows() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p)
-      : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'cargo' ? packRows() : '') + (slot === 'tyres' ? laceRows() + wheelsetRows() : '') + (slot === 'paint' ? coatRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + slotRows(of)).join('')
+      : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'cargo' ? packRows() : '') + (slot === 'tyres' ? laceRows() + wheelsetRows() : '') + (slot === 'paint' ? coatRows() : '') + tabSlots(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + slotRows(of)).join('')
       : warnings() + bag() + recent() + head('All your parts') + Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(placed(of, part), part))).join('');
     showStats(build);
     const rigs = { ...PRESETS, ...savedRigs() }, mine = savedRigs();

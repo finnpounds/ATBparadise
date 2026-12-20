@@ -72,6 +72,10 @@ scene.background = new THREE.Color(SKY);
 // all scale with it. Normal sees 40% farther than the game first did; far ground is drawn coarse, so
 // it costs about what the old view did.
 const VIEWS = { near: 0.75, normal: 1.4, far: 2 };
+// How hard the chase camera swings back behind the bike (the Camera follow setting; Finn, 2026-12-20: "right now it's like a
+// little strong. Maybe it should modulate with how fast you're going"): a rate per second at speed, and how much of it is left
+// at a standstill (it grows to the whole rate by 8 m/s, about 29 km/h). Firm is the old pull, the same at every speed.
+const FOLLOW = { loose: [1.6, 0.35], soft: [2.4, 0.4], firm: [3.5, 1] };
 const view = () => VIEWS[state.settings.view] ?? VIEWS.normal;
 scene.fog = new THREE.Fog(SKY, 90 * view(), 280 * view());
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 320 * view());   // nothing past the fog gets drawn
@@ -2585,7 +2589,8 @@ renderer.setAnimationLoop(now => {
   camTilt += ((pad?.lookY || 0) - camTilt) * Math.min(1, dt * 6);
   let turn = travel - bike.steer * 0.5 - camSwing - camYaw;
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
-  camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-3.5 * dt));
+  const [pull, still] = FOLLOW[state.settings.follow] ?? FOLLOW.soft, rate = pull * (still + (1 - still) * Math.min(1, going / 8));
+  camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-rate * dt));
   const down = Math.max(0, -bike.pitch), back = 5.6 + going * 0.03, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
   const fp = firstPerson();
   setHead(!fp);
