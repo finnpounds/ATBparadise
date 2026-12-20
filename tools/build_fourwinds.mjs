@@ -508,6 +508,14 @@ const MORE_LIFTS = [
   { name: 'Murmel Chair', from: [1096, -1086], to: [985, -1200], top: 'the east end of the Grat' },                 // Murmelsee up to the Grat
 ];
 const GOND_MID = [66, -560];
+// More lifts (Finn, 2026-12-20: "more chairlifts for hills, maybe chairlifts, gondolas, etc."), each from a path at the foot of a
+// big climb to a path at its top. Kept out of MORE_LIFTS, whose ends the paths and rocks keep clear of. `late`: nothing else on the
+// map is laid round them (no meadow ribbon here), so no stash, sprint or tree moved; world.js clears the trees under their lines
+// once everything is placed (clearLiftLines).
+const LATE_LIFTS = [
+  { name: 'Coast Gondola', from: [-1081, -567], to: [-815, -1201], kind: 'gondola', top: 'Obergrat', late: true },   // the Coastal Trail up to the Obergrat Trail
+  { name: 'Mesa Chair', from: [-1098, 849], to: [-712, 1175], top: 'the mesas', late: true },                       // the Bluff Trail up to Mesa Road
+];
 // The Headlands Bridge: from the headland out to Mango Cay. The ferry: Driftwood harbour to Driftwood Cay.
 const SPAN_A = [-1140, -336], SPAN_B = [-1272, -336];
 const FERRY_A = [-1030, 552], FERRY_B = [-1290, 600];
@@ -1190,7 +1198,7 @@ const PLACES = {
   coop: COOP,
   sheds: SHEDS,
   shopName: 'Hollis Square Cycles',
-  lifts: [{ name: 'Hollis Gondola', from: GOND_BOTTOM, to: GOND_TOP, kind: 'gondola', mid: GOND_MID, top: 'the Alm' }, { name: 'Nordspitz Chair', from: NORD_BOTTOM, to: NORD_TOP, top: 'the Nordspitz' }, { name: 'Ostgrat Chair', from: OST_BOTTOM, to: OST_TOP, top: 'the Ostgrat' }, ...MORE_LIFTS],
+  lifts: [{ name: 'Hollis Gondola', from: GOND_BOTTOM, to: GOND_TOP, kind: 'gondola', mid: GOND_MID, top: 'the Alm' }, { name: 'Nordspitz Chair', from: NORD_BOTTOM, to: NORD_TOP, top: 'the Nordspitz' }, { name: 'Ostgrat Chair', from: OST_BOTTOM, to: OST_TOP, top: 'the Ostgrat' }, ...MORE_LIFTS, ...LATE_LIFTS],
   // The ferry: a boat between two docks, either way (Enter at either end).
   // The Loop Line (a railcar round the edge of the map; world.js moves each halt to clear ground beside its path) and the
   // tours somebody in town sends you on, one to each country (a step is a sight by name, or a place).
