@@ -63,7 +63,7 @@ import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
 import { createFog } from './fog.js';
 
-await stage(0.86, 'Building the town');
+await stage(0.72, 'Building the town');
 
 if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
 const SKY = 0xa8d4e6;
@@ -2584,7 +2584,7 @@ function doAction() {
   }
 }
 
-await stage(0.94, 'First light');
+await stage(0.9, 'First light');
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
   if (drawn < 3 && ++drawn === 3) loaded();

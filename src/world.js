@@ -41,13 +41,14 @@ const rand = () => {
 
 // ---- Elevation: a grid of real heights (USGS lidar), in decimetres above the lowest point of the square ----
 const CELL = MAP.cell, COLS = MAP.size / CELL + 1;
-const DEM = new Int16Array(Uint8Array.from(atob(MAP.height), c => c.charCodeAt(0)).buffer);
+const DEM = (() => { const s = atob(MAP.height), bytes = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i); return new Int16Array(bytes.buffer); })();
 // The same ground with everything smaller than about 10 m ironed out. Roads and trails are laid on
 // a blend of the two (see ground), so a real ledge is a cliff in the woods but only a rise in a road.
 const SMOOTH = new Float32Array(DEM);
+(() => {   // in a function of its own: this file waits at the top (await), and loops there are never compiled fast
 for (let pass = 0; pass < 2; pass++) {
   for (const [step, lines] of [[1, COLS], [COLS, 1]]) {        // a running average along rows, then along columns
-    const from = Float32Array.from(SMOOTH);
+    const from = SMOOTH.slice();
     for (let k = 0; k < SMOOTH.length; k++) {
       const pos = step === 1 ? k % COLS : Math.floor(k / COLS);
       let sum = 0, n = 0;
@@ -56,9 +57,11 @@ for (let pass = 0; pass < 2; pass++) {
     }
   }
 }
+})();
 // The real ground again with only its sharpest edges softened (each 2 m cell averaged with its
 // neighbours). Trails use this instead of the raw lidar, so a ledge is still a ledge but not a kerb.
 const MID = new Float32Array(DEM.length);
+(() => {
 for (let k = 0; k < DEM.length; k++) {
   const i = k % COLS, j = Math.floor(k / COLS);
   let sum = 0, n = 0;
@@ -67,6 +70,7 @@ for (let k = 0; k < DEM.length; k++) {
   }
   MID[k] = sum / n;
 }
+})();
 let rough = null;                    // how much fine detail the ground keeps at each spot; filled in further down
 function ground(x, z) {
   const fx = Math.max(0, Math.min(COLS - 1.001, (x + HALF) / CELL)), fz = Math.max(0, Math.min(COLS - 1.001, (z + HALF) / CELL));
@@ -117,13 +121,17 @@ WATERS.forEach((w, i) => fill(w.p, c => { grid[c] = WATER0 + i; keepClear[c] = 1
 // Open ground: car parks are tarmac, parks and meadows have no trees, streets of houses only a few.
 for (const o of MAP.open) {
   if (o.t === 'residential' || o.t === 'sparse') fill(o.p, c => { if (!keepClear[c]) keepClear[c] = 2; });
-  else fill(o.p, c => { if (grid[c] < WATER0) { keepClear[c] = 3; if (o.t === 'parking') grid[c] = NAMES.indexOf('road'); if (o.t === 'slickrock') grid[c] = NAMES.indexOf('rock'); if (o.t === 'marsh') grid[c] = NAMES.indexOf('mud'); if (o.t === 'beach') grid[c] = NAMES.indexOf('gravel'); } });
+  else {
+    const as = { parking: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel' }[o.t], value = as ? NAMES.indexOf(as) : -1;   // worked out once, not for every cell
+    fill(o.p, c => { if (grid[c] < WATER0) { keepClear[c] = 3; if (value >= 0) grid[c] = value; } });
+  }
 }
 
 // Paths: every road, fire road and trail. half = half the width in metres; pts is [x, z, x, z, ...].
 // A made-up map can mark a path groomed (c: 1): a flow trail or jump line, kept free of rocks, logs and mud.
 export const PATHS = MAP.paths.map(p => ({ name: p.n, surface: p.k, half: p.w, pts: p.p, ...(p.c && { groomed: true }) }));
 const CLEAR = { rock: 1, dirt: 1.4, gravel: 2, road: 2.5 };  // metres kept free of trees beside each kind of path
+(() => {
 for (const surface of ['rock', 'dirt', 'gravel', 'road']) {  // wider kinds paint over narrower ones
   for (const p of PATHS) if (p.surface === surface) {
     const q = p.pts, step = Math.max(0.5, p.half / 2), value = NAMES.indexOf(surface);
@@ -136,6 +144,7 @@ for (const surface of ['rock', 'dirt', 'gravel', 'road']) {  // wider kinds pain
     }
   }
 }
+})();
 
 // Mud: boggy patches in the flat stretches of singletrack. Narrow slick tyres hate them.
 // Each patch is kept (MUD_HOLES: { x, z, r, cells: [cell, what it was before] }) so trail work can armour it.
@@ -271,21 +280,21 @@ const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', 
 // The framebuilder's shed on each map (placed at the very end of this file).
 const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame', fourwinds: 'Four Winds Frameworks' };
 const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
-{
+(() => {
   const b = BUILDINGS[2], { door, face } = streetSide(b);
   WORKSHOPS.push({ name: PLACES.shopName ?? SHOP_NAMES[MAP_ID] ?? 'Main Street Cycles', x: door[0], z: door[1] + face[1] * 2, hidden: false, kind: 'shop',
     sells: EVERYTHING, coffee: false, maps: false, ...yard(door, face) });
-}
+})();
 // Your garage (Finn, 2026-12-18: "your own garage where you can work on bikes and store builds"): the town's fourth
 // building, its door on the street side. Bikes kept in it are in game.js (state.garage).
 export const GARAGE = { name: 'Your garage', ...streetSide(BUILDINGS[3]) };
 GARAGE.x = GARAGE.door[0] + GARAGE.face[0] * 2; GARAGE.z = GARAGE.door[1] + GARAGE.face[1] * 2;   // in front of the door
 // Its shed yard along the front wall (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"):
 // where each thing stands, as [x, z], by how far along the wall from the door and how far out from it. Looks, and the couch.
-{
+(() => {
   const [dx, dz] = GARAGE.door, [fx, fz] = GARAGE.face, at = (along, out) => [dx - fz * along + fx * out, dz + fx * along + fz * out];
   GARAGE.shed = { at, bench: at(2.4, 0.4), crates: at(4.1, 0.45), stand: at(2.4, 2.1), couch: at(-2.7, 0.55), drum: at(-2.7, 3), cooler: at(-4.3, 0.5), frames: at(4.6, 1.7), park: k => at(-5.7 - (k % 4) * 0.75, 1 + Math.floor(k / 4) * 2.3) };   // two rows of four: a neighbour stands close on Four Winds   // frames: the rack of spare frames, out in the yard past the crates and park(k), where the k-th kept bike stands in a row beside the building (looks only; check.mjs keeps eight of them clear)
-}
+})();
 export const SPAWN = PLACES.spawn;
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
@@ -312,17 +321,20 @@ function tiles(list, reach) {
   return at;
 }
 const SITE_TILES = tiles(SITES, s => s[2] + 25), sitesAt = (x, z) => SITE_TILES.get(tile(x, z)) || NONE;
-await stage(0.24, 'Shaping lumps and hollows');
+await stage(0.12, 'Shaping lumps and hollows');
 // ---- Lumps and hollows: a little made-up roughness on top of the real ground ----
 // rough says how lumpy the ground is at each spot (2 m cells, 0 to 255): woods a lot, singletrack
 // some, fire roads a little; tarmac, water and building plots not at all. Blurred so it fades in.
 const RN = HALF;
 rough = new Uint8Array(RN * RN);
+(() => {
 for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) {
   const x = i * 2 + 1 - HALF, z = j * 2 + 1 - HALF, g = grid[cell(x, z)];
   rough[j * RN + i] = g >= WATER0 || sitesAt(x, z).some(([sx, sz, flat]) => Math.hypot(x - sx, z - sz) < flat + 8) ? 0
     : [keepClear[cell(x, z)] >= 2 ? 90 : 255, 0, 65, 150, 110, 0, 255][g];   // bare rock keeps every edge
 }
+})();
+(() => {
 for (let pass = 0; pass < 2; pass++) {
   const next = new Uint8Array(RN * RN);
   for (let j = 1; j < RN - 1; j++) for (let i = 1; i < RN - 1; i++) {
@@ -332,6 +344,7 @@ for (let pass = 0; pass < 2; pass++) {
   }
   rough = next;
 }
+})();
 const lattice = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 // A smooth random value from 0 to 1 that changes every `scale` metres.
 function wobble(x, z, scale) {
@@ -357,13 +370,13 @@ function lumps(x, z) {
 // A few dirt jumps on the trails. roller = bump height at distance² from its top.
 export const roller = d2 => 1.2 * Math.exp(-d2 / 6);
 const ROLLERS = [];
-{
+(() => {
   const trails = PATHS.filter(p => p.surface === 'dirt' && p.pts.length > 40);
   for (let i = 0; i < 12; i++) {
     const p = trails[Math.floor(rand() * trails.length)], k = 2 * Math.floor(rand() * p.pts.length / 2);
     if (dry(p.pts[k] + 6, p.pts[k + 1]) || dry(p.pts[k] - 6, p.pts[k + 1])) ROLLERS.push([p.pts[k], p.pts[k + 1]]);
   }
-}
+})();
 
 // Built jumps on a made-up map: [x, z, angle, length, height, kind], angle being the way you ride
 // it (heading: 0 is +z). A table is a kicker that steepens to its lip, a flat deck and a long landing
@@ -476,31 +489,35 @@ export function onSkinny(x, z, margin = 0) {
   return null;
 }
 
-await stage(0.31, 'Growing the trees');
+await stage(0.135, 'Growing the trees');
 // ---- Trees: the Fells is thick mixed woods wherever it isn't water, path, meadow or building ----
 // [x, z, size, kind]: kind 0 is a pine, 1 a broadleaf. Most are ordinary; a few are giants.
 export const TREES = [];
 // A map bigger than the usual 2 km gets as many more tries, so its woods are as thick (on a 2 km map this is 1 and nothing moves).
 const AREA = (HALF / 1000) ** 2;
+(() => {
 for (let i = 0; i < 105000 * AREA; i++) {
   const x = (rand() * 2 - 1) * HALF, z = (rand() * 2 - 1) * HALF, clear = keepClear[cell(x, z)];
   if (grid[cell(x, z)] === 0 && (clear === 0 || (clear === 2 && rand() < 0.05))) TREES.push([x, z, 0.8 + rand() ** 2 * 1.3, rand() < 0.42 ? 0 : 1]);
 }
+})();
 if (MAP.trees) TREES.push(...MAP.trees.filter(([x, z]) => !BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 2.5 && Math.abs(z - b.z) < b.d / 2 + 2.5)));   // a made-up map can plant its own: hedgerows, giants
 export const treeRadius = size => 0.16 + 0.1 * size;   // trunk radius in metres
 
 // Undergrowth: low bushes right up to the trail edge. They are only for looks. [x, z, size]
 export const BUSHES = [];
+(() => {
 for (let i = 0; i < 40000 * AREA; i++) {
   const x = (rand() * 2 - 1) * HALF, z = (rand() * 2 - 1) * HALF, c = cell(x, z);
   if (grid[c] === 0 && keepClear[c] < 2 && !BUILDINGS.some(b => Math.hypot(x - b.x, z - b.z) < 14)) BUSHES.push([x, z, 0.5 + rand() * 0.9]);
 }
+})();
 
 // ---- Rocks and fallen logs on the singletrack, to steer round or hop ----
 // ROCKS are [x, z, radius, height]; LOGS are [x, z, angle, length] and lie across the trail.
 export const ROCKS = [], LOGS = [];
 const TRAIL_ROCKS = [];                         // [rock, path, index] of each rock put on a trail, for the rock gardens below
-{
+(() => {
   const quiet = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) < 60 || WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 30)
     || JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 15);   // nothing in the run-in or the landing of a jump
   for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
@@ -524,7 +541,7 @@ const TRAIL_ROCKS = [];                         // [rock, path, index] of each r
     if (keepClear[cell(x, z)] === 0 && !quiet(x, z)) ROCKS.push([x, z, 0.7 + rand() ** 2 * 1.8, 0.6 + rand() * 1.5]);
   }
   if (MAP.rocks) ROCKS.push(...MAP.rocks.filter(([x, z]) => !quiet(x, z)));   // a made-up map's own boulder fields and rock gardens
-}
+})();
 // What the rest of the world was laid out round: stashes, venues and the rest are placed with blocked(), so it
 // keeps seeing the rocks as they were first made, and the changes below only reach the bike.
 const LAID = ROCKS.map(r => [...r]);
@@ -532,7 +549,7 @@ const LAID = ROCKS.map(r => [...r]);
 // them... small rocks to weave here and there, but then some sections where it's open"). With dice of their own,
 // so nothing else moves: two in five trail rocks are small enough to roll over, and a third of the places with a
 // rock become a garden of three, staggered side to side a few metres apart, to weave through. Open trail between.
-{
+(() => {
   let seed2 = 2019;
   const dice = () => { let t = seed2 += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const small = rock => { rock[2] = 0.2 + dice() * 0.15; rock[3] = 0.08 + dice() * 0.14; };
@@ -554,13 +571,13 @@ const LAID = ROCKS.map(r => [...r]);
       ROCKS.push(rock);
     }
   }
-}
+})();
 
 // Roots (Finn, 2026-12-19: "small roots and like little sections of root clusters near trees"): where a dirt
 // trail runs through the woods, every so often a cluster of two to five roots crosses it, a hand high or less,
 // to bump over. [x1, z1, x2, z2, height, thickness]. Dice of their own, so nothing else moves.
 export const ROOTS = [];
-{
+(() => {
   let seed3 = 1219;
   const dice = () => { let t = seed3 += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
@@ -583,10 +600,10 @@ export const ROOTS = [];
       }
     }
   }
-}
+})();
 
 // Where the skinnies go (declared above, so height() can see them).
-{
+(() => {
   let sd = 1919;
   const roll = () => { let t = sd += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const clear = (x, z, sprints = false) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && !WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 40)
@@ -620,7 +637,7 @@ export const ROOTS = [];
     if (H > want + 0.25 || Math.abs(yb - ya) / L > 0.1 || height(...at(0)) - ya > 0.3 || height(...at(L)) - yb > 0.3) continue;   // too lumpy or steep under it
     SKINNIES.push({ kind, a, b, w, len: L, heading, ramp, ya, yb, H: +H.toFixed(2), trail: p.name });
   }
-}
+})();
 
 // Everything the bike can hit: [x, z, radius, height]. A log is a row of low posts.
 export const BIKE = 0.55;                              // how much room the bike needs around its centre
@@ -804,7 +821,7 @@ const LOOT = [
 export const STASHES = [];   // { x, z, slot, id, condition } or { x, z, kits }
 // A stash goes on the minimap within STASH_SEEN metres; check.mjs holds every scattered one that close to a trail.
 export const STASH_SEEN = 150;
-{
+(() => {
   const trails = PATHS.filter(p => p.surface !== 'road');
   for (const [slot, id, condition] of LOOT) {
     for (let tries = 0; tries < 400; tries++) {
@@ -817,7 +834,7 @@ export const STASH_SEEN = 150;
       }
     }
   }
-}
+})();
 
 // ---- Bottle caps: little rewards strung along the trails and fire roads. [x, z] ----
 export const CAPS = [];
@@ -832,7 +849,7 @@ for (const p of PATHS) if (p.surface !== 'road') {
   }
 }
 
-await stage(0.355, 'Timing the sprints');
+await stage(0.19, 'Timing the sprints');
 // ---- Sprints: timed runs along real named trails. pts is a point every 4 m or so; par is in seconds. ----
 // Par comes from the physics: a rider flat out on the plain bike, along the trail's own climbs, descents and
 // surfaces, braking only for bends too tight to take at speed; then a sixth more, for lines and gates.
@@ -881,7 +898,7 @@ for (const entry of PLACES.sprints) {
 }
 // A pump track (a ring of rollers on a made-up map) is a lap: from the first roller all the way round
 // and back to it, timed like a sprint. Par is a lap pumped at 6.5 m/s.
-{
+(() => {
   // A map whose trails have rollers too marks the ring's as 'pump' (Four Winds).
   const marked = JUMPS.filter(j => j[5] === 'pump'), ring = marked.length ? marked : JUMPS.filter(j => j[5] === 'roll'), pts = [];
   let length = 0;
@@ -894,11 +911,11 @@ for (const entry of PLACES.sprints) {
     pts.push(ring[0][0], ring[0][1]);
     SEGMENTS.push({ name: 'Pump track lap', pts, length, par: length / 6.5, lap: true });
   }
-}
+})();
 
 // ---- Summits: the real high points of the square, each a cairn to ride to. { x, z, asl } ----
 export const SUMMITS = [];
-{
+(() => {
   const tops = [];
   for (let x = -HALF + 100; x <= HALF - 100; x += 20) for (let z = -HALF + 100; z <= HALF - 100; z += 20) {
     const h = ground(x, z);
@@ -908,13 +925,13 @@ export const SUMMITS = [];
   }
   tops.sort((a, b) => b.asl - a.asl);
   for (const t of tops) if (SUMMITS.length < 6 && SUMMITS.every(s => Math.hypot(s.x - t.x, s.z - t.z) > 250)) SUMMITS.push(t);
-}
+})();
 
 // ---- More stashes, hidden in particular places rather than scattered: on the summits, on spits
 // of land in the reservoirs (this square has no islands), in the deepest woods, at the foot of the biggest trees and
 // round the back of the town. They hold parts no other stash has. Added after the scattered ones,
 // so those keep their numbers (saves remember stashes by number). spot says what kind of place. ----
-{
+(() => {
   const taken = new Set([...LOOT.map(l => l[1]), ...Object.values(STOCK)]);
   const slots = ['frame', 'bars', 'tyres', 'drivetrain', 'hubs', 'brakes', 'saddle', 'pedals', 'grips', 'cargo', 'rims', 'spokes', 'brakeHousing', 'stem'];
   let n = 0;
@@ -952,7 +969,7 @@ export const SUMMITS = [];
   best(scan(50, (x, z) => keepClear[cell(x, z)] === 0 ? nearestPath(x, z)[0] - 60 : 0), 5, 'deep woods', 200);
   best([...TREES].sort((a, b) => b[2] - a[2]).slice(0, 300).map(([x, z, size]) => [size, x + treeRadius(size) + 1, z]), 4, 'giant tree', 200);
   for (const [x, z, spot] of PLACES.hides) hide(x, z, spot, 30);
-}
+})();
 
 // ---- Finds (2026-12-17): more to come across, on every map. Appended after every other stash, with
 // their own dice, so no stash, cap or tree before them moves. Scattered parts in the woods (a third of
@@ -967,7 +984,7 @@ export const RARITY = { common: { name: 'Common', color: 0xffd23a, caps: 0 }, ra
   legendary: { name: 'Legendary', color: 0xc45cff, caps: 10 }, kit: { name: 'Kits', color: 0xff5a4a, caps: 0 },
   iced: { name: 'Iced out', color: 0xeafcff, caps: 15 } };   // the four iced-out pieces, at the end of this file
 const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sling', 'scout']];
-{
+(() => {
   let seed2 = 2600 + Object.keys(MAPS).indexOf(MAP_ID) * 101;
   const dice = () => {
     let t = seed2 += 0x6D2B79F5;
@@ -1063,7 +1080,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
       }
     }
   }
-}
+})();
 
 // ---- Race plates: number plates from old races, nailed to trees beside the trails. A collectible:
 // each pays a couple of caps, and the whole set pays more. [{ x, z, facing, n, race }] where x, z is
@@ -1072,7 +1089,7 @@ const RACES = ['Fat Tire Classic', 'Mud Bog', 'Spring Thaw XC', 'Hammerfest', 'E
   'Night Ride', 'Kamikaze Downhill', 'Rock Garden Rumble', 'Leaf Peeper 30'];
 export const PLATE_PAY = 2, PLATE_SET = 20;
 export const PLATES = [];
-{
+(() => {
   let seed3 = 4100 + Object.keys(MAPS).indexOf(MAP_ID) * 53;
   const dice = () => {
     let t = seed3 += 0x6D2B79F5;
@@ -1092,11 +1109,11 @@ export const PLATES = [];
     const n = PLATES.length, year = 1988 + (n * 7 + Object.keys(MAPS).indexOf(MAP_ID) * 3) % 12;
     PLATES.push({ x: tx + dx / len * r, z: tz + dz / len * r, facing: Math.atan2(dx, dz), n: 100 + Math.floor(dice() * 800), race: `${year} ${where} ${RACES[n]}` });
   }
-}
+})();
 
 // ---- Lights (2026-12-18): five bike lights lost in the woods on each map, for riding after dark.
 // Appended after every other stash, with their own dice, so nothing before them moves. ----
-{
+(() => {
   let seed4 = 5300 + Object.keys(MAPS).indexOf(MAP_ID) * 71;
   const dice = () => {
     let t = seed4 += 0x6D2B79F5;
@@ -1119,11 +1136,11 @@ export const PLATES = [];
       break;
     }
   }
-}
+})();
 
 // ---- BB guns (2026-12-18): a Daisy Buck and a Powerline 15XT lost in the woods on each map, a little farther off
 // the trails than the lights. Appended after every other stash, with their own dice, so nothing before them moves. ----
-{
+(() => {
   let seed5 = 6100 + Object.keys(MAPS).indexOf(MAP_ID) * 37;
   const dice = () => {
     let t = seed5 += 0x6D2B79F5;
@@ -1142,11 +1159,11 @@ export const PLATES = [];
       break;
     }
   }
-}
+})();
 
 // ---- Clothes (2026-12-19): eight pieces of clothing lost in the woods on each map, a different eight on each.
 // Appended after every other stash (after the BB guns), with their own dice, so nothing before them moves. ----
-{
+(() => {
   let seed7 = 5900 + Object.keys(MAPS).indexOf(MAP_ID) * 67;
   const dice = () => {
     let t = seed7 += 0x6D2B79F5;
@@ -1166,7 +1183,7 @@ export const PLATES = [];
       break;
     }
   }
-}
+})();
 
 // ---- Litter (Finn, 2026-12-19: "pick up cans and stuff, and that gives you points"): crushed cans, bottles and
 // wrappers dropped just off the trails, 60 to a map, spread out (none within 40 m of another). Ride or walk over one
@@ -1175,7 +1192,7 @@ export const PLATES = [];
 export const LITTER_KINDS = { can: 'a crushed beer can', soda: 'a soda can', bottle: 'a glass bottle', gel: 'an energy gel wrapper', bar: 'a granola bar wrapper' };
 export const LITTER_EVERY = 5, LITTER_SET = 10;
 export const LITTER = [];
-{
+(() => {
   let seed6 = 7300 + Object.keys(MAPS).indexOf(MAP_ID) * 59;
   const dice = () => {
     let t = seed6 += 0x6D2B79F5;
@@ -1191,9 +1208,9 @@ export const LITTER = [];
     if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || LITTER.some(l => Math.hypot(l.x - x, l.z - z) < 40)) continue;
     LITTER.push({ x, z, kind: kinds[Math.floor(dice() * kinds.length)], yaw: dice() * 6.283 });
   }
-}
+})();
 
-await stage(0.415, 'Planting blueberries and ferns');
+await stage(0.28, 'Planting blueberries and ferns');
 // ---- Plants (2026-12-18, Finn: "research local shrubs and plants and add more detail to the landscape") ----
 // What grows under and between the trees, after the Fells' own surveys (DCR's Middlesex Fells Resource
 // Management Plan; the mixed-oak forest community description): lowbush blueberry and huckleberry mats with
@@ -1204,7 +1221,7 @@ await stage(0.415, 'Planting blueberries and ferns');
 // [x, z, size, kind]; kind indexes PLANT_KINDS.
 export const PLANT_KINDS = ['fern', 'blueberry', 'laurel', 'witchhazel', 'swampshrub', 'cattail', 'sedge', 'goldenrod', 'scruboak'];
 export const PLANTS = [];
-{
+(() => {
   let seed5 = 6100 + Object.keys(MAPS).indexOf(MAP_ID) * 53;
   const dice = () => {
     let t = seed5 += 0x6D2B79F5;
@@ -1308,10 +1325,10 @@ export const PLANTS = [];
       }
     }
   }
-}
+})();
 
 
-await stage(0.495, 'Dropping trees across the trails');
+await stage(0.4, 'Dropping trees across the trails');
 // ---- Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): deadfall to saw out, mud holes to armour with
 // stone, and spots to dig a jump. Placed last, with their own dice, so nothing before them moves. What has been
 // done is kept in the save (trailwork.js) and put back with clearDeadfall, armourMud and digJump. None of it
@@ -1352,7 +1369,7 @@ function rideAt(x, z, heading, back, speed, upTo = speed) {
   }
   return { crossed: (b.x - x) * fx + (b.z - z) * fz > 0.5, air: longest };
 }
-{
+(() => {
   let seed6 = 6700 + Object.keys(MAPS).indexOf(MAP_ID) * 37;
   const dice = () => {
     let t = seed6 += 0x6D2B79F5;
@@ -1425,7 +1442,7 @@ function rideAt(x, z, heading, back, speed, upTo = speed) {
       break;
     }
   }
-}
+})();
 // Trail work done: the deadfall sawn out of the trail (its ends stay, rolled aside), a mud hole armoured (the tread
 // laid with flat stone, ridden like rock; the edges drained to plain ground), a jump dug (a table, in height()).
 export function clearDeadfall(i) { if (DEADFALL[i]) DEADFALL[i].cleared = true; }
@@ -1446,7 +1463,7 @@ export function digJump(i) {
 // a pair of fat rims, a fat tyre and two studded tyres, off the trails. The parts screen and the shops know them
 // all year; they matter once the snow lies. Appended after every other stash, with their own dice, so nothing
 // before them moves; the other stashes' pickers skip parts marked winter. ----
-{
+(() => {
   let seed7 = 6600 + Object.keys(MAPS).indexOf(MAP_ID) * 89;
   const dice = () => {
     let t = seed7 += 0x6D2B79F5;
@@ -1469,7 +1486,7 @@ export function digJump(i) {
       break;
     }
   }
-}
+})();
 // ---- Puddles (Finn, 2026-12-19: "There should be puddles when it rains and like they slow you down and splash") ----
 // In the low spots of the trails, where water would sit: a point of dirt, gravel, mud or grass path that is lower
 // than the trail 4 m either way, on ground nearly level across, plus the odd rut on a flat stretch. Each is an
@@ -1477,7 +1494,7 @@ export function digJump(i) {
 // W.puddles); here is only where they are and how deep they get when full. Appended last with dice of their own,
 // so nothing else moves. [{ x, z, heading, a (half-length along), b (half-width across), deep (m when full) }]
 export const PUDDLES = [];
-{
+(() => {
   let seed7 = 8800 + Object.keys(MAPS).indexOf(MAP_ID) * 61;
   const dice = () => { let t = seed7 += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const wet = s => s === 'dirt' || s === 'gravel' || s === 'mud' || s === 'grass';
@@ -1506,7 +1523,7 @@ export const PUDDLES = [];
       }
     }
   }
-}
+})();
 const puddleBuckets = new Map();
 for (const pd of PUDDLES) { const k = bucket(pd.x, pd.z); if (!puddleBuckets.has(k)) puddleBuckets.set(k, []); puddleBuckets.get(k).push(pd); }
 // How deep a full puddle is at (x, z), as a share of its deepest (1 in the middle, easing to 0 at its edge).
@@ -1524,7 +1541,7 @@ export function puddleAt(x, z) {
 
 // ---- Fishing rods (2026-12-19): an old Fenwick fly rod and a tenkara rod left on the bank somewhere on each map, beside a
 // pond, lake or stream and off the trails. Appended after every other stash, with their own dice. ----
-{
+(() => {
   let seed7 = 8500 + Object.keys(MAPS).indexOf(MAP_ID) * 41;
   const dice = () => {
     let t = seed7 += 0x6D2B79F5;
@@ -1543,9 +1560,9 @@ export function puddleAt(x, z) {
       break;
     }
   }
-}
+})();
 
-await stage(0.52, 'Lighting the framebuilder\'s torch');
+await stage(0.43, 'Lighting the framebuilder\'s torch');
 // ---- The framebuilder (Finn, 2026-12-19: "a metalworking shop that specifically does the frame bending ... adding disc
 // brake mount posts to old 90s mountain bikes"): a steel-clad shed at the edge of town, its door to the street. It cold-sets
 // steel rear ends, brazes disc tabs on, and moves brake posts up for 650b wheels (workshop.js). It is placed last, after
@@ -1553,7 +1570,7 @@ await stage(0.52, 'Lighting the framebuilder\'s torch');
 // 4.5 m clear of every path, clear of trees, rocks, logs, water, other buildings, the spawn, stashes, plates, litter and
 // sprint gates, with a path for its door within 14 m and ground that falls under 0.6 m across it. It gets no levelled plot
 // (that would reshape the street), so it sits on the ground as it is. Saves count workshops by position: it goes last. ----
-{
+(() => {
   const W = 8, D = 6, cx = (BUILDINGS[0].x + BUILDINGS[3].x) / 2, cz = (BUILDINGS[0].z + BUILDINGS[3].z) / 2;
   const edge = (x, z) => {                              // metres from (x, z) to the nearest path's edge, and that path's nearest point
     let best = [Infinity, 0, 0];
@@ -1596,11 +1613,11 @@ await stage(0.52, 'Lighting the framebuilder\'s torch');
       map.get(k).push(s);
     }
   }
-}
+})();
 
 // ---- Kickstands (2026-12-19): three lost in the woods on each map, just off the trails. Appended after every other
 // stash, with their own dice, so nothing before them moves. ----
-{
+(() => {
   let seed7 = 8200 + Object.keys(MAPS).indexOf(MAP_ID) * 61;
   const dice = () => {
     let t = seed7 += 0x6D2B79F5;
@@ -1619,7 +1636,7 @@ await stage(0.52, 'Lighting the framebuilder\'s torch');
       break;
     }
   }
-}
+})();
 
 // ---- Iced out (Finn, 2026-12-19: "hide some options on the map in like rare locations, make them rare challenge items where
 // the bike is just like straight diamonds and gold ... Bussdown grill and rollie hidden as well. socks blinding with
@@ -1629,7 +1646,7 @@ await stage(0.52, 'Lighting the framebuilder\'s torch');
 // before them moves. Stash maps don't show them (workshop.js) and the minimap only within ICED_SEEN. ----
 export const ICED = [['frame', 'iced-out-bust-down'], ['cloth', 'rolex'], ['cloth', 'grill'], ['cloth', 'diamond-socks']];
 export const ICED_SEEN = 50;
-{
+await (async () => {
   const spaced = (x, z, gap = 25) => STASHES.every(t => Math.hypot(t.x - x, t.z - z) > (t.bling ? 120 : gap));
   const open = (x, z, gap) => dry(x, z) && !blocked(x, z) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && spaced(x, z, gap);
   const home = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z);
@@ -1672,7 +1689,7 @@ export const ICED_SEEN = 50;
   const top = SUMMITS[0];
   if (top && (at = ring(top.x, top.z, 4, 20, 3))) put(ICED[1], ...at, 'on the highest summit');
 
-  await stage(0.535, 'Hiding the bling');
+  await stage(0.45, 'Hiding the bling');
   // The grill: in the deepest woods, as far from any path as the map goes (but no more than 110 m; it has to be found).
   // nearestPath over every path point at every grid spot took half the load (2.5-8 s), so the path points go in 20 m
   // cells and only the cells near enough are looked at: the same distance to the same point, so the same spot.
@@ -1702,14 +1719,14 @@ export const ICED_SEEN = 50;
   const bank = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(x + 5 * Math.cos(a * 0.785), z + 5 * Math.sin(a * 0.785)) === 'water');
   at = first(grid(6, (x, z) => dry(x, z) && bank(x, z) ? home(x, z) : 0), 30);
   if (at) put(ICED[3], ...at, 'on the farthest bank');
-}
+})();
 
 // ---- Tubeless supplies (Finn, 2026-12-19: "add tubeless. make it so you gotta get sealant or find it. same with stems. be
 // able to have a spare tube as well"): on every map four bottles of sealant, three pairs of tubeless valves and three spare
 // tubes, dropped by riders a few metres off the trails ({ supply, n }: into the tool roll, breakdowns.js). Own dice, and
 // appended after every other stash (the iced-out pieces too), so no stash number before them moves. ----
 export const SUPPLIES = { sealant: 'Bottle of tubeless sealant', valves: 'Pair of tubeless valves', tubes: 'Spare tube' };
-{
+(() => {
   const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   let seed8 = 9100 + mapNo * 67;
   const dice = () => {
@@ -1729,7 +1746,7 @@ export const SUPPLIES = { sealant: 'Bottle of tubeless sealant', valves: 'Pair o
       break;
     }
   }
-}
+})();
 
 // ---- Fresh drops (Finn, 2026-12-20: "what happens when you pick up something in the woods? Does it go away? There should
 // be some kind of like randomized rotation for where stuff drops"). The stashes above are found once and stay gone; besides
@@ -1737,7 +1754,7 @@ export const SUPPLIES = { sealant: 'Bottle of tubeless sealant', valves: 'Pair o
 // what). The pool is placed last, with its own dice, and is not a stash: nothing placed before it moves, and venues, camps
 // and the rest never see it. A spot is 5 to 14 m off a trail, on dry open ground, clear of every stash. ----
 export const DROP_SPOTS = [];   // { x, z, spot }
-{
+(() => {
   const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   let seed9 = 7700 + mapNo * 131;
   const dice = () => {
@@ -1758,7 +1775,7 @@ export const DROP_SPOTS = [];   // { x, z, spot }
       break;
     }
   }
-}
+})();
 
 // ---- The corner store (Finn, 2026-12-20: "a convenience store ... sells like beer and cigs and snacks and coffee"): a little
 // brick shop at the edge of town on every map, its door to a path. Its counter (snacks.js STORE) is opened with Enter at the door
@@ -1767,7 +1784,7 @@ export const DROP_SPOTS = [];   // { x, z, spot }
 // caps, with a path within 12 m of its door and ground that falls under 0.5 m across it. ----
 const STORES = { fells: 'Spot Pond Variety', paradise: 'Valley Mart', ridgegap: 'Gap General Store', bridges: 'Hartwell Country Store', fourwinds: 'Hollis Variety' };
 export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z], face: [x, z], box: the building }
-{
+(() => {
   const W = 7, D = 5.5, cx = (BUILDINGS[0].x + BUILDINGS[2].x) / 2, cz = (BUILDINGS[0].z + BUILDINGS[2].z) / 2;
   const edge = (x, z) => {
     let best = [Infinity, 0, 0];
@@ -1806,13 +1823,13 @@ export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z
     const door = [x + face[0] * W / 2, z + face[1] * D / 2];
     STORE = { name: PLACES.store ?? STORES[MAP_ID] ?? 'Corner Store', x: door[0] + face[0] * 1.8, z: door[1] + face[1] * 1.8, door, face, box };
   }
-}
+})();
 
 // ---- Weed growing wild (Finn, 2026-12-20: "there could be weed added to the game. Find it growing"): a few plants in sunny
 // spots off the trails, far from town. Ride or walk up to one to pick it (snacks.js GROW_G, once each restock). Own dice,
 // placed after everything else, and nothing else looks at them. [x, z] ----
 export const WEEDS = [];
-{
+(() => {
   const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   let seed9 = 9900 + mapNo * 71;
   const dice = () => {
@@ -1832,7 +1849,7 @@ export const WEEDS = [];
       break;
     }
   }
-}
+})();
 
 // ---- A mysterious ruler (Finn, 2026-12-20: "Put a mysterious ruler in the game somewhere"): a boxwood folding rule stood upright
 // at the very middle of every map, off the paths, on dry, open ground. No dice, placed last, and nothing else looks at it, so
@@ -1877,7 +1894,7 @@ export const SIGHTS = (PLACES.sights || []).map(s => {
 // out in the country. At either one, the found parts riding along are sent home (mail.js). ----
 const POSTS = { fells: 'Sheepfold Post Office', paradise: 'Paradise Valley Post Office', ridgegap: 'Gap Post Office', bridges: 'Hartwell Post Office', fourwinds: 'Hollis Post Office' };
 export let POST = null;   // { name, x, z: where you stand at the counter window, door, face, box }
-{
+(() => {
   const W = 6, D = 5, cx = (BUILDINGS[1].x + BUILDINGS[3].x) / 2, cz = (BUILDINGS[1].z + BUILDINGS[3].z) / 2;
   const edge = (x, z) => {
     let best = [Infinity, 0, 0];
@@ -1918,11 +1935,11 @@ export let POST = null;   // { name, x, z: where you stand at the counter window
     const door = [x + face[0] * W / 2, z + face[1] * D / 2];
     POST = { name: PLACES.post ?? POSTS[MAP_ID] ?? 'Post Office', x: door[0] + face[0] * 1.8, z: door[1] + face[1] * 1.8, door, face, box };
   }
-}
+})();
 // Collection boxes: ten a map, a step off a road or trail, at least 220 m apart and 150 m out of town. Looks only: the bike
 // is not stopped by one (nothing else here looks at them, so nothing moved). { x, z, yaw: facing the path }
 export const MAILBOXES = [];
-{
+(() => {
   const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   let seed9 = 4400 + mapNo * 97;
   const dice = () => {
@@ -1944,7 +1961,7 @@ export const MAILBOXES = [];
       break;
     }
   }
-}
+})();
 
 // ---- Berms on the pump track, and more to dig (Finn, 2026-12-20: "a lot of the pump tracks are just like bumps ... make sure
 // there's like berms. I really like the idea of a berm. Digging missions could be kind of cool too, like just like adding berms
@@ -1958,7 +1975,7 @@ function bank(side, h, pts) {
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 // The pump track's ring gets a berm round each tight end (where it turns tighter than about 22 m), with a gap wherever
 // another path comes in, so the way onto the track is not walled off.
-{
+(() => {
   const ring = PATHS.filter(p => p.name === 'Pump Track').sort((a, b) => b.pts.length - a.pts.length)[0];
   const n = ring ? ring.pts.length / 2 : 0, at = i => { const k = ((i % n) + n) % n; return [ring.pts[2 * k], ring.pts[2 * k + 1]]; };
   if (ring && n > 12 && Math.hypot(at(0)[0] - at(n - 1)[0], at(0)[1] - at(n - 1)[1]) < 12) {
@@ -1975,12 +1992,12 @@ const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
       run = [];
     }
   }
-}
+})();
 // Spots flagged for more digging on the trails: BERM_SPOTS, a bend that turns 35 to 125 degrees in 20 m ({ x, z, side, h, pts,
 // from: [x, z, heading] where a bike is set down to try it, trail }), and ROLL_SPOTS, 26 m of straight for three rollers
 // ({ x, z, angle, trail }). Built by buildBerm and digRollers (trailwork.js keeps what is done in the save).
 export const BERM_SPOTS = [], ROLL_SPOTS = [];
-{
+(() => {
   let seed10 = 7300 + Object.keys(MAPS).indexOf(MAP_ID) * 41;
   const dice = () => {
     let t = seed10 += 0x6D2B79F5;
@@ -2049,7 +2066,7 @@ export const BERM_SPOTS = [], ROLL_SPOTS = [];
       break;
     }
   }
-}
+})();
 export function buildBerm(i) {
   const d = BERM_SPOTS[i];
   if (!d || d.built) return;
