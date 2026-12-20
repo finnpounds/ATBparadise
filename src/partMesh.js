@@ -95,6 +95,7 @@ const kindOf = m => (m.isMeshLambertMaterial || m.isMeshPhongMaterial) && !m.map
 // Meshes marked userData.keep (they move by themselves) are left alone.
 // blend: materials that differ only in colour (kindOf) share a mesh too, the colours going onto its vertices. For things
 // whose colours are never changed again (a bike on show, a bike being ridden).
+const MX = new THREE.Matrix4(), NM = new THREE.Matrix3();
 export function bake(g, blend = false) {
   g.updateMatrixWorld(true);
   const inv = g.matrixWorld.clone().invert(), groups = new Map();
@@ -108,35 +109,38 @@ export function bake(g, blend = false) {
   });
   for (const [key, list] of groups) {
     if (list.length < 2) continue;
-    const mixed = typeof key === 'string', m = mixed ? list[0].material.clone() : key, col = [];
+    const mixed = typeof key === 'string', m = mixed ? list[0].material.clone() : key;
     if (mixed) { m.color.set(0xffffff); m.vertexColors = true; }
-    const pos = [], nor = [], uv = [], mapped = !!m.map && list.every(o => o.geometry.attributes.uv);   // a textured material (bling.js's pavé) keeps its UVs
+    const mapped = !!m.map && list.every(o => o.geometry.attributes.uv);   // a textured material (bling.js's pavé) keeps its UVs
+    // Every corner of every triangle is written once, straight into the merged arrays (it used to go through an unindexed
+    // copy, a moved copy and a joined copy; building a bike is mostly this). The sums are three's own applyMatrix4 and
+    // applyNormalMatrix, so the numbers are the same to the bit.
+    let n = 0;
+    for (const o of list) n += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = mapped ? new Float32Array(n * 2) : null, col = mixed ? new Float32Array(n * 3) : null;
+    let at = 0;
     for (const o of list) {
-      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), mx = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-      geo.applyMatrix4(mx);
-      if (mx.determinant() < 0) for (const a of Object.values(geo.attributes)) {   // a mirrored part (scale.x -1): turn its triangles back round
-        const n = a.itemSize, arr = a.array;
-        for (let i = 0; i < arr.length; i += 3 * n) for (let j = 0; j < n; j++) { const t = arr[i + n + j]; arr[i + n + j] = arr[i + 2 * n + j]; arr[i + 2 * n + j] = t; }
+      const G = o.geometry, P = G.attributes.position.array, N = G.attributes.normal.array, U = mapped ? G.attributes.uv.array : null, I = G.index?.array;
+      const e = MX.multiplyMatrices(inv, o.matrixWorld).elements, q = NM.getNormalMatrix(MX).elements, flip = MX.determinant() < 0, c = o.material.color;
+      for (let i = 0, k = I ? I.length : P.length / 3; i < k; i++, at++) {
+        const r = i % 3, j = flip && r ? i + (r === 1 ? 1 : -1) : i, v = (I ? I[j] : j) * 3;   // a mirrored part (scale.x -1): its triangles turned back round
+        let x = P[v], y = P[v + 1], z = P[v + 2];
+        const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+        pos[at * 3] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; pos[at * 3 + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; pos[at * 3 + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+        x = N[v]; y = N[v + 1]; z = N[v + 2];
+        const nx = q[0] * x + q[3] * y + q[6] * z, ny = q[1] * x + q[4] * y + q[7] * z, nz = q[2] * x + q[5] * y + q[8] * z, l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        nor[at * 3] = nx * l; nor[at * 3 + 1] = ny * l; nor[at * 3 + 2] = nz * l;
+        if (uv) { uv[at * 2] = U[v / 3 * 2]; uv[at * 2 + 1] = U[v / 3 * 2 + 1]; }
+        if (col) { col[at * 3] = c.r; col[at * 3 + 1] = c.g; col[at * 3 + 2] = c.b; }
       }
-      pos.push(geo.attributes.position.array);
-      nor.push(geo.attributes.normal.array);
-      if (mapped) uv.push(geo.attributes.uv.array);
-      if (mixed) { const c = o.material.color, tint = new Float32Array(geo.attributes.position.count * 3); for (let i = 0; i < tint.length; i += 3) { tint[i] = c.r; tint[i + 1] = c.g; tint[i + 2] = c.b; } col.push(tint); }
-      geo.dispose();
-      o.geometry.dispose();
+      G.dispose();
       o.removeFromParent();
     }
-    const join = arrays => {
-      const out = new Float32Array(arrays.reduce((n, a) => n + a.length, 0));
-      let at = 0;
-      for (const a of arrays) { out.set(a, at); at += a.length; }
-      return out;
-    };
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(join(pos), 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(join(nor), 3));
-    if (mapped) geo.setAttribute('uv', new THREE.BufferAttribute(join(uv), 2));
-    if (mixed) geo.setAttribute('color', new THREE.BufferAttribute(join(col), 3));
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const merged = new THREE.Mesh(geo, m);
     merged.castShadow = true;
     g.add(merged);
