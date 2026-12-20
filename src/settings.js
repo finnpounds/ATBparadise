@@ -1,6 +1,7 @@
 // The settings screen: whether a controller is connected, both sets of controls, and a few options.
 // Keyboard and controller both work all the time; there is nothing to switch between.
 import { state, save, freeze } from './game.js';
+import { glide, inView } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
@@ -50,7 +51,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <h2>Paused</h2>
     <p class="now"></p>
     <div class="menu"><button data-do="close">Resume</button><button data-do="map">Map</button><button data-do="missions">Missions</button>
-      <button data-do="parts">Parts</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="skip">Skip the first-ride lessons</button></div>
+      <button data-do="parts">Parts</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <small class="tally"></small>
   </div><div class="full" hidden>
     <h2>Settings</h2>
@@ -58,7 +59,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <div class="do"><button data-do="close">Back to riding</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="unstick">Stuck? Back to a path</button></div>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
-    <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling
+    <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling (Cross twice)
       <small>On the controller, tap Cross twice and the pedals keep turning, so there is nothing to hold down. A brake, Cross again, the stick pulled back or walking stops them.</small></label>
     <label><input type="checkbox" data-opt="leverFeel"> Brake lever feel (DualSense)
       <small class="leverNow"></small></label>
@@ -74,6 +75,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
     <label><input type="checkbox" data-opt="hideUnfound"> Hide parts not found yet
       <small>The parts screen lists only parts you have (and what is on the bike), so each tab is short. Off, every part is there, greyed until found. The Owned only box and L3 on the parts screen do the same.</small></label>
+    <label><input type="checkbox" data-opt="hideFrames"> Hide frames not found yet
+      <small>The Frame tab lists only frames you have, so the ones still out there stay a surprise. On by default. Off, every frame is there, greyed until found.</small></label>
     <label><input type="checkbox" data-opt="unlimited"> Unlimited inventory
       <small>The bags hold everything, and beers, smokes, coffee, tune-up kits, lube, the tool roll's spares and worms never run out. Parts and caps are still found and earned. Off again, you have what you had before.</small></label>
     <label><input type="checkbox" data-opt="showWear"> Wear % on parts
@@ -129,7 +132,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   const show = () => {
     opt('auto').checked = bike.auto;
     opt('rumble').checked = state.settings.rumble;
-    opt('easyPedal').checked = !!state.settings.easyPedal;
+    opt('easyPedal').checked = state.settings.easyPedal !== false;
     opt('swapBrakes').checked = !!state.settings.swapBrakes;
     opt('leverFeel').checked = !!state.settings.leverFeel;
     opt('leverFeel').disabled = !triggers?.supported;
@@ -141,6 +144,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('breakdowns').checked = state.settings.breakdowns !== false;
     opt('free').checked = !!state.free;
     opt('hideUnfound').checked = !!state.settings.hideUnfound;
+    opt('hideFrames').checked = state.settings.hideFrames !== false;
     opt('unlimited').checked = !!state.settings.unlimited;
     opt('showWear').checked = !!state.settings.showWear;
     opt('daynight').checked = !!state.settings.daynight;
@@ -195,12 +199,19 @@ export function createSettings({ bike, sound, actions, triggers }) {
     },
     view: () => view,
     close() { open = false; el.hidden = true; },
-    frame(pad) {
+    frame(pad, dt = 1 / 60) {
       status.textContent = pad ? `Controller connected: ${pad.pad.id.replace(/\s*\(.*\)/, '')}.`
         : 'No controller seen. Pair it in System Settings › Bluetooth (hold the PS button with Create on a DualSense or Share on a DualShock 4, or the pair button on top of an Xbox pad, until the light flashes), then press any button on it with this window in front.';
       if (!pad) return;
       const n = pad.nav, row = rows[focus], name = row.dataset.opt;
-      if (n.up || n.down) { focus = (focus + (n.down ? 1 : -1) + rows.length) % rows.length; show(); }
+      const box = el.querySelector(':scope > div:not([hidden])');
+      glide(box, pad.lookY, dt);      // the right stick scrolls the card; the d-pad or left stick moves the highlight
+      if (n.up || n.down) {
+        const from = inView(box, rows.map(r => r.closest('label') || r), focus);
+        focus = from !== focus ? from : (focus + (n.down ? 1 : -1) + rows.length) % rows.length;
+        show();
+        (rows[focus].closest('label') || rows[focus]).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
       if (n.circle) { if (view === 'full') { showView('pause'); focus = 0; return show(); } return api.close(); }   // from the settings, back to the pause menu
       if (n.cross && row.dataset.do) return act(row.dataset.do);
       if (n.cross && name === 'map') { save(); const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }

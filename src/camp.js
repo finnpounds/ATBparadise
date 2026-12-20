@@ -15,6 +15,9 @@ export const SHELTERS = {
   bivy: { name: 'Outdoor Research Helium bivy', room: 1, price: 14, rest: 0.8, wet: 0.75, note: 'A waterproof sack round the sleeping bag. Small; a cramped night' },
   tarp: { name: 'Mountain Laurel Designs Grace tarp', room: 1, price: 12, rest: 0.9, wet: 0.6, note: 'A tarp pitched on the bike and a stick. Airy, but the rain blows in' },
   tent: { name: 'Big Agnes Copper Spur UL1', room: 2, price: 30, rest: 1, wet: 1, note: 'A one-person tent. Dry whatever the night does' },
+  // Finn, 2026-12-20: "There should be hammocks and hammock camping as well. You should be able to pitch a hammock between two trees
+  // of your choice from the walking position." Hung between two trunks HANG apart (see hangable), off the ground; no tarp over it.
+  hammock: { name: 'ENO DoubleNest hammock and Atlas straps', room: 1, price: 20, rest: 0.95, wet: 0.65, hang: true, note: 'Hung between two trees 3 to 5½ m apart: on foot, the bag\'s Hang the hammock, then a strap round each tree you pick. Light; rain gets in' },
 };
 export const BAG = { name: 'Sleeping bag and pad', room: 1, price: 16 };
 // Packable chairs (Finn, 2026-12-20: "you should be able to just like sit. There should be packable chairs and stuff too"): sat
@@ -93,6 +96,28 @@ export function campable(x, z) {
   }
   if (Math.max(...hs) - Math.min(...hs) > FLAT) return 'Too steep to pitch a tent. Find flatter ground.';
   return '';
+}
+// Where a hammock can hang: between two trunks HANG[0] to HANG[1] apart (centre to centre), out of town, not over water or a trail.
+// a and b are trees as world.TREES has them ([x, z, size, kind]). '' if it can go there, or why not.
+export const HANG = [3, 5.5];
+export function hangable(a, b) {
+  if (!a || !b || a === b) return 'Pick a second tree.';
+  const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+  if (d < HANG[0]) return `Those trees are ${d.toFixed(1)} m apart: too close for the hammock to hang. Pick one ${HANG[0]} to ${HANG[1]} m from the first.`;
+  if (d > HANG[1]) return `Those trees are ${d.toFixed(1)} m apart: the straps don't reach. Pick one ${HANG[0]} to ${HANG[1]} m from the first.`;
+  const s = surfaceAt(mx, mz);
+  if (s === 'water') return 'Not over the water.';
+  if (s === 'road' || s === 'gravel' || s === 'dirt' || s === 'boardwalk') return 'Not across the trail: pick two trees off it.';
+  if (Math.hypot(mx - SPAWN.x, mz - SPAWN.z) < 180 || BUILDINGS.some(b => Math.hypot(b.x - mx, b.z - mz) < Math.max(b.w, b.d) / 2 + 25)) return 'Not in town: ride out a way.';
+  return '';
+}
+// Pairs of trees within r of (x, z) a hammock could hang between, nearest first.
+export function treePairs(x, z, r = 15) {
+  const near = world.TREES.filter(t => Math.abs(t[0] - x) < r && Math.abs(t[1] - z) < r && Math.hypot(t[0] - x, t[1] - z) < r);
+  const out = [];
+  for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) if (!hangable(near[i], near[j])) out.push([near[i], near[j]]);
+  const far = ([a, b]) => Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - z);
+  return out.sort((p, q) => far(p) - far(q));
 }
 // Dead wood for a fire: under the trees, or nearly (at a campsite it is stacked by the ring).
 export const firewood = (x, z) => [...Array(12).keys()].filter(a => woodsAt(x + Math.sin(a * 0.524) * 14, z + Math.cos(a * 0.524) * 14)).length >= 3;

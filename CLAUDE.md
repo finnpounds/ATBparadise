@@ -79,8 +79,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
+| `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
+| `src/mail.js` | Sending found parts home: the post office in each town (`world.POST`) and blue boxes by the trails (`world.MAILBOXES`), and the bike messenger called on the phone, who rides in over the paths, takes the load and rides off. No rendering; main.js draws them. |
 | `src/packing.js` | Racks and bags (five places, `BAGS` in catalogue.js), what is packed where (`packed`, `state.pack`), found parts riding along until dropped at a workshop or home (`state.load`), and what it all weighs (`laden`). No rendering; bikeMesh.js `packLoad` draws the pile. |
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/loading.js` | The loading screen (Finn, 2026-12-20: "a nice little logo that says best day ever and a loading bar"): the badge and bar are drawn in index.html before any script; world.js, venues.js and main.js call `stage(at, words)` at their big steps, which moves the bar and waits a frame so it shows. The bar's numbers come from `LOADTIME=1 node ...` (prints each step's time). It fades once the game's second frame is drawn. In node it does nothing. |
@@ -153,6 +155,26 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Load time: `height()` now looks up sites and built jumps by 64 m square (`tiles`), and path searches skip paths whose box is too far
   (`boxGap`); same answers on every map (checked by hashing stashes, trees, venues and heights), and Four Winds loads in about 22 s in
   node where it took 35 before the new trails.
+  Gentler, with more lifts (Finn, 2026-12-20: "The islands are also like way too steep"; "dial down the steepness overall of everything.
+  Like, still have some fun, like, steep sections you can skid down"; "add more like lifts ... ski lifts with mid-load stations ... going
+  up any big climb with switchbacks"): the range is about three quarters as tall (393 m of relief), the hills and slickrock domes about two
+  thirds, the islands low with a level beach all round. Paths are held to a grade by kind (`GRADE`: road 6%, gravel 8.5%, dirt 11%, rock
+  12%) unless marked `steep` (Summit Descent, Stairsteps, Steinbock, Red Ledge, Seeblick, Wurzelweg) or a park line. Dirt steeper than 12%
+  went from 39% of its length to 17%, land steeper than 30% from 43% to 30% (the generator prints these). Seven lifts: the gondola (now
+  with a Mittelstation on the Höhenweg), Nordspitz and Ostgrat as before, and the Obergrat Chair beside Alpine Road's hairpins (mid station
+  on the Höhenweg), the Kasumi Chair from Momiji up to the Ostgrat Chair's bottom, and the Fog Ridge and Bald Knob Chairs from the Coast
+  Road. A lift can have `mid` (a point on its line where you can also get on for the top) and `top` (what the prompt calls the top); lifts
+  show on the maps (🚡). main.js draws each lift's towers as one mesh and its chairs as one InstancedMesh (they were three meshes a chair).
+  This reshuffled Four Winds' stashes once more; the other maps are unchanged (hashed). The generator now hands world.js each workshop's
+  trail point (`besideAt`), so a workshop can't land on a re-routed trail, by water or at a lift's end.
+  Biomes (Finn, 2026-12-20: "Consider little biomes and transitions between those biomes, make each place even more distinctive"):
+  `BIOMES` in the generator, 16 on Four Winds, looks only (src/biomes.js), so nothing placed moved. Each gives its trees' colours and
+  shape (`tall`, `wide`; trunks collide as before), `evergreen` broadleaves, `larch` conifers (gold in autumn, bare in winter) and the
+  meadow and forest-floor colours. North: dark spruce low (Fichtenwald), a larch belt from 200 m, stunted pines and tundra over 285 m
+  (Hochalm). East: scarlet Momiji hills, Birch flats, Tea terraces, the Sugi grove's tall cedars at the Fox Shrine. South: Cottonwood
+  wash on the way, Juniper flats on red sand, the Hidden Oasis green all year. West: Golden hills with wide dark live oaks, the Fog
+  forest's redwoods on Fog Ridge, grey Bluff scrub. The cays are green all year; Orchards lie between town and Momiji. Near a rim trees
+  are dealt to one side or the other one by one, and the ground's colour fades across. The maps don't show biomes yet.
 - Sprints forgive the corners (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the corners"): your place on
   the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
   four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old
@@ -252,6 +274,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   on the axle (`cogX`; a lone cog sits on the 45 mm chain line), and the jockeys or tensioner. The headset is drawn from its part (cups,
   locknut or cover, crown race). A threadless stem on a threadless fork stands on 10 mm spacers (a 5 when needed) on the headset's 14 mm top
   stack (`TOP_STACK`); the stem height is the stack (20 mm at 0, `SPACERS_AT`), and `fit.spacer` picks their colour (`SPACER_COLOURS`).
+  Housing hangs in easy loops (`drape` in bikeMesh.js) whose length is the Cable slack row on the Fit tab (`fit.slack`, -5 short to +5
+  long, 0.55x to 1.45x the loop; Finn, 2026-12-20: "how much slack the cables have and make them just sort of naturally overlap well").
+  Runs that cross lie against each other, never through (`lay()`: points closer than the two radii pushed apart, ends kept in their
+  stops, eased smooth; within the noise of a bike's build time).
   The split-tube tubeless setup is `kind: 'split'` (saves' old name is carried over in game.js).
 - Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
   `ROLL` rad/s (scaled by the frame's `quick`, from trail and wheelbase), and the lean sets the turn. Braking and cornering share one
@@ -423,7 +449,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 puts on the next
   rig. Free build is a checkbox on the settings screen (and in the panel). With a controller
   connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
-  The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls fast (up to 30 rows/s);
+  The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls the list smoothly and leaves the highlight where it is, and the next d-pad move starts from what shows (Finn, 2026-12-20: "one stick should just be to like clean scroll on the menus, and the other one should be to like move between items"; `glide` and `inView` in pad.js, also on the settings screen, the start card and the bag; the full map keeps the right stick for the missions, since its left stick is the cursor);
   the bar shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
   Naming and saving a rig still needs the keyboard.
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
@@ -459,7 +485,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   was (`SURFACES` roll: dirt 0.2 m/s², gravel 0.28, grass 0.5, rock 0.15, road 0.1; dirt used to be a 4% grade's worth, so a 5% descent
   hardly rolled) and `POWER` is 6.6 W/kg. Stock bike on dirt: 43 km/h flat (was 37), 23 up 10% (20), coasting 31 down 5% (3) and 53 down
   10% (45), 88 m of coasting from 25 km/h (51). `PUMP` is 0.36 (the lower drag made 0.45 too strong). Skids: a locked back wheel no
-  longer brakes like a turning one on top of sliding; it slides on the weight it carries (0.42 x grip, 0.26 standing), so a skid from
+  longer brakes like a turning one on top of sliding; it slides on the weight it carries (0.42 x grip, 0.26 standing; 0.47 and 0.29 since the brakes pass below), so a skid from
   30 km/h on dirt runs 10 m seated, 15 standing (was 5 and 6) and the front brake is the stopper (6 m). The edge of grip: asked for more
   turn than the tyres hold, the turn opens out to what the ground gives and the bike runs wide at a few degrees of slide (full stick on
   grass at 25 km/h: 6 degrees, no crash; it used to wash out in 2.6 s); grip thrown away on the brakes mid-corner still washes out.
@@ -473,6 +499,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   0.55 s (was 0.25); the stick thrown side to side every 0.15 s at 25 km/h rocks it 7° (was 16°), a 0.12 s tap 12° (25°); the fastest
   tipping is about 90-160°/s (was 240). The bars still start the turn at once: 20° of turn in the first half second at 25 km/h (was 25°).
   A pedal strike kicks the lean up instead of jumping it.
+- Brakes, getaway, skids (Finn, 2026-12-20: "the breaks don't really work well enough", "front brake modulation should work a little
+  better", "skidding should make you slow down a little bit more ... just a little more. I like being able to skid far", "getting up to
+  speed a little bit faster from a standstill ... you get stuck and you have to shift down a bunch"). A lever bites early (`bite` in
+  physics.js: x(1.5 - 0.5x), so half a pull is five eighths of the brake); the back brake short of locking is 0.6 of the front (was 0.5);
+  every brake is 12% stronger (tune.js), worn pads lose at most 28% (was 40%) and wet rims 30% (was 40%). Stock bike from 30 km/h on
+  dirt: front a quarter pull 12.8 m (was 16.9), half 7.4 m (9.2), all of it 4.8 m (the tyre's limit, unchanged); rear at 80% 8.8 m
+  (11.4); a worn-out Karakoram 6.5 m (8.0); XT V-brakes soaked 6.1 m (7.9). Braking in a corner keeps more grip to turn with (at least
+  55% of it, was 45%; hard front braking on loose ground 75%, was 60%). A skid from 30 km/h runs 8.3 m seated, 12.8 standing (9.3, 14.1).
+  From a standstill the first shove is 60% harder, fading by 11 km/h (`SHOVE`), and a seated rider uses the whole surge, easing to the
+  seated half by 22 km/h: 0-25 km/h seated 3.1 s (3.3). Stopped in top gear with the gears by hand: 10 km/h in 1.0 s after one shift (1.4 s
+  after several). Full lean and the stoppie are as they were.
 - Logs (Finn, 2026-12-20: "monster truck over a log ... bunny hop over them easier. The hitboxes are just like crazy, and then they stall
   you"): to the bike a log is as wide as it looks (it used to stop the tyres 22 cm either side), a hop of 20 cm carries over (a tap is
   enough; it used to need 34 cm for the whole 0.8 m), and `rockUnder` sees a log as a 34 cm ridge, so the big-rock rules ride it: front
@@ -483,8 +520,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   good ... Change dab to foot down"). Triangle is the off-the-bike button: going (over 2.5 m/s) it is a foot down at once; stopped or slow a
   tap (under 0.25 s) is the action button (`doAction`, but never giving up a race, which stays on the d-pad) and held it walks the bike.
   D-pad left/right still do the action. Create tapped opens the parts and held 0.4 s the map on every pad (only Chrome reports the
-  touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings, off by default: Easy
-  pedalling (`settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake, Cross, the stick back or a walk) and Swap
+  touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings: Easy
+  pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake, Cross, the stick back or a walk) and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
 - Brake levers you can feel (Finn, 2026-12-20: "make R2 and L2 have some kind of like resistance? Like they feel like brakes";
   `src/triggers.js`): the Brake lever feel setting (`settings.leverFeel`, off by default) drives the DualSense's adaptive triggers over
@@ -517,7 +554,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - The hop leaves the ground on the press; holding Circle makes it a bigger one. Finn likes this (2026-12-16).
 - A locked rear wheel (a skid) cancels pedalling: no drive, cranks still, and the bike stops rather than creeping.
 - A shift only happens while pedalling. Clicked while coasting, it waits and lands on the next pedal stroke (2026-12-18: on a
-  controller the d-pad front shifts sit under the thumb that pedals with the stick, so they never landed). A bike stalled in too hard a gear shifts itself down.
+  controller the d-pad front shifts sit under the thumb that pedals with the stick, so they never landed). A bike stalled in too hard a gear (one whose first shove gives under 3.5 m/s² on this slope) shifts itself, in one sweep after a fifth of a second, down.
 - Hubs are a part slot and set the freewheel sound (clicks per turn, pitch, loudness).
 - Wheels (Finn, 2026-12-17, "you can find rims and spokes and hubs... take them to a wheel builder"): the
   Wheels tab holds tyres, rims, spokes, hub and lacing (3-cross, 2-cross, radial front). Rims, spokes, hub and
@@ -580,7 +617,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   four are small hardware shared between garage bikes (`SHARED`). The bike shop has a brake counter (`brakeRack`, economy.js): two hydraulic disc
   brakes a restock, each with its maker's levers. Headlamps (Petzl Tikka, Exposure Joystick, Black Diamond Spot) are worn, a slot of their own (`headlamp`, Cockpit tab, "Headlamp (worn)"; Finn,
   2026-12-20: "wear the headlamp on your guy ... point in the direction your camera is facing. And then the bike light goes on the bike"):
-  drawn on the hat (hidden in first person, on foot too), lit by a second spot, `wornLamp` in main.js, with no shadow, from the head along the
+  drawn on the hat (hidden in first person, on foot too; on foot it rides on the head itself, `me.userData.head`, so it stays put when you sit or crouch), lit by a second spot, `wornLamp` in main.js, with no shadow, from the head along the
   camera's look, riding or walking; the bike light stays on the bike. Old saves move a headlamp worn as the light over (game.js, `normalise`);
   the lost lights keep their old order so no stash changed. "Hide parts not found
   yet" on the settings screen (`settings.hideUnfound`) is the parts screen's Owned only box, kept. The NiteRider's battery is a small pack
@@ -628,7 +665,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. Walk 1.7 m/s (slower uphill, half in water)
   relative to the camera, which J L or the right stick turn (I K or the stick up and down look up and down); L3 clicked runs
   (2.2x, until you stop; Shift held on keys), so on foot R3 takes the sip or drag; trunks, rocks and buildings are in the way, anything under 0.5 m is not;
-  150 m from the bike at most. You walk back to get on (Finn, 2026-12-19): Cross, Space, Circle or Esc within 2.2 m of the bike; away from it,
+  150 m from the bike at most; L2 or B held half a second brings the bike to where you stand and puts you on it (Finn, 2026-12-20: "a button to teleport your bike to you", `bikeHere`). You walk back to get on (Finn, 2026-12-19): Cross, Space, Circle or Esc within 2.2 m of the bike; away from it,
   Esc or Options opens the settings, whose "Stuck? Back to a path" button reads "Back to the bike" on foot (`backToBike`) and puts you on it. The bag (Square,
   Tab, I or R) is a grid of tiles, four across: coffee, beer, cigarettes, each disc, each slingshot or gun, the kendama, empties;
   greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.
@@ -762,7 +799,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Carradice `saddlebag`), drawn by bikeMesh. Stopped on flat grass out of town (`campable`), Enter offers Make camp: the shelter goes up
   beside the bike, a fire if there is wood under the trees near (`firewood`), and you sit by it. ✕/1 sleeps from 19:00 to 04:00 (any
   time with day and night off) and the night plays as a time-lapse to 06:30; hold △/2 to let the evening go by; □/3 a beer or coffee;
-  ◯/Esc packs up. A night: rested (6% more power for up to 15 min of riding, less in rain under a tarp or bivy), buzz and calm gone, coffee
+  ◯/Esc packs up. Hammocks (Finn, 2026-12-20: "pitch a hammock between two trees of your choice from the walking position"): the ENO
+  DoubleNest is a fourth shelter (`hang: true`). On foot the bag's Hang the hammock lets you walk up to a tree and tie a strap with ✕/Space,
+  then a second tree `HANG` 3 to 5.5 m from it (`hangable` in camp.js: not in town, over water or across a trail); it hangs between them
+  (`hangHammock` in activities.js), a fire goes beside it, and asleep you lie in it. A night: rested (6% more power for up to 15 min of riding, less in rain under a tarp or bivy), buzz and calm gone, coffee
   if you carry beans; it rains in the night a quarter of the time. Four campsites per map (`CAMPSITES`: far out, flat, off a trail, by water
   or up high; a ring, benches and a woodpile) pay 5 caps the first night, the first night out 3 more. The Book tab counts nights.
 - Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
@@ -808,6 +848,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   change to the bike, the garage, the rack or the bin made while the parts screen is open; each part keeps its wear as it is now, and a
   part bought, sold or found since stops it (`undos` in workshop.js). The Wear % box (`settings.showWear`, also on the settings screen)
   badges every tile with its condition; This bike lists every part on the bike; Settings › How parts wear says what wear does to each.
+- The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
+  inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
+  [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way
+  chiller"). No limit on kept bikes or wheelsets (`ROOM`, `WHEELSETS` are Infinity). Frame pile (`framePile`, `buildPlan`, `buildUp` in
+  garage.js; top of the Garage tab): every owned frame not on the bike (binned ones too); Build it up keeps the bike you rode and makes
+  the frame up from spares and the parts bin, and where they run out from the bike just kept, which is left with gaps; `swap` likewise
+  takes a missing part off the bike going in. Duplicates (`src/spares.js`: `gain`, `lose`, `state.dupes`, rider save): a second copy of a
+  part is no longer turned into caps on the spot; the worse copy goes home, takes your copy's place when that goes onto a kept bike or
+  wheelset, and any workshop's Shop tab buys them (Sell, Sell all) at trade-in. Every place a part joins or leaves `state.owned` should
+  use `gain`/`lose`. Lights (`LIGHTS`: light, tail) come off a bike left at home and go onto the one ridden out where it has none.
+  Frames not found yet are hidden on the Frame tab unless `settings.hideFrames` is false (Settings › Hide frames not found yet, on by
+  default). The yard (`buildShed`): the newest kept bike in the stand, the seven before it in a row beside the building
+  (`GARAGE.shed.park(k)`), five spare frames in a rack (`shed.frames`), a rug, spool table, camp chair, boombox, plants, dartboard,
+  bunting, tyre stack, bird house, flamingo and embers in the drum after dark; all its boxes are baked into one mesh. The garage's map
+  mark is a house icon. Not done: parts on other kept bikes are not used by Build it up; a bare frame can't sit in the stand unbuilt.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on
@@ -963,6 +1018,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (Finn, 2026-12-20, loaded: "a little too slow climbing up the gravel"; 40 kg up 10% gravel went from 15.5 to 20.3 km/h, unloaded 21.2); none
   with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
   a bungee over the pile) and puts a backpack on the rider.
+- Mail home (Finn, 2026-12-20: "bring up a little cell phone and have a bike messenger come and pick up your stuff ... a post office in
+  every town where you can like mail your stuff back to your house. They should just be throughout the map also"; `src/mail.js`): the found
+  parts riding along (`state.load`) can go home three more ways, besides stopping at a workshop or the garage. The post office (`world.POST`,
+  a building searched for at the end of world.js, after everything else, on level ground near town; it got a cat) is free at its window;
+  ten blue boxes a map (`world.MAILBOXES`, own dice, looks only, never in the way) take them for 1 cap; and the Phone (a pause menu button and
+  a tile in the bag on foot) calls Jules of Spoke & Satchel Couriers, who rides in on a track bike over the paths from about 300 m
+  (`inbound` in riders.js), stops beside where you called, takes the lot for 3 caps once you're within 7 m, and rides off. Leave the spot by
+  200 m or keep them waiting two minutes and they go with no charge. The phone also points the way to the nearest box or the post office.
+  The parts are in My parts the whole time; only the weight goes.
 - Unlimited inventory (Finn, 2026-12-19: "an unlimited inventory toggle in settings because, I mean, it is the best day ever after all"):
   a settings checkbox, off by default (`state.settings.unlimited`, `src/unlimited.js`). On, the bags hold anything (parcels and camp kit;
   `roomOf`) and beers, smokes, coffee beans, tune-up kits, lube, the tool roll (and its tubes, patches, quick links, spokes, plugs) and

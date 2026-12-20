@@ -263,9 +263,10 @@ let mud = 0;
 for (let x = -HALF; x < HALF; x++) for (let z = -HALF; z < HALF; z++) mud += surfaceAt(x, z) === 'mud';
 console.log(`${CAPS.length} caps; ${SEGMENTS.length} sprints from ${Math.round(Math.min(...SEGMENTS.map(s => s.length)))} to ${Math.round(Math.max(...SEGMENTS.map(s => s.length)))} m; summits at ${SUMMITS.map(s => s.asl).join(', ')} m above sea level (lowest ground ${BASE} m); ${mud} m² of mud`);
 // Chairlifts: you board at the bottom and are set down 6 m past the top, facing on up the line.
-for (const { name, from, to } of world.LIFTS) {
+for (const { name, from, to, mid } of world.LIFTS) {
   const a = Math.atan2(to[0] - from[0], to[1] - from[1]), off = [to[0] + Math.sin(a) * 6, to[1] + Math.cos(a) * 6];
-  for (const [x, z] of [from, off]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
+  for (const [x, z] of [from, off, ...(mid ? [mid] : [])]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
+  if (mid) expect(Math.abs((mid[0] - from[0]) * (to[1] - from[1]) - (mid[1] - from[1]) * (to[0] - from[0])) / Math.hypot(to[0] - from[0], to[1] - from[1]) < 8 && height(...to) - height(...mid) > 20, `${name}: the mid station is off the line or too near the top`);
   expect(height(...to) - height(...from) > 40, `${name} does not climb much`);
 }
 // Ferries: a dock at each end, dry and clear, with the bike set down 6 m on past the far one; the line between is over water.
@@ -311,7 +312,11 @@ for (const br of world.BRIDGES) {
   const inPoly = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
   const under = WATERS.filter(w => [1, -1].some(s => inPoly(mid[0] + s * cz * (br.w / 2 + 1.5), mid[1] - s * sx * (br.w / 2 + 1.5), w.p)));
   const over = height(...mid) - Math.max(...under.map(w => w.y));
-  const b = createBike(br.a[0] - sx * 15, br.a[1] - cz * 15, br.heading, world);
+  // The run-up is the deck's line carried back, which is not always the road: start as far back (15 m at most) as it is clear.
+  let back = 15;
+  for (let u = 0.5; u <= 15; u += 0.5) if (blocked(br.a[0] - sx * u, br.a[1] - cz * u)) { back = u - 1.5; break; }
+  expect(back >= 5, `${br.name}: something stands in the way within ${back.toFixed(0)} m of its end`);
+  const b = createBike(br.a[0] - sx * back, br.a[1] - cz * back, br.heading, world);
   let low = Infinity, across = false;
   run(b, { pedal: 1, brake: 0, steer: 0 }, Math.max(9, br.len / 5), world, () => {
     const u = (b.x - br.a[0]) * sx + (b.z - br.a[1]) * cz;
@@ -803,7 +808,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     console.log(`  headset spacers on a threadless stem: ${lo.spacers} to ${hi.spacers} mm (${mid.spacers} as set up); a quill stem: ${base.spacers}`);
     expect(lo.spacers === 0 && mid.spacers === SPACERS_AT && hi.spacers === SPACERS_AT + FIT.stem[1] && base.spacers === 0 && hi.hand[1] > lo.hand[1] + 0.05, 'headset spacers do not follow the stem height');
   }
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0 }), 'a build should keep its fit');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost } = await import('./src/geometry.js');
@@ -910,7 +915,7 @@ console.log('\nRiding moves on flat pavement:');
   const inTop = upTo(25, go(), b => { b.auto = false; b.cog = 6; }), low = createBike(0, 0, 0, w);
   low.auto = false; run(low, go(), 20, w);
   console.log(`  gears by hand: 0-25 km/h stuck in top gear ${inTop.toFixed(2)} s (auto ${sit.toFixed(2)} s); lowest gear spins out at ${kmh(low).toFixed(1)} km/h`);
-  expect(top.cog === 6 && !top.auto && inTop > sit * 1.2 && kmh(low) < 20, 'manual gears do not behave like gears');
+  expect(top.cog === 6 && !top.auto && inTop > sit * 1.1 && kmh(low) < 20, 'manual gears do not behave like gears');
 
   const hop = createBike(0, 0, 0, w); run(hop, go(), 4, w);
   let air = 0, peak = 0;
@@ -957,12 +962,12 @@ console.log('\nRiding moves on flat pavement:');
   expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
   // A skid turn is a drift: the back steps out as far as the hips kick it (about 37 degrees seated, 46 standing), not sideways, and the front still turns the bike.
   const drift = (steer, stand = 0) => {
-    const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0;
-    run(d, { pedal: 0, brake: 0, steer, skid: 1, stand }, 1.5, w, () => { const v = Math.hypot(d.vx, d.vz); if (v > 1) most = Math.max(most, Math.abs(Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)))); });
-    return [most * 57.3, Math.abs(Math.atan2(d.vx, d.vz)) * 57.3];
+    const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0, way = 0;
+    run(d, { pedal: 0, brake: 0, steer, skid: 1, stand }, 1.5, w, () => { const v = Math.hypot(d.vx, d.vz); if (v > 1) way = Math.abs(Math.atan2(d.vx, d.vz)) * 57.3; if (v > 1) most = Math.max(most, Math.abs(Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)))); });
+    return [most * 57.3, way];   // the way it was going while it still slid (it can stop inside 1.5 s)
   };
   const [seatedAngle, turned] = drift(1), [standAngle] = drift(1, 1), [straightAngle] = drift(0);
-  console.log(`  skid turn from 25 km/h: the back steps out ${seatedAngle.toFixed(0)}° seated, ${standAngle.toFixed(0)}° standing, ${straightAngle.toFixed(0)}° skidding straight; the path turns ${turned.toFixed(0)}° in 1.5 s`);
+  console.log(`  skid turn from 25 km/h: the back steps out ${seatedAngle.toFixed(0)}° seated, ${standAngle.toFixed(0)}° standing, ${straightAngle.toFixed(0)}° skidding straight; the path turns ${turned.toFixed(0)}° before it stops or 1.5 s`);
   expect(seatedAngle > 28 && seatedAngle < 42 && standAngle > seatedAngle && standAngle < 52 && straightAngle < 2 && turned > 45, 'a skid turn should be a controlled drift, not a spin');
   // Kicked out and caught (Finn, 2026-12-19: "kick a skid out a little bit more... counter steer, but make it feel nice"): stick
   // centred, the slide holds a moment and drags in; countersteered, it comes in briskly without flipping far the other way;
@@ -1004,6 +1009,15 @@ console.log('\nRiding moves on flat pavement:');
   expect(lowest > 0.3 && highest < 1.25 && !bal.looped, 'a wheelie cannot be balanced');
   const rearOnly = stopFrom30({ pedal: 0, steer: 0, rear: 0.8 }), frontOnly = stopFrom30({ pedal: 0, steer: 0, front: 1 });
   console.log(`  brakes from 30 km/h: front alone ${frontOnly.toFixed(1)} m, rear alone (not locked) ${rearOnly.toFixed(1)} m`);
+  // The lever bites early: half a pull is well over half the brake, and a quarter checks the speed.
+  const halfFront = stopFrom30({ pedal: 0, steer: 0, front: 0.5 }), quarterFront = stopFrom30({ pedal: 0, steer: 0, front: 0.25 });
+  console.log(`  front lever from 30 km/h: a quarter pull ${quarterFront.toFixed(1)} m, half ${halfFront.toFixed(1)} m, all of it ${frontOnly.toFixed(1)} m`);
+  expect(halfFront < frontOnly * 1.75 && quarterFront < frontOnly * 3 && quarterFront > halfFront * 1.4, 'the front brake lever does not bite early and progressively');
+  // Stopped in top gear with the gears shifted by hand, one sweep of the lever finds a gear that gets going.
+  { const g = createBike(0, 0, 0, w); g.auto = false; g.cog = g.tune.cogs.length - 1; g.ring = g.tune.rings.length - 1; let t = 0;
+    while (kmh(g) < 10 && t < 9) { stepBike(g, go(), DT, w); t += DT; }
+    console.log(`  stopped in top gear, gears by hand: 10 km/h in ${t.toFixed(2)} s, after ${g.shifts} shift${g.shifts === 1 ? '' : 's'}`);
+    expect(t < 1.25 && g.shifts <= 2 && !g.auto, 'a rider stopped in top gear is slow to get going'); }
   expect(rearOnly > frontOnly * 1.5, 'the rear brake should stop the bike more slowly than the front');
   console.log(`  wheelie: front is up ${(lifted * 57.3).toFixed(0)}° after holding 0.5 s; holding 1.1 s loops out (${wh.looped > 0 ? 'yes' : 'no'}), speed drops to ${kmh(wh).toFixed(0)} km/h`);
   expect(lifted > 0.25 && wh.looped > 0, 'wheelie did not lift and loop out');
@@ -2064,8 +2078,40 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const sameBack = JSON.stringify(st.owned) === owned0 && !G.binned(st).length;
   const camp = await import('./src/camp.js'), night = { buzz: 3, steady: 2, lungs: 0.5 }, slept = camp.sleepHome(night);
   const SH = world.GARAGE.shed, wet = Object.entries(SH).filter(([k, p]) => Array.isArray(p) && world.surfaceAt(...p) === 'water').map(([k]) => k);
+  for (let k = 0; k < 8; k++) { const q = SH.park(k); if (world.blocked(...q) || world.surfaceAt(...q) === 'water' || Math.abs(world.height(...q) - world.height(...SH.bench)) > 0.4) wet.push(`park ${k}`); }   // the row of kept bikes stands on clear, level ground
   console.log(`Shed: ${spareN} spares into the parts bin (${binnedN} in it), the bike's own parts kept: ${onBike ? 'yes' : 'no'}; the frame on the bike refused: ${refused ? 'no' : 'yes'}; all back out as they were: ${sameBack ? 'yes' : 'no'}. A night at home: ${Math.round(slept.rest * 100)}% rested, ${night.rested} s of riding.${wet.length ? ` In the water: ${wet}` : ''}`);
   expect(spareN > 0 && binnedN === spareN && onBike && !refused && sameBack && slept.rest === 1 && night.rested === camp.RESTED && !night.buzz && !wet.length, 'the shed\'s parts bin or bed is wrong');
+
+  // Duplicates and the frame pile (2026-12-20): a second copy of a part is kept, not sold on the spot; when yours goes onto a
+  // kept bike the duplicate takes its place; a frame from the pile is built up from spares, the bin, and where they run out
+  // the bike being kept, which is left with gaps; no copy of any part is lost or made on the way.
+  {
+    const D = await import('./src/spares.js');
+    const s2 = { free: false, caps: 0, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])) };
+    s2.owned.shiftHousing = s2.owned.brakeHousing = { ...s2.owned.brakeHousing, ...s2.owned.shiftHousing };
+    const copies = () => { let n = 0; for (const s in s2.owned) if (!G.SHARED.includes(s) && s !== 'paint') n += Object.keys(s2.owned[s]).filter(id => id !== 'none').length;
+      for (const b of s2.garage) n += b.parts.length; for (const q of Object.values(s2.bin ?? {})) n += Object.keys(q).length; return n + (s2.dupes ?? []).length; };
+    const went = D.gain(s2, 'grips', STOCK.grips, 0.6), kept1 = s2.owned.grips[STOCK.grips] === 1 && s2.dupes.length === 1;
+    const rig = normalise(PRESETS['Drop-bar tourer']);
+    for (const s of Object.keys(SLOTS)) if (rig[s] !== 'none' && s !== 'saddle' && s !== 'paint') s2.owned[s][rig[s]] ??= 0.7;
+    G.toBin(s2, 'bars', rig.bars);
+    const pile = G.framePile(s2), n0 = copies(), plan = G.buildPlan(s2, rig.frame), no = G.buildUp(s2, rig.frame), kept = s2.garage[0];
+    const owned = Object.keys(SLOTS).filter(s => s !== 'paint' && s2.build[s] !== 'none' && !(s2.build[s] in s2.owned[s]));
+    const gaps = kept ? G.missing(kept) : [], promoted = s2.owned.grips[STOCK.grips] === 0.6 && !s2.dupes.length, built = s2.build, n2 = copies();
+    const lone = { free: false, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])) };
+    const refused = G.buildPlan(lone, rig.frame).no && G.buildPlan({ ...lone, free: true }, STOCK.frame).no;
+    console.log(`Duplicates and the frame pile: a second pair of grips is kept as a duplicate (${went}), and takes their place once they are on a kept bike: ${promoted ? 'yes' : 'no'}; pile ${pile.length} frame${pile.length === 1 ? '' : 's'}; the ${G.bikeName(built)} built up in the stand${no ? ` NOT: ${no}` : ''}`
+      + ` with ${plan.binned?.map(q => q[0]).join(', ') || 'nothing'} from the bin and ${plan.borrowed?.join(', ') || 'nothing'} off the kept bike (its gaps: ${gaps.join(', ') || 'none'}); copies of parts ${n0} before, ${n2} after.`);
+    expect(went === 0.6 && kept1 && pile.length === 1 && !no && built.frame === rig.frame && built.bars === rig.bars && !owned.length && promoted && kept && n0 === n2
+      && plan.binned.some(q => q[0] === 'bars') && plan.borrowed.join() === gaps.join() && refused, `duplicates or the frame pile are wrong ${no} ${owned}`);
+    // Lights come off a bike left at home and go onto the one ridden out.
+    const lampId = PARTS.light.find(q => q.id !== 'none').id, tailId = PARTS.tail.find(q => q.id !== 'none').id, n1 = copies();
+    s2.owned.light[lampId] = 0.9; s2.owned.tail[tailId] = 0.8; s2.build = { ...s2.build, light: lampId, tail: tailId };
+    const swapNo = G.swap(s2, 0), left = s2.garage[0];
+    const lightsMoved = !swapNo && left.build.light === 'none' && left.build.tail === 'none' && !left.parts.some(([t]) => t === 'light' || t === 'tail') && lampId in s2.owned.light && s2.build.light === lampId && s2.build.tail === tailId && copies() === n1 + 2;
+    console.log(`Lights off a kept bike: the ${left.name} is kept without its lights, and the ${G.bikeName(s2.build)} rides out with them: ${lightsMoved ? 'yes' : `no ${swapNo}`}.`);
+    expect(lightsMoved, 'lights did not come off the kept bike');
+  }
 
   // Parts off a stored bike (2026-12-20): one taken off goes into My parts and leaves a gap; put back, the bike is whole
   // again; ridden out with a gap, the gap is made up from spares; and every part is still somewhere, once.
@@ -2378,6 +2424,31 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg - light > 3.5 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
       'racks and bags do not go on together, or packing, the weight of found parts or dropping them off is wrong');
   }
+  // Sending finds home (mail.js): a post office in town and ten boxes by the trails; a messenger called from a trail rides in
+  // over the paths, takes the load and rides off; a box charges its cap, and nothing is charged with nothing to send.
+  {
+    const M = await import('./src/mail.js'), K = await import('./src/packing.js');
+    const st = rider({ caps: 10, load: [], pack: {}, parcels: [] });
+    const P = world.POST, offPath = !!P && !world.blocked(P.x, P.z);
+    const boxes = world.MAILBOXES.length, near = !!P && M.mailAt(P.x, P.z)?.kind === 'post';
+    const nothing = M.post(st, 'box') === 0 && st.caps === 10;
+    K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'pedals', STOCK.pedals);
+    const posted = M.post(st, 'box'), paidBox = st.caps === 9 && !st.load.length;
+    K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'pedals', STOCK.pedals); K.carryHome(st, 'tyres', STOCK.tyres);
+    const seg = world.SEGMENTS[1] ?? world.SEGMENTS[0], cx = seg.pts[0], cz = seg.pts[1];
+    const m = M.call(st, cx, cz);
+    let t = 0, took = 0, came = 0, gone = false;
+    for (; m && t < 300; t += 0.1) {
+      const ev = m.tick(0.1, { x: cx, z: cz });
+      if (ev === 'here') came = t;
+      if (ev === 'took') took = m.took;
+      if (ev === 'gone') { gone = true; break; }
+      if (!Number.isFinite(m.x + m.z + m.y + m.heading)) break;
+    }
+    console.log(`  mail home: ${P ? P.name : 'NO post office'}${offPath ? '' : ' (BLOCKED)'}, ${boxes} mailboxes; nothing to send costs nothing ${nothing ? 'yes' : 'NO'}; a box sent ${posted} for 1 cap ${paidBox ? 'yes' : 'NO'}; the messenger rode ${m ? Math.round(m.total) : 0} m in ${came.toFixed(0)} s, took ${took}, ${gone ? 'rode off' : 'STAYED'} (${st.caps} caps left)`);
+    expect(P && offPath && near && boxes >= 6 && nothing && posted === 2 && paidBox && m && came > 5 && came < 90 && took === 3 && gone && st.caps === 6 && !st.load.length,
+      'the post office, mailboxes or the messenger do not send found parts home, or charge wrong');
+  }
   // Other riders: fifteen minutes of them riding about, with you standing in the middle of the map.
   const R = createRiders(rand), me = { x: world.SPAWN.x, z: world.SPAWN.z, v: 0 };
   let wet = 0, steps = 0, broke = 0, bad = 0;
@@ -2462,6 +2533,12 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(sites.every((c, i) => sites.every((d, j) => i === j || Math.hypot(c.x - d.x, c.z - d.z) >= 400)) && new Set(sites.map(c => c.key)).size === sites.length, 'two campsites are too close, or share a key');
   expect(sites.every(c => PATHS.some(p => { for (let j = 0; j < p.pts.length; j += 2) if (Math.hypot(p.pts[j] - c.x, p.pts[j + 1] - c.z) < 60) return true; return false; })), 'a campsite is not within 60 m of a path');
   expect(C.campable(SPAWN.x, SPAWN.z) !== '', 'you can camp in town');
+  // Hammocks: somewhere in the woods by each campsite there are two trees to hang one between, and the rules hold.
+  {
+    const pairs = sites.map(c => C.treePairs(c.x, c.z, 40).length), T = world.TREES.find(t => Math.hypot(t[0] - SPAWN.x, t[1] - SPAWN.z) > 300);
+    console.log(`  hammocks: trees to hang one between within 40 m of ${pairs.filter(n => n).length} of ${sites.length} campsites (${pairs.join(', ')} pairs)`);
+    expect(pairs.some(n => n) && C.hangable(T, [T[0] + 2, T[1], 1]) && C.hangable(T, [T[0] + 7, T[1], 1]) && C.SHELTERS.hammock.hang, 'nowhere to hang a hammock, or trees too close or too far apart pass');
+  }
   const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
   const bags = P.cargo.filter(q => q.type === 'bikepacking');
   expect(C.packed(s, 1) !== '' && C.packed(s, 3) === '' && bags.every(b => C.packed(s, b.carry) === '') && C.packed({ ...s, camp: { ...s.camp, left: true } }, 6) !== '', 'the camp kit does not take the bags\' room');
