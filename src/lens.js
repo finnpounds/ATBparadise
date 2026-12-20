@@ -53,6 +53,10 @@ export function framed(cam, subjects, clear = () => true) {
   return seen.sort((a, b) => a.dist - b.dist);
 }
 
+// A kind's name in a sentence: "a black-capped chickadee", "an American robin" (many: "two American robins").
+export const prose = name => /^American/.test(name) ? name : name[0].toLowerCase() + name.slice(1);
+export const aBird = (name, n = 1) => n === 1 ? `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${prose(name)}` : `${n} ${prose(name)}${name.endsWith('s') ? '' : 's'}`;
+
 const WORDS = ['', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const PLURAL = { buck: 'bucks', doe: 'does', fawn: 'fawns', rabbit: 'rabbits', goose: 'geese', squirrel: 'squirrels' };
 // A picture's caption from what is in it: "A buck, two does and Pepper the cat, 24 m." or '' for none.
@@ -60,10 +64,12 @@ export function caption(seen) {
   if (!seen.length) return '';
   const counts = new Map();
   for (const s of [...seen.filter(q => q.kind !== 'bike'), ...seen.filter(q => q.kind === 'bike')]) {   // the bike last
-    const key = s.kind === 'cat' ? `${s.name} the cat` : s.kind === 'person' ? s.name : s.kind === 'bike' ? `your ${s.name}` : s.kind;
+    const key = s.kind === 'cat' ? `${s.name} the cat` : s.kind === 'person' || s.kind === 'bird' ? s.name : s.kind === 'bike' ? `your ${s.name}` : s.kind;
     counts.set(key, (counts.get(key) || 0) + 1);
   }
-  const parts = [...counts].map(([k, n]) => GUIDE[k] ? (n === 1 ? GUIDE[k].name : `${WORDS[n] ?? n} ${PLURAL[k]}`) : k);
+  const birds = new Set(seen.filter(q => q.kind === 'bird').map(q => q.name));   // birds by their kind's name: "a blue jay", "two blue jays"
+  const parts = [...counts].map(([k, n]) => GUIDE[k] ? (n === 1 ? GUIDE[k].name : `${WORDS[n] ?? n} ${PLURAL[k]}`)
+    : birds.has(k) ? aBird(k, n).replace(/^\d+/, d => WORDS[d] ?? d) : k);
   const said = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
   const near = seen.find(s => s.kind !== 'bike');
   return said[0].toUpperCase() + said.slice(1) + (near ? `, ${Math.round(near.dist)} m.` : '.');

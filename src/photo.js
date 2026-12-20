@@ -11,8 +11,9 @@
 // saves it to the computer, deletes it or hangs it in the garage: an entry in state.wall (the garage's photo wall, shared with the
 // garage tab) carrying a small copy of the picture, and the newest WALL of those framed on the wall by the garage door.
 import * as THREE from 'three';
-import { CAMERAS, camerasOf } from './gear.js';
+import { CAMERAS, camerasOf, glassOf } from './gear.js';
 import { WALL as GARAGE_WALL } from './garage.js';
+import { SPECIES } from './birds.js';
 import { fovFor, framed, lineClear, caption, newEntries, createReplay, GUIDE, GOOD_FILL } from './lens.js';
 
 const WALL = 8;                       // camera pictures framed on the garage's front wall
@@ -46,14 +47,15 @@ const album = {
   del: async id => ask((await store('readwrite')).delete(id)),
 };
 
-export function createPhoto({ scene, camera, renderer, world, state, bike, mesh, poseBike, setRider, toast, earn, save, subjects, live, lightAt, mapId, credit, menu, shot }) {
+export function createPhoto({ scene, camera, renderer, world, state, bike, mesh, poseBike, setRider, toast, earn, save, subjects, live, lightAt, mapId, credit, menu, shot, spotted = () => {} }) {
   let mode = null;                     // null, or { kind: 'photo' | 'replay' | 'camera' | 'album', ... }
   const replay = createReplay(30);
 
   // ---- What is drawn over the game ----
   const css = document.createElement('style');
   css.textContent = `
-    #photoBar[hidden], #photoTitle[hidden], #photoVignette[hidden], #photoFrame[hidden], #photoSeen[hidden], #album[hidden] { display: none !important; }
+    #photoBar[hidden], #photoTitle[hidden], #photoVignette[hidden], #photoFrame[hidden], #photoSeen[hidden], #photoGlass[hidden], #album[hidden] { display: none !important; }
+    #photoGlass { position: fixed; inset: 0; pointer-events: none; }
     body.photo .hud:not(#credit), body.photo #minimap, body.photo #power, body.photo #legs, body.photo #shift, body.photo #prompt, body.photo #found { visibility: hidden !important; }
     #photoBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: rgba(20,20,22,.72);
       color: #fff; font: 600 13px system-ui, sans-serif; text-align: center; max-width: 92vw; pointer-events: none; line-height: 1.5; }
@@ -81,9 +83,19 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     #album button { font: 600 13px system-ui; margin: 0 4px; padding: 5px 10px; border-radius: 6px; border: 0; background: #3f3f46; color: #fff; cursor: pointer; }`;
   document.head.append(css);
   const div = (id, parent = document.body) => { const d = document.createElement('div'); d.id = id; d.hidden = true; parent.append(d); return d; };
-  const vignette = div('photoVignette'), frameEl = div('photoFrame'), flash = div('photoFlash'), titleEl = div('photoTitle'), seenEl = div('photoSeen'), bar = div('photoBar'), albumEl = div('album');
+  const vignette = div('photoVignette'), glassEl = div('photoGlass'), frameEl = div('photoFrame'), flash = div('photoFlash'), titleEl = div('photoTitle'), seenEl = div('photoSeen'), bar = div('photoBar'), albumEl = div('album');
   flash.hidden = false;
   frameEl.innerHTML = '<i style="left:-1px;top:-1px;border-width:3px 0 0 3px"></i><i style="right:-1px;top:-1px;border-width:3px 3px 0 0"></i><i style="left:-1px;bottom:-1px;border-width:0 0 3px 3px"></i><i style="right:-1px;bottom:-1px;border-width:0 3px 3px 0"></i>';
+  // Binoculars: two round fields of view side by side, the rest dark.
+  glassEl.innerHTML = '<svg width="100%" height="100%" preserveAspectRatio="none"><defs><mask id="glassHole"><rect width="100%" height="100%" fill="#fff"/>'
+    + '<circle cx="42%" cy="50%" r="40%" fill="#000" filter="url(#glassSoft)"/><circle cx="58%" cy="50%" r="40%" fill="#000" filter="url(#glassSoft)"/></mask>'
+    + '<filter id="glassSoft"><feGaussianBlur stdDeviation="6"/></filter></defs><rect width="100%" height="100%" fill="#050505" mask="url(#glassHole)"/></svg>';
+  function glassShape() {             // circles as wide as the screen is tall, whatever its shape
+    const svg = glassEl.firstChild, H = innerHeight, W = innerWidth, r = H * 0.44, gap = Math.min(r * 0.62, W * 0.2);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'none');
+    const [a, b] = svg.querySelectorAll('circle');
+    for (const [c, x] of [[a, W / 2 - gap], [b, W / 2 + gap]]) { c.setAttribute('cx', x); c.setAttribute('cy', H / 2); c.setAttribute('r', r); }
+  }
   let helpShown = true;
 
   function setLook(id) {
@@ -96,7 +108,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     document.body.classList.toggle('photo', on);
     if (!on) {
       renderer.domElement.style.filter = '';
-      for (const e of [vignette, frameEl, titleEl, seenEl, bar]) e.hidden = true;
+      for (const e of [vignette, glassEl, frameEl, titleEl, seenEl, bar]) e.hidden = true;
       if (document.pointerLockElement) document.exitPointerLock();
     }
   }
@@ -273,23 +285,25 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   const camOf = () => { const own = camerasOf(state); return CAMERAS[own.includes(state.gear.cam) ? state.gear.cam : own.at(-1)]; };
   // The camera, from where you stand on foot (at: { x, z, yaw }); back() is told where you put it away.
   let backTo = null;
-  function takeCamera(at, back) {
-    if (Math.hypot(bike.vx, bike.vz) > 1) { toast('Stop first to get the camera out.'); return false; }
+  function takeCamera(at, back, { glass = false } = {}) {
+    if (Math.hypot(bike.vx, bike.vz) > 1) { toast(`Stop first to get the ${glass ? 'binoculars' : 'camera'} out.`); return false; }
     Object.assign(bike, { vx: 0, vz: 0, vy: 0 });
     setRider(false);
     const side = bike.heading - Math.PI / 2, x = at?.x ?? bike.x + Math.sin(side) * 1.2 - Math.sin(bike.heading) * 1.5, z = at?.z ?? bike.z + Math.cos(side) * 1.2 - Math.cos(bike.heading) * 1.5;
     const c = camOf();
     backTo = back ?? null;
-    mode = { kind: 'camera', x, z, yaw: at?.yaw ?? bike.heading + 0.5, pitch: -0.12, mm: c.mm[0], laid: false, steps: 0 };
-    toast(`The ${c.name}: ${c.kind}. Frame a shot and take it.`, 4);
+    mode = { kind: 'camera', glass, x, z, yaw: at?.yaw ?? bike.heading + 0.5, pitch: glass ? 0.12 : -0.12, mm: c.mm[0], laid: false, steps: 0, hold: 0, sway: 0 };
+    toast(glass ? `The ${glassOf(state).name}: hold a bird in the middle to name it.` : `The ${c.name}: ${c.kind}. Frame a shot and take it.`, 4);
     enterCamera();
     return true;
   }
   function enterCamera() {
     chrome(true);
-    setLook(camOf().look);
-    frameEl.hidden = titleEl.hidden = bar.hidden = false;
-    seenEl.hidden = false;
+    setLook(mode.glass ? 'none' : camOf().look);
+    titleEl.hidden = bar.hidden = seenEl.hidden = false;
+    frameEl.hidden = !!mode.glass;
+    glassEl.hidden = !mode.glass;
+    if (mode.glass) glassShape();
   }
   function putBike() {
     poseBike(mesh(), bike, false, 0.02);
@@ -301,6 +315,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   }
   function cameraFrame(dt, I) {
     const m = mode, c = camOf();
+    if (m.glass) return glassFrame(dt, I);
     live.tick(dt, m.x, m.z);
     if ((m.squirrel = (m.squirrel ?? 10) - dt) <= 0) { m.squirrel = 15 + Math.random() * 25; live.scurry?.(m.x, m.z, m.yaw); }   // in the woods, now and then
     // Look: the mouse (click the view to hold it), the right stick or the arrows. Walk: the left stick or W A S D.
@@ -332,6 +347,40 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     bar.innerHTML = `<b>${g[5]}</b> walk · <b>${g[6]}</b> look${c.mm.length > 1 ? ` · <b>${g[4]}</b> zoom` : ''} · <b>${g[0]}</b> take the picture`
       + `<br>${backTo ? '' : `<b>${g[2]}</b> ${m.laid ? 'stand the bike up' : 'lay the bike down'} · `}<b>${g[3]}</b> album · <b>${g[1]}</b> ${backTo ? 'put the camera away' : 'back on the bike'}`;
     if (I.hit.shoot) return shoot({ look: c.look, crop: r, kind: 'camera', seen, camera: c });
+    if (I.hit.triangle || I.hit.down) return openAlbum();
+    if (I.hit.back) stopAll();
+  }
+  // Binoculars: walk and look as with the camera; a bird held in the middle for a moment is named and goes on the life list.
+  function glassFrame(dt, I) {
+    const m = mode, g = glassOf(state);
+    live.tick(dt, m.x, m.z);
+    const zoomK = g.fov / 45;
+    m.yaw -= (I.lx * 1.7 * dt + I.mouseX * 0.0025) * zoomK;
+    m.pitch = Math.max(-1.3, Math.min(1.3, m.pitch + (I.ly * 1.2 * dt - I.mouseY * 0.0025) * zoomK));
+    const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), mag = Math.min(1, Math.hypot(I.mx, I.mz)), s = WALK * 0.6 * dt;
+    if (mag > 0.05) {
+      const nx = m.x + (fx * I.mz - fz * I.mx) / Math.max(1, Math.hypot(I.mx, I.mz)) * s, nz = m.z + (fz * I.mz + fx * I.mx) / Math.max(1, Math.hypot(I.mx, I.mz)) * s;
+      if (Math.hypot(nx - bike.x, nz - bike.z) <= 150 && !world.blocked(nx, nz) && world.surfaceAt(nx, nz) !== 'water') { m.x = nx; m.z = nz; m.steps += s * mag; }
+    }
+    // Hand-held: the view sways a little (more walking), more with cheap glass.
+    m.sway += dt;
+    const k = g.shake * (1 + 2 * mag) * zoomK * 0.012, sy = Math.sin(m.sway * 1.3) * k + Math.sin(m.sway * 3.1) * k * 0.4, sp = Math.sin(m.sway * 1.7 + 1) * k * 0.8;
+    const y = world.height(m.x, m.z) + EYE + Math.sin(m.steps * 5.5) * 0.02 * mag, yaw = m.yaw + sy, pitch = m.pitch + sp;
+    camera.position.set(m.x, y, m.z);
+    camera.fov = g.fov;
+    camera.updateProjectionMatrix();
+    camera.lookAt(m.x + Math.sin(yaw) * Math.cos(pitch), y + Math.sin(pitch), m.z + Math.cos(yaw) * Math.cos(pitch));
+    // The bird nearest the middle, if it is big enough to make out and not behind a trunk.
+    const birds = look(innerWidth / innerHeight).filter(q => q.kind === 'bird' && q.fill >= 0.02 && q.off < 0.4).sort((a, b) => a.off - b.off);
+    const b = birds[0], list = state.birds ?? {};
+    if (b && b.id === m.target) m.hold += dt; else { m.target = b?.id; m.hold = 0; }
+    if (b && m.hold >= g.hold) {
+      if (!m.named?.has(b.id)) { (m.named ??= new Set()).add(b.id); spotted(b.id); }
+      seenEl.innerHTML = `<b>${b.name}</b> · ${Math.round(b.dist)} m${list[b.id]?.seen ? ' · ✓ on your life list' : ''}<br><span style="color:#e5e7eb;font-weight:500">${SPECIES[b.id].marks}</span>`;
+    } else seenEl.textContent = b ? `A bird${'.'.repeat(1 + Math.min(3, Math.floor(m.hold / g.hold * 4)))} hold it steady` : '';
+    titleEl.textContent = `${g.name}${document.pointerLockElement || I.pad ? '' : ' · click the view to look with the mouse'}`;
+    const keys = I.pad ? ['◯', 'left stick', 'right stick', '△'] : ['Esc', 'W A S D', 'mouse or arrows', 'C'];
+    bar.innerHTML = `<b>${keys[1]}</b> walk · <b>${keys[2]}</b> look · hold a bird in the middle to name it · <b>${keys[3]}</b> album · <b>${keys[0]}</b> put them away`;
     if (I.hit.triangle || I.hit.down) return openAlbum();
     if (I.hit.back) stopAll();
   }
@@ -405,6 +454,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
         const pay = entries.reduce((n, e) => n + e.pay, 0);
         earn(pay, `Field guide: ${entries.map(e => e.name).join(', ')}. ${guideCount()}.`);
       } else toast(words ? `${words} In the album.` : 'In the album.', 2.5);
+      for (const s of seen) if (s.kind === 'bird') spotted(s.id);   // a bird in a picture goes on the life list (birds.js)
     } else toast('In the album.', 1.5);
   }
   function guideCount() {
@@ -572,7 +622,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     // P on foot, or the bag: photo mode, the world stopped where it is.
     photo: () => { if (!mode) startPhoto(null); },
     replay: () => { if (!mode) startReplay(); },
-    camera: (at, back) => !mode && takeCamera(at, back),
+    camera: (at, back, opts) => !mode && takeCamera(at, back, opts),
     album: () => { if (!mode) openAlbum(); },
     // A key pressed while one of these is open (the game passes them all here then).
     key(e) {
