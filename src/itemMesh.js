@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { hat, glasses, shoe, clothMaterial, grill } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
-import { bake, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight } from './partMesh.js';
+import { bake, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, housingMat, housingTube, cableEnd } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
 const mats = {};
@@ -84,8 +84,9 @@ export function partModel(slot, part) {
   else if (slot === 'bell' && part.id !== 'none') { g.add(bell(part, mat)); tube(g, v(-0.05, 0, 0), v(0.05, 0, 0), 0.011, SILVER); }
   else if (slot === 'tail' && part.id !== 'none') { const t = tailLight(part, mat); t.rotation.y = Math.PI; g.add(t); }   // lens to the front
   else if (slot === 'ferrules') for (let i = 0; i < 6; i++) {   // a few ferrules and cable-end crimps, scattered
-    const a = i * 1.05, c = i % 2 ? part.end : part.color;
-    add(g, new THREE.CylinderGeometry(i % 2 ? 0.0018 : 0.0034, i % 2 ? 0.0018 : 0.0034, i % 2 ? 0.006 : 0.01, 10), c, [Math.cos(a) * 0.02, 0, Math.sin(a) * 0.02], [Math.PI / 2, a, 0]);
+    const a = i * 1.05;
+    if (i % 2) cableEnd(g, mat(part.end), v(Math.cos(a) * 0.02, 0.0012, Math.sin(a) * 0.02), v(Math.sin(a), 0, -Math.cos(a)));   // an end cap, as on a wire's tail
+    else add(g, new THREE.CylinderGeometry(0.0034, 0.0034, 0.01, 10), part.color, [Math.cos(a) * 0.02, 0, Math.sin(a) * 0.02], [Math.PI / 2, a, 0]);
   }
   else if (slot === 'nipples') for (let i = 0; i < 9; i++) {
     const a = i * 0.7, r = 0.006 + 0.0035 * i;
@@ -113,7 +114,7 @@ export function partModel(slot, part) {
   } else if (slot === 'brakeHousing' || slot === 'shiftHousing') {   // a coil of housing with its cable poking out
     const pts = [];
     for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 5; pts.push(v(Math.cos(a) * 0.08, i * 0.0006, Math.sin(a) * 0.08)); }
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, part.beads ? 0.0035 : 0.0028, 6), mat(part.color)));
+    g.add(new THREE.Mesh(housingTube(part, new THREE.CatmullRomCurve3(pts), 120, part.beads ? 0.0035 : 0.0028), housingMat(part, mat)));
     tube(g, pts[60], pts[60].clone().add(v(0.05, 0, 0.03)), 0.0008, 0x8d9096);
   } else if (slot === 'bars') {         // the bar seen from above its clamp: rise, sweep back (drops forward)
     const c = part.color ?? SILVER, half = Math.min(0.2, (part.width ?? 600) / 3000), rise = (part.rise ?? 0) / 1000, back = part.type === 'drop' ? 0.09 : -0.05;

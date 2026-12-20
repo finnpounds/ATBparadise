@@ -46,6 +46,82 @@ function rod(g, m, r, a, b, seg = 8, r2 = r) {
   o.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize());
   return o;
 }
+// A cable end cap: the little crimped tube squeezed over a bare wire's cut end so it doesn't fray (Finn, 2026-12-20: "revisit
+// the cable end caps"). at: the wire's end; dir: the way the wire runs out there (unit). An open sleeve over the wire, a crimp
+// pressed into its middle, a domed end. About 2.4 mm across and 9 mm long, as the alloy and brass ones are.
+export function cableEnd(g, m, at, dir, r = 0.0012) {
+  const p = t => at.clone().addScaledVector(dir, t);
+  rod(g, m, r, p(-0.0085), p(-0.005), 8);
+  rod(g, m, r * 0.72, p(-0.005), p(-0.0032), 8);          // the crimp
+  rod(g, m, r, p(-0.0032), p(0), 8);
+  ball(g, m, r, [at.x, at.y, at.z], 8);
+}
+// A bare wire's tail: out of its clamp bolt along pts, an end cap on the last point. wire, cap: materials.
+export function wireTail(g, wire, cap, pts) {
+  const c = new THREE.CatmullRomCurve3(pts), q = c.getSpacedPoints(Math.max(2, pts.length * 3));
+  for (let i = 1; i < q.length; i++) rod(g, wire, 0.0008, q[i - 1], q[i], 4);
+  const end = q.at(-1), dir = end.clone().sub(q.at(-2)).normalize();
+  cableEnd(g, cap, end.clone().addScaledVector(dir, 0.0075), dir);
+}
+
+// Housing skins (Finn, 2026-12-20: "different textures of shift housing"). A housing part's `skin`:
+//   'clear': a tinted see-through jacket over the stainless inside (SimWorks by Nissen's Clear colours): a brake
+//            housing's flat coil shows as close rings round it, a shift housing's straight strands as lines along it;
+//   'braid': a braided stainless jacket, a cross-hatch over the colour.
+// The pattern is grey on a canvas, repeated, tinted by the housing's colour. Not in node (no canvas): plain there.
+const SKIN_TEX = {};
+function skinTexture(skin) {
+  if (SKIN_TEX[skin]) return SKIN_TEX[skin];
+  const n = 64, cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const x = cv.getContext('2d');
+  const grey = k => `rgb(${k},${k},${k})`;
+  if (skin === 'braid') {             // two sets of strands crossing, over and under
+    x.fillStyle = grey(70); x.fillRect(0, 0, n, n);
+    x.lineWidth = 7;
+    for (const [s, k] of [[1, 225], [-1, 190]]) {
+      x.strokeStyle = grey(k);
+      for (let i = -2; i <= 2; i++) { x.beginPath(); x.moveTo(i * n / 2, s > 0 ? 0 : n); x.lineTo(i * n / 2 + n, s > 0 ? n : 0); x.stroke(); }
+    }
+  } else if (skin === 'coil') {       // rings round the housing (u runs along it, across the canvas)
+    x.fillStyle = grey(150); x.fillRect(0, 0, n, n);
+    for (let i = 0; i < 4; i++) {
+      const g = x.createLinearGradient(i * 16, 0, i * 16 + 16, 0);
+      g.addColorStop(0, grey(120)); g.addColorStop(0.45, grey(255)); g.addColorStop(0.8, grey(175)); g.addColorStop(1, grey(95));
+      x.fillStyle = g; x.fillRect(i * 16, 0, 16, n);
+    }
+  } else {                            // 'strands': lines along the housing
+    x.fillStyle = grey(150); x.fillRect(0, 0, n, n);
+    for (let i = 0; i < 4; i++) {
+      const g = x.createLinearGradient(0, i * 16, 0, i * 16 + 16);
+      g.addColorStop(0, grey(110)); g.addColorStop(0.5, grey(255)); g.addColorStop(1, grey(110));
+      x.fillStyle = g; x.fillRect(0, i * 16, n, 16);
+    }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return SKIN_TEX[skin] = t;
+}
+const skinOf = part => !part.skin || typeof document === 'undefined' ? null : part.skin === 'clear' ? (part.kind === 'shift' ? 'strands' : 'coil') : part.skin;
+const SKIN_MAT = {};
+// The material for a run of this housing: textured if it has a skin (shared, so runs merge), else plain(color).
+export function housingMat(part, plain) {
+  const skin = skinOf(part);
+  if (!skin) return plain(part.color);
+  return SKIN_MAT[skin + part.color] ??= new THREE.MeshPhongMaterial({ color: part.color, map: skinTexture(skin),
+    specular: part.skin === 'clear' ? 0x9a9a9a : 0x6a6a6a, shininess: part.skin === 'clear' ? 80 : 50 });
+}
+// A tube along curve for a run of housing: its texture laid so one repeat is a few millimetres of housing whatever the run's length.
+export function housingTube(part, curve, segs, r) {
+  const geo = new THREE.TubeGeometry(curve, segs, r, part.skin ? 8 : 6);
+  if (skinOf(part)) {
+    const uv = geo.attributes.uv, len = curve.getLength(), along = skinOf(part) === 'coil' ? len / 0.0048 : len / 0.012;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * along, uv.getY(i) * 2);
+  }
+  return geo;
+}
+
 // A flat bar from a to b: w wide across, t thick (t lies along `flat`, default x).
 function bar(g, m, w, t, a, b, flat = v(1, 0, 0)) {
   const d = b.clone().sub(a), len = d.length(), o = put(g, new THREE.BoxGeometry(t, len, w), m);
@@ -616,7 +692,8 @@ export function pulleyGeometry(teeth = 11, R = 0.0215, thick = 0.0045) {
 // B-knuckle with a domed mounting bolt; a parallelogram whose outer link is a broad box-section
 // block, nearly as tall as the knuckles, carrying the model's label; a cast P-knuckle that curls
 // down to the cage pivot; jockey wheels with short rounded teeth on a solid web.
-export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } = {}) {
+// out, if given, gets the cable clamp bolt's head (out.anchor), for the bike to hang the wire's tail from.
+export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, out = null } = {}) {
   if (part.kind === 'tensioner') return tensioner(part, M, { to: lower });
   const g = new THREE.Group(), st = look(part), c = M(st.body ?? part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL);
   const style = st.rd ?? (part.cage === 'shadow' ? 'shadow' : 'teardrop'), shadow = style === 'shadow';
@@ -678,6 +755,7 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065 } =
   for (let k = 0; k < 7; k++) hoopX(g, steel, 0.0036, 0.0007, [ox + 0.003, mid.y - 0.004 + (k - 3) * 0.0015 * Math.sin(tilt), mid.z + (k - 3) * 0.0028], 8);   // return spring
   const clampAt = mid.clone().addScaledVector(nrm, -w * 0.9).addScaledVector(half, -0.35);
   discX(g, steel, 0.0036, 0.006, ox - 0.006, clampAt.y, clampAt.z, 6);      // the cable clamp bolt under the link
+  if (out) out.anchor = v(ox - depth - 0.004, clampAt.y - 0.002, clampAt.z);   // just outside the link, at its lower edge
   box(g, c, [0.006, 0.006, 0.01], [ox - 0.003, clampAt.y + 0.002, clampAt.z]);
   // P-knuckle: a rounded casting curling down to the cage pivot, the two limit screws on its back.
   discX(g, c, 0.0135 * fat, 0.02, P.x, P.y, P.z, 14);
@@ -1027,7 +1105,8 @@ const shrink = (pts, k) => {               // a polygon pulled in toward its cen
 // face: how far each pad's face is from the middle (the rim's braking wall, and a millimetre to spare). cable: the straddle
 // or noodle's wire on up (the bike draws its own, to the hanger or the lever). PAD_UP: the pads sit this far up from the posts.
 export const PAD_UP = 0.03, CANTI_WIDE = part => CANTI[pid(part)] === 'wide';
-export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = true, yoke: yokeAt = null, stand = 0 } = {}) {
+// cap: the colour of the end cap on the main wire's tail (the bike's ferrules and ends), or none drawn.
+export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = true, yoke: yokeAt = null, stand = 0, cap = null } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), wire = M(0x55585e), bright = M(0xd8dbe0);
   if (part.type === 'disc') {
     g.add(rotor({ size: 160, mount: '6-bolt', style: 'round' }, M));
@@ -1082,6 +1161,7 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
     const y = yokeAt ?? v(0, wide ? 0.11 : 0.12, 0);
     box(g, steel, [0.014, 0.012, 0.006], [y.x, y.y, y.z]);                  // the straddle yoke
     if (cable) rod(g, wire, 0.0018, y, y.clone().add(v(0, 0.07, 0)), 4);
+    if (cap != null) wireTail(g, wire, M(cap), [y.clone().add(v(0.002, -0.004, 0.001)), y.clone().add(v(0.002, -0.008, 0.006)), y.clone().add(v(0.002, -0.009, 0.012))]);   // the tail out of the yoke, cut short and turned clear of the tyre
   } else {
     if (cable) rod(g, steel, 0.0035, v(L(0.05), h + 0.05, 0), v(L(0.05), h + 0.02, 0), 6);      // the noodle, down and bending in
     else rod(g, steel, 0.0035, v(L(0.05), h + 0.035, 0), v(L(0.05), h + 0.02, 0), 6);
@@ -1090,6 +1170,8 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
     rod(g, dark, 0.005, v(L(0.034), h, 0), v(L(0.034) - boot, h, 0), 6);                     // its rubber boot
     for (let k = 0; k < 4; k++) rod(g, dark, 0.0058, v(L(0.032) - k * boot / 4, h, 0), v(L(0.030) - k * boot / 4, h, 0), 8);   // the boot's ribs
     rod(g, wire, 0.0015, v(L(0.034) - boot, h, 0), v(R(-0.045), h, 0), 4);
+    // Through the clamp under its bolt and out the far side, the tail curling down beside the arm.
+    if (cap != null) wireTail(g, wire, M(cap), [v(R(-0.045), h, 0), v(R(-0.054), h - 0.001, 0.001), v(R(-0.061), h - 0.008, 0.003), v(R(-0.063), h - 0.018, 0.004)]);
   }
   return bake(g);
 }
@@ -1357,7 +1439,7 @@ export function rotor(part, M) {
 // A disc caliper astride a rotor of radius R, on the side dir points (a unit Vector3 in the y-z plane, from
 // the axle out to where the caliper sits). Origin on the axle in the rotor's plane; the frame side is -x.
 // Hydraulic calipers have round piston caps and a hose fitting; cable ones an arm and barrel adjuster.
-export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87) } = {}) {
+export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = null } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? 0x2a2a2e), dark = M(BLACK), steel = M(STEEL);
   const k = new THREE.Group();
   k.rotation.x = Math.atan2(dir.z, dir.y);       // local y runs out along dir, z along the rotor's edge
@@ -1375,6 +1457,7 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87) } = {}) 
     discX(k, dark, 0.009, 0.006, 0.017, y, -0.006, 12);                                      // the pad adjust dial
     bar(k, c, 0.008, 0.004, v(0.016, y + 0.004, 0.008), v(0.017, y + 0.022, 0.028));          // cable arm
     rod(k, steel, 0.003, v(0.012, y + 0.012, 0.026), v(0.012, y + 0.014, 0.04), 6);           // barrel adjuster
+    if (cap != null) wireTail(k, M(0x55585e), M(cap), [v(0.018, y + 0.022, 0.028), v(0.02, y + 0.03, 0.02), v(0.021, y + 0.036, 0.008)]);   // the wire's tail out of the arm's clamp
   }
   // The mount on the frame side: a post-mount adapter, or IS tabs, or bolts up through a flat mount.
   if (low) for (const z of [-0.017, 0.017]) rod(k, steel, 0.0028, v(-0.0085, y - 0.012, z), v(-0.0085, y - 0.03, z), 6);

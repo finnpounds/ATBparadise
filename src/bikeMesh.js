@@ -7,7 +7,7 @@ import { layout, TOP_STACK } from './geometry.js';
 import { dressRider, bone, bone2, joint as bend, burnDown, clothMaterial } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -580,6 +580,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   const links = part('chain', bike), ringR = rings[0] * TOOTH, cx = ringX(0);
   const tensioner = parts.rearMech.kind === 'tensioner';
   const chain = mat(parts.chain.color ?? 0x3a3a3e), cage = parts.rearMech.id !== 'none' && !tensioner ? 0.05 + dt.cogs[1] * 0.0015 : 0;
+  const rdOut = {};                       // where the rear derailleur's cable clamp is, for the wire's tail
   const upper = rear.clone().add(v(kx, -0.065, 0)), lower = rear.clone().add(v(kx, -0.06 - cage, 0.03)), JOCKEY = 0.0205;
   const ringW = { at: v(cx, bb.y, bb.z), r: ringR, turn: 1 }, cogW = { at: v(kx, rear.y, rear.z), r: small, turn: 1 };
   if (tensioner) {                       // one jockey wheel pushing up into the bottom run, a little ahead of the cog
@@ -589,7 +590,8 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
     fit('rearMech', bike, rearMech(parts.rearMech, mat, { lower: pulley.clone().sub(hanger) }), hanger);
     chainLoop(links, chain, [ringW, cogW, { at: pulley, r: JOCKEY, turn: -1 }]);
   } else if (cage) {
-    fit('rearMech', bike, rearMech(parts.rearMech, mat, { lower: lower.clone().sub(upper), axleY: 0.065 }), upper);
+    fit('rearMech', bike, rearMech(parts.rearMech, mat, { lower: lower.clone().sub(upper), axleY: 0.065, out: rdOut }), upper);
+    if (rdOut.anchor) rdOut.anchor.add(upper);
     chainLoop(links, chain, [ringW, cogW, { at: upper, r: JOCKEY, turn: -1 }, { at: lower, r: JOCKEY, turn: 1 }]);
   } else chainLoop(links, chain, [ringW, cogW]);
   bake(links);
@@ -634,18 +636,19 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   // The front straddle yoke sits low over the tyre and forward of the crown, under the hanger; the rear one stands up the stays.
   const yokeF = v(0, CANTI_WIDE(brakes) ? 0.075 : 0.095, 0.025);
   let frontCaliper, rearCaliper;
+  const capColour = parts.ferrules?.end ?? 0x9a9da3;   // the end caps on the wires' tails
   if (disc) {                       // calipers behind the fork leg and between the stays, astride the rotors
     const R = (disc.size ?? 160) / 2000, turn = (d, a) => v(0, d.y * Math.cos(a) + d.z * Math.sin(a), -d.y * Math.sin(a) + d.z * Math.cos(a));
     const leg = rel(crown).sub(rel(front)).setX(0).normalize(), stay = stayTop.clone().sub(rear).setX(0).normalize();
     const cs = bb.clone().sub(rear).setX(0).normalize();
     const fd = turn(leg, 0.55), rd = look.caliper === 'chainstay' ? turn(cs, 0.55) : turn(stay, -0.4);   // flat mounts on the chain stay
-    fit('brakes', steer, discCaliper(brakes, mat, { R, dir: fd }), rel(front).add(v(ROTOR_X, 0, 0)));
-    fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd }), rear.clone().add(v(ROTOR_X, 0, 0)));
+    fit('brakes', steer, discCaliper(brakes, mat, { R, dir: fd, cap: capColour }), rel(front).add(v(ROTOR_X, 0, 0)));
+    fit('brakes', bike, discCaliper(brakes, mat, { R, dir: rd, cap: capColour }), rear.clone().add(v(ROTOR_X, 0, 0)));
     frontCaliper = rel(front).add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
     rearCaliper = rear.clone().add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(rd, R + 0.014);
   } else if (brakes.id !== 'none') {
-    fit('brakes', steer, brakeSet(brakes, mat, { boss: bossF, face, cable: false, yoke: yokeF, stand: STAND }), frontBrake).quaternion.copy(qf);
-    const rb2 = fit('brakes', bike, brakeSet(brakes, mat, { boss: bossR, face, cable: false, stand: STAND }), rearBrake);
+    fit('brakes', steer, brakeSet(brakes, mat, { boss: bossF, face, cable: false, yoke: yokeF, stand: STAND, cap: capColour }), frontBrake).quaternion.copy(qf);
+    const rb2 = fit('brakes', bike, brakeSet(brakes, mat, { boss: bossR, face, cable: false, stand: STAND, cap: capColour }), rearBrake);
     rb2.quaternion.copy(qr);
     rb2.scale.x = -1;
   }
@@ -660,8 +663,11 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   // front housing at a hanger under the headset locknut and the rear at a hanger on the seat-stay
   // bridge, with bare wire down to the straddle yoke; V-brakes take the housing into the noodle.
   {
-    const wire = mat(0x8d9096), dark = mat(BLACK), ferrule = mat(parts.ferrules?.color ?? 0xd4d7dc), crimp = mat(parts.ferrules?.end ?? 0x9a9da3);
+    const wire = mat(0x8d9096), dark = mat(BLACK), ferrule = mat(parts.ferrules?.color ?? 0xd4d7dc), crimp = mat(capColour);
     const bare = (g, a, b) => tube(g, wire, 0.0008, a, b, 4);
+    // Past each clamp bolt the wire's cut tail hangs a little way out, with an end cap crimped on (the ferrules' `end` colour).
+    const tail = (g, pts) => wireTail(g, wire, crimp, pts);
+    const fdTail = () => tail(gb, [fdAnchor, fdAnchor.clone().add(v(-0.003, -0.008, 0.006)), fdAnchor.clone().add(v(-0.005, -0.02, 0.01))]);
     // A run of housing through pts, with a ferrule on each end along the run's direction there (ends: which
     // ends get one; a full-length run drawn in two pieces, bars and frame, has none where they meet).
     // Runs are gathered and drawn at the end of this block (lay()), once those that cross have been laid against each other.
@@ -670,12 +676,20 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
       const r = parts[of].beads ? 0.0032 : 0.0025, c = new THREE.CatmullRomCurve3(pts), n = Math.max(16, Math.ceil(c.getLength() * 120));
       runs.push({ g, of, r, ends, pts: c.getSpacedPoints(n) });
     };
+    // A ferrule over a housing end at `at` (out: the way out of the housing there): a sleeve a little fatter than the housing,
+    // a rounded shoulder, and the short nose the wire comes out of, which sits in the stop or barrel.
+    const capEnd = (g, r, at, out) => {
+      const R = r + 0.0007, p = t => at.clone().addScaledVector(out, t);
+      tube(g, ferrule, R, p(-0.0075), p(-0.001), 10);
+      tube(g, ferrule, R, p(-0.001), p(0.0006), 10, 0.0017);
+      tube(g, ferrule, 0.0015, p(0.0006), p(0.003), 8);
+    };
     const drawRun = ({ g, of, r, ends, pts }) => {
       const h = parts[of], curve = new THREE.CatmullRomCurve3(pts);
-      g.add(Object.assign(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(28, Math.ceil(curve.getLength() * 60)), r, 6), mat(h.color)), { castShadow: true }));
+      g.add(Object.assign(new THREE.Mesh(housingTube(h, curve, Math.max(28, Math.ceil(curve.getLength() * 60)), r), housingMat(h, mat)), { castShadow: true }));
       const t0 = curve.getTangentAt(0), t1 = curve.getTangentAt(1);
-      if (ends[0]) tube(g, ferrule, r + 0.0008, pts[0], pts[0].clone().addScaledVector(t0, 0.008), 8);
-      if (ends[1]) tube(g, ferrule, r + 0.0008, pts.at(-1).clone().addScaledVector(t1, -0.008), pts.at(-1), 8);
+      if (ends[0]) capEnd(g, r, pts[0], t0.clone().negate());
+      if (ends[1]) capEnd(g, r, pts.at(-1), t1);
     };
     // A brazed-on stop: a short socket in frame paint lying along dir, on a little foot to the tube.
     // Housing seats in the end at +dir; wire leaves from the end at -dir.
@@ -847,7 +861,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
         const stFwd = perp(seatDir, v(0, 0, 1)), st = stopOn(fr2, along(bb, cluster, 0.66).addScaledVector(stFwd, 0.016 * k + 0.004).add(v(-0.004, 0, 0)), seatDir.clone(), stFwd);
         housing(gb, 'shiftHousing', [tt.exit, tt.exit.clone().addScaledVector(ttDir, -0.035).add(v(-0.008, -0.01, 0)), st.seat.clone().addScaledVector(seatDir, 0.04), st.seat]);
         bare(gb, st.exit, fdAnchor);
-        { const tail = fdAnchor.clone().add(v(-0.004, -0.016, 0.01)); bare(gb, fdAnchor, tail); tube(gb, crimp, 0.0015, tail.clone().add(v(0, 0.004, -0.002)), tail, 6); }   // the wire's tail and its crimped end cap
+        fdTail();
       }
     } else {
       // Down tube: a stop each side near the head tube, bare wire along its underside to a guide under the
@@ -882,8 +896,13 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
         bare(gb, g.clone().add(v(0, 0, 0.012)), g.clone().add(v(-0.004, 0, -0.012)));
         bare(gb, g.clone().add(v(-0.004, 0, -0.012)), up);
         bare(gb, up, fdAnchor);
-        { const tail = fdAnchor.clone().add(v(-0.004, -0.016, 0.01)); bare(gb, fdAnchor, tail); tube(gb, crimp, 0.0015, tail.clone().add(v(0, 0.004, -0.002)), tail, 6); }   // the wire's tail and its crimped end cap
+        fdTail();
       }
+    }
+    if (rd && rdOut.anchor) {                // into the barrel, through the derailleur to its clamp bolt, the tail out behind
+      const a = rdOut.anchor;
+      bare(gb, rdBarrel, a);
+      tail(gb, [a, a.clone().add(v(-0.001, -0.004, -0.008)), a.clone().add(v(-0.002, -0.013, -0.015)), a.clone().add(v(-0.002, -0.022, -0.017))]);
     }
     // Where two runs cross they lie against each other, one over the other, as real housing does, never through: points
     // closer than the two radii are pushed apart (half each; the ends stay in their stops), then each run is eased smooth,

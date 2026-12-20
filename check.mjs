@@ -497,7 +497,7 @@ for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).le
   for (const slot in SLOTS) for (const part of PARTS[slot]) {
     if (!part.base) { if (part.finish) families++; continue; }
     ways++;
-    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, accent, end, finish, base: b, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, accent: a0, end: e0, finish: f0, ...rest0 } = base;   // accent: a two-tone's second colour; end: a ferrule set's cable ends
+    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, accent, end, skin, finish, base: b, late, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, accent: a0, end: e0, skin: s0, finish: f0, late: l0, ...rest0 } = base;   // accent: a two-tone's second colour; end: a ferrule set's cable ends; skin: a housing's jacket; late: a colour added later
     expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
     expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
   }
@@ -505,6 +505,7 @@ for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).le
   expect(JSON.stringify(rideStats(s0)) === JSON.stringify(rideStats(s1)), 'a hub rides differently in another colour');
   const stashed = world.STASHES.filter(s => s.slot).map(s => PARTS[s.slot].find(q => q.id === s.id));
   expect(stashed.every(Boolean), 'a stash holds a part that does not exist');
+  expect(stashed.every(q => !q?.late), 'a stash holds a colour added later (late): the stashes must hold what they always held');
   console.log(`  colourways: ${families} parts in ${families + ways} colours; ${stashed.filter(q => q.finish).length} of ${stashed.length} stashed parts come in colours, ${stashed.filter(q => q.base).length} not in their first`);
   expect(families >= 15 && PARTS.brakeHousing === PARTS.shiftHousing, 'colourways missing, or the housing slots no longer share one list');
 }
