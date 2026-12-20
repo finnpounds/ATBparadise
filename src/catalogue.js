@@ -77,7 +77,7 @@
 //   headset: cups ('threaded' | 'threadless'), size, style ('plain' | 'king' | 'stack').  ringBolts: material.
 //   crankCaps: style ('dust' | 'extractor' | 'bolt', the preload cap).  frontMech / rearMech: cage ('short' | 'medium' | 'long' | 'shadow').
 //   cassette: kind ('cassette' | 'freewheel' | 'cog'), cogs.  shifters: type ('thumb' | 'rapidfire' |
-//   'grip' | 'trigger' | 'barend').  levers: type ('mtb' | 'road').  Every metal part has a color.
+//   'grip' | 'trigger' | 'barend'), ratchet (a ratcheted friction lever: how it sounds).  levers: type ('mtb' | 'road').  Every metal part has a color.
 //   An id of 'none' means the slot is empty.
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
@@ -601,13 +601,13 @@ export const PARTS = {
     { id: 'shimano-stx-rc-shifters', brand: 'Shimano', name: 'STX-RC Rapidfire Plus', year: 1995, type: 'rapidfire', speeds: 7, front: 3, pull: 'shimano', bar: 'flat', shift: 0.7, color: 0x3a3c42 },
     { id: 'suntour-xc-pro-shifters', brand: 'SunTour', name: 'XC Pro thumb shifters', year: 1992, type: 'thumb', speeds: 7, front: 3, pull: 'suntour', friction: true, bar: 'flat', shift: 0.78, color: 0x77797f },
     { id: 'suntour-xc-comp-shifters', brand: 'SunTour', name: 'XC Comp thumb shifters', year: 1990, type: 'thumb', speeds: 7, front: 3, pull: 'suntour', friction: true, bar: 'flat', shift: 0.68, color: 0xb9bdc4 },
-    { id: 'suntour-power-ratchet', brand: 'SunTour', name: 'Power Ratchet thumb shifters', year: 1983, type: 'thumb', speeds: 0, front: 3, friction: true, bar: 'flat', shift: 0.7, color: 0xc4c8cf },
+    { id: 'suntour-power-ratchet', brand: 'SunTour', name: 'Power Ratchet thumb shifters', year: 1983, type: 'thumb', speeds: 0, front: 3, friction: true, ratchet: true, bar: 'flat', shift: 0.7, color: 0xc4c8cf },
     { id: 'sram-esp-9-shifters', brand: 'SRAM', name: 'ESP 9.0 Grip Shift', year: 1997, type: 'grip', speeds: 8, front: 3, pull: 'sram', bar: 'flat', shift: 0.82, color: 0x26262a },
     { id: 'microshift-advent-x-shifter', brand: 'microSHIFT', name: 'Advent X trigger', year: 2020, type: 'trigger', speeds: 10, front: 0, pull: 'advent', bar: 'flat', shift: 0.9, color: 0x26262a },
     { id: 'shimano-cues-u6000-shifter', brand: 'Shimano', name: 'CUES U6000 trigger', year: 2023, type: 'trigger', speeds: 11, front: 0, pull: 'cues', bar: 'flat', shift: 0.93, color: 0x26262a },
     { id: 'shimano-deore-m6100-shifter', brand: 'Shimano', name: 'Deore M6100 trigger', year: 2020, type: 'trigger', speeds: 12, front: 0, pull: 'shimano12', bar: 'flat', shift: 0.94, color: 0x26262a },
-    { id: 'rivendell-silver2-thumb', brand: 'Rivendell', name: 'Silver2 thumb shifters', type: 'thumb', speeds: 0, front: 3, friction: true, bar: 'flat', shift: 0.85, color: 0xd8dbe0 },
-    { id: 'rivendell-silver2-barend', brand: 'Rivendell', name: 'Silver2 bar-end shifters', type: 'barend', speeds: 0, front: 3, friction: true, bar: 'any', shift: 0.85, color: 0xd8dbe0 },
+    { id: 'rivendell-silver2-thumb', brand: 'Rivendell', name: 'Silver2 thumb shifters', type: 'thumb', speeds: 0, front: 3, friction: true, ratchet: true, bar: 'flat', shift: 0.85, color: 0xd8dbe0 },
+    { id: 'rivendell-silver2-barend', brand: 'Rivendell', name: 'Silver2 bar-end shifters', type: 'barend', speeds: 0, front: 3, friction: true, ratchet: true, bar: 'any', shift: 0.85, color: 0xd8dbe0 },
     { id: 'shimano-dura-ace-bs77', brand: 'Shimano', name: 'Dura-Ace SL-BS77 bar-end shifters', year: 2004, type: 'barend', speeds: 9, front: 3, pull: 'shimano', friction: true, bar: 'any', shift: 0.9, color: 0xc4c8cf },
     { id: 'shimano-deore-m6000-shifters', brand: 'Shimano', name: 'Deore M6000 Rapidfire Plus', year: 2015, type: 'trigger', speeds: 10, front: 3, pull: 'dynasys', bar: 'flat', shift: 0.9, color: 0x26262a },
     { id: 'shimano-xt-m8000-shifters', brand: 'Shimano', name: 'Deore XT M8000 Rapidfire Plus', year: 2015, type: 'trigger', speeds: 11, front: 2, pull: 'dynasys', bar: 'flat', shift: 0.95, color: 0x55585e },
@@ -1534,6 +1534,8 @@ export function gearing(p) {
     }
   } else if (fd.id !== 'none') notes.push('The front derailleur has nothing to do on a single ring');
 
+  // How the shifter sounds (sound.js): its mechanism, or a friction lever's when it is run in friction mode.
+  let lever = { rapidfire: 'trigger', trigger: 'trigger', thumb: 'thumb', grip: 'grip', barend: 'barend' }[sh.type] ?? null;
   const tensioner = rd.kind === 'tensioner';
   if (n > 1) {                                // the back
     if (rd.id === 'none' || tensioner || (!sh.speeds && !sh.friction)) {
@@ -1547,11 +1549,12 @@ export function gearing(p) {
       }
       if ((rings[rings.length - 1] - rings[0]) + (cogs[0] - cogs[cogs.length - 1]) > rd.capacity) notes.push('More slack than the derailleur can take up: the chain sags in the small ring and small cogs');
       if (!sh.speeds) {
+        lever = sh.ratchet ? 'ratchet' : 'friction';
         shift *= 0.8;
         notes.push('Friction shifting: works with anything, but you find each gear by feel');
       } else if (sh.pull !== rd.pull || sh.speeds !== n) {
         const what = sh.pull !== rd.pull ? `${PULL[sh.pull]} shifters don't index a ${PULL[rd.pull]} derailleur` : `${sh.speeds}-speed shifters on ${n}-speed cogs`;
-        if (sh.friction) { shift *= 0.8; notes.push(`${what}: shifting in friction mode`); }
+        if (sh.friction) { shift *= 0.8; lever = sh.ratchet ? 'ratchet' : 'friction'; notes.push(`${what}: shifting in friction mode`); }
         else {
           shift *= 0.45;
           if (sh.speeds < cogs.length) cogs = cogs.slice(0, sh.speeds);
@@ -1604,7 +1607,7 @@ export function gearing(p) {
   }
   const { rotors } = p;
   if (rotors?.mount === '6-bolt' && hubs.disc === 'centerlock') notes.push('A 6-bolt rotor on a Center Lock hub: it goes on with an adapter');
-  return { rings, cogs, shift, brake, notes, fixed, slack };
+  return { rings, cogs, shift, brake, notes, fixed, slack, lever };
 }
 
 export const title = p => `${p.brand} ${p.name}${p.finish ? `, ${p.finish}` : ''}`.trim();

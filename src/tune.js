@@ -58,6 +58,7 @@ export function tuneFor(build, condition = {}) {
     cogs: gear.cogs,
     // A crisp, clean group shifts in under a tenth of a second; an old gummed-up or mismatched one takes four times that.
     shiftTime: 0.06 + 0.5 * (1 - gear.shift * (0.5 + 0.5 * drive)),
+    lever: gear.lever,                                       // for the sound: the shifter's mechanism (soundkit.js LEVERS)
     eff: 0.88 + 0.08 * c('chain') + 0.04 * c('cassette'),    // a dirty chain and worn cogs waste effort
     aero: 1.15 - 0.3 * (layout(p).lean - 10) / 52,          // sitting upright catches more wind
     // Mismatched levers lose power, and so do worn pads, a gummed-up cable, a worn rim and a bent wheel.

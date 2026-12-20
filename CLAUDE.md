@@ -1242,12 +1242,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   guests try once more ten seconds later (the host rehosts the same code after a reload or the train).
 - Sound overhaul (Finn, 2026-12-20: "a full kind of overhaul on the sound design ... search for really good bike riding, shifting sounds ...
   or generate sounds"): Freesound is reachable only from Finn's own browser, so the riding textures are made in `src/soundkit.js`
-  instead; the recorded shift click (Finn's favourite) and the dirt and gravel roll loops stay. New: crunch banks replace the live
+  instead; the dirt and gravel roll loops stay (the recorded shift click stayed too, until the shift below). New: crunch banks replace the live
   noise grains (gravel, dirt, slickrock, grass, mud, snow lying on the trail, ice), pavement and slickrock have a roll loop of their own
   (they used to be a band of noise), skids are stick-slip loops (ploughing loose ground, scrubbing hard), brake pads hiss on a rim
   (louder wet) or a rotor (with the rotor's holes buzzing, `tune.disc`; disc squeal is a higher, wavering howl), the chain is a roller
   ticking onto each tooth (a loop of 50 a second played faster or slower), landings thump both tyres with the fork and spokes ringing,
   rim strikes tink, pedal strikes scrape (they used to be the missed-shift click), rocks and roots knock (`sound.rock(bike.rockHit)`),
+  the shift is the bike's own shifter (Finn, 2026-12-20: "Make a better shift click"; it was one recorded click, `shift_5`, for every
+  shifter, which now stands in only until the made ones are ready): `shifter` in soundkit.js by `tune.lever` (from `gearing`: trigger for
+  Rapidfire and triggers, thumb, grip, barend, ratchet for SunTour Power Ratchet and Rivendell Silver, friction for a friction lever or an
+  indexed one run in friction mode), pulling cable (a bigger cog, the big ring: pawl over the tooth, into the notch, paddle home) or letting
+  it go (one lighter tick), the inner wire zipping through its housing; the chain then rides up the ramps onto a bigger cog or ring or
+  drops onto a smaller one (`chainOn`; `b.shiftedUp` from physics.js says which), at the old click's loudness,
   the tyres pop as the bike leaves the ground, and wind buffets past about 25 km/h. Levels matched to the old mix by `tools/soundride.mjs`
   (pavement went from -43 to -37 dBFS, the rest within 2 dB); it makes fewer audio nodes than before (filters 11.5 a second to 2), and
   update() costs about 0.03 ms a frame more. Not heard by ear: Finn judges it.
