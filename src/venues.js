@@ -510,3 +510,21 @@ export const STATION = (() => {
   if (!best) return null;
   return arriving({ name: STATION_NAMES[MAP_ID] ?? `${MAPS[MAP_ID].name} Station`, x: best.x, z: best.z, facing: best.facing });
 })();
+
+// The bar (world.js findBar), searched for last of all, clear of every place to play here (each disc golf fairway, the range's
+// lane, the mini golf, the station's platform, the dominoes tables, the cats), so none of them moved.
+{
+  const avoid = [];
+  const line = ([ax, az], [bx, bz], r) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 4); for (let i = 0; i <= n; i++) avoid.push([ax + (bx - ax) * i / n, az + (bz - az) * i / n, r]); };
+  for (const c of COURSES) for (const h of c.holes) line(h.tee, h.basket, 10);
+  if (RANGE) { line(RANGE.mat, RANGE.turn, 8); for (const c of RANGE.cans) line(RANGE.mat, [c[0], c[2]], 6); }
+  if (KENDAMA) avoid.push([KENDAMA.x, KENDAMA.z, 6]);
+  if (MINIGOLF) for (let i = 0; i < MINIGOLF.holes.length; i++) line(MINIGOLF.toWorld(i, 0, -2), MINIGOLF.toWorld(i, 0, MINIGOLF.length + 2), 4);
+  if (STATION) { const f = STATION.facing, rx = Math.cos(f), rz = -Math.sin(f); line([STATION.x - rx * TRACK / 2, STATION.z - rz * TRACK / 2], [STATION.x + rx * TRACK / 2, STATION.z + rz * TRACK / 2], 12); }
+  for (const t of TABLES) avoid.push([t.x, t.z, 5]);
+  for (const c of CATS) avoid.push([c.x, c.z, 3]);
+  for (const l of LOST) avoid.push([l.x, l.z, 4]);
+  for (const w of WILD_RANGES) avoid.push([w.mat?.[0] ?? w.x, w.mat?.[1] ?? w.z, 30]);
+  world.findBar(avoid);
+}
+

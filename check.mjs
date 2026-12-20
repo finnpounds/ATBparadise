@@ -2840,6 +2840,31 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(R && Math.hypot(R.x, R.z) < 400 && world.surfaceAt(R.x, R.z) !== 'water' && !world.blocked(R.x, R.z), 'the mysterious ruler should stand near the middle of the map, on dry, open ground');
 }
 
+// Hangouts (Finn, 2026-12-20: a bar in town, places riders chill, parties at night): the bar stands on level, dry ground clear of the
+// paths with its yard; every hub's stands and the woods' fires are on dry ground off the paths; an hour of the crowd going hub to
+// hub leaves people at some, and a party fills its floor.
+{
+  const H = await import('./src/hangouts.js'), { createRiders } = await import('./src/riders.js'), B = world.BAR;
+  expect(B, 'no bar was found a place in town');
+  if (B) {
+    const b = B.box, hs = [];
+    for (let u = -b.w / 2 - 1; u <= b.w / 2 + 1; u += 0.5) for (let v = -b.d / 2 - 1; v <= b.d / 2 + 1; v += 0.5) hs.push(world.height(b.x + u, b.z + v));
+    expect(Math.max(...hs) - Math.min(...hs) <= 0.15, `the bar's ground is ${(Math.max(...hs) - Math.min(...hs)).toFixed(2)} m out of level`);
+    expect(world.surfaceAt(...B.yard) !== 'water' && !world.blocked(...B.yard), "the bar's yard is wet or blocked");
+  }
+  for (const h of H.HUBS) for (const [x, z] of h.stands) expect(world.surfaceAt(x, z) !== 'water', `a place to stand at ${h.name} is in the water`);
+  for (const w of H.WOODS) expect(world.woodsAt(w.x, w.z) && world.nearestPath(w.x, w.z)[0] - world.nearestPath(w.x, w.z)[1].half > 4, `${w.name} is out of the woods or on a path`);
+  let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const R = createRiders(rand), hang = H.createHangouts(R, rand), far = { x: 1e5, z: 1e5, v: 0, heading: 0 };
+  for (let s = 0; s < 1800; s++) { for (let k = 0; k < 4; k++) R.step(0.25, far); hang.step(1, 15, false, far); }
+  const day = H.HUBS.reduce((n, h) => n + hang.members(h).length, 0);
+  for (let s = 0; s < 300; s++) { for (let k = 0; k < 4; k++) R.step(0.25, far); hang.step(1, 22, true, far); }
+  const P = H.hub('party'), party = P ? hang.members(P) : [];
+  console.log(`Hangouts: ${B ? `${B.name}, ${Math.round(Math.hypot(B.x - world.BUILDINGS[0].x, B.z - world.BUILDINGS[0].z))} m from town` : 'no bar'}; ${H.HUBS.length} hubs, ${H.WOODS.length} fires in the woods; ${day} at hubs on an afternoon, ${party.length} at a party (${party.filter(r => r.at.dance).length} dancing)`);
+  expect(day >= 4, 'hardly anyone goes to the hangouts');
+  expect(!P || party.length >= 10, 'the party never fills');
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;

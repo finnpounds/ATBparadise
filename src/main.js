@@ -62,6 +62,8 @@ import { seen as padKindSeen, padKind } from './pad.js';
 import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
 import { createFog } from './fog.js';
+import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts } from './hangouts.js';
+import { createHubLooks } from './hubMesh.js';
 
 await stage(0.72, 'Building the town');
 
@@ -126,6 +128,7 @@ renderer.toneMappingExposure = 1.15;
 // light, the stars come out and the bike's light (the Light slot) lights the trail. With it off it is
 // always just after noon, as it always was. ?night starts at ten at night with it on (for testing).
 if (/night/.test(location.search)) { state.settings.daynight = true; state.clock = 22; }
+if (/party/.test(location.search)) { state.settings.daynight = true; state.clock = 22; state.partyTonight = true; }   // a party at the bar tonight (hangouts.js)
 state.clock ??= 9;
 const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a), sky = new THREE.Color();
 const HEMI_DAY = new THREE.Color(0xe2ebff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x667755), GROUND_NIGHT = new THREE.Color(0x1d2530);
@@ -1373,6 +1376,8 @@ function missions(now = performance.now()) {
     const s = world.SEGMENTS.find(q => q.name === mo.segment);
     out.push({ id: 'mo', group: 'Errands', title: `Beat par on the ${mo.segment}`, note: `${mo.name}'s sprint · par ${clock(s.par).slice(0, -2)}${state.best[s.name] ? ` · your best ${clock(state.best[s.name]).slice(0, -2)}` : ''}`, at: { x: s.pts[0], z: s.pts[1] } });
   }
+  if (outing && (performance.now() > outing.until || outing.who.every(r => !r.goal && !(r.at && r.at.venue === outing.venue) && !r.at?.leaving))) outing = null;   // they've moved on
+  if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
   for (const q of state.parcels ?? []) {
     const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
     out.push({ id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery`, at: { x: w.x, z: w.z } });
@@ -1600,6 +1605,23 @@ const trailFx = createTrailFx({ scene, world, bike, season: () => look, cherries
 // down, the bike laid on its side by the trail and the rider standing over it.
 const riders = createRiders();
 const riderMeshes = riders.riders.map(() => null);
+// Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
+const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: (x, z) => world.height(x, z) });
+let partyNow = false, hourWas = null;
+function hubFrame(dt, now) {
+  const { h, day } = daylight();
+  if (hourWas != null && hourWas < PARTY.roll && h >= PARTY.roll) state.partyTonight = Math.random() < PARTY.odds;   // tonight's roll
+  hourWas = h;
+  const was = partyNow;
+  partyNow = partyOn(h, state.partyTonight, state.settings.daynight);
+  if (partyNow && !was && world.BAR) toast(`There's a party at ${world.BAR.name} tonight.`, 6);
+  hangouts.step(dt, h, partyNow, bike);
+  const b = beat(now / 1000);
+  hubLooks.frame(now / 1000, { dark: 1 - day, on: partyNow, beat: b, from: camera.position, lit: id => hangouts.members(HUBS.find(o => o.id === id)).length > 0 });
+  // The music, heard from about 140 m.
+  const d = world.BAR ? Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) : Infinity;
+  sound.party?.(partyNow ? Math.max(0, 1 - d / 140) ** 1.6 : 0);
+}
 // Far off (past about 70 m) a rider riding is one simple mesh in one draw call: two wheels, a frame in its colour, legs,
 // a body in their top's colour and a head, so 28 riders can be out at once. Close up they become a whole bike and rider.
 const SIMPLE = new THREE.MeshLambertMaterial({ vertexColors: true }), simples = riders.riders.map(() => null);
@@ -1629,9 +1651,55 @@ function simpleRider(i, r) {
   m.rotation.order = 'YXZ';
   return m;
 }
+// At a hub, past 40 m, a rider is two simple meshes: the bike leant or lying, and them standing (or dancing) in their colours.
+const hubSimples = riders.riders.map(() => null);
+function simpleHub(i, r) {
+  const who = someone(i + 1), col = c => new THREE.Color(c ?? 0x555555), mk = parts => {
+    const pos = [], nor = [], cols = [];
+    for (const [geo, c, x, y, z, rx = 0] of parts) {
+      geo.applyMatrix4(new THREE.Matrix4().makeRotationX(rx).setPosition(x, y, z));
+      const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position.array, N = g.attributes.normal.array;
+      for (let k = 0; k < P.length; k += 3) { pos.push(P[k], P[k + 1], P[k + 2]); nor.push(N[k], N[k + 1], N[k + 2]); cols.push(c.r, c.g, c.b); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    const m = new THREE.Mesh(g, SIMPLE); m.rotation.order = 'YXZ'; return m;
+  };
+  const top = col(CLOTH[who.kit.top]?.color), legs = col(CLOTH[who.kit.bottoms]?.color), skin = col(SKIN[who.look.skin] ?? SKIN[2]), frame = col(resolve(PRESETS[r.rig]).frame.color), tyre = col(0x1c1c1e);
+  const ride = mk([[new THREE.TorusGeometry(0.33, 0.035, 4, 12).rotateY(Math.PI / 2), tyre, 0, 0.34, -0.53], [new THREE.TorusGeometry(0.33, 0.035, 4, 12).rotateY(Math.PI / 2), tyre, 0, 0.34, 0.53],
+    [new THREE.BoxGeometry(0.05, 0.06, 0.62), frame, 0, 0.62, 0.05, -0.12], [new THREE.BoxGeometry(0.05, 0.42, 0.05), frame, 0, 0.5, -0.12, -0.3], [new THREE.BoxGeometry(0.05, 0.05, 0.62), frame, 0, 0.42, 0.22, 0.6]]);
+  const me = mk([[new THREE.BoxGeometry(0.26, 0.82, 0.16), legs, 0, 0.41, 0], [new THREE.BoxGeometry(0.36, 0.58, 0.2), top, 0, 1.12, 0], [new THREE.BoxGeometry(0.08, 0.5, 0.08), top, -0.22, 1.12, 0],
+    [new THREE.BoxGeometry(0.08, 0.5, 0.08), top, 0.22, 1.12, 0], [new THREE.SphereGeometry(0.11, 6, 4), skin, 0, 1.55, 0]]);
+  scene.add(ride, me);
+  return { ride, me };
+}
+// Where a hub rider's bike and body go: the bike leant (tipped a little) or laid down; them standing, bobbing to the beat if dancing.
+function hubPose(r, i, ride, me, now, face) {
+  const a = r.at;
+  ride.position.set(a.bike[0], world.height(...a.bike) + (a.lie ? 0.1 : 0), a.bike[1]);
+  ride.rotation.set(0, a.heading, a.lie ? -1.45 : -0.12, 'YXZ');
+  const dancing = a.dance && partyNow && Math.hypot(a.walk[0] - a.stand[0], a.walk[1] - a.stand[1]) < 0.2, b = beat(now / 1000 + i * 0.07);
+  me.position.set(a.walk[0], world.height(...a.walk) + (dancing ? 0.07 * Math.abs(Math.sin(Math.PI * b)) - 0.04 : 0), a.walk[1]);
+  me.rotation.y = face + (dancing ? 0.35 * Math.sin((now / 1000) * 116 / 120 * Math.PI + i) : 0);
+  me.rotation.z = dancing ? 0.08 * Math.sin((now / 1000) * 116 / 60 * Math.PI + i * 2) : 0;
+}
 function drawRiders(dt) {
+  const now = performance.now();
   riders.riders.forEach((r, i) => {
     const far = Math.hypot(r.x - bike.x, r.z - bike.z), down = r.broken ? 'down' : r.at ? 'at' : '';
+    // At a hub and over 40 m off: the two simple meshes, and the whole bike and body let go.
+    const hubFar = r.at?.hub && Math.hypot(r.at.walk[0] - bike.x, r.at.walk[1] - bike.z) > (riderMeshes[i] ? 45 : 40) && far < 260;
+    if (hubSimples[i]) hubSimples[i].ride.visible = hubSimples[i].me.visible = hubFar;
+    if (hubFar) {
+      const h = hubSimples[i] ?? (hubSimples[i] = simpleHub(i, r));
+      hubPose(r, i, h.ride, h.me, now, r.at.facing);
+      if (simples[i]) simples[i].visible = false;
+      const m = riderMeshes[i];
+      if (m) { scene.remove(m.g); m.g.traverse(o => o.geometry?.dispose()); riderMeshes[i] = null; }
+      return;
+    }
     // The simple shape, riding past about 70 m (back to the whole bike inside 60 m), out to 220 m.
     const simple = !down && far > (riderMeshes[i] ? 75 : 60) && far < 220;
     if (simple) {
@@ -1659,6 +1727,7 @@ function drawRiders(dt) {
     }
     if (down === 'at') {                                // off the bike at a venue: it stands where they left it, they walk about
       const a = r.at;
+      if (a.hub) { hubPose(r, i, d.ride, d.me, now, far < 6 && !a.dance ? Math.atan2(bike.x - a.walk[0], bike.z - a.walk[1]) : a.facing); return; }
       d.ride.position.set(a.bike[0], world.height(...a.bike), a.bike[1]);
       d.ride.rotation.set(0, a.heading, -0.12);
       d.me.position.set(a.walk[0], world.height(...a.walk), a.walk[1]);
@@ -1761,6 +1830,7 @@ const SAYS = { won: 'Nice one. I want a rematch some time.', lost: 'Ha! Better l
 const CHAT = ['Best part of the ride, this.', "I found a stash up by the water once. Didn't tell anyone.", 'Light on the trees this time of day, eh?', 'Have you ridden the far side yet? Worth it.', 'Old bikes are just more fun. There, I said it.'];
 function joinRider(r) {
   const kind = r.at.venue;
+  if (outing?.who.includes(r)) { outing = null; if (state.tracked === 'outing') state.tracked = null; }   // you made it
   if (kind === 'coffee') return activities.menu(`${r.name} is having a coffee`, [{ label: `Sit down with ${r.name}`, note: `They pour you one: ${COFFEE_LASTS / 60} minutes of coffee, on them`, go() {
     state.boost = Math.max(state.boost, COFFEE_LASTS);
     bike.tune = tuneNow();
@@ -1791,7 +1861,41 @@ function hangOut(r) {
   hungAt.set(r.id, performance.now());
   activities.hangWith(r, result => hangDone(r, result));
 }
+// A hangout with people at it (hangouts.js), ridden or walked up to: hang out with whoever's nearest, dance if it's the party, or go
+// with a couple of them to play something (Finn, 2026-12-20: "if you found a little fire in the woods, you could like go for a ride with
+// some of the people there ... go fish or play kendama or play mini golf"). They ride there over the paths and start playing; the
+// place is tracked (the star), and once there Enter by one of them plays them as at any game (joinRider).
+const OUTING_GAMES = { disc: 'the disc golf course', golf: 'mini golf', kendama: 'the kendama bench', range: 'the range' };
+let outing = null;                            // { venue, names, at: { x, z }, who: [riders], until }
+const sayNames = list => list.join(', ').replace(/, ([^,]*)$/, ' and $1');
+function hubMenu(h) {
+  const folk = hangouts.members(h), me = activities.standing() ?? { x: bike.x, z: bike.z };
+  if (!folk.length) return;
+  const far = r => Math.hypot(r.at.walk[0] - me.x, r.at.walk[1] - me.z), first = [...folk].sort((a, b) => far(a) - far(b))[0];
+  const opts = [];
+  if (h.kind === 'party' && partyNow) opts.push({ label: 'Dance', note: `${folk.filter(r => r.at.dance).length} on the floor already · walk off to stop`, go() { if (activities.dance()) toast(`Dancing at ${world.BAR.name}. Walk off to stop.`, 4); } });
+  opts.push({ label: `Hang out with ${first.name}`, note: first.has.length ? `${first.name} has ${first.has.map(w => w === 'beer' ? 'a beer' : 'smokes').join(' and ')} going` : 'A chat by the fire', go() {
+    hungAt.set(first.id, performance.now());
+    if (activities.onFoot()) { const at = activities.standing(); activities.hangOnFoot(first, res => hangDone(first, res), at.x, at.z); }
+    else activities.hangWith(first, res => hangDone(first, res));
+  } });
+  // What this lot are up for: a game that's on this map, the same one for a few minutes, with two of them (one if that's all).
+  const games = Object.keys(OUTING_GAMES).filter(g => VENUES[g]);
+  if (games.length && h.kind !== 'party') {
+    const g = games[(h.id.length * 7 + Math.floor(performance.now() / 240e3)) % games.length], who = folk.slice(0, 2), v = VENUES[g];
+    const d = Math.hypot(v.spots[0][0] - me.x, v.spots[0][1] - me.z);
+    opts.push({ label: `Ride to ${OUTING_GAMES[g]} with ${sayNames(who.map(r => r.name))}`, note: `${who.length > 1 ? "They're" : `${who[0].name}'s`} heading there now · ${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`} · play them when you get there`, go() {
+      for (const r of who) riders.leave(r, { id: g, x: v.spots[0][0], z: v.spots[0][1] });
+      outing = { venue: g, names: sayNames(who.map(r => r.name)), who, at: { x: v.spots[0][0], z: v.spots[0][1] }, until: performance.now() + 600e3 };
+      state.tracked = null; pickMission({ id: 'outing', at: outing.at });
+      speak(who[0].name, `Off to ${OUTING_GAMES[g]}`, `“${g === 'disc' ? 'Bring your putter.' : g === 'golf' ? 'Loser buys the beers.' : g === 'kendama' ? "I've been working on my lighthouse." : 'Bet I knock more cans down than you.'} See you there.”`, 7);
+    } });
+  }
+  activities.menu(h.kind === 'party' ? `The party at ${world.BAR.name}` : h.name, opts);
+}
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
+  const h = hangouts.near(x, z, 7);           // or a hangout with people at it: its card
+  if (h) return { name: h.kind === 'party' ? 'The party' : `The crowd at ${h.name}`, go() { hubMenu(h); } };
   const r = riders.passing(x, z, 6, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
   return r && { name: r.name, go(x, z, yaw) {
     riders.hang(r, [x + Math.sin(yaw) * 1.5, z + Math.cos(yaw) * 1.5]);
@@ -1800,7 +1904,7 @@ activities.setNearby((x, z) => {               // on foot: a rider going by with
   } };
 });
 function hangDone(r, result) {
-    riders.join(r, false);
+    if (!r.at?.hub) riders.join(r, false);   // one at a hub stays there
     hungAt.set(r.id, performance.now());
     state.hung ??= {};
     let tip = '';
@@ -2168,6 +2272,14 @@ function mapMarks(full) {
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - bike.x, a.z - bike.z) < 150)
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
+  // Hangouts: the bar always; the fires in the woods once you've been near (the fog), each saying who's there now.
+  for (const h of HUBS) if (h.kind === 'bar' || h.woods) {
+    if (h.woods && !fog.seen(h.x, h.z)) continue;
+    const n = hangouts.members(h).length + (h.kind === 'bar' ? hangouts.members(HUBS.find(o => o.id === 'barfire')).length + (partyNow ? hangouts.members(HUBS.find(o => o.id === 'party')).length : 0) : 0);
+    if (!full && Math.hypot(h.x - bike.x, h.z - bike.z) > 300) continue;
+    marks.push({ x: h.x, z: h.z, color: '#7c2d12', icon: h.kind === 'bar' ? (partyNow ? '🎶' : '🍺') : '🔥', kind: 'hangouts',
+      label: full && `${h.kind === 'bar' ? world.BAR.name + (partyNow ? ': a party tonight' : '') : h.name}${n ? ` · ${n} here now` : ' · nobody there'}` });
+  }
   for (const l of boating.racks()) if (full || Math.hypot(l.x - bike.x, l.z - bike.z) < 200) marks.push({ x: l.x, z: l.z, color: '#2f6b3a', icon: '🛶', kind: 'places', label: full && `Canoes: ${l.name}, free to take out` });
   for (const n of boating.fleet()) if (full ? true : Math.hypot(n.x - bike.x, n.z - bike.z) < 250) marks.push({ x: n.x, z: n.z, color: '#f2efe6', icon: '⛵', kind: 'places', label: full && `The ${n.S.name}, sailing ${n.S.body.name}: paddle up alongside to climb aboard` });
   if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}: mail your finds home, free` });
@@ -2540,6 +2652,8 @@ function doAction() {
   if (pal) return joinRider(pal);
   const by = callable();
   if (by) return hangOut(by);
+  const crowd = !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
+  if (crowd) return hubMenu(crowd);
   const kitty = animals.catHere();
   if (kitty) return toast(animals.toBasket(kitty), 3);
   if (animals.inBasket() && Math.hypot(bike.vx, bike.vz) < 1) return toast(animals.letOut(), 3);
@@ -2793,6 +2907,7 @@ renderer.setAnimationLoop(now => {
     else if (hole >= 0) riders.join(r, true, hole);
   }
   groupFrame(dt);
+  hubFrame(dt, now);
   for (const e of riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading })) {
     if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') toast(`${e.r.name}: “${e.text}”`, 3);
@@ -2917,10 +3032,11 @@ renderer.setAnimationLoop(now => {
   const mine = state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5 && troubleName(state.trouble);
   const pal = talk < 0 && !folk && !downRider && !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
   const by = talk < 0 && !folk && !downRider && !pal && callable();
-  const kitty = talk < 0 && !folk && !downRider && !pal && !by && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
+  const crowd = talk < 0 && !folk && !downRider && !pal && !by && !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
+  const kitty = talk < 0 && !folk && !downRider && !pal && !by && !crowd && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
