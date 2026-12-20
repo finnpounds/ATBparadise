@@ -751,6 +751,7 @@ function buildFolk(k) {
   parked.position.set(p.bikeAt[0], world.height(...p.bikeAt), p.bikeAt[1]);
   parked.rotation.order = 'YXZ';
   parked.rotation.set(0, p.along, -0.12);         // on its kickstand
+  still(parked);                                  // it stands there for good: a few meshes, not a hundred
   g.add(me, parked);
   scene.add(g);
   return folks[k] = { g, me };
