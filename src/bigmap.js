@@ -23,7 +23,7 @@ const RANK = Object.fromEntries(KINDS.map(([k], i) => [k, i]));
 // { x, z } clicked. Returns { isOpen, open, close, draw(bike, marks, waypoint, summary, cursor) }: cursor,
 // when a controller is in use, is { x, z, label }, label saying what Cross would do there.
 // quests: { list() -> [{ id, group, title, note, at }], pick(mission), tracked() -> id }, the Missions tab (main.js missions()).
-export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: () => [], pick() {}, tracked: () => null }) {
+export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: () => [], pick() {}, tracked: () => null }, veil = null) {
   const el = document.getElementById('bigmap');
   el.innerHTML = '<div class="row"><canvas></canvas><div class="side"><nav><button data-tab="missions">Missions</button><button data-tab="key">Key</button></nav><ul class="quests"></ul><ul class="key"></ul></div></div><p></p><small></small>';
   const keyEl = el.querySelector('.key'), questEl = el.querySelector('.quests'), sideEl = el.querySelector('.side'), hidden = () => new Set(prefs().mapHide ?? []);
@@ -132,6 +132,12 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = view.zoom < 3;        // close in, the map's pixels stay crisp
       ctx.drawImage(map, (left + world.HALF) * per, (top + world.HALF) * per, 2 * span() * per, 2 * span() * per, 0, 0, px, px);
+      const fog = veil?.();                            // places not yet been near: a soft haze (fog.js), under every mark
+      if (fog) {
+        const pf = fog.width / (2 * world.HALF);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(fog, (left + world.HALF) * pf, (top + world.HALF) * pf, 2 * span() * pf, 2 * span() * pf, 0, 0, px, px);
+      }
       ctx.lineJoin = 'round';                          // outlined text without spikes
       const font = `600 ${Math.round(px / 62)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`;
       ctx.font = font;

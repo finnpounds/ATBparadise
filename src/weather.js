@@ -22,6 +22,20 @@ const spell = (rain, r = Math.random) => {
   return { rain: true, kind, len: K.lo + (K.hi - K.lo) * r() };
 };
 
+// The sky in a dry spell (2026-12-20, Finn: "different cloud types and fog ... just better weather"): clear, fair-weather
+// heaps (the sky as it always was, and the sky of an old save), high thin cloud with a halo round the sun, grey overcast,
+// or fog. It is read from the spell's length, not a fresh roll of the dice, so every plan and forecast stays as it was.
+export const SKIES = {
+  clear: { name: 'clear skies', p: 0.2 }, fair: { name: 'fair-weather clouds', p: 0.4 }, high: { name: 'high thin cloud', p: 0.15 },
+  grey: { name: 'grey and overcast', p: 0.15 }, fog: { name: 'foggy', p: 0.1 },
+};
+export function skyFor(s) {
+  if (s.rain) return 'rain';
+  let x = (Math.sin(s.len * 12.9898) * 43758.5453) % 1; x = x < 0 ? x + 1 : x;
+  for (const [k, { p }] of Object.entries(SKIES)) if ((x -= p) < 0) return k;
+  return 'fair';
+}
+
 // Keep three spells planned after the one now. Old saves ({ wet, raining, next }) get a plan on their first step.
 function plan(W, r) {
   W.plan ??= [];
@@ -41,7 +55,7 @@ export function stepWeather(W, dt, { start = false, r = Math.random } = {}) {
     changed = 'start';
   } else if ((W.next -= dt) <= 0) {
     const s = W.plan.shift();
-    Object.assign(W, { raining: s.rain, kind: s.kind || null, next: s.len });
+    Object.assign(W, { raining: s.rain, kind: s.kind || null, next: s.len, sky: skyFor(s) });
     plan(W, r);
     changed = s.rain ? 'start' : 'stop';
   }
@@ -62,11 +76,11 @@ const about = s => s < 90 ? 'a minute or so' : `about ${mins(s)}`;
 export function forecast(W, wind = null, fromWord = null) {
   plan(W);
   const lines = [];
-  lines.push(W.raining ? `Raining now (${KINDS[W.kind ?? 'shower'].name}), clearing in ${about(W.next)}.` : `Dry now${W.wet > 0.15 ? ', the trails still drying' : ''}.`);
+  lines.push(W.raining ? `Raining now (${KINDS[W.kind ?? 'shower'].name}), clearing in ${about(W.next)}.` : `Dry now, ${SKIES[W.sky ?? 'fair'].name}${W.wet > 0.15 ? ', the trails still drying' : ''}.`);
   let t = W.next;
   for (const s of W.plan) {
     if (t > 40 * 60) break;
-    lines.push(s.rain ? `In ${mins(t)}: ${KINDS[s.kind].name}, ${about(s.len)}.` : `In ${mins(t)}: clearing, dry for ${about(s.len)}.`);
+    lines.push(s.rain ? `In ${mins(t)}: ${KINDS[s.kind].name}, ${about(s.len)}.` : `In ${mins(t)}: dry again, ${SKIES[skyFor(s)].name}, for ${about(s.len)}.`);
     t += s.len;
   }
   if (wind) {

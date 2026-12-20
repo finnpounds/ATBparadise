@@ -110,13 +110,13 @@ export function createSky(scene, { thunder = () => {} } = {}) {
   // The dome: deep blue overhead, paling to the horizon (the fog's colour, so far land melts into it), with the
   // sun's glow round it and along the horizon under it (the same glow the haze has).
   const domeU = { zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, wlSun: LIGHT.wlSun, wlGlow: LIGHT.wlGlow, wlBow: LIGHT.wlBow,
-    aurora: { value: 0 } };
+    aurora: { value: 0 }, halo: { value: 0 } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(BASE * 0.98, 32, 16), new THREE.ShaderMaterial({
     uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
     fragmentShader: `uniform vec3 zenith, horizon, wlSun, wlGlow;
 uniform vec4 wlBow;
-uniform float aurora;
+uniform float aurora, halo;
 varying vec3 vDir;
 ${HAZE}
 void main() {
@@ -125,6 +125,10 @@ void main() {
 	vec3 c = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, h ), 0.55 ) );
 	c += wlHaze( d ) * ( 1.0 - 0.6 * smoothstep( 0.0, 0.5, h ) ) + wlGlow * 0.25 * pow( s, 40.0 ) + wlRainbow( d );
 	c += vec3( 0.02, 0.12, 0.06 ) * aurora * exp( - max( h, 0.0 ) * 5.0 ) * pow( max( - d.z, 0.0 ), 2.0 );   // the aurora's glow low in the north
+	if ( halo > 0.0 ) {                                            // the 22° halo of high ice cloud, a little red on its inside
+		float a = degrees( acos( clamp( dot( d, wlSun ), -1.0, 1.0 ) ) );
+		c += halo * ( vec3( 0.09, 0.085, 0.08 ) * exp( - pow( ( a - 22.6 ) / 1.1, 2.0 ) ) + vec3( 0.04, 0.01, 0.0 ) * exp( - pow( ( a - 21.8 ) / 0.5, 2.0 ) ) );
+	}
 	gl_FragColor = vec4( c, 1.0 );
 	${ENDS}${DITHER}
 }`,
@@ -189,11 +193,13 @@ void main() {
   // in one mesh. They are shaded by their own sum: sunlit tops near white (gold and pink as the sun gets low), the
   // sides away from the sun and the bellies a cool blue-grey from the sky, a bright silver edge when the sun is
   // behind them, and the far ones fading into the haze at the horizon.
-  const lump = new THREE.IcosahedronGeometry(1, 1).attributes.position.array, parts = [];
+  // Each heap grows up out of its base and sinks back into it (`grow`: the base and the heap's turn to form), so a clear
+  // day has a few small ones and a fair day all of them, and they build as rain comes in.
+  const lump = new THREE.IcosahedronGeometry(1, 1).attributes.position.array, parts = [], grows = [];
   const m = new THREE.Matrix4(), v = new THREE.Vector3();
   const addCloud = (big, a, d, h) => {
     const size = big ? 1 + Math.random() * 0.5 : 0.4 + Math.random() * 0.35, n = big ? 6 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 3);
-    const turn = new THREE.Matrix4().makeRotationY(Math.random() * Math.PI), at = new THREE.Vector3(Math.cos(a) * d, h, Math.sin(a) * d);
+    const turn = new THREE.Matrix4().makeRotationY(Math.random() * Math.PI), at = new THREE.Vector3(Math.cos(a) * d, h, Math.sin(a) * d), seed = Math.random();
     for (let i = 0; i < n; i++) {
       const t = n > 1 ? i / (n - 1) - 0.5 : 0, mid = 1 - Math.abs(t) * 1.5, r = (8 + 9 * mid + Math.random() * 5) * size;
       const tall = big && Math.abs(t) < 0.2 ? 1.3 + Math.random() * 0.4 : 1;   // a tower in the middle of a big one
@@ -206,6 +212,9 @@ void main() {
         v.applyMatrix4(turn).add(at).toArray(out, k);
       }
       parts.push(out);
+      const g = new Float32Array(lump.length / 3 * 4);
+      for (let k = 0; k < g.length; k += 4) g.set([at.x, at.y, at.z, seed], k);
+      grows.push(g);
     }
   };
   for (let k = 0; k < 13; k++) addCloud(true, (k / 13) * Math.PI * 2 + Math.random() * 0.3, 165 + Math.random() * 95, 34 + Math.random() * 40);
@@ -214,13 +223,23 @@ void main() {
   parts.reduce((at, a) => (pos.set(a, at), at + a.length), 0);
   const cloudGeo = new THREE.BufferGeometry();
   cloudGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const cloudU = {
+  const gr = new Float32Array(grows.reduce((n, a) => n + a.length, 0));
+  grows.reduce((at, a) => (gr.set(a, at), at + a.length), 0);
+  cloudGeo.setAttribute('grow', new THREE.BufferAttribute(gr, 4));
+  const cloudU = { heaps: { value: 1 },
     sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, top: { value: new THREE.Color() },
     belly: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, albedo: { value: 1 },
   };
   const clouds = new THREE.Mesh(cloudGeo, new THREE.ShaderMaterial({
     uniforms: cloudU, fog: false,
-    vertexShader: 'varying vec3 vW;\nvoid main() { vec4 w = modelMatrix * vec4( position, 1.0 ); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    vertexShader: `attribute vec4 grow;
+uniform float heaps;
+varying vec3 vW;
+void main() {
+	float k = clamp( ( heaps - grow.w ) * 5.0, 0.0, 1.0 );
+	vec4 w = modelMatrix * vec4( grow.xyz + ( position - grow.xyz ) * k, 1.0 );
+	vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+}`,
     fragmentShader: `uniform vec3 sunDir, sunCol, top, belly, horizon;
 uniform float albedo;
 varying vec3 vW;
@@ -275,6 +294,44 @@ void main() {
   cirrus.frustumCulled = false;
   cirrus.renderOrder = -2.5;
   drift.add(cirrus);
+
+  // A deck of cloud (2026-12-20, Finn: "different cloud types and fog"): one flat layer seen from below, value noise in the
+  // direction you look, drifting with the wind. Grey overcast covers the whole sky in it, thick in places and thin where
+  // the sun shows through; high thin cloud is a pale veil of it. It hides the sun, moon and stars behind it, and the heaps
+  // (nearer) sail in front. Drawn only when there is some.
+  const deckU = { cover: { value: 0 }, thick: { value: 1 }, offset: { value: new THREE.Vector2() }, sunDir: { value: new THREE.Vector3() },
+    sunCol: { value: new THREE.Color() }, pale: { value: new THREE.Color() }, dark: { value: new THREE.Color() }, horizon: { value: new THREE.Color() } };
+  const deck = new THREE.Mesh(new THREE.SphereGeometry(BASE * 0.9, 32, 10, 0, Math.PI * 2, 0, 1.52), new THREE.ShaderMaterial({
+    uniforms: deckU, side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+    fragmentShader: `uniform float cover, thick;
+uniform vec2 offset;
+uniform vec3 sunDir, sunCol, pale, dark, horizon;
+varying vec3 vDir;
+float hash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
+float noise( vec2 p ) {
+	vec2 i = floor( p ), f = fract( p );
+	f = f * f * ( 3.0 - 2.0 * f );
+	return mix( mix( hash( i ), hash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( hash( i + vec2( 0.0, 1.0 ) ), hash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+}
+void main() {
+	vec3 d = normalize( vDir );
+	vec2 p = d.xz / ( d.y + 0.1 ) * vec2( 1.3, 2.2 ) + offset;     // a flat layer, a little drawn out
+	float n = 0.5 * noise( p ) + 0.25 * noise( p * 2.07 + 3.1 ) + 0.15 * noise( p * 4.3 + 7.7 ) + 0.1 * noise( p * 8.9 + 1.3 );
+	float dens = clamp( ( n - 1.0 + 1.3 * cover ) / 0.35, 0.0, 1.0 );
+	n = mix( n, n * n * 1.6, cover );                              // heavier, lumpier underneath when it is thick
+	float s = max( dot( d, sunDir ), 0.0 );
+	vec3 c = mix( pale, dark, smoothstep( 0.35, 0.95, n ) * dens );
+	c += sunCol * ( 0.5 * pow( s, 6.0 ) + 0.8 * pow( s, 40.0 ) ) * ( 1.0 - 0.75 * dens );   // brighter where the sun is behind it
+	float low = 1.0 - smoothstep( 0.02, 0.4, d.y );
+	c = mix( c, horizon, 0.7 * low );
+	gl_FragColor = vec4( c, dens * thick * smoothstep( 0.0, 0.1, d.y ) );
+	${ENDS}
+}`,
+  }));
+  deck.frustumCulled = false;
+  deck.renderOrder = -0.5;
+  group.add(deck);
 
   // The northern lights, on winter nights (Finn, 2026-12-20: "Aurora Borealis in the winter time"): three curtains low in
   // the north, green at their sharp lower edge going to violet at the top, in rays that slide along them, swaying slowly.
@@ -435,7 +492,7 @@ void main() {
   const c = () => new THREE.Color();
   const ZENITH_DAY = new THREE.Color(0x4a88cc), ZENITH_NIGHT = new THREE.Color(0x02040b), ZENITH_DUSK = new THREE.Color(0x48508e), ZENITH_RAIN = new THREE.Color(0x6e787f);
   const GLOW_DAY = new THREE.Color(0.2, 0.17, 0.1), GLOW_DUSK = new THREE.Color(0.95, 0.4, 0.1);
-  const BLUE_GREY = new THREE.Color(0x8e9cb0), WHITE = new THREE.Color(0xffffff), PINK = new THREE.Color(0xffa07a);
+  const BLUE_GREY = new THREE.Color(0x8e9cb0), WHITE = new THREE.Color(0xffffff), GREY = new THREE.Color(0xc4c7ca), PINK = new THREE.Color(0xffa07a);
   const sunCol = c();
   let time = 0, wasDay = true, tonight = Math.random(), bowLeft = 0, lastShower = 0, bowOn = 0;
   return {
@@ -455,7 +512,7 @@ void main() {
     // aurora 0 to 1: how much of a winter it is (main.js); stars: how many shooting stars, per minute, on a clear night;
     // storm 0 to 1: how thundery the rain is; snowing: showers are snow (no rainbow after them).
     // Returns the lightning's flash, 0 to about 1, for main.js to light the world with.
-    update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon, light, wind = 2, blowing = [1, 0], aurora: winter = 0, stars: perMinute = 0, storm = 0, snowing = false }) {
+    update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon, light, wind = 2, blowing = [1, 0], aurora: winter = 0, stars: perMinute = 0, storm = 0, snowing = false, cover = 0, heaps = 1, high = 1, fog = 0 }) {
       const night = 1 - day, R = BASE * 0.92, clear = 1 - shower;
       time += dt;
       // Tonight: a fresh roll of the dice each dusk, for whether the northern lights come out and how strongly.
@@ -466,46 +523,62 @@ void main() {
       drift.rotation.y += dt * 0.0012 * (1 + wind);      // the clouds go round faster on a blowy day
       // The sky and the haze
       domeU.horizon.value.copy(horizon);
-      domeU.zenith.value.copy(ZENITH_NIGHT).lerp(ZENITH_DAY, day).lerp(ZENITH_DUSK, dusk * 0.55).lerp(ZENITH_RAIN.clone().lerp(ZENITH_NIGHT, night * 0.9), shower * 0.85);
+      domeU.zenith.value.copy(ZENITH_NIGHT).lerp(ZENITH_DAY, day).lerp(ZENITH_DUSK, dusk * 0.55).lerp(ZENITH_RAIN.clone().lerp(ZENITH_NIGHT, night * 0.9), shower * 0.85)
+        .lerp(horizon, 0.9 * fog);                       // in fog the sky overhead is the fog too
+      domeU.halo.value = Math.min(1, Math.max(0, high - 1) / 0.6) * day * clear * (1 - fog);
       LIGHT.wlSun.value.copy(sunDir);
       LIGHT.wlGlow.value.copy(GLOW_DAY).multiplyScalar(day).lerp(GLOW_DUSK, Math.min(1, dusk * 1.2)).multiplyScalar(clear * Math.min(1, Math.max(0, sunDir.y + 0.25) / 0.25));
       // Cloud shadows: none at night or under the rain's grey (the sun is already gone)
       const aloft = 1 + 1.5 * wind;                      // the shadows run downwind, faster than the breeze at the ground
       LIGHT.wlCloud.value.x -= blowing[0] * aloft * dt; LIGHT.wlCloud.value.y -= blowing[1] * aloft * dt;
       LIGHT.wlCloud.value.z = 0.53;                 // about 30% of the land in shade
-      LIGHT.wlCloud.value.w = 0.6 * day * day * clear;
+      LIGHT.wlCloud.value.w = 0.6 * day * day * clear * (1 - cover) * (1 - fog);   // no patches under a full deck or in fog
       stars.visible = night > 0.05;
-      stars.material.opacity = night * Math.max(0, 1 - 1.6 * shower);   // gone behind a storm's cloud
+      stars.material.opacity = night * Math.max(0, 1 - 1.6 * shower) * (1 - 0.8 * fog);   // gone behind a storm's cloud
       // The sun sinks below the horizon (the land in front hides it) and fades behind rain.
       sun.visible = sunDir.y > -0.12;
       sun.position.copy(sunDir).multiplyScalar(R);
       sun.scale.setScalar(R * (0.2 + 0.08 * dusk));
-      sun.material.color.copy(sunCol.setRGB(1, 1 - 0.3 * dusk, 1 - 0.55 * dusk)).multiplyScalar(Math.max(0, 1 - 0.85 * shower) * Math.min(1, (sunDir.y + 0.12) / 0.15));
+      sun.material.color.copy(sunCol.setRGB(1, 1 - 0.3 * dusk, 1 - 0.55 * dusk)).multiplyScalar(Math.max(0, 1 - 0.85 * shower) * (1 - 0.6 * fog) * Math.min(1, (sunDir.y + 0.12) / 0.15));
       moon.visible = night > 0.05;
       moon.position.copy(moonDir).multiplyScalar(R * 0.96);
       moon.scale.setScalar(R * 0.16);
-      moon.material.opacity = night * (1 - 0.8 * shower);
+      moon.material.opacity = night * (1 - 0.8 * shower) * (1 - 0.5 * fog);
       // Heaps: lit from the sun by day, the moon by night; the sky's light on the rest.
       cloudU.sunDir.value.copy(day > 0.3 ? sunDir : moonDir);
       cloudU.sunCol.value.copy(light).multiplyScalar(day > 0.3 ? 0.5 : 0.45).add(sunCol.copy(LIGHT.wlGlow.value).multiplyScalar(dusk * 1.6));   // lit up from under at sunset
       cloudU.top.value.copy(WHITE).multiplyScalar(0.5 * day + 0.04).lerp(horizon, 0.25 + 0.5 * night);
       cloudU.belly.value.copy(BLUE_GREY).multiplyScalar(0.55 * day + 0.02).lerp(horizon, 0.3 + 0.4 * dusk);
       cloudU.horizon.value.copy(horizon);
-      cloudU.albedo.value = 1 - 0.4 * shower;
+      cloudU.albedo.value = 1 - 0.4 * shower - 0.3 * cover;
+      cloudU.heaps.value = heaps;
+      clouds.visible = heaps > 0.01;
+      // The deck: grey and lumpy when overcast, a pale veil for high cloud (whichever there is more of), gone into fog.
+      const veil = Math.min(1, Math.max(0, high - 1.05) / 0.55) * 0.75, w = cover / (cover + veil + 1e-4);
+      deckU.cover.value = Math.max(cover, veil);
+      deckU.thick.value = (0.45 + 0.55 * w) * (1 - fog);
+      deck.visible = deckU.cover.value > 0.02 && deckU.thick.value > 0.02;
+      deckU.offset.value.x -= blowing[0] * aloft * dt * 0.004; deckU.offset.value.y -= blowing[1] * aloft * dt * 0.004;
+      deckU.sunDir.value.copy(cloudU.sunDir.value);
+      deckU.sunCol.value.copy(light).multiplyScalar(0.35).add(sunCol.copy(LIGHT.wlGlow.value).multiplyScalar(0.8));
+      deckU.pale.value.copy(GREY).multiplyScalar(0.6 * day + 0.03).lerp(horizon, 0.25 + 0.3 * night).lerp(WHITE.clone().multiplyScalar(0.85 * day + 0.03), 1 - w);
+      deckU.dark.value.copy(GREY).multiplyScalar(0.36 * day + 0.012).lerp(horizon, 0.15).lerp(deckU.pale.value, 1 - w);
+      deckU.horizon.value.copy(horizon);
       // Water: the same sky, the sun's (or moon's) glitter, ripples by the wind (rain roughens it too)
       waterU.zenith.value.copy(domeU.zenith.value);
       waterU.horizon.value.copy(horizon);
       waterU.glintDir.value.copy(cloudU.sunDir.value);
-      waterU.glintCol.value.copy(light).multiplyScalar(day > 0.3 ? 1 : 3).multiplyScalar(clear * 0.8 + 0.2);
+      waterU.glintCol.value.copy(light).multiplyScalar(day > 0.3 ? 1 : 3).multiplyScalar((clear * 0.8 + 0.2) * (1 - 0.8 * cover));
       waterU.time.value += dt;
       waterU.ripple.value = 0.25 + 0.12 * wind + 0.5 * shower;
       waterU.flow.value.set(blowing[0], blowing[1]);
       // Cirrus: white by day, pink-gold at sunrise and sunset, barely there at night or under rain.
       cirrusMat.color.copy(WHITE).multiplyScalar(0.25 + 0.75 * day).lerp(PINK, dusk * 0.8);
-      cirrusMat.opacity = (0.25 + 0.6 * day + 0.3 * dusk) * clear;
+      cirrusMat.opacity = Math.min(1, (0.25 + 0.6 * day + 0.3 * dusk) * clear * high * (1 - cover) * (1 - fog));
+      cirrus.visible = cirrusMat.opacity > 0.01;
 
       // The northern lights: seven winter nights in ten, some faint, some strong, coming and going over minutes.
-      const show = winter * night * night * clear * (tonight < 0.7 ? 0.45 + 0.55 * tonight / 0.7 : 0) * (0.65 + 0.35 * Math.sin(time * 0.02 + tonight * 9));
+      const show = winter * night * night * clear * (1 - cover) * (1 - fog) * (tonight < 0.7 ? 0.45 + 0.55 * tonight / 0.7 : 0) * (0.65 + 0.35 * Math.sin(time * 0.02 + tonight * 9));
       auroraU.strength.value = show;
       auroraU.time.value = time;
       aurora.visible = show > 0.01;

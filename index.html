@@ -50,6 +50,8 @@
   #prompt { bottom: 96px; padding: 9px 18px; font-weight: 600; font-size: 15px; }
   #found.show, #prompt.show { opacity: 1; }
   body.in-workshop #found, body.in-workshop #prompt { display: none; }
+  body.in-workshop #goal, body:has(#bigmap:not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
+  body:has(#bigmap:not([hidden])) #prompt, body:has(#settings:not([hidden])) #prompt { display: none; }   /* the hop-off hint is not for the map or the pause menu */
   body:has(#bigmap:not([hidden])) #found { display: none; }
   #bigmap { position: fixed; inset: 0; background: rgba(20, 24, 22, .82); display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 8px; color: #fff; font: 600 15px/1.3 "Avenir Next", "Helvetica Neue", Arial, sans-serif; z-index: 4; }

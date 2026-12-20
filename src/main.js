@@ -4,7 +4,7 @@ import { rockShape, reflections, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad } from './bikeMesh.js';
-import { lamp } from './partMesh.js';
+import { lamp, still, bakeFlat } from './partMesh.js';
 import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
@@ -56,11 +56,12 @@ import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { biomeAt, biomeOf } from './biomes.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
-import { stepWeather, rainHeavy, KINDS } from './weather.js';
+import { stepWeather, rainHeavy, KINDS, SKIES } from './weather.js';
 import { stage, loaded } from './loading.js';
 import { seen as padKindSeen, padKind } from './pad.js';
 import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
+import { createFog } from './fog.js';
 
 await stage(0.86, 'Building the town');
 
@@ -103,6 +104,13 @@ const snowfall = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xf
 snowfall.frustumCulled = false; snowfall.visible = false;
 scene.add(snowfall);
 const SKY_RAIN = new THREE.Color(0x8c979e), SKY_CLEAR = new THREE.Color(SKY);
+// The sky of each kind of weather (weather.js SKIES; 2026-12-20, Finn: "different cloud types and fog ... just better weather"):
+// [cover (a grey deck over everything), heaps (how many of the cumulus are up), high (cirrus; past 1 a veil and a halo), fog].
+// Fair is the sky as it always was. Each eases into the next over a minute or so, and clouds build as rain comes in.
+const SKY_LOOKS = { clear: [0, 0.18, 0.3, 0], fair: [0, 1, 1, 0], high: [0, 0.3, 1.6, 0], grey: [0.9, 0.45, 0, 0.18], fog: [0.2, 0, 0, 1], rain: [1, 0.55, 0, 0] };
+const OVERCAST = new THREE.Color(0xa7acb0), FOG_DAY = new THREE.Color(0xc6cbcf), skyLook = [0, 1, 1, 0], skyGoal = [0, 0, 0, 0];
+let skyFresh = true;
+window.weatherSky = k => { if (SKIES[k]) { state.weather.sky = k; skyFresh = true; } return state.weather.sky; };   // for testing
 let shower = 0;     // how much of the rain is showing, 0 to 1, eased in and out
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -165,9 +173,26 @@ function skyNow(dt, going) {
   // Deep in the night the dark closes in (Finn, 2026-12-19: "at the darkest of night, maybe make render distance a little
   // shorter, for the sake of the light"): from early night to midnight the fog and the far end come in to 55% and 60%.
   const deep = smooth(0.3, 1, -elev), closeIn = 1 - 0.45 * deep;
-  scene.fog.near = (90 - 40 * shower) * view() * closeIn; scene.fog.far = (280 - 90 * shower) * view() * closeIn;
-  camera.far = 320 * view() * (1 - 0.4 * deep);
-  hemi.intensity = 1.7 * (0.06 + 0.94 * day);   // a little blue: shade (and cloud shadow) is cool, sunlight warm
+  // The weather's sky, eased toward its goal; in the last two and a half minutes before rain the clouds build and the
+  // grey comes over. With day and night on, mornings are misty, more so after rain.
+  {
+    const W = state.weather, kind = W.raining ? 'rain' : SKIES[W.sky] ? W.sky : 'fair', pre = W.raining ? 0 : smooth(150, 20, W.next ?? 999);
+    skyGoal.splice(0, 4, ...SKY_LOOKS[kind]);
+    skyGoal[0] = Math.max(skyGoal[0], 0.85 * pre); skyGoal[1] = Math.max(skyGoal[1], 0.8 * pre); skyGoal[2] *= 1 - pre; skyGoal[3] *= 1 - pre;
+    if (state.settings.daynight) skyGoal[3] = Math.max(skyGoal[3], smooth(4, 5.5, h) * (1 - smooth(7.5, 9.5, h)) * (0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
+    for (let i = 0; i < 4; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
+    skyFresh = false;
+  }
+  const [cover, , , fogAmt] = skyLook;
+  scene.background.lerp(OVERCAST.clone().lerp(SKY_NIGHT, night * 0.9), cover * 0.85 * (1 - shower));
+  scene.background.lerp(FOG_DAY.clone().lerp(SKY_NIGHT, night * 0.85), 0.85 * fogAmt);
+  scene.fog.color.copy(scene.background);
+  // Fog closes the view right in (to about 100 m in thick fog, halfway in a morning mist, by the same ratio on every view
+  // setting), and the camera's far end comes in with it, so a foggy day draws less.
+  const fogNear = (90 - 40 * shower) * view() * closeIn, fogFar = (280 - 90 * shower) * view() * closeIn;
+  scene.fog.near = fogNear * (6 / fogNear) ** fogAmt; scene.fog.far = fogFar * (100 / fogFar) ** fogAmt;
+  camera.far = 320 * view() * (1 - 0.4 * deep) * scene.fog.far / fogFar;
+  hemi.intensity = 1.7 * (0.06 + 0.94 * day) * (1 + 0.2 * skyLook[0]);   // a little blue: shade (and cloud shadow) is cool, sunlight warm Under a grey deck more of the light is from the sky.
   hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
   // The sun rises in the east (+x), is in the south (+z) at noon and sets in the west, 54° up at noon. With day and
@@ -180,11 +205,11 @@ function skyNow(dt, going) {
     const lift = daynight ? Math.max(0.12, elev) * 0.94 : up;
     sun.position.set(Math.cos(lift) * Math.cos(a), Math.sin(lift), Math.cos(lift) * Math.sin(a)).multiplyScalar(NOON.length()).add(bike);
     sun.color.copy(SUN_DAY).lerp(SUN_LOW, Math.min(1, dusk * 1.3));
-    sun.intensity = (2.4 - 1.2 * shower) * day * day;
+    sun.intensity = (2.4 - 1.2 * shower) * day * day * (1 - 0.75 * cover) * (1 - 0.4 * fogAmt);
   } else {
     sun.position.set(bike.x + MOON_AT.x, bike.y + MOON_AT.y, bike.z + MOON_AT.z);
     sun.color.copy(MOON);
-    sun.intensity = 0.3 * night * (1 - 0.6 * shower);
+    sun.intensity = 0.3 * night * (1 - 0.6 * shower) * (1 - 0.7 * cover);
   }
   sun.target.position.set(bike.x, bike.y, bike.z);
   // Wonders (Finn, 2026-12-20: "Aurora Borealis in the winter time, shooting stars in the sky in the summertime ... rainbows ...
@@ -198,7 +223,7 @@ function skyNow(dt, going) {
     aurora: t >= 8.4 ? smooth(8.4, 9, t) * (1 - smooth(11.6, 12, t)) : 0,
     stars: 0.2 + 0.8 * smooth(2.8, 3.3, t) * (1 - smooth(5.8, 6.3, t)) + 4 * Math.exp(-(((t - 5.4) / 0.12) ** 2)),
     storm: W.raining && !year.snowing ? shower * (W.kind === 'steady' ? 1 : W.kind === 'shower' && t > 2.5 && t < 6.5 ? 0.5 : 0) : 0,
-    snowing: year.snowing });
+    snowing: year.snowing, cover, heaps: skyLook[1], high: skyLook[2], fog: fogAmt });
   if (flash > 0.001) {
     scene.background.lerp(FLASH, Math.min(0.8, flash * 0.7));
     scene.fog.color.copy(scene.background);
@@ -491,7 +516,7 @@ function retile(x, z, r) {
         branches?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
-      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
+      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
       sets.push({ kind, list, base, crowns, branches, bios });
     }
   }
@@ -579,7 +604,7 @@ function buildYard(i) {
   const parked = put(buildBike(RIGS[(i + 3) % RIGS.length], { rider: false }), w.parked, along);
   parked.rotation.order = 'YXZ';
   parked.rotation.z = -0.2;                             // leaning on the wall
-  g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });   // none of that moves again
+  still(g);                                             // none of that moves again: one mesh a material (partMesh.js)
   const keeper = put(buildKeeper(APRONS[i % APRONS.length]), w.keeper, Math.atan2(w.face[0], w.face[1]));
   scene.add(g);
   return { keeper };
@@ -630,9 +655,9 @@ function buildShed() {
   // building, leant on their stands, newest nearest (Finn, 2026-12-20: "they should all be like nicely sort of there, displayed").
   const stand = place(S.stand, along), bikes = (state.garage ?? []).slice(-SHOWN).reverse(), kept = bikes[0];
   stand.add(buildStand());
-  if (kept) { const b = buildBike(kept.build, { rider: false }); b.position.y = CLAMP.y; stand.add(b); }
+  if (kept) { const b = still(buildBike(kept.build, { rider: false })); b.position.y = CLAMP.y; stand.add(b); }
   bikes.slice(1).forEach((q, k) => {
-    const spot = place(S.park(k), out), b = buildBike(q.build, { rider: false });
+    const spot = place(S.park(k), out), b = still(buildBike(q.build, { rider: false }));
     b.rotation.z = 0.1;
     spot.add(b);
     box(0.5, 0.04, 0.06, 0x6b4f33, 0, 0.02, 0.62, spot);          // a wheel stop under the front tyre
@@ -681,22 +706,7 @@ function buildShed() {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), bulbs);
     b.position.set(x, y0 - sag, z); g.add(b);
   }
-  {                                     // bake the flat boxes and drums into one mesh
-    g.updateMatrixWorld(true);
-    const pos = [], nor = [], col = [], flat = [];
-    g.traverse(o => { if (o.userData.flat) flat.push(o); });
-    for (const o of flat) {
-      const geo = o.geometry.toNonIndexed().applyMatrix4(o.matrixWorld), c = o.material.color;
-      for (const v of geo.attributes.position.array) pos.push(v);
-      for (const v of geo.attributes.normal.array) nor.push(v);
-      for (let k = 0; k < geo.attributes.position.count; k++) col.push(c.r, c.g, c.b);
-      o.parent.remove(o); o.geometry.dispose(); geo.dispose(); o.material.dispose();
-    }
-    const all = new THREE.BufferGeometry();
-    all.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); all.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); all.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const baked = new THREE.Mesh(all, new THREE.MeshLambertMaterial({ vertexColors: true }));
-    baked.castShadow = true; g.add(baked);
-  }
+  bakeFlat(g, o => o.userData.flat);   // the boxes and drums: one mesh (the bikes, frames, bulbs and embers stay as they are)
   g.traverse(o => { o.updateMatrix?.(); o.matrixAutoUpdate = false; });
   scene.add(g);
   return { g, bulbs, embers, key: shedKey() };
@@ -823,7 +833,9 @@ function workHere(job) {
         bike.heading = d.angle;
       }
       sound.pickup();
-      earn(pay, `${J.done}${j.trail ? ` on ${j.trail}` : ''}${j.kind === 'dig' ? '. Give it a go!' : '.'}`);
+      if (j.kind === 'berm') { const [x, z, heading] = world.BERM_SPOTS[j.i].from; park(x, z); bike.heading = heading; }   // set down before the bend, to rail it
+      if (j.kind === 'rollers') { const d = world.ROLL_SPOTS[j.i]; park(d.x - Math.sin(d.angle) * 14, d.z - Math.cos(d.angle) * 14); bike.heading = d.angle; }
+      earn(pay, `${J.done}${j.trail ? ` on ${j.trail}` : ''}${j.kind === 'deadfall' || j.kind === 'mud' ? '.' : j.kind === 'rollers' ? '. Pump them: press into each dip, let go over the top.' : '. Give it a go!'}`);
     },
   });
 }
@@ -834,6 +846,7 @@ const crates = world.STASHES.map((s, i) => {
   const item = s.cloth ? buildItem('cloth', CLOTH[s.cloth]) : s.supply ? buildItem('supply', { kind: s.supply }) : buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
   item.position.set(s.x, world.height(s.x, s.z), s.z);
   item.rotation.y = i * 2.4;
+  item.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });   // it lies still: no matrix worked out again
   scene.add(item);
   return item;
 });
@@ -841,6 +854,7 @@ const crates = world.STASHES.map((s, i) => {
 // colour of what is there (world.RARITY): gold over a common part, blue over a rare one (a frame, hub,
 // rims or gear), violet over a grail frame, red over tune-up kits. Unlit, so it glows even in shade.
 const markerShape = new THREE.OctahedronGeometry(0.42);
+let stashTurn = 0;
 const hovers = world.STASHES.map((s, i) => {
   if (!crates[i]) return null;
   const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: world.RARITY[world.rarity(s)].color }));
@@ -923,17 +937,20 @@ const litter = world.LITTER.map((l, i) => {
 });
 const hideCap = i => { capMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); capMesh.instanceMatrix.needsUpdate = true; };
 
-// Sprints: a green start gate and a red finish gate across the trail.
+// Sprints: a green start gate and a red finish gate across the trail. They never move, so all of them are one mesh (bakeFlat).
+const gateBoxes = [];
 for (const s of world.SEGMENTS) {
   const n = s.pts.length;
   for (const [i, color] of [[0, 0x2e9e5b], [n - 4, 0xc23a3a]]) {
     const x = s.pts[i], z = s.pts[i + 1], angle = Math.atan2(s.pts[i + 2] - x, s.pts[i + 3] - z), y = world.height(x, z);
     const ax = Math.cos(angle) * 2.3, az = -Math.sin(angle) * 2.3;                  // across the trail
-    box(0.14, 4.8, 0.14, 0xdddddd, x + ax, y + 2.4, z + az);
-    box(0.14, 4.8, 0.14, 0xdddddd, x - ax, y + 2.4, z - az);
-    box(4.6, 0.6, 0.06, color, x, y + 4.5, z).rotation.y = angle;   // high enough for the camera to pass under
+    gateBoxes.push(box(0.14, 4.8, 0.14, 0xdddddd, x + ax, y + 2.4, z + az), box(0.14, 4.8, 0.14, 0xdddddd, x - ax, y + 2.4, z - az));
+    const banner = box(4.6, 0.6, 0.06, color, x, y + 4.5, z);   // high enough for the camera to pass under
+    banner.rotation.y = angle;
+    gateBoxes.push(banner);
   }
 }
+{ const gates = new THREE.Group(); gates.add(...gateBoxes); scene.add(bakeFlat(gates)); }
 
 // Summits: a cairn on each high point.
 for (const s of world.SUMMITS) {
@@ -1278,7 +1295,7 @@ function messengerFrame(dt) {
     }
     g.position.set(s.a[0], 0, s.a[1]);
     g.rotation.y = s.heading;
-    scene.add(g);
+    scene.add(bakeFlat(g));   // planks, posts and ramps: one mesh a skinny
   }
 }
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
@@ -1356,9 +1373,8 @@ function missions(now = performance.now()) {
     out.push({ id: 'mo', group: 'Errands', title: `Beat par on the ${mo.segment}`, note: `${mo.name}'s sprint · par ${clock(s.par).slice(0, -2)}${state.best[s.name] ? ` · your best ${clock(state.best[s.name]).slice(0, -2)}` : ''}`, at: { x: s.pts[0], z: s.pts[1] } });
   }
   for (const q of state.parcels ?? []) {
-    const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // a parcel taken before parcels went only to found workshops: roughly where
-    out.push({ id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery${known ? '' : ' · somewhere about here'}`,
-      at: known ? { x: w.x, z: w.z } : { x: w.x + 70 * Math.sin(q.to * 2.4), z: w.z + 70 * Math.cos(q.to * 2.4) } });
+    const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
+    out.push({ id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery`, at: { x: w.x, z: w.z } });
   }
   for (const p of PEOPLE) if (p.kind && !state.sold?.[p.id]) {
     const fit = (state.garage ?? []).find(b => whole(b) && p.kind.test(resolve(b.build)));
@@ -1428,7 +1444,16 @@ const who = () => ({ kit: state.kit, look: state.look });   // the rider's cloth
 let bikeMesh = buildBike(state.build, { who: who() });
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
-const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked });
+// The full map's fog of war (fog.js). A save from before it starts with what it has plainly been near: the town, the workshops on
+// the map, the stashes found and the summits reached.
+const fog = createFog(world, state);
+if (!state.seen) {
+  fog.reveal(world.SPAWN.x, world.SPAWN.z, 260);
+  for (const i of state.known) fog.reveal(world.WORKSHOPS[i].x, world.WORKSHOPS[i].z);
+  for (const i of state.found) if (world.STASHES[i]) fog.reveal(world.STASHES[i].x, world.STASHES[i].z);
+  for (const i of state.summits) if (world.SUMMITS[i]) fog.reveal(world.SUMMITS[i].x, world.SUMMITS[i].z);
+}
+const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked }, () => fog.canvas());
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
 // Mid-October paints exactly the old map.
@@ -1825,7 +1850,7 @@ function weatherNow(dt) {
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
   if (turned) toast(turned === 'start' ? (year.snowing ? 'Snow is coming in. Fresh powder is slow going: wide tyres float on it.' : `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.`)
-    : year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.');
+    : (year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.') + ({ fog: ' Fog is settling in.', clear: ' The sky is clearing.', grey: ' It stays grey.' }[W.sky] ?? ''));
   const snowing = W.raining && year.snowing;
   if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
   W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
@@ -1891,7 +1916,7 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
+window.renderer = renderer; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -2481,6 +2506,7 @@ function boatFrame(dt, pad, now) {
   }
   sound.quiet();
   updateTiles(bike.x, bike.z);
+  fog.step(bike.x, bike.z);                           // the full map's fog clears round the water you paddle too
   minimap.draw(bike, mapMarks(false), []);
   fallNow(dt);
   skyNow(dt, 0);
@@ -2781,7 +2807,12 @@ renderer.setAnimationLoop(now => {
     h.rotation.y = now / 650;
     h.position.y = h.userData.y + Math.sin(now / 480 + h.position.x) * 0.2;
   };
-  for (const h of hovers) if (h?.parent) bob(h);
+  // A stash and its marker past 170 m are a few pixels in the haze: not drawn, a few of them looked at each frame.
+  for (let k = 0; k < 12; k++) {
+    const i = stashTurn = (stashTurn + 1) % hovers.length, h = hovers[i];
+    if (h?.parent) { const near = (h.position.x - camera.position.x) ** 2 + (h.position.z - camera.position.z) ** 2 < (h.visible ? 170 * 170 : 160 * 160); h.visible = crates[i].visible = near; }
+  }
+  for (const h of hovers) if (h?.parent && h.visible) bob(h);
   for (const [, h] of dropShown.values()) bob(h);
   // Stashes: ride up to a crate to take what is in it, if there is room in the pack.
   const marks = mapMarks(false);
@@ -2886,6 +2917,8 @@ renderer.setAnimationLoop(now => {
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
   moveChairs(now);
+
+  fog.step(bike.x, bike.z);   // the full map's fog clears round where the bike goes
 
   // Workshops: hidden ones are discovered by riding up to them.
   const at = nearWorkshop();

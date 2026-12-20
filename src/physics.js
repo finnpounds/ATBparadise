@@ -69,7 +69,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     impact: 0,          // m/s downward on the step the bike lands; 0 otherwise
     missed: 0,          // counts shifts asked for while coasting, which a derailleur cannot make
     stalled: 0,         // seconds spent pedalling and going nowhere
-    pump: 0, standWas: false,   // seconds left in a push of the legs (pumping), and whether stand was held last step
+    pump: 0, suck: 0, pumping: 0, standWas: false,   // seconds left in a push of the legs (pumping), and whether stand was held last step
     drift: 0,           // in a skid, how far the bike points across its path, rad (the back wheel stepped out)
     chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
@@ -512,13 +512,20 @@ export function stepBike(b, input, dt, world) {
     const h0 = world.height(b.x, b.z), bend = (world.height(b.x + fx * 1.5, b.z + fz * 1.5) - 2 * h0 + world.height(b.x - fx * 1.5, b.z - fz * 1.5)) / 2.25;
     const press = Math.max(-G, Math.min(G, vf * vf * bend));   // extra weight (or lightness) the dip (or crest) puts on the bike, m/s²
     // Pumping: a push of the legs (pressing stand) as the bike drops into a dip turns that extra weight
-    // into speed, as on a pump track; the same push over a crest costs speed. Holding stand does not
-    // keep pushing: each push is one stroke of the legs.
-    if (input.stand && !b.standWas && !walking) b.pump = PUMP_TIME;
-    const pumped = b.pump > 0 ? PUMP * press : 0;
+    // into speed, as on a pump track. Finn, 2026-12-20: "make square for standing up and sitting down work partially for
+    // pumping ... pop a wheelie through a few of the pumps". So the button is the legs both ways. The press is the push:
+    // all of a dip's weight, and over a crest it costs a third of what it used to (a mistimed push is a small loss, not a
+    // wall). Letting go is the legs sucked up: over a crest that is the other half of a pump and gains speed too, six
+    // tenths as much. Standing with the button held, soft legs take three tenths of every dip, and a manual carried
+    // through a dip seven tenths of it. Press into the dip, let go over the top, and every roller pays twice.
+    if (input.stand && !b.standWas && !walking) { b.pump = PUMP_TIME; b.suck = 0; }
+    if (!input.stand && b.standWas && !walking) b.suck = PUMP_TIME;
+    const dip = Math.max(0, press), crest = Math.max(0, -press), up = b.manual && b.wheelie > 0.1;
+    const pumped = PUMP * (b.pump > 0 ? dip - 0.33 * crest : b.suck > 0 ? 0.6 * crest : up ? 0.7 * dip : b.stand ? 0.3 * dip : 0);
+    b.pumping = pumped;                                // m/s² the legs are adding, for the HUD and the rider's legs
     // Chatter: on a rigid bike every bump costs a little speed and shakes the rider. Standing lets the
-    // legs soak most of it up; fat soft tyres soak up some.
-    b.chatter = Math.abs(press) * (b.stand ? 0.35 : 1) * T.soft;
+    // legs soak most of it up, and so does the bike on its back wheel; fat soft tyres soak up some.
+    b.chatter = Math.abs(press) * (b.stand || up || b.suck > 0 ? 0.35 : 1) * T.soft;
     const before = vf;
     if (dab) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3.5 * dt);   // a dragged foot
     vf += (input.pedal * drive - G * Math.sin(pitchGoal) + pumped) * dt;
@@ -596,6 +603,7 @@ export function stepBike(b, input, dt, world) {
     b.chatter = 0;
   }
   b.pump = Math.max(0, b.pump - dt);
+  b.suck = Math.max(0, (b.suck || 0) - dt);
   b.standWas = !!input.stand;
   b.pitch += (pitchGoal - b.pitch) * Math.min(1, dt * 12);
   b.hopTip *= Math.exp(-4 * dt);

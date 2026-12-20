@@ -113,6 +113,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     const c = canoeMesh(); c.rotation.z = Math.PI; c.position.y = 0.55; g.add(c);
     for (const s of [-1.2, 1.2]) add(g, new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6), 0x6b5236, [0, 0.12, s], [0, 0, Math.PI / 2]);
     g.position.set(x, y, z); g.rotation.y = h; g.visible = false; scene.add(g);
+    g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });   // it lies still
     return { l, g };
   });
   // ---- The sailboats ----
