@@ -46,7 +46,7 @@ const album = {
   del: async id => ask((await store('readwrite')).delete(id)),
 };
 
-export function createPhoto({ scene, camera, renderer, world, state, bike, mesh, poseBike, setRider, toast, earn, save, subjects, live, lightAt, mapId, credit, menu }) {
+export function createPhoto({ scene, camera, renderer, world, state, bike, mesh, poseBike, setRider, toast, earn, save, subjects, live, lightAt, mapId, credit, menu, shot }) {
   let mode = null;                     // null, or { kind: 'photo' | 'replay' | 'camera' | 'album', ... }
   const replay = createReplay(30);
 
@@ -398,6 +398,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       album.put(p).then(() => { state.photos = (state.photos || 0) + 1; save(); }).catch(() => toast('The picture could not be kept: this browser has no room for it.'));
     }, 'image/jpeg', 0.92);
     if (kind === 'camera') {
+      shot?.(seen);                  // main.js: a photo someone asked for (quests.js)
       state.guide ??= {};
       for (const s of seen) { const key = s.kind === 'cat' ? `cat:${s.name}` : s.kind; if (s.fill >= GOOD_FILL) state.guide[key] = (state.guide[key] || 0) + 1; }
       if (entries.length) {

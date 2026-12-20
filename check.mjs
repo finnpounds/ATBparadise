@@ -2865,6 +2865,42 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(!P || party.length >= 10, 'the party never fills');
 }
 
+// Favours (quests.js; Finn, 2026-12-20): the bartender has a rumour, a part can be asked for and named, lost things lie off a trail on
+// dry clear ground, there are summits to bonk on and watch the sunset from, Kai's hill climb has a route he rides (riders.js race)
+// in about the time the card works out, the party run's places exist, and a lent bike comes back worn with a gift.
+{
+  const Q = await import('./src/quests.js'), { createRiders } = await import('./src/riders.js'), { PARTS } = await import('./src/catalogue.js');
+  const st = { found: [], revealed: [], owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])), build: {}, odo: 0, caps: 0, garage: [] };
+  expect(Q.rumour(st) >= 0, 'the bartender has no rumour');
+  for (let k = 0; k < 6; k++) { const w = Q.wantedPart(st, k); expect(PARTS[w.slot].some(p => p.id === w.id) && w.pay > 3, `a part asked for (${w.slot} ${w.id}) is not a real part`); }
+  let lost = 0;
+  for (let k = 0; k < 8; k++) { const l = Q.lostSpot(k); if (!l) continue; lost++; expect(world.surfaceAt(l.x, l.z) !== 'water' && !world.blocked(l.x, l.z) && Q.LOST[l.what], `a lost ${l.what} by the ${l.trail} is in the water or blocked`); }
+  expect(lost >= 6, `only ${lost} of 8 lost things found a place`);
+  expect(Q.TOPS.length >= 2 && Q.bonkTop(world.SPAWN.x, world.SPAWN.z, 1), 'no summits to bonk on');
+  expect(Q.sunsetTop(3000), 'no summit near enough the bar for the sunset ride');
+  expect(Q.RUNS.ice.from() && Q.RUNS.speaker.from(), 'the party run has no store or post office');
+  const c = Q.climb();
+  expect(c, 'no hill climb for Kai');
+  if (c) {
+    let seed = 3; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const R = createRiders(rand), kai = R.riders.find(r => r.id === 'kai'), far = { x: 1e5, z: 1e5, v: 0, heading: 0 };
+    R.race(kai, c.pts, Q.KAI_WKG[0]); R.go(kai);
+    let t = 0, done = false;
+    while (!done && t < 3000) { t += 0.1; done = R.step(0.1, far).some(e => e.kind === 'race-done'); }
+    const guess = Q.kaiTime(c, Q.KAI_WKG[0]), end = c.pts[c.pts.length - 1];
+    console.log(`Favours: ${Q.TOPS.length} summits; Kai's hill climb ${Math.round(c.len)} m, ${Math.round(c.gain)} m up, ridden in ${t.toFixed(0)} s (${(c.len / t * 3.6).toFixed(1)} km/h; card says ${guess.toFixed(0)} s); ${lost} of 8 lost things placed`);
+    expect(done && Math.abs(t - guess) < 0.25 * guess, `Kai's race took ${t.toFixed(0)} s against ${guess.toFixed(0)} worked out`);
+    expect(kai.at && Math.hypot(kai.x - end[0], kai.z - end[1]) < 3, 'Kai did not stop at the top');
+  }
+  expect(Q.photoMatches('deer', [{ kind: 'doe', fill: 0.2 }]) && !Q.photoMatches('deer', [{ kind: 'goose', fill: 0.3 }]) && !Q.photoMatches('cat', [{ kind: 'cat', fill: 0.01 }]), 'photo requests take the wrong pictures');
+  st.garage.push({ name: 'Test bike', build: {}, parts: [['saddle', 'x', 1], ['pedals', 'y', 0.5]] });
+  Q.lend(st, 0, 'Moss');
+  expect(!st.garage.length && !Q.lentBack(st), 'a lent bike stayed in the garage or came back at once');
+  st.odo = Q.LEND_KM;
+  const back = Q.lentBack(st);
+  expect(back && st.garage.length === 1 && st.garage[0].parts[0][2] < 1 && st.garage[0].parts[1][2] >= 0.15, 'a lent bike did not come back, worn');
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;

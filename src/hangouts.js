@@ -121,7 +121,7 @@ export function createHangouts(riders, rand = Math.random) {
   const folk = riders.riders.filter(r => r.crowd);
   let clock = 0, tick = 0;
   const members = h => riders.riders.filter(r => r.at?.hub === h.id && !r.at.leaving);
-  const free = r => !r.at && !r.broken && !r.group && !r.goal;
+  const free = r => !r.at && !r.broken && !r.group && !r.goal && !r.race && !r.quest;
   // A stand and a bike spot not taken at hub h.
   function room(h) {
     const used = members(h), standing = new Set(used.map(r => r.at.standI)), parked = new Set(used.map(r => r.at.bikeI));
@@ -154,7 +154,7 @@ export function createHangouts(riders, rand = Math.random) {
       for (const r of folk) {
         if (need <= 0) break;
         // The party takes people from the other hubs and from on their way to one too: everyone goes.
-        const ok = free(r) || (h.kind === 'party' && ((r.at?.hub && r.at.hub !== 'party' && !r.at.leaving) || (!r.at && !r.broken && !r.group && VENUES[r.goal]?.hub)));
+        const ok = free(r) || (h.kind === 'party' && ((r.at?.hub && r.at.hub !== 'party' && !r.at.leaving) || (!r.at && !r.broken && !r.group && !r.race && VENUES[r.goal]?.hub)));
         if (!ok || Math.hypot(r.x - player.x, r.z - player.z) < 150 || (h.kind !== 'party' && Math.hypot(h.x - player.x, h.z - player.z) < 150)) continue;   // a party fills in front of you: a day goes by in minutes
         const was = r.at;
         if (h.kind === 'party') { r.at = null; r.goal = null; }
