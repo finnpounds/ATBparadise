@@ -732,11 +732,12 @@ function buildShed() {
   // building, leant on their stands, newest nearest (Finn, 2026-12-20: "they should all be like nicely sort of there, displayed").
   const stand = place(S.stand, along), bikes = (state.garage ?? []).slice(-SHOWN).reverse(), kept = bikes[0];
   stand.add(buildStand());
-  if (kept) { const b = still(buildBike(kept.build, { rider: false })); b.position.y = CLAMP.y; stand.add(b); }
+  // Each bike is tens of milliseconds to make, so they are wheeled out one a frame after the yard is up (updateShed), newest first.
+  const todo = [], wheelOut = (build, parent, set) => todo.push(() => { const b = still(buildBike(build, { rider: false })); set(b); b.updateMatrix(); if (!parent.parent) g.add(parent); parent.add(b); });   // (a spot left empty by the baking was taken out of the yard)
+  if (kept) wheelOut(kept.build, stand, b => { b.position.y = CLAMP.y; });
   bikes.slice(1).forEach((q, k) => {
-    const spot = place(S.park(k), out), b = still(buildBike(q.build, { rider: false }));
-    b.rotation.z = 0.1;
-    spot.add(b);
+    const spot = place(S.park(k), out);
+    wheelOut(q.build, spot, b => { b.rotation.z = 0.1; });
     box(0.5, 0.04, 0.06, 0x6b4f33, 0, 0.02, 0.62, spot);          // a wheel stop under the front tyre
   });
   for (let r = 0; r * 4 < bikes.length - 1; r++) { const n = Math.min(4, bikes.length - 1 - r * 4), [x0, z0] = S.park(r * 4), [x1, z1] = S.park(r * 4 + n - 1), rail = place([(x0 + x1) / 2, (z0 + z1) / 2], out);   // a rail along each row's front wheels
@@ -786,7 +787,7 @@ function buildShed() {
   bakeFlat(g, o => o.userData.flat);   // the boxes and drums: one mesh (the bikes, frames, bulbs and embers stay as they are)
   g.traverse(o => { o.updateMatrix?.(); o.matrixAutoUpdate = false; });
   scene.add(g);
-  return { g, bulbs, embers, key: shedKey() };
+  return { g, bulbs, embers, todo, key: shedKey() };
 }
 const SHOWN = 8;   // kept bikes drawn at home: one in the stand, seven in the row
 const shedKey = () => `${binned(state).length}|${state.garage?.length ?? 0}|${(state.garage ?? []).slice(-SHOWN).map(q => q.build.frame + (q.build.paint ?? '') + q.parts.length).join()}|${framePile(state).slice(-5).join()}`;
@@ -796,6 +797,7 @@ function updateShed() {
   if (shed && shed.key !== shedKey()) { scene.remove(shed.g); shed.g.traverse(o => { o.geometry?.dispose(); }); shed = null; }
   if (!shed && far < 160) shed = buildShed();
   if (!shed) return;
+  shed.todo.shift()?.();
   const glow = Math.max(0, Math.min(1, (0.75 - daylight().day) / 0.4));
   shed.bulbs.color.setRGB(0.33 + 0.67 * glow, 0.31 + 0.55 * glow, 0.29 + 0.2 * glow);
   shed.embers.color.setRGB(0.16 + 0.84 * glow, 0.14 + 0.3 * glow, 0.12);
