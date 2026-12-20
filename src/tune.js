@@ -63,10 +63,10 @@ export function tuneFor(build, condition = {}) {
     // Mismatched levers lose power, and so do worn pads, a gummed-up cable, a worn rim and a bent wheel.
     // A disc brake's power grows with its rotor (160 mm is the reference); it never touches the rim, and a
     // hydraulic one has no cable to gum up.
-    brake: p.brakes.power * gear.brake * (0.6 + 0.4 * c('brakes')) * (p.brakes.hydraulic ? 1 : 0.85 + 0.15 * c('brakeHousing'))
+    brake: 1.12 * p.brakes.power * gear.brake * (0.72 + 0.28 * c('brakes')) * (p.brakes.hydraulic ? 1 : 0.85 + 0.15 * c('brakeHousing'))
       * (disc ? (p.rotors.size / 160) * (0.85 + 0.15 * c('rotors')) : (0.85 + 0.15 * c('rims')) * (1 - 0.3 * rub)),
     // Wet rims lose much of a rim brake's bite until the pads wipe them; a rotor sheds water and keeps it.
-    wetBrake: disc ? 0.05 : 0.4,
+    wetBrake: disc ? 0.05 : 0.3,
     squeal: c('brakes') < 0.6 || rub > 0.15,                 // glazed pads squeal, and so does a rim rubbing them
     rub,                                                     // 0 for true wheels, up to 1
     wheel: wheelStrength(p),                                 // how well the wheels hold true

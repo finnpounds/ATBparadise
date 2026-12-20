@@ -315,18 +315,38 @@ export function fromBank(x, z) {
   for (let r = 0.5; r < 40; r += r < 6 ? 0.5 : 1.5) for (let a = 0; a < 12; a++) if (!water(x + r * Math.cos(a * 0.5236), z + r * Math.sin(a * 0.5236))) return r;
   return 40;
 }
-// Where to stand to fish from here: the nearest water within reach, and the dry bank just short of it, facing out.
+// Where to stand to fish from here: the nearest water within reach, and the bank just short of it, facing out. You walk
+// there from where you stand: down a bank only where it is walkable (no step down steeper than about 40 degrees), so on a
+// cliff or a steep coast you stop at its edge rather than drop down the face; and only where your head is in the open
+// (no ground within half a metre of the eyes, as it is under an overhang or against a steep face).
+export const STEEP = 0.2;                          // the most a 0.25 m step may drop
+export const HIGH = 6;                             // the highest a bank may stand over the water
+export const headClear = (x, z) => {
+  const eye = world.height(x, z) + 1.62;
+  for (let r = 0.2; r <= 0.6; r += 0.2) for (let a = 0; a < 8; a++) if (world.height(x + r * Math.cos(a * 0.785), z + r * Math.sin(a * 0.785)) > eye - 0.1) return false;
+  return true;
+};
 export function bankNear(x, z, reach = 14) {
   for (let r = 1; r <= reach; r += 0.5) for (let a = 0; a < 32; a++) {
-    const ang = a / 32 * Math.PI * 2, wx = x + r * Math.sin(ang), wz = z + r * Math.cos(ang);
+    const ang = a / 32 * Math.PI * 2, dx = Math.sin(ang), dz = Math.cos(ang), wx = x + r * dx, wz = z + r * dz;
     if (!wet(wx, wz)) continue;
     const piece = pieceAt(wx, wz);
     if (!piece) continue;
-    // Walk out to the water's edge, and stand half a metre short of it.
-    let k = 0;
-    while (k < r && !wet(x + k * Math.sin(ang), z + k * Math.cos(ang))) k += 0.25;
-    const back = Math.max(0, k - 0.6), sx = x + back * Math.sin(ang), sz = z + back * Math.cos(ang);
-    if (world.height(sx, sz) - piece.y > 2.5 || world.blocked(sx, sz)) continue;   // not from the top of a drop, or inside a trunk
+    // Walk out toward the water, a quarter metre at a time, keeping the last good place to stand: half a metre
+    // short of the water's edge, or the top of a drop too steep to walk down.
+    let k = 0, h = world.height(x, z), sx = x, sz = z, edge = false;
+    for (k = 0.25; k < r + 0.25; k += 0.25) {
+      const px = x + k * dx, pz = z + k * dz;
+      if (wet(px, pz)) break;
+      const ph = world.height(px, pz);
+      if (ph < h - STEEP || world.blocked(px, pz)) { edge = true; break; }   // over the edge, or into a trunk or a rock
+      h = ph;
+      if (k <= r - 0.6 || !wet(px + 0.6 * dx, pz + 0.6 * dz)) { sx = px; sz = pz; }
+    }
+    // From the top of a drop the water has to be just below: a few metres out and not far down.
+    const out = Math.hypot(wx - sx, wz - sz);
+    if (edge && out > 4) continue;
+    if (world.height(sx, sz) - piece.y > HIGH || world.blocked(sx, sz) || !headClear(sx, sz)) continue;
     return { x: sx, z: sz, yaw: ang, piece, body: piece.body };
   }
   return null;

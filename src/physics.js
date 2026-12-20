@@ -6,6 +6,7 @@ const POWER = 6.6;      // rider power per kg (W/kg, so m²/s³): a strong rider
 const AERO = 0.0037;    // air drag per (m/s)² per kg: a sitting-up rider on a mountain bike (CdA about 0.55 m², 90 kg with the bike)
 const WHEELBASE = 1.07;
 const CORNER = 7;       // sideways m/s² that full steering asks for; only pavement can hold it
+const SHOVE = 0.6;      // how much harder the first shove from a standstill is, fading out by 3 m/s (11 km/h)
 const PUSH = 4.2;       // hardest shove on the pedals: m/s² in a 1:1 gear, more in a lower one
 const SURGE = 4;       // W/kg more the legs can give for a short effort (a sprint out of a corner, a short climb)
 const SEATED_SURGE = 0.5;    // share of SURGE a seated rider uses
@@ -156,7 +157,12 @@ export function stepBike(b, input, dt, world) {
   b.skid = locked && Math.abs(vf) > 0.5;               // rear wheel locked and sliding
   // A locked wheel does not brake like a turning one: it slides (the skid's own drag, below), and that stops the bike
   // more slowly than the brake held just short of locking.
-  const braking = Math.min(1, front + (b.skid ? 0 : 0.5 * rear * rearLoad));
+  // How a lever bites (Finn, 2026-12-20: "the brakes don't really work well enough ... front brake modulation should work
+  // a little better"): the first half of the pull gives five eighths of the brake, and the rest comes in more gently toward
+  // the end, so a light squeeze checks the speed and the last of the travel is fine control. The back brake, short of
+  // locking, is worth six tenths of the front.
+  const bite = x => x * (1.5 - 0.5 * x), frontBite = bite(Math.min(1, front));
+  const braking = Math.min(1, frontBite + (b.skid ? 0 : 0.6 * bite(Math.min(1, rear)) * rearLoad));
   const asked = input.pedal;                           // what the rider wants, even if the wheel is locked
   if (locked) input = { ...input, pedal: 0 };          // a locked wheel can't be pedalled: the legs stop
   b.pedalling = input.pedal > 0.1;                     // for the animation and the sound
@@ -206,12 +212,19 @@ export function stepBike(b, input, dt, world) {
   }
   // Stalled in too hard a gear: the rider drops down two cogs at a time (then a chainring) until the
   // gear is one the bike can pull away in, whoever is doing the shifting. Then the gear is left alone.
-  b.stalled = cadence && vf < 1.5 ? b.stalled + dt : 0;
-  if (b.stalled > 0.4 && b.shifting === 0 && b.ratio > 1.3 && (b.cog > 0 || b.ring > 0)) { change(b.cog === 0, b.cog === 0 ? -1 : -2); b.stalled = 0; }
+  // (2026-12-20, Finn: "getting up to speed a little bit faster from a standstill ... you get stuck and you have to shift down a
+  // bunch"): it takes a fifth of a second, and goes straight to the first gear whose shove gets the bike moving on this slope.
+  const moves = ratio => PUSH * (1 + 0.5 * b.stand) * (1 + SHOVE) / ratio - G * Math.sin(b.pitch) >= 3.5;
+  b.stalled = cadence && vf < 2 && !moves(b.ratio) ? b.stalled + dt : 0;
+  if (b.stalled > 0.2 && b.shifting === 0 && b.ratio > 1.3 && (b.cog > 0 || b.ring > 0)) {
+    let k = b.cog;
+    while (k > 0 && !moves(R[b.ring] / C[k])) k--;     // across the cogs in one sweep of the lever, then a chainring
+    change(b.cog === 0, b.cog === 0 ? -1 : k - b.cog); b.stalled = 0;
+  }
   // What a gear lets the legs put down at this speed, W/kg: the same limits as the drive below. Too hard a gear caps
   // the push (PUSH / ratio), too easy a one loses power past SPIN (spun) and gives nothing once spun out.
   const vGo = Math.max(vf, 0.3), fullW = (POWER + SURGE * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
-  const can = ratio => vGo < ratio * SPIN * 1.5 ? Math.min(fullW * spun(vGo, ratio), PUSH * (1 + 0.5 * b.stand) / ratio * vGo) : 0;
+  const can = ratio => vGo < ratio * SPIN * 1.5 ? Math.min(fullW * spun(vGo, ratio), PUSH * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - vGo / 3)) / ratio * vGo) : 0;
   if (b.auto && b.shifting === 0 && cadence) {
     // The automatic moves to a neighbouring gear only when it gives the legs at least 4% more to push with, so it
     // never hunts: each shift soft-pedals for a moment, and in mud that can cost more than the gear gains.
@@ -272,7 +285,7 @@ export function stepBike(b, input, dt, world) {
   // downhill). Leaning forward (the stick pushed past full pedal) tips it further. Held up after the bike
   // stops, steering pivots it round on the front wheel: a nose-pivot. Too far and it's over the bars.
   if (b.grounded && !walking && !b.wheelie) {
-    const decel = front * stopMax, tip = G * 0.62 * T.wheelbase / 1.1 * (1 + 2 * Math.min(0, b.pitch));
+    const decel = frontBite * stopMax, tip = G * 0.62 * T.wheelbase / 1.1 * (1 + 2 * Math.min(0, b.pitch));
     const holding = front > 0.6 && (vf > 0.5 || b.nose > 0.08);
     const forward = Math.max(0, -lean, front > 0.9 && rear < 0.1 ? 0.7 : 0);   // the front brake alone, pulled hard, is the rider asking for it
     const target = holding ? Math.min(0.75, Math.max(0, (decel - tip) / 6) + (vf < 0.5 ? b.nose * (1 - 0.8 * dt) : 0) + forward * 0.4) : 0;
@@ -365,8 +378,8 @@ export function stepBike(b, input, dt, world) {
   // A tyre has one budget of grip for braking and turning together: braking hard leaves little for the corner, so brake
   // before the turn, not in it.
   const braked = braking * stopMax / (grip * G * weight);
-  const latMax = bermGrip * G * weight * (front > 0.7 && !hard ? 0.6 : 1)   // hard front braking on loose ground makes the front push
-    * Math.sqrt(Math.max(0.2, 1 - braked * braked));
+  const latMax = bermGrip * G * weight * (front > 0.7 && !hard ? 0.75 : 1)   // hard front braking on loose ground makes the front push
+    * Math.sqrt(Math.max(0.3, 1 - braked * braked));
   // The front wheel starts the turn: the bars turn at once and the back wheel follows, so half of the
   // turn asked for comes before the lean has caught up with it; the lean carries the rest.
   // How much comes from the bars depends on the frame: a steep, low-trail front (quick) answers the bars at once;
@@ -487,9 +500,10 @@ export function stepBike(b, input, dt, world) {
     // Seated, the legs use half the surge and it costs half as much, so the legs bar falls a quarter as fast while riding
     // along; standing up is the sprint, with the whole surge at full cost (Finn, 2026-12-19: "way slower for riding, but for
     // standing up it's pretty solid"). Seated flat out empties it in about 100 s, standing in about 20 s.
-    const power = (POWER + SURGE * (b.stand ? 1 : SEATED_SURGE) * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
+    // Getting going (2026-12-20): from a standstill a seated rider gives it the whole surge too, easing back to the seated half by 6 m/s (22 km/h).
+    const power = (POWER + SURGE * (b.stand ? 1 : SEATED_SURGE + (1 - SEATED_SURGE) * Math.max(0, 1 - Math.abs(vf) / 6)) * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
     const drive = !b.skid && !b.dropped && !T.snapped && vf < b.ratio * SPIN * 1.5
-      ? Math.min(power * spun(vf, b.ratio) / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) / b.ratio,
+      ? Math.min(power * spun(vf, b.ratio) / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - Math.abs(vf) / 3)) / b.ratio,   // off the line the rider throws their weight on the pedal
           grip * G * weight * (b.stand && !hard ? 0.75 : 1) * (pitchGoal > 0.04 ? T.bite ?? 1 : 1) / T.eff)   // out of the saddle the back tyre bites less on loose ground; short stays dig in climbing
         * T.eff * (b.shifting ? 0.3 : 1)
         * (1 - (T.flex ?? 0) * (b.stand ? 0.08 : 0.02)) / (T.mass ?? 1)   // a flexy frame gives under a stomp; a heavy one is slower to get going and up hills
@@ -532,7 +546,7 @@ export function stepBike(b, input, dt, world) {
       const air = AERO * T.aero * (1 + 0.25 * b.stand) * Math.hypot(airF, airL) * airF;   // m/s² back along the bike
       if (air < 0 && Math.abs(vf) > 0.3) vf -= air * dt;                                  // blown along
       const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + pud * (0.3 + 0.04 * vf * vf) + CHATTER * b.chatter * Math.abs(vf) + Math.max(0, air) + braking * stopMax
-        + (b.skid ? (b.stand ? 0.26 : 0.42) * grip * G * weight * Math.max(0.75, Math.min(1.2, rearLoad)) : 0)   // a locked back wheel slides on the part of the weight it carries (about 0.3 g on dirt, less downhill); standing takes more off it, so it slides farther
+        + (b.skid ? (b.stand ? 0.29 : 0.47) * grip * G * weight * Math.max(0.75, Math.min(1.2, rearLoad)) : 0)   // a locked back wheel slides on the part of the weight it carries (about 0.35 g on dirt, less downhill); standing takes more off it, so it slides farther
         + (drift !== null && !b.skid ? 0.5 * grip * G * Math.abs(Math.sin(drift)) : 0)   // a crossed-up landing scrubs speed as it straightens
         // A fixed gear's legs: the rear brake input is the rider resisting the pedals (back-pressure, up to about a fifth of a g),
         // and past about 140 rpm the legs can't keep up and fight the cranks, so a fixed gear can't run away down a hill.
