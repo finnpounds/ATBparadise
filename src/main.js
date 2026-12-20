@@ -56,6 +56,7 @@ import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind
 import { stepWeather, rainHeavy, KINDS } from './weather.js';
 import { stage, loaded } from './loading.js';
 import { seen as padKindSeen, padKind } from './pad.js';
+import { createTriggers } from './triggers.js';
 
 await stage(0.86, 'Building the town');
 
@@ -1195,7 +1196,11 @@ setWaypoint(state.waypoint);
 const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
-const settings = createSettings({ bike, sound, actions: {
+const triggers = createTriggers();   // the DualSense's adaptive triggers as brake levers (a setting; Chrome and Edge only)
+if (state.settings.leverFeel) triggers.start();
+window.triggers = triggers;
+addEventListener('pagehide', () => triggers.off());
+const settings = createSettings({ bike, sound, triggers, actions: {
   map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(),
   missions: () => { bigmap.open(bike); bigmap.show('missions'); },
@@ -2192,6 +2197,11 @@ renderer.setAnimationLoop(now => {
   last = now;
   if (now > toastUntil) toastEl.classList.remove('show');
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
+  if (triggers.connected()) {            // brake levers you can feel: only while riding a bike with brakes; a locked back wheel buzzes its lever
+    const riding = state.settings.leverFeel && !photo.busy() && !activities.busy() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !bike.tune?.brakeless;
+    const rearT = riding ? (bike.skid && bike.grounded && Math.hypot(bike.vx, bike.vz) > 1 ? 'buzz' : 'lever') : 'off', frontT = riding ? 'lever' : 'off';
+    state.settings.swapBrakes ? triggers.frame(frontT, rearT) : triggers.frame(rearT, frontT);
+  }
   padSeen = !!pad;
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused

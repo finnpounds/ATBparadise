@@ -85,6 +85,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/loading.js` | The loading screen (Finn, 2026-12-20: "a nice little logo that says best day ever and a loading bar"): the badge and bar are drawn in index.html before any script; world.js, venues.js and main.js call `stage(at, words)` at their big steps, which moves the bar and waits a frame so it shows. The bar's numbers come from `LOADTIME=1 node ...` (prints each step's time). It fades once the game's second frame is drawn. In node it does nothing. |
 | `src/net.js`, `src/party.js` | Riding with friends: net.js connects up to four browsers (room introductions over Supabase Realtime, then WebRTC straight to the host; what a rider's state looks like on the wire, the host's ground of dropped parts), no rendering; party.js runs the ride in the game (the invite card, the others drawn on their own bikes with name tags and map marks, the host's world applied, parts dropped and picked up). |
+| `src/triggers.js` | The DualSense's adaptive triggers as brake levers, over WebHID (a setting): the effect bytes, the output report for USB and Bluetooth, finding and asking for the controller. No rendering; main.js calls `frame()`. |
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
@@ -424,6 +425,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings, off by default: Easy
   pedalling (`settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake, Cross, the stick back or a walk) and Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
+- Brake levers you can feel (Finn, 2026-12-20: "make R2 and L2 have some kind of like resistance? Like they feel like brakes";
+  `src/triggers.js`): the Brake lever feel setting (`settings.leverFeel`, off by default) drives the DualSense's adaptive triggers over
+  WebHID, which only Chrome, Edge and Opera have; the box must be ticked with the mouse once so the browser can ask which controller
+  (`ask()`), after which `start()` finds it on every load. Riding a bike with brakes, both triggers get resistance by zone (`LEVER`:
+  free play, the bite, firmer to the end, never full strength); a locked back wheel buzzes its lever; in menus, games and on foot they go
+  slack. Reports are sent only on a change, with only the trigger flags set (lights and rumble untouched), USB or Bluetooth (CRC-32).
+  `window.triggers.feel = [ten strengths 0-8]` to try another feel. Written from the Linux driver's layout and the community's trigger
+  notes and checked only against a fake device: nobody has felt it yet.
 - Touch and phone play (2026-12-19, from the list of next adds: "On-screen controls, so people without a controller can try it";
   `src/touch.js`): shown from the first touch (or `?touch`), hidden by a real key. A thumb stick bottom left steers smoothly (`steer()`,
   read in main.js) and pedals pushed up; past a third of the way it also holds W A S D, so walking, aiming and menus work. Nine buttons

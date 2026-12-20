@@ -43,7 +43,7 @@ const WEAR_FAQ = [
   ['Putting it right', 'A tune-up kit makes any part as new (Triangle, or Tune up on its tile). Lube slows chain wear. Worn parts sell for less (a part at 15% fetches under half what it would new). Tick Wear % to see each part\'s condition on its tile, or open This bike in the parts screen to see the bike you ride.'],
 ];
 
-export function createSettings({ bike, sound, actions }) {
+export function createSettings({ bike, sound, actions, triggers }) {
   const el = document.getElementById('settings');
   // Two cards: the pause menu (Esc or Options: resume, the map, missions, parts, settings, out of trouble) and the settings.
   el.innerHTML = `<div class="paused">
@@ -60,6 +60,8 @@ export function createSettings({ bike, sound, actions }) {
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
     <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling
       <small>On the controller, tap Cross twice and the pedals keep turning, so there is nothing to hold down. A brake, Cross again, the stick pulled back or walking stops them.</small></label>
+    <label><input type="checkbox" data-opt="leverFeel"> Brake lever feel (DualSense)
+      <small class="leverNow"></small></label>
     <label><input type="checkbox" data-opt="swapBrakes"> Swap brake levers
       <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
     <label><input type="checkbox" data-opt="firstPerson"> First-person view
@@ -129,6 +131,11 @@ export function createSettings({ bike, sound, actions }) {
     opt('rumble').checked = state.settings.rumble;
     opt('easyPedal').checked = !!state.settings.easyPedal;
     opt('swapBrakes').checked = !!state.settings.swapBrakes;
+    opt('leverFeel').checked = !!state.settings.leverFeel;
+    opt('leverFeel').disabled = !triggers?.supported;
+    el.querySelector('.leverNow').textContent = !triggers?.supported ? 'L2 and R2 push back like brake levers: free play, then the pads bite and it firms up; a locked back wheel buzzes. This browser can\'t do it: it needs Chrome or Edge.'
+      : state.settings.leverFeel && !triggers.connected() ? 'On, but no DualSense is allowed yet. Untick and tick this box with the mouse (not the controller) and pick the controller in the list the browser shows.'
+      : 'L2 and R2 push back like brake levers: free play, then the pads bite and it firms up; a locked back wheel buzzes. Tick it with the mouse: the browser asks once which controller to allow.';
     opt('firstPerson').checked = !!state.settings.firstPerson;
     opt('ragdoll').checked = !!state.settings.ragdoll;
     opt('breakdowns').checked = state.settings.breakdowns !== false;
@@ -156,6 +163,7 @@ export function createSettings({ bike, sound, actions }) {
   };
   const set = (name, value) => {
     if (name === 'free') return actions.free(value), show();
+    if (name === 'leverFeel') { state.settings.leverFeel = value; save(); if (value) triggers?.start().then(ok => ok || triggers.ask()).then(show); else triggers?.off(); return show(); }
     if (name === 'auto') bike.auto = value;
     else if (name === 'unlimited') setUnlimited(state, value);
     else if (name === 'month') { state.year = Number(value) + 0.5; if (state.settings.seasons && state.settings.seasons !== 'turn') state.settings.seasons = 'turn'; }

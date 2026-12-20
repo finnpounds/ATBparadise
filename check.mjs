@@ -1688,6 +1688,16 @@ console.log('\nHandling:');
   const washed = slideOut(false), saved = slideOut(true);
   console.log(`  braking hard mid-corner on dirt from 40 km/h: held on, ${washed.looped ? washed.crash : 'it holds'}; with a foot dabbed, ${saved.looped ? saved.crash : 'saved'}`);
   expect(washed.looped && !saved.looped, 'a long slide should wash out and a dab should save it');
+  {   // The DualSense trigger reports (triggers.js): the checksum, the zones packed and read back, and each transport's size.
+    const T = await import('./src/triggers.js');
+    expect(T.crc32(new TextEncoder().encode('123456789')) === 0xcbf43926, 'the CRC-32 should match the standard check value');
+    const e = T.effect('lever'), on = e[1] | e[2] << 8, bits = e[3] + e[4] * 256 + e[5] * 65536 + e[6] * 16777216;
+    expect(e[0] === 0x21 && T.LEVER.every((s, i) => (on >> i & 1 ? (Math.floor(bits / 2 ** (3 * i)) & 7) + 1 : 0) === s), 'the lever feel should unpack to the strengths it was made from');
+    const usb = T.report(T.effect('lever'), T.effect('off'), false), bt = T.report(T.effect('buzz'), T.effect('lever'), true, 1);
+    expect(usb.id === 0x02 && usb.data.length === 62 && usb.data[0] === 0x0c && usb.data[10] === 0x21 && usb.data[21] === 0x05, 'the USB trigger report should be 62 bytes with only the trigger flags set');
+    expect(bt.id === 0x31 && bt.data.length === 77 && bt.data[1] === 0x10 && bt.data[12] === 0x26 && bt.data[23] === 0x21, 'the Bluetooth trigger report should be 77 bytes, tagged, effects two bytes on');
+    console.log('  DualSense trigger reports: checksum, zones and sizes as the controller wants them');
+  }
   // Wet trails: less grip on dirt, more drag in mud; knobby tyres keep more of it.
   const wetGrip = (wet, knob) => { const w = flat('dirt'), b = createBike(0, 0, 0, w, { ...createBike(0, 0, 0, w).tune, knob }); b.wet = wet; b.vz = 25 / 3.6; let most = 0, h = Math.atan2(b.vx, b.vz); run(b, { pedal: 0, brake: 0, steer: 1 }, 1, w, () => { const d = Math.atan2(b.vx, b.vz); most = Math.max(most, Math.hypot(b.vx, b.vz) * Math.abs(d - h) / DT); h = d; }); return most / 9.8; };   // how hard the path actually bends
   console.log(`  wet dirt, full steer at 25 km/h: corners at up to ${wetGrip(0, 0.8).toFixed(2)} g dry, ${wetGrip(1, 0.95).toFixed(2)} g soaked on knobbies, ${wetGrip(1, 0.1).toFixed(2)} g soaked on slicks`);
