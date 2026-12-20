@@ -22,7 +22,8 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'guide', 'photoLook', 'photos', 'fishing',   // photo.js: the field guide, the film look last used, pictures taken; fishing
   'kit', 'closet', 'look', 'dirt',   // the rider's clothes and looks (apparel.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
-  'load', 'pack'];   // what rides on the bike and where it is packed (packing.js)
+  'load', 'pack',   // what rides on the bike and where it is packed (packing.js)
+  'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'fed'];   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
 // the disc bag they went into is the rider's.

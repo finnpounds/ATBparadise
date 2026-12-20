@@ -26,6 +26,7 @@ import { state, save, conditions, take } from './game.js';
 import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
+import { FED_POWER } from './snacks.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { createActivities } from './activities.js';
@@ -1145,6 +1146,7 @@ function setWaypoint(p) {
 function tuneNow() {
   const tune = tuneFor(state.build, conditions());
   if (state.boost > 0) tune.eff *= 1.12;
+  if (state.fed > 0) tune.eff *= FED_POWER;          // a snack (snacks.js)
   if (state.rested > 0) tune.eff *= RESTED_POWER;   // a night out under the stars
   return laden(troubled(tune, state.trouble, tubeless(state)), weight(state, resolve(state.build)));   // a flat, a snapped chain, a loose stem; tubeless rolls a little easier; what you carry weighs
 }
@@ -1619,7 +1621,7 @@ function readPad() {
     // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
     if (hit(9) && activities.onFoot()) { settings.open(); return null; }   // on foot, Options is the settings (Back to the bike is there)
     if (hit(1) | hit(9)) { activities.quit(); return null; }
-    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), r3: B(11) > 0.5, l3: B(10) > 0.5 }, pad };
+    return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), r3: B(11) > 0.5, l3: B(10) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
     if (busy || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
@@ -1642,7 +1644,7 @@ function readPad() {
   }
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
-  const l3 = hit(10), drag = l3 && !busy && !settings.isOpen() ? 1 : 0;   // L3, riding: a drag on a cigarette (as in the games)
+  const l3 = hit(10), drag = l3 && !busy && !settings.isOpen() ? 'hand' : 0;   // L3, riding: whatever is in hand (a drag, a sip, a bite), as in the games
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
@@ -1956,7 +1958,9 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit1') tap.shiftFront = -1;
   if (e.code === 'Digit2') tap.shiftFront = 1;
   if (e.code === 'KeyG') bike.auto = true;
-  if (e.code === 'KeyN' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) tap.drag = 1;   // a drag on a cigarette, riding
+  // Riding, from the left hand (activities.js rideSmoke): N a drag on a cigarette, V a sip of beer, Y a bite of a snack, T a sip of coffee.
+  const HAND_KEYS = { KeyN: 'smoke', KeyV: 'beer', KeyY: 'snack', KeyT: 'coffee' };
+  if (HAND_KEYS[e.code] && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
   if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) unstick();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -2204,9 +2208,9 @@ renderer.setAnimationLoop(now => {
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
     animals.ride();
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), l3: !!aim.l3,
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, r1: !!aim.r1, put: held('KeyX'),
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
-    tap.hop = tap.shift = tap.shiftFront = 0;
+    tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
     promptEl.classList.remove('show');
     minimap.draw(bike, mapMarks(false), [activities.route()].filter(Boolean));
     skyNow(dt, 0);
@@ -2308,7 +2312,7 @@ renderer.setAnimationLoop(now => {
   const turning = input.pedal > 0.1 || bike.cranksTurning;   // a fixed gear's cranks go round coasting too
   // Smoking while riding (Finn, 2026-12-19): N or L3 lights one and takes a drag; it rides in the left hand on the
   // bar and burns down. activities.js keeps the count, the meter and the smoke; bikeMesh brings the hand up.
-  bike.smoke = activities.rideSmoke(dt, !!input.drag && !fixingNow, bikeMesh.userData.smokeAt);
+  bike.smoke = activities.rideSmoke(dt, !fixingNow && input.drag || null, bikeMesh.userData.smokeAt);
   poseBike(bikeMesh, bike, turning, dt);
   photo.record(now / 1000, bike, turning);              // the last half minute, for the replay
   updateTiles(bike.x, bike.z);
@@ -2323,11 +2327,11 @@ renderer.setAnimationLoop(now => {
   const got = bike.grounded && rideOn(state, metres, { surface: bike.surface, pedal: input.pedal, stand: bike.stand, chatter: bike.chatter, ...(c => ({ tyres: c.tyres, chain: c.chain }))(conditions()) });
   if (got?.sealed) toast(`Hiss... a thorn in the ${got.sealed} tyre. The sealant sprays and seals it: ride on.`, 5);
   else if (got) broke();
-  const hadBoost = state.boost > 0, wasRested = state.rested > 0;
+  const hadBoost = state.boost > 0, wasRested = state.rested > 0, wasFed = state.fed > 0;
   state.boost = Math.max(0, state.boost - dt);
   state.rested = Math.max(0, (state.rested || 0) - dt);
   wearOff(state, dt);                                 // the beer's buzz and the cigarette's calm wear off; the lungs come back
-  if ((sinceTune += dt) > 3 || hadBoost !== state.boost > 0 || wasRested !== state.rested > 0) { sinceTune = 0; bike.tune = tuneNow(); }
+  if ((sinceTune += dt) > 3 || hadBoost !== state.boost > 0 || wasRested !== state.rested > 0 || wasFed !== state.fed > 0) { sinceTune = 0; bike.tune = tuneNow(); }
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
 
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
@@ -2681,7 +2685,7 @@ renderer.setAnimationLoop(now => {
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,
     alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, activities.ride(dt), party.line(), trail, dateName(state.year) + (state.settings.daynight ? ` ${timeOfDay()}` : ''),
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
-    state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
+    state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.high > 0 && `high ${clock(state.high).slice(0, -2)}`, state.fed > 0 && `fed ${clock(state.fed).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     state.trouble && `⚠ ${troubleName(state.trouble)}`, `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
   minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind);   // the race being ridden, lit up
   renderer.render(scene, camera);
