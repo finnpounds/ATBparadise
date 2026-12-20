@@ -1127,7 +1127,7 @@ const FRAMELOOK = {
     caliper: 'chainstay', bosses: { down: 2, top: 1, fork: 3 } },
 };
 export function frameLook(f) {
-  const own = FRAMELOOK[f.id] ?? {};
+  const own = { ...FRAMELOOK[f.id], ...f.look };   // a frame built at the framebuilder carries its own look
   return { ...own, joins: own.joins ?? 'tig', scheme: own.scheme ?? 'solid', second: own.second ?? 0xffffff, lug: own.lug,
     dropout: own.dropout ?? ((f.year ?? 2000) < 2000 ? 'forged' : 'plate'), bosses: { down: 1, top: 0, fork: 0, ...own.bosses } };
 }

@@ -2,16 +2,18 @@
 // A build goes into a link as the parts that differ from the stock bike, then the fit, in a short code after #bike= (the
 // hash, so opening the link uses the friend's own save). Opening one puts the build in their rigs; the parts screen, or free
 // build, rides it. cardFor draws a picture card: the bike side on, its name, its main parts and how it rides.
-import { SLOTS, STOCK, normalise, resolve, title } from './catalogue.js';
+import { SLOTS, STOCK, normalise, resolve, title, addFrames } from './catalogue.js';
+import { makeFrame } from './framebuild.js';
 
 const b64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64 = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
 
-// The code for a build: [version, { slot: id } for parts that aren't stock, fit, lacing, wheel, mods, cold].
+// The code for a build: [version, { slot: id } for parts that aren't stock, fit, lacing, wheel, mods, cold, paint job, own frame].
 export function encode(build, name = '') {
   const b = normalise(build), parts = {};
   for (const slot in SLOTS) if (b[slot] !== STOCK[slot]) parts[slot] = b[slot];
-  const extra = Object.fromEntries(Object.entries({ fit: b.fit, lacing: b.lacing, wheel: b.wheel, mods: b.mods, cold: b.cold, name: name || undefined }).filter(([, v]) => v != null));
+  const f = resolve(b).frame, own = f.custom ? { id: f.id, design: f.design, brand: f.brand, name: f.name } : undefined;   // a frame built for you goes along as its drawing
+  const extra = Object.fromEntries(Object.entries({ fit: b.fit, lacing: b.lacing, wheel: b.wheel, mods: b.mods, cold: b.cold, coat: b.coat, own, name: name || undefined }).filter(([, v]) => v != null));
   return b64(JSON.stringify([1, parts, extra]));
 }
 // A build from a code, put right by the catalogue's rules (a part the game no longer has is the stock one), or null.
@@ -19,7 +21,8 @@ export function decode(code) {
   try {
     const [v, parts, extra = {}] = JSON.parse(unb64(code));
     if (v !== 1 || typeof parts !== 'object') return null;
-    const { name, ...rest } = extra;
+    const { name, own, ...rest } = extra;
+    if (own && /^own-[\w-]+$/.test(own.id)) addFrames([makeFrame(own.design, { id: own.id, builder: String(own.brand).slice(0, 40), name: String(own.name).slice(0, 40) })]);
     return { build: normalise({ ...STOCK, ...parts, ...rest }), name: typeof name === 'string' ? name.slice(0, 40) : '' };
   } catch { return null; }
 }
