@@ -791,8 +791,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   workbench, stand or crates and ✕/Space opens the Garage tab (`openShed`); to the couch, drum or cooler and it sits you down by the fire.
 - Breakdowns and other riders (Finn, 2026-12-19: "possible, but also kind of a sparse occurrence" since the game is a best day ever;
   "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
-  right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 60 km, more on gravel and
-  rock and on perished tyres; or a pinch flat on a third of rim strikes), a snapped chain (only a chain under 35% stood on, or under 20%),
+  right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 100 km since Finn's "a little less often" 2026-12-20, more on gravel and
+  rock and on perished tyres; or a pinch flat on a quarter of rim strikes), a snapped chain (only a chain under 35% stood on, or under 20%),
   a loose stem (shaking ground), a broken spoke (huge landings, knocks the wheel to 55% true). Never two within 8 km, none in a new save's
   first 8 km, none in free build; a settings checkbox (`breakdowns`, on by default) turns them off. `state.trouble`; `troubled()` changes the
   tune (a flat drags and squirms, `snapped` in physics.js drives nothing so pedalling scoots at a walk, a loose stem slows `quick`). Fixed
