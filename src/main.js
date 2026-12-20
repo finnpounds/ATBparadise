@@ -3622,7 +3622,8 @@ renderer.setAnimationLoop(now => {
     // round), tipped with the slope, a little down the trail, and rolled with part of the lean.
     bikeMesh.updateMatrixWorld(true);
     bikeMesh.userData.eye.getWorldPosition(camera.position);
-    const pitch = Math.max(-0.5, Math.min(0.4, bike.pitch * 0.8 + FP.pitch + camTilt * 0.6)), d = Math.cos(pitch);
+    // The right stick back looks well up into the sky (to about 45 degrees; it used to stop near level), forward looks down.
+    const pitch = Math.max(-0.5, Math.min(0.9, bike.pitch * 0.8 + FP.pitch + camTilt * (camTilt > 0 ? 1.3 : 0.6))), d = Math.cos(pitch);
     camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
     camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
   } else {
@@ -3639,7 +3640,9 @@ renderer.setAnimationLoop(now => {
     if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
   }
   camKick *= Math.exp(-9 * dt);
-  if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
+  // The right stick back drops the camera and tips the gaze up into the sky, to about 27 degrees (it used to stay level, so the
+  // moon, 24 degrees up, sat at the view's top edge behind roofs and clouds; Finn, 2026-12-20).
+  if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5 + Math.max(0, camTilt) * 4, bike.z + cz * (2 + down * 6));
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 
