@@ -1,7 +1,7 @@
 // The build book: kinds of bike worth building, each a rule about the parts on it. The first time
 // the bike on the stand fits one, it goes in the book (main.js pays for it). p is what resolve() gives.
 // example says one build that fits, as parts to put on the stock bike; check.mjs builds it to make sure.
-import { unpack } from './catalogue.js';
+import { unpack, BAGS, placeOf } from './catalogue.js';
 
 const yearOf = part => part?.year;
 const flat = p => ['cranks', 'frontMech', 'rearMech', 'shifters', 'brakes'].map(s => p[s]).filter(q => q && q.id !== 'none');
@@ -31,9 +31,9 @@ export const BOOK = [
   { id: 'partsbin', name: 'Parts-bin special', blurb: 'Cranks, derailleurs, shifters and brakes from at least four different makers.',
     test: p => new Set(flat(p).map(q => q.brand)).size >= 4,
     example: { cranks: 'sugino-xd2', rearMech: 'suntour-xc-pro-rd', shifters: 'rivendell-silver2-barend', bars: 'nitto-randonneur', brakes: 'paul-neo-retro' } },
-  { id: 'mule', name: 'Pack mule', blurb: 'A rack that carries five or more.',
-    test: p => p.cargo.carry >= 5,
-    example: { cargo: 'jandd-expedition' } },
+  { id: 'mule', name: 'Pack mule', blurb: 'A rack or bags that carry five or more.',
+    test: p => BAGS.some(s => p[s] && placeOf(p[s]) === s && p[s].carry >= 5),
+    example: { rack: 'jandd-expedition' } },
   { id: 'armchair', name: 'Armchair', blurb: 'The comfiest saddles (9/10) and bars with 50 mm of rise or more.',
     test: p => p.saddle.comfort >= 9 && (p.bars.rise ?? 0) >= 50,
     example: { saddle: 'brooks-b67', bars: 'nitto-b353-bosco' } },

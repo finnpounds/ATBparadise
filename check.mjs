@@ -653,6 +653,26 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(LOOP.every(L => [a, b, c].every(r => r[L.id].t > 0.1 && r[L.id].t < 80)), 'a test loop section was not finished');
   expect(normalise(PRESETS['Freewheel klunker']).stem === 'tioga-t-bone' && normalise({ ...STOCK, frame: 'ross-mt-hood-85' }).stem === 'kalloy-quill-1', 'a 1" frame should get a 1" quill');
 }
+{ // Frame building at the framebuilder and paint jobs (Finn, 2026-12-20): each kind of frame drawn up there goes together
+  // with the stock parts and rides the test loop; the choices change how it rides; a paint job is looks only.
+  const FB = await import('./src/framebuild.js'), { testLoop } = await import('./src/tune.js'), C = await import('./src/catalogue.js');
+  const made = Object.keys(FB.KINDS).map((kind, i) => FB.makeFrame({ kind, size: ['S', 'M', 'L', 'XL'][i], joins: ['tig', 'fillet', 'lugs', 'tig'][i], mounts: ['rim', 'disc', 'both', 'rim'][i] },
+    { id: `own-check-${kind}`, builder: 'Check Frameworks' }));
+  const variants = [['steep', 'short', 'light'], ['slack', 'long', 'stout']].map(([head, stays, tubing]) => FB.makeFrame({ kind: 'trail', head, stays, tubing }, { id: `own-check-${head}`, builder: 'Check Frameworks' }));
+  C.addFrames([...made, ...variants]);
+  const rides = made.map(f => { const b = normalise({ ...STOCK, frame: f.id }); return [f, b, resolve(b), testLoop(b)]; });
+  console.log('Frames built at the framebuilder: ' + rides.map(([f, b, p, L]) => `${f.name} ${f.size} (${p.tyres.size}, ${p.brakes.name}) loop ${Object.values(L).reduce((n, x) => n + x.t, 0).toFixed(1)} s`).join('; '));
+  expect(rides.every(([f, b, p, L]) => b.frame === f.id && p.frame.custom && Object.values(L).every(x => x.t > 0.1 && x.t < 80)), 'a frame built at the framebuilder does not go together and ride the loop');
+  expect(rides.every(([f, b, p]) => !why('brakes', p.brakes, b) && !why('tyres', p.tyres, b)), 'a built frame gets brakes or tyres that do not fit');
+  const [quick, calm] = variants.map(f => [tuneFor({ ...STOCK, frame: f.id }), testLoop({ ...STOCK, frame: f.id })]);
+  console.log(`  steep head, short stays, thin-wall: quick ${quick[0].quick.toFixed(2)}, flex ${quick[0].flex.toFixed(2)}, flick ${quick[1].flick.t.toFixed(2)} s; slack, long, oversize: quick ${calm[0].quick.toFixed(2)}, flex ${calm[0].flex.toFixed(2)}, flick ${calm[1].flick.t.toFixed(2)} s`);
+  expect(quick[0].quick > calm[0].quick && quick[0].flex > calm[0].flex, 'the framebuilder\'s choices do not change how the frame rides');
+  const job = { scheme: 'sweep', second: 'teal', accent: 'cream', decals: 'own', ink: 'black', text: 'Best <day> ever!' }, painted = normalise({ ...STOCK, coat: job });
+  console.log(`  paint job kept as ${JSON.stringify(painted.coat)}`);
+  expect(painted.coat?.scheme === 'sweep' && painted.coat.text === 'Best day ever!' && !normalise(STOCK).coat && !normalise({ ...STOCK, coat: C.COAT }).coat, 'a paint job is not kept, or not cleaned up');
+  expect(JSON.stringify(rideStats(painted)) === JSON.stringify(rideStats(STOCK)), 'a paint job changes how the bike rides');
+  for (const f of [...made, ...variants]) PARTS.frame.splice(PARTS.frame.indexOf(PARTS.frame.find(q => q.id === f.id)), 1);   // the rest of the checks see the catalogue's own frames
+}
 
 // Disc brakes, doubles and hardware (Finn, 2026-12-17: "Add disc brakes ... I want also like a 2x situation to
 // be possible ... extractor caps and chainring bolts"). Disc brakes need disc mounts, a hub with a rotor mount and
@@ -712,7 +732,15 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const at = fit => layout(resolve({ ...STOCK, fit })), base = at({}), up = at({ post: 40, stem: 60, bars: 30 }), wild = fitOf({ fit: { post: 999, stem: -999, bars: 'x' } });
   console.log(`\nFit: seatpost +40 mm lifts the saddle ${((up.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; stem +60 mm and bars rolled 30 degrees lift the grips ${((up.hand[1] - base.hand[1]) * 1000).toFixed(0)} mm and bring them back ${((base.hand[2] - up.hand[2]) * 1000).toFixed(0)} mm; rider's back ${base.lean} to ${up.lean} degrees.`);
   expect(up.saddle[1] > base.saddle[1] + 0.03 && up.hand[1] > base.hand[1] + 0.04 && wild.post === FIT.post[1] && wild.stem === FIT.stem[0] && wild.bars === 0, 'fit settings do not move the bike, or are not limited');
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0 }), 'a build should keep its fit');
+  // Headset spacers (2026-12-20): a threadless stem on a threadless fork stands on its spacer stack, which the stem height
+  // sets (none at its lowest); quill stems have none. The stack sits on the headset's top cup and cover.
+  {
+    const { PRESETS } = await import('./src/catalogue.js'), { SPACERS_AT } = await import('./src/geometry.js');
+    const rip = b => layout(resolve({ ...PRESETS['Modern 1×12 ripper'], ...b })), lo = rip({ fit: { stem: FIT.stem[0] } }), mid = rip({}), hi = rip({ fit: { stem: FIT.stem[1] } });
+    console.log(`  headset spacers on a threadless stem: ${lo.spacers} to ${hi.spacers} mm (${mid.spacers} as set up); a quill stem: ${base.spacers}`);
+    expect(lo.spacers === 0 && mid.spacers === SPACERS_AT && hi.spacers === SPACERS_AT + FIT.stem[1] && base.spacers === 0 && hi.hand[1] > lo.hand[1] + 0.05, 'headset spacers do not follow the stem height');
+  }
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost } = await import('./src/geometry.js');
@@ -2038,12 +2066,12 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const [worn] = between({ surface: 'dirt', pedal: 1, stand: 1, chain: 0.3 }, 1000);
   const strikes = (st, n) => { let flats = 0; for (let i = 0; i < n; i++) { st.troubleAt = -1e9; st.trouble = null; if (B.landed(st, { impact: 5, rimStrike: true }, rand)) flats++; } return flats / n; };
   const tubed = strikes(rider(), 400), tl = rider(); B.setTubeless(tl, 'ready');
-  const burps = strikes(tl, 400), gh = rider(); B.setTubeless(gh, 'ghetto');
+  const burps = strikes(tl, 400), gh = rider(); B.setTubeless(gh, 'split');
   const ghBurps = strikes(gh, 400);
   const sealedSt = rider(); B.setTubeless(sealedSt, 'ready');
   let sealed = 0, flatted = 0;
   for (let i = 0; i < 4000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
-  console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${Math.round(tubed * 100)}% of the time, burps tubeless ${Math.round(burps * 100)}% (ghetto ${Math.round(ghBurps * 100)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
+  console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${Math.round(tubed * 100)}% of the time, burps tubeless ${Math.round(burps * 100)}% (split tube ${Math.round(ghBurps * 100)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
   expect(good > 25 && good < 90 && gap >= B.GAP && worn < 15 && tubed > 0.25 && tubed < 0.45 && burps < 0.12 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
   const fresh = rider({ odo: 2000, troubleAt: 0 }), off = rider({ settings: { breakdowns: false } }), free = rider({ free: true });
   let none = 0;
@@ -2069,8 +2097,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     both.tubeless.sealant = 100; const topped = B.topUp(both) && both.tubeless.sealant === B.SEALANT_LASTS && both.toolkit.sealant === 0 && !B.topUp(both);
     both.build = { ...both.build, tyres: both.build.tyres === 'maxxis-ardent' ? 'wtb-nano' : 'maxxis-ardent' }; const back = !B.tubeless(both) && both.toolkit.valves === 1;
     const tl = PARTS.tyres.filter(q => q.tubeless && !q.base), tr = PARTS.rims.filter(q => q.tubeless);
-    console.log(`  tubeless: ${tr.length} rims and ${tl.length} tyres tubeless-ready; a ready pair ${ready}, ready rim with a 1990 tyre ${mixed}, 90s pair ${classic}; set up with nothing: ${got[0] ?? 'no'}, sealant but no valves: ${got[1] ?? 'no'} (ghetto: ${got[2]}), both: ${got[3]}; top-up ${topped ? 'uses a bottle' : 'broken'}; valves back on a tyre swap: ${back ? 'yes' : 'no'}`);
-    expect(ready === 'ready' && mixed === 'ghetto' && classic === 'ghetto' && !got[0] && !got[1] && got[2] === 'ghetto' && got[3] === 'ready' && used && topped && back
+    console.log(`  tubeless: ${tr.length} rims and ${tl.length} tyres tubeless-ready; a ready pair ${ready}, ready rim with a 1990 tyre ${mixed}, 90s pair ${classic}; set up with nothing: ${got[0] ?? 'no'}, sealant but no valves: ${got[1] ?? 'no'} (split tube: ${got[2]}), both: ${got[3]}; top-up ${topped ? 'uses a bottle' : 'broken'}; valves back on a tyre swap: ${back ? 'yes' : 'no'}`);
+    expect(ready === 'ready' && mixed === 'split' && classic === 'split' && !got[0] && !got[1] && got[2] === 'split' && got[3] === 'ready' && used && topped && back
       && tl.every(q => !(q.year < 2000)) && tr.every(q => PARTS.rims.includes(q)), 'tubeless setups don\'t take sealant and valves as they should');
   }
   // How a broken bike rides: pedalled flat out on flat dirt for 30 s.
@@ -2088,6 +2116,25 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     U.setUnlimited(st, false);
     console.log(`  unlimited inventory: ${f.label.toLowerCase()} with an empty roll ${full ? 'works, stays stocked' : 'FAILS'}; off again: ${st.beers} beers, worms ${st.fishing.lures.worm}`);
     expect(full && st.beers === 2 && st.fishing.lures.worm === 3 && JSON.stringify(st.toolkit) === was && U.roomOf(st, 2) === 2, 'unlimited inventory runs out, or turning it off does not give back what you had');
+  }
+  // Racks and bags (packing.js): five places at once, an old save's rear rack moved to the back, a bikepacking set's own frame bag;
+  // found parts ride along and weigh, little things go in the little bags, a chosen place is kept, and the pile is left at a workshop.
+  {
+    const K = await import('./src/packing.js');
+    const all = normalise({ ...STOCK, cargo: 'wald-137', rack: 'tubus-cargo', seatbag: 'jandd-mountain-wedge', framebag: 'revelate-tangle', stembag: 'swift-sidekick' });
+    const five = ['cargo', 'rack', 'seatbag', 'framebag', 'stembag'].every(s => all[s] !== 'none' && !why(s, PARTS[s].find(q => q.id === all[s]), all));
+    const old = normalise({ ...STOCK, cargo: 'tubus-cargo' }), moved = old.cargo === 'none' && old.rack === 'tubus-cargo';
+    const set = normalise({ ...all, seatbag: 'apidura-expedition' }), own = set.framebag === 'none' && set.seatbag === 'apidura-expedition';
+    const st = rider({ build: all, beers: 6, smokes: 0, beans: 0, kits: 0, lube: 0, load: [], pack: {}, parcels: [] });
+    st.toolkit = { roll: true, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0 };
+    const p = resolve(all), toolsAt = K.packed(st, p).find(t => t.key === 'tools').at, light = K.weight(st, p).kg;
+    K.carryHome(st, 'frame', 'gt-karakoram-92'); K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'cranks', STOCK.cranks);
+    const heavy = K.weight(st, p), tune = K.laden(tuneFor(all), heavy), m0 = tuneFor(all).mass;
+    K.packAt(st, 'tools', 'framebag'); const kept = K.packed(st, p).find(t => t.key === 'tools').at;
+    const frameAt = K.packed(st, p).find(t => t.part?.slot === 'frame').at, n = K.dropOff(st);
+    console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg (mass ${m0.toFixed(3)} to ${tune.mass.toFixed(3)}), the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
+    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg - light > 3.5 && tune.mass > m0 + 0.035 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
+      'racks and bags do not go on together, or packing, the weight of found parts or dropping them off is wrong');
   }
   // Other riders: fifteen minutes of them riding about, with you standing in the middle of the map.
   const R = createRiders(rand), me = { x: world.SPAWN.x, z: world.SPAWN.z, v: 0 };

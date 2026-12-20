@@ -16,7 +16,7 @@ import * as KD from './kendama.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { JOBS, TOOLS } from './trailwork.js';
-import { resolve } from './catalogue.js';
+import { resolve, bagRoom } from './catalogue.js';
 import { dressRider, bone, bone2, joint, burnDown } from './riderMesh.js';
 import { riderScale } from './apparel.js';
 import { CAMPSITES, SHELTERS, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome } from './camp.js';
@@ -1675,7 +1675,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const nightNow = () => { if (!state.settings.daynight) return 0; const e = Math.sin((state.clock - 6) / 24 * Math.PI * 2), t = Math.max(0, Math.min(1, (e + 0.35) / 0.6)); return 1 - t * t * (3 - 2 * t); };
   // How much the bags carry, worked out again only when the build changes.
   let carryOf = { build: null, n: 1 };
-  const carry = () => { if (carryOf.build !== state.build) carryOf = { build: state.build, n: resolve(state.build).cargo.carry }; return roomOf(state, carryOf.n); };
+  const carry = () => { if (carryOf.build !== state.build) carryOf = { build: state.build, n: bagRoom(resolve(state.build)) }; return roomOf(state, carryOf.n); };
   // Where a camp would go from here: at a campsite, its ring; otherwise beside the bike, on whichever side is flat and clear.
   function campSpot() {
     const site = siteAt(bike.x, bike.z, 14);

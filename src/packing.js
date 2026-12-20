@@ -1,0 +1,141 @@
+// Packing (Finn, 2026-12-20: "it's kind of annoying and not in the spirit of the best day ever to go out and find like 3 cranksets
+// and then be like so weighed down ... it'd be kind of cool if like that was managed by the basket. And, you know, you got a little
+// heavier when you had a bunch of stuff and you can kind of see it in the bike, like stack up ... pack things in little bags. Be like,
+// okay, I want my tools on this handlebar stem bag ... or maybe on a seat bag of a certain size"). No rendering: bikeMesh.js draws
+// what rides in the open racks and baskets, and the backpack.
+//
+// Five places on the bike take a rack or a bag (catalogue.js BAGS). Everything you carry is packed into one of them, into your
+// pockets (small things) or into a backpack (anything else: never a limit). Parts found out on the trails ride along too
+// (`state.load`) until you stop at a workshop or your garage, where they are left (they are in My parts the whole time, and fitting
+// one takes it off the pile). It all weighs something: the bike gets a little slower to get going and up hills, and weight up front
+// slows the steering. Parcels and the camp kit still need room in the bags, as before (`room`).
+import { PARTS, BAGS, placeOf, bagRoom, title } from './catalogue.js';
+import { kitOf } from './breakdowns.js';
+import { camp, kitRoom, SHELTERS } from './camp.js';
+import { unlimited } from './unlimited.js';
+import { DISCS, SLINGS } from './gear.js';
+
+// Places, in the order things are packed when they have no place of their own, and what to call each.
+export const PLACES = ['rack', 'cargo', 'seatbag', 'framebag', 'stembag', 'pocket', 'back'];
+const NAMES = { cargo: 'front', rack: 'rear', seatbag: 'under the saddle', framebag: 'frame bag', stembag: 'stem bag', pocket: 'pockets', back: 'backpack' };
+const SMALL_FIRST = ['stembag', 'seatbag', 'framebag', 'pocket', 'cargo', 'rack'];   // little things go in the little bags, if there are any
+const POCKETS = 0.5;                 // room in a jersey's pockets, for little things only
+const OPEN = ['porteur', 'basket', 'rear', 'panniers'];   // a rack or basket: what is on it shows, and a part too big for a bag can be strapped on it
+
+// A found part's room and weight (kg) by slot; rough real weights. A frame or a rim is big: no bag takes it.
+const SIZE = { frame: [2, 2.4, true], tyres: [1, 0.7], rims: [1, 0.5, true], spokes: [0.25, 0.3], hubs: [0.5, 0.4], bars: [1, 0.4, true], grips: [0.25, 0.1],
+  cranks: [0.5, 0.8], frontMech: [0.25, 0.15], rearMech: [0.25, 0.25], cassette: [0.25, 0.3], chain: [0.25, 0.3], shifters: [0.25, 0.2], shiftHousing: [0.25, 0.1],
+  brakeHousing: [0.25, 0.1], stem: [0.25, 0.3], headset: [0.25, 0.1], ringBolts: [0.1, 0.02], crankCaps: [0.1, 0.02], brakes: [0.5, 0.35], rotors: [0.25, 0.15],
+  levers: [0.25, 0.2], saddle: [0.5, 0.4], pedals: [0.5, 0.35], cargo: [1, 1, true], kickstand: [0.5, 0.4], light: [0.25, 0.2], drivetrain: [1.5, 2.5] };
+export const sizeOf = slot => SIZE[slot] ?? [0.5, 0.4];
+
+// The racks and bags on a build (p from resolve()), by place: { slot, part, room, open }.
+export function bagsOn(p) {
+  return BAGS.filter(s => p[s] && p[s].id !== 'none' && placeOf(p[s]) === s).map(s => ({ slot: s, part: p[s], room: p[s].carry, open: OPEN.includes(p[s].type) }));
+}
+// Room for parcels and the camp kit: every bag's, or a pocket's worth with none.
+export const room = (state, p) => unlimited(state) ? Infinity : bagRoom(p);
+
+// Everything carried, as things to pack: { key, name, size, kg, must (a parcel or the camp kit: never in a pocket),
+// big (too big for a bag), small (fits a pocket), part (a found part: { slot, id }), kind (how bikeMesh draws it) }.
+export function things(state) {
+  const out = [], free = unlimited(state), n = x => free ? Math.min(x, 6) : x;
+  const add = o => out.push({ must: false, big: false, small: o.size <= 0.25, ...o });
+  const k = kitOf(state);
+  if (k.roll || k.tubes) add({ key: 'tools', name: k.roll ? 'Tool roll' : 'Spare tubes', kind: 'roll', size: 0.25, kg: (k.roll ? 0.8 : 0) + 0.1 * Math.min(k.tubes, 6) });
+  if (state.beers > 0) add({ key: 'beer', name: `Beer, ${n(state.beers)} can${state.beers === 1 ? '' : 's'}`, kind: 'beer', size: state.beers > 6 && !free ? 1 : 0.5, kg: 0.37 * n(state.beers) });
+  if (state.smokes > 0) add({ key: 'smokes', name: 'Cigarettes', kind: 'small', size: 0.1, kg: 0.02 });
+  if (state.beans > 0 || state.stove) add({ key: 'coffee', name: state.stove ? 'Coffee and the stove' : 'Coffee beans', kind: 'small', size: state.stove ? 0.5 : 0.25, kg: state.stove ? 0.6 : 0.25 });
+  if (state.lube > 0 || state.kits > 0) add({ key: 'lube', name: 'Lube and tune-up kits', kind: 'small', size: 0.25, kg: 0.15 + 0.1 * Math.min(n(state.kits), 6) });
+  const c = camp(state);
+  if (kitRoom(state)) add({ key: 'camp', name: [SHELTERS[c.shelter]?.name, c.bag && 'sleeping bag and pad'].filter(Boolean).join(', '), kind: 'camp', size: kitRoom(state), kg: (c.shelter ? 1.2 : 0) + (c.bag ? 1.1 : 0), must: true });
+  for (const q of state.parcels ?? []) add({ key: `parcel:${q.key}`, name: 'Parcel', kind: 'parcel', size: q.size, kg: 1.2 * q.size, must: true });
+  const fs = state.fishing;
+  if (fs?.rods?.length) add({ key: 'rod', name: fs.rods.length > 1 ? `${fs.rods.length} rods and tackle` : 'Rod and tackle', kind: 'rod', size: 0.5, kg: 0.5 + 0.15 * fs.rods.length });
+  const g = state.gear ?? {};
+  if (g.discs?.length) add({ key: 'discs', name: `${g.discs.length} disc${g.discs.length > 1 ? 's' : ''}`, kind: 'discs', size: g.discs.length > 2 ? 0.5 : 0.25, kg: 0.17 * g.discs.length });
+  if (g.slings?.length) add({ key: 'slings', name: g.slings.map(id => SLINGS[id]?.name).filter(Boolean).slice(0, 2).join(', ') + (g.slings.length > 2 ? ` and ${g.slings.length - 2} more` : ''),
+    kind: 'small', size: g.slings.some(id => SLINGS[id]?.type && SLINGS[id].type !== 'sling') ? 1 : 0.25, kg: g.slings.reduce((s, id) => s + (SLINGS[id]?.type === 'sling' || !SLINGS[id]?.type ? 0.2 : 1.1), 0), big: g.slings.some(id => ['lever', 'pump'].includes(SLINGS[id]?.type)) });
+  if (g.cams?.length) add({ key: 'camera', name: 'Camera', kind: 'small', size: 0.25, kg: 0.4 });
+  (state.load ?? []).forEach((f, i) => {
+    const [size, kg, big] = sizeOf(f.slot), part = PARTS[f.slot]?.find(q => q.id === f.id);
+    add({ key: `find:${i}:${f.slot}:${f.id}`, name: part ? title(part) : f.slot === 'drivetrain' ? 'A boxed groupset' : 'A part', kind: 'part', size, kg, big: !!big, part: f });
+  });
+  return out;
+}
+
+// Where everything goes: [{ ...thing, at }] with at a bag's slot, 'pocket' or 'back'. What you chose (state.pack) is kept while
+// it fits; the rest is packed biggest first into the place with most room left, little
+// things into the pockets, anything left into the backpack.
+export function packed(state, p) {
+  const bags = bagsOn(p), left = Object.fromEntries(bags.map(b => [b.slot, b.room])), list = things(state);
+  left.pocket = POCKETS;
+  const ok = (t, at) => at === 'back' || (at === 'pocket' ? t.small && !t.must : at in left && (!t.big || bags.find(b => b.slot === at)?.open)) && (at === 'back' || left[at] >= t.size - 1e-9);
+  const order = [...list].sort((a, b) => (b.must - a.must) || (b.size - a.size));
+  const want = t => state.pack?.[t.part ? 'finds' : t.key.startsWith('parcel:') ? 'parcels' : t.key];
+  for (const t of order) {
+    const pref = want(t);
+    // Little things into the first little bag with room; the rest into whichever bag has the most room left, so the load spreads
+    // over the racks and basket (racks first on a tie).
+    const fits = (t.small && !t.part ? SMALL_FIRST : PLACES).filter(at => at !== 'back' && (at !== 'pocket' || !t.part) && ok(t, at));
+    t.at = pref && ok(t, pref) ? pref : (t.small && !t.part ? fits[0] : fits.reduce((a, b) => (a === undefined || left[b] > left[a] + 1e-9 ? b : a), undefined)) ?? 'back';
+    if (t.at !== 'back') left[t.at] -= t.size;
+  }
+  return list;
+}
+
+// Where else a thing could go, after where it is now: the next place along that takes it (for the Move button).
+export function nextPlace(state, p, key) {
+  const list = packed(state, p), t = list.find(q => q.key === key);
+  if (!t) return null;
+  const bags = bagsOn(p), used = {};
+  for (const q of list) if (q !== t) used[q.at] = (used[q.at] ?? 0) + q.size;
+  const fits = at => at === 'back' || (at === 'pocket' ? t.small && !t.must && (used.pocket ?? 0) + t.size <= POCKETS + 1e-9
+    : bags.some(b => b.slot === at && (!t.big || b.open) && (used[at] ?? 0) + t.size <= b.room + 1e-9));
+  const from = PLACES.indexOf(t.at);
+  for (let i = 1; i <= PLACES.length; i++) { const at = PLACES[(from + i) % PLACES.length]; if (fits(at)) return at; }
+  return t.at;
+}
+// Keep a thing in a place from now on. Finds and parcels are chosen for as a group: the next one goes there too.
+export function packAt(state, key, at) {
+  const group = key.startsWith('find:') ? 'finds' : key.startsWith('parcel:') ? 'parcels' : key;
+  (state.pack ??= {})[group] = at;
+}
+export const placeName = at => NAMES[at] ?? at;
+
+// What it all weighs, and how much is up front: { kg, front, back (on the rider) }. Nothing, with unlimited inventory or in free build.
+export function weight(state, p) {
+  if (unlimited(state) || state.free) return { kg: 0, front: 0, back: 0 };
+  const list = packed(state, p), sum = f => list.filter(f).reduce((n, t) => n + t.kg, 0);
+  return { kg: sum(() => true), front: sum(t => t.at === 'cargo' || t.at === 'stembag'), back: sum(t => t.at === 'back') };
+}
+// The ride with it all on: heavier to get going and up hills, and slower to steer with weight on the front.
+export function laden(tune, w) {
+  if (!w.kg) return tune;
+  tune.mass = (tune.mass ?? 1) + w.kg / 90;
+  tune.quick = (tune.quick ?? 1) / (1 + 0.015 * w.front);
+  return tune;
+}
+
+// A part found out on the trails: it rides with you until dropped off. Not in free build.
+export function carryHome(state, slot, id) {
+  if (state.free || slot === 'paint') return;
+  (state.load ??= []).push({ slot, id });
+}
+// Leave everything found at a workshop or home: returns how many parts were left.
+export function dropOff(state) {
+  const n = (state.load ?? []).length;
+  state.load = [];
+  return n;
+}
+// A part fitted to the bike is off the pile; a part no longer owned (sold, binned, stored on a garage bike) too.
+export function settle(state) {
+  const before = (state.load ?? []).length;
+  state.load = (state.load ?? []).filter(f => f.slot === 'drivetrain' || (state.build[f.slot] !== f.id && f.id in (state.owned[f.slot] ?? {})));
+  return before !== state.load.length;
+}
+// For the HUD and the Cargo tab: "4.2 kg on the bike · 3 found parts".
+export function summary(state, p) {
+  const w = weight(state, p), n = (state.load ?? []).length;
+  return [w.kg >= 0.05 ? `${w.kg.toFixed(1)} kg on the bike` : null, n ? `${n} found part${n > 1 ? 's' : ''} riding along` : null].filter(Boolean).join(' · ');
+}

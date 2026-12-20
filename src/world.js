@@ -868,7 +868,7 @@ export const SUMMITS = [];
       const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !part.base && !part.winter && !part.bling && !taken.has(part.id)));
       if (n % 5 === 4 || !slot) STASHES.push({ x: sx, z: sz, kits: 2, spot });
       else {
-        const part = PARTS[slot].find(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !taken.has(q.id));   // a part, then one of its colours
+        const part = PARTS[slot].find(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom && !taken.has(q.id));   // a part, then one of its colours
         taken.add(part.id);
         STASHES.push({ x: sx, z: sz, slot, id: colourway(slot, part.id, n * 7), condition: 0.45 + (n * 37 % 50) / 100, spot });
       }
@@ -920,7 +920,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   const first = STASHES.length, mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const taken = new Set([...STASHES.map(s => baseOf(s.slot, s.id)), ...Object.values(STOCK)]);
   // Each map starts the frame list at a different place, so the three maps hide different frames.
-  const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id) && !f.winter && !f.bling), grails = GRAILS.filter(id => !taken.has(id));
+  const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id) && !f.winter && !f.bling && !f.custom), grails = GRAILS.filter(id => !taken.has(id));
   const frameAt = k => frames[(k + mapNo * 19) % frames.length];
   let nextFrame = 0;
   const frame = () => { for (let k = 0; k < frames.length; k++) { const f = frameAt(nextFrame++); if (!taken.has(f.id)) return f.id; } return null; };
@@ -928,7 +928,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   let nextSlot = mapNo * 5;
   const part = () => {
     for (let k = 0; k < slots.length; k++) {
-      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !taken.has(q.id));
+      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom && !taken.has(q.id));
       if (list.length) return [slot, colourway(slot, list[(mapNo * 3 + nextSlot) % list.length].id, nextSlot * 5 + mapNo)];
     }
     return null;

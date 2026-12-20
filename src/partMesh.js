@@ -21,6 +21,7 @@
 // knuckle bolt, broad flat crank arms; M950 graphite and squarer; SunTour XC Pro's swooping cage, some with
 // red pulleys; Cook Bros. round tubular arms on a separate star spider.
 import * as THREE from 'three';
+import { TOP_STACK } from './geometry.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = v(0, 1, 0);
@@ -101,8 +102,12 @@ export function bake(g) {
     if (list.length < 2) continue;
     const pos = [], nor = [], uv = [], mapped = !!m.map && list.every(o => o.geometry.attributes.uv);   // a textured material (bling.js's pavé) keeps its UVs
     for (const o of list) {
-      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-      geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), mx = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      geo.applyMatrix4(mx);
+      if (mx.determinant() < 0) for (const a of Object.values(geo.attributes)) {   // a mirrored part (scale.x -1): turn its triangles back round
+        const n = a.itemSize, arr = a.array;
+        for (let i = 0; i < arr.length; i += 3 * n) for (let j = 0; j < n; j++) { const t = arr[i + n + j]; arr[i + n + j] = arr[i + 2 * n + j]; arr[i + 2 * n + j] = t; }
+      }
       pos.push(geo.attributes.position.array);
       nor.push(geo.attributes.normal.array);
       if (mapped) uv.push(geo.attributes.uv.array);
@@ -488,12 +493,18 @@ export function pedal(part, M, s = 1) {
 }
 
 // The sprockets on the rear hub, axis along x; largest cog inboard at x = -0.025, smallest outboard.
+// Where a cog sits along the axle (x, from the wheel's middle): the biggest inboard by the spokes, the rest stepping out.
+// A lone cog (a single speed or a track cog) is spaced out to the chain line of a single ring, 45 mm from the middle.
+export function cogX(part, teeth) {
+  const cogs = [...(part.cogs ?? [18])].sort((a, b) => b - a), n = cogs.length, width = Math.min(0.04, n * 0.0045);
+  return n > 1 ? -0.025 - Math.max(0, cogs.indexOf(teeth)) * width / (n - 1) : -0.044;
+}
 export function cassette(part, M) {
   const g = new THREE.Group(), cogs = [...(part.cogs ?? [18])].sort((a, b) => b - a), n = cogs.length;
-  const width = Math.min(0.04, n * 0.0045), step = n > 1 ? width / (n - 1) : 0, c = M(part.color ?? SILVER);
-  cogs.forEach((t, i) => put(g, gearGeometry(t, 0.0165, 0.0018, t >= 30 ? 5 : 0), i % 2 && n > 6 ? M(STEEL) : c, [-0.025 - i * step, 0, 0]));
+  const width = Math.min(0.04, n * 0.0045), c = M(part.color ?? SILVER);
+  cogs.forEach((t, i) => put(g, gearGeometry(t, 0.0165, 0.0018, t >= 30 ? 5 : 0), i % 2 && n > 6 ? M(STEEL) : c, [cogX(part, t), 0, 0]));
   if (n > 1) discX(g, M(part.kind === 'freewheel' ? BLACK : STEEL), 0.0175, width, -0.025 - width / 2, 0, 0, 12);   // the body the cogs sit on
-  hoopX(g, M(STEEL), 0.016, 0.0025, [-0.026 - width, 0, 0], 12);       // lockring
+  hoopX(g, M(STEEL), 0.016, 0.0025, [n > 1 ? -0.026 - width : cogX(part, cogs[0]) - 0.003, 0, 0], 12);       // lockring
   return bake(g);
 }
 
@@ -675,14 +686,54 @@ const dimmed = m => {
   return DIM.get(m);
 };
 export function chainRun(g, m, a, b) {
-  const d = b.clone().sub(a), len = d.length(), n = Math.max(1, Math.round(len / 0.0127)), step = d.clone().divideScalar(n);
+  const d = b.clone().sub(a), n = Math.max(1, Math.round(d.length() / PITCH));
+  links(g, m, Array.from({ length: n + 1 }, (_, i) => a.clone().addScaledVector(d, i / n)));
+}
+const PITCH = 0.0127;
+function links(g, m, pins) {
   const inner = dimmed(m), side = v(1, 0, 0);
-  for (let i = 0; i < n; i++) {
-    const p = a.clone().addScaledVector(step, i), q = p.clone().add(step), outer = i % 2 === 0;
+  for (let i = 0; i + 1 < pins.length; i++) {
+    const p = pins[i], q = pins[i + 1], outer = i % 2 === 0;
     const off = outer ? 0.0043 : 0.0029, mm = outer ? m : inner;
     for (const e of [-1, 1]) bar(g, mm, outer ? 0.0086 : 0.0074, 0.0012, p.clone().addScaledVector(side, e * off), q.clone().addScaledVector(side, e * off));
     discX(g, outer ? inner : m, 0.0036, 0.0052, p.x, p.y, p.z, 6);      // roller (or the pin's end)
   }
+}
+// The whole chain, wrapped round the ring, the cog and any jockey wheels: wheels is a list in the order the chain meets them,
+// each { at (its centre, a Vector3: x is where along the axle the chain runs on it), r (the chain's pitch radius on it), turn }.
+// turn is +1 for a wheel the chain goes round with the wheel's middle on its left as it travels (seen from the drive side with
+// the front to the right, the ring and cog, a derailleur's lower jockey), -1 for the other way (the upper jockey, a
+// tensioner pushing up). Straight runs are the common tangents; pins are laid every 12.7 mm all round, rollers in the teeth.
+export function chainLoop(g, m, wheels) {
+  const n = wheels.length, P = (x, y, z) => v(x, y, z), lefty = d => [-d[1], d[0]];   // (z, y) plane: d rotated a quarter turn
+  const legs = wheels.map((A, i) => {
+    const B = wheels[(i + 1) % n], D = [B.at.z - A.at.z, B.at.y - A.at.y], len = Math.hypot(...D), r1 = A.turn * A.r, r2 = B.turn * B.r;
+    const phi = Math.atan2(D[1], D[0]), psi = phi + Math.acos(Math.max(-1, Math.min(1, (r2 - r1) / len)));
+    const nrm = [Math.cos(psi), Math.sin(psi)], d = [nrm[1], -nrm[0]];
+    return { from: [A.at.z - r1 * nrm[0], A.at.y - r1 * nrm[1]], to: [B.at.z - r2 * nrm[0], B.at.y - r2 * nrm[1]], d };
+  });
+  // The path as a dense line: each wheel's arc (from where the last leg arrives to where the next leaves), then the leg.
+  const path = [];
+  wheels.forEach((W, i) => {
+    const inn = legs[(i + n - 1) % n].to, out = legs[i].from, a0 = Math.atan2(inn[1] - W.at.y, inn[0] - W.at.z), a1 = Math.atan2(out[1] - W.at.y, out[0] - W.at.z);
+    let da = a1 - a0;
+    if (W.turn > 0) { while (da < 0) da += Math.PI * 2; } else { while (da > 0) da -= Math.PI * 2; }
+    const k = Math.max(1, Math.ceil(Math.abs(da) * W.r / 0.002));
+    for (let j = 0; j <= k; j++) { const a = a0 + da * j / k; path.push(P(W.at.x, W.at.y + Math.sin(a) * W.r, W.at.z + Math.cos(a) * W.r)); }
+    const B = wheels[(i + 1) % n];
+    path.push(P(B.at.x, legs[i].to[1], legs[i].to[0]));
+  });
+  // Pins every pitch along it, measured along the line (on an arc that puts them on the pitch circle, near enough).
+  const pins = [path[0]];
+  let need = PITCH, last = path[0];
+  for (let i = 1; i < path.length; i++) {
+    let a = last, b = path[i], seg = a.distanceTo(b);
+    while (seg >= need) { const p = a.clone().lerp(b, need / seg); pins.push(p); a = p; seg -= need; need = PITCH; }
+    need -= seg; last = b;
+  }
+  if (pins.length % 2) pins.pop();               // an even number of links, outer and inner in turn
+  pins.push(pins[0]);
+  links(g, m, pins);
 }
 
 // ---- cockpit ----
@@ -897,7 +948,11 @@ const shrink = (pts, k) => {               // a polygon pulled in toward its cen
 // One brake: both arms, pads and cable. Origin midway between the bosses; the rim's braking surface
 // is at y = 0.03, its middle at x = 0. A disc brake (only in the gallery and at stashes; the bike draws
 // its own caliper) comes as a caliper on a rotor.
-export function brakeSet(part, M) {
+// boss: how far each brake post stands from the middle (they sit on the fork blades or the seat stays, so frames differ);
+// face: how far each pad's face is from the middle (the rim's braking wall, and a millimetre to spare). cable: the straddle
+// or noodle's wire on up (the bike draws its own, to the hanger or the lever). PAD_UP: the pads sit this far up from the posts.
+export const PAD_UP = 0.03, CANTI_WIDE = part => CANTI[pid(part)] === 'wide';
+export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = true, yoke: yokeAt = null } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), wire = M(0x55585e), bright = M(0xd8dbe0);
   if (part.type === 'disc') {
     g.add(rotor({ size: 160, mount: '6-bolt', style: 'round' }, M));
@@ -907,16 +962,20 @@ export function brakeSet(part, M) {
   const fin = TSECTION[pid(part)], canti = part.type === 'canti', wide = CANTI[pid(part)] === 'wide';
   const h = part.type === 'mini-v' ? 0.08 : 0.105;
   for (const s of [-1, 1]) {
-    const boss = v(s * 0.045, 0, 0), padAt = v(s * 0.03, 0.03, 0);
+    // Each arm is drawn for posts 45 mm out and moved sideways onto its post (o); the pad is placed on the rim by itself,
+    // and its post reaches out through the arm's eye.
+    const o = s * (bossX - 0.045), X = x => x + o;
+    const boss = v(X(s * 0.045), 0, 0), padAt = v(s * (face + 0.0035), PAD_UP, 0);
     put(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.02, 8), steel, [boss.x, boss.y, boss.z - 0.004], [Math.PI / 2, 0, 0]);   // the boss
     // The pad: a long black block in a holder, on a post through a stack of washers to the arm's eye.
     const longPad = !canti;
     box(g, dark, [0.007, 0.011, longPad ? 0.052 : 0.04], [padAt.x, padAt.y, 0.004]);
     if (longPad) box(g, bright, [0.004, 0.012, 0.056], [padAt.x + s * 0.0055, padAt.y, 0.004]);              // cartridge holder
-    rod(g, steel, 0.0025, padAt, padAt.clone().add(v(s * 0.02, 0, 0)), 6);
-    for (const k of [0.009, 0.012]) rod(g, bright, 0.0055, padAt.clone().add(v(s * k, 0, 0)), padAt.clone().add(v(s * (k + 0.002), 0, 0)), 10);   // concave washers
+    const eyeX = canti ? X(s * (wide ? 0.05 : 0.046)) : X(s * 0.041), post = Math.max(0.012, Math.abs(eyeX - padAt.x) + 0.004);
+    rod(g, steel, 0.0025, padAt, padAt.clone().add(v(s * post, 0, 0)), 6);
+    for (const k of [0.009, 0.012]) if (k + 0.002 < post) rod(g, bright, 0.0055, padAt.clone().add(v(s * k, 0, 0)), padAt.clone().add(v(s * (k + 0.002), 0, 0)), 10);   // concave washers
     if (canti) {
-      const tip = wide ? v(s * 0.1, 0.05, 0) : v(s * 0.074, 0.082, 0), eye = v(s * (wide ? 0.05 : 0.046), 0.03, 0);
+      const tip = wide ? v(X(s * 0.1), 0.05, 0) : v(X(s * 0.074), 0.082, 0), eye = v(eyeX, 0.03, 0);
       // Spring housing: a big round cup on the boss, its fixing bolt in front.
       put(g, new THREE.CylinderGeometry(0.0105, 0.0105, 0.014, 14), c, [boss.x, boss.y, 0.003], [Math.PI / 2, 0, 0]);
       put(g, new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 6), steel, [boss.x, boss.y, 0.012], [Math.PI / 2, 0, 0]);
@@ -926,33 +985,36 @@ export function brakeSet(part, M) {
       if (fin) bar(g, c, 0.004, 0.01, boss.clone().add(v(0, 0, 0.01)), tip.clone().add(v(0, 0, 0.01)), v(0, 0, 1));
       put(g, new THREE.CylinderGeometry(0.0055, 0.0055, 0.012, 10), steel, [eye.x, eye.y, 0.004], [0, 0, Math.PI / 2]);   // the pad eye bolt
       ball(g, steel, 0.0045, [tip.x, tip.y, tip.z]);                                                                     // straddle wire's end
-      rod(g, wire, 0.0015, tip, v(0, wide ? 0.11 : 0.12, 0), 4);   // straddle wire up to the yoke
+      rod(g, wire, 0.0015, tip, yokeAt ?? v(0, wide ? 0.11 : 0.12, 0), 4);   // straddle wire across to the yoke
     } else {
       // Spring cup (a black cover over the spring) and the fixing bolt.
       put(g, new THREE.CylinderGeometry(0.0105, 0.0105, 0.012, 14), dark, [boss.x, boss.y, 0.004], [Math.PI / 2, 0, 0]);
       put(g, new THREE.CylinderGeometry(0.005, 0.005, 0.004, 6), steel, [boss.x, boss.y, 0.012], [Math.PI / 2, 0, 0]);
       const top = h + 0.006;
-      const arm = [[boss.x - s * 0.007, -0.01], [boss.x + s * 0.013, -0.006], [s * 0.059, 0.04], [s * 0.054, top], [s * 0.041, top], [s * 0.041, 0.05], [s * 0.037, 0.014]];
+      const arm = [[boss.x - s * 0.007, -0.01], [boss.x + s * 0.013, -0.006], [X(s * 0.059), 0.04], [X(s * 0.054), top], [X(s * 0.041), top], [X(s * 0.041), 0.05], [X(s * 0.037), 0.014]];
       plateXY(g, c, arm, 0.004, 0.008);
-      if (fin) bar(g, c, 0.004, 0.01, boss.clone().add(v(0, 0, 0.01)), v(s * 0.048, h, 0.01), v(0, 0, 1));
+      if (fin) bar(g, c, 0.004, 0.01, boss.clone().add(v(0, 0, 0.01)), v(X(s * 0.048), h, 0.01), v(0, 0, 1));
       if (PARALLEL[pid(part)]) for (const z of [-0.012, 0.012])                                                         // the parallel link
-        bar(g, bright, 0.006, 0.003, v(s * 0.05, 0.016, z + 0.004), v(s * 0.044, 0.036, z + 0.004), v(0, 0, 1));
+        bar(g, bright, 0.006, 0.003, v(X(s * 0.05), 0.016, z + 0.004), v(X(s * 0.044), 0.036, z + 0.004), v(0, 0, 1));
       if (s < 0) {                                                                                                    // cable clamp
-        put(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 6), steel, [s * 0.048, h, 0.006], [Math.PI / 2, 0, 0]);
-        put(g, new THREE.CylinderGeometry(0.006, 0.006, 0.002, 10), bright, [s * 0.048, h, 0.0105], [Math.PI / 2, 0, 0]);
-      } else box(g, bright, [0.012, 0.008, 0.012], [0.046, h + 0.002, 0.004]);                                   // the noodle's hook
+        put(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 6), steel, [X(s * 0.048), h, 0.006], [Math.PI / 2, 0, 0]);
+        put(g, new THREE.CylinderGeometry(0.006, 0.006, 0.002, 10), bright, [X(s * 0.048), h, 0.0105], [Math.PI / 2, 0, 0]);
+      } else box(g, bright, [0.012, 0.008, 0.012], [X(0.046), h + 0.002, 0.004]);                                   // the noodle's hook
     }
   }
+  const o = bossX - 0.045, L = x => x + o, R = x => x - o;   // the left arm's and the right arm's sideways moves
   if (canti) {
-    const y = wide ? 0.11 : 0.12;
-    box(g, steel, [0.014, 0.012, 0.006], [0, y, 0]);                  // the straddle yoke
-    rod(g, wire, 0.0018, v(0, y, 0), v(0, y + 0.07, 0), 4);
+    const y = yokeAt ?? v(0, wide ? 0.11 : 0.12, 0);
+    box(g, steel, [0.014, 0.012, 0.006], [y.x, y.y, y.z]);                  // the straddle yoke
+    if (cable) rod(g, wire, 0.0018, y, y.clone().add(v(0, 0.07, 0)), 4);
   } else {
-    rod(g, steel, 0.0035, v(0.05, h + 0.05, 0), v(0.05, h + 0.02, 0), 6);      // the noodle, down and bending in
-    rod(g, steel, 0.0035, v(0.05, h + 0.02, 0), v(0.036, h + 0.003, 0), 6);
-    rod(g, dark, 0.005, v(0.034, h, 0), v(0.016, h, 0), 6);                     // its rubber boot
-    for (let k = 0; k < 4; k++) rod(g, dark, 0.0058, v(0.032 - k * 0.0045, h, 0), v(0.030 - k * 0.0045, h, 0), 8);   // the boot's ribs
-    rod(g, wire, 0.0015, v(0.016, h, 0), v(-0.045, h, 0), 4);
+    if (cable) rod(g, steel, 0.0035, v(L(0.05), h + 0.05, 0), v(L(0.05), h + 0.02, 0), 6);      // the noodle, down and bending in
+    else rod(g, steel, 0.0035, v(L(0.05), h + 0.035, 0), v(L(0.05), h + 0.02, 0), 6);
+    rod(g, steel, 0.0035, v(L(0.05), h + 0.02, 0), v(L(0.036), h + 0.003, 0), 6);
+    const boot = Math.min(0.018, L(0.034) - R(-0.045) - 0.02);
+    rod(g, dark, 0.005, v(L(0.034), h, 0), v(L(0.034) - boot, h, 0), 6);                     // its rubber boot
+    for (let k = 0; k < 4; k++) rod(g, dark, 0.0058, v(L(0.032) - k * boot / 4, h, 0), v(L(0.030) - k * boot / 4, h, 0), 8);   // the boot's ribs
+    rod(g, wire, 0.0015, v(L(0.034) - boot, h, 0), v(R(-0.045), h, 0), 4);
   }
   return bake(g);
 }
@@ -1127,7 +1189,7 @@ const FRAMELOOK = {
     caliper: 'chainstay', bosses: { down: 2, top: 1, fork: 3 } },
 };
 export function frameLook(f) {
-  const own = FRAMELOOK[f.id] ?? {};
+  const own = { ...FRAMELOOK[f.id], ...f.look };   // a frame built at the framebuilder carries its own look
   return { ...own, joins: own.joins ?? 'tig', scheme: own.scheme ?? 'solid', second: own.second ?? 0xffffff, lug: own.lug,
     dropout: own.dropout ?? ((f.year ?? 2000) < 2000 ? 'forged' : 'plate'), bosses: { down: 1, top: 0, fork: 0, ...own.bosses } };
 }
@@ -1340,12 +1402,39 @@ export function tyreLabels(part, R, w) {
   return out;
 }
 
+// ---- headset ----
+// The headset's cups on a head tube from `top` to `bottom` (up: up the steerer), r the head tube's radius. Top: the cup
+// pressed into the head tube, standing proud of it, then on a threaded steerer the adjustable cup with its spanner flats, a
+// keyed washer and the locknut; on a threadless one a sealed cover (Chris King's with its GripNut ring, a stack headset's
+// low cone). Bottom: the cup under the head tube and the crown race on the fork, down to the crown. In the part's colour.
+export function headset(part, M, { top, bottom, up, r = 0.021, threaded = true, crown = 0.013 }) {
+  const g = new THREE.Group(), c = M(part?.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), king = part?.style === 'king', stack = part?.style === 'stack';
+  const at = (p, d) => p.clone().addScaledVector(up, d);
+  const ring = (p, a, b, rad, m, sides = 18) => rod(g, m, rad, at(p, a), at(p, b), sides);
+  ring(top, -0.004, king ? 0.008 : 0.006, r + 0.0016, c);                               // the top cup, its lip over the head tube
+  ring(top, king ? 0.0079 : 0.0059, king ? 0.0083 : 0.0063, r + 0.0006, dark);         // the seal's shadow line
+  if (threaded) {
+    ring(top, 0.0065, 0.0145, r - 0.0008, c, 8);                                       // the adjustable cup, its flats
+    ring(top, 0.0145, 0.0165, r - 0.0035, steel);                                       // the keyed washer
+    ring(top, 0.0165, 0.028, r - 0.0012, king ? c : steel, king ? 18 : 6);              // the locknut (King's GripNut is round)
+    if (king) ring(top, 0.021, 0.0225, r - 0.0006, dark);
+  } else {
+    ring(top, king ? 0.0083 : 0.0063, TOP_STACK, stack ? r - 0.003 : r - 0.0012, c, stack ? 14 : 18);   // the cover
+    if (king) ring(top, 0.0104, 0.0114, r - 0.0004, dark);                             // the GripNut's split ring
+    if (stack) ring(top, 0.0063, 0.0085, r + 0.0002, c, 18);
+  }
+  ring(bottom, -0.006, 0.004, r + 0.0016, c);                                          // the bottom cup (bottom is further down: up is negative there)
+  ring(bottom, -0.0066, -0.006, r + 0.0006, dark);
+  ring(bottom, -crown, -0.0066, r - 0.002, steel);                                     // the crown race, down to the crown
+  return bake(g);
+}
+
 // ---- stem ----
 // A stem from `top` (where it meets the steerer, the axis running up the steerer along `axis`) out to
 // the bar clamp at `clamp`. A quill dives down into the steerer to the headset at `head` and has a
 // small round clamp; a threadless stem wraps the steerer, which stands up through it with spacers
 // and a top cap, and holds the bar with a bolted faceplate, bigger for a 31.8 mm bar.
-export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0) } = {}) {
+export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0), headset = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), dark = M(BLACK);
   const barR = part.clamp / 2000 + 0.004;
   const out = clamp.clone().sub(top).normalize();
@@ -1360,7 +1449,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     const shaft = M(SILVER);
     rod(g, shaft, 0.0105, head, at(top, axis, -0.012), 10);                                         // the quill, down into the steerer
     rod(g, shaft, 0.0105, at(head, axis, -0.01), head, 10);                                          // the wedge below it
-    rod(g, steel, 0.017, head, at(head, axis, 0.012), 12);                                          // headset locknut
+    if (!headset) rod(g, steel, 0.017, head, at(head, axis, 0.012), 12);                            // headset locknut (the bike draws its own headset)
     rod(g, c, 0.0135, at(top, axis, -0.018), at(top, axis, 0.008), 12);                             // the boss on top of the quill
     rod(g, dark, 0.007, at(top, axis, 0.008), at(top, axis, 0.0095), 8);                            // the expander bolt's recess
     rod(g, steel, 0.0035, at(top, axis, 0.007), at(top, axis, 0.0098), 6);
@@ -1374,7 +1463,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
   } else {
     const h = 0.04, big = part.clamp > 30;
     rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
-    for (let k = 0; k < 2; k++) rod(g, dark, 0.017, head.clone().lerp(top, 0.3 + k * 0.3), head.clone().lerp(top, 0.3 + k * 0.3).addScaledVector(axis, 0.008), 12);   // spacers
+    if (!headset) for (let k = 0; k < 2; k++) rod(g, dark, 0.017, head.clone().lerp(top, 0.3 + k * 0.3), head.clone().lerp(top, 0.3 + k * 0.3).addScaledVector(axis, 0.008), 12);   // spacers (the bike draws its own)
     rod(g, c, 0.019, top.clone().addScaledVector(axis, -h / 2), top.clone().addScaledVector(axis, h / 2), 14);   // the clamp round the steerer
     rod(g, dark, 0.016, top.clone().addScaledVector(axis, h / 2), top.clone().addScaledVector(axis, h / 2 + 0.006), 12);   // top cap
     rod(g, steel, 0.004, at(top, axis, h / 2 + 0.005), at(top, axis, h / 2 + 0.0075), 6);           // its bolt

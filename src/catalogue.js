@@ -675,6 +675,18 @@ export const PARTS = {
     { id: 'revelate-full-kit', brand: 'Revelate Designs', name: 'Viscacha, Tangle and Sweetroll', type: 'bikepacking', carry: 5, year: 2011, color: 0x4a5a3a },
     { id: 'ortlieb-bikepacking', brand: 'Ortlieb', name: 'Seat-Pack, Frame-Pack and Handlebar-Pack', type: 'bikepacking', carry: 6, year: 2017, color: 0xb5402f },
     { id: 'carradice-camper', brand: 'Carradice', name: 'Camper Longflap saddlebag', type: 'saddlebag', carry: 3, color: 0x2f3b2a },
+    // More bags (Finn, 2026-12-20: "a front rack and a rear saddle bag, like various different bags and storage things on the bike";
+    // "I want my tools on this handlebar stem bag ... or maybe on a seat bag of a certain size"). Each goes in one place on the bike
+    // (`placeOf`), so a basket, a rear rack, a seat bag, a frame bag and a stem bag can all go on at once. Wedges are the little
+    // tool bags under the saddle; a stem bag rides beside the stem; a top tube bag behind it. Names from memory, years unchecked.
+    { id: 'jandd-mountain-wedge', brand: 'Jandd', name: 'Mountain Wedge', type: 'wedge', carry: 1, year: 1990, color: 0x1f2a44 },
+    { id: 'topeak-aero-wedge', brand: 'Topeak', name: 'Aero Wedge', type: 'wedge', carry: 1, year: 2000, color: 0x26262a },
+    { id: 'ortlieb-saddle-bag-two', brand: 'Ortlieb', name: 'Saddle-Bag Two', type: 'wedge', carry: 1, year: 2014, color: 0xc23a2b },
+    { id: 'swift-sidekick', brand: 'Swift Industries', name: 'Sidekick stem pouch', type: 'stembag', carry: 1, year: 2015, color: 0x2f5d50 },
+    { id: 'revelate-feedbag', brand: 'Revelate Designs', name: 'Mountain Feedbag', type: 'stembag', carry: 1, year: 2012, color: 0x2b2d2f },
+    { id: 'revelate-gas-tank', brand: 'Revelate Designs', name: 'Gas Tank top tube bag', type: 'toptube', carry: 1, year: 2008, color: 0x2b2d2f },
+    { id: 'sackville-saddlesack', brand: 'Rivendell', name: 'Sackville SaddleSack', type: 'saddlebag', carry: 3, year: 2015, color: 0x8a7a52 },
+    { id: 'tubus-logo-backroller', brand: 'Tubus and Ortlieb', name: 'Logo rack with Back-Roller panniers', type: 'panniers', carry: 8, year: 2005, color: 0xd9a21b },
   ],
 
   // Lights, for riding after dark (the day and night setting). lumens is roughly what the maker claims (the old
@@ -865,6 +877,18 @@ export const PARTS = {
       parts: { cranks: 'sugino-75-track', frontMech: 'none', rearMech: 'none', cassette: 'surly-track-cog-17', chain: 'izumi-standard-track', shifters: 'none' } },
   ],
 };
+// Racks and bags: one list, five places on the bike, each its own slot (Finn, 2026-12-20: "options to run a rack in the front and
+// the back at the same time, or like a front rack and a rear saddle bag"). The slots share the list and the pile of owned ones,
+// as the two housing slots do; a bag can only go in its own place.
+export const BAGS = ['cargo', 'rack', 'seatbag', 'framebag', 'stembag'];
+for (const slot of BAGS) PARTS[slot] = PARTS.cargo;
+const PLACE = { porteur: 'cargo', basket: 'cargo', barroll: 'cargo', rear: 'rack', panniers: 'rack', seatpack: 'seatbag', saddlebag: 'seatbag',
+  wedge: 'seatbag', bikepacking: 'seatbag', framebag: 'framebag', stembag: 'stembag', toptube: 'stembag' };
+export const placeOf = part => PLACE[part?.type] ?? null;
+// Room in every rack and bag on a resolved build (p from resolve()), or a pocket's worth with none.
+export const bagRoom = p => Math.max(1, BAGS.reduce((n, s) => n + (p[s] && p[s].id !== 'none' && placeOf(p[s]) === s ? p[s].carry : 0), 0));
+// Slots that are another slot's list and pile under a second name.
+export const TWIN = { shiftHousing: 'brakeHousing', rack: 'cargo', seatbag: 'cargo', framebag: 'cargo', stembag: 'cargo' };
 
 // Frames: rear is the gap between the rear dropouts in mm. Mountain bikes went from 126 to 130 to 135
 // in the late 80s; the years used here (126 to 1986, 130 to 1989, then 135) are from memory. metal
@@ -874,7 +898,7 @@ const NOT_STEEL = { 'cannondale-m800-92': 'aluminium', 'cannondale-beast-of-the-
 // steerer: the fork's steerer tube, 1 or 1.125 inches, and threaded (quill stems) or not (threadless).
 // By era, from memory: 1" threaded until 1990, 1⅛" threaded to 1995, 1⅛" threadless since; Rivendells
 // keep threaded steerers for quill stems, and Bridgestone kept 1" threaded ones.
-const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'rivendell-sam-hillborne': [1.125, true], 'bridgestone-xo1-92': [1, true],
+const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'rivendell-sam-hillborne': [1, true], 'bridgestone-xo1-92': [1, true],
   'bridgestone-mb0-91': [1, true], 'bridgestone-mb2-91': [1, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false] };
 // routing: where the gear cables run (looks only). 'top': late-80s and 90s mountain bikes ran all three
 // cables along the top of the top tube, with a top-pull front derailleur and the rear cable down the
@@ -893,7 +917,7 @@ const MOUNTS = { 'surly-krampus': 'disc', 'surly-bridge-club': 'disc', 'tumblewe
 const DROPOUT = { 'surly-karate-monkey': 'horizontal', 'surly-ogre': 'horizontal', 'surly-troll': 'horizontal', 'surly-krampus': 'horizontal',
   'surly-cross-check': 'horizontal', 'surly-steamroller': 'track', 'surly-1x1': 'track', 'bianchi-pista-10': 'track' };
 const REAR = { 'surly-steamroller': 120, 'bianchi-pista-10': 120 };
-for (const f of PARTS.frame) {
+const fill = f => {
   f.dropout ??= DROPOUT[f.id] ?? 'vertical';
   f.rear ??= REAR[f.id];
   f.routing ??= ROUTING[f.id] ?? (f.wheel === '26' && f.year >= 1988 && f.year <= 1999 ? 'top' : 'down');
@@ -903,6 +927,17 @@ for (const f of PARTS.frame) {
   const [steerer, threaded] = STEERER[f.id] ?? (f.year && f.year <= 1990 ? [1, true] : f.year && f.year <= 1995 ? [1.125, true] : [1.125, false]);
   f.steerer ??= steerer;
   f.threaded ??= threaded;
+  return f;
+};
+PARTS.frame.forEach(fill);
+// Frames built for you at the framebuilder (framebuild.js), kept in the rider's save (state.myFrames). They go on the end
+// of the frame list, so every part placed in the world from the list stays where it was; `custom` keeps them out of
+// stashes, shelves and free bins. Called again with the same id, a frame is replaced (the design being drawn up).
+export function addFrames(list = []) {
+  for (const f of list) {
+    const at = PARTS.frame.findIndex(q => q.id === f.id), made = fill({ ...mtb, ...f, custom: true });
+    if (at >= 0) PARTS.frame[at] = made; else PARTS.frame.push(made);
+  }
 }
 // Bar clamp diameters other than 25.4 mm: road drops at 26.0, modern oversize bars at 31.8. From memory.
 const BAR_CLAMP = { 'nitto-noodle': 26, 'nitto-randonneur': 26, 'crust-towel-rack': 31.8, 'salsa-cowchipper': 31.8, 'salsa-woodchipper': 31.8,
@@ -999,14 +1034,15 @@ export const colourway = (slot, id, k) => { const all = coloursOf(slot, PARTS[sl
 
 export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Spokes', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
-  ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', kickstand: 'Kickstand', light: 'Light', paint: 'Paint' };
+  ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Front rack or bag', rack: 'Rear rack', seatbag: 'Under the saddle',
+  framebag: 'Frame bag', stembag: 'Stem or top tube bag', kickstand: 'Kickstand', light: 'Light', paint: 'Paint' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
 export const GROUPS = { bars: ['bars', 'stem', 'headset', 'light'], tyres: ['tyres', 'rims', 'spokes', 'hubs'],
   drivetrain: ['cranks', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
-  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing'], cargo: ['cargo', 'kickstand'] };
+  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
 export const WHEEL = ['rims', 'spokes', 'hubs'];
 export const slotsIn = tab => GROUPS[tab] ?? [tab];
@@ -1027,7 +1063,7 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory',
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
-  ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none' };
+  ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none' };
 
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
 // Thumb shifters can't clamp to the Romanceür's drop bars, so it has bar-end shifters here.
@@ -1046,11 +1082,11 @@ export const PRESETS = {
     brakes: 'shimano-xtr-m950-v', levers: 'shimano-xtr-m950-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory', grips: 'oury-black', pedals: 'shimano-pd-m737',
     rims: 'mavic-m231', spokes: 'dt-swiss-competition', stem: 'syncros-cattle-prod', lacing: { front: 'radial', rear: '3x' }, brakeHousing: 'gore-ride-on-brake', shiftHousing: 'gore-ride-on-shift' },
   'Drop-bar tourer': { frame: 'crust-evasion', tyres: 'rene-herse-rat-trap-pass', bars: 'crust-towel-rack', drivetrain: 'microshift-advent-x', shifters: 'rivendell-silver2-barend',
-    hubs: 'white-industries-mi5', brakes: 'paul-neo-retro', levers: 'cane-creek-scr5', saddle: 'brooks-c17', cargo: 'tubus-cargo', paint: 'factory', grips: 'cork', pedals: 'mks-sylvan-touring',
+    hubs: 'white-industries-mi5', brakes: 'paul-neo-retro', levers: 'cane-creek-scr5', saddle: 'brooks-c17', rack: 'tubus-cargo', paint: 'factory', grips: 'cork', pedals: 'mks-sylvan-touring',
     rims: 'velocity-cliffhanger', spokes: 'sapim-race-black', brakeHousing: 'nokon-red', shiftHousing: 'nokon-red' },
   'Freewheel klunker': { frame: 'ross-mt-hood-85', tyres: 'schwalbe-fat-frank', bars: 'velo-orange-klunker', grips: 'odi-mushroom-red', hubs: 'shimano-deore-freewheel-hub',
     drivetrain: 'suntour-xc-comp', cassette: 'suntour-winner-pro-6', shifters: 'suntour-power-ratchet', brakes: 'mafac-cantilever', levers: 'dia-compe-ss5',
-    saddle: 'brooks-b67', pedals: 'mks-gr9', cargo: 'blackburn-mountain', paint: 'factory', rims: 'sun-rhyno-lite', spokes: 'zinc-plated', stem: 'tioga-t-bone' },
+    saddle: 'brooks-b67', pedals: 'mks-gr9', rack: 'blackburn-mountain', paint: 'factory', rims: 'sun-rhyno-lite', spokes: 'zinc-plated', stem: 'tioga-t-bone' },
   'Modern 1×12 ripper': { frame: 'surly-karate-monkey', tyres: 'maxxis-ardent', bars: 'jones-loop-h-bar', grips: 'ergon-gp1', hubs: 'industry-nine-hydra',
     drivetrain: 'shimano-deore-m6100', brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory',
     rims: 'velocity-cliffhanger', spokes: 'dt-swiss-champion-black', stem: 'thomson-elite-x4-short', brakeHousing: 'yokozuna-reaction', shiftHousing: 'jagwire-lex-blue' },
@@ -1072,7 +1108,12 @@ export const PRESETS = {
 // bars rolled in the stem (degrees, positive tips them up and back), the saddle tilted in the post's
 // clamp (degrees, positive is nose up), and the brake levers turned round the bar (degrees from as
 // built, positive tips them down). Tilt and levers are looks only. Limits are [low, high].
-export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10] };
+export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 9] };
+// Headset spacers' colours (fit.spacer is a place in this list): plain black and silver alloy, the headset's own colour, and
+// anodised ones as sold in packs. Looks only.
+// On a threadless stem the stem height is the spacer stack (geometry.js SPACERS_AT: 20 mm at 0).
+export const SPACER_COLOURS = [['Black', 0x1c1c1e], ['Silver', 0xc4c8cf], ['As the headset', null], ['Red', 0xb3262b], ['Blue', 0x2456a8],
+  ['Purple', 0x6b3fa0], ['Gold', 0xc9a227], ['Green', 0x3f8a46], ['Pewter', 0x8a8d8f], ['Turquoise', 0x2a9d9a]];
 // Tyre pressure: the fit's psi setting runs from -10 (soft) to +10 (firm) around a middle pressure that
 // suits the tyre's width, roughly what tyre makers suggest for a 75 kg rider: 2.1" MTB about 35 psi,
 // 38 mm gravel about 60, 28 mm road about 75. Each step is 3.5% of it.
@@ -1087,6 +1128,21 @@ export const LACING = {
   '2x': { name: '2-cross', strength: 0.93, cross: 2 },
   radial: { name: 'Radial', strength: 0.85, cross: 0, front: true },
 };
+// The paint job over the paint colour (Finn, 2026-12-20: "add the option to add like fades and different layers of color
+// and decals"). build.paint is the base coat; build.coat, if there is one, is { scheme, second, accent, decals, ink, text }:
+// how a second colour goes on, lugs and joints picked out in an accent, and the decals. Looks only. 'maker' is what the
+// frame came with: its own fade, panels or splatter and its maker's names on the factory paint, plain over a repaint.
+export const SCHEMES = { maker: 'As it came', solid: 'Solid', fade: 'Fade up', sweep: 'Fade back', panels: 'Panels', twotone: 'Two-tone', bands: 'Bands', splatter: 'Splatter' };
+export const DECALS = { maker: 'As it came', names: 'Names', none: 'None', retro: 'Retro', own: 'Your words' };
+export const COAT = { scheme: 'maker', second: 'cream', accent: 'none', decals: 'maker', ink: 'auto', text: '' };
+export function coatOf(build) {
+  const c = build?.coat, paints = PARTS.paint.map(q => q.id);
+  if (!c || typeof c !== 'object') return null;
+  const pick = (v, ok, d) => ok.includes(v) ? v : d;
+  return { scheme: pick(c.scheme, Object.keys(SCHEMES), 'maker'), second: pick(c.second, paints.filter(id => id !== 'factory'), 'cream'),
+    accent: pick(c.accent, ['none', ...paints], 'none'), decals: pick(c.decals, Object.keys(DECALS), 'maker'), ink: pick(c.ink, ['auto', ...paints], 'auto'),
+    text: String(c.text ?? '').replace(/[^\w .,'&!?#*+-]/g, '').slice(0, 20) };
+}
 export const lacingOf = build => ({
   front: build?.lacing?.front in LACING ? build.lacing.front : '3x',
   rear: build?.lacing?.rear in LACING && !LACING[build.lacing.rear].front ? build.lacing.rear : '3x',
@@ -1189,6 +1245,11 @@ export function why(slot, part, build) {
     return null;
   }
   if (slot === 'shifters') return part.bar === 'any' || part.bar === barKind(on('bars')) ? null : 'needs flat or swept bars, or bar-end shifters';
+  if (BAGS.includes(slot) && part.id !== 'none') {
+    const at = placeOf(part), set = on('seatbag').type === 'bikepacking' ? on('seatbag') : null;
+    if (at !== slot) return `goes ${{ cargo: 'on the front', rack: 'on the back', seatbag: 'under the saddle', framebag: 'in the frame', stembag: 'by the stem' }[at]}`;
+    if (set && (part.type === 'framebag' || part.type === 'barroll')) return `the ${set.brand} set has its own ${part.type === 'framebag' ? 'frame bag' : 'handlebar bag'}`;
+  }
   return null;
 }
 // The slots whose part hangs on another's, in the order a build is put right (the stem on the frame's
@@ -1206,10 +1267,20 @@ export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, bu
 export function normalise(build, has = () => true) {
   const out = { fit: fitOf(build), lacing: lacingOf(build) }, group = unpack(build?.drivetrain);
   if (build?.cold && Object.keys(build.cold).length) out.cold = { ...build.cold };
+  const coat = coatOf(build);
+  if (coat && JSON.stringify(coat) !== JSON.stringify(COAT)) out.coat = coat;
   if (build?.mods && Object.keys(build.mods).length) out.mods = Object.fromEntries(Object.entries(build.mods).map(([id, m]) => [id, { ...m }]));
   for (const slot in SLOTS) {
     const id = build?.[slot] ?? group[slot];
     out[slot] = find(slot, id) ? id : STOCK[slot];
+  }
+  for (const slot of BAGS) {                   // a rack or bag named in the wrong place (an old save's rear rack as its cargo) moves to its own
+    const at = placeOf(find(slot, out[slot]));
+    if (out[slot] !== 'none' && at !== slot) { if (at && (slot === 'cargo' || out[at] === 'none')) out[at] = out[slot]; out[slot] = 'none'; }
+  }
+  if (find('seatbag', out.seatbag).type === 'bikepacking') {   // a whole bikepacking set brings its own frame bag and bar roll
+    if (out.framebag !== 'none') out.framebag = 'none';
+    if (find('cargo', out.cargo).type === 'barroll') out.cargo = 'none';
   }
   if (converted(find('frame', out.frame), build)) out.wheel = '650b';   // a 26" frame on 650b wheels
   for (const slot of [...DEPENDS, ...DEPENDS]) if (why(slot, find(slot, out[slot]), out)) {   // twice: no brakes hangs on the cassette, which comes later
@@ -1235,7 +1306,7 @@ export function needs(build, slot, id, has) {
 // The actual part objects for a build. Tyres come back with the size and width for this frame, and
 // drivetrain sums up the gearing for drawing: { rings, cogs: [smallest, biggest], color, speeds }.
 export function resolve(build) {
-  const b = normalise(build), p = { fit: b.fit, lacing: b.lacing };
+  const b = normalise(build), p = { fit: b.fit, lacing: b.lacing, coat: b.coat ?? COAT };
   for (const slot in SLOTS) p[slot] = find(slot, b[slot]);
   p.frame = { ...p.frame, rear: rearOf(p.frame, b), wheel: wheelOf(p.frame, b), mounts: mountsOf(p.frame, b), mods: modsOf(p.frame, b), converted: converted(p.frame, b) };
   // A tyre measures about 0.4 mm wider for each mm of rim width over the 19 mm it is sized on (Continental).
@@ -1378,11 +1449,12 @@ export function detail(slot, p, build) {
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],
     pedals: () => [p.year],
     cargo: () => [p.year, { none: null, porteur: 'front rack', basket: 'front basket', rear: 'rear rack', seatpack: 'seat bag', barroll: 'handlebar roll', framebag: 'frame bag',
-      bikepacking: 'seat, frame and bar bags', saddlebag: 'saddlebag' }[p.type], p.id === 'none' ? null : `carries ${p.carry}`],
+      bikepacking: 'seat, frame and bar bags', saddlebag: 'saddlebag', wedge: 'seat wedge', stembag: 'stem bag', toptube: 'top tube bag', panniers: 'rear rack and panniers' }[p.type],
+      p.id === 'none' ? null : `room for ${p.carry}`],
     light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', helmet: 'on the helmet', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
     kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], `${p.weight} g`],
     paint: () => [],
-  }[slot === 'shiftHousing' ? 'brakeHousing' : slot];
+  }[TWIN[slot] ?? slot];
   return bits().filter(Boolean).join(' · ');
 }
 

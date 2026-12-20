@@ -1,7 +1,7 @@
 // Your garage (Finn, 2026-12-18: "your own garage where you can work on bikes and store builds"): whole bikes kept in
 // town, each with its parts. A part in a stored bike is out of your parts until the bike is ridden again or sold.
 // Nothing here draws, so check.mjs runs it. state.garage = [{ name, build, parts: [[slot, id, condition]] }].
-import { SLOTS, PARTS, normalise, title, resolve } from './catalogue.js';
+import { SLOTS, PARTS, BAGS, TWIN, placeOf, normalise, title, resolve } from './catalogue.js';
 import { price } from './economy.js';
 
 export const ROOM = 6;               // bikes the garage holds, besides the one being ridden
@@ -28,10 +28,11 @@ function putBack(state, bike) {
 // The bike your spare parts would make, with this one in the garage: the best-kept spare in each slot (or nothing,
 // where nothing is a choice), put together as the rules allow. { build } or { lacking: [slots with no spare that fits] }.
 export function spareBike(state) {
-  const using = partsOf(state.build), spare = (s, id) => id === 'none' || (id in state.owned[s] && (SHARED.includes(s) || !using.some(([t, u]) => t === s && u === id)));
+  const pile = s => TWIN[s] ?? s;   // the bags' places share one pile: a rack on the back is not a spare for the front
+  const using = partsOf(state.build), spare = (s, id) => id === 'none' || (id in state.owned[s] && (SHARED.includes(s) || !using.some(([t, u]) => pile(t) === pile(s) && u === id)));
   const pick = {};
   for (const s of REAL) {
-    const ids = PARTS[s].map(p => p.id).filter(id => id !== 'none' && spare(s, id)).sort((a, b) => state.owned[s][b] - state.owned[s][a]);
+    const ids = PARTS[s].filter(p => !BAGS.includes(s) || placeOf(p) === s).map(p => p.id).filter(id => id !== 'none' && spare(s, id)).sort((a, b) => state.owned[s][b] - state.owned[s][a]);
     pick[s] = ids[0] ?? (PARTS[s].some(p => p.id === 'none') ? 'none' : null);
   }
   for (const s of SHARED) pick[s] = state.build[s];
