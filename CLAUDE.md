@@ -312,7 +312,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   play dominoes and golf and disc golf"): a break no longer runs itself: ✕/Space takes a sip (a can is `SIPS` 6) or a drag (a cigarette is
   `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
   time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
-  and N drags; on a controller L3 takes one of whichever is in hand, L3 held swaps (`sideFrame` in activities.js).
+  and N drags; on a controller L3 takes one of whichever is in hand, L3 clicked twice quickly swaps (`sideFrame` in activities.js).
+  Held (Finn, 2026-12-20: "instead of tapping to take a drag, it should be hold ... smoke the whole cig in one drag or do the whole sip in one
+  beer"): every sip, drag or bite (on foot, sitting, in the games, on a break and riding) goes on while its button is held, a sip's worth every
+  `MOUTH[what]` seconds at the lips, one at the least, so a tap is as before (`stepTake`, `takeLift`); a long drag is breathed out bigger.
   In the hand (Finn, 2026-12-19: "the cigarette should like come up and like be in the hand of the dude ... When you're drinking beers
   by the fire, you should see it. It should be animated"): the can, a cigarette (riderMesh.js, burnt down with `state.cig`) or a mug rides
   in the right hand on foot and comes up to the lips for each sip or drag (`poseMe`, `meDo.lift`); smoke wisps off the lit end and is

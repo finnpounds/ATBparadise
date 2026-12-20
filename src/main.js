@@ -1728,7 +1728,7 @@ function readPad() {
   return { pedal: Math.max(B(0), cruise ? 1 : 0, Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
     stand: B(2) > 0.5 ? 1 : 0, walk, shift: r1 - l1, shiftFront: up - down, nav,
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
-    lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), drag, pad };
+    lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, pad };
 }
 const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
 
@@ -2387,7 +2387,8 @@ renderer.setAnimationLoop(now => {
   const turning = input.pedal > 0.1 || bike.cranksTurning;   // a fixed gear's cranks go round coasting too
   // Smoking while riding (Finn, 2026-12-19): N or L3 lights one and takes a drag; it rides in the left hand on the
   // bar and burns down. activities.js keeps the count, the meter and the smoke; bikeMesh brings the hand up.
-  bike.smoke = activities.rideSmoke(dt, !fixingNow && input.drag || null, bikeMesh.userData.smokeAt);
+  // Held (N V Y T, or L3), the sip or drag goes on until let go.
+  bike.smoke = activities.rideSmoke(dt, !fixingNow && input.drag || null, bikeMesh.userData.smokeAt, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
   poseBike(bikeMesh, bike, turning, dt);
   photo.record(now / 1000, bike, turning);              // the last half minute, for the replay
   updateTiles(bike.x, bike.z);

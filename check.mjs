@@ -1510,6 +1510,12 @@ console.log('\nHandling:');
     console.log(`  sips and drags: ${sips} sips a can (half a can left after 3, ${halfBuzz / 60} min buzz), ${drags} drags a cigarette (${sp.steady / 60} min steady, ${Math.round(sp.lungs * 100)}% of the legs); a held cigarette burns ${Math.round((1 - held.cig) * 100)}% a minute`);
     expect(sips === E.SIPS && Math.abs(halfCan - 0.5) < 1e-9 && sp.buzz === E.BUZZ_LASTS && sp.empties === 1 && drags === E.DRAGS && sp.steady === E.STEADY_LASTS
       && Math.abs(sp.lungs - E.LUNGS_PER) < 1e-9 && !E.open(sp, 'beer') && held.cig > 0.4 && held.cig < 0.6, 'sips and drags should add up to the whole one');
+    // Held (Finn, 2026-12-20): a sip or drag goes on as long as the button is held, in sips' worth; a whole can in one long pull,
+    // a whole cigarette in one long drag, add up the same as tapping through them.
+    const chug = { beers: 1, smokes: 1 }; E.open(chug, 'beer'); E.open(chug, 'smoke');
+    let pulls = 0; while (E.sip(chug, 1 / 30)) pulls++; let draws = 0; while (E.drag(chug, 1 / 30)) draws++;
+    console.log(`  held: a whole can in one pull (${pulls} frames of a 30th of a sip), ${(chug.buzz / 60).toFixed(1)} min buzz; a whole cigarette in one drag, ${chug.steady / 60} min steady`);
+    expect(Math.abs(chug.buzz - sp.buzz) < 1e-6 && chug.empties === 1 && Math.abs(chug.steady - sp.steady) < 1e-6 && Math.abs(chug.lungs - sp.lungs) < 1e-9, 'a held sip or drag should add up like the taps');
     const w = slopeW(-0.1), climb = lungs => { const b = createBike(0, 0, 0, w); b.lungs = lungs; let most = 0; run(b, { pedal: 1, brake: 0, steer: 0, stand: 1 }, 15, w, () => { most = Math.max(most, b.reserve); }); return [kmh(b), most]; };
     const [fresh] = climb(1), [smokedUp, top] = climb(0.6);
     console.log(`  standing up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
