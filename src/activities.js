@@ -6,6 +6,7 @@
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import * as THREE from 'three';
 import * as world from './world.js';
+import { MAPS, MAP_ID } from './maps.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, MINIGOLF, viewAt, setUpCans } from './venues.js';
 import { GOLF, GOLF_PAR, BALL_R, CUP_R, METER_SWEEP, heightAt, surface, inside, crankBar, ballAt, hit as putt, roll, play } from './minigolf.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
@@ -36,7 +37,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, parkPose = () => {}, takeCamera, photoMode, openShed = () => {} }) {
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {} }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -2599,6 +2600,46 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     });
   }
 
+  // The mysterious ruler (world.RULER): a boxwood folding rule stood upright at the very middle of the map. It is the same ruler
+  // on every map: found once, it turns up at the middle of the next one too, and the pencil on its back has more to say each time.
+  // state.ruler lists the maps it was found on (rider save). No map shows it.
+  const RULER = world.RULER, MAP_COUNT = Object.keys(MAPS).length, rulerAt = () => (state.ruler ??= []);
+  const rulerMesh = RULER && (() => {
+    const c = document.createElement('canvas'); c.width = 32; c.height = 512;
+    const g = c.getContext('2d'); g.fillStyle = '#d9b877'; g.fillRect(0, 0, 32, 512); g.fillStyle = '#2a2116';
+    for (let i = 0; i <= 104; i++) g.fillRect(0, 4 + i * 4.8, i % 8 === 0 ? 14 : i % 4 === 0 ? 9 : 5, 1);   // eighths of an inch
+    g.font = 'bold 13px Georgia, serif';
+    for (let n = 1; n <= 13; n++) g.fillText(n, 16, 4 + n * 38.4 + 5);                                      // thirteen to the foot
+    const wood = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }), grp = new THREE.Group();
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.33, 0.006), wood), top = leg.clone();
+    leg.position.y = 0.12; top.position.set(0.012, 0.445, 0); top.rotation.z = -0.14;             // a hinge in the middle, bent a little
+    const brass = put(new THREE.CylinderGeometry(0.007, 0.007, 0.008, 8), 0xc9a43a, 0, 0.285, 0, grp); brass.rotation.x = Math.PI / 2;
+    leg.castShadow = top.castShadow = true;
+    grp.add(leg, top);
+    grp.position.set(RULER.x, ground(RULER.x, RULER.z) - 0.04, RULER.z);
+    grp.rotation.set(0.05, 0.6, 0.04);
+    grp.visible = !rulerAt().includes(MAP_ID);
+    scene.add(grp);
+    return grp;
+  })();
+  const PENCIL = [
+    'A boxwood folding rule, brass at the hinge, stood upright in the ground at the very middle of the map. Thirteen inches to the foot. Pencilled on the back: "the middle, give or take." It goes in the bag.',
+    'The ruler again, at the middle again. Same nick by the 7, same pencil. You check the bag: yours is still in there. You put this one in with it. There is still only one.',
+    'It was here before you. The pencil on the back has changed: "you again, give or take."',
+    'The thirteenth inch is a little longer than it was. The pencil: "nearly."',
+  ];
+  function nearRuler(x, z) {
+    if (!rulerMesh || !rulerMesh.visible || Math.abs(RULER.x - x) > 1.6 || Math.abs(RULER.z - z) > 1.6 || Math.hypot(RULER.x - x, RULER.z - z) > 1.6) return;
+    rulerAt().push(MAP_ID);
+    rulerMesh.visible = false;
+    const n = rulerAt().length, last = n >= MAP_COUNT, pay = last ? 13 : 1;
+    state.caps += pay;
+    sound.pickup?.();
+    found('A mysterious ruler', (last ? 'The middle of every map, measured. The pencil on the back: "that\'s all of them. thank you." Something drops out of the hinge'
+      : PENCIL[Math.min(n, PENCIL.length) - 1]) + ` · +${pay} cap${pay > 1 ? 's' : ''}`);
+    save();
+  }
+
   // The corner store (world.STORE): a sign over the door, an ice chest and a newspaper box. Enter at the door, or ✕ on foot,
   // opens the counter (snacks.js STORE).
   const SHOP = world.STORE;
@@ -2650,6 +2691,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (fp()) me.rotation.y = c;
     tumble(dt, loose);
     nearWeed(p.x, p.z, dt);
+    nearRuler(p.x, p.z);
     held.visible = gear.hand === 'disc';           // a disc in hand shows, in its colour
     if (held.visible) held.material.color.setHex(disc().color);
     // The stride for poseMe (an open can or a lit cigarette in hand goes along; sideFrame lifts it for each sip or drag).
@@ -3047,6 +3089,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     ride(dt) {
       golfClock += dt;
       nearWeed(bike.x, bike.z, dt);
+      nearRuler(bike.x, bike.z);
       if (MINIGOLF && near([MINIGOLF.x, MINIGOLF.z], 120)) spinCranks();
       LOST.forEach((l, i) => {                     // a lost disc in the rough: ride over it to pick it up
         if (gear.lost.includes(i) || !near([l.x, l.z], 1.8)) return;

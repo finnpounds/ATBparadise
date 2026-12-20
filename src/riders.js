@@ -38,7 +38,7 @@ const CROWD = ['Ari', 'Moss', 'Tess', 'Cal', 'Nina', 'Otis', 'Pia', 'Rob', 'Lou'
 const CROWD_RIGS = ['My Fuji Sundance', 'My Hardrock', 'My Crust Romanceür', "Stock '92 Karakoram", 'Basket bike', 'Freewheel klunker', 'Drop-bar tourer', 'Singlespeed 1x1', 'Disc 2× monstercross', 'Track fixie'];
 const CROWD_SAYS = [['Hey!', 'Nice day for it.', 'Howdy.'], ['Morning!', 'On your left.', 'Good riding!'], ['Yo.', 'Cool bike.', 'Lovely out.']];
 const CROWD_CHAT = [
-  ['Just out for a spin. No plan.', 'I come out here to think. Mostly I think about snacks.', 'The light under the oaks this time of day, though.'],
+  ['Just out for a spin. No plan.', 'I come out here to think. Mostly I think about snacks.', 'The light under the oaks this time of day, though.', 'Somebody stuck a ruler in the ground smack in the middle of everything. Who measures the woods?'],
   ['Built this one up from a free bin. Every part.', 'There are race plates nailed to trees, did you know?', 'Lunch by the water, then home. Perfect day.'],
   ['My knees say one more loop. My legs say no.', 'Saw a cat riding in somebody\'s basket. Living the dream.', 'Somebody sawed out that tree that was down. Hero.'],
 ];

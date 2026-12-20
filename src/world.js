@@ -1768,3 +1768,16 @@ export const WEEDS = [];
     }
   }
 }
+
+// ---- A mysterious ruler (Finn, 2026-12-20: "Put a mysterious ruler in the game somewhere"): a boxwood folding rule stood upright
+// at the very middle of every map, off the paths, on dry, open ground. No dice, placed last, and nothing else looks at it, so
+// nothing moved. No map shows it. It is the same ruler on every map (activities.js; `state.ruler` lists the maps it was found on). ----
+export let RULER = null;
+for (let r = 0; r <= 400 && !RULER; r += 1.5) {
+  for (let a = 0, n = Math.max(1, Math.round(r * 2)); a < n && !RULER; a++) {
+    const x = r * Math.cos(a / n * 6.283), z = r * Math.sin(a / n * 6.283);
+    if (!dry(x, z) || blocked(x, z) || BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 3 && Math.abs(b.z - z) < b.d / 2 + 3)
+      || TREES.some(t => Math.abs(t[0] - x) < 1.5 && Math.abs(t[1] - z) < 1.5) || WEEDS.some(([wx, wz]) => Math.hypot(wx - x, wz - z) < 5)) continue;
+    RULER = { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 };
+  }
+}
