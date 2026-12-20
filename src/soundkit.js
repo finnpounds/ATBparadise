@@ -263,3 +263,83 @@ export function hopPop(sr, seed) {
   noiseBurst(x, 0, 0.03, [['bp', 600, 1]], t => (1 - t) ** 2, 0.25, sr, r);
   return normalise(x);
 }
+
+// ---- Shifting: the lever under the thumb, and the chain moving across ----
+// A shifter's sound is its mechanism (2026-12-20, Finn: "Make a better shift click"; it used to be one recorded click for
+// every shifter). kind: 'trigger' (Rapidfire and later triggers: a pawl snapping over the index ratchet, the plastic pod
+// around it, the paddle springing back), 'thumb' (an indexed thumbie: a heavier detent and an alloy lever that rings),
+// 'grip' (Grip Shift: a rubbery twist into a dull plastic detent), 'barend' (a steel lever clicking into its index),
+// 'ratchet' (SunTour Power Ratchet, Rivendell Silver: no index, a fine ratchet buzzing as the lever moves) and 'friction'
+// (a smooth friction lever: a short dry creak and no click at all). push: the lever pulls cable (onto a bigger cog, or the
+// big ring); otherwise it lets cable go, which is a lighter sound. front: the left shifter, longer travel and a heavier hand.
+// Every lever that moves the cable also zips the inner wire through its housing.
+export const LEVERS = ['trigger', 'thumb', 'grip', 'barend', 'ratchet', 'friction'];
+export function shifter(kind, sr, seed, push = true, front = false) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil(0.22 * sr)), s = t => Math.floor(t * sr);
+  const lo = front ? 0.86 : 1, k = r.range(0.95, 1.05) * lo;   // a front lever is bigger and a touch lower
+  const zip = (at, len, a) => noiseBurst(x, s(at), len, [['bp', r.range(5500, 7500), 1.2], ['hp', 3000, 0.7]], t => Math.min(1, t * 8) * (1 - t) ** 1.5, a, sr, r);
+  if (kind === 'trigger') {
+    if (push) {
+      hit(x, 0, 5400 * k, 6, 0.004, 1, sr, r);                          // the pawl jumps the ratchet tooth
+      hit(x, 0, 2300 * k, 2.5, 0.009, 0.55, sr, r);                     // the pod it lives in
+      ring(x, 0, [[3500 * k, 0.005, 0.12]], sr);                       // the return spring
+      hit(x, s(r.range(0.011, 0.016)), 4300 * k, 5, 0.005, 0.75, sr, r);   // and drops into the next notch
+      thump(x, s(0.012), 900 * k, 480, 0.012, 0.18, sr);
+      hit(x, s(r.range(0.075, 0.1)), 3100 * k, 3, 0.006, 0.22, sr, r);  // the paddle springs home against its stop
+      zip(0.004, front ? 0.05 : 0.035, 0.08);
+    } else {
+      hit(x, 0, 6200 * k, 7, 0.003, 1, sr, r);                          // the release: one bright tick as the pawl lets go
+      hit(x, 0, 2700 * k, 2.5, 0.006, 0.4, sr, r);
+      hit(x, s(r.range(0.05, 0.07)), 3400 * k, 3, 0.004, 0.15, sr, r);
+      zip(0.002, 0.025, 0.05);
+    }
+  } else if (kind === 'thumb') {
+    const at = push ? 0 : 0.004;
+    hit(x, s(at), (push ? 3600 : 4200) * k, 8, 0.005, 0.9, sr, r);      // the detent ball dropping into its notch
+    thump(x, s(at), 1300 * k, 780, 0.016, 0.4, sr);                    // the lever's body under the thumb
+    ring(x, s(at), [[2900 * k, 0.014, 0.22], [6100 * k, 0.006, 0.1]], sr);   // the alloy lever rings a little
+    hit(x, s(at + r.range(0.007, 0.011)), 5000 * k, 6, 0.003, 0.35, sr, r);
+    zip(at, front ? 0.06 : 0.04, 0.09);
+  } else if (kind === 'grip') {
+    noiseBurst(x, 0, 0.05, [['lp', 1400, 0.7]], t => Math.sin(Math.PI * t), 0.25, sr, r);   // the rubber twisting under the palm
+    const at = r.range(0.03, 0.04);
+    hit(x, s(at), 1650 * k, 2, 0.013, 0.9, sr, r);                    // a dull plastic thock into the detent
+    thump(x, s(at), 640 * k, 360, 0.02, 0.35, sr);
+    hit(x, s(at + 0.002), 3200 * k, 4, 0.004, push ? 0.4 : 0.55, sr, r);
+    zip(at - 0.01, 0.04, 0.06);
+  } else if (kind === 'barend') {
+    hit(x, 0, 3900 * k, 10, 0.004, 0.9, sr, r);                        // steel on steel, a clean clink
+    ring(x, 0, [[2450 * k, 0.022, 0.3], [5200 * k, 0.01, 0.15], [7800 * k, 0.004, 0.08]], sr);
+    thump(x, 0, 1100 * k, 700, 0.012, 0.25, sr);
+    zip(0.002, front ? 0.07 : 0.05, 0.1);
+  } else if (kind === 'ratchet') {
+    const n = (front ? 11 : 7) + Math.floor(r.range(0, 4)), gap = r.range(0.006, 0.008);   // a fine ratchet run over as the lever moves
+    for (let i = 0, at = 0; i < n; i++, at += gap * r.range(0.8, 1.25)) hit(x, s(at), 4600 * k * r.range(0.95, 1.05), 7, 0.003, (0.45 + 0.4 * Math.sin(Math.PI * (i + 1) / (n + 1))) * r.range(0.8, 1.1), sr, r);
+    noiseBurst(x, 0, n * gap, [['bp', 2200 * k, 1.5]], t => Math.sin(Math.PI * t), 0.12, sr, r);
+    thump(x, s(n * gap), 1200 * k, 800, 0.01, 0.2, sr);
+    zip(0, n * gap + 0.02, 0.09);
+  } else {
+    const len = front ? 0.12 : 0.08;   // stick and slip of the friction washer: a dry creak, no click
+    for (let at = 0; at < len; at += r.range(0.004, 0.011)) hit(x, s(at), 1900 * k * r.range(0.85, 1.2), 3, 0.004, r.range(0.12, 0.3), sr, r);
+    noiseBurst(x, 0, len, [['bp', 2600 * k, 1]], t => Math.sin(Math.PI * t), 0.15, sr, r);
+    zip(0, len + 0.02, 0.1);
+  }
+  return normalise(x);
+}
+
+// The chain moving across: the derailleur pushes it over, rollers ride up the ramps of the next cog or ring, and it
+// drops into mesh. climb: onto a bigger cog or ring, a run of little ticks as it rides up, then the clack; down onto
+// a smaller one it just drops, one clack and a slap of slack chain. front: rings, heavier, with the cage scraping.
+export function chainOn(sr, seed, climb = true, front = false) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil((front ? 0.3 : 0.2) * sr)), s = t => Math.floor(t * sr);
+  let at = 0;
+  if (climb) for (let i = 0, n = (front ? 3 : 2) + Math.floor(r.range(0, 2)); i < n; i++, at += r.range(0.012, 0.02))
+    hit(x, s(at), r.range(3200, 4200), 6, 0.004, 0.25 + 0.1 * i, sr, r);                 // rollers catching the shift ramps
+  if (front) noiseBurst(x, 0, at + 0.03, [['bp', 3800, 2]], t => Math.sin(Math.PI * t), climb ? 0.2 : 0.1, sr, r);   // the cage plate on the chain
+  const f = front ? 0.45 : 1;
+  ring(x, s(at), [[r.range(1150, 1350) * (front ? 0.75 : 1), front ? 0.03 : 0.02, 0.8], [r.range(2600, 2900), 0.014, 0.55], [r.range(4200, 4700), 0.008, 0.35]], sr);
+  hit(x, s(at), r.range(2400, 3000), 4, 0.006, 0.7, sr, r);                            // the plate links hitting the teeth
+  thump(x, s(at), (front ? 380 : 620) * r.range(0.95, 1.05), front ? 150 : 300, front ? 0.04 : 0.025, front ? 0.6 : 0.35, sr);
+  if (!climb) ring(x, s(at + r.range(0.025, 0.04)), [[r.range(850, 1000), 0.02, 0.3 * f + 0.15], [r.range(2100, 2500), 0.008, 0.25]], sr);   // the slack slapping the stay
+  return normalise(x);
+}

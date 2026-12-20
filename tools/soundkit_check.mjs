@@ -25,4 +25,6 @@ wav('rim_strike', string(i => K.rimStrike(SR, 300 + i), 3, 0.3));
 wav('pedal_strike', string(i => K.pedalStrike(SR, 400 + i), 3, 0.3));
 wav('knock', string(i => K.knock(SR, 500 + i), 6, 0.15));
 wav('hop', string(i => K.hopPop(SR, 600 + i), 4, 0.3));
+for (const k of K.LEVERS) wav('shift_' + k, string(i => K.shifter(k, SR, 700 + i, i % 2 === 0, i >= 4), 8, 0.4));
+wav('chain_on', string(i => K.chainOn(SR, 800 + i, i % 2 === 0, i >= 2), 4, 0.5));
 console.log(`crunch banks ${(t1 - t0).toFixed(0)} ms (12 of each, the game makes fewer), loops ${(t2 - t1).toFixed(0)} ms`);

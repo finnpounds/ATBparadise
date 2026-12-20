@@ -178,6 +178,7 @@ export function stepBike(b, input, dt, world) {
     b.shifting = T.shiftTime * (front ? 1.6 : 1);
     b.shifts++;
     b.shiftedFront = front;
+    b.shiftedUp = by > 0;                               // to a harder gear: a smaller cog, or a bigger ring (for the sound)
   };
   // The chain only moves across while the cranks turn: a shift finishes sooner at a brisk cadence,
   // drags when soft-pedalling and all but waits while coasting.

@@ -3,15 +3,19 @@
 export const SR = 44100;
 // Then each kind of songbird (birds.js) sings once, 12 m off to the right, two seconds apiece, the bike stopped.
 const BIRDS = ['chickadee', 'titmouse', 'robin', 'cardinal', 'bluejay', 'goldfinch', 'songsparrow', 'redwing', 'woodthrush', 'downy', 'junco', 'phoebe', 'dove', 'bluebird', 'gull', 'raven', 'owl'];
-export const DUR = 47 + BIRDS.length * 2;
+// Before them, each kind of shifter (soundkit.js LEVERS), 3 s apiece, pedalling slowly on dirt: a rear shift to a bigger
+// cog, one back to a smaller cog, and the front onto the big ring, each with its chain landing.
+const LEVERS = ['trigger', 'thumb', 'grip', 'barend', 'ratchet', 'friction'], B0 = 47 + LEVERS.length * 3;
+export const DUR = B0 + BIRDS.length * 2;
 export const SECTIONS = [
   [0, 4, 'pedal on dirt, 6 m/s'], [4, 8, 'coast on dirt (freewheel)'], [8, 12, 'pedal on gravel, 7 m/s'],
   [12, 14, 'skid on gravel'], [14, 18, 'pedal on road, 9 m/s, two shifts'], [18, 21, 'rear brake on road (rim)'],
   [21, 24, 'disc brake on dirt'], [24, 27, 'rock garden: jolts, a rim strike'], [27, 30, 'hop and land, twice'],
   [30, 33, 'skid on road'], [33, 36, 'through a puddle'], [36, 38, 'pedal strike in a corner'], [38, 41, 'walking on gravel'], [41, 44, 'stopped in the woods'], [44, 47, 'pedal through snow'],
-  ...BIRDS.map((id, i) => [47 + i * 2, 49 + i * 2, `songbird: ${id}`]),
+  ...LEVERS.map((id, i) => [47 + i * 3, 50 + i * 3, `shifts: ${id}`]),
+  ...BIRDS.map((id, i) => [B0 + i * 2, B0 + 2 + i * 2, `songbird: ${id}`]),
 ];
-const TUNE = { hub: { points: 24, pitch: 4200, loud: 1 }, tread: { knob: 0.8, width: 50 }, rub: 0, squeal: false, chain: 0.8, rings: [24, 34, 46] };
+const TUNE = { lever: 'trigger', hub: { points: 24, pitch: 4200, loud: 1 }, tread: { knob: 0.8, width: 50 }, rub: 0, squeal: false, chain: 0.8, rings: [24, 34, 46] };
 let crank = 0, y = 0, vy = 0, air = false;
 export function RIDE(t, dt) {
   const tune = { ...TUNE }, events = [];
@@ -25,7 +29,7 @@ export function RIDE(t, dt) {
     case 1: b.vz = 6 - at * 0.6; break;
     case 2: b.surface = 'gravel'; pedal(7, 90); break;
     case 3: b.surface = 'gravel'; b.vz = Math.max(0.6, 7 - at * 3.2); b.skid = b.vz > 0.6; input.rear = 1; break;
-    case 4: b.surface = 'road'; pedal(9, 92); once(1.2, ['shift', false, 1, true]); once(1.45, ['shiftLand', false]); once(2.6, ['shift', true, 0.7, true]); once(2.95, ['shiftLand', true]); break;
+    case 4: b.surface = 'road'; pedal(9, 92); once(1.2, ['shift', false, 1, true, true]); once(1.45, ['shiftLand', false, true]); once(2.6, ['shift', true, 0.7, true, true]); once(2.95, ['shiftLand', true, true]); break;
     case 5: b.surface = 'road'; b.vz = Math.max(1, 9 - at * 2.2); input.rear = 0.5 + 0.2 * Math.sin(at * 3); input.brake = input.rear; if (at > 1.5) tune.squeal = true; break;
     case 6: tune.disc = true; b.vz = Math.max(1, 8 - at * 2); input.front = 0.6; input.brake = 0.6; break;
     case 7: b.surface = 'rock'; pedal(5, 70); b.vy = Math.sin(at * 9) * 1.5 + (at % 0.7 < 0.05 ? 4 : 0); once(0.6, ['rock', 0.25]); once(1.3, ['rock', 0.08]); once(2.2, ['rimStrike']); break;
@@ -41,7 +45,12 @@ export function RIDE(t, dt) {
     case 12: b.surface = 'gravel'; b.walking = true; b.vz = 1.4; break;
     case 13: b.vz = 0; break;
     case 14: pedal(4, 75); b.snow = 0.7; break;
-    default: b.vz = 0; once(0.05, ['song', BIRDS[sec - 15], 0.4, 12]); break;
+    case 15: case 16: case 17: case 18: case 19: case 20:
+      tune.lever = LEVERS[sec - 15]; pedal(3, 60);
+      once(0.4, ['shift', false, 1, true, false]); once(0.62, ['shiftLand', false, false]);
+      once(1.3, ['shift', false, 1, true, true]); once(1.5, ['shiftLand', false, true]);
+      once(2.1, ['shift', true, 1, true, true]); once(2.45, ['shiftLand', true, true]); break;
+    default: b.vz = 0; once(0.05, ['song', BIRDS[sec - 21], 0.4, 12]); break;
   }
   b.crank = crank;
   return { b, input, tune, events, env: at < dt ? { water: sec === 10 ? 0.5 : 0, open: sec === 4 ? 0.7 : 0.2, lubed: true, birds: sec >= 15 ? [] : [['chickadee', 1], ['robin', 1], ['woodthrush', 1]] } : null };
