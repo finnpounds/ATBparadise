@@ -4,6 +4,7 @@ import { rockShape, reflections, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad } from './bikeMesh.js';
+import { lamp } from './partMesh.js';
 import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
 import { tint } from './riderMesh.js';
 import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR, riderScale } from './apparel.js';
@@ -132,6 +133,15 @@ headlamp.shadow.bias = -0.0008;
 headlamp.position.set(0, 0, 0);   // a SpotLight starts a metre up; this one sits on the lens
 headlamp.visible = false;
 window.headlamp = headlamp;
+// The worn headlamp (its own slot since 2026-12-20; Finn: "wear the headlamp on your guy and then have the headlamp point in the
+// direction your camera is facing. And then the bike light goes on the bike"): a second spot, from the lamp on your head, riding or
+// on foot, aimed along the camera's look. No shadow of its own (a second shadow map is the dearer part), so both together cost
+// little more than one.
+const wornLamp = new THREE.SpotLight(0xffffff, 0, 40, 0.4, 0.85, 0.8);
+wornLamp.visible = false;
+scene.add(wornLamp, wornLamp.target);
+window.wornLamp = wornLamp;
+const lookDir = new THREE.Vector3(), lampPos = new THREE.Vector3();
 window.sky = skyThings;   // sky.wonder('aurora' | 'bow' | 'strike' | 'meteor') from the console   // for poking at from the browser console
 let darkSaid = false;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -190,31 +200,51 @@ function skyNow(dt, going) {
     scene.fog.color.copy(scene.background);
     hemi.intensity += 3 * flash;
   }
-  // The bike's light: on once it is getting dark.
-  // A helmet light goes with you when you get off and walk (Finn, 2026-12-20: "a headlamp ... illuminates where you are
-  // walking"): the spot moves from the bike to your head, aimed at the ground a few metres ahead.
-  const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], walker = light.mount === 'helmet' ? window.activities?.walker?.() : null;
-  if (walker && !walker.userData.lamp) { walker.userData.lamp = new THREE.Object3D(); walker.userData.lamp.position.set(0, 1.78 * riderScale(state.look?.height), 0.1); walker.add(walker.userData.lamp); }
-  const beam = walker ? walker.userData.lamp : bikeMesh.userData.beam;
-  const on = !!beam && light.lumens > 0 && night > 0.35 && (walker ? walker.visible : !!bikeMesh.parent);
+  // The bike's light (on the bike), on once it is getting dark.
+  const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0];
+  const beam = bikeMesh.userData.beam;
+  const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent && !window.activities?.walker?.();
   if (beam && headlamp.parent !== beam) beam.add(headlamp, headlamp.target);
   const output = light.power === 'dynamo' ? Math.min(1, going / 4) : 1;
   headlamp.visible = headlamp.castShadow = on;
+  const spot = (L, lm, p) => {
+    L.color.setHex(p.tint);
+    L.intensity = 8 * (lm / 100) ** 0.45 * Math.min(1, (night - 0.35) / 0.3);
+    L.distance = 20 + 60 * Math.sqrt(lm / 1000);
+    L.angle = Math.min(0.6, p.beam * Math.PI / 180 * 0.75);   // 40° (the Lupine) is a 30° half-angle flood, 12° a pencil spot
+  };
   if (on) {
-    const lm = light.lumens, high = light.mount === 'helmet';
-    headlamp.color.setHex(light.tint);
-    headlamp.intensity = 8 * (lm / 100) ** 0.45 * output * Math.min(1, (night - 0.35) / 0.3);
-    headlamp.distance = 20 + 60 * Math.sqrt(lm / 1000);
-    headlamp.angle = Math.min(0.6, light.beam * Math.PI / 180 * 0.75);   // 40° (the Lupine) is a 30° half-angle flood, 12° a pencil spot
+    spot(headlamp, light.lumens, light);
+    headlamp.intensity *= output;
     headlamp.shadow.camera.far = headlamp.distance;
-    headlamp.target.position.set(0, walker ? -1.6 : high ? -0.45 : -0.25, walker ? 5 : 9);
+    headlamp.target.position.set(0, -0.25, 9);
   }
   for (const o of bikeMesh.userData.lenses) o.material.color.setHex(on && output > 0.2 ? light.tint : 0xdfe3e8);
+  // The worn headlamp: from your head on the bike, or from your head on foot (the walker), shining along the camera's look.
+  const worn = PARTS.headlamp.find(p => p.id === state.build.headlamp) ?? PARTS.headlamp[0], walker = window.activities?.walker?.();
+  if (walker && walker.userData.lampId !== worn.id) {   // the lamp drawn on your head on foot
+    walker.userData.lampMesh?.removeFromParent();
+    walker.userData.lampMesh = worn.id === 'none' ? null : lamp(worn, c => new THREE.MeshLambertMaterial({ color: c }));
+    if (walker.userData.lampMesh) { walker.userData.lampMesh.position.set(0, 1.78 * riderScale(state.look?.height), 0.1); walker.add(walker.userData.lampMesh); }
+    walker.userData.lampId = worn.id;
+  }
+  if (walker?.userData.lampMesh) walker.userData.lampMesh.visible = !state.settings.firstPerson;
+  const from = walker ? walker.userData.lampMesh : bikeMesh.parent ? bikeMesh.userData.headBeam : null;
+  const wornOn = !!from && worn.lumens > 0 && night > 0.35 && (!walker || walker.visible);
+  wornLamp.visible = wornOn;
+  if (wornOn) {
+    spot(wornLamp, worn.lumens, worn);
+    from.getWorldPosition(lampPos);
+    camera.getWorldDirection(lookDir);
+    wornLamp.position.copy(lampPos).addScaledVector(lookDir, 0.05);
+    wornLamp.target.position.copy(lampPos).addScaledVector(lookDir, 10);
+  }
+  for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
   for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;
   if (night > 0.6 && !darkSaid && state.settings.daynight) {
     darkSaid = true;
-    if (light.lumens === 0) toast('Night has fallen. A bike light helps: shops that sell cockpit parts have them, and a few are lost in the woods (Parts › Cockpit › Light).', 7);
+    if (light.lumens === 0 && worn.lumens === 0) toast('Night has fallen. A bike light helps: shops that sell cockpit parts have them, and a few are lost in the woods (Parts › Cockpit › Light).', 7);
   }
   if (night < 0.2) darkSaid = false;
 }
@@ -382,7 +412,7 @@ function retile(x, z, r) {
     scene.add(sheet);
   }
   reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false);   // ponds mirror their shores (looks.js)
-  for (const light of [hemi, sun, headlamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
+  for (const light of [hemi, sun, headlamp, wornLamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
 
 // Trees and undergrowth, in 250 m blocks so that blocks out of view are skipped. Pines are a trunk

@@ -843,15 +843,15 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   // Lights (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights"): every
   // light is drawn with a lens and a beam, some workshop sells them, and five are lost in the woods on every map.
   {
-    const lights = ALL.light.filter(p => p.id !== 'none'), lost = STASHES.filter(s => s.slot === 'light');
+    const lights = [...ALL.light, ...ALL.headlamp].filter(p => p.id !== 'none'), lost = STASHES.filter(s => s.slot === 'light' || s.slot === 'headlamp');
     const shops = WORKSHOPS.filter((w, i) => sells(i).includes('light')).map(w => w.name);
     console.log(`Lights: ${lights.length} (${lights.map(p => `${p.name} ${p.lumens} lm`).join(', ')}); on the shelf at ${shops.join(', ')}; ${lost.length} lost in the woods.`);
     // Finn, 2026-12-19: "most shops should sell lights ... certain shops should sell brighter lights": every workshop has a
     // rack of two, never brighter than its tier allows; over 12 restocks the co-op stays dim and the bike shop has the brightest.
-    const fresh = { ...save(), owned: { ...save().owned, light: { none: 1 } } }, brightest = {};
+    const fresh = { ...save(), owned: { ...save().owned, light: { none: 1 }, headlamp: { none: 1 } } }, brightest = {};
     WORKSHOPS.forEach((w, i) => {
       for (let r = 0; r < 12; r++) for (const o of lightRack(i, { ...fresh, odo: r * RESTOCK })) {
-        const lm = ALL.light.find(p => p.id === o.id).lumens;
+        const lm = ALL[o.slot].find(p => p.id === o.id).lumens;
         expect(lm <= LIGHT_TIERS[lightTier(i)] && o.price > 0, `${w.name} sells a light brighter than its tier`);
         brightest[w.name] = Math.max(brightest[w.name] ?? 0, lm);
       }
@@ -863,9 +863,15 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
       for (const o of brakes) { const h = ALL.brakes.find(p => p.id === o.id).hose; expect(rack.some(l => l.slot === 'levers' && ALL.levers.find(p => p.id === l.id).hose === h), `${w.name} sells ${o.id} without its levers`); }
     });
     console.log(`Light racks (brightest over 12 restocks): ${Object.entries(brightest).map(([n, lm]) => `${n} ${lm}`).join(', ')}.`);
-    expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'helmet', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
+    expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'head', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
     expect(shops.length > 0, 'no workshop sells lights');
     expect(lost.length === 5, `only ${lost.length} lights could be hidden`);
+    // Headlamps are worn, a slot of their own (Finn, 2026-12-20): a bike light and a headlamp at once, and an old build with a headlamp
+    // as its light moves it over.
+    const both = normalise({ ...STOCK, light: 'cateye-hl-500', headlamp: 'petzl-tikka' }), old = normalise({ ...STOCK, light: 'petzl-tikka' });
+    expect(both.light === 'cateye-hl-500' && both.headlamp === 'petzl-tikka', 'a bike light and a headlamp should go on together');
+    expect(old.headlamp === 'petzl-tikka' && old.light === 'none', 'an old build with a headlamp as its light should wear it');
+    expect(ALL.light.every(p => p.mount !== 'head') && ALL.headlamp.every(p => p.id === 'none' || p.mount === 'head'), 'a headlamp in the bike lights');
   }
   // Plants (2026-12-18, "research local shrubs and plants"): looks only, so none may stand in water or on a path,
   // and every kind grows somewhere on every map.

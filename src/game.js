@@ -142,6 +142,11 @@ export function take(slot, id, condition, remember = true, how) {
     if (state.build?.[slot] === from) state.build[slot] = to;
     for (const g of state.got ?? []) if (g.slot === slot && g.id === from) g.id = to;
   }
+  // Headlamps got a slot of their own (2026-12-20): one owned or worn as the bike light moves over (garage bikes, rigs and the
+  // build go through normalise, which moves a headlamp named as the light).
+  for (const id of Object.keys(state.owned.light)) if (PARTS.headlamp.some(p => p.id === id)) { state.owned.headlamp[id] = state.owned.light[id]; delete state.owned.light[id]; }
+  if (state.build && PARTS.headlamp.some(p => p.id === state.build.light)) { state.build.headlamp ??= state.build.light; state.build.light = 'none'; }
+  for (const g of state.got ?? []) if (g.slot === 'light' && PARTS.headlamp.some(p => p.id === g.id)) g.slot = 'headlamp';
   if (state.tubeless?.kind === 'ghetto') state.tubeless.kind = 'split';   // the split-tube setup's old name (renamed 2026-12-20)
   const groups = state.owned.drivetrain;
   delete state.owned.drivetrain;

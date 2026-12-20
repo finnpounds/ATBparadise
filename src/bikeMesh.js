@@ -980,7 +980,14 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     const r = dressRider(bike, L, who, parts.pedals, rk);
     ({ limbs, body, dyed } = r);
     Object.assign(u, { hide: r.hide, torso: r.torso, eye: r.eye, mouth: r.mouth });   // first person (main.js) hides the head and looks from the eye
-    if (light.mount === 'helmet') fit('light', body, lamp(light, mat), r.lampAt);   // a headlamp on the hat
+    // A worn headlamp (its own slot since 2026-12-20) on the hat, hidden with the head in first person. Its lens and beam spot
+    // are marked headLens / headBeam, not the bike light's lens / beam: main.js aims its own spot from there where the camera looks.
+    const hl = parts.headlamp;
+    if (hl && hl.id !== 'none') {
+      const worn = fit('headlamp', body, lamp(hl, mat), r.lampAt);
+      worn.traverse(o => { if (o.userData.beam) { delete o.userData.beam; o.userData.headBeam = true; } if (o.userData.lens) { delete o.userData.lens; o.userData.headLens = true; } });
+      r.hide.push(worn.parent);                                     // the slot group: baking may swap the meshes inside it
+    }
   }
 
   // Merge each slot's meshes per material: a detailed bike in a few dozen draw calls. Pedals turn by themselves.
@@ -992,8 +999,9 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   let beam = null;
   const lenses = [];
   const tails = new Set();
-  bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
-  bike.userData = { L, k: rk, slots, decks, kick, kickMount: ks?.mount, beam, lenses, tails: [...tails], rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  let headBeam = null; const headLenses = [];
+  bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.userData.headBeam) headBeam = o; if (o.userData.headLens) headLenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
+  bike.userData = { L, k: rk, slots, decks, kick, kickMount: ks?.mount, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 

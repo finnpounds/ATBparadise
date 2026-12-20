@@ -8,7 +8,7 @@ export const ROOM = 6;               // bikes the garage holds, besides the one 
 // The slots a bike takes parts from. Paint is not a part; cable housing (a coil, cut to length), chainring bolts and crank
 // caps are small hardware you have plenty of once you have any, so they are shared by every bike and never stored; so are
 // seatpost clamps, skewers, ferrules and spoke nipples (2026-12-20).
-export const SHARED = ['brakeHousing', 'shiftHousing', 'ringBolts', 'crankCaps', 'collar', 'skewers', 'ferrules', 'nipples'];
+export const SHARED = ['brakeHousing', 'shiftHousing', 'ringBolts', 'crankCaps', 'collar', 'skewers', 'ferrules', 'nipples', 'headlamp'];
 const REAL = Object.keys(SLOTS).filter(s => s !== 'paint' && !SHARED.includes(s));
 const partsOf = build => REAL.filter(s => build[s] && build[s] !== 'none').map(s => [s, build[s]]);
 export const bikeName = build => { const f = resolve(build).frame; return [f.year, title(f)].filter(Boolean).join(' '); };

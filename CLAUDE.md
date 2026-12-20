@@ -541,7 +541,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   colours. More slots: `tail` (rear lights on the post or a stay, glowing after dark, some blinking), `bell` (T rings it, `sound.bell`),
   `collar` (seatpost clamps), `skewers`, `ferrules` (brass, alloy colours with cable-end crimps) and `nipples` (spoke nipple colours); the last
   four are small hardware shared between garage bikes (`SHARED`). The bike shop has a brake counter (`brakeRack`, economy.js): two hydraulic disc
-  brakes a restock, each with its maker's levers. A helmet light (Black Diamond Spot) lights the path on foot at night. "Hide parts not found
+  brakes a restock, each with its maker's levers. Headlamps (Petzl Tikka, Exposure Joystick, Black Diamond Spot) are worn, a slot of their own (`headlamp`, Cockpit tab, "Headlamp (worn)"; Finn,
+  2026-12-20: "wear the headlamp on your guy ... point in the direction your camera is facing. And then the bike light goes on the bike"):
+  drawn on the hat (hidden in first person, on foot too), lit by a second spot, `wornLamp` in main.js, with no shadow, from the head along the
+  camera's look, riding or walking; the bike light stays on the bike. Old saves move a headlamp worn as the light over (game.js, `normalise`);
+  the lost lights keep their old order so no stash changed. "Hide parts not found
   yet" on the settings screen (`settings.hideUnfound`) is the parts screen's Owned only box, kept. The NiteRider's battery is a small pack
   strapped under the top tube (Finn: no big battery on the down tube). Jones H, Loop H and Surly
   Moloko bars are drawn with their extra loops (`shape` on the bar, `extra` lines in `barShape`).

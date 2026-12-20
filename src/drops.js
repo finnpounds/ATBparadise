@@ -29,7 +29,7 @@ const from = (list, roll) => list[Math.floor(roll() * list.length)];
 // What a drop can hold. Frames one part in eight; a grail one drop in about 150; never iced-out pieces, built frames or
 // winter parts (those stay where they were hidden).
 const SLOTS = ['tyres', 'bars', 'cranks', 'saddle', 'hubs', 'rearMech', 'pedals', 'rims', 'stem', 'brakes', 'grips', 'shifters', 'cassette',
-  'levers', 'cargo', 'headset', 'rotors', 'frontMech', 'chain', 'spokes', 'light', 'kickstand'];
+  'levers', 'cargo', 'headset', 'rotors', 'frontMech', 'chain', 'spokes', 'light', 'kickstand', 'headlamp'];
 const ok = q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom;
 const POOL = Object.fromEntries(SLOTS.map(s => [s, (PARTS[s] ?? []).filter(ok)]).filter(([, l]) => l.length));
 const FRAMES = PARTS.frame.filter(f => ok(f) && !GRAILS.includes(f.id));
