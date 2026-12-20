@@ -76,7 +76,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
-| `src/looks.js` | Cheap looks: procedural detail in the ground shader, lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
+| `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
@@ -279,13 +279,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Cost in software GL: within the noise (36 against 37 frames in 10 s; aurora night 33 against 34).
 - Cheap looks (Finn, 2026-12-19, after testing graphics techniques for beauty against frame time: "frame rate is crucial. implement the 5
   that are close to free"; the measurements are in project files, graphics-tests/): Neutral tone mapping (exposure 1.15; AgX washed the
-  colours out); procedural ground detail (value noise in the ground shader, grass streaks on green cells, litter speckle on brown, fading
-  with distance; `groundDetail` in looks.js); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants
+  colours out); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants
   are Poisson-disc spaced (`crowded` in world.js: none within 0.45 of the two sizes of another, cattails 0.25; about 5% fewer, the dice
   unchanged so nothing else moved); ponds mirror their shores (`reflections`, the Pond reflections setting, on by default): only a pond
   within 160 m and in view, drawn at a third size, out to 220 m (the water's own sky shows past that), the same frame's shadows, and only
   what is on layer `MIRROR` (ground tiles, trunks, crowns; lights must be on it too). On Finn's M3 at 2048x1536 (render only, synced):
-  ground detail and tone mapping under 0.5 ms; the reflection about 3.3 ms by a pond (11.6 to 14.9 ms). Tried and left out for frame
+  ground detail and tone mapping under 0.5 ms; the reflection about 3.3 ms by a pond (11.6 to 14.9 ms), drawn every other frame
+  since (`EVERY`; a frame-old picture still lines up, read through the mirror camera it was drawn from). Procedural ground detail
+  was tried and taken out (Finn, 2026-12-20: "they just look a little weird"). Tried and left out for frame
   rate: branching (fractal) trees, alpha-masked leaf cards, VSM soft shadows, height mist; Finn still says no light shafts.
 - Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
   last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
@@ -549,7 +550,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Aviar; changing disc says the shape in words. Each disc has its own colour and a stamp that shows the spin; each new hole
   opens with a flyover from the basket back to the tee, with its length and par (any input skips).
   The aiming view (Finn, 2026-12-18: "a closer third person with a target, not ... the flight prediction line. make that a toggle")
-  is close over the shoulder with a gold target standing where the throw will land (for a putt, where it passes the basket); the
+  is close over the shoulder with a gold crosshair fixed in the middle of the screen: every aiming view looks the way the disc leaves
+  the hand (`aimLook`), so aiming up or down moves the view and the crosshair is the throw's direction (Finn, 2026-12-20: it used to
+  jump to where the throw would land, which felt weird); the
   settings' "Disc golf flight line" box (`state.settings.discLine`, off by default) brings back the far view with the line and ring. A throw: aim, aim up/down (W S, stick,
   d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then the throw as in Disc Golf Valley (Finn, 2026-12-17):
   pull back (right stick down, or drag the mouse down) for power, tip it sideways to curve that way (adds up to 34° of hyzer or
