@@ -2,7 +2,7 @@
 // root plate on end one side, bare branches the other), sawn out once cleared (the ends rolled aside, rounds stood by
 // the trail); a mud hole's armour of flat stones, laid as the work goes on; a jump's spot flagged with two stakes.
 import * as THREE from 'three';
-import { DEADFALL, MUD, DIGS, height, HALF } from './world.js';
+import { DEADFALL, MUD, DIGS, BERM_SPOTS, ROLL_SPOTS, height, HALF } from './world.js';
 import { JOBS, isDone } from './trailwork.js';
 
 export function createTrailWorkMesh({ scene, state, retile }) {
@@ -80,10 +80,10 @@ export function createTrailWorkMesh({ scene, state, retile }) {
   scene.add(stones);
 
   // ---- Jump spots: a stake with orange tape at the lip and at the landing ----
-  const flags = DIGS.map(d => {
-    const g = new THREE.Group(), fx = Math.sin(d.angle), fz = Math.cos(d.angle), sx = fz, sz = -fx;
-    for (const [u, v] of [[-d.len * 0.2, 1.9], [d.len * 0.35, -1.9]]) {
-      const x = d.x + fx * u + sx * v, z = d.z + fz * u + sz * v, y = height(x, z);
+  const staked = spots => {
+    const g = new THREE.Group();
+    for (const [x, z] of spots) {
+      const y = height(x, z);
       const stake = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1, 0.05), stakeMat);
       stake.position.set(x, y + 0.5, z);
       const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.35, 0.06), tape);
@@ -93,7 +93,20 @@ export function createTrailWorkMesh({ scene, state, retile }) {
     }
     scene.add(g);
     return g;
+  };
+  const flags = DIGS.map(d => {
+    const fx = Math.sin(d.angle), fz = Math.cos(d.angle), sx = fz, sz = -fx;
+    return staked([[-d.len * 0.2, 1.9], [d.len * 0.35, -1.9]].map(([u, v]) => [d.x + fx * u + sx * v, d.z + fz * u + sz * v]));
   });
+  // A bend flagged for a berm: three stakes round its outside. A straight flagged for rollers: one where each will go.
+  const bermFlags = BERM_SPOTS.map(d => staked([1, 3, 5].map(k => {
+    const [x, z] = d.pts[k], [ax, az] = d.pts[k - 1], [bx, bz] = d.pts[k + 1], L = Math.hypot(bx - ax, bz - az) || 1;
+    return [x - (bz - az) / L * d.side * 2.2, z + (bx - ax) / L * d.side * 2.2];
+  })));
+  const rollFlags = ROLL_SPOTS.map(d => staked([-d.gap, 0, d.gap].map((u, k) => {
+    const fx = Math.sin(d.angle), fz = Math.cos(d.angle), v = k % 2 ? -1.9 : 1.9;
+    return [d.x + fx * u + fz * v, d.z + fz * u - fx * v];
+  })));
 
   // Shows each job as the save has it.
   function show(kind, i) {
@@ -101,10 +114,14 @@ export function createTrailWorkMesh({ scene, state, retile }) {
     if (kind === 'deadfall') { falls[i].mid.visible = !done; falls[i].done.visible = done; }
     if (kind === 'mud') lay(i, done ? 1 : 0);
     if (kind === 'dig') flags[i].visible = !done;
+    if (kind === 'berm') bermFlags[i].visible = !done;
+    if (kind === 'rollers') rollFlags[i].visible = !done;
   }
   DEADFALL.forEach((d, i) => show('deadfall', i));
   MUD.forEach((m, i) => show('mud', i));
   DIGS.forEach((d, i) => show('dig', i));
+  BERM_SPOTS.forEach((d, i) => show('berm', i));
+  ROLL_SPOTS.forEach((d, i) => show('rollers', i));
 
   return {
     // A job's progress while it is worked (0 to 1): the stones go down one by one.
@@ -112,13 +129,15 @@ export function createTrailWorkMesh({ scene, state, retile }) {
     // A job finished (trailwork.js finishJob has changed the world): show it, and rebuild the ground it changed.
     finished(job) {
       show(job.kind, job.i);
-      if (job.kind !== 'deadfall') retile(...job.at, job.kind === 'dig' ? DIGS[job.i].len : MUD[job.i].r);
+      if (job.kind !== 'deadfall') retile(...job.at, job.kind === 'dig' ? DIGS[job.i].len : job.kind === 'berm' || job.kind === 'rollers' ? 16 : MUD[job.i].r);
     },
     // Jobs not yet done, for both maps. Mud holes are only dots, there are so many.
     marks(full) {
       const out = [];
       DEADFALL.forEach((d, i) => { if (!isDone(state, 'deadfall', i)) out.push({ x: d.x, z: d.z, color: '#78716c', icon: JOBS.deadfall.icon, kind: 'work', label: full && `Deadfall across ${d.trail || 'the trail'}: saw it out (+${JOBS.deadfall.pay} caps)` }); });
       DIGS.forEach((d, i) => { if (!isDone(state, 'dig', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.dig.icon, kind: 'work', label: full && `Flagged for a jump on ${d.trail || 'the trail'}: dig it (+${JOBS.dig.pay} caps)` }); });
+      BERM_SPOTS.forEach((d, i) => { if (!isDone(state, 'berm', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.berm.icon, kind: 'work', label: full && `Flagged for a berm on ${d.trail || 'the trail'}: build it (+${JOBS.berm.pay} caps)` }); });
+      ROLL_SPOTS.forEach((d, i) => { if (!isDone(state, 'rollers', i)) out.push({ x: d.x, z: d.z, color: '#ea580c', icon: JOBS.rollers.icon, kind: 'work', label: full && `Flagged for rollers on ${d.trail || 'the trail'}: dig them (+${JOBS.rollers.pay} caps)` }); });
       MUD.forEach((m, i) => { if (!isDone(state, 'mud', i)) out.push({ x: m.x, z: m.z, color: '#6b4f33', kind: 'work', label: full && 'Mud hole: armour it with stone' }); });
       return out;
     },

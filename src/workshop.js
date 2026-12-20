@@ -279,10 +279,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       + li(`Fresh drops picked up · ${state.dropsGot ?? 0}`, `Besides the stashes, ${DROPS} parts, kits and spares lie out by the trails at any time. Every ${EVERY / DROPS} m you ride, one moves on to somewhere else with something else, so the woods are always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
       + li(`Closet · ${(state.closet ?? []).length}/${CLOTHES.length}`, 'Clothes found in the woods, from the co-op\'s thrift rack and the bike shop. Wear them on the Kit tab.', (state.closet ?? []).length === CLOTHES.length)
       + head('Trail work')
-      + Object.entries(tally(state)).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug' }[k]} · ${done}/${of}`,
+      + Object.entries(tally(state)).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug' }[k]} · ${done}/${of}`,
         { deadfall: `Trees down across the trails. A ${TOOLS.saw.name} saws them out; ${JOBS.deadfall.pay} caps each`,
           mud: `Boggy holes in the singletrack. A ${TOOLS.mcleod.name} lays them with stone; ${JOBS.mud.pay} caps each`,
-          dig: `Spots flagged for a jump. Dig a table with the ${TOOLS.mcleod.name}; ${JOBS.dig.pay} caps each` }[k], done === of)).join('')
+          dig: `Spots flagged for a jump. Dig a table with the ${TOOLS.mcleod.name}; ${JOBS.dig.pay} caps each`,
+          berm: `Bends flagged for a banked turn. Build it with the ${TOOLS.mcleod.name} and rail it; ${JOBS.berm.pay} caps each`,
+          rollers: `Straights flagged for three rollers to pump. Dig them with the ${TOOLS.mcleod.name}; ${JOBS.rollers.pay} caps each` }[k], done === of)).join('')
       + head('Off the bike')
       + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)

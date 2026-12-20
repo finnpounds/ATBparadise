@@ -77,7 +77,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
-| `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
+| `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
@@ -501,6 +501,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   From a standstill the first shove is 60% harder, fading by 11 km/h (`SHOVE`), and a seated rider uses the whole surge, easing to the
   seated half by 22 km/h: 0-25 km/h seated 3.1 s (3.3). Stopped in top gear with the gears by hand: 10 km/h in 1.0 s after one shift (1.4 s
   after several). Full lean and the stoppie are as they were.
+- Pump tracks, berms and more digging (Finn, 2026-12-20: "a lot of the pump tracks are just like bumps ... Make like square for
+  standing up and sitting down, like work partially for pumping ... pop a wheelie through a few of the pumps and make sure there's like
+  berms ... Digging missions could be kind of cool too, like just like adding berms and logs and cool features on trails"). The stand
+  button is the legs both ways (physics.js): the press is the push (all of a dip's weight; over a crest it costs a third of what it
+  did), letting go is the legs sucked up (`b.suck`: over a crest it gains six tenths as much), standing held takes three tenths of
+  every dip and a manual seven tenths, and all three soak up chatter. Twelve pump-track rollers entered at 6 m/s: seated leaves 0.6 m/s,
+  standing held 4.5, pressed into each dip and let go over each crest 6.3 (and as much tapped late, or in no rhythm at all), a manual
+  held 6.2 with the front up all the way. Before, only a press inside about 80 ms kept the speed. The pump track's ring gets a 1.1 m berm
+  round each tight end (tighter than 22 m; a gap where a named path comes in), added at the very end of world.js, so nothing placed moved.
+  Trail work has two more jobs for the McLeod (`BERM_SPOTS`, `ROLL_SPOTS`, at the end of world.js, own dice; `state.trail.bermed`,
+  `rolled`): build a berm on a flagged bend (five a map, bends of 35 to 125 degrees with room outside; they may be on a sprint, whose par
+  is from the trail as it was; 30 strokes, 5 caps) and dig three rollers on a flagged straight (up to four a map, 4.5 m long, 0.45 m
+  high, 6.5 m apart, tried with the physics on load; 26 strokes, 4 caps). No log jobs yet: logs are built into the collision tables on load.
 - Logs (Finn, 2026-12-20: "monster truck over a log ... bunny hop over them easier. The hitboxes are just like crazy, and then they stall
   you"): to the bike a log is as wide as it looks (it used to stop the tyres 22 cm either side), a hop of 20 cm carries over (a tap is
   enough; it used to need 34 cm for the whole 0.8 m), and `rockUnder` sees a log as a 34 cm ridge, so the big-rock rules ride it: front
