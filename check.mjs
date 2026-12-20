@@ -2165,6 +2165,22 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     return null;
   });
   const reachable = banks.filter(Boolean).length;
+  // Never into the rock (Finn, 2026-12-20: on a steep coast it put him inside the rock, below where he stood): from points all
+  // round every shore, the bank found is walked to without a drop steeper than STEEP, with the head in the open, at most HIGH over the water.
+  let banked = 0, badBank = 0;
+  for (const w of world.WATERS) for (let k = 0; k < w.p.length; k += 10) for (const off of [5, 10]) for (let a = 0; a < 4; a++) {
+    const x = w.p[k] + off * Math.cos(a * 1.57), z = w.p[k + 1] + off * Math.sin(a * 1.57);
+    if (surfaceAt(x, z) === 'water' || blocked(x, z)) continue;
+    const s = Fi.bankNear(x, z);
+    if (!s) continue;
+    banked++;
+    const n = Math.ceil(Math.hypot(s.x - x, s.z - z) / 0.25);
+    let walk = true;
+    for (let i = 1; i <= n; i++) if (height(x + (s.x - x) * i / n, z + (s.z - z) * i / n) < height(x + (s.x - x) * (i - 1) / n, z + (s.z - z) * (i - 1) / n) - Fi.STEEP - 0.02) walk = false;
+    if (!walk || !Fi.headClear(s.x, s.z) || height(s.x, s.z) - s.piece.y > Fi.HIGH) badBank++;
+  }
+  console.log(`  banks from ${banked} spots round the shores: ${badBank} down a drop, in the ground or too high`);
+  expect(!badBank, 'fishing: a bank puts you down a cliff, inside the ground, or too high over the water');
   // Bites: seconds to a bite for the best and the worst thing to fish in each kind of water, at noon and at dusk.
   const rate = (kind, lure, how, hour = 12.5) => Fi.biters({ kind, lure, depth: Fi.depthAt(kind, 12), how, hour }).reduce((s, [, r]) => s + r, 0);
   const rows = kinds.map(k => {
@@ -2298,10 +2314,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const was = JSON.stringify(st.toolkit);
     U.setUnlimited(st, true);
     const f = B.fixes(st)[0]; B.fix(st, f.id); U.stockUp(st);
-    const full = !st.trouble && st.toolkit.tubes >= 99 && st.beers >= 99 && st.fishing.lures.worm >= 99 && U.roomOf(st, 2) === Infinity;
+    const full = !st.trouble && st.toolkit.tubes >= 99 && st.beers >= 99 && st.treats >= 99 && st.fishing.lures.worm >= 99 && U.roomOf(st, 2) === Infinity;
     U.setUnlimited(st, false);
     console.log(`  unlimited inventory: ${f.label.toLowerCase()} with an empty roll ${full ? 'works, stays stocked' : 'FAILS'}; off again: ${st.beers} beers, worms ${st.fishing.lures.worm}`);
     expect(full && st.beers === 2 && st.fishing.lures.worm === 3 && JSON.stringify(st.toolkit) === was && U.roomOf(st, 2) === 2, 'unlimited inventory runs out, or turning it off does not give back what you had');
+    // Cat treats: a bag at the corner store, kept in the rider's save, topped up with unlimited inventory (above).
+    const SN = await import('./src/snacks.js'), { RIDER } = await import('./src/saves.js');
+    const bag = SN.STORE.find(o => o.key === 'treats'), cat = { treats: 0 }; bag?.give(cat);
+    console.log(`  cat treats: ${bag ? `${bag.name} at the corner store, ${bag.price} caps for ${cat.treats}` : 'NOT SOLD'}; one gets a cat in the basket or on your shoulders`);
+    expect(bag && cat.treats === SN.TREATS.n && RIDER.includes('treats') && st.treats === 0, 'cat treats are not sold, not in the rider save, or left behind by unlimited inventory');
   }
   // Racks and bags (packing.js): five places at once, an old save's rear rack moved to the back, a bikepacking set's own frame bag;
   // found parts ride along and weigh, little things go in the little bags, a chosen place is kept, and the pile is left at a workshop.
@@ -2319,7 +2340,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     K.packAt(st, 'tools', 'framebag'); const kept = K.packed(st, p).find(t => t.key === 'tools').at;
     const frameAt = K.packed(st, p).find(t => t.part?.slot === 'frame').at, n = K.dropOff(st);
     console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg (mass ${m0.toFixed(3)} to ${tune.mass.toFixed(3)}), the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
-    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg - light > 3.5 && tune.mass > m0 + 0.035 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
+    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg - light > 3.5 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
       'racks and bags do not go on together, or packing, the weight of found parts or dropping them off is wrong');
   }
   // Sending finds home (mail.js): a post office in town and ten boxes by the trails; a messenger called from a trail rides in
@@ -2617,6 +2638,17 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 {
   const R = world.RULER;
   console.log(`\nMysterious ruler: ${R ? `${Math.round(Math.hypot(R.x, R.z))} m from the middle, on ${world.surfaceAt(R.x, R.z)}` : 'none'}`);
+  // Sights: each inside the map on dry ground; one that is not a gate over a trail stands clear of the paths, and no two share a name.
+  const SG = world.SIGHTS;
+  if (SG.length) {
+    console.log(`Sights: ${SG.length} (${[...new Set(SG.map(s => s.k))].join(', ')}), ${SG.filter(s => s.on).length} over a trail`);
+    for (const s of SG) {
+      expect(Math.max(Math.abs(s.x), Math.abs(s.z)) < HALF - 10 && world.surfaceAt(s.x, s.z) !== 'water', `sight ${s.n} is in the water or off the map`);
+      if (!s.on) expect(!world.blocked(s.x, s.z) && world.nearestPath(s.x, s.z)[0] - world.nearestPath(s.x, s.z)[1].half > 1.2, `sight ${s.n} is on a path or in a tree`);
+      expect(world.nearestPath(s.x, s.z)[0] < 60, `sight ${s.n} is nowhere near a path`);
+    }
+    expect(new Set(SG.map(s => s.n)).size === SG.length, 'two sights share a name');
+  }
   expect(R && Math.hypot(R.x, R.z) < 400 && world.surfaceAt(R.x, R.z) !== 'water' && !world.blocked(R.x, R.z), 'the mysterious ruler should stand near the middle of the map, on dry, open ground');
 }
 

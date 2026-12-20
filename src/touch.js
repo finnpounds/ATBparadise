@@ -15,7 +15,7 @@ const STYLE = `
     font: 700 13px system-ui, sans-serif; touch-action: none; padding: 0; }
   #touch .top button { height: 40px; padding: 0 12px; border-radius: 10px; font-size: 12px; }
   #touch button.held { background: rgba(250,204,21,.7); color: #111; }
-  body.touching #help { display: none; }
+  body.touching #help, body.padTouch #help { display: none; }   /* a controller on a phone or tablet: no keyboard help */
   body.touching #minimap { top: 56px; bottom: auto; width: 120px; height: 120px; }
   body.touching #hud, body.touching #info { left: 190px; }
   body.touching #legs, body.touching #power, body.touching #shift { left: 190px; }
@@ -70,9 +70,15 @@ export function createTouch() {
   const show = on => { root.classList.toggle('on', on); document.body.classList.toggle('touching', on); };
   addEventListener('touchstart', () => show(true), { passive: true });
   addEventListener('keydown', e => { if (e.isTrusted) show(false); });
+  // A controller does the same (Finn, 2026-12-20: a DualShock on a phone or an iPad "would really fix the UI problem"): iOS and
+  // iPadOS Safari read a Bluetooth DualShock 4 or DualSense through the Gamepad API, and it says so on the first button press.
+  let padSeen = false;
+  const pad = () => { padSeen = true; show(false); if (navigator.maxTouchPoints > 0) document.body.classList.add('padTouch'); };
+  addEventListener('gamepadconnected', pad);
   if (/[?&]touch\b/.test(location.search)) show(true);
   return {
     get active() { return root.classList.contains('on'); },
+    padUsed() { if (!padSeen || root.classList.contains('on')) pad(); },   // main.js: a controller button pressed
     // A smooth steer from the stick, or null when it isn't being used (the keys' steer then stands).
     steer: () => finger != null && Math.abs(at.x) > 0.08 ? Math.sign(at.x) * ((Math.abs(at.x) - 0.08) / 0.92) ** 1.4 : null,
     pedal: () => finger != null ? Math.max(0, Math.min(1, (at.y - 0.15) / 0.5)) : null,

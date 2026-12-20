@@ -69,7 +69,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
-| `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by a bike with a basket can be put in it (Enter or d-pad; Finn, 2026-12-19): it sits on the basket's `userData.basket` spot from bikeMesh.js and rides along until let out (it walks home, or turns up there once out of sight), the basket comes off, or the bike goes over. Looks only. |
+| `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
 | `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js draws them and hands them over like stashes. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
@@ -158,6 +158,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
   four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old
   point-by-point rule, since it ends where it starts. In main.js; pars are unchanged.
+- Sights (Finn, 2026-12-20: "a little more just like density of cool stuff going on ... think about the areas of the map a little bit
+  more"): a made-up map can give `places.sights`, named landmarks found once by riding or walking within reach (`world.SIGHTS`, placed
+  last with no dice so nothing moved; `state.sights`, per map, by name; a cap each, 15 for the set; Book tab). Four Winds has 31: the
+  Founder on his high wheel and a fountain in town; summit crosses, cairns and a wayside shrine on the Nordkette; Senbon Torii (nine red
+  gates over Fox Shrine Trail), the Fox Shrine, gates and stone lanterns in Momiji; Keyhole Arch and the Eye of the Whale over rock
+  trails, hoodoos; Point Hollis Light, the wreck of the Driftwood Queen, anchors, benches. `src/sightMesh.js` draws each as one mesh
+  with vertex colours (one shared material). Looks only: nothing about a sight is solid. A sight that is `on` a trail is a gate ridden
+  through; the others are moved by world.js to the nearest clear, fairly level spot.
+  Mango Cay's workshop is Desmond's Beach Bar & Bikes (it was a hidden "Rum Shack"; Finn, 2026-12-20: "You got to have a better one
+  than that"): on the map, more stock, coffee and maps, and a thatched bar beside it (a sight).
 - Spring blossom (same ask: "cherry blossoms and flowers ... fall in the wind"): `bloom` in seasons.js (mid-April to mid-May). Planted
   cherries (a fifth tree field) flower pink, one broadleaf in twenty anywhere (`isCherry` in main.js) white; petals fall round them and
   drift down the wind (trailfx.js `cherries`).
@@ -490,7 +500,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   read in main.js) and pedals pushed up; past a third of the way it also holds W A S D, so walking, aiming and menus work. Nine buttons
   bottom right (gears, Act = Enter, front and rear brake, Lean, Walk, Pump = Shift, Hop = Space) and six along the top (Map, Parts,
   Off bike, Bag, Unstick, Menu = Esc) are sent as those keys, so every screen that reads keys works unchanged. `body.touching` moves the
-  minimap, HUD and prompt clear of them and hides the keyboard help.
+  minimap, HUD and prompt clear of them and hides the keyboard help. A controller hides them too (Finn, 2026-12-20: a DualShock on a phone or iPad): iOS and
+  iPadOS Safari read a Bluetooth DualShock 4 or DualSense through the Gamepad API, so the first button press (`gamepadconnected`, or
+  `touch.padUsed()` from `readPad`) puts the controller UI up, and on a touch screen `body.padTouch` keeps the keyboard help hidden.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
   tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.
@@ -756,7 +768,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the chase camera's way 29° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Head
   and cap are hidden (`userData.hide`), and so is the torso (`userData.torso`: chest, hips, collar and the rest of the body group but the
   limbs; Finn, 2026-12-20: "the belly of the rider is kind of in the way ... you should just see the knees and the hands"): the bars, hands,
-  arms and the knees at the top of the stroke show at the bottom of the view. On foot only the head is hidden.
+  arms and the knees at the top of the stroke show at the bottom of the view, and the top third of each arm from the shoulder (`list.cut` in `bone2`, `ARM_CUT`
+  0.35 in main.js; Finn, same day: "the shoulders still look like they're a little bit in the way ... just the arms"; no extra meshes). On foot only the head is hidden.
   Each hand has two fingers on the brake lever, pulled in with that brake (`b.pull`, set by main.js: right hand rear, left front), and a
   thumb that flicks at each shift (right rear, left front); looks only, in third person too. Off the bike: disc golf from
   your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes.
@@ -851,7 +864,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   papers, Drum tobacco, tips, a grinder and a glass pipe. Weed grows wild in six spots a map (`world.WEEDS`, picked once a restock) and the
   hidden workshops sell an eighth: roll a joint or pack a bowl in the bag (a grinder makes a joint quicker). A spliff (Finn, 2026-12-20) is
   a quarter gram and tobacco in a paper, the tobacco from the pouch or one of your bought cigarettes split open; it gets you half as high
-  as a joint and steadies you like most of a cigarette.
+  as a joint and steadies you like most of a cigarette. Rolling one is shown step by step (Finn, 2026-12-20: "rolling a spliff has to be a
+  better animation"; `rollPose` in activities.js): grinding or picking the bud apart, a cigarette split open for a spliff, a paper out and
+  creased, filled a pinch at a time, a tip in, rolled between the thumbs, licked, the end twisted; a bowl is ground, packed and pressed down.
+  The paper and the rest are drawn half again as big as life (the fists hid them), the camera comes in close, the panel names the step.
   Strains (Finn, 2026-12-20: "Gotta be some just outrageous weed strain names"; his thirteen, from Silver Headband Kush to Khalifa Kush, and
   twenty-one more in the same spirit, `STRAINS` in snacks.js): the bag's weed is the strain got last (`pantry.strain`); each wild plant and each
   hidden shed has a strain of its own a restock, and `kick` scales how high a drag gets you (Mids 0.5, Couch Lock 3000 1.8). A joint gets you high
@@ -933,7 +949,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Parcels and the camp kit need room as before (`bagRoom`, the sum). Everything carried is packed (`packed` in packing.js): little
   things into the little bags or pockets, the rest into the bag with most room left, overflow into a backpack (never a limit); the
   Cargo tab's Packing list moves a thing to the next place (`state.pack`). Parts found by the trail ride along (`state.load`) until you
-  stop at a workshop or home (`dropOff`); fitting one takes it off. It weighs: mass + kg/90, steering slowed 1.5% a kg up front; none
+  stop at a workshop or home (`dropOff`); fitting one takes it off. It weighs: mass + felt kg/90, steering slowed 1.5% a felt kg up front, where `felt` is 8 x (1 - e^(-kg/16)), so 10 kg rides like 3.7 and no load like more than 8
+  (Finn, 2026-12-20, loaded: "a little too slow climbing up the gravel"; 40 kg up 10% gravel went from 15.5 to 20.3 km/h, unloaded 21.2); none
   with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
   a bungee over the pile) and puts a backpack on the rider.
 - Mail home (Finn, 2026-12-20: "bring up a little cell phone and have a bike messenger come and pick up your stuff ... a post office in

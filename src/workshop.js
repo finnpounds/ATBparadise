@@ -3,7 +3,7 @@
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
 import { MAPS } from './maps.js';
-import { EIGHTH, STRAINS, pantry, grams, addWeed } from './snacks.js';
+import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS } from './snacks.js';
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
@@ -25,7 +25,7 @@ import { roomOf } from './unlimited.js';
 import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff } from './packing.js';
 import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
-import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY } from './world.js';
+import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS } from './world.js';
 import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen } from './fishing.js';
@@ -268,6 +268,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
       + ((state.ruler ?? []).length ? li(`A mysterious ruler · ${state.ruler.length}/${Object.keys(MAPS).length} maps`, `A boxwood folding rule, thirteen inches to the foot. It stood at the very middle of ${state.ruler.map(m => MAPS[m]?.name ?? m).join(', ')}. There is only ever one in the bag`, state.ruler.length >= Object.keys(MAPS).length) : '')
+      + (SIGHTS.length ? li(`Sights · ${(state.sights ?? []).length}/${SIGHTS.length}`, 'Landmarks to come across: gates, shrines and lanterns, summit crosses and cairns, arches and hoodoos, a lighthouse, a wreck. A cap each, 15 more for them all'
+        + ((state.sights ?? []).length ? ': ' + state.sights.join(', ') : ''), (state.sights ?? []).length === SIGHTS.length) : '')
       + li(`Litter picked up · ${(state.litter ?? []).length}/${LITTER.length}`, `Cans, bottles and wrappers just off the trails. A cap for every ${LITTER_EVERY}th, ${LITTER_SET} more for the lot`
         + (state.empties ? ` · ${state.empties} empty can${state.empties > 1 ? 's' : ''} in the bag, to set up and shoot` : ''), (state.litter ?? []).length === LITTER.length)
       + li(`Fresh drops picked up · ${state.dropsGot ?? 0}`, `Besides the stashes, ${DROPS} parts, kits and spares lie out by the trails at any time. Every ${EVERY / DROPS} m you ride, one moves on to somewhere else with something else, so the woods are always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
@@ -442,6 +444,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         + (W.coffee || W.kind ? head('Camping') + campShop() : '')
         + item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Narragansett', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
         + item('data-supply="cigs"', `Buy · ${SMOKES_PRICE}`, state.caps >= SMOKES_PRICE, 'Pack of Marlboro Reds', `A steadier aim at the range, the tee and the mini golf for ${STEADY_LASTS / 60} minutes; each costs ${Math.round(LUNGS_PER * 100)}% of the sprint reserve · ${state.smokes} carried`)
+        + item('data-supply="treats"', `Buy · ${TREATS.price}`, state.caps >= TREATS.price, `Bag of ${TREATS.name}`, `${TREATS.n} treats: stopped, a cat that comes to say hello takes one and rides along, in the basket or on your shoulders · ${state.treats || 0} carried`)
         + (W.hidden ? item('data-supply="weed"', `Buy · ${EIGHTH.price}`, state.caps >= EIGHTH.price, `An eighth of ${STRAINS[(shop * 5 + restock(state) * 2 + 13) % STRAINS.length].name}`, `${EIGHTH.g} g, under the counter. Roll it with papers, or pack a pipe (the corner store has both) · ${grams(pantry(state).weed || 0)} carried`) : '')
         + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
           ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, slingNote(g), state.gear.slings.includes(id)])]
@@ -1169,6 +1172,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }
       if (d.supply === 'beer') { state.caps -= BEER_PRICE; state.beers = (state.beers || 0) + BEERS_IN; }
       if (d.supply === 'cigs') { state.caps -= SMOKES_PRICE; state.smokes = (state.smokes || 0) + SMOKES_IN; }
+      if (d.supply === 'treats') { state.caps -= TREATS.price; state.treats = (state.treats || 0) + TREATS.n; }
       if (d.supply === 'weed') { state.caps -= EIGHTH.price; addWeed(state, EIGHTH.g, shop * 5 + restock(state) * 2 + 13); }   // the strain this shed has this restock
       if (d.supply === 'drink') drink(state);
       if (d.supply === 'smoke') smoke(state);

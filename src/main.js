@@ -1373,7 +1373,12 @@ function setRider(on) {
 const firstPerson = () => !!state.settings.firstPerson;
 const FP = { pitch: -0.5, fov: 90 };     // the first-person gaze below level (rad) and the view's height (degrees)
 window.fp = FP;                           // for poking at from the browser console
-function setHead(on) { const u = bikeMesh.userData; for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = on; }   // first person on the bike: no head, no torso
+function setHead(on) {   // first person on the bike: no head, no torso, and the arms start a third of the way down from the shoulder
+  const u = bikeMesh.userData;
+  for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = on;
+  for (const l of u.limbs || []) l.arm.cut = on ? 0 : ARM_CUT;
+}
+const ARM_CUT = 0.35;
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
@@ -1426,7 +1431,10 @@ const basketSeat = () => {
   if (seatOf !== bikeMesh) { seatOf = bikeMesh; seatObj = null; bikeMesh.traverse(o => { if (o.userData.basket) seatObj = o; }); }
   return seatObj;
 };
-const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound, seat: basketSeat, toast: (...a) => toast(...a) });
+// Your shoulders, for a cat with no basket to ride in: the rider's on the bike, or yours on foot; none in a game off the bike.
+const shoulders = () => activities.busy() ? activities.perch() : bikeMesh.userData.perch ?? null;
+const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound, seat: basketSeat, shoulder: shoulders,
+  unseen: () => firstPerson() && !activities.busy(), toast: (...a) => toast(...a) });   // in first person on the bike it sits behind the eye: not drawn
 const trailFx = createTrailFx({ scene, world, bike, season: () => look, cherries: world.TREES.filter(isCherry) });
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
@@ -1678,6 +1686,53 @@ function helpMenu(r) {
   } })));
 }
 let shelterAt = [Infinity, 0], shelterGoal = 1, shelter = 1;   // how much of the open-ground wind reaches the bike (wind.js exposure)
+// The weather and the wind go on whether you ride or not (on foot too, Finn 2026-12-20: the rain froze in mid-air while walking).
+function weatherNow(dt) {
+  const W = state.weather, wetBefore = W.wet, puddlesBefore = W.puddles || 0;
+  if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
+  const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
+  if (turned) toast(turned === 'start' ? (year.snowing ? 'Snow is coming in. Fresh powder is slow going: wide tyres float on it.' : `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.`)
+    : year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.');
+  const snowing = W.raining && year.snowing;
+  if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
+  W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
+  bike.wet = Math.max(W.wet, year.mud);
+  bike.snow = year.snow * (0.6 + 0.4 * W.powder);
+  // Puddles don't fill with snow (it lies on them), and once the ponds freeze they are ice: slick patches in the
+  // low spots of the trails, less of them showing under fresh powder.
+  if (snowing) W.puddles = Math.max(0, puddlesBefore - dt / 900);
+  bike.puddleIce = look.frozen;
+  bike.puddles = look.frozen ? 0.7 * (1 - 0.7 * W.powder) : W.puddles || 0;
+  // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
+  // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
+  state.wind ??= freshWind();
+  stepWind(state.wind, dt, W.raining && W.kind !== 'passing');
+}
+// Rain and snow falling round the camera, eased in and out with the shower, and the rider's clothes wet by it.
+function fallNow(dt) {
+  shower += (rainHeavy(state.weather) - shower) * Math.min(1, dt / 8);
+  tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : shower);   // mud and rain on the clothes
+  rain.visible = shower > 0.02 && !year.snowing;
+  snowfall.visible = shower > 0.02 && year.snowing;
+  if (snowfall.visible) {                    // flakes drift down at a metre a second, swaying, and go round again
+    const P = snowGeo.attributes.position.array;
+    for (let i = 0, j = 0; i < P.length; i += 3, j++) {
+      snowSway[j] += dt * 1.3;
+      P[i] += Math.sin(snowSway[j]) * 0.4 * dt; P[i + 2] += Math.cos(snowSway[j] * 0.7) * 0.3 * dt; P[i + 1] -= dt * 1.1;
+      if (P[i + 1] < 0) P[i + 1] += 20;
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+    snowfall.position.set(camera.position.x, camera.position.y - 8, camera.position.z);
+    snowfall.material.opacity = 0.9 * shower;
+  }
+  if (rain.visible) {
+    const P = rainGeo.attributes.position.array, fall = dt * 14;
+    for (let i = 0; i < P.length; i += 6) { P[i + 1] -= fall; P[i + 4] -= fall; if (P[i + 1] < 0) { P[i + 1] += 20; P[i + 4] += 20; } }
+    rainGeo.attributes.position.needsUpdate = true;
+    rain.position.set(camera.position.x, camera.position.y - 8, camera.position.z);
+    rain.material.opacity = 0.55 * shower;
+  }
+}
 // Photo mode, the replay and the camera (photo.js). What a picture can be of: the animals, the people by the trails and the bike.
 function photoSubjects() {
   const out = [], at = (o, up) => [o.position.x, o.position.y + up, o.position.z];
@@ -1743,6 +1798,7 @@ function readPad() {
   const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
   padKindSeen(pad);
   if (!pad) return null;
+  if (pad.buttons.some(b => b.pressed)) touch.padUsed();   // the on-screen controls make way for a controller as it is used
   const B = i => pad.buttons[i]?.value ?? 0;
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
   const curve = v => Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.6;   // dead middle, gentle near it
@@ -2386,6 +2442,8 @@ renderer.setAnimationLoop(now => {
     tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
     promptEl.classList.remove('show');
     minimap.draw(bike, mapMarks(false), [activities.route()].filter(Boolean));
+    weatherNow(dt);
+    fallNow(dt);
     skyNow(dt, 0);
     seasonNow(dt);
     return renderer.render(scene, camera);
@@ -2419,25 +2477,7 @@ renderer.setAnimationLoop(now => {
   // The time of year changes it (seasons.js): dry spells run out faster in spring and slower in summer; once snow
   // lies it falls as snow, which leaves fresh powder (deeper, slower going) that packs down over ten minutes
   // instead of wetting the trails; and in mud season the trails are never dry.
-  const W = state.weather, wetBefore = W.wet, puddlesBefore = W.puddles || 0;
-  if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
-  const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
-  if (turned) toast(turned === 'start' ? (year.snowing ? 'Snow is coming in. Fresh powder is slow going: wide tyres float on it.' : `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.`)
-    : year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.');
-  const snowing = W.raining && year.snowing;
-  if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
-  W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
-  bike.wet = Math.max(W.wet, year.mud);
-  bike.snow = year.snow * (0.6 + 0.4 * W.powder);
-  // Puddles don't fill with snow (it lies on them), and once the ponds freeze they are ice: slick patches in the
-  // low spots of the trails, less of them showing under fresh powder.
-  if (snowing) W.puddles = Math.max(0, puddlesBefore - dt / 900);
-  bike.puddleIce = look.frozen;
-  bike.puddles = look.frozen ? 0.7 * (1 - 0.7 * W.powder) : W.puddles || 0;
-  // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
-  // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
-  state.wind ??= freshWind();
-  stepWind(state.wind, dt, W.raining && W.kind !== 'passing');
+  weatherNow(dt);
   if (!(Math.hypot(bike.x - shelterAt[0], bike.z - shelterAt[1]) < 2)) { shelterAt = [bike.x, bike.z]; shelterGoal = exposure(world, bike.x, bike.z); }
   shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
   bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
@@ -2656,7 +2696,7 @@ renderer.setAnimationLoop(now => {
   const kitty = talk < 0 && !folk && !downRider && !pal && !by && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} out` : `put ${kitty.c.name} in the basket`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up`)
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up`)
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
@@ -2786,28 +2826,7 @@ renderer.setAnimationLoop(now => {
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 
-  shower += (rainHeavy(state.weather) - shower) * Math.min(1, dt / 8);
-  tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : shower);   // mud and rain on the clothes
-  rain.visible = shower > 0.02 && !year.snowing;
-  snowfall.visible = shower > 0.02 && year.snowing;
-  if (snowfall.visible) {                    // flakes drift down at a metre a second, swaying, and go round again
-    const P = snowGeo.attributes.position.array;
-    for (let i = 0, j = 0; i < P.length; i += 3, j++) {
-      snowSway[j] += dt * 1.3;
-      P[i] += Math.sin(snowSway[j]) * 0.4 * dt; P[i + 2] += Math.cos(snowSway[j] * 0.7) * 0.3 * dt; P[i + 1] -= dt * 1.1;
-      if (P[i + 1] < 0) P[i + 1] += 20;
-    }
-    snowGeo.attributes.position.needsUpdate = true;
-    snowfall.position.set(camera.position.x, camera.position.y - 8, camera.position.z);
-    snowfall.material.opacity = 0.9 * shower;
-  }
-  if (rain.visible) {
-    const P = rainGeo.attributes.position.array, fall = dt * 14;
-    for (let i = 0; i < P.length; i += 6) { P[i + 1] -= fall; P[i + 4] -= fall; if (P[i + 1] < 0) { P[i + 1] += 20; P[i + 4] += 20; } }
-    rainGeo.attributes.position.needsUpdate = true;
-    rain.position.set(camera.position.x, camera.position.y - 8, camera.position.z);
-    rain.material.opacity = 0.55 * shower;
-  }
+  fallNow(dt);
   skyNow(dt, going);
   seasonNow(dt);
 

@@ -241,6 +241,11 @@ export function dressRider(bike, L, who, pedal, k) {
   const eye = new THREE.Object3D();
   eye.position.copy(head).add(v(0, 0.35 * k, -0.34 * k));
   body.add(eye);
+  // Where a cat rides on your shoulders (animals.js, given a treat): lying across the back of them behind the neck, head to the left.
+  const perch = new THREE.Object3D();
+  perch.position.copy(chestTop).addScaledVector(back, R * 0.55).add(v(-0.13 * k, -0.01 * k, 0));
+  perch.rotation.y = Math.PI / 2;
+  body.add(perch);
 
   // Carried things.
   const carry = item('carry');
@@ -345,8 +350,8 @@ export function dressRider(bike, L, who, pedal, k) {
   for (const L of limbs) for (const list of [L.shin, L.arm]) for (const m of list) if (m.material.userData.bling) glitter(m, 160);
   // The torso (chest, shoulders, hips and what is on them): hidden too in first person on the bike (Finn, 2026-12-20: "the belly of
   // the rider is kind of in the way ... you should just see the knees and the hands"), so the view is of bars, hands, knees and legs.
-  const torso = body.children.filter(m => !hide.includes(m) && m !== eye);
-  return { body, limbs, dyed, hide, torso, sleeves, eye, mouth: head.clone().add(v(0, -0.045 * k, headR * 0.95)), lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
+  const torso = body.children.filter(m => !hide.includes(m) && m !== eye && m !== perch);
+  return { body, limbs, dyed, hide, torso, sleeves, eye, perch, mouth: head.clone().add(v(0, -0.045 * k, headR * 0.95)), lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
 }
 
 // Put a bone's pieces between a and b.
@@ -367,9 +372,11 @@ export function burnDown(cig, left) {
 }
 
 // Put a bone's pieces from a through the joint m to b: the first half of the bone (t up to 0.5) from a to m, the rest from m to b.
+// list.cut (0 to 1) leaves out the part of the limb nearer a than that: first person on the bike cuts the top of the arms
+// off at the shoulder end (Finn, 2026-12-20: "the shoulders still look like they're a little bit in the way ... just the arms").
 export function bone2(list, a, m, b) {
   for (const piece of list) {
-    const [t0, t1] = piece.userData.t, lo = t1 <= 0.5 + 1e-9, s = lo ? 0 : 0.5;
+    const t1 = piece.userData.t[1], t0 = Math.min(t1, Math.max(piece.userData.t[0], list.cut || 0)), lo = t1 <= 0.5 + 1e-9, s = lo ? 0 : 0.5;
     const p = lo ? a.clone().lerp(m, t0 * 2) : m.clone().lerp(b, (t0 - s) * 2), q = lo ? a.clone().lerp(m, t1 * 2) : m.clone().lerp(b, (t1 - s) * 2), d = q.clone().sub(p);
     piece.position.copy(p).addScaledVector(d, 0.5);
     piece.scale.y = Math.max(1e-4, d.length());
