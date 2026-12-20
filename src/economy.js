@@ -13,7 +13,7 @@ export const LUBE_LASTS = 6000;     // metres one application of chain lube last
 const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 10,
   cassette: 9, frontMech: 7, levers: 7, pedals: 8, stem: 9, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3,
   rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, light: 10, kickstand: 5 };
-export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6;
+export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6, DECAL_PRICE = 2;   // a paint job is paid once a visit to a workshop; decals alone cost less
 export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
 // The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing, or the wheel size), truing the wheels.
 // The framebuilder (WORKSHOPS kind 'frames'): cold-setting a steel frame's rear end to a new width, brazing disc tabs on
@@ -116,8 +116,8 @@ export const KINDS = {
 const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 // The slots a workshop has something for, and the parts it can stock in one.
 // A part in several colours is stocked as one part, in a colour picked when it goes on the shelf (colourway).
-const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && (!kindOf(shop) || kindOf(shop).fits(p)));
-const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling);   // the iced-out frame is never sold
+const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && (!kindOf(shop) || kindOf(shop).fits(p)));
+const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom);   // the iced-out frame is never sold
 const charge = (shop, slot, condition) => Math.max(1, Math.round(price(slot, condition) * (kindOf(shop)?.mark ?? 1)));
 
 // The parts on a workshop's shelf: up to five (eight at the co-op, six at the bike shop) from what it sells that you
