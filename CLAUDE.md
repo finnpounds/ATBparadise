@@ -535,7 +535,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
   The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls the list smoothly and leaves the highlight where it is, and the next d-pad move starts from what shows (Finn, 2026-12-20: "one stick should just be to like clean scroll on the menus, and the other one should be to like move between items"; `glide` and `inView` in pad.js, also on the settings screen, the start card and the bag; the full map keeps the right stick for the missions, since its left stick is the cursor);
   the bar shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
-  Naming and saving a rig still needs the keyboard.
+  Naming a rig still needs the keyboard; the This bike tab has a Save this build as a rig row that names it after the bike (`rigName` in workshop.js).
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
   The full map zooms (Finn, 2026-12-19), 1x to 8x: mouse wheel about the pointer, + and - about the bike, drag to pan, R2/L2 about
   the cursor on a controller (the view follows the cursor to its edges). A key down its side (Finn, 2026-12-19: "a lot of things are overlapping ... make like a
