@@ -22,7 +22,7 @@ import { dressRider, bone, bone2, joint, burnDown } from './riderMesh.js';
 import { riderScale } from './apparel.js';
 import { CAMPSITES, SHELTERS, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome } from './camp.js';
 import { windAt, exposure } from './wind.js';
-import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, STORE as COUNTER, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, canRoll, roll as rollUp, rollTime, grams } from './snacks.js';
+import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, STORE as COUNTER, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
@@ -2592,10 +2592,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       weedMesh[i].visible = !gone;
       if (gone || Math.abs(wx - x) > 1.8 || Math.abs(wz - z) > 1.8 || Math.hypot(wx - x, wz - z) > 1.8) return;
       picked()[i] = now;
-      pantry(state).weed = (pantry(state).weed || 0) + GROW_G;
+      const t = addWeed(state, GROW_G, i * 7 + now * 3);   // each plant a strain of its own, a new one each restock
       weedMesh[i].visible = false;
       sound.pickup?.();
-      toast(`A weed plant growing wild: picked ${grams(GROW_G)}. ${pantry(state).papers > 0 || pantry(state).pipe ? 'Roll it or pack a bowl from the bag.' : 'Papers or a pipe at the corner store.'}`, 5);
+      toast(`A weed plant growing wild: picked ${grams(GROW_G)} of ${t.name}. ${pantry(state).papers > 0 || pantry(state).pipe ? 'Roll it or pack a bowl from the bag.' : 'Papers or a pipe at the corner store.'}`, 5);
       save();
     });
   }
@@ -2717,7 +2717,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (Math.hypot(p.x - versus.at[0], p.z - versus.at[1]) > 10 || (!versus.chat.length && versus.t > versus.next + 6)) forfeit();   // walked off, or talked out
     }
     const X = aim.pad ? '✕' : 'Space', USE = aim.pad ? 'R2' : 'F or a click', CAN = aim.pad ? 'R1' : 'X';
-    const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? 'A joint going' : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'L3' : HAND_KEY[holding]}) · ` : '';
+    const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? `${smokeKind(state).one.replace(/^a/, 'A')} going` : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'L3' : HAND_KEY[holding]}) · ` : '';
     if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${X} hangs out · ` : '')
       + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : '')
       + (store ? `${SHOP.name} · ${X} goes in · ` : '') + inHand + (near ? `By the bike · ${store ? (aim.pad ? '◯' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
@@ -2751,7 +2751,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     arm.rotation.set(-0.9 + 0.12 * Math.sin(mode.t * 9), 0, 0.25);          // both hands at it, in front of the chest
     meDo.what = null;
     fill.style.width = `${k * 100}%`;
-    panel.textContent = `${{ rollie: 'Rolling a cigarette', joint: pantry(state).grinder ? 'Grinding and rolling a joint' : 'Picking it apart and rolling a joint', bowl: 'Packing a bowl' }[mode.what]}…`;
+    panel.textContent = `${{ rollie: 'Rolling a cigarette', joint: pantry(state).grinder ? 'Grinding and rolling a joint' : 'Picking it apart and rolling a joint', spliff: 'Rolling a spliff', bowl: 'Packing a bowl' }[mode.what]}…`;
     if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x + Math.sin(yaw) * 0.6, p.y + 1.05, p.z + Math.cos(yaw) * 0.6), dt, true);
     else follow(p.x + Math.sin(yaw + 0.8) * 1.8, p.y + 1.7, p.z + Math.cos(yaw + 0.8) * 1.8, new THREE.Vector3(p.x, p.y + 1.15, p.z), dt);
     if (k >= 1) {
@@ -2762,7 +2762,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (state.cig > 0 && state.now.smoke !== what) { state.cig = 0; toast('Put out the other one.', 2); }
       getOn();
       holding = 'smoke';
-      toast(`${{ rollie: 'Rolled a cigarette', joint: 'Rolled a joint', bowl: 'Packed a bowl' }[what]}. ${aim0()} lights it.`, 4);
+      toast(`${{ rollie: 'Rolled a cigarette', joint: 'Rolled a joint', spliff: 'Rolled a spliff', bowl: 'Packed a bowl' }[what]}${what === 'rollie' ? '' : ` of ${strainOf(state).name}`}. ${aim0()} lights it.`, 4);
       save();
     }
   }
@@ -2808,9 +2808,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     if (!out.length) out.push({ icon: '🍺', name: 'Beer', note: 'None: six-packs at any workshop or the corner store', go: null });
     const p = pantry(state);
-    if (p.weed > 0) out.push({ icon: '🌿', name: `Weed ${grams(p.weed)}`, note: `Roll a joint (${JOINT_G} g and a paper) or pack a bowl (${BOWL_G} g, a pipe)`, go: null, have: true });
+    if (p.weed > 0) out.push({ icon: '🌿', name: `${grams(p.weed)} of ${strainOf(state).name}`, note: `${strainOf(state).kick >= 1.4 ? 'Heavy stuff. ' : strainOf(state).kick < 0.7 ? 'Not much to it. ' : ''}Roll a joint (${JOINT_G} g and a paper), a spliff (half that, with tobacco) or pack a bowl (${BOWL_G} g, a pipe)`, go: null, have: true });
     if (p.tobacco > 0 || p.papers > 0) out.push({ icon: '📜', name: 'Roll a cigarette', note: canRoll(state, 'rollie') ?? `${p.tobacco} rolls of tobacco · ${p.papers} papers${p.tips ? ` · ${p.tips} tips` : ''}`, go: !canRoll(state, 'rollie') && (() => startRoll('rollie')) });
     if (p.weed > 0 && (p.papers > 0)) out.push({ icon: '🌀', name: 'Roll a joint', note: canRoll(state, 'joint') ?? `${p.grinder ? 'Ground first' : 'Picked apart by hand (a grinder is quicker)'} · ${p.papers} papers`, go: !canRoll(state, 'joint') && (() => startRoll('joint')) });
+    if (p.weed > 0 && p.papers > 0) out.push({ icon: '🍂', name: 'Roll a spliff', note: canRoll(state, 'spliff') ?? `Weed and ${spliffTobacco(state) === 'pouch' ? 'tobacco from the pouch' : 'a cigarette split open'}${p.tips ? ', with a tip' : ''} · ${p.grinder ? 'ground first' : 'picked apart by hand'} · high and steady both, half as much`, go: !canRoll(state, 'spliff') && (() => startRoll('spliff')) });
     if (p.pipe) out.push({ icon: '🫧', name: 'Pack a bowl', note: canRoll(state, 'bowl') ?? `${BOWL_G} g in the glass pipe: three hits`, go: !canRoll(state, 'bowl') && (() => startRoll('bowl')) });
     return out;
   }

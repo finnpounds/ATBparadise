@@ -1510,6 +1510,20 @@ console.log('\nHandling:');
     const rl = { pantry: { papers: 2, tobacco: 1, weed: 0.6, tips: 1 } };
     const why = SN.canRoll(rl, 'bowl'), rolled = SN.roll(rl, 'rollie') && SN.roll(rl, 'joint'), cantMore = !SN.roll(rl, 'joint');
     rl.now.want = { smoke: 'joint' }; E.open(rl, 'smoke'); while (E.drag(rl));
+    // A spliff (Finn, 2026-12-20: "tobacco ... a grinder and papers and tips ... roll a spliff" "And weed, of course"): weed and the pouch's
+    // tobacco, or with no pouch one of your cigarettes split open; high and steady both, half as much as a joint and a cigarette.
+    const sp2 = { smokes: 2, pantry: { papers: 3, weed: 0.6, tips: 1, grinder: true } };
+    const split = SN.spliffTobacco(sp2), rolledSp = SN.roll(sp2, 'spliff'), afterSmokes = sp2.smokes;
+    sp2.now.want = { smoke: 'spliff' }; E.open(sp2, 'smoke'); while (E.drag(sp2));
+    const noTob = SN.canRoll({ pantry: { papers: 1, weed: 1 } }, 'spliff');
+    console.log(`  a spliff: tobacco from ${split === 'pouch' ? 'the pouch' : `a ${split} split open`} (${afterSmokes - 1} cigarette left besides it), ${(sp2.high / 60).toFixed(1)} min high, ${(sp2.steady / 60).toFixed(1)} min steady; with no tobacco: "${noTob}"`);
+    expect(rolledSp && split === SN.HOUSE_SMOKE && afterSmokes === 2 && sp2.smokes === 1 && SN.pantry(sp2).tips === 0 && Math.abs(SN.pantry(sp2).weed - 0.35) < 1e-9
+      && sp2.high > 0 && sp2.high < rl.high && sp2.steady > rl.steady && noTob, 'a spliff should take weed, a paper and tobacco (or a cigarette), and do half of each');
+    // Strains (Finn's names and more): the weed in the bag is the strain got last, and its kick scales how high a joint gets you.
+    const highOn = name => { const st = { pantry: { papers: 1 } }; SN.addWeed(st, 1, SN.STRAINS.findIndex(t => t.name === name)); SN.roll(st, 'joint'); st.now.want = { smoke: 'joint' }; E.open(st, 'smoke'); while (E.drag(st)); return [st.high, SN.pantry(st).strain]; };
+    const [mids] = highOn('Mids'), [lock, lockName] = highOn('Couch Lock 3000'), [grandpa] = highOn("Grandpa's Foot");
+    console.log(`  strains: ${SN.STRAINS.length} (${SN.STRAINS.slice(0, 3).map(t => t.name).join(', ')}, ...); a joint of Mids ${(mids / 60).toFixed(1)} min high, Grandpa's Foot ${(grandpa / 60).toFixed(1)}, ${lockName} ${(lock / 60).toFixed(1)}`);
+    expect(SN.STRAINS.length >= 30 && SN.STRAINS.some(t => t.name === 'Wheelchair') && lockName === 'Couch Lock 3000' && mids < grandpa && grandpa < lock, 'weed strains should differ in how high they get you');
     const bag = { pantry: { snack: { clif: 1 } } }; SN.openSnack(bag); let legs = 0, b; while ((b = SN.bite(bag)) > 0) legs += b;
     const highBag = { high: 60, pantry: { snack: { clif: 1 } } }; SN.openSnack(highBag); let legsHigh = 0; while ((b = SN.bite(highBag)) > 0) legsHigh += b;
     const cup = { pantry: { coffee: { dunkin: 1 } } }; SN.openCoffee(cup); let cupSips = 0; while (SN.sipCoffee(cup, 180)) cupSips++;

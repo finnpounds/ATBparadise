@@ -32,6 +32,7 @@ export const SMOKES = {
   parliament:{ name: 'Parliament Lights', one: 'a Parliament', drags: 7, steady: 0.8, lungs: 0.7, burn: 1, filter: 0xf4f4f4, paper: 0xf7f7f5, price: 7 },
   newport:   { name: 'Newport Menthols', one: 'a Newport', drags: 8, steady: 0.9, lungs: 1, burn: 1, filter: 0xc98a4a, paper: 0xf4f6f4, price: 6 },
   rollie:    { name: 'Rolled cigarettes', one: 'a rollie', drags: 7, steady: 1, lungs: 1, burn: 1.3, filter: 0xf2efe6, paper: 0xece4cc, rolled: true },
+  spliff:    { name: 'Spliffs', one: 'a spliff', drags: 9, steady: 0.7, lungs: 0.7, high: 0.5, burn: 1.2, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true },
   joint:     { name: 'Joints', one: 'a joint', drags: 10, steady: 0.3, lungs: 0.4, high: 1, burn: 1.2, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true },
   bowl:      { name: 'Packed bowls', one: 'a bowl', drags: 3, steady: 0.2, lungs: 0.3, high: 1, burn: 0.5, pipe: true, weed: true },
 };
@@ -61,6 +62,30 @@ export const COFFEES = {
 
 // Weed and the rolling kit, in `state.pantry`: weed in grams; papers, tips (filter tips) and tobacco (pouches, each good
 // for TOBACCO_ROLLS) are counts; a grinder and a pipe are had or not.
+// Strains (Finn, 2026-12-20: "Gotta be some just outrageous weed strain names in the game", and his first thirteen). The weed in
+// the bag is one pile (`pantry.weed`, grams) of the strain got last (`pantry.strain`); `kick` scales how high a drag gets you.
+export const STRAINS = [
+  { name: 'Silver Headband Kush', kick: 1.1 }, { name: 'Gorilla Nuke', kick: 1.5 }, { name: 'Wheelchair', kick: 1.6 },
+  { name: 'Platinum OG Cookies', kick: 1.2 }, { name: 'Silver Fire', kick: 1.1 }, { name: 'White Nightmare', kick: 1.3 },
+  { name: 'Tropical Tundra Oblivion', kick: 1.7 }, { name: "Piss on 'Em #5", kick: 1.2 }, { name: 'Roti OG', kick: 1 },
+  { name: 'Christmas OG', kick: 1.1 }, { name: "Grandpa's Foot", kick: 0.9 }, { name: 'Mids', kick: 0.5 }, { name: 'Khalifa Kush', kick: 1.2 },
+  // ...and more in the same spirit.
+  { name: 'Derailleur Haze', kick: 1 }, { name: 'Granny Gear Purple', kick: 0.8 }, { name: 'Chainsuck Cheese', kick: 1.1 },
+  { name: 'Bottom Bracket Bubba', kick: 1.3 }, { name: 'Endo Kush', kick: 1.4 }, { name: 'Sasquatch Toenail', kick: 1.3 },
+  { name: 'Swamp Thing OG', kick: 1.2 }, { name: 'Moose Knuckle', kick: 1.1 }, { name: 'Frost Heave Haze', kick: 1 },
+  { name: "Grandma's Couch", kick: 1.5 }, { name: "Uncle Gary's Basement", kick: 1.2 }, { name: 'Dumpster Lemonade', kick: 0.9 },
+  { name: 'Leaf Peeper', kick: 0.8 }, { name: 'Mud Season Dank', kick: 1 }, { name: 'Lugged Steel Lemon', kick: 1.1 },
+  { name: 'Cantilever Squeal', kick: 1.2 }, { name: 'Bonk Juice', kick: 1.3 }, { name: 'Free Bin Ditchweed', kick: 0.4 },
+  { name: "Dad's Tackle Box", kick: 1 }, { name: 'Thruster Skunk', kick: 1.1 }, { name: 'Couch Lock 3000', kick: 1.8 },
+];
+export const strainOf = state => STRAINS.find(t => t.name === pantry(state).strain) ?? STRAINS[11];   // Mids, if it isn't known
+// Weed into the bag: n grams of the strain at `k` in STRAINS (any whole number; it wraps round).
+export function addWeed(state, g, k) {
+  const p = pantry(state), t = STRAINS[((k % STRAINS.length) + STRAINS.length) % STRAINS.length];
+  p.weed = (p.weed || 0) + g; p.strain = t.name;
+  return t;
+}
+export const SPLIFF_G = 0.25;                            // a spliff is half weed, half tobacco (Finn, 2026-12-20)
 export const JOINT_G = 0.5, BOWL_G = 0.25, TOBACCO_ROLLS = 20;
 export const HIGH_LASTS = 420, HIGH_MOST = 900;          // seconds of riding a whole joint's worth keeps you high, at most
 export const GROW_G = 3.5;                               // what a plant growing wild gives, once each restock
@@ -148,20 +173,32 @@ export function sipCoffee(state, lasts) {
 }
 
 // Rolling: a cigarette from tobacco and a paper (a tip if there is one), a joint from weed and a paper, a bowl from
-// weed in the pipe. Returns what is missing, in words, or null when it can be done.
+// weed in the pipe, a spliff from weed and tobacco in a paper (the tobacco from the pouch, or a cigarette of yours split
+// open). Returns what is missing, in words, or null when it can be done.
+// A cigarette that can be split for its tobacco: a bought one (not rolled), the house kind first.
+const splittable = state => kinds(state, 'smoke').find(([id]) => !SMOKES[id]?.rolled && !SMOKES[id]?.pipe)?.[0] ?? null;
+export const spliffTobacco = state => pantry(state).tobacco > 0 ? 'pouch' : splittable(state);
 export function canRoll(state, what) {
   const p = pantry(state);
+  if (what === 'spliff') return !(p.papers > 0) ? 'No papers: the corner store sells them'
+    : !((p.weed || 0) >= SPLIFF_G - 1e-9) ? 'No weed: it grows wild here and there, and the hidden workshops sell it'
+    : !spliffTobacco(state) ? 'No tobacco: a pouch, or a pack of cigarettes to split one open' : null;
   if (what === 'bowl') return !p.pipe ? 'No pipe: the corner store sells glass ones' : !((p.weed || 0) >= BOWL_G - 1e-9) ? 'No weed: it grows wild here and there, and the hidden workshops sell it' : null;
   if (!(p.papers > 0)) return 'No papers: the corner store sells them';
   if (what === 'rollie') return !(p.tobacco > 0) ? 'No tobacco: a pouch at the corner store' : null;
   return !((p.weed || 0) >= JOINT_G - 1e-9) ? 'No weed: it grows wild here and there, and the hidden workshops sell it' : null;
 }
-export const rollTime = (state, what) => what === 'joint' && !pantry(state).grinder ? ROLL_TIME_HAND : what === 'bowl' ? 2 : ROLL_TIME;
+export const rollTime = (state, what) => (what === 'joint' || what === 'spliff') && !pantry(state).grinder ? ROLL_TIME_HAND : what === 'bowl' ? 2 : ROLL_TIME;
 export function roll(state, what) {
   if (canRoll(state, what)) return false;
   const p = pantry(state);
   if (what === 'bowl') p.weed = Math.max(0, p.weed - BOWL_G);
-  else {
+  else if (what === 'spliff') {
+    const t = spliffTobacco(state);
+    if (t === 'pouch') p.tobacco--; else takeOne(state, 'smoke', t);
+    p.papers--; p.weed = Math.max(0, p.weed - SPLIFF_G);
+    if (p.tips > 0) p.tips--;
+  } else {
     p.papers--;
     if (what === 'rollie') p.tobacco--; else p.weed = Math.max(0, p.weed - JOINT_G);
     if (p.tips > 0) p.tips--;

@@ -816,7 +816,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   and a little power while fed, `FED_POWER`), three coffees to go. `state.pantry` holds the named kinds, `state.now` the one open; the bag has
   a tile per kind. A corner store (`world.STORE`, appended to `BUILDINGS` last, so nothing else moved) by every town sells all of it, plus
   papers, Drum tobacco, tips, a grinder and a glass pipe. Weed grows wild in six spots a map (`world.WEEDS`, picked once a restock) and the
-  hidden workshops sell an eighth: roll a joint or pack a bowl in the bag (a grinder makes a joint quicker). A joint gets you high
+  hidden workshops sell an eighth: roll a joint or pack a bowl in the bag (a grinder makes a joint quicker). A spliff (Finn, 2026-12-20) is
+  a quarter gram and tobacco in a paper, the tobacco from the pouch or one of your bought cigarettes split open; it gets you half as high
+  as a joint and steadies you like most of a cigarette.
+  Strains (Finn, 2026-12-20: "Gotta be some just outrageous weed strain names"; his thirteen, from Silver Headband Kush to Khalifa Kush, and
+  twenty-one more in the same spirit, `STRAINS` in snacks.js): the bag's weed is the strain got last (`pantry.strain`); each wild plant and each
+  hidden shed has a strain of its own a restock, and `kick` scales how high a drag gets you (Mids 0.5, Couch Lock 3000 1.8). A joint gets you high
   (`state.high`): tricks pay 1.5x and snacks count double; less steady than tobacco. Snacks and coffee are had anywhere a beer is: Y bites,
   T sips (on a pad, L3 or R3 takes one of what's in hand). A sip, drag or bite pressed mid-take is kept for after.
 - In the hand, first person (same ask: "can should come up to the face ... like POV ... more smoke ... the direction of the wind"): a can
