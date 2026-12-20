@@ -47,6 +47,8 @@ export function createSettings({ bike, sound, actions }) {
       <small>The bags hold everything, and beers, smokes, coffee, tune-up kits, lube, the tool roll's spares and worms never run out. Parts and caps are still found and earned. Off again, you have what you had before.</small></label>
     <label><input type="checkbox" data-opt="daynight"> Day and night
       <small>The sun goes down and comes up again: a day takes 24 minutes. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
+    <label><input type="checkbox" data-opt="reflections"> Pond reflections
+      <small>Ponds mirror the trees on their shores. It draws the land a second time while a pond is near and in view: turn it off if the frame rate dips there.</small></label>
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
       <small>Off: a close view over your shoulder with a target where the throw will land. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
     <label>Seasons <select data-opt="seasons">${Object.entries(SEASONS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
@@ -85,6 +87,7 @@ export function createSettings({ bike, sound, actions }) {
     opt('unlimited').checked = !!state.settings.unlimited;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
+    opt('reflections').checked = state.settings.reflections !== false;
     opt('volume').value = state.settings.volume;
     opt('view').value = state.settings.view ?? 'normal';
     opt('seasons').value = state.settings.seasons ?? 'turn';
