@@ -628,7 +628,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   side up (`lean` -1.45); `parkPose` in main.js puts it back as it was when you get on. Walk 1.7 m/s (slower uphill, half in water)
   relative to the camera, which J L or the right stick turn (I K or the stick up and down look up and down); L3 clicked runs
   (2.2x, until you stop; Shift held on keys), so on foot R3 takes the sip or drag; trunks, rocks and buildings are in the way, anything under 0.5 m is not;
-  150 m from the bike at most. You walk back to get on (Finn, 2026-12-19): Cross, Space, Circle or Esc within 2.2 m of the bike; away from it,
+  150 m from the bike at most; L2 or B held half a second brings the bike to where you stand and puts you on it (Finn, 2026-12-20: "a button to teleport your bike to you", `bikeHere`). You walk back to get on (Finn, 2026-12-19): Cross, Space, Circle or Esc within 2.2 m of the bike; away from it,
   Esc or Options opens the settings, whose "Stuck? Back to a path" button reads "Back to the bike" on foot (`backToBike`) and puts you on it. The bag (Square,
   Tab, I or R) is a grid of tiles, four across: coffee, beer, cigarettes, each disc, each slingshot or gun, the kendama, empties;
   greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.
@@ -751,7 +751,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Carradice `saddlebag`), drawn by bikeMesh. Stopped on flat grass out of town (`campable`), Enter offers Make camp: the shelter goes up
   beside the bike, a fire if there is wood under the trees near (`firewood`), and you sit by it. ✕/1 sleeps from 19:00 to 04:00 (any
   time with day and night off) and the night plays as a time-lapse to 06:30; hold △/2 to let the evening go by; □/3 a beer or coffee;
-  ◯/Esc packs up. A night: rested (6% more power for up to 15 min of riding, less in rain under a tarp or bivy), buzz and calm gone, coffee
+  ◯/Esc packs up. Hammocks (Finn, 2026-12-20: "pitch a hammock between two trees of your choice from the walking position"): the ENO
+  DoubleNest is a fourth shelter (`hang: true`). On foot the bag's Hang the hammock lets you walk up to a tree and tie a strap with ✕/Space,
+  then a second tree `HANG` 3 to 5.5 m from it (`hangable` in camp.js: not in town, over water or across a trail); it hangs between them
+  (`hangHammock` in activities.js), a fire goes beside it, and asleep you lie in it. A night: rested (6% more power for up to 15 min of riding, less in rain under a tarp or bivy), buzz and calm gone, coffee
   if you carry beans; it rains in the night a quarter of the time. Four campsites per map (`CAMPSITES`: far out, flat, off a trail, by water
   or up high; a ring, benches and a woodpile) pay 5 caps the first night, the first night out 3 more. The Book tab counts nights.
 - Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
