@@ -56,7 +56,7 @@ import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { biomeAt, biomeOf } from './biomes.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
-import { stepWeather, rainHeavy, KINDS } from './weather.js';
+import { stepWeather, rainHeavy, KINDS, SKIES } from './weather.js';
 import { stage, loaded } from './loading.js';
 import { seen as padKindSeen, padKind } from './pad.js';
 import { createTriggers } from './triggers.js';
@@ -103,6 +103,13 @@ const snowfall = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xf
 snowfall.frustumCulled = false; snowfall.visible = false;
 scene.add(snowfall);
 const SKY_RAIN = new THREE.Color(0x8c979e), SKY_CLEAR = new THREE.Color(SKY);
+// The sky of each kind of weather (weather.js SKIES; 2026-12-20, Finn: "different cloud types and fog ... just better weather"):
+// [cover (a grey deck over everything), heaps (how many of the cumulus are up), high (cirrus; past 1 a veil and a halo), fog].
+// Fair is the sky as it always was. Each eases into the next over a minute or so, and clouds build as rain comes in.
+const SKY_LOOKS = { clear: [0, 0.18, 0.3, 0], fair: [0, 1, 1, 0], high: [0, 0.3, 1.6, 0], grey: [0.9, 0.45, 0, 0.18], fog: [0.2, 0, 0, 1], rain: [1, 0.55, 0, 0] };
+const OVERCAST = new THREE.Color(0xa7acb0), FOG_DAY = new THREE.Color(0xc6cbcf), skyLook = [0, 1, 1, 0], skyGoal = [0, 0, 0, 0];
+let skyFresh = true;
+window.weatherSky = k => { if (SKIES[k]) { state.weather.sky = k; skyFresh = true; } return state.weather.sky; };   // for testing
 let shower = 0;     // how much of the rain is showing, 0 to 1, eased in and out
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -165,9 +172,26 @@ function skyNow(dt, going) {
   // Deep in the night the dark closes in (Finn, 2026-12-19: "at the darkest of night, maybe make render distance a little
   // shorter, for the sake of the light"): from early night to midnight the fog and the far end come in to 55% and 60%.
   const deep = smooth(0.3, 1, -elev), closeIn = 1 - 0.45 * deep;
-  scene.fog.near = (90 - 40 * shower) * view() * closeIn; scene.fog.far = (280 - 90 * shower) * view() * closeIn;
-  camera.far = 320 * view() * (1 - 0.4 * deep);
-  hemi.intensity = 1.7 * (0.06 + 0.94 * day);   // a little blue: shade (and cloud shadow) is cool, sunlight warm
+  // The weather's sky, eased toward its goal; in the last two and a half minutes before rain the clouds build and the
+  // grey comes over. With day and night on, mornings are misty, more so after rain.
+  {
+    const W = state.weather, kind = W.raining ? 'rain' : SKIES[W.sky] ? W.sky : 'fair', pre = W.raining ? 0 : smooth(150, 20, W.next ?? 999);
+    skyGoal.splice(0, 4, ...SKY_LOOKS[kind]);
+    skyGoal[0] = Math.max(skyGoal[0], 0.85 * pre); skyGoal[1] = Math.max(skyGoal[1], 0.8 * pre); skyGoal[2] *= 1 - pre; skyGoal[3] *= 1 - pre;
+    if (state.settings.daynight) skyGoal[3] = Math.max(skyGoal[3], smooth(4, 5.5, h) * (1 - smooth(7.5, 9.5, h)) * (0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
+    for (let i = 0; i < 4; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
+    skyFresh = false;
+  }
+  const [cover, , , fogAmt] = skyLook;
+  scene.background.lerp(OVERCAST.clone().lerp(SKY_NIGHT, night * 0.9), cover * 0.85 * (1 - shower));
+  scene.background.lerp(FOG_DAY.clone().lerp(SKY_NIGHT, night * 0.85), 0.85 * fogAmt);
+  scene.fog.color.copy(scene.background);
+  // Fog closes the view right in (to about 100 m in thick fog, halfway in a morning mist, by the same ratio on every view
+  // setting), and the camera's far end comes in with it, so a foggy day draws less.
+  const fogNear = (90 - 40 * shower) * view() * closeIn, fogFar = (280 - 90 * shower) * view() * closeIn;
+  scene.fog.near = fogNear * (6 / fogNear) ** fogAmt; scene.fog.far = fogFar * (100 / fogFar) ** fogAmt;
+  camera.far = 320 * view() * (1 - 0.4 * deep) * scene.fog.far / fogFar;
+  hemi.intensity = 1.7 * (0.06 + 0.94 * day) * (1 + 0.2 * skyLook[0]);   // a little blue: shade (and cloud shadow) is cool, sunlight warm Under a grey deck more of the light is from the sky.
   hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
   // The sun rises in the east (+x), is in the south (+z) at noon and sets in the west, 54° up at noon. With day and
@@ -180,11 +204,11 @@ function skyNow(dt, going) {
     const lift = daynight ? Math.max(0.12, elev) * 0.94 : up;
     sun.position.set(Math.cos(lift) * Math.cos(a), Math.sin(lift), Math.cos(lift) * Math.sin(a)).multiplyScalar(NOON.length()).add(bike);
     sun.color.copy(SUN_DAY).lerp(SUN_LOW, Math.min(1, dusk * 1.3));
-    sun.intensity = (2.4 - 1.2 * shower) * day * day;
+    sun.intensity = (2.4 - 1.2 * shower) * day * day * (1 - 0.75 * cover) * (1 - 0.4 * fogAmt);
   } else {
     sun.position.set(bike.x + MOON_AT.x, bike.y + MOON_AT.y, bike.z + MOON_AT.z);
     sun.color.copy(MOON);
-    sun.intensity = 0.3 * night * (1 - 0.6 * shower);
+    sun.intensity = 0.3 * night * (1 - 0.6 * shower) * (1 - 0.7 * cover);
   }
   sun.target.position.set(bike.x, bike.y, bike.z);
   // Wonders (Finn, 2026-12-20: "Aurora Borealis in the winter time, shooting stars in the sky in the summertime ... rainbows ...
@@ -198,7 +222,7 @@ function skyNow(dt, going) {
     aurora: t >= 8.4 ? smooth(8.4, 9, t) * (1 - smooth(11.6, 12, t)) : 0,
     stars: 0.2 + 0.8 * smooth(2.8, 3.3, t) * (1 - smooth(5.8, 6.3, t)) + 4 * Math.exp(-(((t - 5.4) / 0.12) ** 2)),
     storm: W.raining && !year.snowing ? shower * (W.kind === 'steady' ? 1 : W.kind === 'shower' && t > 2.5 && t < 6.5 ? 0.5 : 0) : 0,
-    snowing: year.snowing });
+    snowing: year.snowing, cover, heaps: skyLook[1], high: skyLook[2], fog: fogAmt });
   if (flash > 0.001) {
     scene.background.lerp(FLASH, Math.min(0.8, flash * 0.7));
     scene.fog.color.copy(scene.background);
@@ -1829,7 +1853,7 @@ function weatherNow(dt) {
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
   if (turned) toast(turned === 'start' ? (year.snowing ? 'Snow is coming in. Fresh powder is slow going: wide tyres float on it.' : `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.`)
-    : year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.');
+    : (year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.') + ({ fog: ' Fog is settling in.', clear: ' The sky is clearing.', grey: ' It stays grey.' }[W.sky] ?? ''));
   const snowing = W.raining && year.snowing;
   if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
   W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
