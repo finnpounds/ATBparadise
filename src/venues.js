@@ -8,7 +8,7 @@ import { MAPS, MAP_ID } from './maps.js';
 import { launch, step, passBy, sightIn, holdover } from './throws.js';
 import { SLINGS } from './gear.js';
 import { stage } from './loading.js';
-await stage(0.615, 'Pacing out the disc golf course');
+await stage(0.54, 'Pacing out the disc golf course');
 
 const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, height, surfaceAt, blocked, openAt } = world;
 const plain = (x, z) => ['grass', 'rock'].includes(surfaceAt(x, z));     // not water, not a path
@@ -52,7 +52,7 @@ function layCourse(cx, cz, radius, taken, wide = 0) {
   for (let x = -HALF + 80; x < HALF - 80; x += 20) for (let z = -HALF + 80; z < HALF - 80; z += 20) {
     if (Math.hypot(x - cx, z - cz) > radius || !clear(x, z) || taken.some(t => Math.hypot(t[0] - x, t[1] - z) < 60)) continue;
     let open = 0;
-    for (let dx = -60; dx <= 60; dx += 15) for (let dz = -60; dz <= 60; dz += 15) if (clear(x + dx, z + dz) && openAt(x + dx, z + dz)) open++;
+    for (let dx = -60; dx <= 60; dx += 15) for (let dz = -60; dz <= 60; dz += 15) if (openAt(x + dx, z + dz) && clear(x + dx, z + dz)) open++;
     const score = open - Math.hypot(x - cx, z - cz) / 150;
     if (!best || score > best[0]) best = [score, x, z];
   }
@@ -221,7 +221,7 @@ export const KENDAMA = (() => {
 
 // ---- Geese: flocks grazing on the grass at the water's edge, spread round the map. [x, z] ----
 export const GEESE = [];
-{
+(() => {
   const spots = [];
   for (let x = -HALF + 40; x < HALF - 40; x += 12) for (let z = -HALF + 40; z < HALF - 40; z += 12) {
     if (!clear(x, z) || surfaceAt(x, z) !== 'grass') continue;
@@ -230,7 +230,7 @@ export const GEESE = [];
   }
   spots.sort((a, b) => a[0] - b[0]);
   for (const [, x, z] of spots) if (GEESE.length < 5 && GEESE.every(([gx, gz]) => Math.hypot(gx - x, gz - z) > 220) && (!KENDAMA || Math.hypot(KENDAMA.x - x, KENDAMA.z - z) > 25)) GEESE.push([x, z]);
-}
+})();
 
 // ---- Dominoes: a table outside the café (the town's second building), on the street side, with a chair
 // at each end along the wall. x, z is the table; facing is the way you look from your chair to the other's. ----
@@ -318,7 +318,7 @@ export const LOST = (() => {
 // apart and 150 m from town, nearest town first. Each roams round its home and comes back after a fright.
 // { x, z, size, buck } ----
 export const DEER = [];
-{
+(() => {
   const spots = [];
   for (let x = -HALF + 60; x < HALF - 60; x += 16) for (let z = -HALF + 60; z < HALF - 60; z += 16) {
     const far = Math.hypot(x - SPAWN.x, z - SPAWN.z);
@@ -333,7 +333,7 @@ export const DEER = [];
     const i = DEER.length;
     DEER.push({ x, z, size: [3, 2, 4, 3, 2][i % 5], buck: i % 3 === 1 });
   }
-}
+})();
 
 // ---- Cats: one living by each building in town and each workshop, 1.6 m out from a wall, on dry ground,
 // clear of the workshop's yard and the dominoes tables. Each has a name and a coat. { x, z, name, coat, home } ----
@@ -341,7 +341,7 @@ const CAT_NAMES = ['Biscuit', 'Pepper', 'Mochi', 'Olive', 'Tofu', 'Pickles', 'Ju
   'Pumpkin', 'Sardine', 'Miso', 'Pretzel', 'Maple', 'Socks', 'Peanut', 'Ziggy'];
 export const CAT_COATS = ['ginger', 'black', 'grey', 'calico', 'tuxedo', 'cream', 'tabby'];
 export const CATS = [];
-{
+(() => {
   const yards = world.WORKSHOPS.flatMap(w => [w.keeper, w.stand, w.parked, w.door]);
   BUILDINGS.forEach((b, i) => {
     if (b.h <= 3.2 && b.w * b.d < 30) return;         // not the little sheds and cabins out by the trails (a workshop is 6 x 5)
@@ -356,9 +356,9 @@ export const CATS = [];
     const [x, z] = out[(i * 7 + 3) % out.length], n = CATS.length;
     CATS.push({ x, z, name: CAT_NAMES[n % CAT_NAMES.length], coat: CAT_COATS[(n * 3 + 1) % CAT_COATS.length], home: i });
   });
-}
+})();
 
-await stage(0.79, 'Hanging targets in the woods');
+await stage(0.67, 'Hanging targets in the woods');
 // ---- Out in the woods (Finn, 2026-12-18: "a bunch of the little shooting courses in the woods, or ... an isolated
 // disc golf hole in the woods ... if you make the par, you get an item"): on every map, five lone disc golf holes and
 // five little shooting stands, each just off a trail, away from town, the other places to play and each other.
@@ -366,7 +366,7 @@ await stage(0.79, 'Hanging targets in the woods');
 // is yours (once; `prize`, picked with their own dice from parts no stash holds). The holes join COURSES with
 // `wild: true`, so they are played like any course; the stands are WILD_RANGES, shot like the range. ----
 export const WILD_RANGES = [];
-{
+(() => {
   const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   let seed = 4100 + Math.max(0, mapNo) * 97;
   const dice = () => {
@@ -462,7 +462,7 @@ export const WILD_RANGES = [];
       break;
     }
   }
-}
+})();
 
 // ---- The train (Finn, 2026-12-19: "the one bike across all 4 maps idea. The train station in each town is a great
 // call"): a stop near town on every map, where the train takes you, the bike and everything you carry to another map.
