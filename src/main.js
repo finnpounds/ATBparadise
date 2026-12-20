@@ -64,6 +64,10 @@ import { createBoating } from './boating.js';
 import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
+import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
+  PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, SUNSET, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
+import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
+import { lose as loseSpare } from './spares.js';
 
 await stage(0.86, 'Building the town');
 
@@ -1368,7 +1372,7 @@ function missions(now = performance.now()) {
   if (gang) out.push({ id: 'group', group: 'Errands', title: gang.riding ? `Ride the ${gang.ride.name} with ${gang.names}` : nextRide(state), note: gang.riding ? 'Stay with the group' : 'Ride to the co-op and press Enter', at: gang.riding ? { x: gang.members[0].x, z: gang.members[0].z } : { x: gang.start[0], z: gang.start[1] } });
   for (const t of state.tips ?? []) if (!state.found.includes(t.i)) {
     const st = world.STASHES[t.i];
-    out.push({ id: `tip:${t.i}`, group: 'Tips', title: `${t.who}'s stash`, note: `${t.who} told you of it: look about where the ? is`, at: { x: st.x, z: st.z } });
+    out.push({ id: `tip:${t.i}`, group: 'Tips', title: t.title ?? `${t.who}'s stash`, note: `${t.who} told you of it: look about where the ? is`, at: { x: st.x, z: st.z } });
   }
   for (const r of riders.riders) if (r.broken) out.push({ id: `rider:${r.name}`, group: 'Errands', title: `Help ${r.name}`, note: 'Broken down by the trail', at: { x: r.x, z: r.z } });
   const mo = PEOPLE.find(p => p.role === 'racer');
@@ -1378,6 +1382,7 @@ function missions(now = performance.now()) {
   }
   if (outing && (performance.now() > outing.until || outing.who.every(r => !r.goal && !(r.at && r.at.venue === outing.venue) && !r.at?.leaving))) outing = null;   // they've moved on
   if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
+  out.push(...questMissions());
   for (const q of state.parcels ?? []) {
     const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
     out.push({ id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery`, at: { x: w.x, z: w.z } });
@@ -1894,6 +1899,7 @@ function hubMenu(h) {
   activities.menu(h.kind === 'party' ? `The party at ${world.BAR.name}` : h.name, opts);
 }
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
+  if (world.BAR && Math.hypot(world.BAR.x - x, world.BAR.z - z) < 5) return { name: world.BAR.name, go() { barMenu(); } };   // the bar's door: its card
   const h = hangouts.near(x, z, 7);           // or a hangout with people at it: its card
   if (h) return { name: h.kind === 'party' ? 'The party' : `The crowd at ${h.name}`, go() { hubMenu(h); } };
   const r = riders.passing(x, z, 6, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
@@ -1924,6 +1930,257 @@ function hangDone(r, result) {
     const line = result === 'chat' ? r.chat[Math.floor(Math.random() * r.chat.length)] : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
     speak(r.name, result === 'chat' ? `${r.name} stops for a chat` : 'See you out there', `“${line}${tip}”`, tip ? 10 : 7);
     save();
+}
+// ---- Favours and errands (quests.js; Finn, 2026-12-20, nine of the ten pitched): mostly asked for at the bar. The bar's card has
+// what's going (a rumour for a beer, a part someone needs, a photo, a bike to lend, the sunset ride, the party run, Kai's hill climb,
+// the lost-and-found board) and takes things handed in; out in the world a bonked rider waits on a summit, a lost kendama or disc
+// lies by a trail, Kai waits at the foot of his climb. Each one on is a mission (Favours) with its place starred when picked.
+const quests = () => questBook(state).on;
+// A picture taken with the camera: a photo request it answers is paid.
+function questShot(seen) {
+  const q = onNow(state, 'photo');
+  if (!q || !photoMatches(q.want, seen)) return;
+  endQuest(state, q);
+  setTimeout(() => { earn(PHOTO[q.want].pay, `Sent ${q.who} the picture of ${PHOTO[q.want].name}.`); speak(q.who, 'Photo request', '“That\'s the one. Going on the cover.”', 6); }, 1500);
+}
+const questRider = id => riders.riders.find(r => r.id === id);
+const barHere = () => world.BAR && !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && Math.hypot(world.BAR.x - bike.x, world.BAR.z - bike.z) < 6;
+const hourNow = () => daylight().h;
+function questTrack(q, at) { state.tracked = null; pickMission({ id: `quest:${q.kind}`, at }); }
+// Out of sight, a crowd rider stops somewhere (a summit) and waits there, off the bike: r.quest keeps the hubs and the group rides off them.
+function waitAt(r, x, z, face, lie = true) {
+  const bx = x + Math.cos(face) * 1.6, bz = z - Math.sin(face) * 1.6;
+  riders.settle(r, { bike: [bx, bz], heading: face + Math.PI / 2, stand: [x, z], facing: face, lie });
+  r.quest = true;
+}
+function letGo(r) { if (!r) return; r.quest = false; riders.leave(r, null); }
+const freeCrowd = (avoid = [], far = 150) => riders.riders.filter(r => r.crowd && !r.at && !r.broken && !r.group && !r.race && !avoid.includes(r)
+  && Math.hypot(r.x - bike.x, r.z - bike.z) > far);
+function questMissions() {
+  const out = [];
+  for (const q of quests()) {
+    const m = { id: `quest:${q.kind}`, group: 'Favours' };
+    if (q.kind === 'part') Object.assign(m, { title: `${q.who} needs ${q.name}`, note: `${spareOf(q) ? 'You have one: ' : ''}leave it with ${barkeep()} at ${world.BAR.name} · ${q.pay} caps`, at: { x: world.BAR.x, z: world.BAR.z } });
+    if (q.kind === 'photo') Object.assign(m, { title: `A photo of ${PHOTO[q.want].name} for ${q.who}`, note: `With the camera, on foot (the bag's Camera tile) · ${PHOTO[q.want].pay} caps`, at: null });
+    if (q.kind === 'lost') Object.assign(m, q.got ? { title: `Take ${q.who}'s ${q.what} back`, note: `To ${world.BAR.name} · ${QUEST_KINDS.lost.pay} caps`, at: { x: world.BAR.x, z: world.BAR.z } }
+      : { title: `Find ${LOST[q.what]} for ${q.who}`, note: `Lost beside the ${q.trail}, about where the star is`, at: q.near });
+    if (q.kind === 'party') Object.assign(m, q.got ? { title: `Take ${RUNS[q.run].name} to ${world.BAR.name}`, note: `Before the party starts at 21:00 · ${QUEST_KINDS.party.pay} caps`, at: { x: world.BAR.x, z: world.BAR.z } }
+      : { title: `Pick up ${RUNS[q.run].name}`, note: `At ${RUNS[q.run].where()}, for the party tonight`, at: { x: RUNS[q.run].from().x, z: RUNS[q.run].from().z } });
+    if (q.kind === 'bonk') Object.assign(m, { title: `Bring ${q.who} a snack`, note: `Bonked on the top, ${q.asl} m · ${BONK_PAY} caps`, at: { x: q.x, z: q.z } });
+    if (q.kind === 'sunset') Object.assign(m, { title: `Sunset ride with ${q.names}`, note: `Be on the top (${q.asl} m) before 18:00 · ${QUEST_KINDS.sunset.pay} caps`, at: { x: q.x, z: q.z } });
+    if (q.kind === 'climb') Object.assign(m, q.going ? { title: 'Race Kai to the top!', note: `${Math.round(q.gain)} m up`, at: { x: q.top.x, z: q.top.z } }
+      : { title: "Kai's hill climb", note: `Meet Kai at the foot: ${Math.round(q.len / 10) * 10} m and ${Math.round(q.gain)} m up to the top`, at: { x: q.pts[0][0], z: q.pts[0][1] } });
+    if (m.title) out.push(m);
+  }
+  if (state.lent) out.push({ id: 'quest:lend', group: 'Favours', title: `${state.lent.who} has your ${state.lent.bike.name}`, note: `Back after another ${Math.max(0.1, (state.lent.back - (state.odo ?? 0)) / 1000).toFixed(1)} km of riding`, at: null });
+  return out;
+}
+const spareOf = q => q.kind === 'part' && questSpare(state, q.slot, q.id);
+// The bar's card: things to hand in first, then what's going, then the crowd in the yard.
+function barMenu() {
+  const B = world.BAR, keep = barkeep(), opts = [], h = hourNow(), on = k => onNow(state, k);
+  const p = on('part');
+  if (p && spareOf(p)) opts.push({ label: `Leave the ${p.name} for ${p.who}`, note: `${keep} pays you ${p.pay} caps for it`, go() {
+    loseSpare(state, p.slot, p.id); endQuest(state, p); earn(p.pay, `${p.who}'s ${p.name}, left behind the bar.`); } });
+  const l = on('lost');
+  if (l?.got) opts.push({ label: `Hand in ${l.who}'s ${l.what}`, note: `${QUEST_KINDS.lost.pay} caps from ${l.who}, left with ${keep}`, go() {
+    endQuest(state, l); earn(QUEST_KINDS.lost.pay, `${l.who} gets the ${l.what} back.`); speak(l.who, 'Lost and found', '“You found it! I owe you one.”', 6); } });
+  const pr = on('party');
+  if (pr?.got) opts.push({ label: `Hand over ${RUNS[pr.run].name}`, note: `${QUEST_KINDS.party.pay} caps and two cold ones`, go() {
+    endQuest(state, pr); addBeer(state, HOUSE_BEER, 2); earn(QUEST_KINDS.party.pay, `${RUNS[pr.run].name[0].toUpperCase()}${RUNS[pr.run].name.slice(1)}, just in time. Two beers on the house.`); } });
+  // What's going.
+  if (ready(state, 'rumour')) {
+    const i = rumour(state), beer = (state.beers || 0) > 0;
+    if (i >= 0) opts.push({ label: beer ? `Buy ${keep} a beer for a rumour` : `Buy ${keep} a drink for a rumour (2 caps)`, note: 'Somebody always tells the bartender where the good stuff is', go() {
+      if (beer) takeOne(state, 'beer', pickSnack(state, 'beer')); else if (state.caps < 2) return toast('Not enough caps.', 2); else state.caps -= 2;
+      const s = world.STASHES[i], r = world.rarity(s), d = Math.hypot(s.x - bike.x, s.z - bike.z);
+      if (!state.revealed.includes(i)) state.revealed.push(i);
+      (state.tips ??= []).push({ i, who: keep, title: `${keep}'s rumour` });
+      endQuest(state, { kind: 'rumour' });
+      state.tracked = null; pickMission({ id: `tip:${i}`, at: { x: s.x, z: s.z } });
+      speak(keep, 'A rumour', `“${r === 'legendary' ? "Fella in here last week swore there's a real grail frame stashed out there. Swore it." : r === 'rare' ? 'Heard somebody left something good out that way. Proper bits, not junk.' : 'There was talk of a stash out that way.'} About ${d < 1000 ? `${Math.round(d / 50) * 50} m` : `${(d / 1000).toFixed(1)} km`} ${compass(s.x - bike.x, s.z - bike.z)}. You didn't hear it from me.”`, 10);
+      save();
+    } });
+  }
+  if (ready(state, 'part')) {
+    const seed = Math.floor((state.odo ?? 0) / 1000), w = wantedPart(state, seed), who = someoneFor(state, 1), name = partName(w.slot, w.id);
+    opts.push({ label: `${who} needs ${name}`, note: `${SLOTS[w.slot]} · ${w.pay} caps, more than any shop gives${questSpare(state, w.slot, w.id) ? ' · you have a spare one' : ''}`, go() {
+      startQuest(state, { kind: 'part', who, slot: w.slot, id: w.id, name, pay: w.pay });
+      speak(who, 'Find me a part', `“Mine went. Bring me ${name} and leave it with ${keep}. I'll make it worth your while.”`, 8);
+      save();
+    } });
+  }
+  if (ready(state, 'photo')) {
+    const seed = Math.floor((state.odo ?? 0) / 1000), want = photoWant(seed), who = someoneFor(state, 2);
+    opts.push({ label: `${who} wants a photo of ${PHOTO[want].name}`, note: `Take it with the camera on foot · ${PHOTO[want].pay} caps`, go() {
+      startQuest(state, { kind: 'photo', who, want });
+      speak(who, 'A photo request', `“I'm making a little zine about round here. Get me a good picture of ${PHOTO[want].name}? Fill the frame.”`, 8);
+      save();
+    } });
+  }
+  const kept = (state.garage ?? []).filter(b => whole(b));
+  if (ready(state, 'lend') && !state.lent && kept.length) {
+    const who = someoneFor(state, 3);
+    opts.push({ label: `${who} wants to borrow a bike`, note: `One of your kept bikes for about ${LEND_KM / 1000} km of your riding; it comes back with a gift`, go() {
+      activities.menu(`Lend ${who} a bike`, kept.slice(-4).map(b => ({ label: `The ${b.name}`, note: `Kept in your garage, ${b.parts.length} parts`, go() {
+        lend(state, state.garage.indexOf(b), who);
+        speak(who, `Borrowing the ${b.name}`, '“Oh, she\'s lovely. I\'ll look after her, promise.”', 7);
+        save();
+      } })));
+    } });
+  }
+  if (ready(state, 'sunset') && state.settings.daynight && h >= 12 && h < 17.4) {
+    const minutes = (SUNSET - h) * dayMinutes(state.settings) / 24, top = sunsetTop(minutes * 60 * 6);
+    if (top) {
+      const who = freeCrowd([], 0).slice(0, 2);
+      if (who.length) opts.push({ label: `Sunset ride with ${sayNames(who.map(r => r.name))}`, note: `Up on the top, ${top.asl} m, before the sun's down at 18:00 · ${Math.round(minutes)} minutes`, go() {
+        const q = startQuest(state, { kind: 'sunset', names: sayNames(who.map(r => r.name)), riders: who.map(r => r.id), x: top.x, z: top.z, asl: top.asl, placed: false });
+        questTrack(q, { x: top.x, z: top.z });
+        speak(who[0].name, 'Sunset ride', '“We\'re heading up to watch the sun go down. Meet you on the top?”', 7);
+        save();
+      } });
+    }
+  }
+  if (ready(state, 'party') && state.settings.daynight && state.partyTonight && h >= 15 && h < 20.8) {
+    const run = Math.floor((state.odo ?? 0) / 700) % 2 ? 'speaker' : 'ice';
+    if (RUNS[run].from()) opts.push({ label: run === 'ice' ? 'Party run: ice and a six-pack' : "Party run: the DJ's speaker", note: `From ${RUNS[run].where()}, back here before 21:00 · ${QUEST_KINDS.party.pay} caps`, go() {
+      const q = startQuest(state, { kind: 'party', run, got: false });
+      questTrack(q, { x: RUNS[run].from().x, z: RUNS[run].from().z });
+      speak(keep, 'Party tonight', run === 'ice' ? '“We\'re out of ice and I can\'t leave the bar. Corner store, on the tab. Grab a six-pack too?”' : `“The DJ's speaker came in the post. Run over to ${RUNS[run].where()} and fetch it?”`, 8);
+      save();
+    } });
+  }
+  if (ready(state, 'climb') && !riders.group()) {
+    const c = climbOf(), kai = questRider('kai');
+    if (c && kai) opts.push({ label: "Kai's hill climb", note: `Kai's at the bar: ${Math.round(c.len / 10) * 10} m and ${Math.round(c.gain)} m up, first to the top · ${CLIMB_PAY[(state.quests.done.climbWon ?? 0) ? 1 : 0]} caps`, go() {
+      riders.race(kai, c.pts, kaiWkg(state));
+      const q = startQuest(state, { kind: 'climb', pts: c.pts, top: c.top, gain: c.gain, len: c.len, going: false, until: (state.odo ?? 0) + 6000 });
+      questTrack(q, { x: c.pts[0][0], z: c.pts[0][1] });
+      speak('Kai', 'Hill climb', `“You and me, up to the top. I'll see you at the bottom. Don't keep me waiting.”`, 7);
+      save();
+    } });
+  }
+  if (ready(state, 'lost')) {
+    const spot = lostSpot(Math.floor((state.odo ?? 0) / 500));
+    if (spot) {
+      const who = someoneFor(state, 4);
+      opts.push({ label: `The board: “LOST: ${LOST[spot.what]}”`, note: `${who} dropped it somewhere beside the ${spot.trail} · ${QUEST_KINDS.lost.pay} caps reward`, go() {
+        const q = startQuest(state, { kind: 'lost', who, ...spot, got: false });
+        questTrack(q, spot.near);
+        save();
+      } });
+    }
+  }
+  const folk = HUBS.filter(x => x.kind === 'bar' || x.kind === 'barfire' || x.kind === 'party').find(x => hangouts.members(x).length);
+  if (folk) opts.push({ label: folk.kind === 'party' && partyNow ? 'Join the party' : 'Out in the yard', note: `${hangouts.members(folk).map(r => r.name).slice(0, 3).join(', ')}${hangouts.members(folk).length > 3 ? ' and more' : ''}`, go() { hubMenu(folk); } });
+  if (!opts.length) return toast(`${keep}: “Quiet one tonight. Nothing going.”`, 3);
+  activities.menu(B.name, opts);
+}
+// Out in the world, every frame.
+let questTick = 0, bonkIn = 480 + Math.random() * 480, lostMesh = null, climbGo = 0;
+function questFrame(dt) {
+  const v = Math.hypot(bike.vx, bike.vz), me = activities.standing() ?? { x: bike.x, z: bike.z }, h = hourNow();
+  // A lent bike, back after its kilometres.
+  if ((questTick -= dt) <= 0) {
+    questTick = 1;
+    const back = lentBack(state);
+    if (back) { speak(back.who, `Your ${back.name} is back`, `“Brought her back to your garage. Rode like a dream. Here, ${back.gift}, for the loan.”`, 9); sound.pickup(); save(); }
+  }
+  // Someone bonks on a summit, now and then, while you ride.
+  if (v > 1 && !onNow(state, 'bonk') && (bonkIn -= dt) <= 0) {
+    bonkIn = 600 + Math.random() * 600;
+    const top = bonkTop(bike.x, bike.z, Math.floor((state.odo ?? 0) / 100)), r = top && freeCrowd().find(o => Math.hypot(o.x - top.x, o.z - top.z) > 150);
+    if (r && ready(state, 'bonk')) {
+      const face = Math.atan2(top.x - bike.x, top.z - bike.z) + Math.PI;
+      waitAt(r, top.x + 2, top.z + 1, face);
+      const q = startQuest(state, { kind: 'bonk', who: r.name, rider: r.id, x: top.x, z: top.z, asl: top.asl, until: (state.odo ?? 0) + 6000 });
+      if (!state.tracked) questTrack(q, { x: top.x, z: top.z });   // a text: followed at once, unless you're following something
+      speak(r.name, '📱 A text', `“Totally bonked on the top (${top.asl} m). Legs gone. Got anything to eat?” ${compass(top.x - bike.x, top.z - bike.z)}, ${(Math.hypot(top.x - bike.x, top.z - bike.z) / 1000).toFixed(1)} km.`, 9);
+      save();
+    }
+  }
+  for (const q of [...quests()]) {
+    if (q.kind === 'bonk' && ((state.odo ?? 0) > q.until || !questRider(q.rider)?.quest)) { letGo(questRider(q.rider)); endQuest(state, q, false); toast(`${q.who} got a lift down. Another time.`, 4); }
+    if (q.kind === 'lost' && !q.got && Math.hypot(q.x - me.x, q.z - me.z) < 3 && v < 8) {
+      q.got = true; sound.pickup(); toast(`Found ${LOST[q.what]}! Take it back to ${world.BAR.name}.`, 5);
+      if (state.tracked === 'quest:lost') { state.tracked = null; pickMission({ id: 'quest:lost', at: { x: world.BAR.x, z: world.BAR.z } }); }
+      save();
+    }
+    if (q.kind === 'party') {
+      const from = RUNS[q.run].from();
+      if (!q.got && from && Math.hypot(from.x - me.x, from.z - me.z) < 7 && v < 2) { q.got = true; sound.pickup(); toast(`Got ${RUNS[q.run].name}. Back to ${world.BAR.name}!`, 5); if (state.tracked === 'quest:party') { state.tracked = null; pickMission({ id: 'quest:party', at: { x: world.BAR.x, z: world.BAR.z } }); } save(); }
+      if (!state.settings.daynight || (h >= 21.3 || h < 12)) { endQuest(state, q, false); toast(`Too late for the party run: ${barkeep()} sorted it.`, 4); }
+    }
+    if (q.kind === 'sunset') {
+      const who = q.riders.map(questRider).filter(Boolean);
+      // They're up there waiting by the time you could be: put there once you're well off.
+      if (!q.placed && Math.hypot(q.x - bike.x, q.z - bike.z) > 160) { q.placed = true; who.forEach((r, k) => { if (!r.at && !r.group && !r.race) waitAt(r, q.x + 2.5 * (k ? -1 : 1), q.z + 2, Math.PI * 1.5, k === 1); }); }
+      if (Math.hypot(q.x - me.x, q.z - me.z) < 18 && h < SUNSET + 0.1) {
+        endQuest(state, q); earn(QUEST_KINDS.sunset.pay, 'Made it up for the sunset.');
+        speak(who[0]?.name ?? 'Sunset', 'Sunset', '“Right on time. Look at that.”', 7);
+        setTimeout(() => who.forEach(letGo), 90e3);
+      } else if (h >= SUNSET + 0.25 || !state.settings.daynight) { endQuest(state, q, false); who.forEach(letGo); toast('The sun went down without you. Another evening.', 4); }
+    }
+    if (q.kind === 'climb') {
+      const kai = questRider('kai'), foot = q.pts[0], end = q.pts[q.pts.length - 1];
+      if (!kai || (!kai.race && !q.going) || (!q.going && (state.odo ?? 0) > q.until)) { if (kai?.race) riders.stopRace(kai); endQuest(state, q, false); if (kai) toast('Kai got bored of waiting and rode off.', 4); continue; }
+      if (!q.going && climbGo > 0 && (climbGo -= dt) <= 0) { q.going = true; q.t = 0; riders.go(kai); toast('Go!', 1.5); sound.go?.(); }
+      if (q.going && !q.over) {
+        q.t += dt;
+        if (Math.hypot(end[0] - bike.x, end[1] - bike.z) < 15) {
+          q.over = true;
+          const first = !(state.quests.done.climbWon > 0), pay = CLIMB_PAY[first ? 0 : 1];
+          state.quests.done.climbWon = (state.quests.done.climbWon || 0) + 1;
+          endQuest(state, q); earn(pay, `You beat Kai up the hill in ${clock(q.t).slice(0, -2)}!`);
+          speak('Kai', 'Hill climb', `“${first ? 'Huh. OK. Rematch. I\'m going to train.' : 'Again?! Right. Intervals tomorrow.'}”`, 7);
+        }
+      }
+    }
+  }
+  // The lost thing, lying by the trail.
+  const l = onNow(state, 'lost'), show = l && !l.got && Math.hypot(l.x - bike.x, l.z - bike.z) < 150;
+  if (show && !lostMesh) {
+    lostMesh = new THREE.Group();
+    if (l.what === 'disc') lostMesh.add(new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.02, 20), new THREE.MeshLambertMaterial({ color: 0xff5fa2 })));
+    else {
+      const wood = new THREE.MeshLambertMaterial({ color: 0xd6b37a }), ball = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshLambertMaterial({ color: 0x2f9e44 }));
+      const ken = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 8), wood);
+      ken.rotation.z = Math.PI / 2; ken.position.y = 0.02; ball.position.set(0.12, 0.03, 0.05);
+      lostMesh.add(ken, ball);
+    }
+    lostMesh.scale.setScalar(1.6);                       // a touch big, so it can be spotted from the bike
+    lostMesh.position.set(l.x, world.height(l.x, l.z) + 0.03, l.z);
+    lostMesh.rotation.y = l.x;
+    scene.add(lostMesh);
+  } else if (!show && lostMesh) { scene.remove(lostMesh); lostMesh = null; }
+}
+window.quests = { bonkNow() { bonkIn = 0; }, menu: () => barMenu(), go: () => climbGo, here: () => questHere()?.label };   // for poking at from the console
+// Kai's race ends with him at the top first: you lost.
+function questRiderEvent(e) {
+  if (e.kind !== 'race-done') return;
+  const q = onNow(state, 'climb');
+  if (!q || e.r.id !== 'kai' || q.over) { setTimeout(() => letGo(e.r), 20e3); return; }   // you beat him: he rides on from the top
+  q.over = true;
+  endQuest(state, q);
+  speak('Kai', 'Hill climb', `“${clock(e.r.at.raced).slice(0, -2)}! Ha. Good effort though. Rematch any time, at the bar.”`, 7);
+  setTimeout(() => letGo(e.r), 30e3);
+  save();
+}
+// Things you can do by a quest's people: give a bonked rider a snack, start Kai's race.
+function questHere() {
+  const b = onNow(state, 'bonk'), r = b && questRider(b.rider);
+  if (r?.at && Math.hypot(r.at.walk[0] - bike.x, r.at.walk[1] - bike.z) < 6 && Math.hypot(bike.vx, bike.vz) < 1.5) return { label: `give ${b.who} a snack`, go() {
+    const id = pickSnack(state, 'snack');
+    if (!id) return toast(`No snacks. The corner store and the shops sell them.`, 3);
+    takeOne(state, 'snack', id);
+    endQuest(state, b); earn(BONK_PAY, `${b.who} gets your ${SNACKS[id].name}.`);
+    speak(b.who, 'Saved', '“Oh, you legend. Five minutes and I\'ll be good to ride down.”', 7);
+    setTimeout(() => letGo(r), 40e3);
+  } };
+  const c = onNow(state, 'climb');
+  if (c && !c.going && climbGo <= 0 && Math.hypot(c.pts[0][0] - bike.x, c.pts[0][1] - bike.z) < 14 && Math.hypot(bike.vx, bike.vz) < 1.5) return { label: 'race Kai up to the top', go() { climbGo = 3; toast('3… 2… 1…', 2.8); } };
+  if (c?.going && !c.over) return { label: 'give up the hill climb', go() { endQuest(state, c, false); c.over = true; const k = questRider('kai'); if (k?.race) riders.stopRace(k); else letGo(k); toast('Hill climb: given up.', 3); } };
+  return null;
 }
 function helpMenu(r) {
   const can = helps(state, r.broken.need, r.wheel);
@@ -2016,7 +2273,7 @@ function lightAt(x, y, z) {
   sun.position.copy(sun.target.position).add(off);
   updateTiles(x, z);
 }
-const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt,
+const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen),
   toast: (...a) => toast(...a), earn: (...a) => earn(...a), credit: () => document.getElementById('credit').textContent,
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
@@ -2652,6 +2909,9 @@ function doAction() {
   if (pal) return joinRider(pal);
   const by = callable();
   if (by) return hangOut(by);
+  const qh = questHere();
+  if (qh) return qh.go();
+  if (barHere()) return barMenu();
   const crowd = !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
   if (crowd) return hubMenu(crowd);
   const kitty = animals.catHere();
@@ -2908,11 +3168,13 @@ renderer.setAnimationLoop(now => {
   }
   groupFrame(dt);
   hubFrame(dt, now);
+  questFrame(dt);
   for (const e of riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading })) {
     if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') toast(`${e.r.name}: “${e.text}”`, 3);
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
     if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
+    questRiderEvent(e);
   }
   drawRiders(dt);
   messengerFrame(dt);
@@ -3032,11 +3294,12 @@ renderer.setAnimationLoop(now => {
   const mine = state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5 && troubleName(state.trouble);
   const pal = talk < 0 && !folk && !downRider && !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
   const by = talk < 0 && !folk && !downRider && !pal && callable();
-  const crowd = talk < 0 && !folk && !downRider && !pal && !by && !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
+  const qh = talk < 0 && !folk && !downRider && !pal && !by && questHere(), bar = talk < 0 && !folk && !downRider && !pal && !by && !qh && barHere();
+  const crowd = talk < 0 && !folk && !downRider && !pal && !by && !qh && !bar && !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
   const kitty = talk < 0 && !folk && !downRider && !pal && !by && !crowd && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';

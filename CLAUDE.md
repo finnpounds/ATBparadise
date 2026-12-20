@@ -62,6 +62,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/breakdowns.js` | Breakdowns (flat, snapped chain, loose stem, broken spoke): when they happen, how they ride, the tool roll and its fixes, tubeless setups, and what a broken-down rider needs. No rendering. |
 | `src/hangouts.js`, `src/hubMesh.js` | Hangouts: the bar in each town (`world.BAR`, placed by `findBar` at the end of venues.js), the hubs riders chill at (its patio and fire pit, campsites, porches, five fires and lean-tos in the woods, `WOODS`), who goes where, and party nights. No rendering; hubMesh.js draws the bar's yard, the party and the fires, main.js the people. |
+| `src/quests.js` | Favours and errands (the bar's card, a bonked rider's text): rumours, parts, photos, lending a bike, the sunset ride, the party run, lost and found, Kai's hill climb. No rendering; main.js runs and draws them. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
@@ -997,6 +998,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   is tracked (an Errands mission, `outing`) and Enter by them there plays them as at any game. The bar and the woods' fires you've been near
   are on the maps (Hangouts in the key; 🍺, 🎶 on a party night, 🔥) with who's there now. Group-ride riders waiting at the co-op used to be
   sent off at once (they were `joined`, which main.js ends when no game is on); they now wait.
+- Favours (Finn, 2026-12-20: "Brainstorm more NPC quests"; he picked nine of ten, all but walking a newbie round; `src/quests.js`, `state.quests` per map):
+  Enter at the bar's door (`barMenu` in main.js; on foot too) lists what's going, things to hand in first and the crowd in the yard last. The bartender
+  (`BARKEEP`: Sal, Dottie, Hal, Mags, Lefty) sells a rumour for a beer (or 2 caps): the best stash not found or marked, a grail first, as a tip. A
+  regular needs a real part (`wantedPart`, half the time one you have spare; pays 3 + 2 × its trade-in, left behind the bar) or a camera photo of a
+  deer, goose, rabbit, squirrel, cat or Kai (`PHOTO`; photo.js calls `shot`). Lend a whole kept bike (`state.lent`, rider save): back in the garage
+  after 4 km of your riding, its parts a few % worn, with a gift. With day and night on: the sunset ride (12:00 to 17:24; two riders wait on the
+  highest top you can reach by 18:00) and, on a party night from 15:00, the party run (ice and a six-pack from the corner store, or the DJ's speaker
+  from the post office, picked up by stopping there, back before 21:00). The board's lost and found: a kendama or disc lies 1.6 m off a named trail
+  300-1100 m away, the star within 40 m of it. Kai's hill climb: from the lowest point in the last 1.8 km of the way from the bar to the top with the
+  most climb; Kai waits at the foot, Enter there counts down, he rides it (`riders.race`, power over gravity, rolling and air, `raceSpeed`) on
+  `KAI_WKG` (8.6 W/kg first, +0.6 a win; about 20 km/h up 10% where the game's rider holds 22 seated), first within 15 m of the top wins. Bonk
+  rescue: every 10-20 min of riding a crowd rider texts from a summit 350-1600 m off (followed at once); Enter by them gives a snack. Each one on is
+  a Favours mission. `r.quest` and `r.race` keep the hubs, breakdowns and group rides off riders in a quest. Kai's pace and the timings not felt.
 - Group rides (Finn, 2026-12-19, from the list of next adds: "Riders who invite you on a Sunday loop at a set time, with a coffee
   or beer stop"; `src/groupride.js` rules, riders.js `groupRoute`/`startGroup`): the Sunday coffee loop (9:00) and the evening beer ride
   (17:30) gather four of the crowd in the co-op's yard, bikes leant, for a game hour either side of the time; with day and night off one
