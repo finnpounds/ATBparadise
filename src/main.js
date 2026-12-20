@@ -1278,7 +1278,12 @@ function setRider(on) {
 const firstPerson = () => !!state.settings.firstPerson;
 const FP = { pitch: -0.5, fov: 90 };     // the first-person gaze below level (rad) and the view's height (degrees)
 window.fp = FP;                           // for poking at from the browser console
-function setHead(on) { const u = bikeMesh.userData; for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = on; }   // first person on the bike: no head, no torso
+function setHead(on) {   // first person on the bike: no head, no torso, and the arms start a third of the way down from the shoulder
+  const u = bikeMesh.userData;
+  for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = on;
+  for (const l of u.limbs || []) l.arm.cut = on ? 0 : ARM_CUT;
+}
+const ARM_CUT = 0.35;
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
@@ -1698,6 +1703,7 @@ function readPad() {
   const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
   padKindSeen(pad);
   if (!pad) return null;
+  if (pad.buttons.some(b => b.pressed)) touch.padUsed();   // the on-screen controls make way for a controller as it is used
   const B = i => pad.buttons[i]?.value ?? 0;
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
   const curve = v => Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.6;   // dead middle, gentle near it

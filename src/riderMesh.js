@@ -372,9 +372,11 @@ export function burnDown(cig, left) {
 }
 
 // Put a bone's pieces from a through the joint m to b: the first half of the bone (t up to 0.5) from a to m, the rest from m to b.
+// list.cut (0 to 1) leaves out the part of the limb nearer a than that: first person on the bike cuts the top of the arms
+// off at the shoulder end (Finn, 2026-12-20: "the shoulders still look like they're a little bit in the way ... just the arms").
 export function bone2(list, a, m, b) {
   for (const piece of list) {
-    const [t0, t1] = piece.userData.t, lo = t1 <= 0.5 + 1e-9, s = lo ? 0 : 0.5;
+    const t1 = piece.userData.t[1], t0 = Math.min(t1, Math.max(piece.userData.t[0], list.cut || 0)), lo = t1 <= 0.5 + 1e-9, s = lo ? 0 : 0.5;
     const p = lo ? a.clone().lerp(m, t0 * 2) : m.clone().lerp(b, (t0 - s) * 2), q = lo ? a.clone().lerp(m, t1 * 2) : m.clone().lerp(b, (t1 - s) * 2), d = q.clone().sub(p);
     piece.position.copy(p).addScaledVector(d, 0.5);
     piece.scale.y = Math.max(1e-4, d.length());

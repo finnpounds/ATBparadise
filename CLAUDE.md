@@ -499,7 +499,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   read in main.js) and pedals pushed up; past a third of the way it also holds W A S D, so walking, aiming and menus work. Nine buttons
   bottom right (gears, Act = Enter, front and rear brake, Lean, Walk, Pump = Shift, Hop = Space) and six along the top (Map, Parts,
   Off bike, Bag, Unstick, Menu = Esc) are sent as those keys, so every screen that reads keys works unchanged. `body.touching` moves the
-  minimap, HUD and prompt clear of them and hides the keyboard help.
+  minimap, HUD and prompt clear of them and hides the keyboard help. A controller hides them too (Finn, 2026-12-20: a DualShock on a phone or iPad): iOS and
+  iPadOS Safari read a Bluetooth DualShock 4 or DualSense through the Gamepad API, so the first button press (`gamepadconnected`, or
+  `touch.padUsed()` from `readPad`) puts the controller UI up, and on a touch screen `body.padTouch` keeps the keyboard help hidden.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
   tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.
@@ -765,7 +767,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the chase camera's way 29° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Head
   and cap are hidden (`userData.hide`), and so is the torso (`userData.torso`: chest, hips, collar and the rest of the body group but the
   limbs; Finn, 2026-12-20: "the belly of the rider is kind of in the way ... you should just see the knees and the hands"): the bars, hands,
-  arms and the knees at the top of the stroke show at the bottom of the view. On foot only the head is hidden.
+  arms and the knees at the top of the stroke show at the bottom of the view, and the top third of each arm from the shoulder (`list.cut` in `bone2`, `ARM_CUT`
+  0.35 in main.js; Finn, same day: "the shoulders still look like they're a little bit in the way ... just the arms"; no extra meshes). On foot only the head is hidden.
   Each hand has two fingers on the brake lever, pulled in with that brake (`b.pull`, set by main.js: right hand rear, left front), and a
   thumb that flicks at each shift (right rear, left front); looks only, in third person too. Off the bike: disc golf from
   your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes.
