@@ -2165,6 +2165,22 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     return null;
   });
   const reachable = banks.filter(Boolean).length;
+  // Never into the rock (Finn, 2026-12-20: on a steep coast it put him inside the rock, below where he stood): from points all
+  // round every shore, the bank found is walked to without a drop steeper than STEEP, with the head in the open, at most HIGH over the water.
+  let banked = 0, badBank = 0;
+  for (const w of world.WATERS) for (let k = 0; k < w.p.length; k += 10) for (const off of [5, 10]) for (let a = 0; a < 4; a++) {
+    const x = w.p[k] + off * Math.cos(a * 1.57), z = w.p[k + 1] + off * Math.sin(a * 1.57);
+    if (surfaceAt(x, z) === 'water' || blocked(x, z)) continue;
+    const s = Fi.bankNear(x, z);
+    if (!s) continue;
+    banked++;
+    const n = Math.ceil(Math.hypot(s.x - x, s.z - z) / 0.25);
+    let walk = true;
+    for (let i = 1; i <= n; i++) if (height(x + (s.x - x) * i / n, z + (s.z - z) * i / n) < height(x + (s.x - x) * (i - 1) / n, z + (s.z - z) * (i - 1) / n) - Fi.STEEP - 0.02) walk = false;
+    if (!walk || !Fi.headClear(s.x, s.z) || height(s.x, s.z) - s.piece.y > Fi.HIGH) badBank++;
+  }
+  console.log(`  banks from ${banked} spots round the shores: ${badBank} down a drop, in the ground or too high`);
+  expect(!badBank, 'fishing: a bank puts you down a cliff, inside the ground, or too high over the water');
   // Bites: seconds to a bite for the best and the worst thing to fish in each kind of water, at noon and at dusk.
   const rate = (kind, lure, how, hour = 12.5) => Fi.biters({ kind, lure, depth: Fi.depthAt(kind, 12), how, hour }).reduce((s, [, r]) => s + r, 0);
   const rows = kinds.map(k => {
