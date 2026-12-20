@@ -2223,7 +2223,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // Breakdowns and other riders (Finn, 2026-12-19: breakdowns "possible, but also kind of a sparse occurrence", other riders
 // "doing their own thing" who break down and can be helped, and tubeless). A cared-for bike goes tens of km between
-// troubles and never has two within GAP; a worn chain stood on snaps far sooner; a rim strike pinches a tube about a third
+// troubles and never has two within GAP; a worn chain stood on snaps far sooner; a rim strike pinches a tube about a quarter
 // of the time and a tubeless tyre only burps now and then; every trouble has a fix in a stocked tool roll and none without
 // one; a snapped chain only scoots at a walk and a flat drags. The riders keep moving along the paths, out of the water,
 // through junctions, and one of them breaks down and can be helped.
@@ -2252,7 +2252,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   let sealed = 0, flatted = 0;
   for (let i = 0; i < 4000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
   console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${Math.round(tubed * 100)}% of the time, burps tubeless ${Math.round(burps * 100)}% (split tube ${Math.round(ghBurps * 100)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
-  expect(good > 25 && good < 90 && gap >= B.GAP && worn < 15 && tubed > 0.25 && tubed < 0.45 && burps < 0.12 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
+  expect(good > 35 && good < 140 && gap >= B.GAP && worn < 15 && tubed > 0.15 && tubed < 0.35 && burps < 0.12 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
   const fresh = rider({ odo: 2000, troubleAt: 0 }), off = rider({ settings: { breakdowns: false } }), free = rider({ free: true });
   let none = 0;
   for (const st of [fresh, off, free]) for (let i = 0; i < 200; i++) if (B.rideOn(st, 1000, { surface: 'gravel', chain: 0.1, pedal: 1, stand: 1, chatter: 9, tyres: 0.1 }, rand) || B.landed(st, { impact: 9, rimStrike: true }, rand)) none++;

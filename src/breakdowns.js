@@ -38,10 +38,10 @@ function start(state, kind, where) {
 const clear = (state, gap) => on(state) && !state.trouble && state.odo >= GRACE && state.odo - (state.troubleAt ?? -Infinity) >= gap;
 
 // Riding along: metres ridden this step, and how. tyres and chain are the fitted parts' condition (0 to 1).
-// Chances are per kilometre: a puncture about one in 60 km on good tyres (three times as likely on perished ones, more
+// Chances are per kilometre: a puncture about one in 100 km on good tyres (Finn, 2026-12-20: "a little less often"; it was 60) (three times as likely on perished ones, more
 // on gravel and rock, less on tarmac and grass); a loose stem one in 100 km of shaking ground; a snapped chain only on a
 // chain worn under 35%, stood on hard (one in 3 km of that), or under 20% at any pedalling (one in 10 km).
-export const PER_KM = { puncture: 1 / 60, loose: 1 / 100, chainStood: 1 / 3, chainWorn: 1 / 10 };
+export const PER_KM = { puncture: 1 / 100, loose: 1 / 100, chainStood: 1 / 3, chainWorn: 1 / 10 };
 export function rideOn(state, metres, { surface = 'dirt', pedal = 0, stand = 0, chatter = 0, tyres = 1, chain = 1 } = {}, rand = Math.random) {
   if (!(metres > 0) || !clear(state, GAP)) return null;
   const km = metres / 1000, ground = { gravel: 1.5, rock: 1.5, road: 0.7, grass: 0.5, mud: 0.8, water: 0 }[surface] ?? 1;
@@ -58,12 +58,12 @@ export function rideOn(state, metres, { surface = 'dirt', pedal = 0, stand = 0, 
   return null;
 }
 
-// A landing: a rim strike pinches the tube a third of the time (the back wheel more often), and a landing well past what
+// A landing: a rim strike pinches the tube a quarter of the time (the back wheel more often), and a landing well past what
 // the wheels are built for can snap a spoke (strength is wheelStrength() of the build). A spoke knocks the wheel out of true.
 export function landed(state, { impact = 0, rimStrike = false, strength = 1 } = {}, rand = Math.random) {
   if (!clear(state, EARNED_GAP)) return null;
   const tl = tubeless(state);
-  if (rimStrike && rand() < (tl ? BURPS[tl.kind] : 0.35)) {           // tubeless has no tube to pinch, but the bead can burp air out
+  if (rimStrike && rand() < (tl ? BURPS[tl.kind] : 0.25)) {           // tubeless has no tube to pinch, but the bead can burp air out
     const t = start(state, 'flat', rand() < 0.65 ? 'rear' : 'front');
     if (tl) t.burp = true;
     return t;
