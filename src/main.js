@@ -6,6 +6,7 @@ import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad } from './bikeMesh.js';
 import { lamp } from './partMesh.js';
 import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
+import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
 import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR, riderScale } from './apparel.js';
 // A rider's clothes and looks as the colours a person standing about is drawn in (itemMesh.js buildPerson).
@@ -1033,6 +1034,100 @@ function trainCard() {
     },
   })));
 }
+// ---- Sending finds home (mail.js): the post office in town, blue boxes by the trails, and the phone, which calls a bike
+// messenger out to wherever you are. ----
+{
+  const mat = c => new THREE.MeshLambertMaterial({ color: c });
+  const box = (w, h, d, c, x, y, z, yaw = 0, g = scene) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.rotation.y = yaw; m.castShadow = true; g.add(m); return m; };
+  // A blue collection box on four short legs, its rounded top a half cylinder; looks only.
+  const BLUE = 0x1d3f8f;
+  const mailbox = (x, z, yaw) => {
+    const g = new THREE.Group(), y = world.height(x, z);
+    g.position.set(x, y, z); g.rotation.y = yaw;
+    box(0.5, 0.75, 0.5, BLUE, 0, 0.62, 0, 0, g);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.5, 10, 1, false, 0, Math.PI), mat(BLUE));
+    top.rotation.z = Math.PI / 2; top.rotation.y = Math.PI / 2; top.position.y = 1; g.add(top);
+    for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) box(0.05, 0.26, 0.05, 0x222222, a, 0.12, b, 0, g);
+    box(0.32, 0.05, 0.02, 0xd1d5db, 0, 0.9, 0.26, 0, g);   // the slot's pull-down
+    box(0.3, 0.16, 0.01, 0xffffff, 0, 0.6, 0.255, 0, g);   // a white label
+    scene.add(g);
+    return g;
+  };
+  for (const m of world.MAILBOXES) mailbox(m.x, m.z, m.yaw);
+  const P = world.POST;
+  if (P) {
+    const [fx, fz] = P.face, [dx, dz] = P.door, yaw = Math.atan2(fx, fz), y = world.height(dx, dz);
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    const g = c.getContext('2d'); g.fillStyle = '#1d3f8f'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = 'bold 40px Georgia, serif';
+    g.textAlign = 'center'; g.fillText(P.name.toUpperCase().replace(' POST OFFICE', ''), 256, 46); g.font = 'bold 26px Georgia, serif'; g.fillStyle = '#facc15'; g.fillText('POST OFFICE · MAIL IT HOME', 256, 82);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.75), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+    sign.position.set(dx + fx * 0.06, y + 2.55, dz + fz * 0.06); sign.rotation.y = yaw; scene.add(sign);
+    box(1.2, 2.1, 0.06, 0x3b2a1a, dx + fx * 0.03, y + 1.05, dz + fz * 0.03, yaw);   // the door
+    const side = [fz, -fx];
+    mailbox(dx + fx * 0.6 + side[0] * 1.7, dz + fz * 0.6 + side[1] * 1.7, yaw);
+    // A flag pole by the door.
+    const px = dx + fx * 1.2 - side[0] * 2.2, pz = dz + fz * 1.2 - side[1] * 2.2, py = world.height(px, pz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 6, 6), mat(0xd1d5db)); pole.position.set(px, py + 3, pz); scene.add(pole);
+    const fc = document.createElement('canvas'); fc.width = 76; fc.height = 40;
+    const f = fc.getContext('2d');
+    for (let i = 0; i < 13; i++) { f.fillStyle = i % 2 ? '#fff' : '#b22234'; f.fillRect(0, i * 40 / 13, 76, 40 / 13 + 0.5); }
+    f.fillStyle = '#3c3b6e'; f.fillRect(0, 0, 30, 21.5);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.64), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(fc), side: THREE.DoubleSide }));
+    flag.position.set(px + side[0] * 0.62, py + 5.6, pz + side[1] * 0.62); flag.rotation.y = yaw + Math.PI / 2; scene.add(flag);
+  }
+}
+// The counter window or a box: one card, the load sent home.
+function openPost(spot) {
+  const how = spot.kind === 'post' ? 'post' : 'box', o = mailOffer(state, how);
+  activities.menu(`${spot.name} · ${state.caps} caps`, [{ label: 'Mail your finds home', note: o.note, go() {
+    const n = mailPost(state, how);
+    if (n) { sound.pickup?.(); toast(`Mailed ${n} found part${n > 1 ? 's' : ''} home: the bike is lighter. They're in your parts.`, 4); save(); stackLoad(); }
+    else toast(o.note, 3);
+  } }]);
+}
+// The phone: call a messenger out, or find the nearest place to post from.
+let messenger = null, courier = null;
+function phone() {
+  if (Math.hypot(bike.vx, bike.vz) > 2 && !activities.standing()) { toast('Stop to use the phone.', 2.5); return; }
+  const at = activities.standing() ?? bike, o = mailOffer(state, 'messenger'), near = nearestMail(at.x, at.z);
+  const busy = messenger && messenger.phase !== 'gone';
+  activities.menu(`📱 Phone · ${state.caps} caps`, [
+    { label: busy ? `${MESSENGER.name} is ${messenger.phase === 'coming' ? 'on the way' : 'here'}` : `Call a bike messenger (${MAIL_PRICE.messenger} caps)`,
+      note: busy ? (messenger.phase === 'coming' ? `About ${messenger.eta()} s out. Wait where you called from.` : 'Ride or walk up to them.') : o.ok ? `${MESSENGER.name} from ${MESSENGER.outfit} rides out, takes your ${o.note.replace(/ ·.*/, '')}` : o.note,
+      go() {
+        if (busy) return;
+        if (!o.ok) { toast(o.note, 3); return; }
+        const m = callMessenger(state, at.x, at.z);
+        if (!m) { toast(`${MESSENGER.outfit}: “Can't get a bike out to you there. Get to a trail and call back.”`, 5); return; }
+        messenger = m;
+        speak(MESSENGER.name, MESSENGER.outfit, `“On my way, about ${m.eta()} seconds. Stay put.” ${MAIL_PRICE.messenger} caps when they take it.`, 6);
+      } },
+    ...(near ? [{ label: `Nearest ${near.kind === 'post' ? 'post office' : 'mailbox'}: ${Math.round(Math.hypot(near.x - at.x, near.z - at.z))} m ${compass(near.x - at.x, near.z - at.z)}`,
+      note: `Mark it as the waypoint · ${near.kind === 'post' ? 'free' : `${MAIL_PRICE.box} cap`} to mail finds home`, go() { setWaypoint({ x: near.x, z: near.z }); save(); toast('Waypoint set.', 2); } }] : []),
+  ]);
+}
+// The messenger: rides in on a track bike with a bag on their back, waits, takes the load, rides off.
+function messengerFrame(dt) {
+  if (!messenger) return;
+  const me = activities.standing() ?? bike, ev = messenger.tick(dt, me);
+  if (ev === 'here') speak(MESSENGER.name, MESSENGER.outfit, `“Here. Hand it over.” Come up to ${MESSENGER.name}.`, 5);
+  if (ev === 'took') { sound.pickup?.(); toast(`${MESSENGER.name} took ${messenger.took} found part${messenger.took > 1 ? 's' : ''} home for ${MAIL_PRICE.messenger} caps. They're in your parts.`, 5); save(); stackLoad(); }
+  if (ev === 'gaveup') toast(`${MESSENGER.name}: “Couldn't find you. No charge.”`, 4);
+  if (ev === 'gone' || messenger.phase === 'gone') {
+    if (courier) { scene.remove(courier.g); disposeBike(courier.ride); courier = null; }
+    messenger = null; return;
+  }
+  if (!courier) {
+    const ride = buildBike(PRESETS[MESSENGER.rig], { who: someone(7) }), g = new THREE.Group();
+    packLoad(ride, [{ key: 'satchel', kind: 'parcel', at: 'back', size: 1, kg: 1 }]);
+    g.add(ride); scene.add(g);
+    courier = { g, ride, pose: { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0 } };
+  }
+  const m = messenger;
+  Object.assign(courier.pose, { x: m.x, y: m.y, z: m.z, heading: m.heading, pitch: m.pitch, lean: 0, steer: 0, crank: m.crank,
+    vx: Math.sin(m.heading) * m.v, vz: Math.cos(m.heading) * m.v, stand: 0 });
+  poseBike(courier.ride, courier.pose, m.v > 0.3, dt);
+}
 // Skinnies: a plank bridge on posts, or a felled log with its top flattened, each with a ramp at both ends.
 // The deck follows world.onSkinny, which is what the bike rides.
 {
@@ -1234,7 +1329,7 @@ window.triggers = triggers;
 addEventListener('pagehide', () => triggers.off());
 const settings = createSettings({ bike, sound, triggers, actions: {
   map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
-  onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(),
+  onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(),
   missions: () => { bigmap.open(bike); bigmap.show('missions'); },
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z))} m ${compass(g.target.x - bike.x, g.target.z - bike.z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op.'); },
@@ -1327,7 +1422,7 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true) });
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) } });
 // Riding with friends (party.js, net.js): up to four, from a link.
 const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), personLook, standing: () => activities.standing() });
 const ghost = createGhost(scene, world, state);
@@ -1665,7 +1760,7 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop;   // for poking at from the browser console
+window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -1905,6 +2000,9 @@ function mapMarks(full) {
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps` });
+  if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}: mail your finds home, free` });
+  for (const m of world.MAILBOXES) if (full || Math.hypot(m.x - bike.x, m.z - bike.z) < 160) marks.push({ x: m.x, z: m.z, color: '#1d3f8f', kind: 'places', label: full && `Mailbox: mail your finds home, ${MAIL_PRICE.box} cap` });
+  if (messenger) marks.push({ x: messenger.x, z: messenger.z, color: '#22d3ee', kind: 'riders', label: full && `${MESSENGER.name}, the bike messenger` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - bike.x, p.z - bike.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants a ${p.kind.name.toLowerCase()}`}` : p.name) });
   // Missions with a place: the one you're on is a gold star (on the minimap it points the way from the rim, and it pulses);
@@ -2490,6 +2588,7 @@ renderer.setAnimationLoop(now => {
     if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
   }
   drawRiders(dt);
+  messengerFrame(dt);
   trailFx.frame(dt);
   // The journal: distance, climbing, top speed, time and trails of this ride.
   {
