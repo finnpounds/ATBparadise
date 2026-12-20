@@ -226,13 +226,12 @@ export function freeBin(shop, state) {
 // parcel takes; pay grows with the distance and the size. [{ key, from, to, size, pay, metres }]
 export function jobs(shop, state) {
   const roll = dice(shop * 613 + restock(state) * 4099 + 1), out = [];
-  // Only to workshops you have found (Finn, 2026-12-20: "It should not be like to something you haven't discovered yet"), and never
-  // the framebuilder, last of all, which takes no parcels.
-  const N = WORKSHOPS.filter(w => w.kind !== 'frames').length, known = [...Array(N).keys()].filter(i => i !== shop && (!WORKSHOPS[i].hidden || state.known?.includes(i)));
+  // Any workshop, found or not (Finn, 2026-12-20: "Parcel jobs should even point to places you haven't found"): the one taken is
+  // tracked at once, so the star leads there. Never the framebuilder, last of all, which takes no parcels.
+  const N = WORKSHOPS.filter(w => w.kind !== 'frames').length;
   for (let n = 0; n < 2; n++) {
     let to = Math.floor(roll() * N);
-    if (!known.length) break;
-    to = known[to % known.length];
+    if (to === shop) to = (to + 1) % N;
     const size = 1 + Math.floor(roll() * 3), key = `${restock(state)}-${shop}-${n}`;
     const metres = Math.hypot(WORKSHOPS[to].x - WORKSHOPS[shop].x, WORKSHOPS[to].z - WORKSHOPS[shop].z);
     if (state.jobsDone.includes(key) || state.parcels.some(p => p.key === key)) continue;
