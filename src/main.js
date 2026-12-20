@@ -36,6 +36,7 @@ import { createActivities } from './activities.js';
 import { RESTED_POWER } from './camp.js';
 import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
+import { createChickens } from './chickens.js';
 import { createSongbirds } from './songbirds.js';
 import { kindsAt, monthOf } from './birds.js';
 import { createAnimals } from './animals.js';
@@ -633,6 +634,24 @@ function retile(x, z, r) {
       roof.position.set(b.x, y + b.h * 1.25, b.z);
     }
     tops.add(roof);
+    // A porch (a building's `porch`; Finn, 2026-12-20: "the downtown will be cooler with ... the porches"): on the side toward
+    // the nearest path, a deck with a step, posts, a lean-to roof and a bench by the wall. Looks only; baked with the walls.
+    if (b.porch) {
+      const [, p, i] = world.nearestPath(b.x, b.z), dx = p.pts[i] - b.x, dz = p.pts[i + 1] - b.z;
+      const alongX = Math.abs(dz) / b.d > Math.abs(dx) / b.w, s = Math.sign(alongX ? dz : dx) || 1;     // the porch runs along x (on a z side) or along z
+      const len = (alongX ? b.w : b.d) - 1.2, D = 2.2, out = (alongX ? b.d : b.w) / 2, wood = 0x8b6d47, white = 0xe9e4d8;
+      const at = (u, v, up, w, h, d, color, to = walls) => {                                            // u along the wall, v out from it
+        const m = box(alongX ? w : d, h, alongX ? d : w, color, b.x + (alongX ? u : s * (out + v)), y + up, b.z + (alongX ? s * (out + v) : u));
+        to.add(m);
+        return m;
+      };
+      at(0, D / 2, 0.14, len, 0.28, D, wood);
+      at(0, D + 0.25, 0.07, 1.6, 0.14, 0.5, wood);                                                      // the step
+      for (let k = 0, n = Math.max(2, Math.round(len / 3)); k <= n; k++) at(-len / 2 + 0.1 + (len - 0.2) * k / n, D - 0.1, 1.35, 0.12, 2.15, 0.12, white);
+      at(-len / 2 + 1.6, 0.35, 0.5, 1.6, 0.08, 0.45, 0x6e4a3a); at(-len / 2 + 1.6, 0.12, 0.75, 1.6, 0.45, 0.06, 0x6e4a3a);   // the bench
+      const top = at(0, D / 2 + 0.1, 2.62, len + 0.4, 0.1, D + 0.5, 0x5a4a40, tops);
+      top.rotation[alongX ? 'x' : 'z'] = (alongX ? 1 : -1) * s * 0.16;                                  // falling away from the wall
+    }
   }
   for (const w of world.WORKSHOPS) {
     const y = world.height(w.x, w.z);
@@ -1718,6 +1737,7 @@ window.flying = flying;
 const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), personLook, standing: () => activities.standing() });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
+const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
 const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID,
   still: () => !!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8 });
@@ -2405,7 +2425,7 @@ function lightAt(x, y, z) {
 const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), spotted: id => songbirds.spotted(id),
   toast: (...a) => toast(...a), earn: (...a) => earn(...a), credit: () => document.getElementById('credit').textContent,
   live: {                              // the world going on while you walk about with the camera
-    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
+    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
 window.renderer = renderer; window.songbirds = songbirds; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
@@ -3323,6 +3343,7 @@ renderer.setAnimationLoop(now => {
   airTime = bike.grounded ? 0 : airTime + dt;
 
   critters.frame(dt, now);
+  chickens.frame(dt, now);
   birdFrame(dt, activities.walker());
   animals.frame(dt, now);
   const hole = activities.hole();                       // a rider playing along walks to the hole you're on
