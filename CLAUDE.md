@@ -154,6 +154,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Load time: `height()` now looks up sites and built jumps by 64 m square (`tiles`), and path searches skip paths whose box is too far
   (`boxGap`); same answers on every map (checked by hashing stashes, trees, venues and heights), and Four Winds loads in about 22 s in
   node where it took 35 before the new trails.
+  Gentler, with more lifts (Finn, 2026-12-20: "The islands are also like way too steep"; "dial down the steepness overall of everything.
+  Like, still have some fun, like, steep sections you can skid down"; "add more like lifts ... ski lifts with mid-load stations ... going
+  up any big climb with switchbacks"): the range is about three quarters as tall (393 m of relief), the hills and slickrock domes about two
+  thirds, the islands low with a level beach all round. Paths are held to a grade by kind (`GRADE`: road 6%, gravel 8.5%, dirt 11%, rock
+  12%) unless marked `steep` (Summit Descent, Stairsteps, Steinbock, Red Ledge, Seeblick, Wurzelweg) or a park line. Dirt steeper than 12%
+  went from 39% of its length to 17%, land steeper than 30% from 43% to 30% (the generator prints these). Seven lifts: the gondola (now
+  with a Mittelstation on the Höhenweg), Nordspitz and Ostgrat as before, and the Obergrat Chair beside Alpine Road's hairpins (mid station
+  on the Höhenweg), the Kasumi Chair from Momiji up to the Ostgrat Chair's bottom, and the Fog Ridge and Bald Knob Chairs from the Coast
+  Road. A lift can have `mid` (a point on its line where you can also get on for the top) and `top` (what the prompt calls the top); lifts
+  show on the maps (🚡). main.js draws each lift's towers as one mesh and its chairs as one InstancedMesh (they were three meshes a chair).
+  This reshuffled Four Winds' stashes once more; the other maps are unchanged (hashed). The generator now hands world.js each workshop's
+  trail point (`besideAt`), so a workshop can't land on a re-routed trail, by water or at a lift's end.
 - Sprints forgive the corners (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the corners"): your place on
   the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
   four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old
