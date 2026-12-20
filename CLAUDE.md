@@ -78,7 +78,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
-| `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
+| `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
@@ -391,6 +391,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   showers: a bolt 0.5-3.7 km off, the world lit in two or three flickers (`FLASH` in main.js), thunder from sound.js (`thunder`, made
   there, no recordings) a second for every 343 m later. `sky.wonder('aurora' | 'bow' | 'strike' | 'meteor')` in the console for testing.
   Cost in software GL: within the noise (36 against 37 frames in 10 s; aurora night 33 against 34).
+  Skies (Finn, 2026-12-20: "different cloud types and fog ... just better weather"): each dry spell has a sky (`SKIES`, `skyFor` in
+  weather.js, read from the spell's length so no dice moved and the forecast still matches): clear (a few small heaps), fair (as it
+  always was, and an old save's), high thin cloud (more cirrus, a pale veil and a 22° halo round the sun), grey overcast (a lumpy grey
+  deck over the whole sky, `deck` in sky.js, which hides sun, moon, stars and aurora; soft light, no cloud shadows) or fog (the view
+  closes in to about 100 m, the camera's far end with it, so fog draws faster). Workshops forecast it ("dry again, foggy"). In main.js
+  `SKY_LOOKS` gives each [cover, heaps, high, fog], eased over a minute; heaps grow out of their bases (`grow` attribute); in the last
+  two and a half minutes before rain the heaps build and the grey comes over; with day and night on, mornings are misty (more after
+  rain). `weatherSky('fog')` in the console to try one. Cost in software GL: within the noise (fair 33-34 frames in 10 s against
+  30-37 on main, grey 33-35, fog 41-45).
 - Cheap looks (Finn, 2026-12-19, after testing graphics techniques for beauty against frame time: "frame rate is crucial. implement the 5
   that are close to free"; the measurements are in project files, graphics-tests/): Neutral tone mapping (exposure 1.15; AgX washed the
   colours out); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants
@@ -518,6 +527,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   From a standstill the first shove is 60% harder, fading by 11 km/h (`SHOVE`), and a seated rider uses the whole surge, easing to the
   seated half by 22 km/h: 0-25 km/h seated 3.1 s (3.3). Stopped in top gear with the gears by hand: 10 km/h in 1.0 s after one shift (1.4 s
   after several). Full lean and the stoppie are as they were.
+- Pump tracks, berms and more digging (Finn, 2026-12-20: "a lot of the pump tracks are just like bumps ... Make like square for
+  standing up and sitting down, like work partially for pumping ... pop a wheelie through a few of the pumps and make sure there's like
+  berms ... Digging missions could be kind of cool too, like just like adding berms and logs and cool features on trails"). The stand
+  button is the legs both ways (physics.js): the press is the push (all of a dip's weight; over a crest it costs a third of what it
+  did), letting go is the legs sucked up (`b.suck`: over a crest it gains six tenths as much), standing held takes three tenths of
+  every dip and a manual seven tenths, and all three soak up chatter. Twelve pump-track rollers entered at 6 m/s: seated leaves 0.6 m/s,
+  standing held 4.5, pressed into each dip and let go over each crest 6.3 (and as much tapped late, or in no rhythm at all), a manual
+  held 6.2 with the front up all the way. Before, only a press inside about 80 ms kept the speed. The pump track's ring gets a 1.1 m berm
+  round each tight end (tighter than 22 m; a gap where a named path comes in), added at the very end of world.js, so nothing placed moved.
+  Trail work has two more jobs for the McLeod (`BERM_SPOTS`, `ROLL_SPOTS`, at the end of world.js, own dice; `state.trail.bermed`,
+  `rolled`): build a berm on a flagged bend (five a map, bends of 35 to 125 degrees with room outside; they may be on a sprint, whose par
+  is from the trail as it was; 30 strokes, 5 caps) and dig three rollers on a flagged straight (up to four a map, 4.5 m long, 0.45 m
+  high, 6.5 m apart, tried with the physics on load; 26 strokes, 4 caps). No log jobs yet: logs are built into the collision tables on load.
 - Logs (Finn, 2026-12-20: "monster truck over a log ... bunny hop over them easier. The hitboxes are just like crazy, and then they stall
   you"): to the bike a log is as wide as it looks (it used to stop the tyres 22 cm either side), a hop of 20 cm carries over (a tap is
   enough; it used to need 34 cm for the whole 0.8 m), and `rockUnder` sees a log as a 34 cm ridge, so the big-rock rules ride it: front
@@ -856,6 +878,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   change to the bike, the garage, the rack or the bin made while the parts screen is open; each part keeps its wear as it is now, and a
   part bought, sold or found since stops it (`undos` in workshop.js). The Wear % box (`settings.showWear`, also on the settings screen)
   badges every tile with its condition; This bike lists every part on the bike; Settings › How parts wear says what wear does to each.
+- Running better (Finn, 2026-12-20: "see if just like there are ways to make the game run better"). Measured headless (`window.renderer.info`,
+  software GL, so counts not milliseconds): in town on Four Winds a frame was about 1,940 draw calls over 9,300 scene objects; out on
+  the trails 530 to 650 calls. Three walks every object every frame, so loose props cost even when they are not drawn. Now: props that
+  never move are baked into one mesh (`bakeFlat` in partMesh.js: flat Lambert boxes into one vertex-coloured mesh; sprint gates, disc
+  golf tees and baskets, skinnies, the shed's furniture), display bikes are one mesh a material (`still`: workshop yards, kept bikes),
+  stashes and their markers past 170 m are hidden (twelve looked at a frame), and trees, stashes and baked props have their matrices
+  frozen. Town: about 1,250 calls, 7,500 objects. New static props should go through `bakeFlat` (in activities.js set `props` while
+  `put()` gathers them); anything that moves, is removed, or has its material changed later must stay out. Not done: tree blocks are
+  250 m squares, so a frame draws about 2.9 M triangles, most of them trees (smaller blocks would trade triangles for draw calls; not
+  measured on a real GPU). `window.renderer` is there for measuring.
 - The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
   inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
   [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way

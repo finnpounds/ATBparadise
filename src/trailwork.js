@@ -14,13 +14,19 @@ export const JOBS = {
   deadfall: { tool: 'saw', strokes: 16, pay: 3, verb: 'saw out the deadfall', doing: 'Sawing', done: 'Deadfall cleared', icon: '🪵' },
   mud: { tool: 'mcleod', strokes: 22, pay: 2, verb: 'armour the mud hole', doing: 'Laying stone', done: 'Mud hole armoured', icon: '🪨' },
   dig: { tool: 'mcleod', strokes: 36, pay: 5, verb: 'dig a jump', doing: 'Digging', done: 'Jump dug', icon: '⛏️' },
+  // More digging (Finn, 2026-12-20: "Digging missions ... adding berms and logs and cool features on trails"): a banked turn
+  // on a flagged bend, and three rollers to pump on a flagged straight.
+  berm: { tool: 'mcleod', strokes: 30, pay: 5, verb: 'build a berm', doing: 'Shaping the berm', done: 'Berm built', icon: '⛏️' },
+  rollers: { tool: 'mcleod', strokes: 26, pay: 4, verb: 'dig three rollers', doing: 'Digging', done: 'Rollers dug', icon: '⛏️' },
 };
-const LIST = { deadfall: world.DEADFALL, mud: world.MUD, dig: world.DIGS };
-const KEY = { deadfall: 'cleared', mud: 'armoured', dig: 'dug' };
+const LIST = { deadfall: world.DEADFALL, mud: world.MUD, dig: world.DIGS, berm: world.BERM_SPOTS, rollers: world.ROLL_SPOTS };
+const KEY = { deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled' };
+const DO = { deadfall: world.clearDeadfall, mud: world.armourMud, dig: world.digJump, berm: world.buildBerm, rollers: world.digRollers };
 
 // What has been done, by index into each list. An old save has none.
 export function trailState(state) {
   state.trail ??= { cleared: [], armoured: [], dug: [] };
+  for (const k of Object.values(KEY)) state.trail[k] ??= [];   // a save from before berms and rollers
   return state.trail;
 }
 export const isDone = (state, kind, i) => trailState(state)[KEY[kind]].includes(i);
@@ -28,9 +34,7 @@ export const isDone = (state, kind, i) => trailState(state)[KEY[kind]].includes(
 // Puts the save's trail work into the world (on load).
 export function applyTrailWork(state) {
   const t = trailState(state);
-  t.cleared.forEach(world.clearDeadfall);
-  t.armoured.forEach(world.armourMud);
-  t.dug.forEach(world.digJump);
+  for (const k in KEY) t[KEY[k]].forEach(DO[k]);
 }
 
 // The job to hand at (x, z), not yet done: { kind, i, at: [x, z], trail }, or null. Deadfall within 4.5 m of where
@@ -44,6 +48,8 @@ export function jobHere(state, x, z) {
   world.DEADFALL.forEach((d, i) => consider('deadfall', i, d.x, d.z, 4.5, d.trail));
   world.MUD.forEach((m, i) => consider('mud', i, m.x, m.z, m.r + 1.5, m.trail));
   world.DIGS.forEach((g, i) => consider('dig', i, g.x, g.z, 7, g.trail));
+  world.BERM_SPOTS.forEach((g, i) => consider('berm', i, g.x, g.z, 7, g.trail));
+  world.ROLL_SPOTS.forEach((g, i) => consider('rollers', i, g.x, g.z, 7, g.trail));
   return best;
 }
 
@@ -51,7 +57,7 @@ export function jobHere(state, x, z) {
 export function finishJob(state, { kind, i }) {
   if (isDone(state, kind, i)) return 0;
   trailState(state)[KEY[kind]].push(i);
-  ({ deadfall: world.clearDeadfall, mud: world.armourMud, dig: world.digJump })[kind](i);
+  DO[kind](i);
   return JOBS[kind].pay;
 }
 
