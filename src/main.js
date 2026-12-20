@@ -24,7 +24,8 @@ import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
 import { stockUp } from './unlimited.js';
-import { wear, knock, wearOff, trickPay, COFFEE_LASTS } from './economy.js';
+import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
+import * as drops from './drops.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { createActivities } from './activities.js';
@@ -45,6 +46,7 @@ import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, tro
 import { createRiders, VENUES, groupRoute } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
 import { createTouch } from './touch.js';
+import { createParty } from './party.js';
 import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS as GROUP_N } from './groupride.js';
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
@@ -251,6 +253,8 @@ const TILE = 100, FINE = 200, tiles = new Map();
 const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
+// Cherry trees: a map's planted ones (a fifth field), and one broadleaf in twenty anywhere (wild cherry). Looks only.
+const isCherry = t => t[3] === 1 && (t[4] || speckle(t[0] * 0.37 + 11, t[1] * 0.53) < 0.05);
 const sum = new THREE.Color();
 const LITTER = new THREE.Color(0x7d5a36), MOSS = new THREE.Color(0x5d7a3c), LEDGE = new THREE.Color(0x8c8e89);
 // The ground through the year. Grass: green in summer, as it always was in autumn, pale and new in May, straw
@@ -378,10 +382,10 @@ function retile(x, z, r) {
   const BLOCK = 250, blocks = new Map();
   const blockOf = (x, z) => {
     const key = `${Math.floor(x / BLOCK)},${Math.floor(z / BLOCK)}`;
-    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [] });
+    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [], palms: [] });
     return blocks.get(key);
   };
-  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] ? 'leafy' : 'pines'].push(t);
+  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] === 2 ? 'palms' : t[3] ? 'leafy' : 'pines'].push(t);
   for (const b of world.BUSHES) blockOf(b[0], b[1]).bushes.push(b);
   // Bare branches: five limbs out and up from high on the trunk, and a short leader, all inside the crown.
   const limbs = [];
@@ -392,7 +396,15 @@ function retile(x, z, r) {
   limbs.push(new THREE.CylinderGeometry(0.02, 0.06, 2.2, 4).translate(0, 7.6, 0).toNonIndexed());
   const branchShape = new THREE.BufferGeometry();
   for (const name of ['position', 'normal']) branchShape.setAttribute(name, new THREE.Float32BufferAttribute(limbs.flatMap(g => [...g.attributes[name].array]), 3));
+  // A palm (Four Winds' islands and beaches): a leaning trunk and eight fronds drooping from its top.
+  const lean = 0.12, palmTop = [Math.sin(lean) * 7.2, Math.cos(lean) * 7.2];
+  const fronds = [];
+  for (let k = 0; k < 8; k++) fronds.push(new THREE.BoxGeometry(0.55, 0.05, 3.1).translate(0, 0, 1.55).rotateX(0.32 + 0.12 * (k % 3)).rotateY(k * 0.785 + 0.2).translate(palmTop[0], palmTop[1], 0).toNonIndexed());
+  fronds.push(new THREE.IcosahedronGeometry(0.35, 0).translate(palmTop[0], palmTop[1] - 0.1, 0).toNonIndexed());
+  const frondShape = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal']) frondShape.setAttribute(name, new THREE.Float32BufferAttribute(fronds.flatMap(g => [...g.attributes[name].array]), 3));
   const shapes = {
+    palms: [new THREE.CylinderGeometry(0.13, 0.22, 7.4, 6).translate(0, 3.7, 0).rotateZ(-lean), frondShape],
     pines: [new THREE.CylinderGeometry(0.15, 0.27, 3.4, 5).translate(0, 1.7, 0), new THREE.ConeGeometry(1.5, 6.4, 7).translate(0, 5.9, 0)],
     leafy: [new THREE.CylinderGeometry(0.1, 0.2, 6.6, 5).translate(0, 3.3, 0), new THREE.IcosahedronGeometry(1, 0).scale(2.5, 2.1, 2.5).translate(0, 7.7, 0)],   // tall thin trunks, canopy overhead
     bushes: [null, new THREE.IcosahedronGeometry(0.6, 0).scale(1, 0.7, 1).translate(0, 0.3, 0)],
@@ -403,11 +415,12 @@ function retile(x, z, r) {
   const autumn = [0xd8b23a, 0xc9a227, 0xe0bb4a, 0x9aa83a, 0x6f8f3a, 0xd9772b, 0xb5482a, 0xd8b23a];   // mostly gold, some green, some rust
   const summer = [0x4f7d35, 0x5a8a3a, 0x46733a, 0x628f3f, 0x4f7d35, 0x557f37, 0x4a7a36, 0x5a8a3a];
   const spring = [0x93c45e, 0x9fca6a, 0x86b852, 0xece6e4, 0x93c45e, 0x9fca6a, 0xa8cf72, 0x86b852];   // new leaves, and a shadbush in flower
+  const PALM = [0x4f8a3a, 0x5c9440, 0x46803a], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
   const bushSummer = [0x4f7a3a, 0x557f3a, 0x4a7536], bushSpring = [0x7fae52, 0x8ab85a, 0x76a64c], TWIGS = new THREE.Color(0x7a6650), SNOWY = new THREE.Color(0xeef2f5);
   const at = (list, x, z) => Math.floor(speckle(x, z) * list.length);
   const sets = [];
   for (const block of blocks.values()) {
-    for (const kind of ['pines', 'leafy', 'bushes']) {
+    for (const kind of ['pines', 'leafy', 'bushes', 'palms']) {
       const list = block[kind], [trunkShape, crownShape] = shapes[kind];
       if (!list.length) continue;
       const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, bark, list.length), crowns = new THREE.InstancedMesh(crownShape, white, list.length);
@@ -433,13 +446,16 @@ function retile(x, z, r) {
       list.forEach(([x, z], i) => {
         const k = at(autumn, x, z), late = speckle(z * 0.7, x * 1.3);   // late: when this tree turns and drops, against the rest
         if (kind === 'pines') tint.setHex(needles[at(needles, x, z)]).lerp(SNOWY, 0.4 * L.snow);
+        else if (kind === 'palms') tint.setHex(PALM[at(PALM, x, z)]).lerp(SNOWY, 0.15 * L.snow);
         else if (kind === 'bushes') {
           const j = at(bush, x, z);
           tint.setHex(bushSummer[j]).lerp(other.setHex(bush[j]), L.turn).lerp(TWIGS, 1 - L.leaves).lerp(other.setHex(bushSpring[j]), L.fresh * L.leaves).lerp(SNOWY, 0.7 * L.snow);
         } else {
           const turned = clamp01(L.turn * 1.5 - 0.5 * late), leafed = clamp01(L.leaves * 1.5 - 0.5 * late);
           tint.setHex(summer[k]).lerp(other.setHex(autumn[k]), turned).lerp(other.setHex(spring[k]), L.fresh);
-          const r = leafed < 0.05 ? 0 : 0.35 + 0.65 * leafed;   // the crown shrinks about its middle
+          // Cherries flower before their leaves are full: a planted one pink, a wild one white (blossom time, seasons.js).
+          if (isCherry(list[i])) tint.lerp(other.setHex(list[i][4] ? BLOSSOM[k % BLOSSOM.length] : 0xf3eef0), (L.bloom ?? 0) * 0.92);
+          const r = isCherry(list[i]) && (L.bloom ?? 0) > 0.05 ? Math.max(0.75, leafed) : leafed < 0.05 ? 0 : 0.35 + 0.65 * leafed;   // the crown shrinks about its middle
           crowns.setMatrixAt(i, mat.copy(base[i]).multiply(lift.makeTranslation(0, 7.7, 0)).multiply(shrink.makeScale(r, r, r)).multiply(drop.makeTranslation(0, -7.7, 0)));
         }
         if (kind !== 'leafy') crowns.setMatrixAt(i, base[i]);
@@ -689,6 +705,29 @@ const hovers = world.STASHES.map((s, i) => {
   return m;
 });
 
+// Fresh drops (drops.js): drawn like stashes, and redrawn when one moves on or is taken. Returns those lying out now.
+const dropShown = new Map();     // key -> [item, marker]
+let dropSig = '', dropsNow = [];
+function showDrops() {
+  const sig = Math.floor((state.odo ?? 0) * drops.DROPS / drops.EVERY) + '|' + (state.drops?.length ?? 0);   // a drop moves every EVERY / DROPS metres
+  if (sig === dropSig) return dropsNow;
+  dropSig = sig;
+  state.drops = drops.prune(state.odo, state.drops ?? []);
+  dropsNow = drops.live(state.odo, state.drops);
+  for (const [key, meshes] of dropShown) if (!dropsNow.some(d => d.key === key)) { scene.remove(...meshes); dropShown.delete(key); }
+  for (const d of dropsNow) if (!dropShown.has(d.key)) {
+    const item = d.supply ? buildItem('supply', { kind: d.supply }) : buildItem(d.kits ? 'kit' : d.slot, d.kits ? {} : PARTS[d.slot].find(q => q.id === d.id));
+    item.position.set(d.x, world.height(d.x, d.z), d.z);
+    item.rotation.y = d.g * 2.4 + d.k;
+    const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: world.RARITY[world.rarity(d)].color }));
+    m.position.set(d.x, world.height(d.x, d.z) + 2.4, d.z);
+    m.userData.y = m.position.y;
+    scene.add(item, m);
+    dropShown.set(d.key, [item, m]);
+  }
+  return dropsNow;
+}
+
 // Bottle caps on the trails: one shape drawn once per cap, shrunk to nothing when collected.
 const capMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10).rotateX(Math.PI / 2), flat(0xf2c531), world.CAPS.length);
 {
@@ -764,13 +803,17 @@ for (const s of world.SUMMITS) {
 
 // Chairlifts: towers up the line, a cable each side, and chairs going round at 2.5 m/s. Looks only:
 // the bike rides up by being lifted to the top (Enter or d-pad left/right at the bottom).
-const LIFT_SPEED = 2.5, CHAIR_GAP = 14;
-const lifts = world.LIFTS.map(l => {
+// A gondola (kind 'gondola') has taller towers and closed red cabins further apart. A ferry (world.FERRIES) is a lift
+// with no line: a dock at each end and a boat going back and forth, taken from either dock.
+const LIFT_SPEED = 2.5, CHAIR_GAP = 14, CABIN_GAP = 45;
+const FERRY_LIFTS = world.FERRIES.flatMap(f => [{ name: f.name, from: f.a, to: f.b, kind: 'boat', dest: f.to }, { name: f.name, from: f.b, to: f.a, kind: 'boat', dest: f.back, twin: true }]);
+const lifts = [...world.LIFTS, ...FERRY_LIFTS].map(l => {
+  if (l.kind === 'boat') return ferryOf(l);
   const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), heading = Math.atan2(bx - ax, bz - az);
   const sx = Math.cos(heading) * 1.7, sz = -Math.sin(heading) * 1.7;              // from the middle of the line out to each cable
   const n = Math.max(2, Math.round(len / 40)), tops = [];
   for (let k = 0; k <= n; k++) {
-    const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, y = world.height(x, z), tall = k === 0 || k === n ? 6 : 9;
+    const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, y = world.height(x, z), tall = (k === 0 || k === n ? 6 : 9) + (l.kind === 'gondola' ? 4 : 0);
     box(0.45, tall, 0.45, 0x5f646b, x, y + tall / 2, z);
     box(4.2, 0.3, 0.3, 0x5f646b, x, y + tall, z).rotation.y = heading;
     if (k === 0 || k === n) {                                                      // the bull wheel at each end
@@ -789,9 +832,19 @@ const lifts = world.LIFTS.map(l => {
     for (let k = 0; k <= n; k++) pts.push(new THREE.Vector3(...at(k / n, side)));
     scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x333333 })));
   }
-  const chairs = [];
-  for (let i = 0; i < Math.floor(2 * len / CHAIR_GAP); i++) {
+  const chairs = [], gap = l.kind === 'gondola' ? CABIN_GAP : CHAIR_GAP;
+  for (let i = 0; i < Math.floor(2 * len / gap); i++) {
     const chair = new THREE.Group();
+    if (l.kind === 'gondola') {                                                     // a cabin: red, windowed, on a hanger
+      const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.08), flat(0x444444)); hanger.position.y = -0.8; chair.add(hanger);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.1, 1.9), flat(0xc0362c)); cab.position.y = -2.7; cab.castShadow = true; chair.add(cab);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.75, 1.95), flat(0x2a3440)); glass.position.y = -2.35; chair.add(glass);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.15, 2.1), flat(0xdddddd)); lid.position.y = -1.6; chair.add(lid);
+      chair.rotation.y = heading;
+      scene.add(chair);
+      chairs.push(chair);
+      continue;
+    }
     const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2, 0.06), flat(0x444444)); hanger.position.y = -1; chair.add(hanger);
     const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.55), flat(0x2f5d8a)); seat.position.y = -2; chair.add(seat);
     const back = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.6, 0.08), flat(0x2f5d8a)); back.position.set(0, -1.7, -0.27); chair.add(back);
@@ -799,13 +852,66 @@ const lifts = world.LIFTS.map(l => {
     scene.add(chair);
     chairs.push(chair);
   }
-  return { ...l, len, heading, at, chairs };
+  return { ...l, len, heading, at, chairs, gap };
 });
+// A ferry's docks and boat. The boat rides the water between the two docks (out from each about 14 m), and waits a little at each.
+function ferryOf(l) {
+  const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), heading = Math.atan2(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+  const sea = world.WATERS.find(w => { let c = false; const p = w.p, x = ax + ux * len / 2, z = az + uz * len / 2; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; });
+  const y = sea ? sea.y : world.height(ax, az);
+  const chairs = [];
+  if (!l.twin) {
+    for (const [ex, ez, s] of [[ax, az, 1], [bx, bz, -1]]) {                    // a plank dock on posts, out over the water
+      const top = Math.max(y + 0.9, world.height(ex, ez) + 0.15), mx = ex + ux * s * 8, mz = ez + uz * s * 8;
+      box(2.6, 0.18, 16, 0x8a6a45, mx, top, mz).rotation.y = heading;
+      for (const d of [5, 10, 15.5]) for (const side of [-1, 1]) box(0.18, top - y + 1.2, 0.18, 0x5a4a40, ex + ux * s * d + uz * side * 1.2, (top + y - 1.2) / 2, ez + uz * s * d - ux * side * 1.2);
+    }
+    const boat = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 8), flat(0xf2efe6)); hull.position.y = 0.3; hull.castShadow = true; boat.add(hull);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.25, 8.05), flat(0x2f5d8a)); stripe.position.y = 0.55; boat.add(stripe);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 2.8), flat(0xe8dcc0)); cabin.position.set(0, 1.6, -0.6); cabin.castShadow = true; boat.add(cabin);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.15, 3.2), flat(0xc0362c)); roof.position.set(0, 2.45, -0.6); boat.add(roof);
+    scene.add(boat);
+    chairs.push(boat);
+  }
+  const at = t => [ax + ux * (14 + (len - 28) * t), y, az + uz * (14 + (len - 28) * t)];
+  return { ...l, len, heading, at, chairs, boat: true };
+}
 // Covered bridges: board walls with a long window strip, a pitched roof, gable ends over the portals,
 // a plank floor on the deck the bike rides (world.height), and stone abutments. The walls are solid.
 for (const br of world.BRIDGES) {
   const g = new THREE.Group(), W = br.w, L = br.len, WALL = 2.9, pitch = 0.6, half = W / 2 + 0.6, peak = half * Math.tan(pitch);
   const part = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  if (br.style === 'span') {         // an open span (Four Winds' Headlands Bridge): a red deck and rails, two towers, the cables between
+    const RED = 0xc0452f;
+    part(W + 0.4, 0.5, L, 0x4b4f54, 0, -0.25, L / 2);
+    part(W + 0.8, 0.8, L, RED, 0, -0.9, L / 2);
+    for (const sd of [-1, 1]) {
+      part(0.12, 1.1, L, RED, sd * (W / 2 + 0.06), 0.55, L / 2);
+    }
+    const TOWER = 24, towers = [L * 0.22, L * 0.78];
+    for (const u of towers) {
+      const fx = br.a[0] + Math.sin(br.heading) * u, fz = br.a[1] + Math.cos(br.heading) * u, down = br.ya + (br.yb - br.ya) * u / L - world.height(fx, fz, false) + 1;   // to the sea bed
+      for (const sd of [-1, 1]) part(1.1, TOWER + down, 1.4, RED, sd * (W / 2 + 0.9), (TOWER - down) / 2, u);
+      for (const y of [TOWER - 1, TOWER * 0.55]) part(W + 3, 1.2, 1.2, RED, 0, y, u);
+    }
+    // Main cables: towers to the deck's middle and out to the ends, with hangers every 6 m.
+    const cable = u => u < towers[0] ? 1.6 + (TOWER - 1.6) * (u / towers[0]) ** 1.6 : u > towers[1] ? 1.6 + (TOWER - 1.6) * ((L - u) / (L - towers[1])) ** 1.6
+      : 3 + (TOWER - 3) * (((u - L / 2) / (towers[1] - L / 2)) ** 2);
+    for (const sd of [-1, 1]) {
+      const pts = [];
+      for (let u = 0; u <= L; u += 2) pts.push(new THREE.Vector3(sd * (W / 2 + 0.9), cable(u), u));
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: RED })));
+      const hang = [];                // the hangers, all in one set of lines
+      for (let u = 3; u < L; u += 6) hang.push(new THREE.Vector3(sd * (W / 2 + 0.9), 1, u), new THREE.Vector3(sd * (W / 2 + 0.9), cable(u), u));
+      g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(hang), new THREE.LineBasicMaterial({ color: RED })));
+    }
+    for (const u of [0.9, L - 0.9]) part(W + 1.2, 6, 2.2, 0x8c8e89, 0, -3.6, u);
+    g.position.set(br.a[0], br.ya, br.a[1]);
+    g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
+    scene.add(g);
+    continue;
+  }
   part(W + 0.4, 0.3, L, 0x7a5a3a, 0, -0.14, L / 2);
   for (const s of [-1, 1]) {
     part(0.2, WALL + 0.6, L, 0x9b3b2c, s * (W / 2 + 0.1), WALL / 2 - 0.3, L / 2);
@@ -924,7 +1030,14 @@ function trainCard() {
 }
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
 const moveChairs = now => lifts.forEach(l => l.chairs.forEach((c, i) => {
-  const s = (now / 1000 * LIFT_SPEED + i * CHAIR_GAP) % (2 * l.len), up = s < l.len;
+  if (l.boat) {                                                                    // over and back in 3 minutes, waiting 20 s at each dock
+    const T = 180, u = (now / 1000 % T) / T, leg = u < 0.5 ? u * 2 : (1 - u) * 2, t = Math.min(1, Math.max(0, (leg - 0.11) / 0.78)), e = t * t * (3 - 2 * t);
+    const [x, y, z] = l.at(e);
+    c.position.set(x, y + 0.05 * Math.sin(now / 700), z);
+    c.rotation.set(0.02 * Math.sin(now / 900), l.heading + (u < 0.5 ? 0 : Math.PI), 0.03 * Math.sin(now / 800));
+    return;
+  }
+  const s = (now / 1000 * LIFT_SPEED + i * l.gap) % (2 * l.len), up = s < l.len;
   c.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
   c.rotation.y = l.heading + (up ? 0 : Math.PI);
 }));
@@ -937,7 +1050,7 @@ function rideLift(i) {
   ghost.cancel();
   photo.cut();
   firstFrame = true;
-  toast(`Rode the ${l.name} to the top, with the bike hung on the chair.`);
+  toast(l.boat ? `Took the ${l.name} over to ${l.dest}, the bike lashed to the rail.` : l.kind === 'gondola' ? `Rode the ${l.name} up to the top, the bike hung on the cabin's rack.` : `Rode the ${l.name} to the top, with the bike hung on the chair.`);
 }
 
 // The story's next place (Finn, 2026-12-19: "for story objectives, like a little map marker that you go towards"): a gold
@@ -1072,7 +1185,7 @@ window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
 const settings = createSettings({ bike, sound, actions: {
   map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
-  onFoot: () => activities.onFoot(), bike: () => activities.backToBike(),
+  onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(),
   missions: () => { bigmap.open(bike); bigmap.show('missions'); },
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z))} m ${compass(g.target.x - bike.x, g.target.z - bike.z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op.'); },
@@ -1126,6 +1239,7 @@ function park(x, z) {
   updateTiles(x, z);
 }
 const workshop = createWorkshop(renderer, {
+  friends: { on: () => party.riding(), list: () => party.friendsBin.list(), put: (...a) => party.friendsBin.put(...a), take: k => party.friendsBin.take(k) },
   getBuild: () => state.build,
   setBuild(next) { state.build = next; refit(); },
   changed: refit,
@@ -1160,6 +1274,8 @@ function parkPose(p) {
   poseBike(bikeMesh, bike, false, 0.02);
 }
 const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true) });
+// Riding with friends (party.js, net.js): up to four, from a link.
+const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), personLook, standing: () => activities.standing() });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 // The basket's seat on the bike as drawn now (for a cat to ride in), or null with no basket.
@@ -1169,7 +1285,7 @@ const basketSeat = () => {
   return seatObj;
 };
 const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound, seat: basketSeat, toast: (...a) => toast(...a) });
-const trailFx = createTrailFx({ scene, world, bike, season: () => look });
+const trailFx = createTrailFx({ scene, world, bike, season: () => look, cherries: world.TREES.filter(isCherry) });
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
@@ -1445,7 +1561,7 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop;   // for poking at from the browser console
+window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -1648,7 +1764,7 @@ function mapMarks(full) {
       label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', kind: 'summit', label: full && `${world.SUMMITS[i].asl} m` });
-  marks.push(...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full));
+  marks.push(...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full));
   for (const i of state.revealed) if (!state.found.includes(i)) {
     const s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
     const tip = state.tips?.find(t => t.i === i);
@@ -1677,6 +1793,58 @@ function mapMarks(full) {
     for (const i of left.length ? left : [0]) marks.push({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#ef4444', guide: true, kind: 'goal', label: full && `Alleycat: ${world.WORKSHOPS[i].name}` });
   }
   return marks;
+}
+
+// What a stash or a drop holds goes to you, with its card. A part you have already: you keep the better copy and the
+// other's trade-in is paid in caps (Finn, 2026-12-20: "there probably also need to be like duplicate parts too").
+function handOver(s, more = '') {
+    const tier = world.rarity(s);
+    const bonus = world.RARITY[tier].caps, paid = (bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '') + more;
+    state.caps += bonus;
+    if (s.cloth) {                        // clothes: into the closet, or caps if you have them already
+      const c = CLOTH[s.cloth], had = state.closet.includes(c.id);
+      if (had) state.caps += 2; else state.closet.push(c.id);
+      found(`${tier === 'iced' ? 'Iced out! ' : ''}${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · press I, then Kit, to wear it'}${paid}`);
+    }
+    else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits > 1 ? `${s.kits} of them, each makes` : 'One, makes'} one part as new${more}`); }
+    else if (s.supply) {                  // tubeless sealant, valves or a spare tube someone dropped: into the tool roll
+      const k = kitOf(state);
+      k[s.supply] = (k[s.supply] || 0) + s.n;
+      found(world.SUPPLIES[s.supply], {
+        sealant: 'Sets the wheels up tubeless at a workshop or at home, or tops the sealant up by the trail',
+        valves: 'For tubeless-ready rims and tyres: with a bottle of sealant, any workshop or your workbench sets them up',
+        tubes: `For a flat by the trail${k.roll ? '' : ', with a tool roll\'s levers and pump'}, or for a rider who has one`,
+      }[s.supply] + ` · ${k[s.supply]} carried${more}`);
+    }
+    else if (s.gear === 'rod') {          // a rod left by the water, with a few flies in its tube
+      const fs = state.fishing ??= freshFishing(), g = RODS[s.id], had = fs.rods.includes(s.id);
+      if (!had) { fs.rods.push(s.id); fs.rod = s.id; }
+      const extra = g.kind === 'spin' ? {} : g.kind === 'tenkara' ? { caddis: 3, pheasant: 3 } : { woolly: 2, clouser: 2, foamspider: 3 };
+      for (const [id, n] of Object.entries(extra)) fs.lures[id] = (fs.lures[id] ?? 0) + n;
+      if (had) state.caps += 3;
+      found(g.name, `${g.note}${had ? ' · you have one, so 3 caps' : ` · with ${Object.entries(extra).map(([id, n]) => `${n} ${LURES[id].name}`).join(', ')} · stop by water and press Enter to fish`}${paid}`);
+    }
+    else if (s.gear) {                    // a lost disc or a slingshot: into the bag, or caps if you have one already
+      state.gear ??= freshGear();
+      const g = (s.gear === 'disc' ? DISCS : SLINGS)[s.id], list = s.gear === 'disc' ? state.gear.discs : state.gear.slings, had = list.includes(s.id);
+      if (!had) { list.push(s.id); if (s.gear === 'sling') state.gear.sling = s.id; }
+      if (had) state.caps += 3;
+      found(g.name, s.gear === 'disc' ? `Golf disc: ${g.kind}, flight ${g.flight}${had ? ' · you have one, so 3 caps' : ' · in the bag for disc golf'}${paid}`
+        : `${slingNote(g)}${had ? ' · you have one, so 3 caps' : ` · at the range, △ or 2 changes what you shoot`}${paid}`);
+    }
+    else {                                // straight into your parts; keep the better copy if you already have one
+      const had = state.free ? undefined : state.owned[s.slot]?.[s.id], c = s.condition;
+      take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
+      if (had === undefined || c > had) carryHome(state, s.slot, s.id);   // it rides home on the racks (packing.js); a worse copy is only caps
+      const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is worth its trade-in
+      state.caps += spare;
+      const twice = had === undefined ? '' : c > had ? ` · better than yours (${Math.round(had * 100)}%), which goes for ${spare} cap${spare > 1 ? 's' : ''}` : ` · you have a better one, so ${spare} cap${spare > 1 ? 's' : ''}`;
+      found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
+        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${twice}${paid}`
+        + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
+    }
+    sound.pickup();
+    save();
 }
 
 // The workshop within reach, if any.
@@ -1990,6 +2158,7 @@ renderer.setAnimationLoop(now => {
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
   padSeen = !!pad;
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
+  party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen()) sound.quiet();   // a paused world makes no noise
   if (settings.isOpen()) return settings.frame(pad);
   if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
@@ -2212,10 +2381,12 @@ renderer.setAnimationLoop(now => {
     if (v > 0.5) ride.mins += dt / 60;
     if (trail && !ride.trails.includes(trail) && ride.trails.length < 30) ride.trails.push(trail);
   }
-  for (const h of hovers) if (h?.parent) {            // the markers over the crates turn and bob
+  const bob = h => {                                   // the markers over the crates and drops turn and bob
     h.rotation.y = now / 650;
     h.position.y = h.userData.y + Math.sin(now / 480 + h.position.x) * 0.2;
-  }
+  };
+  for (const h of hovers) if (h?.parent) bob(h);
+  for (const [, h] of dropShown.values()) bob(h);
   // Stashes: ride up to a crate to take what is in it, if there is room in the pack.
   const marks = mapMarks(false);
   world.STASHES.forEach((s, i) => {
@@ -2226,50 +2397,18 @@ renderer.setAnimationLoop(now => {
     if (far > 2.6) return;
     state.found.push(i);
     scene.remove(crates[i], hovers[i]);
-    const bonus = world.RARITY[tier].caps, paid = bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '';
-    state.caps += bonus;
-    if (s.cloth) {                        // clothes: into the closet, or caps if you have them already
-      const c = CLOTH[s.cloth], had = state.closet.includes(c.id);
-      if (had) state.caps += 2; else state.closet.push(c.id);
-      found(`${tier === 'iced' ? 'Iced out! ' : ''}${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · press I, then Kit, to wear it'}${paid}`);
-    }
-    else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
-    else if (s.supply) {                  // tubeless sealant, valves or a spare tube someone dropped: into the tool roll
-      const k = kitOf(state);
-      k[s.supply] = (k[s.supply] || 0) + s.n;
-      found(world.SUPPLIES[s.supply], {
-        sealant: 'Sets the wheels up tubeless at a workshop or at home, or tops the sealant up by the trail',
-        valves: 'For tubeless-ready rims and tyres: with a bottle of sealant, any workshop or your workbench sets them up',
-        tubes: `For a flat by the trail${k.roll ? '' : ', with a tool roll\'s levers and pump'}, or for a rider who has one`,
-      }[s.supply] + ` · ${k[s.supply]} carried`);
-    }
-    else if (s.gear === 'rod') {          // a rod left by the water, with a few flies in its tube
-      const fs = state.fishing ??= freshFishing(), g = RODS[s.id], had = fs.rods.includes(s.id);
-      if (!had) { fs.rods.push(s.id); fs.rod = s.id; }
-      const extra = g.kind === 'spin' ? {} : g.kind === 'tenkara' ? { caddis: 3, pheasant: 3 } : { woolly: 2, clouser: 2, foamspider: 3 };
-      for (const [id, n] of Object.entries(extra)) fs.lures[id] = (fs.lures[id] ?? 0) + n;
-      if (had) state.caps += 3;
-      found(g.name, `${g.note}${had ? ' · you have one, so 3 caps' : ` · with ${Object.entries(extra).map(([id, n]) => `${n} ${LURES[id].name}`).join(', ')} · stop by water and press Enter to fish`}${paid}`);
-    }
-    else if (s.gear) {                    // a lost disc or a slingshot: into the bag, or caps if you have one already
-      state.gear ??= freshGear();
-      const g = (s.gear === 'disc' ? DISCS : SLINGS)[s.id], list = s.gear === 'disc' ? state.gear.discs : state.gear.slings, had = list.includes(s.id);
-      if (!had) { list.push(s.id); if (s.gear === 'sling') state.gear.sling = s.id; }
-      if (had) state.caps += 3;
-      found(g.name, s.gear === 'disc' ? `Golf disc: ${g.kind}, flight ${g.flight}${had ? ' · you have one, so 3 caps' : ' · in the bag for disc golf'}${paid}`
-        : `${slingNote(g)}${had ? ' · you have one, so 3 caps' : ` · at the range, △ or 2 changes what you shoot`}${paid}`);
-    }
-    else {                                // straight into your parts; keep the better copy if you already have one
-      take(s.slot, s.id, s.condition, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
-      carryHome(state, s.slot, s.id);                 // it rides home on the racks (packing.js)
-      const c = s.condition;
-      found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${paid}`
-        + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
-    }
-    sound.pickup();
-    save();
+    handOver(s);
   });
+  // Fresh drops: the same, but they move on as you ride (drops.js), and come back with something else somewhere else.
+  for (const d of showDrops()) {
+    const far = Math.hypot(d.x - bike.x, d.z - bike.z);
+    if (far < world.STASH_SEEN) marks.push({ x: d.x, z: d.z, color: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') });
+    if (far > 2.6) continue;
+    (state.drops ??= []).push(d.key);
+    state.dropsGot = (state.dropsGot ?? 0) + 1;
+    showDrops();
+    handOver(d, ' · a fresh drop: more turn up as you ride');
+  }
 
   updateShed();
   // What is carried: drawn and weighed again when it changes; found parts are left at a workshop or home when you stop there.
@@ -2340,7 +2479,7 @@ renderer.setAnimationLoop(now => {
   const kitty = talk < 0 && !folk && !downRider && !pal && !by && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} out` : `put ${kitty.c.name} in the basket`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? `ride the ${lifts[lift].name} up`
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} out` : `put ${kitty.c.name} in the basket`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up`)
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
@@ -2542,7 +2681,7 @@ renderer.setAnimationLoop(now => {
     placeStoryPin(now);
   }
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,
-    alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, activities.ride(dt), trail, dateName(state.year) + (state.settings.daynight ? ` ${timeOfDay()}` : ''),
+    alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, activities.ride(dt), party.line(), trail, dateName(state.year) + (state.settings.daynight ? ` ${timeOfDay()}` : ''),
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     state.trouble && `⚠ ${troubleName(state.trouble)}`, `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');

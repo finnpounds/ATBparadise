@@ -115,7 +115,7 @@ WATERS.forEach((w, i) => fill(w.p, c => { grid[c] = WATER0 + i; keepClear[c] = 1
 // Open ground: car parks are tarmac, parks and meadows have no trees, streets of houses only a few.
 for (const o of MAP.open) {
   if (o.t === 'residential' || o.t === 'sparse') fill(o.p, c => { if (!keepClear[c]) keepClear[c] = 2; });
-  else fill(o.p, c => { if (grid[c] < WATER0) { keepClear[c] = 3; if (o.t === 'parking') grid[c] = NAMES.indexOf('road'); if (o.t === 'slickrock') grid[c] = NAMES.indexOf('rock'); if (o.t === 'marsh') grid[c] = NAMES.indexOf('mud'); } });
+  else fill(o.p, c => { if (grid[c] < WATER0) { keepClear[c] = 3; if (o.t === 'parking') grid[c] = NAMES.indexOf('road'); if (o.t === 'slickrock') grid[c] = NAMES.indexOf('rock'); if (o.t === 'marsh') grid[c] = NAMES.indexOf('mud'); if (o.t === 'beach') grid[c] = NAMES.indexOf('gravel'); } });
 }
 
 // Paths: every road, fire road and trail. half = half the width in metres; pts is [x, z, x, z, ...].
@@ -260,9 +260,9 @@ for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
 // The bike shop (Finn, 2026-12-18: "a bike shop where you can buy newer parts and groupsets"): new parts from 2005 on,
 // and boxed groupsets. It is the town's third building on every map (the one across the street from the co-op), its door
 // on the street side. It goes after the sheds, as saves count workshops by position.
-const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery' };
+const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery', fourwinds: 'Hollis Square Cycles' };
 // The framebuilder's shed on each map (placed at the very end of this file).
-const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame' };
+const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame', fourwinds: 'Four Winds Frameworks' };
 const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
 {
   const b = BUILDINGS[2], { door, face } = streetSide(b);
@@ -284,7 +284,8 @@ export const SPAWN = PLACES.spawn;
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
 export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
-export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z] }, ridden from the bottom
+export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
+export const FERRIES = PLACES.ferries || [];         // boats: { name, a: [x, z], b: [x, z], to, back }, taken either way from a dock
 export const REACH = 16;                                // metres from a workshop at which it can be used
 
 // Ground is levelled under the town and under each shed. [x, z, flat radius, height]
@@ -413,7 +414,7 @@ export function height(x, z, deck = true) {
 // Covered bridges (a made-up map's places.bridges): a straight deck from end a to end b, w wide between
 // its walls, sloping evenly from the ground at one end to the ground at the other. The bike rides the
 // deck; the river runs on under it. heading is the way from a to b; len its length.
-export const BRIDGES = (PLACES.bridges || []).map(({ n, a, b, w }) => ({ name: n, a, b, w, len: Math.hypot(b[0] - a[0], b[1] - a[1]), heading: Math.atan2(b[0] - a[0], b[1] - a[1]) }));
+export const BRIDGES = (PLACES.bridges || []).map(({ n, a, b, w, style }) => ({ name: n, a, b, w, style, len: Math.hypot(b[0] - a[0], b[1] - a[1]), heading: Math.atan2(b[0] - a[0], b[1] - a[1]) }));
 for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
 // The bridge at (x, z), if any, within `margin` metres of its walls, with the deck height there:
 // { bridge, u (metres along from a), v (metres across, + to the right going a to b), y }.
@@ -453,7 +454,9 @@ await stage(0.315, 'Growing the trees');
 // ---- Trees: the Fells is thick mixed woods wherever it isn't water, path, meadow or building ----
 // [x, z, size, kind]: kind 0 is a pine, 1 a broadleaf. Most are ordinary; a few are giants.
 export const TREES = [];
-for (let i = 0; i < 105000; i++) {
+// A map bigger than the usual 2 km gets as many more tries, so its woods are as thick (on a 2 km map this is 1 and nothing moves).
+const AREA = (HALF / 1000) ** 2;
+for (let i = 0; i < 105000 * AREA; i++) {
   const x = (rand() * 2 - 1) * HALF, z = (rand() * 2 - 1) * HALF, clear = keepClear[cell(x, z)];
   if (grid[cell(x, z)] === 0 && (clear === 0 || (clear === 2 && rand() < 0.05))) TREES.push([x, z, 0.8 + rand() ** 2 * 1.3, rand() < 0.42 ? 0 : 1]);
 }
@@ -462,7 +465,7 @@ export const treeRadius = size => 0.16 + 0.1 * size;   // trunk radius in metres
 
 // Undergrowth: low bushes right up to the trail edge. They are only for looks. [x, z, size]
 export const BUSHES = [];
-for (let i = 0; i < 40000; i++) {
+for (let i = 0; i < 40000 * AREA; i++) {
   const x = (rand() * 2 - 1) * HALF, z = (rand() * 2 - 1) * HALF, c = cell(x, z);
   if (grid[c] === 0 && keepClear[c] < 2 && !BUILDINGS.some(b => Math.hypot(x - b.x, z - b.z) < 14)) BUSHES.push([x, z, 0.5 + rand() * 0.9]);
 }
@@ -490,7 +493,7 @@ const TRAIL_ROCKS = [];                         // [rock, path, index] of each r
     }
   }
   // Boulders off the trail: the Fells is strewn with them.
-  for (let i = 0; i < 1400; i++) {
+  for (let i = 0; i < 1400 * AREA; i++) {
     const x = (rand() * 2 - 1) * HALF, z = (rand() * 2 - 1) * HALF;
     if (keepClear[cell(x, z)] === 0 && !quiet(x, z)) ROCKS.push([x, z, 0.7 + rand() ** 2 * 1.8, 0.6 + rand() * 1.5]);
   }
@@ -1213,7 +1216,7 @@ export const PLANTS = [];
     else if (roll < (edge ? 0.4 : 0.16)) add(x, z, 0.5 + dice() * 0.6, SEDGE);
     else if (!edge && roll < 0.2) add(x, z, 0.7 + dice() * 0.6, HAZEL);
   };
-  for (let i = 0; i < 300000; i++) grow((dice() * 2 - 1) * HALF, (dice() * 2 - 1) * HALF);
+  for (let i = 0; i < 300000 * AREA; i++) grow((dice() * 2 - 1) * HALF, (dice() * 2 - 1) * HALF);
   // Thicker along the trails, where the rider sees them: a try every 1.5 m on each side, up to 4 m out.
   for (const p of PATHS) {
     const q = p.pts;
@@ -1659,6 +1662,35 @@ export const SUPPLIES = { sealant: 'Bottle of tubeless sealant', valves: 'Pair o
       if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120
         || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < (t.supply ? 150 : 60))) continue;
       STASHES.push({ x, z, supply, n, spot: 'by the trail' });
+      break;
+    }
+  }
+}
+
+// ---- Fresh drops (Finn, 2026-12-20: "what happens when you pick up something in the woods? Does it go away? There should
+// be some kind of like randomized rotation for where stuff drops"). The stashes above are found once and stay gone; besides
+// them, a few parts at a time lie at spots drawn from this pool, and move on as you ride (drops.js says which, where and
+// what). The pool is placed last, with its own dice, and is not a stash: nothing placed before it moves, and venues, camps
+// and the rest never see it. A spot is 5 to 14 m off a trail, on dry open ground, clear of every stash. ----
+export const DROP_SPOTS = [];   // { x, z, spot }
+{
+  const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  let seed9 = 7700 + mapNo * 131;
+  const dice = () => {
+    let t = seed9 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
+  const wet = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(x + 6 * Math.cos(a * 0.785), z + 6 * Math.sin(a * 0.785)) === 'water');
+  for (let k = 0; k < 96; k++) {
+    for (let tries = 0; tries < 300; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 5 + dice() * 9;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 80
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 20) || DROP_SPOTS.some(t => Math.hypot(t.x - x, t.z - z) < 45)) continue;
+      DROP_SPOTS.push({ x, z, spot: wet(x, z) ? 'by the water' : woodsAt(x, z) ? 'in the woods' : 'by the trail' });
       break;
     }
   }

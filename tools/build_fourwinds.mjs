@@ -1,0 +1,964 @@
+// Builds src/fourwinds.js: Four Winds, a made-up 3 km square with a little college town in the middle and a
+// different country off each side of it. Run from the game folder:  node tools/build_fourwinds.mjs  (about a minute)
+// Same kind of data as tools/build_bridges.mjs writes, and the same machinery (copied from it: noise, shapes,
+// the path router, covered bridges, jumps, rollers, gardens). Everything comes from fixed seeds, so a rerun
+// gives the same world.
+//
+// The idea (Finn, 2026-12-20: "a charming little city in the middle ... Harvard Square ... to the north some cool
+// mountains ... a gondola, some chairlifts, cool bike park, Whistler type stuff ... Innsbruck ... to the south really
+// fun, flowy, undulating slick rock riding. To the east ... New England and Japan, chill, rolling ... covered bridges
+// ... lakes ... to the west ... San Francisco ... coastal ... rolling hills with fire roads that go up ... the ocean and
+// the shore. Bridge off to some chill little islands ... a little boat you can take out there ... high alpine lakes").
+//   Hollis Square: brick shops round a crossroads, a college hall with a clock tower, a common.
+//   North, the Nordkette: mountains straight up from the edge of town, 400 m and more. The Hollis Gondola goes up
+//     from town to the Alm, two chairlifts go higher, the bike park comes down under the gondola, and two
+//     alpine lakes (Grünsee and Blausee) sit in cirques up high. Obergrat is a village of chalets on a shelf.
+//   South, the Slickrock: smooth domes and whalebacks of bare sandstone, rock trails painted with dashes,
+//     junipers, and the Hidden Oasis, a spring-fed pool with cottonwoods. Redrock is its trading post.
+//   East, Momiji: rolling hills, the Sakura River with covered bridges, Kasumi Lake and Lily Pond, cherry
+//     trees along the water (they flower in spring, seasons.js), tea houses at Momiji Corners.
+//   West, the Headlands: grassy coastal hills with fire roads up Fog Ridge and Bald Knob, oaks in the
+//     hollows, bluffs and beaches along the ocean. The Headlands Bridge goes out to Mango Cay, an island of
+//     palms; a ferry (MAP.places.ferries) runs from Driftwood harbour to Driftwood Cay.
+//   The Sakura River comes down from the mountains in the north-east, swings west under the town (the
+//     Charles of this place) and reaches the sea at Driftwood.
+import { writeFileSync } from 'fs';
+import { bikePark, zigzag, dice, openHairpins } from './bikepark.mjs';
+
+const SIZE = 3000, HALF = SIZE / 2, CELL = 2, COLS = SIZE / CELL + 1, BASE = 20;
+
+// ---------- noise ----------
+const lattice = (i, j, seed) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed, 1442695041); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const sstep = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smax = (a, b, k) => (a + b + Math.sqrt((a - b) ** 2 + k * k)) / 2;   // the larger, with the join rounded
+function noise(x, z, scale, seed = 0) {          // smooth, 0..1
+  const fx = x / scale, fz = z / scale, i = Math.floor(fx), j = Math.floor(fz), ax = sstep(fx - i), az = sstep(fz - j);
+  return (lattice(i, j, seed) * (1 - ax) + lattice(i + 1, j, seed) * ax) * (1 - az) + (lattice(i, j + 1, seed) * (1 - ax) + lattice(i + 1, j + 1, seed) * ax) * az;
+}
+const fbm = (x, z, scale, seed, oct = 4) => { let s = 0, a = 1, n = 0; for (let o = 0; o < oct; o++) { s += a * noise(x, z, scale, seed + o * 17); n += a; a *= 0.5; scale *= 0.5; } return s / n; };
+let seed = 2026;
+const rand = () => { let t = seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// ---------- shapes ----------
+// Distance from (x, z) to a polyline [[x, z], ...]: { d, s (metres along), t (0..1 along), side }.
+function polyDist(x, z, line) {
+  let best = { d: Infinity, s: 0 }, s0 = 0;
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+    const u = clamp(((x - ax) * dx + (z - az) * dz) / (L * L)), px = ax + dx * u, pz = az + dz * u, d = Math.hypot(x - px, z - pz);
+    if (d < best.d) best = { d, s: s0 + u * L, i, u, side: Math.sign((x - ax) * dz - (z - az) * dx) };
+    s0 += L;
+  }
+  best.length = s0;
+  return best;
+}
+const lengthOf = line => line.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - line[i][0], p[1] - line[i][1]), 0);
+// A wobbly closed outline round (cx, cz): radii rx, rz, wobbling by `amp` of the radius.
+function blob(cx, cz, rx, rz, amp, sd, n = 96) {
+  const p = [];
+  for (let k = 0; k < n; k++) {
+    const a = k / n * Math.PI * 2, r = 1 + amp * (2 * fbm(Math.cos(a) * 3 + 10, Math.sin(a) * 3 + 10, 1.6, sd, 3) - 1);
+    p.push([cx + Math.cos(a) * rx * r, cz + Math.sin(a) * rz * r]);
+  }
+  return p;
+}
+function insidePoly(x, z, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+// Distance from a point to a closed outline's edge.
+const edgeDist = (x, z, poly) => polyDist(x, z, [...poly, poly[0]]).d;
+// A band either side of a polyline, as a closed outline.
+function ribbon(line, half, wobble = 0) {
+  const L = [], R = [];
+  for (let i = 0; i < line.length; i++) {
+    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1;
+    const l = half * (wobble ? 0.5 + fbm(i * 7, 0, 60, wobble) : 1), r = half * (wobble ? 0.5 + fbm(i * 7, 50, 60, wobble) : 1);
+    L.push([line[i][0] - dz / len * l, line[i][1] + dx / len * l]);
+    R.push([line[i][0] + dz / len * r, line[i][1] - dx / len * r]);
+  }
+  return [...L, ...R.reverse()];
+}
+// Points every `step` metres along a polyline.
+function resample(line, step) {
+  const out = [line[0]];
+  let carry = 0;
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1], L = Math.hypot(bx - ax, bz - az);
+    let s = step - carry;
+    while (s <= L) { out.push([ax + (bx - ax) * s / L, az + (bz - az) * s / L]); s += step; }
+    carry = L - (s - step);
+  }
+  const last = line[line.length - 1];
+  if (Math.hypot(out[out.length - 1][0] - last[0], out[out.length - 1][1] - last[1]) > step * 0.3) out.push(last);
+  return out;
+}
+function chaikin(line, rounds) {
+  for (let r = 0; r < rounds; r++) {
+    const out = [line[0]];
+    for (let i = 0; i < line.length - 1; i++) {
+      const [ax, az] = line[i], [bx, bz] = line[i + 1];
+      out.push([ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25], [ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75]);
+    }
+    out.push(line[line.length - 1]);
+    line = out;
+  }
+  return line;
+}
+
+// Rivers meander: the plan line, with a slow sway either side added.
+const meander = (line, amp, sd) => {
+  const pts = resample(line, 6);
+  let s = 0;
+  return pts.map((p, i) => {
+    if (i) s += 6;
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1;
+    const off = amp * (2 * fbm(s, 0, 90, sd, 2) - 1) * sstep(Math.min(s, (pts.length - 1 - i) * 6) / 40);
+    return [p[0] - dz / len * off, p[1] + dx / len * off];
+  });
+};
+const POOL = 110;
+function pools(line, bed, total, from = 0) {
+  const out = [], pts = resample(line, 4);
+  let s = 0, start = 0, k = 0;
+  for (let i = 1; i < pts.length; i++) {
+    s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if ((s - from >= (k + 1) * POOL && s > from) || i === pts.length - 1) {
+      if (s > from) out.push({ seg: pts.slice(start, i + 1), level: bed(s) + 0.7, s0: Math.max(from, s - POOL), s1: s });
+      start = i; k++;
+    }
+  }
+  return out;
+}
+
+
+// Ridges run east-west, so the distance across one is near enough how far z is from the crest's z at this x.
+const zLine = line => { const xs = line.map(p => p[0]), zs = line.map(p => p[1]); return x => { let k = 0; while (k < xs.length - 2 && xs[k + 1] < x) k++; const u = clamp((x - xs[k]) / (xs[k + 1] - xs[k])); return zs[k] + (zs[k + 1] - zs[k]) * u; }; };
+// polyDist, quick: only the segments within R of the point are looked at; farther than R reads as Infinity.
+function nearLine(line, R) {
+  const B = 64, n = Math.ceil(SIZE / B) + 1, buckets = Array.from({ length: n * n }, () => []), cum = [0];
+  for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1];
+    for (let bj = Math.max(0, Math.floor((Math.min(az, bz) - R + HALF) / B)); bj <= Math.min(n - 1, Math.floor((Math.max(az, bz) + R + HALF) / B)); bj++)
+      for (let bi = Math.max(0, Math.floor((Math.min(ax, bx) - R + HALF) / B)); bi <= Math.min(n - 1, Math.floor((Math.max(ax, bx) + R + HALF) / B)); bi++) buckets[bj * n + bi].push(i);
+  }
+  return (x, z) => {
+    const bi = clamp(Math.floor((x + HALF) / B), 0, n - 1), bj = clamp(Math.floor((z + HALF) / B), 0, n - 1);
+    let best = { d: Infinity, s: 0 };
+    for (const i of buckets[bj * n + bi]) {
+      const [ax, az] = line[i], [bx, bz] = line[i + 1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+      const u = clamp(((x - ax) * dx + (z - az) * dz) / (L * L)), d = Math.hypot(x - ax - dx * u, z - az - dz * u);
+      if (d < best.d) best = { d, s: cum[i] + u * L };
+    }
+    return best.d <= R ? best : { d: Infinity, s: 0 };
+  };
+}
+
+// ---------- the land ----------
+// Heights are metres above the sea. The town sits about 20 m up on the valley floor.
+const SEA = 0.5;
+// A line that runs north-south, read as its x at a given z.
+const xLine = line => { const zs = line.map(p => p[1]), xs = line.map(p => p[0]); return z => { let k = 0; while (k < zs.length - 2 && zs[k + 1] < z) k++; const u = clamp((z - zs[k]) / (zs[k + 1] - zs[k])); return xs[k] + (xs[k + 1] - xs[k]) * u; }; };
+// The coast, north to south: land east of it, the ocean west. A headland at the bridge, a harbour at Driftwood.
+const COAST = meander([[-1190, -1510], [-1160, -1200], [-1120, -950], [-1150, -700], [-1130, -480], [-1185, -340], [-1120, -200], [-1080, -20],
+  [-1060, 150], [-1020, 300], [-1000, 420], [-1050, 540], [-1120, 720], [-1100, 920], [-1150, 1150], [-1185, 1510]], 14, 81);
+const COAST_X = xLine(COAST);
+// Bluffs where this is high, beaches where it is low; none where the Headlands Bridge leaves the shore (it would start 50 m up).
+const bluff = z => sstep((noise(0, z, 220, 82) - 0.5) / 0.14) * (1 - Math.exp(-(((z + 336) / 90) ** 2)));
+const ridged = (x, z, scale, sd, oct = 4) => 1 - Math.abs(2 * fbm(x, z, scale, sd, oct) - 1);
+// The Nordkette: [x, z, height, radius] peaks over a range that rises from the north edge of town.
+const PEAKS = [[-80, -1270, 150, 300], [520, -1180, 120, 260], [-680, -1120, 110, 260], [1050, -1180, 90, 250], [-1080, -1150, 70, 230]];
+const north = z => sstep((-z - 300) / 700);
+const east = x => sstep((x - 300) / 350), west = x => sstep((-x - 300) / 380), south = z => sstep((z - 470) / 260);
+// The Headlands' named hills: Fog Ridge, Bald Knob and a lesser one by town.
+const WHILLS = [[-760, -270, 95, 230], [-800, 660, 80, 210]];
+function valley(x, z) {
+  let h = 18 + 8 * (fbm(x, z, 300, 1) - 0.5) + 3 * (noise(x, z, 60, 2) - 0.5);
+  const n = north(z), e = east(x) * (1 - n), w = west(x), s = south(z) * (1 - n);
+  // North: a big range, craggy along its ridges, with the peaks on top.
+  if (n > 0) {
+    let m = 170 + 130 * ridged(x, z, 360, 5);
+    for (const [px, pz, top, r] of PEAKS) m += top * Math.exp(-((x - px) ** 2 + (z - pz) ** 2) / (r * r));
+    h += n * m + n * n * 25 * (ridged(x, z, 90, 6, 3) - 0.5);
+  }
+  // East: rolling hills.
+  h += e * (14 + 30 * (fbm(x, z, 230, 7) - 0.5) + 8 * (noise(x, z, 80, 8) - 0.5));
+  // South: smooth domes and whalebacks of sandstone (no small bumps: slickrock is smooth).
+  h += s * (28 + 50 * (fbm(x, z, 380, 9, 3) - 0.35) + 16 * (noise(x, z, 95, 10) - 0.5) + 10 * ridged(x, z, 160, 11, 2));
+  // West: grassy hills, rising to Fog Ridge and Bald Knob.
+  if (w > 0) {
+    let m = 30 + 50 * ridged(x, z, 280, 12, 3);
+    for (const [hx, hz, top, r] of WHILLS) m += top * Math.exp(-((x - hx) ** 2 + (z - hz) ** 2) / (r * r));
+    h += w * (1 - n * 0.5) * m;
+  }
+  return h;
+}
+// The lakes sit in basins: the land within 110 m of the shore is eased to just above the water.
+const lake = (n, cx, cz, rx, rz, amp, sd) => {
+  const poly = blob(cx, cz, rx, rz, amp, sd, 48), xs = poly.map(p => p[0]), zs = poly.map(p => p[1]);
+  return { n, c: [cx, cz], poly, lo: [Math.min(...xs), Math.min(...zs)], hi: [Math.max(...xs), Math.max(...zs)], level: 0 };
+};
+const GRUEN = lake('Grünsee', -150, -1040, 72, 50, 0.2, 31);
+const BLAU = lake('Blausee', 470, -1060, 56, 42, 0.2, 32);
+const KASUMI = lake('Kasumi Lake', 690, -440, 135, 80, 0.2, 33);
+const LILY = lake('Lily Pond', 1160, 720, 78, 58, 0.22, 34);
+const OASIS = lake('Hidden Oasis', -520, 1160, 40, 30, 0.15, 35);
+const LAKES = [GRUEN, BLAU, KASUMI, LILY, OASIS];
+for (const lk of LAKES) lk.level = valley(...lk.c) - (lk === OASIS ? 4 : 0.5);
+function flatten(h, x, z, lk) {
+  if (x < lk.lo[0] - 110 || x > lk.hi[0] + 110 || z < lk.lo[1] - 110 || z > lk.hi[1] + 110) return h;
+  const t = insidePoly(x, z, lk.poly) ? 0 : sstep(edgeDist(x, z, lk.poly) / (lk === OASIS ? 45 : 110));
+  return lk.level + 0.8 + (h - lk.level - 0.8) * t;
+}
+// The islands: Mango Cay (out over the Headlands Bridge) and Driftwood Cay (by the ferry).
+const MANGO = blob(-1345, -335, 82, 112, 0.18, 36, 48), DRIFT = blob(-1355, 610, 72, 88, 0.2, 37, 48);
+const ISLANDS = [MANGO, DRIFT];
+function land(x, z) {
+  let h = valley(x, z);
+  for (const lk of LAKES) h = flatten(h, x, z, lk);
+  // Down to the sea: bluffs drop in 25 m, beaches shelve over 110.
+  const d = x - COAST_X(z), b = bluff(z);
+  if (d < 140) h = SEA + 1.2 + (h - SEA - 1.2) * sstep(d / (110 - 85 * b)) + (d < 0 ? d * 0.08 - 1.5 : 0);
+  // A cove where the Headlands Bridge leaves the shore, so it starts 10 m over the sea, not 50.
+  const cove = Math.exp(-(((z + 336) / 75) ** 2)) * (1 - sstep((d - 160) / 140));
+  if (cove > 0.01) h += (Math.min(h, SEA + 9 + Math.max(0, d - 35) * 0.14) - h) * cove;
+  for (const isle of ISLANDS) if (insidePoly(x, z, isle)) h = Math.max(h, SEA + 1.2 + 16 * sstep(edgeDist(x, z, isle) / 45) * (0.7 + 0.6 * noise(x, z, 40, 38)));
+  return h;
+}
+
+// ---------- water ----------
+// The Sakura River: down from the mountains in the north-east, south through Momiji, then west under the town
+// to the sea at Driftwood. Two mountain brooks feed it: the Grünbach from Grünsee, the Kasumi outlet.
+const RIVER = meander([[960, -1080], [990, -820], [930, -560], [1010, -300], [1060, -60], [990, 170], [790, 290], [500, 330], [200, 318],
+  [-100, 340], [-400, 328], [-700, 362], [-880, 400], [-990, 430], [-1060, 440]], 18, 70);
+const GRUENBACH = meander([[-130, -985], [-90, -880], [-60, -720], [-120, -560], [-220, -420], [-300, -280], [-310, -100], [-300, 100], [-290, 324]], 8, 71);
+const OUTLET = meander([[800, -385], [880, -330], [960, -300], [1008, -295]], 5, 72);
+function bedOf(line, end) {
+  const pts = resample(line, 4), out = [];
+  const top = land(...pts[0]) - 2;
+  let lo = Infinity;
+  pts.forEach((p, i) => { const t = i / (pts.length - 1); lo = Math.min(lo, land(...p) - 2.5, top + (end - top) * t); out.push(Math.max(end, lo)); });
+  return s => out[Math.min(out.length - 1, Math.max(0, Math.round(s / 4)))];
+}
+const riverBed = bedOf(RIVER, SEA - 0.6), riverLen = lengthOf(RIVER);
+const riverAt = (x, z) => riverBed(polyDist(x, z, RIVER).s);
+const NEAR = new Map([[RIVER, nearLine(RIVER, 115)], [GRUENBACH, nearLine(GRUENBACH, 40)], [OUTLET, nearLine(OUTLET, 32)]]);
+const gruenBed = bedOf(GRUENBACH, riverAt(...GRUENBACH[GRUENBACH.length - 1]) + 0.2);
+const outletBed = bedOf(OUTLET, riverAt(...OUTLET[OUTLET.length - 1]) + 0.2);
+
+const H = new Float32Array(COLS * COLS);
+for (let j = 0; j < COLS; j++) for (let i = 0; i < COLS; i++) {
+  const x = i * CELL - HALF, z = j * CELL - HALF;
+  let h = land(x, z);
+  for (const [line, bed, wide, power] of [[RIVER, riverBed, 70, 2], [GRUENBACH, gruenBed, 22, 1.3], [OUTLET, outletBed, 18, 1.5]]) {
+    const c = NEAR.get(line)(x, z);
+    if (c.d < wide * 1.6) {
+      const floor = bed(c.s) + 1.1 + (c.d / wide) ** power * 6, head = line === RIVER ? sstep(c.s / 80) : 1;
+      h = Math.min(h, h + (floor - h) * head * (1 - sstep(c.d / (wide * 1.6))));
+    }
+  }
+  H[j * COLS + i] = h;
+}
+function carve(poly, depth, bank, bankMin) {
+  let lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+  for (const [x, z] of poly) { lo = [Math.min(lo[0], x), Math.min(lo[1], z)]; hi = [Math.max(hi[0], x), Math.max(hi[1], z)]; }
+  for (let j = Math.max(0, Math.floor((lo[1] - bank - 2 + HALF) / CELL)); j <= Math.min(COLS - 1, Math.ceil((hi[1] + bank + 2 + HALF) / CELL)); j++) {
+    for (let i = Math.max(0, Math.floor((lo[0] - bank - 2 + HALF) / CELL)); i <= Math.min(COLS - 1, Math.ceil((hi[0] + bank + 2 + HALF) / CELL)); i++) {
+      const x = i * CELL - HALF, z = j * CELL - HALF, k = j * COLS + i;
+      if (insidePoly(x, z, poly)) H[k] = Math.min(H[k], depth(x, z));
+      else if (bank && edgeDist(x, z, poly) < bank) H[k] = Math.max(H[k], bankMin);
+    }
+  }
+}
+const WATER = [];
+// The ocean: from the coast out to the west edge, round the islands (each joined on by a seam of no width).
+const OCEAN = (() => {
+  const shore = resample(COAST, 12).map(([x, z]) => [x, clamp(z, -HALF - 2, HALF + 2)]);
+  // Down the coast to the south-west corner, then back up the west edge, dipping round each island on the way.
+  const visits = ISLANDS.map(isle => {
+    const k = isle.reduce((b, p, i) => p[0] < isle[b][0] ? i : b, 0), e = [-HALF - 2, isle[k][1]];
+    return [e, ...isle.slice(k), ...isle.slice(0, k + 1), e];
+  }).sort((a, b) => b[0][1] - a[0][1]);
+  return [[-HALF - 2, -HALF - 2], ...shore, [-HALF - 2, HALF + 2], ...visits.flat()];
+})();
+const OCEAN_LEVEL = SEA;
+for (const [line, bed, len, name, half, from] of [[RIVER, riverBed, riverLen, 'Sakura River', 7, 0], [GRUENBACH, gruenBed, lengthOf(GRUENBACH), 'Grünbach', 2.4, 20], [OUTLET, outletBed, lengthOf(OUTLET), 'Kasumi Outlet', 2.2, 16]]) {
+  for (const p of pools(line, bed, len, from)) {
+    if (p.level < OCEAN_LEVEL + 0.3) continue;                // the last of the river is the sea's
+    const poly = ribbon(p.seg, half);
+    WATER.push({ n: name, y: +p.level.toFixed(2), poly, stream: true });
+    carve(poly, () => p.level - 0.9, 1.5, p.level + 0.25);
+  }
+}
+for (const lk of LAKES) {
+  carve(lk.poly, (x, z) => lk.level - 0.5 - (lk === OASIS ? 2 : 3) * sstep(edgeDist(x, z, lk.poly) / 30), 3, lk.level + 0.3);
+  WATER.push({ n: lk.n, y: +lk.level.toFixed(2), poly: lk.poly, deep: true });
+}
+carve(OCEAN, (x, z) => OCEAN_LEVEL - 0.6 - 7 * sstep((COAST_X(z) - x) / 90), 0, 0);
+WATER.push({ n: 'the Bay', y: OCEAN_LEVEL, poly: OCEAN, deep: true });
+
+const hAt = (x, z) => {
+  const fx = clamp((x + HALF) / CELL, 0, COLS - 1.001), fz = clamp((z + HALF) / CELL, 0, COLS - 1.001), i = Math.floor(fx), j = Math.floor(fz), ax = fx - i, az = fz - j, k = j * COLS + i;
+  return (H[k] * (1 - ax) + H[k + 1] * ax) * (1 - az) + (H[k + COLS] * (1 - ax) + H[k + COLS + 1] * ax) * az;
+};
+const WET = new Uint8Array(COLS * COLS);
+WATER.forEach(w => {
+  const zs = w.poly.map(p => p[1]);
+  for (let j = Math.max(0, Math.floor((Math.min(...zs) + HALF) / CELL)); j <= Math.min(COLS - 1, Math.ceil((Math.max(...zs) + HALF) / CELL)); j++) {
+    const z = j * CELL - HALF, xs = [];
+    for (let i = 0, m = w.poly.length; i < m; i++) {
+      const [x1, z1] = w.poly[i], [x2, z2] = w.poly[(i + 1) % m];
+      if ((z1 <= z) !== (z2 <= z)) xs.push(x1 + (z - z1) / (z2 - z1) * (x2 - x1));
+    }
+    xs.sort((a, b) => a - b);
+    for (let q = 0; q + 1 < xs.length; q += 2) for (let i = Math.max(0, Math.ceil((xs[q] + HALF) / CELL)); i <= Math.min(COLS - 1, Math.floor((xs[q + 1] + HALF) / CELL)); i++) WET[j * COLS + i] = w.deep ? 2 : 1;
+  }
+});
+const wetAt = (x, z) => WET[Math.round(clamp((z + HALF) / CELL, 0, COLS - 1)) * COLS + Math.round(clamp((x + HALF) / CELL, 0, COLS - 1))];
+
+// ---------- level ground for the town and the hamlets ----------
+const PLOTS = [];
+function plot(x, z, r) {
+  const y = hAt(x, z);
+  PLOTS.push([x, z, r]);
+  for (let j = Math.floor((z - r - 20 + HALF) / CELL); j <= Math.ceil((z + r + 20 + HALF) / CELL); j++) for (let i = Math.floor((x - r - 20 + HALF) / CELL); i <= Math.ceil((x + r + 20 + HALF) / CELL); i++) {
+    if (i < 0 || j < 0 || i >= COLS || j >= COLS || WET[j * COLS + i]) continue;
+    const k = j * COLS + i, t = sstep((r + 20 - Math.hypot(i * CELL - HALF - x, j * CELL - HALF - z)) / 20);
+    H[k] += (y - H[k]) * t;
+  }
+}
+const TOWN = [0, 0];
+const HAMLETS = [['Obergrat', -430, -800, 46], ['Momiji Corners', 860, 80, 44], ['Redrock', 130, 860, 42], ['Driftwood', -960, 250, 40], ['Mango Cay', -1345, -335, 26], ['Alm', 60, -925, 26]];
+plot(...TOWN, 130);
+for (const [, x, z, r] of HAMLETS) plot(x, z, r + 6);
+// ---------- paths ----------
+// Routed on a 4 m grid. A step costs its length, more the steeper it is past the path's grade,
+// much more through water, and a little more right beside a path already laid (so paths don't
+// double up). Sixteen directions, so lines aren't all at 45 degrees, and turning costs too: a
+// hairpin is dear, so a path up a steep slope makes a few long switchbacks rather than many short zigzags.
+const RC = 4, RN = SIZE / RC + 1;
+const used = new Uint8Array(RN * RN);            // 1 within a few metres of a laid path
+const MOVES = [];
+for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) if ((di || dj) && (Math.abs(di) < 2 && Math.abs(dj) < 2 || Math.abs(di) + Math.abs(dj) === 3)) MOVES.push([di, dj, Math.hypot(di, dj) * RC, Math.atan2(di, dj)]);
+const D = MOVES.length;
+const TURN = MOVES.map(a => MOVES.map(b => { const t = Math.abs(((a[3] - b[3] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); return t < 0.01 ? 0 : t < 0.5 ? 0.6 : t < 0.9 ? 2.5 : t < 1.7 ? 9 : t < 2.4 ? 22 : Infinity; }));
+function route(from, to, { g, ford = false, water = false, box = 220 }) {
+  const fi = Math.round((from[0] + HALF) / RC), fj = Math.round((from[1] + HALF) / RC), ti = Math.round((to[0] + HALF) / RC), tj = Math.round((to[1] + HALF) / RC);
+  const i0 = Math.max(0, Math.min(fi, ti) - box / RC), i1 = Math.min(RN - 1, Math.max(fi, ti) + box / RC), j0 = Math.max(0, Math.min(fj, tj) - box / RC), j1 = Math.min(RN - 1, Math.max(fj, tj) + box / RC);
+  const W = i1 - i0 + 1, Hh = j1 - j0 + 1, cells = W * Hh;
+  const cost = new Float32Array(cells * D).fill(Infinity), prev = new Int32Array(cells * D).fill(-1), done = new Uint8Array(cells * D);
+  const step = new Float32Array(cells * D).fill(NaN);          // the cost of the step into a cell in each direction, without turning
+  const heap = [];
+  const push = (c, n) => { heap.push([c, n]); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+  const hx = (i, j) => Math.hypot(i - ti, j - tj) * RC;
+  const start = ((fj - j0) * W + fi - i0);
+  for (let d = 0; d < D; d++) { cost[start * D + d] = 0; push(hx(fi, fj), start * D + d); }
+  let end = -1;
+  while (heap.length) {
+    const [, n] = pop();
+    if (done[n]) continue;
+    done[n] = 1;
+    const c0 = Math.floor(n / D), d0 = n % D, i = c0 % W + i0, j = Math.floor(c0 / W) + j0;
+    if (i === ti && j === tj) { end = n; break; }
+    const x = i * RC - HALF, z = j * RC - HALF;
+    for (let d = 0; d < D; d++) {
+      const turn = TURN[d0][d];
+      if (turn === Infinity) continue;
+      const [di, dj, len] = MOVES[d], ni = i + di, nj = j + dj;
+      if (ni < i0 || ni > i1 || nj < j0 || nj > j1 || Math.max(Math.abs(ni * RC - HALF), Math.abs(nj * RC - HALF)) > HALF - 8) continue;
+      const m = ((nj - j0) * W + ni - i0) * D + d;
+      if (done[m]) continue;
+      let c = step[m];
+      if (Number.isNaN(c)) {
+        const nx = ni * RC - HALF, nz = nj * RC - HALF, grade = Math.abs(hAt(nx, nz) - hAt(x, z)) / len, r = grade / g;
+        c = len * (1 + (r > 1 ? 1 + 25 * (r - 1) : 0.25 * r * r));
+        const wet = wetAt((x + nx) / 2, (z + nz) / 2) || wetAt(nx, nz);
+        if (wet && !water) c += len * (ford && wet === 1 ? 12 : 400);
+        if (used[nj * RN + ni] && hx(ni, nj) > 30 && Math.hypot(nx - from[0], nz - from[1]) > 30) c += len * 1.5;
+        step[m] = c;
+      }
+      const total = cost[n] + c + turn;
+      if (total < cost[m]) { cost[m] = total; prev[m] = n; push(total + hx(ni, nj), m); }
+    }
+  }
+  const out = [];
+  for (let n = end; n >= 0; n = prev[n]) { const c = Math.floor(n / D); out.push([(c % W + i0) * RC - HALF, (Math.floor(c / W) + j0) * RC - HALF]); }
+  if (out.length < 2) throw new Error(`no route from ${from} to ${to}`);
+  out.reverse();
+  out[0] = [...from]; out[out.length - 1] = [...to];
+  return out;
+}
+
+// The search's line wanders on its 4 m grid. Straighten it: from each corner, go straight to the
+// farthest later corner whose straight line stays under the grade and out of the water. On a steep
+// slope that leaves long legs across it joined by hairpins: switchbacks.
+function pull(line, { g, ford, water }) {
+  const ok = (a, b) => {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 4));
+    let h0 = hAt(...a);
+    for (let k = 1; k <= n; k++) {
+      const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n, h = hAt(x, z), wet = wetAt(x, z);
+      if (Math.abs(h - h0) / (L / n) > g * 1.15 || (wet && !water && !(ford && wet === 1))) return false;
+      h0 = h;
+    }
+    return true;
+  };
+  const out = [line[0]];
+  for (let i = 0; i < line.length - 1;) {
+    let best = i + 1;
+    for (let k = i + 2; k < line.length && Math.hypot(line[k][0] - line[i][0], line[k][1] - line[i][1]) < 140; k++) if (ok(line[i], line[k])) best = k;
+    out.push(line[best]);
+    i = best;
+  }
+  return out;
+}
+
+
+
+// The paths, in the order they are laid. k: road, gravel, dirt or rock; w: half width; g: the
+// grade it tries to stay under; via: the places it must pass. wiggle: metres of sway either side for
+// singletrack. pace: sprint par speed in m/s. rollers: pump rollers on its straight, level stretches.
+// A loop round a lake or pit, `out` metres back from its edge.
+const ringAround = (poly, c, out) => resample(chaikin([...poly, poly[0]].map(([x, z]) => { const d = Math.hypot(x - c[0], z - c[1]); return [c[0] + (x - c[0]) * (1 + out / d), c[1] + (z - c[1]) * (1 + out / d)]; }), 2), 3);
+// The lifts. The Hollis Gondola goes from the north edge of town up to the Alm; from the Alm the Nordspitz Chair goes
+// on up to the top of the range, and the Ostgrat Chair climbs from the Alm Road to the ridge over Blausee.
+const GOND_BOTTOM = [70, -255], GOND_TOP = [62, -880];
+const NORD_BOTTOM = [150, -960], NORD_TOP = [-40, -1270];
+const OST_BOTTOM = [640, -720], OST_TOP = [560, -1130];
+// The Headlands Bridge: from the headland out to Mango Cay. The ferry: Driftwood harbour to Driftwood Cay.
+const SPAN_A = [-1140, -336], SPAN_B = [-1272, -336];
+const FERRY_A = [-1030, 552], FERRY_B = [-1290, 600];
+const ringIn = (poly, c, inset) => resample(chaikin([...poly, poly[0]].map(([x, z]) => { const d = Math.hypot(x - c[0], z - c[1]); return [c[0] + (x - c[0]) * (1 - inset / d), c[1] + (z - c[1]) * (1 - inset / d)]; }), 2), 3);
+const centre = poly => [poly.reduce((s, p) => s + p[0], 0) / poly.length, poly.reduce((s, p) => s + p[1], 0) / poly.length];
+const PATHS_SPEC = [
+  // Hollis Square: College Avenue east-west, Church Street north-south, two lanes off at angles.
+  { n: 'College Avenue', k: 'road', w: 3.4, g: 0.06, via: [[-240, 0], [0, 0], [240, 0]], straight: true },
+  { n: 'Church Street', k: 'road', w: 3.2, g: 0.06, via: [[0, -200], [0, 0], [0, 190]], straight: true },
+  { n: 'Brattle Lane', k: 'road', w: 2.8, g: 0.06, via: [[-110, 0], [-230, -120]], straight: true },
+  { n: 'Garden Street', k: 'road', w: 2.8, g: 0.06, via: [[110, 0], [230, -120]], straight: true },
+  { n: 'Gondola Way', k: 'road', w: 2.8, g: 0.06, via: [[0, -200], [70, -248]] },
+  // Out of town, a road to each country.
+  { n: 'Alpine Road', k: 'road', w: 3.0, g: 0.085, via: [[-230, -120], [-260, -380], [-330, -620], [-430, -790]], pace: 6 },
+  { n: 'East Road', k: 'road', w: 3.0, g: 0.07, via: [[240, 0], [550, 40], [860, 80], [1200, 60], [1480, 80]] },
+  { n: 'Canyon Road', k: 'road', w: 3.0, g: 0.07, via: [[0, 190], [10, 430], [60, 650], [130, 850]] },
+  { n: 'Coast Road', k: 'road', w: 3.0, g: 0.07, via: [[-240, 0], [-550, 60], [-800, 170], [-960, 250]] },
+  { n: 'Headlands Road', k: 'road', w: 3.0, g: 0.08, via: [[-960, 250], [-1010, 60], [-1050, -150], [SPAN_A[0] + 30, SPAN_A[1]], SPAN_A] },
+  { n: 'Harbour Road', k: 'road', w: 2.8, g: 0.07, via: [[-960, 250], [-990, 400], [-1010, 520], FERRY_A] },
+  // North: the Nordkette.
+  { n: 'Nordspitz Spur', k: 'gravel', w: 2.0, g: 0.12, via: [GOND_TOP, NORD_BOTTOM] },
+  { n: 'Hut Road', k: 'gravel', w: 2.2, g: 0.1, via: [[-430, -790], [-330, -930], [-170, -960], GOND_TOP], pace: 6 },
+  { n: 'Alm Road', k: 'gravel', w: 2.2, g: 0.1, via: [GOND_TOP, [300, -850], OST_BOTTOM, [700, -560]], pace: 7 },
+  { n: 'Grat Trail', k: 'dirt', w: 1.0, g: 0.2, via: [[-860, -1270], [-500, -1310], NORD_TOP, [250, -1250], OST_TOP, [900, -1230]], wiggle: 2, pace: 7, gardens: true },
+  { n: 'Summit Descent', k: 'dirt', w: 1.0, g: 0.22, via: [NORD_TOP, [-180, -1160], [-150, -1110]], wiggle: 2, pace: 8, gardens: true },
+  { n: 'Grünsee Loop', k: 'dirt', w: 1.0, g: 0.2, line: ringAround(GRUEN.poly, GRUEN.c, 22), pace: 7 },
+  { n: 'Blausee Loop', k: 'dirt', w: 1.0, g: 0.2, line: ringAround(BLAU.poly, BLAU.c, 20) },
+  { n: 'Larch Trail', k: 'dirt', w: 1.0, g: 0.18, via: [OST_TOP, [500, -1000], [330, -880]], wiggle: 2, pace: 8 },
+  { n: 'Obergrat Trail', k: 'dirt', w: 1.0, g: 0.18, via: [[-430, -790], [-640, -960], [-860, -1270]], wiggle: 2, pace: 7.5, gardens: true },
+  { n: 'Föhn Trail', k: 'dirt', w: 1.1, g: 0.16, via: [[-430, -790], [-560, -600], [-520, -400], [-380, -250], [-230, -120]], wiggle: 2.5, ford: true, pace: 8.5, rollers: true },
+  { n: 'Grünbach Trail', k: 'dirt', w: 1.0, g: 0.18, via: [[-170, -960], [-120, -800], [-150, -600], [-260, -420], [-310, -220], [-240, -125]], wiggle: 2, ford: true, pace: 8 },
+  // East: Momiji.
+  { n: 'Kasumi Lake Road', k: 'gravel', w: 2.2, g: 0.08, via: [[860, 80], [790, -150], [700, -330]] },
+  { n: 'Kasumi Lake Loop', k: 'dirt', w: 1.0, g: 0.16, line: ringAround(KASUMI.poly, KASUMI.c, 26), pace: 8 },
+  { n: 'Momiji Lane', k: 'gravel', w: 2.2, g: 0.08, via: [[860, 80], [1000, 300], [1110, 600], [1300, 900]] },
+  { n: 'Lily Pond Loop', k: 'dirt', w: 1.0, g: 0.18, line: ringAround(LILY.poly, LILY.c, 20) },
+  { n: 'Sakura Riverwalk', k: 'dirt', w: 1.2, g: 0.12, via: [[1050, -320], [1100, -60], [1040, 180], [820, 250], [520, 290], [240, 278], [0, 280]], wiggle: 2, ford: true, pace: 8.5, rollers: true },
+  { n: 'Bamboo Loop', k: 'dirt', w: 1.0, g: 0.15, via: [[550, 40], [620, -140], [900, -200], [1250, -120], [1350, 200], [1200, 380], [1000, 300]], wiggle: 2.5, ford: true, pace: 8, rollers: true },
+  { n: 'Tea Garden Trail', k: 'dirt', w: 1.0, g: 0.16, via: [[1110, 600], [1350, 800], [1300, 1100], [1000, 1050], [880, 760], [1000, 300]], wiggle: 2.5, ford: true, pace: 7.5 },
+  { n: 'East Ridge Trail', k: 'dirt', w: 1.0, g: 0.18, via: [[1250, -120], [1230, -500], [1080, -800], [900, -1230]], wiggle: 2, ford: true, pace: 7, gardens: true },
+  // South: the Slickrock.
+  { n: 'Mesa Road', k: 'gravel', w: 2.2, g: 0.09, via: [[130, 850], [-150, 950], [-470, 1100], [-800, 1250]], pace: 9 },
+  { n: 'Whaleback', k: 'rock', w: 1.4, g: 0.16, via: [[130, 850], [350, 960], [600, 1060], [850, 1160], [1100, 1320]], wiggle: 3, pace: 9, rollers: true },
+  { n: 'Petrified Dunes', k: 'rock', w: 1.4, g: 0.16, via: [[60, 650], [350, 620], [600, 620], [800, 720], [850, 1160]], wiggle: 3, pace: 9, rollers: true },
+  { n: 'Slickrock Loop', k: 'rock', w: 1.4, g: 0.18, via: [[60, 650], [-200, 690], [-420, 850], [-300, 1000], [-150, 950]], wiggle: 3, pace: 8.5, rollers: true },
+  { n: 'Red Ledge', k: 'rock', w: 1.3, g: 0.2, via: [[130, 850], [220, 1100], [0, 1320], [-300, 1360], [-480, 1200]], wiggle: 3, pace: 8, gardens: true },
+  { n: 'Oasis Loop', k: 'dirt', w: 1.0, g: 0.18, line: ringAround(OASIS.poly, OASIS.c, 12) },
+  { n: 'Juniper Flow', k: 'dirt', w: 1.3, g: 0.15, groomed: true, via: [[10, 430], [-250, 480], [-500, 560], [-700, 760], [-470, 1100]], wiggle: 2, pace: 9, jumps: true },
+  // West: the Headlands.
+  { n: 'Fog Ridge Fire Road', k: 'gravel', w: 2.0, g: 0.13, via: [[-550, 60], [-690, -110], [-760, -270], [-870, -470], [-760, -690], [-560, -600]], pace: 7 },
+  { n: 'Bald Knob Fire Road', k: 'gravel', w: 2.0, g: 0.13, via: [[-800, 170], [-830, 470], [-800, 650], [-640, 820], [-470, 1100]], pace: 7 },
+  { n: 'Coastal Trail', k: 'dirt', w: 1.0, g: 0.16, via: [[-1050, -150], [-1080, -560], [-1060, -860], [-860, -960], [-640, -960]], wiggle: 2, ford: true, pace: 7.5 },
+  { n: 'Stairsteps', k: 'dirt', w: 1.0, g: 0.22, via: [[-760, -270], [-930, -240], [-1050, -150]], wiggle: 2, pace: 8, gardens: true },
+  { n: 'Oak Hollow', k: 'dirt', w: 1.0, g: 0.15, via: [[-300, 0], [-430, 180], [-650, 240], [-800, 170]], wiggle: 2.5, ford: true, pace: 8, rollers: true },
+  { n: 'Bluff Trail', k: 'dirt', w: 1.0, g: 0.16, via: [[-1010, 520], [-1060, 760], [-1050, 1020], [-800, 1250]], wiggle: 2, ford: true, pace: 8 },
+  { n: 'Mango Cay Loop', k: 'dirt', w: 1.2, g: 0.25, line: ringIn(MANGO, centre(MANGO), 16) },
+  { n: 'Driftwood Cay Loop', k: 'dirt', w: 1.2, g: 0.25, line: ringIn(DRIFT, centre(DRIFT), 14) },
+  // The Nordkette Bike Park (tools/bikepark.mjs): from the Alm down under the gondola to town. Laid last, so every trail
+  // before them keeps its line. Schnitzel is the jump line, Edelweiss the flow line, the Talabfahrt berms every turn.
+  { n: 'Schnitzel', k: 'dirt', w: 1.5, g: 0.16, groomed: true, via: zigzag([GOND_TOP[0] - 20, GOND_TOP[1] + 30], [GOND_BOTTOM[0] - 30, GOND_BOTTOM[1] - 40], 130, 8, -70), wiggle: 1, pace: 9, park: 'jump' },
+  { n: 'Edelweiss', k: 'dirt', w: 1.5, g: 0.15, groomed: true, via: zigzag([GOND_TOP[0] + 22, GOND_TOP[1] + 30], [GOND_BOTTOM[0] + 30, GOND_BOTTOM[1] - 40], 120, 9, 70), wiggle: 1, pace: 8.5, park: 'flow' },
+  { n: 'Talabfahrt', k: 'dirt', w: 1.4, g: 0.17, groomed: true, via: zigzag([NORD_TOP[0] + 30, NORD_TOP[1] + 20], [NORD_BOTTOM[0] - 20, NORD_BOTTOM[1] - 20], 110, 6, 40), wiggle: 1, pace: 8.5, park: 'berms' },
+];
+const PATHS = [];
+const allPts = () => PATHS.flatMap(p => p.line);
+function nearestLaid(x, z) { let best = [Infinity, null]; for (const p of PATHS) for (const q of p.line) { const d = Math.hypot(q[0] - x, q[1] - z); if (d < best[0]) best = [d, q]; } return best; }
+function markUsed(line, r = 6) {
+  for (const [x, z] of resample(line, 2)) for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+    const i = Math.round((x + HALF) / RC) + di, j = Math.round((z + HALF) / RC) + dj;
+    if (i >= 0 && j >= 0 && i < RN && j < RN && Math.hypot(di, dj) * RC <= r) used[j * RN + i] = 1;
+  }
+}
+for (const spec of PATHS_SPEC) {
+  let line;
+  if (spec.line) line = spec.line;
+  else if (spec.loop) {
+    const [cx, cz, rx, rz] = spec.loop;
+    line = [];
+    for (let a = 0; a <= 64; a++) line.push([cx + Math.cos(a / 64 * Math.PI * 2) * rx, cz + Math.sin(a / 64 * Math.PI * 2) * rz]);
+    line = resample(line, 3);
+  } else {
+    const via = spec.via.map(p => [...p]);
+    for (const end of [0, via.length - 1]) {                  // join a path already laid, if one is near
+      const [d, q] = nearestLaid(...via[end]);
+      if (d < 30) via[end] = [...q];
+    }
+    if (spec.straight) line = resample(via, 3);
+    else {
+      line = [via[0]];
+      for (let v = 0; v < via.length - 1; v++) line.push(...pull(route(via[v], via[v + 1], spec), spec).slice(1));
+      line = resample(chaikin(line, 3), 3);
+    }
+    if (spec.wiggle) {                                          // singletrack sways about, less near its ends
+      const total = lengthOf(line);
+      let s = 0;
+      line = line.map((p, i) => {
+        if (i) s += Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]);
+        const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1;
+        const off = spec.wiggle * (2 * noise(s, 0, 22, spec.n.length * 13) - 1) * sstep(Math.min(s, total - s) / 25);
+        return [p[0] - dz / len * off, p[1] + dx / len * off];
+      });
+    }
+  }
+  PATHS.push({ ...spec, line });
+  markUsed(line);
+}
+
+// A bike park trail's hairpins swing out wide enough to ride round at speed (not the Lift Line's, which keeps its line).
+for (const p of PATHS.filter(p => p.park && p.park !== 'berms')) p.line = resample(chaikin(openHairpins(p.line, 6), 2), 3);
+
+// Where a path runs through water: roads and the causeway are built up above it, the boardwalk
+
+// ---------- covered bridges ----------
+// Where a road or a gravel road crosses the river or a brook it goes straight over on a covered bridge,
+// from dry ground at least 4 m back from the water on one side to the same on the other. The game rides
+// the deck (a straight slope from end to end) instead of the ground, so the river runs on underneath.
+// The ground at each end is built up to stand 1.6 m above the water.
+const STREAMS = WATER.filter(w => w.stream);
+const streamAt = (x, z) => STREAMS.find(w => insidePoly(x, z, w.poly));
+const BRIDGES = [];
+const bridgeName = (x, n) => n === 'Sakura River' ? (x > 600 ? 'Momiji Bridge' : x > 300 ? 'Cherry Bridge' : x > -200 ? 'Hollis Bridge' : x > -700 ? 'Mill Bridge' : 'Driftwood Bridge') : `${n} Bridge`;
+function raiseTo([x, z], y) {
+  for (let dj = -11; dj <= 11; dj++) for (let di = -11; di <= 11; di++) {
+    const gi = Math.round((x + HALF) / CELL) + di, gj = Math.round((z + HALF) / CELL) + dj, r = Math.hypot(di, dj) * CELL;
+    if (gi < 0 || gj < 0 || gi >= COLS || gj >= COLS || r > 22 || WET[gj * COLS + gi]) continue;
+    const k = gj * COLS + gi, t = r <= 5 ? 1 : 1 - sstep((r - 5) / 17);
+    if (y > H[k]) H[k] += (y - H[k]) * t;
+  }
+}
+for (const p of PATHS) if (p.k === 'road' || p.k === 'gravel') {
+  const L = p.line, out = [];
+  for (let i = 0; i < L.length; i++) {
+    if (!(wetAt(...L[i]) && streamAt(...L[i]))) { out.push(L[i]); continue; }
+    let a = i, b = i;
+    while (b < L.length - 1 && wetAt(...L[b + 1])) b++;
+    let s = a, e = b;
+    while (s > 0 && Math.hypot(L[s][0] - L[a][0], L[s][1] - L[a][1]) < 6) s--;
+    while (e < L.length - 1 && Math.hypot(L[e][0] - L[b][0], L[e][1] - L[b][1]) < 6) e++;
+    const A = L[s], B = L[e], w = streamAt(...L[i]);
+    const level = Math.max(...L.slice(a, b + 1).map(q => streamAt(...q)?.y ?? -Infinity));
+    for (const end of [A, B]) raiseTo(end, level + 2.6);
+    out.splice(out.length - (i - s));                // back to the start of the bridge, then straight over
+    out.push(...resample([A, B], 3));
+    BRIDGES.push({ n: bridgeName((A[0] + B[0]) / 2, w.n), a: A, b: B, w: +(2 * p.w + 0.8).toFixed(1), path: p.n });
+    i = e;
+  }
+  p.line = out;
+}
+// The Headlands Bridge: a long open span from the headland out to Mango Cay ('span': drawn with two towers and
+// cables, not covered), its ends built up on abutments 10 m over the sea. Short landings join it, and the ferry
+// docks, to the islands' loops.
+{ const deck = Math.max(hAt(...SPAN_A), hAt(...SPAN_B), SEA + 10); for (const end of [SPAN_A, SPAN_B]) raiseTo(end, deck); }
+BRIDGES.push({ n: 'Headlands Bridge', a: SPAN_A, b: SPAN_B, w: 7.6, path: 'Headlands Bridge', style: 'span' });
+PATHS.push({ n: 'Headlands Bridge', k: 'road', w: 3.4, line: resample([SPAN_A, SPAN_B], 3) });
+for (const [from, loop] of [[SPAN_B, 'Mango Cay Loop'], [FERRY_B, 'Driftwood Cay Loop']]) {
+  const line = PATHS.find(p => p.n === loop).line, q = line.reduce((b, p) => Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.hypot(b[0] - from[0], b[1] - from[1]) ? p : b);
+  PATHS.push({ n: loop, k: 'dirt', w: 1.2, line: resample([from, q], 2) });
+}
+const onBridge = (x, z) => BRIDGES.some(({ a, b, w }) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), u = ((x - a[0]) * dx + (z - a[1]) * dz) / L, v = Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / L; return u > -1 && u < L + 1 && v < w / 2 + 3; });
+
+// Where any other path runs through water: roads are built up above it (a causeway), and dirt trails
+// stop at the bank so you wade the ford.
+// In the water by its outline (the 2 m grid can miss a point right on the edge).
+const inWater = (x, z) => WATER.some(w => { const b = w.box || (w.box = w.poly.reduce((m, [px, pz]) => [Math.min(m[0], px), Math.min(m[1], pz), Math.max(m[2], px), Math.max(m[3], pz)], [Infinity, Infinity, -Infinity, -Infinity])); return x > b[0] - 1 && x < b[2] + 1 && z > b[1] - 1 && z < b[3] + 1 && insidePoly(x, z, w.poly); });
+const pieces = [];
+for (const p of PATHS) {
+  const wetPts = p.line.map(([x, z]) => wetAt(x, z) || (p.k === 'dirt' && inWater(x, z)));
+  if (p.k === 'dirt' && wetPts.some(Boolean)) {
+    let cur = [];
+    p.line.forEach((q, i) => { if (wetPts[i]) { if (cur.length > 1) pieces.push({ ...p, line: cur }); cur = []; } else cur.push(q); });
+    if (cur.length > 1) pieces.push({ ...p, line: cur });
+  } else {
+    pieces.push(p);
+    if (wetPts.some(Boolean)) {
+      p.line.forEach(([x, z], i) => {
+        if (!wetPts[i] && !wetPts[i - 1] && !wetPts[i + 1]) return;
+        if (onBridge(x, z)) return;
+        const top = WATER.filter(w => insidePoly(x, z, w.poly)).reduce((m, w) => Math.max(m, w.y), -Infinity);
+        const lift = (Number.isFinite(top) ? top : hAt(x, z)) + 0.5;
+        for (let dj = -10; dj <= 10; dj++) for (let di = -10; di <= 10; di++) {
+          const gi = Math.round((x + HALF) / CELL) + di, gj = Math.round((z + HALF) / CELL) + dj, d = Math.hypot(di, dj) * CELL;
+          if (gi < 0 || gj < 0 || gi >= COLS || gj >= COLS || d > 20) continue;
+          const k = gj * COLS + gi, want = d <= 13 ? lift : lift - (d - 13) * 0.5;
+          H[k] = Math.max(H[k], want);
+        }
+      });
+    }
+  }
+}
+
+// Rock trails find a way down the quarry benches: the ground under them is eased into ramps (the
+// height along the trail averaged over 20 m).
+for (const p of PATHS.filter(p => p.k === 'rock')) {
+  const pts = resample(p.line, 2), raw = pts.map(q => hAt(...q));
+  const eased = raw.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 5); k <= Math.min(raw.length - 1, i + 5); k++) { s += raw[k]; n++; } return s / n; });
+  pts.forEach(([x, z], i) => {
+    for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) {
+      const gi = Math.round((x + HALF) / CELL) + di, gj = Math.round((z + HALF) / CELL) + dj, d = Math.hypot(di, dj) * CELL;
+      if (gi < 0 || gj < 0 || gi >= COLS || gj >= COLS || d > 6) continue;
+      const k = gj * COLS + gi, t = sstep((6 - d) / 3);
+      H[k] = H[k] + (eased[i] - H[k]) * t;
+    }
+  });
+}
+
+const JUMPS = [], ROCKS = [];
+const along = line => { const out = [0]; for (let i = 1; i < line.length; i++) out.push(out[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); return out; };
+const headingAt = (line, i) => { const a = line[Math.max(0, i - 2)], b = line[Math.min(line.length - 1, i + 2)]; return Math.atan2(b[0] - a[0], b[1] - a[1]); };
+// How much the path turns over the `span` metres either side of point i, in radians.
+const bend = (line, i, span) => { const n = Math.ceil(span / 3); let t = 0; for (let k = Math.max(2, i - n); k < Math.min(line.length - 2, i + n); k++) t += Math.abs(((headingAt(line, k + 1) - headingAt(line, k) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); return t; };
+for (const p of PATHS.filter(p => p.jumps)) {        // tables on the straight, gently downhill bits
+  const s = along(p.line);
+  let next = 60;
+  for (let i = 4; i < p.line.length - 15; i++) {
+    if (s[i] < next || bend(p.line, i, 14) > 0.3) continue;
+    const a = p.line[i - 3], b = p.line[i + 3], grade = (hAt(...b) - hAt(...a)) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (grade > 0.02 || grade < -0.16 || wetAt(...p.line[i])) continue;
+    JUMPS.push([...p.line[i], headingAt(p.line, i), 16, 0.9 + rand() * 0.4, 'table']);
+    next = s[i] + 70 + rand() * 50;
+  }
+}
+// Pump rollers: sets of five, 9 m apart, on the straight and level stretches of a rolling trail.
+for (const p of PATHS.filter(p => p.rollers)) {
+  const s = along(p.line);
+  let next = 80;
+  for (let i = 4; i < p.line.length - 20; i++) {
+    if (s[i] < next || bend(p.line, i + 6, 24) > 0.35) continue;
+    const a = p.line[i], b = p.line[i + 12];
+    if (Math.abs(hAt(...b) - hAt(...a)) / 36 > 0.06 || p.line.slice(i, i + 13).some(q => wetAt(...q))) continue;
+    for (let r = 0; r < 5; r++) JUMPS.push([...p.line[i + r * 3], headingAt(p.line, i + r * 3), 5, 0.5, 'roll']);
+    next = s[i] + 100 + rand() * 60;
+  }
+}
+for (const p of PATHS.filter(p => p.gardens)) {      // rock gardens: a slalom of low rocks, then a row to hop
+  const s = along(p.line);
+  let next = 200;
+  for (let i = 4; i < p.line.length - 4; i++) {
+    if (s[i] < next) continue;
+    for (let r = 0; r < 6; r++) {
+      const k = Math.min(p.line.length - 1, i + r * 2), hd = headingAt(p.line, k), side = (r % 2 ? 1 : -1) * p.w * 0.75;
+      if (r === 5) for (const off of [-0.9, 0, 0.9]) ROCKS.push([p.line[k][0] + Math.cos(hd) * off, p.line[k][1] - Math.sin(hd) * off, 0.22, 0.16]);
+      else ROCKS.push([p.line[k][0] + Math.cos(hd) * side, p.line[k][1] - Math.sin(hd) * side, 0.3 + rand() * 0.15, 0.3 + rand() * 0.2]);
+    }
+    next = s[i] + 140 + rand() * 80;
+  }
+}
+// The bike park's berms and jumps (tools/bikepark.mjs), from dice of their own.
+const BERMS = [];
+{
+  const roll = dice(1918);
+  for (const p of PATHS.filter(p => p.park)) {
+    const { berms, jumps, pads } = bikePark(p.line, p.park, { hAt, wetAt, rand: roll });
+    BERMS.push(...berms); JUMPS.push(...jumps);
+    for (const line of pads) pieces.push({ k: 'dirt', w: 1.7, n: '', groomed: true, line });
+  }
+}
+// Each jump sits on a patch of bare dirt as wide as it is (an unnamed path, so it shows and rides as dirt).
+for (const [x, z, a, len] of JUMPS) pieces.push({ k: 'dirt', w: 2.6, n: '', groomed: true, line: [[x - Math.sin(a) * len / 2, z - Math.cos(a) * len / 2], [x + Math.sin(a) * len / 2, z + Math.cos(a) * len / 2]] });
+
+const nearPath = (x, z, r) => pieces.some(p => p.line.some(q => Math.abs(q[0] - x) < r + p.w && Math.abs(q[1] - z) < r + p.w && Math.hypot(q[0] - x, q[1] - z) < r + p.w));
+const pathGap = (x, z) => { let m = Infinity; for (const p of pieces) for (const q of p.line) { const d = Math.hypot(q[0] - x, q[1] - z) - p.w; if (d < m) m = d; } return m; };
+// Talus: boulders lying on the high slopes of the Nordkette, thickest near the tops.
+for (let n = 0; n < 2600; n++) {
+  const x = (rand() * 2 - 1) * (HALF - 20), z = -HALF + 20 + rand() * 900, r = 0.5 + rand() ** 2 * 2.4;
+  if (rand() > north(z) ** 2 || wetAt(x, z) || nearPath(x, z, r + 3) || Math.abs(x - GOND_BOTTOM[0]) < 60 && z > -900) continue;
+  ROCKS.push([+x.toFixed(1), +z.toFixed(1), +r.toFixed(2), +(0.5 + rand() * 1.6).toFixed(2)]);
+}
+// Old stone walls through the pastures of Momiji, gapped wherever a path goes through. Low enough to hop.
+for (let n = 0, walls = 0; n < 300 && walls < 26; n++) {
+  let x = 450 + rand() * 1000, z = -250 + rand() * 1100, a = rand() * Math.PI * 2;
+  if (wetAt(x, z) || HAMLETS.some(([, hx, hz, r]) => Math.hypot(x - hx, z - hz) < r + 40)) continue;
+  walls++;
+  const len = 80 + rand() * 140;
+  let gap = 0;
+  for (let s = 0; s < len; s += 0.8) {
+    a += (noise(s, n, 40, 90) - 0.5) * 0.06;
+    x += Math.sin(a) * 0.8; z += Math.cos(a) * 0.8;
+    if (Math.abs(x) > HALF - 10 || Math.abs(z) > HALF - 10 || wetAt(x, z) || HAMLETS.some(([, hx, hz, r]) => Math.hypot(x - hx, z - hz) < r + 25)) break;
+    if (gap > 0) { gap -= 0.8; continue; }
+    if (noise(s, n, 30, 91) < 0.12) { gap = 3; continue; }
+    if (nearPath(x, z, 2.5)) continue;
+    ROCKS.push([+x.toFixed(2), +z.toFixed(2), 0.42, +(0.32 + rand() * 0.14).toFixed(2)]);
+  }
+}
+// Sandstone boulders and fins scattered on the Slickrock, and rocks along the Headlands' bluffs.
+for (let n = 0; n < 700; n++) {
+  const x = -900 + rand() * 2300, z = 520 + rand() * 950, r = 0.6 + rand() ** 2 * 2;
+  if (south(z) < 0.6 || wetAt(x, z) || nearPath(x, z, r + 4)) continue;
+  ROCKS.push([+x.toFixed(1), +z.toFixed(1), +r.toFixed(2), +(0.5 + rand() * 1.4).toFixed(2)]);
+}
+for (let n = 0; n < 500; n++) {
+  const z = -1400 + rand() * 2800, x = COAST_X(z) + 4 + rand() * 30, r = 0.5 + rand() ** 2 * 1.8;
+  if (bluff(z) < 0.5 || wetAt(x, z) || nearPath(x, z, r + 3)) continue;
+  ROCKS.push([+x.toFixed(1), +z.toFixed(1), +r.toFixed(2), +(0.5 + rand() * 1.2).toFixed(2)]);
+}
+
+// ---------- the town, the hamlets and the sheds ----------
+const BRICK = 0x9a4a35, BRICK2 = 0x8b3a2a, CREAM = 0xe8dcc0, WHITE = 0xf2efe6, SHED = 0x7b6a55, LOG = 0x8a6a45;
+const CHALET = 0xe9e2d0, TEA = 0x4a3a30, ADOBE = 0xc98b5e;
+const HOUSE = [WHITE, CREAM, 0xb5533c, 0x6f8fa8, 0xd9c27a, 0x5f7f5a];
+const PASTEL = [0xf2a65a, 0x5fb3a6, 0xf5d76e, 0xe98a8a, 0x7fb0d8, 0xb6d77a];
+// Hollis Square: brick fronts along College Avenue either side of Church Street, the college hall and its clock tower,
+// a white church, a newsstand on the corner. The first four are the co-op, the café, the bike shop and your garage.
+const TOWN_BUILDINGS = [
+  { x: -60, z: -18, w: 16, d: 12, h: 6, color: BRICK },              // the co-op, in an old brick storefront
+  { x: -33, z: -17, w: 12, d: 10, h: 5, color: CREAM },              // the café
+  { x: -60, z: 19, w: 14, d: 12, h: 7, color: BRICK2 },              // the bike shop
+  { x: -32, z: 18, w: 10, d: 9, h: 4.5, color: 0x6f8fa8, roof: 'gable' },   // your garage
+  { x: 62, z: -26, w: 26, d: 16, h: 10, color: BRICK },              // Hollis Hall
+  { x: 62, z: -38, w: 5, d: 5, h: 22, color: WHITE },                // its clock tower
+  { x: 31, z: -17, w: 10, d: 10, h: 7, color: 0x2f4f6f },            // the bookshop
+  { x: 30, z: 18, w: 10, d: 10, h: 6, color: 0xd9c27a },
+  { x: 62, z: 20, w: 16, d: 12, h: 8, color: 0xb5533c },
+  { x: -95, z: -18, w: 12, d: 12, h: 9, color: BRICK2 },
+  { x: -95, z: 19, w: 12, d: 12, h: 8, color: 0x8b5a3c },
+  { x: 100, z: -18, w: 10, d: 12, h: 7, color: CREAM },
+  { x: 100, z: 19, w: 12, d: 12, h: 8, color: BRICK },
+  { x: -18, z: -62, w: 10, d: 16, h: 8, color: WHITE, roof: 'gable' },     // the church
+  { x: -18, z: -75, w: 3.5, d: 3.5, h: 18, color: WHITE },          // its steeple
+  { x: 14, z: -12, w: 3, d: 3, h: 3, color: 0x2f5d3a },              // the newsstand
+  { x: 140, z: 22, w: 12, d: 10, h: 7, color: 0x6f8fa8, roof: 'gable' },
+  { x: -135, z: 20, w: 12, d: 10, h: 7, color: 0xd9c27a, roof: 'gable' },
+  { x: 35, z: 60, w: 14, d: 10, h: 6, color: BRICK2 },
+  { x: -40, z: 62, w: 12, d: 10, h: 6, color: CREAM, roof: 'gable' },
+];
+const COOP = { name: 'Hollis Bike Co-op', x: -60, z: -10, door: [-60, -12], face: [0, 1], sells: ['frame', 'drivetrain', 'brakes', 'hubs'], coffee: true, maps: true };
+const SHEDS = [
+  ['Obergrat Alpine Hut', -400, -820, false, ['frame', 'tyres', 'brakes'], true, true],
+  ['Grünsee Hut', -150, -965, true, ['hubs', 'drivetrain']],
+  ['Alm Bike Station', 80, -900, false, ['tyres', 'bars', 'grips', 'pedals'], true, false],
+  ['Momiji Corners Store', 870, 60, false, ['frame', 'cargo', 'drivetrain'], true, false],
+  ['Kasumi Tea House', 700, -330, true, ['saddle', 'grips', 'cargo'], true, false],
+  ['Redrock Trading Post', 140, 850, false, ['tyres', 'brakes', 'pedals'], false, true],
+  ['Whaleback Shack', 600, 1060, true, ['frame', 'drivetrain', 'saddle']],
+  ['Driftwood Bait & Bike', -1050, 700, false, ['tyres', 'saddle', 'hubs'], true, true],
+  ['Fog Ridge Lookout', -760, -270, true, ['bars', 'frame']],
+  ['Mango Cay Rum Shack', -1330, -300, true, ['pedals', 'grips', 'cargo'], true, false],
+];
+function besideAt(x, z) {
+  let best = [Infinity, null, 0];
+  for (const p of pieces) if (p.k !== 'road') p.line.forEach((q, i) => { const d = Math.hypot(q[0] - x, q[1] - z); if (d < best[0]) best = [d, p, i]; });
+  const [, p, i] = best, j = Math.min(i, p.line.length - 2), dx = p.line[j + 1][0] - p.line[j][0], dz = p.line[j + 1][1] - p.line[j][1], len = Math.hypot(dx, dz) || 1;
+  for (const s of [1, -1]) {
+    const sx = p.line[i][0] - s * dz / len * 9, sz = p.line[i][1] + s * dx / len * 9;
+    if ([[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].every(([ox, oz]) => !wetAt(sx + ox, sz + oz) && pathGap(sx + ox, sz + oz) > 0)
+      && [[12, 0], [-12, 0], [0, 12], [0, -12]].every(([ox, oz]) => !wetAt(sx + ox, sz + oz))) return [sx, sz];
+  }
+  return [p.line[i][0] + 9, p.line[i][1]];
+}
+const SHED_AT = SHEDS.map(s => besideAt(s[1], s[2]));
+const BUILT = [...TOWN_BUILDINGS];
+const fits = (x, z, w, d, room) => BUILT.every(b => Math.abs(b.x - x) > (b.w + w) / 2 + room || Math.abs(b.z - z) > (b.d + d) / 2 + room);
+const dryAround = (x, z, r) => [...Array(12).keys()].every(a => !wetAt(x + r * Math.sin(a * 0.52), z + r * Math.cos(a * 0.52))) && !wetAt(x, z);
+// Puts a building as near the middle of (cx, cz) as it will go: clear of paths, water, workshops and the
+// other buildings, and inside `r` so it stands on the levelled ground.
+function placeNear(cx, cz, r, b) {
+  const hyp = Math.hypot(b.w, b.d) / 2, spots = [];
+  for (let dx = -r; dx <= r; dx += 3) for (let dz = -r; dz <= r; dz += 3) if (Math.hypot(dx, dz) + hyp <= r) spots.push([Math.hypot(dx, dz), cx + dx, cz + dz]);
+  spots.sort((a, b) => a[0] - b[0]);
+  for (const [, x, z] of spots) {
+    if (!fits(x, z, b.w, b.d, 4) || pathGap(x, z) < hyp + 2.5 || !dryAround(x, z, hyp + 10) || SHED_AT.some(s => Math.hypot(s[0] - x, s[1] - z) < hyp + 9)) continue;
+    const out = { ...b, x, z };
+    BUILT.push(out);
+    return out;
+  }
+  return null;
+}
+const house = (i, more) => ({ w: 9, d: 7, h: 4.5, color: HOUSE[i % HOUSE.length], roof: 'gable', ...more });
+const chalet = more => ({ w: 10, d: 8, h: 5, color: CHALET, roof: 'gable', ...more });
+const KINDS = {
+  'Obergrat': [chalet({ w: 13, d: 9, h: 6, table: 'Heidi' }), chalet({ color: 0x8a5a3a }), chalet(), chalet({ w: 8, d: 7, color: 0x6e4a3a }), { w: 4, d: 3.5, h: 2.6, color: SHED, roof: 'gable' }],
+  'Momiji Corners': [{ w: 12, d: 9, h: 5, color: TEA, roof: 'gable', table: 'Kenji' }, house(0), { w: 9, d: 9, h: 4, color: 0x7a2e2a, roof: 'gable' }, { w: 13, d: 9, h: 6.5, color: 0x9b3b2c, roof: 'gable' }, { w: 6, d: 6, h: 3.4, color: TEA, roof: 'gable' }],
+  'Redrock': [{ w: 12, d: 10, h: 4, color: ADOBE, table: 'Dolores' }, { w: 9, d: 8, h: 3.6, color: 0xb87a50 }, { w: 8, d: 8, h: 3.4, color: ADOBE }, { w: 5, d: 4, h: 2.8, color: SHED }],
+  'Driftwood': [{ w: 12, d: 9, h: 5, color: 0x7fb0d8, roof: 'gable', table: 'Gus' }, house(1, { color: PASTEL[3] }), house(2, { color: PASTEL[1] }), { w: 10, d: 6, h: 3.5, color: 0x8a7a66, roof: 'gable' }],
+  'Mango Cay': [{ w: 8, d: 6, h: 3.4, color: PASTEL[0], roof: 'gable', table: 'Desmond' }, { w: 6, d: 5, h: 3.2, color: PASTEL[2], roof: 'gable' }, { w: 6, d: 5, h: 3.2, color: PASTEL[4], roof: 'gable' }],
+  'Alm': [chalet({ w: 14, d: 10, h: 6 }), { w: 6, d: 5, h: 3.2, color: LOG, roof: 'gable' }],
+};
+const TABLES = [];
+for (const [name, cx, cz, r] of HAMLETS) for (const kind of KINDS[name]) {
+  const b = placeNear(cx, cz, r, kind);
+  if (!b) { console.log(`  no room in ${name} for a ${kind.w} x ${kind.d} building`); continue; }
+  if (!kind.table) continue;
+  const sides = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([fx, fz]) => { const out = (fx ? b.w : b.d) / 2 + 2.8, x = b.x + fx * out, z = b.z + fz * out; return { x, z, fx, fz, gap: pathGap(x, z) }; })
+    .filter(s => fits(s.x, s.z, 2.2, 2.2, 0.5) && !wetAt(s.x, s.z)).sort((a, c) => c.gap - a.gap);
+  if (sides.length && sides[0].gap > 2.5) TABLES.push({ x: +sides[0].x.toFixed(1), z: +sides[0].z.toFixed(1), facing: +Math.atan2(sides[0].fz, -sides[0].fx).toFixed(4), name, rival: kind.table });
+}
+for (const b of BUILT) delete b.table;
+// Sheds by the trails: woodsheds, boathouses, hay barns, alpine huts, well apart, 7 to 10 m off a trail.
+{
+  const trails = pieces.filter(p => p.n && p.k !== 'road' && p.line.length > 30);
+  let placed = 0;
+  for (let n = 0; n < 900 && placed < 24; n++) {
+    const p = trails[Math.floor(rand() * trails.length)], i = 2 + Math.floor(rand() * (p.line.length - 4)), hd = headingAt(p.line, i), side = rand() < 0.5 ? 1 : -1, off = 7 + rand() * 3;
+    const x = p.line[i][0] + Math.cos(hd) * side * off, z = p.line[i][1] - Math.sin(hd) * side * off;
+    const w = 3.5 + rand() * 2, d = 3 + rand() * 1.5, hyp = Math.hypot(w, d) / 2;
+    if (Math.abs(x) > HALF - 40 || Math.abs(z) > HALF - 40 || pathGap(x, z) < hyp + 2.5 || !dryAround(x, z, hyp + 10)) continue;
+    if (BUILT.some(b => Math.hypot(b.x - x, b.z - z) < 90) || SHED_AT.some(s => Math.hypot(s[0] - x, s[1] - z) < 60) || Math.hypot(x - TOWN[0], z - TOWN[1]) < 200) continue;
+    if (HAMLETS.some(([, hx, hz, r]) => Math.hypot(x - hx, z - hz) < r + 70)) continue;
+    const hs = [[-6, 0], [6, 0], [0, -6], [0, 6]].map(([ox, oz]) => hAt(x + ox, z + oz));
+    if (Math.max(...hs) - Math.min(...hs) > 2.5) continue;
+    const color = south(z) > 0.5 ? [ADOBE, SHED][placed % 2] : north(z) > 0.5 ? [LOG, CHALET][placed % 2] : east(x) > 0.5 ? [TEA, 0x9b3b2c][placed % 2] : [SHED, 0x8a7a66, PASTEL[placed % 6]][placed % 3];
+    BUILT.push({ x: +x.toFixed(1), z: +z.toFixed(1), w: +w.toFixed(1), d: +d.toFixed(1), h: +(2.4 + rand() * 0.8).toFixed(1), color, roof: south(z) > 0.5 ? undefined : 'gable' });
+    placed++;
+  }
+}
+
+// ---------- open land and planted trees ----------
+const poly = pts => pts.flatMap(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]);
+const pathLine = name => PATHS.find(p => p.n === name).line;
+const mid = line => line[Math.floor(line.length / 2)].map(v => Math.round(v));
+// The coast, split into beaches and bluffs: each beach a ribbon along the shore.
+const SHORE = resample(COAST, 6).filter(([, z]) => Math.abs(z) < HALF - 10);
+const BEACHES = [];
+{
+  let run = [];
+  for (const [x, z] of SHORE) {
+    if (bluff(z) < 0.35) run.push([x + 6, z]);
+    else { if (run.length > 4) BEACHES.push(run); run = []; }
+  }
+  if (run.length > 4) BEACHES.push(run);
+}
+const OPEN = [
+  { t: 'meadow', n: 'Hollis Common', p: blob(-150, -120, 95, 70, 0.2, 40) },
+  { t: 'meadow', n: 'Hollis Square', p: blob(...TOWN, 170, 120, 0.15, 41) },
+  { t: 'meadow', n: 'Fog Ridge', p: blob(-760, -250, 270, 230, 0.25, 42) },
+  { t: 'meadow', n: 'Bald Knob', p: blob(-800, 640, 230, 210, 0.25, 43) },
+  { t: 'meadow', n: 'Headlands', p: blob(-560, 60, 160, 120, 0.25, 44) },
+  { t: 'meadow', n: 'Headlands', p: blob(-930, -80, 120, 220, 0.25, 45) },
+  { t: 'meadow', n: 'Momiji paddies', p: blob(900, 140, 170, 90, 0.25, 46) },
+  { t: 'meadow', n: 'Sakura meadows', p: blob(560, 300, 220, 60, 0.25, 47) },
+  { t: 'meadow', n: 'Tea gardens', p: blob(1200, 880, 130, 90, 0.25, 48) },
+  { t: 'sparse', n: 'The Slickrock', p: blob(150, 1060, 1000, 440, 0.12, 49) },
+  { t: 'slickrock', n: 'The Slickrock', p: blob(320, 1080, 560, 330, 0.25, 50) },
+  { t: 'slickrock', n: 'The Slickrock', p: blob(-260, 900, 260, 200, 0.3, 51) },
+  { t: 'slickrock', n: 'Red Ledge', p: blob(-80, 1330, 300, 110, 0.3, 52) },
+  { t: 'meadow', n: 'Hollis Gondola', p: ribbon([GOND_BOTTOM, GOND_TOP], 9, 0) },
+  { t: 'meadow', n: 'Nordspitz Chair', p: ribbon([NORD_BOTTOM, NORD_TOP], 8, 0) },
+  { t: 'meadow', n: 'Ostgrat Chair', p: ribbon([OST_BOTTOM, OST_TOP], 8, 0) },
+  { t: 'meadow', n: 'The Alm', p: blob(60, -930, 120, 80, 0.25, 53) },
+  { t: 'sparse', n: 'Nordkette', p: blob(-100, -1310, 1300, 230, 0.15, 54) },
+  ...PEAKS.map(([x, z], i) => ({ t: 'slickrock', n: 'Nordkette', p: blob(x, z, 70, 55, 0.3, 55 + i) })),
+  { t: 'meadow', n: 'Grünsee', p: blob(...GRUEN.c, 140, 110, 0.25, 60) },
+  { t: 'meadow', n: 'Blausee', p: blob(...BLAU.c, 120, 95, 0.25, 61) },
+  ...ISLANDS.map((isle, i) => ({ t: 'sparse', n: i ? 'Driftwood Cay' : 'Mango Cay', p: isle })),
+  ...ISLANDS.map((isle, i) => ({ t: 'beach', n: i ? 'Driftwood Cay' : 'Mango Cay', p: ribbon(resample([...isle, isle[0]], 4), 5, 0) })),
+  ...BEACHES.map(b => ({ t: 'beach', n: 'the Headlands', p: ribbon(b, 9, 0) })),
+  ...HAMLETS.map(([n, x, z, r], i) => ({ t: 'meadow', n, p: blob(x, z, r + 14, r + 10, 0.2, 70 + i) })),
+];
+// Planted trees: [x, z, size, leafy, cherry]. Leafy 2 is a palm; cherry 1 is a cherry tree (pink in spring, seasons.js).
+const TREES = [];
+const clearOf = (x, z, gap) => !wetAt(x, z) && !nearPath(x, z, gap) && BUILT.every(b => Math.abs(b.x - x) > b.w / 2 + 3 || Math.abs(b.z - z) > b.d / 2 + 3);
+// Cherries along the Sakura River and round Kasumi Lake, and a few on the town common.
+for (const line of [pathLine('Sakura Riverwalk'), pathLine('Kasumi Lake Loop')]) for (const [i, p] of resample(line, 11).entries()) {
+  const hd = headingAt(resample(line, 11), i), side = i % 2 ? 1 : -1, x = p[0] + Math.cos(hd) * side * 5, z = p[1] - Math.sin(hd) * side * 5;
+  if (clearOf(x, z, 2.5)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(0.8 + rand() * 0.4).toFixed(2), 1, 1]);
+}
+for (let n = 0; n < 40; n++) {
+  const x = -150 + (rand() * 2 - 1) * 80, z = -120 + (rand() * 2 - 1) * 55;
+  if (clearOf(x, z, 4)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(0.8 + rand() * 0.5).toFixed(2), 1, n % 3 ? 0 : 1]);
+}
+// Street trees along College Avenue.
+for (let x = -230; x <= 230; x += 14) for (const z of [-8, 8]) if (clearOf(x, z, 1.5)) TREES.push([x, z, 0.75, 1]);
+// Palms on the islands and above the beaches.
+for (const isle of ISLANDS) for (let n = 0; n < 70; n++) {
+  const [cx, cz] = centre(isle), x = cx + (rand() * 2 - 1) * 90, z = cz + (rand() * 2 - 1) * 110;
+  if (insidePoly(x, z, isle) && edgeDist(x, z, isle) > 12 && clearOf(x, z, 3)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(0.8 + rand() * 0.5).toFixed(2), 2]);
+}
+for (const b of BEACHES) for (const [x, z] of resample(b, 23)) if (rand() < 0.5 && clearOf(x + 24, z, 3)) TREES.push([+(x + 24).toFixed(1), +z.toFixed(1), +(0.8 + rand() * 0.4).toFixed(2), 2]);
+// Oaks in the Headlands' hollows, cottonwoods round the Hidden Oasis, larches up at Grünsee.
+for (let n = 0; n < 260; n++) {
+  const x = -1050 + rand() * 650, z = -700 + rand() * 1500;
+  if (x < COAST_X(z) + 30 || noise(x, z, 120, 92) < 0.55) continue;
+  if (clearOf(x, z, 3)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(1.1 + rand() * 0.7).toFixed(2), 1]);
+}
+for (let n = 0; n < 40; n++) {
+  const a = rand() * Math.PI * 2, r = 48 + rand() * 35, x = OASIS.c[0] + Math.cos(a) * r, z = OASIS.c[1] + Math.sin(a) * r * 0.8;
+  if (clearOf(x, z, 3)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(1.5 + rand() * 0.6).toFixed(2), 1]);
+}
+for (let n = 0; n < 50; n++) {
+  const a = rand() * Math.PI * 2, r = 95 + rand() * 60, x = GRUEN.c[0] + Math.cos(a) * r, z = GRUEN.c[1] + Math.sin(a) * r * 0.8;
+  if (clearOf(x, z, 3)) TREES.push([+x.toFixed(1), +z.toFixed(1), +(1.1 + rand() * 0.5).toFixed(2), 0]);
+}
+
+// ---------- the game's places ----------
+const PLACES = {
+  town: TOWN, townFlat: 110,
+  buildings: BUILT.map(b => ({ ...b, x: +(+b.x).toFixed(1), z: +(+b.z).toFixed(1) })),
+  coop: COOP,
+  sheds: SHEDS,
+  shopName: 'Hollis Square Cycles',
+  lifts: [{ name: 'Hollis Gondola', from: GOND_BOTTOM, to: GOND_TOP, kind: 'gondola' }, { name: 'Nordspitz Chair', from: NORD_BOTTOM, to: NORD_TOP }, { name: 'Ostgrat Chair', from: OST_BOTTOM, to: OST_TOP }],
+  // The ferry: a boat between two docks, either way (Enter at either end).
+  ferries: [{ name: 'Driftwood Ferry', a: FERRY_A, b: FERRY_B, to: 'Driftwood Cay', back: 'Driftwood' }],
+  bridges: BRIDGES.map(({ n, a, b, w, style }) => ({ n, a: a.map(v => +v.toFixed(1)), b: b.map(v => +v.toFixed(1)), w, ...(style && { style }) })),
+  dominoes: TABLES,
+  courses: [
+    { name: 'Fog Ridge', at: [-640, -120], r: 140 },
+    { name: 'Bald Knob', at: [-700, 620], r: 130 },
+    { name: 'The Alm', at: [60, -960], r: 110 },
+    { name: 'Momiji Paddies', at: [940, 160], r: 120 },
+    { name: 'Slickrock Holes', at: [380, 1080], r: 140 },
+  ],
+  spawn: { x: -52, z: -5, heading: Math.PI / 2 },    // outside the co-op, facing east along College Avenue
+  sprints: PATHS.filter(p => p.pace).map(p => [p.n, p.pace]),
+  hides: [[-60, -26, 'behind the co-op'], [62, -42, 'under the clock tower'], [-18, -80, 'behind the steeple']],
+};
+
+// ---------- write ----------
+let lo = Infinity;
+for (const v of H) lo = Math.min(lo, v);
+const dm = new Int16Array(H.length);
+H.forEach((v, k) => { dm[k] = Math.round((v - lo) * 10); });
+const shift = lo;
+const out = {
+  name: 'Four Winds', size: SIZE, cell: CELL, base: BASE + +shift.toFixed(1), steeper: 1,
+  height: Buffer.from(dm.buffer).toString('base64'),
+  paths: pieces.map(p => ({ k: p.k, w: p.w, n: p.n, p: poly(p.line), ...(p.groomed && { c: 1 }) })),
+  water: WATER.map(w => ({ n: w.n, y: +(w.y - shift).toFixed(2), p: poly(w.poly) })),
+  open: OPEN.map(o => ({ t: o.t, n: o.n, p: poly(o.p) })),
+  jumps: JUMPS.map(([x, z, a, len, h, kind]) => [+(+x).toFixed(1), +(+z).toFixed(1), +a.toFixed(3), len, +h.toFixed(2), kind]),
+  berms: BERMS,
+  rocks: ROCKS.map(r => r.map(v => +(+v).toFixed(2))),
+  trees: TREES,
+  places: PLACES,
+  credit: 'Four Winds: made up. No real place was harmed.',
+};
+writeFileSync(new URL('../src/fourwinds.js', import.meta.url), '// Generated by tools/build_fourwinds.mjs. Do not edit by hand.\nexport default ' + JSON.stringify(out) + ';\n');
+const km = k => (pieces.filter(p => p.k === k).reduce((s, p) => s + lengthOf(p.line), 0) / 1000).toFixed(1);
+console.log(`wrote src/fourwinds.js: ${pieces.length} path pieces (road ${km('road')} km, gravel ${km('gravel')} km, dirt ${km('dirt')} km, rock ${km('rock')} km), ${WATER.length} water bodies, ${BRIDGES.length} bridges (${BRIDGES.map(b => `${b.n} ${Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]).toFixed(0)} m`).join(', ')}), ${JUMPS.length} jumps, ${BERMS.length} berms, ${ROCKS.length} rocks, ${TREES.length} planted trees, ${BUILT.length} buildings, ${TABLES.length} dominoes tables. Ground ${(H.reduce((a, b) => Math.max(a, b), 0) - lo).toFixed(0)} m from lowest to highest.`);
+console.log('lifts', PLACES.lifts.map(l => `${l.name} ${(hAt(...l.to) - hAt(...l.from)).toFixed(0)} m up`).join(', '));

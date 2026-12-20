@@ -25,6 +25,7 @@ import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY } from './world.js';
 import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
+import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen } from './fishing.js';
 import { CAMERAS, camerasOf } from './gear.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
@@ -49,7 +50,7 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // free build); sound is the game's sound maker.
 // onJob(job) is called when a delivery is taken, so the game can point the way.
 // onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
-export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed, sound, onJob, onAlleycat }) {
+export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed, sound, onJob, onAlleycat, friends = null }) {
   // Undo (Finn, 2026-12-20: "an option to like undo ... undo step"): each change to the bike, the garage, the wheel rack
   // or the parts bin keeps how things were just before, while the parts screen is open. Undo puts the bike, the garage,
   // the wheelsets and the bin back, and where each part was; how worn each part is stays as it is now. Buying, selling or
@@ -266,6 +267,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
       + li(`Litter picked up · ${(state.litter ?? []).length}/${LITTER.length}`, `Cans, bottles and wrappers just off the trails. A cap for every ${LITTER_EVERY}th, ${LITTER_SET} more for the lot`
         + (state.empties ? ` · ${state.empties} empty can${state.empties > 1 ? 's' : ''} in the bag, to set up and shoot` : ''), (state.litter ?? []).length === LITTER.length)
+      + li(`Fresh drops picked up · ${state.dropsGot ?? 0}`, `Besides the stashes, ${DROPS} parts, kits and spares lie out by the trails at any time. Every ${EVERY / DROPS} m you ride, one moves on to somewhere else with something else, so the woods are always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
       + li(`Closet · ${(state.closet ?? []).length}/${CLOTHES.length}`, 'Clothes found in the woods, from the co-op\'s thrift rack and the bike shop. Wear them on the Kit tab.', (state.closet ?? []).length === CLOTHES.length)
       + head('Trail work')
       + Object.entries(tally(state)).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug' }[k]} · ${done}/${of}`,
@@ -645,6 +647,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         + (state.trouble ? item('data-home="fix"', 'Fix', true, `Sort out the ${troubleName(state.trouble)}`, 'With the tools on the pegboard: free') : '')
         + tubelessRows(true)
         + none('Rims, spokes, hubs and lacing are built here for nothing: pick them on the Wheels tab.')
+        // Riding with friends: the friends' bin, shared by everyone on the ride (party.js). First to take a part gets it.
+        + (friends?.on() ? head(`Friends' bin · ${friends.list().length} in it`)
+          + (friends.list().map(it => item(`data-home="fget|${it.key}"`, 'Take', true, title(partOf(it.slot, it.id)), `${SLOTS[it.slot]} · ${pct(it.cond ?? 1)} · put in by ${esc(it.from)}`, it.slot, it.id)).join('')
+            || none('Empty. Share a spare below and your friends can take it from their own garage tab.'))
+          + head(`Spares you could share · ${spares(state).length}`)
+          + (spares(state).map(([of, id, c]) => item(`data-home="fput|${of}|${id}"`, 'Share', true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(c)} · into the friends' bin`, of, id)).join('')
+            || none('No spares: everything you own is on the bike.')) : '')
         // The parts bin: spares out of the way. Binned parts leave My parts until they are taken out again, here.
         + head(`Parts bin · ${binned(state).length} in it`)
         + (binned(state).sort((a, b) => a[0].localeCompare(b[0])).map(([of, id, c]) => item(`data-home="out|${of}|${id}"`, 'Take out', true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(c)} · back into My parts`, of, id, c)).join('')
@@ -1029,6 +1038,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       if (what === 'tubeless') { const kind = setUp(state, resolve(getBuild()).rims, resolve(getBuild()).tyres); if (kind) say('Workbench', kind === 'ready' ? 'Set up tubeless' : 'Set up tubeless on a split tube'); }
       if (what === 'sealant' && topUp(state)) say('Workbench', 'Sealant topped up');
       if (what === 'fix' && state.trouble) { const t = state.trouble, said = troubleName(t); if (t.kind === 'spoke') state.true = Math.max(state.true ?? 1, 0.95); state.trouble = null; say('Workbench', `Sorted the ${said}`); }
+      if (what === 'fput' && friends?.put(of, id)) say('In the friends\' bin', title(PARTS[of].find(q => q.id === id)));
+      if (what === 'fget') { friends?.take(of); setTimeout(() => { changed(); refresh(); }, 800); }
       if (what === 'in' && step(`Binned the ${title(PARTS[of].find(q => q.id === id))}`, () => toBin(state, of, id))) say('In the parts bin', title(PARTS[of].find(q => q.id === id)));
       if (what === 'out' && step(`Took the ${title(PARTS[of].find(q => q.id === id))} out of the bin`, () => fromBin(state, of, id))) say('Out of the bin', `${title(PARTS[of].find(q => q.id === id))} · back in My parts`);
       save();

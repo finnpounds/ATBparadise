@@ -109,6 +109,40 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   console.log(`Stashes: the farthest scattered one is ${farthest.toFixed(0)} m from a trail; the minimap shows them within ${STASH_SEEN} m.`);
   expect(farthest < STASH_SEEN, 'a stash is out of minimap range of every trail');
 }
+// Fresh drops (Finn, 2026-12-20: "duplicate parts ... some kind of like randomized rotation for where stuff drops"): a pool
+// of spots on open ground near the trails, clear of the stashes; DROPS lie out at once, one moves every EVERY / DROPS m
+// ridden, never two together, never back where it just was; parts turn up more than once; taken ones stay taken until moved.
+{
+  const { DROP_SPOTS, STASH_SEEN, rarity } = world, D = await import('./src/drops.js');
+  const trailPts = PATHS.filter(p => p.surface !== 'road').flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));
+  const toTrail = (x, z) => Math.min(...trailPts.map(([a, b]) => Math.hypot(a - x, b - z)));
+  expect(DROP_SPOTS.length >= 4 * D.DROPS, `only ${DROP_SPOTS.length} drop spots could be placed`);
+  for (const d of DROP_SPOTS) {
+    expect(plain(surfaceAt(d.x, d.z)) && !blocked(d.x, d.z), `drop spot at ${d.x.toFixed(0)}, ${d.z.toFixed(0)} is not on open ground`);
+    expect(toTrail(d.x, d.z) < 20 && STASHES.every(s => Math.hypot(s.x - d.x, s.z - d.z) >= 20), `drop spot at ${d.x.toFixed(0)}, ${d.z.toFixed(0)} is far from a trail or on a stash`);
+  }
+  const seen = new Map(), spots = new Set(), tiers = {};
+  let moves = 0, last = D.live(0).map(d => d.key).join();
+  for (let odo = 0; odo <= 60000; odo += 50) {
+    const now = D.live(odo);
+    expect(now.length === D.DROPS, `${now.length} drops lying out at ${odo} m`);
+    for (const a of now) for (const b of now) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z) > 40, `two drops together at ${odo} m`);
+    for (const d of now) {
+      const prev = D.drop(d.k, d.g - 1);
+      expect(!prev || prev.x !== d.x || prev.z !== d.z, `drop ${d.key} lies where it lay before`);
+      if (d.slot) expect(ALL[d.slot]?.some(p => p.id === d.id) && d.condition > 0 && d.condition <= 1, `drop ${d.key} holds an unknown part: ${d.slot} ${d.id}`);
+      if (!seen.has(d.key)) { seen.set(d.key, d.slot ? `${d.slot}:${d.id.replace(/-[a-z]+$/, '')}` : d.kits ? 'kits' : d.supply); tiers[rarity(d)] = (tiers[rarity(d)] ?? 0) + 1; }
+      spots.add(`${d.x},${d.z}`);
+    }
+    const keys = now.map(d => d.key).join();
+    if (keys !== last) { moves++; last = keys; }
+  }
+  const held = [...seen.values()], twice = held.length - new Set(held).size;
+  console.log(`Fresh drops: ${DROP_SPOTS.length} spots (${['in the woods', 'by the trail', 'by the water'].map(k => `${DROP_SPOTS.filter(d => d.spot === k).length} ${k}`).join(', ')}); over 60 km, ${seen.size} drops at ${spots.size} spots, moving ${moves} times (${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}), ${twice} of them something that dropped before`);
+  expect(moves >= 60000 / (D.EVERY / D.DROPS) - 2 && spots.size >= DROP_SPOTS.length * 0.6 && twice > 0 && tiers.rare > 0 && tiers.kit > 0, 'the drops do not rotate round the map, or never repeat a part');
+  const one = D.live(10000)[0], after = D.live(10000, [one.key]);
+  expect(after.length === D.DROPS - 1 && !after.some(d => d.key === one.key) && D.prune(10000 + D.EVERY, [one.key]).length === 0, 'a taken drop comes back, or its key is never let go');
+}
 // Finds (Finn, 2026-12-17: "more of all of that"): more stashes in rarity tiers, grail frames far from town, lost
 // gear, and race plates on the trees. Every new find is near enough a trail to show on the minimap; each tier is there;
 // gear is real gear; no part is in two stashes; every plate is on a tree by a trail, with clear ground to ride up to it.
@@ -226,6 +260,15 @@ for (const { name, from, to } of world.LIFTS) {
   for (const [x, z] of [from, off]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
   expect(height(...to) - height(...from) > 40, `${name} does not climb much`);
 }
+// Ferries: a dock at each end, dry and clear, with the bike set down 6 m on past the far one; the line between is over water.
+for (const { name, a: fa, b: fb } of world.FERRIES) {
+  for (const [from, to] of [[fa, fb], [fb, fa]]) {
+    const h = Math.atan2(to[0] - from[0], to[1] - from[1]), off = [to[0] + Math.sin(h) * 6, to[1] + Math.cos(h) * 6];
+    for (const [x, z] of [from, off]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: a dock at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
+  }
+  expect(surfaceAt((fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2) === 'water', `${name} does not cross water`);
+  console.log(`Ferry: ${name}, ${Math.hypot(fb[0] - fa[0], fb[1] - fa[1]).toFixed(0)} m across the water`);
+}
 if (world.LIFTS.length) console.log(`Chairlifts: ${world.LIFTS.map(l => `${l.name}, ${(height(...l.to) - height(...l.from)).toFixed(0)} m up in ${Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1]).toFixed(0)} m`).join('; ')}`);
 expect(CAPS.length > 200 && SEGMENTS.length >= 6 && SUMMITS.length >= 4, 'too few caps, sprints or summits');
 // Riding out of a reservoir: the bank is a sudden step up, and must not launch the bike.
@@ -262,7 +305,7 @@ for (const br of world.BRIDGES) {
   const over = height(...mid) - Math.max(...under.map(w => w.y));
   const b = createBike(br.a[0] - sx * 15, br.a[1] - cz * 15, br.heading, world);
   let low = Infinity, across = false;
-  run(b, { pedal: 1, brake: 0, steer: 0 }, 9, world, () => {
+  run(b, { pedal: 1, brake: 0, steer: 0 }, Math.max(9, br.len / 5), world, () => {
     const u = (b.x - br.a[0]) * sx + (b.z - br.a[1]) * cz;
     if (u > 0.5 && u < br.len - 0.5) low = Math.min(low, b.y - height(b.x, b.z));
     if (u > br.len + 3) across = true;
@@ -623,6 +666,20 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const [s, l] = [short, long].map(b => ({ quick: tuneFor(b).quick, lean: layout(resolve(b)).lean, hand: layout(resolve(b)).hand[2] }));
   console.log(`  50 mm stem vs 90 mm on a Karate Monkey: steering ${s.quick.toFixed(2)} vs ${l.quick.toFixed(2)}, grips ${((l.hand - s.hand) * 1000).toFixed(0)} mm further back, back ${s.lean}° vs ${l.lean}° from upright`);
   expect(s.quick > l.quick && s.hand < l.hand - 0.03, 'stem length does not change the reach and steering');
+}
+{ // Riding with friends (net.js): a rider's state goes over the wire and back within a centimetre; room codes read back
+  // from a link; things dropped go to the first to ask for them and nobody else.
+  const N = await import('./src/net.js');
+  const b = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneFor(STOCK));
+  for (let i = 0; i < 60; i++) stepBike(b, { pedal: 1, brake: 0, steer: i > 30 ? 0.5 : 0 }, 1 / 60, world);
+  b.skid = true;
+  const { b: o, foot } = N.unpack(JSON.parse(JSON.stringify(N.pack(b, { x: 1.234, z: 5.678, yaw: 0.5 }))));
+  const close = ['x', 'y', 'z', 'heading', 'lean', 'steer', 'vx', 'vz'].every(k => Math.abs(o[k] - b[k]) < 0.01) && o.skid && o.grounded === !!b.grounded && Math.abs(foot.x - 1.23) < 0.01;
+  const code = N.roomCode(), g = N.createGround(), it = g.drop({ slot: 'pedals', id: 'x' }, 'a');
+  const first = g.grab(it.key), second = g.grab(it.key);
+  console.log(`Riding with friends: ${N.pack(b).length} numbers a state, ${JSON.stringify(N.pack(b)).length} bytes; up to ${N.MAX} riders`);
+  expect(close && N.fromLink('#ride=' + code) === code && !N.fromLink('#ride=hello') && first?.slot === 'pedals' && !second && !g.list().length,
+    'riding with friends: a state should come back the same, a room code from its link, a dropped part go to one rider only');
 }
 { // Shared builds (share.js): every preset goes into a link and comes back the same; a broken code loads nothing.
   const S = await import('./src/share.js');
@@ -2409,7 +2466,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(JSON.parse(JSON.stringify(st)).trail.cleared[0] === 0, 'trail work is not kept in the save');
 }
 
-console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, 12).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
+console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
 if (!process.env.MAP) {

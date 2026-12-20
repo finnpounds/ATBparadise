@@ -59,6 +59,11 @@ export function seasonAt(t) {
   const a = KEYS[i], b = KEYS[i + 1], k = (t - a.t) / (b.t - a.t), out = { t };
   for (const key of ['snow', 'mud', 'leaves', 'turn', 'fresh', 'fall', 'showers']) out[key] = a[key] + (b[key] - a[key]) * k;
   out.frozen = !!a.frozen;
+  // Spring blossom (Finn, 2026-12-20: "in the spring, there should be like cherry blossoms and flowers ... they all fall in the
+  // wind"): cherries flower from mid-April, are full in late April and are over by mid-May; meadow flowers run April to June.
+  const ramp = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
+  out.bloom = ramp((t - 1.3) / 0.35) * (1 - ramp((t - 2.05) / 0.35));
+  out.flowers = ramp((t - 1.4) / 0.6) * (1 - ramp((t - 3.7) / 0.7));
   out.month = Math.floor(t);
   out.season = SEASON_OF[out.month];
   // Precipitation falls as snow once the ground holds it.
