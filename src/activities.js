@@ -396,6 +396,149 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   put(new THREE.TorusGeometry(0.024, 0.007, 5, 10), 0xe8e2d4, -0.045, 0, 0, mug);              // the handle, on the thumb's side
   mug.visible = false;
   me.add(can, mug);
+  // Rolling one (rollFrame; Finn, 2026-12-20: "rolling a spliff has to be a better animation"): a paper folded along its
+  // middle, what goes in it in crumbs, the tip, the grinder, a cigarette split open, the rolled one and the pipe for a bowl,
+  // all in front of the chest between the hands, posed by rollPose. Sizes are real: a paper 7 cm long.
+  const rollG = new THREE.Group(); rollG.visible = false; me.add(rollG);
+  // Drawn half as big again as life, as the hands are: at real size the fists hid the paper.
+  const ROLL_SIZE = 1.5; rollG.scale.setScalar(ROLL_SIZE);
+  const tilt = (x, y, z) => new THREE.Vector3(x, y, z).multiplyScalar(ROLL_SIZE).applyEuler(rollG.rotation);   // an offset in the tipped-up frame of the things
+  const paperM = new THREE.MeshLambertMaterial({ color: 0xf3efe4, side: THREE.DoubleSide });
+  const halves = [1, -1].map(s => {
+    const h = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.0006, 0.019), paperM);
+    m.position.z = s * 0.0095; h.add(m); rollG.add(h); return h;
+  });
+  const weedM = new THREE.MeshLambertMaterial({ color: 0x5a7d2a }), bacM = new THREE.MeshLambertMaterial({ color: 0x7a4a22 });
+  const crumbs = [...Array(9)].map((_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.006, 0.008), weedM); m.position.set(-0.03 + i * 0.0075, 0.003, 0); rollG.add(m); return m; });
+  const falling = [...Array(4)].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.003, 0.003), weedM); rollG.add(m); return m; });
+  const rolled = {
+    rollie: new THREE.CylinderGeometry(0.004, 0.004, 0.07, 10).rotateZ(Math.PI / 2),
+    joint: new THREE.CylinderGeometry(0.0042, 0.0062, 0.072, 10).rotateZ(Math.PI / 2),
+    spliff: new THREE.CylinderGeometry(0.0044, 0.0058, 0.072, 10).rotateZ(Math.PI / 2),
+  };
+  const tube = new THREE.Mesh(rolled.rollie, paperM); rollG.add(tube);
+  const twist = new THREE.Mesh(new THREE.ConeGeometry(0.0055, 0.012, 8).rotateZ(-Math.PI / 2), paperM); twist.position.x = 0.041; rollG.add(twist);
+  const rollTip = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.013, 8).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xe6d9bd })); rollG.add(rollTip);
+  const grinder = new THREE.Group();
+  const grindLid = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.016, 14), new THREE.MeshLambertMaterial({ color: 0x6b7280 }));
+  grindLid.position.y = 0.009; grinder.add(grindLid, new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.02, 14).translate(0, -0.009, 0), new THREE.MeshLambertMaterial({ color: 0x9ca3af })));
+  for (let i = 0; i < 4; i++) { const g = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.017, 0.006), grindLid.material); g.position.set(Math.sin(i * 1.57) * 0.028, 0, Math.cos(i * 1.57) * 0.028); grindLid.add(g); }   // the grip ridges
+  rollG.add(grinder);
+  const bud = new THREE.Mesh(new THREE.DodecahedronGeometry(0.012), weedM); rollG.add(bud);
+  const splitCig = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 8).rotateZ(Math.PI / 2), paperM); rollG.add(splitCig);
+  const bowlPipe = new THREE.Group(); for (const m of pipe.children) bowlPipe.add(m.clone()); rollG.add(bowlPipe);   // the same glass
+  // The steps of each, in shares of the time it takes (snacks.js rollTime), and what the panel says for each.
+  const ROLL_SAY = { grind: 'Grinding it up', pick: 'Picking the bud apart', split: 'Splitting a cigarette open', paper: 'A paper out', fill: 'Filling the paper', tip: 'The tip in',
+    roll: 'Rolling it up', lick: 'Licking the edge', twist: 'Twisting the end', pack: 'Packing the bowl', tamp: 'Pressing it down' };
+  function rollSteps(what) {
+    const p = pantry(state), weed = what !== 'rollie', steps = [];
+    if (what === 'bowl') return [['grind', p.grinder ? 0.3 : 0], ['pick', p.grinder ? 0 : 0.3], ['pack', 0.45], ['tamp', 0.25]].filter(([, w]) => w);
+    if (weed) steps.push(p.grinder ? ['grind', 0.18] : ['pick', 0.3]);
+    if (what === 'spliff' && spliffTobacco(state) !== 'pouch') steps.push(['split', 0.12]);
+    steps.push(['paper', 0.08], ['fill', 0.22]);
+    if (p.tips > 0) steps.push(['tip', 0.08]);
+    steps.push(['roll', 0.24], ['lick', 0.1], ['twist', 0.08]);
+    const all = steps.reduce((a, [, w]) => a + w, 0);
+    return steps.map(([n, w]) => [n, w / all]);
+  }
+  // Where the step is: its name and how far through it (0-1).
+  function rollStep(steps, k) {
+    let at = 0;
+    for (const [n, w] of steps) { if (k < at + w || n === steps[steps.length - 1][0]) return [n, Math.min(1, (k - at) / w)]; at += w; }
+    return ['twist', 1];
+  }
+  // Pose the things and say where the hands go (in `me`'s frame), from o.roll = { what, steps, k, t }.
+  function rollPose(o, k, on, mouth) {
+    const r = o.roll, [step, f] = rollStep(r.steps, r.k), t = r.t, what = r.what;
+    const C = on(0, 1.2 * k, 0.32 * k), ease = x => x * x * (3 - 2 * x);
+    for (const m of rollG.children) m.visible = false;
+    rollG.visible = true;
+    rollG.position.copy(C); rollG.rotation.set(0.35, 0, 0);          // tipped up toward the face
+    let L = C.clone().add(tilt(0.045, -0.01, 0)), R = C.clone().add(tilt(-0.045, -0.01, 0));
+    const weedy = what !== 'rollie', spliff = what === 'spliff';
+    for (const [i, c] of crumbs.entries()) c.material = spliff ? (i % 2 ? bacM : weedM) : weedy ? weedM : bacM;
+    for (const [i, c] of falling.entries()) c.material = spliff ? (i % 2 ? bacM : weedM) : weedy ? weedM : bacM;
+    const showPaper = fold => { for (const [i, h] of halves.entries()) { h.visible = true; h.rotation.x = -(i ? -1 : 1) * fold; } };
+    const showFill = (n, bulk = 1) => crumbs.forEach((c, i) => { c.visible = i < n; c.scale.set(1, bulk, bulk); });
+    const sprinkle = (fromR) => falling.forEach((c, i) => {
+      const ph = (t * 1.8 + i / falling.length) % 1;
+      c.visible = true; c.position.set(fromR.x + (i - 1.5) * 0.004, 0.05 * (1 - ph), 0.004 * Math.sin(i * 2));
+    });
+    if (what === 'bowl') {
+      bowlPipe.visible = true; bowlPipe.position.set(0.03, 0, -0.02); bowlPipe.rotation.set(0, -Math.PI / 2 - 0.3, 0);
+      L = C.clone().add(tilt(0.04, -0.015, -0.015));
+      if (step === 'grind' || step === 'pick') return rollPrep(step, f, t, C, L, R);
+      const bowlAt = V(0.03 + 0.07 * Math.sin(-Math.PI / 2 - 0.3), 0, -0.02 + 0.07 * Math.cos(-Math.PI / 2 - 0.3));
+      if (step === 'pack') { R = C.clone().add(tilt(bowlAt.x, 0.05 + 0.012 * Math.sin(t * 11), bowlAt.z + 0.02)); falling.forEach((c, i) => { const ph = (t * 1.8 + i / 4) % 1; c.visible = true; c.position.set(bowlAt.x + (i - 1.5) * 0.003, 0.045 * (1 - ph), bowlAt.z); }); }
+      else R = C.clone().add(tilt(bowlAt.x, 0.03 - 0.012 * Math.abs(Math.sin(t * 7)), bowlAt.z + 0.01));   // the thumb presses it down
+      return [L, R];
+    }
+    if (step === 'grind' || step === 'pick') return rollPrep(step, f, t, C, L, R);
+    if (step === 'split') {                   // a cigarette pulled out of the pack, the paper torn down its length and the tobacco shaken out
+      splitCig.visible = true; splitCig.position.set(0, 0.016, 0); splitCig.rotation.set(0, 0, 0.15 * Math.sin(t * 10) * f);
+      splitCig.scale.set(1, 1 - 0.7 * f, 1 - 0.7 * f);
+      L = C.clone().add(tilt(0.045, 0, 0)); R = C.clone().add(tilt(-0.045 - 0.02 * f, 0.006 * Math.sin(t * 12), 0));
+      if (f > 0.4) sprinkle(V(0, 0, 0));
+      return [L, R];
+    }
+    if (step === 'paper') {                   // a leaf out of the booklet, opened, a crease down its middle
+      showPaper(0.5 * ease(f));
+      rollG.position.y += 0.03 * (1 - f);
+      L = C.clone().add(tilt(0.035, -0.008, 0)); R = C.clone().add(tilt(-0.06 + 0.025 * f, 0.02 * (1 - f), 0));
+      return [L, R];
+    }
+    if (step === 'fill') {                    // a pinch at a time, crumbled in along the crease
+      showPaper(0.55); showFill(Math.ceil(crumbs.length * f), 0.6 + 0.4 * f);
+      const along = -0.03 + 0.06 * ((f * 3) % 1);
+      sprinkle(V(along, 0, 0));
+      L = C.clone().add(tilt(0.035, -0.012, 0)); R = C.clone().add(tilt(along, 0.06 + 0.01 * Math.sin(t * 13), 0.01));
+      return [L, R];
+    }
+    showFill(crumbs.length);
+    if (step === 'tip') {                     // the tip rolled tight and pushed in at one end
+      showPaper(0.6);
+      rollTip.visible = true; rollTip.position.set(-0.03 - 0.03 * (1 - f), 0.004 + 0.01 * (1 - f), 0);
+      L = C.clone().add(tilt(0.035, -0.012, 0)); R = C.clone().add(tilt(-0.04 - 0.03 * (1 - f), 0.005, 0.005));
+      return [L, R];
+    }
+    rollTip.visible = !!r.tip; rollTip.position.set(-0.0295, 0, 0);
+    tube.geometry = rolled[what] ?? rolled.rollie;
+    if (step === 'roll') {                    // both thumbs rolling it back and forth, the paper closing round it
+      const g = ease(Math.min(1, f * 1.4));
+      showPaper(0.6 + 1.0 * g); for (const h of halves) h.scale.set(1, 1, 1 - 0.75 * g);
+      tube.visible = g > 0.5; tube.scale.setScalar(0.6 + 0.4 * g);
+      crumbs.forEach(c => { c.visible = g < 0.6; });
+      const roll = 0.006 * Math.sin(t * 12), lift = 0.004 * Math.cos(t * 12);
+      L = C.clone().add(tilt(0.04, -0.01 + lift, roll)); R = C.clone().add(tilt(-0.04, -0.01 + lift, roll));
+      rollG.position.z += roll * 0.5;
+      return [L, R];
+    }
+    for (const h of halves) { h.visible = false; h.scale.set(1, 1, 1); }
+    tube.visible = true; tube.scale.setScalar(1);
+    if (step === 'lick') {                    // up to the lips and drawn along them
+      const up = Math.sin(Math.PI * f) * (fp() ? 0.6 : 1), to = mouth.clone().add(V(0, -0.025, 0.06));   // in first person only up into the view: at the lips the arms fill it
+      const at = C.clone().lerp(to, up).add(V(0.03 * Math.cos(Math.PI * f), 0, 0));
+      rollG.position.copy(at); rollG.rotation.set(0.35 * (1 - up), 0, 0);
+      L = at.clone().add(tilt(0.04, -0.008, 0)); R = at.clone().add(tilt(-0.04, -0.008, 0));
+      return [L, R];
+    }
+    // twist: the far end screwed shut, then a tap on the palm to pack it
+    twist.visible = what !== 'rollie' || f > 0.5; twist.rotation.x = t * 20 * (1 - f);
+    L = C.clone().add(tilt(0.0, -0.012, 0)); R = C.clone().add(tilt(0.05, 0.004 * Math.sin(t * 16), 0.004 * Math.cos(t * 16)));
+    if (f > 0.7) rollG.position.y += 0.01 * Math.abs(Math.sin((f - 0.7) * 30));
+    return [L, R];
+  }
+  // Grinding (the lid turned back and forth over the bottom half) or picking a bud apart by hand.
+  function rollPrep(step, f, t, C, L, R) {
+    if (step === 'grind') {
+      grinder.visible = true; grinder.position.set(0, 0.01, 0); grinder.rotation.set(-0.35, 0, 0);
+      grindLid.rotation.y = 0.8 * Math.sin(t * 7);
+      return [C.clone().add(tilt(0.022, -0.01, 0)), C.clone().add(tilt(-0.022 * Math.cos(0.8 * Math.sin(t * 7)), 0.02, 0.022 * Math.sin(0.8 * Math.sin(t * 7))))];
+    }
+    bud.visible = true; bud.position.set(0.01, 0.03, 0); bud.scale.setScalar(1 - 0.6 * f); bud.rotation.y = t * 2;
+    falling.forEach((c, i) => { const ph = (t * 1.5 + i / 4) % 1; c.visible = true; c.position.set(-0.01 + (i - 1.5) * 0.004, 0.01 - 0.06 * ph, 0); });
+    return [C.clone().add(tilt(0.04, 0.005, 0)), C.clone().add(tilt(-0.03, 0.035 + 0.006 * Math.sin(t * 15), 0.006 * Math.cos(t * 15)))];
+  }
   // The figure posed for this frame (meDo): hips and legs, the throwing arm wherever `arm` swings it, the right hand
   // with what it holds. Where its smoke comes from goes in meSmoke (world space) for the wisps.
   let meSmoke = null;
@@ -427,6 +570,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     body.updateMatrix();
     const on = (x, y, z) => V(x, y, z).applyMatrix4(body.matrix), mouth = d.mouth.clone().applyMatrix4(body.matrix);
     if (mode?.kind === 'foot' || o.sit) arm.rotation.set(o.sit ? 0 : -0.35 * Math.sin(o.step) * o.moving, 0, 0);   // walking, the arm swings against its leg
+    const rolling = mode?.kind === 'roll' && o.roll ? rollPose(o, k, on, mouth) : null;   // both hands at it (rollPose)
+    if (!rolling) rollG.visible = false;
     let handL = null;                               // the left hand, which can hold a smoke while the right has a drink
     [1, -1].forEach(s => {                          // the left first, so the smoke can be put in it below
       const i = s > 0 ? 1 : 0, L = d.limbs[i], hip = on(s * 0.09 * k, HIP * k, 0), p = o.step + (s > 0 ? Math.PI : 0);
@@ -443,7 +588,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         arm.position.copy(shoulder);
         arm.updateMatrix();
         hand = o.sit ? knee.clone().add(V(0.01, 0.07, -0.05)) : V(0, -0.6 * k, 0.02).applyMatrix4(arm.matrix);
-        if (o.left === 'smoke' && o.liftL > 0) hand.lerp(mouth.clone().add(fp() && mode?.kind !== 'camp' ? V(0.06, -0.05, 0.05) : V(0.015, -0.03, 0.075)), o.liftL);
+        if (rolling) hand = rolling[0];
+        else if (o.left === 'smoke' && o.liftL > 0) hand.lerp(mouth.clone().add(fp() && mode?.kind !== 'camp' ? V(0.06, -0.05, 0.05) : V(0.015, -0.03, 0.075)), o.liftL);
         handL = hand;
       } else {
         const rest = o.what ? on(-0.19 * k, 1.0 * k, 0.24 * k) : o.sit ? knee.clone().add(V(-0.01, 0.07, -0.05)) : on(-0.23 * k, 0.8 * k, -0.12 * k * Math.sin(o.step) * o.moving);
@@ -451,7 +597,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         // face, like kind of POV") it comes right up to them too: the can tipped up into the middle of the view, the
         // cigarette's filter at the lips (the view looks down at it, footFrame), a snack to the mouth.
         const to = mouth.clone().add(fp() && mode?.kind !== 'camp' ? (POV[o.what] ?? V(-0.035, -0.005, 0.05)) : o.what === 'smoke' ? V(-0.015, -0.03, 0.075) : V(-0.02, -0.075, 0.085));
-        hand = rest.lerp(to, o.lift);
+        hand = rolling ? rolling[1] : rest.lerp(to, o.lift);
       }
       const elbow = joint(shoulder, hand, UPPER * k, FORE * k, V(s * 0.6, -0.5 - (s < 0 ? o.lift : o.liftL || 0), -0.7));
       bone2(L.arm, shoulder, elbow, hand);
@@ -2943,16 +3089,20 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function rollFrame(dt) {
     mode.t += dt;
     const k = Math.min(1, mode.t / mode.T), p = me.position, yaw = me.rotation.y, e = eye();
-    arm.rotation.set(-0.9 + 0.12 * Math.sin(mode.t * 9), 0, 0.25);          // both hands at it, in front of the chest
     meDo.what = null;
+    mode.steps ??= rollSteps(mode.what);
+    meDo.roll = { what: mode.what, steps: mode.steps, k, t: mode.t, tip: mode.tip ??= pantry(state).tips > 0 };
     fill.style.width = `${k * 100}%`;
-    panel.textContent = `${{ rollie: 'Rolling a cigarette', joint: pantry(state).grinder ? 'Grinding and rolling a joint' : 'Picking it apart and rolling a joint', spliff: 'Rolling a spliff', bowl: 'Packing a bowl' }[mode.what]}…`;
-    if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x + Math.sin(yaw) * 0.6, p.y + 1.05, p.z + Math.cos(yaw) * 0.6), dt, true);
-    else follow(p.x + Math.sin(yaw + 0.8) * 1.8, p.y + 1.7, p.z + Math.cos(yaw + 0.8) * 1.8, new THREE.Vector3(p.x, p.y + 1.15, p.z), dt);
+    const name = { rollie: 'Rolling a cigarette', joint: 'Rolling a joint', spliff: 'Rolling a spliff', bowl: 'Packing a bowl' }[mode.what];
+    panel.textContent = `${name}: ${ROLL_SAY[rollStep(mode.steps, k)[0]].toLowerCase()}…`;
+    // Close in on the hands: from the eyes in first person, else over the shoulder a metre off.
+    const kk = dressed?.k ?? 1, hands = rollG.visible ? rollG.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(p.x + Math.sin(yaw) * 0.32 * kk, p.y + 1.2 * kk, p.z + Math.cos(yaw) * 0.32 * kk);
+    if (fp()) follow(e.x, e.y, e.z, hands, dt, true);
+    else follow(p.x + Math.sin(yaw + 0.4) * 1.05, p.y + 1.5 * kk, p.z + Math.cos(yaw + 0.4) * 1.05, hands, dt);   // in front, a little to the side, looking down at the hands
     if (k >= 1) {
       const what = mode.what;
       rollUp(state, what);
-      arm.rotation.set(0, 0, 0);
+      meDo.roll = null;
       (state.now.want ??= {}).smoke = what;              // the one just rolled is the one lit next
       if (state.cig > 0 && state.now.smoke !== what) { state.cig = 0; toast('Put out the other one.', 2); }
       getOn();
@@ -3142,6 +3292,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     busy: () => !!mode,
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,
+    rollOne: what => startRoll(what),   // for poking at from the browser console
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : null,
@@ -3251,7 +3402,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       }
       if (mode.kind === 'fish') { if (!fishing.back()) { toast('Rod back on the bike.'); getOn(); } return true; }
       if (mode.kind === 'break') { const then = mode.then; getOn(); then?.(); return true; }   // what's left is kept for next time
-      if (mode.kind === 'roll') { arm.rotation.set(0, 0, 0); toast('Put it away for now.', 1.5); getOn(); return true; }
+      if (mode.kind === 'roll') { meDo.roll = null; toast('Put it away for now.', 1.5); getOn(); return true; }
       if (mode.kind === 'shoot' && mode.quick) { toast(`${sling().name} lowered.`, 1.5); getOn(); return true; }
       if (mode.kind === 'work') { mode.progress?.(mode.job, 0); toast(`Left it for now: ${mode.J.verb}, ${mode.J.strokes} strokes, starts over.`); getOn(); return true; }
       if (mode.kind === 'dominoes') {

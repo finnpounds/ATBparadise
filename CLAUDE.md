@@ -863,7 +863,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   papers, Drum tobacco, tips, a grinder and a glass pipe. Weed grows wild in six spots a map (`world.WEEDS`, picked once a restock) and the
   hidden workshops sell an eighth: roll a joint or pack a bowl in the bag (a grinder makes a joint quicker). A spliff (Finn, 2026-12-20) is
   a quarter gram and tobacco in a paper, the tobacco from the pouch or one of your bought cigarettes split open; it gets you half as high
-  as a joint and steadies you like most of a cigarette.
+  as a joint and steadies you like most of a cigarette. Rolling one is shown step by step (Finn, 2026-12-20: "rolling a spliff has to be a
+  better animation"; `rollPose` in activities.js): grinding or picking the bud apart, a cigarette split open for a spliff, a paper out and
+  creased, filled a pinch at a time, a tip in, rolled between the thumbs, licked, the end twisted; a bowl is ground, packed and pressed down.
+  The paper and the rest are drawn half again as big as life (the fists hid them), the camera comes in close, the panel names the step.
   Strains (Finn, 2026-12-20: "Gotta be some just outrageous weed strain names"; his thirteen, from Silver Headband Kush to Khalifa Kush, and
   twenty-one more in the same spirit, `STRAINS` in snacks.js): the bag's weed is the strain got last (`pantry.strain`); each wild plant and each
   hidden shed has a strain of its own a restock, and `kick` scales how high a drag gets you (Mids 0.5, Couch Lock 3000 1.8). A joint gets you high
