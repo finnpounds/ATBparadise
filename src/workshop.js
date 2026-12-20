@@ -39,7 +39,7 @@ import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
 import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
-import { shelf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { shelf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
@@ -516,7 +516,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     };
     const shopList = () => {
       const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !st.bling && !state.found.includes(i) && !state.revealed.includes(i));
-      const sale = shelf(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id));
+      // The shelf by department (economy.js DEPTS), each under a small heading where there is more than one.
+      const shelved = shelf(shop, state), many = new Set(shelved.map(o => o.dept)).size > 1;
+      const sale = shelved.map((o, k) => (many && o.dept !== shelved[k - 1]?.dept ? `<li class="head sub">${o.dept}</li>` : '') + item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id));
       const lamps = lightRack(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
         `Light · ${partOf(o.slot, o.id).lumens} lumens · ${partOf(o.slot, o.id).year} · ${pct(o.condition)}`, o.slot, o.id));
       const discs = brakeRack(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
@@ -531,7 +533,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       const outlook = head(`Forecast at ${W.name}`) + none(forecast(state.weather, state.wind, fromWord).join('<br>'));
       return outlook + (shop === 0 ? head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
           'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : '')) : '')
-        + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
+        + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')} · ${BENTS[bentOf(shop)].blurb}`) + (sale.join('') || none('Sold out until the next delivery.'))
         + head('Lights') + (lamps.join('') || none('No lights in until the next delivery.'))
         + (W.kind === 'shop' ? head('Hydraulic disc brakes') + (discs.join('') || none('No brakes in until the next delivery.')) : '')
         + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')
@@ -623,7 +625,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     // Fit: three sliders that set the bike up for the rider. They move the bike as they are dragged (see the input listener).
     // The seatpost goes down only as far as this frame lets it: a tall frame stops it sooner.
     const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : FIT[k][0], at = k => Math.max(low(k), fitOf(build)[k]);
-    const fitRows = () => head('Set the bike up') + FITS.map(([k, label, unit, step]) =>
+    const fitRows = () => head('Set the bike up') + FITS.filter(([k]) => k !== 'straddle' || p.brakes?.type === 'canti').map(([k, label, unit, step]) =>
       `<li class="none"><b>${k === 'stem' && spaced(p) ? 'Headset spacers (10 mm)' : label} <i>${fitText(at(k), unit, build, k)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
       + spacerRow()
       + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward. The saddle tilts in the post\'s clamp, and the brake levers turn round the bar, up or down.')
@@ -1062,7 +1064,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     el.chip.classList.add('show');
   }
   // Dragging a fit slider re-builds the bike straight away, without redrawing the list under the pointer.
-  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tyre pressure', 'psi', 1], ['slack', 'Cable slack', 'slack', 1]];
+  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tyre pressure', 'psi', 1], ['slack', 'Cable slack', 'slack', 1], ['straddle', 'Straddle height', 'mm', 5]];
   // A threadless stem on a threadless fork stands on spacers, so its height is a stack of them (10 mm, and a 5 when it needs one).
   const spaced = p => p.stem?.kind === 'threadless' && !p.frame.threaded && p.bars.type !== 'bullmoose';
   const stack = mm => { const tens = Math.floor(mm / 10), five = mm % 10 >= 5; return mm < 5 ? 'none' : `${tens || ''}${five ? '½' : ''}`; };   // tens of mm: a ½ is a 5 mm spacer

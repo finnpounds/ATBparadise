@@ -268,6 +268,8 @@ for (const { name, from, to, mid } of world.LIFTS) {
   for (const [x, z] of [from, off, ...(mid ? [mid] : [])]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
   if (mid) expect(Math.abs((mid[0] - from[0]) * (to[1] - from[1]) - (mid[1] - from[1]) * (to[0] - from[0])) / Math.hypot(to[0] - from[0], to[1] - from[1]) < 8 && height(...to) - height(...mid) > 20, `${name}: the mid station is off the line or too near the top`);
   expect(height(...to) - height(...from) > 40, `${name} does not climb much`);
+  // The stations drawn at each end (main.js station(): up to 9 by 14 m round the end) stand clear of every building.
+  for (const [x, z] of [from, to]) expect(!world.BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 8 && Math.abs(b.z - z) < b.d / 2 + 8), `${name}: the station at ${x.toFixed(0)}, ${z.toFixed(0)} runs into a building`);
 }
 // Ferries: a dock at each end, dry and clear, with the bike set down 6 m on past the far one; the line between is over water.
 for (const { name, a: fa, b: fb } of world.FERRIES) {
@@ -486,7 +488,50 @@ for (const slot in SLOTS) for (const part of PARTS[slot]) {
     builds++;
   }
 }
-for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).length > 0, `no tyre fits ${title(frame)}`);
+for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: frame.id })).length > 0, `no tyre fits ${title(frame)}`);
+{ // Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube): every tyre a frame
+  // allows, on every rim width, clears the crown's underside and the down tube by 6 mm and the seat tube by 3, measured on the
+  // drawn layout; every frame takes some tyre in its own size; and so do the framebuilder's frames in every size and head angle.
+  const { CROWN, room } = await import('./src/geometry.js'), FB = await import('./src/framebuild.js');
+  const P = p => [p[1], p[2]], off = (a, b, p) => {
+    const d = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2)));
+    return Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1]);
+  };
+  const gaps = (frame, width) => {
+    const L = layout({ frame, tyres: { width }, bars: PARTS.bars[0], stem: null }), k = frame.fat ?? 1, s = L.steerer;
+    const crown = [L.headBot[1] + s[1] * CROWN, L.headBot[2] + s[2] * CROWN], dtTop = [L.headBot[1] - s[1] * 0.02, L.headBot[2] - s[2] * 0.02];
+    return { crown: Math.hypot(crown[0] - L.front[1], crown[1] - L.front[2]) - L.R, down: off(dtTop, P(L.bb), P(L.front)) - 0.018 * k - L.R,
+      seat: off(P(L.bb), P(L.cluster), P(L.rear)) - 0.016 * k - L.R };
+  };
+  const frames = [...PARTS.frame.filter(f => !f.custom)];
+  for (const kind in FB.KINDS) for (const size in FB.SIZES) for (const head of ['slack', 'mid', 'steep'])
+    frames.push({ ...FB.makeFrame({ ...FB.DRAFT, kind, size, head }), id: `fb-${kind}-${size}-${head}`, dropout: 'vertical' });
+  const inners = [...new Set(PARTS.rims.map(r => r.inner))], catalogued = new Set(PARTS.frame);
+  let tried = 0, worst = Infinity;
+  for (const frame of frames) {
+    const wheels = frame.wheel === '26' && !frame.fatTyres ? ['26', '650b'] : [frame.wheel];
+    for (const wheel of wheels) {
+      const rim = PARTS.rims.find(r => r.sizes.includes(wheel) && !r.fat) ?? PARTS.rims[0];
+      const build = { ...STOCK, frame: frame.id, rims: rim.id, ...(wheel !== frame.wheel ? { wheel } : {}) };
+      const ok = [];
+      for (const t of PARTS.tyres) for (const inner of inners) {
+        if (!(wheel in t.fit)) continue;
+        const r = PARTS.rims.find(x => x.inner === inner && x.sizes.includes(wheel));
+        if (!r) continue;
+        const b = { ...build, rims: r.id }, width = t.fit[wheel][1] + 0.4 * (inner - 19);
+        // why() finds a frame by id, so the framebuilder's drawings (not in the catalogue) go by room() and the fat tyre rule
+        if (catalogued.has(frame) ? why('tyres', t, b) || why('rims', r, b) : width > room(frame, wheel) || t.fit[wheel][1] > 65) continue;
+        const g = gaps({ ...frame, wheel }, width);
+        expect(g.crown >= 0.0059 && g.down >= 0.0059 && g.seat >= 0.0029,
+          `${title(frame)} with the ${title(t)} (${width.toFixed(1)} mm on a ${inner} mm rim) clips: crown ${(g.crown * 1000).toFixed(1)}, down tube ${(g.down * 1000).toFixed(1)}, seat tube ${(g.seat * 1000).toFixed(1)} mm`);
+        worst = Math.min(worst, g.crown, g.down, g.seat);
+        ok.push(t.id); tried++;
+      }
+      if (wheel === frame.wheel) expect(ok.length > 0, `no tyre clears ${title(frame)}`);
+    }
+  }
+  console.log(`Tyre clearance: ${tried} frame, tyre and rim width pairs allowed, all clear (closest ${(worst * 1000).toFixed(1)} mm)`);
+}
 // Colourways: each is its part with only the id, colour (a tyre's tread and wall) and finish changed, rides the same, and is drawn by the same
 // builder; stashes and shelves hold a part's colours no more often than a part in one colour.
 {
@@ -495,7 +540,7 @@ for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).le
   for (const slot in SLOTS) for (const part of PARTS[slot]) {
     if (!part.base) { if (part.finish) families++; continue; }
     ways++;
-    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, accent, end, finish, base: b, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, accent: a0, end: e0, finish: f0, ...rest0 } = base;   // accent: a two-tone's second colour; end: a ferrule set's cable ends
+    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, accent, end, skin, finish, base: b, late, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, accent: a0, end: e0, skin: s0, finish: f0, late: l0, ...rest0 } = base;   // accent: a two-tone's second colour; end: a ferrule set's cable ends; skin: a housing's jacket; late: a colour added later
     expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
     expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
   }
@@ -503,6 +548,7 @@ for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).le
   expect(JSON.stringify(rideStats(s0)) === JSON.stringify(rideStats(s1)), 'a hub rides differently in another colour');
   const stashed = world.STASHES.filter(s => s.slot).map(s => PARTS[s.slot].find(q => q.id === s.id));
   expect(stashed.every(Boolean), 'a stash holds a part that does not exist');
+  expect(stashed.every(q => !q?.late), 'a stash holds a colour added later (late): the stashes must hold what they always held');
   console.log(`  colourways: ${families} parts in ${families + ways} colours; ${stashed.filter(q => q.finish).length} of ${stashed.length} stashed parts come in colours, ${stashed.filter(q => q.base).length} not in their first`);
   expect(families >= 15 && PARTS.brakeHousing === PARTS.shiftHousing, 'colourways missing, or the housing slots no longer share one list');
 }
@@ -808,7 +854,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     console.log(`  headset spacers on a threadless stem: ${lo.spacers} to ${hi.spacers} mm (${mid.spacers} as set up); a quill stem: ${base.spacers}`);
     expect(lo.spacers === 0 && mid.spacers === SPACERS_AT && hi.spacers === SPACERS_AT + FIT.stem[1] && base.spacers === 0 && hi.hand[1] > lo.hand[1] + 0.05, 'headset spacers do not follow the stem height');
   }
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0 }), 'a build should keep its fit');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0, straddle: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost } = await import('./src/geometry.js');
@@ -1971,7 +2017,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(before === 0 && pedals.length === 1 && state.got.indexOf(pedals[0]) > state.got.findIndex(g => g.slot === 'saddle') && state.got.length > 3, 'the recently acquired list is wrong');
 }
 
-// The co-op and the bike shop (Finn, 2026-12-18): the co-op's shelf is all old and used, the bike shop's all new (2005 on), with boxed
+// The co-op and the bike shop (Finn, 2026-12-18): the co-op's shelf is all old and used, the bike shop's all new (2005 on, or the
+// undated classics still made), with boxed
 // groupsets that unpack into their parts.
 {
   const { shelf, groupsets, OLD_BEFORE, NEW_FROM } = await import('./src/economy.js');
@@ -1982,11 +2029,43 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const st = { ...empty(), odo: r * 4000 + 1 };
     const c = shelf(0, st), n = shelf(shopNo, st), g = groupsets(shopNo, st);
     coopOk &&= c.length >= 6 && c.every(o => !(part(o).year >= OLD_BEFORE) && o.condition < 0.81);
-    shopOk &&= n.length >= 4 && n.every(o => part(o).year >= NEW_FROM && o.condition === 1) && g.length === 2 && g.every(o => part(o).year >= NEW_FROM && o.price > 0);
+    shopOk &&= n.length >= 4 && n.every(o => (part(o).year == null || part(o).year >= NEW_FROM) && o.condition === 1) && g.length === 2 && g.every(o => part(o).year >= NEW_FROM && o.price > 0);
     boxes += g.length; g.forEach(o => seen.add(o.id));
   }
   console.log(`\nCo-op and bike shop: ${WORKSHOPS[0].name} sells old parts (${shelf(0, empty()).map(o => `${part(o).year ?? 'undated'} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...); ${WORKSHOPS[shopNo].name} sells new (${shelf(shopNo, empty()).map(o => `${part(o).year} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...) and ${seen.size} groupsets over 12 restocks (${groupsets(shopNo, empty()).map(o => `${o.id} ${o.price}c`).join(', ')}).`);
   expect(coopOk && shopOk && shopNo === WORKSHOPS.length - 2, 'the co-op or the bike shop stocks the wrong parts');   // the framebuilder comes after the shop
+  // Both are laid out to build a bike from (Finn, 2026-12-20: "pretty much everything you need there to build a bike"): every
+  // department is on the floor, and the first of each part on it goes on one bike with nothing locked (chainrings, and rotors on
+  // rim brakes, are extras). Sheds stock round each of their specialties, in the bent their name gives them.
+  {
+    const E = await import('./src/economy.js'), { why, STOCK, slotsIn } = await import('./src/catalogue.js');
+    let locked = [], depts = true, sheds = true;
+    for (const kind of ['coop', 'shop']) {
+      const at = WORKSHOPS.findIndex(w => w.kind === kind);
+      for (let r = 0; r < 12; r++) {
+        const s = shelf(at, { ...empty(), odo: r * 4000 + 1 }), bike = { ...STOCK };
+        depts &&= E.DEPTS.every(([name]) => s.some(o => o.dept === name));
+        for (const [slot] of E.FLOOR[kind]) { const o = s.find(q => q.slot === slot); if (o && slot !== 'rings') bike[slot] = part(o).base ?? o.id; }
+        for (const [slot] of E.FLOOR[kind]) {
+          const p = PARTS[slot].find(q => q.id === bike[slot]), no = p && why(slot, p, bike);
+          if (no && !(slot === 'rotors' && PARTS.brakes.find(q => q.id === bike.brakes).type !== 'disc')) locked.push(`${kind} ${slot} ${p.id}: ${no}`);
+        }
+      }
+    }
+    const bents = {};
+    WORKSHOPS.forEach((w, i) => {
+      if (w.kind) return;
+      const s = shelf(i, empty()), b = E.bentOf(i);
+      bents[b] = (bents[b] ?? 0) + 1;
+      sheds &&= s.length === (w.hidden ? 8 : 7) && w.sells.every(tab => !slotsIn(tab).some(q => E.sells(i).includes(q)) || s.some(o => slotsIn(tab).includes(o.slot)))
+        && s.filter(o => E.BENTS[b].fits(part(o))).length >= s.length / 2;
+    });
+    const n = shelf(shopNo, empty()).length, c = shelf(0, empty()).length;
+    console.log(`Shop floors: ${WORKSHOPS[shopNo].name} ${n} parts, ${WORKSHOPS[0].name} ${c}, by department; sheds' bents: ${Object.entries(bents).map(([b, k]) => `${b} ${k}`).join(', ')}.`);
+    expect(!locked.length, `a town shop's floor doesn't make a bike: ${locked.slice(0, 3).join('; ')}`);
+    expect(depts, 'a town shop is missing a department');
+    expect(sheds, 'a shed has a thin shelf, misses a specialty, or strays from its bent');
+  }
   const framer = WORKSHOPS.length - 1, steel = shelf(framer, empty());
   console.log(`Framebuilder: ${WORKSHOPS[framer].name}, ${Math.round(Math.hypot(WORKSHOPS[framer].x - WORKSHOPS[0].x, WORKSHOPS[framer].z - WORKSHOPS[0].z))} m from the co-op, by ${world.trailAt(WORKSHOPS[framer].x, WORKSHOPS[framer].z) || 'an unnamed path'}; shelf: ${steel.map(o => `${o.id} ${o.price}c`).join(', ')}`);
   expect(WORKSHOPS[framer].kind === 'frames' && steel.length && steel.every(o => o.slot === 'frame' && part(o).metal === 'steel'), 'the framebuilder sells steel frames');

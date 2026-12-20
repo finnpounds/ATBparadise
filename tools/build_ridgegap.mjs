@@ -339,6 +339,14 @@ function plot(x, z, r) {
   }
 }
 const LODGE = [-285, -300], LIFT_BOTTOM = [-238, -350], LIFT_TOP = [-236, -600], TOWER = [760, 842];
+// More lifts (Finn, 2026-12-20: "more chairlifts for hills, maybe chairlifts, gondolas, etc."), each from a path at the foot of a
+// big climb to a path at its top. `late`: nothing else on the map is laid round them (no meadow ribbon here), so no stash, sprint
+// or tree moved; world.js clears the trees under their lines once everything is placed (clearLiftLines).
+const MORE_LIFTS = [
+  { name: 'Gap Gondola', from: [220, -84], to: [119, -640], kind: 'gondola', top: 'Hogback Ridge', late: true },   // Gap Road up to the Hogback Ridge Trail
+  { name: 'Long Mountain Chair', from: [-79, 503], to: [-178, 187], top: 'Long Mountain', late: true },            // Beaver Meadow Path up to Long Mountain
+  { name: 'Ledge Ridge Chair', from: [454, 461], to: [305, 842], top: 'Ledge Ridge', late: true },                 // Quarry Road up to Ledge Ridge
+];
 plot(...LODGE, 16);
 plot(20, -128, 12);            // the old mill, by the river
 plot(...TOWER, 8);
@@ -710,7 +718,7 @@ const PLACES = {
     ['Notch Hut', -480, 175, true, ['pedals', 'bars', 'cargo'], true, false],
   ],
   // The chairlift: press Enter (or d-pad left/right) at the bottom station to ride up with the bike.
-  lifts: [{ name: 'Hogback Double', from: LIFT_BOTTOM, to: LIFT_TOP }],
+  lifts: [{ name: 'Hogback Double', from: LIFT_BOTTOM, to: LIFT_TOP }, ...MORE_LIFTS],
   spawn: { x: -66, z: -184, heading: Math.PI / 2 },    // outside the Cycle Works, facing east down Main Street
   // The train to the other maps stops at the depot: you stand between it and the rail trail. facing points at the line.
   station: (() => {

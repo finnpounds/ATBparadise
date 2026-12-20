@@ -3007,12 +3007,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // The bike brought to where you stand, facing the way you face, and you on it: unless you stand in the water or in a trunk.
   function bikeHere() {
     const p = me.position, yaw = me.rotation.y;
-    if (world.surfaceAt(p.x, p.z) === 'water' || world.blocked(p.x, p.z, 0)) { toast('No room for the bike here: step out into the open.', 3); return; }
+    if (world.surfaceAt(p.x, p.z) === 'water' || world.blocked(p.x, p.z, 0)) { toast('No room for the bike here: step out into the open.', 3); return false; }
     mode.hang = null; firstStrap.visible = false;
     parkPose(null);                                 // off the tree or the stand, as it was left
     Object.assign(bike, { x: p.x, z: p.z, heading: yaw, vx: 0, vz: 0, vy: 0 });
     getOn();
     toast('The bike, right here. Keep riding.', 2.5);
+    return true;
   }
 
   let wasBag = true;
@@ -3057,7 +3058,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         new THREE.Vector3(p.x + fx * 4 + sx, p.y + 1.35 + 4 * Math.tan(footPitch * 0.8), p.z + fz * 4 + sz), dt);
     }
     // Another rider here (main.js's nearby): ✕ calls them over to hang out where you stand; they chat while you're near.
-    const pal = !near && !versus && nearby?.(p.x, p.z);
+    // A shop, a lift, the station and the like (main.js's placeOnFoot, `place`) come before the bike leant by them.
+    const spot = !versus && nearby?.(p.x, p.z), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, ✕ works on your bikes; up to the
     // couch, the drum or the cooler, ✕ sits down by the fire.
     const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
@@ -3081,9 +3083,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.callT = callKey && !near ? (mode.callT || 0) + dt : 0;
     if (mode.callT > 0.5) { mode.callT = 0; bikeHere(); return; }
     const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? `${smokeKind(state).one.replace(/^a/, 'A')} going` : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'L3' : HAND_KEY[holding]}) · ` : '';
-    if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = hangSay + (pal ? `${pal.name} is here · ${X} hangs out · ` : '')
+    if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = hangSay + (pal ? (pal.place ? `${pal.name} · ${X} ${pal.say} · ` : `${pal.name} is here · ${X} hangs out · `) : '')
       + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : '')
-      + (store ? `${SHOP.name} · ${X} goes in · ` : '') + (post ? `${post.kind === 'post' ? post.name : 'A mailbox'} · ${X} mails your finds home · ` : '') + inHand + (near ? `By the bike · ${store ? (aim.pad ? '◯' : fingers() ? 'Menu' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike (${fingers() && !aim.pad ? 'Menu, then Back to the bike' : `${CALL} held`} brings it here)`)
+      + (store ? `${SHOP.name} · ${X} goes in · ` : '') + (post ? `${post.kind === 'post' ? post.name : 'A mailbox'} · ${X} mails your finds home · ` : '') + inHand + (near ? `By the bike · ${store || pal ? (aim.pad ? '◯' : fingers() ? 'Menu' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike (${fingers() && !aim.pad ? 'Menu, then Back to the bike' : `${CALL} held`} brings it here)`)
       + (handName() ? ` · in hand: ${handName()} (${USE})` : '') + (loose.length ? ` · ${loose.length} can${loose.length > 1 ? 's' : ''} out (${CAN})` : '');
     const use = (aim.r2 && !mode.wasR2) || (mouseHeld && !mode.wasMouse) || (aim.b && !wasB), putDown = (aim.r1 || aim.put) && !mode.wasPut;
     mode.wasR2 = aim.r2; mode.wasMouse = mouseHeld; mode.wasPut = aim.r1 || aim.put;
@@ -3093,7 +3095,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (sitPress) sitHere();
     else if (aim.a && !wasA) {
       if (tree && tree !== hang.a) tieStrap(tree);
-      else if (store) openStore(); else if (post) mail.open(post); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') startHome();
+      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') startHome();
       else if (!(mode.jumpY > 0)) { mode.jumpV = 3.4; mode.jumpY = 0.001; }   // nothing here: a hop
     }
     else if (use) { if (!useHand()) toast(`Nothing in hand. Pick a disc, a slingshot or gun, or the kendama in the bag and press ${aim.pad ? '△' : 'F'} to carry it.`, 4); }
@@ -3498,6 +3500,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
     home: startHome,               // the couch in your shed yard (main.js's home card)
     hangOnFoot, setNearby: f => { nearby = f; },
+    bring: () => mode?.kind === 'foot' ? bikeHere() : true,   // on foot: the bike brought to where you stand and you on it (false if there's no room)
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,

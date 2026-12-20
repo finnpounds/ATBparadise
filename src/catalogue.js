@@ -59,6 +59,8 @@
 // otherwise 10 mm longer per inch. Not on the site in a bigger size, so stepped up as a typical 90s frame grows from 18" to 20"
 // (seat tube +51 mm, top tube +25, head tube +20): Karakoram, Apex, Lava Dome, Zaskar. Already medium and kept: the 49 cm
 // Bridgestones (about 19.3"), the Clem Smith Jr. 52 (its M), the Atlantis 53 (the 26" size; 56 up are 700c), and Finn's own 18" Hardrock.
+// Tyre clearance (2026-12-20): the Appaloosa's head tube (not on the site) was 203 mm, which with the site's stack left its fork
+// 40 mm too short for any tyre; it is 160 mm so the fork clears the 55 mm tyres the site lists for it, with a little to spare (room() in geometry.js).
 // The Crumbworks Chunk's colour (raw steel) is from the photos in Bikepacking.com's review (2024-11); how it is drawn is in partMesh.js.
 // Winter parts (2026-12-19): the Pugsley's geometry is Bike Insights' 2016 Pugsley, 18" (medium); the Large Marge's 59 mm inside
 // width is from kstoerz.com's rim database, the Marge Lite's is taken to match. The studded and fat tyres' names and sizes are real,
@@ -80,6 +82,8 @@
 //   'grip' | 'trigger' | 'barend'), ratchet (a ratcheted friction lever: how it sounds).  levers: type ('mtb' | 'road').  Every metal part has a color.
 //   An id of 'none' means the slot is empty.
 
+import { room } from './geometry.js';   // the widest tyre a frame takes (why)
+
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
 // seatTube (centre to centre), the seat and head angles, headTube, chainstay, bbDrop and the fork's rake.
 // mtb is a typical rigid 90s 26" hardtail: the middle value of each number over the eleven 1985-96
@@ -91,19 +95,22 @@ const HOUSING = [
   { id: 'shimano-brake-housing', brand: 'Shimano', name: 'brake housing', kind: 'brake', drag: 0.3, color: 0x1c1c1e },
   { id: 'shimano-sis-sp', brand: 'Shimano', name: 'SIS-SP shift housing', kind: 'shift', drag: 0.25, color: 0x1c1c1e },
   { id: 'hardware-store', brand: '', name: 'Hardware-store housing and galvanised cable', kind: 'brake', drag: 0.6, color: 0x2a2a2c },
-  { id: 'jagwire-keb-red', brand: 'Jagwire', name: 'KEB brake housing, red', kind: 'brake', drag: 0.18, color: 0xc02a24 },
-  { id: 'jagwire-keb-blue', brand: 'Jagwire', name: 'KEB brake housing, blue', kind: 'brake', drag: 0.18, color: 0x2a5bc0 },
-  { id: 'jagwire-lex-red', brand: 'Jagwire', name: 'LEX shift housing, red', kind: 'shift', drag: 0.15, color: 0xc02a24 },
-  { id: 'jagwire-lex-blue', brand: 'Jagwire', name: 'LEX shift housing, blue', kind: 'shift', drag: 0.15, color: 0x2a5bc0 },
+  { id: 'jagwire-keb-red', brand: 'Jagwire', name: 'KEB brake housing', kind: 'brake', drag: 0.18, color: 0xc02a24 },
+  { id: 'jagwire-keb-blue', brand: 'Jagwire', name: 'KEB brake housing', finish: 'Blue', kind: 'brake', drag: 0.18, color: 0x2a5bc0 },
+  { id: 'jagwire-lex-red', brand: 'Jagwire', name: 'LEX shift housing', kind: 'shift', drag: 0.15, color: 0xc02a24 },
+  { id: 'jagwire-lex-blue', brand: 'Jagwire', name: 'LEX shift housing', finish: 'Blue', kind: 'shift', drag: 0.15, color: 0x2a5bc0 },
   { id: 'gore-ride-on-brake', brand: 'Gore', name: 'Ride-On sealed brake cables', kind: 'brake', drag: 0.08, sealed: true, color: 0x9a9da3 },
   { id: 'gore-ride-on-shift', brand: 'Gore', name: 'Ride-On sealed shift cables', kind: 'shift', drag: 0.05, sealed: true, color: 0x9a9da3 },
   { id: 'avid-flak-jacket', brand: 'Avid', name: 'Flak Jacket sealed brake cables', kind: 'brake', drag: 0.07, sealed: true, color: 0x1c1c1e },
   { id: 'yokozuna-reaction', brand: 'Yokozuna', name: 'Reaction compressionless brake housing', kind: 'both', drag: 0.12, color: 0x1c1c1e },
-  { id: 'nokon-silver', brand: 'Nokon', name: 'aluminium bead housing, silver', kind: 'both', drag: 0.08, beads: true, color: 0xc4c8cf },
-  { id: 'nokon-red', brand: 'Nokon', name: 'aluminium bead housing, red', kind: 'both', drag: 0.08, beads: true, color: 0xc02a24 },
+  { id: 'nokon-silver', brand: 'Nokon', name: 'aluminium bead housing', kind: 'both', drag: 0.08, beads: true, color: 0xc4c8cf },
+  { id: 'nokon-red', brand: 'Nokon', name: 'aluminium bead housing', finish: 'Red', kind: 'both', drag: 0.08, beads: true, color: 0xc02a24 },
   // SimWorks by Nissen: stainless-lined housing from Japan, in brake and shift (sim-works.com, 2022 and 2023). Colours below.
-  { id: 'simworks-nissen-brake', brand: 'SimWorks', name: 'by Nissen stainless brake housing', kind: 'brake', drag: 0.1, color: 0x2b2c30 },
-  { id: 'simworks-nissen-shift', brand: 'SimWorks', name: 'by Nissen stainless shift housing', kind: 'shift', drag: 0.08, color: 0x2b2c30 },
+  { id: 'simworks-nissen-brake', brand: 'SimWorks', name: 'by Nissen stainless brake housing', kind: 'brake', drag: 0.1, color: 0x2b2c30, skin: 'clear' },
+  { id: 'simworks-nissen-shift', brand: 'SimWorks', name: 'by Nissen stainless shift housing', kind: 'shift', drag: 0.08, color: 0x2b2c30, skin: 'clear' },
+  // A braided stainless jacket over a compressionless liner (skin 'braid': drawn as a cross-hatch, partMesh.js). Generic, from memory.
+  // late: added 2026-12-20, so the older stash pickers skip it and nothing found moved.
+  { id: 'braided-housing', late: true, brand: '', name: 'Braided stainless housing', kind: 'both', drag: 0.1, skin: 'braid', color: 0xc4c8cf },
 ];
 
 export const PARTS = {
@@ -153,7 +160,7 @@ export const PARTS = {
     { ...mtb, id: 'surly-ogre', brand: 'Surly', name: 'Ogre', year: 2011, size: 'M', color: 0x4a5a3a, wheel: '700c', stack: 0.603, reach: 0.415, seatTube: 0.442, seatAngle: 73, headAngle: 71.5, headTube: 0.1, chainstay: 0.431, bbDrop: 0.068, rake: 0.043 },
     { ...mtb, id: 'surly-karate-monkey', brand: 'Surly', name: 'Karate Monkey', year: 2004, size: 'M', color: 0x9a1f2e, wheel: '700c', stack: 0.601, reach: 0.415, seatTube: 0.442, seatAngle: 73, headAngle: 71.5, headTube: 0.09, chainstay: 0.426, bbDrop: 0.068, rake: 0.043 },
     { ...mtb, id: 'crust-lightning-bolt', brand: 'Crust', name: 'Lightning Bolt', year: 2019, size: 'M', color: 0x2f8f7f, wheel: '650b', stack: 0.575, reach: 0.374, seatTube: 0.552, seatAngle: 72, headAngle: 73, headTube: 0.173, chainstay: 0.425, bbDrop: 0.064, rake: 0.065 },
-    { ...mtb, id: 'rivendell-appaloosa', brand: 'Rivendell', name: 'Appaloosa', year: 2020, size: '57 cm', color: 0x6b7f9e, wheel: '700c', stack: 0.605, reach: 0.423, seatTube: 0.555, seatAngle: 71.5, headAngle: 72, headTube: 0.203, chainstay: 0.53, bbDrop: 0.078, rake: 0.054 },
+    { ...mtb, id: 'rivendell-appaloosa', brand: 'Rivendell', name: 'Appaloosa', year: 2020, size: '57 cm', color: 0x6b7f9e, wheel: '700c', stack: 0.605, reach: 0.423, seatTube: 0.555, seatAngle: 71.5, headAngle: 72, headTube: 0.16, chainstay: 0.53, bbDrop: 0.078, rake: 0.054 },
     { ...mtb, id: 'velo-orange-piolet', brand: 'Velo Orange', name: 'Piolet', year: 2018, size: 'M', color: 0xd9c35a, wheel: '700c', stack: 0.591, reach: 0.408, seatTube: 0.49, seatAngle: 74, headAngle: 71.5, headTube: 0.135, chainstay: 0.46, bbDrop: 0.07, rake: 0.066 },
     { ...mtb, id: 'bridgestone-xo1-92', brand: 'Bridgestone', name: 'XO-1', year: 1992, size: '55 cm', color: 0xd8642a, stack: 0.559, reach: 0.394, seatTube: 0.55, seatAngle: 73, headAngle: 73, headTube: 0.139, chainstay: 0.425, bbDrop: 0.045, rake: 0.04 },
     { ...mtb, id: 'bridgestone-mb0-91', brand: 'Bridgestone', name: 'MB-0', year: 1991, size: '49 cm', color: 0x3a7fc4, stack: 0.47, reach: 0.444, seatTube: 0.462, seatAngle: 73.5, headAngle: 72, headTube: 0.057, chainstay: 0.425, bbDrop: 0.04, rake: 0.04 },
@@ -834,6 +841,12 @@ export const PARTS = {
     { id: 'brass-ferrules', brand: 'Velo Orange', name: 'brass ferrules and cable ends', year: 2012, color: 0xc9a24a, end: 0xc9a24a },
     { id: 'jagwire-alloy-ferrules', brand: 'Jagwire', name: 'alloy ferrules and end caps', year: 2005, color: 0xc02a24, end: 0xc02a24 },
     { id: 'black-ferrules', brand: '', name: 'Black plastic ferrules, black ends', color: 0x1c1c1e, end: 0x1c1c1e },
+    // SimWorks' CNC-machined brass outer caps (for Nissen housing; they darken with a patina) and the chrome-plated caps that come
+    // with a coil of Nissen (Action Bicycle Club and Dismount Bike Shop listings, 2026-12-20). End caps to match. late: nothing found moved.
+    { id: 'simworks-brass-outer-caps', late: true, brand: 'SimWorks', name: 'brass outer caps and end caps', color: 0xc9a24a, end: 0xc9a24a },
+    { id: 'nissen-chrome-outer-caps', late: true, brand: 'Nissen', name: 'chrome-plated outer caps and end caps', color: 0xe2e5ea, end: 0xe2e5ea },
+    // Anodised end caps alone, the ferrules left plain silver: a dot of colour on each wire's tail. Generic, from memory.
+    { id: 'anodised-end-caps', late: true, brand: '', name: 'Silver ferrules, anodised end caps', color: 0xc4c8cf, end: 0xc02a24 },
   ],
 
   // Spoke nipples, a wheelset's worth (Finn, 2026-12-20: "different color spoke nipples"). Changing them is a wheel build. From memory.
@@ -872,6 +885,21 @@ export const PARTS = {
     { id: 'turquoise', brand: '', name: 'Turquoise', color: 0x1fa3a0 },
     { id: 'pink', brand: '', name: 'Hot pink', color: 0xd9627a },
     { id: 'neon', brand: '', name: 'Neon yellow', color: 0xc7d32a },
+    // More (Finn, 2026-12-20: "Greens and golds and oranges"). late: nothing picks paint, but kept the same as other additions.
+    { id: 'gold', late: true, brand: '', name: 'Metallic gold', color: 0xc9a24a },
+    { id: 'burnt-orange', late: true, brand: '', name: 'Burnt orange', color: 0xc0561e },
+    { id: 'tangerine', late: true, brand: '', name: 'Tangerine', color: 0xf08c2a },
+    { id: 'mustard', late: true, brand: '', name: 'Mustard', color: 0xc99a2e },
+    { id: 'sage', late: true, brand: '', name: 'Sage', color: 0x8a9a74 },
+    { id: 'mint', late: true, brand: '', name: 'Mint', color: 0x9fd6bd },
+    { id: 'lime', late: true, brand: '', name: 'Lime', color: 0x8cbf3a },
+    { id: 'kelly', late: true, brand: '', name: 'Kelly green', color: 0x2f8a3e },
+    { id: 'british-racing', late: true, brand: '', name: 'British racing green', color: 0x1f3d2b },
+    { id: 'copper', late: true, brand: '', name: 'Copper', color: 0xa8603a },
+    { id: 'sky', late: true, brand: '', name: 'Sky blue', color: 0x6aaedc },
+    { id: 'maroon', late: true, brand: '', name: 'Maroon', color: 0x6a1f2a },
+    { id: 'lavender', late: true, brand: '', name: 'Lavender', color: 0xa892cc },
+    { id: 'seafoam', late: true, brand: '', name: 'Seafoam', color: 0x5fb8a0 },
   ],
 
   // Stems. kind: 'quill' (a wedge inside a threaded steerer) or 'threadless' (clamped round the
@@ -908,6 +936,9 @@ export const PARTS = {
     { id: 'dia-compe-aheadset-1', brand: 'Dia-Compe', name: 'Aheadset, 1"', year: 1992, cups: 'threadless', size: 1, style: 'stack', color: 0x26262a },
     { id: 'cane-creek-40', brand: 'Cane Creek', name: '40 Series', year: 2012, cups: 'threadless', size: 1.125, style: 'stack', color: 0x26262a },
     { id: 'chris-king-nothreadset', brand: 'Chris King', name: 'NoThreadSet', cups: 'threadless', size: 1.125, style: 'king', color: 0xc4c8cf },
+    // late (2026-12-20, more colours): King's 1" GripNut in all its colours, and Cane Creek's 110 (colours from memory).
+    { id: 'chris-king-gripnut-1', late: true, brand: 'Chris King', name: 'GripNut 1"', cups: 'threaded', size: 1, style: 'king', color: 0xc4c8cf },
+    { id: 'cane-creek-110', late: true, brand: 'Cane Creek', name: '110 Series', year: 2014, cups: 'threadless', size: 1.125, style: 'stack', color: 0x1e1e21 },
   ],
 
   // Chainring bolts. They hold the rings to the spider; a direct-mount ring has none, so on those they stay in
@@ -916,9 +947,9 @@ export const PARTS = {
     { id: 'steel-ring-bolts', brand: '', name: 'Steel chainring bolts', material: 'steel', color: 0xb9bdc4 },
     { id: 'shimano-ring-bolts', brand: 'Shimano', name: 'chainring bolts', material: 'steel', color: 0x8b8f97 },
     { id: 'black-ring-bolts', brand: '', name: 'Black steel chainring bolts', material: 'steel', color: 0x26262a },
-    { id: 'wolf-tooth-ring-bolts-red', brand: 'Wolf Tooth', name: 'aluminium chainring bolts, red', material: 'alloy', color: 0xc02a24 },
-    { id: 'wolf-tooth-ring-bolts-purple', brand: 'Wolf Tooth', name: 'aluminium chainring bolts, purple', material: 'alloy', color: 0x7b3fa0 },
-    { id: 'wolf-tooth-ring-bolts-gold', brand: 'Wolf Tooth', name: 'aluminium chainring bolts, gold', material: 'alloy', color: 0xd4a73a },
+    { id: 'wolf-tooth-ring-bolts-red', brand: 'Wolf Tooth', name: 'aluminium chainring bolts', material: 'alloy', color: 0xc02a24 },
+    { id: 'wolf-tooth-ring-bolts-purple', brand: 'Wolf Tooth', name: 'aluminium chainring bolts', finish: 'Purple', material: 'alloy', color: 0x7b3fa0 },
+    { id: 'wolf-tooth-ring-bolts-gold', brand: 'Wolf Tooth', name: 'aluminium chainring bolts', finish: 'Gold', material: 'alloy', color: 0xd4a73a },
     { id: 'titanium-ring-bolts', brand: '', name: 'Titanium chainring bolts', material: 'titanium', color: 0x9a9da3 },
   ],
 
@@ -1056,9 +1087,9 @@ const MOUNTS = { 'surly-krampus': 'disc', 'surly-bridge-club': 'disc', 'tumblewe
 // dropout: how the rear axle sits in the frame. 'vertical' slots hold it in one place, so only a derailleur or a chain
 // tensioner can take up a single speed's slack; 'horizontal' (rear-facing, with a hanger) and 'track' ends let the wheel
 // slide back to tension the chain. From memory: Surly's horizontal dropouts on the Karate Monkey, Ogre, Troll, Krampus and
-// Cross-Check; track ends on the fixed-gear frames. rear: track hubs are 120 mm.
+// Cross-Check, and the Pugsley's rear-entry ends; track ends on the fixed-gear frames. rear: track hubs are 120 mm.
 const DROPOUT = { 'surly-karate-monkey': 'horizontal', 'surly-ogre': 'horizontal', 'surly-troll': 'horizontal', 'surly-krampus': 'horizontal',
-  'surly-cross-check': 'horizontal', 'surly-steamroller': 'track', 'surly-1x1': 'track', 'bianchi-pista-10': 'track' };
+  'surly-cross-check': 'horizontal', 'surly-steamroller': 'track', 'surly-1x1': 'track', 'bianchi-pista-10': 'track', 'surly-pugsley': 'horizontal' };
 const REAR = { 'surly-steamroller': 120, 'bianchi-pista-10': 120 };
 const fill = f => {
   f.dropout ??= DROPOUT[f.id] ?? 'vertical';
@@ -1154,47 +1185,81 @@ const ANO = { Silver: 0xc4c8cf, Black: 0x1e1e21, Red: 0xc0282e, Blue: 0x2457c0, 
   Orange: 0xee7a26, Pink: 0xe27aa8, Pewter: 0x7d8086, Turquoise: 0x2fa3a2 };
 // Brooks leathers (the British Racing Green limited edition, Clever Cycles and The Radavist; the others are Brooks's standing colours).
 const BROOKS = { Honey: 0xa8672c, Brown: 0x5a3b22, 'Racing Green': 0x1f3d2b, 'Apple Green': 0x6f9a3a, 'Royal Blue': 0x2a3f7a };
+const KING_MORE = { Navy: 0x22305a, Emerald: 0x1f7a4d, Bourbon: 0x8a4a22, Brass: 0xb9984a };
+const HOPE_MORE = { Bronze: 0x9c6b3a };
+const WI_MORE = { Red: 0xc0282e, Turquoise: 0x2fa3a2, Green: 0x3f8a4a, Orange: 0xee7a26, Pink: 0xe27aa8 };
 const HOPE6 = pick(HOPE, 'Silver', 'Black', 'Red', 'Blue', 'Purple', 'Orange');
+// More colours (Finn, 2026-12-20: "more colors of parts, like blue chainring bolts ... Greens and golds and oranges ... it should
+// all be in there"). These are each entry's third field: colours added later, `late`, so the stashes (which pick a part's colour
+// by counting round its colours) still hold what they held. Picked by eye; where a maker's own range is named, from memory
+// unless a source is given.
+const rest = (pal, ...have) => Object.fromEntries(Object.entries(pal).filter(([n]) => !have.includes(n)));
+const MORE = { Olive: 0x5f6b34, Teal: 0x1f7f7a, Copper: 0xb36a3c, Bronze: 0x9c6b3a, Lime: 0x8cbf3a, 'Sky Blue': 0x5aa3d8, Yellow: 0xe3bf2e };
+const ANO2 = { ...ANO, ...MORE };
+// SimWorks by Nissen: Black (Dismount Bike Shop's menu, 2026-12-20). Its Clear colours are a tinted jacket over the stainless
+// inside (skin 'clear'); the rest are solid.
+const NISSEN2 = Object.fromEntries(Object.entries({ ...NISSEN }).map(([n, c]) => [n, { color: c, skin: n.startsWith('Clear') ? 'clear' : undefined }]));
+// Jagwire's LEX and KEB housing in its range of colours (Ice Grey is its see-through grey).
+const JAG = { Black: 0x1c1c1e, White: 0xe8e8e4, Green: 0x2f8a3e, Orange: 0xe8742a, Gold: 0xc9a24a, Purple: 0x6b3a9e, Pink: 0xe27aa8,
+  Yellow: 0xe8c62a, 'Ice Grey': 0xb8c4cc, Teal: 0x1f8a80 };
+const NOKON = { Black: 0x1e1e21, Blue: 0x2457c0, Gold: 0xcaa349, Green: 0x3f8a4a, Orange: 0xee7a26, Purple: 0x6b3a9e, Pink: 0xe27aa8, Titanium: 0x8a8a84 };
+const ferr = pal => Object.fromEntries(Object.entries(pal).map(([n, c]) => [n, { color: c, end: c }]));
+const ends = pal => Object.fromEntries(Object.entries(pal).map(([n, c]) => [n, { end: c }]));
+const VELO = { Black: 0x26262a, Silver: 0xc4c8cf, Blue: 0x2a5bc0, Red: 0xb3262e, Green: 0x2f8a3e, Orange: 0xe8742a, Purple: 0x6b3a9e, Gold: 0xc9a24a, White: 0xe8e8e4 };
+const OURY = { Red: 0xb3261e, Blue: 0x2f5fb0, Green: 0x2f8a3e, Orange: 0xe8742a, Purple: 0x6b3a9e, Pink: 0xe27aa8, White: 0xe8e8e4, Yellow: 0xe3bf2e, Grey: 0x8a8d90, Brown: 0x5a3b26 };
+const WOLF = { Black: 0x1e1e21, Blue: 0x2457c0, Green: 0x3f8a4a, Orange: 0xee7a26, Silver: 0xc4c8cf, Pink: 0xe27aa8, Teal: 0x1f7f7a, Olive: 0x5f6b34, Espresso: 0x4a3328 };
+const CC110 = { Black: 0x1e1e21, Silver: 0xc4c8cf, Red: 0xc0282e, Blue: 0x2457c0, Purple: 0x6b3a9e, Orange: 0xee7a26, Turquoise: 0x2fa3a2, Gold: 0xcaa349, Green: 0x3f8a4a };
 // part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
 // colour value, or the fields it changes (a tyre's tread and wall).
 const COLOURWAYS = {
-  'chris-king-classic': ['Purple', KING], 'chris-king-iso-disc': ['Red', KING],
-  'chris-king-gripnut': ['Silver', KING], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }],   // the purple one, from the 90s, was a part of its own before
-  'paul-neo-retro': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Red')],
+  'chris-king-classic': ['Purple', KING, KING_MORE], 'chris-king-iso-disc': ['Red', KING, KING_MORE],
+  'chris-king-gripnut': ['Silver', KING, KING_MORE], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }, KING_MORE],   // the purple one, from the 90s, was a part of its own before
+  'paul-neo-retro': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Red'), pick(PAUL, 'Gold', 'Green')],
   'paul-motolite': ['Polished', PAUL],
-  'paul-klamper': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Pink')],
-  'paul-canti-lever': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Gold', 'Pewter', 'Orange', 'Red', 'Pink')],
+  'paul-klamper': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Pink'), pick(PAUL, 'Gold', 'Green', 'Red')],
+  'paul-canti-lever': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Gold', 'Pewter', 'Orange', 'Red', 'Pink'), pick(PAUL, 'Green')],
   'paul-love-lever': ['Polished', PAUL],
-  'paul-boxcar': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Gold', 'Pewter', 'Green', 'Pink', 'Orange')],
-  'hope-pro-4': ['Red', HOPE], 'hope-pro-2-evo': ['Blue', HOPE],
-  'hope-tech-3-e4': ['Purple', HOPE6], 'hope-tech-3-levers': ['Purple', HOPE6],
-  'white-industries-mi5': ['Polished Silver', WI], 'white-industries-xmr': ['Polished Silver', WI],
-  'phil-wood-track': ['Silver', PHIL],
+  'paul-boxcar': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Gold', 'Pewter', 'Green', 'Pink', 'Orange'), pick(PAUL, 'Red')],
+  'hope-pro-4': ['Red', HOPE, HOPE_MORE], 'hope-pro-2-evo': ['Blue', HOPE, HOPE_MORE],
+  'hope-tech-3-e4': ['Purple', HOPE6, HOPE_MORE], 'hope-tech-3-levers': ['Purple', HOPE6, HOPE_MORE],
+  'white-industries-mi5': ['Polished Silver', WI, WI_MORE], 'white-industries-xmr': ['Polished Silver', WI, WI_MORE],
+  'phil-wood-track': ['Silver', PHIL, { Gold: 0xcaa349, Orange: 0xee7a26 }],
   'ultradynamico-rose': ['JFF Amber', UD], 'ultradynamico-mars': ['JFF Amber', UD], 'ultradynamico-cava': ['JFF Amber', UD], 'ultradynamico-brut': ['JFF Amber', UD],
   'vittoria-terreno-dry': ['Anthracite', VITTORIA], 'vittoria-terreno-mix': ['Anthracite', VITTORIA], 'vittoria-terreno-wet': ['Anthracite', VITTORIA],
   'vittoria-mezcal': ['Anthracite', VITTORIA], 'vittoria-barzo': ['Anthracite', pick(VITTORIA, 'Anthracite', 'Black')],
   'brooks-b17': ['Honey', BROOKS], 'brooks-swift': ['Honey', pick(BROOKS, 'Honey', 'Brown', 'Racing Green')],
   'brooks-c17': ['Natural', { Natural: 0x6f6a60, Slate: 0x4a4d52, Green: 0x4a5e3c, Orange: 0xc4622c }],
-  'paul-mini-moto': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Gold', 'Pewter', 'Orange', 'Red')],
-  'paul-touring-canti': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Green')],
+  'paul-mini-moto': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Gold', 'Pewter', 'Orange', 'Red'), pick(PAUL, 'Green', 'Pink')],
+  'paul-touring-canti': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Green'), pick(PAUL, 'Gold', 'Red')],
   'paul-qr-seat-collar': ['All Silver', PAUL2], 'paul-qr-skewers': ['All Silver', pick(PAUL2, 'All Silver', 'All Polish', 'All Black', 'Black with Orange', 'Silver with Orange', 'Purple with Black', 'Blue with Black', 'Pewter with Black', 'All Gold')],
-  'anodised-extractor-caps': ['Silver', ANO], 'anodised-preload-caps': ['Black', ANO],
+  'anodised-extractor-caps': ['Silver', ANO, MORE], 'anodised-preload-caps': ['Black', ANO, MORE],
   'white-industries-extractor-caps': ['Polished Silver', { ...pick(WI, 'Polished Silver', 'Black', 'Blue', 'Gold', 'Purple'), Bronze: 0x9c6b3a }],
   'white-industries-m30': ['Polished Silver', pick(WI, 'Polished Silver', 'Black')], 'white-industries-mr30': ['Black', { Black: 0x26262a, 'Polished Silver': 0xd8dbe0 }],
-  'middleburn-rs7': ['Silver', pick(ANO, 'Silver', 'Black', 'Red', 'Blue', 'Purple', 'Gold')], 'hope-evo-cranks': ['Black', HOPE6],
-  'hope-tech-4-v4': ['Silver', HOPE6], 'hope-tech-4-levers': ['Silver', HOPE6], 'hope-seat-clamp': ['Red', HOPE6], 'hope-qr-skewers': ['Red', HOPE6],
-  'salsa-lip-lock': ['Red', pick(ANO, 'Red', 'Black', 'Silver', 'Blue', 'Gold', 'Purple')], 'salsa-flip-lock': ['Blue', pick(ANO, 'Blue', 'Black', 'Silver', 'Red', 'Purple')],
-  'salsa-flip-off': ['Red', pick(ANO, 'Red', 'Black', 'Silver', 'Blue', 'Purple', 'Gold')], 'ringle-twister': ['Purple', pick(ANO, 'Purple', 'Black', 'Red', 'Blue', 'Gold', 'Turquoise')],
-  'stridsland-nw-104-32': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Orange', 'Purple', 'Green', 'Blue', 'Pink')],
-  'stridsland-nw-104-36': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Orange', 'Purple', 'Green', 'Blue', 'Pink')],
-  'stridsland-nw-104-40': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Orange', 'Purple', 'Green', 'Blue', 'Pink')],
-  'race-face-nw-104-34': ['Black', pick(ANO, 'Black', 'Red', 'Blue', 'Orange', 'Green')],
+  'middleburn-rs7': ['Silver', pick(ANO, 'Silver', 'Black', 'Red', 'Blue', 'Purple', 'Gold'), pick(ANO, 'Green', 'Orange')], 'hope-evo-cranks': ['Black', HOPE6, HOPE_MORE],
+  'hope-tech-4-v4': ['Silver', HOPE6, HOPE_MORE], 'hope-tech-4-levers': ['Silver', HOPE6, HOPE_MORE], 'hope-seat-clamp': ['Red', HOPE6, HOPE_MORE], 'hope-qr-skewers': ['Red', HOPE6, HOPE_MORE],
+  'salsa-lip-lock': ['Red', pick(ANO, 'Red', 'Black', 'Silver', 'Blue', 'Gold', 'Purple'), pick(ANO2, 'Green', 'Orange', 'Turquoise', 'Copper')], 'salsa-flip-lock': ['Blue', pick(ANO, 'Blue', 'Black', 'Silver', 'Red', 'Purple'), pick(ANO2, 'Gold', 'Green', 'Orange')],
+  'salsa-flip-off': ['Red', pick(ANO, 'Red', 'Black', 'Silver', 'Blue', 'Purple', 'Gold'), pick(ANO2, 'Green', 'Orange')], 'ringle-twister': ['Purple', pick(ANO, 'Purple', 'Black', 'Red', 'Blue', 'Gold', 'Turquoise'), pick(ANO2, 'Green', 'Orange', 'Silver')],
+  'stridsland-nw-104-32': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Orange', 'Purple', 'Green', 'Blue', 'Pink'), pick(ANO2, 'Red', 'Turquoise', 'Copper', 'Olive')],
+  'stridsland-nw-104-36': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Orange', 'Purple', 'Green', 'Blue', 'Pink'), pick(ANO2, 'Red', 'Turquoise', 'Copper', 'Olive')],
+  'stridsland-nw-104-40': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Orange', 'Purple', 'Green', 'Blue', 'Pink'), pick(ANO2, 'Red', 'Turquoise', 'Copper', 'Olive')],
+  'race-face-nw-104-34': ['Black', pick(ANO, 'Black', 'Red', 'Blue', 'Orange', 'Green'), pick(ANO, 'Gold', 'Purple', 'Silver')],
   'jagwire-alloy-ferrules': ['Red', { Red: { color: 0xc02a24, end: 0xc02a24 }, Blue: { color: 0x2457c0, end: 0x2457c0 }, Gold: { color: 0xcaa349, end: 0xcaa349 },
     Purple: { color: 0x6b3a9e, end: 0x6b3a9e }, Green: { color: 0x3f8a4a, end: 0x3f8a4a }, Pink: { color: 0xe27aa8, end: 0xe27aa8 }, Silver: { color: 0xc4c8cf, end: 0xc4c8cf },
-    Black: { color: 0x1e1e21, end: 0x1e1e21 }, Orange: { color: 0xee7a26, end: 0xee7a26 } }],
-  'dt-swiss-pro-lock-alloy': ['Red', pick(ANO, 'Red', 'Blue', 'Gold', 'Black', 'Silver', 'Green', 'Orange', 'Purple', 'Turquoise', 'Pink')],
+    Black: { color: 0x1e1e21, end: 0x1e1e21 }, Orange: { color: 0xee7a26, end: 0xee7a26 } }, ferr(pick(ANO2, 'Turquoise', 'Pewter', 'Teal', 'Copper', 'Lime', 'Olive'))],
+  'dt-swiss-pro-lock-alloy': ['Red', pick(ANO, 'Red', 'Blue', 'Gold', 'Black', 'Silver', 'Green', 'Orange', 'Purple', 'Turquoise', 'Pink'), pick(ANO2, 'Pewter', 'Copper', 'Olive', 'Lime', 'Yellow')],
   'crane-suzu-riten': ['Brass', { Brass: 0xc9a24a, Black: 0x26262a, Gold: 0xd9b84a }],
-  'simworks-nissen-brake': ['Clear Black', NISSEN], 'simworks-nissen-shift': ['Clear Black', NISSEN],
+  'simworks-nissen-brake': ['Clear Black', NISSEN2, { Black: { color: 0x1c1c1e, skin: undefined } }], 'simworks-nissen-shift': ['Clear Black', NISSEN2, { Black: { color: 0x1c1c1e, skin: undefined } }],
+  // Added 2026-12-20 (more colours): every new colour is late (the third field), as the parts above.
+  'jagwire-keb-red': ['Red', { Red: 0xc02a24 }, JAG], 'jagwire-lex-red': ['Red', { Red: 0xc02a24 }, JAG],
+  'nokon-silver': ['Silver', { Silver: 0xc4c8cf }, NOKON],
+  'braided-housing': ['Stainless', { Stainless: 0xc4c8cf }, pick(ANO2, 'Black', 'Red', 'Blue', 'Gold', 'Green', 'Orange', 'Purple', 'Copper')],
+  'wolf-tooth-ring-bolts-red': ['Red', { Red: 0xc02a24 }, WOLF],
+  'anodised-end-caps': ['Red', { Red: 0xc02a24 }, ends(rest(ANO2, 'Red', 'Silver'))],
+  'hope-floating-183': ['Purple', { Purple: 0x7b3fa0 }, { ...rest(HOPE, 'Purple'), ...HOPE_MORE }],
+  'velocity-cliffhanger': ['Black', { Black: VELO.Black }, rest(VELO, 'Black')], 'velocity-dyad': ['Silver', { Silver: VELO.Silver }, rest(VELO, 'Silver')],
+  'velocity-deep-v': ['Blue', { Blue: 0x2a5bc0 }, rest(VELO, 'Blue')],
+  'oury-black': ['Black', { Black: 0x1c1c1e }, OURY],
+  'chris-king-gripnut-1': ['Silver', KING, KING_MORE], 'cane-creek-110': ['Black', CC110],
 };
 {
   const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -1206,9 +1271,12 @@ const COLOURWAYS = {
       out.push(p);
       const way = COLOURWAYS[p.id];
       if (!way) continue;
-      const [first, palette] = way;
+      const [first, palette, more = {}] = way;
       p.finish = first;
-      for (const [finish, look] of Object.entries(palette)) if (finish !== first) out.push({ ...p, id: `${p.id}-${slug(finish)}`, ...(typeof look === 'number' ? { color: look } : look), finish, base: p.id });
+      if (typeof palette[first] === 'object') Object.assign(p, palette[first]);   // the listed colour's own fields (a skin)
+      const variant = (finish, look, late) => out.push({ ...p, id: `${p.id}-${slug(finish)}`, ...(typeof look === 'number' ? { color: look } : look), finish, base: p.id, ...(late ? { late } : {}) });
+      for (const [finish, look] of Object.entries(palette)) if (finish !== first) variant(finish, look, p.late);
+      for (const [finish, look] of Object.entries(more)) if (finish !== first && !(finish in palette)) variant(finish, look, true);
     }
     done.set(PARTS[slot], out);
     PARTS[slot] = out;
@@ -1218,7 +1286,8 @@ const COLOURWAYS = {
 // part, counting round; stashes and shelves use it.
 export const coloursOf = (slot, part) => part.finish ? PARTS[slot].filter(q => (q.base ?? q.id) === (part.base ?? part.id)) : [part];
 export const baseOf = (slot, id) => PARTS[slot]?.find(q => q.id === id)?.base ?? id;
-export const colourway = (slot, id, k) => { const all = coloursOf(slot, PARTS[slot].find(q => q.id === id)); return all[Math.abs(Math.floor(k)) % all.length].id; };
+// old: only the colours a part had before more were added (late ones), so the stashes hold what they always held.
+export const colourway = (slot, id, k, old = false) => { const all = coloursOf(slot, PARTS[slot].find(q => q.id === id)).filter(q => !old || !q.late || q.id === id); return all[Math.abs(Math.floor(k)) % all.length].id; };
 
 export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Spokes', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
@@ -1298,8 +1367,9 @@ export const PRESETS = {
 // bars rolled in the stem (degrees, positive tips them up and back), the saddle tilted in the post's
 // clamp (degrees, positive is nose up), and the brake levers turned round the bar (degrees from as
 // built, positive tips them down). Tilt and levers are looks only. Limits are [low, high].
-export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 9], slack: [-5, 5] };
+export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 9], slack: [-5, 5], straddle: [-20, 40] };
 // Cable slack (fit.slack): how long the housing is cut, from -5 (short, pulled close) to +5 (long, swinging loops); looks only.
+// Straddle height (fit.straddle, mm): where a cantilever's straddle yoke sits, up or down from as built; never below the arms' tips. Looks only.
 // Headset spacers' colours (fit.spacer is a place in this list): plain black and silver alloy, the headset's own colour, and
 // anodised ones as sold in packs. Looks only.
 // On a threadless stem the stem height is the spacer stack (geometry.js SPACERS_AT: 20 mm at 0).
@@ -1371,6 +1441,11 @@ const wheelName = w => w === '26' ? '26"' : w;
 // and must fit between the frame's dropouts; tyres come in wheel sizes and suit a range of rim
 // widths; cassettes need the right hub fitting; brake levers and shifters clamp to flat bars or drop
 // bars; and shift housing is not safe on brakes.
+// Whether any tyre in this wheel size goes on a rim this wide inside and still clears the frame (room() in geometry.js).
+const roomy = (frame, wheel, inner) => {
+  const [lo, hi] = tyreRange(inner), fits = room(frame, wheel);
+  return PARTS.tyres.some(t => { const w = t.fit[wheel]?.[1]; return w >= lo && w <= hi && (w <= 65 || frame.fatTyres) && w + 0.4 * (inner - 19) <= fits; });
+};
 export function why(slot, part, build) {
   const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
   if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
@@ -1385,6 +1460,7 @@ export function why(slot, part, build) {
   }
   if (slot === 'rims') return !part.sizes.includes(wheelOf(frame, build)) ? `not made in ${wheelName(wheelOf(frame, build))}`
     : part.fat && !frame.fatTyres ? 'a fat bike rim: the frame and fork have no room for it'
+    : !roomy(frame, wheelOf(frame, build), part.inner) ? `${part.inner} mm wide inside: every tyre it takes is too big for the ${frame.name} (up to ${room(frame, wheelOf(frame, build))} mm fits)`
     : part.track === false && !disc && on('brakes').id !== 'none' ? 'disc-only: no braking surface for rim brakes' : null;
   if (slot === 'hubs') {
     if (!holesOf(on('rims'), part)) return `needs a ${part.holes.join(' or ')}-hole rim`;
@@ -1400,6 +1476,8 @@ export function why(slot, part, build) {
     const w = part.fit[wheel][1], inner = on('rims').inner, [lo, hi] = tyreRange(inner);
     if (converted(frame, build) && w > CLEAR_26 - LIFT_650) return `too tall for a 26" frame on 650b wheels: it rubs the fork crown (up to ${Math.floor(CLEAR_26 - LIFT_650)} mm fits)`;
     if (w > 65 && !frame.fatTyres) return `${part.fit[wheel][0]}: a fat bike tyre, far too wide for this frame`;
+    const fits = room(frame, wheel), wide = w + 0.4 * (inner - 19);   // as wide as it stands on this rim (resolve)
+    if (wide > fits) return `${Math.round(wide)} mm wide on this rim: it rubs the ${frame.name}'s fork crown or tubes (up to ${fits} mm fits)`;
     return w < lo ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
   }
   if (slot === 'rotors') {

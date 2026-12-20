@@ -104,6 +104,7 @@
   #bigmap .quests li.note { font-weight: 400; font-size: 11px; color: #666; padding: 10px 8px 4px; }
   #bigmap .key li { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; cursor: pointer; user-select: none; }
   #bigmap .key li:hover { background: rgba(0, 0, 0, .07); }
+  #bigmap .key li.sel { outline: 2px solid #e8742c; outline-offset: -2px; }
   #bigmap .key li.off { opacity: .38; text-decoration: line-through; }
   #bigmap .key li.fixed { cursor: default; }
   #bigmap .key li.note { font-weight: 400; font-size: 11px; color: #666; cursor: default; padding-top: 8px; }
@@ -159,6 +160,7 @@
   #workshop.pad li.focus { outline: 2px solid #2b2b2e; outline-offset: -2px; }   /* where the controller is */
   #workshop li.head { margin-top: 10px; padding: 4px 10px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a4a1c; cursor: default; }
   #workshop li.head:hover, #workshop li.none:hover { background: none; }
+  #workshop li.head.sub { margin-top: 4px; padding: 2px 10px; font-size: 10px; color: #b07a4e; }
   #workshop li.none { cursor: default; }
   #workshop li input[type=range] { display: block; width: 100%; margin-top: 6px; accent-color: #d9662b; }
   #workshop li b i { float: right; font-style: normal; font-weight: 500; opacity: .7; white-space: nowrap; }
