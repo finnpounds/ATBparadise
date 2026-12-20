@@ -494,6 +494,57 @@ const PATHS_SPEC = [
   { n: 'Schnitzel', k: 'dirt', w: 1.5, g: 0.16, groomed: true, via: zigzag([GOND_TOP[0] - 20, GOND_TOP[1] + 30], [GOND_BOTTOM[0] - 30, GOND_BOTTOM[1] - 40], 130, 8, -70), wiggle: 1, pace: 9, park: 'jump' },
   { n: 'Edelweiss', k: 'dirt', w: 1.5, g: 0.15, groomed: true, via: zigzag([GOND_TOP[0] + 22, GOND_TOP[1] + 30], [GOND_BOTTOM[0] + 30, GOND_BOTTOM[1] - 40], 120, 9, 70), wiggle: 1, pace: 8.5, park: 'flow' },
   { n: 'Talabfahrt', k: 'dirt', w: 1.4, g: 0.17, groomed: true, via: zigzag([NORD_TOP[0] + 30, NORD_TOP[1] + 20], [NORD_BOTTOM[0] - 20, NORD_BOTTOM[1] - 20], 110, 6, 40), wiggle: 1, pace: 8.5, park: 'berms' },
+  // ---- More to ride (Finn, 2026-12-20: "more trails ... on the ride there should be more little fun side single track things
+  // to do"). Laid after everything above, so every older trail keeps its line. ----
+  // Beside the roads out of town: a singletrack either side of each, so no ride between two countries is all road.
+  { n: 'Mill Race', k: 'dirt', w: 1.1, g: 0.12, via: [[0, 280], [-150, 292], [-420, 285], [-650, 308], [-850, 340], [-960, 250]], wiggle: 2.5, ford: true, pace: 8.5, rollers: true },
+  { n: 'Hedgerow', k: 'dirt', w: 1.0, g: 0.14, via: [[230, -120], [380, -70], [520, -110], [620, -140]], wiggle: 3, ford: true, pace: 8.5, rollers: true },
+  { n: 'Orchard Line', k: 'dirt', w: 1.3, g: 0.12, groomed: true, via: [[250, 6], [400, 110], [560, 135], [720, 150], [850, 95]], wiggle: 2, pace: 9, jumps: true },
+  { n: 'Apple Cut', k: 'dirt', w: 1.0, g: 0.14, via: [[560, 135], [540, 215], [520, 290]], wiggle: 2 },
+  { n: 'Sawmill Trail', k: 'dirt', w: 1.0, g: 0.16, via: [[380, -70], [340, -280], [470, -400], [545, -440]], wiggle: 2.5, ford: true, pace: 8, gardens: true },
+  { n: 'Arroyo', k: 'dirt', w: 1.0, g: 0.15, via: [[40, 290], [150, 440], [190, 600], [230, 760], [215, 890]], wiggle: 3, ford: true, pace: 8.5, rollers: true },
+  { n: 'Dry Wash', k: 'dirt', w: 1.0, g: 0.15, via: [[-40, 290], [-110, 440], [-100, 580], [-200, 690]], wiggle: 3, ford: true, pace: 8, gardens: true },
+  { n: 'Poppy Line', k: 'dirt', w: 1.0, g: 0.14, via: [[-230, -120], [-400, -90], [-540, -40], [-690, -110]], wiggle: 3, ford: true, pace: 8.5, rollers: true },
+  { n: 'Creekside', k: 'dirt', w: 1.0, g: 0.14, via: [[-240, -125], [-275, -20], [-270, 120], [-255, 290]], wiggle: 2, ford: true, rollers: true },
+  { n: 'Back Forty', k: 'dirt', w: 1.0, g: 0.14, via: [[-240, 0], [-200, 130], [-90, 215], [0, 190]], wiggle: 2.5, rollers: true },
+  { n: "Scholar's Walk", k: 'dirt', w: 1.0, g: 0.14, via: [[240, 0], [215, -150], [150, -230], [70, -248]], wiggle: 2.5 },
+  // In town: a jump line and a pump track on the south side, between Church Street and the river.
+  { n: 'Riverside Jumps', k: 'dirt', w: 1.6, g: 0.2, groomed: true, via: [[-160, 125], [0, 125]], straight: true },
+  { n: 'Pump Track', k: 'dirt', w: 1.5, g: 0.2, groomed: true, loop: [120, 150, 30, 19] },
+  { n: 'Pump Track', k: 'dirt', w: 1.2, g: 0.2, groomed: true, via: [[0, 150], [90, 150]], straight: true },
+  // North: a balcony trail across the whole front of the range, more of the bike park, and ways down off the tops.
+  { n: 'Höhenweg', k: 'dirt', w: 1.0, g: 0.14, via: [[-560, -600], [-330, -620], [-150, -600], [60, -560], [300, -600], [520, -660], [640, -720]], wiggle: 2, ford: true, pace: 8, gardens: true },
+  { n: 'Wurzelweg', k: 'dirt', w: 1.0, g: 0.2, via: [[130, -850], [270, -700], [230, -500], [170, -330], [70, -248]], wiggle: 2.5, pace: 8, gardens: true },
+  { n: 'Steinbock', k: 'dirt', w: 1.0, g: 0.22, via: [[45, -1262], [120, -1200], [300, -1120], [410, -1090]], wiggle: 2, pace: 8, gardens: true },
+  { n: 'Seeblick', k: 'dirt', w: 1.0, g: 0.2, via: [[-860, -1270], [-980, -1100], [-1000, -950], [-1060, -860]], wiggle: 2, pace: 7.5, gardens: true },
+  { n: 'Wasserfall', k: 'dirt', w: 1.0, g: 0.2, via: [[900, -1230], [1200, -1150], [1380, -900], [1420, -600], [1380, -420]], wiggle: 2, ford: true, pace: 7.5, gardens: true },
+  // East: Momiji.
+  { n: 'Fox Shrine Trail', k: 'dirt', w: 1.0, g: 0.18, via: [[1200, 60], [1330, -20], [1420, -200], [1380, -420], [1230, -500]], wiggle: 2.5, pace: 8, gardens: true },
+  { n: 'Maple Run', k: 'dirt', w: 1.0, g: 0.16, via: [[1350, 200], [1440, 400], [1420, 640], [1350, 800]], wiggle: 3, pace: 8.5, rollers: true },
+  { n: 'Paddy Dikes', k: 'dirt', w: 1.0, g: 0.12, via: [[850, 95], [900, 180], [820, 250]], wiggle: 2, rollers: true },
+  { n: 'Kasumi Cutoff', k: 'dirt', w: 1.0, g: 0.16, via: [[620, -140], [560, -290], [545, -440]], wiggle: 2.5, pace: 8, gardens: true },
+  { n: 'Kasumi Portage', k: 'dirt', w: 1.0, g: 0.18, via: [[700, -560], [715, -535]] },
+  { n: 'Firefly Lane', k: 'gravel', w: 1.8, g: 0.09, via: [[820, 250], [720, 420], [640, 540], [600, 620]] },
+  { n: 'Lantern Path', k: 'dirt', w: 1.0, g: 0.16, via: [[1150, 1075], [1180, 1200], [1100, 1320]], wiggle: 2.5, rollers: true },
+  { n: 'Far Corner', k: 'dirt', w: 1.0, g: 0.18, via: [[1300, 1100], [1420, 1250], [1300, 1400], [1100, 1320]], wiggle: 2.5, gardens: true },
+  // South: the Slickrock.
+  { n: 'Hoodoo Alley', k: 'rock', w: 1.3, g: 0.18, via: [[600, 1060], [560, 1250], [330, 1380], [0, 1320]], wiggle: 3, pace: 8.5, gardens: true },
+  { n: 'Gooseneck', k: 'rock', w: 1.4, g: 0.16, via: [[850, 1160], [1010, 950], [800, 720]], wiggle: 3, pace: 9, rollers: true },
+  { n: 'Sunset Rim', k: 'rock', w: 1.3, g: 0.18, via: [[1100, 1320], [820, 1400], [560, 1250]], wiggle: 3, rollers: true },
+  { n: 'Pothole Point', k: 'rock', w: 1.3, g: 0.18, via: [[350, 620], [260, 720], [95, 750]], wiggle: 3, rollers: true },
+  { n: 'Tumbleweed', k: 'dirt', w: 1.3, g: 0.14, groomed: true, via: [[-420, 850], [-570, 960], [-540, 1120]], wiggle: 2, pace: 9, jumps: true },
+  // West: the Headlands.
+  { n: 'Poppy Ridge', k: 'dirt', w: 1.0, g: 0.16, via: [[-760, -270], [-640, -380], [-600, -520], [-560, -600]], wiggle: 2.5, pace: 8.5, gardens: true },
+  { n: 'Cove Trail', k: 'dirt', w: 1.0, g: 0.16, via: [[-1010, 60], [-900, -60], [-930, -240]], wiggle: 2.5, rollers: true },
+  { n: 'Knob Trail', k: 'dirt', w: 1.0, g: 0.18, via: [[-640, 820], [-800, 660], [-830, 470]], wiggle: 2.5, pace: 8, gardens: true },
+  { n: 'Sea Lion Point', k: 'dirt', w: 1.0, g: 0.18, via: [[-800, 1250], [-1000, 1350], [-1090, 1200], [-1050, 1020]], wiggle: 2.5, ford: true, rollers: true },
+  { n: 'Coconut Run', k: 'dirt', w: 1.2, g: 0.25, groomed: true, via: [[-1330, -430], [-1378, -340], [-1335, -245]], jumps: true },
+  { n: 'Castaway', k: 'dirt', w: 1.1, g: 0.25, via: [[-1355, 540], [-1335, 610], [-1360, 680]], wiggle: 1.5 },
+  // More bike park: two lines under the Ostgrat Chair, and one each off Fog Ridge and Bald Knob (no lift: you earn those).
+  { n: 'Kaiserschmarrn', k: 'dirt', w: 1.5, g: 0.17, groomed: true, via: zigzag([OST_TOP[0] - 25, OST_TOP[1] + 25], [OST_BOTTOM[0] - 25, OST_BOTTOM[1] - 25], 130, 8, -70), wiggle: 1, pace: 9, park: 'jump' },
+  { n: 'Apfelstrudel', k: 'dirt', w: 1.5, g: 0.16, groomed: true, via: zigzag([OST_TOP[0] + 25, OST_TOP[1] + 25], [OST_BOTTOM[0] + 25, OST_BOTTOM[1] - 25], 120, 9, 70), wiggle: 1, pace: 8.5, park: 'flow' },
+  { n: 'Fog Chute', k: 'dirt', w: 1.5, g: 0.15, groomed: true, via: zigzag([-745, -255], [-570, 35], 90, 6), wiggle: 1, pace: 9, park: 'flow' },
+  { n: 'Seaward', k: 'dirt', w: 1.5, g: 0.16, groomed: true, via: zigzag([-812, 655], [-1035, 745], 80, 5), wiggle: 1, pace: 9, park: 'jump' },
 ];
 const PATHS = [];
 const allPts = () => PATHS.flatMap(p => p.line);
@@ -552,7 +603,7 @@ for (const p of PATHS.filter(p => p.park && p.park !== 'berms')) p.line = resamp
 const STREAMS = WATER.filter(w => w.stream);
 const streamAt = (x, z) => STREAMS.find(w => insidePoly(x, z, w.poly));
 const BRIDGES = [];
-const bridgeName = (x, n) => n === 'Sakura River' ? (x > 600 ? 'Momiji Bridge' : x > 300 ? 'Cherry Bridge' : x > -200 ? 'Hollis Bridge' : x > -700 ? 'Mill Bridge' : 'Driftwood Bridge') : `${n} Bridge`;
+const bridgeName = (x, n, path) => path === 'Firefly Lane' ? 'Firefly Bridge' : n === 'Sakura River' ? (x > 600 ? 'Momiji Bridge' : x > 300 ? 'Cherry Bridge' : x > -200 ? 'Hollis Bridge' : x > -700 ? 'Mill Bridge' : 'Driftwood Bridge') : `${n} Bridge`;
 function raiseTo([x, z], y) {
   for (let dj = -11; dj <= 11; dj++) for (let di = -11; di <= 11; di++) {
     const gi = Math.round((x + HALF) / CELL) + di, gj = Math.round((z + HALF) / CELL) + dj, r = Math.hypot(di, dj) * CELL;
@@ -575,7 +626,7 @@ for (const p of PATHS) if (p.k === 'road' || p.k === 'gravel') {
     for (const end of [A, B]) raiseTo(end, level + 2.6);
     out.splice(out.length - (i - s));                // back to the start of the bridge, then straight over
     out.push(...resample([A, B], 3));
-    BRIDGES.push({ n: bridgeName((A[0] + B[0]) / 2, w.n), a: A, b: B, w: +(2 * p.w + 0.8).toFixed(1), path: p.n });
+    BRIDGES.push({ n: bridgeName((A[0] + B[0]) / 2, w.n, p.n), a: A, b: B, w: +(2 * p.w + 0.8).toFixed(1), path: p.n });
     i = e;
   }
   p.line = out;
@@ -642,6 +693,14 @@ const along = line => { const out = [0]; for (let i = 1; i < line.length; i++) o
 const headingAt = (line, i) => { const a = line[Math.max(0, i - 2)], b = line[Math.min(line.length - 1, i + 2)]; return Math.atan2(b[0] - a[0], b[1] - a[1]); };
 // How much the path turns over the `span` metres either side of point i, in radians.
 const bend = (line, i, span) => { const n = Math.ceil(span / 3); let t = 0; for (let k = Math.max(2, i - n); k < Math.min(line.length - 2, i + n); k++) t += Math.abs(((headingAt(line, k + 1) - headingAt(line, k) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); return t; };
+// Riverside Jumps: three tables, each a bit bigger, then a drop to finish. Ridden west from Church Street (a touch downhill).
+[[-32, 12, 0.9], [-66, 14, 1.15], [-104, 16, 1.4]].forEach(([x, len, h]) => JUMPS.push([x, 125, -Math.PI / 2, len, h, 'table']));
+JUMPS.push([-140, 125, -Math.PI / 2, 9, 1.1, 'drop']);
+// The pump track: a ring of rollers ('pump', so the game can tell the ring from the trails' rollers and time a lap).
+{
+  const pump = PATHS.find(p => p.n === 'Pump Track'), s = along(pump.line);
+  for (let i = 0, next = 4; i < pump.line.length; i++) if (s[i] >= next) { JUMPS.push([...pump.line[i], headingAt(pump.line, i), 5, 0.55, 'pump']); next += 8; }
+}
 for (const p of PATHS.filter(p => p.jumps)) {        // tables on the straight, gently downhill bits
   const s = along(p.line);
   let next = 60;
@@ -670,6 +729,7 @@ for (const p of PATHS.filter(p => p.gardens)) {      // rock gardens: a slalom o
   let next = 200;
   for (let i = 4; i < p.line.length - 4; i++) {
     if (s[i] < next) continue;
+    if ([GOND_BOTTOM, GOND_TOP, NORD_BOTTOM, NORD_TOP, OST_BOTTOM, OST_TOP, FERRY_A, FERRY_B, SPAN_A, SPAN_B].some(e => Math.hypot(e[0] - p.line[i][0], e[1] - p.line[i][1]) < 30)) continue;   // not where a lift sets you down
     for (let r = 0; r < 6; r++) {
       const k = Math.min(p.line.length - 1, i + r * 2), hd = headingAt(p.line, k), side = (r % 2 ? 1 : -1) * p.w * 0.75;
       if (r === 5) for (const off of [-0.9, 0, 0.9]) ROCKS.push([p.line[k][0] + Math.cos(hd) * off, p.line[k][1] - Math.sin(hd) * off, 0.22, 0.16]);
@@ -823,7 +883,7 @@ for (const b of BUILT) delete b.table;
 {
   const trails = pieces.filter(p => p.n && p.k !== 'road' && p.line.length > 30);
   let placed = 0;
-  for (let n = 0; n < 900 && placed < 24; n++) {
+  for (let n = 0; n < 1400 && placed < 36; n++) {
     const p = trails[Math.floor(rand() * trails.length)], i = 2 + Math.floor(rand() * (p.line.length - 4)), hd = headingAt(p.line, i), side = rand() < 0.5 ? 1 : -1, off = 7 + rand() * 3;
     const x = p.line[i][0] + Math.cos(hd) * side * off, z = p.line[i][1] - Math.sin(hd) * side * off;
     const w = 3.5 + rand() * 2, d = 3 + rand() * 1.5, hyp = Math.hypot(w, d) / 2;
@@ -856,6 +916,7 @@ const BEACHES = [];
 const OPEN = [
   { t: 'meadow', n: 'Hollis Common', p: blob(-150, -120, 95, 70, 0.2, 40) },
   { t: 'meadow', n: 'Hollis Square', p: blob(...TOWN, 170, 120, 0.15, 41) },
+  { t: 'meadow', n: 'Riverside Park', p: blob(-10, 140, 200, 52, 0.15, 39) },   // the jump line and the pump track
   { t: 'meadow', n: 'Fog Ridge', p: blob(-760, -250, 270, 230, 0.25, 42) },
   { t: 'meadow', n: 'Bald Knob', p: blob(-800, 640, 230, 210, 0.25, 43) },
   { t: 'meadow', n: 'Headlands', p: blob(-560, 60, 160, 120, 0.25, 44) },

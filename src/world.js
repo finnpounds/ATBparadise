@@ -163,9 +163,14 @@ const ROCK = NAMES.indexOf('rock');
 const dry = (x, z) => inside(x, z) && (grid[cell(x, z)] === 0 || grid[cell(x, z)] === ROCK);   // plain ground or bare rock: not water, not a path
 
 // The nearest path to a point: [distance, path, index of its nearest corner].
+// Each path's bounding box, and how far a point is from it: a path whose box is farther than the best found so far
+// cannot hold anything nearer, so the searches below skip it (same answer, far fewer corners looked at).
+const BOXES = new Map(PATHS.map(p => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (let i = 0; i < p.pts.length; i += 2) { x0 = Math.min(x0, p.pts[i]); x1 = Math.max(x1, p.pts[i]); z0 = Math.min(z0, p.pts[i + 1]); z1 = Math.max(z1, p.pts[i + 1]); } return [p, [x0, z0, x1, z1]]; }));
+const boxGap = (p, x, z) => { const b = BOXES.get(p); return Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])) - 0.001; };
 export function nearestPath(x, z, only = () => true) {
   let best = [Infinity, null, 0];
   for (const p of PATHS) if (only(p)) {
+    if (boxGap(p, x, z) >= best[0]) continue;
     for (let i = 0; i < p.pts.length; i += 2) {
       const d = Math.hypot(p.pts[i] - x, p.pts[i + 1] - z);
       if (d < best[0]) best = [d, p, i];
@@ -297,6 +302,15 @@ const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...outOfTown.m
 stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
 BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
 
+// Which sites and built jumps can reach a spot, by 64 m square (each list in the order of the whole one), so height()
+// doesn't try every one of them every time.
+const NONE = [], tile = (x, z) => (Math.floor(x / 64) + 512) * 4096 + Math.floor(z / 64) + 512;
+function tiles(list, reach) {
+  const at = new Map();
+  for (const o of list) { const r = reach(o); for (let i = Math.floor((o[0] - r) / 64); i <= Math.floor((o[0] + r) / 64); i++) for (let j = Math.floor((o[1] - r) / 64); j <= Math.floor((o[1] + r) / 64); j++) { const k = (i + 512) * 4096 + j + 512; if (!at.has(k)) at.set(k, []); at.get(k).push(o); } }
+  return at;
+}
+const SITE_TILES = tiles(SITES, s => s[2] + 25), sitesAt = (x, z) => SITE_TILES.get(tile(x, z)) || NONE;
 await stage(0.225, 'Shaping lumps and hollows');
 // ---- Lumps and hollows: a little made-up roughness on top of the real ground ----
 // rough says how lumpy the ground is at each spot (2 m cells, 0 to 255): woods a lot, singletrack
@@ -305,7 +319,7 @@ const RN = HALF;
 rough = new Uint8Array(RN * RN);
 for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) {
   const x = i * 2 + 1 - HALF, z = j * 2 + 1 - HALF, g = grid[cell(x, z)];
-  rough[j * RN + i] = g >= WATER0 || SITES.some(([sx, sz, flat]) => Math.hypot(x - sx, z - sz) < flat + 8) ? 0
+  rough[j * RN + i] = g >= WATER0 || sitesAt(x, z).some(([sx, sz, flat]) => Math.hypot(x - sx, z - sz) < flat + 8) ? 0
     : [keepClear[cell(x, z)] >= 2 ? 90 : 255, 0, 65, 150, 110, 0, 255][g];   // bare rock keeps every edge
 }
 for (let pass = 0; pass < 2; pass++) {
@@ -354,6 +368,7 @@ const ROLLERS = [];
 // it (heading: 0 is +z). A table is a kicker that steepens to its lip, a flat deck and a long landing
 // ramp; a drop is a long ramp up and a sudden edge; a roll is a pump-track roller. Both are 3.2 m wide at the top.
 export const JUMPS = MAP.jumps || [];
+const JUMP_TILES = tiles(JUMPS, j => j[3]);
 const DUG = [];   // jumps dug by trail work (digJump below), in the same shape
 const ease = t => t * t * (3 - 2 * t);
 // A seventh number, if given, narrows it (a dug trail jump is 0.8 as wide).
@@ -361,7 +376,7 @@ function jumpHeight(x, z, [jx, jz, angle, len, h, kind, wide = 1]) {
   const dx = x - jx, dz = z - jz, s = (dx * Math.sin(angle) + dz * Math.cos(angle)) / len + 0.5, side = Math.abs(dx * Math.cos(angle) - dz * Math.sin(angle)) / wide;
   if (s <= 0 || s >= 1 || side > 2.8) return 0;
   const across = side < 1.6 ? 1 : ease(1 - (side - 1.6) / 1.2);
-  if (kind === 'roll' || kind === 'wave') return across * h * 0.5 * (1 - Math.cos(2 * Math.PI * s));   // a wave is a bike park's roller
+  if (kind === 'roll' || kind === 'wave' || kind === 'pump') return across * h * 0.5 * (1 - Math.cos(2 * Math.PI * s));   // a wave is a bike park's roller
   if (kind === 'drop') return across * h * (s < 0.88 ? ease(Math.min(1, s / 0.6)) : Math.max(0, 1 - (s - 0.88) / 0.03));
   return across * h * (s < 0.3 ? (s / 0.3) ** 1.7 : s < 0.55 ? 1 : ease(1 - (s - 0.55) / 0.45));
 }
@@ -398,7 +413,7 @@ export function height(x, z, deck = true) {
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
   if (g >= WATER0) return WATERS[g - WATER0].y - (frozen ? 0.05 : 0.6);   // the water is wading depth, or ice
   let h = ground(x, z) + lumps(x, z);
-  for (const [sx, sz, flat, y] of SITES) {
+  for (const [sx, sz, flat, y] of SITE_TILES.get(tile(x, z)) || NONE) {
     const t = Math.min(1, Math.max(0, (flat + 25 - Math.hypot(x - sx, z - sz)) / 25));
     h += (y - h) * t * t * (3 - 2 * t);
   }
@@ -406,7 +421,7 @@ export function height(x, z, deck = true) {
     const d2 = (x - rx) ** 2 + (z - rz) ** 2;
     if (d2 < 60) h += roller(d2);
   }
-  for (const j of JUMPS) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
+  for (const j of JUMP_TILES.get(tile(x, z)) || NONE) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   for (const j of DUG) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   if (BERMS.length) h += bermLift(x, z);
   return h;
@@ -835,7 +850,8 @@ for (const entry of PLACES.sprints) {
 // A pump track (a ring of rollers on a made-up map) is a lap: from the first roller all the way round
 // and back to it, timed like a sprint. Par is a lap pumped at 6.5 m/s.
 {
-  const ring = JUMPS.filter(j => j[5] === 'roll'), pts = [];
+  // A map whose trails have rollers too marks the ring's as 'pump' (Four Winds).
+  const marked = JUMPS.filter(j => j[5] === 'pump'), ring = marked.length ? marked : JUMPS.filter(j => j[5] === 'roll'), pts = [];
   let length = 0;
   if (ring.length > 6 && Math.hypot(ring[0][0] - ring[ring.length - 1][0], ring[0][1] - ring[ring.length - 1][1]) < 15) {
     for (let i = 0; i < ring.length; i++) {
@@ -1505,6 +1521,7 @@ await stage(0.56, 'Lighting the framebuilder\'s torch');
   const edge = (x, z) => {                              // metres from (x, z) to the nearest path's edge, and that path's nearest point
     let best = [Infinity, 0, 0];
     for (const p of PATHS) {
+      if (boxGap(p, x, z) - p.half >= best[0]) continue;
       const q = p.pts;
       for (let i = 0; i < q.length - 2; i += 2) {
         const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * dx + (z - q[i + 1]) * dz) / (dx * dx + dz * dz || 1)));
@@ -1718,6 +1735,7 @@ export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z
   const edge = (x, z) => {
     let best = [Infinity, 0, 0];
     for (const p of PATHS) {
+      if (boxGap(p, x, z) - p.half >= best[0]) continue;
       const q = p.pts;
       for (let i = 0; i < q.length - 2; i += 2) {
         const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * dx + (z - q[i + 1]) * dz) / (dx * dx + dz * dz || 1)));
