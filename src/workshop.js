@@ -2,6 +2,7 @@
 // parts for each slot, and saved rigs. It opens anywhere; picking a part flies the old one off and
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
+import { MAPS } from './maps.js';
 import { EIGHTH, pantry, grams } from './snacks.js';
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
@@ -266,6 +267,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       }).join('')
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
+      + ((state.ruler ?? []).length ? li(`A mysterious ruler · ${state.ruler.length}/${Object.keys(MAPS).length} maps`, `A boxwood folding rule, thirteen inches to the foot. It stood at the very middle of ${state.ruler.map(m => MAPS[m]?.name ?? m).join(', ')}. There is only ever one in the bag`, state.ruler.length >= Object.keys(MAPS).length) : '')
       + li(`Litter picked up · ${(state.litter ?? []).length}/${LITTER.length}`, `Cans, bottles and wrappers just off the trails. A cap for every ${LITTER_EVERY}th, ${LITTER_SET} more for the lot`
         + (state.empties ? ` · ${state.empties} empty can${state.empties > 1 ? 's' : ''} in the bag, to set up and shoot` : ''), (state.litter ?? []).length === LITTER.length)
       + li(`Fresh drops picked up · ${state.dropsGot ?? 0}`, `Besides the stashes, ${DROPS} parts, kits and spares lie out by the trails at any time. Every ${EVERY / DROPS} m you ride, one moves on to somewhere else with something else, so the woods are always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)

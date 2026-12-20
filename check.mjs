@@ -2521,6 +2521,13 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(W.length === 6 && W.every(([x, z]) => world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z)), 'weed should grow in six dry, open spots');
 }
 
+// The mysterious ruler (Finn, 2026-12-20): stood at the middle of every map, on dry, open ground off the paths.
+{
+  const R = world.RULER;
+  console.log(`\nMysterious ruler: ${R ? `${Math.round(Math.hypot(R.x, R.z))} m from the middle, on ${world.surfaceAt(R.x, R.z)}` : 'none'}`);
+  expect(R && Math.hypot(R.x, R.z) < 400 && world.surfaceAt(R.x, R.z) !== 'water' && !world.blocked(R.x, R.z), 'the mysterious ruler should stand near the middle of the map, on dry, open ground');
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
