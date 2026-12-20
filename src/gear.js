@@ -63,3 +63,14 @@ export const CAMERAS = {
   fm2: { name: 'Nikon FM2', kind: 'SLR, 70-210 mm zoom, Velvia slide film', mm: [70, 210], look: 'velvia', price: 40 },
 };
 export const camerasOf = state => (state.gear.cams ??= ['funsaver']);
+// Binoculars for birding (Finn, 2026-12-20: "You could put a little birding in the game as well"): taken out from the bag on foot
+// like the camera (photo.js). fov: the view through them (degrees, up the screen); hold: seconds a bird must stay in the middle to
+// be named; shake: how much the view sways in the hands. Everyone starts with an old pair; the rest are sold where cameras are.
+export const BINOCULARS = {
+  tasco: { name: 'Tasco 7x35', kind: 'an old pair, 7x', fov: 6.4, hold: 1.3, shake: 1.6 },
+  bushnell: { name: 'Bushnell Legend 8x42', kind: '8x, sharp and bright', fov: 5.6, hold: 0.9, shake: 1.1, price: 12 },
+  monarch: { name: 'Nikon Monarch 7 8x42', kind: '8x, a wide, crisp view', fov: 6, hold: 0.6, shake: 0.9, price: 25 },
+  swaro: { name: 'Swarovski EL 10x42', kind: '10x, the best glass there is', fov: 4.6, hold: 0.45, shake: 0.8, price: 45 },
+};
+export const glassesOf = state => (state.gear.glass ??= ['tasco']);
+export const glassOf = state => { const own = glassesOf(state); return BINOCULARS[own.includes(state.gear.bino) ? state.gear.bino : own.at(-1)]; };

@@ -230,22 +230,105 @@ export function createSound() {
     } catch (e) { console.warn('No sound recordings, using made-up sounds:', e.message); }
   }
 
-  // ---- Birds: a few made-up calls, far off in the trees, scattered left and right ----
+  // ---- Birds: each kind's own song (birds.js), from oscillators: whistles, slurs, trills and buzzes, placed left or right ----
+  // A song goes through one gain, a low-pass that dulls it with distance, and a panner; its notes are oscillators.
+  // note(at, pts, opts): pts are [seconds from at, Hz] through the note; type, vibrato [Hz, share], am (a buzz or a trill, Hz), v.
+  let hushNow = 1;
+  function voice(pan, dist, vol) {
+    const g = ctx.createGain(), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner(), s = ctx.createGain();
+    g.gain.value = vol; f.type = 'lowpass'; f.frequency.value = Math.max(2500, 16000 * 25 / (dist + 25)); p.pan.value = pan;
+    s.gain.value = Math.min(0.9, 0.25 + dist / 80);   // farther birds are more of the woods' echo
+    g.connect(f).connect(p).connect(out); p.connect(s).connect(verb);
+    return g;
+  }
+  function note(dest, at, pts, { type = 'sine', vib, am, v = 1, attack = 0.012 } = {}) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), len = pts.at(-1)[0];
+    o.type = type;
+    o.frequency.setValueAtTime(pts[0][1], at);
+    for (const [t, f] of pts.slice(1)) o.frequency.linearRampToValueAtTime(f, at + t);
+    const stops = [o];
+    if (vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = vib[0]; lg.gain.value = pts[0][1] * vib[1]; l.connect(lg).connect(o.frequency); stops.push(l); }
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + Math.min(attack, len / 3)); g.gain.setValueAtTime(v, at + len * 0.7); g.gain.linearRampToValueAtTime(0, at + len);
+    let last = g;
+    if (am) {   // amplitude pulses: a buzz (fast) or a trill (slower)
+      const tr = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
+      tr.gain.value = 0.5; l.frequency.value = am; lg.gain.value = 0.5; l.connect(lg).connect(tr.gain); stops.push(l);
+      g.connect(tr); last = tr;
+    }
+    o.connect(g); last.connect(dest);
+    for (const n of stops) { n.start(at); n.stop(at + len + 0.03); }
+  }
+  // Each kind's song or call, from t. dest: the voice. Times in seconds, pitches in Hz, after recordings and field guides.
+  const SONGS = {
+    chickadee(d, t) {
+      if (Math.random() < 0.6) { const k = rnd(0.95, 1.05); note(d, t, [[0, 4000 * k], [0.3, 3950 * k]]); note(d, t + 0.42, [[0, 3500 * k], [0.12, 3420 * k], [0.16, 3500 * k], [0.34, 3400 * k]], { v: 0.85 }); }   // fee-bee
+      else {                                                    // chick-a-dee-dee-dee
+        note(d, t, [[0, 7000], [0.05, 4200]], { v: 0.7 }); note(d, t + 0.07, [[0, 5200], [0.04, 4000]], { v: 0.6 });
+        for (let i = 0, n = 2 + Math.floor(rnd(1, 4)); i < n; i++) note(d, t + 0.16 + i * 0.17, [[0, 3700], [0.13, 3500]], { type: 'triangle', am: 75, v: 0.6 });
+      }
+    },
+    titmouse(d, t) { const k = rnd(0.95, 1.05); for (let i = 0, n = 3 + Math.floor(rnd(0, 3)); i < n; i++) { note(d, t + i * 0.33, [[0, 3500 * k], [0.1, 3300 * k]]); note(d, t + i * 0.33 + 0.13, [[0, 2700 * k], [0.13, 2400 * k]], { v: 0.9 }); } },
+    robin(d, t) {
+      for (let i = 0, at = t, n = 3 + Math.floor(rnd(0, 4)); i < n; i++) {
+        const lo = rnd(2000, 2500), hi = rnd(2800, 3400), len = rnd(0.22, 0.38);
+        note(d, at, Math.random() < 0.5 ? [[0, lo], [len * 0.4, hi], [len, lo * 1.1]] : [[0, hi], [len * 0.5, lo], [len * 0.8, hi * 0.95], [len, lo]], { vib: [28, 0.015] });
+        at += len + rnd(0.08, 0.2);
+      }
+    },
+    cardinal(d, t) {
+      if (Math.random() < 0.6) for (let i = 0, n = 3 + Math.floor(rnd(0, 3)); i < n; i++) note(d, t + i * 0.36, [[0, 4200], [0.26, 1800]]);   // cheer cheer cheer
+      else for (let i = 0, n = 4 + Math.floor(rnd(0, 4)); i < n; i++) note(d, t + i * 0.16, [[0, 2100], [0.05, 4000], [0.12, 2600]], { v: 0.9 });   // birdie birdie
+    },
+    bluejay(d, t) { for (let i = 0, n = 2 + Math.floor(rnd(0, 2)); i < n; i++) note(d, t + i * 0.4, [[0, 1650], [0.08, 1500], [0.3, 1150]], { type: 'sawtooth', v: 0.95, attack: 0.02 }); },
+    goldfinch(d, t) { for (let i = 0; i < 4; i++) note(d, t + i * 0.11, [[0, 2900], [0.06, 3700]], { v: i === 1 ? 0.7 : 1 }); },
+    songsparrow(d, t) {
+      for (let i = 0; i < 3; i++) note(d, t + i * 0.16, [[0, 2700], [0.09, 2650]]);
+      note(d, t + 0.52, [[0, 4600], [0.35, 4300]], { type: 'triangle', am: 65, v: 0.55 });
+      for (let i = 0; i < 7; i++) note(d, t + 0.95 + i * 0.065, [[0, 3600 - i * 90], [0.045, 3200 - i * 90]], { v: 0.7 });
+    },
+    redwing(d, t) {
+      note(d, t, [[0, 1400], [0.08, 2300]], { v: 0.7 }); note(d, t + 0.1, [[0, 2700], [0.1, 2500]], { v: 0.8 });
+      note(d, t + 0.24, [[0, 3300], [0.8, 3000]], { type: 'triangle', am: 42, vib: [11, 0.04], v: 0.8 });   // the trill: la-reeee
+    },
+    woodthrush(d, t) {
+      const pick = [[1700, 1900], [2300, 2200], [2900, 3100]].sort(() => Math.random() - 0.5);
+      pick.forEach(([a, b], i) => note(d, t + i * 0.18, [[0, a], [0.15, b]], { vib: [7, 0.01] }));
+      note(d, t + 0.58, [[0, 4400], [0.35, 5600]], { am: 48, v: 0.45 });
+      note(d, t + 0.58, [[0, 3300], [0.35, 4000]], { am: 31, v: 0.3 });   // the thrush's second voice, at once
+    },
+    downy(d, t) {
+      if (Math.random() < 0.5) { note(d, t, [[0, 4800], [0.04, 3200]], { v: 0.8 }); return; }   // pik
+      for (let i = 0; i < 16; i++) note(d, t + i * 0.062, [[0, 1100], [0.016, 650]], { type: 'triangle', v: 0.9, attack: 0.002 });   // drumming on a dead limb
+    },
+    junco(d, t) { const f = rnd(4200, 5200); for (let i = 0, n = 14 + Math.floor(rnd(0, 8)); i < n; i++) note(d, t + i * 0.075, [[0, f], [0.05, f * 0.82]], { v: 0.75 }); },
+    phoebe(d, t) { note(d, t, [[0, 4100], [0.22, 3700]], { am: 95, v: 1.1 }); note(d, t + 0.32, [[0, 4300], [0.08, 3500], [0.3, 3700]], { am: 130, v: 1 }); },
+    dove(d, t) {
+      const v = { vib: [5, 0.01], v: 1.3, attack: 0.05 };
+      note(d, t, [[0, 520], [0.25, 580]], v); note(d, t + 0.3, [[0, 610], [0.45, 540]], v); note(d, t + 0.8, [[0, 520], [0.35, 480]], v);
+      note(d, t + 1.45, [[0, 490], [0.45, 470]], v); note(d, t + 2.05, [[0, 480], [0.45, 460]], v);
+    },
+    bluebird(d, t) { for (let i = 0, n = 2 + Math.floor(rnd(0, 2)); i < n; i++) { note(d, t + i * 0.5, [[0, 1800], [0.15, 2500]], { v: 0.7, vib: [20, 0.02] }); note(d, t + i * 0.5 + 0.18, [[0, 2900], [0.2, 2200]], { v: 0.7 }); } },
+    gull(d, t) { for (let i = 0, n = 3 + Math.floor(rnd(0, 4)); i < n; i++) note(d, t + i * rnd(0.2, 0.28), [[0, 1250], [0.05, 1300], [0.18, 760]], { type: 'sawtooth', v: 0.85, attack: 0.02 }); },
+    raven(d, t) { for (let i = 0, n = 1 + Math.floor(rnd(0, 3)); i < n; i++) note(d, t + i * 0.6, [[0, 340], [0.32, 280]], { type: 'sawtooth', am: 26, v: 0.9, attack: 0.03 }); },
+    owl(d, t) {
+      const h = { vib: [4, 0.008], v: 1.7, attack: 0.04 };
+      for (const [at, pts] of [[0, [[0, 380], [0.25, 420]]], [0.32, [[0, 430], [0.18, 420]]], [0.56, [[0, 400], [0.18, 395]]], [0.82, [[0, 440], [0.2, 430], [0.5, 330]]],
+        [2, [[0, 380], [0.25, 420]]], [2.32, [[0, 430], [0.18, 420]]], [2.56, [[0, 400], [0.18, 395]]], [2.82, [[0, 440], [0.25, 430], [0.85, 300]]]]) note(d, t + at, pts, h);
+    },
+  };
+  // A song from a bird you can see: pan -1 left to 1 right, dist in metres.
+  function song(id, pan, dist, near = 1) {
+    if (!ctx || !SONGS[id]) return;
+    const vol = 0.035 * Math.min(1.2, 10 / (dist + 5)) * near;
+    if (vol < 0.0015) return;
+    SONGS[id](voice(pan, dist, vol), ctx.currentTime + 0.03 + dist / 343);
+  }
+  // Somewhere off in the trees, out of sight: one of the kinds about here (env.birds, from birds.js).
   function bird(t, near) {
-    const pan = rnd(-0.9, 0.9), vol = rnd(0.006, 0.02) * near, kind = Math.floor(Math.random() * 4);
-    const note = (at, f0, f1, len, v = 1, wobble = 0) => {
-      const o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner(), s = ctx.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + len);
-      if (wobble) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = wobble; lg.gain.value = f0 * 0.06; l.connect(lg).connect(o.frequency); l.start(at); l.stop(at + len + 0.02); }
-      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol * v, at + Math.min(0.02, len / 3)); g.gain.linearRampToValueAtTime(0, at + len);
-      p.pan.value = pan; s.gain.value = 0.6;
-      o.connect(g).connect(p).connect(out); p.connect(s).connect(verb);
-      o.start(at); o.stop(at + len + 0.02);
-    };
-    if (kind === 0) { note(t, 4100, 4000, 0.22); note(t + 0.3, 3500, 3400, 0.3, 0.8); }                       // two clear whistles, high then lower
-    else if (kind === 1) for (let i = 0, n = 3 + Math.floor(rnd(0, 4)); i < n; i++) note(t + i * rnd(0.09, 0.14), rnd(2400, 3800), rnd(2200, 4200), 0.08, rnd(0.6, 1), 40);   // a warble
-    else if (kind === 2) note(t, 7200, 6100, 0.18, 0.5);                                                          // a thin, high "tsee"
-    else for (let i = 0; i < 4; i++) note(t + i * 0.11, 3000 + i * 60, 5200, 0.05, 0.8);                          // a run of quick upward chips
+    const list = env.birds?.length ? env.birds : [['chickadee', 1]];
+    let r = Math.random() * list.reduce((n, [, w]) => n + w, 0), id = list[0][0];
+    for (const [k, w] of list) if ((r -= w) <= 0) { id = k; break; }
+    song(id, rnd(-0.9, 0.9), rnd(60, 140), near * 1.6);
   }
 
   return {
@@ -482,7 +565,8 @@ export function createSound() {
       const hush = 1 - 0.6 * Math.min(1, speed / 9), woods = 1 - 0.7 * env.open;
       leaves.gain.gain.setTargetAtTime(0.012 * woods * (0.6 + 0.4 * gust) * hush, now, 0.5);
       lake.gain.gain.setTargetAtTime(0.05 * env.water * (0.6 + 0.4 * Math.sin(now * 1.3) * Math.sin(now * 0.47)) * hush, now, 0.25);
-      if (now > birdNext) { if (birdNext) bird(now + rnd(0, 0.5), woods * hush); birdNext = now + rnd(2, 9) / (0.4 + woods); }
+      hushNow = hush;
+      if (now > birdNext) { if (birdNext && (env.birds?.length ?? 1)) bird(now + rnd(0, 0.5), woods * hush); birdNext = now + rnd(2, 9) / (0.4 + woods); }
     },
 
     // What is around the bike, refreshed every half second by the game: water, 0 to 1, how much of
@@ -491,6 +575,14 @@ export function createSound() {
     setVolume(v) { volume = v; if (master) master.gain.value = v; },
     // A shift asked for while coasting: the lever moves and nothing happens.
     deadClick() { blip({ noise: true, freq: 3200, len: 0.015, vol: 0.08 }); },
+    // A bird you can see sings (songbirds.js): its kind (birds.js), which side (-1 left, 1 right), how far (m).
+    song(id, pan, dist) { song(id, pan, dist, 0.45 + 0.55 * hushNow); },
+    // Small wings whirring as a bird is flushed: len is the bird's length (m).
+    flush(len) {
+      if (!ctx) return;
+      const t = ctx.currentTime, n = 7 + Math.floor(rnd(0, 4)), rate = len < 0.2 ? 0.045 : 0.07;
+      for (let i = 0; i < n; i++) grain(t + i * rate, 500, 1800, 0.035, 0.03 * (1 - i / n) * hushNow, { q: 1, wet: 0.1 });
+    },
     // The lever click when the rider asks for a shift. The game's own automatic shifts make no
     // click, only the chain landing. crisp: 1 is a clean shift, 0 is a slow grind, where the chain
     // skates over the teeth a few times before it drops.

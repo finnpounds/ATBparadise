@@ -19,7 +19,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'beans', 'beers', 'smokes', 'treats', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'bin', 'dupes', 'papers', 'wall', 'weather',
   'learn', 'learnBase', 'learnSaid', 'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide', 'tools',
   'wheelsets', 'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested',   // camp: the overnighters' kit and nights (campsite keys carry their map)
-  'guide', 'photoLook', 'photos', 'fishing', 'boats',   // photo.js: the field guide, the film look last used, pictures taken; fishing; boats (boats.js: the Oru, metres paddled and sailed)
+  'guide', 'photoLook', 'photos', 'fishing', 'boats', 'birds',   // photo.js: the field guide, the film look last used, pictures taken; fishing; boats (boats.js: the Oru, metres paddled and sailed); the birds' life list (birds.js)
   'kit', 'closet', 'look', 'dirt',   // the rider's clothes and looks (apparel.js)
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)

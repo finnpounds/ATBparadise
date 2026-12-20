@@ -10,7 +10,8 @@ import * as world from './world.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, MINIGOLF, viewAt, setUpCans } from './venues.js';
 import { GOLF, GOLF_PAR, BALL_R, CUP_R, METER_SWEEP, heightAt, surface, inside, crankBar, ballAt, hit as putt, roll, play } from './minigolf.js';
-import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
+import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear, glassOf } from './gear.js';
+import { listCount, IDS as BIRD_IDS } from './birds.js';
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind } from './economy.js';
 import { roomOf } from './unlimited.js';
@@ -3244,14 +3245,14 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     background: 'rgba(30,30,32,.93)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', width: 'min(560px, 90vw)', maxHeight: '88vh', overflowY: 'auto', border: '2px solid #facc15', zIndex: 60 });
   document.body.append(bagEl);
   // The camera from the bag: first person from where you stand (the walker hidden), and back on foot where you finish.
-  function cameraOut() {
+  function cameraOut(opts) {
     me.visible = false;
     const ok = takeCamera({ x: me.position.x, z: me.position.z, yaw: footCam }, at => {
       me.visible = true;
       if (mode?.kind !== 'foot') return;
       if (at) { me.position.set(at.x, ground(at.x, at.z), at.z); me.rotation.y = footCam = at.yaw; }
       mode.wait = 0.3;
-    });
+    }, opts);
     if (!ok) me.visible = true;
   }
   // A tile for each kind of beer, smoke, snack and coffee in the bag (snacks.js), the open one first. Picking one opens it and
@@ -3293,7 +3294,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         go: !packed(state, carry()) && (() => { if (mode.hang) { mode.hang = null; firstStrap.visible = false; } else mode.hang = { a: null }; }) },
       hasKit(state) && !SHELTERS[camp(state).shelter]?.hang && { icon: '⛺', name: 'Make camp', note: packed(state, carry()) || campSpot().why || `${siteAt(bike.x, bike.z, 14)?.name ?? 'Here, by the bike'}: pitch the ${SHELTERS[camp(state).shelter].name}, light a fire, sleep till morning`, go: !packed(state, carry()) && !campSpot().why && startCamp },
       phone && { icon: '📱', name: 'Phone', note: state.load?.length ? `Call a bike messenger to take your ${state.load.length} found part${state.load.length > 1 ? 's' : ''} home` : 'Call a bike messenger, or find the nearest mailbox', go: () => { mode.wait = 0.3; phone(); } },
-      takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', go: cameraOut },
+      takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', go: () => cameraOut() },
+      takeCamera && { icon: '🔭', name: 'Binoculars', note: `Birding with the ${glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
       !mode.seat && { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },

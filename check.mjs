@@ -2865,6 +2865,35 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(!P || party.length >= 10, 'the party never fills');
 }
 
+// Songbirds (birds.js): birds turn up along the trails in every season, sit on a real branch or the ground (never inside it or
+// in the water), fly off from a bike coming at them, and the life list pays once a kind.
+{
+  const Bd = await import('./src/birds.js');
+  let seed = 11; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const flock = Bd.createBirds({ rnd: rand }), seen = new Set(), stops = world.PATHS.filter((_, i) => i % 3 === 0).slice(0, 30);
+  let placed = 0, bad = 0, sang = 0, flushed = 0;
+  for (const month of [1, 4, 7, 10]) for (const p of stops) {
+    const x = p.pts[0], z = p.pts[1];
+    for (let s = 0; s < 120; s++) for (const ev of flock.step(1 / 10, { eye: { x, z, heading: 0 }, month, dark: 0 })) if (ev.sing) sang++;
+    for (const b of flock.birds) if (b.on) {
+      placed++; seen.add(b.id);
+      const g = world.height(b.x, b.z);
+      if (!Number.isFinite(b.x + b.y + b.z) || (b.state !== 'soar' && b.state !== 'fly' && (b.y < g - 0.25 || b.y > g + 22)) || (b.state === 'ground' && /water|ice/.test(world.surfaceAt(b.x, b.z)))) { bad++; if (process.env.BIRDS) console.log(b.id, b.state, b.y - g, world.surfaceAt(b.x, b.z)); }
+      if (b.state === 'perch' || b.state === 'ground') {   // ride at it
+        const ev = flock.step(1 / 10, { eye: { x, z, heading: 0 }, threats: [{ x: b.x + 2, z: b.z, y: b.y, v: 6 }], month, dark: 0 });
+        if (ev.some(e => e.flush === b)) flushed++;
+      }
+    }
+  }
+  const night = Bd.kindsAt(stops[0].pts[0], stops[0].pts[1], 4, 1).map(([id]) => id);
+  const st = {}, a = Bd.logBird(st, 'robin', 'heard', 'x'), b2 = Bd.logBird(st, 'robin', 'seen', 'x'), c = Bd.logBird(st, 'robin', 'seen', 'x');
+  console.log(`Songbirds: ${placed} placed round ${stops.length} trail spots in four seasons, ${seen.size}/${Bd.IDS.length} kinds, ${sang} songs, ${flushed} flushed by a bike`);
+  expect(placed >= stops.length * 4 * 4 && !bad, `songbirds: ${placed} placed, ${bad} inside the ground, floating or on the water`);
+  expect(seen.size >= 8 && sang > placed * 0.3 && flushed > placed * 0.3, 'songbirds: too few kinds, songs or flushes');
+  expect(night.every(id => Bd.SPECIES[id].night), 'songbirds: a day bird about after dark');
+  expect(a.pay === Bd.HEARD_PAY && b2.pay === Bd.SPECIES.robin.pay && c.pay === 0, 'songbirds: the life list pays wrong');
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
