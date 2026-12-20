@@ -2898,7 +2898,14 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('pointerdown', () => sound.start());
 const held = (...codes) => codes.some(c => keys[c]) ? 1 : 0;
 
+// The Sharpness setting: how many dots are drawn for each one of a plain screen, at most the screen's own (and 2).
+const SHARP = { full: 2, balanced: 1.5, fast: 1 };
+function sharpen() {
+  const r = Math.min(devicePixelRatio, SHARP[state.settings.sharp] ?? 2);
+  if (r !== renderer.getPixelRatio()) renderer.setPixelRatio(r);   // this sizes the canvas again too
+}
 function resize() {
+  sharpen();
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -3152,6 +3159,7 @@ function doAction() {
 await stage(0.9, 'First light');
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
+  sharpen();
   if (drawn < 3 && ++drawn === 3) loaded();
   const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.05));   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
   last = now;
