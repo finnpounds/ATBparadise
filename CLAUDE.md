@@ -464,7 +464,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   was (`SURFACES` roll: dirt 0.2 m/s², gravel 0.28, grass 0.5, rock 0.15, road 0.1; dirt used to be a 4% grade's worth, so a 5% descent
   hardly rolled) and `POWER` is 6.6 W/kg. Stock bike on dirt: 43 km/h flat (was 37), 23 up 10% (20), coasting 31 down 5% (3) and 53 down
   10% (45), 88 m of coasting from 25 km/h (51). `PUMP` is 0.36 (the lower drag made 0.45 too strong). Skids: a locked back wheel no
-  longer brakes like a turning one on top of sliding; it slides on the weight it carries (0.42 x grip, 0.26 standing), so a skid from
+  longer brakes like a turning one on top of sliding; it slides on the weight it carries (0.42 x grip, 0.26 standing; 0.47 and 0.29 since the brakes pass below), so a skid from
   30 km/h on dirt runs 10 m seated, 15 standing (was 5 and 6) and the front brake is the stopper (6 m). The edge of grip: asked for more
   turn than the tyres hold, the turn opens out to what the ground gives and the bike runs wide at a few degrees of slide (full stick on
   grass at 25 km/h: 6 degrees, no crash; it used to wash out in 2.6 s); grip thrown away on the brakes mid-corner still washes out.
@@ -478,6 +478,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   0.55 s (was 0.25); the stick thrown side to side every 0.15 s at 25 km/h rocks it 7° (was 16°), a 0.12 s tap 12° (25°); the fastest
   tipping is about 90-160°/s (was 240). The bars still start the turn at once: 20° of turn in the first half second at 25 km/h (was 25°).
   A pedal strike kicks the lean up instead of jumping it.
+- Brakes, getaway, skids (Finn, 2026-12-20: "the breaks don't really work well enough", "front brake modulation should work a little
+  better", "skidding should make you slow down a little bit more ... just a little more. I like being able to skid far", "getting up to
+  speed a little bit faster from a standstill ... you get stuck and you have to shift down a bunch"). A lever bites early (`bite` in
+  physics.js: x(1.5 - 0.5x), so half a pull is five eighths of the brake); the back brake short of locking is 0.6 of the front (was 0.5);
+  every brake is 12% stronger (tune.js), worn pads lose at most 28% (was 40%) and wet rims 30% (was 40%). Stock bike from 30 km/h on
+  dirt: front a quarter pull 12.8 m (was 16.9), half 7.4 m (9.2), all of it 4.8 m (the tyre's limit, unchanged); rear at 80% 8.8 m
+  (11.4); a worn-out Karakoram 6.5 m (8.0); XT V-brakes soaked 6.1 m (7.9). Braking in a corner keeps more grip to turn with (at least
+  55% of it, was 45%; hard front braking on loose ground 75%, was 60%). A skid from 30 km/h runs 8.3 m seated, 12.8 standing (9.3, 14.1).
+  From a standstill the first shove is 60% harder, fading by 11 km/h (`SHOVE`), and a seated rider uses the whole surge, easing to the
+  seated half by 22 km/h: 0-25 km/h seated 3.1 s (3.3). Stopped in top gear with the gears by hand: 10 km/h in 1.0 s after one shift (1.4 s
+  after several). Full lean and the stoppie are as they were.
 - Logs (Finn, 2026-12-20: "monster truck over a log ... bunny hop over them easier. The hitboxes are just like crazy, and then they stall
   you"): to the bike a log is as wide as it looks (it used to stop the tyres 22 cm either side), a hop of 20 cm carries over (a tap is
   enough; it used to need 34 cm for the whole 0.8 m), and `rockUnder` sees a log as a 34 cm ridge, so the big-rock rules ride it: front
@@ -488,8 +499,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   good ... Change dab to foot down"). Triangle is the off-the-bike button: going (over 2.5 m/s) it is a foot down at once; stopped or slow a
   tap (under 0.25 s) is the action button (`doAction`, but never giving up a race, which stays on the d-pad) and held it walks the bike.
   D-pad left/right still do the action. Create tapped opens the parts and held 0.4 s the map on every pad (only Chrome reports the
-  touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings, off by default: Easy
-  pedalling (`settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake, Cross, the stick back or a walk) and Swap
+  touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings: Easy
+  pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake, Cross, the stick back or a walk) and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
 - Brake levers you can feel (Finn, 2026-12-20: "make R2 and L2 have some kind of like resistance? Like they feel like brakes";
   `src/triggers.js`): the Brake lever feel setting (`settings.leverFeel`, off by default) drives the DualSense's adaptive triggers over
@@ -522,7 +533,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - The hop leaves the ground on the press; holding Circle makes it a bigger one. Finn likes this (2026-12-16).
 - A locked rear wheel (a skid) cancels pedalling: no drive, cranks still, and the bike stops rather than creeping.
 - A shift only happens while pedalling. Clicked while coasting, it waits and lands on the next pedal stroke (2026-12-18: on a
-  controller the d-pad front shifts sit under the thumb that pedals with the stick, so they never landed). A bike stalled in too hard a gear shifts itself down.
+  controller the d-pad front shifts sit under the thumb that pedals with the stick, so they never landed). A bike stalled in too hard a gear (one whose first shove gives under 3.5 m/s² on this slope) shifts itself, in one sweep after a fifth of a second, down.
 - Hubs are a part slot and set the freewheel sound (clicks per turn, pitch, loudness).
 - Wheels (Finn, 2026-12-17, "you can find rims and spokes and hubs... take them to a wheel builder"): the
   Wheels tab holds tyres, rims, spokes, hub and lacing (3-cross, 2-cross, radial front). Rims, spokes, hub and

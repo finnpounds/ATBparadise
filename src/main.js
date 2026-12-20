@@ -1873,11 +1873,11 @@ function readPad() {
   if (cross && !crossWas) {
     const t = performance.now();
     if (cruise) { cruise = false; crossAt = 0; }
-    else if (state.settings.easyPedal && !busy && !settings.isOpen() && t - crossAt < 300) cruise = true;
+    else if (state.settings.easyPedal !== false && !busy && !settings.isOpen() && t - crossAt < 300) cruise = true;
     else crossAt = t;
   }
   crossWas = cross;
-  if (cruise && (!state.settings.easyPedal || front > 0.1 || rear > 0.1 || ay > 0.4 || walk || busy || settings.isOpen())) cruise = false;
+  if (cruise && (state.settings.easyPedal === false || front > 0.1 || rear > 0.1 || ay > 0.4 || walk || busy || settings.isOpen())) cruise = false;
   return { pedal: Math.max(B(0), cruise ? 1 : 0, Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
     stand: B(2) > 0.5 ? 1 : 0, walk, shift: r1 - l1, shiftFront: up - down, nav,
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
