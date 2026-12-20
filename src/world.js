@@ -1663,3 +1663,32 @@ export const SUPPLIES = { sealant: 'Bottle of tubeless sealant', valves: 'Pair o
     }
   }
 }
+
+// ---- Fresh drops (Finn, 2026-12-20: "what happens when you pick up something in the woods? Does it go away? There should
+// be some kind of like randomized rotation for where stuff drops"). The stashes above are found once and stay gone; besides
+// them, a few parts at a time lie at spots drawn from this pool, and move on as you ride (drops.js says which, where and
+// what). The pool is placed last, with its own dice, and is not a stash: nothing placed before it moves, and venues, camps
+// and the rest never see it. A spot is 5 to 14 m off a trail, on dry open ground, clear of every stash. ----
+export const DROP_SPOTS = [];   // { x, z, spot }
+{
+  const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  let seed9 = 7700 + mapNo * 131;
+  const dice = () => {
+    let t = seed9 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
+  const wet = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(x + 6 * Math.cos(a * 0.785), z + 6 * Math.sin(a * 0.785)) === 'water');
+  for (let k = 0; k < 96; k++) {
+    for (let tries = 0; tries < 300; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 5 + dice() * 9;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 80
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 20) || DROP_SPOTS.some(t => Math.hypot(t.x - x, t.z - z) < 45)) continue;
+      DROP_SPOTS.push({ x, z, spot: wet(x, z) ? 'by the water' : woodsAt(x, z) ? 'in the woods' : 'by the trail' });
+      break;
+    }
+  }
+}

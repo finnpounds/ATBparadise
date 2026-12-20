@@ -109,6 +109,40 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   console.log(`Stashes: the farthest scattered one is ${farthest.toFixed(0)} m from a trail; the minimap shows them within ${STASH_SEEN} m.`);
   expect(farthest < STASH_SEEN, 'a stash is out of minimap range of every trail');
 }
+// Fresh drops (Finn, 2026-12-20: "duplicate parts ... some kind of like randomized rotation for where stuff drops"): a pool
+// of spots on open ground near the trails, clear of the stashes; DROPS lie out at once, one moves every EVERY / DROPS m
+// ridden, never two together, never back where it just was; parts turn up more than once; taken ones stay taken until moved.
+{
+  const { DROP_SPOTS, STASH_SEEN, rarity } = world, D = await import('./src/drops.js');
+  const trailPts = PATHS.filter(p => p.surface !== 'road').flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));
+  const toTrail = (x, z) => Math.min(...trailPts.map(([a, b]) => Math.hypot(a - x, b - z)));
+  expect(DROP_SPOTS.length >= 4 * D.DROPS, `only ${DROP_SPOTS.length} drop spots could be placed`);
+  for (const d of DROP_SPOTS) {
+    expect(plain(surfaceAt(d.x, d.z)) && !blocked(d.x, d.z), `drop spot at ${d.x.toFixed(0)}, ${d.z.toFixed(0)} is not on open ground`);
+    expect(toTrail(d.x, d.z) < 20 && STASHES.every(s => Math.hypot(s.x - d.x, s.z - d.z) >= 20), `drop spot at ${d.x.toFixed(0)}, ${d.z.toFixed(0)} is far from a trail or on a stash`);
+  }
+  const seen = new Map(), spots = new Set(), tiers = {};
+  let moves = 0, last = D.live(0).map(d => d.key).join();
+  for (let odo = 0; odo <= 60000; odo += 50) {
+    const now = D.live(odo);
+    expect(now.length === D.DROPS, `${now.length} drops lying out at ${odo} m`);
+    for (const a of now) for (const b of now) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z) > 40, `two drops together at ${odo} m`);
+    for (const d of now) {
+      const prev = D.drop(d.k, d.g - 1);
+      expect(!prev || prev.x !== d.x || prev.z !== d.z, `drop ${d.key} lies where it lay before`);
+      if (d.slot) expect(ALL[d.slot]?.some(p => p.id === d.id) && d.condition > 0 && d.condition <= 1, `drop ${d.key} holds an unknown part: ${d.slot} ${d.id}`);
+      if (!seen.has(d.key)) { seen.set(d.key, d.slot ? `${d.slot}:${d.id.replace(/-[a-z]+$/, '')}` : d.kits ? 'kits' : d.supply); tiers[rarity(d)] = (tiers[rarity(d)] ?? 0) + 1; }
+      spots.add(`${d.x},${d.z}`);
+    }
+    const keys = now.map(d => d.key).join();
+    if (keys !== last) { moves++; last = keys; }
+  }
+  const held = [...seen.values()], twice = held.length - new Set(held).size;
+  console.log(`Fresh drops: ${DROP_SPOTS.length} spots (${['in the woods', 'by the trail', 'by the water'].map(k => `${DROP_SPOTS.filter(d => d.spot === k).length} ${k}`).join(', ')}); over 60 km, ${seen.size} drops at ${spots.size} spots, moving ${moves} times (${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}), ${twice} of them something that dropped before`);
+  expect(moves >= 60000 / (D.EVERY / D.DROPS) - 2 && spots.size >= DROP_SPOTS.length * 0.6 && twice > 0 && tiers.rare > 0 && tiers.kit > 0, 'the drops do not rotate round the map, or never repeat a part');
+  const one = D.live(10000)[0], after = D.live(10000, [one.key]);
+  expect(after.length === D.DROPS - 1 && !after.some(d => d.key === one.key) && D.prune(10000 + D.EVERY, [one.key]).length === 0, 'a taken drop comes back, or its key is never let go');
+}
 // Finds (Finn, 2026-12-17: "more of all of that"): more stashes in rarity tiers, grail frames far from town, lost
 // gear, and race plates on the trees. Every new find is near enough a trail to show on the minimap; each tier is there;
 // gear is real gear; no part is in two stashes; every plate is on a tree by a trail, with clear ground to ride up to it.

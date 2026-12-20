@@ -68,6 +68,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by a bike with a basket can be put in it (Enter or d-pad; Finn, 2026-12-19): it sits on the basket's `userData.basket` spot from bikeMesh.js and rides along until let out (it walks home, or turns up there once out of sight), the basket comes off, or the bike goes over. Looks only. |
+| `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js draws them and hands them over like stashes. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
@@ -163,6 +164,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   four found-only pieces of gear (Zone, Roc3, River discs; Scout slingshot), and 12 race plates nailed to trees by the trails
   (`PLATES`, `state.plates`; 2 caps each, 20 for the set). Stashes have a rarity (`rarity()` in world.js): common gold, rare blue
   (frames, hubs, rims, gear, +2 caps), legendary violet (`GRAILS`, +10 caps), kits red. The Book tab counts each tier and the plates.
+- Fresh drops and duplicates (Finn, 2026-12-20: "there probably also need to be like duplicate parts too ... what happens when you
+  pick up something in the woods? Does it go away? There should be some kind of like randomized rotation for where stuff drops"):
+  stashes still go for good once found. Besides them, 12 drops (`DROPS` in drops.js) lie out at once at spots from `world.DROP_SPOTS`
+  (96 per map, 5-14 m off a trail, clear of the stashes, placed last with their own dice, not stashes, so nothing moved). Each lies
+  3 km ridden (`EVERY`) and they take turns, so one moves every 250 m to another of its own eight spots (shuffled laps, never back
+  where it just was) with something new: any part (frames one in eight, a grail about one drop in 150), a kit or a tubeless spare.
+  What lies where is a pure function of map, drop number and generation (from `state.odo`), so a shared world needs only the
+  generation and the taken keys (`state.drops`, per map; `state.dropsGot` counts them on the Book tab). A part you already own,
+  from a drop or a stash, keeps the better copy and pays the other's trade-in in caps (`handOver` in main.js).
 - Found and bought parts go straight to the inventory; it opens anywhere. Nothing is hauled back.
 - Shops (Finn, 2026-12-16: "build everything in with the co-ops and shops, perhaps even make more of
   them"): nine workshops, each selling parts from its own specialty, with a free bin, supplies (kits,
