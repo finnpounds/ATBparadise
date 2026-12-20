@@ -6,7 +6,10 @@ import { CLOTHES, START as START_KIT } from './apparel.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { PARTS, STOCK, colourway, baseOf } from './catalogue.js';
 import { createBike, stepBike } from './physics.js';
+import { stage } from './loading.js';
+await stage(0.02, 'Fetching the map');
 const { default: MAP } = await import(MAPS[MAP_ID].file);
+await stage(0.05, 'Reading the land');
 
 export const HALF = MAP.size / 2;   // the world spans -HALF..HALF metres; +x is east, +z is south
 export const CREDIT = MAP.credit;
@@ -292,6 +295,7 @@ const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...outOfTown.m
 stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
 BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
 
+await stage(0.14, 'Shaping lumps and hollows');
 // ---- Lumps and hollows: a little made-up roughness on top of the real ground ----
 // rough says how lumpy the ground is at each spot (2 m cells, 0 to 255): woods a lot, singletrack
 // some, fire roads a little; tarmac, water and building plots not at all. Blurred so it fades in.
@@ -445,6 +449,7 @@ export function onSkinny(x, z, margin = 0) {
   return null;
 }
 
+await stage(0.2, 'Growing the trees');
 // ---- Trees: the Fells is thick mixed woods wherever it isn't water, path, meadow or building ----
 // [x, z, size, kind]: kind 0 is a pine, 1 a broadleaf. Most are ordinary; a few are giants.
 export const TREES = [];
@@ -767,6 +772,7 @@ for (const p of PATHS) if (p.surface !== 'road') {
   }
 }
 
+await stage(0.215, 'Timing the sprints');
 // ---- Sprints: timed runs along real named trails. pts is a point every 4 m or so; par is in seconds. ----
 // Par comes from the physics: a rider flat out on the plain bike, along the trail's own climbs, descents and
 // surfaces, braking only for bends too tight to take at speed; then a sixth more, for lines and gates.
@@ -1123,6 +1129,7 @@ export const LITTER = [];
   }
 }
 
+await stage(0.255, 'Planting blueberries and ferns');
 // ---- Plants (2026-12-18, Finn: "research local shrubs and plants and add more detail to the landscape") ----
 // What grows under and between the trees, after the Fells' own surveys (DCR's Middlesex Fells Resource
 // Management Plan; the mixed-oak forest community description): lowbush blueberry and huckleberry mats with
@@ -1238,6 +1245,7 @@ export const PLANTS = [];
 }
 
 
+await stage(0.33, 'Dropping trees across the trails');
 // ---- Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): deadfall to saw out, mud holes to armour with
 // stone, and spots to dig a jump. Placed last, with their own dice, so nothing before them moves. What has been
 // done is kept in the save (trailwork.js) and put back with clearDeadfall, armourMud and digJump. None of it
@@ -1471,6 +1479,7 @@ export function puddleAt(x, z) {
   }
 }
 
+await stage(0.34, 'Lighting the framebuilder\'s torch');
 // ---- The framebuilder (Finn, 2026-12-19: "a metalworking shop that specifically does the frame bending ... adding disc
 // brake mount posts to old 90s mountain bikes"): a steel-clad shed at the edge of town, its door to the street. It cold-sets
 // steel rear ends, brazes disc tabs on, and moves brake posts up for 650b wheels (workshop.js). It is placed last, after
@@ -1596,6 +1605,7 @@ export const ICED_SEEN = 50;
   const top = SUMMITS[0];
   if (top && (at = ring(top.x, top.z, 4, 20, 3))) put(ICED[1], ...at, 'on the highest summit');
 
+  await stage(0.395, 'Hiding the bling');   // the grill's search, the slowest step of all
   // The grill: in the deepest woods, as far from any path as the map goes (but no more than 110 m; it has to be found).
   at = first(grid(10, (x, z) => { const d = woodsAt(x, z) ? nearestPath(x, z)[0] : 0; return d <= 110 ? d + home(x, z) / 1e4 : 0; }), 30);
   if (at) put(ICED[2], ...at, 'in the deepest woods');
