@@ -3050,9 +3050,10 @@ function flyFrame(dt, pad, now) {
   flying.show();
   const pitch = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
   const roll = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
+  const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, flying.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite in the air
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
-  flying.frame(dt, { pitch, roll, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad }, now);
+  flying.frame(dt, { pitch, roll, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
@@ -3072,9 +3073,10 @@ function boatFrame(dt, pad, now) {
   const steer = keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt) || touch.steer() || pad?.steer || 0;
   const f = !!(held('ShiftLeft', 'ShiftRight') || (pad?.stand || 0) > 0.5), fish = f && !boatFish;
   boatFish = f;
+  const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, boating.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite afloat
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
-  if (boating.frame(dt, { fwd, steer, fish, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad }, now) === 'fish') {
+  if (boating.frame(dt, { fwd, steer, fish, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now) === 'fish') {
     const spot = boating.fishSpot();
     if (!state.fishing?.rods?.length) toast('No rod: the tackle shops sell them.', 3);
     else if (spot?.body) { boating.hide(); activities.fishFrom(spot); }
@@ -3118,7 +3120,7 @@ function doAction() {
   if (state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5) return fixMenu();
   if (nearGarage()) return activities.menu('Your shed', [
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
-    { label: 'Sit on the couch', note: 'By the fire drum: a beer, or coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
+    { label: 'Sit on the couch', note: 'By the fire drum, with the whole bag: a beer and a smoke, rolling one, the stove, coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
     { label: 'Off the bike', note: 'Throw a disc, shoot some cans, kendama, a smoke', go: () => activities.action() },
   ]);
   if (canoeHere()) return boating.takeCanoe(canoeHere());
@@ -3222,6 +3224,7 @@ renderer.setAnimationLoop(now => {
   helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
     sound.quiet();
+    bike.bagCan = null;                               // a drink open on foot is in the hand, not the stem bag
     if (activities.onFoot()) learnEv.off = 1;
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
     animals.ride();
@@ -3319,6 +3322,7 @@ renderer.setAnimationLoop(now => {
   // bar and burns down. activities.js keeps the count, the meter and the smoke; bikeMesh brings the hand up.
   // Held (N V Y T, or L3), the sip or drag goes on until let go.
   bike.smoke = activities.rideSmoke(dt, !fixingNow && input.drag || null, bikeMesh.userData.smokeAt, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
+  bike.bagCan = activities.openDrink();                 // a beer or coffee open rides in a stem bag between sips (bikeMesh.js)
   poseBike(bikeMesh, bike, turning, dt);
   photo.record(now / 1000, bike, turning);              // the last half minute, for the replay
   updateTiles(bike.x, bike.z);

@@ -851,6 +851,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     meIdle();
     firstStrap.visible = false;                  // a hammock strap tied but never hung is put away
     if (ride.lit) { holding = 'smoke'; ride.lit = false; }       // a cigarette smoked riding is still going on foot
+    if (ride.shown) { ride.shown = false; meter.style.display = 'none'; puffs.forEach(p => { p.visible = false; }); }   // the riding meter and smoke (the game's own come back)
     panel.style.display = 'block';
   }
   // The camera's near end (main.js makes it 0.1 m).
@@ -1754,6 +1755,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     else { second = what !== 'smoke' && going('smoke') && (holding === 'smoke' || second === 'smoke') ? 'smoke' : null; holding = what; }
   }
   const ride = { lit: false, t: -1, puffAt: -9, clock: 0, what: 'smoke' };   // something in hand riding (rideHand)
+  // How a beer, a coffee or a snack in hand looks, riding, flying or afloat: a can (or bottle) or a bar, and its colours.
+  function looksOf(what) {
+    const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, N = SNACKS[state.now?.snack] ?? SNACKS.clif;
+    return { what: what === 'snack' ? 'snack' : 'can',
+      color: what === 'beer' ? (B.bottle ? (B.bottle === 'clear' ? 0xd9a441 : 0x4a2a10) : B.body) : what === 'coffee' ? C.color : N.wrap,
+      band: what === 'beer' ? B.band : what === 'coffee' ? C.band : N.color };
+  }
   const have = what => going(what) || count(state, what) > 0;
   const HAND_WORD = { beer: 'a beer', smoke: 'a smoke', snack: 'a snack', coffee: 'a coffee' };
   const HAND_KEY = { beer: 'V', smoke: 'N', snack: 'Y', coffee: 'T' };
@@ -2182,15 +2190,23 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     snap = true;
     toast(`Feet up on the couch, the fire drum going.${state.settings.daynight ? '' : ' Day and night is off in settings, so it stays just after noon.'}`, 4);
   }
+  // Off to bed: the view comes in and up to the sky, and the night goes by (campFrame, sleepView).
+  function goToSleep() {
+    const hours = state.settings.daynight ? nightLength(state.clock) : 0;
+    mode.sleep = { t: 0, from: state.clock, hours, len: state.settings.daynight ? RISE + 5 + hours * 0.5 : 2.5, rain: state.weather.raining || Math.random() < RAIN_CHANCE, yaw: mode.yaw + Math.PI, pitch: 0.1, lookX: 0, lookY: 0 };
+  }
+  // The fire: flames dance, embers float up and fade, smoke drifts; the light is a glow by day and the whole world by night.
+  function fireTick(t, burn, fire, night) {
+    flames.forEach((f, i) => { f.scale.set(burn * (0.9 + 0.15 * Math.sin(t * 9 + i)), burn * (0.75 + 0.3 * Math.sin(t * (11 + i * 2.3)) * Math.sin(t * 5.7 + i)), burn * (0.9 + 0.15 * Math.cos(t * 8 + i))); f.rotation.y = t * (0.5 + i * 0.2); });
+    embers.forEach((e, i) => { const u = (t * (0.35 + (i % 4) * 0.08) + i / embers.length) % 1; e.visible = fire; e.position.set(Math.sin(i * 2.4 + t * 0.7) * 0.25 * u, 0.25 + u * 2.4, Math.cos(i * 1.7 + t * 0.6) * 0.25 * u); e.material.opacity = burn * (1 - u); });
+    smokeP.forEach((s, i) => { const u = (t * 0.12 + i / smokeP.length) % 1; s.visible = fire; s.position.set(Math.sin(i * 2.1) * 0.2 + u * 0.6, 0.6 + u * 3.5, Math.cos(i * 1.3) * 0.2); s.scale.setScalar(1 + u * 4); s.material.opacity = 0.3 * (1 - u) * (0.4 + 0.6 * (1 - night)); });
+    fireLight.intensity = fire ? burn * (3 + 22 * night) * (0.85 + 0.1 * Math.sin(t * 17) + 0.05 * Math.sin(t * 31)) : 0;
+  }
   function campFrame(dt, aim) {
     mode.t += dt;
     const t = mode.t, night = nightNow(), k = mode.keys, press = n => aim[n] && !k[n];
     // The fire: flames dance, embers float up and fade, smoke drifts; the light is a glow by day and the whole world by night.
-    const burn = mode.morning ? 0.25 : 1;
-    flames.forEach((f, i) => { f.scale.set(burn * (0.9 + 0.15 * Math.sin(t * 9 + i)), burn * (0.75 + 0.3 * Math.sin(t * (11 + i * 2.3)) * Math.sin(t * 5.7 + i)), burn * (0.9 + 0.15 * Math.cos(t * 8 + i))); f.rotation.y = t * (0.5 + i * 0.2); });
-    embers.forEach((e, i) => { const u = (t * (0.35 + (i % 4) * 0.08) + i / embers.length) % 1; e.visible = mode.fire; e.position.set(Math.sin(i * 2.4 + t * 0.7) * 0.25 * u, 0.25 + u * 2.4, Math.cos(i * 1.7 + t * 0.6) * 0.25 * u); e.material.opacity = burn * (1 - u); });
-    smokeP.forEach((s, i) => { const u = (t * 0.12 + i / smokeP.length) % 1; s.visible = mode.fire; s.position.set(Math.sin(i * 2.1) * 0.2 + u * 0.6, 0.6 + u * 3.5, Math.cos(i * 1.3) * 0.2); s.scale.setScalar(1 + u * 4); s.material.opacity = 0.3 * (1 - u) * (0.4 + 0.6 * (1 - night)); });
-    fireLight.intensity = mode.fire ? burn * (3 + 22 * night) * (0.85 + 0.1 * Math.sin(t * 17) + 0.05 * Math.sin(t * 31)) : 0;
+    fireTick(t, mode.morning ? 0.25 : 1, mode.fire, night);
     // The camera turns slowly round the fire; the stick turns it. Asleep, it lifts to the sky.
     if (mode.home) {                     // at home the camera stays out in the yard, looking back at the couch and the shed
       const [fx, fz] = world.GARAGE.face, base = Math.atan2(fx, fz);
@@ -2218,10 +2234,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     if (press('a')) {
       if (mode.morning) toast(mode.home ? 'You have slept. ◯ or Esc gets up.' : 'You have slept. ◯ or Esc packs up camp.', 3);
-      else if (sleepy(state.clock, state.settings.daynight)) {
-        const hours = state.settings.daynight ? nightLength(state.clock) : 0;
-        mode.sleep = { t: 0, from: state.clock, hours, len: state.settings.daynight ? RISE + 5 + hours * 0.5 : 2.5, rain: state.weather.raining || Math.random() < RAIN_CHANCE, yaw: mode.yaw + Math.PI, pitch: 0.1, lookX: 0, lookY: 0 };
-      } else toast(`Too early to sleep at ${hhmm(state.clock)}. Bed is from ${BED}:00: hold △ or 2 to let the evening go by.`, 4);
+      else if (sleepy(state.clock, state.settings.daynight)) goToSleep();
+      else toast(`Too early to sleep at ${hhmm(state.clock)}. Bed is from ${BED}:00: hold △ or 2 to let the evening go by.`, 4);
     }
     if (aim.b && state.settings.daynight && !mode.morning && !sleepy(state.clock, true)) state.clock = Math.min(BED, state.clock + dt * 0.5);   // half an hour a second, up to bed time
     if (press('style') && !mode.cup) {
@@ -3083,7 +3097,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (sitPress) sitHere();
     else if (aim.a && !wasA) {
       if (tree && tree !== hang.a) tieStrap(tree);
-      else if (store) openStore(); else if (post) mail.open(post); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') startHome();
+      else if (store) openStore(); else if (post) mail.open(post); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch();
       else if (!(mode.jumpY > 0)) { mode.jumpV = 3.4; mode.jumpY = 0.001; }   // nothing here: a hop
     }
     else if (use) { if (!useHand()) toast(`Nothing in hand. Pick a disc, a slingshot or gun, or the kendama in the bag and press ${aim.pad ? '△' : 'F'} to carry it.`, 4); }
@@ -3137,8 +3151,44 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.wait = 0.2;
     toast(`${id ? `Sat down in your ${CHAIRS[id].name}` : 'Sat down on the ground'}. Take it easy: the bag has the stove, coffee and food${id ? '' : ' (a packable chair: the workshops that sell camping gear)'}.`, 4);
   }
+  // The couch in your shed yard (Finn, 2026-12-20: "you should be able to like do everything from the couch, like probably like roll
+  // spliffs and have beers and all that"): sitting on foot, as anywhere (seatFrame), so the whole bag works from it: a beer and a
+  // smoke at once, rolling, the stove, snacks. The fire drum burns; coffee from the kitchen is free; △ held lets the evening go by,
+  // and the bag's Sleep in your own bed goes to bed (camp's night, startHome). From the bike (main.js's home card) you hop off first.
+  const COUCH_Y = 0.42;                            // the cushion's top
+  function sitOnCouch() {
+    const S = world.GARAGE.shed, [cx, cz] = S.couch, [fx, fz] = S.drum;
+    if (mode && mode.kind !== 'foot') getOn();
+    if (!mode) hopDown();
+    if (mode?.kind !== 'foot') return;
+    if (mode.seat) standUp();
+    mode.hang = null; firstStrap.visible = false;
+    const yaw = Math.atan2(fx - cx, fz - cz);
+    me.position.set(cx, ground(cx, cz), cz); me.rotation.y = footCam = yaw; footPitch = 0;
+    mode.seat = { couch: true, chair: null, stove: false, cook: null, t: 0 };
+    mode.jumpY = mode.jumpV = 0;
+    resit(mode.seat);
+    mode.wait = 0.2;
+    snap = true;
+    toast(`Feet up on the couch, the fire drum going. The bag has it all from here: a beer, a smoke, rolling, the stove.${state.settings.daynight ? ' Hold △ or 2 to let the evening go by.' : ''}`, 5);
+  }
+  // Sat down again as `seat` says (after rolling one, which you do sat where you are): the body, the chair or couch, the stove and the drum.
+  function resit(seat) {
+    if (mode?.kind !== 'foot') return;
+    mode.seat = seat;
+    meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; meDo.moving = 0;
+    if (seat.chair) { if (chairOf !== seat.chair) buildChair(seat.chair); chairG.position.copy(me.position); chairG.rotation.y = me.rotation.y; chairG.visible = true; }
+    if (seat.stove) stove.visible = true;
+    if (seat.couch) {
+      const [fx, fz] = world.GARAGE.shed.drum;
+      fireG.position.set(fx, ground(fx, fz) + 0.8, fz);    // burning in the top of the drum
+      fireG.visible = true; ownRing.visible = false;
+      flames.forEach(f => { f.visible = true; });
+    }
+  }
   function standUp() {
     if (!mode?.seat) return;
+    if (mode.seat.couch) { fireG.visible = false; fireLight.intensity = 0; }
     mode.seat = null;
     meDo.sit = false; meDo.seatY = null;
     chairG.visible = stove.visible = false;
@@ -3165,8 +3215,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const ch = CHAIRS[camp(state).chair];
     if (!mode?.seat) return [{ icon: '🪑', name: 'Sit down', note: ch ? `In your ${ch.name}, right here (C or R3 any time)` : 'On the ground, right here (C or R3 any time). Packable chairs: the workshops with camping gear', go: sitHere }];
     const s = mode.seat, food = meals(state), cooking = s.cook ? 'Something is on the stove' : '';
+    const couch = s.couch ? [
+      { icon: '🛏️', name: 'Sleep in your own bed', note: sleepy(state.clock, state.settings.daynight) ? 'A full night, then up at sunrise, rested' : `Too early at ${hhmm(state.clock)}: bed is from ${BED}:00 (hold △ or 2 to let the evening go by)`,
+        go: sleepy(state.clock, state.settings.daynight) && (() => { standUp(); startHome(); goToSleep(); }) },
+      { icon: '☕', name: 'Coffee from the kitchen', note: cooking || (going('coffee') ? 'You have one going' : 'A mug, free at home'), go: !cooking && !going('coffee') && (() => {
+        state.now.coffee = 'stove'; state.cup = 1; inHand('coffee'); toast(`A mug from the kitchen. ${HAND_KEY.coffee} or L3 takes a sip.`, 3); }) },
+    ] : [];
     return [
-      { icon: '🧍', name: 'Get up', note: 'Back on your feet (C, R3, Space or ✕)', go: standUp },
+      ...couch,
+      { icon: '🧍', name: s.couch ? 'Get up off the couch' : 'Get up', note: 'Back on your feet (C, R3, Space or ✕)', go: standUp },
       !state.stove ? { icon: '🔥', name: 'Camp stove', note: 'None: the corner store and the workshops with coffee sell one', go: null }
         : s.stove ? { icon: '🔥', name: 'Put the stove away', note: cooking || 'Packed back in the bag', go: !s.cook && (() => { stove.visible = false; s.stove = false; }) }
         : { icon: '🔥', name: 'Set out the stove', note: 'The stove and the pot, on the ground beside you', go: () => { stoveOut(); sound.stove?.(); } },
@@ -3193,10 +3250,19 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const e = eye();
       if (dressed) e.add(me.localToWorld(dressed.mouth.clone().applyMatrix4(dressed.body.matrix)).sub(me.localToWorld(dressed.mouth.clone())));
       follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(footPitch - 0.2 + headTilt()), e.z + fz * 6), dt, true);
+    } else if (s.couch) {                            // the couch is against the wall: the camera is out in the yard, looking back at you
+      const out = me.rotation.y;
+      footCam = out + Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(footCam - out), Math.cos(footCam - out))));
+      const a = footCam + 0.45, back = 2.5;           // off to one side of the fire drum, so the flames aren't in the way
+      follow(p.x + Math.sin(a) * back, p.y + 1.45 + footPitch * 1.5, p.z + Math.cos(a) * back, new THREE.Vector3(p.x, p.y + 0.75, p.z), dt);
     } else {
       const back = 2.5, sx = -Math.cos(c) * 0.45, sz = Math.sin(c) * 0.45, cp = Math.cos(footPitch * 0.8);
       follow(p.x - fx * back * cp + sx, p.y + 1.2 - 1.4 * Math.sin(footPitch * 0.8), p.z - fz * back * cp + sz,
         new THREE.Vector3(p.x + fx * 4 + sx, p.y + 0.75 + 4 * Math.tan(footPitch * 0.8), p.z + fz * 4 + sz), dt);
+    }
+    if (s.couch) {                                   // the fire drum; △ held lets the evening go by, half an hour a second, up to bed time
+      fireTick(s.t, 1, true, nightNow());
+      if (aim.b && state.settings.daynight && !sleepy(state.clock, true)) state.clock = Math.min(BED, state.clock + dt * 0.5);
     }
     // The stove: steam off the pot while something is on, and done after its time.
     if (s.stove) steam.forEach((m, i) => {
@@ -3216,7 +3282,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     const X = aim.pad ? '✕' : fingers() ? 'Hop' : 'Space', BAG = aim.pad ? '□' : fingers() ? 'Bag' : 'Tab';
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
-    panel.textContent = `${s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
+    panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${s.cook.what === 'coffee' ? 'coffee brewing' : `${SNACKS[s.cook.what].name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
       + (both ? ` · ${both} in hand` : '') + ` · ${BAG} the bag · ${X} gets up`;
     const up = (aim.a && !wasA) || (aim.r3 && !mode.wasR3);
@@ -3232,9 +3298,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function startRoll(what) {
     const why = canRoll(state, what);
     if (why) { toast(why + '.', 3); return; }
-    const at = me.position.clone(), yaw = me.rotation.y;
-    getOff('roll', { t: 0, what, T: rollTime(state, what) });
+    const at = me.position.clone(), yaw = me.rotation.y, seat = mode?.seat ?? null;
+    getOff('roll', { t: 0, what, T: rollTime(state, what), seat });
     stand(at.x, at.z, yaw);
+    if (seat) { meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; if (seat.chair) chairG.visible = true; if (seat.couch) fireG.visible = true; }   // rolled sat where you are
     bar.style.display = 'block'; fill.style.width = '0%';
   }
   function rollFrame(dt) {
@@ -3256,7 +3323,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       meDo.roll = null;
       (state.now.want ??= {}).smoke = what;              // the one just rolled is the one lit next
       if (state.cig > 0 && state.now.smoke !== what) { state.cig = 0; toast('Put out the other one.', 2); }
+      const seat = mode.seat;
       getOn();
+      if (seat) resit(seat);
       holding = 'smoke';
       toast(`${{ rollie: 'Rolled a cigarette', joint: 'Rolled a joint', spliff: 'Rolled a spliff', bowl: 'Packed a bowl' }[what]}${what === 'rollie' ? '' : ` of ${strainOf(state).name}`}. ${aim0()} lights it.`, 4);
       save();
@@ -3484,7 +3553,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     dance() { if (!(mode?.kind === 'foot') && !(this.hopOff())) return false; meDo.dance = true; return true; },
     dancing: () => !!meDo.dance && mode?.kind === 'foot',
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
-    home: startHome,               // the couch in your shed yard (main.js's home card)
+    home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     hangOnFoot, setNearby: f => { nearby = f; },
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
@@ -3589,7 +3658,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       }
       if (mode.kind === 'fish') { if (!fishing.back()) { toast('Rod back on the bike.'); getOn(); } return true; }
       if (mode.kind === 'break') { const then = mode.then; getOn(); then?.(); return true; }   // what's left is kept for next time
-      if (mode.kind === 'roll') { meDo.roll = null; toast('Put it away for now.', 1.5); getOn(); return true; }
+      if (mode.kind === 'roll') { const seat = mode.seat; meDo.roll = null; toast('Put it away for now.', 1.5); getOn(); if (seat) resit(seat); return true; }
       if (mode.kind === 'shoot' && mode.quick) { toast(`${sling().name} lowered.`, 1.5); getOn(); return true; }
       if (mode.kind === 'work') { mode.progress?.(mode.job, 0); toast(`Left it for now: ${mode.J.verb}, ${mode.J.strokes} strokes, starts over.`); getOn(); return true; }
       if (mode.kind === 'dominoes') {
@@ -3733,15 +3802,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       ride.shown = true;
       meter.style.display = 'block';
       drawMeter(other ? ride.what : 'smoke');
-      if (ride.lit && at) { const it = { ...at, vel: [bike.vx, bike.vz], big: (smokeKind(state).weed ? 1.5 : 1) * Math.min(2.2, 0.8 + 0.25 * dragSize), dir: [Math.sin(bike.heading), Math.cos(bike.heading)] }; puffs.forEach((p, i) => smokeFrom(p, i, ride.clock, ride.clock - ride.puffAt, it)); }
+      if (ride.lit && at) { const it = { ...at, vel: at.vel ?? [bike.vx, bike.vz], big: (smokeKind(state).weed ? 1.5 : 1) * Math.min(2.2, 0.8 + 0.25 * dragSize), dir: at.dir ?? [Math.sin(bike.heading), Math.cos(bike.heading)] }; puffs.forEach((p, i) => smokeFrom(p, i, ride.clock, ride.clock - ride.puffAt, it)); }
       else puffs.forEach(p => { p.visible = false; });
-      if (other) {
-        const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, N = SNACKS[state.now?.snack] ?? SNACKS.clif;
-        return { lift, left: state[SLOT[ride.what]], what: ride.what === 'snack' ? 'snack' : 'can',
-          color: ride.what === 'beer' ? (B.bottle ? (B.bottle === 'clear' ? 0xd9a441 : 0x4a2a10) : B.body) : ride.what === 'coffee' ? C.color : N.wrap,
-          band: ride.what === 'beer' ? B.band : ride.what === 'coffee' ? C.band : N.color };
-      }
+      if (other) return { lift, left: state[SLOT[ride.what]], ...looksOf(ride.what) };
       return { lift, left: state.cig, what: 'smoke' };
+    },
+    // The beer or coffee open now, as it looks ({ what: 'can', color, band }), or null: riding, it sits in a stem bag between
+    // sips (bikeMesh.js, from main.js's bike.bagCan).
+    openDrink() {
+      const what = going('beer') ? 'beer' : going('coffee') ? 'coffee' : null;
+      return what && looksOf(what);
     },
     // A line to light up on the minimap: the way to the flag and back in the biathlon, the line to the basket in disc golf.
     route() {

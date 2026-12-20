@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { resolve, LACING, BAGS, placeOf, PARTS, COAT, SPACER_COLOURS } from './catalogue.js';
 import { partModel } from './itemMesh.js';
 import { layout, TOP_STACK } from './geometry.js';
-import { dressRider, bone, bone2, joint as bend, burnDown, clothMaterial } from './riderMesh.js';
+import { dressRider, bone, bone2, joint as bend, burnDown, clothMaterial, wear } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight } from './partMesh.js';
@@ -924,6 +924,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   // Where things can be stacked (an open rack or basket) is kept in decks for packLoad, which draws what rides on them.
   const deckY = 2 * L.R + 0.03, decks = {};
   const carriers = BAGS.map(s => [s, parts[s]]).filter(([s, q]) => q && q.id !== 'none' && placeOf(q) === s);
+  let stemCan = null;                // the open can in a stem bag (poseBike)
   const typeOf = t => carriers.some(([, q]) => q.type === t || (q.type === 'bikepacking' && ['seatpack', 'framebag', 'barroll'].includes(t)));
   const bagOf = t => carriers.find(([, q]) => q.type === t || (q.type === 'bikepacking' && ['seatpack', 'framebag', 'barroll'].includes(t)));
   const front_ = carriers.find(([s]) => s === 'cargo')?.[1];
@@ -1008,6 +1009,16 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
       const g = part('stembag', steer), c = clamp.clone().add(v(0.07, -0.06, -0.05)), cloth = clothOf('stembag');
       shape(g, new THREE.CylinderGeometry(0.045, 0.04, 0.13, 10), cloth, c);
       shape(g, new THREE.CylinderGeometry(0.047, 0.047, 0.015, 10), strap, c.clone().add(v(0, 0.065, 0)));
+      // The open can rides in it between sips (Finn, 2026-12-20: "the stem bags, so you can put like a beer or something in
+      // that on the ride"): its top showing over the cinch. poseBike shows it (b.bagCan, from main.js) and the hand reaches down for it.
+      const can = new THREE.Group(), lam = c => new THREE.MeshLambertMaterial({ color: c });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), lam(0xf1f1ee)), top = new THREE.Mesh(new THREE.CylinderGeometry(0.0335, 0.0335, 0.03, 10), lam(0xc62828));
+      top.position.y = 0.035; can.add(body, top);
+      can.position.copy(c).add(v(0, 0.04, 0));
+      can.userData = { body, top, color: null };
+      can.visible = false;
+      steer.add(can);
+      stemCan = can;
     }
     if (typeOf('toptube')) {        // a top tube bag, behind the stem
       const g = part('stembag', bike), a = along(ttEnd, cluster, 0.06), b = along(ttEnd, cluster, 0.3), d = b.clone().sub(a), cloth = clothOf('toptube');
@@ -1045,7 +1056,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   const tails = new Set();
   let headBeam = null; const headLenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.userData.headBeam) headBeam = o; if (o.userData.headLens) headLenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
-  bike.userData = { L, k: rk, slots, decks, kick, kickMount: ks?.mount, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, k: rk, slots, decks, kick, kickMount: ks?.mount, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, spinF: 0, spinR: 0, stand: 0, level: 0 };
   // A part under 6 cm across is about a texel of the sun's shadow map (4.4 cm): its shadow can't be seen, so it isn't drawn
   // into the map. About a fifth of a bike's shadow draw calls.
   bike.updateMatrixWorld(true);
@@ -1278,22 +1289,29 @@ export function poseBike(bike, b, pedalling, dt) {
     // A cigarette (b.smoke: { lift, left }, main.js) rides in the left hand on the grip; for a drag the hand comes off
     // the bar to the mouth (lift 0 to 1) and back.
     const sm = i === 1 && b.smoke && u.mouth, lift = sm ? b.smoke.lift : 0;
-    const hand = lift > 0 ? grip.clone().lerp(onBody(...u.mouth.toArray()).add(v(s * 0.025 * u.k, -0.055 * u.k, 0.065 * u.k)), lift) : grip;
+    // With the can kept in a stem bag, the hand goes down to the bag for it first, then up (the first third of the lift).
+    const bag = sm && b.smoke.what === 'can' && b.bagCan && u.stemCan ? bike.worldToLocal(u.stemCan.getWorldPosition(v(0, 0, 0))).add(v(0, 0.03, 0)) : null;
+    const lips$ = sm ? onBody(...u.mouth.toArray()).add(v(s * 0.025 * u.k, -0.055 * u.k, 0.065 * u.k)) : null, GET = 0.3;
+    const hand = !(lift > 0) ? grip : bag ? (lift < GET ? grip.clone().lerp(bag, lift / GET) : bag.clone().lerp(lips$, (lift - GET) / (1 - GET))) : grip.clone().lerp(lips$, lift);
     // The elbow bends out and down, more as the hand comes in to the body.
     const elbow = bend(shoulder, hand, 0.3 * u.k, 0.32 * u.k, v(s * (1 - 0.4 * lift), -0.35 - 0.8 * lift, -0.2));
     bone2(limb.arm, shoulder, elbow, hand);
     limb.elbow.position.copy(elbow);
     limb.hand.position.copy(hand);
     if (limb.held) {                                   // a can or a snack instead (b.smoke.what 'can' or 'snack'), to the mouth the same way
-      const H = limb.held, on = !!sm && b.smoke.what !== 'smoke' && limb.hand.visible && !(u.carryK > 0.3);
+      const H = limb.held, on = !!sm && b.smoke.what !== 'smoke' && limb.hand.visible && !(u.carryK > 0.3) && !(bag && lift < GET);
       H.visible = on;
       if (on) {
-        const can = b.smoke.what === 'can', lips = onBody(...u.mouth.toArray());
-        H.userData.can.visible = can; H.userData.bar.visible = !can;
-        if (H.userData.color !== b.smoke.color) { H.userData.color = b.smoke.color; (can ? H.userData.body : H.userData.bar).material.color.setHex(b.smoke.color); H.userData.band.material.color.setHex(b.smoke.band ?? 0xffffff); }
-        H.position.copy(hand.clone().add(v(s * 0.03 * u.k, 0.035 * u.k, 0.01 * u.k)).lerp(lips.add(v(0, can ? -0.065 * u.k : -0.03 * u.k, 0.03 * u.k)), lift));
-        H.rotation.set(can ? -1.3 * lift : -0.3 - 0.8 * lift, 0, 0);
+        const can = b.smoke.what === 'can', lips = onBody(...u.mouth.toArray()), up = bag ? (lift - GET) / (1 - GET) : lift;
+        wear(H, b.smoke);
+        H.position.copy(hand.clone().add(v(s * 0.03 * u.k, 0.035 * u.k, 0.01 * u.k)).lerp(lips.add(v(0, can ? -0.065 * u.k : -0.03 * u.k, 0.03 * u.k)), up));
+        H.rotation.set(can ? -1.3 * up : -0.3 - 0.8 * up, 0, 0);
       }
+    }
+    if (i === 1 && u.stemCan) {                        // the open can in the stem bag, unless it is in the hand
+      const C = u.stemCan, show = !!b.bagCan && !limb.held?.visible;
+      C.visible = show;
+      if (show && C.userData.color !== b.bagCan.color) { C.userData.color = b.bagCan.color; C.userData.body.material.color.setHex(b.bagCan.color); C.userData.top.material.color.setHex(b.bagCan.band ?? 0xffffff); }
     }
     if (limb.cig) {
       limb.cig.visible = !!sm && b.smoke.what !== 'can' && b.smoke.what !== 'snack' && limb.hand.visible && !(u.carryK > 0.3);
