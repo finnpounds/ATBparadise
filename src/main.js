@@ -19,6 +19,7 @@ import { createSettings } from './settings.js';
 import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
+import * as tours from './tours.js';
 import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES } from './story.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
@@ -1216,7 +1217,7 @@ const atStation = () => STATION && Math.hypot(STATION.x - bike.x, STATION.z - bi
 // The start card for the train: one line to each other map. Everything you carry comes along; this map keeps what you
 // found here (main.js reads the arrival back in on the next page load).
 function trainCard() {
-  activities.menu(`${STATION.name}: the train`, Object.keys(MAPS).filter(id => id !== MAP_ID).map(id => ({
+  activities.menu(`${STATION.name}: the train`, [...loopStops(-1), ...Object.keys(MAPS).filter(id => id !== MAP_ID).map(id => ({
     label: `Take the train to ${MAPS[id].name}`, note: MAPS[id].blurb,
     go() {
       save();
@@ -1224,8 +1225,63 @@ function trainCard() {
       document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#111;color:#eee;display:flex;align-items:center;justify-content:center;font:20px sans-serif;z-index:99">All aboard for ${MAPS[id].name}…</div>`);
       setTimeout(() => chooseMap(id), 400);
     },
-  })));
+  }))]);
 }
+// ---- The Loop Line (world.LOOP): a railcar that goes round the edge of the map, calling at a halt in each country and at the
+// town's station. A halt is a short platform with a sign and a cream and red railcar waiting on a length of track, set back
+// from its path; all its boxes are one mesh. Enter there (or at the station) rides to any other stop, bike and all. ----
+const LOOP = world.LOOP;
+for (const h of LOOP) {
+  const g = new THREE.Group(), fx = Math.sin(h.face), fz = Math.cos(h.face), rx = fz, rz = -fx;
+  const at = (a, b) => [h.x + rx * a - fx * b, h.z + rz * a - fz * b];           // a along the platform, b back from the path
+  const lam = {}, part = (w, ht, d, color, a, b, up, ground) => {
+    const [x, z] = at(a, b), m = new THREE.Mesh(new THREE.BoxGeometry(w, ht, d), lam[color] ??= new THREE.MeshLambertMaterial({ color }));
+    m.position.set(x, (ground ?? world.height(x, z)) + up, z);
+    m.rotation.y = h.face;
+    g.add(m);
+  };
+  const y = Math.max(...[[-4, 2], [4, 2], [-4, 6.5], [4, 6.5]].map(q => world.height(...at(...q))));
+  part(9, 0.6, 2.4, 0x8d8577, 0, 2.6, -0.1, y);                                  // the platform and its yellow edge
+  part(9, 0.03, 0.2, 0xe8c547, 0, 3.65, 0.21, y);
+  part(13, 0.5, 2.6, 0x6b6257, 0, 5.4, -0.2, y);                                 // ballast, two rails, buffer stops
+  for (const b of [4.68, 6.12]) part(13, 0.1, 0.08, 0x7c7f84, 0, b, 0.1, y);
+  for (const a of [-6.7, 6.7]) part(0.35, 0.8, 2, 0xb83a2e, a, 5.4, 0.45, y);
+  part(8, 1.1, 2.5, 0xa8322a, 0, 5.4, 1.0, y);                                   // the railcar: red below, cream above, a grey roof
+  part(8, 1.2, 2.5, 0xf1e7cf, 0, 5.4, 2.15, y);
+  part(8.3, 0.18, 2.7, 0x4b4f54, 0, 5.4, 2.84, y);
+  for (const b of [5.4 - 1.26, 5.4 + 1.26]) part(6.6, 0.7, 0.02, 0x1d2730, 0, b, 2.2, y);
+  for (const a of [-2.6, 2.6]) part(1.6, 0.5, 1.8, 0x222222, a, 5.4, 0.3, y);
+  for (const a of [-3.6, -1.6]) part(0.1, 2.5, 0.1, 0x3a3a3a, a, 1.6, 1.45, y);  // the sign's posts
+  scene.add(bakeFlat(g));
+  g.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 128;
+  const q = c.getContext('2d');
+  q.fillStyle = '#7a1f1a'; q.fillRect(0, 0, 512, 128);
+  q.fillStyle = '#f4f1e6'; q.textAlign = 'center'; q.textBaseline = 'middle';
+  q.font = 'bold 50px sans-serif'; q.fillText(h.name, 256, 46);
+  q.font = '26px sans-serif'; q.fillText('The Loop Line', 256, 100);
+  const face = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }), [bx, bz] = at(-2.6, 1.6);
+  for (const turn of [0, Math.PI]) {
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), face);
+    board.position.set(bx + Math.sin(h.face + turn) * 0.03, y + 2.5, bz + Math.cos(h.face + turn) * 0.03);
+    board.rotation.y = h.face + turn;
+    board.matrixAutoUpdate = false; board.updateMatrix();
+    scene.add(board);
+  }
+}
+const haltHere = () => Math.hypot(bike.vx, bike.vz) < 3 ? LOOP.findIndex(h => Math.hypot(h.x - bike.x, h.z - bike.z) < 6) : -1;
+// The stops but the one you are at (-1 is the town's station), as lines for a start card.
+function loopStops(from) {
+  const go = (x, z, heading, words) => () => { putBike(x, z, heading); save(); setTimeout(() => toast(words, 6), 300); };
+  const out = LOOP.map((h, i) => i !== from && ({
+    label: `The Loop Line to ${h.name}`, note: `Out in ${h.area}, with the bike in the luggage end`,
+    go: go(h.x, h.z, h.face, `Off the railcar at ${h.name}, in ${h.area}.`),
+  })).filter(Boolean);
+  if (from >= 0 && STATION) out.unshift({ label: `The Loop Line to ${STATION.name}`, note: 'Back to town', go: go(...STATION.arrive, `Off the railcar at ${STATION.name}.`) });
+  return out;
+}
+const loopCard = i => activities.menu(`${LOOP[i].name}: the Loop Line`, loopStops(i));
 // ---- Sending finds home (mail.js): the post office in town, blue boxes by the trails, and the phone, which calls a bike
 // messenger out to wherever you are. ----
 {
@@ -1436,6 +1492,8 @@ function missions(now = performance.now()) {
   }
   if (outing && (performance.now() > outing.until || outing.who.every(r => !r.goal && !(r.at && r.at.venue === outing.venue) && !r.at?.leaving))) outing = null;   // they've moved on
   if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
+  for (const o of tours.open(state, world.TOURS))
+    out.push({ id: `tour:${o.tour.id}`, group: 'Round the map', title: o.step.go, note: `${o.tour.name} · ${o.n} of ${o.of} · ${o.tour.from} sent you`, at: { x: o.step.x, z: o.step.z } });
   out.push(...questMissions());
   for (const q of state.parcels ?? []) {
     const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
@@ -2585,7 +2643,8 @@ function mapMarks(full) {
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
   for (const l of world.LIFTS) for (const p of [l.from, l.mid]) if (p && (full || Math.hypot(p[0] - bike.x, p[1] - bike.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: '🚡', kind: 'places', label: full && `${l.name}${p === l.mid ? ', mid station' : ''}: up to ${l.top || 'the top'}` });
-  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps` });
+  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps${LOOP.length ? ', and the Loop Line' : ''}` });
+  for (const h of LOOP) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - bike.x, a.z - bike.z) < 150)
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
   // Hangouts: the bar always; the fires in the woods once you've been near (the fog), each saying who's there now.
@@ -2987,6 +3046,7 @@ function doAction() {
   if (canoeHere()) return boating.takeCanoe(canoeHere());
   if (liftHere() >= 0) return rideLift(liftHere());
   if (atStation() && !sprint && !activities.racing()) return trainCard();
+  if (haltHere() >= 0 && !sprint && !activities.racing()) return loopCard(haltHere());
   if (sprint) { toast(`${sprint.s.name}: given up.`); declined = sprint.s; sprint = null; ghost.cancel(); return; }
   if (activities.giveUp()) return;
   const job = trailJob();
@@ -3336,6 +3396,10 @@ renderer.setAnimationLoop(now => {
   if ((sinceStory += dt) > 0.3) {
     sinceStory = 0;
     if (bike.grounded) record(state, 'speed', Math.hypot(bike.vx, bike.vz) * 3.6);
+    for (const e of tours.reach(state, world.TOURS, bike.x, bike.z)) {
+      speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
+      sound.coin(); missionsAt = -1; save();
+    }
     for (const e of storyTick(state, bike, ride, learnEv, padSeen)) {
       if (e.kind === 'say') speak(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who ? `“${e.text}”` : e.text);
       else { toast(`${e.kind === 'challenge' ? 'Challenge' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
@@ -3351,7 +3415,7 @@ renderer.setAnimationLoop(now => {
   // Stuck: in the water, or trying to go and going nowhere, for a few seconds. Say how to get out.
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
-  const talk = talkTo(), stuck = stuckFor > 3, lift = talk < 0 ? liftHere() : -1, train = talk < 0 && lift < 0 && atStation(), canoe = talk < 0 && lift < 0 && canoeHere();
+  const talk = talkTo(), stuck = stuckFor > 3, lift = talk < 0 ? liftHere() : -1, train = talk < 0 && lift < 0 && (atStation() || haltHere() >= 0), canoe = talk < 0 && lift < 0 && canoeHere();
   const folk = talk < 0 && nearFolk(), home = talk < 0 && !folk && nearGarage(), downRider = talk < 0 && !folk && riders.near(bike.x, bike.z, TALK + 1);
   const mine = state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5 && troubleName(state.trouble);
   const pal = talk < 0 && !folk && !downRider && !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
@@ -3362,7 +3426,7 @@ renderer.setAnimationLoop(now => {
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
     : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
-    : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
+    : sprint || activities.racing() ? 'give up the race' : train ? (LOOP.length ? 'take the train' : 'take the train to another map') : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
