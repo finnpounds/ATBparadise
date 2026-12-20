@@ -1056,6 +1056,30 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   return bike;
 }
 
+// A bike nobody will take apart (another rider's): within each piece that moves as one (the frame and all that is bolted
+// to it, the bars and fork, each wheel, the cranks) every mesh that shares a material becomes one mesh. A bike and rider
+// go from about 180 draw calls to about 70, and as many fewer again into the shadow map. What poseBike and the rest move
+// or show and hide is whatever userData can reach, so those stay their own; userData.slots is no use after this.
+// Call it on a bike just built, before it is posed.
+export function fuse(bike) {
+  const movers = new Set(), seen = new Set();
+  const mark = v => {
+    if (!v || typeof v !== 'object' || seen.has(v)) return;
+    seen.add(v);
+    if (v.isObject3D) movers.add(v);
+    else if (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype) for (const x of Object.values(v)) mark(x);
+  };
+  for (const [k, v] of Object.entries(bike.userData)) if (k !== 'slots') mark(v);
+  bike.traverse(o => { if (o === bike) return; if (!o.visible || Object.keys(o.userData).length) movers.add(o); mark(o.userData); });   // hidden or marked things are somebody's
+  movers.delete(bike);
+  const was = new Map([...movers].map(o => [o, o.userData.keep]));
+  for (const o of movers) o.userData.keep = true;
+  bake(bike);
+  for (const o of movers) if (!o.isMesh && o.children.length) { o.userData.keep = false; bake(o); o.userData.keep = true; }
+  for (const [o, keep] of was) o.userData.keep = keep;
+  return bike;
+}
+
 // Put the bike where the physics says it is and animate wheels, cranks and the rider.
 // What rides on the bike (packing.js packed(): [{ kind, at, part, size }]): stacked on the open front rack or basket and the rear
 // rack, and in a backpack on the rider for whatever the bags don't hold (a frame strapped across it). Built again whenever what is
