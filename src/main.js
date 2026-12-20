@@ -2295,7 +2295,7 @@ renderer.setAnimationLoop(now => {
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen()) sound.quiet();   // a paused world makes no noise
-  if (settings.isOpen()) return settings.frame(pad);
+  if (settings.isOpen()) return settings.frame(pad, dt);
   if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
   if (!bigmap.isOpen()) mapCursor = null;
   else {                                              // ...and while you read the map

@@ -13,6 +13,7 @@ import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind } from './economy.js';
 import { roomOf } from './unlimited.js';
+import { glide } from './pad.js';
 import * as KD from './kendama.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
@@ -3118,7 +3119,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // The bag: a grid of tiles, four across. Things you have none of are greyed, with what it would take.
   const bagEl = document.createElement('div');
   Object.assign(bagEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 18px', borderRadius: '14px',
-    background: 'rgba(30,30,32,.93)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', width: 'min(560px, 90vw)', border: '2px solid #facc15', zIndex: 60 });
+    background: 'rgba(30,30,32,.93)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', width: 'min(560px, 90vw)', maxHeight: '88vh', overflowY: 'auto', border: '2px solid #facc15', zIndex: 60 });
   document.body.append(bagEl);
   // The camera from the bag: first person from where you stand (the walker hidden), and back on foot where you finish.
   function cameraOut() {
@@ -3191,11 +3192,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.wasX = x; mode.wasY = y;
     const it = items[mode.sel], go = aim.pad ? '✕' : 'Space', back = aim.pad ? '◯ or □' : 'Esc or Tab';
     bagEl.innerHTML = `<div style="font-size:20px;margin-bottom:10px">The bag</div>`
-      + `<div style="display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px">` + items.map((o, i) => `<div style="padding:8px 4px;border-radius:10px;text-align:center;`
+      + `<div style="display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px">` + items.map((o, i) => `<div ${i === mode.sel ? 'data-sel ' : ''}style="padding:8px 4px;border-radius:10px;text-align:center;`
         + `background:${i === mode.sel ? 'rgba(250,204,21,.22)' : 'rgba(255,255,255,.06)'};border:2px solid ${i === mode.sel ? '#facc15' : 'transparent'};opacity:${o.go || o.have ? 1 : 0.45}">`
         + `<div style="font-size:30px;line-height:1.2">${o.icon}</div><div style="font-size:13px;margin-top:2px">${o.name}</div>${o.on ? '<div style="font-size:11px;color:#facc15">in hand</div>' : ''}</div>`).join('') + '</div>'
       + `<div style="margin-top:10px;min-height:2.6em"><b>${it.name}</b><div style="font:500 13px system-ui;opacity:.8">${it.note}</div></div>`
       + `<div style="margin-top:6px;opacity:.8">${aim.pad ? 'D-pad or stick moves' : 'W A S D or the arrows move'} · <b style="color:#facc15">${go}</b> ${it.go ? 'uses it' : '—'}${it.hand ? ` · <b style="color:#facc15">${aim.pad ? '△' : 'F'}</b> ${it.on ? 'puts it away' : 'carries it'}` : ''} · <b>${back}</b> closes</div>`;
+    if (mode.shown !== mode.sel) { mode.shown = mode.sel; bagEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }   // a full bag scrolls:
+    glide(bagEl, aim.ry, dt);                    // to the highlight when it moves, and with the right stick any time
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
     if (aim.b && !wasB && it.hand) {             // carry it, or put it away
       if (it.on) delete gear.hand; else it.hand();
@@ -3228,7 +3231,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       + mode.options.map((o, i) => `<div ${list && i === mode.sel ? 'data-sel ' : ''}style="margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : 100}px">${o.note || ''}</div></div>`).join('')
       + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : 'W S or the arrows, Space picks'}</div>` : '')
       + `<div style="margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : 96}px">${back}</b>${mode.back ?? 'Not now'}</div>`;
-    if (list) menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' });   // a long list (the corner store) scrolls
+    // A long list (the corner store) scrolls: to the highlight when it moves, and with the right stick (or the mouse wheel) any time.
+    if (list && mode.shown !== mode.sel) { mode.shown = mode.sel; menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }
+    glide(menuEl, aim.ry, dt);
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasC = aim.style; mode.wasY = Math.sign(Math.round(aim.y)); return; }   // a button still held from opening this does not pick
     let pick = -1;
     if (list) {
