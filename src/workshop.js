@@ -49,7 +49,7 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // free build); sound is the game's sound maker.
 // onJob(job) is called when a delivery is taken, so the game can point the way.
 // onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
-export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, onJob, onAlleycat }) {
+export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, onJob, onAlleycat, friends = null }) {
   const scene = new THREE.Scene();
   {                               // studio backdrop: light in the middle, darker towards the corners
     const c = document.createElement('canvas');
@@ -568,6 +568,13 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + (state.trouble ? item('data-home="fix"', 'Fix', true, `Sort out the ${troubleName(state.trouble)}`, 'With the tools on the pegboard: free') : '')
         + tubelessRows(true)
         + none('Rims, spokes, hubs and lacing are built here for nothing: pick them on the Wheels tab.')
+        // Riding with friends: the friends' bin, shared by everyone on the ride (party.js). First to take a part gets it.
+        + (friends?.on() ? head(`Friends' bin · ${friends.list().length} in it`)
+          + (friends.list().map(it => item(`data-home="fget|${it.key}"`, 'Take', true, title(partOf(it.slot, it.id)), `${SLOTS[it.slot]} · ${pct(it.cond ?? 1)} · put in by ${esc(it.from)}`, it.slot, it.id)).join('')
+            || none('Empty. Share a spare below and your friends can take it from their own garage tab.'))
+          + head(`Spares you could share · ${spares(state).length}`)
+          + (spares(state).map(([of, id, c]) => item(`data-home="fput|${of}|${id}"`, 'Share', true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(c)} · into the friends' bin`, of, id)).join('')
+            || none('No spares: everything you own is on the bike.')) : '')
         // The parts bin: spares out of the way. Binned parts leave My parts until they are taken out again, here.
         + head(`Parts bin · ${binned(state).length} in it`)
         + (binned(state).sort((a, b) => a[0].localeCompare(b[0])).map(([of, id, c]) => item(`data-home="out|${of}|${id}"`, 'Take out', true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(c)} · back into My parts`, of, id)).join('')
@@ -895,6 +902,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (what === 'tubeless') { const kind = setUp(state, resolve(getBuild()).rims, resolve(getBuild()).tyres); if (kind) say('Workbench', kind === 'ready' ? 'Set up tubeless' : 'Set up tubeless on a split tube'); }
       if (what === 'sealant' && topUp(state)) say('Workbench', 'Sealant topped up');
       if (what === 'fix' && state.trouble) { const t = state.trouble, said = troubleName(t); if (t.kind === 'spoke') state.true = Math.max(state.true ?? 1, 0.95); state.trouble = null; say('Workbench', `Sorted the ${said}`); }
+      if (what === 'fput' && friends?.put(of, id)) say('In the friends\' bin', title(PARTS[of].find(q => q.id === id)));
+      if (what === 'fget') { friends?.take(of); setTimeout(() => { changed(); refresh(); }, 800); }
       if (what === 'in' && toBin(state, of, id)) say('In the parts bin', title(PARTS[of].find(q => q.id === id)));
       if (what === 'out' && fromBin(state, of, id)) say('Out of the bin', `${title(PARTS[of].find(q => q.id === id))} · back in My parts`);
       save();

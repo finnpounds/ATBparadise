@@ -14,7 +14,7 @@ import { drawShape, SHAPES } from './minimap.js';
 export const KINDS = [
   ['goal', 'Goals', '#facc15', null, 'star'], ['missions', 'Other missions', '#e5e7eb', null, 'diamond'], ['places', 'Home and the train', '#84cc16'], ['shop', 'Workshops', '#e8742c'], ['games', 'Games', '#16a34a', '🥏'],
   ['woods', 'Woods challenges', '#b45309', '🎯'], ['camp', 'Campsites', '#a16207', '⛺'], ['sprint', 'Sprints', '#3b82f6'], ['people', 'People', '#f9fafb'],
-  ['riders', 'Riders', '#a3e635'], ['stash', 'Stash tips', '#e6b422', null, 'tip'], ['summit', 'Summits', '#6b7280'], ['work', 'Trail work', '#ea580c', '⛏'],
+  ['friends', 'Friends', '#22d3ee'], ['riders', 'Riders', '#a3e635'], ['stash', 'Stash tips', '#e6b422', null, 'tip'], ['summit', 'Summits', '#6b7280'], ['work', 'Trail work', '#ea580c', '⛏'],
   ['geese', 'Geese', '#a8a29e'],
 ];
 const RANK = Object.fromEntries(KINDS.map(([k], i) => [k, i]));

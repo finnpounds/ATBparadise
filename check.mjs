@@ -658,6 +658,20 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   console.log(`  50 mm stem vs 90 mm on a Karate Monkey: steering ${s.quick.toFixed(2)} vs ${l.quick.toFixed(2)}, grips ${((l.hand - s.hand) * 1000).toFixed(0)} mm further back, back ${s.lean}° vs ${l.lean}° from upright`);
   expect(s.quick > l.quick && s.hand < l.hand - 0.03, 'stem length does not change the reach and steering');
 }
+{ // Riding with friends (net.js): a rider's state goes over the wire and back within a centimetre; room codes read back
+  // from a link; things dropped go to the first to ask for them and nobody else.
+  const N = await import('./src/net.js');
+  const b = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneFor(STOCK));
+  for (let i = 0; i < 60; i++) stepBike(b, { pedal: 1, brake: 0, steer: i > 30 ? 0.5 : 0 }, 1 / 60, world);
+  b.skid = true;
+  const { b: o, foot } = N.unpack(JSON.parse(JSON.stringify(N.pack(b, { x: 1.234, z: 5.678, yaw: 0.5 }))));
+  const close = ['x', 'y', 'z', 'heading', 'lean', 'steer', 'vx', 'vz'].every(k => Math.abs(o[k] - b[k]) < 0.01) && o.skid && o.grounded === !!b.grounded && Math.abs(foot.x - 1.23) < 0.01;
+  const code = N.roomCode(), g = N.createGround(), it = g.drop({ slot: 'pedals', id: 'x' }, 'a');
+  const first = g.grab(it.key), second = g.grab(it.key);
+  console.log(`Riding with friends: ${N.pack(b).length} numbers a state, ${JSON.stringify(N.pack(b)).length} bytes; up to ${N.MAX} riders`);
+  expect(close && N.fromLink('#ride=' + code) === code && !N.fromLink('#ride=hello') && first?.slot === 'pedals' && !second && !g.list().length,
+    'riding with friends: a state should come back the same, a room code from its link, a dropped part go to one rider only');
+}
 { // Shared builds (share.js): every preset goes into a link and comes back the same; a broken code loads nothing.
   const S = await import('./src/share.js');
   const back = Object.entries(PRESETS).map(([n, b]) => [n, S.decode(S.fromHash('#bike=' + S.encode(b, n)))]);

@@ -511,7 +511,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
 
   // Saddle and post.
   const top = V(L.saddle);
-  const postTop = top.clone().add(v(0, -0.062, 0));
+  const postTop = top.clone().addScaledVector(seatDir, -0.062 / seatDir.y);   // down the seat tube's line: the post slides along it
   tube(part('saddle', bike), metal, 0.0136, cluster, postTop, 16);                   // a 27.2 mm post
   // The fit's tilt turns the saddle, and the post's cradle with it, about the clamp on its rails.
   const tilt = -(parts.fit.tilt ?? 0) * Math.PI / 180, clampAt = v(0, -0.038, -0.006);
@@ -634,7 +634,14 @@ export function buildBike(build, { rider = true, who = null } = {}) {
       tube(g, paint, 0.0028, at.clone().addScaledVector(dir, -0.004), at.clone().addScaledVector(dir, 0.004), 6);
       tube(g, paint, 0.002, at, at.clone().addScaledVector(foot, -0.005), 4);
     };
-    const lift = (a, b, up) => a.clone().lerp(b, 0.5).add(v(0, up, 0.06));
+    // Housing hung the way a mechanic cuts it: out of the lever or shifter forward and a little in and down, round in an
+    // easy loop ahead of the bars, and into its stop along the stop's own line (inDir: the way it travels going in).
+    // A cubic curve whose handles grow with the run, so long runs swing wider and none is pulled straight.
+    const drape = (from, to, inDir, slack = 1) => {
+      const d = from.distanceTo(to), out = v(-Math.sign(from.x) * 0.28, -0.3, 1).normalize();
+      return new THREE.CubicBezierCurve3(from, from.clone().addScaledVector(out, d * 0.5 * slack), to.clone().addScaledVector(inDir.clone().normalize(), -d * 0.4 * slack), to).getPoints(12);
+    };
+    const DOWN = v(0, -1, 0);
     const flat = d => d.clone().normalize();
     const perp = (d, want) => want.clone().addScaledVector(d, -want.dot(d)).normalize();   // want, square to d
     const fr2 = part('frame', bike);
@@ -657,7 +664,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     // Returns the points the frame piece runs through, from the down tube to just past the chain stay's last guide.
     const fullRun = (g, of, from, x, s, toCS = 0.82) => {
       const entry = underDT(x, 0.05);
-      housing(g, of, [from, lift(from, rel(entry), 0.06), rel(entry).add(v(0, 0.05, 0.05)), rel(entry)], [true, false]);
+      housing(g, of, drape(from, rel(entry), v(0, -0.7, -0.7)), [true, false]);
       for (const t of [0.3, 0.62, 0.9]) sleeve(fr2, underDT(x, t), dtDir, dtDown);
       const pts = [entry, underDT(x, 0.5), underDT(x, 0.94), bb.clone().add(v(x + s * 0.008, -(0.021 * k + 0.008), -0.006))];
       if (s == null) return pts;
@@ -681,8 +688,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
       return { seat: a.seat, exit: b.seat, from: a.exit, to: b.exit, wire: true };
     };
     const loopIn = (g, of, from, at, seatDir, up = 0.1) => {    // a lever's loop of housing forward and down into a stop
-      const end = from.clone().lerp(at, 0.45).add(v(0, up * 0.5, 0.1));
-      housing(g, of, [from, end, at.clone().addScaledVector(seatDir, 0.05).add(v(0, 0.015, 0)), at]);
+      housing(g, of, drape(from, at, seatDir.clone().negate(), 0.8 + up));
     };
 
     const vb = brakes.type !== 'canti', bh = brakes.type === 'mini-v' ? 0.08 : 0.105;
@@ -695,9 +701,9 @@ export function buildBike(build, { rider = true, who = null } = {}) {
         // Down in front of the head tube, then held in guides down the back of the rotor-side blade to the caliper.
         const b = blades[1], back = t => perp(b.getTangentAt(t), v(0, 0, -1)), on = t => b.getPointAt(t).addScaledVector(back(t), 0.0115 + 0.004);
         for (const t of [0.4, 0.68]) sleeve(fork, on(t), b.getTangentAt(t), back(t));
-        housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], on(0.05), 0.08), on(0.05).add(v(0, 0.04, 0.02)), on(0.2), on(0.55), on(0.84), frontCaliper.clone().add(v(0, 0.035, -0.012)), frontCaliper]);
-      } else if (disc) housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], frontCaliper, 0.1), frontCaliper.clone().add(v(0, 0.07, 0.02)), frontCaliper]);   // a disc's line runs all the way to the caliper
-      else if (vb) housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], noodle(frontBrake, qf), 0.1), noodle(frontBrake, qf).add(v(0, 0.05, 0.01)), noodle(frontBrake, qf)]);
+        housing(bf, 'brakeHousing', [...drape(leverAt[1], on(0.05), on(0.2).sub(on(0.05))).slice(0, -1), on(0.05), on(0.2), on(0.55), on(0.84), frontCaliper.clone().add(v(0, 0.035, -0.012)), frontCaliper]);
+      } else if (disc) housing(bf, 'brakeHousing', drape(leverAt[1], frontCaliper, v(0, -1, -0.25)));   // a disc's line runs all the way to the caliper
+      else if (vb) housing(bf, 'brakeHousing', drape(leverAt[1], noodle(frontBrake, qf), uF.clone().negate()));
       else {
         // The headset hanger: a plate under the top nut reaching forward, housing in its top, wire out below.
         const sq = perp(rel(headTop).sub(rel(headBot)).normalize(), v(0, 0, 1)), up = rel(headTop).sub(rel(headBot)).normalize();
@@ -705,7 +711,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
         tube(hw, metal, 0.004, base.clone().addScaledVector(sq, 0.012), tip, 6);
         tube(hw, metal, 0.0045, tip.clone().addScaledVector(up, -0.006), tip.clone().addScaledVector(up, 0.008), 8);
         const seat = tip.clone().addScaledVector(up, 0.008);
-        housing(bf, 'brakeHousing', [leverAt[1], lift(leverAt[1], seat, 0.08), seat.clone().addScaledVector(up, 0.05), seat]);
+        housing(bf, 'brakeHousing', drape(leverAt[1], seat, up.clone().negate()));
         bare(hw, tip.clone().addScaledVector(up, -0.006), frontBrake.clone().add(yokeF.clone().applyQuaternion(qf)));
       }
       // Rear: right lever round to the top tube, bare along it, then down to the brake (or, full length, under the
