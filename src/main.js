@@ -2631,10 +2631,11 @@ renderer.setAnimationLoop(now => {
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
     camKick = Math.max(camKick, bike.rockHit * 0.35);
+    sound.rock(bike.rockHit);
     rumble(pad?.pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * 5), 70);
     bike.rockHit = 0;
   }
-  if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
+  if (bike.pedalStrike > 0.38) { sound.pedalStrike(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
   bike.pull = [Math.max(input.rear || 0, input.brake || 0), Math.max(input.front || 0, input.brake || 0)];   // the hands on the levers (looks only)
   const turning = input.pedal > 0.1 || bike.cranksTurning;   // a fixed gear's cranks go round coasting too
   // Smoking while riding (Finn, 2026-12-19): N or L3 lights one and takes a drag; it rides in the left hand on the
@@ -2673,7 +2674,7 @@ renderer.setAnimationLoop(now => {
     sound.land(hard);
     rumble(pad?.pad, hard, hard * 0.6, 120);
     camKick = hard * 0.22;
-    if (bike.rimStrike) { sound.bonk(); toast('Rim strike! Too soft for that landing.'); }   // the tyre bottomed out
+    if (bike.rimStrike) { sound.rimStrike(); toast('Rim strike! Too soft for that landing.'); }   // the tyre bottomed out
     const before = state.true ?? 1;              // a hard landing (or a rim strike) can knock the wheels out of true
     if (knock(state, bike.impact + (bike.rimStrike ? 2 : 0), bike.tune.wheel) && before >= 0.85 && state.true < 0.85) {
       toast('That landing bent a wheel: it rubs the brakes now. Any workshop can true it.');

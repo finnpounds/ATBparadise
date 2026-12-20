@@ -90,6 +90,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/triggers.js` | The DualSense's adaptive triggers as brake levers, over WebHID (a setting): the effect bytes, the output report for USB and Bluetooth, finding and asking for the controller. No rendering; main.js calls `frame()`. |
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
+| `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), pavement and slickrock roll loops, skids (stick-slip), brake pads on a rim or rotor, the chain's rollers on the teeth, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
+| `tools/soundride.mjs` | Renders a scripted 47 s ride (`tools/soundride.js`: 15 sections, dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs`, `build_ridgegap.mjs` and `build_bridges.mjs` (the made-up maps; the later ones copy the first's noise, shapes and path router), `cut_sounds.py`. |
 | `old/` | The first, invented map. Not used. |
@@ -1046,6 +1048,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   card's "Drop a part here"); the host gives it to the first to ride over it (`createGround`). The relay project sleeps when idle; a join
   wakes it and retries for about half a minute. A host on an iPhone must keep the game open; their page leaving ends the ride, and
   guests try once more ten seconds later (the host rehosts the same code after a reload or the train).
+- Sound overhaul (Finn, 2026-12-20: "a full kind of overhaul on the sound design ... search for really good bike riding, shifting sounds ...
+  or generate sounds"): Freesound is reachable only from Finn's own browser, so the riding textures are made in `src/soundkit.js`
+  instead; the recorded shift click (Finn's favourite) and the dirt and gravel roll loops stay. New: crunch banks replace the live
+  noise grains (gravel, dirt, slickrock, grass, mud, snow lying on the trail, ice), pavement and slickrock have a roll loop of their own
+  (they used to be a band of noise), skids are stick-slip loops (ploughing loose ground, scrubbing hard), brake pads hiss on a rim
+  (louder wet) or a rotor (with the rotor's holes buzzing, `tune.disc`; disc squeal is a higher, wavering howl), the chain is a roller
+  ticking onto each tooth (a loop of 50 a second played faster or slower), landings thump both tyres with the fork and spokes ringing,
+  rim strikes tink, pedal strikes scrape (they used to be the missed-shift click), rocks and roots knock (`sound.rock(bike.rockHit)`),
+  the tyres pop as the bike leaves the ground, and wind buffets past about 25 km/h. Levels matched to the old mix by `tools/soundride.mjs`
+  (pavement went from -43 to -37 dBFS, the rest within 2 dB); it makes fewer audio nodes than before (filters 11.5 a second to 2), and
+  update() costs about 0.03 ms a frame more. Not heard by ear: Finn judges it.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
