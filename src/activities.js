@@ -710,11 +710,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D walk (Shift held runs) · click the view and the mouse looks round (or J L I K) · Space hops, or by the bike gets on · C sits down · F or a click uses what is in hand · X puts a can down or picks it up · Tab or I opens the bag · Esc lets the mouse go',
-      'Left stick walk (L1 to run) · right stick looks round · ✕ hops, or by the bike gets on · R3 sits down · R2 or △ uses what is in hand · R1 puts a can down or picks it up · L3 a sip, a drag or a bite · □ opens the bag'],
+      'Left stick walk (L1 to run) · right stick looks round · ✕ hops, or by the bike gets on · R3 sits down · R2 or △ uses what is in hand · R1 puts a can down or picks it up · L3 a sip, a drag or a bite · □ opens the bag',
+      'Stick walks (Pump held runs) · drag the view to look round · Hop hops, or by the bike gets on · Front sits down · Walk uses what is in hand · Rear puts a can down or picks it up · Bag opens the bag'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
       '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp'],
     sit: ['The mouse, J L I K or A D look round · Tab or I opens the bag: the stove, coffee, camp food, a beer or a smoke · C or Space gets up',
-      'Either stick looks round · □ opens the bag: the stove, coffee, camp food, a beer or a smoke · R3 or ✕ gets up'],
+      'Either stick looks round · □ opens the bag: the stove, coffee, camp food, a beer or a smoke · R3 or ✕ gets up',
+      'Drag the view to look round · Bag opens the bag: the stove, coffee, camp food, a beer or a smoke · Front or Hop gets up'],
     break: ['Space takes a sip (a drag), held for as long as you like · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · △ another when it is done · ◯ back on the bike, keeping what is left'],
     work: ['Tap Space for each stroke, or hold it · Esc stops (the work so far is lost)', 'Tap ✕ for each stroke, or hold it · ◯ stops (the work so far is lost)'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
@@ -727,6 +729,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       lever: `${fire} works the lever, again fires`, pump: `hold ${fire} to pump (it is sighted in at ten pumps; fewer shoot low), let go to fire`, pistol: `${fire} fires` }[type];
     return `${pad ? 'Left stick aim' : 'A D W S or the mouse aim'} · ${how} · dot on the 10 m target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : '2'} changes ${type === 'sling' ? 'slingshot' : 'gun'}` : ''} · ${pad ? '◯' : 'Esc'} gives up`;
   };
+  panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
   document.body.append(panel, bar, cross, help);
 
   let mode = null;      // what is going on off the bike: { kind: 'disc' | 'shoot' | 'brew', ... }
@@ -1433,6 +1436,20 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     else mouseHeld = true;
   });
   addEventListener('mouseup', () => { mouseHeld = false; });
+  // On a phone or tablet there is no mouse to lock: a finger dragged across the view looks round (the on-screen stick and
+  // buttons, touch.js, take their own touches). `fingers()`: the on-screen controls are up, so hints name their buttons.
+  const fingers = () => document.body.classList.contains('touching');
+  const finger = { id: null, x: 0, y: 0 };
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || finger.id != null || !mouseMode() || e.target.closest?.('button, input, select, .stick, #settings, #workshop, #bigmap')) return;
+    Object.assign(finger, { id: e.pointerId, x: e.clientX, y: e.clientY });
+  });
+  addEventListener('pointermove', e => {
+    if (e.pointerId !== finger.id) return;
+    if (mouseMode()) { mouseDX += (e.clientX - finger.x) * 2; mouseDY += (e.clientY - finger.y) * 2; }
+    finger.x = e.clientX; finger.y = e.clientY;
+  });
+  for (const up of ['pointerup', 'pointercancel']) addEventListener(up, e => { if (e.pointerId === finger.id) finger.id = null; });
 
   function startShooting(practice = false, range = RANGE, look = null) {
     R = range; cans = R.meshes;
@@ -3042,7 +3059,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (versus.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = versus.t + 10; }
       if (Math.hypot(p.x - versus.at[0], p.z - versus.at[1]) > 10 || (!versus.chat.length && versus.t > versus.next + 6)) forfeit();   // walked off, or talked out
     }
-    const X = aim.pad ? '✕' : 'Space', USE = aim.pad ? 'R2' : 'F or a click', CAN = aim.pad ? 'R1' : 'X';
+    const X = aim.pad ? '✕' : fingers() ? 'Hop' : 'Space', USE = aim.pad ? 'R2' : fingers() ? 'Walk' : 'F or a click', CAN = aim.pad ? 'R1' : fingers() ? 'Rear' : 'X';
     // Hanging the hammock: the tree in reach, its strap tied with ✕; the second tree has to be HANG apart from the first.
     const hang = mode.hang, tree = hang && treeInReach(p.x, p.z);
     if (hang?.a && Math.hypot(p.x - hang.a[0], p.z - hang.a[1]) > 40) { mode.hang = null; firstStrap.visible = false; toast('Straps put away: too far from the first tree.', 3); }
@@ -3056,7 +3073,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? `${smokeKind(state).one.replace(/^a/, 'A')} going` : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'L3' : HAND_KEY[holding]}) · ` : '';
     if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = hangSay + (pal ? `${pal.name} is here · ${X} hangs out · ` : '')
       + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : '')
-      + (store ? `${SHOP.name} · ${X} goes in · ` : '') + (post ? `${post.kind === 'post' ? post.name : 'A mailbox'} · ${X} mails your finds home · ` : '') + inHand + (near ? `By the bike · ${store ? (aim.pad ? '◯' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike (${CALL} held brings it here)`)
+      + (store ? `${SHOP.name} · ${X} goes in · ` : '') + (post ? `${post.kind === 'post' ? post.name : 'A mailbox'} · ${X} mails your finds home · ` : '') + inHand + (near ? `By the bike · ${store ? (aim.pad ? '◯' : fingers() ? 'Menu' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike (${fingers() && !aim.pad ? 'Menu, then Back to the bike' : `${CALL} held`} brings it here)`)
       + (handName() ? ` · in hand: ${handName()} (${USE})` : '') + (loose.length ? ` · ${loose.length} can${loose.length > 1 ? 's' : ''} out (${CAN})` : '');
     const use = (aim.r2 && !mode.wasR2) || (mouseHeld && !mode.wasMouse) || (aim.b && !wasB), putDown = (aim.r1 || aim.put) && !mode.wasPut;
     mode.wasR2 = aim.r2; mode.wasMouse = mouseHeld; mode.wasPut = aim.r1 || aim.put;
@@ -3197,7 +3214,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         save();
       }
     }
-    const X = aim.pad ? '✕' : 'Space', BAG = aim.pad ? '□' : 'Tab';
+    const X = aim.pad ? '✕' : fingers() ? 'Hop' : 'Space', BAG = aim.pad ? '□' : fingers() ? 'Bag' : 'Tab';
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
     panel.textContent = `${s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${s.cook.what === 'coffee' ? 'coffee brewing' : `${SNACKS[s.cook.what].name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
@@ -3612,7 +3629,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
-      let words = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : 0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
+      let words = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (held: more · twice: swap)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame

@@ -641,7 +641,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   On touch the first-ride lessons and the action prompt name the on-screen buttons (`say(pad, touch)` in story.js; "Act: hop off"); most
   other hints still name keys. A phone on its side (under 480 px tall): the map credit goes top left, where it can be read, and the yellow
   card is narrower and higher. The buttons are hidden under the parts screen (Ride it closes it), the stick and grid under the map, and
-  all of the top row but Menu under the pause card. The parts screen on a phone on its side (`max-height: 480px` in index.html): no rig row, the tabs in one row that scrolls sideways, smaller ride numbers, Play build beside Ride it.
+  all of the top row but Menu under the pause card, and the stick and grid under the pause and settings cards too. On foot a finger dragged across the view looks round (and aims a slingshot): activities.js feeds it to the mouse look, and `body.touching` has `touch-action: none` (lists scroll all the same, being scrollers of their own); the on-foot and sitting hints name the on-screen buttons (a third entry in `CONTROLS`, `fingers()`). The parts screen on a phone on its side (`max-height: 480px` in index.html): no rig row, the tabs in one row that scrolls sideways, smaller ride numbers, Play build beside Ride it.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
   tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.
