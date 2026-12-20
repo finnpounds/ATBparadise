@@ -59,3 +59,27 @@ function watch() {
   });
   watching.observe(document.body, { childList: true, characterData: true, subtree: true });
 }
+
+// One stick scrolls, the other picks (Finn, 2026-12-20: "one stick should just be to like clean scroll on the menus, and the
+// other one should be to like move between items"). In every list that can run off its box, the right stick glides it
+// (`glide`, up to SCROLL pixels a second by how far it is pushed) and the d-pad or left stick moves the highlight. A move
+// after the list was glided away from the highlight starts from what shows (`inView`), so nothing is out of reach.
+export const SCROLL = 1300;
+const carry = new WeakMap();   // the part of a pixel not scrolled yet: Safari rounds scrollTop, so slow pushes would never move
+export function glide(box, y, dt) {
+  if (!box || Math.abs(y) < 0.12) return false;
+  const v = (carry.get(box) || 0) + y * SCROLL * dt, whole = Math.trunc(v);
+  carry.set(box, v - whole);
+  if (whole) box.scrollTop += whole;
+  return true;
+}
+// The index into rows of the one to start a move from: `at` if it shows in box, else the row nearest the box's middle.
+export function inView(box, rows, at) {
+  if (!box || !rows.length) return at;
+  const b = box.getBoundingClientRect(), r = rows[at]?.getBoundingClientRect();
+  if (r && r.bottom > b.top + 4 && r.top < b.bottom - 4) return at;
+  const mid = (b.top + b.bottom) / 2;
+  let best = at, gap = Infinity;
+  rows.forEach((row, i) => { const q = row.getBoundingClientRect(), d = Math.abs((q.top + q.bottom) / 2 - mid); if (q.height && d < gap) { gap = d; best = i; } });
+  return best;
+}
