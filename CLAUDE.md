@@ -509,7 +509,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   than the stem's clamp (25.4, 26.0, 31.8). Length and rise move the grips (`layout`); a short stem quickens the steering.
   A Bullmoose bar is its own stem.
 - Cables: brake housing and shift housing are two slots sharing one list and one pile of owned housing
-  (`state.owned.shiftHousing` is the same object as `brakeHousing`). Shift (compressionless) housing is locked off
+  (`state.owned.shiftHousing` is the same object as `brakeHousing`). Both cable tabs show both slots (Drivetrain: Shift then Brake housing; Brakes:
+  Brake then Shift housing; `tabSlots` in workshop.js), and My parts shows shift housing under Shift housing. Shift (compressionless) housing is locked off
   the brakes; coiled brake housing on indexed gears shifts vaguely; drag slows shifts and softens brakes; grit
   wears unsealed cables. Housing is drawn on the bike in its colour, with bare wire between frame stops.
   Routing follows the frame's era (`routing` in catalogue.js, looks only): 'top' for 26" frames from 1988 to 1999 (all three
