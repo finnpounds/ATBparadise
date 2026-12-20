@@ -3,6 +3,7 @@
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
 import { MAPS } from './maps.js';
+import { glide, inView } from './pad.js';
 import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS } from './snacks.js';
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
@@ -754,7 +755,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   const rows = () => [...el.parts.querySelectorAll('li')].filter(li => !li.classList.contains('head') && (!li.classList.contains('none') || li.querySelector('input')));
   // A row with several choices on it (the lacing for each wheel) has its own highlight, moved with
   // left and right: sub is its place among the row's choice buttons, starting on the one in use.
-  let sub = -1, rigAt = -1, fast = 0, mineOnly = false;   // fast: rows the right stick has run through but not yet moved; mineOnly: hide parts not found
+  let sub = -1, rigAt = -1, mineOnly = false;   // mineOnly: hide parts not found
   const choices = row => [...(row?.querySelectorAll('button:not([data-tune])') || [])];
   function showFocus(scroll) {
     const list = rows();
@@ -852,7 +853,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       cross && key('✕', cross, row?.classList.contains('locked') && !d.part),
       tune ? key('△', tune.disabled ? 'Tune up: no kits' : `Tune up (${state.kits} kit${state.kits === 1 ? '' : 's'})`, tune.disabled) : '',
       slider ? key('← →', 'Adjust') : many.length > 1 ? key('← →', 'Choose') : '',
-      key('R stick', 'Scroll fast'), key('L1 R1', 'Tab'), key('L2 R2', secs.length > 1 ? 'Subcategory' : 'Tab'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Next rig'), key('□', 'Play build'), key('Touchpad', 'Undo', !undos.length), key('◯', 'Close'),
+      key('R stick', 'Scroll'), key('L1 R1', 'Tab'), key('L2 R2', secs.length > 1 ? 'Subcategory' : 'Tab'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Next rig'), key('□', 'Play build'), key('Touchpad', 'Undo', !undos.length), key('◯', 'Close'),
     ].filter(Boolean).join('');
   }
   // The tabs, in order, for L1 and R1.
@@ -869,7 +870,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   // The controller, once a frame: d-pad or left stick moves round the grid of tiles (left and right
   // also move a slider, or along a row of choices), L1 and R1 change tab, L2 and R2 jump between a
   // tab's subcategories, Cross picks, Triangle tunes up, Square plays the build, R3 puts on the next
-  // rig, the right stick turns the bike (sideways) or runs fast through the list (up and down),
+  // rig, the right stick turns the bike (sideways) or scrolls the list (up and down),
   // Circle closes. Free build is on the settings screen. The button bar spells it out.
   function steer(pad, dt) {
     ui.classList.toggle('pad', !!pad);
@@ -879,14 +880,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     if (n.circle) return api.close();
     if (n.undo) undo();
     yaw -= pad.lookX * 0.04;
-    // The right stick, up or down, runs through the list fast: up to 30 rows a second, by how far it is pushed.
-    fast = pad.lookY ? fast + pad.lookY * 30 * dt : 0;
-    if (Math.abs(fast) >= 1) { focus += Math.trunc(fast); fast -= Math.trunc(fast); sub = -1; unpeek(); showFocus(true); }
+    glide(el.parts, pad.lookY, dt);       // the right stick, up or down, scrolls the list; the highlight stays where it is
     if (n.l3) { mineOnly = el.mine.checked = state.settings.hideUnfound = !mineOnly; save(); focus = 0; refresh(); el.parts.scrollTop = 0; say('Showing', mineOnly ? 'Only parts you own' : 'Every part, found or not'); }
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
     const move = to => { focus = to; sub = -1; if (peek?.key !== 'draft') unpeek(); showFocus(true); };
-    if (n.up || n.down) move(gridStep(list, focus, n.down ? 1 : -1));
+    if (n.up || n.down) move(gridStep(list, inView(el.parts, list, focus), n.down ? 1 : -1));   // from what shows, if the list was scrolled off the highlight
     if (n.l1 || n.r1) nextTab(n.r1 ? 1 : -1);
     else if ((n.left || n.right) && slider) {
       slider.value = +slider.value + (n.right ? 1 : -1) * +slider.step;
@@ -894,7 +893,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     } else if ((n.left || n.right) && many.length > 1) {   // move along the row's choices; Cross picks one
       sub = Math.max(0, Math.min(many.length - 1, sub + (n.right ? 1 : -1)));
       showFocus(false);
-    } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, focus + (n.right ? 1 : -1))));   // along the grid
+    } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, inView(el.parts, list, focus) + (n.right ? 1 : -1))));   // along the grid
     if (n.cross && row && !slider) (many.length > 1 && sub >= 0 ? many[sub] : row).click();
     // L2 and R2 jump between a tab's subcategories (or change tab where it has none); R3 puts on the next rig, saved or stock.
     if ((n.l2 || n.r2) && !jumpSection(n.r2 ? 1 : -1)) nextTab(n.r2 ? 1 : -1);
@@ -942,13 +941,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     el.chip.classList.add('show');
   }
   // Dragging a fit slider re-builds the bike straight away, without redrawing the list under the pointer.
-  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tyre pressure', 'psi', 1]];
+  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tyre pressure', 'psi', 1], ['slack', 'Cable slack', 'slack', 1]];
   // A threadless stem on a threadless fork stands on spacers, so its height is a stack of them (10 mm, and a 5 when it needs one).
   const spaced = p => p.stem?.kind === 'threadless' && !p.frame.threaded && p.bars.type !== 'bullmoose';
   const stack = mm => { const tens = Math.floor(mm / 10), five = mm % 10 >= 5; return mm < 5 ? 'none' : `${tens || ''}${five ? '½' : ''}`; };   // tens of mm: a ½ is a 5 mm spacer
   const fitText = (n, unit, build, k) => k === 'stem' && spaced(resolve(build)) ? stack(SPACERS_AT + n)
     : unit === 'psi' ? `${psiFor(resolve(build).tyres.width, n)} psi`
     : unit === 'tilt' ? (n ? `nose ${n > 0 ? 'up' : 'down'} ${Math.abs(n)}°` : 'level')
+    : unit === 'slack' ? (n ? `${n > 0 ? 'longer' : 'shorter'} ${Math.abs(n)}` : 'as cut')
     : unit === 'lever' ? (n ? `${Math.abs(n)}° ${n > 0 ? 'down' : 'up'}` : 'as built')
     : `${n > 0 ? '+' : ''}${n}${unit === '°' ? '°' : ' mm'}`;
   el.parts.addEventListener('input', e => {
