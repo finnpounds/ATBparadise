@@ -747,22 +747,27 @@ export const PARTS = {
   // Lights, for riding after dark (the day and night setting). lumens is roughly what the maker claims (the old
   // halogens are rated in watts; their lumens here are estimates). beam is how wide the spot spreads, in degrees
   // either side of straight ahead. tint is the light's colour: warm halogen, bluish HID, white LED. mount: 'bar'
-  // (clamped beside the stem), 'helmet' (on the rider's head: it looks where the body does) or 'crown' (a dynamo
+  // (clamped beside the stem), or 'crown' (a dynamo
   // lamp on the fork crown). power: 'battery', or 'dynamo', which only lights while the wheel turns it (no
   // standlight on a bottle dynamo). style is how it looks. Names and years from memory.
   light: [
     { id: 'none', brand: '', name: 'No light', lumens: 0 },
     { id: 'soubitez-dynamo', brand: 'Soubitez', name: 'bottle dynamo and lamp', year: 1980, lumens: 30, beam: 18, tint: 0xffcf8a, mount: 'crown', power: 'dynamo', style: 'dynamo', color: 0xc4c8cf },
     { id: 'cateye-hl-500', brand: 'Cateye', name: 'HL-500 halogen', year: 1990, lumens: 40, beam: 14, tint: 0xffd59a, mount: 'bar', power: 'battery', style: 'round', color: 0x1c1c1e },
-    { id: 'petzl-tikka', brand: 'Petzl', name: 'Tikka headlamp', year: 2000, lumens: 60, beam: 36, tint: 0xeef2ff, mount: 'helmet', power: 'battery', style: 'helmet', color: 0x3b6fd0 },
     { id: 'niterider-digital-pro-12', brand: 'NiteRider', name: 'Digital Pro 12', year: 1995, lumens: 220, beam: 12, tint: 0xffdca8, mount: 'bar', power: 'battery', style: 'bottle', color: 0x1c1c1e },
     { id: 'light-and-motion-arc', brand: 'Light & Motion', name: 'ARC HID', year: 2005, lumens: 675, beam: 20, tint: 0xdfe8ff, mount: 'bar', power: 'battery', style: 'bottle', color: 0x26262a },
-    { id: 'exposure-joystick', brand: 'Exposure', name: 'Joystick', year: 2010, lumens: 500, beam: 16, tint: 0xf4f6ff, mount: 'helmet', power: 'battery', style: 'helmet', color: 0x26262a },
     { id: 'lezyne-macro-drive-1100xl', brand: 'Lezyne', name: 'Macro Drive 1100XL', year: 2017, lumens: 1100, beam: 26, tint: 0xf4f6ff, mount: 'bar', power: 'battery', style: 'block', color: 0x1c1c1e },
     { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'twin', color: 0x26262a },
-    // Added 2026-12-20: a headlamp to walk by (Finn: "a headlamp where if you have it on at night, it illuminates where you are
-    // walking"). Any helmet light lights your way on foot. late: the light picker for stashes skips it.
-    { id: 'black-diamond-spot-400', late: true, brand: 'Black Diamond', name: 'Spot 400 headlamp', year: 2020, lumens: 400, beam: 34, tint: 0xf2f4ff, mount: 'helmet', power: 'battery', style: 'helmet', color: 0x2f3236 },
+  ],
+
+  // Headlamps (Finn, 2026-12-20: "you got to be able to wear the headlamp on your guy and then have the headlamp point in the direction
+  // your camera is facing. And then the bike light goes on the bike"): worn on the rider's head, a slot of their own, so a headlamp and
+  // a bike light shine at once. The beam goes where the camera looks, riding or on foot. Same fields as the lights.
+  headlamp: [
+    { id: 'none', brand: '', name: 'No headlamp', lumens: 0 },
+    { id: 'petzl-tikka', brand: 'Petzl', name: 'Tikka headlamp', year: 2000, lumens: 60, beam: 36, tint: 0xeef2ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x3b6fd0 },
+    { id: 'exposure-joystick', brand: 'Exposure', name: 'Joystick', year: 2010, lumens: 500, beam: 16, tint: 0xf4f6ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x26262a },
+    { id: 'black-diamond-spot-400', late: true, brand: 'Black Diamond', name: 'Spot 400 headlamp', year: 2020, lumens: 400, beam: 34, tint: 0xf2f4ff, mount: 'head', power: 'battery', style: 'helmet', color: 0x2f3236 },
   ],
 
   // Rear lights (Finn, 2026-12-20: "rear lights that you can put on there just for fun"). mount: 'post' (strapped to the seatpost
@@ -1208,12 +1213,12 @@ export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Sp
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
   ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Front rack or bag', rack: 'Rear rack', seatbag: 'Under the saddle',
   framebag: 'Frame bag', stembag: 'Stem or top tube bag', kickstand: 'Kickstand', light: 'Light', paint: 'Paint',
-  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples' };
+  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
-export const GROUPS = { bars: ['bars', 'stem', 'headset', 'light', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
+export const GROUPS = { bars: ['bars', 'stem', 'headset', 'light', 'headlamp', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
   saddle: ['saddle', 'collar'], drivetrain: ['cranks', 'rings', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
   brakes: ['brakes', 'rotors', 'levers', 'brakeHousing', 'ferrules'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
@@ -1237,7 +1242,7 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
   ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none',
-  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples' };
+  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none' };
 
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
 // Thumb shifters can't clamp to the Romanceür's drop bars, so it has bar-end shifters here.
@@ -1457,6 +1462,7 @@ export function normalise(build, has = () => true) {
     const id = build?.[slot] ?? group[slot];
     out[slot] = find(slot, id) ? id : STOCK[slot];
   }
+  if (build?.light && build.light !== 'none' && (build.headlamp ?? 'none') === 'none' && find('headlamp', build.light)) out.headlamp = build.light;   // headlamps were lights before 2026-12-20
   for (const slot of BAGS) {                   // a rack or bag named in the wrong place (an old save's rear rack as its cargo) moves to its own
     const at = placeOf(find(slot, out[slot]));
     if (out[slot] !== 'none' && at !== slot) { if (at && (slot === 'cargo' || out[at] === 'none')) out[at] = out[slot]; out[slot] = 'none'; }
@@ -1636,7 +1642,8 @@ export function detail(slot, p, build) {
     cargo: () => [p.year, { none: null, porteur: 'front rack', basket: 'front basket', rear: 'rear rack', seatpack: 'seat bag', barroll: 'handlebar roll', framebag: 'frame bag',
       bikepacking: 'seat, frame and bar bags', saddlebag: 'saddlebag', wedge: 'seat wedge', stembag: 'stem bag', toptube: 'top tube bag', panniers: 'rear rack and panniers' }[p.type],
       p.id === 'none' ? null : `room for ${p.carry}`],
-    light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', helmet: 'on the helmet', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
+    light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
+    headlamp: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, 'worn: shines where you look'],
     kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], `${p.weight} g`],
     rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), p.bcd === 'vbc' ? 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`, p.nw ? 'narrow-wide' : null],
     tail: () => p.id === 'none' ? [] : [p.year, { post: 'on the seatpost', stay: 'on the seat stay', rack: 'on the rack (or the post)' }[p.mount], p.blink ? 'flashes' : 'steady'],

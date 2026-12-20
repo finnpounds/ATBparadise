@@ -1056,7 +1056,9 @@ export const PLATES = [];
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  const lights = PARTS.light.filter(p => p.id !== 'none' && !p.late), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  // The lights as they were listed before headlamps got a slot of their own (2026-12-20), so every map's lost lights stay the same.
+  const lights = ['soubitez-dynamo', 'cateye-hl-500', 'petzl-tikka', 'niterider-digital-pro-12', 'light-and-motion-arc', 'exposure-joystick',
+    'lezyne-macro-drive-1100xl', 'lupine-betty-r'].map(id => PARTS.light.find(p => p.id === id) ?? PARTS.headlamp.find(p => p.id === id)), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
   for (let k = 0; k < 5; k++) {
     for (let tries = 0; tries < 300; tries++) {
@@ -1064,7 +1066,8 @@ export const PLATES = [];
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
       if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120
         || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
-      STASHES.push({ x, z, slot: 'light', id: lights[(k * 3 + mapNo * 2) % lights.length].id, condition: Math.round((0.5 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
+      const lit = lights[(k * 3 + mapNo * 2) % lights.length];
+      STASHES.push({ x, z, slot: PARTS.headlamp.includes(lit) ? 'headlamp' : 'light', id: lit.id, condition: Math.round((0.5 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
       break;
     }
   }

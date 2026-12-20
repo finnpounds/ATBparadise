@@ -70,7 +70,7 @@ export function partModel(slot, part) {
       tube(g, v(s * 0.015, 0, 0), foot, 0.009, c);
       add(g, new THREE.BoxGeometry(0.03, 0.01, 0.05), c, [foot.x, foot.y, foot.z]);
     }
-  } else if (slot === 'light') {
+  } else if (slot === 'light' || slot === 'headlamp') {
     g.add(lamp(part, mat));
     if (part.mount === 'bar') tube(g, v(-0.06, 0, 0), v(0.06, 0, 0), 0.011, SILVER);    // a stub of bar under it
     if (part.mount === 'crown') { const d = bottleDynamo(part, mat); d.position.set(0.07, 0, 0); g.add(d); }
@@ -361,7 +361,7 @@ const MAKE = {
     if (c.bling) glitter(g, 2500);
   },
   // Parts drawn by partMesh.js, laid down on the stump.
-  ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'kickstand', 'rings', 'collar', 'skewers', 'bell', 'tail', 'ferrules', 'nipples']
+  ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'headlamp', 'kickstand', 'rings', 'collar', 'skewers', 'bell', 'tail', 'ferrules', 'nipples']
     .map(slot => [slot, (g, part) => onStump(g, t => lay(t, partModel(slot, part), LIE[slot]))])),
 };
 
