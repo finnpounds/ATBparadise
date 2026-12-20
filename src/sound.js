@@ -50,7 +50,7 @@ export function createSound() {
   const bank = {};                    // rendered one-shot variants by kind
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
   let skidLoose, skidHard, padRim, padDisc, chainLoop, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
-  let volume = 0.6;
+  let volume = 0.6, partyAt = 0, partyStep = 0;
 
   // ---- Rendering small metal sounds once, into buffers ----
   // partials: [[Hz, decay seconds, loudness]]; tick: [decay seconds, loudness] of a noise click at the start.
@@ -552,6 +552,23 @@ export function createSound() {
     tuneUp() {      // a ratchet, then a clean ping
       for (let i = 0; i < 7; i++) blip({ at: i * 0.07, noise: true, freq: 3000, len: 0.02, vol: 0.2 });
       blip({ type: 'sine', at: 0.55, freq: 1760, len: 0.5, vol: 0.15, wet: 0.2 });
+    },
+    // The party at the bar (hangouts.js): a little house beat made here, at 116 a minute: kick on the beat, a clap on two and four,
+    // open hats between, a bass line in A minor and a chord stab, scheduled a quarter second ahead. vol 0 (out of earshot) to 1.
+    party(vol) {
+      if (!ctx || vol < 0.01) { partyAt = 0; return; }
+      const spb = 60 / 116 / 4, BASS = [55, 0, 0, 55, 0, 0, 65.4, 0, 0, 73.4, 0, 0, 49, 0, 49, 0];
+      if (!partyAt || partyAt < ctx.currentTime) partyAt = ctx.currentTime + 0.05;
+      while (partyAt < ctx.currentTime + 0.25) {
+        const at = partyAt - ctx.currentTime, k = partyStep % 16, bar = Math.floor(partyStep / 16) % 4;
+        if (k % 4 === 0) blip({ at, freq: 150, to: 42, type: 'sine', len: 0.22, vol: 0.5 * vol });
+        if (k === 4 || k === 12) blip({ at, freq: 1400, len: 0.09, vol: 0.12 * vol, noise: true, wet: 0.3 });
+        if (k % 4 === 2) blip({ at, freq: 7000, len: 0.05, vol: 0.07 * vol, noise: true });
+        const n = BASS[k] * (bar === 3 && k >= 12 ? 1.335 : 1);
+        if (n) blip({ at, freq: n, type: 'triangle', len: 0.2, vol: 0.32 * vol });
+        if (k === 3 || k === 10) for (const f of bar % 2 ? [196, 247, 294] : [220, 262, 330]) blip({ at, freq: f, type: 'square', len: 0.11, vol: 0.025 * vol, wet: 0.4 });
+        partyAt += spb; partyStep++;
+      }
     },
     bell(pitch = 2500) {   // a bicycle bell, struck twice: a ringing fundamental and its bright inharmonic partials (made here, no recording)
       for (const at of [0, 0.22]) {

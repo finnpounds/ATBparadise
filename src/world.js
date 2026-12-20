@@ -1911,3 +1911,82 @@ export const MAILBOXES = [];
     }
   }
 }
+
+// ---- The bar (Finn, 2026-12-20: "a little bar in the town, just small little third spaces that the NPCs chill in sometimes ...
+// at nighttime ... a little dance party ... everyone leaves their bikes around and there's like lights"): a low clapboard bar at
+// the edge of town on every map with a yard out front: picnic tables by the wall, a fire pit, a patch of packed dirt to dance on
+// and room round it for bikes to be dropped. Searched for last of all, as the post office was, so nothing before it moved: the
+// nearest spot to the town's middle where the building and its 15 m yard are on dry, level ground clear of paths, trees, rocks
+// and everything placed, with a path within 30 m of the door. The search runs at the very end of venues.js (findBar), clear of
+// every place to play too, so no venue, cat or station moved. hangouts.js runs what happens there; main.js draws it. ----
+const BARS = { fells: 'The Sheepfold Tap', paradise: 'The Lucky Spoke', ridgegap: 'The Gap Tavern', bridges: 'The Kingpost', fourwinds: 'The Four Winds Tap' };
+export let BAR = null;   // { name, x, z: at the door, door, face, side, box, at(u, v): a point u along the wall and v out from it, yard: [x, z],
+                         //   fire, floor, dj, tables: [[x, z, yaw]], poles: [[x, z]] }
+// avoid: [[x, z, r]] the places to play (venues.js), kept r metres out of the building and its yard.
+export function findBar(avoid = []) {
+  const W = 8, D = 5.5, YARD = 14, HALFW = 7.5, town = BUILDINGS.slice(0, 4), cx = town.reduce((s, b) => s + b.x, 0) / town.length, cz = town.reduce((s, b) => s + b.z, 0) / town.length;
+  const edge = (x, z) => {
+    let best = [Infinity, 0, 0];
+    for (const p of PATHS) {
+      if (boxGap(p, x, z) - p.half >= best[0]) continue;
+      const q = p.pts;
+      for (let i = 0; i < q.length - 2; i += 2) {
+        const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * dx + (z - q[i + 1]) * dz) / (dx * dx + dz * dz || 1)));
+        const px = q[i] + dx * t, pz = q[i + 1] + dz * t, d = Math.hypot(x - px, z - pz) - p.half;
+        if (d < best[0]) best = [d, px, pz];
+      }
+    }
+    return best;
+  };
+  const lists = [[TREES, 2.2], [ROCKS, 2.5], [LOGS, 3], [STASHES, 3], [PLATES, 3], [LITTER, 2], [CAPS, 2], [DROP_SPOTS, 2], [WEEDS, 3], [MAILBOXES, 3], [SIGHTS, 4]];
+  const clear = (x, z) => lists.every(([l, r]) => !l.some(o => Math.abs((o.x ?? o[0]) - x) < r && Math.abs((o.z ?? o[1]) - z) < r)) && !(RULER && Math.hypot(RULER.x - x, RULER.z - z) < 3);
+  const clearOf = (x, z) => avoid.every(([ax, az, r]) => Math.hypot(ax - x, az - z) > r);
+  // The building on ground level to 14 cm a metre round it (as check.mjs looks at every building), the yard dry, clear and
+  // within 2 m of level, so the tables and the dancing stand on it.
+  const fits = (x, z, face, give = 0.14) => {
+    const side = [face[1], -face[0]], at = (u, v) => [x + side[0] * u + face[0] * (D / 2 + v), z + side[1] * u + face[1] * (D / 2 + v)];
+    let lo = Infinity, hi = -Infinity;
+    for (let v = -D - 1; v <= 1; v += 0.5) for (let u = -W / 2 - 1; u <= W / 2 + 1; u += 0.5) {
+      const [px, pz] = at(u, v);
+      if (!dry(px, pz)) return null;
+      const h = height(px, pz); lo = Math.min(lo, h); hi = Math.max(hi, h);
+      if (hi - lo > give) return null;
+    }
+    lo = Infinity; hi = -Infinity;
+    for (let v = -D - 1; v <= YARD; v += 1) for (let u = -HALFW; u <= HALFW; u += 1) {
+      const [px, pz] = at(u, v);
+      if (!dry(px, pz) || edge(px, pz)[0] < 1 || !clear(px, pz) || !clearOf(px, pz)) return null;
+      if (BUILDINGS.some(b => Math.abs(b.x - px) < b.w / 2 + 3 && Math.abs(b.z - pz) < b.d / 2 + 3)) return null;
+      const h = height(px, pz); lo = Math.min(lo, h); hi = Math.max(hi, h);
+      if (hi - lo > 2) return null;
+    }
+    const door = at(0, 0), [d] = edge(...at(0, YARD));
+    if (d > 30) return null;
+    return { at, side, door };
+  };
+  // Where no ground is that level (the Fells, real and bumpy), ground within 0.9 m is taken and levelled: a plot of its own.
+  let spot = null;
+  for (const give of [0.14, 0.9]) for (let r = 20; r <= (give < 0.5 ? 320 : 600) && !spot; r += 3) for (let a = 0; a < 36 && !spot; a++) {
+    const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.41)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.41));
+    if (Math.hypot(SPAWN.x - x, SPAWN.z - z) < 20 || SEGMENTS.some(s => Math.hypot(s.pts[0] - x, s.pts[1] - z) < 25)) continue;
+    if (WORKSHOPS.some(w => Math.hypot(w.x - x, w.z - z) < 20) || [STORE, POST].some(s => s && Math.hypot(s.x - x, s.z - z) < 20)) continue;
+    // The yard looks to the nearest path, so the bar faces the way people come.
+    const [, px, pz] = edge(x, z), face = Math.abs(px - x) > Math.abs(pz - z) ? [Math.sign(px - x), 0] : [0, Math.sign(pz - z)];
+    for (const f of [face, [-face[1], face[0]], [face[1], -face[0]]]) { const ok = fits(x, z, f, give); if (ok) { spot = { x, z, face: f, give, ...ok }; break; } }
+  }
+  if (spot) {
+    const { x, z, face, side, at, door } = spot, box = { x, z, w: Math.abs(face[0]) ? D : W, d: Math.abs(face[0]) ? W : D, h: 3.4, color: 0x6e8f7a, roof: 'gable' };
+    BUILDINGS.push(box);
+    if (spot.give > 0.14) {                                // levelled: a site under it, as a made-up map's own buildings get
+      const site = [x, z, Math.hypot(W, D) / 2 + 1.5, ground(x, z)];
+      SITES.push(site);
+      for (const [k, list] of tiles([site], o => o[2] + 25)) { if (!SITE_TILES.has(k)) SITE_TILES.set(k, []); SITE_TILES.get(k).push(...list); }
+    }
+    const yaw = Math.atan2(face[0], face[1]);
+    BAR = { name: PLACES.bar ?? BARS[MAP_ID] ?? 'The Tap Room', x: door[0] + face[0] * 1.8, z: door[1] + face[1] * 1.8, door, face, side, box, at, yaw,
+      yard: at(0, 8), fire: at(4.5, 10), floor: at(-2, 8.5), dj: at(-2, 13.2),
+      tables: [[...at(-4.6, 2.6), yaw + Math.PI / 2], [...at(4.6, 2.6), yaw + Math.PI / 2], [...at(5.2, 6), yaw]],
+      poles: [at(-7.5, 0.8), at(7.5, 0.8), at(-7.5, 14), at(7.5, 14)] };
+  }
+  return BAR;
+}

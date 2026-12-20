@@ -570,9 +570,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const seatY = o.seatY ?? 0.46;                // a log or bench; a camp chair or the ground when sat down on foot
     if (o.sit) { body.position.set(0, seatY - HIP * k, -0.03); body.rotation.set(seatY < 0.2 ? -0.22 : -0.12, 0, 0); }
     else { body.position.set(0, -0.015 * o.moving * Math.abs(Math.sin(o.step)), 0); body.rotation.set(fp() ? 0 : 0.05 * o.moving, 0, 0); }   // in first person no lean: the shoulders would come up into the view
+    // Dancing at the party (hangouts.js): the knees give on every beat, the hips sway and the shoulders turn with the bar.
+    const beatNow = (performance.now() / 1000 * 116 / 60) % 1, dancing = o.dance && !o.sit;
+    if (dancing) { body.position.y -= 0.07 * Math.abs(Math.sin(Math.PI * beatNow)); body.rotation.z = 0.09 * Math.sin(Math.PI * (performance.now() / 1000 * 116 / 60) / 2); body.rotation.y = 0.25 * Math.sin(Math.PI * (performance.now() / 1000 * 116 / 60) / 4); }
     body.updateMatrix();
     const on = (x, y, z) => V(x, y, z).applyMatrix4(body.matrix), mouth = d.mouth.clone().applyMatrix4(body.matrix);
-    if (mode?.kind === 'foot' || o.sit) arm.rotation.set(o.sit ? 0 : -0.35 * Math.sin(o.step) * o.moving, 0, 0);   // walking, the arm swings against its leg
+    if (mode?.kind === 'foot' || o.sit) arm.rotation.set(o.sit ? 0 : dancing ? -2.3 - 0.45 * Math.sin(Math.PI * 2 * beatNow) : -0.35 * Math.sin(o.step) * o.moving, 0, 0);   // walking, the arm swings against its leg; dancing, it's up
     const rolling = mode?.kind === 'roll' && o.roll ? rollPose(o, k, on, mouth) : null;   // both hands at it (rollPose)
     if (!rolling) rollG.visible = false;
     let handL = null;                               // the left hand, which can hold a smoke while the right has a drink
@@ -595,7 +598,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         else if (o.left === 'smoke' && o.liftL > 0) hand.lerp(mouth.clone().add(fp() && mode?.kind !== 'camp' ? V(0.06, -0.05, 0.05) : V(0.015, -0.03, 0.075)), o.liftL);
         handL = hand;
       } else {
-        const rest = o.what ? on(-0.19 * k, 1.0 * k, 0.24 * k) : o.sit ? knee.clone().add(V(-0.01, 0.07, -0.05)) : on(-0.23 * k, 0.8 * k, -0.12 * k * Math.sin(o.step) * o.moving);
+        const rest = o.what ? on(-0.19 * k, 1.0 * k, 0.24 * k) : dancing ? on(-0.3 * k, (1.42 + 0.12 * Math.sin(Math.PI * 2 * beatNow + 1)) * k, 0.2 * k) : o.sit ? knee.clone().add(V(-0.01, 0.07, -0.05)) : on(-0.23 * k, 0.8 * k, -0.12 * k * Math.sin(o.step) * o.moving);
         // At the lips. In first person (Finn, 2026-12-20: "can should come up to the face, and the cig should come up to the
         // face, like kind of POV") it comes right up to them too: the can tipped up into the middle of the view, the
         // cigarette's filter at the lips (the view looks down at it, footFrame), a snack to the mouth.
@@ -3002,6 +3005,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (held.visible) held.material.color.setHex(disc().color);
     // The stride for poseMe (an open can or a lit cigarette in hand goes along; sideFrame lifts it for each sip or drag).
     meDo.step = mode.step; meDo.moving += ((walked ? 1 : 0) - meDo.moving) * Math.min(1, dt * 6);
+    if (walked && meDo.dance) meDo.dance = false;   // walking off the floor stops the dancing
     // The camera: over the right shoulder, close, looking where you look (2026-12-20, "like a third-person game"); in first
     // person from your eyes, the head going with the hand for a sip or a drag (headTilt).
     if (fp()) { const e = eye(); follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(footPitch - 0.2 + headTilt()), e.z + fz * 6), dt, true); }
@@ -3423,6 +3427,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Settings › Back to the bike: on it from wherever you walked to.
     backToBike() { if (mode?.kind !== 'foot') return false; getOn(); return true; },
     hopOff() { if (mode || run || (speed() > 1 && !afootOk())) return false; hopDown(); return true; },
+    // Dance where you stand (the party at the bar, hangouts.js): off the bike first if on it; walking off stops it.
+    dance() { if (!(mode?.kind === 'foot') && !(this.hopOff())) return false; meDo.dance = true; return true; },
+    dancing: () => !!meDo.dance && mode?.kind === 'foot',
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
     home: startHome,               // the couch in your shed yard (main.js's home card)
     hangOnFoot, setNearby: f => { nearby = f; },
