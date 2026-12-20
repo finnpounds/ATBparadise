@@ -1,0 +1,61 @@
+// Which kind of controller is in use, and its buttons' names on screen. The game reads every pad through
+// the browser's standard layout, so an Xbox pad already plays the same as a DualSense or DualShock 4
+// (A where Cross is, B Circle, X Square, Y Triangle, LB RB LT RT where L1 R1 L2 R2 are, View for Create,
+// Menu for Options). The hints are written with PlayStation names; with an Xbox pad in use, this rewrites
+// them as the screen shows them (Finn, 2026-12-20). No Xbox pad, nothing here runs.
+//
+// One rule keeps names of places and parts alone: a button's word name (Cross, Circle, ...) is only
+// rewritten when it isn't followed by a hyphen or a capitalised word, so "Cross: travel" and "Cross or
+// Circle" change but the Cross Fells Trail, Red Cross Path and the Surly Cross-Check don't.
+
+let kind = 'ps', watching = null;
+
+// Xbox pads name themselves (Chrome: "Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e ...)",
+// Firefox: "045e-0b13-Xbox Wireless Controller"); 045e is Microsoft's USB vendor id. Anything else in
+// the XInput style (an 8BitDo in X mode on Windows) says "XInput".
+export const isXbox = id => /xbox|xinput|\b045e\b/i.test(id || '');
+export const padKind = () => kind;
+
+// Called each frame with the pad being read (or null): switches the names when the kind changes.
+export function seen(pad) {
+  const k = pad && isXbox(pad.id) ? 'xbox' : 'ps';
+  if (k === kind) return;
+  kind = k;
+  if (typeof document === 'undefined') return;
+  document.body.classList.toggle('xbox', k === 'xbox');
+  if (k === 'xbox') watch(); else { watching?.disconnect(); watching = null; }
+}
+
+const GLYPH = { '✕': 'Ⓐ', '◯': 'Ⓑ', '□': 'Ⓧ', '△': 'Ⓨ' };
+const WORD = { Cross: 'Ⓐ', Circle: 'Ⓑ', Square: 'Ⓧ', Triangle: 'Ⓨ', Options: 'Menu', Create: 'View', Touchpad: 'View held', touchpad: 'View held' };
+const SHOULDER = { L1: 'LB', R1: 'RB', L2: 'LT', R2: 'RT', L3: 'LS', R3: 'RS' };
+
+// A hint as an Xbox pad's owner should read it.
+export function xboxText(s) {
+  return s.replace(/[✕◯□△]/g, c => GLYPH[c])
+    .replace(/\b([LR][123])\b/g, m => SHOULDER[m])
+    .replace(/\b(Cross|Circle|Square|Triangle|Options|Create|Touchpad|touchpad)\b(?!-)(?!\s+[A-Z][a-z])/g, m => WORD[m]);
+}
+export const label = s => kind === 'xbox' ? xboxText(s) : s;
+
+// Every hint ends up as text in the page, written by many screens: rewrite text as it lands.
+function fix(node) {
+  const t = xboxText(node.data);
+  if (t !== node.data) node.data = t;      // the change this makes is seen again, and left as it is
+}
+function walk(root) {
+  if (root.nodeType === 3) return fix(root);
+  if (root.nodeType !== 1 || root.closest?.('script, style')) return;
+  const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = it.nextNode(); n; n = it.nextNode()) if (!n.parentElement?.closest('script, style')) fix(n);
+}
+function watch() {
+  walk(document.body);
+  watching = new MutationObserver(recs => {
+    for (const r of recs) {
+      if (r.type === 'characterData') fix(r.target);
+      else r.addedNodes.forEach(walk);
+    }
+  });
+  watching.observe(document.body, { childList: true, characterData: true, subtree: true });
+}

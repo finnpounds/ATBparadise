@@ -69,7 +69,7 @@ export function createSettings({ bike, sound, actions }) {
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button></div>
     <small class="saves">Progress is kept in this browser. Export writes every map's progress and your saved rigs to a file, to back up or to load on another computer or browser.</small>
     <input type="file" accept=".json,application/json" hidden>
-    <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation)', PAD)}</div>
+    <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation or Xbox)', PAD)}</div>
     <small>On the controller: D-pad up and down to move, Cross to choose, left and right for volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
   </div>`;
   const status = el.querySelector('.pad'), rows = [...el.querySelectorAll('[data-opt], button')];
@@ -134,7 +134,7 @@ export function createSettings({ bike, sound, actions }) {
     close() { open = false; el.hidden = true; },
     frame(pad) {
       status.textContent = pad ? `Controller connected: ${pad.pad.id.replace(/\s*\(.*\)/, '')}.`
-        : 'No controller seen. Pair it in System Settings › Bluetooth (on a DualSense, hold Create and the PS button until the light flashes), then press any button on it with this window in front.';
+        : 'No controller seen. Pair it in System Settings › Bluetooth (hold the PS button with Create on a DualSense or Share on a DualShock 4, or the pair button on top of an Xbox pad, until the light flashes), then press any button on it with this window in front.';
       if (!pad) return;
       const n = pad.nav, row = rows[focus], name = row.dataset.opt;
       if (n.up || n.down) { focus = (focus + (n.down ? 1 : -1) + rows.length) % rows.length; show(); }
