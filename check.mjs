@@ -2849,6 +2849,27 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       expect(world.LOOP.every(o => o === h || Math.hypot(o.x - h.x, o.z - h.z) > 300), `${h.name} is too near another halt`);
     }
   }
+  // Hang gliders and the helicopter: every launch asked for stands on dry, clear ground on a brink; flown hands off in still
+  // air from each, the glider comes down a fair way off at about 11 to 1; the helipad is on dry, clear ground.
+  if (world.GLIDERS_ASKED) {
+    const { createGlide, stepGlide, sinkAt, ridgeLift, GLIDER } = await import('./src/flight.js');
+    expect(world.GLIDERS.length === world.GLIDERS_ASKED, 'a glider launch found no place to stand');
+    const flown = [];
+    for (const l of world.GLIDERS) {
+      expect(world.surfaceAt(l.x, l.z) !== 'water' && !world.blocked(l.x, l.z), `${l.name} is in the water or in a tree`);
+      const g = createGlide(l.x + Math.sin(l.out) * 5, l.z + Math.cos(l.out) * 5, world.height(l.x, l.z) + 2.2, l.out);
+      while (!g.landed && g.t < 1200) stepGlide(g, 1 / 60, {}, [0, 0], world.height, HALF);
+      flown.push(`${l.name} ${Math.round(g.dist)} m in ${Math.round(g.t)} s`);
+      expect(g.landed && g.dist > 150, `the glider off the ${l.name} should fly at least 150 m hands off (${Math.round(g.dist)} m)`);
+      expect(Math.max(Math.abs(g.x), Math.abs(g.z)) < HALF, `the glider off the ${l.name} left the map`);
+    }
+    console.log(`Hang gliders: ${flown.join(', ')}`);
+    expect(Math.abs(GLIDER.trim / sinkAt(GLIDER.trim) - 10.8) < 1 && sinkAt(GLIDER.fast) > 3 && sinkAt(GLIDER.slow) < 1.1, 'the glider polar: about 11 to 1 at trim, over 3 m/s down flat out');
+    const hill = (x, z) => 100 - 0.2 * x;                               // a slope falling east at 20%: a west wind sinks on it, an east wind lifts
+    expect(Math.abs(ridgeLift([-5, 0], 0, 0, 110, hill) - 1 * (1 - 10 / 90)) < 0.02 && ridgeLift([5, 0], 0, 0, 110, hill) < 0 && ridgeLift([-5, 0], 0, 0, 300, hill) === 0, 'ridge lift: 5 m/s up a 20% slope is 1 m/s near the ground, none high up, sink in the lee');
+    const P = world.HELIPAD;
+    expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
+  }
   if (world.TOURS.length) {
     console.log(`Tours: ${world.TOURS.map(t => `${t.name} (${t.steps.length})`).join(', ')}`);
     for (const t of world.TOURS) for (const s of t.steps) {
