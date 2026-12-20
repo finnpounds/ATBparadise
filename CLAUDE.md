@@ -362,6 +362,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   showers: a bolt 0.5-3.7 km off, the world lit in two or three flickers (`FLASH` in main.js), thunder from sound.js (`thunder`, made
   there, no recordings) a second for every 343 m later. `sky.wonder('aurora' | 'bow' | 'strike' | 'meteor')` in the console for testing.
   Cost in software GL: within the noise (36 against 37 frames in 10 s; aurora night 33 against 34).
+  Skies (Finn, 2026-12-20: "different cloud types and fog ... just better weather"): each dry spell has a sky (`SKIES`, `skyFor` in
+  weather.js, read from the spell's length so no dice moved and the forecast still matches): clear (a few small heaps), fair (as it
+  always was, and an old save's), high thin cloud (more cirrus, a pale veil and a 22° halo round the sun), grey overcast (a lumpy grey
+  deck over the whole sky, `deck` in sky.js, which hides sun, moon, stars and aurora; soft light, no cloud shadows) or fog (the view
+  closes in to about 100 m, the camera's far end with it, so fog draws faster). Workshops forecast it ("dry again, foggy"). In main.js
+  `SKY_LOOKS` gives each [cover, heaps, high, fog], eased over a minute; heaps grow out of their bases (`grow` attribute); in the last
+  two and a half minutes before rain the heaps build and the grey comes over; with day and night on, mornings are misty (more after
+  rain). `weatherSky('fog')` in the console to try one. Cost in software GL: within the noise (fair 33-34 frames in 10 s against
+  30-37 on main, grey 33-35, fog 41-45).
 - Cheap looks (Finn, 2026-12-19, after testing graphics techniques for beauty against frame time: "frame rate is crucial. implement the 5
   that are close to free"; the measurements are in project files, graphics-tests/): Neutral tone mapping (exposure 1.15; AgX washed the
   colours out); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants
