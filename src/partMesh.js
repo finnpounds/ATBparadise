@@ -1249,6 +1249,8 @@ const FRAMELOOK = {
   'trek-8000-93': { joins: 'lugs', lug: 0xc4c8cf },
   'rivendell-atlantis': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 }, 'rivendell-sam-hillborne': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 },
   'rivendell-appaloosa': { scheme: 'panels', second: 0xeee4c8 }, 'rivendell-clem-smith-jr': { scheme: 'panels', second: 0xeee4c8 },
+  'rivendell-gus-boots-willsen': { joins: 'lugs' },   // lugged and fillet-brazed (Bikerumor's review)
+  'rivendell-wolbis-slugstone': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8 },   // bubble lugs, cream head tube
   'ritchey-p23-91': { joins: 'fillet', scheme: 'fade', second: 0xf0c020 }, 'ritchey-outback-89': { joins: 'fillet' },
   'breezer-series-1-77': { joins: 'fillet' }, 'breezer-lightning-91': { joins: 'fillet' },
   'klein-attitude-91': { joins: 'smooth', scheme: 'fade', second: 0x3a2a8a }, 'klein-adroit-95': { joins: 'smooth', scheme: 'fade', second: 0x1f6f9a },
