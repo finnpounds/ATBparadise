@@ -167,7 +167,7 @@ export const RACKS = {
 export function rack(shop, state) {
   const R = RACKS[WORKSHOPS[shop].kind];
   if (!R) return [];
-  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && R.fits(c));
+  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && !c.tackle && R.fits(c));
   for (let tries = 0; out.length < 4 && tries < 60; tries++) {
     const c = from(stock, roll), key = `${restock(state)}-${shop}-cloth-${c.id}`;
     if (state.closet?.includes(c.id) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
@@ -226,7 +226,9 @@ export function freeBin(shop, state) {
 // parcel takes; pay grows with the distance and the size. [{ key, from, to, size, pay, metres }]
 export function jobs(shop, state) {
   const roll = dice(shop * 613 + restock(state) * 4099 + 1), out = [];
-  const N = WORKSHOPS.filter(w => w.kind !== 'frames').length;   // the framebuilder, last of all, takes no parcels
+  // Any workshop, found or not (Finn, 2026-12-20: "Parcel jobs should even point to places you haven't found"): the one taken is
+  // tracked at once, so the star leads there. Never the framebuilder, last of all, which takes no parcels.
+  const N = WORKSHOPS.filter(w => w.kind !== 'frames').length;
   for (let n = 0; n < 2; n++) {
     let to = Math.floor(roll() * N);
     if (to === shop) to = (to + 1) % N;

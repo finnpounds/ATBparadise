@@ -1011,7 +1011,7 @@ const shrink = (pts, k) => {               // a polygon pulled in toward its cen
 // face: how far each pad's face is from the middle (the rim's braking wall, and a millimetre to spare). cable: the straddle
 // or noodle's wire on up (the bike draws its own, to the hanger or the lever). PAD_UP: the pads sit this far up from the posts.
 export const PAD_UP = 0.03, CANTI_WIDE = part => CANTI[pid(part)] === 'wide';
-export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = true, yoke: yokeAt = null } = {}) {
+export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = true, yoke: yokeAt = null, stand = 0 } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), wire = M(0x55585e), bright = M(0xd8dbe0);
   if (part.type === 'disc') {
     g.add(rotor({ size: 160, mount: '6-bolt', style: 'round' }, M));
@@ -1025,7 +1025,7 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
     // and its post reaches out through the arm's eye.
     const o = s * (bossX - 0.045), X = x => x + o;
     const boss = v(X(s * 0.045), 0, 0), padAt = v(s * (face + 0.0035), PAD_UP, 0);
-    put(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.02, 8), steel, [boss.x, boss.y, boss.z - 0.004], [Math.PI / 2, 0, 0]);   // the boss
+    put(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.02 + stand, 8), steel, [boss.x, boss.y, boss.z - 0.004 - stand / 2], [Math.PI / 2, 0, 0]);   // the boss, back to the blade or stay
     // The pad: a long black block in a holder, on a post through a stack of washers to the arm's eye.
     const longPad = !canti;
     box(g, dark, [0.007, 0.011, longPad ? 0.052 : 0.04], [padAt.x, padAt.y, 0.004]);

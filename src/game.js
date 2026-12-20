@@ -24,6 +24,7 @@ const fresh = () => ({
   kits: 1,         // tune-up kits; one makes one part as new
   found: [],       // stashes already emptied, by index
   known: [0],      // workshops discovered, by index
+  seen: '',        // the full map's fog of war: squares the bike has been near, a bit each, as hex (fog.js)
   free: false,     // free build: every part unlocked and as new
   caps: 0,         // bottle caps: picked up on the trails, won on sprints, spent on tune-up kits
   capsGot: [],     // caps already picked up, by index
