@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { hat, glasses, shoe, clothMaterial, grill } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight } from './partMesh.js';
+import { bake, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
 const mats = {};
@@ -395,6 +395,7 @@ export function buildKeeper(apron = 0x3f6b4f) {
   tube(g, v(0.27, 1.1, 0.06), v(0.24, 1.0, 0.24), 0.045, skin);
   ring(g, 0.31, 0.036, RUBBER, [0.25, 1.1, 0.02], [0, Math.PI / 2, 0.12]);
   ring(g, 0.288, 0.018, TAN, [0.25, 1.1, 0.02], [0, Math.PI / 2, 0.12]);
+  bake(g, true);     // they only ever turn on the spot: one mesh, the colours on its corners (partMesh.js)
   return g;
 }
 
@@ -416,6 +417,7 @@ export function buildPerson([shirt, legs, skin, hair, cap]) {
   tube(g, v(0.26, 1.08, -0.02), v(0.27, 0.86, 0.04), 0.04, skin);
   tube(g, v(-0.2, 1.36, 0), v(-0.32, 1.12, 0), 0.048, shirt);                            // right hand on the hip
   tube(g, v(-0.32, 1.12, 0), v(-0.18, 0.95, 0.06), 0.04, skin);
+  bake(g, true);     // stood there in one piece: one mesh
   return g;
 }
 
