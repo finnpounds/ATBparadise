@@ -435,7 +435,7 @@ void main() {
   // (or the moon). Cloud shadows dull the glitter. One material for every pond (main.js's water sheets).
   const waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     deep: { value: new THREE.Color(0x0f3a4a) }, zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
-    glintDir: { value: new THREE.Vector3(0, 1, 0) }, glintCol: { value: new THREE.Color() }, time: { value: 0 }, ripple: { value: 0.5 }, flow: { value: new THREE.Vector2(1, 0) },
+    glintDir: { value: new THREE.Vector3(0, 1, 0) }, glintCol: { value: new THREE.Color() }, ripple: { value: 0.5 }, drift: { value: new THREE.Vector2() },
     polar: { value: 0 },        // polarized glasses worn (apparel.js polarOf): less glare near you, so you see into the water
   }]);
   const water = new THREE.ShaderMaterial({
@@ -453,8 +453,8 @@ void main() {
     fragmentShader: `#include <common>
 #include <fog_pars_fragment>
 uniform vec3 deep, zenith, horizon, glintDir, glintCol;
-uniform float time, ripple, polar;
-uniform vec2 flow;
+uniform float ripple, polar;
+uniform vec2 drift;   // how far the ripples have blown, summed frame by frame (flow x time ran away when the wind veered)
 varying vec3 vW;
 #ifdef REFLECT
 uniform sampler2D reflTex;
@@ -462,7 +462,7 @@ uniform mat4 reflMat;
 uniform float reflOn;
 #endif
 float waves( vec2 q ) {
-	return 0.6 * wlNoise( q * 0.9 - flow * time * 0.35 ) + 0.4 * wlNoise( q * 2.6 + vec2( 3.1, 7.7 ) - flow * time * 0.6 );
+	return 0.6 * wlNoise( q * 0.9 - drift * 0.35 ) + 0.4 * wlNoise( q * 2.6 + vec2( 3.1, 7.7 ) - drift * 0.6 );
 }
 void main() {
 	vec2 p = vW.xz;
@@ -569,9 +569,13 @@ void main() {
       waterU.horizon.value.copy(horizon);
       waterU.glintDir.value.copy(cloudU.sunDir.value);
       waterU.glintCol.value.copy(light).multiplyScalar(day > 0.3 ? 1 : 3).multiplyScalar((clear * 0.8 + 0.2) * (1 - 0.8 * cover));
-      waterU.time.value += dt;
       waterU.ripple.value = 0.25 + 0.12 * wind + 0.5 * shower;
-      waterU.flow.value.set(blowing[0], blowing[1]);
+      // Ripples move downwind at 1 m/s (scaled per layer in the shader). Summed here, not flow x time in the shader:
+      // that moved the whole pattern at time x the veer rate, so after an hour a turning wind sent it rushing.
+      // Wrapped well inside float precision; the jump is far off any pond's scale and only every ~1.5 hours.
+      const d = waterU.drift.value;
+      d.x += blowing[0] * dt; d.y += blowing[1] * dt;
+      if (Math.abs(d.x) > 5000 || Math.abs(d.y) > 5000) d.set(0, 0);
       // Cirrus: white by day, pink-gold at sunrise and sunset, barely there at night or under rain.
       cirrusMat.color.copy(WHITE).multiplyScalar(0.25 + 0.75 * day).lerp(PINK, dusk * 0.8);
       cirrusMat.opacity = Math.min(1, (0.25 + 0.6 * day + 0.3 * dusk) * clear * high * (1 - cover) * (1 - fog));
