@@ -803,6 +803,14 @@ const FACES = [];
 }
 // The Palisades Double: a chairlift from the Talus Traverse below the cliff, over the face, to the top of the upland.
 const LIFT_BOTTOM = [-93, -319], LIFT_TOP = [160, -800];
+// More lifts (Finn, 2026-12-20: "more chairlifts for hills, maybe chairlifts, gondolas, etc."), each from a path at the foot of a
+// big climb to a path at its top. `late`: nothing else on the map is laid round them (no meadow ribbon here), so no stash, sprint
+// or tree moved; world.js clears the trees under their lines once everything is placed (clearLiftLines).
+const MORE_LIFTS = [
+  { name: 'Ledge Gondola', from: [-258, -290], to: [-734, -801], kind: 'gondola', top: 'the Ledge Loop', late: true },   // Mirror Lake Trail up to the Ledge Loop
+  { name: 'Pinnacle Chair', from: [240, 201], to: [183, 466], top: 'the Pinnacle', late: true },                          // South Road up to the Pinnacle
+  { name: 'East Upland Chair', from: [904, -308], to: [749, -703], top: 'Big Lake', late: true },                         // the East Upland Trail up to Big Lake
+];
 const OPEN = [
   { t: 'meadow', n: 'Hartwell', p: blob(...TOWN, 150, 95, 0.2, 40) },
   { t: 'meadow', n: 'Wild Branch hayfields', p: blob(-850, -40, 150, 60, 0.3, 41) },
@@ -851,7 +859,7 @@ const PLACES = {
   coop: COOP,
   sheds: SHEDS,
   // Covered bridges: the deck runs straight from a to b, w wide between its walls.
-  lifts: [{ name: 'Palisades Double', from: LIFT_BOTTOM, to: LIFT_TOP }],
+  lifts: [{ name: 'Palisades Double', from: LIFT_BOTTOM, to: LIFT_TOP }, ...MORE_LIFTS],
   bridges: BRIDGES.map(({ n, a, b, w }) => ({ n, a: a.map(v => +v.toFixed(1)), b: b.map(v => +v.toFixed(1)), w })),
   // Dominoes tables besides the café's: on porches round the hamlets, each with its own regular.
   dominoes: TABLES,
