@@ -614,10 +614,14 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   const axleF = flat(rel(front)), blade = blades[1], bladeAt = r => {
     let lo = 0, hi = 1;
     for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (flat(blade.getPoint(m)).distanceTo(axleF) > r) lo = m; else hi = m; }
-    return flat(blade.getPoint((lo + hi) / 2));
+    return (lo + hi) / 2;
   };
-  const uF = bladeAt(rb).sub(axleF).normalize(), fwd = v(0, -uF.z, uF.y);
-  const frontBrake = axleF.clone().addScaledVector(uF, rb).addScaledVector(fwd, 0.016);
+  // The arms stand along the blade where the posts are (its tangent there: a raked blade leans less than the line out from
+  // the axle, so arms on that line tipped back into it); the pad still lands on the braking track.
+  const mF = bladeAt(rb), uF = flat(blade.getTangent(mF)).normalize();
+  if (uF.y < 0) uF.negate();
+  const fwd = v(0, -uF.z, uF.y);
+  const frontBrake = flat(blade.getPoint(mF)).addScaledVector(fwd, 0.016);
   const bossF = 0.055 - 0.008;                    // the blades stand 55 mm out; the posts on their inner front
   // Rear: up the stays, the posts on the back of each stay where it is at that height (the stays close in toward the top).
   const stayUp = stayTop.clone().sub(rear).normalize(), aft = v(0, stayUp.z, -stayUp.y);
