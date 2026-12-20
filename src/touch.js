@@ -15,6 +15,9 @@ const STYLE = `
     font: 700 13px system-ui, sans-serif; touch-action: none; padding: 0; }
   #touch .top button { height: 40px; padding: 0 12px; border-radius: 10px; font-size: 12px; }
   #touch button.held { background: rgba(250,204,21,.7); color: #111; }
+  body:has(#settings:not([hidden])) #touch .top button:not(:last-child) { visibility: hidden; }   /* they lay over the pause card's title; Menu stays, to close it */
+  body.in-workshop #touch.on { display: none; }   /* the parts screen is tapped itself, and Ride it closes it: the buttons lay over its numbers */
+  body:has(#bigmap:not([hidden])) #touch :is(.stick, .pad) { display: none; }   /* the map is tapped and dragged; Map, along the top, closes it */
   body.touching #help, body.padTouch #help { display: none; }   /* a controller on a phone or tablet: no keyboard help */
   body.touching #minimap { top: 56px; bottom: auto; width: 120px; height: 120px; }
   body.touching #hud, body.touching #info { left: 190px; }
@@ -23,6 +26,14 @@ const STYLE = `
   body.touching #prompt { bottom: auto; top: 60px; }
   body.touching #goal { top: 104px; font-size: 13px; }
   body.touching #toast { top: 146px; }
+  /* A phone on its side is under 480 px tall: the button grid reaches up under the minimap, where the map credit was (it
+     has to stay readable), and the yellow card ran under the grid's left column. */
+  @media (max-height: 480px) {
+    body.touching #credit { top: 6px; left: 8px; right: auto; max-width: 190px; text-align: left; }
+    body.touching #found { top: 140px; max-width: calc(100vw - 480px); padding: 9px 16px 11px; }
+    body.touching #found b { font-size: 19px; }
+    body.touching #found span { font-size: 13px; }
+  }
   @media (max-width: 700px) { #touch .pad { grid-template-columns: repeat(3, 54px); } #touch button { height: 54px; } #touch .stick { width: 124px; height: 124px; } }`;
 // [label, key code, key] for the buttons, in rows of three, bottom right; and along the top.
 const PAD = [['Gear −', 'KeyQ', 'q'], ['Gear +', 'KeyE', 'e'], ['Act', 'Enter', 'Enter'], ['Front', 'KeyC', 'c'], ['Rear', 'KeyX', 'x'], ['Lean', 'KeyZ', 'z'],
