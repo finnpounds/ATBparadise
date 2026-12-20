@@ -54,6 +54,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
 | `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 14 New England fish (where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
+| `src/boats.js`, `src/boating.js` | Boats. boats.js, no rendering: the canoe, the Oru and the daysailer, a boat's step on the water (paddled, a stream's current, the wind's drift, sailed on a polar), canoe launches and the sailboats' rounds (searched for on every map, no dice), landing and putting in. boating.js draws and runs it: main.js's `boatFrame` while afloat. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
@@ -767,6 +768,27 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Tackle is now sold at every other workshop and at the co-op, the bike shop and any shop with bait in its name (Finn couldn't buy fly rods:
   the town's shops and Four Winds' bait shop had none). Anglers (`anglers()`, up to three a map, rivers and brooks first; placed last, no dice)
   stand on banks with a rod; talking to one gives `advice()`: what's in that water and a spin lure and a fly for now, the next best each time.
+- Boats (Finn, 2026-12-20: "hop in a canoe with your bike and maybe fish from the canoe or take it downstream ... Should be some boats
+  sailing around. And you should be able to get in them. Maybe even like a folding kayak, like the Oru kayak ... find some high alpine lake
+  and pop that thing in and boat around and like fly fish ... and then camp"): `src/boats.js` (rules) and `src/boating.js` (drawing,
+  running). Canoes lie upside down on the bank at launches (`launches()`: the bigger lakes, ponds and quarries, and both ends of each river,
+  where a trail comes nearest; not on water 120 m or more over the map's lowest, which is for the Oru; up to eight a map), free: Enter there
+  puts one in, the bike laid across the thwarts, you at the stern. Paddle with W S or the stick (✕ full), turn with A D or the stick
+  (a sweep turns it on the spot): 1.75 m/s flat out (the Oru 1.95), a stream's current carries you (fishing's flow x `CURRENT` 1.6), the wind
+  drifts you a little, the bank stops you. Stream pieces don't quite meet at bends and roads cross them, so `afloat` is the land's water, a
+  metre either side of it, the water's outline, or a ring where two pieces of a stream come within 6 m (`JOINS`); check.mjs paddles a canoe
+  down each river from its upper put-in to its lower. The Oru Inlet (`ORU`, 45 caps, sold with the tackle; `state.boats.oru`, rider save) rides
+  on the bike as a folded box (9.1 kg, packing.js kind `oru`) and launches from the hop-off card wherever fishing's `bankNear` finds water
+  (alpine lakes too), the bike lashed on its bow. Sailboats (`fleet()`: a daysailer on each lake of 2.5 ha or more, two on a big bay, four a
+  map at most) sail rounds of marks on open water, heeling and easing their booms by the real wind; paddle alongside one and Enter climbs
+  aboard: your boat is towed behind, you take the tiller and sail it on `sailing()` (nothing within 40 degrees of the wind, fastest on a beam
+  reach, a little slower running; 0.8 + 0.6 x wind m/s at best), Enter again and you're back in your boat. Shift or □ afloat fishes from the
+  boat (angling.js with `spot.seat`, the eye at the water's level; done fishing you're still afloat). Enter by a dry bank lands: the bike is
+  set down ashore, a canoe left pulled up on the bank (gone once you're 300 m off), the Oru folded back onto the bike; then camp as anywhere.
+  Fast travel, the train or back to a path puts the boat away (`abandon`). Map marks 🛶 and ⛵. Frame rate: a boat is a handful of meshes,
+  the sailboats are moved along their marks with no search, and the bank is looked for a few times a second.
+  The flow fix that came with it: a stream piece at the same level as its nearest neighbour took its current's direction from it and ran
+  uphill (the top piece of Covered Bridge's Wild Branch); now the nearest piece at another level decides.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
   (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
