@@ -431,6 +431,13 @@ export function createSound() {
       for (let i = 0; i < 7; i++) blip({ at: i * 0.07, noise: true, freq: 3000, len: 0.02, vol: 0.2 });
       blip({ type: 'sine', at: 0.55, freq: 1760, len: 0.5, vol: 0.15, wet: 0.2 });
     },
+    bell(pitch = 2500) {   // a bicycle bell, struck twice: a ringing fundamental and its bright inharmonic partials (made here, no recording)
+      for (const at of [0, 0.22]) {
+        blip({ type: 'sine', at, freq: pitch, to: pitch * 0.995, len: 1.1, vol: 0.1, wet: 0.3 });
+        blip({ type: 'sine', at, freq: pitch * 2.76, to: pitch * 2.74, len: 0.45, vol: 0.035, wet: 0.3 });
+        blip({ type: 'triangle', at, freq: pitch * 5.4, len: 0.05, vol: 0.03 });
+      }
+    },
     coin() { blip({ type: 'sine', freq: 1320, to: 1980, len: 0.12, vol: 0.16, wet: 0.15 }); },
     go() { [0, 0.14].forEach(at => blip({ type: 'square', at, freq: 880, len: 0.09, vol: 0.12 })); },
     bonk() {        // riding into something: a thud and the whole bike clanking

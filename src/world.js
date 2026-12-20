@@ -865,10 +865,10 @@ export const SUMMITS = [];
     for (let r = 0; r <= 4; r++) for (let a = 0; a < 8; a++) {
       const sx = x + r * Math.cos(a * 0.785), sz = z + r * Math.sin(a * 0.785);
       if (!dry(sx, sz) || blocked(sx, sz) || STASHES.some(t => Math.hypot(t.x - sx, t.z - sz) < gap)) continue;
-      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !part.base && !part.winter && !part.bling && !taken.has(part.id)));
+      const slot = slots.map((_, k) => slots[(n + k) % slots.length]).find(q => PARTS[q].some(part => part.id !== 'none' && !part.base && !part.winter && !part.bling && !part.late && !taken.has(part.id)));
       if (n % 5 === 4 || !slot) STASHES.push({ x: sx, z: sz, kits: 2, spot });
       else {
-        const part = PARTS[slot].find(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom && !taken.has(q.id));   // a part, then one of its colours
+        const part = PARTS[slot].find(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom && !q.late && !taken.has(q.id));   // a part, then one of its colours
         taken.add(part.id);
         STASHES.push({ x: sx, z: sz, slot, id: colourway(slot, part.id, n * 7), condition: 0.45 + (n * 37 % 50) / 100, spot });
       }
@@ -928,7 +928,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   let nextSlot = mapNo * 5;
   const part = () => {
     for (let k = 0; k < slots.length; k++) {
-      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom && !taken.has(q.id));
+      const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom && !q.late && !taken.has(q.id));
       if (list.length) return [slot, colourway(slot, list[(mapNo * 3 + nextSlot) % list.length].id, nextSlot * 5 + mapNo)];
     }
     return null;
@@ -1046,7 +1046,7 @@ export const PLATES = [];
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  const lights = PARTS.light.filter(p => p.id !== 'none'), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  const lights = PARTS.light.filter(p => p.id !== 'none' && !p.late), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
   for (let k = 0; k < 5; k++) {
     for (let tries = 0; tries < 300; tries++) {

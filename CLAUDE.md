@@ -486,6 +486,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   each pick puts the drawing (`own-draft`) on the bike on screen; Build it (45 caps, fillets +10, lugs +15) makes `own-<n>-...`, takes it
   (papers: "had it built new at ..."), and fits it. Built frames are `custom`: kept out of stashes, shelves, bins and prizes, appended to
   the end of `PARTS.frame` so nothing placed in the world moves; a share link carries the frame's drawing.
+- More parts (Finn, 2026-12-20, from the big ramble): Brooks B17, Swift and C17 colours (Racing Green), Paul two-tones with Pewter, anodised
+  extractor and preload caps, Middleburn RS7 and RS8 X-Type, Rivendell Silver, White Industries M30 and MR30 (CNC arms with a groove), modern
+  hollow MTB cranks (XT M8100, GX Eagle, Turbine Cinch, Hope Evo, eeWings), and new hydraulic discs (XT M8120, Level, Code, MT5, Trail EVO,
+  Dominion A4, Tech 4) with their levers. New parts are `late: true`, which every older stash and prize picker skips, so nothing found moved.
+  Chainrings are a slot (`rings`, Drivetrain tab; 'none' is the crank's own): a ring goes on when its `bcd`, `arms` and (for doubles and triples)
+  `inner` match the crank's (BCD table in catalogue.js: 110/74, 104/64, 94/58, 81/56, 96/64, VBC; direct-mount and X-Type take none); `resolve`
+  puts its teeth on the crank, and `normalise` takes it off when a new crank can't hold it. Stridsland narrow-wide 104 rings in eight anodised
+  colours. More slots: `tail` (rear lights on the post or a stay, glowing after dark, some blinking), `bell` (T rings it, `sound.bell`),
+  `collar` (seatpost clamps), `skewers`, `ferrules` (brass, alloy colours with cable-end crimps) and `nipples` (spoke nipple colours); the last
+  four are small hardware shared between garage bikes (`SHARED`). The bike shop has a brake counter (`brakeRack`, economy.js): two hydraulic disc
+  brakes a restock, each with its maker's levers. A helmet light (Black Diamond Spot) lights the path on foot at night. "Hide parts not found
+  yet" on the settings screen (`settings.hideUnfound`) is the parts screen's Owned only box, kept. The NiteRider's battery is a small pack
+  strapped under the top tube (Finn: no big battery on the down tube). Jones H, Loop H and Surly
+  Moloko bars are drawn with their extra loops (`shape` on the bar, `extra` lines in `barShape`).
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter

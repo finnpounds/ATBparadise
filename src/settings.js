@@ -50,6 +50,8 @@ export function createSettings({ bike, sound, actions }) {
       <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
     <label><input type="checkbox" data-opt="free"> Free build
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
+    <label><input type="checkbox" data-opt="hideUnfound"> Hide parts not found yet
+      <small>The parts screen lists only parts you have (and what is on the bike), so each tab is short. Off, every part is there, greyed until found. The Owned only box and L3 on the parts screen do the same.</small></label>
     <label><input type="checkbox" data-opt="unlimited"> Unlimited inventory
       <small>The bags hold everything, and beers, smokes, coffee, tune-up kits, lube, the tool roll's spares and worms never run out. Parts and caps are still found and earned. Off again, you have what you had before.</small></label>
     <label><input type="checkbox" data-opt="daynight"> Day and night
@@ -103,6 +105,7 @@ export function createSettings({ bike, sound, actions }) {
     opt('ragdoll').checked = !!state.settings.ragdoll;
     opt('breakdowns').checked = state.settings.breakdowns !== false;
     opt('free').checked = !!state.free;
+    opt('hideUnfound').checked = !!state.settings.hideUnfound;
     opt('unlimited').checked = !!state.settings.unlimited;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;

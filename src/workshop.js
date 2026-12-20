@@ -30,7 +30,7 @@ import { CAMERAS, camerasOf } from './gear.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
 import { SHELTERS, BAG, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
-import { shelf, groupsets, rack, RACKS, lightRack, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { shelf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
@@ -145,7 +145,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     const box = unpack(peek.id);
     return normalise({ ...getBuild(), ...box }, (of, id) => owns(of, id) || box[of] === id);
   };
-  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state)];
+  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state)];
   const shown = () => peek ? tryOn() : getBuild();
   function unpeek() {
     if (!peek) return;
@@ -339,6 +339,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       const sale = shelf(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id));
       const lamps = lightRack(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
         `Light · ${partOf(o.slot, o.id).lumens} lumens · ${partOf(o.slot, o.id).year} · ${pct(o.condition)}`, o.slot, o.id));
+      const discs = brakeRack(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
+        `${SLOTS[o.slot]} · new · ${partOf(o.slot, o.id).year}${o.slot === 'brakes' ? ' · needs disc mounts and its own levers' : ''}`, o.slot, o.id));
       const boxes = groupsets(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
         `Whole groupset, new in the box · ${partOf(o.slot, o.id).year} · ${Object.keys(unpack(o.id)).map(q => SLOTS[q].toLowerCase()).join(', ')}`, o.slot, o.id));
       const board = jobs(shop, state).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
@@ -351,6 +353,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
           'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : '')) : '')
         + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
         + head('Lights') + (lamps.join('') || none('No lights in until the next delivery.'))
+        + (W.kind === 'shop' ? head('Hydraulic disc brakes') + (discs.join('') || none('No brakes in until the next delivery.')) : '')
         + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')
         + (RACKS[W.kind] ? head(RACKS[W.kind].blurb) + (rack(shop, state).map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price,
           `${CLOTH[o.id].brand === 'Thrifted' ? '' : CLOTH[o.id].brand + ' '}${CLOTH[o.id].name}`, `${KIT[CLOTH[o.id].slot]} · ${RACKS[W.kind].blurb === 'Thrift rack' ? 'used' : 'new'}`, 'kit', o.id)).join('') || none('Nothing your size until the next delivery.')) : '')
@@ -732,7 +735,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // The right stick, up or down, runs through the list fast: up to 30 rows a second, by how far it is pushed.
     fast = pad.lookY ? fast + pad.lookY * 30 * dt : 0;
     if (Math.abs(fast) >= 1) { focus += Math.trunc(fast); fast -= Math.trunc(fast); sub = -1; unpeek(); showFocus(true); }
-    if (n.l3) { mineOnly = el.mine.checked = !mineOnly; focus = 0; refresh(); el.parts.scrollTop = 0; say('Showing', mineOnly ? 'Only parts you own' : 'Every part, found or not'); }
+    if (n.l3) { mineOnly = el.mine.checked = state.settings.hideUnfound = !mineOnly; save(); focus = 0; refresh(); el.parts.scrollTop = 0; say('Showing', mineOnly ? 'Only parts you own' : 'Every part, found or not'); }
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
     const move = to => { focus = to; sub = -1; if (peek?.key !== 'draft') unpeek(); showFocus(true); };
@@ -1191,7 +1194,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     if (!payBooth(DECAL_PRICE)) { e.target.value = job.text; return; }
     recoat({ ...job, text }, `Decals: ${text || 'the maker\'s name'}`);
   });
-  el.mine.addEventListener('change', () => { mineOnly = el.mine.checked; focus = 0; refresh(); el.parts.scrollTop = 0; });
+  el.mine.addEventListener('change', () => { mineOnly = state.settings.hideUnfound = el.mine.checked; save(); focus = 0; refresh(); el.parts.scrollTop = 0; });
   el.free.addEventListener('change', () => {
     state.free = el.free.checked;
     if (!state.free) keepToOwned();
@@ -1208,6 +1211,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   const api = {
     isOpen: () => open,
     open(name, atWorkshop, tab, inGarage = false) {  // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail; tab: the tab to start on; inGarage: at your garage
+      mineOnly = el.mine.checked = !!state.settings.hideUnfound;   // the settings' "Hide parts not found yet", which the Owned only box and L3 also set
       where = name;
       booth = -1;   // a new visit: a new paint job is paid for again
       shop = atWorkshop;
