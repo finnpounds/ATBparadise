@@ -47,9 +47,10 @@ export function rockShape() {
 // screen's size, and the water shader (sky.js) shows it, rippled, where it would show the sky. To keep it cheap the
 // mirror draws only what is on layer MIRROR (the ground tiles and the trees' trunks and crowns: main.js), only REACH metres out (past
 // that the picture is left clear and the water shows its own sky), and uses this frame's shadows rather than
-// drawing them again.
+// drawing them again. The picture is drawn every other frame (EVERY): the water looks it up through the mirror
+// camera it was drawn from (reflMat), so a frame-old picture still lines up with the shore; only moving things lag.
 export const MIRROR = 3;
-const NEAR = 160, REACH = 220, SCALE = 1 / 3, CLEAR = new THREE.Color();
+const NEAR = 160, REACH = 220, SCALE = 1 / 3, EVERY = 2, CLEAR = new THREE.Color();
 export function reflections(renderer, scene, camera, sheets, waterMat, on) {
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(1, 1);
   const mirror = new THREE.PerspectiveCamera(), normal = new THREE.Vector3(0, 1, 0), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4();
@@ -60,13 +61,16 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on) {
   waterMat.needsUpdate = true;
   mirror.layers.set(MIRROR);
   const render = renderer.render.bind(renderer);
+  let last = null, age = 0;
   renderer.render = (s, cam) => {
     waterMat.uniforms.reflOn.value = 0;
     if (s === scene && on()) {
       let best = null, dist = NEAR;
       frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));   // only a pond in view
       sheets.forEach((sh, i) => { spheres[i].center.y = sh.position.y; const d = spheres[i].distanceToPoint(cam.position); if (sh.visible && d < dist && frustum.intersectsSphere(spheres[i])) { dist = d; best = sh; } });
-      if (best && cam.position.y > best.position.y) {
+      if (best && cam.position.y > best.position.y && best === last && ++age < EVERY) waterMat.uniforms.reflOn.value = 1;   // last frame's picture
+      else if (best && cam.position.y > best.position.y) {
+        last = best; age = 0;
         renderer.getDrawingBufferSize(size).multiplyScalar(SCALE).floor();
         if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
         const y0 = best.position.y;
@@ -95,8 +99,8 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on) {
         renderer.shadowMap.autoUpdate = auto;
         for (const sh of sheets) sh.visible = sh.userData.was;
         waterMat.uniforms.reflOn.value = 1;
-      }
-    }
+      } else last = null;
+    } else if (s === scene) last = null;
     return render(s, cam);
   };
 }
