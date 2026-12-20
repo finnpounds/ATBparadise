@@ -874,7 +874,7 @@ const NOT_STEEL = { 'cannondale-m800-92': 'aluminium', 'cannondale-beast-of-the-
 // steerer: the fork's steerer tube, 1 or 1.125 inches, and threaded (quill stems) or not (threadless).
 // By era, from memory: 1" threaded until 1990, 1⅛" threaded to 1995, 1⅛" threadless since; Rivendells
 // keep threaded steerers for quill stems, and Bridgestone kept 1" threaded ones.
-const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'rivendell-sam-hillborne': [1.125, true], 'bridgestone-xo1-92': [1, true],
+const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'rivendell-sam-hillborne': [1, true], 'bridgestone-xo1-92': [1, true],
   'bridgestone-mb0-91': [1, true], 'bridgestone-mb2-91': [1, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false] };
 // routing: where the gear cables run (looks only). 'top': late-80s and 90s mountain bikes ran all three
 // cables along the top of the top tube, with a top-pull front derailleur and the rear cable down the
@@ -1083,7 +1083,12 @@ export const PRESETS = {
 // bars rolled in the stem (degrees, positive tips them up and back), the saddle tilted in the post's
 // clamp (degrees, positive is nose up), and the brake levers turned round the bar (degrees from as
 // built, positive tips them down). Tilt and levers are looks only. Limits are [low, high].
-export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10] };
+export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 9] };
+// Headset spacers' colours (fit.spacer is a place in this list): plain black and silver alloy, the headset's own colour, and
+// anodised ones as sold in packs. Looks only.
+// On a threadless stem the stem height is the spacer stack (geometry.js SPACERS_AT: 20 mm at 0).
+export const SPACER_COLOURS = [['Black', 0x1c1c1e], ['Silver', 0xc4c8cf], ['As the headset', null], ['Red', 0xb3262b], ['Blue', 0x2456a8],
+  ['Purple', 0x6b3fa0], ['Gold', 0xc9a227], ['Green', 0x3f8a46], ['Pewter', 0x8a8d8f], ['Turquoise', 0x2a9d9a]];
 // Tyre pressure: the fit's psi setting runs from -10 (soft) to +10 (firm) around a middle pressure that
 // suits the tyre's width, roughly what tyre makers suggest for a 75 kg rider: 2.1" MTB about 35 psi,
 // 38 mm gravel about 60, 28 mm road about 75. Each step is 3.5% of it.

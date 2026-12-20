@@ -723,7 +723,15 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const at = fit => layout(resolve({ ...STOCK, fit })), base = at({}), up = at({ post: 40, stem: 60, bars: 30 }), wild = fitOf({ fit: { post: 999, stem: -999, bars: 'x' } });
   console.log(`\nFit: seatpost +40 mm lifts the saddle ${((up.saddle[1] - base.saddle[1]) * 1000).toFixed(0)} mm; stem +60 mm and bars rolled 30 degrees lift the grips ${((up.hand[1] - base.hand[1]) * 1000).toFixed(0)} mm and bring them back ${((base.hand[2] - up.hand[2]) * 1000).toFixed(0)} mm; rider's back ${base.lean} to ${up.lean} degrees.`);
   expect(up.saddle[1] > base.saddle[1] + 0.03 && up.hand[1] > base.hand[1] + 0.04 && wild.post === FIT.post[1] && wild.stem === FIT.stem[0] && wild.bars === 0, 'fit settings do not move the bike, or are not limited');
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0 }), 'a build should keep its fit');
+  // Headset spacers (2026-12-20): a threadless stem on a threadless fork stands on its spacer stack, which the stem height
+  // sets (none at its lowest); quill stems have none. The stack sits on the headset's top cup and cover.
+  {
+    const { PRESETS } = await import('./src/catalogue.js'), { SPACERS_AT } = await import('./src/geometry.js');
+    const rip = b => layout(resolve({ ...PRESETS['Modern 1×12 ripper'], ...b })), lo = rip({ fit: { stem: FIT.stem[0] } }), mid = rip({}), hi = rip({ fit: { stem: FIT.stem[1] } });
+    console.log(`  headset spacers on a threadless stem: ${lo.spacers} to ${hi.spacers} mm (${mid.spacers} as set up); a quill stem: ${base.spacers}`);
+    expect(lo.spacers === 0 && mid.spacers === SPACERS_AT && hi.spacers === SPACERS_AT + FIT.stem[1] && base.spacers === 0 && hi.hand[1] > lo.hand[1] + 0.05, 'headset spacers do not follow the stem height');
+  }
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost } = await import('./src/geometry.js');
@@ -2049,12 +2057,12 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const [worn] = between({ surface: 'dirt', pedal: 1, stand: 1, chain: 0.3 }, 1000);
   const strikes = (st, n) => { let flats = 0; for (let i = 0; i < n; i++) { st.troubleAt = -1e9; st.trouble = null; if (B.landed(st, { impact: 5, rimStrike: true }, rand)) flats++; } return flats / n; };
   const tubed = strikes(rider(), 400), tl = rider(); B.setTubeless(tl, 'ready');
-  const burps = strikes(tl, 400), gh = rider(); B.setTubeless(gh, 'ghetto');
+  const burps = strikes(tl, 400), gh = rider(); B.setTubeless(gh, 'split');
   const ghBurps = strikes(gh, 400);
   const sealedSt = rider(); B.setTubeless(sealedSt, 'ready');
   let sealed = 0, flatted = 0;
   for (let i = 0; i < 4000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
-  console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${Math.round(tubed * 100)}% of the time, burps tubeless ${Math.round(burps * 100)}% (ghetto ${Math.round(ghBurps * 100)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
+  console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${Math.round(tubed * 100)}% of the time, burps tubeless ${Math.round(burps * 100)}% (split tube ${Math.round(ghBurps * 100)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
   expect(good > 25 && good < 90 && gap >= B.GAP && worn < 15 && tubed > 0.25 && tubed < 0.45 && burps < 0.12 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
   const fresh = rider({ odo: 2000, troubleAt: 0 }), off = rider({ settings: { breakdowns: false } }), free = rider({ free: true });
   let none = 0;
@@ -2080,8 +2088,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     both.tubeless.sealant = 100; const topped = B.topUp(both) && both.tubeless.sealant === B.SEALANT_LASTS && both.toolkit.sealant === 0 && !B.topUp(both);
     both.build = { ...both.build, tyres: both.build.tyres === 'maxxis-ardent' ? 'wtb-nano' : 'maxxis-ardent' }; const back = !B.tubeless(both) && both.toolkit.valves === 1;
     const tl = PARTS.tyres.filter(q => q.tubeless && !q.base), tr = PARTS.rims.filter(q => q.tubeless);
-    console.log(`  tubeless: ${tr.length} rims and ${tl.length} tyres tubeless-ready; a ready pair ${ready}, ready rim with a 1990 tyre ${mixed}, 90s pair ${classic}; set up with nothing: ${got[0] ?? 'no'}, sealant but no valves: ${got[1] ?? 'no'} (ghetto: ${got[2]}), both: ${got[3]}; top-up ${topped ? 'uses a bottle' : 'broken'}; valves back on a tyre swap: ${back ? 'yes' : 'no'}`);
-    expect(ready === 'ready' && mixed === 'ghetto' && classic === 'ghetto' && !got[0] && !got[1] && got[2] === 'ghetto' && got[3] === 'ready' && used && topped && back
+    console.log(`  tubeless: ${tr.length} rims and ${tl.length} tyres tubeless-ready; a ready pair ${ready}, ready rim with a 1990 tyre ${mixed}, 90s pair ${classic}; set up with nothing: ${got[0] ?? 'no'}, sealant but no valves: ${got[1] ?? 'no'} (split tube: ${got[2]}), both: ${got[3]}; top-up ${topped ? 'uses a bottle' : 'broken'}; valves back on a tyre swap: ${back ? 'yes' : 'no'}`);
+    expect(ready === 'ready' && mixed === 'split' && classic === 'split' && !got[0] && !got[1] && got[2] === 'split' && got[3] === 'ready' && used && topped && back
       && tl.every(q => !(q.year < 2000)) && tr.every(q => PARTS.rims.includes(q)), 'tubeless setups don\'t take sealant and valves as they should');
   }
   // How a broken bike rides: pedalled flat out on flat dirt for 30 s.

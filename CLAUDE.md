@@ -179,6 +179,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (-20 to +50° from as built, down positive; on drop bars it rolls the hoods), set on the Fit tab; those are looks only.
   The fit also holds tyre pressure (`psi`, -10 soft to +10 firm around a middle pressure for the tyre's width, `psiFor`), which does change
   the ride: firm is quicker on pavement, soft grips and rolls better off-road and shakes less, but bottoms the rim out on hard landings.
+- Fit on the bike (Finn, 2026-12-20: pads "not properly contacting the rim", "the chain doesn't perfectly wrap", "headsets ... sit a
+  little high", spacers "and their color"). Rim brakes sit on posts on the fork blades (as drawn, curved or swept) and on the back of the
+  seat stays (`bossF`, `bossR`: the posts follow the stays in as they close toward the seat tube), turned to stand along them, so each pad
+  meets the braking track square (`PAD_UP` from the post; `face` is the rim's wall); the rear brake faces back and is drawn mirrored (bake()
+  turns mirrored triangles back round). The front straddle yoke hangs over the tyre in front of the crown, under the headset hanger. Rims are
+  a solid box section with walls 4.5 mm proud of the bead seat, machined bright on rim-brake rims; the tyre's sidewalls come down into the
+  hooks (a lathe, not a torus). The chain is one loop (`chainLoop` in partMesh.js) round the big ring, the smallest cog at its real place
+  on the axle (`cogX`; a lone cog sits on the 45 mm chain line), and the jockeys or tensioner. The headset is drawn from its part (cups,
+  locknut or cover, crown race). A threadless stem on a threadless fork stands on 10 mm spacers (a 5 when needed) on the headset's 14 mm top
+  stack (`TOP_STACK`); the stem height is the stack (20 mm at 0, `SPACERS_AT`), and `fit.spacer` picks their colour (`SPACER_COLOURS`).
+  The split-tube tubeless setup is `kind: 'split'` (saves' old name is carried over in game.js).
 - Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
   `ROLL` rad/s (scaled by the frame's `quick`, from trail and wheelbase), and the lean sets the turn. Braking and cornering share one
   grip budget. Landings keep the speed along the ground and lose the part into it (downslope landings are fast, flat ones hurt, cased
@@ -665,7 +676,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   flats, sealant seals 85% of thorns for 60 km, plugs keep it tubeless, a tube by the trail ends it. Real setups (Finn, 2026-12-19: "make
   it so you gotta get sealant or find it. same with stems. be able to have a spare tube as well"): rims and tyres carry the catalogue's
   own `tubeless` (4 rims, 24 tyres; no 90s part); a ready pair needs a bottle of sealant and a pair of tubeless valves
-  (`toolkit.sealant`, `toolkit.valves`), anything else is the split-tube "ghetto" setup (sealant only, the tube's own valve) that burps
+  (`toolkit.sealant`, `toolkit.valves`), anything else is the split-tube setup (sealant only, the tube's own valve) that burps
   more. Set up at a workshop (3 or 2 caps) or free on the home workbench (`setUp` in breakdowns.js); a bottle tops it up there or by the
   trail from the bag with the tool roll (`topUp`). Sealant is sold at every workshop, valves at the co-op, bike shop and framebuilder; on
   every map 4 bottles, 3 valve pairs and 3 spare tubes lie by the trails (`SUPPLIES`, stashes `{ supply, n }` appended after the
