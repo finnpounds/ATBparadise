@@ -2489,6 +2489,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     busy: () => !!mode,
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,
+    // Where you stand when walking about off the bike (for friends to see), or null on the bike.
+    standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : null,
     // Settings › Back to the bike: on it from wherever you walked to.
     backToBike() { if (mode?.kind !== 'foot') return false; getOn(); return true; },
     hopOff() { if (mode || run || (speed() > 1 && !afootOk())) return false; hopDown(); return true; },
