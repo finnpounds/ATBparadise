@@ -2165,27 +2165,46 @@ export function digRollers(i) {
 // ({ name, area, x, z }), and `places.tours`, short strings of places to ride to ({ id, name, from, steps: [{ go, x, z | sight, r }] }).
 // Placed last of all with no dice, so nothing else moved: each halt goes to the nearest spot within 90 m that is dry, clear,
 // fairly level and 3 to 14 m off a path's edge, facing the path (`face`). Looks only: nothing about a halt is solid. ----
-export const LOOP = (() => (PLACES.loop || []).map(h => {
+const clearSpot = (h, lo, hi, reach, score = null) => {
   const ring = [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]], wide = [[7, 0], [-7, 0], [0, 7], [0, -7]];
   const ok = (x, z) => {
     if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 20 || !ring.every(([ox, oz]) => dry(x + ox, z + oz) && !blocked(x + ox, z + oz))) return false;
     const [d, p] = nearestPath(x, z), gap = d - p.half;
-    if (gap < 3 || gap > 14) return false;
+    if (gap < lo || gap > hi) return false;
     const hs = [...ring, ...wide].map(([ox, oz]) => height(x + ox, z + oz));
     return Math.max(...hs) - Math.min(...hs) < 2 && wide.every(([ox, oz]) => dry(x + ox, z + oz))
       && !BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 9 && Math.abs(b.z - z) < b.d / 2 + 9)
       && !LIFTS.some(l => [l.from, l.to, l.mid].some(q => q && Math.hypot(q[0] - x, q[1] - z) < 16))
       && !SIGHTS.some(s => Math.hypot(s.x - x, s.z - z) < 9);
   };
-  for (let r = 0; r <= 90; r += 1.5) for (let a = 0, n = Math.max(1, Math.round(r * 2)); a < n; a++) {
+  let best = null, most = -Infinity;
+  for (let r = 0; r <= reach; r += score ? 3 : 1.5) for (let a = 0, n = Math.max(1, Math.round(r * (score ? 1 : 2))); a < n; a++) {
     const x = h.x + r * Math.cos(a / n * 6.283), z = h.z + r * Math.sin(a / n * 6.283);
     if (!ok(x, z)) continue;
-    const [, p, i] = nearestPath(x, z);
-    return { ...h, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, face: Math.atan2(p.pts[i] - x, p.pts[i + 1] - z) };
+    const [, p, i] = nearestPath(x, z), at = { ...h, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, face: Math.atan2(p.pts[i] - x, p.pts[i + 1] - z) };
+    if (!score) return at;
+    const sc = score(x, z);
+    if (sc[0] > most) { most = sc[0]; best = { ...at, ...sc[1] }; }
   }
-  return null;
-}).filter(Boolean))();
-export const LOOP_ASKED = (PLACES.loop || []).length;
+  return best;
+};
+// How good a place is to run a glider off: the most the ground falls away in any direction, over the first 15 and 40 m (so the
+// ramp is on the brink) and over 150 m (so there is air under the flight). [score, { out: that direction, drop: over 150 m }]
+const brink = (x, z) => {
+  let best = [-Infinity, null];
+  for (let a = 0; a < 24; a++) {
+    const o = a / 24 * Math.PI * 2, s = Math.sin(o), c = Math.cos(o), d15 = height(x, z) - height(x + s * 15, z + c * 15), d40 = height(x, z) - height(x + s * 40, z + c * 40), d150 = height(x, z) - height(x + s * 150, z + c * 150);
+    const sc = Math.min(d15, 5) * 6 + Math.min(d40, 14) * 2 + d150;
+    if (sc > best[0]) best = [sc, { out: o, drop: Math.round(d150) }];
+  }
+  return best;
+};
+export const LOOP = (() => (PLACES.loop || []).map(h => clearSpot(h, 3, 14, 90)).filter(Boolean))();
+// Hang glider launches (`places.gliders`, on high ground) and the town's helipad (`places.helipad`), found the same way
+// after the halts and clear of them (Finn, 2026-12-20: "maybe even like a helicopter ... a hang glider kind of option").
+export const GLIDERS = (() => (PLACES.gliders || []).map(h => clearSpot(h, 2.5, Infinity, 75, brink)).filter(Boolean))();
+export const HELIPAD = PLACES.helipad ? clearSpot(PLACES.helipad, 4, 20, 90) : null;
+export const LOOP_ASKED = (PLACES.loop || []).length, GLIDERS_ASKED = (PLACES.gliders || []).length;
 export const TOURS = (PLACES.tours || []).map(t => ({ ...t, steps: t.steps.map(s => {
   const g = s.sight && SIGHTS.find(q => q.n === s.sight);
   return { r: 22, ...s, ...(g && { x: g.x, z: g.z, r: Math.max(s.r ?? 22, g.r ?? 0) }) };

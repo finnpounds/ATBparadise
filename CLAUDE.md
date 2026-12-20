@@ -75,6 +75,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
 | `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js draws them and hands them over like stashes. |
+| `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
 | `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
@@ -218,6 +219,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   stop at once; 🚃 on the maps. No track is drawn round the map and the railcar doesn't move: it is a card and a jump, like the lifts.
   Tours (`src/tours.js`, `state.tours`, the map's save): four, one to each country, three steps each, one step open at a time in the Missions
   tab's Round the map group; coming within a step's reach on the bike pays 2 caps, the last 6, all four 15 more. On the bike only, not on foot.
+- Hang gliders and the helicopter (Finn, 2026-12-20: "maybe even like a helicopter ... a hang glider kind of option would be really, really
+  cool"; `src/flight.js` rules, `src/flying.js` drawing and running). A made-up map can give `places.gliders` (launches) and `places.helipad`;
+  world.js, after the halts and with no dice, moves each launch to the clear spot within 75 m on the best brink (`brink`: the ground falling
+  away over 15, 40 and 150 m; `world.GLIDERS` with `out`, the way off) and the helipad to clear ground by a path (`world.HELIPAD`). Four Winds
+  has seven launches (Nordspitz, Ostgrat, Alm, Murmelsee, Fog Ridge, Bald Knob, and a mesa top only the helicopter reaches) and the Hollis
+  Heliport south-east of the square. Enter at a launch flies: the bike slung under the keel, you prone, main.js's `flyFrame` instead of riding.
+  The glider is a point with an airspeed off the stick (forward 68 km/h, centred 40, back 29), a bank that turns it, sink off a polar
+  (`sinkAt`: 1.0 m/s at trim, about 11 to 1; 3.7 flat out) and ridge lift where the real wind blows up a slope (`ridgeLift`, up to 3 m/s,
+  gone by 90 m over the ground). It lands wherever it comes down (in water, you are put on the nearest path); it is turned back at the map's
+  edge; trees are flown through. Hands off in still air the Nordspitz gives 3.3 km and five minutes, the mesa a 17 s hop. First flight 3 caps,
+  landing within 25 m of the helipad 3 (`state.glides`, the map's save). Enter at the helipad lists the launches; the helicopter is a card
+  and a jump (its rotor idles; it never flies). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
 - Road edges (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a clear edge to it
   could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
   drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`roadGap`, `DITCH` in main.js's `makeTile`). Looks only: the bike
