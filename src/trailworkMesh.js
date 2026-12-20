@@ -76,7 +76,11 @@ export function createTrailWorkMesh({ scene, state, retile }) {
       stones.setMatrixAt(first[i] + k, m4.matrix);
     });
     stones.instanceMatrix.needsUpdate = true;
+    laid[i] = share > 0;
+    stones.visible = laid.includes(true);   // with no hole armoured there is nothing to draw: it was 150,000 triangles of nothing a frame, twice with the shadows
   }
+  const laid = [];
+  stones.visible = false;
   scene.add(stones);
 
   // ---- Jump spots: a stake with orange tape at the lip and at the landing ----
