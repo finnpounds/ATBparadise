@@ -656,6 +656,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`story.js`, 19 steps, 6 chapters) runs by itself from the first load: goals top right, the place marked on the minimap, lines on the
   found card; counting goals count from the step's start and shrink to what is left on the map. The alleycat (from the co-op's Shop
   tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.
+- Swapping parts between bikes, undo, wear (Finn, 2026-12-20: "I left this bike light on this one bike. I need to grab it off that
+  bike"; "an option to like undo"; "show wear percentages"; "a this bike tab"; "build wheel sets just like independently"). On the
+  Garage tab each kept bike has Parts: take any part but the frame off into My parts (`takeOff` in garage.js), leaving a gap (`missing`),
+  or put back the part it had or another spare that goes on (`putOn`). Ridden out, a gap is made up from your best spare that fits, or
+  left empty where the slot can be; a bike with a gap is not `whole`, so no buyer takes it. Wheelsets (`state.wheelsets`, rider save, up
+  to 8): Keep them on the Wheels tab puts the bike's rims, spokes, hubs and tyres (with lacing, wheel size, trueness and tubeless setup)
+  on the rack and builds the bike wheels from spares (at a workshop for `BUILD_PRICE`, free at home); Put on swaps a kept pair with the
+  bike's anywhere; Take apart returns the parts. Undo (button, Ctrl/Cmd+Z or U, the touchpad or View held on a pad) steps back any
+  change to the bike, the garage, the rack or the bin made while the parts screen is open; each part keeps its wear as it is now, and a
+  part bought, sold or found since stops it (`undos` in workshop.js). The Wear % box (`settings.showWear`, also on the settings screen)
+  badges every tile with its condition; This bike lists every part on the bike; Settings › How parts wear says what wear does to each.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on

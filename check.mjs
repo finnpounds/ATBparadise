@@ -1900,6 +1900,34 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`Shed: ${spareN} spares into the parts bin (${binnedN} in it), the bike's own parts kept: ${onBike ? 'yes' : 'no'}; the frame on the bike refused: ${refused ? 'no' : 'yes'}; all back out as they were: ${sameBack ? 'yes' : 'no'}. A night at home: ${Math.round(slept.rest * 100)}% rested, ${night.rested} s of riding.${wet.length ? ` In the water: ${wet}` : ''}`);
   expect(spareN > 0 && binnedN === spareN && onBike && !refused && sameBack && slept.rest === 1 && night.rested === camp.RESTED && !night.buzz && !wet.length, 'the shed\'s parts bin or bed is wrong');
 
+  // Parts off a stored bike (2026-12-20): one taken off goes into My parts and leaves a gap; put back, the bike is whole
+  // again; ridden out with a gap, the gap is made up from spares; and every part is still somewhere, once.
+  {
+    const everywhere = () => { const n = {}; const add = (s, id) => { n[`${s}|${id}`] = (n[`${s}|${id}`] ?? 0) + 1; };
+      for (const s in st.owned) if (!G.SHARED.includes(s)) for (const id in st.owned[s]) add(s, id);
+      for (const b of st.garage) for (const [s, id] of b.parts) add(s, id);
+      for (const w of st.wheelsets ?? []) for (const [s, id] of w.parts) add(s, id);
+      return Object.fromEntries(Object.entries(n).sort()); };
+    const all0 = JSON.stringify(everywhere()), kept = st.garage[0], saddle = kept.build.saddle;
+    const off = G.takeOff(st, 0, 'saddle'), gap = G.missing(kept).join(), inMine = saddle in st.owned.saddle, frameStays = !G.takeOff(st, 0, 'frame');
+    const back = G.putOn(st, 0, 'saddle', saddle) && G.whole(kept) && !(saddle in st.owned.saddle);
+    G.takeOff(st, 0, 'saddle');
+    const was = st.build.frame, no = G.swap(st, 0), filled = !no && st.build.saddle && st.build.saddle !== 'none' && st.build.saddle in st.owned.saddle;
+    G.swap(st, 0);
+    const same = JSON.stringify(everywhere()) === all0;
+    console.log(`Garage parts: took the saddle off the kept bike (gap: ${gap}, in My parts: ${inMine ? 'yes' : 'no'}), the frame stays on: ${frameStays ? 'yes' : 'no'}; put back whole: ${back ? 'yes' : 'no'}; ridden out with a gap, the saddle came from spares: ${filled ? 'yes' : `no ${no}`}; every part still somewhere once: ${same ? 'yes' : 'no'}.`);
+    expect(off && gap === 'saddle' && inMine && frameStays && back && filled && st.build.frame === was && same, 'parts off a stored bike are wrong');
+
+    // Wheelsets: keep the wheels (the bike gets spare ones), put them back on, take a set apart; nothing lost or doubled.
+    for (const s of G.WHEELSET) for (const q of PARTS[s]) if (q.id !== 'none' && !(q.id in st.owned[s]) && Object.keys(st.owned[s]).length < 6) st.owned[s][q.id] = 0.8;
+    const w0 = JSON.stringify(everywhere()), rims0 = st.build.rims, tyres0 = st.build.tyres;
+    const kNo = G.keepWheels(st), kept1 = st.wheelsets?.length === 1 && st.build.rims !== rims0 && !(rims0 in st.owned.rims) && st.build.rims in st.owned.rims;
+    const oNo = G.wheelsOn(st, 0), on1 = st.build.rims === rims0 && st.build.tyres === tyres0 && st.wheelsets.length === 1 && !(st.wheelsets[0].parts[0][1] in st.owned.rims);
+    const sameW = JSON.stringify(everywhere()) === w0, apart = G.wheelsApart(st, 0) && !st.wheelsets.length && JSON.stringify(everywhere()) === w0;
+    console.log(`Wheelsets: kept the ${G.wheelsetName({ parts: [['rims', rims0], ['hubs', st.build.hubs]] })} ${kNo || 'and rode on spares'}; put back on ${oNo || 'with the spares kept in their place'}; nothing lost or doubled: ${sameW ? 'yes' : 'no'}; taken apart: ${apart ? 'yes' : 'no'}.`);
+    expect(!kNo && kept1 && !oNo && on1 && sameW && apart, 'wheelsets are wrong');
+  }
+
   // People: eight on every map, clear of the trees and the water, every buyer's kind in the build book.
   const { PEOPLE, BAG } = P;
   console.log(`People: ${PEOPLE.map(p => `${p.name}${p.kind ? ` (${p.kind.name})` : ''} by the ${p.segment}`).join('; ')}. Pete's bag ${BAG ? Math.round(Math.hypot(BAG.x - P.person('pete').x, BAG.z - P.person('pete').z)) + ' m from him' : 'nowhere'}.`);
