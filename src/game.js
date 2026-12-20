@@ -2,7 +2,7 @@
 // tune-up kits, caps, and what has been found. Kept in the browser between visits.
 import { freshGear } from './gear.js';
 import { freshFishing } from './fishing.js';
-import { STOCK, SLOTS, PARTS, normalise, unpack } from './catalogue.js';
+import { STOCK, SLOTS, PARTS, BAGS, normalise, unpack } from './catalogue.js';
 import { MAP_ID, SAVE_TAG } from './maps.js';
 import { loadSaves, writeSaves } from './saves.js';
 import { kitOf } from './apparel.js';
@@ -96,6 +96,8 @@ const fresh = () => ({
   closet: null,    // clothes owned, by id (apparel.js CLOTHES)
   look: null,      // the rider: { skin, hair, hairColor, beard, height in cm }
   dirt: 0,         // how muddy the clothes are, 0 to 1; a wash at a workshop cleans them
+  load: [],        // parts found out on the trails, riding on the bike until dropped at a workshop or home: { slot, id } (packing.js)
+  pack: {},        // where you want each thing carried, by its key: a bag's slot, 'pocket' or 'back' (packing.js)
 });
 
 export const state = { ...fresh(), ...loadSaves(localStorage, MAP_ID, SAVE_TAG) };
@@ -144,6 +146,11 @@ export function take(slot, id, condition, remember = true, how) {
   // the gears. The two slots share one object (saved twice, joined again here).
   state.owned.brakeHousing = { ...state.owned.shiftHousing, ...state.owned.brakeHousing };
   state.owned.shiftHousing = state.owned.brakeHousing;
+  // Racks and bags are one pile for their five places on the bike (catalogue.js BAGS), joined the same way.
+  state.owned.cargo = Object.assign({}, ...BAGS.map(s => state.owned[s] ?? {}));
+  for (const s of BAGS) state.owned[s] = state.owned.cargo;
+  state.load ??= [];   // parts found out on the trails, riding on the bike until dropped at a workshop or home (packing.js)
+  state.pack ??= {};   // which bag each thing you carry goes in, by your choice (packing.js)
   // Hubs and cassettes didn't have to match before. If the old group's cassette doesn't go on the
   // old hub, fit a hub that takes it: one you own if there is one, otherwise a worn one, given.
   const cassette = PARTS.cassette.find(c => c.id === unpack(state.build?.drivetrain).cassette);
@@ -167,7 +174,7 @@ export const conditions = () => ({ ...Object.fromEntries(Object.keys(SLOTS).map(
 
 // Leaving free build: any fitted part that isn't owned goes back to one that is.
 export function keepToOwned() {
-  for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.build[slot] = Object.keys(state.owned[slot])[0];
+  for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.build[slot] = BAGS.includes(slot) ? 'none' : Object.keys(state.owned[slot])[0];
   state.build = normalise(state.build, owns);
   for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.owned[slot][state.build[slot]] = 0.5;   // nothing owned fits: the bike keeps what it needs
 }

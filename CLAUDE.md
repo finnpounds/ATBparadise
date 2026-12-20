@@ -78,6 +78,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
+| `src/packing.js` | Racks and bags (five places, `BAGS` in catalogue.js), what is packed where (`packed`, `state.pack`), found parts riding along until dropped at a workshop or home (`state.load`), and what it all weighs (`laden`). No rendering; bikeMesh.js `packLoad` draws the pile. |
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/loading.js` | The loading screen (Finn, 2026-12-20: "a nice little logo that says best day ever and a loading bar"): the badge and bar are drawn in index.html before any script; world.js, venues.js and main.js call `stage(at, words)` at their big steps, which moves the bar and waits a frame so it shows. The bar's numbers come from `LOADTIME=1 node ...` (prints each step's time). It fades once the game's second frame is drawn. In node it does nothing. |
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
@@ -754,6 +755,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   a trunk or the ground (`lineClear`) goes in the field guide once (`state.guide`) and pays caps. Every picture goes in the album (IndexedDB
   `altbike.photos`, not the save): look closer, save to the computer, delete, or hang it in the garage: an entry in `state.wall` (with
   `photo` and a small `thumb`) and the newest eight framed on the garage's front wall by the door.
+- Racks, bags and packing (Finn, 2026-12-20: "a rack in the front and the back at the same time, or like a front rack and a rear saddle
+  bag ... it's kind of annoying ... to find 3 cranksets and then be like so weighed down ... managed by the basket ... you got a little
+  heavier ... see it in the bike, like stack up ... pack things in little bags"): five cargo slots share one list and one owned pile
+  (`BAGS`, `TWIN` in catalogue.js, like the housing slots): `cargo` (front: porteur, basket, bar roll), `rack` (rear rack, panniers),
+  `seatbag` (seat pack, saddlebag, wedge, a whole bikepacking set, which brings its own frame bag and bar roll), `framebag`, `stembag`
+  (stem pouch, top tube bag). `normalise` moves a rack or bag named in the wrong slot to its own (old saves' rear racks as `cargo`).
+  Parcels and the camp kit need room as before (`bagRoom`, the sum). Everything carried is packed (`packed` in packing.js): little
+  things into the little bags or pockets, the rest into the bag with most room left, overflow into a backpack (never a limit); the
+  Cargo tab's Packing list moves a thing to the next place (`state.pack`). Parts found by the trail ride along (`state.load`) until you
+  stop at a workshop or home (`dropOff`); fitting one takes it off. It weighs: mass + kg/90, steering slowed 1.5% a kg up front; none
+  with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
+  a bungee over the pile) and puts a backpack on the rider.
 - Unlimited inventory (Finn, 2026-12-19: "an unlimited inventory toggle in settings because, I mean, it is the best day ever after all"):
   a settings checkbox, off by default (`state.settings.unlimited`, `src/unlimited.js`). On, the bags hold anything (parcels and camp kit;
   `roomOf`) and beers, smokes, coffee beans, tune-up kits, lube, the tool roll (and its tubes, patches, quick links, spokes, plugs) and
