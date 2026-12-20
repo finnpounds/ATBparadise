@@ -417,6 +417,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Frame feel, stronger (same batch): each frame's steering differs from the stock Karakoram's 1.7x as much as its geometry alone says
   (`FEEL`, `QUICK_STOCK` in tune.js; the Karakoram is unchanged, a typical 90s frame went from 0.96 to 1.07), the darty and wandering
   pushes are 1.5x, a flexy frame loses 8% of a standing stomp (was 5%) and 2% seated (1.5%), and stiff frames pass on more chatter.
+- Controller layout review (Finn, 2026-12-20: "I like change number 4 ... make sip or drag L3 everywhere ... change 1 is good ... change 6 is
+  good ... Change dab to foot down"). Triangle is the off-the-bike button: going (over 2.5 m/s) it is a foot down at once; stopped or slow a
+  tap (under 0.25 s) is the action button (`doAction`, but never giving up a race, which stays on the d-pad) and held it walks the bike.
+  D-pad left/right still do the action. Create tapped opens the parts and held 0.4 s the map on every pad (only Chrome reports the
+  touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings, off by default: Easy
+  pedalling (`settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake, Cross, the stick back or a walk) and Swap
+  brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
 - Touch and phone play (2026-12-19, from the list of next adds: "On-screen controls, so people without a controller can try it";
   `src/touch.js`): shown from the first touch (or `?touch`), hidden by a real key. A thumb stick bottom left steers smoothly (`steer()`,
   read in main.js) and pedals pushed up; past a third of the way it also holds W A S D, so walking, aiming and menus work. Nine buttons
