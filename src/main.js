@@ -8,7 +8,7 @@ import { lamp } from './partMesh.js';
 import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
-import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR, riderScale } from './apparel.js';
+import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf } from './apparel.js';
 // A rider's clothes and looks as the colours a person standing about is drawn in (itemMesh.js buildPerson).
 const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOTH[kit.top]?.color ?? 0xd9603b, CLOTH[kit.bottoms]?.color ?? 0x2d3a4f,
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
@@ -39,7 +39,7 @@ import { createAnimals } from './animals.js';
 import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
-import { RODS, LURES, freshFishing } from './fishing.js';
+import { RODS, LURES, freshFishing, anglers, advice } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
@@ -192,6 +192,7 @@ function skyNow(dt, going) {
   // minute or so in summer, five a minute round mid-August, the Perseids; one in five minutes otherwise), a rainbow as a shower
   // clears with the sun out, and lightning in steady rain and in summer showers. Drawn by sky.js; the flash lights the world here.
   const t = year.t, W = state.weather;
+  skyThings.water.uniforms.polar.value = polarOf(state);   // polarized glasses: see into the water near you
   const flash = skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon: scene.background, light: sunLight.copy(sun.color).multiplyScalar(sun.intensity),
     wind: state.wind?.speed, blowing: state.wind ? blowing(state.wind) : undefined,
     aurora: t >= 8.4 ? smooth(8.4, 9, t) * (1 - smooth(11.6, 12, t)) : 0,
@@ -732,7 +733,20 @@ function buildFolk(k) {
   scene.add(g);
   return folks[k] = { g, me };
 }
-const nearFolk = () => PEOPLE.find(p => Math.hypot(p.x - bike.x, p.z - bike.z) < TALK);
+// Anglers on the banks (fishing.js anglers; Finn, 2026-12-20: "NPCs tell you advice on like what lures to use by the
+// river"): someone with a rod, facing the water, who tells you what's biting and what to throw. Talked to as people are.
+const ANGLERS = anglers().map(a => ({ ...a, role: 'angler' })), anglerMesh = [];
+function buildAngler(k) {
+  const a = ANGLERS[k], me = buildPerson(a.look);
+  me.position.set(a.x, world.height(a.x, a.z), a.z);
+  me.rotation.y = a.facing;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.014, 2.2, 5).translate(0, 1.1, 0), flat(0x2a2a2a));
+  rod.position.set(-0.22, 1.0, 0.25); rod.rotation.x = 1.05;   // held out over the water
+  me.add(rod);
+  scene.add(me);
+  return anglerMesh[k] = me;
+}
+const nearFolk = () => PEOPLE.find(p => Math.hypot(p.x - bike.x, p.z - bike.z) < TALK) ?? ANGLERS.find(a => Math.hypot(a.x - bike.x, a.z - bike.z) < TALK + 1);
 const nearGarage = (r = 4.5) => Math.hypot(world.GARAGE.x - bike.x, world.GARAGE.z - bike.z) < r;
 // Pete's saddlebag, lying by the trail until it is picked up.
 const bagMesh = BAG && !state.pete ? buildItem('kit') : null;
@@ -2122,6 +2136,8 @@ function mapMarks(full) {
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
   for (const l of world.LIFTS) for (const p of [l.from, l.mid]) if (p && (full || Math.hypot(p[0] - bike.x, p[1] - bike.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: '🚡', kind: 'places', label: full && `${l.name}${p === l.mid ? ', mid station' : ''}: up to ${l.top || 'the top'}` });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps` });
+  for (const a of ANGLERS) if (full || Math.hypot(a.x - bike.x, a.z - bike.z) < 150)
+    marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
   if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}: mail your finds home, free` });
   for (const m of world.MAILBOXES) if (full || Math.hypot(m.x - bike.x, m.z - bike.z) < 160) marks.push({ x: m.x, z: m.z, color: '#1d3f8f', kind: 'places', label: full && `Mailbox: mail your finds home, ${MAIL_PRICE.box} cap` });
   if (messenger) marks.push({ x: messenger.x, z: messenger.z, color: '#22d3ee', kind: 'riders', label: full && `${MESSENGER.name}, the bike messenger` });
@@ -2409,6 +2425,10 @@ function errand() {
 function talk(p) {
   const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
   const kept = state.garage ?? [];
+  if (p.role === 'angler') {          // a tip for this water, now: the best the first time, the next best after
+    const n = (state.anglerTips ??= {})[p.name] = (state.anglerTips[p.name] ?? -1) + 1;
+    return say(n ? 'Another thing' : p.line, advice(p.body, { hour: state.settings?.daynight ? state.clock : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state) }));
+  }
   if (p.role === 'lost') {
     if (state.pete === 'carried') {
       state.pete = 'returned';
@@ -2640,10 +2660,11 @@ renderer.setAnimationLoop(now => {
   if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
   if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
     camKick = Math.max(camKick, bike.rockHit * 0.35);
+    sound.rock(bike.rockHit);
     rumble(pad?.pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * 5), 70);
     bike.rockHit = 0;
   }
-  if (bike.pedalStrike > 0.38) { sound.deadClick(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
+  if (bike.pedalStrike > 0.38) { sound.pedalStrike(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
   bike.pull = [Math.max(input.rear || 0, input.brake || 0), Math.max(input.front || 0, input.brake || 0)];   // the hands on the levers (looks only)
   const turning = input.pedal > 0.1 || bike.cranksTurning;   // a fixed gear's cranks go round coasting too
   // Smoking while riding (Finn, 2026-12-19): N or L3 lights one and takes a drag; it rides in the left hand on the
@@ -2682,7 +2703,7 @@ renderer.setAnimationLoop(now => {
     sound.land(hard);
     rumble(pad?.pad, hard, hard * 0.6, 120);
     camKick = hard * 0.22;
-    if (bike.rimStrike) { sound.bonk(); toast('Rim strike! Too soft for that landing.'); }   // the tyre bottomed out
+    if (bike.rimStrike) { sound.rimStrike(); toast('Rim strike! Too soft for that landing.'); }   // the tyre bottomed out
     const before = state.true ?? 1;              // a hard landing (or a rim strike) can knock the wheels out of true
     if (knock(state, bike.impact + (bike.rimStrike ? 2 : 0), bike.tune.wheel) && before >= 0.85 && state.true < 0.85) {
       toast('That landing bent a wheel: it rubs the brakes now. Any workshop can true it.');
@@ -2769,6 +2790,11 @@ renderer.setAnimationLoop(now => {
   });
   // People by the trails turn to watch a bike come close. Pete's saddlebag is picked up by riding over it.
   walkedOff(bike.x, bike.z);
+  ANGLERS.forEach((a, k) => {
+    const far = Math.hypot(a.x - bike.x, a.z - bike.z);
+    if (far < 160 && !anglerMesh[k]) buildAngler(k);
+    if (anglerMesh[k]) anglerMesh[k].visible = far < 200;
+  });
   PEOPLE.forEach((p, k) => {
     const far = Math.hypot(p.x - bike.x, p.z - bike.z);
     if (far < 160 && !folks[k]) buildFolk(k);

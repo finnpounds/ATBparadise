@@ -1,0 +1,43 @@
+// The scripted ride for tools/soundride.html: what the bike and the controls do at each moment.
+// Sections (seconds): each one exercises a part of sound.js.
+export const SR = 44100, DUR = 47;
+export const SECTIONS = [
+  [0, 4, 'pedal on dirt, 6 m/s'], [4, 8, 'coast on dirt (freewheel)'], [8, 12, 'pedal on gravel, 7 m/s'],
+  [12, 14, 'skid on gravel'], [14, 18, 'pedal on road, 9 m/s, two shifts'], [18, 21, 'rear brake on road (rim)'],
+  [21, 24, 'disc brake on dirt'], [24, 27, 'rock garden: jolts, a rim strike'], [27, 30, 'hop and land, twice'],
+  [30, 33, 'skid on road'], [33, 36, 'through a puddle'], [36, 38, 'pedal strike in a corner'], [38, 41, 'walking on gravel'], [41, 44, 'stopped in the woods'], [44, 47, 'pedal through snow'],
+];
+const TUNE = { hub: { points: 24, pitch: 4200, loud: 1 }, tread: { knob: 0.8, width: 50 }, rub: 0, squeal: false, chain: 0.8, rings: [24, 34, 46] };
+let crank = 0, y = 0, vy = 0, air = false;
+export function RIDE(t, dt) {
+  const tune = { ...TUNE }, events = [];
+  const b = { vx: 0, vz: 6, vy: 0, grounded: true, surface: 'dirt', skid: false, inPuddle: 0, walking: false, crank, ring: 1, wind: [0, 0] };
+  const input = { pedal: 0, brake: 0, front: 0, rear: 0 };
+  const sec = SECTIONS.findIndex(([a, z]) => t >= a && t < z), at = t - SECTIONS[sec][0];
+  const pedal = (v, rpm = 85) => { b.vz = v; input.pedal = 1; crank += rpm / 60 * 2 * Math.PI * dt; };
+  const once = (when, ev) => { if (at >= when && at - dt < when) events.push(ev); };
+  switch (sec) {
+    case 0: pedal(6); break;
+    case 1: b.vz = 6 - at * 0.6; break;
+    case 2: b.surface = 'gravel'; pedal(7, 90); break;
+    case 3: b.surface = 'gravel'; b.vz = Math.max(0.6, 7 - at * 3.2); b.skid = b.vz > 0.6; input.rear = 1; break;
+    case 4: b.surface = 'road'; pedal(9, 92); once(1.2, ['shift', false, 1, true]); once(1.45, ['shiftLand', false]); once(2.6, ['shift', true, 0.7, true]); once(2.95, ['shiftLand', true]); break;
+    case 5: b.surface = 'road'; b.vz = Math.max(1, 9 - at * 2.2); input.rear = 0.5 + 0.2 * Math.sin(at * 3); input.brake = input.rear; if (at > 1.5) tune.squeal = true; break;
+    case 6: tune.disc = true; b.vz = Math.max(1, 8 - at * 2); input.front = 0.6; input.brake = 0.6; break;
+    case 7: b.surface = 'rock'; pedal(5, 70); b.vy = Math.sin(at * 9) * 1.5 + (at % 0.7 < 0.05 ? 4 : 0); once(0.6, ['rock', 0.25]); once(1.3, ['rock', 0.08]); once(2.2, ['rimStrike']); break;
+    case 8: {
+      b.vz = 7; const k = at % 1.5;
+      if (k < dt) { vy = 3.2; air = true; }
+      if (air) { vy -= 9.8 * dt; y += vy * dt; if (y <= 0) { y = 0; air = false; events.push(['land', at < 1 ? 0.45 : 0.9]); } }
+      b.grounded = !air; b.vy = vy; break;
+    }
+    case 9: b.surface = 'road'; b.vz = Math.max(0.6, 9 - at * 3.5); b.skid = b.vz > 0.6; input.rear = 1; break;
+    case 10: pedal(5); b.inPuddle = at > 0.8 && at < 2 ? 0.6 : 0; break;
+    case 11: pedal(6); once(1, ['pedalStrike']); break;
+    case 12: b.surface = 'gravel'; b.walking = true; b.vz = 1.4; break;
+    case 13: b.vz = 0; break;
+    default: pedal(4, 75); b.snow = 0.7; break;
+  }
+  b.crank = crank;
+  return { b, input, tune, events, env: at < dt ? { water: sec === 10 ? 0.5 : 0, open: sec === 4 ? 0.7 : 0.2, lubed: true } : null };
+}
