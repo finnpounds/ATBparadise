@@ -79,6 +79,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
+| `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
 | `src/mail.js` | Sending found parts home: the post office in each town (`world.POST`) and blue boxes by the trails (`world.MAILBOXES`), and the bike messenger called on the phone, who rides in over the paths, takes the load and rides off. No rendering; main.js draws them. |
@@ -154,6 +155,26 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Load time: `height()` now looks up sites and built jumps by 64 m square (`tiles`), and path searches skip paths whose box is too far
   (`boxGap`); same answers on every map (checked by hashing stashes, trees, venues and heights), and Four Winds loads in about 22 s in
   node where it took 35 before the new trails.
+  Gentler, with more lifts (Finn, 2026-12-20: "The islands are also like way too steep"; "dial down the steepness overall of everything.
+  Like, still have some fun, like, steep sections you can skid down"; "add more like lifts ... ski lifts with mid-load stations ... going
+  up any big climb with switchbacks"): the range is about three quarters as tall (393 m of relief), the hills and slickrock domes about two
+  thirds, the islands low with a level beach all round. Paths are held to a grade by kind (`GRADE`: road 6%, gravel 8.5%, dirt 11%, rock
+  12%) unless marked `steep` (Summit Descent, Stairsteps, Steinbock, Red Ledge, Seeblick, Wurzelweg) or a park line. Dirt steeper than 12%
+  went from 39% of its length to 17%, land steeper than 30% from 43% to 30% (the generator prints these). Seven lifts: the gondola (now
+  with a Mittelstation on the Höhenweg), Nordspitz and Ostgrat as before, and the Obergrat Chair beside Alpine Road's hairpins (mid station
+  on the Höhenweg), the Kasumi Chair from Momiji up to the Ostgrat Chair's bottom, and the Fog Ridge and Bald Knob Chairs from the Coast
+  Road. A lift can have `mid` (a point on its line where you can also get on for the top) and `top` (what the prompt calls the top); lifts
+  show on the maps (🚡). main.js draws each lift's towers as one mesh and its chairs as one InstancedMesh (they were three meshes a chair).
+  This reshuffled Four Winds' stashes once more; the other maps are unchanged (hashed). The generator now hands world.js each workshop's
+  trail point (`besideAt`), so a workshop can't land on a re-routed trail, by water or at a lift's end.
+  Biomes (Finn, 2026-12-20: "Consider little biomes and transitions between those biomes, make each place even more distinctive"):
+  `BIOMES` in the generator, 16 on Four Winds, looks only (src/biomes.js), so nothing placed moved. Each gives its trees' colours and
+  shape (`tall`, `wide`; trunks collide as before), `evergreen` broadleaves, `larch` conifers (gold in autumn, bare in winter) and the
+  meadow and forest-floor colours. North: dark spruce low (Fichtenwald), a larch belt from 200 m, stunted pines and tundra over 285 m
+  (Hochalm). East: scarlet Momiji hills, Birch flats, Tea terraces, the Sugi grove's tall cedars at the Fox Shrine. South: Cottonwood
+  wash on the way, Juniper flats on red sand, the Hidden Oasis green all year. West: Golden hills with wide dark live oaks, the Fog
+  forest's redwoods on Fog Ridge, grey Bluff scrub. The cays are green all year; Orchards lie between town and Momiji. Near a rim trees
+  are dealt to one side or the other one by one, and the ground's colour fades across. The maps don't show biomes yet.
 - Sprints forgive the corners (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the corners"): your place on
   the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
   four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old
@@ -818,6 +839,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   change to the bike, the garage, the rack or the bin made while the parts screen is open; each part keeps its wear as it is now, and a
   part bought, sold or found since stops it (`undos` in workshop.js). The Wear % box (`settings.showWear`, also on the settings screen)
   badges every tile with its condition; This bike lists every part on the bike; Settings › How parts wear says what wear does to each.
+- The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
+  inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
+  [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way
+  chiller"). No limit on kept bikes or wheelsets (`ROOM`, `WHEELSETS` are Infinity). Frame pile (`framePile`, `buildPlan`, `buildUp` in
+  garage.js; top of the Garage tab): every owned frame not on the bike (binned ones too); Build it up keeps the bike you rode and makes
+  the frame up from spares and the parts bin, and where they run out from the bike just kept, which is left with gaps; `swap` likewise
+  takes a missing part off the bike going in. Duplicates (`src/spares.js`: `gain`, `lose`, `state.dupes`, rider save): a second copy of a
+  part is no longer turned into caps on the spot; the worse copy goes home, takes your copy's place when that goes onto a kept bike or
+  wheelset, and any workshop's Shop tab buys them (Sell, Sell all) at trade-in. Every place a part joins or leaves `state.owned` should
+  use `gain`/`lose`. Lights (`LIGHTS`: light, tail) come off a bike left at home and go onto the one ridden out where it has none.
+  Frames not found yet are hidden on the Frame tab unless `settings.hideFrames` is false (Settings › Hide frames not found yet, on by
+  default). The yard (`buildShed`): the newest kept bike in the stand, the seven before it in a row beside the building
+  (`GARAGE.shed.park(k)`), five spare frames in a rack (`shed.frames`), a rug, spool table, camp chair, boombox, plants, dartboard,
+  bunting, tyre stack, bird house, flamingo and embers in the drum after dark; all its boxes are baked into one mesh. The garage's map
+  mark is a house icon. Not done: parts on other kept bikes are not used by Build it up; a bare frame can't sit in the stand unbuilt.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on

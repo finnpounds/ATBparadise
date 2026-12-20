@@ -20,7 +20,7 @@ import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES } from './story.js';
-import { worth, sell as sellBike, hang, binned, whole } from './garage.js';
+import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
@@ -54,6 +54,7 @@ import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS a
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
+import { biomeAt, biomeOf } from './biomes.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
 import { stepWeather, rainHeavy, KINDS } from './weather.js';
 import { stage, loaded } from './loading.js';
@@ -310,7 +311,7 @@ const GRASS = { summer: new THREE.Color(0x5f9a42), autumn: new THREE.Color(world
 const OLD_LITTER = new THREE.Color(0x5e4630), SHADE_LITTER = new THREE.Color(0x6a5a38);
 const SNOW = new THREE.Color(0xe2e8ef), PACKED = new THREE.Color(0xc9d0d8), SLUSH = new THREE.Color(0x9a9ea4);
 const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8], mud: [PACKED, 0.85], rock: [SNOW, 0.7], road: [SLUSH, 0.45], ice: [SNOW, 0.12], water: [SNOW, 0] };
-const grassNow = new THREE.Color(), litterNow = new THREE.Color(), cellColor = new THREE.Color();
+const grassNow = new THREE.Color(), litterNow = new THREE.Color(), cellColor = new THREE.Color(), bioGrass = new THREE.Color(), bioFloor = new THREE.Color();
 function groundLook(L) {
   grassNow.copy(GRASS.summer).lerp(GRASS.autumn, L.turn).lerp(GRASS.dormant, 1 - L.leaves).lerp(GRASS.spring, L.fresh * L.leaves);
   litterNow.copy(SHADE_LITTER).lerp(LITTER, Math.max(L.turn, 1 - L.leaves)).lerp(OLD_LITTER, L.fresh * 0.7);
@@ -334,11 +335,18 @@ function makeTile(tx, tz, cell) {
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
-    const floor = speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : litterNow;
+    let floor = speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : litterNow, grass = grassNow;
+    // A biome's own ground (biomes.js): its meadow and forest-floor colours come in toward its middle. Dormant grass still shows a little.
+    const [bio, much] = biomeAt(x, z, pos.getY(i));
+    if (bio) {
+      const m = much * (0.9 - 0.25 * (1 - look.leaves));
+      if (bio.grass != null) grass = bioGrass.setHex(bio.grass).lerp(grassNow, 1 - m);
+      if (bio.floor != null) floor = bioFloor.setHex(bio.floor).lerp(floor, 1 - m * 0.9);
+    }
     const drift = Math.max(0, Math.min(1, look.snow * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));   // patchy as it comes and goes
     for (const ox of [-d, d]) for (const oz of [-d, d]) {
       const name = world.surfaceAt(x + ox, z + oz);
-      cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grassNow : floor) : palette[name]);
+      cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grass : floor) : palette[name]);
       if ((name === 'dirt' || name === 'mud') && look.mud > 0) cellColor.multiplyScalar(1 - 0.25 * look.mud);
       if (drift > 0) { const [white, k] = SNOW_ON[name]; cellColor.lerp(white, drift * k); }
       sum.add(cellColor);
@@ -460,7 +468,7 @@ function retile(x, z, r) {
   const autumn = [0xd8b23a, 0xc9a227, 0xe0bb4a, 0x9aa83a, 0x6f8f3a, 0xd9772b, 0xb5482a, 0xd8b23a];   // mostly gold, some green, some rust
   const summer = [0x4f7d35, 0x5a8a3a, 0x46733a, 0x628f3f, 0x4f7d35, 0x557f37, 0x4a7a36, 0x5a8a3a];
   const spring = [0x93c45e, 0x9fca6a, 0x86b852, 0xece6e4, 0x93c45e, 0x9fca6a, 0xa8cf72, 0x86b852];   // new leaves, and a shadbush in flower
-  const PALM = [0x4f8a3a, 0x5c9440, 0x46803a], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
+  const LARCH = [0xe0b040, 0xd9a02e, 0xe8c050], PALM = [0x4f8a3a, 0x5c9440, 0x46803a], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
   const bushSummer = [0x4f7a3a, 0x557f3a, 0x4a7536], bushSpring = [0x7fae52, 0x8ab85a, 0x76a64c], TWIGS = new THREE.Color(0x7a6650), SNOWY = new THREE.Color(0xeef2f5);
   const at = (list, x, z) => Math.floor(speckle(x, z) * list.length);
   const sets = [];
@@ -470,34 +478,45 @@ function retile(x, z, r) {
       if (!list.length) continue;
       const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, bark, list.length), crowns = new THREE.InstancedMesh(crownShape, white, list.length);
       const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, bark, list.length) : null;
+      const bios = [];                                             // each tree's biome (biomes.js), which shapes and colours it
       const base = list.map(([x, z, size], i) => {
-        m.position.set(x, world.height(x, z) - 0.15, z);
+        const y = world.height(x, z), bio = bios[i] = kind === 'palms' ? null : biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
+        m.position.set(x, y - 0.15, z);
         m.rotation.y = x + z;
-        m.scale.set(size, size * (0.85 + 0.4 * speckle(z, x)), size);
+        m.scale.set(wide, size * (0.85 + 0.4 * speckle(z, x)) * (bio?.tall ?? 1), wide);
         m.updateMatrix();
         trunks?.setMatrixAt(i, m.matrix);
         branches?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
       for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
-      sets.push({ kind, list, base, crowns, branches });
+      sets.push({ kind, list, base, crowns, branches, bios });
     }
   }
   const lift = new THREE.Matrix4(), shrink = new THREE.Matrix4(), drop = new THREE.Matrix4(), mat = new THREE.Matrix4();
   const clamp01 = v => Math.max(0, Math.min(1, v));
   // Colours (and, for broadleaf trees, how much crown there is) for a time of year.
   const dress = L => {
-    for (const { kind, list, base, crowns, branches } of sets) {
+    for (const { kind, list, base, crowns, branches, bios } of sets) {
       list.forEach(([x, z], i) => {
-        const k = at(autumn, x, z), late = speckle(z * 0.7, x * 1.3);   // late: when this tree turns and drops, against the rest
-        if (kind === 'pines') tint.setHex(needles[at(needles, x, z)]).lerp(SNOWY, 0.4 * L.snow);
+        const k = at(autumn, x, z), late = speckle(z * 0.7, x * 1.3), bio = bios[i];   // late: when this tree turns and drops, against the rest
+        if (kind === 'pines') {
+          const pal = bio?.needles ?? needles;
+          tint.setHex(pal[at(pal, x, z)]);
+          if (bio?.larch) tint.lerp(other.setHex(LARCH[k % LARCH.length]), clamp01(L.turn * 1.5 - 0.5 * late)).lerp(TWIGS, 0.75 * (1 - L.leaves)).lerp(other.setHex(0x9fca6a), 0.6 * L.fresh * L.leaves);   // larches: gold, then bare, then new green
+          tint.lerp(SNOWY, 0.4 * L.snow);
+        }
         else if (kind === 'palms') tint.setHex(PALM[at(PALM, x, z)]).lerp(SNOWY, 0.15 * L.snow);
         else if (kind === 'bushes') {
           const j = at(bush, x, z);
-          tint.setHex(bushSummer[j]).lerp(other.setHex(bush[j]), L.turn).lerp(TWIGS, 1 - L.leaves).lerp(other.setHex(bushSpring[j]), L.fresh * L.leaves).lerp(SNOWY, 0.7 * L.snow);
+          tint.setHex(bushSummer[j]).lerp(other.setHex(bush[j]), L.turn).lerp(TWIGS, 1 - L.leaves).lerp(other.setHex(bushSpring[j]), L.fresh * L.leaves);
+          if (bio?.bush) tint.lerp(other.setHex(bio.bush), 0.8);
+          tint.lerp(SNOWY, 0.7 * L.snow);
         } else {
-          const turned = clamp01(L.turn * 1.5 - 0.5 * late), leafed = clamp01(L.leaves * 1.5 - 0.5 * late);
-          tint.setHex(summer[k]).lerp(other.setHex(autumn[k]), turned).lerp(other.setHex(spring[k]), L.fresh);
+          const green = bio?.evergreen, turned = green ? 0 : clamp01(L.turn * 1.5 - 0.5 * late), leafed = green ? 1 : clamp01(L.leaves * 1.5 - 0.5 * late);
+          const warm = bio?.summer ?? summer, fall = bio?.autumn ?? autumn;
+          tint.setHex(warm[k % warm.length]).lerp(other.setHex(fall[k % fall.length]), turned).lerp(other.setHex(spring[k]), green ? 0 : L.fresh);
+          if (green) tint.lerp(SNOWY, 0.3 * L.snow);
           // Cherries flower before their leaves are full: a planted one pink, a wild one white (blossom time, seasons.js).
           if (isCherry(list[i])) tint.lerp(other.setHex(list[i][4] ? BLOSSOM[k % BLOSSOM.length] : 0xf3eef0), (L.bloom ?? 0) * 0.92);
           const r = isCherry(list[i]) && (L.bloom ?? 0) > 0.05 ? Math.max(0.75, leafed) : leafed < 0.05 ? 0 : 0.35 + 0.65 * leafed;   // the crown shrinks about its middle
@@ -570,7 +589,9 @@ let shed = null;
 function buildShed() {
   const G = world.GARAGE, S = G.shed, g = new THREE.Group(), [fx, fz] = G.face, along = Math.atan2(fz, -fx), out = Math.atan2(fx, fz);
   const mat = c => new THREE.MeshLambertMaterial({ color: c });
-  const box = (w, h, d, c, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  // Every box and drum here is flat-coloured and never moves, so at the end they are all baked into one mesh with vertex colours.
+  const box = (w, h, d, c, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.userData.flat = true; parent.add(m); return m; };
+  const cyl = (r, h, c, x, y, z, parent, n = 12) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, n), mat(c)); m.position.set(x, y, z); m.userData.flat = true; parent.add(m); return m; };
   const place = ([x, z], turn, lift = 0) => { const p = new THREE.Group(); p.position.set(x, world.height(x, z) + lift, z); p.rotation.y = turn; g.add(p); return p; };
   // The workbench: a top on four legs, a shelf under, a vise at one end, a pegboard of tools on the wall behind (x runs along the wall).
   const bench = place(S.bench, out);
@@ -590,12 +611,56 @@ function buildShed() {
     m.position.set([-0.2, 0.2, 0, -0.05][k], [0.36, 0.36, 0.69, 0.75][k], [0, 0, 0, 0.05][k]);
     crates.add(m);
   });
-  // The repair stand, with the bike you stored last (if any) up in it.
-  const stand = place(S.stand, along), kept = state.garage?.at(-1);
+  // The frame pile (garage.js framePile): a low rack out in the yard, up to five of your spare frames stood in it.
+  const rack = place(S.frames, out);
+  box(1.1, 0.05, 0.05, 0x6b4f33, 0, 0.03, -0.3, rack); box(1.1, 0.05, 0.05, 0x6b4f33, 0, 0.03, 0.3, rack);
+  for (const x of [-0.5, 0.5]) { box(0.05, 0.75, 0.05, 0x6b4f33, x, 0.4, -0.3, rack); }
+  box(1.1, 0.04, 0.04, 0x6b4f33, 0, 0.76, -0.3, rack);
+  framePile(state).slice(-5).forEach((id, k) => {
+    const m = buildItem('frame', PARTS.frame.find(q => q.id === id) ?? {}), f = m.children[0];
+    f.rotation.z = 0.1; f.position.set(0, 0.06, 0);    // stood up, leaning a little on the next one
+    m.position.set(-0.36 + k * 0.18, 0, -0.02);
+    rack.add(m);
+  });
+  let couchAt = null;
+  const couch0 = () => couchAt ??= place(S.couch, out);
+  // The repair stand, with the bike you stored last (if any) up in it; the seven kept before it stand in a row beside the
+  // building, leant on their stands, newest nearest (Finn, 2026-12-20: "they should all be like nicely sort of there, displayed").
+  const stand = place(S.stand, along), bikes = (state.garage ?? []).slice(-SHOWN).reverse(), kept = bikes[0];
   stand.add(buildStand());
   if (kept) { const b = buildBike(kept.build, { rider: false }); b.position.y = CLAMP.y; stand.add(b); }
+  bikes.slice(1).forEach((q, k) => {
+    const spot = place(S.park(k), out), b = buildBike(q.build, { rider: false });
+    b.rotation.z = 0.1;
+    spot.add(b);
+    box(0.5, 0.04, 0.06, 0x6b4f33, 0, 0.02, 0.62, spot);          // a wheel stop under the front tyre
+  });
+  for (let r = 0; r * 4 < bikes.length - 1; r++) { const n = Math.min(4, bikes.length - 1 - r * 4), [x0, z0] = S.park(r * 4), [x1, z1] = S.park(r * 4 + n - 1), rail = place([(x0 + x1) / 2, (z0 + z1) / 2], out);   // a rail along each row's front wheels
+    box(0.75 * n + 0.3, 0.05, 0.05, 0x8a8f98, 0, 0.5, 0.95, rail); for (const e of [-1, 1]) box(0.05, 0.5, 0.05, 0x8a8f98, e * (0.375 * n + 0.12), 0.25, 0.95, rail); }
+  // Making it home (Finn, 2026-12-20: "make the home shop like way chiller ... pretty cool and fun"): a rug and a cable-spool
+  // table by the couch, a camp chair across the fire, a boombox on the bench, plants by the door, a dartboard, bunting out
+  // to a pole, a stack of old tyres, a bird house and a pink flamingo. Looks only.
+  box(2.6, 0.02, 1.7, 0x8a3b3b, 0, 0.01, 1.35, couch0());
+  for (const z of [0.75, 1.35, 1.95]) box(2.6, 0.022, 0.12, 0xe0c890, 0, 0.012, z, couch0());
+  cyl(0.38, 0.05, 0xb58d5a, 0, 0.44, 1.3, couch0()); cyl(0.14, 0.4, 0x9b7448, 0, 0.21, 1.3, couch0()); cyl(0.38, 0.05, 0xb58d5a, 0, 0.03, 1.3, couch0());
+  for (const [x, z, c] of [[-0.12, 1.25, 0xd23b2a], [0.1, 1.38, 0xe8e2d0], [0.18, 1.18, 0x2f6fa8]]) cyl(0.033, 0.12, c, x, 0.53, z, couch0(), 8);
+  const chair = place(S.at(-0.9, 3.4), out + 2.3);
+  box(0.5, 0.04, 0.45, 0x2f6fa8, 0, 0.36, 0, chair); box(0.5, 0.45, 0.04, 0x2f6fa8, 0, 0.6, -0.24, chair).rotation.x = -0.2;
+  for (const [x, z] of [[-0.23, -0.2], [0.23, -0.2], [-0.23, 0.2], [0.23, 0.2]]) box(0.03, 0.36, 0.03, 0x8a8f98, x, 0.18, z, chair);
+  box(0.46, 0.2, 0.13, 0x26262b, 0.15, 1.03, -0.12, bench); for (const x of [0.02, 0.28]) cyl(0.07, 0.02, 0x9ca3af, x, 1.03, -0.05, bench).rotation.x = Math.PI / 2;
+  box(0.3, 0.02, 0.02, 0x9ca3af, 0.15, 1.16, -0.12, bench);
+  for (const a of [-1.15, 1.15]) { const pot = place(S.at(a, 0.3), out); cyl(0.17, 0.3, 0xa8553a, 0, 0.15, 0, pot, 10); for (const [x, y, z, r] of [[0, 0.5, 0, 0.2], [0.1, 0.68, 0.04, 0.14], [-0.08, 0.74, -0.05, 0.12]]) box(r * 1.6, r * 1.6, r * 1.6, 0x4f8a3c, x, y, z, pot).rotation.set(0.5, 0.6, 0.2); }
+  const board = place(S.at(-1.2, 0.05), out, 1.55);
+  for (const [r, c, z] of [[0.24, 0x26262b, 0], [0.19, 0xe8e2d0, 0.006], [0.12, 0xd23b2a, 0.012], [0.04, 0x2e8b57, 0.018]]) cyl(r, 0.03, c, 0, 0, z, board, 16).rotation.x = Math.PI / 2;
+  const pole = place(S.at(-2.7, 5), out); box(0.07, 2.7, 0.07, 0x6b4f33, 0, 1.35, 0, pole);
+  { const [ax, az] = S.at(-2.7, 0.15), [bx, bz] = S.at(-2.7, 5), ya = world.height(ax, az) + 2.75, yb = world.height(bx, bz) + 2.65;
+    for (let k = 1; k < 14; k++) { const u = k / 14, f = new THREE.Group(); f.position.set(ax + (bx - ax) * u, ya + (yb - ya) * u - 0.3 * Math.sin(u * Math.PI), az + (bz - az) * u); f.rotation.y = along; g.add(f);
+      box(0.2, 0.24, 0.012, [0x2e7dd1, 0xf1f1f1, 0xd23b2a, 0x2e8b57, 0xe8b53a][k % 5], 0, -0.12, 0, f); } }
+  const tyres = place(S.at(5.3, 0.5), out); for (let k = 0; k < 4; k++) cyl(0.33, 0.1, 0x1c1c1e, (k % 2) * 0.03, 0.05 + k * 0.1, 0, tyres, 14);
+  const birds = place(S.at(4.9, 3.6), out); box(0.05, 1.7, 0.05, 0x6b4f33, 0, 0.85, 0, birds); box(0.24, 0.22, 0.2, 0xe8b53a, 0, 1.8, 0, birds); box(0.32, 0.04, 0.28, 0xa8553a, 0, 1.93, 0, birds);
+  const bird = place(S.at(-4.9, 2.4), out + 0.5); box(0.02, 0.5, 0.02, 0x26262b, 0, 0.25, 0, bird); box(0.14, 0.14, 0.3, 0xf06a9b, 0, 0.56, 0, bird); box(0.04, 0.26, 0.04, 0xf06a9b, 0, 0.76, 0.14, bird).rotation.x = 0.3; box(0.06, 0.06, 0.12, 0xf06a9b, 0, 0.9, 0.22, bird);
   // The couch, facing out to the fire drum, a cooler at its end.
-  const couch = place(S.couch, out);
+  const couch = couch0();
   box(1.8, 0.4, 0.8, 0x6b7a4a, 0, 0.2, 0, couch);
   box(1.8, 0.5, 0.2, 0x5d6b40, 0, 0.62, -0.32, couch);
   for (const x of [-0.95, 0.95]) box(0.2, 0.55, 0.8, 0x5d6b40, x, 0.3, 0, couch);
@@ -604,6 +669,8 @@ function buildShed() {
   const drum = place(S.drum, 0);
   const steel = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.8, 14, 1, true), mat(0x5a3b2a));
   steel.material.side = THREE.DoubleSide; steel.position.y = 0.4; drum.add(steel);
+  const embers = new THREE.MeshBasicMaterial({ color: 0x2a2320 }), coals = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 12), embers);   // glowing after dark, like the bulbs
+  coals.position.y = 0.66; drum.add(coals);
   // String lights: two sagging runs under the eaves, bulbs that glow after dark.
   const bulbs = new THREE.MeshBasicMaterial({ color: 0x55504a });   // no light of their own: a point light would cost every material in the scene
   const y0 = world.height(G.door[0], G.door[1]) + 2.6;
@@ -612,11 +679,28 @@ function buildShed() {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), bulbs);
     b.position.set(x, y0 - sag, z); g.add(b);
   }
+  {                                     // bake the flat boxes and drums into one mesh
+    g.updateMatrixWorld(true);
+    const pos = [], nor = [], col = [], flat = [];
+    g.traverse(o => { if (o.userData.flat) flat.push(o); });
+    for (const o of flat) {
+      const geo = o.geometry.toNonIndexed().applyMatrix4(o.matrixWorld), c = o.material.color;
+      for (const v of geo.attributes.position.array) pos.push(v);
+      for (const v of geo.attributes.normal.array) nor.push(v);
+      for (let k = 0; k < geo.attributes.position.count; k++) col.push(c.r, c.g, c.b);
+      o.parent.remove(o); o.geometry.dispose(); geo.dispose(); o.material.dispose();
+    }
+    const all = new THREE.BufferGeometry();
+    all.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); all.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); all.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const baked = new THREE.Mesh(all, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    baked.castShadow = true; g.add(baked);
+  }
   g.traverse(o => { o.updateMatrix?.(); o.matrixAutoUpdate = false; });
   scene.add(g);
-  return { g, bulbs, key: shedKey() };
+  return { g, bulbs, embers, key: shedKey() };
 }
-const shedKey = () => `${binned(state).length}|${state.garage?.length ?? 0}|${state.garage?.at(-1)?.name ?? ''}`;
+const SHOWN = 8;   // kept bikes drawn at home: one in the stand, seven in the row
+const shedKey = () => `${binned(state).length}|${state.garage?.length ?? 0}|${(state.garage ?? []).slice(-SHOWN).map(q => q.build.frame + (q.build.paint ?? '') + q.parts.length).join()}|${framePile(state).slice(-5).join()}`;
 function updateShed() {
   const far = Math.hypot(world.GARAGE.x - bike.x, world.GARAGE.z - bike.z);
   if (far > 200) return;
@@ -625,6 +709,7 @@ function updateShed() {
   if (!shed) return;
   const glow = Math.max(0, Math.min(1, (0.75 - daylight().day) / 0.4));
   shed.bulbs.color.setRGB(0.33 + 0.67 * glow, 0.31 + 0.55 * glow, 0.29 + 0.2 * glow);
+  shed.embers.color.setRGB(0.16 + 0.84 * glow, 0.14 + 0.3 * glow, 0.12);
 }
 
 // The workshop whose shopkeeper is within talking distance, or -1.
@@ -852,15 +937,31 @@ for (const s of world.SUMMITS) {
 // with no line: a dock at each end and a boat going back and forth, taken from either dock.
 const LIFT_SPEED = 2.5, CHAIR_GAP = 14, CABIN_GAP = 45;
 const FERRY_LIFTS = world.FERRIES.flatMap(f => [{ name: f.name, from: f.a, to: f.b, kind: 'boat', dest: f.to }, { name: f.name, from: f.b, to: f.a, kind: 'boat', dest: f.back, twin: true }]);
+// Boxes [w, h, d, colour, x, y, z, turn about y] as one mesh with vertex colours: a lift's towers are one draw call, and so is a chair.
+const liftMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+function boxes(list) {
+  const pos = [], nor = [], col = [], c = new THREE.Color();
+  for (const [w, h, d, colour, x, y, z, turn = 0] of list) {
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    g.rotateY(turn).translate(x, y, z);
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+    c.set(colour);
+    for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
 const lifts = [...world.LIFTS, ...FERRY_LIFTS].map(l => {
   if (l.kind === 'boat') return ferryOf(l);
   const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), heading = Math.atan2(bx - ax, bz - az);
   const sx = Math.cos(heading) * 1.7, sz = -Math.sin(heading) * 1.7;              // from the middle of the line out to each cable
-  const n = Math.max(2, Math.round(len / 40)), tops = [];
+  const n = Math.max(2, Math.round(len / 40)), tops = [], steel = [];
   for (let k = 0; k <= n; k++) {
     const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, y = world.height(x, z), tall = (k === 0 || k === n ? 6 : 9) + (l.kind === 'gondola' ? 4 : 0);
-    box(0.45, tall, 0.45, 0x5f646b, x, y + tall / 2, z);
-    box(4.2, 0.3, 0.3, 0x5f646b, x, y + tall, z).rotation.y = heading;
+    steel.push([0.45, tall, 0.45, 0x5f646b, x, y + tall / 2, z], [4.2, 0.3, 0.3, 0x5f646b, x, y + tall, z, heading]);
     if (k === 0 || k === n) {                                                      // the bull wheel at each end
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.25, 16), flat(0x8b8d88));
       wheel.position.set(x, y + tall + 0.2, z);
@@ -868,6 +969,15 @@ const lifts = [...world.LIFTS, ...FERRY_LIFTS].map(l => {
     }
     tops.push(y + tall - 0.1);
   }
+  // A mid station (`mid`): a deck under the line with a little hut beside it and a sign post, where you can get on for the top.
+  if (l.mid) {
+    const [mx, mz] = l.mid, y = world.height(mx, mz), ox = Math.cos(heading) * 5.2, oz = -Math.sin(heading) * 5.2;
+    steel.push([7, 0.3, 9, 0x8a6a45, mx, y, mz, heading], [3, 2.6, 3.4, 0x6d4a34, mx + ox, y + 1.3, mz + oz, heading], [3.6, 0.25, 4, 0x3f4a45, mx + ox, y + 2.7, mz + oz, heading],
+      [0.14, 2.4, 0.14, 0x5f646b, mx - ox * 0.75, y + 1.2, mz - oz * 0.75], [1.5, 0.5, 0.08, 0xf4f1e6, mx - ox * 0.75, y + 2.3, mz - oz * 0.75, heading]);
+  }
+  const frame = new THREE.Mesh(boxes(steel), liftMat);
+  frame.castShadow = true;
+  scene.add(frame);
   const at = (t, side) => {                                                        // a point on one side's cable, t from 0 (bottom) to 1
     const f = Math.min(n - 1e-6, t * n), k = Math.floor(f), u = f - k;
     return [ax + (bx - ax) * t + sx * side, tops[k] + (tops[k + 1] - tops[k]) * u, az + (bz - az) * t + sz * side];
@@ -877,27 +987,16 @@ const lifts = [...world.LIFTS, ...FERRY_LIFTS].map(l => {
     for (let k = 0; k <= n; k++) pts.push(new THREE.Vector3(...at(k / n, side)));
     scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x333333 })));
   }
-  const chairs = [], gap = l.kind === 'gondola' ? CABIN_GAP : CHAIR_GAP;
-  for (let i = 0; i < Math.floor(2 * len / gap); i++) {
-    const chair = new THREE.Group();
-    if (l.kind === 'gondola') {                                                     // a cabin: red, windowed, on a hanger
-      const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.08), flat(0x444444)); hanger.position.y = -0.8; chair.add(hanger);
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.1, 1.9), flat(0xc0362c)); cab.position.y = -2.7; cab.castShadow = true; chair.add(cab);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.75, 1.95), flat(0x2a3440)); glass.position.y = -2.35; chair.add(glass);
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.15, 2.1), flat(0xdddddd)); lid.position.y = -1.6; chair.add(lid);
-      chair.rotation.y = heading;
-      scene.add(chair);
-      chairs.push(chair);
-      continue;
-    }
-    const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2, 0.06), flat(0x444444)); hanger.position.y = -1; chair.add(hanger);
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.55), flat(0x2f5d8a)); seat.position.y = -2; chair.add(seat);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.6, 0.08), flat(0x2f5d8a)); back.position.set(0, -1.7, -0.27); chair.add(back);
-    chair.rotation.y = heading;
-    scene.add(chair);
-    chairs.push(chair);
-  }
-  return { ...l, len, heading, at, chairs, gap };
+  // The chairs (or a gondola's red, windowed cabins on hangers): one instanced mesh a lift, so a long lift is one draw call
+  // however many chairs are on it (each chair used to be three; frame rate is crucial).
+  const gap = l.kind === 'gondola' ? CABIN_GAP : CHAIR_GAP, count = Math.floor(2 * len / gap);
+  const hung = new THREE.InstancedMesh(boxes(l.kind === 'gondola'
+    ? [[0.08, 1.6, 0.08, 0x444444, 0, -0.8, 0], [1.9, 2.1, 1.9, 0xc0362c, 0, -2.7, 0], [1.95, 0.75, 1.95, 0x2a3440, 0, -2.35, 0], [2.1, 0.15, 2.1, 0xdddddd, 0, -1.6, 0]]
+    : [[0.06, 2, 0.06, 0x444444, 0, -1, 0], [1.3, 0.12, 0.55, 0x2f5d8a, 0, -2, 0], [1.3, 0.6, 0.08, 0x2f5d8a, 0, -1.7, -0.27]]), liftMat, count);
+  hung.frustumCulled = false;                                                       // its box is the one chair's; the whole line is a few thousand triangles
+  hung.castShadow = l.kind === 'gondola';
+  scene.add(hung);
+  return { ...l, len, heading, at, chairs: [], hung, count, gap };
 });
 // A ferry's docks and boat. The boat rides the water between the two docks (out from each about 14 m), and waits a little at each.
 function ferryOf(l) {
@@ -1168,20 +1267,25 @@ function messengerFrame(dt) {
   }
 }
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
-const moveChairs = now => lifts.forEach(l => l.chairs.forEach((c, i) => {
-  if (l.boat) {                                                                    // over and back in 3 minutes, waiting 20 s at each dock
+const chairAt = new THREE.Object3D();
+const moveChairs = now => lifts.forEach(l => {
+  for (let i = 0; i < (l.count || 0); i++) {
+    const s = (now / 1000 * LIFT_SPEED + i * l.gap) % (2 * l.len), up = s < l.len;
+    chairAt.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
+    chairAt.rotation.y = l.heading + (up ? 0 : Math.PI);
+    chairAt.updateMatrix();
+    l.hung.setMatrixAt(i, chairAt.matrix);
+  }
+  if (l.hung) l.hung.instanceMatrix.needsUpdate = true;
+  l.chairs.forEach(c => {                                                          // a ferry's boat: over and back in 3 minutes, waiting 20 s at each dock
     const T = 180, u = (now / 1000 % T) / T, leg = u < 0.5 ? u * 2 : (1 - u) * 2, t = Math.min(1, Math.max(0, (leg - 0.11) / 0.78)), e = t * t * (3 - 2 * t);
     const [x, y, z] = l.at(e);
     c.position.set(x, y + 0.05 * Math.sin(now / 700), z);
     c.rotation.set(0.02 * Math.sin(now / 900), l.heading + (u < 0.5 ? 0 : Math.PI), 0.03 * Math.sin(now / 800));
-    return;
-  }
-  const s = (now / 1000 * LIFT_SPEED + i * l.gap) % (2 * l.len), up = s < l.len;
-  c.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
-  c.rotation.y = l.heading + (up ? 0 : Math.PI);
-}));
-// The lift whose bottom you are standing at, if any.
-const liftHere = () => lifts.findIndex(l => Math.hypot(l.from[0] - bike.x, l.from[1] - bike.z) < 7 && Math.hypot(bike.vx, bike.vz) < 3);
+  });
+});
+// The lift whose bottom (or mid station) you are standing at, if any.
+const liftHere = () => lifts.findIndex(l => [l.from, l.mid].some(p => p && Math.hypot(p[0] - bike.x, p[1] - bike.z) < 7) && Math.hypot(bike.vx, bike.vz) < 3);
 function rideLift(i) {
   const l = lifts[i], x = l.to[0] + Math.sin(l.heading) * 6, z = l.to[1] + Math.cos(l.heading) * 6;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: l.heading, wheelie: 0 });
@@ -1189,7 +1293,7 @@ function rideLift(i) {
   ghost.cancel();
   photo.cut();
   firstFrame = true;
-  toast(l.boat ? `Took the ${l.name} over to ${l.dest}, the bike lashed to the rail.` : l.kind === 'gondola' ? `Rode the ${l.name} up to the top, the bike hung on the cabin's rack.` : `Rode the ${l.name} to the top, with the bike hung on the chair.`);
+  toast(l.boat ? `Took the ${l.name} over to ${l.dest}, the bike lashed to the rail.` : l.kind === 'gondola' ? `Rode the ${l.name} up to ${l.top || 'the top'}, the bike hung on the cabin's rack.` : `Rode the ${l.name} up to ${l.top || 'the top'}, with the bike hung on the chair.`);
 }
 
 // The story's next place (Finn, 2026-12-19: "for story objectives, like a little map marker that you go towards"): a gold
@@ -2002,11 +2106,12 @@ function mapMarks(full) {
   if (state.waypoint && !(star && Math.hypot(state.waypoint.x - star.x, state.waypoint.z - star.z) < 2))
     marks.push({ ...state.waypoint, color: '#d946ef', guide: true, kind: 'goal', label: full && 'Waypoint' });
   // The garage, the people who want bikes (on the full map), the story's next place and the alleycat's checkpoints.
-  marks.push({ x: world.GARAGE.x, z: world.GARAGE.z, color: '#84cc16', kind: 'places', label: full && 'Your garage' });
+  marks.push({ x: world.GARAGE.x, z: world.GARAGE.z, color: '#84cc16', icon: '🏠', kind: 'places', label: full && 'Home: your garage' });   // a little house (Finn, 2026-12-20)
   // Other riders: one broken down by the trail shows in orange once you're near; the rest only close by, in pale blue.
   for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - bike.x, r.z - bike.z) < 300 : !full && Math.hypot(r.x - bike.x, r.z - bike.z) < 120)
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
+  for (const l of world.LIFTS) for (const p of [l.from, l.mid]) if (p && (full || Math.hypot(p[0] - bike.x, p[1] - bike.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: '🚡', kind: 'places', label: full && `${l.name}${p === l.mid ? ', mid station' : ''}: up to ${l.top || 'the top'}` });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps` });
   if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}: mail your finds home, free` });
   for (const m of world.MAILBOXES) if (full || Math.hypot(m.x - bike.x, m.z - bike.z) < 160) marks.push({ x: m.x, z: m.z, color: '#1d3f8f', kind: 'places', label: full && `Mailbox: mail your finds home, ${MAIL_PRICE.box} cap` });
@@ -2066,9 +2171,8 @@ function handOver(s, more = '') {
       const had = state.free ? undefined : state.owned[s.slot]?.[s.id], c = s.condition;
       take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       if (had === undefined || c > had) carryHome(state, s.slot, s.id);   // it rides home on the racks (packing.js); a worse copy is only caps
-      const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is worth its trade-in
-      state.caps += spare;
-      const twice = had === undefined ? '' : c > had ? ` · better than yours (${Math.round(had * 100)}%), which goes for ${spare} cap${spare > 1 ? 's' : ''}` : ` · you have a better one, so ${spare} cap${spare > 1 ? 's' : ''}`;
+      const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
+      const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
         `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${twice}${paid}`
         + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
@@ -2706,7 +2810,7 @@ renderer.setAnimationLoop(now => {
   const kitty = talk < 0 && !folk && !downRider && !pal && !by && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up`)
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';

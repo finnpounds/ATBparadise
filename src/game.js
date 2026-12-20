@@ -8,6 +8,7 @@ import { loadSaves, writeSaves } from './saves.js';
 import { kitOf } from './apparel.js';
 import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
+import { gain } from './spares.js';
 
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
 // touches the real one (maps.js SAVE_TAG). The save is in two parts (saves.js): the rider's (the bike,
@@ -124,7 +125,7 @@ export function take(slot, id, condition, remember = true, how) {
   if (slot === 'frame' && id !== 'none') note(state, id, how);
   const parts = slot === 'drivetrain' ? unpack(id) : { [slot]: id };
   for (const [s, part] of Object.entries(parts)) if (part !== 'none') {
-    state.owned[s][part] = Math.max(state.owned[s][part] ?? 0, condition);
+    gain(state, s, part, condition);       // a second copy goes home to the duplicates (spares.js)
     if (remember) state.got = [...state.got.filter(g => g.slot !== s || g.id !== part), { slot: s, id: part, at: state.odo ?? 0 }].slice(-30);
   }
 }
