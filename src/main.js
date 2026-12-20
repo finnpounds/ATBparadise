@@ -3,7 +3,8 @@ import * as world from './world.js';
 import { rockShape, reflections, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
-import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
+import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad } from './bikeMesh.js';
+import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
 import { tint } from './riderMesh.js';
 import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR } from './apparel.js';
 // A rider's clothes and looks as the colours a person standing about is drawn in (itemMesh.js buildPerson).
@@ -1056,7 +1057,17 @@ function tuneNow() {
   const tune = tuneFor(state.build, conditions());
   if (state.boost > 0) tune.eff *= 1.12;
   if (state.rested > 0) tune.eff *= RESTED_POWER;   // a night out under the stars
-  return troubled(tune, state.trouble, tubeless(state));   // a flat, a snapped chain, a loose stem; tubeless rolls a little easier
+  return laden(troubled(tune, state.trouble, tubeless(state)), weight(state, resolve(state.build)));   // a flat, a snapped chain, a loose stem; tubeless rolls a little easier; what you carry weighs
+}
+// What rides on the bike, drawn on its racks and in a backpack (packing.js, bikeMesh.js packLoad). Checked twice a second; drawn and
+// weighed again only when it changes.
+let loadKey = '', loadCheck = 0;
+function stackLoad(force) {
+  const list = state.free ? [] : packed(state, resolve(state.build)), key = list.map(t => `${t.key}@${t.at}`).join('|');
+  if (!force && key === loadKey) return;
+  loadKey = key;
+  packLoad(bikeMesh, list);
+  if (!force) bike.tune = tuneNow();
 }
 world.WORKSHOPS.forEach((w, i) => { if (!w.hidden && !state.known.includes(i)) state.known.push(i); });   // shops that are on the map from the start
 const bike = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneNow());
@@ -1098,6 +1109,8 @@ function refit() {
   disposeBike(bikeMesh);
   bikeMesh = buildBike(state.build, { who: who() });
   scene.add(bikeMesh);
+  settle(state);                                   // a found part now on the bike is off the pile
+  stackLoad(true);
   if (ragdoll) { scene.remove(ragdoll); ragdoll.traverse(o => o.geometry?.dispose()); ragdoll = null; }   // dressed again when next needed
   bike.tune = tuneNow();
   bike.ring = Math.min(bike.ring, bike.tune.rings.length - 1);
@@ -1122,6 +1135,7 @@ function setRider(on) {
   disposeBike(bikeMesh);
   bikeMesh = buildBike(state.build, { rider: on, who: who() });
   scene.add(bikeMesh);
+  stackLoad(true);
   poseBike(bikeMesh, bike, false, 0.02);
 }
 // First person, on the bike and off it (a setting): the rider's own head is not drawn.
@@ -1156,6 +1170,7 @@ const workshop = createWorkshop(renderer, {
 // A part won off the bike (a lone hole's par, a shooting stand cleaned): into your parts, with the found card.
 function award(p, where) {
   take(p.slot, p.id, p.condition, true, `won it: ${where.toLowerCase()}`);
+  carryHome(state, p.slot, p.id);
   found(title(PARTS[p.slot].find(q => q.id === p.id)), `${SLOTS[p.slot]} · ${where} · ${Math.round(p.condition * 100)}% · press I to fit it`);
   sound.pickup();
   save();
@@ -1420,6 +1435,7 @@ function helpMenu(r) {
       const slots = ['grips', 'pedals', 'saddle', 'tyres', 'chain', 'brakeHousing', 'ringBolts', 'crankCaps'], slot = slots[Math.floor(Math.random() * slots.length)];
       const list = PARTS[slot].filter(q => q.id !== 'none'), part = list[Math.floor(Math.random() * list.length)], c = Math.round((0.5 + Math.random() * 0.3) * 100) / 100;
       take(slot, part.id, c);
+      carryHome(state, slot, part.id);
       thanks += ` And take this ${title(part)}, it's been rattling about in my bag.`;
     }
     speak(r.name, `Helped ${r.name}: +${pay} caps`, `“${thanks}”`, 8);
@@ -1726,6 +1742,7 @@ function handOver(s, more = '') {
     else {                                // straight into your parts; keep the better copy if you already have one
       const had = state.free ? undefined : state.owned[s.slot]?.[s.id], c = s.condition;
       take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
+      if (had === undefined || c > had) carryHome(state, s.slot, s.id);   // it rides home on the racks (packing.js); a worse copy is only caps
       const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is worth its trade-in
       state.caps += spare;
       const twice = had === undefined ? '' : c > had ? ` · better than yours (${Math.round(had * 100)}%), which goes for ${spare} cap${spare > 1 ? 's' : ''}` : ` · you have a better one, so ${spare} cap${spare > 1 ? 's' : ''}`;
@@ -2299,6 +2316,16 @@ renderer.setAnimationLoop(now => {
   }
 
   updateShed();
+  // What is carried: drawn and weighed again when it changes; found parts are left at a workshop or home when you stop there.
+  if ((loadCheck -= dt) <= 0) {
+    loadCheck = 0.5;
+    if (state.load?.length && Math.hypot(bike.vx, bike.vz) < 1.5 && (nearWorkshop() >= 0 || nearGarage(8))) {
+      const n = dropOff(state), at = nearWorkshop() >= 0 ? world.WORKSHOPS[nearWorkshop()].name : 'home';
+      toast(`Left ${n} found part${n > 1 ? 's' : ''} ${at === 'home' ? 'at home' : `at ${at}`}: the bike is lighter. They're in your parts.`);
+      save();
+    }
+    stackLoad();
+  }
   // Workshop yards appear as the rider nears; the shopkeeper turns to watch the bike go by.
   world.WORKSHOPS.forEach((w, i) => {
     const far = Math.hypot(w.x - bike.x, w.z - bike.z);

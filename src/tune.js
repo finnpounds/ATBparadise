@@ -1,5 +1,5 @@
 // How a build rides: turns the chosen parts into the numbers the physics uses, and measures the result.
-import { resolve, gearing, wheelStrength } from './catalogue.js';
+import { resolve, gearing, wheelStrength, bagRoom } from './catalogue.js';
 import { layout } from './geometry.js';
 import { createBike, stepBike, G_PUSH } from './physics.js';
 import { SURFACES } from './world.js';
@@ -133,7 +133,7 @@ export function rideStats(build, condition) {
     stop: stopper.z,                          // metres to stop from 30 km/h on pavement
     shift: tune.shiftTime,                    // seconds a rear shift takes
     comfort: Math.round(p.saddle.comfort * 0.6 + (62 - layout(p).lean) / 52 * 2 + clamp01((p.tyres.width - 32) / 28) * 2 - (p.fit?.psi || 0) / 10 + (tune.flex - 0.5)),   // steel's spring is comfier than stiff aluminium   // out of 10; firm tyres are harsher
-    carry: p.cargo.carry,
+    carry: bagRoom(p),                        // room in all the racks and bags
     steering: tune.quick,                     // how quickly it tips into a turn: 1 is middling, more is quicker
     trail: tune.trail * 1000,                 // mm
     wheelbase: tune.wheelbase * 1000,         // mm
