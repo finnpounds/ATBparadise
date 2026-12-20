@@ -8,15 +8,15 @@ import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off and walk (W A S D, J L look round); Tab, I or R opens the bag; Space by the bike gets back on'],
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop). Steer in the air alone to whip it sideways; let go to land straight. Held when stopped: a track stand (A D to balance; let go and a foot goes down)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
-  ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down (dab) to catch a slide'], ['Shift while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'],
+  ['Space', 'Hop (hold for a full one, tap for a small one)'], ['F', 'Walk the bike; at speed, put a foot down to catch a slide'], ['Shift while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'],
   ['C held hard', 'Stoppie; steer while up on the front wheel to nose-pivot'],
   ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['N', 'Riding: light a cigarette and take a drag (the left hand comes up off the bar)'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['P (on foot)', 'Photo mode: the world stops; Y in it replays the last 30 s. The camera is in the bag'], ['Esc (on foot)', 'Gets back on by the bike; away from it, the settings, where Back to the bike is'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike'], ['Disc golf', 'Drag the mouse down to pull back, sideways to curve, let go to throw · Q E release angle · R backhand or forehand · 2 changes disc'], ['Slingshot', 'Click the view to aim with the mouse · hold Space or a mouse button to draw all the way · Esc frees the mouse']];
 const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal; back to lean back (wheelie, or a manual when coasting), or to back up when stopped'],
   ['Right stick', 'Camera'], ['Square', 'Stand; tap it into a dip to pump, or as the back wheel meets a big rock; held in the air, steer for a tabletop (steer alone: a whip); held when stopped, a track stand: balance with the stick'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
-  ['Triangle', 'Walk the bike; at speed, dab a foot to catch a slide'], ['Square while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'Talk to a shopkeeper; at a minigame: a start card (Cross · Triangle · Circle); in a race: give it up'],
-  ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['L3', 'Riding: light a cigarette and take a drag (the left hand comes up off the bar)'], ['Create · Touchpad · Options', 'Parts · map · settings (Options also closes them)'],
+  ['Triangle', 'Going: a foot down, to catch a slide. Stopped or slow: tap to talk to a shopkeeper, open a start card at a minigame (Cross · Triangle · Circle) or hop off; hold to walk the bike'], ['Square while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'The same as a Triangle tap; in a race: give it up'],
+  ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['L3', 'Riding: light a cigarette and take a drag (the left hand comes up off the bar)'], ['Create · Options', 'Create tapped: parts; held: the map (the touchpad opens the map too, in Chrome) · Options: pause and settings (it also closes them)'],
   ['In the parts', 'D-pad or left stick to move round the grid (left and right also go along a row of choices, like lacing), L1 R1 to change tab, L2 R2 to jump between subcategories, Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, R3 next rig, L3 owned parts only, right stick left/right to turn the bike and up/down to scroll fast, Circle to close. Free build is on this screen'],
-  ['On foot', 'D-pad ◀ ▶ stopped: hop off · left stick walk, right stick looks round · Square opens the bag (the camera is in it) · Cross or Circle by the bike gets on · Options, then Back to the bike, from anywhere'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options ends the game'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
+  ['On foot', 'Triangle tapped, stopped: hop off · left stick walk, L1 runs, L3 a sip or a drag, right stick looks round · Square opens the bag (the camera is in it) · Cross or Circle by the bike gets on · Options, then Back to the bike, from anywhere'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options ends the game'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
   ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
@@ -58,6 +58,10 @@ export function createSettings({ bike, sound, actions }) {
     <div class="do"><button data-do="close">Back to riding</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="unstick">Stuck? Back to a path</button></div>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
+    <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling
+      <small>On the controller, tap Cross twice and the pedals keep turning, so there is nothing to hold down. A brake, Cross again, the stick pulled back or walking stops them.</small></label>
+    <label><input type="checkbox" data-opt="swapBrakes"> Swap brake levers
+      <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
     <label><input type="checkbox" data-opt="firstPerson"> First-person view
       <small>See the trail from the rider's eyes, and play disc golf, mini golf and the rest from them too. Off, the camera rides behind.</small></label>
     <label><input type="checkbox" data-opt="ragdoll"> Ragdoll crashes
@@ -123,6 +127,8 @@ export function createSettings({ bike, sound, actions }) {
   const show = () => {
     opt('auto').checked = bike.auto;
     opt('rumble').checked = state.settings.rumble;
+    opt('easyPedal').checked = !!state.settings.easyPedal;
+    opt('swapBrakes').checked = !!state.settings.swapBrakes;
     opt('firstPerson').checked = !!state.settings.firstPerson;
     opt('ragdoll').checked = !!state.settings.ragdoll;
     opt('breakdowns').checked = state.settings.breakdowns !== false;

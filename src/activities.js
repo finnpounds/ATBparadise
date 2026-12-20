@@ -534,7 +534,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D walk (Shift held runs) · click the view and the mouse looks round (or J L I K) · Space hops, or by the bike gets on · F or a click uses what is in hand · X puts a can down or picks it up · Tab or I opens the bag · Esc lets the mouse go',
-      'Left stick walk (click L3 to run) · right stick looks round · ✕ hops, or by the bike gets on · R2 or △ uses what is in hand · R1 puts a can down or picks it up · R3 a sip, a drag or a bite · □ opens the bag'],
+      'Left stick walk (L1 to run) · right stick looks round · ✕ hops, or by the bike gets on · R2 or △ uses what is in hand · R1 puts a can down or picks it up · L3 a sip, a drag or a bite · □ opens the bag'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
       '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp'],
     break: ['Space takes a sip (a drag) · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag) · △ another when it is done · ◯ back on the bike, keeping what is left'],
@@ -1522,7 +1522,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   // A sip, a drag or a bite in the middle of a game or walking about (Finn, 2026-12-19: "smoke and drink when you play dominoes
   // and golf and disc golf"; 2026-12-20: "anywhere where you should be able to smoke a cig, you could also like have a snack or
-  // make coffee or drink a beer"): V a sip of beer, N a drag, Y a bite, T a sip of coffee; on a controller L3 (R3 on foot)
+  // make coffee or drink a beer"): V a sip of beer, N a drag, Y a bite, T a sip of coffee; on a controller L3
   // uses whatever is in hand, and held half a second swaps to the next thing you have. An open one is used first; else a
   // new one is opened. The meter shows in the corner.
   const SIDE_GAMES = ['disc', 'golf', 'dominoes', 'shoot', 'foot'];
@@ -1631,7 +1631,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (!openOne(state, what)) return;
     if (afoot) {                                   // on foot, you walk about with it
       holding = what;
-      toast(`${had ? 'Back to' : 'Opened'} ${HAND_WORD[what]}. Walk about with it: ${HAND_KEY[what]} or R3 to ${what === 'smoke' ? 'take a drag' : what === 'snack' ? 'take a bite' : 'take a sip'}.`, 4);
+      toast(`${had ? 'Back to' : 'Opened'} ${HAND_WORD[what]}. Walk about with it: ${HAND_KEY[what]} or L3 to ${what === 'smoke' ? 'take a drag' : what === 'snack' ? 'take a bite' : 'take a sip'}.`, 4);
       return;
     }
     const side = bike.heading + Math.PI / 2;
@@ -2500,12 +2500,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // A step on foot is in the way of trunks, rocks, buildings and walls, but not of anything under half a metre.
   const solid = (x, z) => { const hit = world.blocked(x, z, 0.5); return hit && hit[2] > 0.3; };
   // Walking (footFrame, and with a slingshot raised): the left stick or W A S D, the way the camera looks (yaw). Running is
-  // L3 clicked (on until you stop) or Shift held. Slower uphill and in water; slides along what is in the way. Returns how
+  // L1 pressed (on until you stop) or Shift held. Slower uphill and in water; slides along what is in the way. Returns how
   // far it went and which way, for the stride.
   function walkOn(aim, yaw, dt, pace = 1) {
     const p = me.position, m = Math.min(1, Math.hypot(aim.x, aim.y));
-    if (aim.l3 && !mode.wasL3) mode.run = true;
-    mode.wasL3 = aim.l3;
+    if (aim.tilt > 0 && !mode.wasRun) mode.run = true;   // L1 (L3 is the sip or drag, as everywhere)
+    mode.wasRun = aim.tilt > 0;
     if (m <= 0.15) { mode.run = false; return null; }
     const running = mode.run || aim.run, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -Math.cos(yaw), rz = Math.sin(yaw);
     const k = Math.hypot(aim.x, aim.y), dx = (fx * aim.y + rx * aim.x) / k, dz = (fz * aim.y + rz * aim.x) / k;
@@ -2717,7 +2717,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (Math.hypot(p.x - versus.at[0], p.z - versus.at[1]) > 10 || (!versus.chat.length && versus.t > versus.next + 6)) forfeit();   // walked off, or talked out
     }
     const X = aim.pad ? '✕' : 'Space', USE = aim.pad ? 'R2' : 'F or a click', CAN = aim.pad ? 'R1' : 'X';
-    const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? 'A joint going' : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'R3' : HAND_KEY[holding]}) · ` : '';
+    const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? 'A joint going' : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'L3' : HAND_KEY[holding]}) · ` : '';
     if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${X} hangs out · ` : '')
       + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : '')
       + (store ? `${SHOP.name} · ${X} goes in · ` : '') + inHand + (near ? `By the bike · ${store ? (aim.pad ? '◯' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
@@ -2766,7 +2766,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       save();
     }
   }
-  const aim0 = () => 'N or R3';
+  const aim0 = () => 'N or L3';
 
   // The bag: a grid of tiles, four across. Things you have none of are greyed, with what it would take.
   const bagEl = document.createElement('div');
@@ -2785,7 +2785,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (!ok) me.visible = true;
   }
   // A tile for each kind of beer, smoke, snack and coffee in the bag (snacks.js), the open one first. Picking one opens it and
-  // carries it (V, N, Y or T, or R3, takes a sip, a drag or a bite); a lit smoke of another kind is put out for it.
+  // carries it (V, N, Y or T, or L3, takes a sip, a drag or a bite); a lit smoke of another kind is put out for it.
   const ICON = { beer: '🍺', smoke: '🚬', snack: '🍫', coffee: '🥤' }, KINDS = { beer: BEERS, smoke: SMOKES, snack: SNACKS, coffee: COFFEES };
   function kindTiles() {
     const out = [];
@@ -3113,7 +3113,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (!mode) return false;
       help.textContent = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : (CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
-        help.textContent += aim.pad ? ` · ${mode.kind === 'foot' ? 'R3' : 'L3'} ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (hold: swap)` : `${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
+        help.textContent += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (hold: swap)` : `${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       help.style.display = help.textContent ? 'block' : 'none';
       if (mode.kind === 'menu') menuFrame(dt, aim);
       else if (mode.kind === 'foot') footFrame(dt, aim);
@@ -3128,7 +3128,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'camp') campFrame(dt, aim);
       else if (mode.kind === 'roll') rollFrame(dt);
       else brewFrame(dt);
-      if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, mode.kind === 'foot' ? { ...aim, l3: aim.r3 } : aim);   // on foot L3 runs, so R3 sips
+      if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, aim);   // L3 sips or drags everywhere; on foot L1 runs
       else if (mode?.kind !== 'break') meter.style.display = 'none';
       if (mode && me.visible) poseMe();
       return true;
