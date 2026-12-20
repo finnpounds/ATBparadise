@@ -32,7 +32,7 @@ import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen } from './fishing.
 import { CAMERAS, camerasOf } from './gear.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
-import { SHELTERS, BAG, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
+import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
 import { shelf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
@@ -379,6 +379,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         + (c.bag ? '' : item('data-camp="bag"', `Buy · ${BAG.price}`, state.caps >= BAG.price, BAG.name, `Down bag and a foam pad · takes ${BAG.room} room${fits(BAG.room) ? '' : ' · too big for your bags now: it waits here'}`))
         + (kitSize(state) ? c.left ? item('data-camp="pack"', 'Pack it', fits(0), 'Your camp kit, left here', fits(0) ? `Takes ${kitSize(state)} room` : `Takes ${kitSize(state)} room; your bags have ${carry - used} free`)
           : item('data-camp="leave"', 'Leave it', true, 'Your camp kit', `Leave it here to free ${kitSize(state)} room for parcels; any workshop hands it back`) : '')
+        + Object.entries(CHAIRS).filter(([id]) => id !== c.chair).map(([id, ch]) => item(`data-camp="chair:${id}"`, `Buy · ${ch.price}`, state.caps >= ch.price, ch.name,
+          `${ch.note} · ${ch.kg} kg, packs small · sit down anywhere on foot (C or R3)${c.chair ? `; your ${CHAIRS[c.chair].name} goes back on the shelf` : ''}`)).join('')
         + none(`${CAMPSITES.length} campsites are marked on the map, far out by the water or up high. Anywhere flat off the trail will do too.`);
     };
     // The shop: this workshop's shelf, free bin, supplies, notice board and trade-in counter.
@@ -1147,6 +1149,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         const c = camp(state), carry = roomOf(state, bagRoom(resolve(getBuild()))), others = state.parcels.reduce((n, q) => n + q.size, 0);
         if (SHELTERS[d.camp]) { state.caps -= SHELTERS[d.camp].price; c.shelter = d.camp; }
         if (d.camp === 'bag') { state.caps -= BAG.price; c.bag = true; }
+        if (d.camp.startsWith('chair:') && CHAIRS[d.camp.slice(6)]) { const id = d.camp.slice(6); state.caps -= CHAIRS[id].price; c.chair = id; }
         if (d.camp === 'leave') c.left = true;
         else c.left = kitSize(state) + others > carry;
       }

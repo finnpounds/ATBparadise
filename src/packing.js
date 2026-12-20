@@ -11,7 +11,7 @@
 // slows the steering. Parcels and the camp kit still need room in the bags, as before (`room`).
 import { PARTS, BAGS, placeOf, bagRoom, title } from './catalogue.js';
 import { kitOf } from './breakdowns.js';
-import { camp, kitRoom, SHELTERS } from './camp.js';
+import { camp, kitRoom, SHELTERS, CHAIRS } from './camp.js';
 import { unlimited } from './unlimited.js';
 import { DISCS, SLINGS } from './gear.js';
 
@@ -49,6 +49,7 @@ export function things(state) {
   if (state.lube > 0 || state.kits > 0) add({ key: 'lube', name: 'Lube and tune-up kits', kind: 'small', size: 0.25, kg: 0.15 + 0.1 * Math.min(n(state.kits), 6) });
   const c = camp(state);
   if (kitRoom(state)) add({ key: 'camp', name: [SHELTERS[c.shelter]?.name, c.bag && 'sleeping bag and pad'].filter(Boolean).join(', '), kind: 'camp', size: kitRoom(state), kg: (c.shelter ? 1.2 : 0) + (c.bag ? 1.1 : 0), must: true });
+  if (CHAIRS[c.chair]) add({ key: 'chair', name: CHAIRS[c.chair].name, kind: 'small', size: c.chair === 'hex' ? 0.5 : 0.25, kg: CHAIRS[c.chair].kg });
   for (const q of state.parcels ?? []) add({ key: `parcel:${q.key}`, name: 'Parcel', kind: 'parcel', size: q.size, kg: 1.2 * q.size, must: true });
   const fs = state.fishing;
   if (fs?.rods?.length) add({ key: 'rod', name: fs.rods.length > 1 ? `${fs.rods.length} rods and tackle` : 'Rod and tackle', kind: 'rod', size: 0.5, kg: 0.5 + 0.15 * fs.rods.length });
