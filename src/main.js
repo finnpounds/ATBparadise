@@ -6,7 +6,7 @@ import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad } from './bikeMesh.js';
 import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
 import { tint } from './riderMesh.js';
-import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR } from './apparel.js';
+import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR, riderScale } from './apparel.js';
 // A rider's clothes and looks as the colours a person standing about is drawn in (itemMesh.js buildPerson).
 const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOTH[kit.top]?.color ?? 0xd9603b, CLOTH[kit.bottoms]?.color ?? 0x2d3a4f,
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
@@ -185,8 +185,12 @@ function skyNow(dt, going) {
     hemi.intensity += 3 * flash;
   }
   // The bike's light: on once it is getting dark.
-  const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], beam = bikeMesh.userData.beam;
-  const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent;
+  // A helmet light goes with you when you get off and walk (Finn, 2026-12-20: "a headlamp ... illuminates where you are
+  // walking"): the spot moves from the bike to your head, aimed at the ground a few metres ahead.
+  const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], walker = light.mount === 'helmet' ? window.activities?.walker?.() : null;
+  if (walker && !walker.userData.lamp) { walker.userData.lamp = new THREE.Object3D(); walker.userData.lamp.position.set(0, 1.78 * riderScale(state.look?.height), 0.1); walker.add(walker.userData.lamp); }
+  const beam = walker ? walker.userData.lamp : bikeMesh.userData.beam;
+  const on = !!beam && light.lumens > 0 && night > 0.35 && (walker ? walker.visible : !!bikeMesh.parent);
   if (beam && headlamp.parent !== beam) beam.add(headlamp, headlamp.target);
   const output = light.power === 'dynamo' ? Math.min(1, going / 4) : 1;
   headlamp.visible = headlamp.castShadow = on;
@@ -197,9 +201,11 @@ function skyNow(dt, going) {
     headlamp.distance = 20 + 60 * Math.sqrt(lm / 1000);
     headlamp.angle = Math.min(0.6, light.beam * Math.PI / 180 * 0.75);   // 40° (the Lupine) is a 30° half-angle flood, 12° a pencil spot
     headlamp.shadow.camera.far = headlamp.distance;
-    headlamp.target.position.set(0, high ? -0.45 : -0.25, 9);
+    headlamp.target.position.set(0, walker ? -1.6 : high ? -0.45 : -0.25, walker ? 5 : 9);
   }
   for (const o of bikeMesh.userData.lenses) o.material.color.setHex(on && output > 0.2 ? light.tint : 0xdfe3e8);
+  // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
+  for (const m of bikeMesh.userData.tails ?? []) m.emissiveIntensity = night > 0.3 ? (m.userData.tailLens.blink && (performance.now() % 500) > 330 ? 0.15 : 2.2) * Math.min(1, (night - 0.3) / 0.2) : 0;
   if (night > 0.6 && !darkSaid && state.settings.daynight) {
     darkSaid = true;
     if (light.lumens === 0) toast('Night has fallen. A bike light helps: shops that sell cockpit parts have them, and a few are lost in the woods (Parts › Cockpit › Light).', 7);
@@ -1938,6 +1944,10 @@ addEventListener('keydown', e => {
   if (activities.busy() && e.code === 'Tab') e.preventDefault();   // on foot, Tab opens the bag, not the next link
   if (activities.busy() && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) activities.hopOff();
+  if (e.code === 'KeyT' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
+    const b = PARTS.bell.find(p => p.id === state.build.bell);
+    if (b && b.id !== 'none') sound.bell(b.pitch); else toast('No bell on this bike: Parts › Cockpit › Bell.', 3);
+  }
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
   if (bigmap.isOpen() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions

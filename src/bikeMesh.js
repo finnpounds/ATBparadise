@@ -7,7 +7,7 @@ import { layout, TOP_STACK } from './geometry.js';
 import { dressRider, bone, bone2, joint as bend, burnDown, clothMaterial } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight } from './partMesh.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -219,8 +219,13 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     tube(fr, second, 0.0186 * k, along(bb, dtEnd, t * 0.55 + 0.53 - 0.012), along(bb, dtEnd, t * 0.55 + 0.53 + 0.012));   // up by the head tube, clear of the decal
   }
   tube(fr, coat(bb), 0.021 * k, v(-0.034, bb.y, bb.z), v(0.034, bb.y, bb.z));                              // BB shell, 68 mm
-  tube(fr, metal, 0.02 * k, seatTop.clone().addScaledVector(seatDir, -0.012), seatTop);                 // seat collar
-  tube(fr, metal, 0.0035, seatTop.clone().add(v(-0.016 * k, -0.006, -0.02 * k)), seatTop.clone().add(v(0.016 * k, -0.006, -0.02 * k)), 6);   // binder bolt
+  if (iced || !parts.collar) {
+    tube(fr, metal, 0.02 * k, seatTop.clone().addScaledVector(seatDir, -0.012), seatTop);                 // seat collar
+    tube(fr, metal, 0.0035, seatTop.clone().add(v(-0.016 * k, -0.006, -0.02 * k)), seatTop.clone().add(v(0.016 * k, -0.006, -0.02 * k)), 6);   // binder bolt
+  } else {                                // the seatpost clamp (its own slot): turned to lie along the seat tube
+    const sc = fit('collar', bike, seatCollar(parts.collar, mat, { r: 0.0165 * k }), seatTop);
+    sc.quaternion.setFromUnitVectors(UP, seatDir);
+  }
   // The headset (its own slot), and under a threadless stem its spacers: 10 mm ones, and a 5 mm one when the stack needs it,
   // in the fit's spacer colour. The stem's height on the Fit tab is how tall the stack is.
   const htUp = steerer.clone().negate(), threadedHead = parts.headset?.cups ? parts.headset.cups === 'threaded' : f.threaded;
@@ -395,7 +400,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     // Spokes, as many as the rim and hub are drilled for, alternately to each hub flange. Crossed
     // lacing leaves the hub at an angle (k crossings: k × 720° / n round from the spoke's rim hole),
     // leading and trailing in turn; radial spokes run straight out.
-    const n = parts.holes, cross = LACING[parts.lacing[at === rear ? 'rear' : 'front']].cross, spokes = part('spokes', spin), sm = mat(parts.spokes.color ?? SILVER), nipple = mat(0xc9ccd2);
+    const n = parts.holes, cross = LACING[parts.lacing[at === rear ? 'rear' : 'front']].cross, spokes = part('spokes', spin), sm = mat(parts.spokes.color ?? SILVER), nipple = mat(parts.nipples?.color ?? 0xc9ccd2);
     for (let i = 0; i < n; i++) {
       const a = i * 2 * Math.PI / n, r = L.rim - 0.012, x = i % 2 ? 0.026 : -0.026;
       const h = a + (Math.floor(i / 2) % 2 ? 1 : -1) * cross * 4 * Math.PI / n;
@@ -409,6 +414,11 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     return spin;
   };
   const rearWheel = wheel(bike, rear), frontWheel = wheel(steer, rel(front));
+  // Skewers (their own slot): through each hub, the quick release's lever lying up the fork blade and along the chain stay.
+  if (parts.skewers) {
+    fit('skewers', steer, skewer(parts.skewers, mat, { half: 0.05, dir: v(0, 1, -0.45) }), rel(front));
+    fit('skewers', bike, skewer(parts.skewers, mat, { half: (parts.hubs.width ?? 135) / 2000, dir: bb.clone().sub(rear).setX(0).normalize() }), rear);
+  }
 
   // Cockpit: stem, bar, brake levers. Grips (or bar tape) are their own slot.
   const cockpit = part('bars', steer), clamp = rel(V(L.clamp)), stemTop = rel(V(L.stemTop));
@@ -434,6 +444,12 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     for (let i = 0; i < line.length - 1; i++) {
       tube(cockpit, metal, 0.011, line[i], line[i + 1]);
       if (i) ball(cockpit, metal, 0.011, line[i]);                                                        // rounds off each bend
+    }
+    for (const ex of L.bar.extra ?? []) {     // a Jones or Moloko's crossbar stub and loops (geometry.js)
+      const pts = ex.map(p => clamp.clone().add(v(s * p[0], p[1], p[2])));
+      const curve = new THREE.CatmullRomCurve3(pts);
+      cockpit.add(Object.assign(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.011, 8), metal), { castShadow: true }));
+      if (ex[ex.length - 1][0] !== 0) ball(cockpit, metal, 0.0115, pts[pts.length - 1]);                   // the H-Bar's end plug
     }
     const g0 = L.bar.gripFrom, end = line[line.length - 1];
     if (drop) {                     // bar tape, wound from the tops round the drops
@@ -473,7 +489,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   }
 
   // The light: on the bar beside the stem, or a dynamo lamp on the fork crown with its bottle dynamo
-  // against the tyre. Battery-bottle lights have their battery in the bottle cage. Headlamps go on the rider (below).
+  // against the tyre. Battery lights of style 'bottle' strap their pack under the top tube. Headlamps go on the rider (below).
   const light = parts.light;
   if (light.mount === 'bar') fit('light', steer, lamp(light, mat), clamp.clone().add(v(0.06, 0, 0)));
   if (light.mount === 'crown') {
@@ -482,10 +498,35 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     fit('light', steer, bottleDynamo(light, mat), top.lerp(tip, 0.4).add(v(-0.02, 0, 0.012)));
   }
   if (light.style === 'bottle') {
-    const g = part('light', bike), d = dtEnd.clone().sub(bb).normalize(), up = v(0, d.z, -d.y), m = mat(BLACK);
-    const a = along(bb, dtEnd, 0.3).addScaledVector(up, 0.016 * k + 0.036), b = along(bb, dtEnd, 0.62).addScaledVector(up, 0.016 * k + 0.036);
-    tube(g, m, 0.034, a, b, 12);                                                                   // the battery, in the cage
-    tube(g, m, 0.003, b, clamp.clone().add(pivot).add(v(0.06, 0.03, 0)), 5);                         // its cord up to the lamp
+    // The 90s NiteRider pack: a small NiMH brick in a nylon pouch, strapped with velcro under the top tube behind
+    // the head tube (Finn: no big battery on the down tube). About 15 x 8 x 4 cm.
+    const g = part('light', bike), m = mat(BLACK), strap = mat(0x2a2a2c);
+    const p0 = ttCurve ? ttCurve.getPointAt(0.1) : along(ttEnd, cluster, 0.1), p1 = ttCurve ? ttCurve.getPointAt(0.3) : along(ttEnd, cluster, 0.3);
+    const d = p1.clone().sub(p0).normalize(), down = v(0, d.z, -d.y); if (down.y > 0) down.negate();
+    const mid = p0.clone().lerp(p1, 0.5).addScaledVector(down, 0.016 * k + 0.029);
+    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(1, 0, 0), down.clone().negate(), d));
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.14), m);
+    pack.position.copy(mid); pack.quaternion.copy(q); g.add(pack);
+    for (const t of [-0.045, 0.045]) {                                                              // two velcro straps round the tube
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.06 + 0.016 * k + 0.03, 0.02), strap);
+      st.position.copy(mid).addScaledVector(d, t).addScaledVector(down, -0.012); st.quaternion.copy(q); g.add(st);
+    }
+    const plug = mid.clone().addScaledVector(d, -0.07);
+    tube(g, m, 0.003, plug, clamp.clone().add(pivot).add(v(0.06, 0.03, 0)), 5);                     // its cord up to the lamp
+  }
+
+  // The bell, on the bar just right of the stem (a light sits on the left).
+  if (parts.bell && parts.bell.id !== 'none' && bars.type !== 'bullmoose') {
+    const at = L.bar.line.map(p => clamp.clone().add(v(-p[0], p[1], p[2]))), i = Math.max(1, at.findIndex(p => p.x < clamp.x - 0.055));
+    fit('bell', steer, orient(bellMesh(parts.bell, mat), at[i].clone().sub(at[i - 1]), false), at[i]);
+  }
+  // The rear light: on the back of the seatpost under the saddle, or on the left seat stay.
+  if (parts.tail && parts.tail.id !== 'none') {
+    const t = tailLight(parts.tail, mat);
+    if (parts.tail.mount === 'stay') {
+      const stayL = stayTop.clone().add(v(0.012, 0, 0)), dropL = rear.clone().add(side(1));
+      fit('tail', bike, t, along(dropL, stayL, 0.55).add(v(0.012, 0, -0.01)));
+    } else fit('tail', bike, t, along(cluster, V(L.saddle), 0.62).add(v(0, 0, -0.024)));
   }
 
   // The kickstand: a leg (two for a double) on a pivot clamped to the left chain stay, folded back along the stay
@@ -612,7 +653,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   // front housing at a hanger under the headset locknut and the rear at a hanger on the seat-stay
   // bridge, with bare wire down to the straddle yoke; V-brakes take the housing into the noodle.
   {
-    const wire = mat(0x8d9096), dark = mat(BLACK), ferrule = mat(0xd4d7dc);
+    const wire = mat(0x8d9096), dark = mat(BLACK), ferrule = mat(parts.ferrules?.color ?? 0xd4d7dc), crimp = mat(parts.ferrules?.end ?? 0x9a9da3);
     const bare = (g, a, b) => tube(g, wire, 0.0008, a, b, 4);
     // A run of housing through pts, with a ferrule on each end along the run's direction there (ends: which
     // ends get one; a full-length run drawn in two pieces, bars and frame, has none where they meet).
@@ -791,6 +832,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
         const stFwd = perp(seatDir, v(0, 0, 1)), st = stopOn(fr2, along(bb, cluster, 0.66).addScaledVector(stFwd, 0.016 * k + 0.004).add(v(-0.004, 0, 0)), seatDir.clone(), stFwd);
         housing(gb, 'shiftHousing', [tt.exit, tt.exit.clone().addScaledVector(ttDir, -0.035).add(v(-0.008, -0.01, 0)), st.seat.clone().addScaledVector(seatDir, 0.04), st.seat]);
         bare(gb, st.exit, fdAnchor);
+        { const tail = fdAnchor.clone().add(v(-0.004, -0.016, 0.01)); bare(gb, fdAnchor, tail); tube(gb, crimp, 0.0015, tail.clone().add(v(0, 0.004, -0.002)), tail, 6); }   // the wire's tail and its crimped end cap
       }
     } else {
       // Down tube: a stop each side near the head tube, bare wire along its underside to a guide under the
@@ -825,6 +867,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
         bare(gb, g.clone().add(v(0, 0, 0.012)), g.clone().add(v(-0.004, 0, -0.012)));
         bare(gb, g.clone().add(v(-0.004, 0, -0.012)), up);
         bare(gb, up, fdAnchor);
+        { const tail = fdAnchor.clone().add(v(-0.004, -0.016, 0.01)); bare(gb, fdAnchor, tail); tube(gb, crimp, 0.0015, tail.clone().add(v(0, 0.004, -0.002)), tail, 6); }   // the wire's tail and its crimped end cap
       }
     }
   }
@@ -944,8 +987,9 @@ export function buildBike(build, { rider = true, who = null } = {}) {
 
   let beam = null;
   const lenses = [];
-  bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
-  bike.userData = { L, k: rk, slots, decks, kick, kickMount: ks?.mount, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  const tails = new Set();
+  bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
+  bike.userData = { L, k: rk, slots, decks, kick, kickMount: ks?.mount, beam, lenses, tails: [...tails], rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 

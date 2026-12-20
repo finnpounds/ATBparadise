@@ -70,7 +70,7 @@
 //
 // For drawing: a part's slot says what it is, and these fields say how it looks.
 //   frame: color, forkColor, fat (tube size), triple (GT stays), wheel.  tyres: knob, wall, tread (rubber colour of the tread, if not black).
-//   bars: type ('sweep' | 'bullmoose' | 'drop').  brakes: type ('canti' | 'v' | 'mini-v' | 'disc'), hydraulic,
+//   bars: type ('sweep' | 'bullmoose' | 'drop'), shape ('h' | 'hloop' | 'moloko': drawn with a crossbar and loops, geometry.js).  brakes: type ('canti' | 'v' | 'mini-v' | 'disc'), hydraulic,
 //   caliper ('is' | 'post' | 'flat' mount).  rotors: size (mm), mount ('6-bolt' | 'centerlock'), style.
 //   hubs: disc ('6-bolt' | 'centerlock', or none).  frame: mounts ('rim' | 'disc' | 'both').
 //   cranks: rings, arms (spider arms), bcd, spindle ('square' | 'external'), direct (no spider, no ring bolts).
@@ -354,18 +354,18 @@ export const PARTS = {
     { id: 'fairweather-b923-bullmoose', brand: 'Fairweather', name: 'B923 Bullmoose', type: 'bullmoose', width: 750, rise: 40, sweep: 15, back: 50, stem: 90 },
     { id: 'nitto-noodle', brand: 'Nitto', name: 'Noodle Mod. 177', type: 'drop', width: 440, flare: 0, stem: 90 },
     { id: 'crust-towel-rack', brand: 'Crust', name: 'Towel Rack', type: 'drop', width: 555, flare: 25, stem: 70 },
-    { id: 'jones-h-bar', brand: 'Jones', name: 'H-Bar', type: 'sweep', width: 710, rise: 0, sweep: 45, back: 150, stem: 100 },
+    { id: 'jones-h-bar', brand: 'Jones', name: 'H-Bar', type: 'sweep', shape: 'h', width: 710, rise: 0, sweep: 45, back: 150, stem: 100 },
     { id: 'nitto-losco', brand: 'Nitto', name: 'Losco', type: 'sweep', width: 600, rise: 32, sweep: 84, back: 240, stem: 120 },
     { id: 'soma-osprey', brand: 'Soma', name: 'Osprey', type: 'sweep', width: 710, rise: 20, sweep: 40, back: 120, stem: 90 },
     { id: 'leker-leks-snackbar', brand: 'Genosack × Leker Leks', name: 'SnackBar', type: 'sweep', width: 760, rise: 25, sweep: 42, back: 140, stem: 80 },
     { id: 'velo-orange-klunker', brand: 'Velo Orange', name: 'Klunker Bar', type: 'sweep', width: 680, rise: 75, sweep: 25, back: 90, stem: 80 },
     { id: 'tumbleweed-persuader', brand: 'Tumbleweed', name: 'Persuader', type: 'sweep', width: 800, rise: 20, sweep: 20, back: 75, stem: 60 },
     { id: 'ritchey-kyote', brand: 'Ritchey', name: 'Classic Kyote', type: 'sweep', width: 800, rise: 35, sweep: 27, back: 100, stem: 60 },
-    { id: 'surly-moloko', brand: 'Surly', name: 'Moloko', type: 'sweep', width: 730, rise: 0, sweep: 34, back: 130, stem: 80 },
+    { id: 'surly-moloko', brand: 'Surly', name: 'Moloko', type: 'sweep', shape: 'moloko', width: 730, rise: 0, sweep: 34, back: 130, stem: 80 },
     { id: 'surly-truck-stop', brand: 'Surly', name: 'Truck Stop', type: 'sweep', width: 730, rise: 50, sweep: 17, back: 60, stem: 70 },
     { id: 'velo-orange-crazy', brand: 'Velo Orange', name: 'Crazy Bar', type: 'sweep', width: 640, rise: 30, sweep: 45, back: 140, stem: 90 },
     { id: 'velo-orange-tourist', brand: 'Velo Orange', name: 'Tourist Bar', type: 'sweep', width: 590, rise: 60, sweep: 55, back: 160, stem: 100 },
-    { id: 'jones-loop-h-bar', brand: 'Jones', name: 'Loop H-Bar', type: 'sweep', width: 710, rise: 50, sweep: 45, back: 150, stem: 80 },
+    { id: 'jones-loop-h-bar', brand: 'Jones', name: 'Loop H-Bar', type: 'sweep', shape: 'hloop', width: 710, rise: 50, sweep: 45, back: 150, stem: 80 },
     { id: 'nitto-randonneur', brand: 'Nitto', name: 'Randonneur', type: 'drop', width: 440, flare: 8, stem: 100 },
     { id: 'salsa-cowchipper', brand: 'Salsa', name: 'Cowchipper', type: 'drop', width: 460, flare: 24, stem: 90 },
     { id: 'salsa-woodchipper', brand: 'Salsa', name: 'Woodchipper', type: 'drop', width: 480, flare: 25, stem: 80 },
@@ -440,6 +440,43 @@ export const PARTS = {
     { id: 'sugino-75-track', brand: 'Sugino', name: '75 track crankset', year: 1975, rings: [48], arms: 5, bcd: 144, color: 0xd8dbe0 },
     { id: 'shimano-dura-ace-7600-track-cranks', brand: 'Shimano', name: 'Dura-Ace FC-7600 track crankset', year: 1985, rings: [49], arms: 5, bcd: 144, color: 0xc9cdd3 },
     { id: 'surly-od-crankset', brand: 'Surly', name: 'O.D. crankset, 33 single', year: 2008, rings: [33], arms: 4, color: 0x26262a },
+    // Added 2026-12-20 (Finn: "Add Middleburn cranks ... the Rivendell Silver ... a few more cranksets ... modern kind of mountain
+    // bike cranksets"). late: the older stash pickers and prizes skip these, so no stash changed. Rivendell's Silver1 doubles are
+    // 110/74 with a guard ring in place of the big ring (rivbike.com); Middleburn's RS7 came square taper on a 104 mm mono spider
+    // and RS8 on its X-type spider (Blue Lug, Mountain Bike Components). White Industries' M30 (the MR30's successor) is 30 mm
+    // spindled, polished or black, its ring on WI's own mount (whiteind.com). The rest from memory.
+    { id: 'rivendell-silver1-double', late: true, brand: 'Rivendell', name: 'Silver1 double crank, 42/28 with guard', year: 2011, rings: [42, 28], arms: 5, bcd: 110, inner: 74, guard: true, color: 0xd8dbe0 },
+    { id: 'rivendell-silver3-low-double', late: true, brand: 'Rivendell', name: 'Silver3 low double crank, 36/24 with guard', year: 2020, rings: [36, 24], arms: 5, bcd: 110, inner: 74, guard: true, color: 0xd8dbe0 },
+    { id: 'middleburn-rs7', late: true, brand: 'Middleburn', name: 'RS7, 104 mono spider, 34', year: 1997, rings: [34], arms: 4, bcd: 104, color: 0xc9cdd3 },
+    { id: 'middleburn-rs8-xtype', late: true, brand: 'Middleburn', name: 'RS8 X-type, Uno 32', year: 2005, rings: [32], arms: 4, color: 0x26262a },
+    { id: 'white-industries-m30', late: true, brand: 'White Industries', name: 'M30, 32 ring', year: 2016, rings: [32], arms: 4, color: 0xd8dbe0 },
+    { id: 'shimano-xt-m8100-cranks', late: true, brand: 'Shimano', name: 'Deore XT M8100 crankset, 32', year: 2019, rings: [32], arms: 4, color: 0x34363b },
+    { id: 'sram-gx-eagle-cranks', late: true, brand: 'SRAM', name: 'GX Eagle DUB crankset, 32', year: 2018, rings: [32], arms: 4, color: 0x1c1c1e },
+    { id: 'race-face-turbine-cinch', late: true, brand: 'Race Face', name: 'Turbine Cinch crankset, 30', year: 2016, rings: [30], arms: 4, color: 0x26262a },
+    { id: 'hope-evo-cranks', late: true, brand: 'Hope', name: 'EVO crankset, 32', year: 2014, rings: [32], arms: 4, color: 0x1e1e21 },
+    { id: 'cane-creek-eewings', late: true, brand: 'Cane Creek', name: 'eeWings titanium crankset, 32', year: 2018, rings: [32], arms: 4, color: 0x9a9da3 },
+    { id: 'sugino-xd600-triple', late: true, brand: 'Sugino', name: 'XD600 triple, 46/34/24', year: 2010, rings: [46, 34, 24], arms: 5, bcd: 110, inner: 74, color: 0xc9cdd3 },
+  ],
+
+  // Chainrings (Finn, 2026-12-20: "the ability to change out the chain rings if there's the proper bolt circle diameter"). The
+  // first one is no swap: the crankset's own rings. The rest replace them all and need the crankset's bolt circle (bcd, mm, and
+  // the inner circle for a ring set's small ring) and its number of bolts. teeth: every ring, biggest first. Stridsland's
+  // narrow-wide 104s (32-40, eight colours) are from Blue Lug and Cyclery Clandestine's listings; the rest from memory.
+  rings: [
+    { id: 'none', brand: '', name: "The crankset's own rings" },
+    { id: 'stridsland-nw-104-32', brand: 'Stridsland', name: 'narrow-wide chainring, 104 BCD, 32', year: 2019, teeth: [32], bcd: 104, arms: 4, nw: true, color: 0x1e1e21 },
+    { id: 'stridsland-nw-104-36', brand: 'Stridsland', name: 'narrow-wide chainring, 104 BCD, 36', year: 2019, teeth: [36], bcd: 104, arms: 4, nw: true, color: 0x1e1e21 },
+    { id: 'stridsland-nw-104-40', brand: 'Stridsland', name: 'narrow-wide chainring, 104 BCD, 40', year: 2019, teeth: [40], bcd: 104, arms: 4, nw: true, color: 0x1e1e21 },
+    { id: 'wolf-tooth-dropstop-104-30', brand: 'Wolf Tooth', name: 'Drop-Stop chainring, 104 BCD, 30', year: 2014, teeth: [30], bcd: 104, arms: 4, nw: true, color: 0x1e1e21 },
+    { id: 'race-face-nw-104-34', brand: 'Race Face', name: 'Narrow Wide chainring, 104 BCD, 34', year: 2013, teeth: [34], bcd: 104, arms: 4, nw: true, color: 0x1e1e21 },
+    { id: 'wolf-tooth-dropstop-110-38', brand: 'Wolf Tooth', name: 'Drop-Stop chainring, 110 BCD 5-bolt, 38', year: 2015, teeth: [38], bcd: 110, arms: 5, nw: true, color: 0x1e1e21 },
+    { id: 'velo-orange-110-42', brand: 'Velo Orange', name: 'chainring, 110 BCD 5-bolt, 42', year: 2010, teeth: [42], bcd: 110, arms: 5, color: 0xd8dbe0 },
+    { id: 'stronglight-dural-110-44-34', brand: 'Stronglight', name: 'Dural chainrings, 110 BCD, 44/34', year: 2005, teeth: [44, 34], bcd: 110, arms: 5, color: 0xc9cdd3 },
+    { id: 'shimano-110-74-46-36-24', brand: 'Shimano', name: 'Biopace chainrings, 110/74, 46/36/24', year: 1987, teeth: [46, 36, 24], bcd: 110, inner: 74, arms: 5, color: 0xb9bdc4 },
+    { id: 'blackspire-94-58-44-32-22', brand: 'Blackspire', name: 'chainrings, 94/58, 44/32/22', year: 1998, teeth: [44, 32, 22], bcd: 94, inner: 58, arms: 5, color: 0x26262a },
+    { id: 'shimano-104-64-42-32-24', brand: 'Shimano', name: 'chainrings, 104/64, 42/32/24', year: 2003, teeth: [42, 32, 24], bcd: 104, inner: 64, arms: 4, color: 0x55585e },
+    { id: 'white-industries-vbc-44-28', brand: 'White Industries', name: 'VBC chainrings, 44/28', year: 2014, teeth: [44, 28], bcd: 'vbc', arms: 5, color: 0xd8dbe0 },
+    { id: 'sugino-track-144-46', brand: 'Sugino', name: 'track chainring, 144 BCD, 46', teeth: [46], bcd: 144, arms: 5, color: 0xd8dbe0 },
   ],
 
   // top: the biggest chainrings the cage is shaped for; capacity: the most teeth between the
@@ -608,6 +645,15 @@ export const PARTS = {
     { id: 'shimano-mt200', brand: 'Shimano', name: 'MT200 hydraulic disc', year: 2016, type: 'disc', hydraulic: true, hose: 'shimano', caliper: 'post', power: 8.7, color: 0x26262a },
     { id: 'shimano-xt-m8000-disc', brand: 'Shimano', name: 'Deore XT M8000 hydraulic disc', year: 2015, type: 'disc', hydraulic: true, hose: 'shimano', caliper: 'post', power: 9.5, color: 0x55585e },
     { id: 'hope-tech-3-e4', brand: 'Hope', name: 'Tech 3 E4 hydraulic disc', year: 2016, type: 'disc', hydraulic: true, hose: 'hope', caliper: 'post', power: 9.8, color: 0x7b3fa0 },
+    // Added 2026-12-20 (Finn: "at the new shop, you should be able to buy the hydraulic brakes"), from memory. late: stash pickers skip them.
+    { id: 'shimano-xt-m8120', late: true, brand: 'Shimano', name: 'Deore XT M8120 4-piston hydraulic disc', year: 2019, type: 'disc', hydraulic: true, hose: 'shimano', caliper: 'post', pistons: 4, power: 10.2, color: 0x34363b },
+    { id: 'sram-level-tlm', late: true, brand: 'SRAM', name: 'Level TLM hydraulic disc', year: 2017, type: 'disc', hydraulic: true, hose: 'sram', caliper: 'post', power: 9.4, color: 0x1c1c1e },
+    { id: 'sram-code-rsc', late: true, brand: 'SRAM', name: 'Code RSC 4-piston hydraulic disc', year: 2018, type: 'disc', hydraulic: true, hose: 'sram', caliper: 'post', pistons: 4, power: 10.4, color: 0x1c1c1e },
+    { id: 'magura-mt5', late: true, brand: 'Magura', name: 'MT5 4-piston hydraulic disc', year: 2015, type: 'disc', hydraulic: true, hose: 'magura', caliper: 'post', pistons: 4, power: 10, color: 0x1c1c1e, accent: 0x3fa9a0 },
+    { id: 'trp-trail-evo', late: true, brand: 'TRP', name: 'Trail EVO 4-piston hydraulic disc', year: 2021, type: 'disc', hydraulic: true, hose: 'trp', caliper: 'post', pistons: 4, power: 10.1, color: 0x26262a },
+    { id: 'hayes-dominion-a4', late: true, brand: 'Hayes', name: 'Dominion A4 hydraulic disc', year: 2019, type: 'disc', hydraulic: true, hose: 'hayes', caliper: 'post', pistons: 4, power: 10.3, color: 0x26262a },
+    { id: 'hope-tech-4-v4', late: true, brand: 'Hope', name: 'Tech 4 V4 hydraulic disc', year: 2020, type: 'disc', hydraulic: true, hose: 'hope', caliper: 'post', pistons: 4, power: 10.5, color: 0xc4c8cf },
+    { id: 'paul-touring-canti', late: true, brand: 'Paul Component', name: 'Touring Canti', type: 'canti', power: 6.6, color: 0xd8dbe0 },
   ],
 
   // pull: 'short' for cantilevers and mini V-brakes, 'long' for V-brakes. bar: 'flat' or 'drop'.
@@ -631,6 +677,13 @@ export const PARTS = {
     { id: 'shimano-mt200-levers', brand: 'Shimano', name: 'MT200 hydraulic levers', year: 2016, type: 'mtb', bar: 'flat', hose: 'shimano', color: 0x26262a },
     { id: 'shimano-xt-m8000-levers', brand: 'Shimano', name: 'Deore XT M8000 hydraulic levers', year: 2015, type: 'mtb', bar: 'flat', hose: 'shimano', color: 0x55585e },
     { id: 'hope-tech-3-levers', brand: 'Hope', name: 'Tech 3 levers', year: 2016, type: 'mtb', bar: 'flat', hose: 'hope', color: 0x7b3fa0 },
+    { id: 'shimano-xt-m8100-levers', late: true, brand: 'Shimano', name: 'Deore XT M8100 hydraulic levers', year: 2019, type: 'mtb', bar: 'flat', hose: 'shimano', color: 0x34363b },
+    { id: 'sram-level-tlm-levers', late: true, brand: 'SRAM', name: 'Level TLM levers', year: 2017, type: 'mtb', bar: 'flat', hose: 'sram', color: 0x1c1c1e },
+    { id: 'sram-code-rsc-levers', late: true, brand: 'SRAM', name: 'Code RSC levers', year: 2018, type: 'mtb', bar: 'flat', hose: 'sram', color: 0x1c1c1e },
+    { id: 'magura-mt5-levers', late: true, brand: 'Magura', name: 'MT5 levers', year: 2015, type: 'mtb', bar: 'flat', hose: 'magura', color: 0x1c1c1e },
+    { id: 'trp-trail-evo-levers', late: true, brand: 'TRP', name: 'Trail EVO levers', year: 2021, type: 'mtb', bar: 'flat', hose: 'trp', color: 0x26262a },
+    { id: 'hayes-dominion-levers', late: true, brand: 'Hayes', name: 'Dominion levers', year: 2019, type: 'mtb', bar: 'flat', hose: 'hayes', color: 0x26262a },
+    { id: 'hope-tech-4-levers', late: true, brand: 'Hope', name: 'Tech 4 levers', year: 2020, type: 'mtb', bar: 'flat', hose: 'hope', color: 0xc4c8cf },
   ],
 
   // w is the width in metres; comfort is a game score out of 10.
@@ -650,6 +703,8 @@ export const PARTS = {
     { id: 'brooks-flyer', brand: 'Brooks', name: 'Flyer', color: 0x6b3f22, w: 0.175, comfort: 9 },
     { id: 'brooks-swift', brand: 'Brooks', name: 'Swift', color: 0xa8672c, w: 0.15, comfort: 7 },
     { id: 'gilles-berthoud-aspin', brand: 'Gilles Berthoud', name: 'Aspin', color: 0x3b2a1e, w: 0.155, comfort: 8 },
+    // The British Racing Green B17 (Brooks's limited edition; the honey B17 above now comes in it and the other leathers, see
+    // COLOURWAYS) and the Cambium in green. late: added 2026-12-20, so the older stash pickers skip it and nothing moved.
   ],
 
   // carry is how many found parts fit, a game number.
@@ -705,6 +760,73 @@ export const PARTS = {
     { id: 'exposure-joystick', brand: 'Exposure', name: 'Joystick', year: 2010, lumens: 500, beam: 16, tint: 0xf4f6ff, mount: 'helmet', power: 'battery', style: 'helmet', color: 0x26262a },
     { id: 'lezyne-macro-drive-1100xl', brand: 'Lezyne', name: 'Macro Drive 1100XL', year: 2017, lumens: 1100, beam: 26, tint: 0xf4f6ff, mount: 'bar', power: 'battery', style: 'block', color: 0x1c1c1e },
     { id: 'lupine-betty-r', brand: 'Lupine', name: 'Betty R', year: 2014, lumens: 3000, beam: 40, tint: 0xf8f8ff, mount: 'bar', power: 'battery', style: 'twin', color: 0x26262a },
+    // Added 2026-12-20: a headlamp to walk by (Finn: "a headlamp where if you have it on at night, it illuminates where you are
+    // walking"). Any helmet light lights your way on foot. late: the light picker for stashes skips it.
+    { id: 'black-diamond-spot-400', late: true, brand: 'Black Diamond', name: 'Spot 400 headlamp', year: 2020, lumens: 400, beam: 34, tint: 0xf2f4ff, mount: 'helmet', power: 'battery', style: 'helmet', color: 0x2f3236 },
+  ],
+
+  // Rear lights (Finn, 2026-12-20: "rear lights that you can put on there just for fun"). mount: 'post' (strapped to the seatpost
+  // under the saddle), 'stay' (the left seat stay) or 'rack' (a rack's back plate; on a bike with no rear rack it goes on the post).
+  // blink: flashes after dark. Names and years from memory.
+  tail: [
+    { id: 'none', brand: '', name: 'No rear light' },
+    { id: 'cateye-tl-ld100', brand: 'Cateye', name: 'TL-LD100', year: 1999, mount: 'post', blink: true, style: 'block', color: 0x1c1c1e },
+    { id: 'planet-bike-superflash', brand: 'Planet Bike', name: 'Superflash', year: 2006, mount: 'post', blink: true, style: 'block', color: 0x26262a },
+    { id: 'knog-blinder', brand: 'Knog', name: 'Blinder', year: 2012, mount: 'stay', blink: true, style: 'strap', color: 0x1c1c1e },
+    { id: 'busch-muller-toplight', brand: 'Busch & Müller', name: 'Toplight Line', year: 2008, mount: 'rack', blink: false, style: 'bar', color: 0x26262a },
+    { id: 'soubitez-tail', brand: 'Soubitez', name: 'tail lamp', year: 1980, mount: 'stay', blink: false, style: 'round', color: 0xc4c8cf },
+  ],
+
+  // Bells (Finn, 2026-12-20: "Perhaps a bell, that would be charming"): on the bar beside the stem. B rings it. pitch: Hz.
+  bell: [
+    { id: 'none', brand: '', name: 'No bell' },
+    { id: 'crane-suzu-riten', brand: 'Crane', name: 'Suzu Riten brass bell', year: 2010, style: 'dome', pitch: 2400, color: 0xc9a24a },
+    { id: 'crane-karen', brand: 'Crane', name: 'Karen bell, copper', year: 2012, style: 'dome', pitch: 2100, color: 0xb87333 },
+    { id: 'crane-e-ne', brand: 'Crane', name: 'E-Ne bell, chrome', year: 2010, style: 'dome', pitch: 2700, color: 0xd8dbe0 },
+    { id: 'spurcycle-bell', brand: 'Spurcycle', name: 'Bell, raw', year: 2014, style: 'spur', pitch: 3100, color: 0xbfc2c6 },
+    { id: 'knog-oi', brand: 'Knog', name: 'Oi bell', year: 2016, style: 'ring', pitch: 2900, color: 0xc4c8cf },
+    { id: 'mirrycle-incredibell', brand: 'Mirrycle', name: 'Incredibell', year: 1995, style: 'dome', pitch: 2600, color: 0xc0282e },
+  ],
+
+  // Seatpost clamps: what holds the post in the seat tube. style 'binder' (the frame's own bolt through two brazed ears),
+  // 'bolt' (a separate collar with a bolt) or 'qr' (a collar with a quick-release lever). accent: a second colour (Paul's two-tones).
+  // Paul's QR collar and its finishes are from paulcomp.com; the rest from memory.
+  collar: [
+    { id: 'frame-binder', brand: '', name: 'Binder bolt', style: 'binder', color: 0xb9bdc4 },
+    { id: 'shimano-xt-seat-qr', brand: 'Shimano', name: 'Deore XT quick-release seat clamp', year: 1986, style: 'qr', color: 0xc9cdd3 },
+    { id: 'salsa-lip-lock', brand: 'Salsa', name: 'Lip-Lock seat collar', year: 1990, style: 'bolt', color: 0xc02a24 },
+    { id: 'salsa-flip-lock', brand: 'Salsa', name: 'Flip-Lock quick-release collar', year: 1992, style: 'qr', color: 0x2a5bc0 },
+    { id: 'hope-seat-clamp', brand: 'Hope', name: 'seat clamp', year: 2005, style: 'bolt', color: 0xc0282e },
+    { id: 'paul-qr-seat-collar', brand: 'Paul Component', name: 'Quick Release Seat Post Collar', year: 2017, style: 'qr', color: 0xbfc3ca, accent: 0xbfc3ca },
+    { id: 'velo-orange-binder', brand: 'Velo Orange', name: 'seat binder bolt', year: 2010, style: 'binder', color: 0xd8dbe0 },
+  ],
+
+  // Wheel skewers: quick releases or bolts through the hubs. style 'qr' (a lever) or 'bolt' (a hex or a key). Paul's finishes from
+  // paulcomp.com; the Ringlé Twister and Salsa Flip-Offs from memory.
+  skewers: [
+    { id: 'shimano-xt-skewers', brand: 'Shimano', name: 'Deore XT quick releases', style: 'qr', color: 0xc9cdd3 },
+    { id: 'ringle-twister', brand: 'Ringlé', name: 'Twister skewers', year: 1993, style: 'qr', color: 0x6b3a9e },
+    { id: 'salsa-flip-off', brand: 'Salsa', name: 'Flip-Off skewers', year: 1995, style: 'qr', color: 0xc02a24 },
+    { id: 'paul-qr-skewers', brand: 'Paul Component', name: 'Quick Release Skewers', year: 2000, style: 'qr', color: 0xbfc3ca, accent: 0xbfc3ca },
+    { id: 'hope-qr-skewers', brand: 'Hope', name: 'QR skewers', year: 2008, style: 'qr', color: 0xc0282e },
+    { id: 'pitlock-skewers', brand: 'Pitlock', name: 'locking skewers', year: 2005, style: 'bolt', color: 0x8b8f97 },
+  ],
+
+  // Ferrules and cable ends (Finn, 2026-12-20: "brass ferrules ... and little cable ends"): the caps on every housing end and
+  // the crimps on the bare wire's ends. Looks only. From memory.
+  ferrules: [
+    { id: 'steel-ferrules', brand: '', name: 'Plain ferrules and crimped ends', color: 0x9a9da3, end: 0x9a9da3 },
+    { id: 'brass-ferrules', brand: 'Velo Orange', name: 'brass ferrules and cable ends', year: 2012, color: 0xc9a24a, end: 0xc9a24a },
+    { id: 'jagwire-alloy-ferrules', brand: 'Jagwire', name: 'alloy ferrules and end caps', year: 2005, color: 0xc02a24, end: 0xc02a24 },
+    { id: 'black-ferrules', brand: '', name: 'Black plastic ferrules, black ends', color: 0x1c1c1e, end: 0x1c1c1e },
+  ],
+
+  // Spoke nipples, a wheelset's worth (Finn, 2026-12-20: "different color spoke nipples"). Changing them is a wheel build. From memory.
+  nipples: [
+    { id: 'nickel-brass-nipples', brand: '', name: 'Nickel-plated brass nipples', color: 0xc9ccd2 },
+    { id: 'raw-brass-nipples', brand: '', name: 'Raw brass nipples', color: 0xc9a24a },
+    { id: 'black-brass-nipples', brand: 'Sapim', name: 'Polyax black brass nipples', color: 0x1c1c1e },
+    { id: 'dt-swiss-pro-lock-alloy', brand: 'DT Swiss', name: 'Pro Lock alloy nipples', year: 2008, color: 0xc0282e },
   ],
 
   // Kickstands (Finn, 2026-12-19: "add option for kickstand"), for leaving the bike standing when you get off it. mount:
@@ -796,6 +918,11 @@ export const PARTS = {
     { id: 'self-extracting-bolts-red', brand: '', name: 'Self-extracting crank bolts, red', spindle: 'square', style: 'extractor', color: 0xc02a24 },
     { id: 'shimano-preload-cap', brand: 'Shimano', name: 'Hollowtech II preload cap', spindle: 'external', style: 'bolt', color: 0x1c1c1e },
     { id: 'anodised-preload-cap-blue', brand: '', name: 'Anodised preload cap, blue', spindle: 'external', style: 'bolt', color: 0x2a5bc0 },
+    // Anodised caps in many colours (Finn, 2026-12-20: "all sorts of different extractor cap colors"); White Industries' own come
+    // in their five anodised colours and solid bronze (whiteind.com). late: the older stash pickers skip them.
+    { id: 'anodised-extractor-caps', late: true, brand: '', name: 'Anodised self-extracting crank bolts', spindle: 'square', style: 'extractor', color: 0xc4c8cf },
+    { id: 'anodised-preload-caps', late: true, brand: '', name: 'Anodised preload cap', spindle: 'external', style: 'bolt', color: 0x1e1e21 },
+    { id: 'white-industries-extractor-caps', late: true, brand: 'White Industries', name: 'extractor caps', spindle: 'external', style: 'extractor', color: 0xc4c8cf },
   ],
 
   stem: [
@@ -954,6 +1081,20 @@ for (const c of PARTS.cranks) {
   c.spindle ??= EXTERNAL.includes(c.id) ? 'external' : 'square';
   c.direct ??= DIRECT.includes(c.id);
 }
+// Bolt circles (mm): bcd the big ring's, inner the small ring's on a triple, for swapping chainrings (the rings slot). A
+// direct-mount ring has no bolt circle. From memory, not checked: 110/74 on the 80s and early-90s triples, 94/58 on the
+// compact triples of 1994-98 (a 22 or 20 granny), 104/64 on the four-arm ones, 81/56 on SunTour's MicroDrive.
+const BCD = { 'shimano-xt-m737-cranks': [94, 58], 'shimano-xt-m739-cranks': [94, 58], 'shimano-stx-rc-cranks': [94, 58], 'shimano-xtr-m950-cranks': [94, 58],
+  'shimano-xtr-m952-cranks': [104, 64], 'shimano-xt-m750-cranks': [104, 64], 'suntour-xc-pro-cranks': [81, 56], 'surly-od-crankset': [104],
+  'white-industries-vbc-46-30': ['vbc'], 'shimano-deore-m6000-2x-cranks': [96, 64], 'shimano-xt-m8000-2x-cranks': [96, 64] };
+const X_TYPE = ['middleburn-rs8-xtype', 'shimano-xt-m8100-cranks', 'sram-gx-eagle-cranks', 'race-face-turbine-cinch', 'hope-evo-cranks', 'cane-creek-eewings', 'white-industries-m30'];
+for (const c of PARTS.cranks) {
+  if (X_TYPE.includes(c.id)) { c.spindle = 'external'; c.direct = true; }
+  if (c.direct) continue;
+  const [bcd, inner] = BCD[c.id] ?? (c.bcd ? [c.bcd] : c.arms === 4 ? [104, 64] : [110, 74]);
+  c.bcd = BCD[c.id] ? bcd : c.bcd ?? bcd;
+  if (c.rings.length > 1) c.inner ??= c.rings.length > 2 || BCD[c.id] ? inner ?? c.bcd : c.bcd;
+}
 
 // Colourways (Finn, 2026-12-19: "Chris King hubs come in all sorts of anodization colors. Same with the Paul ones,
 // and ... Simworks cable housing"). A part listed here comes in each of its maker's colours. The first name is the
@@ -987,6 +1128,16 @@ const NISSEN = { 'Clear Black': 0x2b2c30, Clear: 0xc9ccc9, 'Clear Olive': 0x6b6b
 const UD = { 'JFF Amber': { wall: 'tan' }, 'JFF Black': { wall: 'black' }, Race: { wall: 'tan', tread: 0x8a8d90 }, Rozzo: { wall: 'grey', tread: 0x8a8d90 }, Robusto: { wall: 'black' } };
 const VITTORIA = { Anthracite: { wall: 'grey' }, Black: { wall: 'black' }, Tan: { wall: 'tan' } };
 const pick = (pal, ...names) => Object.fromEntries(names.map(n => [n, pal[n]]));
+// Paul's two-tone small parts, as on paulcomp.com (2026-12-20): a body colour and a lever colour.
+const PAUL2 = { 'All Polish': { color: 0xd8dbe0, accent: 0xd8dbe0 }, 'All Silver': { color: 0xbfc3ca, accent: 0xbfc3ca }, 'All Black': { color: 0x1e1e21, accent: 0x1e1e21 },
+  'Black with Orange': { color: 0x1e1e21, accent: 0xe8742a }, 'Silver with Orange': { color: 0xbfc3ca, accent: 0xe8742a }, 'Purple with Black': { color: 0x6b3a9e, accent: 0x1e1e21 },
+  'Blue with Black': { color: 0x2a63c4, accent: 0x1e1e21 }, 'Pewter with Black': { color: 0x7d8086, accent: 0x1e1e21 }, 'All Gold': { color: 0xcaa349, accent: 0xcaa349 },
+  'Green with Black': { color: 0x3f8a4a, accent: 0x1e1e21 }, 'Pink Gold with Black': { color: 0xd9a08a, accent: 0x1e1e21 } };
+// Anodised small parts in every colour (caps, collars, skewers, alloy ferrules, nipples). Picked by eye.
+const ANO = { Silver: 0xc4c8cf, Black: 0x1e1e21, Red: 0xc0282e, Blue: 0x2457c0, Gold: 0xcaa349, Purple: 0x6b3a9e, Green: 0x3f8a4a,
+  Orange: 0xee7a26, Pink: 0xe27aa8, Pewter: 0x7d8086, Turquoise: 0x2fa3a2 };
+// Brooks leathers (the British Racing Green limited edition, Clever Cycles and The Radavist; the others are Brooks's standing colours).
+const BROOKS = { Honey: 0xa8672c, Brown: 0x5a3b22, 'Racing Green': 0x1f3d2b, 'Apple Green': 0x6f9a3a, 'Royal Blue': 0x2a3f7a };
 const HOPE6 = pick(HOPE, 'Silver', 'Black', 'Red', 'Blue', 'Purple', 'Orange');
 // part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
 // colour value, or the fields it changes (a tyre's tread and wall).
@@ -1006,6 +1157,27 @@ const COLOURWAYS = {
   'ultradynamico-rose': ['JFF Amber', UD], 'ultradynamico-mars': ['JFF Amber', UD], 'ultradynamico-cava': ['JFF Amber', UD], 'ultradynamico-brut': ['JFF Amber', UD],
   'vittoria-terreno-dry': ['Anthracite', VITTORIA], 'vittoria-terreno-mix': ['Anthracite', VITTORIA], 'vittoria-terreno-wet': ['Anthracite', VITTORIA],
   'vittoria-mezcal': ['Anthracite', VITTORIA], 'vittoria-barzo': ['Anthracite', pick(VITTORIA, 'Anthracite', 'Black')],
+  'brooks-b17': ['Honey', BROOKS], 'brooks-swift': ['Honey', pick(BROOKS, 'Honey', 'Brown', 'Racing Green')],
+  'brooks-c17': ['Natural', { Natural: 0x6f6a60, Slate: 0x4a4d52, Green: 0x4a5e3c, Orange: 0xc4622c }],
+  'paul-mini-moto': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Gold', 'Pewter', 'Orange', 'Red')],
+  'paul-touring-canti': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Green')],
+  'paul-qr-seat-collar': ['All Silver', PAUL2], 'paul-qr-skewers': ['All Silver', pick(PAUL2, 'All Silver', 'All Polish', 'All Black', 'Black with Orange', 'Silver with Orange', 'Purple with Black', 'Blue with Black', 'Pewter with Black', 'All Gold')],
+  'anodised-extractor-caps': ['Silver', ANO], 'anodised-preload-caps': ['Black', ANO],
+  'white-industries-extractor-caps': ['Polished Silver', { ...pick(WI, 'Polished Silver', 'Black', 'Blue', 'Gold', 'Purple'), Bronze: 0x9c6b3a }],
+  'white-industries-m30': ['Polished Silver', pick(WI, 'Polished Silver', 'Black')], 'white-industries-mr30': ['Black', { Black: 0x26262a, 'Polished Silver': 0xd8dbe0 }],
+  'middleburn-rs7': ['Silver', pick(ANO, 'Silver', 'Black', 'Red', 'Blue', 'Purple', 'Gold')], 'hope-evo-cranks': ['Black', HOPE6],
+  'hope-tech-4-v4': ['Silver', HOPE6], 'hope-tech-4-levers': ['Silver', HOPE6], 'hope-seat-clamp': ['Red', HOPE6], 'hope-qr-skewers': ['Red', HOPE6],
+  'salsa-lip-lock': ['Red', pick(ANO, 'Red', 'Black', 'Silver', 'Blue', 'Gold', 'Purple')], 'salsa-flip-lock': ['Blue', pick(ANO, 'Blue', 'Black', 'Silver', 'Red', 'Purple')],
+  'salsa-flip-off': ['Red', pick(ANO, 'Red', 'Black', 'Silver', 'Blue', 'Purple', 'Gold')], 'ringle-twister': ['Purple', pick(ANO, 'Purple', 'Black', 'Red', 'Blue', 'Gold', 'Turquoise')],
+  'stridsland-nw-104-32': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Orange', 'Purple', 'Green', 'Blue', 'Pink')],
+  'stridsland-nw-104-36': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Orange', 'Purple', 'Green', 'Blue', 'Pink')],
+  'stridsland-nw-104-40': ['Black', pick(ANO, 'Black', 'Silver', 'Gold', 'Orange', 'Purple', 'Green', 'Blue', 'Pink')],
+  'race-face-nw-104-34': ['Black', pick(ANO, 'Black', 'Red', 'Blue', 'Orange', 'Green')],
+  'jagwire-alloy-ferrules': ['Red', { Red: { color: 0xc02a24, end: 0xc02a24 }, Blue: { color: 0x2457c0, end: 0x2457c0 }, Gold: { color: 0xcaa349, end: 0xcaa349 },
+    Purple: { color: 0x6b3a9e, end: 0x6b3a9e }, Green: { color: 0x3f8a4a, end: 0x3f8a4a }, Pink: { color: 0xe27aa8, end: 0xe27aa8 }, Silver: { color: 0xc4c8cf, end: 0xc4c8cf },
+    Black: { color: 0x1e1e21, end: 0x1e1e21 }, Orange: { color: 0xee7a26, end: 0xee7a26 } }],
+  'dt-swiss-pro-lock-alloy': ['Red', pick(ANO, 'Red', 'Blue', 'Gold', 'Black', 'Silver', 'Green', 'Orange', 'Purple', 'Turquoise', 'Pink')],
+  'crane-suzu-riten': ['Brass', { Brass: 0xc9a24a, Black: 0x26262a, Gold: 0xd9b84a }],
   'simworks-nissen-brake': ['Clear Black', NISSEN], 'simworks-nissen-shift': ['Clear Black', NISSEN],
 };
 {
@@ -1035,16 +1207,17 @@ export const colourway = (slot, id, k) => { const all = coloursOf(slot, PARTS[sl
 export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Spokes', hubs: 'Hubs', bars: 'Cockpit', grips: 'Grips',
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Shifters', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
   ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Front rack or bag', rack: 'Rear rack', seatbag: 'Under the saddle',
-  framebag: 'Frame bag', stembag: 'Stem or top tube bag', kickstand: 'Kickstand', light: 'Light', paint: 'Paint' };
+  framebag: 'Frame bag', stembag: 'Stem or top tube bag', kickstand: 'Kickstand', light: 'Light', paint: 'Paint',
+  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
-export const GROUPS = { bars: ['bars', 'stem', 'headset', 'light'], tyres: ['tyres', 'rims', 'spokes', 'hubs'],
-  drivetrain: ['cranks', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
-  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand'] };
+export const GROUPS = { bars: ['bars', 'stem', 'headset', 'light', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
+  saddle: ['saddle', 'collar'], drivetrain: ['cranks', 'rings', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing'],
+  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing', 'ferrules'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
-export const WHEEL = ['rims', 'spokes', 'hubs'];
+export const WHEEL = ['rims', 'spokes', 'nipples', 'hubs'];
 export const slotsIn = tab => GROUPS[tab] ?? [tab];
 
 // How a cassette fits a hub. A hub lists the fittings it takes; a cassette lists the ones it goes on.
@@ -1063,7 +1236,8 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory',
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
-  ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none' };
+  ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none',
+  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples' };
 
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
 // Thumb shifters can't clamp to the Romanceür's drop bars, so it has bar-end shifters here.
@@ -1222,6 +1396,15 @@ export function why(slot, part, build) {
   }
   if (slot === 'crankCaps') return part.spindle === on('cranks').spindle ? null
     : part.spindle === 'square' ? 'for a square-taper crank bolt: this crankset has an external-bearing spindle' : 'for an external-bearing crank: this one bolts onto a square taper';
+  if (slot === 'rings' && part.id !== 'none') {   // a ring set goes on a spider with its bolt circle and its number of bolts
+    const crank = on('cranks'), bc = n => n === 'vbc' ? "White Industries' VBC spider" : `a ${n} mm bolt circle`;
+    if (crank.direct || !crank.bcd) return `the ${crank.brand} ${crank.name.replace(/,.*/, '')} takes only its own direct-mount ring`;
+    if (part.bcd !== crank.bcd) return `made for ${bc(part.bcd)}: the crankset has ${bc(crank.bcd)}`;
+    if ((part.arms ?? 5) !== crank.arms) return `${part.arms ?? 5}-bolt: the crankset's spider has ${crank.arms} arms`;
+    if (part.teeth.length > 2 && !crank.inner) return 'a triple: the crankset has no inner bolt circle for the small ring';
+    if (part.inner && part.inner !== part.bcd && part.inner !== crank.inner) return `its small ring needs a ${part.inner} mm inner circle: the crankset's is ${crank.inner ?? 'missing'}`;
+    return null;
+  }
   if (slot === 'brakeHousing') return part.kind === 'shift' ? 'shift housing: it can burst under a hard brake pull' : null;
   if (slot === 'stem') {                      // a quill needs a threaded steerer of its size; a threadless stem clamps round one
     const bar = on('bars');
@@ -1257,7 +1440,7 @@ export function why(slot, part, build) {
 // the hub on the rim and frame, tyres on the frame and rim, the cassette on the hub, levers and
 // shifters on the bars, and brake housing that is safe on brakes. Brakes come first (on the frame's
 // mounts), since rims, hubs, rotors and levers hang on them; the headset on the steerer; crank caps on the crank.
-const DEPENDS = ['brakes', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'headset', 'levers', 'shifters', 'brakeHousing', 'crankCaps'];
+const DEPENDS = ['brakes', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'headset', 'levers', 'shifters', 'brakeHousing', 'crankCaps', 'rings'];
 
 // The parts that can go in a slot on this build.
 export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, build));
@@ -1284,7 +1467,7 @@ export function normalise(build, has = () => true) {
   }
   if (converted(find('frame', out.frame), build)) out.wheel = '650b';   // a 26" frame on 650b wheels
   for (const slot of [...DEPENDS, ...DEPENDS]) if (why(slot, find(slot, out[slot]), out)) {   // twice: no brakes hangs on the cassette, which comes later
-    let real = options(slot, out).filter(p => p.id !== 'none');   // an empty slot only as a last resort
+    let real = slot === 'rings' ? [] : options(slot, out).filter(p => p.id !== 'none');   // an empty slot only as a last resort (rings go back to the crank's own)
     if (slot === 'rims') {                     // a rim the hub already fits, so the hub can stay
       const hub = find('hubs', out.hubs);
       real = [...real.filter(p => holesOf(p, hub)), ...real.filter(p => !holesOf(p, hub))];
@@ -1313,6 +1496,8 @@ export function resolve(build) {
   const [size, nominal] = p.tyres.fit[p.frame.wheel], width = Math.round((nominal + 0.4 * (p.rims.inner - 19)) * 10) / 10;
   p.tyres = { ...p.tyres, size, width };
   p.holes = holesOf(p.rims, p.hubs);
+  // Swapped chainrings take the place of the crankset's own (drawn in their own colour).
+  if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, nw: p.rings.nw, guard: false, swapped: true };
   const cogs = p.cassette.cogs;
   p.drivetrain = { rings: p.cranks.rings, cogs: [cogs[0], cogs[cogs.length - 1]], color: p.cranks.color, speeds: `${p.cranks.rings.length} × ${cogs.length}` };
   return p;
@@ -1453,6 +1638,13 @@ export function detail(slot, p, build) {
       p.id === 'none' ? null : `room for ${p.carry}`],
     light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', helmet: 'on the helmet', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
     kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], `${p.weight} g`],
+    rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), p.bcd === 'vbc' ? 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`, p.nw ? 'narrow-wide' : null],
+    tail: () => p.id === 'none' ? [] : [p.year, { post: 'on the seatpost', stay: 'on the seat stay', rack: 'on the rack (or the post)' }[p.mount], p.blink ? 'flashes' : 'steady'],
+    bell: () => p.id === 'none' ? [] : [p.year, 'B rings it'],
+    collar: () => [p.year, { binder: 'binder bolt', bolt: 'bolted collar', qr: 'quick release' }[p.style]],
+    skewers: () => [p.year, p.style === 'qr' ? 'quick release' : 'bolt-on'],
+    ferrules: () => [p.year],
+    nipples: () => [p.year, 'a wheel build to change'],
     paint: () => [],
   }[TWIN[slot] ?? slot];
   return bits().filter(Boolean).join(' · ');
