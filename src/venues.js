@@ -30,10 +30,11 @@ const roomy = ([ax, az], [bx, bz], off) => {
   const len = Math.hypot(bx - ax, bz - az), nx = (bz - az) / len * off, nz = -(bx - ax) / len * off;
   return [1, -1].every(s => flyable([ax + nx * s, az + nz * s], [bx + nx * s, bz + nz * s])) && [...Array(8).keys()].every(k => clear(bx + Math.sin(k * 0.785) * off, bz + Math.cos(k * 0.785) * off));
 };
-// Nothing at all between a and b, checked every half metre: no trunk, and no rise of the ground into the
+// Nothing at all between a and b, checked every 15 cm (at half a metre a trunk the line only grazed was missed, and the
+// stone hit it): no trunk, and no rise of the ground into the
 // line from an eye 1.55 m up at a to a can 1.1 m up at b. A stone's line.
 const sight = ([ax, az], [bx, bz]) => {
-  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5), from = height(ax, az) + 1.55, to = height(bx, bz) + 1.1;
+  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.15), from = height(ax, az) + 1.55, to = height(bx, bz) + 1.1;
   for (let i = 0; i <= n; i++) {
     const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
     if (blocked(x, z, 0) || height(x, z) > from + (to - from) * i / n - 0.5) return false;

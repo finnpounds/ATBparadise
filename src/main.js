@@ -849,15 +849,31 @@ for (const s of world.SUMMITS) {
 // with no line: a dock at each end and a boat going back and forth, taken from either dock.
 const LIFT_SPEED = 2.5, CHAIR_GAP = 14, CABIN_GAP = 45;
 const FERRY_LIFTS = world.FERRIES.flatMap(f => [{ name: f.name, from: f.a, to: f.b, kind: 'boat', dest: f.to }, { name: f.name, from: f.b, to: f.a, kind: 'boat', dest: f.back, twin: true }]);
+// Boxes [w, h, d, colour, x, y, z, turn about y] as one mesh with vertex colours: a lift's towers are one draw call, and so is a chair.
+const liftMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+function boxes(list) {
+  const pos = [], nor = [], col = [], c = new THREE.Color();
+  for (const [w, h, d, colour, x, y, z, turn = 0] of list) {
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    g.rotateY(turn).translate(x, y, z);
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+    c.set(colour);
+    for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
 const lifts = [...world.LIFTS, ...FERRY_LIFTS].map(l => {
   if (l.kind === 'boat') return ferryOf(l);
   const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), heading = Math.atan2(bx - ax, bz - az);
   const sx = Math.cos(heading) * 1.7, sz = -Math.sin(heading) * 1.7;              // from the middle of the line out to each cable
-  const n = Math.max(2, Math.round(len / 40)), tops = [];
+  const n = Math.max(2, Math.round(len / 40)), tops = [], steel = [];
   for (let k = 0; k <= n; k++) {
     const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, y = world.height(x, z), tall = (k === 0 || k === n ? 6 : 9) + (l.kind === 'gondola' ? 4 : 0);
-    box(0.45, tall, 0.45, 0x5f646b, x, y + tall / 2, z);
-    box(4.2, 0.3, 0.3, 0x5f646b, x, y + tall, z).rotation.y = heading;
+    steel.push([0.45, tall, 0.45, 0x5f646b, x, y + tall / 2, z], [4.2, 0.3, 0.3, 0x5f646b, x, y + tall, z, heading]);
     if (k === 0 || k === n) {                                                      // the bull wheel at each end
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.25, 16), flat(0x8b8d88));
       wheel.position.set(x, y + tall + 0.2, z);
@@ -865,6 +881,15 @@ const lifts = [...world.LIFTS, ...FERRY_LIFTS].map(l => {
     }
     tops.push(y + tall - 0.1);
   }
+  // A mid station (`mid`): a deck under the line with a little hut beside it and a sign post, where you can get on for the top.
+  if (l.mid) {
+    const [mx, mz] = l.mid, y = world.height(mx, mz), ox = Math.cos(heading) * 5.2, oz = -Math.sin(heading) * 5.2;
+    steel.push([7, 0.3, 9, 0x8a6a45, mx, y, mz, heading], [3, 2.6, 3.4, 0x6d4a34, mx + ox, y + 1.3, mz + oz, heading], [3.6, 0.25, 4, 0x3f4a45, mx + ox, y + 2.7, mz + oz, heading],
+      [0.14, 2.4, 0.14, 0x5f646b, mx - ox * 0.75, y + 1.2, mz - oz * 0.75], [1.5, 0.5, 0.08, 0xf4f1e6, mx - ox * 0.75, y + 2.3, mz - oz * 0.75, heading]);
+  }
+  const frame = new THREE.Mesh(boxes(steel), liftMat);
+  frame.castShadow = true;
+  scene.add(frame);
   const at = (t, side) => {                                                        // a point on one side's cable, t from 0 (bottom) to 1
     const f = Math.min(n - 1e-6, t * n), k = Math.floor(f), u = f - k;
     return [ax + (bx - ax) * t + sx * side, tops[k] + (tops[k + 1] - tops[k]) * u, az + (bz - az) * t + sz * side];
@@ -874,27 +899,16 @@ const lifts = [...world.LIFTS, ...FERRY_LIFTS].map(l => {
     for (let k = 0; k <= n; k++) pts.push(new THREE.Vector3(...at(k / n, side)));
     scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x333333 })));
   }
-  const chairs = [], gap = l.kind === 'gondola' ? CABIN_GAP : CHAIR_GAP;
-  for (let i = 0; i < Math.floor(2 * len / gap); i++) {
-    const chair = new THREE.Group();
-    if (l.kind === 'gondola') {                                                     // a cabin: red, windowed, on a hanger
-      const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.08), flat(0x444444)); hanger.position.y = -0.8; chair.add(hanger);
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.1, 1.9), flat(0xc0362c)); cab.position.y = -2.7; cab.castShadow = true; chair.add(cab);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.75, 1.95), flat(0x2a3440)); glass.position.y = -2.35; chair.add(glass);
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.15, 2.1), flat(0xdddddd)); lid.position.y = -1.6; chair.add(lid);
-      chair.rotation.y = heading;
-      scene.add(chair);
-      chairs.push(chair);
-      continue;
-    }
-    const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2, 0.06), flat(0x444444)); hanger.position.y = -1; chair.add(hanger);
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.55), flat(0x2f5d8a)); seat.position.y = -2; chair.add(seat);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.6, 0.08), flat(0x2f5d8a)); back.position.set(0, -1.7, -0.27); chair.add(back);
-    chair.rotation.y = heading;
-    scene.add(chair);
-    chairs.push(chair);
-  }
-  return { ...l, len, heading, at, chairs, gap };
+  // The chairs (or a gondola's red, windowed cabins on hangers): one instanced mesh a lift, so a long lift is one draw call
+  // however many chairs are on it (each chair used to be three; frame rate is crucial).
+  const gap = l.kind === 'gondola' ? CABIN_GAP : CHAIR_GAP, count = Math.floor(2 * len / gap);
+  const hung = new THREE.InstancedMesh(boxes(l.kind === 'gondola'
+    ? [[0.08, 1.6, 0.08, 0x444444, 0, -0.8, 0], [1.9, 2.1, 1.9, 0xc0362c, 0, -2.7, 0], [1.95, 0.75, 1.95, 0x2a3440, 0, -2.35, 0], [2.1, 0.15, 2.1, 0xdddddd, 0, -1.6, 0]]
+    : [[0.06, 2, 0.06, 0x444444, 0, -1, 0], [1.3, 0.12, 0.55, 0x2f5d8a, 0, -2, 0], [1.3, 0.6, 0.08, 0x2f5d8a, 0, -1.7, -0.27]]), liftMat, count);
+  hung.frustumCulled = false;                                                       // its box is the one chair's; the whole line is a few thousand triangles
+  hung.castShadow = l.kind === 'gondola';
+  scene.add(hung);
+  return { ...l, len, heading, at, chairs: [], hung, count, gap };
 });
 // A ferry's docks and boat. The boat rides the water between the two docks (out from each about 14 m), and waits a little at each.
 function ferryOf(l) {
@@ -1071,20 +1085,25 @@ function trainCard() {
   }
 }
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
-const moveChairs = now => lifts.forEach(l => l.chairs.forEach((c, i) => {
-  if (l.boat) {                                                                    // over and back in 3 minutes, waiting 20 s at each dock
+const chairAt = new THREE.Object3D();
+const moveChairs = now => lifts.forEach(l => {
+  for (let i = 0; i < (l.count || 0); i++) {
+    const s = (now / 1000 * LIFT_SPEED + i * l.gap) % (2 * l.len), up = s < l.len;
+    chairAt.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
+    chairAt.rotation.y = l.heading + (up ? 0 : Math.PI);
+    chairAt.updateMatrix();
+    l.hung.setMatrixAt(i, chairAt.matrix);
+  }
+  if (l.hung) l.hung.instanceMatrix.needsUpdate = true;
+  l.chairs.forEach(c => {                                                          // a ferry's boat: over and back in 3 minutes, waiting 20 s at each dock
     const T = 180, u = (now / 1000 % T) / T, leg = u < 0.5 ? u * 2 : (1 - u) * 2, t = Math.min(1, Math.max(0, (leg - 0.11) / 0.78)), e = t * t * (3 - 2 * t);
     const [x, y, z] = l.at(e);
     c.position.set(x, y + 0.05 * Math.sin(now / 700), z);
     c.rotation.set(0.02 * Math.sin(now / 900), l.heading + (u < 0.5 ? 0 : Math.PI), 0.03 * Math.sin(now / 800));
-    return;
-  }
-  const s = (now / 1000 * LIFT_SPEED + i * l.gap) % (2 * l.len), up = s < l.len;
-  c.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
-  c.rotation.y = l.heading + (up ? 0 : Math.PI);
-}));
-// The lift whose bottom you are standing at, if any.
-const liftHere = () => lifts.findIndex(l => Math.hypot(l.from[0] - bike.x, l.from[1] - bike.z) < 7 && Math.hypot(bike.vx, bike.vz) < 3);
+  });
+});
+// The lift whose bottom (or mid station) you are standing at, if any.
+const liftHere = () => lifts.findIndex(l => [l.from, l.mid].some(p => p && Math.hypot(p[0] - bike.x, p[1] - bike.z) < 7) && Math.hypot(bike.vx, bike.vz) < 3);
 function rideLift(i) {
   const l = lifts[i], x = l.to[0] + Math.sin(l.heading) * 6, z = l.to[1] + Math.cos(l.heading) * 6;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: l.heading, wheelie: 0 });
@@ -1092,7 +1111,7 @@ function rideLift(i) {
   ghost.cancel();
   photo.cut();
   firstFrame = true;
-  toast(l.boat ? `Took the ${l.name} over to ${l.dest}, the bike lashed to the rail.` : l.kind === 'gondola' ? `Rode the ${l.name} up to the top, the bike hung on the cabin's rack.` : `Rode the ${l.name} to the top, with the bike hung on the chair.`);
+  toast(l.boat ? `Took the ${l.name} over to ${l.dest}, the bike lashed to the rail.` : l.kind === 'gondola' ? `Rode the ${l.name} up to ${l.top || 'the top'}, the bike hung on the cabin's rack.` : `Rode the ${l.name} up to ${l.top || 'the top'}, with the bike hung on the chair.`);
 }
 
 // The story's next place (Finn, 2026-12-19: "for story objectives, like a little map marker that you go towards"): a gold
@@ -1849,6 +1868,7 @@ function mapMarks(full) {
   for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - bike.x, r.z - bike.z) < 300 : !full && Math.hypot(r.x - bike.x, r.z - bike.z) < 120)
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
+  for (const l of world.LIFTS) for (const p of [l.from, l.mid]) if (p && (full || Math.hypot(p[0] - bike.x, p[1] - bike.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: '🚡', kind: 'places', label: full && `${l.name}${p === l.mid ? ', mid station' : ''}: up to ${l.top || 'the top'}` });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - bike.x, p.z - bike.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants a ${p.kind.name.toLowerCase()}`}` : p.name) });
@@ -2560,7 +2580,7 @@ renderer.setAnimationLoop(now => {
   const kitty = talk < 0 && !folk && !downRider && !pal && !by && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up`)
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';

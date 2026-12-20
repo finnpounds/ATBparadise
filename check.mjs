@@ -263,9 +263,10 @@ let mud = 0;
 for (let x = -HALF; x < HALF; x++) for (let z = -HALF; z < HALF; z++) mud += surfaceAt(x, z) === 'mud';
 console.log(`${CAPS.length} caps; ${SEGMENTS.length} sprints from ${Math.round(Math.min(...SEGMENTS.map(s => s.length)))} to ${Math.round(Math.max(...SEGMENTS.map(s => s.length)))} m; summits at ${SUMMITS.map(s => s.asl).join(', ')} m above sea level (lowest ground ${BASE} m); ${mud} m² of mud`);
 // Chairlifts: you board at the bottom and are set down 6 m past the top, facing on up the line.
-for (const { name, from, to } of world.LIFTS) {
+for (const { name, from, to, mid } of world.LIFTS) {
   const a = Math.atan2(to[0] - from[0], to[1] - from[1]), off = [to[0] + Math.sin(a) * 6, to[1] + Math.cos(a) * 6];
-  for (const [x, z] of [from, off]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
+  for (const [x, z] of [from, off, ...(mid ? [mid] : [])]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
+  if (mid) expect(Math.abs((mid[0] - from[0]) * (to[1] - from[1]) - (mid[1] - from[1]) * (to[0] - from[0])) / Math.hypot(to[0] - from[0], to[1] - from[1]) < 8 && height(...to) - height(...mid) > 20, `${name}: the mid station is off the line or too near the top`);
   expect(height(...to) - height(...from) > 40, `${name} does not climb much`);
 }
 // Ferries: a dock at each end, dry and clear, with the bike set down 6 m on past the far one; the line between is over water.
@@ -311,7 +312,11 @@ for (const br of world.BRIDGES) {
   const inPoly = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
   const under = WATERS.filter(w => [1, -1].some(s => inPoly(mid[0] + s * cz * (br.w / 2 + 1.5), mid[1] - s * sx * (br.w / 2 + 1.5), w.p)));
   const over = height(...mid) - Math.max(...under.map(w => w.y));
-  const b = createBike(br.a[0] - sx * 15, br.a[1] - cz * 15, br.heading, world);
+  // The run-up is the deck's line carried back, which is not always the road: start as far back (15 m at most) as it is clear.
+  let back = 15;
+  for (let u = 0.5; u <= 15; u += 0.5) if (blocked(br.a[0] - sx * u, br.a[1] - cz * u)) { back = u - 1.5; break; }
+  expect(back >= 5, `${br.name}: something stands in the way within ${back.toFixed(0)} m of its end`);
+  const b = createBike(br.a[0] - sx * back, br.a[1] - cz * back, br.heading, world);
   let low = Infinity, across = false;
   run(b, { pedal: 1, brake: 0, steer: 0 }, Math.max(9, br.len / 5), world, () => {
     const u = (b.x - br.a[0]) * sx + (b.z - br.a[1]) * cz;
