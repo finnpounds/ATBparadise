@@ -1947,12 +1947,20 @@ function skidMark(x, z) {
 // names the buttons its way on screen).
 const padWas = [], padRepeat = {};
 let viewSince = 0, viewDone = false, padUndo = false;   // padUndo: the touchpad or Create held, pressed in the parts screen
+// The help in the corner is for whatever is in hand: the keyboard's keys, or the controller's buttons once one is pressed
+// (it used to stay three lines of keys a controller player has no use for). A real key brings the keys back.
+const HELP_KEYS = document.getElementById('help').innerHTML;
+const HELP_PAD = 'Cross or stick forward pedal · L2 R2 brakes · left stick steer, back leans back (wheelie, manual) · Options pause<br>Square stand, pump · Circle hop · Triangle foot down (held: walk) · L1 R1 rear gears · d-pad ↑ ↓ front gears · Create parts (held: map)';
+let helpPad = false;
+function helpFor(pad) { if (pad !== helpPad) { helpPad = pad; document.getElementById('help').innerHTML = pad ? HELP_PAD : HELP_KEYS; } }
+addEventListener('keydown', e => { if (e.isTrusted) helpFor(false); });
 let triWas = false, triAt = 0, triSlow = false, crossAt = 0, crossWas = false, cruise = false;   // the Triangle tap, and easy pedalling
 function readPad() {
   const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
   padKindSeen(pad);
   if (!pad) return null;
   if (pad.buttons.some(b => b.pressed)) touch.padUsed();   // the on-screen controls make way for a controller as it is used
+  if (pad.buttons.some(b => b.pressed)) helpFor(true);
   const B = i => pad.buttons[i]?.value ?? 0;
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
   const curve = v => Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.6;   // dead middle, gentle near it
