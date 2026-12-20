@@ -308,7 +308,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         return head(`Birds · ${n}/${BIRD_IDS.length} on the life list`)
           + li('Binoculars', `${glassesOf(state).map(id => BINOCULARS[id].name).join(', ')}. From the bag on foot: hold a bird in the middle to name it. A bird in a photo counts too, and one heard singing close by while you are stopped. The whole list pays ${LIST_SET} caps`, n === BIRD_IDS.length)
           + BIRD_IDS.map(id => { const sp = BIRD[id], e = list[id];
-            return li(`${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${Object.keys(sp.where).map(k => where[k]).join(', ')}; ${when(sp)}`, e?.seen ? true : e?.heard ? null : false); }).join('');
+            return li(`${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${Object.keys(sp.where).map(k => where[k]).join(', ').replace(/^./, c => c.toUpperCase())}; ${when(sp)}`, e?.seen ? true : e?.heard ? null : false); }).join('');
       })()
       + li(`Dominoes with ${TABLES.map(t => t.rival).join(', ').replace(/, ([^,]*)$/, ' and $1')}`, state.dominoes ? `Won ${state.dominoes.won}, lost ${state.dominoes.lost}${state.dominoes.drawn ? `, drawn ${state.dominoes.drawn}` : ''}` : `Not played yet: the table outside the café${TABLES.length > 1 ? `, or ${TABLES.length - 1} porches round the hamlets` : ''}`, state.dominoes?.won > 0)
       + li(`Nights out · ${camp(state).nights}`, `Campsites slept at ${camp(state).sites.length}/${CAMPSITES.length}`
