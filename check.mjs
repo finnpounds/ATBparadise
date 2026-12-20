@@ -2837,6 +2837,31 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     }
     expect(new Set(SG.map(s => s.n)).size === SG.length, 'two sights share a name');
   }
+  // The Loop Line and the tours: every halt the map asked for stands on dry, clear ground beside a path, away from the others;
+  // every tour step is a place inside the map, on dry ground or within its reach of some, near a path.
+  if (world.LOOP_ASKED) {
+    console.log(`Loop Line: ${world.LOOP.map(h => `${h.name} (${Math.round(h.x)}, ${Math.round(h.z)})`).join(', ')}`);
+    expect(world.LOOP.length === world.LOOP_ASKED, 'a Loop Line halt found no place to stand');
+    for (const h of world.LOOP) {
+      expect(world.surfaceAt(h.x, h.z) !== 'water' && !world.blocked(h.x, h.z), `${h.name} is in the water or in a tree`);
+      const [d, p] = world.nearestPath(h.x, h.z);
+      expect(d - p.half > 2 && d - p.half < 15, `${h.name} should be beside a path, not on it`);
+      expect(world.LOOP.every(o => o === h || Math.hypot(o.x - h.x, o.z - h.z) > 300), `${h.name} is too near another halt`);
+    }
+  }
+  if (world.TOURS.length) {
+    console.log(`Tours: ${world.TOURS.map(t => `${t.name} (${t.steps.length})`).join(', ')}`);
+    for (const t of world.TOURS) for (const s of t.steps) {
+      expect(Number.isFinite(s.x) && Number.isFinite(s.z) && Math.max(Math.abs(s.x), Math.abs(s.z)) < HALF - 10, `tour ${t.id}: "${s.go}" has no place on the map`);
+      let reach = false;
+      for (let a = 0; a < 16 && !reach; a++) for (const r of [0, s.r * 0.5, s.r * 0.9]) { const x = s.x + r * Math.cos(a / 16 * 6.283), z = s.z + r * Math.sin(a / 16 * 6.283); if (world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z)) reach = true; }
+      expect(reach, `tour ${t.id}: "${s.go}" can't be reached`);
+      expect(world.nearestPath(s.x, s.z)[0] < 60, `tour ${t.id}: "${s.go}" is nowhere near a path`);
+    }
+    const st = { caps: 0 }, { open, reach } = await import('./src/tours.js');
+    for (const t of world.TOURS) for (const s of t.steps) reach(st, world.TOURS, s.x, s.z);
+    expect(open(st, world.TOURS).length === 0 && st.caps > 15, 'riding to every tour step should finish every tour and pay');
+  }
   expect(R && Math.hypot(R.x, R.z) < 400 && world.surfaceAt(R.x, R.z) !== 'water' && !world.blocked(R.x, R.z), 'the mysterious ruler should stand near the middle of the map, on dry, open ground');
 }
 

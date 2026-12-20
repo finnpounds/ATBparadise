@@ -2158,3 +2158,35 @@ export function digRollers(i) {
   d.dug = true;
   for (const u of [-d.gap, 0, d.gap]) DUG.push([d.x + Math.sin(d.angle) * u, d.z + Math.cos(d.angle) * u, d.angle, d.len, d.h, 'roll', 0.8]);
 }
+
+// ---- The Loop Line and the tours (Finn, 2026-12-20: "a train that runs in a loop around ... the outside edge ... of the map,
+// that gets you from ... the north, the south, the east, and the west ... easily"; "missions in the town that point you
+// towards each kind of like area"). A made-up map can give `places.loop`, halts of a little railcar out in each country
+// ({ name, area, x, z }), and `places.tours`, short strings of places to ride to ({ id, name, from, steps: [{ go, x, z | sight, r }] }).
+// Placed last of all with no dice, so nothing else moved: each halt goes to the nearest spot within 90 m that is dry, clear,
+// fairly level and 3 to 14 m off a path's edge, facing the path (`face`). Looks only: nothing about a halt is solid. ----
+export const LOOP = (() => (PLACES.loop || []).map(h => {
+  const ring = [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]], wide = [[7, 0], [-7, 0], [0, 7], [0, -7]];
+  const ok = (x, z) => {
+    if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 20 || !ring.every(([ox, oz]) => dry(x + ox, z + oz) && !blocked(x + ox, z + oz))) return false;
+    const [d, p] = nearestPath(x, z), gap = d - p.half;
+    if (gap < 3 || gap > 14) return false;
+    const hs = [...ring, ...wide].map(([ox, oz]) => height(x + ox, z + oz));
+    return Math.max(...hs) - Math.min(...hs) < 2 && wide.every(([ox, oz]) => dry(x + ox, z + oz))
+      && !BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 9 && Math.abs(b.z - z) < b.d / 2 + 9)
+      && !LIFTS.some(l => [l.from, l.to, l.mid].some(q => q && Math.hypot(q[0] - x, q[1] - z) < 16))
+      && !SIGHTS.some(s => Math.hypot(s.x - x, s.z - z) < 9);
+  };
+  for (let r = 0; r <= 90; r += 1.5) for (let a = 0, n = Math.max(1, Math.round(r * 2)); a < n; a++) {
+    const x = h.x + r * Math.cos(a / n * 6.283), z = h.z + r * Math.sin(a / n * 6.283);
+    if (!ok(x, z)) continue;
+    const [, p, i] = nearestPath(x, z);
+    return { ...h, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, face: Math.atan2(p.pts[i] - x, p.pts[i + 1] - z) };
+  }
+  return null;
+}).filter(Boolean))();
+export const LOOP_ASKED = (PLACES.loop || []).length;
+export const TOURS = (PLACES.tours || []).map(t => ({ ...t, steps: t.steps.map(s => {
+  const g = s.sight && SIGHTS.find(q => q.n === s.sight);
+  return { r: 22, ...s, ...(g && { x: g.x, z: g.z, r: Math.max(s.r ?? 22, g.r ?? 0) }) };
+}) }));
