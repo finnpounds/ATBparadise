@@ -3,6 +3,8 @@
 // Bike axes: +z forward, +y up, -x is the rider's right (the drive side). Points are [x, y, z] in metres.
 
 const RIM = { '26': 0.2795, '650b': 0.292, '700c': 0.311 };   // rim radius for each wheel size
+export const TOP_STACK = 0.014;   // a threadless headset's top cup and cover, above the head tube
+export const SPACERS_AT = 20;     // mm of spacers under a threadless stem at stem height 0
 const rad = d => d * Math.PI / 180;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -58,9 +60,11 @@ export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, 
   // The stem: spacers (or how far a quill is pulled up) raise it up the steerer; tall quills stand
   // higher, and a threadless stem on a threaded fork sits on a quill adapter. Then it reaches forward
   // its length, square to the steerer tilted up by its rise. A Bullmoose bar is its own stem.
-  const own = !stem || bars.type === 'bullmoose';
+  // A threadless stem on a threadless fork sits on its spacers, which sit on the headset's top cup and cover (TOP_STACK);
+  // its middle is half its clamp (20 mm) above them. Everything else stands 70 mm up the steerer from the head tube.
+  const own = !stem || bars.type === 'bullmoose', spaced = !own && stem.kind === 'threadless' && !f.threaded;
   const raise = own ? 0 : (stem.tall ?? 0) * 0.6 + (stem.kind === 'threadless' && f.threaded ? 30 : 0);
-  const stemTop = add(headTop, mul(steerer, -0.07 - (fit.stem + raise) / 1000));
+  const stemTop = add(headTop, mul(steerer, spaced ? -(TOP_STACK + 0.02 + (SPACERS_AT + (fit.stem || 0)) / 1000) : -0.07 - ((fit.stem || 0) + raise) / 1000));
   const up = rad(own ? 0 : stem.rise), sq = [0, Math.cos(ha), Math.sin(ha)], along = mul(steerer, -1);
   const reachOut = own ? bars.stem / 1000 : stem.length / 1000;
   const clamp = own ? add(stemTop, [0, 0.015, reachOut])
@@ -79,5 +83,6 @@ export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, 
   const stretch = gap(lean);
 
   return { R, rim, bb, rear, front, seatDir, steerer, headTop, headBot, cluster, saddle, stemTop, clamp, bar, stemLength: reachOut * 1000,
-    hip, hand, lean, stretch, shoulder: shoulderAt(lean), pivotZ: (headTop[2] + headBot[2]) / 2 };
+    hip, hand, lean, stretch, shoulder: shoulderAt(lean), pivotZ: (headTop[2] + headBot[2]) / 2,
+    spacers: spaced ? SPACERS_AT + (fit.stem || 0) : 0 };
 }

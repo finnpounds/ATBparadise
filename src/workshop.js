@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
-import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, CLEAR_26, LIFT_650, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
+import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, SPACER_COLOURS, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, CLEAR_26, LIFT_650, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
 import * as FB from './framebuild.js';
 import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin } from './garage.js';
 import { papers } from './provenance.js';
@@ -16,7 +16,7 @@ import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT
 import { picture, want, drawSome, photoOf } from './thumbs.js';
 import { linkFor, cardFor } from './share.js';
 import { rideStats, testLoop, LOOP, feelOf, tuneFor } from './tune.js';
-import { lowestPost, layout } from './geometry.js';
+import { lowestPost, layout, SPACERS_AT } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { roomOf } from './unlimited.js';
 import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff } from './packing.js';
@@ -31,7 +31,7 @@ import { COURSES, TABLES } from './venues.js';
 import { SHELTERS, BAG, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
 import { shelf, groupsets, rack, RACKS, lightRack, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
-import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, GHETTO_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
+import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
 const FRAMER = WORKSHOPS.find(w => w.kind === 'frames');   // the framebuilder, for pointing riders to it
 
@@ -280,7 +280,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       const k = kitOf(state), tl = tubeless(state);
       return (k.roll ? `Tool roll: multitool, levers, pump, chain tool, spoke key · ${k.tubes} tubes, ${k.patches} patches, ${k.links} quick links, ${k.spokes} spokes, ${k.plugs} plugs` : `No tool roll: a breakdown out on the trail means a walk to a workshop. They sell them.${k.tubes ? ` ${k.tubes} spare tube${k.tubes > 1 ? 's' : ''} carried.` : ''}`)
         + (k.sealant || k.valves ? ` · ${k.sealant || 0} bottle${k.sealant === 1 ? '' : 's'} of sealant, ${k.valves || 0} pair${k.valves === 1 ? '' : 's'} of tubeless valves` : '')
-        + (tl ? ` · Tubeless (${tl.kind === 'ready' ? 'tubeless-ready' : 'split-tube ghetto'}), sealant ${tl.sealant > 0 ? `good for ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out: get it topped up'}` : '');
+        + (tl ? ` · Tubeless (${tl.kind === 'ready' ? 'tubeless-ready' : 'split tube'}), sealant ${tl.sealant > 0 ? `good for ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out: get it topped up'}` : '');
     };
     // Packing (packing.js): where each thing rides, on the Cargo tab. A row's button (or Cross) moves it to the next place that takes it.
     const packRows = () => {
@@ -321,13 +321,13 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // At home it costs nothing; a workshop charges a little for the work.
     const tubelessRows = (home = false) => {
       const tl = tubeless(state), k = kitOf(state), kind = tubelessKind(p.rims, p.tyres), at = home ? 'data-home="' : 'data-service="';
-      const cost = home ? 0 : kind === 'ready' ? TUBELESS_PRICE : GHETTO_PRICE, top = home ? 0 : TOPUP_PRICE, label = (verb, c) => c ? `${verb} · ${c}` : verb;
+      const cost = home ? 0 : kind === 'ready' ? TUBELESS_PRICE : SPLIT_PRICE, top = home ? 0 : TOPUP_PRICE, label = (verb, c) => c ? `${verb} · ${c}` : verb;
       const where = home ? 'sold at the workshops, or lying about in the woods' : `sold under Supplies${kind === 'ready' && !sellsValves(WORKSHOPS[shop]?.kind) ? ' (valves at the co-op, the bike shop and the framebuilder)' : ''}, or found in the woods`;
       if (tl) return item(`${at}sealant"`, label('Top up', top), state.caps >= top && k.sealant > 0 && tl.sealant < SEALANT_LASTS * 0.9, 'Top up the sealant',
-        `Tubeless (${tl.kind === 'ready' ? 'tubeless-ready' : 'split-tube ghetto'}); the sealant is ${tl.sealant > 0 ? `good for another ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out and seals nothing'}`
+        `Tubeless (${tl.kind === 'ready' ? 'tubeless-ready' : 'split tube'}); the sealant is ${tl.sealant > 0 ? `good for another ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out and seals nothing'}`
         + (k.sealant > 0 ? ` · a bottle of yours (${k.sealant} carried)` : ` · you need a bottle of sealant: ${where}`));
       const miss = setupMissing(state, p.rims, p.tyres);
-      return item(`${at}tubeless"`, label('Set up', cost), state.caps >= cost && !miss.length, kind === 'ready' ? 'Set the wheels up tubeless' : 'Ghetto tubeless (split tube)',
+      return item(`${at}tubeless"`, label('Set up', cost), state.caps >= cost && !miss.length, kind === 'ready' ? 'Set the wheels up tubeless' : 'Split-tube tubeless',
         (kind === 'ready' ? `The ${p.rims.name} and ${p.tyres.name} are tubeless-ready: tape, your valves and your sealant. No pinch flats, most thorns seal themselves, a little faster off-road`
           : `The ${p.rims.name} and ${p.tyres.name} aren't ${p.rims.tubeless ? 'both ' : ''}tubeless-ready: a split 20" tube as rim strip (its own valve) and your sealant. It works, but it burps air on hard hits more readily`)
         + (miss.length ? ` · you need ${miss.join(' and ')}: ${where}` : ` · uses ${kind === 'ready' ? 'a bottle of sealant and a pair of valves' : 'a bottle of sealant'}`) + ' · goes if you change rims or tyres');
@@ -432,10 +432,18 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // The seatpost goes down only as far as this frame lets it: a tall frame stops it sooner.
     const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : FIT[k][0], at = k => Math.max(low(k), fitOf(build)[k]);
     const fitRows = () => head('Set the bike up') + FITS.map(([k, label, unit, step]) =>
-      `<li class="none"><b>${label} <i>${fitText(at(k), unit, build)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
+      `<li class="none"><b>${k === 'stem' && spaced(p) ? 'Headset spacers (10 mm)' : label} <i>${fitText(at(k), unit, build, k)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
+      + spacerRow()
       + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward. The saddle tilts in the post\'s clamp, and the brake levers turn round the bar, up or down.')
       + none('Tyre pressure: firm is quick on pavement; soft grips, rolls better over roots and rocks and shakes you less, but a hard landing can bottom the rim out.')
       + head('For your height') + fitsYou();
+    // Headset spacers, under a threadless stem on a threadless fork: their colour. How many is the stem height above.
+    const spacerRow = () => {
+      if (!spaced(p)) return '';
+      const on = fitOf(build).spacer, hx = c => '#' + (c ?? p.headset?.color ?? 0xc4c8cf).toString(16).padStart(6, '0');
+      return `<li class="lace look" data-spacer="${(on + 1) % SPACER_COLOURS.length}"><b>Spacer colour</b> `
+        + SPACER_COLOURS.map(([name, c], i) => `<button data-spacer="${i}" title="${name}" class="swatch${i === on ? ' on' : ''}" style="background:${hx(c)}"></button>`).join('') + '</li>';
+    };
     // How this frame fits a rider of your height (set on the Kit tab): the seatpost your legs want, and how far you lean
     // to reach the bars. Taller riders want more post and sit more upright on the same bike.
     const fitsYou = () => {
@@ -776,7 +784,11 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
   }
   // Dragging a fit slider re-builds the bike straight away, without redrawing the list under the pointer.
   const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tyre pressure', 'psi', 1]];
-  const fitText = (n, unit, build) => unit === 'psi' ? `${psiFor(resolve(build).tyres.width, n)} psi`
+  // A threadless stem on a threadless fork stands on spacers, so its height is a stack of them (10 mm, and a 5 when it needs one).
+  const spaced = p => p.stem?.kind === 'threadless' && !p.frame.threaded && p.bars.type !== 'bullmoose';
+  const stack = mm => { const tens = Math.floor(mm / 10), five = mm % 10 >= 5; return mm < 5 ? 'none' : `${tens || ''}${five ? '½' : ''}`; };   // tens of mm: a ½ is a 5 mm spacer
+  const fitText = (n, unit, build, k) => k === 'stem' && spaced(resolve(build)) ? stack(SPACERS_AT + n)
+    : unit === 'psi' ? `${psiFor(resolve(build).tyres.width, n)} psi`
     : unit === 'tilt' ? (n ? `nose ${n > 0 ? 'up' : 'down'} ${Math.abs(n)}°` : 'level')
     : unit === 'lever' ? (n ? `${Math.abs(n)}° ${n > 0 ? 'down' : 'up'}` : 'as built')
     : `${n > 0 ? '+' : ''}${n}${unit === '°' ? '°' : ' mm'}`;
@@ -794,7 +806,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     setBuild({ ...getBuild(), fit: { ...fitOf(getBuild()), [k]: +e.target.value } });
     rebuild();
     showStats(getBuild());                 // pressure changes the ride numbers
-    e.target.parentElement.querySelector('i').textContent = fitText(+e.target.value, FITS.find(f => f[0] === k)[2], getBuild());
+    e.target.parentElement.querySelector('i').textContent = fitText(+e.target.value, FITS.find(f => f[0] === k)[2], getBuild(), k);
   });
   const showChip = name => say(SLOTS[name], title(resolve(getBuild())[name]));
   // The rider's clothes or looks changed: redraw the rider here and on the trail, and keep it.
@@ -878,7 +890,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       const [what, of, id] = home.dataset.home.split('|');
       if (what === 'true') { state.true = 1; say('Workbench', 'Wheels trued on your own stand'); }
       if (what === 'lube') { state.lubed = LUBE_LASTS; say('Workbench', 'Chain lubed'); }
-      if (what === 'tubeless') { const kind = setUp(state, resolve(getBuild()).rims, resolve(getBuild()).tyres); if (kind) say('Workbench', kind === 'ready' ? 'Set up tubeless' : 'Set up ghetto tubeless, on a split tube'); }
+      if (what === 'tubeless') { const kind = setUp(state, resolve(getBuild()).rims, resolve(getBuild()).tyres); if (kind) say('Workbench', kind === 'ready' ? 'Set up tubeless' : 'Set up tubeless on a split tube'); }
       if (what === 'sealant' && topUp(state)) say('Workbench', 'Sealant topped up');
       if (what === 'fix' && state.trouble) { const t = state.trouble, said = troubleName(t); if (t.kind === 'spoke') state.true = Math.max(state.true ?? 1, 0.95); state.trouble = null; say('Workbench', `Sorted the ${said}`); }
       if (what === 'in' && toBin(state, of, id)) say('In the parts bin', title(PARTS[of].find(q => q.id === id)));
@@ -966,7 +978,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.supply === 'spokes') { state.caps -= SPOKE_PRICE; k.spokes += SPOKES_IN; }
       if (d.supply === 'plugs') { state.caps -= PLUG_PRICE; k.plugs += PLUGS_IN; }
       if (d.supply === 'shopfix') { const what = troubleName(state.trouble), paid = shopFix(state); say('Fixed', `The ${what}, for ${paid} cap${paid === 1 ? '' : 's'}`); }
-      if (d.service === 'tubeless') { const q = resolve(getBuild()), kind = setUp(state, q.rims, q.tyres); if (kind) state.caps -= kind === 'ready' ? TUBELESS_PRICE : GHETTO_PRICE; }
+      if (d.service === 'tubeless') { const q = resolve(getBuild()), kind = setUp(state, q.rims, q.tyres); if (kind) state.caps -= kind === 'ready' ? TUBELESS_PRICE : SPLIT_PRICE; }
       if (d.service === 'sealant' && topUp(state)) state.caps -= TOPUP_PRICE;
       if (d.supply === 'sealant') { state.caps -= SEALANT_PRICE; k.sealant = (k.sealant || 0) + 1; }
       if (d.supply === 'valves') { state.caps -= VALVES_PRICE; k.valves = (k.valves || 0) + 1; }
@@ -1026,6 +1038,14 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       changed();
       refresh();
       return;
+    }
+    const sp = e.target.closest('[data-spacer]');
+    if (sp) {                            // a spacer colour (Fit tab): looks only, so free anywhere
+      setBuild({ ...getBuild(), fit: { ...fitOf(getBuild()), spacer: +sp.dataset.spacer } });
+      rebuild();
+      refresh();
+      changed();
+      return say('Headset spacers', SPACER_COLOURS[+sp.dataset.spacer][0]);
     }
     // The paint job (Paint tab).
     const cj = e.target.closest('[data-coat]');
