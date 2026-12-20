@@ -270,12 +270,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   crowns glow gold-green at the edges and on their shaded side.
 - Cheap looks (Finn, 2026-12-19, after testing graphics techniques for beauty against frame time: "frame rate is crucial. implement the 5
   that are close to free"; the measurements are in project files, graphics-tests/): Neutral tone mapping (exposure 1.15; AgX washed the
-  colours out); procedural ground detail (noise in the ground shader, grass blades on green cells, litter speckle on brown, fading with
-  distance; `groundDetail` in looks.js); rocks are a subdivided icosahedron pushed about by noise (looks only, same size); plants are
-  Poisson-disc spaced (`crowded` in world.js: a plant is not grown within 0.45 of the two sizes of another, cattails 0.25; about 5% fewer,
-  the dice unchanged so nothing else moved); ponds mirror their shores (`reflections`, the Pond reflections setting, on by default):
-  only a pond within 160 m and in view, a third-size picture, the same frame's shadows, and nothing on layer `MIRRORLESS` (the plants).
-  Measured in headless software GL, the first three cost nothing measurable; see the PR for the reflection. Tried and left out for frame
+  colours out); procedural ground detail (value noise in the ground shader, grass streaks on green cells, litter speckle on brown, fading
+  with distance; `groundDetail` in looks.js); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants
+  are Poisson-disc spaced (`crowded` in world.js: none within 0.45 of the two sizes of another, cattails 0.25; about 5% fewer, the dice
+  unchanged so nothing else moved); ponds mirror their shores (`reflections`, the Pond reflections setting, on by default): only a pond
+  within 160 m and in view, drawn at a third size, out to 220 m (the water's own sky shows past that), the same frame's shadows, and only
+  what is on layer `MIRROR` (ground tiles, trunks, crowns; lights must be on it too). On Finn's M3 at 2048x1536 (render only, synced):
+  ground detail and tone mapping under 0.5 ms; the reflection about 3.3 ms by a pond (11.6 to 14.9 ms). Tried and left out for frame
   rate: branching (fractal) trees, alpha-masked leaf cards, VSM soft shadows, height mist; Finn still says no light shafts.
 - Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
   last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
