@@ -693,14 +693,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const landRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.8, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85, depthWrite: false }));
   landRing.visible = false;
   scene.add(landRing);
-  // The target, in the close view (the setting's default; the settings' "Disc golf flight line" brings back the line):
-  // no flight line, just a target where the throw will come down, or for a putt where it will pass the basket.
-  // It stands up and faces you; it grows with distance so it reads from the tee.
-  const target = new THREE.Group(), tmat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
-  target.add(new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), tmat), new THREE.Mesh(new THREE.RingGeometry(0.1, 0.15, 20), tmat));
-  for (const a of [0, 1, 2, 3]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.05), tmat); t.position.set(Math.cos(a * Math.PI / 2) * 0.62, Math.sin(a * Math.PI / 2) * 0.62, 0); t.rotation.z = a * Math.PI / 2; target.add(t); }
-  target.renderOrder = 5; target.visible = false;
-  scene.add(target);
+  // The crosshair, in the close view (the setting's default; the settings' "Disc golf flight line" brings back the line):
+  // fixed in the middle of the screen. The camera looks the way the disc will leave your hand, so aiming up and down
+  // moves the view and the crosshair says where you throw, rather than jumping to where a throw would land.
+  const crosshair = document.createElement('div');
+  Object.assign(crosshair.style, { position: 'fixed', left: '50%', top: '50%', width: '44px', height: '44px', margin: '-22px 0 0 -22px', pointerEvents: 'none', display: 'none', zIndex: 5 });
+  crosshair.innerHTML = '<svg viewBox="-22 -22 44 44" width="44" height="44" fill="none" stroke="#facc15" stroke-width="2.2" style="filter:drop-shadow(0 0 1.5px rgba(0,0,0,.8))">'
+    + '<circle r="11"/><circle r="2" fill="#facc15" stroke="none"/><path d="M0-21V-14M0 21V14M-21 0H-14M21 0H14"/></svg>';
   const lineView = () => !!state.settings.discLine;
   const circle = line(65, 0xffffff, 0.45);
   function drawCircle(h) {
@@ -711,10 +710,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const card = document.createElement('div');
   Object.assign(card.style, { position: 'fixed', left: '50%', top: '96px', transform: 'translateX(-50%)', padding: '10px 14px', borderRadius: '10px',
     background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
-  document.body.append(pad, dragSvg, card);
+  document.body.append(pad, dragSvg, card, crosshair);
   let cardTimer = 0;
-  const discBar = on => { pad.style.display = on ? 'block' : 'none'; if (!on) { landRing.visible = target.visible = false; dragSvg.style.display = 'none'; } };
-  const hideDisc = () => { trail.visible = path.visible = circle.visible = target.visible = false; discBar(false); };
+  const discBar = on => { pad.style.display = on ? 'block' : 'none'; if (!on) { landRing.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; } };
+  const hideDisc = () => { trail.visible = path.visible = circle.visible = false; crosshair.style.display = 'none'; discBar(false); };
 
   // ---- Throwing in the field: off the bike anywhere, a disc from your bag, thrown from beside the bike for as long
   // as you like. Each throw says how far it went; the longest with each disc is kept (state.fieldBest). ----
@@ -928,39 +927,30 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         setLine(path, pts);
         mode.need = need; mode.lands = lands;
         if (at) landRing.position.set(at[0], ground(...at) + 0.05, at[1]);
-        // The target: for a putt, where it passes the basket; otherwise where it lands (stood up off the ground).
-        mode.aimAt = putt && passes ? passes : at ? [at[0], ground(...at) + 0.9, at[1]] : null;
-        mode.aimPutt = putt && !!passes;
       }
       const line = lineView();
       path.visible = line;
       landRing.visible = line && !!mode.lands;
-      target.visible = !line && !!mode.aimAt;
-      if (target.visible) {
-        const [x, y, z] = mode.aimAt, far = Math.hypot(x - me.position.x, z - me.position.z);
-        target.position.set(x, y, z);
-        target.scale.setScalar(mode.aimPutt ? 0.45 : Math.max(1.2, far / 11));
-        target.quaternion.copy(camera.quaternion);
-      }
+      crosshair.style.display = line ? 'none' : 'block';
       drawPad(dt, putt, aim);
-    } else { path.visible = landRing.visible = target.visible = false; dragSvg.style.display = 'none'; }
+    } else { path.visible = landRing.visible = false; crosshair.style.display = 'none'; dragSvg.style.display = 'none'; }
     // The camera: behind your shoulder while you aim, then after the disc. Putting, it drops to your eyes and
     // zooms in on the basket (the basket about a quarter of the screen high), and stays there while the putt flies.
     const fx = Math.sin(mode.yaw), fz = Math.cos(mode.yaw), p = me.position;
     const view = putt && (!mode.disc || mode.puttThrow) && mode.next !== 'hole' && mode.next !== 'done' || mode.puttThrow && mode.wait > 0;
     me.visible = !view;
-    const fov = view ? Math.max(16, Math.min(58, 4 * Math.atan(1.5 / Math.max(1, left)) * 57.3)) : 58;
+    const fov = view ? Math.max(24, Math.min(58, 4 * Math.atan(1.5 / Math.max(1, left)) * 57.3)) : 58;
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
     if (view) {
-      const at = Math.max(3, left);
-      follow(p.x - fx * 0.3, p.y + 1.6, p.z - fz * 0.3, new THREE.Vector3(p.x + fx * at, p.y + 1.25 + Math.tan(mode.pitch) * at, p.z + fz * at), dt);
+      const from = [p.x - fx * 0.3, p.y + 1.6, p.z - fz * 0.3];
+      follow(...from, aimLook(from), dt);
     } else if (fp()) {                             // first person: from your eyes, then watching the disc go from where you threw
       const e = eye();
       if (mode.disc) follow(e.x, e.y, e.z, discMesh.position, dt);
-      else follow(e.x, e.y, e.z, new THREE.Vector3(p.x + fx * 12, p.y + 1.25 + Math.tan(mode.pitch) * 12, p.z + fz * 12), dt);
+      else follow(e.x, e.y, e.z, aimLook([e.x, e.y, e.z]), dt);
     } else if (mode.disc) follow(mode.disc.x - Math.sin(mode.yaw) * 6, mode.disc.y + 3, mode.disc.z - Math.cos(mode.yaw) * 6, discMesh.position, dt);
     else if (lineView()) follow(p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6, new THREE.Vector3(p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12), dt);
-    else follow(...closeCam(p, fx, fz), closeLook(p, fx, fz), dt);   // close over the shoulder, looking down the line you aim
+    else follow(...closeCam(p, fx, fz), aimLook(closeCam(p, fx, fz)), dt);   // close over the shoulder, looking the way you aim
     const [wx, wz] = mode.wind, ws = Math.hypot(wx, wz), rel = Math.atan2(wx, wz) - mode.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(-rel / (Math.PI / 4)) % 8) + 8) % 8];
     const windWords = ws < 0.5 ? 'calm' : `wind ${ws.toFixed(1)} m/s ${arrow}`, best = state.fieldBest?.[gear.disc];
@@ -977,9 +967,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const fin = end >= 8 ? `hooks hard ${l}` : end >= 1.5 ? `fades ${l} at the end` : end > -1.5 ? 'finishes straight' : `finishes ${r}`;
     return `Thrown flat and full: ${turn}${fin}, about ${Math.round(far / 5) * 5} m.`;
   }
-  // The close view: just behind and beside your shoulder, looking down the aim (up and down with it) at 25 m.
+  // The close view: just behind and beside your shoulder. Every aiming view looks from where it is the way the disc
+  // will leave your hand (aimLook), so the crosshair in the middle of the screen is the throw's direction, up and down too.
   const closeCam = (p, fx, fz) => [p.x - fx * 1.8 + fz * 0.95, p.y + 1.7, p.z - fz * 1.8 - fx * 0.95];
-  const closeLook = (p, fx, fz) => new THREE.Vector3(p.x + fx * 25, p.y + 1.25 + Math.tan(mode.pitch) * 25, p.z + fz * 25);
+  const aimLook = ([x, y, z]) => { const c = Math.cos(mode.pitch); return new THREE.Vector3(x + Math.sin(mode.yaw) * c * 25, y + Math.sin(mode.pitch) * 25, z + Math.cos(mode.yaw) * c * 25); };
   // The hole flyover: from high behind the basket, along the fairway and down to your shoulder at the tee. Any
   // aim, pull or button cuts it short (the press only skips; it does not throw).
   function flyover(dt, aim, h) {
@@ -989,11 +980,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const u = Math.min(1, f.t / f.len), e = u * u * (3 - 2 * u), shoulder = lineView() ? [p.x - fx * 3.6 + fz * 0.6, p.y + 2.1, p.z - fz * 3.6 - fx * 0.6] : closeCam(p, fx, fz);
     const start = [bx - fx * 9, by + 5, bz - fz * 9], arc = Math.sin(e * Math.PI) * (4 + h.length * 0.1);   // just short of the basket, looking at it
     const cam = start.map((v, i) => v + (shoulder[i] - v) * e + (i === 1 ? arc : 0));
-    const k = Math.max(0, (u - 0.7) / 0.3), want = lineView() ? [p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12] : closeLook(p, fx, fz).toArray();   // the last part turns to your aim
+    const k = Math.max(0, (u - 0.7) / 0.3), want = lineView() ? [p.x + fx * 12, p.y + 1 + mode.pitch * 14, p.z + fz * 12] : aimLook(closeCam(p, fx, fz)).toArray();   // the last part turns to your aim
     const at = new THREE.Vector3(bx + (want[0] - bx) * k, by + 1 + (want[1] - by - 1) * k, bz + (want[2] - bz) * k);
     if (f.t <= dt) snap = true;
     follow(...cam, at, dt * 4);
-    me.visible = true; path.visible = landRing.visible = target.visible = false; discBar(false);
+    me.visible = true; path.visible = landRing.visible = false; discBar(false);
     cue.style.display = 'block'; cue.style.color = '#fff'; cue.style.transform = 'translate(-50%, -50%) scale(1)';
     cue.innerHTML = `Hole ${mode.hole + 1}<div style="font:600 18px system-ui,sans-serif;margin-top:4px">${h.length.toFixed(0)} m · par ${h.par}${HOLES.length > 1 ? ` · ${mode.hole + 1} of ${HOLES.length}` : ''}</div>`;
     panel.textContent = `${courseName()} · hole ${mode.hole + 1}\n${aim.pad ? 'any button' : 'any key'} to skip`;

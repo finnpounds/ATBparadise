@@ -540,7 +540,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Aviar; changing disc says the shape in words. Each disc has its own colour and a stamp that shows the spin; each new hole
   opens with a flyover from the basket back to the tee, with its length and par (any input skips).
   The aiming view (Finn, 2026-12-18: "a closer third person with a target, not ... the flight prediction line. make that a toggle")
-  is close over the shoulder with a gold target standing where the throw will land (for a putt, where it passes the basket); the
+  is close over the shoulder with a gold crosshair fixed in the middle of the screen: every aiming view looks the way the disc leaves
+  the hand (`aimLook`), so aiming up or down moves the view and the crosshair is the throw's direction (Finn, 2026-12-20: it used to
+  jump to where the throw would land, which felt weird); the
   settings' "Disc golf flight line" box (`state.settings.discLine`, off by default) brings back the far view with the line and ring. A throw: aim, aim up/down (W S, stick,
   d-pad), release angle (Q E, L1 R1), backhand/forehand (R, Square), then the throw as in Disc Golf Valley (Finn, 2026-12-17):
   pull back (right stick down, or drag the mouse down) for power, tip it sideways to curve that way (adds up to 34° of hyzer or
