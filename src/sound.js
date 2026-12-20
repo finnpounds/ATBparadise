@@ -500,6 +500,29 @@ export function createSound() {
       blip({ noise: true, freq: 3200, len: 0.06, vol: 0.1 });                                     // the wheel on the flint
       if (ctx) grain(ctx.currentTime + 0.05, 300, 700, 0.3, 0.05, { q: 0.6 });                     // and the flame
     },
+    // Thunder (2026-12-20, with the lightning in sky.js), `at` seconds from now (the light's distance over the speed of
+    // sound): near 0 (far off, a low grumble) to 1 (close, a tearing crack first). Rolling noise through a low-pass that
+    // swells three or four times and dies away over 4 to 8 s. Made here, no recordings.
+    thunder(at, near) {
+      if (!ctx) return;
+      const t = ctx.currentTime + at, len = 4 + 4 * Math.random() * (1 - 0.4 * near), vol = 0.09 + 0.5 * near;
+      if (near > 0.55) for (let i = 0; i < 10; i++) grain(t + i * rnd(0.01, 0.03), 900, 4500, 0.3, (0.12 + 0.2 * near) * (1 - i / 12), { q: 0.4, pan: rnd(-0.4, 0.4), wet: 0.4 });
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
+      src.buffer = hiss; src.loop = true; src.playbackRate.value = 0.5;
+      f.type = f2.type = 'lowpass'; f.frequency.value = 80 + 260 * near; f2.frequency.value = 120 + 300 * near; f.Q.value = 0.9;
+      p.pan.value = rnd(-0.5, 0.5);
+      g.gain.setValueAtTime(0.0001, t);
+      for (let k = 0, at2 = t, n = 3 + Math.round(Math.random()); k < n; k++) {
+        const peak = vol * (k ? rnd(0.4, 0.9) : 1) * (1 - k / (n + 1));
+        at2 += k ? rnd(0.5, 1.6) : 0.05 + 0.2 * (1 - near);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.001, peak), at2);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0008, peak * 0.3), at2 + rnd(0.4, 0.9));
+      }
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      src.connect(f).connect(f2).connect(g).connect(p).connect(out);
+      const s = ctx.createGain(); s.gain.value = 0.5; p.connect(s).connect(verb);
+      src.start(t, Math.random() * 1.5); src.stop(t + len + 0.1);
+    },
     stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 
     // How loud the output is right now (0 is silence), for checking that sound is being made.

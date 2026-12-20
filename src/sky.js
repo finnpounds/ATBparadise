@@ -18,8 +18,21 @@ export const LIGHT = {
   wlSun: { value: new THREE.Vector3(0, 1, 0) },
   wlGlow: { value: new THREE.Color(0, 0, 0) },
   wlCloud: { value: new THREE.Vector4(0, 0, 0.6, 0) },
+  wlBow: { value: new THREE.Vector4(0, -1, 0, 0) },   // a rainbow: the point opposite the sun, and how strong
 };
-const HAZE = 'vec3 wlHaze( vec3 d ) { float s = max( dot( d, wlSun ), 0.0 ); return wlGlow * ( 0.55 * pow( s, 12.0 ) + 0.3 * pow( s, 3.0 ) ); }';
+// The rainbow is a ring of light round the point opposite the sun: the primary bow 40.4-42.6° from it, violet inside and red
+// outside, the sky inside it a little brighter, and a fainter secondary bow at 50.4-53.6° with its colours the other way
+// round. It is in the sky, in the haze over far land and mirrored in the ponds.
+const HAZE = `vec3 wlHaze( vec3 d ) { float s = max( dot( d, wlSun ), 0.0 ); return wlGlow * ( 0.55 * pow( s, 12.0 ) + 0.3 * pow( s, 3.0 ) ); }
+vec3 wlHue( float x ) { return clamp( abs( fract( 0.75 * ( 1.0 - x ) + vec3( 0.0, 2.0 / 3.0, 1.0 / 3.0 ) ) * 6.0 - 3.0 ) - 1.0, 0.0, 1.0 ) * sin( 3.14159 * x ); }
+vec3 wlRainbow( vec3 d ) {
+	if ( wlBow.w <= 0.0 ) return vec3( 0.0 );
+	float a = degrees( acos( clamp( dot( d, wlBow.xyz ), -1.0, 1.0 ) ) ), x = ( a - 40.4 ) / 2.2, y = ( 53.6 - a ) / 3.2;
+	vec3 c = vec3( 0.06 * ( 1.0 - smoothstep( 37.0, 40.6, a ) ) );
+	if ( x > 0.0 && x < 1.0 ) c += wlHue( x );
+	if ( y > 0.0 && y < 1.0 ) c += 0.3 * wlHue( y );
+	return c * wlBow.w;
+}`;
 {
   const C = THREE.ShaderChunk, swap = (name, from, to) => {
     if (!C[name].includes(from)) throw new Error(`sky.js: three's ${name} chunk has changed`);
@@ -34,6 +47,7 @@ const HAZE = 'vec3 wlHaze( vec3 d ) { float s = max( dot( d, wlSun ), 0.0 ); ret
 	uniform vec3 wlSun;
 	uniform vec3 wlGlow;
 	uniform vec4 wlCloud;
+	uniform vec4 wlBow;
 	${HAZE}
 	float wlHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 	float wlNoise( vec2 p ) {
@@ -66,7 +80,8 @@ const HAZE = 'vec3 wlHaze( vec3 d ) { float s = max( dot( d, wlSun ), 0.0 ); ret
 	#pragma unroll_loop_end
 #endif
 #if ( NUM_RECT_AREA_LIGHTS`);
-  swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor )', 'mix( gl_FragColor.rgb, fogColor + wlHaze( normalize( vWorldLight - cameraPosition ) ), fogFactor )');
+  swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor )', 'mix( gl_FragColor.rgb, fogColor + wlHaze( wlD ) + wlRainbow( wlD ), fogFactor )');
+  swap('fog_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 wlD = normalize( vWorldLight - cameraPosition );');
   // Every material gets the same three uniforms (shared objects, so setting LIGHT sets them all).
   THREE.Material.prototype.onBeforeCompile = function (shader) { Object.assign(shader.uniforms, LIGHT); };
 }
@@ -88,24 +103,28 @@ const sprite = (map, blending = THREE.NormalBlending) => {
 const ENDS = '#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 const DITHER = 'gl_FragColor.rgb += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0;';   // no bands in the gradient
 
-export function createSky(scene) {
+export function createSky(scene, { thunder = () => {} } = {}) {
   const group = new THREE.Group();
   scene.add(group);
 
   // The dome: deep blue overhead, paling to the horizon (the fog's colour, so far land melts into it), with the
   // sun's glow round it and along the horizon under it (the same glow the haze has).
-  const domeU = { zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, wlSun: LIGHT.wlSun, wlGlow: LIGHT.wlGlow };
+  const domeU = { zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, wlSun: LIGHT.wlSun, wlGlow: LIGHT.wlGlow, wlBow: LIGHT.wlBow,
+    aurora: { value: 0 } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(BASE * 0.98, 32, 16), new THREE.ShaderMaterial({
     uniforms: domeU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
     fragmentShader: `uniform vec3 zenith, horizon, wlSun, wlGlow;
+uniform vec4 wlBow;
+uniform float aurora;
 varying vec3 vDir;
 ${HAZE}
 void main() {
 	vec3 d = normalize( vDir );
 	float h = d.y, s = max( dot( d, wlSun ), 0.0 );
 	vec3 c = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, h ), 0.55 ) );
-	c += wlHaze( d ) * ( 1.0 - 0.6 * smoothstep( 0.0, 0.5, h ) ) + wlGlow * 0.25 * pow( s, 40.0 );
+	c += wlHaze( d ) * ( 1.0 - 0.6 * smoothstep( 0.0, 0.5, h ) ) + wlGlow * 0.25 * pow( s, 40.0 ) + wlRainbow( d );
+	c += vec3( 0.02, 0.12, 0.06 ) * aurora * exp( - max( h, 0.0 ) * 5.0 ) * pow( max( - d.z, 0.0 ), 2.0 );   // the aurora's glow low in the north
 	gl_FragColor = vec4( c, 1.0 );
 	${ENDS}${DITHER}
 }`,
@@ -257,6 +276,99 @@ void main() {
   cirrus.renderOrder = -2.5;
   drift.add(cirrus);
 
+  // The northern lights, on winter nights (Finn, 2026-12-20: "Aurora Borealis in the winter time"): three curtains low in
+  // the north, green at their sharp lower edge going to violet at the top, in rays that slide along them, swaying slowly.
+  // One mesh, added onto the sky, drawn only on a night that has them.
+  const auroraU = { time: { value: 0 }, strength: { value: 0 } }, AR = BASE * 0.9, aur = [], aurIndex = [];
+  for (let band = 0, k = 0; band < 3; band++) {
+    for (let i = 0; i <= 64; i++, k += 2) {
+      const a = -Math.PI / 2 + (i / 64 - 0.5) * (2.3 - 0.4 * band) + 0.25 * (band - 1);
+      aur.push(a, 0, band, a, 1, band);
+      if (i) aurIndex.push(k - 2, k - 1, k, k - 1, k + 1, k);
+    }
+  }
+  const aurGeo = new THREE.BufferGeometry();
+  aurGeo.setAttribute('position', new THREE.Float32BufferAttribute(aur, 3));
+  aurGeo.setIndex(aurIndex);
+  const aurora = new THREE.Mesh(aurGeo, new THREE.ShaderMaterial({
+    uniforms: auroraU, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float time;
+varying vec3 vA;
+void main() {
+	float a = position.x, v = position.y, band = position.z;
+	float az = a + 0.07 * sin( a * 3.0 + time * 0.11 + band * 2.0 ) + 0.025 * sin( a * 8.0 - time * 0.23 + band );
+	float lo = 0.07 + 0.05 * band + 0.03 * sin( a * 2.0 + time * 0.05 ), el = mix( lo, lo + 0.42 + 0.12 * sin( a * 1.7 + band ), v );
+	vA = vec3( a, v, band );
+	gl_Position = projectionMatrix * modelViewMatrix * vec4( vec3( cos( az ) * cos( el ), sin( el ), sin( az ) * cos( el ) ) * ${AR.toFixed(1)}, 1.0 );
+}`,
+    fragmentShader: `uniform float time, strength;
+varying vec3 vA;
+void main() {
+	float a = vA.x, v = vA.y, band = vA.z;
+	float r = 0.5 + 0.5 * sin( a * 57.0 + time * 0.6 + 3.0 * sin( a * 13.0 + time * 0.27 + band ) );
+	r *= 0.6 + 0.4 * sin( a * 151.0 - time * 1.3 + band * 4.0 );
+	float rays = 0.25 + 0.75 * r * r;
+	float swell = 0.3 + 0.7 * smoothstep( -0.4, 0.7, sin( a * 2.6 + time * 0.07 + band * 1.9 ) );
+	float fade = smoothstep( 0.0, 0.05, v ) * pow( 1.0 - v, 1.4 ) * smoothstep( 0.0, 0.25, 1.0 - abs( a + 1.5708 ) / 1.3 );
+	vec3 col = mix( vec3( 0.12, 1.0, 0.42 ), vec3( 0.55, 0.18, 0.75 ), smoothstep( 0.3, 0.95, v ) ) + vec3( 0.5, 0.1, 0.3 ) * ( 1.0 - smoothstep( 0.0, 0.04, v ) );
+	gl_FragColor = vec4( col * rays * swell * fade * strength * ( 0.55 - 0.12 * band ), 1.0 );
+	${ENDS}
+}`,
+  }));
+  aurora.frustumCulled = false;
+  aurora.renderOrder = -3;
+  aurora.visible = false;
+  group.add(aurora);
+
+  // Shooting stars on clear nights: now and then all year, often in summer, most in mid-August (the Perseids). One
+  // streak at a time: a bright head and a tail that fades, crossing a few tens of degrees in under a second.
+  const metPos = new Float32Array(12), metCol = new Float32Array([1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]);
+  const metGeo = new THREE.BufferGeometry();
+  metGeo.setAttribute('position', new THREE.BufferAttribute(metPos, 3));
+  metGeo.setAttribute('color', new THREE.BufferAttribute(metCol, 3));
+  metGeo.setIndex([0, 1, 2, 1, 3, 2]);
+  const meteor = new THREE.Mesh(metGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  meteor.frustumCulled = false;
+  meteor.renderOrder = -3;
+  meteor.visible = false;
+  group.add(meteor);
+  let met = null, metWait = 5;
+  const mv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const onSky = (out, d, along, ang) => out.copy(d).multiplyScalar(Math.cos(ang)).addScaledVector(along, Math.sin(ang)).normalize();
+
+  // Lightning in the heavier rain: a jagged bolt down from the cloud base to the land somewhere round about, the
+  // world lit up in two or three flickers, and the thunder after it, a second for every 343 m (main.js plays it).
+  const boltMat = new THREE.MeshBasicMaterial({ color: 0xe8e4ff, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const bolt = new THREE.Mesh(new THREE.BufferGeometry(), boltMat);
+  bolt.frustumCulled = false;
+  bolt.renderOrder = -3;
+  bolt.visible = false;
+  group.add(bolt);
+  let strike = null, stormWait = 4, flash = 0;
+  function lightning(dist) {
+    const az = Math.random() * Math.PI * 2, top = Math.min(0.32, Math.atan(800 / dist)), w = 0.0025 * BASE * Math.min(2, 1500 / dist);
+    const R = BASE * 0.9, pts = [], pos = [];
+    const dir = (a, e) => new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)).multiplyScalar(R);
+    const zig = (a, e, to, n, spread) => {       // a crooked line from (a, e) down to elevation `to`, as quads
+      let pa = a, pe = e;
+      for (let i = 1; i <= n; i++) {
+        const ne = e + (to - e) * i / n, na = pa + (Math.random() - 0.5) * spread;
+        const p = dir(pa, pe), q = dir(na, ne), side = new THREE.Vector3().subVectors(q, p).cross(p).normalize().multiplyScalar(w);
+        pos.push(...p.clone().add(side).toArray(), ...p.clone().sub(side).toArray(), ...q.clone().add(side).toArray(),
+          ...p.clone().sub(side).toArray(), ...q.clone().sub(side).toArray(), ...q.clone().add(side).toArray());
+        pts.push([na, ne]);
+        pa = na; pe = ne;
+      }
+    };
+    zig(az, top, -0.01, 16, 0.025);
+    for (let b = 0; b < 2; b++) { const [a, e] = pts[2 + Math.floor(Math.random() * 8)]; zig(a, e, e - 0.05 - Math.random() * 0.08, 5, 0.035); }
+    bolt.geometry.dispose();
+    bolt.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const bright = Math.min(1, 900 / dist);
+    strike = { t: 0, bright, pulses: [0, 0.06 + Math.random() * 0.08, 0.18 + Math.random() * 0.2].slice(0, 2 + (Math.random() < 0.6)) };
+    thunder(dist / 343, Math.max(0, Math.min(1, 1 - (dist - 400) / 3600)));
+  }
+
   // Water: ponds mirror the sky, deep blue-green looking down into them and the sky's colours toward the far shore
   // (more of it the lower you look across), with ripples that run before the wind and a glitter path under the sun
   // (or the moon). Cloud shadows dull the glitter. One material for every pond (main.js's water sheets).
@@ -300,7 +412,7 @@ void main() {
 	vec3 r = reflect( v, n );
 	r.y = abs( r.y );
 	float fres = 0.03 + 0.97 * pow( 1.0 - max( dot( - v, n ), 0.0 ), 5.0 );
-	vec3 sky = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, r.y ), 0.55 ) ) + wlHaze( r );
+	vec3 sky = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, r.y ), 0.55 ) ) + wlHaze( r ) + wlRainbow( r );
 	#ifdef REFLECT
 	if ( reflOn > 0.5 ) { vec4 rp = reflMat * vec4( vW + vec3( n.x, 0.0, n.z ) * 0.8, 1.0 ); vec4 m = texture2D( reflTex, rp.xy / rp.w ); sky = mix( sky, m.rgb, m.a ); }   // looks.js: the shore mirrored
 	#endif
@@ -319,14 +431,30 @@ void main() {
   const GLOW_DAY = new THREE.Color(0.2, 0.17, 0.1), GLOW_DUSK = new THREE.Color(0.95, 0.4, 0.1);
   const BLUE_GREY = new THREE.Color(0x8e9cb0), WHITE = new THREE.Color(0xffffff), PINK = new THREE.Color(0xffa07a);
   const sunCol = c();
+  let time = 0, wasDay = true, tonight = Math.random(), bowLeft = 0, lastShower = 0, bowOn = 0;
   return {
     // camera: where the sky is drawn round; sunDir, moonDir: unit vectors toward each; day 0 to 1 (night 0);
     // dusk 0 to 1 near sunrise and sunset; shower 0 to 1; horizon: the sky's colour at the horizon (the fog's);
     // light: the colour times the strength of the sun (or moon) lighting the land.
     // wind: m/s over open ground, blowing: [x, z] the way it blows (wind.js).
     water,
-    update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon, light, wind = 2, blowing = [1, 0] }) {
+    // For testing from the console (window.sky): 'aurora' makes tonight a strong one, 'bow' a rainbow now, 'strike' a
+    // bolt 900 m off, 'meteor' a shooting star now (on a clear night).
+    wonder(kind) {
+      if (kind === 'aurora') tonight = 0.69;
+      if (kind === 'bow') { bowLeft = 150; bowOn = 1; }
+      if (kind === 'strike') lightning(900);
+      if (kind === 'meteor') metWait = 0;
+    },
+    // aurora 0 to 1: how much of a winter it is (main.js); stars: how many shooting stars, per minute, on a clear night;
+    // storm 0 to 1: how thundery the rain is; snowing: showers are snow (no rainbow after them).
+    // Returns the lightning's flash, 0 to about 1, for main.js to light the world with.
+    update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon, light, wind = 2, blowing = [1, 0], aurora: winter = 0, stars: perMinute = 0, storm = 0, snowing = false }) {
       const night = 1 - day, R = BASE * 0.92, clear = 1 - shower;
+      time += dt;
+      // Tonight: a fresh roll of the dice each dusk, for whether the northern lights come out and how strongly.
+      if (day < 0.5 && wasDay) tonight = Math.random();
+      wasDay = day >= 0.5;
       group.position.copy(camera.position);
       group.scale.setScalar(camera.far / BASE);
       drift.rotation.y += dt * 0.0012 * (1 + wind);      // the clouds go round faster on a blowy day
@@ -341,7 +469,7 @@ void main() {
       LIGHT.wlCloud.value.z = 0.53;                 // about 30% of the land in shade
       LIGHT.wlCloud.value.w = 0.6 * day * day * clear;
       stars.visible = night > 0.05;
-      stars.material.opacity = night * clear;
+      stars.material.opacity = night * Math.max(0, 1 - 1.6 * shower);   // gone behind a storm's cloud
       // The sun sinks below the horizon (the land in front hides it) and fades behind rain.
       sun.visible = sunDir.y > -0.12;
       sun.position.copy(sunDir).multiplyScalar(R);
@@ -369,6 +497,65 @@ void main() {
       // Cirrus: white by day, pink-gold at sunrise and sunset, barely there at night or under rain.
       cirrusMat.color.copy(WHITE).multiplyScalar(0.25 + 0.75 * day).lerp(PINK, dusk * 0.8);
       cirrusMat.opacity = (0.25 + 0.6 * day + 0.3 * dusk) * clear;
+
+      // The northern lights: seven winter nights in ten, some faint, some strong, coming and going over minutes.
+      const show = winter * night * night * clear * (tonight < 0.7 ? 0.45 + 0.55 * tonight / 0.7 : 0) * (0.65 + 0.35 * Math.sin(time * 0.02 + tonight * 9));
+      auroraU.strength.value = show;
+      auroraU.time.value = time;
+      aurora.visible = show > 0.01;
+      domeU.aurora.value = show;
+
+      // Shooting stars
+      if (met) {
+        met.t += dt;
+        const k = met.t / met.life, head = met.speed * met.t, tail = Math.min(head, met.speed * 0.35);
+        const H = onSky(mv[0], met.from, met.along, head), T = onSky(mv[1], met.from, met.along, head - tail);
+        const side = mv[2].crossVectors(met.along, H).normalize().multiplyScalar(0.0011 * BASE * met.size);
+        H.multiplyScalar(R * 0.97); T.multiplyScalar(R * 0.97);
+        mv[3].copy(H).add(side).toArray(metPos, 0); mv[3].copy(H).sub(side).toArray(metPos, 3);
+        mv[3].copy(T).addScaledVector(side, 0.1).toArray(metPos, 6); mv[3].copy(T).addScaledVector(side, -0.1).toArray(metPos, 9);
+        metGeo.attributes.position.needsUpdate = true;
+        meteor.material.opacity = Math.sin(Math.PI * Math.min(1, k)) ** 0.6 * night * clear;
+        if (k >= 1) { met = null; meteor.visible = false; }
+      } else if (perMinute > 0 && night > 0.6 && clear > 0.7 && (metWait -= dt) <= 0) {
+        metWait = -Math.log(Math.random()) * 60 / perMinute;
+        const a = Math.random() * Math.PI * 2, e = 0.45 + Math.random() * 0.75;
+        const from = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
+        const across = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(Math.random() < 0.5 ? -1 : 1);
+        const down = new THREE.Vector3().crossVectors(from, across).normalize();
+        if (down.y > 0) down.negate();
+        const along = across.multiplyScalar(0.3 + Math.random() * 0.7).addScaledVector(down, 0.5 + Math.random()).projectOnPlane(from).normalize();
+        met = { t: 0, from, along, life: 0.35 + Math.random() * 0.7, speed: 0.35 + Math.random() * 0.4, size: 0.6 + Math.random() * 0.9 };
+        meteor.visible = true;
+      }
+
+      // A rainbow, when the rain is clearing with the sun out: for two to three minutes, opposite the sun. The bow is
+      // where it would be with the sun no more than 24° up, so the always-afternoon sun (day and night off, 54° up,
+      // which would put a real bow under the horizon) still makes one.
+      if (!snowing && shower < 0.55 && lastShower >= 0.55 && day > 0.6) bowLeft = 120 + Math.random() * 60;
+      lastShower = shower;
+      bowLeft = Math.max(0, bowLeft - dt);
+      bowOn += ((bowLeft > 0 && day > 0.6 && sunDir.y > 0.03 ? 1 : 0) - bowOn) * Math.min(1, dt / (bowLeft > 0 ? 6 : 20));
+      const sunUp = Math.min(Math.asin(Math.max(-1, Math.min(1, sunDir.y))), 0.42), flat = Math.hypot(sunDir.x, sunDir.z) || 1;
+      LIGHT.wlBow.value.set(-sunDir.x / flat * Math.cos(sunUp), -Math.sin(sunUp), -sunDir.z / flat * Math.cos(sunUp), 0.2 * bowOn * Math.min(1, light.r));
+
+      // Lightning
+      if (storm > 0.05 && (stormWait -= dt) <= 0) {
+        stormWait = (6 + Math.random() * 16) / storm;
+        lightning(500 + 3200 * Math.random() ** 1.4);
+      }
+      flash = 0;
+      if (strike) {
+        strike.t += dt;
+        for (const p of strike.pulses) if (strike.t >= p) flash += Math.exp(-(strike.t - p) / 0.05) * (p ? 0.7 : 1);
+        flash = Math.min(1.2, flash * strike.bright);
+        bolt.visible = strike.t < 0.45;
+        boltMat.opacity = Math.min(1, 0.4 + flash * 2) * (bolt.visible ? 1 : 0);
+        if (strike.t > 0.8) { strike = null; bolt.visible = false; }
+      } else if (storm <= 0.05) stormWait = Math.max(stormWait, 3);
+      domeU.zenith.value.lerp(WHITE, 0.25 * flash);
+      cloudU.albedo.value += 1.5 * flash;
+      return flash;
     },
   };
 }

@@ -268,6 +268,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   looking down, the sky toward the far shore), ripple downwind (stronger in wind and rain) and glitter under the sun or moon
   (`water` from sky.js). Materials with the `LEAFY` define (tree crowns, bushes, plants) let the light through: backlit
   crowns glow gold-green at the edges and on their shaded side.
+  Wonders (Finn, 2026-12-20: "Aurora Borealis in the winter time, shooting stars in the sky in the summertime ... rainbows ...
+  lightning, all that thunder"; keep them cheap, frame rate is crucial): all in sky.js, driven from `skyNow`. The northern lights
+  (three curtains low in the north, one additive mesh, drawn only when out) on seven winter nights in ten (a roll each dusk), mid-November
+  to February. Shooting stars on clear nights: one in five minutes most of the year, about one a minute in summer, five a minute round
+  mid-August. A rainbow (`wlRainbow`, in the dome, the far haze and the ponds) for two to three minutes as a shower clears with the sun
+  out; it sits as if the sun were no more than 24° up, so the always-afternoon sun still gets one. Lightning in steady rain and in summer
+  showers: a bolt 0.5-3.7 km off, the world lit in two or three flickers (`FLASH` in main.js), thunder from sound.js (`thunder`, made
+  there, no recordings) a second for every 343 m later. `sky.wonder('aurora' | 'bow' | 'strike' | 'meteor')` in the console for testing.
+  Cost in software GL: within the noise (36 against 37 frames in 10 s; aurora night 33 against 34).
 - Cheap looks (Finn, 2026-12-19, after testing graphics techniques for beauty against frame time: "frame rate is crucial. implement the 5
   that are close to free"; the measurements are in project files, graphics-tests/): Neutral tone mapping (exposure 1.15; AgX washed the
   colours out); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants
