@@ -68,14 +68,14 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     const foot = r.target.foot, show = (m, on) => { if (m) m.visible = on; };
     let mesh;
     if (foot) {                                       // off the bike: it stands where it was left, they walk about
-      mesh = r.parked ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { rider: false })));
+      mesh = r.parked ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { rider: false, lite: true })));
       r.person ??= (p => (scene.add(p), p))(buildPerson(personLook(r.looks)));
       r.person.visible = true;
       r.person.position.set(foot.x, world.height(foot.x, foot.z), foot.z);
       r.person.rotation.y = foot.yaw;
       r.label.position.set(foot.x, r.person.position.y + 2.15, foot.z);
     } else {
-      mesh = r.ride ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { who: r.looks })));
+      mesh = r.ride ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { who: r.looks, lite: true })));
       show(r.person, false);
       r.label.position.set(s.x, s.y + 2.05, s.z);
     }

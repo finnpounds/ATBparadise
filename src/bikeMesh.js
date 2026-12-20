@@ -124,7 +124,7 @@ export function disposeBike(bike) {
 // build: one part id per slot. Returns a group; userData.slots lists the groups that make up each
 // slot, so the workshop can fly a part off and on.
 // who is the rider's { kit, look } (apparel.js); without it the rider wears the starting kit.
-export function buildBike(build, { rider = true, who = null } = {}) {
+export function buildBike(build, { rider = true, who = null, lite = false } = {}) {
   const rk = riderScale(who?.look?.height), parts = resolve(build), L = layout(parts, rk);
   const { frame: f, tyres, bars, drivetrain: dt, brakes, saddle } = parts;
   const mats = {};
@@ -355,7 +355,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     // r out from the axle; drawn round counter-clockwise): flat braking walls standing 4.5 mm proud of the bead seat, hooks
     // turned in at their tops, the bead seats and a dropped well between, and the box below down to the spoke bed. A
     // rim-brake rim's walls are machined bright (black rims too, as MSW rims are), with a groove along the track's bottom.
-    const R = L.rim, hw = (parts.rims.inner + 5) / 2000, lathe = (pts, n = 72) => {
+    const R = L.rim, hw = (parts.rims.inner + 5) / 2000, lathe = (pts, n = lite ? 36 : 72) => {   // lite: a bike that isn't yours, turned in half the steps (about 1 mm off round)
       const geo = new THREE.LatheGeometry(pts.map(([x, r]) => new THREE.Vector2(r, x)).reverse(), n);
       geo.rotateZ(-Math.PI / 2);             // the lathe's axis (y) becomes the axle (x)
       return geo;
@@ -382,12 +382,13 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     const g = part('tyres', spin), w = tyres.width / 2000, bead = lip - 0.0004;
     const casing = (c, rx, ry, color) => {           // from the right bead up over the top and down to the left one
       const beta = Math.acos(Math.min(1, bead / rx)), pts = [[bead, R + 0.001]];
-      for (let i = 0; i <= 40; i++) {
-        const t = -beta + (Math.PI + 2 * beta) * i / 40;
+      const steps = lite ? 14 : 40;
+      for (let i = 0; i <= steps; i++) {
+        const t = -beta + (Math.PI + 2 * beta) * i / steps;
         pts.push([Math.cos(t) * rx, Math.max(R + 0.001, c + Math.sin(t) * ry)]);
       }
       pts.push([-bead, R + 0.001]);
-      return shape(g, lathe(pts, 56), mat(color), v(0, 0, 0));
+      return shape(g, lathe(pts, lite ? 36 : 56), mat(color), v(0, 0, 0));
     };
     const rubber = tyres.tread ?? BLACK;   // coloured tread compounds (grey, red) on some tyres
     casing(L.R - w, w, w, rubber);
