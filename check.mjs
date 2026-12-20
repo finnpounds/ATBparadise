@@ -263,9 +263,10 @@ let mud = 0;
 for (let x = -HALF; x < HALF; x++) for (let z = -HALF; z < HALF; z++) mud += surfaceAt(x, z) === 'mud';
 console.log(`${CAPS.length} caps; ${SEGMENTS.length} sprints from ${Math.round(Math.min(...SEGMENTS.map(s => s.length)))} to ${Math.round(Math.max(...SEGMENTS.map(s => s.length)))} m; summits at ${SUMMITS.map(s => s.asl).join(', ')} m above sea level (lowest ground ${BASE} m); ${mud} m² of mud`);
 // Chairlifts: you board at the bottom and are set down 6 m past the top, facing on up the line.
-for (const { name, from, to } of world.LIFTS) {
+for (const { name, from, to, mid } of world.LIFTS) {
   const a = Math.atan2(to[0] - from[0], to[1] - from[1]), off = [to[0] + Math.sin(a) * 6, to[1] + Math.cos(a) * 6];
-  for (const [x, z] of [from, off]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
+  for (const [x, z] of [from, off, ...(mid ? [mid] : [])]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
+  if (mid) expect(Math.abs((mid[0] - from[0]) * (to[1] - from[1]) - (mid[1] - from[1]) * (to[0] - from[0])) / Math.hypot(to[0] - from[0], to[1] - from[1]) < 8 && height(...to) - height(...mid) > 20, `${name}: the mid station is off the line or too near the top`);
   expect(height(...to) - height(...from) > 40, `${name} does not climb much`);
 }
 // Ferries: a dock at each end, dry and clear, with the bike set down 6 m on past the far one; the line between is over water.
@@ -311,7 +312,11 @@ for (const br of world.BRIDGES) {
   const inPoly = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
   const under = WATERS.filter(w => [1, -1].some(s => inPoly(mid[0] + s * cz * (br.w / 2 + 1.5), mid[1] - s * sx * (br.w / 2 + 1.5), w.p)));
   const over = height(...mid) - Math.max(...under.map(w => w.y));
-  const b = createBike(br.a[0] - sx * 15, br.a[1] - cz * 15, br.heading, world);
+  // The run-up is the deck's line carried back, which is not always the road: start as far back (15 m at most) as it is clear.
+  let back = 15;
+  for (let u = 0.5; u <= 15; u += 0.5) if (blocked(br.a[0] - sx * u, br.a[1] - cz * u)) { back = u - 1.5; break; }
+  expect(back >= 5, `${br.name}: something stands in the way within ${back.toFixed(0)} m of its end`);
+  const b = createBike(br.a[0] - sx * back, br.a[1] - cz * back, br.heading, world);
   let low = Infinity, across = false;
   run(b, { pedal: 1, brake: 0, steer: 0 }, Math.max(9, br.len / 5), world, () => {
     const u = (b.x - br.a[0]) * sx + (b.z - br.a[1]) * cz;
@@ -2073,8 +2078,40 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const sameBack = JSON.stringify(st.owned) === owned0 && !G.binned(st).length;
   const camp = await import('./src/camp.js'), night = { buzz: 3, steady: 2, lungs: 0.5 }, slept = camp.sleepHome(night);
   const SH = world.GARAGE.shed, wet = Object.entries(SH).filter(([k, p]) => Array.isArray(p) && world.surfaceAt(...p) === 'water').map(([k]) => k);
+  for (let k = 0; k < 8; k++) { const q = SH.park(k); if (world.blocked(...q) || world.surfaceAt(...q) === 'water' || Math.abs(world.height(...q) - world.height(...SH.bench)) > 0.4) wet.push(`park ${k}`); }   // the row of kept bikes stands on clear, level ground
   console.log(`Shed: ${spareN} spares into the parts bin (${binnedN} in it), the bike's own parts kept: ${onBike ? 'yes' : 'no'}; the frame on the bike refused: ${refused ? 'no' : 'yes'}; all back out as they were: ${sameBack ? 'yes' : 'no'}. A night at home: ${Math.round(slept.rest * 100)}% rested, ${night.rested} s of riding.${wet.length ? ` In the water: ${wet}` : ''}`);
   expect(spareN > 0 && binnedN === spareN && onBike && !refused && sameBack && slept.rest === 1 && night.rested === camp.RESTED && !night.buzz && !wet.length, 'the shed\'s parts bin or bed is wrong');
+
+  // Duplicates and the frame pile (2026-12-20): a second copy of a part is kept, not sold on the spot; when yours goes onto a
+  // kept bike the duplicate takes its place; a frame from the pile is built up from spares, the bin, and where they run out
+  // the bike being kept, which is left with gaps; no copy of any part is lost or made on the way.
+  {
+    const D = await import('./src/spares.js');
+    const s2 = { free: false, caps: 0, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])) };
+    s2.owned.shiftHousing = s2.owned.brakeHousing = { ...s2.owned.brakeHousing, ...s2.owned.shiftHousing };
+    const copies = () => { let n = 0; for (const s in s2.owned) if (!G.SHARED.includes(s) && s !== 'paint') n += Object.keys(s2.owned[s]).filter(id => id !== 'none').length;
+      for (const b of s2.garage) n += b.parts.length; for (const q of Object.values(s2.bin ?? {})) n += Object.keys(q).length; return n + (s2.dupes ?? []).length; };
+    const went = D.gain(s2, 'grips', STOCK.grips, 0.6), kept1 = s2.owned.grips[STOCK.grips] === 1 && s2.dupes.length === 1;
+    const rig = normalise(PRESETS['Drop-bar tourer']);
+    for (const s of Object.keys(SLOTS)) if (rig[s] !== 'none' && s !== 'saddle' && s !== 'paint') s2.owned[s][rig[s]] ??= 0.7;
+    G.toBin(s2, 'bars', rig.bars);
+    const pile = G.framePile(s2), n0 = copies(), plan = G.buildPlan(s2, rig.frame), no = G.buildUp(s2, rig.frame), kept = s2.garage[0];
+    const owned = Object.keys(SLOTS).filter(s => s !== 'paint' && s2.build[s] !== 'none' && !(s2.build[s] in s2.owned[s]));
+    const gaps = kept ? G.missing(kept) : [], promoted = s2.owned.grips[STOCK.grips] === 0.6 && !s2.dupes.length, built = s2.build, n2 = copies();
+    const lone = { free: false, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])) };
+    const refused = G.buildPlan(lone, rig.frame).no && G.buildPlan({ ...lone, free: true }, STOCK.frame).no;
+    console.log(`Duplicates and the frame pile: a second pair of grips is kept as a duplicate (${went}), and takes their place once they are on a kept bike: ${promoted ? 'yes' : 'no'}; pile ${pile.length} frame${pile.length === 1 ? '' : 's'}; the ${G.bikeName(built)} built up in the stand${no ? ` NOT: ${no}` : ''}`
+      + ` with ${plan.binned?.map(q => q[0]).join(', ') || 'nothing'} from the bin and ${plan.borrowed?.join(', ') || 'nothing'} off the kept bike (its gaps: ${gaps.join(', ') || 'none'}); copies of parts ${n0} before, ${n2} after.`);
+    expect(went === 0.6 && kept1 && pile.length === 1 && !no && built.frame === rig.frame && built.bars === rig.bars && !owned.length && promoted && kept && n0 === n2
+      && plan.binned.some(q => q[0] === 'bars') && plan.borrowed.join() === gaps.join() && refused, `duplicates or the frame pile are wrong ${no} ${owned}`);
+    // Lights come off a bike left at home and go onto the one ridden out.
+    const lampId = PARTS.light.find(q => q.id !== 'none').id, tailId = PARTS.tail.find(q => q.id !== 'none').id, n1 = copies();
+    s2.owned.light[lampId] = 0.9; s2.owned.tail[tailId] = 0.8; s2.build = { ...s2.build, light: lampId, tail: tailId };
+    const swapNo = G.swap(s2, 0), left = s2.garage[0];
+    const lightsMoved = !swapNo && left.build.light === 'none' && left.build.tail === 'none' && !left.parts.some(([t]) => t === 'light' || t === 'tail') && lampId in s2.owned.light && s2.build.light === lampId && s2.build.tail === tailId && copies() === n1 + 2;
+    console.log(`Lights off a kept bike: the ${left.name} is kept without its lights, and the ${G.bikeName(s2.build)} rides out with them: ${lightsMoved ? 'yes' : `no ${swapNo}`}.`);
+    expect(lightsMoved, 'lights did not come off the kept bike');
+  }
 
   // Parts off a stored bike (2026-12-20): one taken off goes into My parts and leaves a gap; put back, the bike is whole
   // again; ridden out with a gap, the gap is made up from spares; and every part is still somewhere, once.
@@ -2250,6 +2287,41 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(onIce >= iceSpots.length * 0.6 && iceRows.every(([, j, h, t]) => 1 / j > 8 && 1 / j < 90 && j > 2 * h && 1 / t < 150) && bassShare.every(b => b < 0.15)
     && Fi.biters({ kind: 'pond', lure: 'hulapopper', depth: 2, ice: true }).length === 0,
     'ice fishing: no hole to be had on frozen water, bites too fast or slow through the ice, a jig left hanging does as well as one jigged, bass bite well, or a popper works under the ice');
+  // Fish you can see (Finn, 2026-12-20): a school cruises in front of the bank; the right lure fished right and brought across
+  // in front of them draws them in, the wrong one (a dry fly dragged across a pond) hardly ever does. Casts straight out
+  // from the bank's spot, retrieved at the lure's own speed; seconds of retrieving per fish that comes to it.
+  const still = Fi.BODIES.filter(b => b.name && ['pond', 'lake'].includes(b.kind)).sort((a, b) => b.area - a.area)[0];
+  const school = (lure, speed, casts = 60) => {
+    if (!still) return null;
+    let took = 0, secs = 0, follows = 0;
+    const p = still.pieces[0];
+    for (let c = 0; c < casts; c++) {
+      let spot = null;
+      for (let k = c; k < c + p.p.length / 2 && !spot; k++) { const i = (k * 2) % p.p.length; spot = Fi.bankNear(p.p[i] + (p.p[i] - p.cx) * 0.02, p.p[i + 1] + (p.p[i + 1] - p.cz) * 0.02, 10); }
+      if (!spot) continue;
+      const S = Fi.createSchool(spot, 22, rnd), keen = Fi.keenness(Fi.biters({ kind: still.kind, lure, depth: 2, how: Fi.presentation(lure, speed, { twitched: 0.5 }) }), still.kind);
+      const yaw = spot.yaw + (rnd() - 0.5) * 0.6;
+      let lx = spot.x + Math.sin(yaw) * 18, lz = spot.z + Math.cos(yaw) * 18;
+      if (surfaceAt(lx, lz) !== 'water') continue;
+      for (let t = 0; t < 60; t += 0.05) {
+        const d = Math.hypot(lx - spot.x, lz - spot.z);
+        if (d < 2.2 || surfaceAt(lx, lz) !== 'water') break;
+        lx += (spot.x - lx) / d * speed * 0.05; lz += (spot.z - lz) / d * speed * 0.05; secs += 0.05;
+        const f = Fi.stepSchool(S, 0.05, { x: lx, z: lz }, keen, rnd);
+        follows += S.fish.filter(q => q.mode === 'follow').length * 0.05;
+        if (f) { took++; break; }
+      }
+    }
+    return { took, secs, follows };
+  };
+  const right = school('mepps', 0.8), wrong = school('adams', 0.8);
+  if (right) console.log(`  fish you can see, ${still.name}: a Mepps reeled in comes back with a fish ${right.took} casts in 60 (one a ${(right.secs / Math.max(1, right.took)).toFixed(0)} s of reeling); a dry fly dragged in, ${wrong.took}`);
+  expect(!right || (right.took >= 8 && right.took >= 3 * Math.max(1, wrong.took) && right.secs / right.took < 120), 'fishing: fish in the school hardly come to the right lure, or come to the wrong one as well');
+  // Tackle where the town's riders shop, and someone on the bank of the water to say what to throw.
+  expect(Fi.sellsTackle(0) && WORKSHOPS.some((w, i) => w.kind === 'shop' && Fi.sellsTackle(i)), 'fishing: the co-op or the bike shop sells no rods');
+  const A = Fi.anglers();
+  console.log(`  anglers: ${A.map(a => `${a.name} on ${a.body.name}`).join(', ') || 'none'}`);
+  expect(A.length >= 1 && A.every(a => !blocked(a.x, a.z) && surfaceAt(a.x, a.z) !== 'water' && Fi.advice(a.body).length > 40), 'fishing: no angler on any bank, or one stands in the water or a tree');
 }
 
 // Breakdowns and other riders (Finn, 2026-12-19: breakdowns "possible, but also kind of a sparse occurrence", other riders

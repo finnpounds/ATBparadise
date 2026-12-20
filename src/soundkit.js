@@ -1,0 +1,265 @@
+// Sounds made from scratch, as plain numbers: no Web Audio here, so node can render them too
+// (tools/soundkit_check.mjs writes each to a WAV). sound.js turns them into buffers once, at start, and
+// plays them back with a little change of pitch and loudness every time.
+// Each is built the way the real thing makes its noise:
+//  - crunch: a tyre rolling over loose ground is many tiny impacts, stone on stone or grit on rubber, each a
+//    click of noise ringing at the stone's own pitch (Perry Cook's PhISM idea: shaken, scattered particles);
+//  - skids: a locked tyre sticks and slips over and over, tens to hundreds of times a second, and the
+//    ground it tears up sprays on top;
+//  - brakes: pads sticking and slipping on a rim (a broad "shhh" that beats with the wheel) or a rotor
+//    (brighter and thinner, with the rotor's holes buzzing past the pads);
+//  - the chain: a roller landing on each tooth, a tiny metal tick, never quite evenly;
+//  - hits: a tyre thumping down, the rim and spokes ringing, the fork and headset knocking.
+// Everything is mono and normalised to a peak of 1; sound.js sets the level.
+
+const TAU = 2 * Math.PI;
+
+// A little random generator with a seed, so a sound is the same each load (and node and the browser agree).
+export function seeded(seed = 1) {
+  let s = seed >>> 0 || 1;
+  const next = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  next.range = (lo, hi) => lo + next() * (hi - lo);
+  next.noise = () => next() * 2 - 1;
+  return next;
+}
+
+// An RBJ biquad run over x in place: 'lp', 'hp', 'bp' (constant peak gain), from sample i0 to i1.
+export function biquad(x, type, f, q, sr, i0 = 0, i1 = x.length) {
+  const w = TAU * Math.min(f, sr * 0.45) / sr, cw = Math.cos(w), al = Math.sin(w) / (2 * q);
+  let b0, b1, b2;
+  if (type === 'lp') { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; }
+  else if (type === 'hp') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; }
+  else { b0 = al; b1 = 0; b2 = -al; }
+  const a0 = 1 + al, a1 = -2 * cw / a0, a2 = (1 - al) / a0;
+  b0 /= a0; b1 /= a0; b2 /= a0;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = i0; i < i1; i++) {
+    const v = x[i], y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = v; y2 = y1; y1 = y; x[i] = y;
+  }
+  return x;
+}
+
+// The same, with the frequency gliding from f0 to f1 across the whole of x (coefficients updated every 64 samples).
+export function sweep(x, type, f0, f1, q, sr) {
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0, b0, b1, b2, a1, a2;
+  for (let i = 0; i < x.length; i++) {
+    if (!(i % 64)) {
+      const f = f0 * Math.pow(f1 / f0, i / x.length), w = TAU * Math.min(f, sr * 0.45) / sr, cw = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al;
+      if (type === 'lp') { b0 = (1 - cw) / 2 / a0; b1 = (1 - cw) / a0; b2 = b0; } else { b0 = al / a0; b1 = 0; b2 = -al / a0; }
+      a1 = -2 * cw / a0; a2 = (1 - al) / a0;
+    }
+    const v = x[i], y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = v; y2 = y1; y1 = y; x[i] = y;
+  }
+  return x;
+}
+
+export function normalise(x, to = 1) {
+  let p = 0; for (let i = 0; i < x.length; i++) p = Math.max(p, Math.abs(x[i]));
+  if (p) for (let i = 0; i < x.length; i++) x[i] *= to / p;
+  return x;
+}
+
+// One small impact added into x at sample `at`: a burst of noise `len` s long through a resonance at f
+// with quality q (a stone rings, dirt doesn't), scaled by a.
+function hit(x, at, f, q, len, a, sr, r) {
+  const n = Math.min(x.length - at, Math.ceil(len * sr));
+  if (n <= 8) return;
+  const tmp = new Float32Array(n), burst = Math.max(4, Math.floor(sr * 0.0006));
+  for (let i = 0; i < burst; i++) tmp[i] = r.noise() * (1 - i / burst);
+  biquad(tmp, 'bp', f, q, sr);
+  const k = Math.exp(-6 / n);
+  for (let i = 0, e = 1; i < n; i++, e *= k) x[at + i] += a * tmp[i] * e;
+}
+
+// A modal ring (a metal part's own tones dying away), added into x at sample `at`.
+function ring(x, at, partials, sr, a = 1) {
+  for (const [f, d, g] of partials) {
+    const w = TAU * f / sr, k = Math.exp(-1 / (d * sr)), n = Math.min(x.length - at, Math.ceil(d * 7 * sr));
+    for (let i = 0, e = g * a; i < n; i++, e *= k) x[at + i] += e * Math.sin(w * i);
+  }
+}
+
+// A low thump: a sine falling in pitch, as a tyre or a body hits the ground.
+function thump(x, at, f0, f1, len, a, sr) {
+  const n = Math.min(x.length - at, Math.ceil(len * sr));
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / n, f = f0 * Math.pow(f1 / f0, t), env = Math.min(1, i / (sr * 0.002)) * Math.pow(1 - t, 2.2);
+    ph += TAU * f / sr; x[at + i] += a * env * Math.sin(ph);
+  }
+}
+
+// Shaped noise: white noise through a list of filters, with an envelope function of t (0 to 1).
+function noiseBurst(x, at, len, filters, env, a, sr, r) {
+  const n = Math.min(x.length - at, Math.ceil(len * sr)), tmp = new Float32Array(n);
+  for (let i = 0; i < n; i++) tmp[i] = r.noise();
+  for (const [type, f, q] of filters) biquad(tmp, type, f, q, sr);
+  for (let i = 0; i < n; i++) x[at + i] += a * tmp[i] * env(i / n);
+}
+
+// Makes a buffer loop without a click: the last `fade` s are rendered past the end and cross-faded into the start.
+function seamless(full, len, sr) {
+  const n = Math.round(len * sr), f = full.length - n, x = full.slice(0, n);
+  for (let i = 0; i < f; i++) { const k = i / f; x[i] = x[i] * Math.sqrt(k) + full[n + i] * Math.sqrt(1 - k); }
+  return x;
+}
+
+// ---- Crunch: one wheel's worth of ground, a few tiny impacts ----
+// Per surface: [impacts lo..hi, pitch lo..hi Hz, ring quality, impact length s, spread s, low body Hz (0 none)].
+export const CRUNCH = {
+  gravel: [4, 9, 1700, 6800, 9, 0.012, 0.035, 0],      // stones knocking stones: bright and ringing
+  dirt:   [2, 4, 500, 2600, 2.2, 0.01, 0.03, 140],     // packed dirt: dull pops, a crumb or a twig
+  rock:   [3, 7, 3000, 9000, 4, 0.004, 0.02, 0],       // grit on slickrock: fine and sandy
+  grass:  [3, 6, 1800, 5200, 0.9, 0.02, 0.05, 0],      // blades swishing past the tyre
+  mud:    [1, 2, 220, 800, 3, 0.05, 0.03, 0],          // squelch, done below
+  snow:   [5, 10, 900, 2600, 6, 0.008, 0.045, 0],      // cold snow squeaks as it packs
+  ice:    [1, 3, 2500, 6000, 12, 0.006, 0.02, 0],      // the odd crystal of grit on ice
+};
+export function crunch(kind, sr, seed) {
+  const r = seeded(seed), [lo, hi, f0, f1, q, len, spread, body] = CRUNCH[kind] || CRUNCH.dirt;
+  const x = new Float32Array(Math.ceil((spread + len * 3 + 0.03) * sr));
+  if (kind === 'mud') {    // the tyre pressing into wet clay and pulling out: a low, wet, falling resonance and a suck
+    const n = Math.ceil(0.09 * sr), tmp = new Float32Array(n);
+    for (let i = 0; i < n; i++) tmp[i] = r.noise();
+    const fA = r.range(500, 800), fB = r.range(180, 260);
+    sweep(tmp, 'bp', fA, fB, 5, sr);
+    for (let i = 0; i < n; i++) x[i] += tmp[i] * Math.sin(Math.PI * i / n) ** 1.5;
+    thump(x, Math.floor(0.004 * sr), r.range(130, 170), 70, 0.06, 0.4, sr);
+    return normalise(x);
+  }
+  const count = Math.round(r.range(lo, hi + 0.99));
+  for (let k = 0; k < count; k++) {
+    const at = Math.floor(r() ** 1.5 * spread * sr);
+    hit(x, at, r.range(f0, f1), q * r.range(0.6, 1.4), len * r.range(0.6, 1.6), r.range(0.3, 1) * (1 - 0.5 * k / count), sr, r);
+  }
+  if (body) thump(x, 0, body * r.range(0.8, 1.2), body * 0.5, 0.04, 0.5, sr);
+  return normalise(x);
+}
+
+// ---- Rolling loops: tyres on hard ground, where no recording does it ----
+// Pavement: a broad, soft roar from the tread meeting the aggregate, with a very fine crackle in it.
+// Slickrock: a little coarser and brighter, with sand in it.
+export function rollLoop(kind, sr, seed = 7) {
+  const r = seeded(seed), len = 2, fade = 0.15, n = Math.ceil((len + fade) * sr), x = new Float32Array(n);
+  for (let i = 0; i < n; i++) x[i] = r.noise();
+  if (kind === 'rock') { biquad(x, 'bp', 1400, 0.5, sr); biquad(x, 'lp', 3500, 0.7, sr); }
+  else { biquad(x, 'lp', 900, 0.6, sr); biquad(x, 'hp', 120, 0.7, sr); biquad(x, 'lp', 1400, 0.7, sr); }
+  // The road's surface is never even: a slow swell (patches of rougher tarmac) and the odd seam.
+  for (let i = 0, g = 0; i < n; i++) { if (!(i % 512)) g = 0.75 + 0.25 * Math.sin(TAU * i / sr * 0.9) * Math.sin(TAU * i / sr * 0.37 + 1); x[i] *= g; }
+  normalise(x, 0.7);
+  const ticks = kind === 'rock' ? 260 : 120;
+  for (let k = 0; k < ticks * (len + fade); k++) hit(x, Math.floor(r() * (n - 400)), r.range(kind === 'rock' ? 2500 : 1800, kind === 'rock' ? 8000 : 5000), 3, 0.004, r.range(0.05, 0.25), sr, r);
+  return normalise(seamless(x, len, sr));
+}
+
+// ---- Skids ----
+// loose: the locked tyre ploughs dirt and gravel: a dense spray of small impacts over a low, tearing rumble
+// that stutters as the tyre grabs and lets go. hard: rubber on pavement or rock: a harsh, buzzy scrub
+// (stick-slip around 150 a second, never steady) with a little chirp in it.
+export function skidLoop(kind, sr, seed = 11) {
+  const r = seeded(seed), len = 1.6, fade = 0.12, n = Math.ceil((len + fade) * sr), x = new Float32Array(n);
+  if (kind === 'hard') {
+    const tear = new Float32Array(n);
+    for (let i = 0; i < n; i++) tear[i] = r.noise();
+    biquad(tear, 'bp', 1900, 0.9, sr); biquad(tear, 'hp', 500, 0.7, sr);
+    let ph = 0, rate = 150;
+    for (let i = 0; i < n; i++) {
+      if (!(i % 256)) rate = Math.max(90, Math.min(230, rate + r.range(-12, 12)));
+      ph += rate / sr; if (ph > 1) ph -= 1;
+      const slip = 0.35 + 0.65 * Math.exp(-ph * 9);         // each slip is a sharp release that fades until the rubber grabs again
+      x[i] = tear[i] * slip;
+    }
+    for (let at = 0; at < n - sr * 0.2; at += Math.floor(sr * r.range(0.15, 0.45))) {   // a chirp now and then
+      const f = r.range(900, 1400), m = Math.ceil(r.range(0.05, 0.12) * sr);
+      for (let i = 0; i < m; i++) x[at + i] += 0.25 * Math.sin(TAU * f * i / sr * (1 + 0.04 * i / m)) * Math.sin(Math.PI * i / m);
+    }
+  } else {
+    const rumble = new Float32Array(n);
+    for (let i = 0; i < n; i++) rumble[i] = r.noise();
+    biquad(rumble, 'lp', 700, 0.8, sr); biquad(rumble, 'hp', 90, 0.7, sr);
+    for (let i = 0, g = 1; i < n; i++) { if (!(i % 400)) g = r.range(0.4, 1); x[i] = rumble[i] * g * 0.8; }
+    for (let k = 0; k < 420 * (len + fade); k++) hit(x, Math.floor(r() * (n - 2000)), r.range(900, 6500), r.range(2, 8), r.range(0.004, 0.02), r.range(0.1, 0.6), sr, r);
+  }
+  return normalise(seamless(x, len, sr));
+}
+
+// ---- Brakes: pads on the rim, or on a rotor ----
+// rim: a broad, papery hiss that swells with each turn of the wheel (no rim is perfectly even);
+// disc: thinner and brighter, with a fine stick-slip grain; the rotor's holes are added live in sound.js.
+export function padLoop(kind, sr, seed = 13) {
+  const r = seeded(seed), len = 2, fade = 0.15, n = Math.ceil((len + fade) * sr), x = new Float32Array(n);
+  for (let i = 0; i < n; i++) x[i] = r.noise();
+  if (kind === 'disc') { biquad(x, 'bp', 5200, 0.8, sr); biquad(x, 'hp', 2200, 0.7, sr); }
+  else { biquad(x, 'bp', 2600, 0.6, sr); biquad(x, 'lp', 6000, 0.7, sr); }
+  let ph = 0, rate = kind === 'disc' ? 70 : 35;
+  for (let i = 0; i < n; i++) {
+    if (!(i % 256)) rate = Math.max(20, rate + r.range(-3, 3));
+    ph += rate / sr; if (ph > 1) ph -= 1;
+    x[i] *= 0.6 + 0.4 * Math.exp(-ph * 5);
+  }
+  return normalise(seamless(x, len, sr));
+}
+
+// ---- The chain: a roller dropping onto each tooth, 50 a second (sound.js plays it faster or slower) ----
+export const CHAIN_RATE = 50;
+export function chainLoop(sr, seed = 17) {
+  const r = seeded(seed), len = 2, fade = 0.1, n = Math.ceil((len + fade) * sr), x = new Float32Array(n);
+  for (let k = 0, t = 0; t < len + fade; k++, t = k / CHAIN_RATE + r.range(-0.0015, 0.0015)) {
+    const at = Math.max(0, Math.floor(t * sr));
+    if (at >= n - 50) break;
+    const a = r.range(0.5, 1) * (k % 2 ? 0.8 : 1);           // inner and outer links land a little differently
+    ring(x, at, [[r.range(2600, 3100), 0.0025, a], [r.range(4700, 5400), 0.0015, a * 0.6], [r.range(1200, 1500), 0.004, a * 0.35]], sr);
+  }
+  const hum = new Float32Array(n);                          // the rollers turning: a soft low grind under the ticks
+  for (let i = 0; i < n; i++) hum[i] = r.noise();
+  biquad(hum, 'bp', 650, 1.2, sr);
+  normalise(hum, 0.25);
+  for (let i = 0; i < n; i++) x[i] += hum[i];
+  return normalise(seamless(x, len, sr));
+}
+
+// ---- Hits ----
+// A landing: both tyres thump down (the back a few ms after the front, or together), the rim and spokes
+// ring briefly, the fork and headset knock. hard is 0 to 1.
+export function landing(sr, seed, hard = 0.5) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil(0.5 * sr)), gap = Math.floor(r.range(0, 0.03) * sr);
+  thump(x, 0, r.range(95, 120), 42, 0.22, 1, sr);
+  thump(x, gap, r.range(80, 105), 40, 0.2, 0.8, sr);
+  noiseBurst(x, 0, 0.06, [['lp', 1500, 0.7]], t => (1 - t) ** 3, 0.35 + 0.25 * hard, sr, r);   // air pushed out of the tyres
+  ring(x, Math.floor(0.003 * sr), [[r.range(240, 290), 0.03, 0.25], [r.range(680, 760), 0.02, 0.2]], sr, 0.5 + hard);   // fork and headset
+  for (let k = 0; k < 6; k++) ring(x, gap, [[r.range(380, 950), r.range(0.04, 0.09), 0.025 * (0.4 + hard)]], sr);   // spokes
+  return normalise(x);
+}
+// A rim bottoming out on a rock: a hard, ringing "tink" over a thud.
+export function rimStrike(sr, seed) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil(0.45 * sr));
+  thump(x, 0, 150, 55, 0.12, 0.8, sr);
+  ring(x, 0, [[r.range(1500, 1800), 0.07, 0.6], [r.range(2900, 3300), 0.05, 0.45], [r.range(4700, 5300), 0.025, 0.3], [r.range(620, 700), 0.09, 0.3]], sr);
+  noiseBurst(x, 0, 0.012, [['hp', 2000, 0.7]], t => 1 - t, 0.5, sr, r);
+  return normalise(x);
+}
+// A pedal clipping the ground: aluminium scraping stone, a bright clank and a short grind.
+export function pedalStrike(sr, seed) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil(0.3 * sr));
+  ring(x, 0, [[r.range(1900, 2300), 0.03, 0.5], [r.range(3600, 4200), 0.02, 0.4], [r.range(900, 1100), 0.04, 0.25]], sr);
+  noiseBurst(x, 0, 0.12, [['bp', 3200, 1.5]], t => (1 - t) * (0.6 + 0.4 * Math.sin(t * 80)), 0.45, sr, r);
+  thump(x, 0, 220, 120, 0.05, 0.3, sr);
+  return normalise(x);
+}
+// A tyre knocking over a rock or root: a short rubbery thunk, with a tick of the rim when it's sharp.
+export function knock(sr, seed) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil(0.14 * sr));
+  thump(x, 0, r.range(130, 170), 60, 0.09, 1, sr);
+  noiseBurst(x, 0, 0.03, [['bp', r.range(700, 1100), 1.2]], t => (1 - t) ** 2, 0.4, sr, r);
+  ring(x, 0, [[r.range(500, 600), 0.012, 0.15]], sr);
+  return normalise(x);
+}
+// A hop: the tyres unloading (a soft, hollow pop) and the chain lifting off the stay.
+export function hopPop(sr, seed) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil(0.12 * sr));
+  thump(x, 0, r.range(170, 200), 90, 0.06, 0.6, sr);
+  noiseBurst(x, 0, 0.03, [['bp', 600, 1]], t => (1 - t) ** 2, 0.25, sr, r);
+  return normalise(x);
+}

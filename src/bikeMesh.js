@@ -621,11 +621,13 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   const mF = bladeAt(rb), uF = flat(blade.getTangent(mF)).normalize();
   if (uF.y < 0) uF.negate();
   const fwd = v(0, -uF.z, uF.y);
-  const frontBrake = flat(blade.getPoint(mF)).addScaledVector(fwd, 0.016);
+  // Each brake stands STAND clear of the blade or stay on longer posts (Finn, 2026-12-20: "a little farther from the fork and the seat stays").
+  const STAND = 0.008;
+  const frontBrake = flat(blade.getPoint(mF)).addScaledVector(fwd, 0.016 + STAND);
   const bossF = 0.055 - 0.008;                    // the blades stand 55 mm out; the posts on their inner front
   // Rear: up the stays, the posts on the back of each stay where it is at that height (the stays close in toward the top).
   const stayUp = stayTop.clone().sub(rear).normalize(), aft = v(0, stayUp.z, -stayUp.y);
-  const rearBrake = rear.clone().addScaledVector(stayUp, rb).addScaledVector(aft, 0.008);
+  const rearBrake = rear.clone().addScaledVector(stayUp, rb).addScaledVector(aft, 0.008 + STAND);
   const stayAt = rb / stayTop.distanceTo(rear), bossR = 0.055 + (STAY_X - 0.055) * stayAt - 0.004;
   const qf = basis(uF, fwd, false), qr = basis(stayUp, aft, true);
   // The front straddle yoke sits low over the tyre and forward of the crown, under the hanger; the rear one stands up the stays.
@@ -641,8 +643,8 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     frontCaliper = rel(front).add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(fd, R + 0.014);
     rearCaliper = rear.clone().add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(rd, R + 0.014);
   } else if (brakes.id !== 'none') {
-    fit('brakes', steer, brakeSet(brakes, mat, { boss: bossF, face, cable: false, yoke: yokeF }), frontBrake).quaternion.copy(qf);
-    const rb2 = fit('brakes', bike, brakeSet(brakes, mat, { boss: bossR, face, cable: false }), rearBrake);
+    fit('brakes', steer, brakeSet(brakes, mat, { boss: bossF, face, cable: false, yoke: yokeF, stand: STAND }), frontBrake).quaternion.copy(qf);
+    const rb2 = fit('brakes', bike, brakeSet(brakes, mat, { boss: bossR, face, cable: false, stand: STAND }), rearBrake);
     rb2.quaternion.copy(qr);
     rb2.scale.x = -1;
   }

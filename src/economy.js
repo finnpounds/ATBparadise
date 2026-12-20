@@ -167,7 +167,7 @@ export const RACKS = {
 export function rack(shop, state) {
   const R = RACKS[WORKSHOPS[shop].kind];
   if (!R) return [];
-  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && R.fits(c));
+  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && !c.tackle && R.fits(c));
   for (let tries = 0; out.length < 4 && tries < 60; tries++) {
     const c = from(stock, roll), key = `${restock(state)}-${shop}-cloth-${c.id}`;
     if (state.closet?.includes(c.id) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
@@ -226,10 +226,13 @@ export function freeBin(shop, state) {
 // parcel takes; pay grows with the distance and the size. [{ key, from, to, size, pay, metres }]
 export function jobs(shop, state) {
   const roll = dice(shop * 613 + restock(state) * 4099 + 1), out = [];
-  const N = WORKSHOPS.filter(w => w.kind !== 'frames').length;   // the framebuilder, last of all, takes no parcels
+  // Only to workshops you have found (Finn, 2026-12-20: "It should not be like to something you haven't discovered yet"), and never
+  // the framebuilder, last of all, which takes no parcels.
+  const N = WORKSHOPS.filter(w => w.kind !== 'frames').length, known = [...Array(N).keys()].filter(i => i !== shop && (!WORKSHOPS[i].hidden || state.known?.includes(i)));
   for (let n = 0; n < 2; n++) {
     let to = Math.floor(roll() * N);
-    if (to === shop) to = (to + 1) % N;
+    if (!known.length) break;
+    to = known[to % known.length];
     const size = 1 + Math.floor(roll() * 3), key = `${restock(state)}-${shop}-${n}`;
     const metres = Math.hypot(WORKSHOPS[to].x - WORKSHOPS[shop].x, WORKSHOPS[to].z - WORKSHOPS[shop].z);
     if (state.jobsDone.includes(key) || state.parcels.some(p => p.key === key)) continue;

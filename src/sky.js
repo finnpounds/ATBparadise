@@ -436,6 +436,7 @@ void main() {
   const waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     deep: { value: new THREE.Color(0x0f3a4a) }, zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
     glintDir: { value: new THREE.Vector3(0, 1, 0) }, glintCol: { value: new THREE.Color() }, time: { value: 0 }, ripple: { value: 0.5 }, flow: { value: new THREE.Vector2(1, 0) },
+    polar: { value: 0 },        // polarized glasses worn (apparel.js polarOf): less glare near you, so you see into the water
   }]);
   const water = new THREE.ShaderMaterial({
     uniforms: waterU, fog: true, transparent: true, side: THREE.DoubleSide,
@@ -452,7 +453,7 @@ void main() {
     fragmentShader: `#include <common>
 #include <fog_pars_fragment>
 uniform vec3 deep, zenith, horizon, glintDir, glintCol;
-uniform float time, ripple;
+uniform float time, ripple, polar;
 uniform vec2 flow;
 varying vec3 vW;
 #ifdef REFLECT
@@ -474,13 +475,14 @@ void main() {
 	r.y = abs( r.y );
 	float fres = 0.03 + 0.97 * pow( 1.0 - max( dot( - v, n ), 0.0 ), 5.0 );
 	vec3 sky = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, r.y ), 0.55 ) ) + wlHaze( r ) + wlRainbow( r );
+	float see = polar * smoothstep( 32.0, 6.0, far ) * ( 1.0 - fres );   // polarized: the glare cut close by, looking down
 	#ifdef REFLECT
-	if ( reflOn > 0.5 ) { vec4 rp = reflMat * vec4( vW + vec3( n.x, 0.0, n.z ) * 0.8, 1.0 ); vec4 m = texture2D( reflTex, rp.xy / rp.w ); sky = mix( sky, m.rgb, m.a ); }   // looks.js: the shore mirrored
+	if ( reflOn > 0.5 ) { vec4 rp = reflMat * vec4( vW + vec3( n.x, 0.0, n.z ) * 0.8, 1.0 ); vec4 m = texture2D( reflTex, rp.xy / rp.w ); sky = mix( sky, m.rgb, m.a * ( 1.0 - 0.8 * see ) ); }   // looks.js: the shore mirrored
 	#endif
-	vec3 c = mix( deep, sky, clamp( fres * 1.1 + 0.08, 0.0, 1.0 ) );
+	vec3 c = mix( deep, sky, clamp( fres * 1.1 + 0.08, 0.0, 1.0 ) * ( 1.0 - 0.6 * see ) );
 	float g = max( dot( r, glintDir ), 0.0 );
 	c += glintCol * wlShade() * ( 6.0 * pow( g, 600.0 ) + 0.35 * pow( g, 60.0 ) );
-	gl_FragColor = vec4( c, mix( 0.82, 0.96, fres ) );
+	gl_FragColor = vec4( c, mix( 0.82, 0.96, fres ) * ( 1.0 - 0.65 * see ) );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
 	#include <fog_fragment>

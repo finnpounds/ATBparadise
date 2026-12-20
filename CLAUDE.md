@@ -79,6 +79,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
+| `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
 | `src/mail.js` | Sending found parts home: the post office in each town (`world.POST`) and blue boxes by the trails (`world.MAILBOXES`), and the bike messenger called on the phone, who rides in over the paths, takes the load and rides off. No rendering; main.js draws them. |
@@ -89,6 +90,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/triggers.js` | The DualSense's adaptive triggers as brake levers, over WebHID (a setting): the effect bytes, the output report for USB and Bluetooth, finding and asking for the controller. No rendering; main.js calls `frame()`. |
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
+| `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), pavement and slickrock roll loops, skids (stick-slip), brake pads on a rim or rotor, the chain's rollers on the teeth, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
+| `tools/soundride.mjs` | Renders a scripted 47 s ride (`tools/soundride.js`: 15 sections, dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs`, `build_ridgegap.mjs` and `build_bridges.mjs` (the made-up maps; the later ones copy the first's noise, shapes and path router), `cut_sounds.py`. |
 | `old/` | The first, invented map. Not used. |
@@ -154,6 +157,26 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Load time: `height()` now looks up sites and built jumps by 64 m square (`tiles`), and path searches skip paths whose box is too far
   (`boxGap`); same answers on every map (checked by hashing stashes, trees, venues and heights), and Four Winds loads in about 22 s in
   node where it took 35 before the new trails.
+  Gentler, with more lifts (Finn, 2026-12-20: "The islands are also like way too steep"; "dial down the steepness overall of everything.
+  Like, still have some fun, like, steep sections you can skid down"; "add more like lifts ... ski lifts with mid-load stations ... going
+  up any big climb with switchbacks"): the range is about three quarters as tall (393 m of relief), the hills and slickrock domes about two
+  thirds, the islands low with a level beach all round. Paths are held to a grade by kind (`GRADE`: road 6%, gravel 8.5%, dirt 11%, rock
+  12%) unless marked `steep` (Summit Descent, Stairsteps, Steinbock, Red Ledge, Seeblick, Wurzelweg) or a park line. Dirt steeper than 12%
+  went from 39% of its length to 17%, land steeper than 30% from 43% to 30% (the generator prints these). Seven lifts: the gondola (now
+  with a Mittelstation on the Höhenweg), Nordspitz and Ostgrat as before, and the Obergrat Chair beside Alpine Road's hairpins (mid station
+  on the Höhenweg), the Kasumi Chair from Momiji up to the Ostgrat Chair's bottom, and the Fog Ridge and Bald Knob Chairs from the Coast
+  Road. A lift can have `mid` (a point on its line where you can also get on for the top) and `top` (what the prompt calls the top); lifts
+  show on the maps (🚡). main.js draws each lift's towers as one mesh and its chairs as one InstancedMesh (they were three meshes a chair).
+  This reshuffled Four Winds' stashes once more; the other maps are unchanged (hashed). The generator now hands world.js each workshop's
+  trail point (`besideAt`), so a workshop can't land on a re-routed trail, by water or at a lift's end.
+  Biomes (Finn, 2026-12-20: "Consider little biomes and transitions between those biomes, make each place even more distinctive"):
+  `BIOMES` in the generator, 16 on Four Winds, looks only (src/biomes.js), so nothing placed moved. Each gives its trees' colours and
+  shape (`tall`, `wide`; trunks collide as before), `evergreen` broadleaves, `larch` conifers (gold in autumn, bare in winter) and the
+  meadow and forest-floor colours. North: dark spruce low (Fichtenwald), a larch belt from 200 m, stunted pines and tundra over 285 m
+  (Hochalm). East: scarlet Momiji hills, Birch flats, Tea terraces, the Sugi grove's tall cedars at the Fox Shrine. South: Cottonwood
+  wash on the way, Juniper flats on red sand, the Hidden Oasis green all year. West: Golden hills with wide dark live oaks, the Fog
+  forest's redwoods on Fog Ridge, grey Bluff scrub. The cays are green all year; Orchards lie between town and Momiji. Near a rim trees
+  are dealt to one side or the other one by one, and the ground's colour fades across. The maps don't show biomes yet.
 - Sprints forgive the corners (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the corners"): your place on
   the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
   four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old
@@ -233,7 +256,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   lube, coffee at some, stash maps at some), a notice board of parcel deliveries and trade-in. Shelves,
   bins and jobs restock every 4 km ridden. Only parcels take saddlebag room (the cargo part's carry
   number). Parts wear as you ride, down to 15% at worst; repaints cost caps at a workshop.
-  Saves refer to workshops by position in `WORKSHOPS`, so add new ones at the end.
+  Saves refer to workshops by position in `WORKSHOPS`, so add new ones at the end. Parcels go only to workshops you have found
+  (Finn, 2026-12-20: "It should not be like to something you haven't discovered yet"), and one taken is tracked at once: a
+  Deliveries mission (`parcel:<key>`), so the ★, the objective line and the pin lead there.
 - Each workshop has a yard on its trail side: a bearded shopkeeper holding a tyre, a bike in a repair
   stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I still opens parts anywhere.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
@@ -245,7 +270,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the ride: firm is quicker on pavement, soft grips and rolls better off-road and shakes less, but bottoms the rim out on hard landings.
 - Fit on the bike (Finn, 2026-12-20: pads "not properly contacting the rim", "the chain doesn't perfectly wrap", "headsets ... sit a
   little high", spacers "and their color"). Rim brakes sit on posts on the fork blades (as drawn, curved or swept) and on the back of the
-  seat stays (`bossF`, `bossR`: the posts follow the stays in as they close toward the seat tube), turned to stand along them, so each pad
+  seat stays (`bossF`, `bossR`: the posts follow the stays in as they close toward the seat tube), turned to stand along them, 8 mm clear of them on longer posts (`STAND`; Finn, 2026-12-20: "a little farther from the fork and the seat stays"), so each pad
   meets the braking track square (`PAD_UP` from the post; `face` is the rim's wall); the rear brake faces back and is drawn mirrored (bake()
   turns mirrored triangles back round). The front straddle yoke hangs over the tyre in front of the crown, under the headset hanger. Rims are
   a solid box section with walls 4.5 mm proud of the bead seat, machined bright on rim-brake rims; the tyre's sidewalls come down into the
@@ -715,6 +740,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `WINTER` in fishing.js says how much each fish feeds under the ice: perch, pickerel, crappie and trout keep on, bass hardly; nothing
   takes a floating lure. The fight is straight down the hole, no jumps, the fish showing as it comes up. Two lures were added for it,
   sold with the rest: a Swedish Pimple jigging spoon and shiners. check.mjs: a jig fished right gets a bite in 17-40 s through the ice.
+  Fish you can see (Finn, 2026-12-20: "polarized sunglasses to see the fish under the water ... when you reel in ... intersect them and they
+  get attracted to your lure if it's the right one. And NPCs tell you advice on like what lures to use by the river"): a school (`createSchool`,
+  4-8 fish of the water's kinds) cruises in front of the bank; a lure that has sunk to where it swims, passing within `NOTICE` (3.5 m) of one,
+  draws it by how keen it is (`keenness`: its biters() rate over a fish that is everywhere, so lure, how it is fished, hour and weather count);
+  it follows, bursts the last metre and takes (`stepSchool`); the wrong lure, a stop, or reeling away from it and it gives up. Unseen fish still
+  bite at 0.35 of the old rate. check.mjs: a Mepps reeled across a lake brings a fish in about 20 s of reeling, a dry fly dragged in none.
+  Polarized glasses (`polar` in apparel.js: Flying Fisherman, Costa Del Mar Fantail; `tackle: true` keeps them out of racks, woods and riders)
+  are sold with the tackle; worn, the water's glare and mirror drop within about 30 m (sky.js `polar`) and the school is drawn under the surface.
+  Tackle is now sold at every other workshop and at the co-op, the bike shop and any shop with bait in its name (Finn couldn't buy fly rods:
+  the town's shops and Four Winds' bait shop had none). Anglers (`anglers()`, up to three a map, rivers and brooks first; placed last, no dice)
+  stand on banks with a rod; talking to one gives `advice()`: what's in that water and a spin lure and a fly for now, the next best each time.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
   (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever
@@ -825,6 +861,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   change to the bike, the garage, the rack or the bin made while the parts screen is open; each part keeps its wear as it is now, and a
   part bought, sold or found since stops it (`undos` in workshop.js). The Wear % box (`settings.showWear`, also on the settings screen)
   badges every tile with its condition; This bike lists every part on the bike; Settings › How parts wear says what wear does to each.
+- The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
+  inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
+  [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way
+  chiller"). No limit on kept bikes or wheelsets (`ROOM`, `WHEELSETS` are Infinity). Frame pile (`framePile`, `buildPlan`, `buildUp` in
+  garage.js; top of the Garage tab): every owned frame not on the bike (binned ones too); Build it up keeps the bike you rode and makes
+  the frame up from spares and the parts bin, and where they run out from the bike just kept, which is left with gaps; `swap` likewise
+  takes a missing part off the bike going in. Duplicates (`src/spares.js`: `gain`, `lose`, `state.dupes`, rider save): a second copy of a
+  part is no longer turned into caps on the spot; the worse copy goes home, takes your copy's place when that goes onto a kept bike or
+  wheelset, and any workshop's Shop tab buys them (Sell, Sell all) at trade-in. Every place a part joins or leaves `state.owned` should
+  use `gain`/`lose`. Lights (`LIGHTS`: light, tail) come off a bike left at home and go onto the one ridden out where it has none.
+  Frames not found yet are hidden on the Frame tab unless `settings.hideFrames` is false (Settings › Hide frames not found yet, on by
+  default). The yard (`buildShed`): the newest kept bike in the stand, the seven before it in a row beside the building
+  (`GARAGE.shed.park(k)`), five spare frames in a rack (`shed.frames`), a rug, spool table, camp chair, boombox, plants, dartboard,
+  bunting, tyre stack, bird house, flamingo and embers in the drum after dark; all its boxes are baked into one mesh. The garage's map
+  mark is a house icon. Not done: parts on other kept bikes are not used by Build it up; a bare frame can't sit in the stand unbuilt.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on
@@ -1017,6 +1068,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   card's "Drop a part here"); the host gives it to the first to ride over it (`createGround`). The relay project sleeps when idle; a join
   wakes it and retries for about half a minute. A host on an iPhone must keep the game open; their page leaving ends the ride, and
   guests try once more ten seconds later (the host rehosts the same code after a reload or the train).
+- Sound overhaul (Finn, 2026-12-20: "a full kind of overhaul on the sound design ... search for really good bike riding, shifting sounds ...
+  or generate sounds"): Freesound is reachable only from Finn's own browser, so the riding textures are made in `src/soundkit.js`
+  instead; the recorded shift click (Finn's favourite) and the dirt and gravel roll loops stay. New: crunch banks replace the live
+  noise grains (gravel, dirt, slickrock, grass, mud, snow lying on the trail, ice), pavement and slickrock have a roll loop of their own
+  (they used to be a band of noise), skids are stick-slip loops (ploughing loose ground, scrubbing hard), brake pads hiss on a rim
+  (louder wet) or a rotor (with the rotor's holes buzzing, `tune.disc`; disc squeal is a higher, wavering howl), the chain is a roller
+  ticking onto each tooth (a loop of 50 a second played faster or slower), landings thump both tyres with the fork and spokes ringing,
+  rim strikes tink, pedal strikes scrape (they used to be the missed-shift click), rocks and roots knock (`sound.rock(bike.rockHit)`),
+  the tyres pop as the bike leaves the ground, and wind buffets past about 25 km/h. Levels matched to the old mix by `tools/soundride.mjs`
+  (pavement went from -43 to -37 dBFS, the rest within 2 dB); it makes fewer audio nodes than before (filters 11.5 a second to 2), and
+  update() costs about 0.03 ms a frame more. Not heard by ear: Finn judges it.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
