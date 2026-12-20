@@ -945,7 +945,7 @@ export const SUMMITS = [];
       else {
         const part = PARTS[slot].find(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom && !q.late && !taken.has(q.id));   // a part, then one of its colours
         taken.add(part.id);
-        STASHES.push({ x: sx, z: sz, slot, id: colourway(slot, part.id, n * 7), condition: 0.45 + (n * 37 % 50) / 100, spot });
+        STASHES.push({ x: sx, z: sz, slot, id: colourway(slot, part.id, n * 7, true), condition: 0.45 + (n * 37 % 50) / 100, spot });
       }
       n++;
       return true;
@@ -1004,7 +1004,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   const part = () => {
     for (let k = 0; k < slots.length; k++) {
       const slot = slots[nextSlot++ % slots.length], list = PARTS[slot].filter(q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom && !q.late && !taken.has(q.id));
-      if (list.length) return [slot, colourway(slot, list[(mapNo * 3 + nextSlot) % list.length].id, nextSlot * 5 + mapNo)];
+      if (list.length) return [slot, colourway(slot, list[(mapNo * 3 + nextSlot) % list.length].id, nextSlot * 5 + mapNo, true)];
     }
     return null;
   };

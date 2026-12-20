@@ -714,6 +714,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   colour, `finish`, `base`), identical but for `color`, so saves, rules and wear need nothing new; partMesh.js keys its look tables by
   `base`. Stashes, shelves and free bins pick a part by its first colour, then a colour (`colourway`). The parts screen shows one
   tile a part (the colour fitted or owned) and a Colour row of the fitted part's colours over the slot, greyed where not found.
+  More colours (Finn, 2026-12-20: "more colors of parts, like blue chainring bolts ... Greens and golds and oranges"): a COLOURWAYS
+  entry's third field lists colours added later; they are `late`, and the stashes' pickers call `colourway(..., old = true)`, which
+  skips them, so every stash holds what it held (check.mjs checks). Shops, free bins and drops offer them all. 584 colour variants
+  (was 354): Wolf Tooth ring bolts, Jagwire LEX and KEB, Nokon, Velocity rims, Oury grips, King, Hope, White Industries, Paul, Salsa,
+  anodised caps, rings, ferrules and nipples in more colours (`MORE`: olive, teal, copper, bronze, lime, sky blue, yellow), 14 more
+  paints, King's 1" GripNut and Cane Creek's 110 in colours. Housing has a `skin` (partMesh.js `housingMat`, `housingTube`): SimWorks
+  by Nissen's Clear colours show the coil (brake) or strands (shift) through a tinted jacket, and Braided stainless housing a
+  cross-hatch, from a canvas texture laid a few mm a repeat. Cable end caps (same ask): every bare wire's tail past its clamp bolt
+  (front and rear derailleurs, a canti's straddle yoke, a V-brake's arm, a cable disc's arm) gets a crimped cap (`cableEnd`,
+  `wireTail`) in the ferrules part's `end` colour; ferrules have a shoulder and a nose. New ferrule sets: SimWorks brass, Nissen chrome,
+  and silver ferrules with anodised end caps in every colour.
 - Framebuilder and 650b (Finn, 2026-12-19: "a metalworking shop that ... does the frame bending ... adding disc brake mount posts to old
   90s mountain bikes ... run like 650B wheels ... depending on ... brake situation and clearance"): one framebuilder per map (`kind: 'frames'`,
   the last of `WORKSHOPS`, a grey shed placed by a search at the very end of world.js so nothing else moved; no parcels go to it, it is
