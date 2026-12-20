@@ -62,6 +62,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/breakdowns.js` | Breakdowns (flat, snapped chain, loose stem, broken spoke): when they happen, how they ride, the tool roll and its fixes, tubeless setups, and what a broken-down rider needs. No rendering. |
 | `src/hangouts.js`, `src/hubMesh.js` | Hangouts: the bar in each town (`world.BAR`, placed by `findBar` at the end of venues.js), the hubs riders chill at (its patio and fire pit, campsites, porches, five fires and lean-tos in the woods, `WOODS`), who goes where, and party nights. No rendering; hubMesh.js draws the bar's yard, the party and the fires, main.js the people. |
+| `src/quests.js` | Favours and errands (the bar's card, a bonked rider's text): rumours, parts, photos, lending a bike, the sunset ride, the party run, lost and found, Kai's hill climb. No rendering; main.js runs and draws them. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
@@ -69,6 +70,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/weather.js` | Rain spells (passing shower, shower, steady rain) planned ahead, and the forecast the workshops give. No rendering. |
 | `src/wind.js` | The breeze over the map: strength and direction that wander, gusts rolling downwind, shelter in the woods and hollows (`exposure`), `windAt`. No rendering; main.js sets `b.wind`. |
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
+| `src/birds.js`, `src/songbirds.js` | Songbirds. birds.js, no rendering: 17 real New England birds (where each lives, which months, how it looks, its song in words, field marks), habitat at a spot, perches on the real limbs main.js draws, the dozen birds round the eye (perched, hopping, flying off, gulls and ravens wheeling), the life list (`state.birds`). songbirds.js draws them (nine instanced meshes for all) and runs them: songs through sound.js `song`, heard close by while stopped puts a bird on the list, binoculars and photos (photo.js) by sight. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
@@ -937,8 +939,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   golf tees and baskets, skinnies, the shed's furniture), display bikes are one mesh a material (`still`: workshop yards, kept bikes),
   stashes and their markers past 170 m are hidden (twelve looked at a frame), and trees, stashes and baked props have their matrices
   frozen. Town: about 1,250 calls, 7,500 objects. New static props should go through `bakeFlat` (in activities.js set `props` while
-  `put()` gathers them); anything that moves, is removed, or has its material changed later must stay out. Not done: tree blocks are
-  250 m squares, so a frame draws about 2.9 M triangles, most of them trees (smaller blocks would trade triangles for draw calls; not
+  `put()` gathers them); anything that moves, is removed, or has its material changed later must stay out. Rocks and roots were one mesh each for the whole map, never culled, so every one was drawn every frame and again for the shadows: they are now a mesh per 250 m square (`squares` in main.js), and the armour stones of mud holes are hidden until one is laid. Town on Four Winds: 2.9 M triangles a frame to 1.8 M. Not done: tree blocks are
+  250 m squares, so most of a frame's triangles are still trees (smaller blocks would trade triangles for draw calls; not
   measured on a real GPU). `window.renderer` is there for measuring.
 - The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
   inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
@@ -1020,6 +1022,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   is tracked (an Errands mission, `outing`) and Enter by them there plays them as at any game. The bar and the woods' fires you've been near
   are on the maps (Hangouts in the key; 🍺, 🎶 on a party night, 🔥) with who's there now. Group-ride riders waiting at the co-op used to be
   sent off at once (they were `joined`, which main.js ends when no game is on); they now wait.
+- Favours (Finn, 2026-12-20: "Brainstorm more NPC quests"; he picked nine of ten, all but walking a newbie round; `src/quests.js`, `state.quests` per map):
+  Enter at the bar's door (`barMenu` in main.js; on foot too) lists what's going, things to hand in first and the crowd in the yard last. The bartender
+  (`BARKEEP`: Sal, Dottie, Hal, Mags, Lefty) sells a rumour for a beer (or 2 caps): the best stash not found or marked, a grail first, as a tip. A
+  regular needs a real part (`wantedPart`, half the time one you have spare; pays 3 + 2 × its trade-in, left behind the bar) or a camera photo of a
+  deer, goose, rabbit, squirrel, cat or Kai (`PHOTO`; photo.js calls `shot`). Lend a whole kept bike (`state.lent`, rider save): back in the garage
+  after 4 km of your riding, its parts a few % worn, with a gift. With day and night on: the sunset ride (12:00 to 17:24; two riders wait on the
+  highest top you can reach by 18:00) and, on a party night from 15:00, the party run (ice and a six-pack from the corner store, or the DJ's speaker
+  from the post office, picked up by stopping there, back before 21:00). The board's lost and found: a kendama or disc lies 1.6 m off a named trail
+  300-1100 m away, the star within 40 m of it. Kai's hill climb: from the lowest point in the last 1.8 km of the way from the bar to the top with the
+  most climb; Kai waits at the foot, Enter there counts down, he rides it (`riders.race`, power over gravity, rolling and air, `raceSpeed`) on
+  `KAI_WKG` (8.6 W/kg first, +0.6 a win; about 20 km/h up 10% where the game's rider holds 22 seated), first within 15 m of the top wins. Bonk
+  rescue: every 10-20 min of riding a crowd rider texts from a summit 350-1600 m off (followed at once); Enter by them gives a snack. Each one on is
+  a Favours mission. `r.quest` and `r.race` keep the hubs, breakdowns and group rides off riders in a quest. Kai's pace and the timings not felt.
 - Group rides (Finn, 2026-12-19, from the list of next adds: "Riders who invite you on a Sunday loop at a set time, with a coffee
   or beer stop"; `src/groupride.js` rules, riders.js `groupRoute`/`startGroup`): the Sunday coffee loop (9:00) and the evening beer ride
   (17:30) gather four of the crowd in the co-op's yard, bikes leant, for a game hour either side of the time; with day and night off one
@@ -1073,6 +1088,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   should be able to look around"): by the fire or at home, the view comes down to where you lie (at home, out in the yard), tips up to the
   stars, the night runs on, slowly then fast, and the view turns east and down to the sunrise; the stick or W A S D looks round all along
   (`sleepView`). With day and night off it is still a fade to black.
+- Songbirds and birding (Finn, 2026-12-20: "various nice little birds flying around the game, chirping in various ways. Add that to the
+  sound design. You could put a little birding in the game as well"): birds.js and songbirds.js. Twelve birds at a time live within 75 m of
+  the camera, each a kind that suits the spot and the month (`kindsAt`: woods, edges, meadows, town, water, big water, high ground, rock;
+  migrants only in their months; the barred owl only after dark, day birds never). They sit on a real limb of a real tree (`perchOn`
+  repeats main.js's limbs, size, biome and turn), the downy on a trunk, or hop and peck on the ground; flush from a moving bike within
+  their `shy` distance (closer on foot, a whirr of wings, `sound.flush`) in bounding arcs; gulls and ravens wheel overhead (three at most).
+  Each kind sings its own song from oscillators in sound.js (`SONGS`: fee-bee, peter-peter, the robin's carol, cheer cheer, jay!, po-ta-to-chip,
+  the song sparrow's notes and trill, conk-la-ree, the wood thrush's flute with its second voice, drumming, the junco's trill, the dove's coo,
+  who-cooks-for-you), panned and dulled with distance; out of sight the woods' far songs are the kinds about here (`env.birds`). Birding:
+  binoculars (`BINOCULARS` in gear.js; everyone has the Tasco 7x35, three better pairs sold where cameras are) from the bag on foot, a camera
+  mode with two round fields (`glassFrame` in photo.js): hold a bird in the middle (`hold` seconds) and it is named with its field marks; a bird
+  in a camera photo counts too; heard within 30 m while stopped or on foot counts by ear (1 cap); seen pays 2-4 caps; the whole list 15. Book
+  tab: Birds. Levels from `tools/soundride.mjs` (now 81 s: each kind sings at 12 m): peaks -24 to -37 dBFS, under riding (-11 to -16). Cost:
+  0.05 ms a frame (12 birds) and nine draw calls. Not heard by ear: Finn judges it.
 - Sounds on foot (2026-12-19, from the list of next adds: "footsteps on gravel, leaves, wood; kickstand click; can crack"): made in
   sound.js, no new recordings. A footstep each stride on foot (`footstep(kind, run)`, louder running): gravel crunch, leaves rustling under
   the trees (`woodsAt`), hollow boards on a covered bridge or a skinny, a click on road, rock or ice, mud squelch, splash, snow crunch.
