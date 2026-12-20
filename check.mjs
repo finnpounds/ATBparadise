@@ -1973,7 +1973,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(before === 0 && pedals.length === 1 && state.got.indexOf(pedals[0]) > state.got.findIndex(g => g.slot === 'saddle') && state.got.length > 3, 'the recently acquired list is wrong');
 }
 
-// The co-op and the bike shop (Finn, 2026-12-18): the co-op's shelf is all old and used, the bike shop's all new (2005 on), with boxed
+// The co-op and the bike shop (Finn, 2026-12-18): the co-op's shelf is all old and used, the bike shop's all new (2005 on, or the
+// undated classics still made), with boxed
 // groupsets that unpack into their parts.
 {
   const { shelf, groupsets, OLD_BEFORE, NEW_FROM } = await import('./src/economy.js');
@@ -1984,11 +1985,43 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const st = { ...empty(), odo: r * 4000 + 1 };
     const c = shelf(0, st), n = shelf(shopNo, st), g = groupsets(shopNo, st);
     coopOk &&= c.length >= 6 && c.every(o => !(part(o).year >= OLD_BEFORE) && o.condition < 0.81);
-    shopOk &&= n.length >= 4 && n.every(o => part(o).year >= NEW_FROM && o.condition === 1) && g.length === 2 && g.every(o => part(o).year >= NEW_FROM && o.price > 0);
+    shopOk &&= n.length >= 4 && n.every(o => (part(o).year == null || part(o).year >= NEW_FROM) && o.condition === 1) && g.length === 2 && g.every(o => part(o).year >= NEW_FROM && o.price > 0);
     boxes += g.length; g.forEach(o => seen.add(o.id));
   }
   console.log(`\nCo-op and bike shop: ${WORKSHOPS[0].name} sells old parts (${shelf(0, empty()).map(o => `${part(o).year ?? 'undated'} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...); ${WORKSHOPS[shopNo].name} sells new (${shelf(shopNo, empty()).map(o => `${part(o).year} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...) and ${seen.size} groupsets over 12 restocks (${groupsets(shopNo, empty()).map(o => `${o.id} ${o.price}c`).join(', ')}).`);
   expect(coopOk && shopOk && shopNo === WORKSHOPS.length - 2, 'the co-op or the bike shop stocks the wrong parts');   // the framebuilder comes after the shop
+  // Both are laid out to build a bike from (Finn, 2026-12-20: "pretty much everything you need there to build a bike"): every
+  // department is on the floor, and the first of each part on it goes on one bike with nothing locked (chainrings, and rotors on
+  // rim brakes, are extras). Sheds stock round each of their specialties, in the bent their name gives them.
+  {
+    const E = await import('./src/economy.js'), { why, STOCK, slotsIn } = await import('./src/catalogue.js');
+    let locked = [], depts = true, sheds = true;
+    for (const kind of ['coop', 'shop']) {
+      const at = WORKSHOPS.findIndex(w => w.kind === kind);
+      for (let r = 0; r < 12; r++) {
+        const s = shelf(at, { ...empty(), odo: r * 4000 + 1 }), bike = { ...STOCK };
+        depts &&= E.DEPTS.every(([name]) => s.some(o => o.dept === name));
+        for (const [slot] of E.FLOOR[kind]) { const o = s.find(q => q.slot === slot); if (o && slot !== 'rings') bike[slot] = part(o).base ?? o.id; }
+        for (const [slot] of E.FLOOR[kind]) {
+          const p = PARTS[slot].find(q => q.id === bike[slot]), no = p && why(slot, p, bike);
+          if (no && !(slot === 'rotors' && PARTS.brakes.find(q => q.id === bike.brakes).type !== 'disc')) locked.push(`${kind} ${slot} ${p.id}: ${no}`);
+        }
+      }
+    }
+    const bents = {};
+    WORKSHOPS.forEach((w, i) => {
+      if (w.kind) return;
+      const s = shelf(i, empty()), b = E.bentOf(i);
+      bents[b] = (bents[b] ?? 0) + 1;
+      sheds &&= s.length === (w.hidden ? 8 : 7) && w.sells.every(tab => !slotsIn(tab).some(q => E.sells(i).includes(q)) || s.some(o => slotsIn(tab).includes(o.slot)))
+        && s.filter(o => E.BENTS[b].fits(part(o))).length >= s.length / 2;
+    });
+    const n = shelf(shopNo, empty()).length, c = shelf(0, empty()).length;
+    console.log(`Shop floors: ${WORKSHOPS[shopNo].name} ${n} parts, ${WORKSHOPS[0].name} ${c}, by department; sheds' bents: ${Object.entries(bents).map(([b, k]) => `${b} ${k}`).join(', ')}.`);
+    expect(!locked.length, `a town shop's floor doesn't make a bike: ${locked.slice(0, 3).join('; ')}`);
+    expect(depts, 'a town shop is missing a department');
+    expect(sheds, 'a shed has a thin shelf, misses a specialty, or strays from its bent');
+  }
   const framer = WORKSHOPS.length - 1, steel = shelf(framer, empty());
   console.log(`Framebuilder: ${WORKSHOPS[framer].name}, ${Math.round(Math.hypot(WORKSHOPS[framer].x - WORKSHOPS[0].x, WORKSHOPS[framer].z - WORKSHOPS[0].z))} m from the co-op, by ${world.trailAt(WORKSHOPS[framer].x, WORKSHOPS[framer].z) || 'an unnamed path'}; shelf: ${steel.map(o => `${o.id} ${o.price}c`).join(', ')}`);
   expect(WORKSHOPS[framer].kind === 'frames' && steel.length && steel.every(o => o.slot === 'frame' && part(o).metal === 'steel'), 'the framebuilder sells steel frames');

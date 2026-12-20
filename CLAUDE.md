@@ -329,6 +329,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Fog of war (same message: "a slight fog of war on the map"): `src/fog.js`. The full map is cut into 40 m squares, each cleared once
   the bike has been within 130 m (`state.seen`, the map's save, a hex bitset); the rest wears a soft grey haze under the marks.
   A save from before it starts with the town, the workshops on the map, found stashes and reached summits cleared. Not on the minimap.
+- Fuller shops (Finn, 2026-12-20: the town's bike shops "should have like pretty much everything you need there to build a bike in
+  different various categories ... more fleshed out inventory" at the others; `shelf` in economy.js). The co-op and the bike shop lay
+  their shelf out by department (`DEPTS`: Frames, Wheels and tyres, Drivetrain, Brakes, Cockpit, Saddles and pedals, Bags and racks;
+  sub-headings on the Shop tab, which L2/R2 jump between) and stock by `FLOOR` (bike shop about 57 parts, co-op 38): a slot's first
+  part is picked to go on a house bike built from the ones before it (`why`), its second on a second house bike round the second
+  frame, each drivetrain from one groupset where it can, so one of everything on the floor builds a bike (check.mjs builds it). The
+  bike shop sells new parts (2005 on) and the undated classics still made (Nitto, Brooks, MKS: it used to have no bars, grips,
+  saddles or pedals at all). A shed stocks seven (hidden eight) round each of its specialties in turn, small hardware less, four in
+  five in its bent (`BENTS`, `bentOf`, from its name: vintage, nineties, classic, modern or mixed, each with its own wear and mark-up;
+  the bent must have three parts in each specialty), said on its For sale heading. Brake and shift housing are stocked by their kind.
 - Each workshop has a yard on its trail side: a bearded shopkeeper holding a tyre, a bike in a repair
   stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I still opens parts anywhere.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
