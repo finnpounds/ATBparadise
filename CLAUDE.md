@@ -141,6 +141,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Driftwood Cay. Palms are tree kind 2. Map size costs load time and memory, not frame rate (only what is in view is drawn): it loads in
   about 19 s in node against 10 s for a 2 km map. world.js scales its fixed tree, bush, boulder and plant tries by area (`AREA`, 1 on a
   2 km map, so nothing there moved), so the woods are as thick.
+  More trails (Finn, 2026-12-20: "more trails, a little more just like density of cool stuff ... on the ride there should be more little
+  fun side single track things to do"; "that is going to be like the map"): 44 more, laid after the first ones in `PATHS_SPEC` so the old
+  lines kept theirs (dirt 46 to 82 km). A singletrack either side of each road out of town (Mill Race, Hedgerow, Orchard Line with tables,
+  Arroyo, Dry Wash, Poppy Line, Creekside); Riverside Park south of the square with Riverside Jumps (three tables and a drop, ridden west)
+  and a pump track (its rollers are jump kind `'pump'`, which world.js times as the lap; the trails' own are `'roll'`); the Höhenweg, a
+  balcony trail across the front of the range; Kaiserschmarrn and Apfelstrudel under the Ostgrat Chair, Fog Chute and Seaward (park
+  lines with no lift) off Fog Ridge and Bald Knob; Firefly Lane, a gravel lane from Momiji to the Slickrock over its own covered bridge;
+  more rock trails (Hoodoo Alley, Gooseneck, Sunset Rim); a trail across each island. As with any new path on a made-up map, this
+  reshuffled Four Winds' stashes, caps and plates (the other maps' did not move). Rock gardens keep 30 m clear of lift ends and docks.
+  Load time: `height()` now looks up sites and built jumps by 64 m square (`tiles`), and path searches skip paths whose box is too far
+  (`boxGap`); same answers on every map (checked by hashing stashes, trees, venues and heights), and Four Winds loads in about 22 s in
+  node where it took 35 before the new trails.
 - Spring blossom (same ask: "cherry blossoms and flowers ... fall in the wind"): `bloom` in seasons.js (mid-April to mid-May). Planted
   cherries (a fifth tree field) flower pink, one broadleaf in twenty anywhere (`isCherry` in main.js) white; petals fall round them and
   drift down the wind (trailfx.js `cherries`).
