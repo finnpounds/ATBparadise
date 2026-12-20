@@ -355,6 +355,26 @@ function groundLook(L) {
 groundLook(look);
 seasonals.push(groundLook);
 
+// How far (x, z) is from the edge of the nearest road or gravel road (negative on it; Infinity when none is within a few metres).
+// Their segments are kept by 8 m square, so a look-up reads nine squares.
+const DITCH = new THREE.Color(0x4f3d2b);
+const roadGap = (() => {
+  const B = 8, squares = new Map();
+  for (const p of world.PATHS) if (p.surface === 'road' || p.surface === 'gravel') for (let i = 0; i + 3 < p.pts.length; i += 2) {
+    const key = `${Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B)},${Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B)}`;
+    if (!squares.has(key)) squares.set(key, []);
+    squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
+  }
+  return (x, z) => {
+    let best = Infinity;
+    const bi = Math.floor(x / B), bj = Math.floor(z / B);
+    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, half] of squares.get(`${i},${j}`) || []) {
+      const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - half);
+    }
+    return best;
+  };
+})();
 function makeTile(tx, tz, cell) {
   const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
@@ -387,7 +407,14 @@ function makeTile(tx, tz, cell) {
       if (drift > 0) { const [white, k] = SNOW_ON[name]; cellColor.lerp(white, drift * k); }
       sum.add(cellColor);
     }
-    sum.multiplyScalar(0.25 * (0.85 + 0.3 * speckle(x, z))).toArray(colors, i * 3);
+    // A road's edge (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a
+    // clear edge to it could be kind of cool"): on near tiles the grass within a metre and a half of a road or a gravel road's
+    // edge is drawn as a shallow ditch of dark cut earth. Looks only: the bike rides world.height, 20 cm over the ditch's bottom.
+    const gap = cell === 1 && !edge ? roadGap(x, z) : Infinity, verge = gap > 0.3 && gap < 1.7 && world.surfaceAt(x, z) === 'grass';
+    if (verge) pos.setY(i, pos.getY(i) - 0.2);
+    sum.multiplyScalar(0.25);
+    if (verge) sum.lerp(DITCH, 0.75);                        // cut earth
+    sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 3);
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
   const row = n + 1;
