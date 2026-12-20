@@ -380,7 +380,7 @@ export const WILD_RANGES = [];
   let k = Math.max(0, mapNo) * 2;
   const prize = () => {
     for (let n = 0; n < kinds.length * 3; n++) {
-      const slot = kinds[k++ % kinds.length], list = (PARTS[slot] ?? []).filter(q => q.id !== 'none' && !q.base && !q.custom && !taken.has(q.id) && !world.GRAILS.includes(q.id));
+      const slot = kinds[k++ % kinds.length], list = (PARTS[slot] ?? []).filter(q => q.id !== 'none' && !q.base && !q.custom && !q.late && !taken.has(q.id) && !world.GRAILS.includes(q.id));
       if (!list.length) continue;
       const id = list[Math.floor(dice() * list.length)].id;
       taken.add(id);

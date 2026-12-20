@@ -482,7 +482,7 @@ for (const frame of PARTS.frame) expect(options('tyres', { frame: frame.id }).le
   for (const slot in SLOTS) for (const part of PARTS[slot]) {
     if (!part.base) { if (part.finish) families++; continue; }
     ways++;
-    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, finish, base: b, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, finish: f0, ...rest0 } = base;
+    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, wall, accent, end, finish, base: b, ...rest } = part, { id: i0, color: c0, tread: t0, wall: w0, accent: a0, end: e0, finish: f0, ...rest0 } = base;   // accent: a two-tone's second colour; end: a ferrule set's cable ends
     expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
     expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
   }
@@ -771,6 +771,13 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const twoBy = gearing(resolve({ ...STOCK, ...unpack('shimano-xt-m8000-2x'), hubs: 'shimano-fh-m950' }));
   console.log(`  Deore XT M8000 2×11 on the stock bike: ${twoBy.rings.join('/')} × ${twoBy.cogs.length} cogs; on 3× thumb shifters: ${gearing(resolve({ ...STOCK, cranks: 'sugino-ox601d' })).rings.join('/')}`);
   expect(twoBy.rings.length === 2 && twoBy.cogs.length === 11 && !twoBy.notes.length, 'a 2x group does not shift both rings');
+  // Chainrings (Finn, 2026-12-20): a ring swaps on when the bolt circle and arms match, and goes back to the crank's own when not.
+  const rs7 = { ...STOCK, cranks: 'middleburn-rs7' }, nw = part('rings', 'stridsland-nw-104-32');
+  expect(!why('rings', nw, rs7), `a Stridsland 104 ring should go on a Middleburn RS7 (${why('rings', nw, rs7)})`);
+  expect(why('rings', nw, { ...STOCK, cranks: 'sugino-ox601d' }), 'a 104 ring should not go on a 110 crank');
+  expect(resolve(normalise({ ...rs7, rings: nw.id })).cranks.rings.join() === '32', 'a swapped ring does not change the gearing');
+  expect(normalise({ ...rs7, rings: nw.id, cranks: 'sugino-ox601d' }).rings === 'none', 'a ring that no longer fits should come off with a new crank');
+  for (const r of PARTS.rings) if (r.id !== 'none' && !r.base) expect(PARTS.cranks.some(c => !why('rings', r, { ...STOCK, cranks: c.id })), `no crank takes the ${title(r)}`);
 }
 
 // Fit: the seatpost, stem spacers and bar roll move the saddle and the grips, and stay inside their limits.
@@ -812,7 +819,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
 {
-  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS } = await import('./src/economy.js');
+  const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS, brakeRack } = await import('./src/economy.js');
   const save = () => ({ build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])), free: false, odo: 0, lubed: 0,
     parcels: [], bins: {}, bought: [], jobsDone: [], known: [0] });
   const state = save();
@@ -841,6 +848,11 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
         brightest[w.name] = Math.max(brightest[w.name] ?? 0, lm);
       }
       expect(lightRack(i, fresh).length === (w.kind === 'frames' ? 0 : 2), `${w.name} has no lights on its rack`);   // the framebuilder sells none
+    });
+    WORKSHOPS.forEach((w, i) => {   // the bike shop's brake counter: two hydraulic disc brakes, each with levers of its own hose
+      const rack = brakeRack(i, fresh), brakes = rack.filter(o => o.slot === 'brakes');
+      expect(w.kind === 'shop' ? brakes.length === 2 && brakes.every(o => ALL.brakes.find(p => p.id === o.id).hydraulic) : !rack.length, `${w.name}'s brake counter is wrong`);
+      for (const o of brakes) { const h = ALL.brakes.find(p => p.id === o.id).hose; expect(rack.some(l => l.slot === 'levers' && ALL.levers.find(p => p.id === l.id).hose === h), `${w.name} sells ${o.id} without its levers`); }
     });
     console.log(`Light racks (brightest over 12 restocks): ${Object.entries(brightest).map(([n, lm]) => `${n} ${lm}`).join(', ')}.`);
     expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'helmet', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');

@@ -12,7 +12,8 @@ export const LUBE_LASTS = 6000;     // metres one application of chain lube last
 // What a part costs new, in caps, by slot.
 const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 10,
   cassette: 9, frontMech: 7, levers: 7, pedals: 8, stem: 9, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3,
-  rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, light: 10, kickstand: 5 };
+  rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, light: 10, kickstand: 5,
+  rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6, DECAL_PRICE = 2;   // a paint job is paid once a visit to a workshop; decals alone cost less
 export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
 // The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing, or the wheel size), truing the wheels.
@@ -183,6 +184,23 @@ export function lightRack(shop, state) {
     if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
     const condition = Math.round((K ? K.condition(roll) : 0.7 + roll() * 0.3) * 100) / 100;
     out.push({ key, slot: 'light', id: p.id, condition, price: charge(shop, 'light', condition) });
+  }
+  return out;
+}
+
+// The bike shop's brake counter (Finn, 2026-12-20: "at the new shop, you should be able to buy the hydraulic brakes"): two new
+// hydraulic disc brakes a restock, each beside its maker's levers (the hose must match). [{ key, slot, id, condition: 1, price }]
+export function brakeRack(shop, state) {
+  if (WORKSHOPS[shop].kind !== 'shop') return [];
+  const roll = dice(shop * 541 + restock(state) * 8231 + 17), out = [];
+  const pool = PARTS.brakes.filter(p => p.hydraulic && !p.base && p.year >= NEW_FROM && !(p.id in state.owned.brakes));
+  for (let tries = 0; out.filter(o => o.slot === 'brakes').length < 2 && tries < 20 && pool.length; tries++) {
+    const b = from(pool, roll), id = colourway('brakes', b.id, roll() * 97), key = `${restock(state)}-${shop}-brakes-${id}`;
+    if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
+    out.push({ key, slot: 'brakes', id, condition: 1, price: charge(shop, 'brakes', 1) });
+    const lever = PARTS.levers.filter(q => q.hose === b.hose && !q.base && !(q.id in state.owned.levers)).sort((a, c) => (c.year ?? 0) - (a.year ?? 0))[0];
+    const lkey = lever && `${restock(state)}-${shop}-levers-${lever.id}`;
+    if (lever && !state.bought.includes(lkey) && !out.some(o => o.key === lkey)) out.push({ key: lkey, slot: 'levers', id: lever.id, condition: 1, price: charge(shop, 'levers', 1) });
   }
   return out;
 }

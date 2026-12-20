@@ -24,6 +24,21 @@ function barShape(b) {
   }
   const a = rad(b.sweep), rise = b.rise / 1000, GRIP = 0.13;
   const end = [W, rise, -b.back / 1000];
+  // Bars with a shape of their own (Finn, 2026-12-20: "the Jones H-loop bar needs to look more like the actual H-loop, like
+  // the Moloko"): a short crossbar from the clamp out to a junction on a long side tube swept back to the grip; extra holds
+  // the rest of each half: the H-Bar's stub ahead of the crossbar, the Loop's sweep round in front of the stem, the
+  // Moloko's wide loop out and forward and back in to a front crossbar. Each extra line ends on the centre line to meet
+  // its mirror (or stops, on the plain H-Bar).
+  if (b.shape) {
+    const u = [Math.cos(a), 0, -Math.sin(a)], at = d => [end[0] - u[0] * d, rise, end[2] - u[2] * d];
+    const J = at(b.shape === 'moloko' ? 0.17 : 0.2), S = at(GRIP);
+    const line = [[0, 0, 0], [0.05, 0, 0], [J[0] * 0.6, rise * 0.7, J[2] * 0.5], J, S, end];
+    const F = at(0.32), y = rise;
+    const extra = b.shape === 'h' ? [[J, F]]
+      : b.shape === 'hloop' ? [[J, F, [F[0] - 0.012, y, F[2] + 0.034], [F[0] - 0.036, y, F[2] + 0.062], [F[0] - 0.075, y, F[2] + 0.08], [0, y, F[2] + 0.086]]]
+      : [[J, [J[0] + 0.04, y, J[2] + 0.07], [J[0] + 0.03, y, J[2] + 0.14], [J[0] - 0.04, y, J[2] + 0.175], [J[0] - 0.12, y, J[2] + 0.16], [0, y, J[2] + 0.14]]];
+    return { line, extra, gripFrom: line.length - 2, hand: mul(add(S, end), 0.5) };
+  }
   const start = [W - GRIP * Math.cos(a), rise, end[2] + GRIP * Math.sin(a)];
   // A curve from the straight middle section out to where the grip starts. Swept bars bulge
   // outwards before coming back; flat bars barely bend.
@@ -71,6 +86,7 @@ export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, 
     : add(stemTop, add(mul(sq, reachOut * Math.cos(up)), mul(along, reachOut * Math.sin(up))));
   const bar = barShape(bars), roll = rad(fit.bars), turn = ([x, y, z]) => [x, y * Math.cos(roll) + z * Math.sin(roll), z * Math.cos(roll) - y * Math.sin(roll)];
   bar.line = bar.line.map(turn);                             // the bars rolled in the stem clamp
+  if (bar.extra) bar.extra = bar.extra.map(l => l.map(turn));
   bar.hand = turn(bar.hand);
   const hip = add(saddle, [0, 0.05, 0.02]), hand = add(clamp, bar.hand);
 

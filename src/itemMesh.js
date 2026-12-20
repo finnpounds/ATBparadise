@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { hat, glasses, shoe, clothMaterial, grill } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
 const mats = {};
@@ -75,6 +75,22 @@ export function partModel(slot, part) {
     if (part.mount === 'bar') tube(g, v(-0.06, 0, 0), v(0.06, 0, 0), 0.011, SILVER);    // a stub of bar under it
     if (part.mount === 'crown') { const d = bottleDynamo(part, mat); d.position.set(0.07, 0, 0); g.add(d); }
   }
+  else if (slot === 'rings' && part.id !== 'none') part.teeth.forEach((n, i) => {   // the ring set, side by side as on a spider
+    const r = new THREE.Mesh(gearGeometry(n, Math.min(n * TOOTH - 0.012, (part.inner && i === part.teeth.length - 1 && part.teeth.length > 2 ? part.inner : part.bcd === 'vbc' ? 110 : part.bcd) / 2000 - 0.007), 0.003, part.teeth.length === 1 ? 4 : 0), mat(part.color ?? SILVER));
+    r.position.x = -i * 0.007; r.castShadow = true; g.add(r);
+  });
+  else if (slot === 'collar') { tube(g, v(0, -0.06, 0), v(0, 0.03, 0), 0.0136, SILVER); g.add(seatCollar(part, mat)); }   // on a stub of seatpost
+  else if (slot === 'skewers') { g.add(skewer(part, mat, { half: 0.05 })); tube(g, v(-0.05, 0, 0), v(0.05, 0, 0), 0.0025, SILVER); }
+  else if (slot === 'bell' && part.id !== 'none') { g.add(bell(part, mat)); tube(g, v(-0.05, 0, 0), v(0.05, 0, 0), 0.011, SILVER); }
+  else if (slot === 'tail' && part.id !== 'none') { const t = tailLight(part, mat); t.rotation.y = Math.PI; g.add(t); }   // lens to the front
+  else if (slot === 'ferrules') for (let i = 0; i < 6; i++) {   // a few ferrules and cable-end crimps, scattered
+    const a = i * 1.05, c = i % 2 ? part.end : part.color;
+    add(g, new THREE.CylinderGeometry(i % 2 ? 0.0018 : 0.0034, i % 2 ? 0.0018 : 0.0034, i % 2 ? 0.006 : 0.01, 10), c, [Math.cos(a) * 0.02, 0, Math.sin(a) * 0.02], [Math.PI / 2, a, 0]);
+  }
+  else if (slot === 'nipples') for (let i = 0; i < 9; i++) {
+    const a = i * 0.7, r = 0.006 + 0.0035 * i;
+    add(g, new THREE.CylinderGeometry(0.0021, 0.0021, 0.012, 6), part.color, [Math.cos(a) * r, 0, Math.sin(a) * r], [Math.PI / 2, a, 0]);
+  }
   else if (slot === 'grips') onBar(() => grip(part, mat), 0.02);
   else if (slot === 'stem') {           // stood up as on a 71° head tube, with a stub of bar in it
     const axis = v(0, Math.sin(1.24), -Math.cos(1.24)), sq = v(0, Math.cos(1.24), Math.sin(1.24)), up = part.rise * Math.PI / 180;
@@ -132,7 +148,7 @@ export function partModel(slot, part) {
 }
 // How each part lies on the stump: [x, y, z] turns.
 const LIE = { cranks: [0, 0, Math.PI / 2], cassette: [0, 0, Math.PI / 2], rearMech: [0, 0, Math.PI / 2], frontMech: [0, 0, Math.PI / 2],
-  brakes: [-Math.PI / 2, 0, 0], chain: [0, 0, Math.PI / 2], hubs: [0, 0.6, 0] };
+  brakes: [-Math.PI / 2, 0, 0], chain: [0, 0, Math.PI / 2], hubs: [0, 0.6, 0], rings: [0, 0, Math.PI / 2] };
 // Turn obj, then set it down centred on t's origin with its lowest point at y = 0.
 function lay(t, obj, turn = [0, 0, 0]) {
   const o = new THREE.Group();
@@ -345,7 +361,7 @@ const MAKE = {
     if (c.bling) glitter(g, 2500);
   },
   // Parts drawn by partMesh.js, laid down on the stump.
-  ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'kickstand']
+  ...Object.fromEntries(['stem', 'spokes', 'brakeHousing', 'shiftHousing', 'hubs', 'grips', 'cranks', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'levers', 'brakes', 'saddle', 'pedals', 'light', 'kickstand', 'rings', 'collar', 'skewers', 'bell', 'tail', 'ferrules', 'nipples']
     .map(slot => [slot, (g, part) => onStump(g, t => lay(t, partModel(slot, part), LIE[slot]))])),
 };
 
