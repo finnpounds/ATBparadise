@@ -16,6 +16,9 @@ const STYLE = `
   #touch .top button { height: 40px; padding: 0 12px; border-radius: 10px; font-size: 12px; }
   #touch button.held { background: rgba(250,204,21,.7); color: #111; }
   body:has(#settings:not([hidden])) #touch .top button:not(:last-child) { visibility: hidden; }   /* they lay over the pause card's title; Menu stays, to close it */
+  body:has(#settings:not([hidden])) #touch :is(.stick, .pad) { display: none; }   /* the pause and settings cards are tapped themselves: the stick and buttons lay over them */
+  body.touching { touch-action: none; }   /* a finger dragged over the view looks round on foot (activities.js); lists still scroll, being scrollers of their own */
+  body.touching #offpanel { top: 56px !important; }   /* the line for what is going on off the bike, under the top row */
   body.in-workshop #touch.on { display: none; }   /* the parts screen is tapped itself, and Ride it closes it: the buttons lay over its numbers */
   body:has(#bigmap:not([hidden])) #touch :is(.stick, .pad) { display: none; }   /* the map is tapped and dragged; Map, along the top, closes it */
   body.touching #help, body.padTouch #help { display: none; }   /* a controller on a phone or tablet: no keyboard help */
