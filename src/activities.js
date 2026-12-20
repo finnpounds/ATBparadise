@@ -701,33 +701,41 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const help = document.createElement('div');
   Object.assign(help.style, { position: 'fixed', left: '50%', bottom: '96px', transform: 'translateX(-50%)', padding: '7px 14px', borderRadius: '9px',
     background: 'rgba(30,30,32,.85)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none', maxWidth: 'min(640px, 62vw)', textAlign: 'center' });
+  let helpOf = null, helpAge = 0;
   const CONTROLS = {
     disc: ['A D aim · W S aim up, down · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
-      'Left stick or d-pad aim, up and down · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike'],
+      'Left stick or d-pad aim, up and down · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
+      'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
     kendama: ['Space tosses · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R kenflips · F or 2 swaps grip, or puts it down · Esc puts it away',
-      '✕ tosses · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ kenflips · △ swaps grip, or puts it down · ◯ puts it away'],
+      '✕ tosses · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ kenflips · △ swaps grip, or puts it down · ◯ puts it away',
+      'Toss tosses · the stick tips the ken: down spike up, up base cup up, left small cup, let go big cup · Kenflip kenflips · Grip swaps grip, or puts it down · Menu puts it away'],
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
-      'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
+      'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide',
+      'Stick aims (Fine held: finer) · Hit starts the meter, Hit again hits · Menu cancels the shot (twice gives up the round) · drag the view to look round, Behind puts it back · Look looks over the hole · Guide shows the shot'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D walk (Shift held runs) · click the view and the mouse looks round (or J L I K) · Space hops, or by the bike gets on · C sits down · F or a click uses what is in hand · X puts a can down or picks it up · Tab or I opens the bag · Esc lets the mouse go',
       'Left stick walk (L1 to run) · right stick looks round · ✕ hops, or by the bike gets on · R3 sits down · R2 or △ uses what is in hand · R1 puts a can down or picks it up · L3 a sip, a drag or a bite · □ opens the bag',
       'Stick walks (Pump held runs) · drag the view to look round · Hop hops, or by the bike gets on · Front sits down · Walk uses what is in hand · Rear puts a can down or picks it up · Bag opens the bag'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
-      '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp'],
+      '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp',
+      'Sleep sleeps till morning · hold Wait to let the evening go by · Beer a beer by the fire, or coffee · the stick looks round · Menu packs up camp'],
     sit: ['The mouse, J L I K or A D look round · Tab or I opens the bag: the stove, coffee, camp food, a beer or a smoke · C or Space gets up',
       'Either stick looks round · □ opens the bag: the stove, coffee, camp food, a beer or a smoke · R3 or ✕ gets up',
       'Drag the view to look round · Bag opens the bag: the stove, coffee, camp food, a beer or a smoke · Front or Hop gets up'],
-    break: ['Space takes a sip (a drag), held for as long as you like · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · △ another when it is done · ◯ back on the bike, keeping what is left'],
-    work: ['Tap Space for each stroke, or hold it · Esc stops (the work so far is lost)', 'Tap ✕ for each stroke, or hold it · ◯ stops (the work so far is lost)'],
-    dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table'],
+    break: ['Space takes a sip (a drag), held for as long as you like · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · △ another when it is done · ◯ back on the bike, keeping what is left',
+      'Sip takes a sip (a drag), held for as long as you like · Another when it is done · Menu back on the bike, keeping what is left'],
+    work: ['Tap Space for each stroke, or hold it · Esc stops (the work so far is lost)', 'Tap ✕ for each stroke, or hold it · ◯ stops (the work so far is lost)',
+      'Tap Work for each stroke, or hold it · Menu stops (the work so far is lost)'],
+    dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table',
+      'The stick picks a tile · Lay lays it (then pick the end) · Menu gets up from the table'],
   };
   // Shooting's controls depend on what is in hand: a slingshot draws, a lever gun is cocked then fired, a pump gun
   // is pumped, a pistol just fires.
-  const shootHelp = (pad, type, swap) => {
-    const fire = pad ? '✕ or R2' : 'Space or a mouse button';
+  const shootHelp = (pad, type, swap, touch) => {
+    const fire = pad ? '✕ or R2' : touch ? 'Fire' : 'Space or a mouse button';
     const how = { sling: `hold ${fire}${pad ? ', or pull the right stick down,' : ''} to draw all the way, let go`,
       lever: `${fire} works the lever, again fires`, pump: `hold ${fire} to pump (it is sighted in at ten pumps; fewer shoot low), let go to fire`, pistol: `${fire} fires` }[type];
-    return `${pad ? 'Left stick aim' : 'A D W S or the mouse aim'} · ${how} · dot on the 10 m target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : '2'} changes ${type === 'sling' ? 'slingshot' : 'gun'}` : ''} · ${pad ? '◯' : 'Esc'} gives up`;
+    return `${pad ? 'Left stick aim' : touch ? 'The stick or a finger on the view aims' : 'A D W S or the mouse aim'} · ${how} · dot on the 10 m target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : touch ? 'Change' : '2'} changes ${type === 'sling' ? 'slingshot' : 'gun'}` : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} gives up`;
   };
   panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
   document.body.append(panel, bar, cross, help);
@@ -904,9 +912,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const FLICK = 0.35;                               // s: a pull let go faster than this throws; slower puts it away
   // The mouse pull: press anywhere on the game, drag down for power and sideways to tip, let go to throw.
   const drag = { on: false, x: 0, y: 0, dx: 0, dy: 0 };
-  addEventListener('pointerdown', e => { if (mode?.kind === 'disc' && e.button === 0 && !document.pointerLockElement && !e.target.closest?.('button, input, select')) Object.assign(drag, { on: true, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); });
-  addEventListener('pointermove', e => { if (drag.on) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });
-  addEventListener('pointerup', () => { drag.on = false; });
+  addEventListener('pointerdown', e => { if (mode?.kind === 'disc' && e.button === 0 && !drag.on && !document.pointerLockElement && !e.target.closest?.('button, input, select, .stick')) Object.assign(drag, { on: true, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); });
+  addEventListener('pointermove', e => { if (drag.on && e.pointerId === drag.id) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });   // by finger: the other thumb may be on the stick
+  const dragEnd = e => { if (e.pointerId === drag.id) drag.on = false; };
+  addEventListener('pointerup', dragEnd); addEventListener('pointercancel', dragEnd);
   const TAP_IN = 1.5;                               // a disc this close to the basket is tapped in for one more throw
   function line(n, color, opacity, dashed) {
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -1432,7 +1441,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   });
   addEventListener('mousedown', e => {
     if (!mouseMode() || e.target.closest?.('button, input, select, #settings, #workshop, #bigmap')) return;
-    if (!document.pointerLockElement) document.body.requestPointerLock?.();
+    if (!document.pointerLockElement) { if (!fingers()) document.body.requestPointerLock?.(); }   // a finger looks round by dragging: no lock on a touch screen
     else mouseHeld = true;
   });
   addEventListener('mouseup', () => { mouseHeld = false; });
@@ -1693,7 +1702,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     pouch.visible = mode.left > 0 && !live;
     const marks = cans.map((c, i) => `${R.dist[i]} ${c.userData.down ? '●' : '○'}`).join('  ');
     const state_ = type === 'lever' ? (mode.cocked ? ' · cocked' : mode.cockT > 0 ? '' : ' · uncocked') : type === 'pump' && mode.armed ? ` · ${Math.round(drawn * g.pumps)} pump${Math.round(drawn * g.pumps) === 1 ? "" : "s"}` : '';
-    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.loose ? `Your cans (${cans.filter(c => c.userData.down).length}/${cans.length} down)` : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.loose ? 'shoot what you like' : R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : ' · click the view to aim with the mouse'}`;
+    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.loose ? `Your cans (${cans.filter(c => c.userData.down).length}/${cans.length} down)` : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.loose ? 'shoot what you like' : R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : fingers() ? ' · drag a finger on the view to aim' : ' · click the view to aim with the mouse'}`;
   }
 
   // The mini golf meter runs a quarter slower after a cigarette, and a little faster after a beer.
@@ -2471,7 +2480,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
 
     // The big cue: on the first visits, what to do now; after that, combo counts and called lines.
     const tut = (state.kendamaFP ?? 0) < 4 && !tamaHeld;
-    const btn = aim.pad ? '✕' : 'Space', stick = (pad, key) => aim.pad ? pad : key;
+    const tch = fingers() && !aim.pad, btn = aim.pad ? '✕' : tch ? 'Toss' : 'Space', stick = (pad, key) => tch ? (pad === '△' ? 'Grip' : pad) : aim.pad ? pad : key;   // on-screen: its stick, and Toss and Grip
     mode.popT -= dt;
     cue.style.transform = 'translate(-50%, -50%) scale(1)';
     if (mode.popT > 0) cue.textContent = mode.pop;
@@ -2544,14 +2553,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // The right stick, J L I K or a mouse drag pan it; R1 with the stick, U O or the wheel zoom; R3 or C puts it back.
   const golfCam = { yaw: 0, up: 0, zoom: 1, drag: null };
   const camHome = () => Object.assign(golfCam, { yaw: 0, up: 0, zoom: 1 });
-  addEventListener('pointerdown', e => { if (mode?.kind === 'golf' && !e.target.closest?.('button, input, select')) golfCam.drag = [e.clientX, e.clientY]; });
+  addEventListener('pointerdown', e => { if (mode?.kind === 'golf' && !golfCam.drag && !e.target.closest?.('button, input, select, .stick')) { golfCam.drag = [e.clientX, e.clientY]; golfCam.finger = e.pointerId; } });
   addEventListener('pointermove', e => {
-    if (!golfCam.drag || mode?.kind !== 'golf') return;
+    if (!golfCam.drag || mode?.kind !== 'golf' || e.pointerId !== golfCam.finger) return;   // by finger: the other thumb may be on the stick
     golfCam.yaw -= (e.clientX - golfCam.drag[0]) * 0.006;
     golfCam.up = Math.max(-0.35, Math.min(1, golfCam.up + (e.clientY - golfCam.drag[1]) * 0.004));
     golfCam.drag = [e.clientX, e.clientY];
   });
-  addEventListener('pointerup', () => { golfCam.drag = null; });
+  const golfUp = e => { if (e.pointerId === golfCam.finger) golfCam.drag = null; };
+  addEventListener('pointerup', golfUp); addEventListener('pointercancel', golfUp);
   addEventListener('wheel', e => { if (mode?.kind === 'golf') golfCam.zoom = Math.max(0.5, Math.min(4, golfCam.zoom * Math.exp(e.deltaY * 0.001))); }, { passive: true });
   function toGolfHole() {
     camHome();
@@ -3471,6 +3481,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     fishFrom: spot => startFishing(spot),   // from a boat (boating.js)
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,
+    game: () => mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
     rollOne: what => startRoll(what),   // for poking at from the browser console
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
@@ -3648,11 +3659,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
-      let words = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
+      let words = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
-        words += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (held: more · twice: swap)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
+        words += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (held: more · twice: swap)` : fingers() && mode.kind !== 'foot' ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('beer') || have('smoke') ? ' (held for more)' : ''}` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
-      help.style.display = help.textContent && !(mode.kind === 'foot' && mode.bag) ? 'block' : 'none';   // the open bag has its own keys
+      // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game.
+      if (helpOf !== mode.kind) { helpOf = mode.kind; helpAge = 0; } else helpAge += dt;
+      help.style.display = help.textContent && !(mode.kind === 'foot' && mode.bag) && !(fingers() && !aim.pad && helpAge > 12) ? 'block' : 'none';   // the open bag has its own keys
       if (mode.kind === 'menu') menuFrame(dt, aim);
       else if (mode.kind === 'foot') footFrame(dt, aim);
       else if (mode.kind === 'disc') discFrame(dt, aim);

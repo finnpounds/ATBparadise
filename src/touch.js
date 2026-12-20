@@ -20,6 +20,8 @@ const STYLE = `
   body.touching { touch-action: none; }   /* a finger dragged over the view looks round on foot (activities.js); lists still scroll, being scrollers of their own */
   body.touching #offpanel { top: 56px !important; }   /* the line for what is going on off the bike, under the top row */
   body.touching.in-game #goal { display: none !important; }   /* in a game off the bike that line, two or three rows deep, lies where the objective was */
+  body[data-pad] #touch .top button:not(:last-child) { visibility: hidden; }   /* a game off the bike: Menu (Esc) is the way out, the rest do nothing there */
+  #touch .pad button.out { visibility: hidden; }
   body.in-workshop #touch.on { display: none; }   /* the parts screen is tapped itself, and Ride it closes it: the buttons lay over its numbers */
   body:has(#bigmap:not([hidden])) #touch :is(.stick, .pad) { display: none; }   /* the map is tapped and dragged; Map, along the top, closes it */
   body.touching #help, body.padTouch #help { display: none; }   /* a controller on a phone or tablet: no keyboard help */
@@ -42,6 +44,19 @@ const STYLE = `
 // [label, key code, key] for the buttons, in rows of three, bottom right; and along the top.
 const PAD = [['Gear −', 'KeyQ', 'q'], ['Gear +', 'KeyE', 'e'], ['Act', 'Enter', 'Enter'], ['Front', 'KeyC', 'c'], ['Rear', 'KeyX', 'x'], ['Lean', 'KeyZ', 'z'],
   ['Walk', 'KeyF', 'f'], ['Pump', 'ShiftLeft', 'Shift'], ['Hop', 'Space', ' ']];
+// In a game off the bike the grid is that game's own buttons (main.js calls layout() with the game's name): the same nine
+// places, each sent as the key the game reads, or left out. Sip and Drag are V and N, which no button had.
+const SIP = ['Sip', 'KeyV', 'v'], DRAG = ['Drag', 'KeyN', 'n'];
+const GAMES = {
+  disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], null, ['Fore / back', 'KeyR', 'r'], ['Disc', 'KeyF', 'f'], null, SIP, DRAG, ['Throw', 'Space', ' ']],
+  golf: [['Fine', 'KeyQ', 'q'], ['Look', 'KeyF', 'f'], ['Guide', 'KeyR', 'r'], ['Behind', 'KeyC', 'c'], null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
+  kendama: [null, null, null, ['Grip', 'KeyF', 'f'], ['Kenflip', 'KeyR', 'r'], null, null, null, ['Toss', 'Space', ' ']],
+  shoot: [null, null, null, ['Change', 'KeyF', 'f'], null, null, SIP, DRAG, ['Fire', 'Space', ' ']],
+  dominoes: [null, null, null, null, null, null, SIP, DRAG, ['Lay', 'Space', ' ']],
+  work: [null, null, null, null, null, null, null, null, ['Work', 'Space', ' ']],
+  break: [null, null, null, null, null, null, null, ['Another', 'KeyF', 'f'], ['Sip', 'Space', ' ']],
+  camp: [null, null, null, null, null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
+};
 const TOP = [['Map', 'KeyM', 'm'], ['Parts', 'KeyI', 'i'], ['Off bike', 'KeyH', 'h'], ['Bag', 'Tab', 'Tab'], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
 
 export function createTouch() {
@@ -57,7 +72,8 @@ export function createTouch() {
   const send = (type, code, key) => dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true }));
   for (const b of root.querySelectorAll('button')) {
     const up = e => { e.preventDefault(); if (!b.classList.contains('held')) return; b.classList.remove('held'); send('keyup', b.dataset.code, b.dataset.key); };
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add('held'); send('keydown', b.dataset.code, b.dataset.key); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId); } catch {}   /* refused while the mouse is locked to the view (the range) */
+      b.classList.add('held'); send('keydown', b.dataset.code, b.dataset.key); });
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }
   // The stick: x and y from -1 to 1 (y up positive), and W A S D held past a third of the way.
@@ -77,7 +93,7 @@ export function createTouch() {
     knob.style.transform = `translate(${x * R * 0.6}px, ${-y * R * 0.6}px)`;
     keysFor();
   };
-  stick.addEventListener('pointerdown', e => { e.preventDefault(); finger = e.pointerId; stick.setPointerCapture?.(e.pointerId); move(e); });
+  stick.addEventListener('pointerdown', e => { e.preventDefault(); finger = e.pointerId; try { stick.setPointerCapture?.(e.pointerId); } catch {} move(e); });
   stick.addEventListener('pointermove', e => { if (e.pointerId === finger) move(e); });
   const let_go = e => { if (e.pointerId !== finger) return; finger = null; at.x = at.y = 0; knob.style.transform = ''; keysFor(); };
   stick.addEventListener('pointerup', let_go); stick.addEventListener('pointercancel', let_go);
@@ -91,7 +107,23 @@ export function createTouch() {
   const pad = () => { padSeen = true; show(false); if (navigator.maxTouchPoints > 0) document.body.classList.add('padTouch'); };
   addEventListener('gamepadconnected', pad);
   if (/[?&]touch\b/.test(location.search)) show(true);
+  // The grid's buttons for a game off the bike (GAMES), or the riding ones again. A button held as it changes is let go first.
+  const pads = [...root.querySelectorAll('.pad button')];
+  let laid = null;
+  const layout = name => {
+    const to = GAMES[name] ? name : null;
+    if (to === laid) return;
+    laid = to;
+    if (to) document.body.dataset.pad = to; else delete document.body.dataset.pad;
+    pads.forEach((b, i) => {
+      if (b.classList.contains('held')) { b.classList.remove('held'); send('keyup', b.dataset.code, b.dataset.key); }
+      const [l, c, k] = (to ? GAMES[to][i] : PAD[i]) ?? [];
+      b.classList.toggle('out', !l);
+      if (l) { b.textContent = l; b.dataset.code = c; b.dataset.key = k; }
+    });
+  };
   return {
+    layout,
     get active() { return root.classList.contains('on'); },
     padUsed() { if (!padSeen || root.classList.contains('on')) pad(); },   // main.js: a controller button pressed
     // A smooth steer from the stick, or null when it isn't being used (the keys' steer then stands).
