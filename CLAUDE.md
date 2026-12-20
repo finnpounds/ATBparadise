@@ -436,6 +436,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   up (Cross held with the stick back, a manual, a hop coming down onto it) goes over cheaply, hit square over 3 m/s it bounces over at
   about half speed, and stopped against it, pedalling with the stick back lifts the front onto it (a wheelie now starts from a stop
   against something). Only `bikeBlocked` and `rockUnder` changed, so nothing placed round logs moved. Deadfall is as before.
+- Controller layout review (Finn, 2026-12-20: "I like change number 4 ... make sip or drag L3 everywhere ... change 1 is good ... change 6 is
+  good ... Change dab to foot down"). Triangle is the off-the-bike button: going (over 2.5 m/s) it is a foot down at once; stopped or slow a
+  tap (under 0.25 s) is the action button (`doAction`, but never giving up a race, which stays on the d-pad) and held it walks the bike.
+  D-pad left/right still do the action. Create tapped opens the parts and held 0.4 s the map on every pad (only Chrome reports the
+  touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings, off by default: Easy
+  pedalling (`settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake, Cross, the stick back or a walk) and Swap
+  brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
 - Touch and phone play (2026-12-19, from the list of next adds: "On-screen controls, so people without a controller can try it";
   `src/touch.js`): shown from the first touch (or `?touch`), hidden by a real key. A thumb stick bottom left steers smoothly (`steer()`,
   read in main.js) and pedals pushed up; past a third of the way it also holds W A S D, so walking, aiming and menus work. Nine buttons
@@ -528,7 +535,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   than the stem's clamp (25.4, 26.0, 31.8). Length and rise move the grips (`layout`); a short stem quickens the steering.
   A Bullmoose bar is its own stem.
 - Cables: brake housing and shift housing are two slots sharing one list and one pile of owned housing
-  (`state.owned.shiftHousing` is the same object as `brakeHousing`). Shift (compressionless) housing is locked off
+  (`state.owned.shiftHousing` is the same object as `brakeHousing`). Both cable tabs show both slots (Drivetrain: Shift then Brake housing; Brakes:
+  Brake then Shift housing; `tabSlots` in workshop.js), and My parts shows shift housing under Shift housing. Shift (compressionless) housing is locked off
   the brakes; coiled brake housing on indexed gears shifts vaguely; drag slows shifts and softens brakes; grit
   wears unsealed cables. Housing is drawn on the bike in its colour, with bare wire between frame stops.
   Routing follows the frame's era (`routing` in catalogue.js, looks only): 'top' for 26" frames from 1988 to 1999 (all three

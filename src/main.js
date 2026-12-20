@@ -1607,7 +1607,8 @@ function skidMark(x, z) {
 // An Xbox pad has no touchpad: there View tapped opens the parts and View held (0.4 s) the map (pad.js
 // names the buttons its way on screen).
 const padWas = [], padRepeat = {};
-let viewSince = 0, viewDone = false, padUndo = false;   // padUndo: the touchpad (View held on Xbox) pressed in the parts screen
+let viewSince = 0, viewDone = false, padUndo = false;   // padUndo: the touchpad or Create held, pressed in the parts screen
+let triWas = false, triAt = 0, triSlow = false, crossAt = 0, crossWas = false, cruise = false;   // the Triangle tap, and easy pedalling
 function readPad() {
   const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
   padKindSeen(pad);
@@ -1629,6 +1630,7 @@ function readPad() {
   if (activities.busy() && !settings.isOpen()) {      // off the bike: Circle or Options quits a game; nothing else here applies
     // Back on the bike: this frame rides with no controller input. (Returning the aim here used to hand
     // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
+    triWas = B(3) > 0.5; triSlow = false; cruise = false;   // a Triangle held in a game is not a tap on the bike afterwards
     if (hit(9) && activities.onFoot()) { settings.open(); return null; }   // on foot, Options is the settings (Back to the bike is there)
     if (hit(1) | hit(9)) { activities.quit(); return null; }
     return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), r3: B(11) > 0.5, l3: B(10) > 0.5 }, pad };
@@ -1639,8 +1641,8 @@ function readPad() {
   }
   const toggleMap = () => { if (!workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike); };
   const parts = () => { if (!bigmap.isOpen() && !settings.isOpen()) openParts(); };
-  if (padKind() === 'xbox') {
-    const now = performance.now();
+  {                                      // Create (View on an Xbox pad): tapped, the parts; held 0.4 s, the map (undo in the parts screen).
+    const now = performance.now();       // Every pad, since only Chrome reports the touchpad; where it is seen it is the map too.
     if (B(8) > 0.5) {
       if (!viewSince) viewSince = now;
       else if (!viewDone && now - viewSince > 400) { viewDone = true; if (workshop.isOpen()) padUndo = true; else toggleMap(); }
@@ -1648,9 +1650,7 @@ function readPad() {
       if (viewSince && !viewDone) parts();
       viewSince = 0; viewDone = false;
     }
-  } else {
-    if (hit(17)) { if (workshop.isOpen()) padUndo = true; else toggleMap(); }   // the touchpad: the map, or undo in the parts screen
-    if (hit(8)) parts();
+    if (hit(17)) { if (workshop.isOpen()) padUndo = true; else toggleMap(); }
   }
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
@@ -1661,6 +1661,13 @@ function readPad() {
     left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
     cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3, l3, undo: padUndo };
   padUndo = false;
+  // Triangle: going, a foot down at once. Stopped or slow, a tap is the action button and held (0.25 s) it walks the bike.
+  // A tap never gives up a race: that stays on the d-pad.
+  const tri = B(3) > 0.5, triNow = performance.now();
+  if (tri && !triWas) { triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && Math.hypot(bike.vx, bike.vz) < 2.5; }
+  if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && !sprint && !alleycat && !activities.racing()) doAction();
+  const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
+  triWas = tri;
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
     doAction();
     nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened,
@@ -1672,8 +1679,19 @@ function readPad() {
   // stick forward should modulate how much power is applied"): none in the first 15%, all of it at the rim. Cross held is full power.
   const rx = sx, ry = sy, big = Math.max(Math.abs(rx), Math.abs(ry));
   const stretch = big > 0.05 ? Math.hypot(rx, ry) / big : 1, ax = Math.max(-1, Math.min(1, rx * stretch)), ay = Math.max(-1, Math.min(1, ry * stretch));
-  return { pedal: Math.max(B(0), Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front: B(6), rear: B(7), steer: curve(ax), lean: curve(ay), hop: circle ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
-    stand: B(2) > 0.5 ? 1 : 0, walk: B(3) > 0.5 ? 1 : 0, shift: r1 - l1, shiftFront: up - down, nav,
+  // Settings: swapped brake levers (front on the right, as bikes are set up outside North America), and easy pedalling:
+  // Cross tapped twice within 0.3 s keeps the pedals turning until a brake, Cross again, the stick back or a walk.
+  const swap = state.settings.swapBrakes, front = B(swap ? 7 : 6), rear = B(swap ? 6 : 7), cross = B(0) > 0.5;
+  if (cross && !crossWas) {
+    const t = performance.now();
+    if (cruise) { cruise = false; crossAt = 0; }
+    else if (state.settings.easyPedal && !busy && !settings.isOpen() && t - crossAt < 300) cruise = true;
+    else crossAt = t;
+  }
+  crossWas = cross;
+  if (cruise && (!state.settings.easyPedal || front > 0.1 || rear > 0.1 || ay > 0.4 || walk || busy || settings.isOpen())) cruise = false;
+  return { pedal: Math.max(B(0), cruise ? 1 : 0, Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
+    stand: B(2) > 0.5 ? 1 : 0, walk, shift: r1 - l1, shiftFront: up - down, nav,
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
     lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), drag, pad };
 }
@@ -2500,7 +2518,7 @@ renderer.setAnimationLoop(now => {
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
     : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} out` : `put ${kitty.c.name} in the basket`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up`)
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
-  promptEl.textContent = offer ? `${pad ? 'D-pad ◀ ▶' : 'Enter'}: ${offer}`
+  promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
   moveChairs(now);
@@ -2673,7 +2691,7 @@ renderer.setAnimationLoop(now => {
     backRun = 0;
   }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
-    : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'dab!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
+    : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${backRun.toFixed(0)} m` : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
   // the dark end is what the cigarettes have taken.
