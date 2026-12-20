@@ -79,6 +79,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
+| `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
 | `src/mail.js` | Sending found parts home: the post office in each town (`world.POST`) and blue boxes by the trails (`world.MAILBOXES`), and the bike messenger called on the phone, who rides in over the paths, takes the load and rides off. No rendering; main.js draws them. |
@@ -166,6 +167,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   show on the maps (🚡). main.js draws each lift's towers as one mesh and its chairs as one InstancedMesh (they were three meshes a chair).
   This reshuffled Four Winds' stashes once more; the other maps are unchanged (hashed). The generator now hands world.js each workshop's
   trail point (`besideAt`), so a workshop can't land on a re-routed trail, by water or at a lift's end.
+  Biomes (Finn, 2026-12-20: "Consider little biomes and transitions between those biomes, make each place even more distinctive"):
+  `BIOMES` in the generator, 16 on Four Winds, looks only (src/biomes.js), so nothing placed moved. Each gives its trees' colours and
+  shape (`tall`, `wide`; trunks collide as before), `evergreen` broadleaves, `larch` conifers (gold in autumn, bare in winter) and the
+  meadow and forest-floor colours. North: dark spruce low (Fichtenwald), a larch belt from 200 m, stunted pines and tundra over 285 m
+  (Hochalm). East: scarlet Momiji hills, Birch flats, Tea terraces, the Sugi grove's tall cedars at the Fox Shrine. South: Cottonwood
+  wash on the way, Juniper flats on red sand, the Hidden Oasis green all year. West: Golden hills with wide dark live oaks, the Fog
+  forest's redwoods on Fog Ridge, grey Bluff scrub. The cays are green all year; Orchards lie between town and Momiji. Near a rim trees
+  are dealt to one side or the other one by one, and the ground's colour fades across. The maps don't show biomes yet.
 - Sprints forgive the corners (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the corners"): your place on
   the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
   four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old

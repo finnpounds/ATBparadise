@@ -54,6 +54,7 @@ import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS a
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
+import { biomeAt, biomeOf } from './biomes.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
 import { stepWeather, rainHeavy, KINDS } from './weather.js';
 import { stage, loaded } from './loading.js';
@@ -310,7 +311,7 @@ const GRASS = { summer: new THREE.Color(0x5f9a42), autumn: new THREE.Color(world
 const OLD_LITTER = new THREE.Color(0x5e4630), SHADE_LITTER = new THREE.Color(0x6a5a38);
 const SNOW = new THREE.Color(0xe2e8ef), PACKED = new THREE.Color(0xc9d0d8), SLUSH = new THREE.Color(0x9a9ea4);
 const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8], mud: [PACKED, 0.85], rock: [SNOW, 0.7], road: [SLUSH, 0.45], ice: [SNOW, 0.12], water: [SNOW, 0] };
-const grassNow = new THREE.Color(), litterNow = new THREE.Color(), cellColor = new THREE.Color();
+const grassNow = new THREE.Color(), litterNow = new THREE.Color(), cellColor = new THREE.Color(), bioGrass = new THREE.Color(), bioFloor = new THREE.Color();
 function groundLook(L) {
   grassNow.copy(GRASS.summer).lerp(GRASS.autumn, L.turn).lerp(GRASS.dormant, 1 - L.leaves).lerp(GRASS.spring, L.fresh * L.leaves);
   litterNow.copy(SHADE_LITTER).lerp(LITTER, Math.max(L.turn, 1 - L.leaves)).lerp(OLD_LITTER, L.fresh * 0.7);
@@ -334,11 +335,18 @@ function makeTile(tx, tz, cell) {
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
-    const floor = speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : litterNow;
+    let floor = speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : litterNow, grass = grassNow;
+    // A biome's own ground (biomes.js): its meadow and forest-floor colours come in toward its middle. Dormant grass still shows a little.
+    const [bio, much] = biomeAt(x, z, pos.getY(i));
+    if (bio) {
+      const m = much * (0.9 - 0.25 * (1 - look.leaves));
+      if (bio.grass != null) grass = bioGrass.setHex(bio.grass).lerp(grassNow, 1 - m);
+      if (bio.floor != null) floor = bioFloor.setHex(bio.floor).lerp(floor, 1 - m * 0.9);
+    }
     const drift = Math.max(0, Math.min(1, look.snow * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));   // patchy as it comes and goes
     for (const ox of [-d, d]) for (const oz of [-d, d]) {
       const name = world.surfaceAt(x + ox, z + oz);
-      cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grassNow : floor) : palette[name]);
+      cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grass : floor) : palette[name]);
       if ((name === 'dirt' || name === 'mud') && look.mud > 0) cellColor.multiplyScalar(1 - 0.25 * look.mud);
       if (drift > 0) { const [white, k] = SNOW_ON[name]; cellColor.lerp(white, drift * k); }
       sum.add(cellColor);
@@ -460,7 +468,7 @@ function retile(x, z, r) {
   const autumn = [0xd8b23a, 0xc9a227, 0xe0bb4a, 0x9aa83a, 0x6f8f3a, 0xd9772b, 0xb5482a, 0xd8b23a];   // mostly gold, some green, some rust
   const summer = [0x4f7d35, 0x5a8a3a, 0x46733a, 0x628f3f, 0x4f7d35, 0x557f37, 0x4a7a36, 0x5a8a3a];
   const spring = [0x93c45e, 0x9fca6a, 0x86b852, 0xece6e4, 0x93c45e, 0x9fca6a, 0xa8cf72, 0x86b852];   // new leaves, and a shadbush in flower
-  const PALM = [0x4f8a3a, 0x5c9440, 0x46803a], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
+  const LARCH = [0xe0b040, 0xd9a02e, 0xe8c050], PALM = [0x4f8a3a, 0x5c9440, 0x46803a], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
   const bushSummer = [0x4f7a3a, 0x557f3a, 0x4a7536], bushSpring = [0x7fae52, 0x8ab85a, 0x76a64c], TWIGS = new THREE.Color(0x7a6650), SNOWY = new THREE.Color(0xeef2f5);
   const at = (list, x, z) => Math.floor(speckle(x, z) * list.length);
   const sets = [];
@@ -470,34 +478,45 @@ function retile(x, z, r) {
       if (!list.length) continue;
       const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, bark, list.length), crowns = new THREE.InstancedMesh(crownShape, white, list.length);
       const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, bark, list.length) : null;
+      const bios = [];                                             // each tree's biome (biomes.js), which shapes and colours it
       const base = list.map(([x, z, size], i) => {
-        m.position.set(x, world.height(x, z) - 0.15, z);
+        const y = world.height(x, z), bio = bios[i] = kind === 'palms' ? null : biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
+        m.position.set(x, y - 0.15, z);
         m.rotation.y = x + z;
-        m.scale.set(size, size * (0.85 + 0.4 * speckle(z, x)), size);
+        m.scale.set(wide, size * (0.85 + 0.4 * speckle(z, x)) * (bio?.tall ?? 1), wide);
         m.updateMatrix();
         trunks?.setMatrixAt(i, m.matrix);
         branches?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
       for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
-      sets.push({ kind, list, base, crowns, branches });
+      sets.push({ kind, list, base, crowns, branches, bios });
     }
   }
   const lift = new THREE.Matrix4(), shrink = new THREE.Matrix4(), drop = new THREE.Matrix4(), mat = new THREE.Matrix4();
   const clamp01 = v => Math.max(0, Math.min(1, v));
   // Colours (and, for broadleaf trees, how much crown there is) for a time of year.
   const dress = L => {
-    for (const { kind, list, base, crowns, branches } of sets) {
+    for (const { kind, list, base, crowns, branches, bios } of sets) {
       list.forEach(([x, z], i) => {
-        const k = at(autumn, x, z), late = speckle(z * 0.7, x * 1.3);   // late: when this tree turns and drops, against the rest
-        if (kind === 'pines') tint.setHex(needles[at(needles, x, z)]).lerp(SNOWY, 0.4 * L.snow);
+        const k = at(autumn, x, z), late = speckle(z * 0.7, x * 1.3), bio = bios[i];   // late: when this tree turns and drops, against the rest
+        if (kind === 'pines') {
+          const pal = bio?.needles ?? needles;
+          tint.setHex(pal[at(pal, x, z)]);
+          if (bio?.larch) tint.lerp(other.setHex(LARCH[k % LARCH.length]), clamp01(L.turn * 1.5 - 0.5 * late)).lerp(TWIGS, 0.75 * (1 - L.leaves)).lerp(other.setHex(0x9fca6a), 0.6 * L.fresh * L.leaves);   // larches: gold, then bare, then new green
+          tint.lerp(SNOWY, 0.4 * L.snow);
+        }
         else if (kind === 'palms') tint.setHex(PALM[at(PALM, x, z)]).lerp(SNOWY, 0.15 * L.snow);
         else if (kind === 'bushes') {
           const j = at(bush, x, z);
-          tint.setHex(bushSummer[j]).lerp(other.setHex(bush[j]), L.turn).lerp(TWIGS, 1 - L.leaves).lerp(other.setHex(bushSpring[j]), L.fresh * L.leaves).lerp(SNOWY, 0.7 * L.snow);
+          tint.setHex(bushSummer[j]).lerp(other.setHex(bush[j]), L.turn).lerp(TWIGS, 1 - L.leaves).lerp(other.setHex(bushSpring[j]), L.fresh * L.leaves);
+          if (bio?.bush) tint.lerp(other.setHex(bio.bush), 0.8);
+          tint.lerp(SNOWY, 0.7 * L.snow);
         } else {
-          const turned = clamp01(L.turn * 1.5 - 0.5 * late), leafed = clamp01(L.leaves * 1.5 - 0.5 * late);
-          tint.setHex(summer[k]).lerp(other.setHex(autumn[k]), turned).lerp(other.setHex(spring[k]), L.fresh);
+          const green = bio?.evergreen, turned = green ? 0 : clamp01(L.turn * 1.5 - 0.5 * late), leafed = green ? 1 : clamp01(L.leaves * 1.5 - 0.5 * late);
+          const warm = bio?.summer ?? summer, fall = bio?.autumn ?? autumn;
+          tint.setHex(warm[k % warm.length]).lerp(other.setHex(fall[k % fall.length]), turned).lerp(other.setHex(spring[k]), green ? 0 : L.fresh);
+          if (green) tint.lerp(SNOWY, 0.3 * L.snow);
           // Cherries flower before their leaves are full: a planted one pink, a wild one white (blossom time, seasons.js).
           if (isCherry(list[i])) tint.lerp(other.setHex(list[i][4] ? BLOSSOM[k % BLOSSOM.length] : 0xf3eef0), (L.bloom ?? 0) * 0.92);
           const r = isCherry(list[i]) && (L.bloom ?? 0) > 0.05 ? Math.max(0.75, leafed) : leafed < 0.05 ? 0 : 0.35 + 0.65 * leafed;   // the crown shrinks about its middle
