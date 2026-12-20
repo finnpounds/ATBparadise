@@ -2241,6 +2241,41 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(onIce >= iceSpots.length * 0.6 && iceRows.every(([, j, h, t]) => 1 / j > 8 && 1 / j < 90 && j > 2 * h && 1 / t < 150) && bassShare.every(b => b < 0.15)
     && Fi.biters({ kind: 'pond', lure: 'hulapopper', depth: 2, ice: true }).length === 0,
     'ice fishing: no hole to be had on frozen water, bites too fast or slow through the ice, a jig left hanging does as well as one jigged, bass bite well, or a popper works under the ice');
+  // Fish you can see (Finn, 2026-12-20): a school cruises in front of the bank; the right lure fished right and brought across
+  // in front of them draws them in, the wrong one (a dry fly dragged across a pond) hardly ever does. Casts straight out
+  // from the bank's spot, retrieved at the lure's own speed; seconds of retrieving per fish that comes to it.
+  const still = Fi.BODIES.filter(b => b.name && ['pond', 'lake'].includes(b.kind)).sort((a, b) => b.area - a.area)[0];
+  const school = (lure, speed, casts = 60) => {
+    if (!still) return null;
+    let took = 0, secs = 0, follows = 0;
+    const p = still.pieces[0];
+    for (let c = 0; c < casts; c++) {
+      let spot = null;
+      for (let k = c; k < c + p.p.length / 2 && !spot; k++) { const i = (k * 2) % p.p.length; spot = Fi.bankNear(p.p[i] + (p.p[i] - p.cx) * 0.02, p.p[i + 1] + (p.p[i + 1] - p.cz) * 0.02, 10); }
+      if (!spot) continue;
+      const S = Fi.createSchool(spot, 22, rnd), keen = Fi.keenness(Fi.biters({ kind: still.kind, lure, depth: 2, how: Fi.presentation(lure, speed, { twitched: 0.5 }) }), still.kind);
+      const yaw = spot.yaw + (rnd() - 0.5) * 0.6;
+      let lx = spot.x + Math.sin(yaw) * 18, lz = spot.z + Math.cos(yaw) * 18;
+      if (surfaceAt(lx, lz) !== 'water') continue;
+      for (let t = 0; t < 60; t += 0.05) {
+        const d = Math.hypot(lx - spot.x, lz - spot.z);
+        if (d < 2.2 || surfaceAt(lx, lz) !== 'water') break;
+        lx += (spot.x - lx) / d * speed * 0.05; lz += (spot.z - lz) / d * speed * 0.05; secs += 0.05;
+        const f = Fi.stepSchool(S, 0.05, { x: lx, z: lz }, keen, rnd);
+        follows += S.fish.filter(q => q.mode === 'follow').length * 0.05;
+        if (f) { took++; break; }
+      }
+    }
+    return { took, secs, follows };
+  };
+  const right = school('mepps', 0.8), wrong = school('adams', 0.8);
+  if (right) console.log(`  fish you can see, ${still.name}: a Mepps reeled in comes back with a fish ${right.took} casts in 60 (one a ${(right.secs / Math.max(1, right.took)).toFixed(0)} s of reeling); a dry fly dragged in, ${wrong.took}`);
+  expect(!right || (right.took >= 8 && right.took >= 3 * Math.max(1, wrong.took) && right.secs / right.took < 120), 'fishing: fish in the school hardly come to the right lure, or come to the wrong one as well');
+  // Tackle where the town's riders shop, and someone on the bank of the water to say what to throw.
+  expect(Fi.sellsTackle(0) && WORKSHOPS.some((w, i) => w.kind === 'shop' && Fi.sellsTackle(i)), 'fishing: the co-op or the bike shop sells no rods');
+  const A = Fi.anglers();
+  console.log(`  anglers: ${A.map(a => `${a.name} on ${a.body.name}`).join(', ') || 'none'}`);
+  expect(A.length >= 1 && A.every(a => !blocked(a.x, a.z) && surfaceAt(a.x, a.z) !== 'water' && Fi.advice(a.body).length > 40), 'fishing: no angler on any bank, or one stands in the water or a tree');
 }
 
 // Breakdowns and other riders (Finn, 2026-12-19: breakdowns "possible, but also kind of a sparse occurrence", other riders

@@ -690,6 +690,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `WINTER` in fishing.js says how much each fish feeds under the ice: perch, pickerel, crappie and trout keep on, bass hardly; nothing
   takes a floating lure. The fight is straight down the hole, no jumps, the fish showing as it comes up. Two lures were added for it,
   sold with the rest: a Swedish Pimple jigging spoon and shiners. check.mjs: a jig fished right gets a bite in 17-40 s through the ice.
+  Fish you can see (Finn, 2026-12-20: "polarized sunglasses to see the fish under the water ... when you reel in ... intersect them and they
+  get attracted to your lure if it's the right one. And NPCs tell you advice on like what lures to use by the river"): a school (`createSchool`,
+  4-8 fish of the water's kinds) cruises in front of the bank; a lure that has sunk to where it swims, passing within `NOTICE` (3.5 m) of one,
+  draws it by how keen it is (`keenness`: its biters() rate over a fish that is everywhere, so lure, how it is fished, hour and weather count);
+  it follows, bursts the last metre and takes (`stepSchool`); the wrong lure, a stop, or reeling away from it and it gives up. Unseen fish still
+  bite at 0.35 of the old rate. check.mjs: a Mepps reeled across a lake brings a fish in about 20 s of reeling, a dry fly dragged in none.
+  Polarized glasses (`polar` in apparel.js: Flying Fisherman, Costa Del Mar Fantail; `tackle: true` keeps them out of racks, woods and riders)
+  are sold with the tackle; worn, the water's glare and mirror drop within about 30 m (sky.js `polar`) and the school is drawn under the surface.
+  Tackle is now sold at every other workshop and at the co-op, the bike shop and any shop with bait in its name (Finn couldn't buy fly rods:
+  the town's shops and Four Winds' bait shop had none). Anglers (`anglers()`, up to three a map, rivers and brooks first; placed last, no dice)
+  stand on banks with a rod; talking to one gives `advice()`: what's in that water and a spin lure and a fly for now, the next best each time.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
   (the town's second building, on every map), against Dot, a café regular. Rules and bot are Finn's BoneSim
   (github.com/finnpounds/BoneSim): double-six, 7 each, highest double leads, draw until you can play, first out or whoever

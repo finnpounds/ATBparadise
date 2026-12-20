@@ -1122,7 +1122,7 @@ export const PLATES = [];
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  const lost = CLOTHES.filter(c => !c.bling && !Object.values(START_KIT).includes(c.id)), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  const lost = CLOTHES.filter(c => !c.bling && !c.tackle && !Object.values(START_KIT).includes(c.id)), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
   for (let k = 0; k < 8; k++) {
     for (let tries = 0; tries < 300; tries++) {

@@ -7,10 +7,13 @@
 // hook when a fish takes, and otherwise twitches the lure. In a fight, reel while the fish rests, ease off when it runs
 // (the drag sings), and lean the rod (stick) against the way it swims. Triangle / 2 changes lure, L1 R1 / Q E rod.
 // Circle / Esc reels in, and from the bank packs up.
+// Fish you can see (Finn, 2026-12-20): a school cruises in front of you (fishing.js createSchool). Bring the right lure,
+// fished right, across in front of one and it follows and takes; with polarized glasses on (apparel.js) you can watch.
 import * as THREE from 'three';
 import * as world from './world.js';
 import * as F from './fishing.js';
 import { LUNKER, pieceAt, fromBank, bankNear } from './fishing.js';
+import { polarOf } from './apparel.js';
 const wet = (x, z) => world.surfaceAt(x, z) === 'water';
 
 // ---- Fish as they look: a low-poly body shaded back to belly, a forked tail, fins, and the marks that tell them apart. ----
@@ -110,6 +113,8 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
 
   // The things in the world: the rod in your hands, the line, the lure, the hooked fish, rings on the water, a target.
   let rod = null, lure = null, lureId = null, fishShown = null;
+  const seen = new Map();          // the school's fish, drawn under the water (seen through polarized glasses)
+  const unsee = f => { const g = seen.get(f); g.removeFromParent(); g.traverse(o => o.geometry?.dispose()); seen.delete(f); };
   const lineGeo = new THREE.BufferGeometry(), LINE_N = 40;
   lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(LINE_N * 3), 3));
   const lineMat = new THREE.LineBasicMaterial({ color: 0xe8f0e0, transparent: true, opacity: 0.85 });
@@ -186,7 +191,10 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       if (!lureId) say('Nothing to tie on: buy a jig, shiners or worms at a tackle shop', 4, '#fca5a5');
       return;
     }
-    say(`${name}: a ${W.name}${m.kind === 'quarry' ? ', deep and clear' : m.kind === 'marsh' ? ', weedy' : W.flow ? ', running' : ''}`, 3);
+    m.sy = spot.piece.y;
+    m.school = F.createSchool(spot, F.RODS[fs.rod].reach, rnd);
+    const polar = polarOf(state);
+    say(`${name}: a ${W.name}${m.kind === 'quarry' ? ', deep and clear' : m.kind === 'marsh' ? ', weedy' : W.flow ? ', running' : ''}${polar ? `\nThrough the polarized glasses: ${m.school.fish.length} fish in front of you` : ''}`, 3);
     if (!lureId) say(F.RODS[fs.rod].kind === 'spin' ? 'Nothing to tie on: buy lures or worms at a tackle shop' : 'No flies for this rod: tackle shops sell them', 4, '#fca5a5');
   }
   function stop() {
@@ -194,6 +202,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     if (rod) { rod.root.removeFromParent(); rod = null; }
     if (lure) { lure.removeFromParent(); lure = null; }
     if (fishShown) { fishShown.removeFromParent(); fishShown = null; }
+    for (const f of seen.keys()) unsee(f);
     line.visible = target.visible = hole.visible = tipUp.visible = false;
     cue.style.display = meter.style.display = 'none';
     camera.fov = 58; camera.updateProjectionMatrix();
@@ -242,6 +251,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     m.depth = F.depthAt(piece.body.kind, m.bank);
     ring(x, piece.y, z, m.piled ? 0.5 : 0.2, m.piled ? 1.8 : 1);
     sound.plop?.(m.piled ? 1 : 0.4);
+    if (m.school) F.spook(m.school, x, z, m.piled ? 4 : 1.2);
     if (m.piled) { m.spooked = 0.6; say('Piled it up: the line slapped down. Let them settle.', 2.2, '#fca5a5'); }
     if (F.LURES[lureId].bait) say('Bobber\'s out. Watch it.', 1.6);
   }
@@ -252,9 +262,9 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     const list = F.biters({ kind: m.piece.body.kind, lure: lureId, depth: m.depth, how: F.presentation(lureId, m.v, { flow: m.ice ? 0 : flow, twitched: m.twitched, settled: m.settled, ice: m.ice }), hour: hour(), rain: state.weather?.raining ? 1 : 0, spooked: m.spooked, ice: m.ice });
     return list;
   }
-  function startTake(list) {
+  function startTake(list, given = null) {
     const fs = fishing();
-    let fish = F.pickFish(list, lureId, rnd);
+    let fish = given ? { id: given.id, inches: given.inches, lb: given.lb } : F.pickFish(list, lureId, rnd);
     if (LUNKER && m.piece.body.name === LUNKER.body && fish.id === LUNKER.id && !fs.lunkers.includes(LUNKER.name) && rnd() < F.LUNKER_ODDS)
       fish = { id: LUNKER.id, inches: Math.round(LUNKER.inches * 4) / 4, lb: F.weightOf(LUNKER.id, LUNKER.inches), lunker: LUNKER.name };
     m.fish = fish; m.take = F.take(lureId, fish.id, rnd, m.ice); m.phase = 'take'; m.t = 0; m.nib = 0;
@@ -424,9 +434,14 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
         // Snags: a deep lure dragged through shallow water, anything but a top lure through the weeds.
         const snag = (L.at === 'deep' && m.depth < 0.9 && m.v > 0.1 ? 0.06 : 0) + (F.WATER[m.piece.body.kind].weedy && L.at !== 'top' && m.v > 0.1 ? 0.03 : 0);
         if (rnd() < snag * dt) { m.phase = 'snag'; m.snagTries = 0; m.tree = false; say(`Snagged${m.depth < 0.9 ? ' on the bottom' : ' in the weeds'}. □ tugs, ◯ breaks off.`, 3, '#fca5a5'); }
-        else if (m.sink > 0.3 || L.at === 'top') {
-          const list = bite(), rate = list.reduce((s, [, r]) => s + r, 0);
-          if (rate > 0 && rnd() < 1 - Math.exp(-rate * dt)) startTake(list);
+        else {
+          // The fish in front of you come to it (fishing.js stepSchool); ones farther off still take now and then, a third
+          // as often. Until it has sunk to where it swims, a lure draws nothing (and a fish already following waits).
+          const ready = m.sink > 0.3 || L.at === 'top', list = ready ? bite() : [], rate = list.reduce((s, [, r]) => s + r, 0) * (m.school ? 0.35 : 1);
+          const came = m.school && F.stepSchool(m.school, dt, m.lp, ready ? F.keenness(list, m.piece.body.kind) : null, rnd);
+          m.schooled = true;
+          if (came && ready) { F.restock(m.school, came, rnd); startTake(list, came); }
+          else if (rate > 0 && rnd() < 1 - Math.exp(-rate * dt)) startTake(list);
         }
       } else {
         // The take: nibbles on a bobber, then it goes under; a knock on the rod; a rise to a dry fly.
@@ -515,6 +530,21 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   // ---- Drawing: the camera at your eyes, the rod in your hands, the line from its tip, rings, HUD. ----
   function draw(dt, aim, tension, bendTo, raise, lean) {
     const fs = fishing(), R = F.RODS[fs.rod], eye = eyeAt();
+    // The school: cruising when no lure is fished (frame() stepped it if one was), drawn under the water when polarized
+    // glasses cut the glare; a fish that is following comes up toward the lure.
+    if (m.school) {
+      if (!m.schooled) F.stepSchool(m.school, dt, null, {}, rnd);
+      m.schooled = false;
+      const see = polarOf(state) > 0, wy = m.wy ?? m.sy;
+      for (const f of seen.keys()) if (!see || !m.school.fish.includes(f)) unsee(f);
+      if (see) for (const f of m.school.fish) {
+        let g = seen.get(f);
+        if (!g) { g = fishMesh(f.id, f.inches); g.scale.setScalar(1.4); g.traverse(o => { o.castShadow = false; }); scene.add(g); seen.set(f, g); }   // drawn a little big, to read through the water
+        const floor = world.height(f.x, f.z) + 0.04 * f.inches * 0.0254 * 10;   // the drawn bed is shallower than the fishing's depth: keep above it
+        g.position.set(f.x, Math.max(Math.min(floor, wy - 0.08), wy - f.down), f.z);
+        g.rotation.set(0, f.h, Math.sin(m.t * 6 + f.x) * 0.05);
+      }
+    }
     // The view: looking where the rod points, down at the water; a fish held up pulls the eyes down to it.
     const lookPitch = m.phase === 'landed' ? -0.32 : m.phase === 'fight' ? Math.max(-0.5, Math.atan2((m.lp?.y ?? eye.y) - eye.y, Math.max(1, m.fight.d)) * 0.7 - 0.05) : m.pitch + Math.max(-0.3, Math.min(0.3, (aim.y || 0) * 0.3));
     m.cp = (m.cp ?? lookPitch) + (lookPitch - (m.cp ?? lookPitch)) * Math.min(1, dt * 4);
