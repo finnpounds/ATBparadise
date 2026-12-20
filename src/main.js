@@ -1840,10 +1840,11 @@ function hubPose(r, i, ride, me, now, face) {
 }
 function drawRiders(dt) {
   const now = performance.now();
+  let built = false;                                    // one whole bike and rider is made a frame (each is tens of ms): the rest keep their simple shape a frame longer
   riders.riders.forEach((r, i) => {
     const far = Math.hypot(r.x - bike.x, r.z - bike.z), down = r.broken ? 'down' : r.at ? 'at' : '';
     // At a hub and over 40 m off: the two simple meshes, and the whole bike and body let go.
-    const hubFar = r.at?.hub && Math.hypot(r.at.walk[0] - bike.x, r.at.walk[1] - bike.z) > (riderMeshes[i] ? 45 : 40) && far < 260;
+    const hubFar = r.at?.hub && (Math.hypot(r.at.walk[0] - bike.x, r.at.walk[1] - bike.z) > (riderMeshes[i] ? 45 : 40) || (built && !riderMeshes[i])) && far < 260;
     if (hubSimples[i]) hubSimples[i].ride.visible = hubSimples[i].me.visible = hubFar;
     if (hubFar) {
       const h = hubSimples[i] ?? (hubSimples[i] = simpleHub(i, r));
@@ -1854,7 +1855,7 @@ function drawRiders(dt) {
       return;
     }
     // The simple shape, riding past about 70 m (back to the whole bike inside 60 m), out to 220 m.
-    const simple = !down && far > (riderMeshes[i] ? 75 : 60) && far < 220;
+    const simple = !down && (far > (riderMeshes[i] ? 75 : 60) || (built && !riderMeshes[i])) && far < 220;
     if (simple) {
       const mesh = simples[i] ?? (simples[i] = simpleRider(i, r));
       if (!mesh.parent) scene.add(mesh);
@@ -1867,6 +1868,8 @@ function drawRiders(dt) {
     if (far > 200 || simple) return;
     let d = riderMeshes[i];
     if (!d) {
+      if (built) return;
+      built = true;
       const g = new THREE.Group(), ride = fuse(buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1) }));   // dressed from the same racks as you (apparel.js)
       g.add(ride);
       let me = null;

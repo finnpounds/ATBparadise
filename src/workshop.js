@@ -332,6 +332,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     if (slot === 'garage' && !garage) slot = 'mine';
     el.slots.innerHTML = [['mine', 'My parts'], ['bike', 'This bike'], ...(shop >= 0 ? [['shop', 'Shop']] : []), ...(garage ? [['garage', 'Garage']] : []), ...Object.entries(TABS), ['fit', 'Fit'], ['kit', 'Kit'], ['book', 'Book']].map(([id, label]) =>
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
+    el.slots.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     // One row of the list. Parts not found yet are greyed out, and so are parts that can't go on this
     // bike (wrong wheel size, hub fitting or bar) or would need another part you haven't found; the
     // row says why. Owned parts show their condition and can be tuned up with a kit. In "My parts"

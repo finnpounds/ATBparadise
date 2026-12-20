@@ -231,6 +231,14 @@
     #workshop .ride { bottom: calc(42% + 12px); }
     #workshop .play { bottom: calc(42% + 62px); }
   }
+  @media (max-height: 480px) and (min-width: 721px) {   /* a phone on its side: the list needs the room, and the numbers must clear the buttons */
+    #workshop .rigs { display: none; }
+    #workshop nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; }
+    #workshop nav button { flex: none; }
+    #workshop dl { top: 74px; font-size: 11px; padding: 5px 10px; }
+    #workshop dl div { padding: 0; }
+    #workshop .play { bottom: 16px; right: 136px; }
+  }
 
   /* The loading screen (src/loading.js moves the bar): drawn before any script, gone once the game is on screen. */
   #loading { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
