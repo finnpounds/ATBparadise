@@ -2484,6 +2484,9 @@ const helpEl = document.getElementById('help'), hud = document.getElementById('h
 let toastUntil = 0;
 // The card that says what was just picked up: its full name, big, with what it is underneath.
 const foundEl = document.getElementById('found'), goalEl = document.getElementById('goal');
+// The objective line sits under the key help however many lines that wraps to: in a window under about 1,100 px wide the
+// help is four lines or more and the line lay over the last of them.
+new ResizeObserver(() => { const h = helpEl.offsetHeight; goalEl.style.top = h ? `${Math.max(78, helpEl.offsetTop + h + 6)}px` : ''; }).observe(helpEl);
 goalEl.innerHTML = '<i class="arrow">➤</i><i class="star">★</i><b></b><span></span>';
 const goalArrow = goalEl.querySelector('.arrow'), goalText = goalEl.querySelector('b'), goalFar = goalEl.querySelector('span');
 const camAhead = new THREE.Vector3();
