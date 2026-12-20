@@ -157,6 +157,21 @@ export function groupRoute(x, z, len, seed = 0, likes = { dirt: 2, gravel: 2, ro
     NEXT[id] = next;
   }
 }
+// A way in to (x, z) over the paths from about `len` metres off along them (mail.js's messenger): the farthest spot in a straight
+// line among those that far along, then the paths to the point nearest (x, z), then straight across to it. [[x, z]...] or null.
+export function inbound(x, z, len) {
+  const [a, off] = nearestNode(x, z);
+  if (a == null || off > 80) return null;
+  const out = search(a), fits = [];
+  for (const [n, d] of out.dist) { const [px, pz] = xz(n); if (d > len * 0.7 && d < len * 1.3) fits.push([Math.hypot(px - x, pz - z), n]); }
+  if (!fits.length) for (const [n, d] of out.dist) fits.push([d, n]);   // a small island of paths: from its far end
+  fits.sort((p, q) => q[0] - p[0]);
+  const way = walkBack(out.from, a, fits[0][1]);
+  if (!way) return null;
+  const pts = way.reverse().map(xz);
+  if (off > 1.5) pts.push([x, z]);
+  return pts;
+}
 const SPEEDS = { road: 1.15, gravel: 1.05, dirt: 1, rock: 0.85 };
 const BREAK_EVERY = [240, 540];   // seconds of riding between one rider breaking down and the next (only one at a time)
 export const WAITS = 540;         // seconds a broken-down rider waits for help before sorting it out themselves

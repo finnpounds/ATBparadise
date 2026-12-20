@@ -351,7 +351,7 @@ export function dressRider(bike, L, who, pedal, k) {
   // The torso (chest, shoulders, hips and what is on them): hidden too in first person on the bike (Finn, 2026-12-20: "the belly of
   // the rider is kind of in the way ... you should just see the knees and the hands"), so the view is of bars, hands, knees and legs.
   const torso = body.children.filter(m => !hide.includes(m) && m !== eye && m !== perch);
-  return { body, limbs, dyed, hide, torso, sleeves, eye, perch, mouth: head.clone().add(v(0, -0.045 * k, headR * 0.95)), lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
+  return { body, limbs, dyed, hide, torso, sleeves, eye, perch, face, mouth: head.clone().add(v(0, -0.045 * k, headR * 0.95)), lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
 }
 
 // Put a bone's pieces between a and b.

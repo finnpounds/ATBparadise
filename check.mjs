@@ -803,7 +803,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     console.log(`  headset spacers on a threadless stem: ${lo.spacers} to ${hi.spacers} mm (${mid.spacers} as set up); a quill stem: ${base.spacers}`);
     expect(lo.spacers === 0 && mid.spacers === SPACERS_AT && hi.spacers === SPACERS_AT + FIT.stem[1] && base.spacers === 0 && hi.hand[1] > lo.hand[1] + 0.05, 'headset spacers do not follow the stem height');
   }
-  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0 }), 'a build should keep its fit');
+  expect(JSON.stringify(normalise({ ...STOCK, fit: { post: 20 } }).fit) === JSON.stringify({ post: 20, stem: 0, bars: 0, tilt: 0, lever: 0, psi: 0, spacer: 0, slack: 0 }), 'a build should keep its fit');
   // The seatpost goes up to +200 mm, and down only until it meets the frame: on every frame, the
   // lowest it goes leaves the saddle clear of the seat collar.
   const { lowestPost } = await import('./src/geometry.js');
@@ -2351,6 +2351,31 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg (mass ${m0.toFixed(3)} to ${tune.mass.toFixed(3)}), the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
     expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg - light > 3.5 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
       'racks and bags do not go on together, or packing, the weight of found parts or dropping them off is wrong');
+  }
+  // Sending finds home (mail.js): a post office in town and ten boxes by the trails; a messenger called from a trail rides in
+  // over the paths, takes the load and rides off; a box charges its cap, and nothing is charged with nothing to send.
+  {
+    const M = await import('./src/mail.js'), K = await import('./src/packing.js');
+    const st = rider({ caps: 10, load: [], pack: {}, parcels: [] });
+    const P = world.POST, offPath = !!P && !world.blocked(P.x, P.z);
+    const boxes = world.MAILBOXES.length, near = !!P && M.mailAt(P.x, P.z)?.kind === 'post';
+    const nothing = M.post(st, 'box') === 0 && st.caps === 10;
+    K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'pedals', STOCK.pedals);
+    const posted = M.post(st, 'box'), paidBox = st.caps === 9 && !st.load.length;
+    K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'pedals', STOCK.pedals); K.carryHome(st, 'tyres', STOCK.tyres);
+    const seg = world.SEGMENTS[1] ?? world.SEGMENTS[0], cx = seg.pts[0], cz = seg.pts[1];
+    const m = M.call(st, cx, cz);
+    let t = 0, took = 0, came = 0, gone = false;
+    for (; m && t < 300; t += 0.1) {
+      const ev = m.tick(0.1, { x: cx, z: cz });
+      if (ev === 'here') came = t;
+      if (ev === 'took') took = m.took;
+      if (ev === 'gone') { gone = true; break; }
+      if (!Number.isFinite(m.x + m.z + m.y + m.heading)) break;
+    }
+    console.log(`  mail home: ${P ? P.name : 'NO post office'}${offPath ? '' : ' (BLOCKED)'}, ${boxes} mailboxes; nothing to send costs nothing ${nothing ? 'yes' : 'NO'}; a box sent ${posted} for 1 cap ${paidBox ? 'yes' : 'NO'}; the messenger rode ${m ? Math.round(m.total) : 0} m in ${came.toFixed(0)} s, took ${took}, ${gone ? 'rode off' : 'STAYED'} (${st.caps} caps left)`);
+    expect(P && offPath && near && boxes >= 6 && nothing && posted === 2 && paidBox && m && came > 5 && came < 90 && took === 3 && gone && st.caps === 6 && !st.load.length,
+      'the post office, mailboxes or the messenger do not send found parts home, or charge wrong');
   }
   // Other riders: fifteen minutes of them riding about, with you standing in the middle of the map.
   const R = createRiders(rand), me = { x: world.SPAWN.x, z: world.SPAWN.z, v: 0 };
