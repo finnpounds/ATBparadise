@@ -268,7 +268,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the ride: firm is quicker on pavement, soft grips and rolls better off-road and shakes less, but bottoms the rim out on hard landings.
 - Fit on the bike (Finn, 2026-12-20: pads "not properly contacting the rim", "the chain doesn't perfectly wrap", "headsets ... sit a
   little high", spacers "and their color"). Rim brakes sit on posts on the fork blades (as drawn, curved or swept) and on the back of the
-  seat stays (`bossF`, `bossR`: the posts follow the stays in as they close toward the seat tube), turned to stand along them, so each pad
+  seat stays (`bossF`, `bossR`: the posts follow the stays in as they close toward the seat tube), turned to stand along them, 8 mm clear of them on longer posts (`STAND`; Finn, 2026-12-20: "a little farther from the fork and the seat stays"), so each pad
   meets the braking track square (`PAD_UP` from the post; `face` is the rim's wall); the rear brake faces back and is drawn mirrored (bake()
   turns mirrored triangles back round). The front straddle yoke hangs over the tyre in front of the crown, under the headset hanger. Rims are
   a solid box section with walls 4.5 mm proud of the bead seat, machined bright on rim-brake rims; the tyre's sidewalls come down into the
