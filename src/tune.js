@@ -67,6 +67,7 @@ export function tuneFor(build, condition = {}) {
       * (disc ? (p.rotors.size / 160) * (0.85 + 0.15 * c('rotors')) : (0.85 + 0.15 * c('rims')) * (1 - 0.3 * rub)),
     // Wet rims lose much of a rim brake's bite until the pads wipe them; a rotor sheds water and keeps it.
     wetBrake: disc ? 0.05 : 0.4,
+    disc,                                                    // for the sound: pads on a rotor, not a rim
     squeal: c('brakes') < 0.6 || rub > 0.15,                 // glazed pads squeal, and so does a rim rubbing them
     rub,                                                     // 0 for true wheels, up to 1
     wheel: wheelStrength(p),                                 // how well the wheels hold true

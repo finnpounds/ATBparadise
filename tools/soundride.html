@@ -1,0 +1,40 @@
+<!DOCTYPE html><meta charset="utf-8"><title>AltBike sound ride</title>
+<body style="font:14px sans-serif;margin:20px"><p id="say">Rendering…</p>
+<script type="module">
+// A scripted ride through the game's sound (src/sound.js) with no physics and no drawing, rendered offline
+// to a WAV: the same ride every time, so a change to the sound can be heard and measured against the last.
+// Run by tools/soundride.mjs in headless Chromium; open it in a browser to hear it (?play) instead.
+import { createSound } from '../src/sound.js';
+import { RIDE, SR, DUR } from './soundride.js';
+const real = window.fetch;
+window.fetch = (u, o) => real(typeof u === 'string' && u.startsWith('sounds/') ? '../' + u : u, o);
+let ctx;
+window.AudioContext = class extends OfflineAudioContext { constructor() { super(2, SR * DUR, SR); ctx = this; } };
+// Counting what the sound makes: audio nodes created (each costs the audio thread) and time spent in update().
+const made = {}; let spent = 0, worst = 0;
+for (const k of ['createBufferSource', 'createBiquadFilter', 'createGain', 'createStereoPanner', 'createOscillator']) {
+  const f = OfflineAudioContext.prototype[k];
+  OfflineAudioContext.prototype[k] = function () { made[k] = (made[k] || 0) + 1; return f.call(this); };
+}
+const sound = createSound();
+sound.start();
+for (let i = 0; i < 200 && !(sound.recordings().loops.length && sound.recordings().shifts.length); i++) await new Promise(r => setTimeout(r, 50));
+const STEP = 1 / 60;
+const state = { b: null, last: -1 };
+for (let i = 1; i * STEP < DUR - 0.05; i++) {
+  const t = i * STEP;
+  ctx.suspend(t).then(() => {
+    const f = RIDE(t, STEP);
+    const t0 = performance.now();
+    sound.update(f.b, f.input, f.tune, STEP);
+    const took = performance.now() - t0; spent += took; if (t > 2) worst = Math.max(worst, took);
+    if (f.env) sound.setEnv(f.env);
+    for (const [name, ...args] of f.events || []) sound[name]?.(...args);
+    ctx.resume();
+  });
+}
+const buf = await ctx.startRendering();
+window.cost = { nodesPerSecond: Object.fromEntries(Object.entries(made).map(([k, v]) => [k.slice(6), +(v / DUR).toFixed(1)])), updateMsPerFrame: +(spent / (DUR * 60)).toFixed(3), worstAfter2s: +worst.toFixed(2) };
+window.rendered = [buf.getChannelData(0), buf.getChannelData(1)].map(x => Array.from(x, v => Math.round(Math.max(-1, Math.min(1, v)) * 32767)));
+document.getElementById('say').textContent = 'Done';
+</script>
