@@ -457,6 +457,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
           const fs = state.fishing ??= freshFishing(), n = id => fs.lures[id] ?? 0;
           return item('data-tackle="lure|worm"', `Buy · ${LURES.worm.price}`, state.caps >= LURES.worm.price, `${LURES.worm.name}, a dozen`, `${LURES.worm.note} · ${n('worm')} in the can`)
             + (sellsTackle(shop) ? Object.entries(RODS).filter(([id, r]) => r.price && !fs.rods.includes(id)).map(([id, r]) => item(`data-tackle="rod|${id}"`, `Buy · ${r.price}`, state.caps >= r.price, r.name, `${{ spin: 'Spinning rod', fly: 'Fly rod', tenkara: 'Tenkara rod' }[r.kind]}: ${r.note}`)).join('')
+              + CLOTHES.filter(c => c.polar && !hasCloth(state, c.id)).map(c => item(`data-tackle="shades|${c.id}"`, `Buy · ${c.price}`, state.caps >= c.price, `${c.brand} ${c.name}`, 'Polarized: they cut the glare off the water, so you can see the fish and watch them come to the lure. On they go'))
               + Object.entries(LURES).filter(([id, l]) => id !== 'worm').map(([id, l]) => item(`data-tackle="lure|${id}"`, `Buy · ${l.price}`, state.caps >= l.price, `${l.name}${l.pack > 1 ? ` ×${l.pack}` : ''}`, `${l.on === 'fly' ? 'Fly' : 'Lure'}: ${l.note} · ${n(id)} carried`)).join('') : '');
         })()
         + (sellsGear(shop) ? Object.entries(CAMERAS).filter(([id, c]) => c.price && !camerasOf(state).includes(id))
@@ -1197,9 +1198,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         if (kind === 'disc') { state.gear.discs.push(id); state.gear.disc = id; } else { state.gear.slings.push(id); state.gear.sling = id; }
       }
       if (d.tackle) {                         // a rod goes into your hands; lures and bait into the tackle box
-        const [kind, id] = d.tackle.split('|'), fs = state.fishing ??= freshFishing(), g = kind === 'rod' ? RODS[id] : LURES[id];
+        const [kind, id] = d.tackle.split('|'), fs = state.fishing ??= freshFishing(), g = kind === 'rod' ? RODS[id] : kind === 'shades' ? CLOTH[id] : LURES[id];
         state.caps -= g.price;
-        if (kind === 'rod') { fs.rods.push(id); fs.rod = id; } else fs.lures[id] = (fs.lures[id] ?? 0) + g.pack;
+        if (kind === 'shades') { (state.closet ??= []).push(id); state.kit = { ...state.kit, eyes: id }; }
+        else if (kind === 'rod') { fs.rods.push(id); fs.rod = id; } else fs.lures[id] = (fs.lures[id] ?? 0) + g.pack;
       }
       if (d.camera) { state.caps -= CAMERAS[d.camera].price; camerasOf(state).push(d.camera); state.gear.cam = d.camera; }   // the newest camera is the one carried
       if (d.supply === 'tool') buyTool(state, d.tool);

@@ -103,6 +103,11 @@ export const CLOTHES = [
   c('eyes', 'm-frame', 'Oakley', 'M Frame', 'wrap', 0xf2f2ee, { trim: 0x7a3fb0, year: 1991, price: 9 }),
   c('eyes', 'gas-station', 'Gas station', 'Sunglasses, $9.99', 'shades', 0x1c1c1e, { trim: 0x111111, price: 1 }),
   c('eyes', 'wire-specs', 'Thrifted', 'Round wire glasses', 'specs', 0xb59a5a, { price: 2 }),
+  // Polarized (Finn, 2026-12-20: "buy polarized sunglasses to see the fish under the water"): sold with the tackle
+  // (workshop.js), not on the racks or in the woods (tackle: true keeps them out of every older picker, so nothing moved).
+  // polar: how much of the water's glare they cut, so you see down into it (sky.js `clear`, angling.js's fish).
+  c('eyes', 'flying-fisherman', 'Flying Fisherman', 'Polarized sunglasses, amber', 'shades', 0x2a2018, { trim: 0x8a5a20, price: 5, polar: 0.7, tackle: true }),
+  c('eyes', 'costa-fantail', 'Costa Del Mar', 'Fantail, polarized, blue mirror', 'wrap', 0x2a2a2e, { trim: 0x2f6fb0, price: 12, polar: 1, tackle: true }),
 
   // ---- Hands ----
   c('hands', 'work-gloves', 'Kinco', 'Leather work gloves', 'gloves', 0xc9a36b, { price: 3 }),
@@ -145,6 +150,8 @@ export const BEARD = { none: 'Clean shaven', stubble: 'Stubble', moustache: 'Mou
 export const HEIGHT = [152, 203];      // cm
 export const START_LOOK = { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 178 };
 
+// How well the glasses worn cut the glare off the water: 0 none, 1 the best.
+export const polarOf = state => CLOTH[state.kit?.eyes]?.polar ?? 0;
 // How big the rider is drawn: 1 at 178 cm, the height the bike's drawing was first made for.
 export const riderScale = height => (height ?? 178) / 178;
 
@@ -195,7 +202,7 @@ export function someone(n) {
   const kit = {};
   for (const slot in KIT) {
     if (slot === 'mouth') { kit[slot] = 'none'; continue; }    // no rolls, so everyone looks as they did before the grill came
-    const list = inKit(slot).filter(p => !p.bling).map(p => p.id);
+    const list = inKit(slot).filter(p => !p.bling && !p.tackle).map(p => p.id);
     kit[slot] = slot in NONE && roll() < (slot === 'head' ? 0.25 : slot === 'cleats' ? 0.6 : 0.55) ? 'none' : pick(list);
   }
   return { kit, look: { skin: Math.floor(roll() * SKIN.length), hair: pick(Object.keys(HAIR)), hairColor: pick(Object.keys(HAIR_COLOR).slice(0, 9)),

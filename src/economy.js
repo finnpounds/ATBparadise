@@ -167,7 +167,7 @@ export const RACKS = {
 export function rack(shop, state) {
   const R = RACKS[WORKSHOPS[shop].kind];
   if (!R) return [];
-  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && R.fits(c));
+  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && !c.tackle && R.fits(c));
   for (let tries = 0; out.length < 4 && tries < 60; tries++) {
     const c = from(stock, roll), key = `${restock(state)}-${shop}-cloth-${c.id}`;
     if (state.closet?.includes(c.id) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
