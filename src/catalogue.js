@@ -59,6 +59,8 @@
 // otherwise 10 mm longer per inch. Not on the site in a bigger size, so stepped up as a typical 90s frame grows from 18" to 20"
 // (seat tube +51 mm, top tube +25, head tube +20): Karakoram, Apex, Lava Dome, Zaskar. Already medium and kept: the 49 cm
 // Bridgestones (about 19.3"), the Clem Smith Jr. 52 (its M), the Atlantis 53 (the 26" size; 56 up are 700c), and Finn's own 18" Hardrock.
+// Tyre clearance (2026-12-20): the Appaloosa's head tube (not on the site) was 203 mm, which with the site's stack left its fork
+// 40 mm too short for any tyre; it is 160 mm so the fork clears the 55 mm tyres the site lists for it, with a little to spare (room() in geometry.js).
 // The Crumbworks Chunk's colour (raw steel) is from the photos in Bikepacking.com's review (2024-11); how it is drawn is in partMesh.js.
 // Winter parts (2026-12-19): the Pugsley's geometry is Bike Insights' 2016 Pugsley, 18" (medium); the Large Marge's 59 mm inside
 // width is from kstoerz.com's rim database, the Marge Lite's is taken to match. The studded and fat tyres' names and sizes are real,
@@ -79,6 +81,8 @@
 //   cassette: kind ('cassette' | 'freewheel' | 'cog'), cogs.  shifters: type ('thumb' | 'rapidfire' |
 //   'grip' | 'trigger' | 'barend'), ratchet (a ratcheted friction lever: how it sounds).  levers: type ('mtb' | 'road').  Every metal part has a color.
 //   An id of 'none' means the slot is empty.
+
+import { room } from './geometry.js';   // the widest tyre a frame takes (why)
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
 // seatTube (centre to centre), the seat and head angles, headTube, chainstay, bbDrop and the fork's rake.
@@ -153,7 +157,7 @@ export const PARTS = {
     { ...mtb, id: 'surly-ogre', brand: 'Surly', name: 'Ogre', year: 2011, size: 'M', color: 0x4a5a3a, wheel: '700c', stack: 0.603, reach: 0.415, seatTube: 0.442, seatAngle: 73, headAngle: 71.5, headTube: 0.1, chainstay: 0.431, bbDrop: 0.068, rake: 0.043 },
     { ...mtb, id: 'surly-karate-monkey', brand: 'Surly', name: 'Karate Monkey', year: 2004, size: 'M', color: 0x9a1f2e, wheel: '700c', stack: 0.601, reach: 0.415, seatTube: 0.442, seatAngle: 73, headAngle: 71.5, headTube: 0.09, chainstay: 0.426, bbDrop: 0.068, rake: 0.043 },
     { ...mtb, id: 'crust-lightning-bolt', brand: 'Crust', name: 'Lightning Bolt', year: 2019, size: 'M', color: 0x2f8f7f, wheel: '650b', stack: 0.575, reach: 0.374, seatTube: 0.552, seatAngle: 72, headAngle: 73, headTube: 0.173, chainstay: 0.425, bbDrop: 0.064, rake: 0.065 },
-    { ...mtb, id: 'rivendell-appaloosa', brand: 'Rivendell', name: 'Appaloosa', year: 2020, size: '57 cm', color: 0x6b7f9e, wheel: '700c', stack: 0.605, reach: 0.423, seatTube: 0.555, seatAngle: 71.5, headAngle: 72, headTube: 0.203, chainstay: 0.53, bbDrop: 0.078, rake: 0.054 },
+    { ...mtb, id: 'rivendell-appaloosa', brand: 'Rivendell', name: 'Appaloosa', year: 2020, size: '57 cm', color: 0x6b7f9e, wheel: '700c', stack: 0.605, reach: 0.423, seatTube: 0.555, seatAngle: 71.5, headAngle: 72, headTube: 0.16, chainstay: 0.53, bbDrop: 0.078, rake: 0.054 },
     { ...mtb, id: 'velo-orange-piolet', brand: 'Velo Orange', name: 'Piolet', year: 2018, size: 'M', color: 0xd9c35a, wheel: '700c', stack: 0.591, reach: 0.408, seatTube: 0.49, seatAngle: 74, headAngle: 71.5, headTube: 0.135, chainstay: 0.46, bbDrop: 0.07, rake: 0.066 },
     { ...mtb, id: 'bridgestone-xo1-92', brand: 'Bridgestone', name: 'XO-1', year: 1992, size: '55 cm', color: 0xd8642a, stack: 0.559, reach: 0.394, seatTube: 0.55, seatAngle: 73, headAngle: 73, headTube: 0.139, chainstay: 0.425, bbDrop: 0.045, rake: 0.04 },
     { ...mtb, id: 'bridgestone-mb0-91', brand: 'Bridgestone', name: 'MB-0', year: 1991, size: '49 cm', color: 0x3a7fc4, stack: 0.47, reach: 0.444, seatTube: 0.462, seatAngle: 73.5, headAngle: 72, headTube: 0.057, chainstay: 0.425, bbDrop: 0.04, rake: 0.04 },
@@ -1045,9 +1049,9 @@ const MOUNTS = { 'surly-krampus': 'disc', 'surly-bridge-club': 'disc', 'tumblewe
 // dropout: how the rear axle sits in the frame. 'vertical' slots hold it in one place, so only a derailleur or a chain
 // tensioner can take up a single speed's slack; 'horizontal' (rear-facing, with a hanger) and 'track' ends let the wheel
 // slide back to tension the chain. From memory: Surly's horizontal dropouts on the Karate Monkey, Ogre, Troll, Krampus and
-// Cross-Check; track ends on the fixed-gear frames. rear: track hubs are 120 mm.
+// Cross-Check, and the Pugsley's rear-entry ends; track ends on the fixed-gear frames. rear: track hubs are 120 mm.
 const DROPOUT = { 'surly-karate-monkey': 'horizontal', 'surly-ogre': 'horizontal', 'surly-troll': 'horizontal', 'surly-krampus': 'horizontal',
-  'surly-cross-check': 'horizontal', 'surly-steamroller': 'track', 'surly-1x1': 'track', 'bianchi-pista-10': 'track' };
+  'surly-cross-check': 'horizontal', 'surly-steamroller': 'track', 'surly-1x1': 'track', 'bianchi-pista-10': 'track', 'surly-pugsley': 'horizontal' };
 const REAR = { 'surly-steamroller': 120, 'bianchi-pista-10': 120 };
 const fill = f => {
   f.dropout ??= DROPOUT[f.id] ?? 'vertical';
@@ -1360,6 +1364,11 @@ const wheelName = w => w === '26' ? '26"' : w;
 // and must fit between the frame's dropouts; tyres come in wheel sizes and suit a range of rim
 // widths; cassettes need the right hub fitting; brake levers and shifters clamp to flat bars or drop
 // bars; and shift housing is not safe on brakes.
+// Whether any tyre in this wheel size goes on a rim this wide inside and still clears the frame (room() in geometry.js).
+const roomy = (frame, wheel, inner) => {
+  const [lo, hi] = tyreRange(inner), fits = room(frame, wheel);
+  return PARTS.tyres.some(t => { const w = t.fit[wheel]?.[1]; return w >= lo && w <= hi && (w <= 65 || frame.fatTyres) && w + 0.4 * (inner - 19) <= fits; });
+};
 export function why(slot, part, build) {
   const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
   if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
@@ -1374,6 +1383,7 @@ export function why(slot, part, build) {
   }
   if (slot === 'rims') return !part.sizes.includes(wheelOf(frame, build)) ? `not made in ${wheelName(wheelOf(frame, build))}`
     : part.fat && !frame.fatTyres ? 'a fat bike rim: the frame and fork have no room for it'
+    : !roomy(frame, wheelOf(frame, build), part.inner) ? `${part.inner} mm wide inside: every tyre it takes is too big for the ${frame.name} (up to ${room(frame, wheelOf(frame, build))} mm fits)`
     : part.track === false && !disc && on('brakes').id !== 'none' ? 'disc-only: no braking surface for rim brakes' : null;
   if (slot === 'hubs') {
     if (!holesOf(on('rims'), part)) return `needs a ${part.holes.join(' or ')}-hole rim`;
@@ -1389,6 +1399,8 @@ export function why(slot, part, build) {
     const w = part.fit[wheel][1], inner = on('rims').inner, [lo, hi] = tyreRange(inner);
     if (converted(frame, build) && w > CLEAR_26 - LIFT_650) return `too tall for a 26" frame on 650b wheels: it rubs the fork crown (up to ${Math.floor(CLEAR_26 - LIFT_650)} mm fits)`;
     if (w > 65 && !frame.fatTyres) return `${part.fit[wheel][0]}: a fat bike tyre, far too wide for this frame`;
+    const fits = room(frame, wheel), wide = w + 0.4 * (inner - 19);   // as wide as it stands on this rim (resolve)
+    if (wide > fits) return `${Math.round(wide)} mm wide on this rim: it rubs the ${frame.name}'s fork crown or tubes (up to ${fits} mm fits)`;
     return w < lo ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
   }
   if (slot === 'rotors') {

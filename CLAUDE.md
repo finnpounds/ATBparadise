@@ -511,6 +511,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
   where each upsized frame's numbers came from.
 - Frame geometry (stack, reach, seat tube, angles, head tube, chainstay, BB drop, fork rake) comes from Bike Insights where it has the frame (Finn, 2026-12-17); the catalogue header lists which. Drawn wheelbases match the site's within a few mm.
+- Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
+  so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
+  is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
+  bikeMesh.js draws to) and off the down tube, 3 mm off the seat tube, and in horizontal or track dropouts the axle slides back up to
+  20 mm (`SLOT`; layout() does it for a big tyre, as a real one would). `why()` locks a wider tyre (at its width on that rim) and a rim
+  every tyre of which is too wide; check.mjs builds every frame (and the framebuilder's kinds, sizes and head angles) with every tyre
+  on every rim width it allows and checks the gaps on the drawn layout. Most rooms match the makers' (Pista 25, Steamroller 33, Lightning
+  Bolt 52, Hillborne 57, Cross-Check 58). The Appaloosa's head tube (not on the site) was 203 mm, which left its fork 40 mm short of any
+  tyre: it is 160 mm, so it takes the site's 55 mm tyres. The Pugsley has rear-entry horizontal ends (from memory) so its Nates clear.
+  A new frame whose room comes out small has a wrong number: usually the head tube.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
 - Steering is left and right, not toward the camera. The camera follows the bike's path. How hard it swings back behind the bike is the
