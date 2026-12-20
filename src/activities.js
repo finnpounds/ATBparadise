@@ -380,7 +380,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const cupBand = put(new THREE.CylinderGeometry(0.0425, 0.039, 0.035, 12), 0xf26b21, 0, 0.02, 0, cup);
   put(new THREE.CylinderGeometry(0.043, 0.043, 0.008, 12), 0xf5f5f5, 0, 0.072, 0, cup);              // the lid
   put(new THREE.CylinderGeometry(0.004, 0.004, 0.1, 6), 0x16a34a, 0.008, 0.11, 0, cup).rotation.z = -0.15;   // the straw
-  const snackG = { bar: new THREE.Group(), bag: new THREE.Group(), round: new THREE.Group(), ring: new THREE.Group(), banana: new THREE.Group(), pot: new THREE.Group() };
+  const snackG = { bar: new THREE.Group(), bag: new THREE.Group(), round: new THREE.Group(), ring: new THREE.Group(), banana: new THREE.Group(), pot: new THREE.Group(), slice: new THREE.Group() };
+  put(new THREE.CylinderGeometry(0.15, 0.15, 0.01, 1, 1, false, -0.3, 0.6).rotateX(Math.PI / 2).translate(0, 0.05, 0), 0xe9b949, 0, 0, 0, snackG.slice);   // a slice of pizza, point up toward the mouth
+  put(new THREE.BoxGeometry(0.095, 0.02, 0.02), 0xc98f4a, 0, -0.1, 0, snackG.slice);
+  const sliceDots = new THREE.Group(); snackG.slice.add(sliceDots);
+  for (const [x, y] of [[0, -0.005], [-0.012, -0.04], [0.016, -0.055], [-0.004, -0.078]]) put(new THREE.CylinderGeometry(0.011, 0.011, 0.004, 8).rotateX(Math.PI / 2), 0xb3261e, x, y, 0.006, sliceDots);
   put(new THREE.CylinderGeometry(0.055, 0.05, 0.07, 12), 0x9aa0a6, 0, 0, 0, snackG.pot);                // camp food, eaten from the pot
   const potFood = put(new THREE.CylinderGeometry(0.051, 0.051, 0.004, 12), 0xe9c46a, 0, 0.026, 0, snackG.pot);
   put(new THREE.BoxGeometry(0.008, 0.12, 0.004), 0xf97316, 0.02, 0.06, 0.01, snackG.pot).rotation.z = -0.3;   // the spork
@@ -648,6 +652,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         g.position.copy(hand).add(V(0.03, 0.04, 0.01)).lerp(lips.clone().add(eyes ? V(0, o.sit ? 0.035 : -0.01, 0.17) : V(0, -0.025, 0.03)), o.lift);
         g.rotation.set(-0.3 - 0.9 * o.lift, 0.3 * (1 - o.lift), 0);
         g.scale.setScalar(1);
+        sliceDots.visible = !!N.dots;
         if (N.shape === 'bar') { barBit.scale.y = Math.max(0.1, state.bite ?? 1); barBit.position.y = 0.053 + 0.015 * (state.bite ?? 1); }   // eaten down
       }
       // In first person the can, the cigarette or the snack comes within a few centimetres of the eye: the camera's near
@@ -3268,7 +3273,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (open && !list.some(([id]) => id === open)) list.unshift([open, 0]);
       for (const [id, n] of list) {
         const K = KINDS[what][id] ?? {}, isOpen = id === open, nm = K.short ?? K.name ?? id;
-        const icon = what === 'beer' && K.bottle ? '🍾' : what === 'smoke' && K.pipe ? '🫧' : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
+        const icon = what === 'beer' && K.bottle ? '🍾' : what === 'smoke' && K.pipe ? '🫧' : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
         out.push({ icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}`,
           go: () => {
             (state.now.want ??= {})[what] = id;

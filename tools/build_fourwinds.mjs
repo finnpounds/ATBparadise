@@ -1024,13 +1024,13 @@ function placeNear(cx, cz, r, b) {
 const house = (i, more) => ({ w: 9, d: 7, h: 4.5, color: HOUSE[i % HOUSE.length], roof: 'gable', ...more });
 const chalet = more => ({ w: 10, d: 8, h: 5, color: CHALET, roof: 'gable', ...more });
 const KINDS = {
-  'Obergrat': [chalet({ w: 13, d: 9, h: 6, table: 'Heidi' }), chalet({ color: 0x8a5a3a }), chalet(), chalet({ w: 8, d: 7, color: 0x6e4a3a }), { w: 4, d: 3.5, h: 2.6, color: SHED, roof: 'gable' }],
-  'Momiji Corners': [{ w: 12, d: 9, h: 5, color: TEA, roof: 'gable', table: 'Kenji' }, house(0), { w: 9, d: 9, h: 4, color: 0x7a2e2a, roof: 'gable' }, { w: 13, d: 9, h: 6.5, color: 0x9b3b2c, roof: 'gable' }, { w: 6, d: 6, h: 3.4, color: TEA, roof: 'gable' }],
-  'Redrock': [{ w: 12, d: 10, h: 4, color: ADOBE, table: 'Dolores' }, { w: 9, d: 8, h: 3.6, color: 0xb87a50 }, { w: 8, d: 8, h: 3.4, color: ADOBE }, { w: 5, d: 4, h: 2.8, color: SHED }],
-  'Driftwood': [{ w: 12, d: 9, h: 5, color: 0x7fb0d8, roof: 'gable', table: 'Gus' }, house(1, { color: PASTEL[3] }), house(2, { color: PASTEL[1] }), { w: 10, d: 6, h: 3.5, color: 0x8a7a66, roof: 'gable' }],
-  'Mango Cay': [{ w: 8, d: 6, h: 3.4, color: PASTEL[0], roof: 'gable', table: 'Desmond' }, { w: 6, d: 5, h: 3.2, color: PASTEL[2], roof: 'gable' }, { w: 6, d: 5, h: 3.2, color: PASTEL[4], roof: 'gable' }],
+  'Obergrat': [chalet({ w: 13, d: 9, h: 6, table: 'Heidi' }), chalet({ color: 0x8a5a3a, hens: 3 }), chalet(), chalet({ w: 8, d: 7, color: 0x6e4a3a }), { w: 4, d: 3.5, h: 2.6, color: SHED, roof: 'gable' }],
+  'Momiji Corners': [{ w: 12, d: 9, h: 5, color: TEA, roof: 'gable', table: 'Kenji' }, house(0, { hens: 4 }), { w: 9, d: 9, h: 4, color: 0x7a2e2a, roof: 'gable' }, { w: 13, d: 9, h: 6.5, color: 0x9b3b2c, roof: 'gable' }, { w: 6, d: 6, h: 3.4, color: TEA, roof: 'gable' }],
+  'Redrock': [{ w: 12, d: 10, h: 4, color: ADOBE, table: 'Dolores' }, { w: 9, d: 8, h: 3.6, color: 0xb87a50, hens: 3 }, { w: 8, d: 8, h: 3.4, color: ADOBE }, { w: 5, d: 4, h: 2.8, color: SHED }],
+  'Driftwood': [{ w: 12, d: 9, h: 5, color: 0x7fb0d8, roof: 'gable', table: 'Gus' }, house(1, { color: PASTEL[3], hens: 4 }), house(2, { color: PASTEL[1] }), { w: 10, d: 6, h: 3.5, color: 0x8a7a66, roof: 'gable' }],
+  'Mango Cay': [{ w: 8, d: 6, h: 3.4, color: PASTEL[0], roof: 'gable', table: 'Desmond', hens: 3 }, { w: 6, d: 5, h: 3.2, color: PASTEL[2], roof: 'gable', hens: 5 }, { w: 6, d: 5, h: 3.2, color: PASTEL[4], roof: 'gable' }],
   'Alm': [chalet({ w: 14, d: 10, h: 6 }), { w: 6, d: 5, h: 3.2, color: LOG, roof: 'gable' }],
-  'Shiosai': [{ w: 11, d: 8, h: 4.5, color: TEA, roof: 'gable' }, { w: 8, d: 6, h: 3.6, color: 0x5a6a72, roof: 'gable' }, { w: 7, d: 6, h: 3.4, color: 0x7a2e2a, roof: 'gable' }, { w: 5, d: 4, h: 2.8, color: SHED, roof: 'gable' }],
+  'Shiosai': [{ w: 11, d: 8, h: 4.5, color: TEA, roof: 'gable' }, { w: 8, d: 6, h: 3.6, color: 0x5a6a72, roof: 'gable', hens: 3 }, { w: 7, d: 6, h: 3.4, color: 0x7a2e2a, roof: 'gable' }, { w: 5, d: 4, h: 2.8, color: SHED, roof: 'gable' }],
 };
 const TABLES = [];
 for (const [name, cx, cz, r] of HAMLETS) for (const kind of KINDS[name]) {
@@ -1184,7 +1184,9 @@ for (const line of [...['Grat Trail', 'Hut Road', 'Obergrat Trail', 'Wasserfall'
 // ---------- the game's places ----------
 const PLACES = {
   town: TOWN, townFlat: 110,
-  buildings: BUILT.map(b => ({ ...b, x: +(+b.x).toFixed(1), z: +(+b.z).toFixed(1) })),
+  // Houses and shops (not halls, towers or sheds) get a porch on the side toward their street (main.js; looks only), and
+  // some houses out of town keep hens (`hens`, chickens.js).
+  buildings: BUILT.map(b => ({ ...b, x: +(+b.x).toFixed(1), z: +(+b.z).toFixed(1), ...(b.w >= 7 && b.d >= 6 && b.h >= 3.3 && b.h <= 8 && { porch: 1 }) })),
   coop: COOP,
   sheds: SHEDS,
   shopName: 'Hollis Square Cycles',
