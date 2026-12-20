@@ -831,6 +831,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   hidden shed has a strain of its own a restock, and `kick` scales how high a drag gets you (Mids 0.5, Couch Lock 3000 1.8). A joint gets you high
   (`state.high`): tricks pay 1.5x and snacks count double; less steady than tobacco. Snacks and coffee are had anywhere a beer is: Y bites,
   T sips (on a pad, L3 or R3 takes one of what's in hand). A sip, drag or bite pressed mid-take is kept for after.
+- Sitting (Finn, 2026-12-20: "when you are walking around, you should be able to just like sit. There should be packable chairs ... hit the
+  menu and like pull out a few things ... have the cig and have the beer ... at the same time. Put the camp stove out, cook food, make coffee"):
+  on foot C or R3 sits you down where you stand (`mode.seat`, still the foot mode, so sips, drags, bites and the bag work), in your camp chair
+  (`CHAIRS` in camp.js: Helinox Chair One, REI Flexlite Air, Crazy Creek Hex 2.0; `camp(state).chair`, sold under Camping, packed small) or on
+  the ground; either stick looks round; C, R3, Space or ✕ gets up. The bag is the sitting menu: set out the stove, brew a pot of beans into a mug
+  (`COFFEES.stove`, `BREW_TIME`) or cook camp food (`MEALS` in snacks.js, `pantry.meal`: Top Ramen, oatmeal, Annie's, Hormel chili; the corner
+  store sells them and a stove), eaten from the pot in bites (`cook`, `canCook`). On foot a smoke goes in the left hand while the right holds a
+  beer, coffee or a bite (`second`, `inHand` in activities.js; `meDo.left`, `liftL` in poseMe), each lifted on its own key.
 - In the hand, first person (same ask: "can should come up to the face ... like POV ... more smoke ... the direction of the wind"): a can
   or bottle tips right up into the view, the cigarette's lit end tips up into the bottom of it, an iced coffee's straw comes up; while it is
   close the camera's near end comes in to 2.5 cm (`nearFor`). Smoke rises off the lit end and each drag is breathed out in a stream that

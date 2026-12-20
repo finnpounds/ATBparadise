@@ -1539,6 +1539,19 @@ console.log('\nHandling:');
     expect(list === '6 gansett, 2 heady, 6 highlife' && heady > plain.buzz * 1.4 && rolled && cantMore && why && SN.pantry(rl).papers === 0 && SN.pantry(rl).tips === 0
       && rl.high > 0 && rl.steady < E.STEADY_LASTS && legs > 0 && Math.abs(legsHigh - 2 * legs) < 1e-9 && bag.fed > 0 && cupSips === SN.COFFEES.dunkin.sips && cup.boost > 0,
       'beer, smoke, snack and coffee kinds, and rolling, should do what the store says');
+    // Sitting (Finn, 2026-12-20): packable chairs, and the camp stove sat down: a meal cooked and eaten in bites, a pot of coffee
+    // into a mug and sipped. The corner store sells the food and the stove.
+    const CA = await import('./src/camp.js'), PK = await import('./src/packing.js');
+    const camper = { stove: true, beans: 1, pantry: { meal: { ramen: 1 } }, camp: { chair: 'helinox' } };
+    const noStove = SN.canCook({ pantry: {} }, 'coffee'), cooked = SN.cook(camper, 'ramen'), again = SN.canCook(camper, 'ramen');
+    let mealLegs = 0; while ((b = SN.bite(camper)) > 0) mealLegs += b;
+    const brewed = SN.cook(camper, 'coffee'); let mugSips = 0; while (SN.sipCoffee(camper, 180)) mugSips++;
+    const outOf = SN.canCook(camper, 'coffee'), sold = ['meal.ramen', 'meal.chili', 'stove'].every(k => SN.STORE.some(o => o.key === k)) && !SN.STORE.some(o => o.key === 'snack.ramen' || o.key === 'coffee.stove');
+    const chairPacked = PK.things(camper).some(t => t.key === 'chair');
+    console.log(`  sitting: ${Object.keys(CA.CHAIRS).length} chairs (${Object.values(CA.CHAIRS).map(c => `${c.name} ${Math.round(c.seat * 100)} cm`).join(', ')}); ramen gives back ${Math.round(mealLegs * 100)}% of the legs and ${Math.round(camper.fed / 60)} min fed (a Clif bar ${Math.round(legs * 100)}%);`
+      + ` stove coffee is ${mugSips} sips, ${Math.round(camper.boost / 60)} min of boost; no stove: "${noStove}"; out of beans: "${outOf}"`);
+    expect(cooked && brewed && noStove && outOf && !SN.pantry(camper).meal.ramen && again && mealLegs > legs && mugSips === SN.COFFEES.stove.sips && camper.boost > 0 && sold && chairPacked
+      && Object.values(CA.CHAIRS).every(c => c.seat > 0 && c.seat < 0.5), 'sitting: chairs, cooking and brewing on the stove should work');
   }
   // Progressive steering: a gentle weave (a third of the stick) is bars first. The turn starts at once while
   // the lean comes in more slowly than it does for full steer.

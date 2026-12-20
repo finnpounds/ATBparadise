@@ -17,6 +17,15 @@ export const SHELTERS = {
   tent: { name: 'Big Agnes Copper Spur UL1', room: 2, price: 30, rest: 1, wet: 1, note: 'A one-person tent. Dry whatever the night does' },
 };
 export const BAG = { name: 'Sleeping bag and pad', room: 1, price: 16 };
+// Packable chairs (Finn, 2026-12-20: "you should be able to just like sit. There should be packable chairs and stuff too"): sat
+// in anywhere on foot (camp(state).chair). seat is its height off the ground, m; without one you sit on the ground. They pack
+// small, so they take no room from parcels (packing.js packs them like the stove).
+export const CHAIRS = {
+  helinox:  { name: 'Helinox Chair One', seat: 0.34, kg: 0.9, price: 16, color: 0x1f2937, note: 'The packable camp chair: a sling on shock-corded poles, with a back' },
+  flexlite: { name: 'REI Flexlite Air', seat: 0.3, kg: 0.45, price: 14, color: 0x3f6212, note: 'Half the weight of the Helinox and a little lower' },
+  hex:      { name: 'Crazy Creek Hex 2.0', seat: 0.06, kg: 0.6, price: 9, color: 0x9a3412, note: 'A padded seat on the ground with a backrest; folds flat' },
+};
+export const SIT_GROUND = 0.1;                      // where the hips are sat on the ground, m
 export const SITE_PAY = 5, FIRST_NIGHT_PAY = 3;     // caps: the first night at each campsite; the first night out of all
 export const RESTED = 900;                          // seconds of riding the morning after a full night's sleep...
 export const RESTED_POWER = 1.06;                   // ...with this much more power

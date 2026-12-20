@@ -50,7 +50,14 @@ export const SNACKS = {
   whoopie:  { name: 'Whoopie pie', bites: 3, legs: 0.3, fed: 200, color: 0x3a2214, wrap: 0xf5f0e6, shape: 'round', price: 3 },
   donut:    { name: 'Cider donut', bites: 3, legs: 0.2, fed: 180, color: 0xc08a4e, wrap: 0xc08a4e, shape: 'ring', price: 2 },
   banana:   { name: 'Banana', bites: 3, legs: 0.25, fed: 150, color: 0xf2d544, wrap: 0xf2d544, shape: 'banana', price: 1 },
+  // Camp food (Finn, 2026-12-20: "Put the camp stove out, cook food, make coffee"): kept apart in `pantry.meal`, cooked on the
+  // stove sat down (cook), then eaten from the pot in bites like a snack: a meal's worth of legs and fed.
+  ramen:    { name: 'Top Ramen', bites: 6, legs: 0.5, fed: 600, color: 0xe9c46a, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 8 },
+  oats:     { name: 'Quaker instant oatmeal', bites: 5, legs: 0.45, fed: 540, color: 0xcaa472, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 6 },
+  mac:      { name: "Annie's mac and cheese", bites: 7, legs: 0.5, fed: 660, color: 0xf2a541, wrap: 0x9aa0a6, shape: 'pot', price: 2, meal: true, cook: 12 },
+  chili:    { name: 'Hormel chili, a can', bites: 7, legs: 0.55, fed: 720, color: 0x7a2e1a, wrap: 0x9aa0a6, shape: 'pot', price: 3, meal: true, cook: 8 },
 };
+export const MEALS = Object.fromEntries(Object.entries(SNACKS).filter(([, k]) => k.meal));
 export const FED_POWER = 1.04;                            // a fed rider's power, against hungry
 
 // Coffee to go: drunk in sips like a beer, each a share of a coffee's lift (COFFEE_LASTS in economy.js).
@@ -58,7 +65,9 @@ export const COFFEES = {
   dunkin:   { name: "Dunkin' iced coffee", sips: 6, kick: 1, cup: 'iced', color: 0xf5f0e6, band: 0xf26b21, price: 3 },
   colombe:  { name: 'La Colombe draft latte', sips: 5, kick: 0.9, cup: 'can', color: 0x2b2b2b, band: 0xe9e4d6, price: 4 },
   coldbrew: { name: 'Cold brew', sips: 5, kick: 1.2, cup: 'can', color: 0x1e3a5f, band: 0xd4a373, price: 4 },
+  stove:    { name: 'Stove coffee', sips: 6, kick: 1.25, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },   // a pot of beans, brewed sat down
 };
+export const BREW_TIME = 15;                              // seconds a pot of coffee takes on the stove, sat down
 
 // Weed and the rolling kit, in `state.pantry`: weed in grams; papers, tips (filter tips) and tobacco (pouches, each good
 // for TOBACCO_ROLLS) are counts; a grinder and a pipe are had or not.
@@ -101,14 +110,16 @@ export const STORE = [
   { key: 'tips', group: 'Roll your own', name: 'RAW filter tips', note: '50 tips: a rollie or a joint with a tip smokes cooler', price: 2, give: s => { s.pantry.tips = (s.pantry.tips || 0) + 50; } },
   { key: 'grinder', group: 'Roll your own', name: 'Four-piece grinder', note: 'Rolls a joint in half the time', price: 10, once: s => s.pantry.grinder, give: s => { s.pantry.grinder = true; } },
   { key: 'pipe', group: 'Roll your own', name: 'Glass spoon pipe', note: `Packs a bowl from ${BOWL_G} g`, price: 12, once: s => s.pantry.pipe, give: s => { s.pantry.pipe = true; } },
-  ...Object.entries(SNACKS).map(([id, k]) => ({ key: `snack.${id}`, group: 'Snacks', name: k.name, note: `${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, a little more power for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'snack', id, 1) })),
-  ...Object.entries(COFFEES).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
+  ...Object.entries(SNACKS).filter(([, k]) => !k.meal).map(([id, k]) => ({ key: `snack.${id}`, group: 'Snacks', name: k.name, note: `${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, a little more power for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'snack', id, 1) })),
+  ...Object.entries(MEALS).map(([id, k]) => ({ key: `meal.${id}`, group: 'Camp food', name: k.name, note: `Cooked on the camp stove, sat down · ${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, fed for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'meal', id, 1) })),
+  { key: 'stove', group: 'Camp food', name: 'Camp stove and pot', note: 'Coffee and camp food wherever you sit down', price: 18, once: s => s.stove, give: s => { s.stove = true; } },
+  ...Object.entries(COFFEES).filter(([, k]) => !k.brewed).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
   { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
 ];
 
 export const pantry = state => {
   const p = state.pantry ??= {};
-  p.beer ??= {}; p.smoke ??= {}; p.snack ??= {}; p.coffee ??= {};
+  p.beer ??= {}; p.smoke ??= {}; p.snack ??= {}; p.coffee ??= {}; p.meal ??= {};
   state.now ??= {};
   return p;
 };
@@ -171,6 +182,22 @@ export function sipCoffee(state, lasts) {
   state.boost = Math.min(lasts * 2, (state.boost || 0) + lasts * K.kick * part);
   return true;
 }
+
+// The camp stove, sat down: a meal from the bag cooked in the pot, or a pot of beans brewed into a mug. Each is then had in
+// bites or sips like a snack or a coffee to go. '' if it can be done, or why not.
+export const meals = state => Object.entries(pantry(state).meal).filter(([, n]) => n > 0);
+export function canCook(state, what) {
+  if (!state.stove) return 'No camp stove: the corner store and the workshops with coffee sell one';
+  if (what === 'coffee') return state.cup > 0 ? 'Finish the coffee you have first' : !(state.beans > 0) ? 'Out of coffee beans' : '';
+  return state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : !(pantry(state).meal[what] > 0) ? 'None of that in the bag' : '';
+}
+export function cook(state, what) {
+  if (canCook(state, what)) return false;
+  if (what === 'coffee') { state.beans--; state.now.coffee = 'stove'; state.cup = 1; }
+  else { pantry(state).meal[what]--; state.now.snack = what; state.bite = 1; }
+  return true;
+}
+export const cookTime = what => what === 'coffee' ? BREW_TIME : SNACKS[what]?.cook ?? 8;
 
 // Rolling: a cigarette from tobacco and a paper (a tip if there is one), a joint from weed and a paper, a bowl from
 // weed in the pipe, a spliff from weed and tobacco in a paper (the tobacco from the pouch, or a cigarette of yours split
