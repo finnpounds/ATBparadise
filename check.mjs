@@ -2322,6 +2322,31 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg - light > 3.5 && tune.mass > m0 + 0.035 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
       'racks and bags do not go on together, or packing, the weight of found parts or dropping them off is wrong');
   }
+  // Sending finds home (mail.js): a post office in town and ten boxes by the trails; a messenger called from a trail rides in
+  // over the paths, takes the load and rides off; a box charges its cap, and nothing is charged with nothing to send.
+  {
+    const M = await import('./src/mail.js'), K = await import('./src/packing.js');
+    const st = rider({ caps: 10, load: [], pack: {}, parcels: [] });
+    const P = world.POST, offPath = !!P && !world.blocked(P.x, P.z);
+    const boxes = world.MAILBOXES.length, near = !!P && M.mailAt(P.x, P.z)?.kind === 'post';
+    const nothing = M.post(st, 'box') === 0 && st.caps === 10;
+    K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'pedals', STOCK.pedals);
+    const posted = M.post(st, 'box'), paidBox = st.caps === 9 && !st.load.length;
+    K.carryHome(st, 'cranks', STOCK.cranks); K.carryHome(st, 'pedals', STOCK.pedals); K.carryHome(st, 'tyres', STOCK.tyres);
+    const seg = world.SEGMENTS[1] ?? world.SEGMENTS[0], cx = seg.pts[0], cz = seg.pts[1];
+    const m = M.call(st, cx, cz);
+    let t = 0, took = 0, came = 0, gone = false;
+    for (; m && t < 300; t += 0.1) {
+      const ev = m.tick(0.1, { x: cx, z: cz });
+      if (ev === 'here') came = t;
+      if (ev === 'took') took = m.took;
+      if (ev === 'gone') { gone = true; break; }
+      if (!Number.isFinite(m.x + m.z + m.y + m.heading)) break;
+    }
+    console.log(`  mail home: ${P ? P.name : 'NO post office'}${offPath ? '' : ' (BLOCKED)'}, ${boxes} mailboxes; nothing to send costs nothing ${nothing ? 'yes' : 'NO'}; a box sent ${posted} for 1 cap ${paidBox ? 'yes' : 'NO'}; the messenger rode ${m ? Math.round(m.total) : 0} m in ${came.toFixed(0)} s, took ${took}, ${gone ? 'rode off' : 'STAYED'} (${st.caps} caps left)`);
+    expect(P && offPath && near && boxes >= 6 && nothing && posted === 2 && paidBox && m && came > 5 && came < 90 && took === 3 && gone && st.caps === 6 && !st.load.length,
+      'the post office, mailboxes or the messenger do not send found parts home, or charge wrong');
+  }
   // Other riders: fifteen minutes of them riding about, with you standing in the middle of the map.
   const R = createRiders(rand), me = { x: world.SPAWN.x, z: world.SPAWN.z, v: 0 };
   let wet = 0, steps = 0, broke = 0, bad = 0;

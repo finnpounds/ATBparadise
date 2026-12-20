@@ -1812,3 +1812,78 @@ for (let r = 0; r <= 400 && !RULER; r += 1.5) {
     RULER = { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 };
   }
 }
+
+// ---- Mail home (Finn, 2026-12-20: "a post office in every town where you can like mail your stuff back to your house. They
+// should just be throughout the map also"). A little post office at the edge of town, searched for as the corner store was
+// (and after it, the ruler and everything else, so nothing placed before moved), and blue collection boxes by the trails
+// out in the country. At either one, the found parts riding along are sent home (mail.js). ----
+const POSTS = { fells: 'Sheepfold Post Office', paradise: 'Paradise Valley Post Office', ridgegap: 'Gap Post Office', bridges: 'Hartwell Post Office', fourwinds: 'Hollis Post Office' };
+export let POST = null;   // { name, x, z: where you stand at the counter window, door, face, box }
+{
+  const W = 6, D = 5, cx = (BUILDINGS[1].x + BUILDINGS[3].x) / 2, cz = (BUILDINGS[1].z + BUILDINGS[3].z) / 2;
+  const edge = (x, z) => {
+    let best = [Infinity, 0, 0];
+    for (const p of PATHS) {
+      if (boxGap(p, x, z) - p.half >= best[0]) continue;
+      const q = p.pts;
+      for (let i = 0; i < q.length - 2; i += 2) {
+        const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * dx + (z - q[i + 1]) * dz) / (dx * dx + dz * dz || 1)));
+        const px = q[i] + dx * t, pz = q[i + 1] + dz * t, d = Math.hypot(x - px, z - pz) - p.half;
+        if (d < best[0]) best = [d, px, pz];
+      }
+    }
+    return best;
+  };
+  const near = (list, x, z, r) => list.some(o => Math.abs((o.x ?? o[0]) - x) < W / 2 + r && Math.abs((o.z ?? o[1]) - z) < D / 2 + r);
+  let spot = null;
+  for (let r = 14; r <= 200 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
+    const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.27)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.27));
+    const ring = [];
+    for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) ring.push([x + i * (W / 2), z + j * (D / 2)], [x + j * (W / 2), z + i * (D / 2)]);
+    if (ring.some(([px, pz]) => !dry(px, pz) || edge(px, pz)[0] < 2.5)) continue;
+    let lo = Infinity, hi = -Infinity;                    // level ground under it and a metre round (as check.mjs looks)
+    for (let px = x - W / 2 - 1; px <= x + W / 2 + 1; px += 0.5) for (let pz = z - D / 2 - 1; pz <= z + D / 2 + 1; pz += 0.5) { const h = height(px, pz); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    if (hi - lo > 0.14) continue;
+    if (BUILDINGS.some(b => Math.abs(b.x - x) < (b.w + W) / 2 + 4 && Math.abs(b.z - z) < (b.d + D) / 2 + 4)) continue;
+    if (near(TREES, x, z, 2.5) || near(ROCKS, x, z, 3) || near(LOGS, x, z, 5) || near(STASHES, x, z, 6) || near(PLATES, x, z, 6) || near(LITTER, x, z, 6) || near(CAPS, x, z, 4)
+      || near(DROP_SPOTS, x, z, 4) || near(WEEDS, x, z, 4) || (RULER && near([RULER], x, z, 4))) continue;
+    if (Math.hypot(SPAWN.x - x, SPAWN.z - z) < 12 || SEGMENTS.some(s => Math.hypot(s.pts[0] - x, s.pts[1] - z) < 20)) continue;
+    if (WORKSHOPS.some(w => Math.hypot(w.x - x, w.z - z) < 12) || (STORE && Math.hypot(STORE.x - x, STORE.z - z) < 14)) continue;
+    const [d, px, pz] = edge(x, z);
+    if (d > 30) continue;
+    spot = { x, z, px, pz };
+  }
+  if (spot) {
+    const { x, z, px, pz } = spot, face = Math.abs(px - x) > Math.abs(pz - z) ? [Math.sign(px - x), 0] : [0, Math.sign(pz - z)];
+    const box = { x, z, w: W, d: D, h: 3, color: 0xd9d2c3 };
+    BUILDINGS.push(box);
+    const door = [x + face[0] * W / 2, z + face[1] * D / 2];
+    POST = { name: PLACES.post ?? POSTS[MAP_ID] ?? 'Post Office', x: door[0] + face[0] * 1.8, z: door[1] + face[1] * 1.8, door, face, box };
+  }
+}
+// Collection boxes: ten a map, a step off a road or trail, at least 220 m apart and 150 m out of town. Looks only: the bike
+// is not stopped by one (nothing else here looks at them, so nothing moved). { x, z, yaw: facing the path }
+export const MAILBOXES = [];
+{
+  const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  let seed9 = 4400 + mapNo * 97;
+  const dice = () => {
+    let t = seed9 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const ways = PATHS.filter(p => p.pts.length >= 4 && p.half >= 0.8), town = BUILDINGS[0];
+  for (let k = 0; k < 10; k++) {
+    for (let tries = 0; tries < 800; tries++) {
+      const p = ways[Math.floor(dice() * ways.length)], i = 2 * Math.floor(dice() * (p.pts.length / 2 - 1));
+      const [ax, az, bx, bz] = p.pts.slice(i, i + 4), len = Math.hypot(bx - ax, bz - az) || 1, nx = (bz - az) / len, nz = -(bx - ax) / len, side = dice() < 0.5 ? 1 : -1;
+      const x = ax + nx * side * (p.half + 1.2), z = az + nz * side * (p.half + 1.2);
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - town.x, z - town.z) < 150
+        || BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 3 && Math.abs(b.z - z) < b.d / 2 + 3) || TREES.some(t => Math.abs(t[0] - x) < 1.2 && Math.abs(t[1] - z) < 1.2)
+        || MAILBOXES.some(m => Math.hypot(m.x - x, m.z - z) < 220)) continue;
+      MAILBOXES.push({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, yaw: Math.atan2(-nx * side, -nz * side) });
+      break;
+    }
+  }
+}

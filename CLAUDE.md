@@ -81,6 +81,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
+| `src/mail.js` | Sending found parts home: the post office in each town (`world.POST`) and blue boxes by the trails (`world.MAILBOXES`), and the bike messenger called on the phone, who rides in over the paths, takes the load and rides off. No rendering; main.js draws them. |
 | `src/packing.js` | Racks and bags (five places, `BAGS` in catalogue.js), what is packed where (`packed`, `state.pack`), found parts riding along until dropped at a workshop or home (`state.load`), and what it all weighs (`laden`). No rendering; bikeMesh.js `packLoad` draws the pile. |
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/loading.js` | The loading screen (Finn, 2026-12-20: "a nice little logo that says best day ever and a loading bar"): the badge and bar are drawn in index.html before any script; world.js, venues.js and main.js call `stage(at, words)` at their big steps, which moves the bar and waits a frame so it shows. The bar's numbers come from `LOADTIME=1 node ...` (prints each step's time). It fades once the game's second frame is drawn. In node it does nothing. |
@@ -935,6 +936,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   stop at a workshop or home (`dropOff`); fitting one takes it off. It weighs: mass + kg/90, steering slowed 1.5% a kg up front; none
   with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
   a bungee over the pile) and puts a backpack on the rider.
+- Mail home (Finn, 2026-12-20: "bring up a little cell phone and have a bike messenger come and pick up your stuff ... a post office in
+  every town where you can like mail your stuff back to your house. They should just be throughout the map also"; `src/mail.js`): the found
+  parts riding along (`state.load`) can go home three more ways, besides stopping at a workshop or the garage. The post office (`world.POST`,
+  a building searched for at the end of world.js, after everything else, on level ground near town; it got a cat) is free at its window;
+  ten blue boxes a map (`world.MAILBOXES`, own dice, looks only, never in the way) take them for 1 cap; and the Phone (a pause menu button and
+  a tile in the bag on foot) calls Jules of Spoke & Satchel Couriers, who rides in on a track bike over the paths from about 300 m
+  (`inbound` in riders.js), stops beside where you called, takes the lot for 3 caps once you're within 7 m, and rides off. Leave the spot by
+  200 m or keep them waiting two minutes and they go with no charge. The phone also points the way to the nearest box or the post office.
+  The parts are in My parts the whole time; only the weight goes.
 - Unlimited inventory (Finn, 2026-12-19: "an unlimited inventory toggle in settings because, I mean, it is the best day ever after all"):
   a settings checkbox, off by default (`state.settings.unlimited`, `src/unlimited.js`). On, the bags hold anything (parcels and camp kit;
   `roomOf`) and beers, smokes, coffee beans, tune-up kits, lube, the tool roll (and its tubes, patches, quick links, spokes, plugs) and
