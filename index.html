@@ -53,6 +53,7 @@
   body.in-workshop #goal, body:has(#bigmap:not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
   body:has(#bigmap:not([hidden])) #prompt, body:has(#settings:not([hidden])) #prompt { display: none; }   /* the hop-off hint is not for the map or the pause menu */
   body:has(#bigmap:not([hidden])) #found { display: none; }
+  body:has(#bigmap:not([hidden])) :is(#help, #hud, #legs, #power, #shift), body.in-workshop :is(#legs, #power, #shift) { display: none !important; }   /* they showed through under the map's footer and the parts list */
   #bigmap { position: fixed; inset: 0; background: rgba(20, 24, 22, .82); display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 8px; color: #fff; font: 600 15px/1.3 "Avenir Next", "Helvetica Neue", Arial, sans-serif; z-index: 4; }
   #bigmap[hidden] { display: none; }
@@ -307,7 +308,7 @@ window.loading = (() => {
   return { set, done() { el.classList.add('gone'); setTimeout(() => el.remove(), 800); } };
 })();
 </script>
-<div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc pause<br>C front brake · X rear brake (skid) · Shift stand, pump · Z lean back (wheelie, manual) · Space hop · F walk, dab<br>Q E rear gears · 1 2 front gears · G auto gears · R stuck? back to a path</div>
+<div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc pause<br>C front brake · X rear brake (skid) · Shift stand, pump · Z lean back (wheelie, manual) · Space hop · F walk, foot down<br>Q E rear gears · 1 2 front gears · G auto gears · R stuck? back to a path</div>
 <div id="power" title="Power: how much of your legs' power this gear lets you put down"><i></i></div><div id="shift"></div>
 <div id="legs" title="Legs: the sprint reserve"><i></i><s></s></div>
 <div id="hud" class="hud"></div>

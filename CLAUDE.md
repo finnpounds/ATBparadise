@@ -157,6 +157,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Load time: `height()` now looks up sites and built jumps by 64 m square (`tiles`), and path searches skip paths whose box is too far
   (`boxGap`); same answers on every map (checked by hashing stashes, trees, venues and heights), and Four Winds loads in about 22 s in
   node where it took 35 before the new trails.
+  Quicker again (Finn, 2026-12-20: "see if just like there are ways to make the game run better"): `blocked()` looks up buildings by
+  32 m square (`housesAt`, in building order, so the first hit is the same) and skips trunks out of reach before the square root,
+  `bermLift` looks up berms by square, and the dead-end, puddle, plant and disc golf searches reject by box first. Every placed thing,
+  and height, surface and `blocked` on a 7 m grid, hash the same on all five maps. In node Four Winds' world builds in about 12 s
+  (it was 27 with the later additions), the 2 km maps in 5 to 6 s (6 to 10). Changes to these searches must keep the answers:
+  hash the exports of world.js and venues.js before and after.
   Gentler, with more lifts (Finn, 2026-12-20: "The islands are also like way too steep"; "dial down the steepness overall of everything.
   Like, still have some fun, like, steep sections you can skid down"; "add more like lifts ... ski lifts with mid-load stations ... going
   up any big climb with switchbacks"): the range is about three quarters as tall (393 m of relief), the hills and slickrock domes about two
