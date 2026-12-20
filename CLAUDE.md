@@ -192,6 +192,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   What lies where is a pure function of map, drop number and generation (from `state.odo`), so a shared world needs only the
   generation and the taken keys (`state.drops`, per map; `state.dropsGot` counts them on the Book tab). A part you already own,
   from a drop or a stash, keeps the better copy and pays the other's trade-in in caps (`handOver` in main.js).
+- A mysterious ruler (Finn, 2026-12-20: "Put a mysterious ruler in the game somewhere"): a boxwood folding rule, thirteen inches
+  to the foot, stood upright at the very middle of every map (`world.RULER`, placed last, no dice; no map shows it). It is the same
+  ruler on every map: ride or walk into it and the pencil on its back says a little more each time (`PENCIL` in activities.js); the
+  last map pays 13 caps. `state.ruler` (rider save) lists the maps; the Book tab shows it once found; one crowd rider mentions it.
 - Found and bought parts go straight to the inventory; it opens anywhere. Nothing is hauled back.
 - Shops (Finn, 2026-12-16: "build everything in with the co-ops and shops, perhaps even make more of
   them"): nine workshops, each selling parts from its own specialty, with a free bin, supplies (kits,
