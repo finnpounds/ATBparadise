@@ -310,7 +310,11 @@ void main() {
 	float rays = 0.25 + 0.75 * r * r;
 	float swell = 0.3 + 0.7 * smoothstep( -0.4, 0.7, sin( a * 2.6 + time * 0.07 + band * 1.9 ) );
 	float fade = smoothstep( 0.0, 0.05, v ) * pow( 1.0 - v, 1.4 ) * smoothstep( 0.0, 0.25, 1.0 - abs( a + 1.5708 ) / 1.3 );
-	vec3 col = mix( vec3( 0.12, 1.0, 0.42 ), vec3( 0.55, 0.18, 0.75 ), smoothstep( 0.3, 0.95, v ) ) + vec3( 0.5, 0.1, 0.3 ) * ( 1.0 - smoothstep( 0.0, 0.04, v ) );
+	// Green low down going violet higher up, with drifting patches where the whole curtain blushes purple (Finn, 2026-12-20:
+	// "add some little hues of purple"), and a pink-purple fringe along the lower edge.
+	float blush = smoothstep( 0.05, 0.75, sin( a * 4.3 - time * 0.09 + band * 2.7 ) * 0.5 + 0.5 * sin( a * 9.1 + time * 0.05 ) );
+	vec3 green = mix( vec3( 0.12, 1.0, 0.42 ), vec3( 0.5, 0.3, 1.0 ), 0.75 * blush );
+	vec3 col = mix( green, vec3( 0.62, 0.16, 0.9 ), smoothstep( 0.22 - 0.12 * blush, 0.85, v ) ) + vec3( 0.55, 0.12, 0.55 ) * ( 1.0 - smoothstep( 0.0, 0.05, v ) );
 	gl_FragColor = vec4( col * rays * swell * fade * strength * ( 0.55 - 0.12 * band ), 1.0 );
 	${ENDS}
 }`,

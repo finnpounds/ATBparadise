@@ -20,6 +20,7 @@ const PAD = [['Cross', 'Pedal (or push the left stick forward)'], ['L2 · R2', '
   ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
+const FOLLOWS = { loose: 'Loose', soft: 'Soft', firm: 'Firm' };   // how hard the chase camera swings back behind the bike (main.js FOLLOW)
 const SEASONS = { turn: 'The year turns as you ride', spring: 'Always spring (mud season)', summer: 'Always summer', autumn: 'Always autumn', winter: 'Always winter (snow and ice)' };
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 
@@ -73,6 +74,8 @@ export function createSettings({ bike, sound, actions }) {
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How far you can see before the haze. Far asks more of the computer.</small></label>
+    <label>Camera follow <select data-opt="follow">${Object.entries(FOLLOWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>How hard the camera swings back behind you. Soft and Loose let it lag more when you ride slowly and tighten as you go faster; Firm is the old pull, the same at every speed.</small></label>
     <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button></div>
@@ -112,6 +115,7 @@ export function createSettings({ bike, sound, actions }) {
     opt('reflections').checked = state.settings.reflections !== false;
     opt('volume').value = state.settings.volume;
     opt('view').value = state.settings.view ?? 'normal';
+    opt('follow').value = state.settings.follow ?? 'soft';
     opt('seasons').value = state.settings.seasons ?? 'turn';
     opt('month').value = String(Math.floor((((state.year ?? 7.5) % 12) + 12) % 12));
     opt('clock').value = state.clock ?? 9;
@@ -140,7 +144,7 @@ export function createSettings({ bike, sound, actions }) {
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
-    else if (name === 'view' || name === 'seasons' || name === 'month') set(name, e.target.value);
+    else if (name === 'view' || name === 'follow' || name === 'seasons' || name === 'month') set(name, e.target.value);
     else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' ? Number(e.target.value) : e.target.checked);
   });
 
@@ -169,6 +173,10 @@ export function createSettings({ bike, sound, actions }) {
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
         const ids = Object.keys(VIEWS), at = ids.indexOf(state.settings.view ?? 'normal');
         set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
+      }
+      else if ((n.cross || n.left || n.right) && name === 'follow') {
+        const ids = Object.keys(FOLLOWS), at = ids.indexOf(state.settings.follow ?? 'soft');
+        set('follow', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
       }
       else if ((n.cross || n.left || n.right) && name === 'seasons') {
         const ids = Object.keys(SEASONS), at = ids.indexOf(state.settings.seasons ?? 'turn');
