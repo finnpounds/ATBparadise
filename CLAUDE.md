@@ -326,7 +326,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   play dominoes and golf and disc golf"): a break no longer runs itself: ✕/Space takes a sip (a can is `SIPS` 6) or a drag (a cigarette is
   `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
   time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
-  and N drags; on a controller L3 takes one of whichever is in hand, L3 held swaps (`sideFrame` in activities.js).
+  and N drags; on a controller L3 takes one of whichever is in hand, L3 clicked twice quickly swaps (`sideFrame` in activities.js).
+  Held (Finn, 2026-12-20: "instead of tapping to take a drag, it should be hold ... smoke the whole cig in one drag or do the whole sip in one
+  beer"): every sip, drag or bite (on foot, sitting, in the games, on a break and riding) goes on while its button is held, a sip's worth every
+  `MOUTH[what]` seconds at the lips, one at the least, so a tap is as before (`stepTake`, `takeLift`); a long drag is breathed out bigger.
   In the hand (Finn, 2026-12-19: "the cigarette should like come up and like be in the hand of the dude ... When you're drinking beers
   by the fire, you should see it. It should be animated"): the can, a cigarette (riderMesh.js, burnt down with `state.cig`) or a mug rides
   in the right hand on foot and comes up to the lips for each sip or drag (`poseMe`, `meDo.lift`); smoke wisps off the lit end and is
@@ -801,8 +804,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   workbench, stand or crates and ✕/Space opens the Garage tab (`openShed`); to the couch, drum or cooler and it sits you down by the fire.
 - Breakdowns and other riders (Finn, 2026-12-19: "possible, but also kind of a sparse occurrence" since the game is a best day ever;
   "other just like NPC riders whipping around ... broken down on the side of the trail, and you can like fix their stuff if you have the
-  right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 60 km, more on gravel and
-  rock and on perished tyres; or a pinch flat on a third of rim strikes), a snapped chain (only a chain under 35% stood on, or under 20%),
+  right materials"; "You should also be able to have tubeless"). `breakdowns.js`: a flat (a thorn, about one in 100 km since Finn's "a little less often" 2026-12-20, more on gravel and
+  rock and on perished tyres; or a pinch flat on a quarter of rim strikes), a snapped chain (only a chain under 35% stood on, or under 20%),
   a loose stem (shaking ground), a broken spoke (huge landings, knocks the wheel to 55% true). Never two within 8 km, none in a new save's
   first 8 km, none in free build; a settings checkbox (`breakdowns`, on by default) turns them off. `state.trouble`; `troubled()` changes the
   tune (a flat drags and squirms, `snapped` in physics.js drives nothing so pedalling scoots at a walk, a loose stem slows `quick`). Fixed
@@ -939,7 +942,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Parcels and the camp kit need room as before (`bagRoom`, the sum). Everything carried is packed (`packed` in packing.js): little
   things into the little bags or pockets, the rest into the bag with most room left, overflow into a backpack (never a limit); the
   Cargo tab's Packing list moves a thing to the next place (`state.pack`). Parts found by the trail ride along (`state.load`) until you
-  stop at a workshop or home (`dropOff`); fitting one takes it off. It weighs: mass + kg/90, steering slowed 1.5% a kg up front; none
+  stop at a workshop or home (`dropOff`); fitting one takes it off. It weighs: mass + felt kg/90, steering slowed 1.5% a felt kg up front, where `felt` is 8 x (1 - e^(-kg/16)), so 10 kg rides like 3.7 and no load like more than 8
+  (Finn, 2026-12-20, loaded: "a little too slow climbing up the gravel"; 40 kg up 10% gravel went from 15.5 to 20.3 km/h, unloaded 21.2); none
   with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
   a bungee over the pile) and puts a backpack on the rider.
 - Unlimited inventory (Finn, 2026-12-19: "an unlimited inventory toggle in settings because, I mean, it is the best day ever after all"):

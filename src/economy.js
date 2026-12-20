@@ -62,20 +62,20 @@ export function open(state, what) {
   state[k] = 1;
   return true;
 }
-// One sip or drag: true if there was any to have. A can's last sip puts the empty in the bag. A stronger beer buzzes more;
+// One sip or drag (or n of their worth: a sip held at the lips goes on), true if there was any to have. A can's last sip puts the empty in the bag. A stronger beer buzzes more;
 // a joint or a bowl gets you high instead of steady.
-export function sip(state) {
+export function sip(state, n = 1) {
   if (!(state.can > 0)) return false;
-  const part = Math.min(state.can, 1 / SIPS), abv = (BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER]).abv;
+  const part = Math.min(state.can, n / SIPS), abv = (BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER]).abv;
   state.can = state.can - part < 1e-6 ? 0 : state.can - part;
   state.buzz = Math.min(BUZZ_MOST, (state.buzz || 0) + BUZZ_LASTS * part * abv / 5);
   if (!state.can) state.empties = (state.empties || 0) + 1;
   return true;
 }
 export const smokeKind = state => SMOKES[state.now?.smoke] ?? SMOKES[HOUSE_SMOKE];
-export function drag(state) {
+export function drag(state, n = 1) {
   if (!(state.cig > 0)) return false;
-  const K = smokeKind(state), part = Math.min(state.cig, 1 / K.drags);
+  const K = smokeKind(state), part = Math.min(state.cig, n / K.drags);
   state.cig = state.cig - part < 1e-6 ? 0 : state.cig - part;
   state.steady = Math.min(STEADY_LASTS, (state.steady || 0) + STEADY_LASTS * part * 2 * K.steady);   // half a cigarette steadies you fully
   state.lungs = Math.min(LUNGS_MOST, (state.lungs || 0) + LUNGS_PER * part * K.lungs);

@@ -159,9 +159,9 @@ export function openSnack(state) {
   state.now.snack = id; state.bite = 1;
   return true;
 }
-export function bite(state) {
+export function bite(state, n = 1) {             // n: bites' worth (a bite held at the mouth goes on)
   if (!(state.bite > 0)) return 0;
-  const K = SNACKS[state.now.snack] ?? SNACKS.clif, part = Math.min(state.bite, 1 / K.bites), x = state.high > 0 ? 2 : 1;
+  const K = SNACKS[state.now.snack] ?? SNACKS.clif, part = Math.min(state.bite, n / K.bites), x = state.high > 0 ? 2 : 1;
   state.bite = state.bite - part < 1e-6 ? 0 : state.bite - part;
   state.fed = Math.min(900, (state.fed || 0) + K.fed * part * x);
   return K.legs * part * x;                               // the share of the reserve it gives back
@@ -175,9 +175,9 @@ export function openCoffee(state) {
   state.now.coffee = id; state.cup = 1;
   return true;
 }
-export function sipCoffee(state, lasts) {
+export function sipCoffee(state, lasts, n = 1) {
   if (!(state.cup > 0)) return false;
-  const K = COFFEES[state.now.coffee] ?? COFFEES.dunkin, part = Math.min(state.cup, 1 / K.sips);
+  const K = COFFEES[state.now.coffee] ?? COFFEES.dunkin, part = Math.min(state.cup, n / K.sips);
   state.cup = state.cup - part < 1e-6 ? 0 : state.cup - part;
   state.boost = Math.min(lasts * 2, (state.boost || 0) + lasts * K.kick * part);
   return true;

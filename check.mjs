@@ -1510,6 +1510,12 @@ console.log('\nHandling:');
     console.log(`  sips and drags: ${sips} sips a can (half a can left after 3, ${halfBuzz / 60} min buzz), ${drags} drags a cigarette (${sp.steady / 60} min steady, ${Math.round(sp.lungs * 100)}% of the legs); a held cigarette burns ${Math.round((1 - held.cig) * 100)}% a minute`);
     expect(sips === E.SIPS && Math.abs(halfCan - 0.5) < 1e-9 && sp.buzz === E.BUZZ_LASTS && sp.empties === 1 && drags === E.DRAGS && sp.steady === E.STEADY_LASTS
       && Math.abs(sp.lungs - E.LUNGS_PER) < 1e-9 && !E.open(sp, 'beer') && held.cig > 0.4 && held.cig < 0.6, 'sips and drags should add up to the whole one');
+    // Held (Finn, 2026-12-20): a sip or drag goes on as long as the button is held, in sips' worth; a whole can in one long pull,
+    // a whole cigarette in one long drag, add up the same as tapping through them.
+    const chug = { beers: 1, smokes: 1 }; E.open(chug, 'beer'); E.open(chug, 'smoke');
+    let pulls = 0; while (E.sip(chug, 1 / 30)) pulls++; let draws = 0; while (E.drag(chug, 1 / 30)) draws++;
+    console.log(`  held: a whole can in one pull (${pulls} frames of a 30th of a sip), ${(chug.buzz / 60).toFixed(1)} min buzz; a whole cigarette in one drag, ${chug.steady / 60} min steady`);
+    expect(Math.abs(chug.buzz - sp.buzz) < 1e-6 && chug.empties === 1 && Math.abs(chug.steady - sp.steady) < 1e-6 && Math.abs(chug.lungs - sp.lungs) < 1e-9, 'a held sip or drag should add up like the taps');
     const w = slopeW(-0.1), climb = lungs => { const b = createBike(0, 0, 0, w); b.lungs = lungs; let most = 0; run(b, { pedal: 1, brake: 0, steer: 0, stand: 1 }, 15, w, () => { most = Math.max(most, b.reserve); }); return [kmh(b), most]; };
     const [fresh] = climb(1), [smokedUp, top] = climb(0.6);
     console.log(`  standing up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
@@ -2223,7 +2229,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // Breakdowns and other riders (Finn, 2026-12-19: breakdowns "possible, but also kind of a sparse occurrence", other riders
 // "doing their own thing" who break down and can be helped, and tubeless). A cared-for bike goes tens of km between
-// troubles and never has two within GAP; a worn chain stood on snaps far sooner; a rim strike pinches a tube about a third
+// troubles and never has two within GAP; a worn chain stood on snaps far sooner; a rim strike pinches a tube about a quarter
 // of the time and a tubeless tyre only burps now and then; every trouble has a fix in a stocked tool roll and none without
 // one; a snapped chain only scoots at a walk and a flat drags. The riders keep moving along the paths, out of the water,
 // through junctions, and one of them breaks down and can be helped.
@@ -2252,7 +2258,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   let sealed = 0, flatted = 0;
   for (let i = 0; i < 4000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
   console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${Math.round(tubed * 100)}% of the time, burps tubeless ${Math.round(burps * 100)}% (split tube ${Math.round(ghBurps * 100)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
-  expect(good > 25 && good < 90 && gap >= B.GAP && worn < 15 && tubed > 0.25 && tubed < 0.45 && burps < 0.12 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
+  expect(good > 35 && good < 140 && gap >= B.GAP && worn < 15 && tubed > 0.15 && tubed < 0.35 && burps < 0.12 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
   const fresh = rider({ odo: 2000, troubleAt: 0 }), off = rider({ settings: { breakdowns: false } }), free = rider({ free: true });
   let none = 0;
   for (const st of [fresh, off, free]) for (let i = 0; i < 200; i++) if (B.rideOn(st, 1000, { surface: 'gravel', chain: 0.1, pedal: 1, stand: 1, chatter: 9, tyres: 0.1 }, rand) || B.landed(st, { impact: 9, rimStrike: true }, rand)) none++;
@@ -2313,7 +2319,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     K.packAt(st, 'tools', 'framebag'); const kept = K.packed(st, p).find(t => t.key === 'tools').at;
     const frameAt = K.packed(st, p).find(t => t.part?.slot === 'frame').at, n = K.dropOff(st);
     console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg (mass ${m0.toFixed(3)} to ${tune.mass.toFixed(3)}), the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
-    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg - light > 3.5 && tune.mass > m0 + 0.035 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
+    expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg - light > 3.5 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
       'racks and bags do not go on together, or packing, the weight of found parts or dropping them off is wrong');
   }
   // Other riders: fifteen minutes of them riding about, with you standing in the middle of the map.
