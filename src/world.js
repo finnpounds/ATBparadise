@@ -390,8 +390,9 @@ export const BERMS = (MAP.berms || []).map(([side, h, ...p]) => {
   const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2);
   return { side, h, p, x0: Math.min(...xs) - 3.5, x1: Math.max(...xs) + 3.5, z0: Math.min(...zs) - 3.5, z1: Math.max(...zs) + 3.5 };
 });
-// The berms by 32 m square, so a spot looks only at the few near it.
-const BERM_TILE = 32, bermTiles = new Map();
+// The map's own berms by 32 m square, so a spot looks only at the few near it. Berms added later (the pump track's,
+// ones dug or tried out) come after these in BERMS and are few: they are looked through one by one.
+const BERM_TILE = 32, bermTiles = new Map(), BERMS_LAID = BERMS.length;
 for (const b of BERMS) for (let i = Math.floor(b.x0 / BERM_TILE); i <= Math.floor(b.x1 / BERM_TILE); i++) for (let j = Math.floor(b.z0 / BERM_TILE); j <= Math.floor(b.z1 / BERM_TILE); j++) {
   const k = i * 8192 + j;
   bermTiles.has(k) ? bermTiles.get(k).push(b) : bermTiles.set(k, [b]);
@@ -399,7 +400,8 @@ for (const b of BERMS) for (let i = Math.floor(b.x0 / BERM_TILE); i <= Math.floo
 export function bermLift(x, z) {
   let top = 0;
   const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
-  if (near) for (const b of near) {
+  for (let n = 0, later = BERMS.length - BERMS_LAID, all = (near ? near.length : 0) + later; n < all; n++) {
+    const b = n < later ? BERMS[BERMS_LAID + n] : near[n - later];
     if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
     let best = Infinity, d = 0, s = 0, run = 0;
     for (let i = 0; i < b.p.length - 2; i += 2) {
