@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
+import { groundDetail, rockShape, reflections, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
@@ -91,6 +92,9 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
+// Neutral tone mapping (the Khronos one): highlights roll off instead of clipping, colours keep their hue. 1.15 brings the midtones back up.
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.15;
 
 // Day and night (a setting, off unless chosen). A day takes 24 minutes, an hour a minute, and runs only
 // while you ride or play. The sun climbs and sets across the sky; after dusk the moon gives a faint blue
@@ -225,6 +229,7 @@ const box = (w, h, d, color, x, y, z) => {
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
 const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+groundDetail(groundMat);   // procedural detail in each cell (looks.js)
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 const sum = new THREE.Color();
@@ -281,6 +286,7 @@ function makeTile(tx, tz, cell) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
+  tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
   tile.cell = cell;
   tile.look = lookKey;
   const plants = cell === 1 && plantsFor(tx, tz, TILE, look);   // ferns, blueberry, laurel and the rest, on near tiles only, in the season's colours
@@ -340,6 +346,8 @@ function retile(x, z, r) {
     waterSheets.push(sheet);
     scene.add(sheet);
   }
+  reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false);   // ponds mirror their shores (looks.js)
+  for (const light of [hemi, sun, headlamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
 
 // Trees and undergrowth, in 250 m blocks so that blocks out of view are skipped. Pines are a trunk
@@ -394,7 +402,7 @@ function retile(x, z, r) {
         branches?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
-      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; scene.add(mesh); }
+      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
       sets.push({ kind, list, base, crowns, branches });
     }
   }
@@ -567,7 +575,7 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 // Rocks and fallen logs on the trails.
 {
   const m = new THREE.Object3D();
-  const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), flat(0x8b8d88), world.ROCKS.length);
+  const rocks = new THREE.InstancedMesh(rockShape(), flat(0x8b8d88), world.ROCKS.length);
   world.ROCKS.forEach(([x, z, r, h], i) => {
     m.position.set(x, world.height(x, z) + h * 0.3, z);
     m.rotation.set(x, z, x + z);
@@ -1064,9 +1072,9 @@ function setRider(on) {
 }
 // First person, on the bike and off it (a setting): the rider's own head is not drawn.
 const firstPerson = () => !!state.settings.firstPerson;
-const FP = { pitch: -0.46, fov: 90 };     // the first-person gaze below level (rad) and the view's height (degrees)
+const FP = { pitch: -0.5, fov: 90 };     // the first-person gaze below level (rad) and the view's height (degrees)
 window.fp = FP;                           // for poking at from the browser console
-function setHead(on) { for (const m of bikeMesh.userData.hide || []) m.visible = on; }
+function setHead(on) { const u = bikeMesh.userData; for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = on; }   // first person on the bike: no head, no torso
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
@@ -1666,6 +1674,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) activities.hopOff();
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
+  if (bigmap.isOpen() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
+  if (bigmap.isOpen() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();
   if (bigmap.isOpen() && ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) bigmap.zoom(/Equal|Add/.test(e.code) ? 1 : -1);   // + and - zoom the full map
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike);
   if (e.code === 'Escape' && !settings.isOpen() && activities.quit()) return;   // off the bike: back on it (on foot, only by the bike)
@@ -1763,7 +1773,7 @@ function crashFrame(dt, pad) {
 }
 let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
 let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
-let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
+let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
 let declined = null; // the sprint just given up, which does not start again until you have left its gate
@@ -1893,10 +1903,16 @@ renderer.setAnimationLoop(now => {
         if (to) mapCursor = { x: to.x, z: to.z };
       }
       if (pad.nav.r2 || pad.nav.l2) bigmap.zoom(pad.nav.r2 ? 1 : -1, mapCursor);   // R2 closer, L2 farther, about the cursor
-      if (pad.nav.square) {                           // Square tracks the next mission that has a place, and goes to it
+      // The right stick goes up and down the missions (held, it repeats); Square tracks the highlighted one, or with none
+      // highlighted the next that has a place, and the cursor goes to it.
+      const ry = pad.lookY || 0;
+      if (Math.abs(ry) > 0.5) { if ((missionStick -= dt) <= 0) { bigmap.step(Math.sign(ry)); missionStick = missionStick < -1 ? 0.12 : 0.28; } }
+      else missionStick = 0;
+      if (pad.nav.square && !bigmap.choose()) {
         const list = missions().filter(m => m.at), i = list.findIndex(m => m.id === state.tracked), m = list[(i + 1) % list.length];
-        if (m) { if (state.tracked !== m.id) pickMission(m); mapCursor = { x: m.at.x, z: m.at.z }; bigmap.show('missions'); }
+        if (m) { if (state.tracked !== m.id) pickMission(m); bigmap.show('missions'); }
       }
+      if (pad.nav.square) { const m = missions().find(q => q.id === state.tracked); if (m?.at) mapCursor = { x: m.at.x, z: m.at.z }; }
       if (pad.nav.triangle) bigmap.show();            // Triangle swaps the side panel between the missions and the key
       if (pad.nav.cross) mapClick({ ...mapCursor });
       if (pad.nav.circle) bigmap.close();

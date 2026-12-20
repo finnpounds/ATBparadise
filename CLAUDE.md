@@ -76,6 +76,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
+| `src/looks.js` | Cheap looks: procedural detail in the ground shader, lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
@@ -267,6 +268,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   looking down, the sky toward the far shore), ripple downwind (stronger in wind and rain) and glitter under the sun or moon
   (`water` from sky.js). Materials with the `LEAFY` define (tree crowns, bushes, plants) let the light through: backlit
   crowns glow gold-green at the edges and on their shaded side.
+- Cheap looks (Finn, 2026-12-19, after testing graphics techniques for beauty against frame time: "frame rate is crucial. implement the 5
+  that are close to free"; the measurements are in project files, graphics-tests/): Neutral tone mapping (exposure 1.15; AgX washed the
+  colours out); procedural ground detail (value noise in the ground shader, grass streaks on green cells, litter speckle on brown, fading
+  with distance; `groundDetail` in looks.js); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants
+  are Poisson-disc spaced (`crowded` in world.js: none within 0.45 of the two sizes of another, cattails 0.25; about 5% fewer, the dice
+  unchanged so nothing else moved); ponds mirror their shores (`reflections`, the Pond reflections setting, on by default): only a pond
+  within 160 m and in view, drawn at a third size, out to 220 m (the water's own sky shows past that), the same frame's shadows, and only
+  what is on layer `MIRROR` (ground tiles, trunks, crowns; lights must be on it too). On Finn's M3 at 2048x1536 (render only, synced):
+  ground detail and tone mapping under 0.5 ms; the reflection about 3.3 ms by a pond (11.6 to 14.9 ms). Tried and left out for frame
+  rate: branching (fractal) trees, alpha-masked leaf cards, VSM soft shadows, height mist; Finn still says no light shafts.
 - Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
   last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
   description): blueberry and huckleberry mats and mountain laurel thickets under the oaks (more on high ground), ferns in low and damp
@@ -332,7 +343,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   you can view missions and highlight them and get map waypoints"; `missions()` in main.js): the story's step, Pete, Mo's sprint,
   the buyers, broken-down riders and open challenges, grouped, with distances. Clicking one tracks it (`state.tracked`, per map):
   it becomes the waypoint, the map goes to it, and the goal line and gold pin follow it instead of the story; clicking it again lets
-  go. On a controller, Square tracks the next mission with a place and Triangle swaps Missions and Key. The story's next place has a gold map pin over it in the
+  go. The list scrolls (Finn, 2026-12-20: "scroll through missions"): the mouse wheel over it, ↑ ↓ (PageUp/PageDown by five) or the right stick move a highlight through it and Enter or Square tracks the highlighted one; on a controller, Square with nothing highlighted tracks the next mission with a place, and Triangle swaps Missions and Key. The story's next place has a gold map pin over it in the
   world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
 - Touch and phone play (2026-12-19, from the list of next adds: "On-screen controls, so people without a controller can try it";
   `src/touch.js`): shown from the first touch (or `?touch`), hidden by a real key. A thumb stick bottom left steers smoothly (`steer()`,
@@ -572,10 +583,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - First person (Finn, 2026-12-19: "an option ... for first person mode on the bike ... and when you're doing the activities ... I like the
   third person as well"): a settings checkbox, off by default (`state.settings.firstPerson`). On the bike it is a helmet camera (Finn, 2026-12-19: "a little
   farther back ... see the handlebars and ... your knees just a little tiny bit, like a first-person cycling video on YouTube"):
-  `userData.eye` in bikeMesh.js sits 35 cm over and 20 cm behind the head, riding on the body (standing and soaking bumps move it), looking
-  the chase camera's way 26° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Only
-  head and cap are hidden (`userData.hide`; Finn, 2026-12-19: "render the rest of the character"): from that high the bars, hands and arms
-  show over the shoulders at the bottom of the view (lower, the shoulders hide the bars; at the face, the bars are 68° down, out of view).
+  `userData.eye` in bikeMesh.js sits 35 cm over and 34 cm behind the head, riding on the body (standing and soaking bumps move it), looking
+  the chase camera's way 29° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Head
+  and cap are hidden (`userData.hide`), and so is the torso (`userData.torso`: chest, hips, collar and the rest of the body group but the
+  limbs; Finn, 2026-12-20: "the belly of the rider is kind of in the way ... you should just see the knees and the hands"): the bars, hands,
+  arms and the knees at the top of the stroke show at the bottom of the view. On foot only the head is hidden.
   Each hand has two fingers on the brake lever, pulled in with that brake (`b.pull`, set by main.js: right hand rear, left front), and a
   thumb that flicks at each shift (right rear, left front); looks only, in third person too. Off the bike: disc golf from
   your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes.

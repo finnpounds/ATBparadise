@@ -26,7 +26,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   const el = document.getElementById('bigmap');
   el.innerHTML = '<div class="row"><canvas></canvas><div class="side"><nav><button data-tab="missions">Missions</button><button data-tab="key">Key</button></nav><ul class="quests"></ul><ul class="key"></ul></div></div><p></p><small></small>';
   const keyEl = el.querySelector('.key'), questEl = el.querySelector('.quests'), sideEl = el.querySelector('.side'), hidden = () => new Set(prefs().mapHide ?? []);
-  let tab = 'missions', questsWere = '';
+  let tab = 'missions', questsWere = '', sel = -1;   // sel: the mission highlighted from the controller or the arrow keys
   const showTab = t => { tab = t; for (const b of sideEl.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === t); questEl.hidden = t !== 'missions'; keyEl.hidden = t !== 'key'; };
   showTab(tab);
   sideEl.querySelector('nav').addEventListener('click', e => { const t = e.target.closest('[data-tab]')?.dataset.tab; if (t) showTab(t); });
@@ -95,6 +95,22 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       open = true; el.hidden = false;
       if (bike) { view.x = bike.x; view.z = bike.z; hold(); }
     },
+    // Through the missions from the controller or keys: step(1) or step(-1) moves the highlight (scrolling the list to it),
+    // choose() tracks the highlighted one, as a click would.
+    step(dir) {
+      const list = quests.list();
+      if (!list.length) return;
+      if (tab !== 'missions') showTab('missions');
+      sel = sel < 0 ? (dir > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, sel + dir));
+      questsWere = '';
+      requestAnimationFrame(() => questEl.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }));
+    },
+    choose() {
+      const m = quests.list()[sel];
+      if (!m) return false;
+      questEl.querySelector('.sel')?.click();
+      return true;
+    },
     show(t) { showTab(t ?? (tab === 'missions' ? 'key' : 'missions')); },   // a side tab, or the other one
     zoom(step, about = seen) { zoomBy(step > 0 ? 1.5 : 1 / 1.5, about); },   // a step in (1) or out (-1), about a world point, or the bike
     close() { open = false; el.hidden = true; },
@@ -126,12 +142,12 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       // The missions: grouped, each with how far off it is; the one tracked lit. Rewritten when any of that changes.
       const list = quests.list(), on = quests.tracked(), far = m => m.at ? Math.hypot(m.at.x - bike.x, m.at.z - bike.z) : null;
       const sayFar = d => d == null ? '' : d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`;
-      const questsNow = list.map(m => `${m.id}${m.title}${m.note}${sayFar(far(m))}`).join() + on;
+      const questsNow = list.map(m => `${m.id}${m.title}${m.note}${sayFar(far(m))}`).join() + on + sel;
       if (questsNow !== questsWere) {
         questsWere = questsNow;
         let group = '';
         questEl.innerHTML = list.map(m => (m.group !== group ? `<li class="group">${(group = m.group)}</li>` : '')
-          + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}"><b>${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
+          + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}${list.indexOf(m) === sel ? ' sel' : ''}"><b>${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
           + `<li class="note">${list.length ? 'Click one to track it: it becomes your waypoint, and the goal line follows it. Click it again to stop.' : 'Nothing to do for anyone right now.'}</li>`;
       }
       if (keyNow !== keyWas) {
@@ -237,8 +253,8 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         }
       }
       caption.textContent = [cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover, cursor?.label, summary].filter(Boolean).join(' · ');
-      help.textContent = (cursor ? 'Left stick or d-pad moves the cursor · R2 L2 zoom · L1 R1 jump between places · Square tracks the next mission · Triangle: missions or key · Cross travels or sets a waypoint · Circle closes'
-        : 'Click a marker to travel there · click anywhere else to set a waypoint, and again to clear it · wheel or + − zooms, drag pans · M or Esc to close')
+      help.textContent = (cursor ? 'Left stick or d-pad moves the cursor · R2 L2 zoom · L1 R1 jump between places · right stick up and down goes through the missions, Square tracks one · Triangle: missions or key · Cross travels or sets a waypoint · Circle closes'
+        : 'Click a marker to travel there · click anywhere else to set a waypoint, and again to clear it · wheel or + − zooms, drag pans · ↑ ↓ go through the missions, Enter tracks one · M or Esc to close')
         + (view.zoom > 1.01 ? ` · ${view.zoom.toFixed(1)}×` : '');
     },
   };

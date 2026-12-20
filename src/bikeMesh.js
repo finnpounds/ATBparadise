@@ -807,7 +807,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   if (rider) {
     const r = dressRider(bike, L, who, parts.pedals, rk);
     ({ limbs, body, dyed } = r);
-    Object.assign(u, { hide: r.hide, eye: r.eye, mouth: r.mouth });   // first person (main.js) hides the head and looks from the eye
+    Object.assign(u, { hide: r.hide, torso: r.torso, eye: r.eye, mouth: r.mouth });   // first person (main.js) hides the head and looks from the eye
     if (light.mount === 'helmet') fit('light', body, lamp(light, mat), r.lampAt);   // a headlamp on the hat
   }
 
@@ -820,7 +820,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   let beam = null;
   const lenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); });
-  bike.userData = { L, k: rk, slots, kick, kickMount: ks?.mount, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, eye: u.eye, mouth: u.mouth, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, k: rk, slots, kick, kickMount: ks?.mount, beam, lenses, rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 

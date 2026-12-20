@@ -68,7 +68,8 @@
   #bigmap .side nav button { flex: 1; border: 0; background: none; padding: 10px 6px 8px; cursor: pointer; color: #888;
     font: 800 15px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase; border-bottom: 3px solid transparent; }
   #bigmap .side nav button.on { color: #1d1d1f; border-bottom-color: #e8742c; }
-  #bigmap .key, #bigmap .quests { list-style: none; margin: 0; padding: 8px; font: 600 13px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif; overflow: auto; }
+  #bigmap .key, #bigmap .quests { list-style: none; margin: 0; padding: 8px; font: 600 13px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif; overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
+  #bigmap .quests li.sel { outline: 2px solid #e8742c; outline-offset: -2px; }
   #bigmap .key[hidden], #bigmap .quests[hidden] { display: none; }
   #bigmap .quests li[data-quest] { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 8px; border-radius: 7px; cursor: pointer; border-left: 3px solid transparent; }
   #bigmap .quests li[data-quest]:hover { background: rgba(0, 0, 0, .07); }
