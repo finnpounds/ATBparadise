@@ -84,6 +84,10 @@ renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
+// three works out every object's place every frame, shown or not, and nearly half of the things that move here are hidden
+// at any time (cats, keepers, riders and stashes far off, the games not being played). A hidden thing's place is worked out
+// when it is next shown, before that frame is drawn. Anything that reads a hidden thing's matrixWorld must update it itself.
+scene.updateMatrixWorld = function (force) { for (const c of this.children) if (c.visible) c.updateMatrixWorld(force); };
 scene.background = new THREE.Color(SKY);
 // How far you can see, from the settings screen: the fog, the far end of the camera and the ground
 // all scale with it. Normal sees 40% farther than the game first did; far ground is drawn coarse, so
