@@ -27,7 +27,8 @@ const SHOULDER = 1.5;   // m/s: walking with the bike on the shoulder (stand pre
 const PUSHED = { mud: 0.55, water: 0.5, grass: 0.9 }, CARRIED = { mud: 0.8, water: 0.7 };
 const WHEEL = 0.335;    // wheel radius in metres, for turning road speed into crank speed
 const STEER_EASE = 5;   // stick widths a second the hands can follow at a standstill (and 1 more for each m/s)
-const ROLL = 3.6;       // rad/s: how fast the rider can tip the bike into a lean (and out of it)
+const ROLL = 2.8;       // rad/s: the fastest the rider can tip the bike into a lean (and out of it)
+const LEAN = 7;         // 1/s: how stiffly the lean follows what is asked (about half a second to lay it over)
 const PUMP = 0.36;      // share of the extra weight in a dip that a well-timed push turns into speed
 const PUMP_TIME = 0.35; // s: one push of the legs, from pressing stand
 const NO_WIND = [0, 0];
@@ -283,7 +284,7 @@ export function stepBike(b, input, dt, world) {
 
   // Steering is leaning. The stick (or key) asks for a lean; the rider tips the bike over at no more
   // than ROLL rad/s (faster on a quick-handling frame), and the lean sets the turn: tan(lean) = sideways
-  // g. So a turn builds over a fifth of a second instead of snapping, a tap is a gentle correction,
+  // g. So a turn builds over a third of a second instead of snapping, a tap is a gentle correction,
   // and a quick flick the other way is a real change of direction. At low speed the steering lock
   // limits the turn instead (asking for less lean), and the rider asks for little more than the tyres
   // on this surface can hold, so overcooking a corner on grass gives a slide, not a spin.
@@ -311,20 +312,25 @@ export function stepBike(b, input, dt, world) {
     // A rolling wheel holds itself upright more the faster it spins, so at speed the bike is slower to
     // tip over and back (about a fifth slower at 40 km/h than at 10); at a crawl it flops over quickly.
     const goal = Math.atan(want), most = ROLL * T.quick * Math.max(0.75, Math.min(1.2, 1.3 - v / 25)) * dt;
-    // Progressive: a small change of lean is made gently (a weave is mostly bars, a little lean), a big
-    // one quickly (throwing the bike into a corner).
-    const ease = 5 + 11 * Math.min(1, Math.abs(goal - b.lean) / 0.4);
-    b.lean += Math.max(-most, Math.min(most, (goal - b.lean) * Math.min(1, dt * ease)));
+    // Progressive (Finn, 2026-12-20: flicking the stick gave "a glitchy, quick tilting"): the bike has weight to tip, so
+    // the lean is on a spring with no overshoot. The tipping itself builds and dies away instead of starting and
+    // stopping at once: a tap or a stick thrown side to side moves the lean a little, a held stick lays it right over.
+    const k = LEAN * T.quick * Math.max(0.75, Math.min(1.2, 1.3 - v / 25));
+    for (let n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, i = 0; i < n; i++) {   // small steps, so it is the same at any frame rate
+      b.leanRate = (b.leanRate || 0) + (k * k * (goal - b.lean) - 2 * k * (b.leanRate || 0)) * h;
+      b.leanRate = Math.max(-most / dt, Math.min(most / dt, b.leanRate));
+      b.lean += b.leanRate * h;
+    }
     // Pedal strike: pedalling through a deep corner, the inside pedal at the bottom of its stroke
-    // hits the ground. It knocks the bike up out of the lean and costs a little speed; coast with the
+    // hits the ground. It kicks the bike up out of the lean and costs a little speed; coast with the
     // inside pedal up (stop pedalling) to lean further. A low bottom bracket strikes sooner.
     b.pedalStrike = Math.max(0, (b.pedalStrike || 0) - dt);
     if (b.cranksTurning && v > 2 && !b.pedalStrike) {           // on a fixed gear they turn coasting or not: no holding the inside pedal up
       const low = -Math.cos(b.crank), inside = Math.sign(b.lean) === Math.sign(low) ? Math.abs(low) : 0;   // how far down the inside pedal is, 0 to 1
       const clear = (T.bbHeight ?? 0.29) - 0.17 * inside - 0.01;                                            // its tip's height when upright
-      if (inside > 0.8 && Math.abs(Math.tan(b.lean)) * 0.17 > clear) { b.pedalStrike = 0.4; b.lean *= 0.88; b.vx *= 0.97; b.vz *= 0.97; }
+      if (inside > 0.8 && Math.abs(Math.tan(b.lean)) * 0.17 > clear) { b.pedalStrike = 0.4; b.leanRate = -0.33 * k * b.lean; b.vx *= 0.97; b.vz *= 0.97; }
     }
-  }
+  } else b.leanRate = 0;
   // Stopped, a rider puts a foot down, the bike leaning a little that way, unless standing on the pedals: then it is a
   // track stand, balanced by shifting the weight side to side with the stick. The bike falls the way it tips (an
   // upside-down pendulum, slowed to a playable half second) and wobbles a little by itself; the stick throws the weight
