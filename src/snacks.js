@@ -49,6 +49,9 @@ export const SNACKS = {
   chips:    { name: 'Cape Cod potato chips', bites: 6, legs: 0.15, fed: 120, color: 0xe8c46a, wrap: 0xc2272d, shape: 'bag', price: 3 },
   whoopie:  { name: 'Whoopie pie', bites: 3, legs: 0.3, fed: 200, color: 0x3a2214, wrap: 0xf5f0e6, shape: 'round', price: 3 },
   donut:    { name: 'Cider donut', bites: 3, legs: 0.2, fed: 180, color: 0xc08a4e, wrap: 0xc08a4e, shape: 'ring', price: 2 },
+  // Pizza (Finn, 2026-12-20: "there should probably be pizza"): a slice from the hot case, the most filling thing short of camp food.
+  slice:    { name: 'Slice of cheese pizza', bites: 4, legs: 0.4, fed: 420, color: 0xe9b949, wrap: 0xd9442e, shape: 'slice', price: 2 },
+  roni:     { name: 'Slice of pepperoni pizza', bites: 4, legs: 0.45, fed: 480, color: 0xe9b949, wrap: 0xb3261e, shape: 'slice', dots: true, price: 3 },
   banana:   { name: 'Banana', bites: 3, legs: 0.25, fed: 150, color: 0xf2d544, wrap: 0xf2d544, shape: 'banana', price: 1 },
   // Camp food (Finn, 2026-12-20: "Put the camp stove out, cook food, make coffee"): kept apart in `pantry.meal`, cooked on the
   // stove sat down (cook), then eaten from the pot in bites like a snack: a meal's worth of legs and fed.
