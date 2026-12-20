@@ -70,7 +70,9 @@ export const LURES = {
 // What a new save holds: the rod and lures it starts with, and what has been caught.
 export const freshFishing = () => ({ rods: [START_ROD], rod: START_ROD, lures: { worm: 12, mepps: 2, beetlespin: 2 }, lure: 'worm', caught: {}, total: 0, log: [], lunkers: [] });
 // Tackle is sold at every other workshop (the ones that don't sell discs and slingshots); nightcrawlers at every one.
-export const sellsTackle = shop => shop % 2 === 1;
+// Tackle (rods, lures, flies, polarized glasses) at every other workshop, and at the co-op, the bike shop and any shop
+// with bait in its name (Finn, 2026-12-20: "I can't buy fly rods": the town's two shops and Four Winds' bait shop had none).
+export const sellsTackle = shop => shop % 2 === 1 || ['coop', 'shop'].includes(world.WORKSHOPS[shop]?.kind) || /bait|tackle/i.test(world.WORKSHOPS[shop]?.name ?? '');
 // Lures that go on this rod.
 export const fits = (rod, lure) => (RODS[rod].kind === 'spin') === (LURES[lure].on === 'spin');
 
@@ -360,4 +362,122 @@ export function iceAt(x, z) {
   if (!piece) return null;
   const bank = fromBank(x, z);
   return { x, z, piece, body: piece.body, ice: true, bank, depth: depthAt(piece.body.kind, bank) };
+}
+
+// ---- Fish you can see (Finn, 2026-12-20: "when you reel in ... you try to roughly intersect them and they get attracted
+// to your lure if it's the right one"). A school: a few fish of the water's kinds cruising in front of where you stand.
+// A lure fished right that passes within NOTICE of one may draw it: it turns and follows, and takes once it catches up
+// (a lure that stops, or the wrong one, and it loses interest). How keen a fish is is its bite rate from biters() over
+// the rate for a fish that is everywhere, so the lure, how it is fished, the hour and the weather all count. Polarized
+// glasses let you see them (angling.js); without, they still follow and take, unseen. No drawing here. ----
+export const NOTICE = 3.5;                         // m: how near a lure has to pass to be seen
+export const SCHOOL = { brook: 4, river: 6, pond: 7, lake: 8, marsh: 6, quarry: 6 };
+function newFish(kind, x0, z0, yaw, near, far, rnd) {
+  const pool = Object.entries(FISH).filter(([, f]) => f.lives[kind]), total = pool.reduce((s, [, f]) => s + f.lives[kind], 0);
+  for (let tries = 0; tries < 24; tries++) {
+    const a = yaw + (rnd() - 0.5) * 1.8, d = near + rnd() * (far - near), x = x0 + Math.sin(a) * d, z = z0 + Math.cos(a) * d;
+    if (!wet(x, z) || fromBank(x, z) < 1) continue;
+    let u = rnd() * total, id = pool[0][0];
+    for (const [k, f] of pool) if ((u -= f.lives[kind]) <= 0) { id = k; break; }
+    const f = FISH[id], inches = Math.round((f.len[0] + (f.len[1] - f.len[0]) * rnd() ** 1.8) * 4) / 4;
+    return { id, inches, lb: weightOf(id, inches), x, z, h: rnd() * Math.PI * 2, mode: 'cruise', t: 0, cool: 0, want: 0, swim: 0.12 + rnd() * 0.12, down: 0.3 + rnd() * 0.6 };
+  }
+  return null;
+}
+export function createSchool(spot, reach, rnd) {
+  const kind = spot.body.kind, fish = [];
+  for (let k = 0; k < SCHOOL[kind]; k++) { const f = newFish(kind, spot.x, spot.z, spot.yaw, 3, reach + 4, rnd); if (f) fish.push(f); }
+  return { kind, x: spot.x, z: spot.z, yaw: spot.yaw, reach, fish };
+}
+// keen: fish id -> how keen it is on the lure as fished just now (0 none, 1 everything right; from keenness()), or null
+// while the lure is still sinking (followers keep on, none new). lure: {x, z} of a lure in the water, or null. Returns
+// the fish that has caught up with it, or null.
+export function keenness(list, kind) { const out = {}; for (const [id, r] of list) out[id] = r / (BASE * FISH[id].lives[kind]); return out; }
+export function stepSchool(S, dt, lure, keen, rnd) {
+  let took = null;
+  for (const f of S.fish) {
+    f.cool -= dt;
+    const d = lure ? Math.hypot(lure.x - f.x, lure.z - f.z) : Infinity, want = keen ? Math.min(1.5, keen[f.id] ?? 0) : f.want;
+    if (f.mode === 'follow') {
+      if (!lure || d > NOTICE * 2 || rnd() < (0.25 + 0.5 * Math.max(0, 1 - want)) * dt) { f.mode = 'cruise'; f.cool = 6; f.t = 0; continue; }
+      f.h = Math.atan2(lure.x - f.x, lure.z - f.z);
+      const sp = d < 1 ? 2.5 : FISH[f.id].speed * (1 + 0.5 * want);   // closes in, then a burst to hit it
+      const step = Math.min(sp * dt, d);
+      f.x += Math.sin(f.h) * step; f.z += Math.cos(f.h) * step;
+      f.down = Math.max(0.15, f.down - dt * 0.3);
+      if (d < 0.35 && !took) { took = f; }
+      continue;
+    }
+    // Cruising: a slow wander that turns back from the bank and from too far off.
+    if ((f.t -= dt) <= 0) { f.t = 2 + rnd() * 3; f.h += (rnd() - 0.5) * 2; }
+    const nx = f.x + Math.sin(f.h) * f.swim * dt, nz = f.z + Math.cos(f.h) * f.swim * dt;
+    if (!wet(nx, nz) || Math.hypot(nx - S.x, nz - S.z) > S.reach + 8) { f.h += Math.PI * (0.6 + rnd() * 0.8); f.t = 1.5; }
+    else { f.x = nx; f.z = nz; }
+    if (lure && keen && f.cool <= 0 && d < NOTICE && want > 0 && rnd() < 0.5 * want * dt) { f.mode = 'follow'; f.want = want; }
+  }
+  return took;
+}
+// A fish taken (or one that goes off spooked) is replaced by another coming in from farther out.
+export function restock(S, gone, rnd) {
+  S.fish = S.fish.filter(f => f !== gone);
+  const f = newFish(S.kind, S.x, S.z, S.yaw, S.reach * 0.7, S.reach + 6, rnd);
+  if (f) S.fish.push(f);
+}
+// A splash near a fish (a piled-up cast) sends it off.
+export function spook(S, x, z, r = 2.5) { for (const f of S.fish) if (Math.hypot(f.x - x, f.z - z) < r) { f.mode = 'cruise'; f.cool = 8; f.h = Math.atan2(f.x - x, f.z - z); f.t = 2; f.swim = 0.6; } }
+
+// ---- Anglers by the water (Finn, 2026-12-20: "NPCs tell you advice on like what lures to use by the river"): on each
+// map someone fishing from the bank of the rivers and brooks first, then the biggest ponds and lakes, three at most.
+// Placed by search with no dice, after everything else, so nothing moved. Talk to one (the action button) for a tip:
+// what is biting in that water and what to throw at it, for spin and fly, as fished right, at this hour and season. ----
+const ANGLER_NAMES = [['Walt', 'Fly guy since the Carter years.'], ['Dee', 'Out here most evenings.'], ['Sully', 'Caught my first bass off this bank.']];
+const ANGLER_LOOKS = [[0x6b7a4a, 0x3f3f46, 0xe0b090, 0x9ca3af, 0x2f4f2f], [0xb45309, 0x1e3a8a, 0x8d5a3b, 0x1a1a1a, null], [0x1f2937, 0x57534e, 0xf1c9a5, 0xc08a3e, 0xdc2626]];
+let anglersMade = null;
+export function anglers() {
+  if (anglersMade) return anglersMade;
+  const order = { river: 0, brook: 1, lake: 2, pond: 3, quarry: 4, marsh: 5 };
+  const bodies = BODIES.filter(b => b.name && !/bay|ocean|sea\b|sound|harbo/i.test(b.name)).sort((a, b) => order[a.kind] - order[b.kind] || b.area - a.area);
+  const out = [];
+  for (const b of bodies) {
+    if (out.length >= 3) break;
+    if (out.length === 2 && WATER[b.kind].flow && bodies.some(q => !WATER[q.kind].flow)) continue;   // two streams, then still water
+    const piece = [...b.pieces].sort((p, q) => q.area - p.area)[0];
+    let spot = null;
+    // Out from the middle of its biggest piece to the shore, then a few metres up the bank, and back down to stand.
+    for (let a = 0; a < 16 && !spot; a++) {
+      const ang = a / 16 * Math.PI * 2, dx = Math.sin(ang), dz = Math.cos(ang);
+      let r = 0;
+      while (r < 400 && water(piece.cx + r * dx, piece.cz + r * dz)) r += 1;
+      if (r >= 400) continue;
+      const x = piece.cx + (r + 4) * dx, z = piece.cz + (r + 4) * dz;
+      if (water(x, z) || world.blocked(x, z) || world.surfaceAt(x, z) === 'road' || out.some(o => Math.hypot(o.x - x, o.z - z) < 60)) continue;
+      const bank = bankNear(x, z, 8);
+      if (!bank || bank.body !== b || water(bank.x, bank.z) || Math.abs(world.height(bank.x, bank.z) - world.height(x, z)) > 3) continue;
+      spot = bank;
+    }
+    if (!spot) continue;
+    const k = out.length, [name, line] = ANGLER_NAMES[k];
+    out.push({ name, line, look: ANGLER_LOOKS[k], x: spot.x, z: spot.z, facing: spot.yaw, body: b });
+  }
+  return anglersMade = out;
+}
+const HOW = { still: 'under a bobber, and leave it', steady: 'reeled in steady', twitch: 'twitched, with pauses', drift: 'drifted with the current', strip: 'stripped in short pulls', jig: 'lifted and let flutter' };
+// What to say: the fish most about in this water now, and a good spin lure and fly for them (the best the first time,
+// the next best the time after, and round again). polar: the glasses worn, so the tip about them is said only without.
+const called = name => /^the /i.test(name) || !/river|outlet|branch/i.test(name) ? name : `the ${name}`;
+const a = l => LURES[l].bait ? LURES[l].name.toLowerCase() : `a ${LURES[l].name}`;
+export function advice(body, { hour = 12.5, rain = 0, ice = false, n = 0, polar = 0 } = {}) {
+  const kind = body.kind, sum = lure => biters({ kind, lure, depth: 1.5, hour, rain, ice }).reduce((s, [, r]) => s + r, 0);
+  const pick = on => { const l = Object.keys(LURES).filter(l => (LURES[l].on === 'spin') === (on === 'spin') && sum(l) > 0).sort((a, b) => sum(b) - sum(a)); return l[n % Math.min(3, l.length)]; };
+  const spin = pick('spin'), fly = pick('fly');
+  const fish = Object.entries(FISH).filter(([, f]) => f.lives[kind] >= 0.5).sort((a, b) => b[1].lives[kind] * hourFactor(b[1].hours, hour) - a[1].lives[kind] * hourFactor(a[1].hours, hour)).slice(0, 2).map(([, f]) => f.name.toLowerCase());
+  const where = body.name ? called(body.name) : `this ${WATER[kind].name}`;
+  const top = spin && biters({ kind, lure: spin, depth: 1.5, hour, rain, ice }).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const lines = [`${fish.length ? `Mostly ${fish.join(' and ')} in ${where}.` : `${where}'s quiet.`} ${ice ? `Through the ice, try ${a(spin)}, ${HOW.jig}.` : `On a spinning rod, ${a(spin)}, ${HOW[LURES[spin].how]}${top ? `: the ${FISH[top].name.toLowerCase()} love it` : ''}.`}`];
+  if (!ice && fly) lines.push(`Fly rod? ${a(fly).replace(/^a/, 'A')}, ${HOW[LURES[fly].how]}.`);
+  const dusk = hour > 17 && hour < 21, dawn = hour > 5 && hour < 8;
+  lines.push(dusk || dawn ? 'Good time to be out: they feed at this end of the day.' : 'Come back at dusk or first light: that\'s when they really feed.');
+  if (LUNKER && LUNKER.body === body.name) lines.push(`And there's one in here they call ${LUNKER.name}. A ${FISH[LUNKER.id].name.toLowerCase()} the size of your leg.`);
+  lines.push('Get yourself polarized glasses and you can watch them come to the lure. Cross in front of one, don\'t drag it into its face.');
+  return lines.join(' ');
 }
