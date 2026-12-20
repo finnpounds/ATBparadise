@@ -616,7 +616,8 @@ function buildShed() {
     spot.add(b);
     box(0.5, 0.04, 0.06, 0x6b4f33, 0, 0.02, 0.62, spot);          // a wheel stop under the front tyre
   });
-  if (bikes.length > 1) { const [x0, z0] = S.park(0), [x1, z1] = S.park(bikes.length - 2), rail = place([(x0 + x1) / 2, (z0 + z1) / 2], out); box(0.75 * (bikes.length - 1) + 0.3, 0.05, 0.05, 0x8a8f98, 0, 0.5, 0.95, rail); for (const e of [-1, 1]) box(0.05, 0.5, 0.05, 0x8a8f98, e * (0.375 * (bikes.length - 1) + 0.12), 0.25, 0.95, rail); }
+  for (let r = 0; r * 4 < bikes.length - 1; r++) { const n = Math.min(4, bikes.length - 1 - r * 4), [x0, z0] = S.park(r * 4), [x1, z1] = S.park(r * 4 + n - 1), rail = place([(x0 + x1) / 2, (z0 + z1) / 2], out);   // a rail along each row's front wheels
+    box(0.75 * n + 0.3, 0.05, 0.05, 0x8a8f98, 0, 0.5, 0.95, rail); for (const e of [-1, 1]) box(0.05, 0.5, 0.05, 0x8a8f98, e * (0.375 * n + 0.12), 0.25, 0.95, rail); }
   // Making it home (Finn, 2026-12-20: "make the home shop like way chiller ... pretty cool and fun"): a rug and a cable-spool
   // table by the couch, a camp chair across the fire, a boombox on the bench, plants by the door, a dartboard, bunting out
   // to a pole, a stack of old tyres, a bird house and a pink flamingo. Looks only.
