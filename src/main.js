@@ -1661,10 +1661,11 @@ function readPad() {
   }
   // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
   // moves in a circle, so pushed diagonally it reads only 0.7 each way: stretch that out to a square,
-  // and give full power from a third of the way forward, so steering hard does not let off the pedals.
+  // so steering hard does not let off the pedals. How far forward is how hard the legs push (Finn, 2026-12-20: "pushing the
+  // stick forward should modulate how much power is applied"): none in the first 15%, all of it at the rim. Cross held is full power.
   const rx = sx, ry = sy, big = Math.max(Math.abs(rx), Math.abs(ry));
   const stretch = big > 0.05 ? Math.hypot(rx, ry) / big : 1, ax = Math.max(-1, Math.min(1, rx * stretch)), ay = Math.max(-1, Math.min(1, ry * stretch));
-  return { pedal: Math.max(B(0), Math.min(1, (-ay - 0.2) / 0.35)), back: Math.max(0, (ay - 0.4) / 0.6), front: B(6), rear: B(7), steer: curve(ax), lean: curve(ay), hop: circle ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
+  return { pedal: Math.max(B(0), Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front: B(6), rear: B(7), steer: curve(ax), lean: curve(ay), hop: circle ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
     stand: B(2) > 0.5 ? 1 : 0, walk: B(3) > 0.5 ? 1 : 0, shift: r1 - l1, shiftFront: up - down, nav,
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
     lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), drag, pad };

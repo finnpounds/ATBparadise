@@ -368,7 +368,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
 - Steering is left and right, not toward the camera. The camera follows the bike's path.
 - Controller (PlayStation): L2 front brake, R2 rear brake, L1/R1 rear derailleur, d-pad up/down
-  front derailleur, Cross or left stick forward pedal, Circle hop, Square stand, Triangle walk, left
+  front derailleur, Cross (full power) or left stick forward (as hard as it is pushed) pedal, Circle hop, Square stand, Triangle walk, left
   stick steer, back on it leans back (wheelie) or, when stopped, waddles the bike backwards (1 m/s),
   right stick camera, Options settings, touchpad map, Create parts. Xbox pads and the DualShock 4 use the same standard layout (Finn, 2026-12-20);
   an Xbox pad has no touchpad, so View tapped opens the parts and View held (0.4 s) the map (`readPad` in main.js), and the hints show its names (`src/pad.js`). Keyboard and controller both
@@ -414,6 +414,25 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Frame feel, stronger (same batch): each frame's steering differs from the stock Karakoram's 1.7x as much as its geometry alone says
   (`FEEL`, `QUICK_STOCK` in tune.js; the Karakoram is unchanged, a typical 90s frame went from 0.96 to 1.07), the darty and wandering
   pushes are 1.5x, a flexy frame loses 8% of a standing stomp (was 5%) and 2% seated (1.5%), and stiff frames pass on more chatter.
+- Riding feel, closer to real (Finn, 2026-12-20, after a review of the physics against real riding: "do all of this", and "the rider's got
+  to be a little bit stronger and the momentum has to carry a little bit better"). Momentum: rolling drag off-road is about half what it
+  was (`SURFACES` roll: dirt 0.2 m/s², gravel 0.28, grass 0.5, rock 0.15, road 0.1; dirt used to be a 4% grade's worth, so a 5% descent
+  hardly rolled) and `POWER` is 6.6 W/kg. Stock bike on dirt: 43 km/h flat (was 37), 23 up 10% (20), coasting 31 down 5% (3) and 53 down
+  10% (45), 88 m of coasting from 25 km/h (51). `PUMP` is 0.36 (the lower drag made 0.45 too strong). Skids: a locked back wheel no
+  longer brakes like a turning one on top of sliding; it slides on the weight it carries (0.42 x grip, 0.26 standing), so a skid from
+  30 km/h on dirt runs 10 m seated, 15 standing (was 5 and 6) and the front brake is the stopper (6 m). The edge of grip: asked for more
+  turn than the tyres hold, the turn opens out to what the ground gives and the bike runs wide at a few degrees of slide (full stick on
+  grass at 25 km/h: 6 degrees, no crash; it used to wash out in 2.6 s); grip thrown away on the brakes mid-corner still washes out.
+  Light and heavy: `b.load` (speed² x the ground's curve, eased) scales turning, braking and drive grip between a half and a third extra,
+  so the bike hooks up in a dip and lets go over a crest. Camber: `b.camber`, the slope across the bike, pulls it downhill at `CAMBER`
+  (0.6) of its worth, so off-camber turns have less grip and turns into the slope more (berms keep their own rule). Sprint pars follow
+  by themselves (`parFor`). The stick forward sets how hard the legs push across its travel (15% to the rim); Cross is full power.
+- Logs (Finn, 2026-12-20: "monster truck over a log ... bunny hop over them easier. The hitboxes are just like crazy, and then they stall
+  you"): to the bike a log is as wide as it looks (it used to stop the tyres 22 cm either side), a hop of 20 cm carries over (a tap is
+  enough; it used to need 34 cm for the whole 0.8 m), and `rockUnder` sees a log as a 34 cm ridge, so the big-rock rules ride it: front
+  up (Cross held with the stick back, a manual, a hop coming down onto it) goes over cheaply, hit square over 3 m/s it bounces over at
+  about half speed, and stopped against it, pedalling with the stick back lifts the front onto it (a wheelie now starts from a stop
+  against something). Only `bikeBlocked` and `rockUnder` changed, so nothing placed round logs moved. Deadfall is as before.
 - Touch and phone play (2026-12-19, from the list of next adds: "On-screen controls, so people without a controller can try it";
   `src/touch.js`): shown from the first touch (or `?touch`), hidden by a real key. A thumb stick bottom left steers smoothly (`steer()`,
   read in main.js) and pedals pushed up; past a third of the way it also holds W A S D, so walking, aiming and menus work. Nine buttons
