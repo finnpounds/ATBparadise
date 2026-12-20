@@ -1,10 +1,10 @@
 // Unlimited inventory (Finn, 2026-12-19: "an unlimited inventory toggle in settings because ... it is the best day ever after
 // all"): a settings checkbox, off by default (`state.settings.unlimited`). On, the bags hold everything (no carry limit for
 // parcels or the camp kit) and nothing carried runs out: beers, smokes, coffee beans, tune-up kits, lube, the tool roll and
-// what it uses, nightcrawlers. They are kept topped up at STOCK. Parts, frames and caps are not touched.
+// what it uses, nightcrawlers, cat treats. They are kept topped up at STOCK. Parts, frames and caps are not touched.
 // Turning it on writes down what you had (`state.settings.stockWas`); turning it off puts those numbers back.
 const STOCK = 99;
-const COUNTS = ['beers', 'smokes', 'beans', 'kits', 'lube'];
+const COUNTS = ['beers', 'smokes', 'beans', 'kits', 'lube', 'treats'];
 const KIT = ['tubes', 'patches', 'links', 'spokes', 'plugs', 'sealant', 'valves'];
 
 export const unlimited = state => !!state.settings?.unlimited;

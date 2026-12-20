@@ -101,6 +101,10 @@ export const GROW_G = 3.5;                               // what a plant growing
 export const EIGHTH = { g: 3.5, price: 14 };             // sold at the hidden workshops
 export const ROLL_TIME = 5, ROLL_TIME_HAND = 9;           // seconds to roll one (a joint without a grinder is picked apart by hand)
 
+// Cat treats (Finn, 2026-12-20: "you have to buy cat treats, and you can use one cat treat to get the cat to jump in your basket or
+// ride on your shoulders"): a bag at the corner store and every workshop; one is used each time a cat is taken along (animals.js).
+export const TREATS = { name: 'Temptations cat treats', n: 10, price: 3 };
+
 // The corner store's counter, in order: { key, name, note, price, give(state) }.
 export const STORE = [
   ...Object.entries(BEERS).map(([id, b]) => ({ key: `beer.${id}`, group: 'Beer', name: `${b.name}, a six-pack of ${b.bottle ? 'bottles' : 'cans'}`, note: `${b.abv}% · ${b.abv >= 7 ? 'a strong one: more buzz a can' : 'tricks pay double while buzzed'}`, price: b.price, give: s => addBeer(s, id, 6) })),
@@ -115,6 +119,7 @@ export const STORE = [
   { key: 'stove', group: 'Camp food', name: 'Camp stove and pot', note: 'Coffee and camp food wherever you sit down', price: 18, once: s => s.stove, give: s => { s.stove = true; } },
   ...Object.entries(COFFEES).filter(([, k]) => !k.brewed).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
   { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
+  { key: 'treats', group: 'For the cats', name: `${TREATS.name}, a bag`, note: `${TREATS.n} treats: one gets a cat into your basket, or up on your shoulders with no basket`, price: TREATS.price, give: s => { s.treats = (s.treats || 0) + TREATS.n; } },
 ];
 
 export const pantry = state => {

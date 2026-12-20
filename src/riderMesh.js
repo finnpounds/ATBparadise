@@ -241,6 +241,11 @@ export function dressRider(bike, L, who, pedal, k) {
   const eye = new THREE.Object3D();
   eye.position.copy(head).add(v(0, 0.35 * k, -0.34 * k));
   body.add(eye);
+  // Where a cat rides on your shoulders (animals.js, given a treat): lying across the back of them behind the neck, head to the left.
+  const perch = new THREE.Object3D();
+  perch.position.copy(chestTop).addScaledVector(back, R * 0.55).add(v(-0.13 * k, -0.01 * k, 0));
+  perch.rotation.y = Math.PI / 2;
+  body.add(perch);
 
   // Carried things.
   const carry = item('carry');
@@ -345,8 +350,8 @@ export function dressRider(bike, L, who, pedal, k) {
   for (const L of limbs) for (const list of [L.shin, L.arm]) for (const m of list) if (m.material.userData.bling) glitter(m, 160);
   // The torso (chest, shoulders, hips and what is on them): hidden too in first person on the bike (Finn, 2026-12-20: "the belly of
   // the rider is kind of in the way ... you should just see the knees and the hands"), so the view is of bars, hands, knees and legs.
-  const torso = body.children.filter(m => !hide.includes(m) && m !== eye);
-  return { body, limbs, dyed, hide, torso, sleeves, eye, mouth: head.clone().add(v(0, -0.045 * k, headR * 0.95)), lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
+  const torso = body.children.filter(m => !hide.includes(m) && m !== eye && m !== perch);
+  return { body, limbs, dyed, hide, torso, sleeves, eye, perch, mouth: head.clone().add(v(0, -0.045 * k, headR * 0.95)), lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
 }
 
 // Put a bone's pieces between a and b.
