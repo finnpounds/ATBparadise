@@ -16,7 +16,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the map, collisions, every part on every frame, and each riding move, on every map (the Fells, then
   each other map in its own process; `MAP=paradise node check.mjs` checks one). Run it after any change to
   `world.js`, `physics.js`, `catalogue.js` or `tune.js`, and add a line when you add a mechanic.
-- **Test in the browser at `http://localhost:5183/?test`** (`?test&map=paradise` for Paradise Valley). Anything after `?` uses a separate
+- **Test in the browser at `http://localhost:5183/?test`** (`?test&map=paradise` for Paradise Valley, `?test&map=fells` for the Fells: with no map picked it opens Four Winds). Anything after `?` uses a separate
   save, so Finn's real save (`localStorage['altbike.save']`) is never touched. Use a second tab,
   not the one he is playing in. Send key events to `document.body`. One script call may run 45 s.
 - Finn's real controller also drives a background test tab. Before a test, set `navigator.getGamepads`
@@ -98,6 +98,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Real brand and part names, as text only, no logos.
 - The world is real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
   The OpenStreetMap credit must stay on screen.
+- Four Winds is the map the game opens on (Finn, 2026-12-20: "make Four Winds the default map ... It's the flagship after all"):
+  `MAP_ID` in maps.js, when no map was picked or asked for. A browser that already holds a Fells save and never picked a map stays
+  on the Fells; node (check.mjs, the tools) still starts with the Fells. The made-up maps' credit is just their name and "made up".
 - Paradise Valley (Finn, 2026-12-17: "how would you make the most fun possible map for this game?") is a
   second, made-up map beside the Fells, picked on the settings screen. Each map has its own save of what was found and done there
   (`altbike.save` stays the Fells'; others are `altbike.save.<map>`); the rider's part is shared (below). A made-up map brings its own

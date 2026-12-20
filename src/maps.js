@@ -12,7 +12,11 @@ export const MAPS = {
 const asked = globalThis.process?.env?.MAP
   || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('map'))
   || (typeof localStorage !== 'undefined' && localStorage.getItem('altbike.map'));
-export const MAP_ID = asked in MAPS ? asked : 'fells';
+// With nothing asked for: Four Winds, the flagship (Finn, 2026-12-20: "make Four Winds the default map in general when you
+// open the thing"). A browser that already has a Fells save and never picked a map stays on the Fells; node (check.mjs,
+// the tools) still starts with the Fells.
+const first = typeof location !== 'undefined' && typeof localStorage !== 'undefined' && !localStorage.getItem('altbike.save') ? 'fourwinds' : 'fells';
+export const MAP_ID = asked in MAPS ? asked : first;
 
 // Which save this visit uses: anything after a ? in the address (say ?test) gives a separate one, so testing never
 // touches the real save. A ?map= names the map, not the save, so it is left out (?test&map=paradise is ?test's), but an
