@@ -254,7 +254,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   lube, coffee at some, stash maps at some), a notice board of parcel deliveries and trade-in. Shelves,
   bins and jobs restock every 4 km ridden. Only parcels take saddlebag room (the cargo part's carry
   number). Parts wear as you ride, down to 15% at worst; repaints cost caps at a workshop.
-  Saves refer to workshops by position in `WORKSHOPS`, so add new ones at the end.
+  Saves refer to workshops by position in `WORKSHOPS`, so add new ones at the end. Parcels go only to workshops you have found
+  (Finn, 2026-12-20: "It should not be like to something you haven't discovered yet"), and one taken is tracked at once: a
+  Deliveries mission (`parcel:<key>`), so the ★, the objective line and the pin lead there.
 - Each workshop has a yard on its trail side: a bearded shopkeeper holding a tyre, a bike in a repair
   stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I still opens parts anywhere.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
