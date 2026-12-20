@@ -2,8 +2,9 @@
 // every workshop, and rabbits on open grass. Looks only (nothing blocks the bike), but they notice it:
 // deer lift their heads at a bike and bound off with their white tails up if it comes at them fast (ride up
 // slowly to get close), rabbits bolt, cats scoot out of the way of a fast bike and come over to a stopped one.
-// A cat saying hello pays a cap, once a cat each time the shops restock (`state.catsMet`). One sat by a bike with a
-// basket can be put in it and ridden about (`seat()` is the basket's spot on the bike mesh); let out, it goes home.
+// A cat saying hello pays a cap, once a cat each time the shops restock (`state.catsMet`). Given a cat treat, one sat by the
+// bike jumps in the basket (`seat()` is the basket's spot on the bike mesh) or, with none, up on your shoulders, and rides
+// about; let out, it goes home.
 // Where the herds and cats live is worked out in venues.js (DEER, CATS); check.mjs checks those spots.
 import * as THREE from 'three';
 import { DEER, CATS } from './venues.js';
@@ -160,7 +161,7 @@ function pose(a, { sit = 0, lie = 0, swing = 0, phase = 0, bound = 0, pitch = 0,
 }
 
 // ---- Behaviour ----
-export function createAnimals({ scene, world, bike, state, earn, sound, seat, toast }) {
+export function createAnimals({ scene, world, bike, state, earn, sound, seat, shoulder, unseen, toast }) {
   const walkable = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < world.HALF - 20 && world.surfaceAt(x, z) !== 'water';
   const place = (o, lift = 0) => { o.a.root.position.set(o.x, world.height(o.x, o.z) + lift, o.z); o.a.root.rotation.y = o.yaw; };
   const turn = (o, want, rate, dt) => { o.yaw += wrap(want - o.yaw) * Math.min(1, rate * dt); };
@@ -221,13 +222,17 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, to
   });
   let nextRabbit = 2;
 
-  // The cat in the basket: sat in it, looking about, wherever the bike goes. The basket gone, or the bike laid
-  // down or leaned hard over, and it jumps out.
+  // The cat that rides along (Finn, 2026-12-20: "you have to buy cat treats, and you can use one cat treat to get the cat to jump
+  // in your basket or ride on your shoulders"): a treat (`state.treats`) and it jumps up, into the basket if the bike has one
+  // (`seat()`), else onto your shoulders (`shoulder()`, the rider's perch on the bike or on foot), and stays there wherever you go.
+  // The basket gone, the bike laid down or leaned hard over, or off the bike for a game, and it jumps down.
   let riding = null;
   const P = new THREE.Vector3(), Q = new THREE.Quaternion(), UP = new THREE.Vector3();
   function hopOut(k, why) {
     const fx = Math.sin(bike.heading), fz = Math.cos(bike.heading);
-    k.x = bike.x - fz * 0.7; k.z = bike.z + fx * 0.7; k.yaw = bike.heading;
+    if (k.on === 'shoulders' && riding === k) { k.x = P.x + fz * 0.6; k.z = P.z - fx * 0.6; }   // down beside you, wherever you are
+    else { k.x = bike.x - fz * 0.7; k.z = bike.z + fx * 0.7; }
+    k.yaw = bike.heading;
     k.a.root.quaternion.identity(); place(k);
     k.state = 'loaf'; k.t = 3; k.away = true; k.target = null;
     if (riding === k) riding = null;
@@ -235,26 +240,39 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, to
   }
   function ride(now) {
     if (!riding) return '';
-    const s = seat?.();
-    if (!s) return hopOut(riding, 'jumps out: there is no basket to sit in.');
+    const k = riding, a = k.a, up = k.on === 'shoulders';
+    const s = up ? shoulder?.() : seat?.();
+    if (!s && up && now - (k.lost ??= now) < 700) { a.root.visible = false; return ''; }   // getting off or on the bike: a moment with no shoulders
+    if (!s) return hopOut(k, up ? 'jumps down off your shoulders.' : 'jumps out: there is no basket to sit in.');
+    k.lost = null;
     s.getWorldPosition(P); s.getWorldQuaternion(Q);
-    if (UP.set(0, 1, 0).applyQuaternion(Q).y < 0.75) return hopOut(riding, 'jumps out as the bike goes over.');
-    const k = riding, a = k.a;
-    a.root.visible = true;
+    if (UP.set(0, 1, 0).applyQuaternion(Q).y < 0.75) return hopOut(k, `jumps ${up ? 'down' : 'out'} as the bike goes over.`);
+    a.root.visible = !(up && unseen?.());
     a.root.position.copy(P); a.root.quaternion.copy(Q);
     k.x = P.x; k.z = P.z;
-    const fast = Math.hypot(bike.vx, bike.vz);
-    pose(a, { sit: 1, headYaw: Math.sin(now / 1700 + k.i) * (fast > 4 ? 0.2 : 0.7), headDown: fast > 6 ? -0.25 : 0, tail: 0.2 + Math.sin(now / 500) * 0.15 });
+    const fast = Math.hypot(bike.vx, bike.vz), look = Math.sin(now / 1700 + k.i) * (fast > 4 ? 0.2 : 0.7);
+    if (up) pose(a, { lie: 1, headYaw: look * 0.6 - 0.5, headDown: -0.2, tail: -1.4 + Math.sin(now / 600) * 0.2 });   // draped, tail hanging down your back
+    else pose(a, { sit: 1, headYaw: look, headDown: fast > 6 ? -0.25 : 0, tail: 0.2 + Math.sin(now / 500) * 0.15 });
     return '';
   }
+  // A cat sat by the stopped bike that could ride along (the basket, or your shoulders).
+  const catNear = () => Math.hypot(bike.vx, bike.vz) < 0.5 && (seat?.() || shoulder?.()) ? cats.find(k => k !== riding && k.state === 'greet' && !k.target && Math.hypot(k.x - bike.x, k.z - bike.z) < 2.5) : null;
 
   return {
     cats, herds, rabbits,   // for poking at from the browser console
-    // A cat sat by the stopped bike, if there's a basket to put it in; the cat in the basket.
-    catHere: () => seat?.() && Math.hypot(bike.vx, bike.vz) < 0.5 ? cats.find(k => k !== riding && k.state === 'greet' && !k.target && Math.hypot(k.x - bike.x, k.z - bike.z) < 2.5) : null,
-    inBasket: () => riding,
-    toBasket(k) { if (riding) hopOut(riding); riding = k; k.state = 'basket'; k.away = true; sound.meow(); sound.purr(); ride(performance.now()); return `${k.c.name} is in the basket.`; },
-    letOut() { if (!riding) return ''; const k = riding; hopOut(k); sound.meow(); return `${k.c.name} hops out and heads home.`; },
+    catHere: catNear,
+    inBasket: () => riding,          // the cat riding along, wherever (its .on is 'basket' or 'shoulders')
+    where: () => seat?.() ? 'basket' : 'shoulders',
+    toBasket(k) {
+      if (!(state.treats > 0)) { sound.meow(); return `${k.c.name} sniffs your hand. No treats: the corner store and every workshop sell them.`; }
+      state.treats--;
+      if (riding) hopOut(riding);
+      riding = k; k.on = seat?.() ? 'basket' : 'shoulders'; k.state = 'basket'; k.away = true;
+      sound.meow(); sound.purr(); ride(performance.now());
+      const left = state.treats ? `${state.treats} treat${state.treats === 1 ? '' : 's'} left` : 'that was your last treat';
+      return k.on === 'basket' ? `${k.c.name} takes the treat and jumps in the basket (${left}).` : `${k.c.name} takes the treat and climbs up onto your shoulders (${left}).`;
+    },
+    letOut() { if (!riding) return ''; const k = riding; hopOut(k); sound.meow(); return `${k.c.name} hops ${k.on === 'basket' ? 'out' : 'down'} and heads home.`; },
     ride: () => { const out = ride(performance.now()); if (out) toast?.(out); },
     frame(dt, now) {
       const speed = Math.hypot(bike.vx, bike.vz);

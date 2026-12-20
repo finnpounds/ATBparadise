@@ -1331,7 +1331,10 @@ const basketSeat = () => {
   if (seatOf !== bikeMesh) { seatOf = bikeMesh; seatObj = null; bikeMesh.traverse(o => { if (o.userData.basket) seatObj = o; }); }
   return seatObj;
 };
-const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound, seat: basketSeat, toast: (...a) => toast(...a) });
+// Your shoulders, for a cat with no basket to ride in: the rider's on the bike, or yours on foot; none in a game off the bike.
+const shoulders = () => activities.busy() ? activities.perch() : bikeMesh.userData.perch ?? null;
+const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound, seat: basketSeat, shoulder: shoulders,
+  unseen: () => firstPerson() && !activities.busy(), toast: (...a) => toast(...a) });   // in first person on the bike it sits behind the eye: not drawn
 const trailFx = createTrailFx({ scene, world, bike, season: () => look, cherries: world.TREES.filter(isCherry) });
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
@@ -2557,7 +2560,7 @@ renderer.setAnimationLoop(now => {
   const kitty = talk < 0 && !folk && !downRider && !pal && !by && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} out` : `put ${kitty.c.name} in the basket`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up`)
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up`)
     : sprint || activities.racing() ? 'give up the race' : train ? 'take the train to another map' : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
