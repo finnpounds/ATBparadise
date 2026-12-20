@@ -303,7 +303,9 @@ for (const piece of PIECES) {
   for (let k = 0; k < piece.p.length; k += 2) { const dx = piece.p[k] - piece.cx, dz = piece.p[k + 1] - piece.cz; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; }
   const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz);
   let fx = Math.cos(ang), fz = Math.sin(ang);
-  const next = piece.body.pieces.filter(q => q !== piece).sort((a, b) => Math.hypot(a.cx - piece.cx, a.cz - piece.cz) - Math.hypot(b.cx - piece.cx, b.cz - piece.cz))[0];
+  // The nearest piece at another level says which way is downhill (a neighbour at the same level would say nothing:
+  // the top piece of a stream and the next often share one, and the top one's current ran uphill).
+  const next = piece.body.pieces.filter(q => q !== piece && q.y !== piece.y).sort((a, b) => Math.hypot(a.cx - piece.cx, a.cz - piece.cz) - Math.hypot(b.cx - piece.cx, b.cz - piece.cz))[0];
   if (next && (next.y < piece.y) !== ((next.cx - piece.cx) * fx + (next.cz - piece.cz) * fz > 0)) { fx = -fx; fz = -fz; }
   piece.flow = [fx, fz];
 }

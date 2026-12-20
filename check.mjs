@@ -2324,6 +2324,57 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.length >= 1 && A.every(a => !blocked(a.x, a.z) && surfaceAt(a.x, a.z) !== 'water' && Fi.advice(a.body).length > 40), 'fishing: no angler on any bank, or one stands in the water or a tree');
 }
 
+// Boats (Finn, 2026-12-20: "hop in a canoe with your bike ... take it downstream ... boats sailing around ... a folding kayak").
+// Every canoe launch is stood at on dry, clear ground with room to put in; a canoe paddles each river from its upper put-in to
+// its lower one (by a route kept 1.6 m off the banks, steered at it); the Oru puts in from the bank by every launch; a boat
+// lands from where it put in; each sailboat's marks are joined by open water, and sailing goes nowhere head to wind and
+// fastest across it.
+{
+  const Bo = await import('./src/boats.js'), Fi = await import('./src/fishing.js');
+  const L = Bo.launches(), S = Bo.fleet();
+  console.log(`  boats: ${L.length} canoe launches (${L.map(l => l.name).join(', ') || 'none'}); ${S.length} sailboats (${S.map(n => `${n.name} on ${n.body.name}`).join(', ') || 'none'})`);
+  for (const l of L) {
+    expect(!Bo.afloat(l.x, l.z) && !blocked(l.x, l.z) && Bo.room(l.put[0], l.put[1], l.put[2], Bo.BOATS.canoe.len, Bo.BOATS.canoe.beam), `boats: the launch on ${l.name} is in the water or a tree, or has no room to put in`);
+    let wx = l.x, wz = l.z;                           // a boat's length out from the bank, then back to land
+    for (let r = 1; r < 14 && !Bo.afloat(wx, wz); r += 0.5) { wx = l.x + Math.sin(l.yaw) * (r + 2); wz = l.z + Math.cos(l.yaw) * (r + 2); }
+    expect(!!Bo.landing(wx, wz, l.y), `boats: no landing back by the launch on ${l.name}`);
+    const bank = Fi.bankNear(l.x, l.z, 14);
+    expect(!!(bank && Bo.putIn(bank, 'oru')), `boats: the Oru can't put in by the launch on ${l.name}`);
+  }
+  for (const up of L.filter(l => /upper/.test(l.name))) {
+    const down = L.find(l => l.body === up.body && /lower/.test(l.name));
+    if (!down) continue;
+    const G = 2, key = (i, j) => i * 100000 + j, from = [Math.round(up.put[0] / G), Math.round(up.put[1] / G)];
+    const ok = (i, j) => { const x = i * G, z = j * G; if (!Bo.afloat(x, z)) return false; for (let a = 0; a < 8; a++) if (!Bo.afloat(x + 1.6 * Math.cos(a * 0.785), z + 1.6 * Math.sin(a * 0.785))) return false; return true; };
+    const prev = new Map([[key(...from), null]]), q = [from];
+    let end = null;
+    for (let h = 0; h < q.length && !end && h < 400000; h++) {
+      const [i, j] = q[h];
+      if (Math.hypot(i * G - down.put[0], j * G - down.put[1]) < 5) { end = [i, j]; break; }
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const k = key(i + di, j + dj); if (!prev.has(k) && ok(i + di, j + dj)) { prev.set(k, [i, j]); q.push([i + di, j + dj]); } }
+    }
+    expect(!!end, `boats: no way by water down ${up.body.name} from its upper put-in to its lower one`);
+    if (!end) continue;
+    const path = [];
+    for (let c = end; c; c = prev.get(key(...c))) path.unshift([c[0] * G, c[1] * G]);
+    const b = { kind: 'canoe', x: up.put[0], z: up.put[1], heading: up.put[2], u: 0, y: 0 };
+    let k = 0, t = 0;
+    for (; t < 60 * 1800 && k < path.length - 1; t++) {
+      while (k < path.length - 1 && Math.hypot(path[k][0] - b.x, path[k][1] - b.z) < 6) k++;
+      let d = Math.atan2(path[k][0] - b.x, path[k][1] - b.z) - b.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
+      Bo.stepBoat(b, { fwd: Math.abs(d) > 1 ? 0.2 : 0.8, steer: Math.max(-1, Math.min(1, -d * 2.5)) }, 1 / 60, [0, 0]);
+    }
+    console.log(`  boats: a canoe down ${up.body.name}, ${(path.length * G / 1000).toFixed(1)} km by water, in ${(t / 60 / 60).toFixed(1)} min`);
+    expect(k >= path.length - 1, `boats: a canoe gets stuck going down ${up.body.name}`);
+  }
+  for (const n of S) {
+    const clearLeg = (p, r) => { const m = Math.ceil(Math.hypot(r[0] - p[0], r[1] - p[1]) / 6); for (let i = 0; i <= m; i++) if (!Bo.afloat(p[0] + (r[0] - p[0]) * i / m, p[1] + (r[1] - p[1]) * i / m)) return false; return true; };
+    expect(n.marks.length >= 4 && n.marks.every((m, i) => clearLeg(m, n.marks[(i + 1) % n.marks.length])), `boats: the ${n.name}'s round on ${n.body.name} crosses land`);
+  }
+  const wind = [4, 0], at = h => Bo.sailing(h, wind).speed;    // a 4 m/s wind blowing east (from the west)
+  expect(at(-Math.PI / 2) === 0 && at(0) > at(Math.PI / 2) && at(0) > 1.5 && at(Math.PI / 2) > 1, 'boats: a sailboat sails head to wind, or hardly sails across it');
+}
+
 // Breakdowns and other riders (Finn, 2026-12-19: breakdowns "possible, but also kind of a sparse occurrence", other riders
 // "doing their own thing" who break down and can be helped, and tubeless). A cared-for bike goes tens of km between
 // troubles and never has two within GAP; a worn chain stood on snaps far sooner; a rim strike pinches a tube about a quarter

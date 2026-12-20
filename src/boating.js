@@ -1,0 +1,410 @@
+// Boating (boats.js has the rules): the canoes on the banks, your boat on the water with the bike laid in it and you
+// paddling, the sailboats going round their lakes, and sailing one. main.js runs a frame of it instead of riding while
+// you are afloat, and gives it the bike, so the bike stays where you are (the sun, the ground and the map follow it).
+// Frame rate: each boat is a handful of meshes (a hull, its seats, a paddler or a sail), the sailboats move along their
+// marks with no search, and the shore is looked for only a few times a second.
+import * as THREE from '../vendor/three.module.js';
+import * as world from './world.js';
+import { BOATS, ORU, stepBoat, sailing, windSide, launches, fleet, landing, putIn, afloat, hasOru } from './boats.js';
+import { pieceAt, bankNear, WATER } from './fishing.js';
+import { windAt } from './wind.js';
+import { CLOTH } from './apparel.js';
+import { hat } from './riderMesh.js';
+
+const mats = {};
+const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
+// Sailcloth lets the light through: lit from behind it still glows, not grey.
+const cloth = () => mats.cloth ??= new THREE.MeshLambertMaterial({ color: 0xf3ecd8, emissive: 0x5a564c, side: THREE.DoubleSide });
+
+// A hull: sections along its length, each a U from one gunwale under the keel to the other, closing to a stem at each end
+// and rising there (sheer). Open on top, drawn both sides. v: how deep the U is (round 1, flatter less); chine: a harder
+// turn of the bilge (the Oru's folded panels).
+function hullGeo(len, beam, depth, sheer, { chine = 0, n = 14, m = 8 } = {}) {
+  const pos = [], idx = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n * 2 - 1, half = beam / 2 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.2)), top = depth * 0.62 + sheer * u * u, keel = -depth * 0.38 * (1 - 0.35 * u * u);
+    for (let j = 0; j <= m; j++) {
+      const a = (j / m - 0.5) * Math.PI, s = Math.sin(a), c = Math.cos(a);
+      const xx = half * (chine ? Math.sign(s) * Math.min(1, Math.abs(s) * (1 + chine)) : s), yy = keel + (top - keel) * (1 - (chine ? Math.min(1, c * (1 + chine * 0.5)) : c));
+      pos.push(xx, yy, u * len / 2);
+    }
+  }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+const add = (g, geo, c, at = [0, 0, 0], turn = [0, 0, 0], two = false) => { const o = new THREE.Mesh(geo, mat(c, two)); o.position.set(...at); o.rotation.set(...turn); o.castShadow = true; g.add(o); return o; };
+// A canoe: a 16 ft Old Town, forest green, with ash seats and thwarts.
+function canoeMesh(color = 0x2f6b3a) {
+  const g = new THREE.Group(), K = BOATS.canoe;
+  add(g, hullGeo(K.len, K.beam, 0.36, 0.2), color, [0, 0, 0], [0, 0, 0], true);
+  for (const [z, w, y] of [[-1.75, 0.62, 0.12], [1.85, 0.5, 0.12], [0.1, 0.84, 0.2], [-0.9, 0.8, 0.19], [1.0, 0.78, 0.19]]) add(g, new THREE.BoxGeometry(w, 0.03, z === -1.75 || z === 1.85 ? 0.26 : 0.06), 0x9a7a52, [0, y, z]);
+  return g;
+}
+// The Oru Inlet: white folded panels, a grey deck fore and aft round the cockpit.
+function oruMesh() {
+  const g = new THREE.Group(), K = BOATS.oru;
+  add(g, hullGeo(K.len, K.beam, 0.3, 0.06, { chine: 0.6, n: 10, m: 6 }), 0xf1f1ec, [0, 0, 0], [0, 0, 0], true);
+  add(g, new THREE.BoxGeometry(0.5, 0.025, 0.95), 0x50565c, [0, 0.19, 0.95]);
+  add(g, new THREE.BoxGeometry(0.46, 0.025, 0.55), 0x50565c, [0, 0.19, -1.05]);
+  add(g, new THREE.BoxGeometry(0.6, 0.03, 0.04), 0xf08a24, [0, 0.2, 0.47]);          // the orange cockpit rim
+  add(g, new THREE.BoxGeometry(0.42, 0.06, 0.3), 0x2b2f33, [0, 0.08, -0.25]);        // the seat
+  return g;
+}
+// A daysailer: a white hull with a coloured stripe, mast, boom, a cream main and jib, and its skipper at the tiller.
+function sailMesh(S) {
+  const g = new THREE.Group(), K = BOATS.sail;
+  add(g, hullGeo(K.len, K.beam, 0.62, 0.12, { n: 12 }), S.hull, [0, 0, 0], [0, 0, 0], true);
+  add(g, new THREE.BoxGeometry(K.beam * 0.62, 0.04, K.len * 0.42), S.trim, [0, 0.36, 0.85]);   // the foredeck
+  add(g, new THREE.BoxGeometry(0.3, 0.05, 0.9), 0x9a7a52, [0.45, 0.18, -1.2]); add(g, new THREE.BoxGeometry(0.3, 0.05, 0.9), 0x9a7a52, [-0.45, 0.18, -1.2]);
+  add(g, new THREE.CylinderGeometry(0.035, 0.045, 6.2, 6), 0xc8ccd0, [0, 3.4, 0.6]);
+  const boom = new THREE.Group(); boom.position.set(0, 1.05, 0.6); g.add(boom);
+  add(boom, new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6), 0xc8ccd0, [0, 0, -1.25], [Math.PI / 2, 0, 0]);
+  const tri = (a, b, c) => { const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c], 3)); t.computeVertexNormals(); return t; };
+  add(boom, tri([0, 0.05, 0], [0, 5.3, 0], [0, 0.05, -2.45]), 0xf3ecd8, [0, 0, 0], [0, 0, 0], true).material = cloth();      // the mainsail, on the boom
+  const jib = new THREE.Group(); jib.position.set(0, 0.45, 2.15); g.add(jib);
+  add(jib, tri([0, 0, 0], [0, 4.6, -1.5], [0, 0.35, -1.55]), 0xf3ecd8, [0, 0, 0], [0, 0, 0], true).material = cloth();
+  add(g, new THREE.BoxGeometry(0.04, 0.6, 0.35), 0x9a7a52, [0, -0.1, -K.len / 2 + 0.05]);                  // the rudder
+  const skipper = person(S.look ?? [0x2f5d8a, 0x3a3f46, 0xe0b090, 0x6b4a2a, 0xf2efe6], 0.85);
+  skipper.position.set(0.35, 0.16, -1.35); g.add(skipper);
+  g.userData = { boom, jib, skipper };
+  return g;
+}
+// A seated figure from the waist up: [shirt, legs, skin, hair, cap]. Arms are set each frame by reach() (shoulder to hand).
+function person([shirt, legs, skin, hair, cap], k = 1, headItem = null) {
+  const g = new THREE.Group();
+  add(g, new THREE.CylinderGeometry(0.16 * k, 0.19 * k, 0.5 * k, 8), shirt, [0, 0.27 * k, 0]);
+  add(g, new THREE.BoxGeometry(0.36 * k, 0.14 * k, 0.5 * k), legs, [0, 0.03 * k, 0.22 * k]);                // thighs forward
+  const head = new THREE.Group(); head.position.set(0, 0.66 * k, 0); g.add(head);
+  add(head, new THREE.SphereGeometry(0.115 * k, 10, 8), skin);
+  let hatted = false;
+  if (headItem) { try { const h = hat(headItem, 0.115 * k); head.add(h); hatted = true; } catch { /* a head piece hat() can't draw */ } }
+  if (!hatted) add(head, new THREE.SphereGeometry(0.12 * k, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), cap ?? hair, [0, 0.015 * k, -0.01]);
+  const arms = [0, 1].map(() => add(g, new THREE.CylinderGeometry(0.045 * k, 0.04 * k, 1, 6), shirt));
+  g.userData = { head, arms, body: g.children.slice(0, 2), k, shoulder: [[0.19 * k, 0.48 * k, 0], [-0.19 * k, 0.48 * k, 0]] };
+  return g;
+}
+// An arm from the shoulder to the hand (both in the figure's own frame).
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+function reach(arm, from, to) {
+  _a.set(...from); _b.copy(to).sub(_a);
+  const l = _b.length();
+  arm.position.copy(_a).addScaledVector(_b, 0.5);
+  arm.scale.set(1, Math.max(0.05, l), 1);
+  arm.quaternion.setFromUnitVectors(UP, _b.normalize());
+}
+function paddleMesh(double) {
+  const g = new THREE.Group(), L = double ? 2.2 : 1.45;
+  add(g, new THREE.CylinderGeometry(0.016, 0.016, L, 6), double ? 0x2b2f33 : 0x9a7a52, [0, 0, 0], [0, 0, Math.PI / 2]);
+  for (const s of double ? [-1, 1] : [1]) add(g, new THREE.BoxGeometry(0.42, 0.012, 0.17), double ? 0xf08a24 : 0x9a7a52, [s * (L / 2 - 0.15), 0, 0], [0, 0, 0]);
+  if (!double) add(g, new THREE.BoxGeometry(0.03, 0.03, 0.12), 0x9a7a52, [-L / 2, 0, 0]);    // the grip
+  g.userData = { L };
+  return g;
+}
+
+export function createBoating({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, firstPerson, save, landed = () => {} }) {
+  if (state.boats) state.boats.afloat = false;      // a save made afloat: the Oru is back in its box on the bike
+  // ---- The canoes on the banks: upside down on two logs, by each launch. Shown within 400 m. ----
+  const racks = launches().map(l => {
+    const g = new THREE.Group(), [x, z, h] = l.canoe, y = world.height(x, z);
+    const c = canoeMesh(); c.rotation.z = Math.PI; c.position.y = 0.55; g.add(c);
+    for (const s of [-1.2, 1.2]) add(g, new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6), 0x6b5236, [0, 0.12, s], [0, 0, Math.PI / 2]);
+    g.position.set(x, y, z); g.rotation.y = h; g.visible = false; scene.add(g);
+    return { l, g };
+  });
+  // ---- The sailboats ----
+  const boats = fleet().map((S, i) => {
+    const g = sailMesh(S), [x, z] = S.marks[0], [nx, nz] = S.marks[1];
+    g.visible = false; scene.add(g);
+    return { S, g, x, z, y: S.y, heading: Math.atan2(nx - x, nz - z), k: 1, u: 2, heel: 0, i };
+  });
+  // ---- Your boat ----
+  let b = null;                        // afloat: { kind, x, z, y, heading, u, yawRate, piece, g (the hull), sail (the sailboat sailed, or null) }
+  let paddler = null, paddle = null, phase = 0, stroke = 0, stern = 1, strokes = 0;
+  let camYaw = 0, swing = 0, tilt = 0, shoreAt = 0, shore = null, near = null, sayT = 0, bikeOff = null, meshSeen = null;
+  const left = [];                     // canoes left on a bank: { g, x, z }
+  const cue = document.createElement('div');
+  cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+  document.body.appendChild(cue);
+  const boats$ = () => state.boats ??= { oru: false, paddled: 0, sailed: 0 };
+
+  function dress() {
+    if (paddler) paddler.removeFromParent();
+    paddler = person(look(), 1, CLOTH[state.kit?.head] ?? null);
+  }
+  // The bike laid in the boat: where its middle is in its own frame, worked out once a bike (its mesh) is built.
+  function fitBike() {
+    const m = bikeMesh();
+    if (meshSeen === m && bikeOff) return;
+    meshSeen = m;
+    Object.assign(bike, { x: 0, z: 0, y: 0, heading: 0, lean: -1.45, pitch: 0, wheelie: 0, nose: 0, onStand: false, foot: 0, table: 0 });
+    poseBike(m, bike);
+    m.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3());
+    bikeOff = { x: c.x, z: c.z, y: box.min.y };
+  }
+  // Lay the bike in the carrying boat: along it, its middle at `along` m forward of the boat's middle, its lowest point at `floor`.
+  function layBike(carrier, along, floor) {
+    fitBike();
+    const h = carrier.heading, s = Math.sin(h), c = Math.cos(h);
+    const ox = bikeOff.x * c + bikeOff.z * s, oz = -bikeOff.x * s + bikeOff.z * c;   // the middle's offset turned with the boat
+    Object.assign(bike, { heading: h, lean: -1.45, pitch: 0, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, x: carrier.x + s * along - ox, z: carrier.z + c * along - oz, y: floor - bikeOff.y });
+    poseBike(bikeMesh(), bike);
+  }
+
+  // ---- Getting in and out ----
+  function start(kind, at, from = null) {
+    const K = BOATS[kind], piece = pieceAt(at.x, at.z);
+    b = { kind, x: at.x, z: at.z, y: piece?.y ?? at.y ?? world.height(at.x, at.z), heading: at.heading, u: 0, yawRate: 0, piece, sail: null, from };
+    b.g = kind === 'oru' ? oruMesh() : canoeMesh();
+    scene.add(b.g);
+    if (kind === 'oru') boats$().afloat = true;
+    dress(); scene.add(paddler);
+    paddle?.removeFromParent(); paddle = paddleMesh(kind === 'oru'); scene.add(paddle);
+    setRider(false);
+    camYaw = b.heading; bikeOff = null;
+    cue.style.display = 'block';
+    sound.plop?.(0.8);
+    toast(kind === 'oru' ? `Unfolded the Oru (a minute's work), lashed the bike on the bow and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.` : `Slid the canoe in, laid the bike across the thwarts and pushed off${piece?.body?.name ? ` onto ${piece.body.name}` : ''}.`, 5);
+    if (state.weather?.raining && kind !== 'sail') toast('Raining: it\'s a wet paddle.', 3);
+    save();
+  }
+  function stop(spot) {
+    if (b.sail) leaveSail();
+    const was = b;
+    if (was.kind === 'canoe') {                        // the canoe is left pulled up on the bank
+      const g = canoeMesh(); g.rotation.z = Math.PI;
+      const [ex, ez] = spot.edge;
+      g.position.set(ex, world.height(ex, ez) + 0.24, ez); g.rotation.y = spot.heading + Math.PI / 2;
+      scene.add(g); left.push({ g, x: ex, z: ez });
+      if (left.length > 3) left.shift().g.removeFromParent();
+    }
+    if (was.kind === 'oru') boats$().afloat = false;
+    was.g.removeFromParent(); paddler.removeFromParent(); paddle.removeFromParent();
+    b = null;
+    cue.style.display = 'none';
+    Object.assign(bike, { x: spot.x, z: spot.z, y: world.height(spot.x, spot.z), heading: spot.heading, lean: 0, vx: 0, vz: 0, vy: 0, pitch: 0 });
+    setRider(true);
+    landed();
+    toast(was.kind === 'oru' ? 'Landed. Folded the Oru back into its box and strapped it on the bike.' : 'Landed. Pulled the canoe up the bank: the livery comes for it.', 4);
+    save();
+  }
+  // Taken off the water some other way (fast travel, the train, back to a path): the boat is put away where it is.
+  function abandon() {
+    if (!b) return;
+    if (b.sail) leaveSail();
+    if (b.kind === 'oru') boats$().afloat = false;
+    b.g.removeFromParent(); paddler.removeFromParent(); paddle.removeFromParent();
+    b = null; cue.style.display = 'none';
+    Object.assign(bike, { lean: 0, pitch: 0 });
+    setRider(true);
+  }
+  // Board a sailboat from your boat: your boat goes on a line behind, you take the tiller and the skipper moves up front.
+  function boardSail(n) {
+    b.sail = n; n.player = true; n.u = Math.max(n.u, 0.5);
+    n.g.userData.skipper.position.set(0.3, 0.2, 0.9);
+    paddle.visible = false;
+    toast(`Aboard the ${n.S.name}. "Take the tiller," says the skipper, moving up to mind the jib. Steer off the wind: nothing sails closer than about 45 degrees to it.`, 7);
+    sound.plop?.(0.5);
+  }
+  function leaveSail() {
+    const n = b.sail;
+    n.player = false; n.g.userData.skipper.position.set(0.35, 0.16, -1.35);
+    let best = 0, far = Infinity;                      // back to its round: the nearest mark
+    n.S.marks.forEach(([x, z], k) => { const d = Math.hypot(x - n.x, z - n.z); if (d < far) { far = d; best = k; } });
+    n.k = best;
+    b.sail = null; paddle.visible = true; b.u = 0;
+    sound.plop?.(0.5);
+  }
+
+  // ---- Every frame: the canoes on the banks and the sailboats, whether you're afloat or not ----
+  function world$(dt, now) {
+    for (const r of racks) r.g.visible = Math.abs(r.g.position.x - bike.x) < 400 && Math.abs(r.g.position.z - bike.z) < 400;
+    for (let i = left.length - 1; i >= 0; i--) if (Math.hypot(left[i].x - bike.x, left[i].z - bike.z) > 300 && !b) { left[i].g.removeFromParent(); left.splice(i, 1); }
+    for (const n of boats) {
+      const far = Math.hypot(n.x - bike.x, n.z - bike.z);
+      n.g.visible = far < 900;
+      const wind = (state.wind ? windAt(state.wind, n.x, n.z, 1) : [0, 0]);
+      if (!n.player) {                                  // round its marks, looks only: as fast as a reach on this wind
+        const [mx, mz] = n.S.marks[n.k];
+        if (Math.hypot(mx - n.x, mz - n.z) < 14) n.k = (n.k + 1) % n.S.marks.length;
+        let d = Math.atan2(mx - n.x, mz - n.z) - n.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
+        n.heading += Math.max(-0.22 * dt, Math.min(0.22 * dt, d));
+        const W = Math.hypot(wind[0], wind[1]);
+        n.u += (Math.min(4, 1.3 + 0.4 * W) - n.u) * Math.min(1, dt / 4);
+        n.x += Math.sin(n.heading) * n.u * dt; n.z += Math.cos(n.heading) * n.u * dt;
+      }
+      if (!n.g.visible) continue;
+      const s = sailing(n.heading, wind), side = windSide(n.heading, wind);
+      n.heel += (-side * Math.min(0.32, 0.045 * s.W * Math.sin(s.off) * (n.player ? Math.min(1, n.u / 2) + 0.3 : 1)) - n.heel) * Math.min(1, dt * 1.5);
+      const boom = Math.max(0.12, Math.min(1.35, (s.off - 0.35) * 0.6)) * side;     // let out to leeward as the wind goes aft
+      n.g.userData.boom.rotation.y += (boom - n.g.userData.boom.rotation.y) * Math.min(1, dt * 2);
+      n.g.userData.jib.rotation.y = n.g.userData.boom.rotation.y * 0.6;
+      n.g.position.set(n.x, n.y + 0.02 * Math.sin(now / 900 + n.i), n.z);
+      n.g.rotation.set(0.015 * Math.sin(now / 1100 + n.i), n.heading, n.heel, 'YXZ');
+    }
+  }
+
+  // ---- Afloat: one frame. input: { fwd, steer, fish (pressed), lookX, lookY } ----
+  function frame(dt, input, now) {
+    const K = BOATS[b.sail ? 'sail' : b.kind];
+    const wind = (state.wind ? windAt(state.wind, b.x, b.z, 1) : [0, 0]);
+    let hit = null;
+    if (b.sail) {
+      const n = b.sail, me = { kind: 'sail', x: n.x, z: n.z, y: n.y, heading: n.heading, u: n.u, yawRate: n.yawRate || 0, piece: n.piece };
+      hit = stepBoat(me, { steer: input.steer }, dt, wind);
+      Object.assign(n, { x: me.x, z: me.z, heading: me.heading, u: me.u, yawRate: me.yawRate, piece: me.piece, point: me.point });
+      if (me.piece) n.y = me.piece.y;
+      // Your boat on its line, 3 m behind the stern.
+      const back = BOATS.sail.len / 2 + 3 + BOATS[b.kind].len / 2, tx = n.x - Math.sin(n.heading) * back, tz = n.z - Math.cos(n.heading) * back;
+      b.x += (tx - b.x) * Math.min(1, dt * 2); b.z += (tz - b.z) * Math.min(1, dt * 2);
+      b.heading = Math.atan2(n.x - b.x, n.z - b.z); b.y = n.y;
+      boats$().sailed += Math.abs(n.u) * dt;
+    } else {
+      hit = stepBoat(b, input, dt, wind);
+      boats$().paddled += Math.abs(b.u) * dt;
+    }
+    if (hit === 'bump') { sound.plop?.(0.3); sound.bonk?.(); }
+    // The paddle: strokes at a pace with how hard you paddle; turning on the spot is a sweep.
+    const effort = Math.max(Math.abs(input.fwd || 0), Math.abs(input.steer || 0) * 0.7);
+    const was = phase;
+    stroke += ((effort > 0.05 ? 1 : 0) - stroke) * Math.min(1, dt * 4);
+    phase += dt * (effort > 0.05 ? (1.2 + 0.7 * effort) : 0.4 * stroke) * Math.PI * 2 * ((input.fwd || 0) < -0.05 ? -1 : 1);
+    if (Math.floor(was / Math.PI) !== Math.floor(phase / Math.PI) && stroke > 0.5 && !b.sail) {
+      sound.plop?.(0.15 + 0.1 * effort);
+      if (b.kind === 'canoe' && ++strokes % 8 === 0) stern = -stern;        // switch sides now and then
+      else if (b.kind === 'oru') stern = -stern;
+    }
+    draw(dt, now, wind);
+    camFrame(dt, input);
+    // What the action button would do here: a few times a second.
+    if ((shoreAt -= dt) <= 0) {
+      shoreAt = 0.3;
+      const n = b.sail ? null : boats.find(q => !q.player && Math.hypot(q.x - b.x, q.z - b.z) < 9);
+      near = n ?? null;
+      shore = b.sail ? null : landing(b.x, b.z, b.y);
+      if (shore && Math.hypot(shore.edge[0] - b.x, shore.edge[1] - b.z) > 5) shore = null;
+    }
+    if (input.fish && !b.sail) return 'fish';
+    const W = Math.hypot(wind[0], wind[1]), kmh = Math.round(Math.hypot(b.sail?.u ?? b.u, 0) * 3.6 * 10) / 10;
+    const flow = !b.sail && b.piece?.flow ? WATER[b.piece.body.kind].flow : 0;
+    const pad = input.pad, act = pad ? '△' : 'Enter';
+    cue.textContent = b.sail
+      ? `The ${b.sail.S.name}: ${b.sail.point}${b.sail.point === 'in irons' ? ' (head to wind: steer off it)' : ''} · ${kmh} km/h · wind ${W.toFixed(1)} m/s\n${pad ? 'Left stick' : 'A D'} steers · ${act}: back into your ${BOATS[b.kind].name}`
+      : `${BOATS[b.kind].name}${b.piece?.body?.name ? ` on ${b.piece.body.name}` : ''} · ${kmh} km/h${flow ? ' · with the current' : ''}\n${pad ? 'Stick or ✕ paddles' : 'W S paddle, A D turn'} · ${pad ? '□' : 'Shift'}: fish from the boat${near ? ` · ${act}: climb aboard the ${near.S.name}` : shore ? ` · ${act}: land here` : ' · paddle to a bank to land'}`;
+    return null;
+  }
+  // Paddler, paddle, boats and the bike.
+  const P = new THREE.Vector3(), Q = new THREE.Vector3(), M = new THREE.Matrix4(), INV = new THREE.Matrix4();
+  function draw(dt, now, wind) {
+    const bob = 0.015 * Math.sin(now / 700), roll = 0.02 * Math.sin(now / 900) + (b.yawRate || 0) * 0.05;
+    b.g.position.set(b.x, b.y + bob, b.z);
+    b.g.rotation.set(0, b.heading, roll, 'YXZ');
+    // The bike: in a canoe laid across the thwarts ahead of you; on the Oru across the front deck.
+    if (b.kind === 'canoe') layBike(b, 0.55, b.y + 0.05 + bob);
+    else layBike(b, 0.95, b.y + 0.2 + bob);
+    // You: at the stern seat of the canoe, in the Oru's cockpit, or at the sailboat's tiller.
+    const carrier = b.sail ?? b, cg = b.sail ? b.sail.g : b.g;
+    const seatZ = b.sail ? -1.35 : b.kind === 'canoe' ? -1.75 : -0.25, seatY = b.sail ? 0.18 : b.kind === 'canoe' ? 0.14 : 0.06;
+    cg.updateMatrixWorld(true);
+    paddler.position.set(b.sail ? -0.35 : 0, seatY, seatZ).applyMatrix4(cg.matrixWorld);
+    paddler.quaternion.setFromRotationMatrix(M.extractRotation(cg.matrixWorld));
+    paddler.updateMatrixWorld(true);
+    const u = paddler.userData, inv = INV.copy(paddler.matrixWorld).invert();
+    u.head.visible = !firstPerson();
+    for (const o of u.body) o.visible = !firstPerson();   // in first person only the arms and the paddle show
+    if (b.sail) {                                      // a hand on the tiller, the other on the mainsheet
+      reach(u.arms[0], u.shoulder[0], Q.set(0.32, 0.3, -0.3));
+      reach(u.arms[1], u.shoulder[1], Q.set(-0.1, 0.35, 0.35));
+      return;
+    }
+    // The paddle in the boat's frame: a stroke pulls the blade from ahead of you to beside your hip, then lifts it forward.
+    const s = ((phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), inWater = s < Math.PI, t = inWater ? s / Math.PI : 1 - (s - Math.PI) / Math.PI;
+    const sweep = 0.55 - 1.0 * t;                     // blade from 0.55 m ahead to 0.45 m behind the hips
+    const dip = inWater ? Math.sin(t * Math.PI) * 0.12 + 0.05 : -0.18 - 0.1 * Math.sin(t * Math.PI);
+    const rest = 1 - stroke;
+    if (b.kind === 'canoe') {
+      const side = stern, blade = P.set(side * 0.55, -0.1 - dip * stroke + rest * 0.35, (sweep * stroke + rest * 0.1)), grip = Q.set(side * 0.05, 0.85 - 0.1 * rest, 0.25 + 0.15 * sweep * stroke);
+      blade.applyMatrix4(paddler.matrixWorld); grip.applyMatrix4(paddler.matrixWorld);
+      paddle.position.copy(blade).add(grip).multiplyScalar(0.5);
+      const dir = Q.clone().sub(blade).normalize();     // shaft: blade to grip
+      paddle.quaternion.setFromUnitVectors(new THREE.Vector3(-1, 0, 0), dir);
+      paddle.scale.setScalar(1);
+      const L = paddle.userData.L, top = P.copy(paddle.position).addScaledVector(dir, L / 2 - 0.05), low = new THREE.Vector3().copy(paddle.position).addScaledVector(dir, L * 0.02);
+      reach(u.arms[side > 0 ? 1 : 0], u.shoulder[side > 0 ? 1 : 0], top.applyMatrix4(inv));
+      reach(u.arms[side > 0 ? 0 : 1], u.shoulder[side > 0 ? 0 : 1], low.applyMatrix4(inv));
+    } else {                                           // a double blade: the shaft rolls side to side, one blade then the other
+      const side = stern, tilt$ = side * (inWater ? 0.5 : 0.35) * stroke, centre = P.set(0, 0.42, 0.35 + 0.1 * sweep * stroke);
+      centre.applyMatrix4(paddler.matrixWorld);
+      paddle.position.copy(centre);
+      paddle.quaternion.setFromRotationMatrix(M.extractRotation(paddler.matrixWorld));
+      paddle.rotateY(-side * 0.25 * sweep * stroke);
+      paddle.rotateZ(tilt$);
+      paddle.updateMatrixWorld(true);
+      for (const [k, x] of [[0, 0.32], [1, -0.32]]) reach(u.arms[k], u.shoulder[k], Q.set(x, 0, 0).applyMatrix4(paddle.matrixWorld).applyMatrix4(inv));
+    }
+  }
+  function camFrame(dt, input) {
+    const carrier = b.sail ?? b;
+    swing += ((input.lookX || 0) * 2.6 - swing) * Math.min(1, dt * 6);
+    tilt += ((input.lookY || 0) - tilt) * Math.min(1, dt * 6);
+    let turn = carrier.heading - swing - camYaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    camYaw += turn * (1 - Math.exp(-1.6 * dt));
+    const cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+    if (firstPerson()) {
+      paddler.userData.head.getWorldPosition(camera.position);
+      camera.position.y += 0.15;
+      const pitch = -0.1 - tilt * 0.5;
+      camera.lookAt(camera.position.x + cx * Math.cos(pitch), camera.position.y + Math.sin(pitch), camera.position.z + cz * Math.cos(pitch));
+      return;
+    }
+    const back = b.sail ? 11 : 7.5, up = b.sail ? 4.2 : 3;
+    const gx = carrier.x - cx * back, gz = carrier.z - cz * back;
+    camera.position.lerp(Q.set(gx, carrier.y + up - tilt * 2, gz), 1 - Math.exp(-4 * dt));
+    camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z, false) + 1, carrier.y + 0.8);
+    camera.lookAt(carrier.x, carrier.y + (b.sail ? 1.6 : 0.8), carrier.z);
+  }
+
+  // ---- The action button afloat ----
+  function action() {
+    if (b.sail) { leaveSail(); toast(`Back in your ${BOATS[b.kind].name}. The ${boats.find(n => n === b.sail)?.S.name ?? 'sailboat'} sails on.`, 3); return; }
+    const n = boats.find(q => !q.player && Math.hypot(q.x - b.x, q.z - b.z) < 9);
+    if (n) return boardSail(n);
+    const spot = landing(b.x, b.z, b.y);
+    if (spot && Math.hypot(spot.edge[0] - b.x, spot.edge[1] - b.z) <= 5) return stop(spot);
+    toast('Paddle up to a bank (dry, not too steep) to land.', 3);
+  }
+  // Fishing from the boat: the spot angling.js fishes from, at the water's level, facing the way the boat points.
+  const fishSpot = () => b && !b.sail ? { x: b.x, z: b.z, yaw: b.heading, piece: b.piece ?? pieceAt(b.x, b.z), body: (b.piece ?? pieceAt(b.x, b.z))?.body, boat: true, seat: b.y + (b.kind === 'canoe' ? 0.95 : 0.85) } : null;
+
+  // ---- On the bank: the canoe here, or the Oru ----
+  const launchHere = (x, z) => racks.find(r => Math.hypot(r.l.x - x, r.l.z - z) < 7 || Math.hypot(r.l.canoe[0] - x, r.l.canoe[1] - z) < 5)?.l
+    ?? (() => { const c = left.find(c => Math.hypot(c.x - x, c.z - z) < 5); return c && { name: 'the water', left: c }; })();
+  function takeCanoe(l) {
+    let at = l.put ? { x: l.put[0], z: l.put[1], heading: l.put[2], y: l.y } : null;
+    if (l.left) { const spot = bankNear(l.left.x, l.left.z, 8); at = spot && putIn(spot, 'canoe'); if (at) { l.left.g.removeFromParent(); left.splice(left.indexOf(l.left), 1); } }
+    if (!at) return toast('No room to put in here.', 3);
+    start('canoe', at);
+  }
+  // The hop-off card's option, stopped by water with the Oru on the bike: { label, note, go } or null.
+  let seen = { x: NaN, z: NaN, spot: null };
+  function offer(x, z) {
+    if (!hasOru(state) || b || world.isFrozen()) return null;
+    if (!(Math.hypot(seen.x - x, seen.z - z) <= 0.4)) seen = { x, z, spot: bankNear(x, z, 14) };
+    const spot = seen.spot, at = spot && putIn(spot, 'oru');
+    if (!at) return null;
+    const name = spot.body.name || `the ${WATER[spot.body.kind].name}`;
+    return { where: name, label: 'Launch the Oru', note: `Unfold the kayak, lash the bike on the bow and paddle out on ${name}`, go: () => start('oru', at) };
+  }
+
+  return {
+    on: () => !!b, frame, world: world$, action, abandon, fishSpot, launchHere, takeCanoe, offer, kind: () => b?.kind,
+    sailing: () => !!b?.sail,
+    hide() { cue.style.display = 'none'; }, show() { if (b) cue.style.display = 'block'; },
+    racks: () => racks.map(r => r.l), fleet: () => boats, get now() { return b; },
+  };
+}
+export { ORU };

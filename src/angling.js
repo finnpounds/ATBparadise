@@ -147,7 +147,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
 
   let m = null;                 // the outing: where, what is in hand, and what is happening (null when not fishing)
   const hour = () => state.settings?.daynight ? state.clock : 12.5;
-  const eyeAt = () => new THREE.Vector3(m.x, world.height(m.x, m.z) + 1.62, m.z);
+  const eyeAt = () => new THREE.Vector3(m.x, m.seat ?? world.height(m.x, m.z) + 1.62, m.z);   // seat: the eye's height sitting in a boat
   const dirOf = yaw => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   const rightOf = yaw => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const owned = () => fishing().rods.filter(r => F.RODS[r]);
@@ -170,7 +170,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     const fs = fishing();
     if (!F.RODS[fs.rod]) fs.rod = F.START_ROD;
     m = { x: spot.x, z: spot.z, yaw: spot.yaw, look: spot.yaw, pitch: -0.12, piece: spot.piece, body: spot.body, kind: spot.body.kind,
-      phase: 'ready', charge: 0, said: '', saidT: 0, spooked: 0, t: 0, was: { a: true, b: true, style: true, tilt: 0, held: true }, hand: 0, bend: 0 };
+      seat: spot.seat ?? null, phase: 'ready', charge: 0, said: '', saidT: 0, spooked: 0, t: 0, was: { a: true, b: true, style: true, tilt: 0, held: true }, hand: 0, bend: 0 };
     wear();
     line.visible = true; cue.style.display = 'block';
     const W = F.WATER[m.kind], name = spot.body.name || `the ${W.name}`;
@@ -301,7 +301,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   }
   function release() {
     if (!m.fish) return;
-    if (!m.ice) ring(m.x + Math.sin(m.look) * 1.2, m.wy ?? world.height(m.x, m.z), m.z + Math.cos(m.look) * 1.2, 0.3, 1.5);
+    if (!m.ice) ring(m.x + Math.sin(m.look) * 1.2, m.wy ?? (m.seat != null ? m.sy : world.height(m.x, m.z)), m.z + Math.cos(m.look) * 1.2, 0.3, 1.5);
     sound.plop?.(0.8);
     toast(`Back it goes. ${fishing().total} caught all told.`, 2);
   }
