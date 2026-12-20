@@ -581,10 +581,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - First person (Finn, 2026-12-19: "an option ... for first person mode on the bike ... and when you're doing the activities ... I like the
   third person as well"): a settings checkbox, off by default (`state.settings.firstPerson`). On the bike it is a helmet camera (Finn, 2026-12-19: "a little
   farther back ... see the handlebars and ... your knees just a little tiny bit, like a first-person cycling video on YouTube"):
-  `userData.eye` in bikeMesh.js sits 35 cm over and 20 cm behind the head, riding on the body (standing and soaking bumps move it), looking
-  the chase camera's way 26° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Only
-  head and cap are hidden (`userData.hide`; Finn, 2026-12-19: "render the rest of the character"): from that high the bars, hands and arms
-  show over the shoulders at the bottom of the view (lower, the shoulders hide the bars; at the face, the bars are 68° down, out of view).
+  `userData.eye` in bikeMesh.js sits 35 cm over and 34 cm behind the head, riding on the body (standing and soaking bumps move it), looking
+  the chase camera's way 29° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Head
+  and cap are hidden (`userData.hide`), and so is the torso (`userData.torso`: chest, hips, collar and the rest of the body group but the
+  limbs; Finn, 2026-12-20: "the belly of the rider is kind of in the way ... you should just see the knees and the hands"): the bars, hands,
+  arms and the knees at the top of the stroke show at the bottom of the view. On foot only the head is hidden.
   Each hand has two fingers on the brake lever, pulled in with that brake (`b.pull`, set by main.js: right hand rear, left front), and a
   thumb that flicks at each shift (right rear, left front); looks only, in third person too. Off the bike: disc golf from
   your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes.
