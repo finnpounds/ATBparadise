@@ -3257,7 +3257,7 @@ renderer.setAnimationLoop(now => {
         const list = missions().filter(m => m.at), i = list.findIndex(m => m.id === state.tracked), m = list[(i + 1) % list.length];
         if (m) { if (state.tracked !== m.id) pickMission(m); bigmap.show('missions'); }
       }
-      if (pad.nav.square) { const m = missions().find(q => q.id === state.tracked); if (m?.at) mapCursor = { x: m.at.x, z: m.at.z }; }
+      if (pad.nav.square && bigmap.side() !== 'key') { const m = missions().find(q => q.id === state.tracked); if (m?.at) mapCursor = { x: m.at.x, z: m.at.z }; }
       if (pad.nav.triangle) bigmap.show();            // Triangle swaps the side panel between the missions and the key
       if (pad.nav.cross) mapClick({ ...mapCursor });
       if (pad.nav.circle) bigmap.close();

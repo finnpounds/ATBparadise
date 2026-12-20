@@ -352,6 +352,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   long, 0.55x to 1.45x the loop; Finn, 2026-12-20: "how much slack the cables have and make them just sort of naturally overlap well").
   Runs that cross lie against each other, never through (`lay()`: points closer than the two radii pushed apart, ends kept in their
   stops, eased smooth; within the noise of a bike's build time).
+  A cantilever's straddle yoke moves up or down with the Straddle height row on the Fit tab (`fit.straddle`, -20 to +40 mm, never below
+  the arms' tips; shown only with cantis; Finn, 2026-12-20: "adjust the cantilever triangle height"). Looks only.
   The split-tube tubeless setup is `kind: 'split'` (saves' old name is carried over in game.js).
 - Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
   `ROLL` rad/s (scaled by the frame's `quick`, from trail and wheelbase), and the lean sets the turn. Braking and cornering share one
@@ -546,7 +548,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   you can view missions and highlight them and get map waypoints"; `missions()` in main.js): the story's step, Pete, Mo's sprint,
   the buyers, broken-down riders and open challenges, grouped, with distances. Clicking one tracks it (`state.tracked`, per map):
   it becomes the waypoint, the map goes to it, and the goal line and gold pin follow it instead of the story; clicking it again lets
-  go. The list scrolls (Finn, 2026-12-20: "scroll through missions"): the mouse wheel over it, ↑ ↓ (PageUp/PageDown by five) or the right stick move a highlight through it and Enter or Square tracks the highlighted one; on a controller, Square with nothing highlighted tracks the next mission with a place, and Triangle swaps Missions and Key. The story's next place has a gold map pin over it in the
+  go. The list scrolls (Finn, 2026-12-20: "scroll through missions"): the mouse wheel over it, ↑ ↓ (PageUp/PageDown by five) or the right stick move a highlight through it and Enter or Square tracks the highlighted one; on a controller, Square with nothing highlighted tracks the next mission with a place, and Triangle swaps Missions and Key. With the Key showing, the same keys and stick move a highlight through its kinds and Enter or Square hides or shows the one highlighted (`ksel`, `toggleKind` in bigmap.js). The story's next place has a gold map pin over it in the
   world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
 - Objectives (Finn, 2026-12-20: "kind of hard to see what your objective is ... a little star on the map or a special symbol for your story
   objective, different symbols for the secondary objectives. Like make it not cluttered"): marks can have a `shape` (`drawShape` in
