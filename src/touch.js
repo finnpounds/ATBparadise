@@ -21,6 +21,8 @@ const STYLE = `
   body.touching #legs, body.touching #power, body.touching #shift { left: 190px; }
   body.touching #credit { bottom: auto; top: 182px; right: 10px; font-size: 9px; }
   body.touching #prompt { bottom: auto; top: 60px; }
+  body.touching #goal { top: 104px; font-size: 13px; }
+  body.touching #toast { top: 146px; }
   @media (max-width: 700px) { #touch .pad { grid-template-columns: repeat(3, 54px); } #touch button { height: 54px; } #touch .stick { width: 124px; height: 124px; } }`;
 // [label, key code, key] for the buttons, in rows of three, bottom right; and along the top.
 const PAD = [['Gear −', 'KeyQ', 'q'], ['Gear +', 'KeyE', 'e'], ['Act', 'Enter', 'Enter'], ['Front', 'KeyC', 'c'], ['Rear', 'KeyX', 'x'], ['Lean', 'KeyZ', 'z'],

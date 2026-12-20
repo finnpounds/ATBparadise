@@ -114,8 +114,32 @@ export const CHALLENGES = [
     test: s => 'iced-out-bust-down' in (s.owned?.frame ?? {}) && ['grill', 'rolex', 'diamond-socks'].every(id => s.closet?.includes(id)) },
 ];
 
+// The first ride (Finn, 2026-12-20, from the next batch: "a first-ride tutorial"): six short lessons before the story starts,
+// each a goal on the objective line, taught as you ride. They run once per rider (state.learn, in the rider's save): a rider
+// with more than 300 m on the odometer when this came in skips them, and the pause menu can skip them too.
+// ev is what main.js has seen since the lesson began: { stood (s), pumps, hops, stops, off, on }. say(pad) picks the buttons.
+export const LESSONS = [
+  { id: 'ride', goal: 'Ride 100 m down the street', test: (s, ev, base) => (s.odo ?? 0) - base.odo >= 100,
+    say: pad => pad ? 'Cross (or the left stick pushed forward) pedals, the left stick steers. The bike leans into a turn the way a real one does: ease it over.'
+      : 'W pedals, A and D steer. The bike leans into a turn the way a real one does: ease it over.' },
+  { id: 'stand', goal: 'Ride standing up for 4 seconds', test: (s, ev) => ev.stood >= 4,
+    say: pad => `Hold ${pad ? 'Square' : 'Shift'} to stand on the pedals. Standing is the sprint: more power, but the legs bar over your speed empties fast. Sitting down saves them.` },
+  { id: 'pump', goal: 'Pump three times', test: (s, ev) => ev.pumps >= 3,
+    say: pad => `Each tap of ${pad ? 'Square' : 'Shift'} is one push of the legs into the bike. Tap it as you roll down into a dip and you gain speed for free; over a crest it costs you.` },
+  { id: 'hop', goal: 'Hop twice', test: (s, ev) => ev.hops >= 2,
+    say: pad => `${pad ? 'Circle' : 'Space'} hops: a tap for a small one, held for a big one. Hop over logs, roots and the smaller rocks.` },
+  { id: 'stop', goal: 'Get up to 15 km/h, then brake to a stop', test: (s, ev) => ev.stops >= 1,
+    say: pad => `${pad ? 'L2 is the front brake, R2 the rear' : 'S pulls both brakes; C is the front alone, X the rear'}. Pull the rear hard and it locks into a skid. Stopped, a foot goes down.` },
+  { id: 'off', goal: 'Hop off the bike, then get back on', test: (s, ev) => ev.off && ev.on, pay: 3,
+    say: pad => `Stopped, ${pad ? 'd-pad ◀ or ▶' : 'Enter'} gets you off to walk about: your bag, the camera, a beer, a game. Walk back to the bike and ${pad ? 'Cross' : 'Space'} gets you on.` },
+];
+const lessonsDone = s => (s.learn ??= (s.odo ?? 0) > 300 || (s.story?.step ?? 0) > 0 ? LESSONS.length : 0) >= LESSONS.length;
+export const learning = s => !lessonsDone(s);
+export function skipLessons(s) { s.learn = LESSONS.length; }
+
 // One step of the story, with its goal as words and its progress. null once the story is over.
 export function current(s) {
+  if (!lessonsDone(s)) { const l = LESSONS[s.learn]; return { ...l, who: '', chapter: 'First ride', n: -1, progress: ` (${s.learn + 1}/${LESSONS.length})`, target: null }; }
   const st = s.story ??= { step: 0, base: tally(s), said: -1 };
   const step = STORY[st.step];
   if (!step) return null;
@@ -125,8 +149,21 @@ export function current(s) {
 
 // Called a few times a second with the bike's position and this ride. Moves the story on and pays out, and returns
 // what to show: [{ kind: 'say' | 'done' | 'challenge', who, text, goal, pay }].
-export function tick(s, at, ride) {
-  const out = [], st = s.story ??= { step: 0, base: tally(s), said: -1 };
+export function tick(s, at, ride, ev = {}, pad = false) {
+  const out = [];
+  if (!lessonsDone(s)) {                    // the first ride's lessons, before the story begins
+    const l = LESSONS[s.learn], base = s.learnBase ??= { odo: s.odo ?? 0 };
+    if (s.learnSaid !== s.learn) { s.learnSaid = s.learn; out.push({ kind: 'say', who: '', chapter: `First ride ${s.learn + 1}/${LESSONS.length}`, text: l.say(pad), goal: l.goal }); }
+    if (l.test(s, ev, base)) {
+      s.caps += l.pay ?? 0;
+      out.push({ kind: 'done', goal: l.goal, pay: l.pay ?? 0 });
+      s.learn++;
+      s.learnBase = { odo: s.odo ?? 0 };
+      for (const k in ev) ev[k] = 0;        // the next lesson counts from here
+    }
+    return out;                             // the story waits until they're done (challenges too: nothing to pay yet)
+  }
+  const st = s.story ??= { step: 0, base: tally(s), said: -1 };
   s.records ??= {};
   s.challenges ??= [];
   for (let guard = 0; guard < STORY.length; guard++) {

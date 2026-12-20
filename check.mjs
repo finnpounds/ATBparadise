@@ -1877,8 +1877,23 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`People: ${PEOPLE.map(p => `${p.name}${p.kind ? ` (${p.kind.name})` : ''} by the ${p.segment}`).join('; ')}. Pete's bag ${BAG ? Math.round(Math.hypot(BAG.x - P.person('pete').x, BAG.z - P.person('pete').z)) + ' m from him' : 'nowhere'}.`);
   expect(PEOPLE.length === 8 && PEOPLE.every(p => !blocked(p.x, p.z) && surfaceAt(p.x, p.z) !== 'water' && (p.role !== 'buyer' || BOOK.includes(p.kind))) && BAG && !blocked(BAG.x, BAG.z), 'the people are not all placed');
 
+  // The first ride's lessons (story.js LESSONS): a new rider gets them before the story, each passed by what main.js watches
+  // for; a rider with miles on the clock skips them.
+  {
+    const fresh = { odo: 0, caps: 0, jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], sold: {} }, ev = { stood: 0, pumps: 0, hops: 0, stops: 0, off: 0, on: 0 }, done = [];
+    const make = { ride: () => { fresh.odo += 110; }, stand: () => { ev.stood = 5; }, pump: () => { ev.pumps = 3; }, hop: () => { ev.hops = 2; }, stop: () => { ev.stops = 1; }, off: () => { ev.off = ev.on = 1; } };
+    for (let guard = 0; guard < 20 && S.learning(fresh); guard++) {
+      S.tick(fresh, { x: 0, z: 0 }, {}, ev, false).forEach(e => e.kind === 'done' && done.push(e.goal));
+      const g = S.current(fresh);
+      if (g?.chapter === 'First ride') make[g.id]();
+    }
+    const old = { odo: 5000 }, skipped = !S.learning(old);
+    console.log(`First ride: ${done.length} lessons (${done.join(', ')}), then the story's first step: ${S.current(fresh)?.id}; a rider with 5 km ridden skips them: ${skipped ? 'yes' : 'no'}`);
+    expect(done.length === S.LESSONS.length && S.current(fresh)?.id === S.STORY[0].id && skipped && fresh.caps === 3, 'the first-ride lessons can not be played through');
+  }
+
   // The story, played through by making each step's goal come true; every challenge's test runs.
-  const save = { free: false, caps: 0, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [],
+  const save = { learn: S.LESSONS.length, free: false, caps: 0, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [],
     plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, tricks: 0 };
   save.owned.chain[STOCK.chain] = 0.5;
   const ride = { km: 1, climb: 0 }, said = [];

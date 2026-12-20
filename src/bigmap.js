@@ -8,12 +8,13 @@
 // small dot until you zoom in enough to part them; names show once zoomed in (most important first, none overlapping), and
 // whatever is under the pointer or cursor always gets a card with its whole name.
 import * as world from './world.js';
+import { drawShape, SHAPES } from './minimap.js';
 
 // The kinds of mark, most important first (drawn on top, named first). Goals (the waypoint, the story, races) can't be hidden.
 export const KINDS = [
-  ['goal', 'Goals', '#facc15'], ['places', 'Home and the train', '#84cc16'], ['shop', 'Workshops', '#e8742c'], ['games', 'Games', '#16a34a', '🥏'],
+  ['goal', 'Goals', '#facc15', null, 'star'], ['missions', 'Other missions', '#e5e7eb', null, 'diamond'], ['places', 'Home and the train', '#84cc16'], ['shop', 'Workshops', '#e8742c'], ['games', 'Games', '#16a34a', '🥏'],
   ['woods', 'Woods challenges', '#b45309', '🎯'], ['camp', 'Campsites', '#a16207', '⛺'], ['sprint', 'Sprints', '#3b82f6'], ['people', 'People', '#f9fafb'],
-  ['riders', 'Riders', '#a3e635'], ['stash', 'Stash maps', '#e6b422'], ['summit', 'Summits', '#6b7280'], ['work', 'Trail work', '#ea580c', '⛏'],
+  ['riders', 'Riders', '#a3e635'], ['stash', 'Stash tips', '#e6b422', null, 'tip'], ['summit', 'Summits', '#6b7280'], ['work', 'Trail work', '#ea580c', '⛏'],
   ['geese', 'Geese', '#a8a29e'],
 ];
 const RANK = Object.fromEntries(KINDS.map(([k], i) => [k, i]));
@@ -147,19 +148,19 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
         questsWere = questsNow;
         let group = '';
         questEl.innerHTML = list.map(m => (m.group !== group ? `<li class="group">${(group = m.group)}</li>` : '')
-          + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}${list.indexOf(m) === sel ? ' sel' : ''}"><b>${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
+          + `<li data-quest="${m.id}" class="${m.id === on ? 'on' : ''}${m.at ? '' : ' nowhere'}${list.indexOf(m) === sel ? ' sel' : ''}"><b>${m.at ? (m.id === on || (!on && m.id === 'story') ? '<i class="glyph now">★</i>' : `<i class="glyph${m.id === 'story' ? ' story' : ''}">◆</i>`) : ''}${m.title}</b><span>${m.note}</span>${m.at ? `<em>${sayFar(far(m))}</em>` : ''}</li>`).join('')
           + `<li class="note">${list.length ? 'Click one to track it: it becomes your waypoint, and the goal line follows it. Click it again to stop.' : 'Nothing to do for anyone right now.'}</li>`;
       }
       if (keyNow !== keyWas) {
         keyWas = keyNow;
-        keyEl.innerHTML = KINDS.filter(([kd]) => count[kd]).map(([kd, name, color, icon]) =>
-          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}"><i style="${icon ? `border-color:${color}` : `background:${color}`}">${icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('')
+        keyEl.innerHTML = KINDS.filter(([kd]) => count[kd]).map(([kd, name, color, icon, shape]) =>
+          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}"><i style="${shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('')
           + '<li class="note">Click a kind to hide or show it</li>';
       }
       // Most important first: each mark is drawn whole unless it would sit on one already placed, when it is a small dot
       // under them until a closer zoom parts them. Then names, again most important first, none on top of another.
       const shown = marks.filter(m => !off.has(m.kind) || m.kind === 'goal' || !m.kind)
-        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.icon ? dot * 1.9 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
+        .map(m => ({ m, x: (m.x - left) * k, y: (m.z - top) * k, r: m.icon ? dot * 1.9 : m.shape === 'star' ? dot * 2 : m.shape ? dot * 1.5 : dot, rank: RANK[m.kind ?? 'goal'] ?? 99 }))
         .filter(q => q.x > -40 && q.y > -40 && q.x < px + 40 && q.y < px + 40)
         .sort((a, b) => a.rank - b.rank);
       const placed = [];
@@ -178,6 +179,11 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       }
       for (const q of [...placed].reverse()) {      // then the whole ones, the most important last, on top
         const { m, x, y } = q;
+        if (m.shape) {                        // an objective, another mission or a stash tip: its own shape
+          ctx.save(); ctx.translate(x, y); drawShape(ctx, m, q.r, m.pulse ? performance.now() : 0); ctx.restore();
+          ctx.font = font;
+          continue;
+        }
         ctx.beginPath();
         ctx.arc(x, y, q.r, 0, 6.283);
         ctx.fillStyle = m.icon ? '#fff' : m.color; ctx.strokeStyle = m.icon ? m.color : '#fff';

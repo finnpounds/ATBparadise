@@ -7,6 +7,8 @@ import { SURFACES } from './world.js';
 const clamp01 = x => Math.max(0, Math.min(1, x));
 
 // condition: how good each fitted part is, 0 to 1, by slot, and how true the wheels are (true). Missing means as new.
+// How much more each frame's own steering is made to differ from the stock frame's, and the stock frame's own (its raw number).
+const FEEL = 1.7, QUICK_STOCK = 0.7994;   // the stock build's raw steering (Karakoram, stock stem)
 export function tuneFor(build, condition = {}) {
   const p = resolve(build), c = slot => condition[slot] ?? 1, gear = gearing(p);
   const drive = (c('chain') + c('cassette') + c('rearMech') + c('shiftHousing')) / 4;   // how clean and straight the shifting parts and cable are
@@ -39,7 +41,11 @@ export function tuneFor(build, condition = {}) {
   const metal = p.frame.metal ?? 'steel', tubes = p.frame.fat ?? 1;
   const flex = clampTo({ steel: 1, titanium: 0.75, aluminium: 0.3 }[metal] / tubes ** 2, 0.08, 1);
   const frameKg = metal === 'aluminium' ? 1.7 * tubes ** 0.3 : metal === 'titanium' ? 1.5 : 2.3 * tubes ** 0.6;
-  const quick = clampTo(0.07 / Math.max(0.03, trail) * 1.07 / wheelbase * clampTo((100 / L.stemLength) ** 0.25, 0.85, 1.2), 0.7, 1.4);
+  // Steering from the geometry (raw), then each frame's difference from the stock Karakoram's made 1.7 times as big (Finn's
+  // next batch, 2026-12-20: "if you can't feel the frame differences yet, make them stronger"): most 90s frames sat within 3%
+  // of each other. The Karakoram itself steers exactly as before.
+  const raw = 0.07 / Math.max(0.03, trail) * 1.07 / wheelbase * clampTo((100 / L.stemLength) ** 0.25, 0.85, 1.2);
+  const quick = clampTo(QUICK_STOCK + FEEL * (raw - QUICK_STOCK), 0.7, 1.4);
   const lift = clampTo((0.44 / p.frame.chainstay) ** 3, 0.7, 1.4);
   return {
     rollHard: Math.max(0.4, 1 + knob + 0.3 * float) * (1 - 0.15 * psi) * (1 + 0.8 * rub)        // knobs and width drag on pavement,
@@ -73,11 +79,11 @@ export function tuneFor(build, condition = {}) {
     studs: p.tyres.studs ? 1 : 0,                            // carbide studs bite into ice and packed snow
     snowFloat: clamp01((p.tyres.width - 35) / 65),           // how well the tyre rides on top of snow: 0 at 35 mm, 1 for a 100 mm fat tyre
     soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi)   // fat, soft tyres soak up the chatter,
-      * (0.9 + 0.3 * (1 - flex)),                                                // and so does a springy steel frame; stiff aluminium passes it on
+      * (0.9 + 0.45 * (1 - flex)),                                                // and so does a springy steel frame; stiff aluminium passes it on
     flex,                                                    // 1 thin steel, about 0.1 a fat aluminium tube
     frameKg,
     mass: (87.7 + frameKg) / 90,                             // rider and bike against a 90 kg reference with a 2.3 kg steel frame
-    nervous: clampTo((quick - 0.92) / 0.4, 0, 1),            // how darty the front is at speed over rough ground
+    nervous: clampTo((raw - 0.92) / 0.4, 0, 1),            // how darty the front is at speed over rough ground
     wander: clampTo(2.5 * (lift - 1) + 0.15 * (73 - p.frame.seatAngle), 0, 1),   // how light the front gets on a steep seated climb
     bite: 1 + 0.3 * (lift - 1),                              // the back tyre's hold climbing, from the weight on it
     trail,
