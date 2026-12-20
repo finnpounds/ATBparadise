@@ -248,8 +248,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     const li = (name, note, done) => `<li class="${done ? 'on' : done === false ? 'locked' : ''}"><b>${done ? '✓ ' : ''}${name}</b><small>${note}</small></li>`;
     const head = text => `<li class="head">${text}</li>`;
     const story = current(state), done = STORY.slice(0, state.story?.step ?? 0).filter(q => q.chapter).map(q => q.chapter);
-    return head(story ? `Story · ${STORY.slice(0, story.n + 1).filter(q => q.chapter).at(-1)?.chapter}` : 'Story · done')
-      + (story ? li(story.goal + story.progress, `${story.who ? story.who + ': ' : ''}“${story.say}”`, null) : li('The story is done', 'Alleycats and the people who want bikes are still out there.', true))
+    const told = typeof story?.say === 'function' ? story.say([...(navigator.getGamepads?.() ?? [])].some(Boolean)) : story?.say;   // a first-ride lesson words itself for keys or a controller
+    return head(story ? `Story · ${story.n < 0 ? story.chapter : STORY.slice(0, story.n + 1).filter(q => q.chapter).at(-1)?.chapter}` : 'Story · done')
+      + (story ? li(story.goal + story.progress, `${story.who ? story.who + ': ' : ''}“${told}”`, null) : li('The story is done', 'Alleycats and the people who want bikes are still out there.', true))
       + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
       + head(`Challenges · ${(state.challenges ?? []).length}/${CHALLENGES.length}`)
       + CHALLENGES.map(c => li(c.name, `${c.pay} caps`, (state.challenges ?? []).includes(c.id))).join('')
