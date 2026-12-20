@@ -254,6 +254,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   }
 
   const savedRigs = () => JSON.parse(localStorage.getItem(RIGS_KEY) || '{}');
+  // A name for a rig saved without typing one: the bike's, numbered when that name is taken.
+  const rigName = build => { const all = { ...PRESETS, ...savedRigs() }, base = bikeName(build); let name = base; for (let n = 2; name in all; n++) name = `${base} ${n}`; return name; };
   const same = (a, b) => JSON.stringify(normalise(a)) === JSON.stringify(normalise(b));
 
   function rebuild() {
@@ -832,11 +834,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     const bikeRows = () => {
       const on = Object.keys(SLOTS).filter(of => of !== 'paint' && build[of] && build[of] !== 'none' && partOf(of, build[of]));
       const worn = state.free ? [] : on.filter(of => (state.owned[of][build[of]] ?? 1) < 0.7);
+      // Saving it as a rig from here needs no typing (the name box by the rigs needs a keyboard): it takes the bike's own name.
+      const all = { ...PRESETS, ...savedRigs() }, is = Object.keys(all).find(n => same(all[n], build));
       const toFit = [...bare].filter(of => SLOTS[of] && build[of] && build[of] !== 'none' && partOf(of, build[of]));
       return (bare.size ? head(`In the stand · ${toFit.length} to fit`) + none('Pick each part to put it on, or another of its kind on its tab.')
         + `<li class="lace" data-do="fitall"><b>Fit the lot</b><small>Everything picked, at once</small><button data-do="fitall">Fit the lot</button></li>`
         + toFit.map(of => row(of, partOf(of, build[of]), SLOTS[of])).join('') : '')
         + head(`This bike · the ${esc(bikeName(build))}`)
+        + (bare.size ? '' : item('data-saverig', is ? '' : 'Save', !is, is ? `Saved as a rig: ${esc(is)}` : 'Save this build as a rig', is ? 'Any change to it makes a new build to save.' : `As "${esc(rigName(build))}", in the rigs at the top. To pick the name, type it in the box there.`))
         + none(`${on.length} parts on it · ${state.free ? 'free build: all as new' : worn.length ? `worn under 70%: ${worn.map(of => `${SLOTS[of].toLowerCase()} ${Math.round(state.owned[of][build[of]] * 100)}%`).join(', ')}` : 'nothing worn under 70%'}`
           + ` · wheels ${Math.round(trueNow * 100)}% true${state.lubed > 0 ? ` · chain lubed for ${(state.lubed / 1000).toFixed(1)} km` : ''}. What wear does to each part: Settings › How parts wear.`)
         + on.filter(of => !bare.has(of)).map(of => row(of, partOf(of, build[of]), SLOTS[of])).join('');
@@ -1147,6 +1152,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
 
   ui.addEventListener('click', e => {
     if (play) return stopPlay();
+    if (e.target.closest('[data-saverig]:not(.locked)')) {
+      const name = rigName(getBuild());
+      localStorage.setItem(RIGS_KEY, JSON.stringify({ ...savedRigs(), [name]: getBuild() }));
+      say('Rig saved', name);
+      return refresh();
+    }
     // The garage: leave this bike and ride out on the spares, or on a bike kept here. The alleycat, from the co-op.
     const cmp = e.target.closest('[data-compare]');
     if (cmp) { compare = compare === +cmp.dataset.compare ? -1 : +cmp.dataset.compare; return refresh(); }
