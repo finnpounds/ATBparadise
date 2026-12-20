@@ -6,6 +6,7 @@ export const MAPS = {
   paradise: { name: 'Paradise Valley', file: './paradise.js', blurb: 'A made-up valley built for riding: a mountain, a mesa, a lake with an island, a jump park.' },
   ridgegap: { name: 'Ridge and Gap', file: './ridgegap.js', blurb: 'Made-up New England mill country: three ridges, a ski hill with a chairlift, a rail trail through the Water Gap, a flooded quarry.' },
   bridges: { name: 'Covered Bridge Country', file: './bridges.js', blurb: 'Made-up New England lake country: covered bridges over the Wild Branch, three lakes, two quarries, the Palisades cliffs, rolling singletrack and little hamlets.' },
+  fourwinds: { name: 'Four Winds', file: './fourwinds.js', blurb: 'A made-up 3 km square: Hollis Square, a little college town, in the middle; mountains with a gondola, chairlifts and a bike park to the north, slickrock to the south, cherry trees and covered bridges to the east, coastal hills, beaches and two islands to the west.' },
 };
 
 const asked = globalThis.process?.env?.MAP

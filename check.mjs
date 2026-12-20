@@ -226,6 +226,15 @@ for (const { name, from, to } of world.LIFTS) {
   for (const [x, z] of [from, off]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
   expect(height(...to) - height(...from) > 40, `${name} does not climb much`);
 }
+// Ferries: a dock at each end, dry and clear, with the bike set down 6 m on past the far one; the line between is over water.
+for (const { name, a: fa, b: fb } of world.FERRIES) {
+  for (const [from, to] of [[fa, fb], [fb, fa]]) {
+    const h = Math.atan2(to[0] - from[0], to[1] - from[1]), off = [to[0] + Math.sin(h) * 6, to[1] + Math.cos(h) * 6];
+    for (const [x, z] of [from, off]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: a dock at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
+  }
+  expect(surfaceAt((fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2) === 'water', `${name} does not cross water`);
+  console.log(`Ferry: ${name}, ${Math.hypot(fb[0] - fa[0], fb[1] - fa[1]).toFixed(0)} m across the water`);
+}
 if (world.LIFTS.length) console.log(`Chairlifts: ${world.LIFTS.map(l => `${l.name}, ${(height(...l.to) - height(...l.from)).toFixed(0)} m up in ${Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1]).toFixed(0)} m`).join('; ')}`);
 expect(CAPS.length > 200 && SEGMENTS.length >= 6 && SUMMITS.length >= 4, 'too few caps, sprints or summits');
 // Riding out of a reservoir: the bank is a sudden step up, and must not launch the bike.
@@ -262,7 +271,7 @@ for (const br of world.BRIDGES) {
   const over = height(...mid) - Math.max(...under.map(w => w.y));
   const b = createBike(br.a[0] - sx * 15, br.a[1] - cz * 15, br.heading, world);
   let low = Infinity, across = false;
-  run(b, { pedal: 1, brake: 0, steer: 0 }, 9, world, () => {
+  run(b, { pedal: 1, brake: 0, steer: 0 }, Math.max(9, br.len / 5), world, () => {
     const u = (b.x - br.a[0]) * sx + (b.z - br.a[1]) * cz;
     if (u > 0.5 && u < br.len - 0.5) low = Math.min(low, b.y - height(b.x, b.z));
     if (u > br.len + 3) across = true;
@@ -2395,7 +2404,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(JSON.parse(JSON.stringify(st)).trail.cleared[0] === 0, 'trail work is not kept in the save');
 }
 
-console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, 12).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
+console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
 if (!process.env.MAP) {
