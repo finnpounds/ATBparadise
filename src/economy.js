@@ -2,7 +2,7 @@
 // how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
 import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
-import { PARTS, slotsIn, colourway, BAGS } from './catalogue.js';
+import { PARTS, slotsIn, colourway, BAGS, STOCK, why } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { CLOTHES } from './apparel.js';
 
@@ -112,35 +112,118 @@ export const price = (slot, condition) => Math.max(1, Math.round(BASE[slot] * (0
 export const tradeIn = (slot, condition) => Math.max(1, Math.round(price(slot, condition) * 0.4));
 
 // The co-op and the bike shop (Finn, 2026-12-18): the co-op in town sells used parts from before 2000 (and the undated
-// odds and ends), worn and cheap, eight at a time; the bike shop across the street sells new parts from 2005 on, at
-// full condition and half as much again, and boxed groupsets. The sheds sell their specialty as before.
+// odds and ends), worn and cheap; the bike shop across the street sells new parts from 2005 on, and the classics that
+// never went out of production (the undated parts: Nitto, Brooks, MKS, Jagwire...), at full condition and half as much
+// again, and boxed groupsets.
+// Both are laid out by department with enough on the floor to build a whole bike (Finn, 2026-12-20: "pretty much
+// everything you need there to build a bike in different various categories"): FLOOR says how many of each part.
 export const OLD_BEFORE = 2000, NEW_FROM = 2005;
 export const KINDS = {
-  coop: { shelf: 8, fits: p => !(p.year >= OLD_BEFORE), condition: roll => 0.35 + roll() * 0.45, mark: 0.7,
+  coop: { fits: p => !(p.year >= OLD_BEFORE), condition: roll => 0.35 + roll() * 0.45, mark: 0.7,
     blurb: `Used parts from before ${OLD_BEFORE}, cheap` },
-  shop: { shelf: 6, fits: p => p.year >= NEW_FROM, condition: () => 1, mark: 1.5, blurb: `New parts from ${NEW_FROM} on, and boxed groupsets` },
+  shop: { fits: p => p.year == null || p.year >= NEW_FROM, condition: () => 1, mark: 1.5, blurb: `New parts, and boxed groupsets` },
   frames: { shelf: 4, fits: p => p.metal === 'steel', condition: roll => 0.6 + roll() * 0.35, mark: 1.2, blurb: 'Steel frames, stripped and checked over' },
 };
+// A shop floor's departments, in the order the shelf is shown (the light rack and the brake counter are their own).
+export const DEPTS = [
+  ['Frames', ['frame']],
+  ['Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
+  ['Drivetrain', ['cranks', 'rings', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing', 'ringBolts', 'crankCaps']],
+  ['Brakes', ['brakes', 'levers', 'rotors', 'brakeHousing', 'ferrules']],
+  ['Cockpit', ['bars', 'stem', 'headset', 'grips', 'bell', 'tail']],
+  ['Saddles and pedals', ['saddle', 'collar', 'pedals']],
+  ['Bags and racks', ['cargo', 'kickstand']],
+];
+export const deptOf = slot => DEPTS.find(([, slots]) => slots.includes(slot))?.[0] ?? 'Other';
+const deptRank = slot => { const d = DEPTS.findIndex(([, slots]) => slots.includes(slot)); return d < 0 ? 99 * 100 : d * 100 + DEPTS[d][1].indexOf(slot); };
+// [slot, how many], in the order they are chosen: a slot's first part is picked to go on a house bike built from the
+// ones before it (the frame's wheel size, brake mounts and steerer, the rim's drilling, the hub's body, the bar's clamp), and
+// its second on a second house bike round the second frame, so the floor holds a whole bike, often two (chainrings and rotors
+// only where one goes on). Each house bike's drivetrain comes out of one groupset where it can.
+export const FLOOR = {
+  shop: [['frame', 3], ['bars', 3], ['brakes', 2], ['levers', 2], ['rims', 2], ['hubs', 2], ['tyres', 4], ['rotors', 1], ['spokes', 1],
+    ['skewers', 1], ['cassette', 2], ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['rings', 1], ['crankCaps', 1], ['chain', 2],
+    ['shifters', 2], ['shiftHousing', 1], ['brakeHousing', 2], ['ferrules', 1], ['stem', 2], ['headset', 2], ['grips', 3], ['bell', 1],
+    ['tail', 1], ['saddle', 3], ['collar', 1], ['pedals', 3], ['cargo', 2], ['kickstand', 1]],
+  coop: [['frame', 2], ['bars', 2], ['brakes', 2], ['levers', 1], ['rims', 2], ['hubs', 2], ['tyres', 3], ['spokes', 1], ['cassette', 1],
+    ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['chain', 1], ['shifters', 2], ['brakeHousing', 1], ['stem', 2], ['headset', 1],
+    ['grips', 2], ['saddle', 3], ['pedals', 2], ['cargo', 2], ['kickstand', 1]],
+};
+// The sheds in the woods each have a bent (Finn, 2026-12-20: "more fleshed out inventory" at the other shops): what most of
+// their shelf is, how worn and how dear, picked from the shed's name so it is the same every visit. A bent with too little in a
+// shed's specialties falls back to a bit of everything. A hidden shed keeps its things a little better and has one more.
+export const BENTS = {
+  vintage: { fits: p => p.year < 1995, condition: roll => 0.3 + roll() * 0.45, mark: 0.85, blurb: 'mostly 80s and early-90s stock, well used' },
+  nineties: { fits: p => p.year >= 1993 && p.year < NEW_FROM, condition: roll => 0.5 + roll() * 0.4, mark: 1, blurb: 'late-90s race kit' },
+  classic: { fits: p => p.year == null, condition: roll => 0.6 + roll() * 0.4, mark: 1.1, blurb: 'classics that never went out of production' },
+  modern: { fits: p => p.year >= NEW_FROM, condition: roll => 0.8 + roll() * 0.2, mark: 1.25, blurb: 'newer parts, barely ridden' },
+  mixed: { fits: () => true, condition: roll => 0.55 + roll() * 0.45, mark: 1, blurb: 'a bit of everything' },
+};
+const MINOR = ['ringBolts', 'crankCaps', 'ferrules', 'nipples', 'skewers', 'collar', 'bell', 'tail', 'shiftHousing', 'light', 'headlamp'];   // small hardware, stocked less
 const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 // The slots a workshop has something for, and the parts it can stock in one.
 // A part in several colours is stocked as one part, in a colour picked when it goes on the shelf (colourway).
-const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && (!kindOf(shop) || kindOf(shop).fits(p)));
-const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom);   // the iced-out frame is never sold
-const charge = (shop, slot, condition) => Math.max(1, Math.round(price(slot, condition) * (kindOf(shop)?.mark ?? 1)));
-
-// The parts on a workshop's shelf: up to five (eight at the co-op, six at the bike shop) from what it sells that you
-// don't own and haven't bought from this shelf. [{ key, slot, id, condition, price }]
-export function shelf(shop, state) {
-  const roll = dice(shop * 7919 + restock(state) * 104729 + 13), out = [], K = kindOf(shop);
-  const slots = sells(shop).filter(slot => stock(shop, slot).length);
-  for (let tries = 0; out.length < (K?.shelf ?? 5) && tries < 160; tries++) {
-    const slot = from(slots, roll), id = colourway(slot, from(K ? stock(shop, slot) : plain(slot), roll).id, roll() * 97), part = PARTS[slot].find(q => q.id === id);
-    const condition = Math.round((K ? K.condition(roll) : 0.55 + roll() * 0.45) * 100) / 100;
-    const key = `${restock(state)}-${shop}-${slot}-${part.id}`;
-    if (part.id === 'none' || part.id in state.owned[slot] || state.bought.includes(key) || out.some(o => o.key === key)) continue;
-    out.push({ key, slot, id: part.id, condition, price: charge(shop, slot, condition) });
+// Brake and shift housing are one list (TWIN): each is stocked under its own slot.
+const suits = (slot, p) => slot === 'shiftHousing' ? p.kind !== 'brake' : slot === 'brakeHousing' ? p.kind !== 'shift' : true;
+const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && suits(slot, p) && (!kindOf(shop) || kindOf(shop).fits(p)));
+const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom && suits(slot, p));   // the iced-out frame is never sold
+const charge = (shop, slot, condition, mark = kindOf(shop)?.mark ?? 1) => Math.max(1, Math.round(price(slot, condition) * mark));
+const shedSlots = shop => sells(shop).filter(slot => slot !== 'light' && slot !== 'headlamp' && plain(slot).some(p => p.id !== 'none'));   // lights are on their own rack
+export const bentOf = shop => {
+  const W = WORKSHOPS[shop];
+  if (W.kind) return null;
+  let h = 7; for (const c of W.name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const names = Object.keys(BENTS), tabs = shedTabs(shop);
+  // the first bent, from the name on, with three or more parts in each of the shed's specialties
+  for (let k = 0; k < names.length; k++) {
+    const name = names[(h + k) % names.length];
+    if (tabs.every(slots => slots.flatMap(slot => inBent(slot, name)).length >= 3)) return name;
   }
-  return out;
+  return 'mixed';
+};
+const shedTabs = shop => WORKSHOPS[shop].sells.map(tab => slotsIn(tab).filter(s => shedSlots(shop).includes(s))).filter(s => s.length);
+const inBent = (slot, bent) => plain(slot).filter(p => p.id !== 'none' && BENTS[bent].fits(p));
+
+// The parts on a workshop's shelf, from what it sells that you don't own and haven't bought from this shelf, shown by
+// department: the town's co-op and bike shop by FLOOR, a shed seven (eight hidden) round its specialties in its bent, the
+// framebuilder four steel frames. [{ key, slot, id, condition, price, dept }]
+export function shelf(shop, state) {
+  const roll = dice(shop * 7919 + restock(state) * 104729 + 13), out = [], K = kindOf(shop), W = WORKSHOPS[shop];
+  const offer = (slot, part, condition, mark) => {
+    const id = colourway(slot, part.id, roll() * 97), key = `${restock(state)}-${shop}-${slot}-${part.id}`;
+    if (part.id === 'none' || part.id in state.owned[slot] || id in state.owned[slot] || state.bought.includes(key) || out.some(o => o.key === key)) return false;
+    condition = Math.round(Math.min(1, condition) * 100) / 100;
+    out.push({ key, slot, id, condition, price: charge(shop, slot, condition, mark), dept: deptOf(slot) });
+    return true;
+  };
+  if (FLOOR[W.kind]) {
+    const groups = PARTS.drivetrain.filter(g => K.fits(g)), houses = [0, 1].map(() => ({ build: { ...STOCK }, group: groups.length ? from(groups, roll).parts : {} }));
+    for (const [slot, n] of FLOOR[W.kind]) {
+      const pool = stock(shop, slot).filter(p => !(p.id in state.owned[slot]));
+      for (let i = 0, tries = 0; i < n && tries < 30 && pool.length; tries++) {
+        const house = houses[i];   // the first two of a slot go on the two house bikes: the groupset's part if it goes on, else any that does
+        const fit = house && pool.filter(p => !why(slot, p, house.build) && !(slot === 'frame' && p.fatTyres));
+        const part = fit?.length ? fit.find(p => p.id === house.group[slot]) ?? from(fit, roll) : from(pool, roll);
+        if (!offer(slot, part, K.condition(roll))) continue;
+        if (house) house.build[slot] = part.id;
+        i++;
+      }
+    }
+  } else if (K) {   // the framebuilder
+    for (let tries = 0; out.length < K.shelf && tries < 160; tries++) { const slot = from(sells(shop), roll); offer(slot, from(stock(shop, slot), roll), K.condition(roll)); }
+  } else {          // a shed: round its specialties in turn, the big parts more than the small hardware, four in five in its bent
+    const name = bentOf(shop), B = BENTS[name], size = W.hidden ? 8 : 7;
+    const tabs = shedTabs(shop).map(slots => slots.filter(slot => inBent(slot, name).length).length ? slots.filter(slot => inBent(slot, name).length) : slots);   // the slots it has its bent in
+    for (let tries = 0, k = 0; out.length < size && tries < 200; tries++) {
+      const slots = tabs[k % tabs.length];
+      let slot = from(slots, roll);
+      if (MINOR.includes(slot) && roll() < 0.7) slot = from(slots, roll);
+      const all = plain(slot).filter(p => p.id !== 'none'), bent = inBent(slot, name);
+      const part = from(bent.length && roll() < 0.8 ? bent : all, roll);
+      if (offer(slot, part, (B.condition(roll) + (W.hidden ? 0.1 : 0)), B.mark)) k++;
+    }
+  }
+  return out.sort((a, b) => deptRank(a.slot) - deptRank(b.slot));
 }
 
 // Boxed groupsets at the bike shop: two new ones a restock, of those you don't already have every part of. A box
