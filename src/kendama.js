@@ -14,10 +14,14 @@
 // - Whatever is up when the tama comes down catches it, so long as the ken has finished turning (it takes
 //   TURN seconds, and must be most of the way round). On the spike the hole has to be down: a tama pulled
 //   up while still swinging comes in tipped. Tossed off the spike it spins once: an earth turn.
-// - The juggle button tosses high and flips the ken a full turn under the tama (a kenflip); pressed in
-//   the air it adds a flip. The flip has to be done before the tama lands.
+// - The kenflip button tosses high and flips the ken a full turn under the tama; pressed in the air it
+//   adds one more (two at most, and only while there is time for it). The flip has to be done before the
+//   tama lands. A miss or a catch always leaves the ken square: a half-done flip is not kept (it used to be,
+//   and the ken stayed drawn sideways, flipping, until the next clean kenflip).
 // - In tama grip the ken flies: toss for a lighthouse (then hold it up with the stick), stick forward
-//   for an airplane, and toss again from a lighthouse to fall in.
+//   for an airplane, and toss again from a lighthouse to fall in. Stick left or right pulls the ken up to
+//   lunar (lying on its side across the tama, held up with the stick like a lighthouse); toss from lunar
+//   and it turns in onto the spike.
 //
 // Units: metres, seconds; turns of the flying part counted in whole turns. The hand's frame: R across
 // (right), U up, F forward (away from you); the hand holds the ken's handle at 0.
@@ -50,7 +54,9 @@ for (const p of Object.values(POSES)) p.at = [0, 1, 2].map(i => p.x[i] * p.local
 export const KEN_SPOTS = {
   lighthouse: { at: 0.124, hole: 0, tol: 0.13 },
   airplane:   { at: 0.15, hole: 0.5, tol: 0.16 },
+  lunar:      { at: 0.03, hole: 0.25, tol: 0.14 },
 };
+const MAX_FLIPS = 2;                              // turns a flight can hold: a double kenflip
 
 // The stick, as a wrist: which cup it brings up.
 export const poseOf = (x, y) => Math.max(Math.abs(x), Math.abs(y)) < 0.5 ? 'big'
@@ -65,6 +71,7 @@ export const STATES = {
   tama_grip: { name: 'Tama grip', grip: 'tama' },
   lh_st:     { name: 'Lighthouse', grip: 'tama', spot: 'lighthouse', balance: true },
   planed:    { name: 'Airplane', grip: 'tama', spot: 'airplane' },
+  lunar_st:  { name: 'Lunar', grip: 'tama', spot: 'lunar', balance: true },
 };
 const ON = { big: 'on_big', small: 'on_small', base: 'on_base', spike: 'spiked' };
 export const HANG = { ken: TIE - STRING, tama: -STRING - TIE };   // where the hanging part sits in each grip
@@ -86,6 +93,8 @@ export const MOVES = {
   lighthouse:     { name: 'Lighthouse', from: 'tama_grip', to: 'lh_st' },
   airplane:       { name: 'Airplane', from: 'tama_grip', to: 'planed' },
   fall_in:        { name: 'Fall in', from: 'lh_st', to: 'planed' },
+  lunar:          { name: 'Lunar', from: 'tama_grip', to: 'lunar_st' },
+  lunar_in:       { name: 'Lunar, in', from: 'lunar_st', to: 'planed' },
 };
 for (const [id, m] of Object.entries(MOVES)) m.id = id;
 const GOAL_OF = { on_big: 'big_cup', on_small: 'small_cup', on_base: 'base_cup', spiked: 'spike' };
@@ -105,6 +114,7 @@ export const GOALS = [
   ['big_cup', 'Big cup'], ['small_cup', 'Small cup'], ['base_cup', 'Base cup'], ['mosh10', 'Moshikame ×10'],
   ['spike', 'Spike'], ['japan', 'Around Japan'], ['world', 'Around the World'], ['lighthouse', 'Lighthouse'],
   ['airplane', 'Airplane'], ['earth_turn', 'Earth turn'], ['fall_in', 'Lighthouse, fall in'], ['kenflip', 'Kenflip'],
+  ['lunar', 'Lunar'], ['lunar_in', 'Lunar, in'], ['double', 'Double kenflip'], ['free5', 'Five different moves in one line'],
 ];
 // The first kendama game's eight tricks, for saves that counted those in order.
 export const OLD_TRICKS = ['big_cup', 'small_cup', 'base_cup', 'spike', 'airplane', 'lighthouse', 'world', null];
@@ -118,6 +128,8 @@ export function createKendama({ rand = Math.random } = {}) {
     y: HANG.ken, vy: 0, tilt: 0, spin: 0, tilt0: 0, // the part that flies: height in the hand's frame, turns
     pose: 'big', prev: 'big', poseT: 1,           // ken grip: the cup up, the one before, how far round (0 to 1)
     flip: 0, flipT: 0, flips: 0,                  // kenflips: turns still to go, turns done this flight
+    base: 0, turnBy: 0,                           // tama grip: the turns the ken starts from, and turns over in the air
+    score: 0,                                     // the line's points: a move each, more for kenflips and new moves
     from: null, kenMove: null, queued: -1,
     lean: 0, leanV: 0, steady: 0,                 // lighthouse balance
     line: [], mosh: 0, wasToss: true, wasFlip: true, wasAlt: true,
@@ -146,13 +158,13 @@ export function createKendama({ rand = Math.random } = {}) {
     k.prev = k.pose; k.pose = p;
   }
   function endLine(ev, clean) {
-    if (k.line.length) ev.push({ type: 'lineEnd', moves: k.line.length, clean, line: k.line.slice() });
-    k.line = []; k.mosh = 0;
+    if (k.line.length) ev.push({ type: 'lineEnd', moves: k.line.length, clean, line: k.line.slice(), score: k.score, kinds: new Set(k.line).size });
+    k.line = []; k.mosh = 0; k.score = 0;
   }
   function drop(ev, why) {
     ev.push({ type: 'miss', why });
     endLine(ev, false);
-    k.phase = 'drop'; k.t = 0; k.flip = 0;
+    k.phase = 'drop'; k.t = 0; k.flip = 0; k.flipT = 0; k.flips = 0; k.queued = -1;
     k.state = grip() === 'ken' ? 'ken_grip' : 'tama_grip';
     k.y = HANG[grip()];
     k.swing = 0.35 * (rand() < 0.5 ? -1 : 1); k.swingV = 0;
@@ -161,27 +173,32 @@ export function createKendama({ rand = Math.random } = {}) {
   function land(ev) {
     const to = grip() === 'ken' ? ON[k.pose] : MOVES[k.kenMove].to, m = moveFor(k.from, to);
     k.state = to; k.phase = 'rest'; k.y = k.contact(); k.vy = 0; k.tilt = Math.round(k.tilt - (KEN_SPOTS[STATES[to].spot]?.hole ?? 0)) + (KEN_SPOTS[STATES[to].spot]?.hole ?? 0);
-    k.flip = 0;
+    k.flip = 0; k.flipT = 0;
+    // Freestyle: a point a move, two more for each kenflip, and one more for a move not yet in this line.
+    k.score += 1 + 2 * k.flips + (k.line.includes(m.id) ? 0 : 1);
     k.line.push(m.id);
     const flips = k.flips, name = flips ? `${flips > 1 ? 'Double kenflip' : 'Kenflip'} ${m.name.toLowerCase()}` : m.name;
-    if (STATES[to].balance) { k.queued = -1; k.steady = 0; k.lean = (rand() - 0.5) * 0.08; k.leanV = 0; }
-    else ev.push({ type: 'land', move: m.id, name, goal: m.goal ?? m.id, flips, spot: k.pose });
+    if (STATES[to].balance) { k.queued = -1; k.steady = 0; k.lean = (rand() - 0.5) * 0.08; k.leanV = 0; k.held = m; }
+    else ev.push({ type: 'land', move: m.id, name, goal: m.goal ?? m.id, flips, spot: k.pose, score: k.score, kinds: new Set(k.line).size });
     if (m.id === 'moshikame' || m.id === 'moshikame_back') { k.mosh++; ev.push({ type: 'mosh', n: k.mosh }); } else k.mosh = 0;
     for (const l of LINES) if (k.line.length >= l.steps.length && l.steps.every((s, i) => k.line[k.line.length - l.steps.length + i] === s)) ev.push({ type: 'line', id: l.id, name: l.name });
   }
-  // Sends the flying part up. high: the juggle button (a kenflip in ken grip).
+  // Sends the flying part up. high: the kenflip button (a kenflip in ken grip).
   function toss(ev, input, high) {
     const g = grip();
-    k.from = k.state; k.flips = 0; k.flip = 0; k.queued = -1;
+    k.from = k.state; k.flips = 0; k.flip = 0; k.flipT = 0; k.queued = -1; k.base = 0; k.turnBy = 0;
     let apex;
     if (g === 'ken') {
       apex = hanging() ? (high ? HANG_HIGH : HANG_TOP) : Math.min(0.42, k.y + (high ? HIGH : LIFT));
       k.tilt0 = hanging() ? k.swing / Math.PI : (rand() - 0.5) * 0.03;
       if (high) k.flip = 1;
     } else {
-      k.kenMove = k.state === 'lh_st' ? 'fall_in' : input.y > 0.5 ? 'airplane' : 'lighthouse';
+      k.kenMove = tamaMove(input);
       apex = KEN_SPOTS[STATES[MOVES[k.kenMove].to].spot].at + 0.10;
-      k.tilt0 = k.state === 'lh_st' ? k.lean / (2 * Math.PI) : k.swing / Math.PI;
+      k.tilt0 = STATES[k.state].balance ? k.lean / (2 * Math.PI) : k.swing / Math.PI;
+      // Where the ken's turn starts (a quarter for lunar, its side down), and how far it turns over in the air.
+      k.base = KEN_SPOTS[STATES[k.state].spot]?.hole ?? 0;
+      k.turnBy = KEN_SPOTS[STATES[MOVES[k.kenMove].to].spot].hole - k.base;
     }
     k.vy = Math.sqrt(2 * G * Math.max(0.02, apex - k.y));
     k.up = k.vy / G;
@@ -192,13 +209,20 @@ export function createKendama({ rand = Math.random } = {}) {
     ev.push({ type: 'pop', from: k.state, high });
   }
 
+  // In tama grip, what a toss does: from a lighthouse it falls in, from lunar it turns in; from hanging,
+  // stick forward is an airplane, left or right a pull-up to lunar, else a lighthouse.
+  function tamaMove(input) {
+    if (k.state === 'lh_st') return 'fall_in';
+    if (k.state === 'lunar_st') return 'lunar_in';
+    return input.y > 0.5 ? 'airplane' : Math.abs(input.x) > 0.5 ? 'lunar' : 'lighthouse';
+  }
   // One frame. input: { x, y: the stick, -1..1; toss, flip, alt: the three buttons, held }.
   k.step = (dt, input) => {
     const ev = [], pressT = input.toss && !k.wasToss, pressF = input.flip && !k.wasFlip, alt = input.alt && !k.wasAlt;
     k.wasToss = input.toss; k.wasFlip = input.flip; k.wasAlt = input.alt;
     k.t += dt;
     const want = poseOf(input.x, input.y);
-    k.aim = grip() === 'ken' ? want : input.y > 0.5 ? 'airplane' : 'lighthouse';
+    k.aim = grip() === 'ken' ? want : hanging() ? { airplane: 'airplane', lunar: 'lunar', lighthouse: 'lighthouse' }[tamaMove(input)] : null;
     // The wrist: turns the ken whenever the tama is not sitting on it.
     if (grip() === 'ken' && (hanging() || k.phase === 'fly')) setPose(want);
     k.poseT = Math.min(1, k.poseT + dt / TURN);
@@ -215,7 +239,7 @@ export function createKendama({ rand = Math.random } = {}) {
       if (Math.abs(k.lean) > 0.7) { drop(ev, 'it fell off'); return ev; }
       if (k.steady < SETTLE) {
         k.steady += dt;
-        if (k.steady >= SETTLE) ev.push({ type: 'land', move: 'lighthouse', name: 'Lighthouse', goal: 'lighthouse', flips: 0 });
+        if (k.steady >= SETTLE) { const m = k.held ?? MOVES.lighthouse; ev.push({ type: 'land', move: m.id, name: m.name, goal: m.goal ?? m.id, flips: 0, score: k.score, kinds: new Set(k.line).size }); }
         return ev;                                 // nothing more until it stands
       }
     }
@@ -235,12 +259,13 @@ export function createKendama({ rand = Math.random } = {}) {
       return ev;
     }
     // In the air.
-    if (pressF && grip() === 'ken') k.flip += 1;
+    // Another flip only while the flight holds it: no more than two, and time to get round before the catch.
+    if (pressF && grip() === 'ken' && k.flips + Math.ceil(k.flip - 1e-6) < MAX_FLIPS && k.timeLeft() > (k.flip + 1 - FLIP_TOL) * FLIP) k.flip += 1;
     if ((pressT || pressF) && k.timeLeft() < BUFFER) k.queued = pressF ? 1 : 0;
     if (k.flip > 0) { const d = Math.min(k.flip, dt / FLIP); k.flip -= d; k.flipT += d; if (k.flipT >= 1 - 1e-9) { k.flipT = 0; k.flips++; } }
     const y0 = k.y;
     k.vy -= G * dt; k.y += k.vy * dt;
-    k.tilt = k.spin ? k.tilt0 + k.spin * k.t : k.tilt0 * (1 + 1.5 * k.t) + (k.kenMove && grip() === 'tama' && MOVES[k.kenMove].to === 'planed' ? 0.5 * Math.min(1, k.t / k.up) : 0);
+    k.tilt = k.spin ? k.tilt0 + k.spin * k.t : k.base + k.tilt0 * (1 + 1.5 * k.t) + (grip() === 'tama' ? k.turnBy * Math.min(1, k.t / k.up) : 0);
     const c = k.contact();
     if (k.vy < 0 && y0 >= c && k.y < c) {
       if (k.flip > 0 && k.flip <= FLIP_TOL) { k.flip = 0; k.flipT = 0; k.flips++; }   // the last of a flip, snapped round

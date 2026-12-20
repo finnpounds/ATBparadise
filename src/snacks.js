@@ -1,0 +1,178 @@
+// What you carry to eat, drink and smoke, by kind, and the corner store that sells it. No rendering.
+// (Finn, 2026-12-20: "some bottles of different kinds of beer, maybe some different kinds of cigarettes ... weed ... find it
+// growing or buy it at certain shops ... a convenience store ... beer and cigs and snacks and coffee ... a grinder and a rolling
+// kit and pipes, papers, tips, and like you could roll your own cigarettes ... anywhere where you should be able to smoke a cig,
+// you could also like have a snack or make coffee or drink a beer".)
+//
+// The counts the rest of the game already uses stay as they were: `state.beers` and `state.smokes` are how many cans or
+// bottles and how many smokes are in the bag. `state.pantry.beer` and `.smoke` say which kinds some of them are; whatever
+// they don't name is the house kind (Narragansett, Marlboro Reds), so old saves and the Unlimited setting need nothing new.
+// A smoke kind can be a joint or a packed bowl. `state.now` is the kind of the can open (state.can) and the one lit
+// (state.cig), and of the snack being eaten (state.bite) and the coffee being drunk (state.cup), each 0 to 1 left.
+// Names are real, as text only.
+
+// Beer. abv scales the buzz a can gives (5% is the old can). A bottle is drawn as one; its empty sets up as a target too.
+export const BEERS = {
+  gansett:   { name: 'Narragansett Lager', short: 'Gansett', abv: 5.0, body: 0xf1f1ee, band: 0xc62828, price: 7 },
+  pbr:       { name: 'Pabst Blue Ribbon', short: 'PBR', abv: 4.7, body: 0xf3f4f6, band: 0x1d4ed8, price: 6 },
+  genny:     { name: 'Genesee Cream Ale', short: 'Genny Cream', abv: 5.1, body: 0x15803d, band: 0xf5f0e0, price: 6 },
+  highlife:  { name: 'Miller High Life', short: 'High Life', abv: 4.6, bottle: 'clear', body: 0xd9a441, band: 0xf5f0e6, price: 8 },
+  samadams:  { name: 'Samuel Adams Boston Lager', short: 'Sam Adams', abv: 5.0, bottle: 'brown', body: 0x4a2a10, band: 0x1e3a8a, price: 9 },
+  allagash:  { name: 'Allagash White', short: 'Allagash', abv: 5.2, bottle: 'brown', body: 0x4a2a10, band: 0xefe6cf, price: 10 },
+  heady:     { name: 'Heady Topper', short: 'Heady', abv: 8.0, body: 0xb8bec6, band: 0x111111, price: 14 },
+};
+export const HOUSE_BEER = 'gansett';
+
+// Smokes: a cigarette's drags steady the aim and cost the legs; a joint or a bowl gets you high instead (HIGH_LASTS).
+// drags: how many it is; burn: how fast it burns away held (1 is two minutes); filter and paper are colours to draw.
+export const SMOKES = {
+  marlboro:  { name: 'Marlboro Reds', one: 'a Marlboro', drags: 8, steady: 1, lungs: 1, burn: 1, filter: 0xc98a4a, paper: 0xf2efe6, price: 6 },
+  camel:     { name: 'Camel Filters', one: 'a Camel', drags: 8, steady: 1, lungs: 1, burn: 1, filter: 0xc98a4a, paper: 0xf2efe6, price: 6 },
+  spirit:    { name: 'Natural American Spirit', one: 'an American Spirit', drags: 9, steady: 1.1, lungs: 0.9, burn: 0.75, filter: 0xdcc8a0, paper: 0xf2efe6, price: 8 },
+  parliament:{ name: 'Parliament Lights', one: 'a Parliament', drags: 7, steady: 0.8, lungs: 0.7, burn: 1, filter: 0xf4f4f4, paper: 0xf7f7f5, price: 7 },
+  newport:   { name: 'Newport Menthols', one: 'a Newport', drags: 8, steady: 0.9, lungs: 1, burn: 1, filter: 0xc98a4a, paper: 0xf4f6f4, price: 6 },
+  rollie:    { name: 'Rolled cigarettes', one: 'a rollie', drags: 7, steady: 1, lungs: 1, burn: 1.3, filter: 0xf2efe6, paper: 0xece4cc, rolled: true },
+  joint:     { name: 'Joints', one: 'a joint', drags: 10, steady: 0.3, lungs: 0.4, high: 1, burn: 1.2, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true },
+  bowl:      { name: 'Packed bowls', one: 'a bowl', drags: 3, steady: 0.2, lungs: 0.3, high: 1, burn: 0.5, pipe: true, weed: true },
+};
+export const HOUSE_SMOKE = 'marlboro';
+export const PACK = 10;                                   // cigarettes in a pack
+
+// Snacks: eaten in bites. A whole one gives back `legs` of the sprint reserve (a share of it) and a little extra power for
+// `fed` seconds of riding. High, a snack counts double (the munchies).
+export const SNACKS = {
+  clif:     { name: 'Clif Bar', bites: 4, legs: 0.35, fed: 300, color: 0xd8b26a, wrap: 0x1f5130, shape: 'bar', price: 3 },
+  snickers: { name: 'Snickers', bites: 3, legs: 0.3, fed: 180, color: 0x6b3e1e, wrap: 0x4a2a14, shape: 'bar', price: 2 },
+  jerky:    { name: 'Beef jerky', bites: 5, legs: 0.25, fed: 360, color: 0x5b2a17, wrap: 0x8a1c1c, shape: 'bag', price: 4 },
+  trailmix: { name: 'Trail mix', bites: 6, legs: 0.3, fed: 300, color: 0xb98d55, wrap: 0x2f6f4f, shape: 'bag', price: 3 },
+  chips:    { name: 'Cape Cod potato chips', bites: 6, legs: 0.15, fed: 120, color: 0xe8c46a, wrap: 0xc2272d, shape: 'bag', price: 3 },
+  whoopie:  { name: 'Whoopie pie', bites: 3, legs: 0.3, fed: 200, color: 0x3a2214, wrap: 0xf5f0e6, shape: 'round', price: 3 },
+  donut:    { name: 'Cider donut', bites: 3, legs: 0.2, fed: 180, color: 0xc08a4e, wrap: 0xc08a4e, shape: 'ring', price: 2 },
+  banana:   { name: 'Banana', bites: 3, legs: 0.25, fed: 150, color: 0xf2d544, wrap: 0xf2d544, shape: 'banana', price: 1 },
+};
+export const FED_POWER = 1.04;                            // a fed rider's power, against hungry
+
+// Coffee to go: drunk in sips like a beer, each a share of a coffee's lift (COFFEE_LASTS in economy.js).
+export const COFFEES = {
+  dunkin:   { name: "Dunkin' iced coffee", sips: 6, kick: 1, cup: 'iced', color: 0xf5f0e6, band: 0xf26b21, price: 3 },
+  colombe:  { name: 'La Colombe draft latte', sips: 5, kick: 0.9, cup: 'can', color: 0x2b2b2b, band: 0xe9e4d6, price: 4 },
+  coldbrew: { name: 'Cold brew', sips: 5, kick: 1.2, cup: 'can', color: 0x1e3a5f, band: 0xd4a373, price: 4 },
+};
+
+// Weed and the rolling kit, in `state.pantry`: weed in grams; papers, tips (filter tips) and tobacco (pouches, each good
+// for TOBACCO_ROLLS) are counts; a grinder and a pipe are had or not.
+export const JOINT_G = 0.5, BOWL_G = 0.25, TOBACCO_ROLLS = 20;
+export const HIGH_LASTS = 420, HIGH_MOST = 900;          // seconds of riding a whole joint's worth keeps you high, at most
+export const GROW_G = 3.5;                               // what a plant growing wild gives, once each restock
+export const EIGHTH = { g: 3.5, price: 14 };             // sold at the hidden workshops
+export const ROLL_TIME = 5, ROLL_TIME_HAND = 9;           // seconds to roll one (a joint without a grinder is picked apart by hand)
+
+// The corner store's counter, in order: { key, name, note, price, give(state) }.
+export const STORE = [
+  ...Object.entries(BEERS).map(([id, b]) => ({ key: `beer.${id}`, group: 'Beer', name: `${b.name}, a six-pack of ${b.bottle ? 'bottles' : 'cans'}`, note: `${b.abv}% · ${b.abv >= 7 ? 'a strong one: more buzz a can' : 'tricks pay double while buzzed'}`, price: b.price, give: s => addBeer(s, id, 6) })),
+  ...Object.entries(SMOKES).filter(([, k]) => !k.rolled && !k.pipe).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Cigarettes', name: `${k.name}, a pack of ${PACK}`, note: `${k.steady > 1 ? 'steadies more, burns slow' : k.steady < 1 ? 'lighter: steadies less, costs the legs less' : 'a steadier aim; costs a little sprint'}`, price: k.price, give: s => addSmoke(s, id, PACK) })),
+  { key: 'tobacco', group: 'Roll your own', name: 'Pouch of Drum rolling tobacco', note: `About ${TOBACCO_ROLLS} cigarettes, rolled in the bag with papers`, price: 6, give: s => { s.pantry.tobacco = (s.pantry.tobacco || 0) + TOBACCO_ROLLS; } },
+  { key: 'papers', group: 'Roll your own', name: 'Zig-Zag papers, a booklet', note: '32 leaves', price: 2, give: s => { s.pantry.papers = (s.pantry.papers || 0) + 32; } },
+  { key: 'tips', group: 'Roll your own', name: 'RAW filter tips', note: '50 tips: a rollie or a joint with a tip smokes cooler', price: 2, give: s => { s.pantry.tips = (s.pantry.tips || 0) + 50; } },
+  { key: 'grinder', group: 'Roll your own', name: 'Four-piece grinder', note: 'Rolls a joint in half the time', price: 10, once: s => s.pantry.grinder, give: s => { s.pantry.grinder = true; } },
+  { key: 'pipe', group: 'Roll your own', name: 'Glass spoon pipe', note: `Packs a bowl from ${BOWL_G} g`, price: 12, once: s => s.pantry.pipe, give: s => { s.pantry.pipe = true; } },
+  ...Object.entries(SNACKS).map(([id, k]) => ({ key: `snack.${id}`, group: 'Snacks', name: k.name, note: `${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, a little more power for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'snack', id, 1) })),
+  ...Object.entries(COFFEES).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
+  { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
+];
+
+export const pantry = state => {
+  const p = state.pantry ??= {};
+  p.beer ??= {}; p.smoke ??= {}; p.snack ??= {}; p.coffee ??= {};
+  state.now ??= {};
+  return p;
+};
+export const addTo = (state, what, id, n) => { const p = pantry(state)[what]; p[id] = (p[id] || 0) + n; };
+export function addBeer(state, id, n) { state.beers = (state.beers || 0) + n; if (id !== HOUSE_BEER) addTo(state, 'beer', id, n); }
+export function addSmoke(state, id, n) { state.smokes = (state.smokes || 0) + n; if (id !== HOUSE_SMOKE) addTo(state, 'smoke', id, n); }
+
+// How many of each kind are in the bag: the named kinds, and the house kind for whatever is left over.
+export function kinds(state, what) {
+  const p = pantry(state);
+  if (what === 'snack' || what === 'coffee') return Object.entries(p[what]).filter(([, n]) => n > 0);
+  const total = (what === 'beer' ? state.beers : state.smokes) || 0, house = what === 'beer' ? HOUSE_BEER : HOUSE_SMOKE;
+  let named = 0;
+  const out = Object.entries(p[what]).filter(([, n]) => n > 0).map(([id, n]) => { n = Math.min(n, total - named); named += n; return [id, n]; }).filter(([, n]) => n > 0);
+  if (total > named) out.unshift([house, total - named]);
+  return out;
+}
+export const count = (state, what) => what === 'beer' ? state.beers || 0 : what === 'smoke' ? state.smokes || 0 : kinds(state, what).reduce((a, [, n]) => a + n, 0);
+// The kind opened next: the one picked in the bag (state.now.want[what]) if there is one, else the first there is.
+export function pick(state, what) {
+  const list = kinds(state, what), want = pantry(state) && state.now.want?.[what];
+  return (list.find(([id]) => id === want) ?? list[0])?.[0] ?? null;
+}
+// Takes one of a kind out of the bag (the house kind just from the total).
+export function takeOne(state, what, id) {
+  const p = pantry(state)[what];
+  if (what === 'beer') state.beers--; else if (what === 'smoke') state.smokes--;
+  if (p[id] > 0) p[id]--;
+}
+
+// A snack: open one, take a bite. A bite gives its share of the legs back (`bike.reserve`, through `legs`) and of `fed`.
+export function openSnack(state) {
+  if (state.bite > 0) return true;
+  const id = pick(state, 'snack');
+  if (!id) return false;
+  takeOne(state, 'snack', id);
+  state.now.snack = id; state.bite = 1;
+  return true;
+}
+export function bite(state) {
+  if (!(state.bite > 0)) return 0;
+  const K = SNACKS[state.now.snack] ?? SNACKS.clif, part = Math.min(state.bite, 1 / K.bites), x = state.high > 0 ? 2 : 1;
+  state.bite = state.bite - part < 1e-6 ? 0 : state.bite - part;
+  state.fed = Math.min(900, (state.fed || 0) + K.fed * part * x);
+  return K.legs * part * x;                               // the share of the reserve it gives back
+}
+// Coffee to go.
+export function openCoffee(state) {
+  if (state.cup > 0) return true;
+  const id = pick(state, 'coffee');
+  if (!id) return false;
+  takeOne(state, 'coffee', id);
+  state.now.coffee = id; state.cup = 1;
+  return true;
+}
+export function sipCoffee(state, lasts) {
+  if (!(state.cup > 0)) return false;
+  const K = COFFEES[state.now.coffee] ?? COFFEES.dunkin, part = Math.min(state.cup, 1 / K.sips);
+  state.cup = state.cup - part < 1e-6 ? 0 : state.cup - part;
+  state.boost = Math.min(lasts * 2, (state.boost || 0) + lasts * K.kick * part);
+  return true;
+}
+
+// Rolling: a cigarette from tobacco and a paper (a tip if there is one), a joint from weed and a paper, a bowl from
+// weed in the pipe. Returns what is missing, in words, or null when it can be done.
+export function canRoll(state, what) {
+  const p = pantry(state);
+  if (what === 'bowl') return !p.pipe ? 'No pipe: the corner store sells glass ones' : !((p.weed || 0) >= BOWL_G - 1e-9) ? 'No weed: it grows wild here and there, and the hidden workshops sell it' : null;
+  if (!(p.papers > 0)) return 'No papers: the corner store sells them';
+  if (what === 'rollie') return !(p.tobacco > 0) ? 'No tobacco: a pouch at the corner store' : null;
+  return !((p.weed || 0) >= JOINT_G - 1e-9) ? 'No weed: it grows wild here and there, and the hidden workshops sell it' : null;
+}
+export const rollTime = (state, what) => what === 'joint' && !pantry(state).grinder ? ROLL_TIME_HAND : what === 'bowl' ? 2 : ROLL_TIME;
+export function roll(state, what) {
+  if (canRoll(state, what)) return false;
+  const p = pantry(state);
+  if (what === 'bowl') p.weed = Math.max(0, p.weed - BOWL_G);
+  else {
+    p.papers--;
+    if (what === 'rollie') p.tobacco--; else p.weed = Math.max(0, p.weed - JOINT_G);
+    if (p.tips > 0) p.tips--;
+  }
+  addSmoke(state, what, 1);
+  return true;
+}
+export const grams = g => `${(Math.round(g * 10) / 10).toString()} g`;
+
+// Seconds of riding go by: high and fed wear off (economy.js wearOff does the beer and cigarettes).
+export function wearOffMore(state, dt) {
+  state.high = Math.max(0, (state.high || 0) - dt);
+  state.fed = Math.max(0, (state.fed || 0) - dt);
+}

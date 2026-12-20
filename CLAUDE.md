@@ -57,6 +57,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
+| `src/snacks.js` | Beer, cigarette, snack and coffee kinds (the house kind is whatever of `state.beers`/`smokes` isn't a named kind), the corner store's counter (`STORE`), weed, rolling (papers, tobacco, tips, grinder, pipe), being high and being fed. No rendering; economy.js sips and drags by kind, activities.js draws and runs it. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/breakdowns.js` | Breakdowns (flat, snapped chain, loose stem, broken spoke): when they happen, how they ride, the tool roll and its fixes, tubeless setups, and what a broken-down rider needs. No rendering. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
@@ -700,6 +701,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`story.js`, 19 steps, 6 chapters) runs by itself from the first load: goals top right, the place marked on the minimap, lines on the
   found card; counting goals count from the step's start and shrink to what is left on the map. The alleycat (from the co-op's Shop
   tab): four workshops nearest the co-op (hidden ones too), any order, back inside the straight-line tour at 4 m/s plus a minute.
+- Swapping parts between bikes, undo, wear (Finn, 2026-12-20: "I left this bike light on this one bike. I need to grab it off that
+  bike"; "an option to like undo"; "show wear percentages"; "a this bike tab"; "build wheel sets just like independently"). On the
+  Garage tab each kept bike has Parts: take any part but the frame off into My parts (`takeOff` in garage.js), leaving a gap (`missing`),
+  or put back the part it had or another spare that goes on (`putOn`). Ridden out, a gap is made up from your best spare that fits, or
+  left empty where the slot can be; a bike with a gap is not `whole`, so no buyer takes it. Wheelsets (`state.wheelsets`, rider save, up
+  to 8): Keep them on the Wheels tab puts the bike's rims, spokes, hubs and tyres (with lacing, wheel size, trueness and tubeless setup)
+  on the rack and builds the bike wheels from spares (at a workshop for `BUILD_PRICE`, free at home); Put on swaps a kept pair with the
+  bike's anywhere; Take apart returns the parts. Undo (button, Ctrl/Cmd+Z or U, the touchpad or View held on a pad) steps back any
+  change to the bike, the garage, the rack or the bin made while the parts screen is open; each part keeps its wear as it is now, and a
+  part bought, sold or found since stops it (`undos` in workshop.js). The Wear % box (`settings.showWear`, also on the settings screen)
+  badges every tile with its condition; This bike lists every part on the bike; Settings › How parts wear says what wear does to each.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on
@@ -752,6 +764,34 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   with you when you're on the front; halfway they pull over (Enter by them: coffee brewed for everyone, or a beer, through `hangWith`),
   and go on after two minutes if you ride past. Back at the co-op it pays 4 caps (10 the first time, `state.groupRides`). Leave them 500 m
   for a minute and they ride on without you. On the Missions tab while it's on.
+- On foot, better (Finn, 2026-12-20: "walk around like a third-person game ... hit a button to shoot ... just put cans down"): the
+  camera rides over the right shoulder; a click locks the mouse to look round (Esc lets it go), J L I K or the right stick too; ✕/Space
+  hops when there's nothing to do (by the bike it gets on, at a rider, the shed or the store it does that; at the store's door the store
+  comes first and Esc/◯ gets on). Whatever is in hand is used with R2, a click or △/F, without a card: a disc throws from where you stand
+  (power held, the real wind), a slingshot or BB gun comes up to aim while you can still walk (left stick), and back down after. R1 or X
+  puts one of your empties (or a can from the store) down where you stand, or picks it up; they stay put till you ride off.
+- Kinds of beer, smokes, snacks and coffee (same ask: "different kinds of beer ... cigarettes ... a convenience store ... snacks and
+  coffee ... weed ... roll your own"; `src/snacks.js`): Narragansett and Marlboro Reds are the house kinds (what the workshops sell),
+  six more beers (bottles and cans, a stronger one buzzes more), four more cigarette brands, eight snacks (bites give back the sprint legs
+  and a little power while fed, `FED_POWER`), three coffees to go. `state.pantry` holds the named kinds, `state.now` the one open; the bag has
+  a tile per kind. A corner store (`world.STORE`, appended to `BUILDINGS` last, so nothing else moved) by every town sells all of it, plus
+  papers, Drum tobacco, tips, a grinder and a glass pipe. Weed grows wild in six spots a map (`world.WEEDS`, picked once a restock) and the
+  hidden workshops sell an eighth: roll a joint or pack a bowl in the bag (a grinder makes a joint quicker). A joint gets you high
+  (`state.high`): tricks pay 1.5x and snacks count double; less steady than tobacco. Snacks and coffee are had anywhere a beer is: Y bites,
+  T sips (on a pad, L3 or R3 takes one of what's in hand). A sip, drag or bite pressed mid-take is kept for after.
+- In the hand, first person (same ask: "can should come up to the face ... like POV ... more smoke ... the direction of the wind"): a can
+  or bottle tips right up into the view, the cigarette's lit end tips up into the bottom of it, an iced coffee's straw comes up; while it is
+  close the camera's near end comes in to 2.5 cm (`nearFor`). Smoke rises off the lit end and each drag is breathed out in a stream that
+  drifts downwind (`smokeFrom`, `windAt`); a joint's is bigger.
+- Kendama, more (same ask): kenflip (was "juggle") can't run past a double and a miss or catch leaves the ken square (it could stay drawn
+  sideways, flipping). Lunar: in tama grip, the stick left or right pulls the ken up onto its side across the tama, held up like a lighthouse;
+  toss from it to turn in onto the spike (Lunar, in). Freestyle: a line scores a point a move, two more each kenflip, one more for each
+  move new to the line, kept as `kendamaBest.score` when put down clean (△/F). Goals added: Lunar, Lunar in, Double kenflip, five
+  different moves in a line.
+- Sleeping till morning (Finn, 2026-12-20: "it pans up to the sky and then just fast forwards to the morning, like to the sunrise. And you
+  should be able to look around"): by the fire or at home, the view comes down to where you lie (at home, out in the yard), tips up to the
+  stars, the night runs on, slowly then fast, and the view turns east and down to the sunrise; the stick or W A S D looks round all along
+  (`sleepView`). With day and night off it is still a fade to black.
 - Sounds on foot (2026-12-19, from the list of next adds: "footsteps on gravel, leaves, wood; kickstand click; can crack"): made in
   sound.js, no new recordings. A footstep each stride on foot (`footstep(kind, run)`, louder running): gravel crunch, leaves rustling under
   the trees (`woodsAt`), hollow boards on a covered bridge or a skinny, a click on road, rock or ice, mud squelch, splash, snow crunch.

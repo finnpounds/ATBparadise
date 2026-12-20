@@ -329,6 +329,17 @@ export function dressRider(bike, L, who, pedal, k) {
   cig.visible = false;
   bike.add(cig);
   limbs[1].cig = cig;
+  // And a can (beer or coffee) or a snack for the same hand, riding (activities.js rideSmoke): coloured as it comes out.
+  const held = new THREE.Group(), heldCan = new THREE.Group();
+  const canBody = mesh(heldCan, new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), new THREE.MeshLambertMaterial({ color: 0xf1f1ee }));
+  const canBand = mesh(heldCan, new THREE.CylinderGeometry(0.0335, 0.0335, 0.03, 10), new THREE.MeshLambertMaterial({ color: 0xc62828 }));
+  canBand.position.y = 0.01;
+  const bar = mesh(held, new THREE.BoxGeometry(0.035, 0.11, 0.016), new THREE.MeshLambertMaterial({ color: 0x1f5130 }));
+  held.add(heldCan);
+  held.userData = { can: heldCan, bar, body: canBody, band: canBand };
+  held.visible = false;
+  bike.add(held);
+  limbs[1].held = held;
   // Iced out (bling.js): the grill glistens with the head; socks and watch with their own pieces, which stretch as the limbs move.
   glitter(face, 6000);
   for (const L of limbs) for (const list of [L.shin, L.arm]) for (const m of list) if (m.material.userData.bling) glitter(m, 160);
