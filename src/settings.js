@@ -58,7 +58,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <div class="do"><button data-do="close">Back to riding</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="unstick">Stuck? Back to a path</button></div>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
-    <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling
+    <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling (Cross twice)
       <small>On the controller, tap Cross twice and the pedals keep turning, so there is nothing to hold down. A brake, Cross again, the stick pulled back or walking stops them.</small></label>
     <label><input type="checkbox" data-opt="leverFeel"> Brake lever feel (DualSense)
       <small class="leverNow"></small></label>
@@ -129,7 +129,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   const show = () => {
     opt('auto').checked = bike.auto;
     opt('rumble').checked = state.settings.rumble;
-    opt('easyPedal').checked = !!state.settings.easyPedal;
+    opt('easyPedal').checked = state.settings.easyPedal !== false;
     opt('swapBrakes').checked = !!state.settings.swapBrakes;
     opt('leverFeel').checked = !!state.settings.leverFeel;
     opt('leverFeel').disabled = !triggers?.supported;

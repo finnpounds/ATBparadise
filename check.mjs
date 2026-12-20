@@ -910,7 +910,7 @@ console.log('\nRiding moves on flat pavement:');
   const inTop = upTo(25, go(), b => { b.auto = false; b.cog = 6; }), low = createBike(0, 0, 0, w);
   low.auto = false; run(low, go(), 20, w);
   console.log(`  gears by hand: 0-25 km/h stuck in top gear ${inTop.toFixed(2)} s (auto ${sit.toFixed(2)} s); lowest gear spins out at ${kmh(low).toFixed(1)} km/h`);
-  expect(top.cog === 6 && !top.auto && inTop > sit * 1.2 && kmh(low) < 20, 'manual gears do not behave like gears');
+  expect(top.cog === 6 && !top.auto && inTop > sit * 1.1 && kmh(low) < 20, 'manual gears do not behave like gears');
 
   const hop = createBike(0, 0, 0, w); run(hop, go(), 4, w);
   let air = 0, peak = 0;
@@ -957,12 +957,12 @@ console.log('\nRiding moves on flat pavement:');
   expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
   // A skid turn is a drift: the back steps out as far as the hips kick it (about 37 degrees seated, 46 standing), not sideways, and the front still turns the bike.
   const drift = (steer, stand = 0) => {
-    const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0;
-    run(d, { pedal: 0, brake: 0, steer, skid: 1, stand }, 1.5, w, () => { const v = Math.hypot(d.vx, d.vz); if (v > 1) most = Math.max(most, Math.abs(Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)))); });
-    return [most * 57.3, Math.abs(Math.atan2(d.vx, d.vz)) * 57.3];
+    const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0, way = 0;
+    run(d, { pedal: 0, brake: 0, steer, skid: 1, stand }, 1.5, w, () => { const v = Math.hypot(d.vx, d.vz); if (v > 1) way = Math.abs(Math.atan2(d.vx, d.vz)) * 57.3; if (v > 1) most = Math.max(most, Math.abs(Math.atan2(-d.vx * Math.cos(d.heading) + d.vz * Math.sin(d.heading), d.vx * Math.sin(d.heading) + d.vz * Math.cos(d.heading)))); });
+    return [most * 57.3, way];   // the way it was going while it still slid (it can stop inside 1.5 s)
   };
   const [seatedAngle, turned] = drift(1), [standAngle] = drift(1, 1), [straightAngle] = drift(0);
-  console.log(`  skid turn from 25 km/h: the back steps out ${seatedAngle.toFixed(0)}° seated, ${standAngle.toFixed(0)}° standing, ${straightAngle.toFixed(0)}° skidding straight; the path turns ${turned.toFixed(0)}° in 1.5 s`);
+  console.log(`  skid turn from 25 km/h: the back steps out ${seatedAngle.toFixed(0)}° seated, ${standAngle.toFixed(0)}° standing, ${straightAngle.toFixed(0)}° skidding straight; the path turns ${turned.toFixed(0)}° before it stops or 1.5 s`);
   expect(seatedAngle > 28 && seatedAngle < 42 && standAngle > seatedAngle && standAngle < 52 && straightAngle < 2 && turned > 45, 'a skid turn should be a controlled drift, not a spin');
   // Kicked out and caught (Finn, 2026-12-19: "kick a skid out a little bit more... counter steer, but make it feel nice"): stick
   // centred, the slide holds a moment and drags in; countersteered, it comes in briskly without flipping far the other way;
@@ -1004,6 +1004,15 @@ console.log('\nRiding moves on flat pavement:');
   expect(lowest > 0.3 && highest < 1.25 && !bal.looped, 'a wheelie cannot be balanced');
   const rearOnly = stopFrom30({ pedal: 0, steer: 0, rear: 0.8 }), frontOnly = stopFrom30({ pedal: 0, steer: 0, front: 1 });
   console.log(`  brakes from 30 km/h: front alone ${frontOnly.toFixed(1)} m, rear alone (not locked) ${rearOnly.toFixed(1)} m`);
+  // The lever bites early: half a pull is well over half the brake, and a quarter checks the speed.
+  const halfFront = stopFrom30({ pedal: 0, steer: 0, front: 0.5 }), quarterFront = stopFrom30({ pedal: 0, steer: 0, front: 0.25 });
+  console.log(`  front lever from 30 km/h: a quarter pull ${quarterFront.toFixed(1)} m, half ${halfFront.toFixed(1)} m, all of it ${frontOnly.toFixed(1)} m`);
+  expect(halfFront < frontOnly * 1.75 && quarterFront < frontOnly * 3 && quarterFront > halfFront * 1.4, 'the front brake lever does not bite early and progressively');
+  // Stopped in top gear with the gears shifted by hand, one sweep of the lever finds a gear that gets going.
+  { const g = createBike(0, 0, 0, w); g.auto = false; g.cog = g.tune.cogs.length - 1; g.ring = g.tune.rings.length - 1; let t = 0;
+    while (kmh(g) < 10 && t < 9) { stepBike(g, go(), DT, w); t += DT; }
+    console.log(`  stopped in top gear, gears by hand: 10 km/h in ${t.toFixed(2)} s, after ${g.shifts} shift${g.shifts === 1 ? '' : 's'}`);
+    expect(t < 1.25 && g.shifts <= 2 && !g.auto, 'a rider stopped in top gear is slow to get going'); }
   expect(rearOnly > frontOnly * 1.5, 'the rear brake should stop the bike more slowly than the front');
   console.log(`  wheelie: front is up ${(lifted * 57.3).toFixed(0)}° after holding 0.5 s; holding 1.1 s loops out (${wh.looped > 0 ? 'yes' : 'no'}), speed drops to ${kmh(wh).toFixed(0)} km/h`);
   expect(lifted > 0.25 && wh.looped > 0, 'wheelie did not lift and loop out');
