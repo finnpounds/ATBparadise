@@ -979,7 +979,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   if (rider) {
     const r = dressRider(bike, L, who, parts.pedals, rk);
     ({ limbs, body, dyed } = r);
-    Object.assign(u, { hide: r.hide, torso: r.torso, eye: r.eye, mouth: r.mouth });   // first person (main.js) hides the head and looks from the eye
+    Object.assign(u, { hide: r.hide, torso: r.torso, eye: r.eye, mouth: r.mouth, perch: r.perch });   // first person (main.js) hides the head and looks from the eye
     // A worn headlamp (its own slot since 2026-12-20) on the hat, hidden with the head in first person. Its lens and beam spot
     // are marked headLens / headBeam, not the bike light's lens / beam: main.js aims its own spot from there where the camera looks.
     const hl = parts.headlamp;
@@ -1001,7 +1001,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   const tails = new Set();
   let headBeam = null; const headLenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.userData.headBeam) headBeam = o; if (o.userData.headLens) headLenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
-  bike.userData = { L, k: rk, slots, decks, kick, kickMount: ks?.mount, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, k: rk, slots, decks, kick, kickMount: ks?.mount, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, spinF: 0, spinR: 0, stand: 0, level: 0 };
   return bike;
 }
 

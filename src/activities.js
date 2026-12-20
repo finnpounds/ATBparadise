@@ -3122,6 +3122,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     busy: () => !!mode,
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,
+    perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : null,
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
