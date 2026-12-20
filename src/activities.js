@@ -3269,6 +3269,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(bagEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 18px', borderRadius: '14px',
     background: 'rgba(30,30,32,.93)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', width: 'min(560px, 90vw)', maxHeight: '88vh', overflowY: 'auto', border: '2px solid #facc15', zIndex: 60 });
   document.body.append(bagEl);
+  // A tile can be tapped or clicked: once picks it (its note shows), again uses it. A drag still scrolls a full bag.
+  let bagTap = null, bagPress = null;
+  bagEl.addEventListener('pointerdown', e => { const tile = e.target.closest?.('[data-i]'); bagPress = tile ? { id: e.pointerId, x: e.clientX, y: e.clientY, i: +tile.dataset.i } : null; });
+  bagEl.addEventListener('pointerup', e => { if (bagPress && e.pointerId === bagPress.id && Math.hypot(e.clientX - bagPress.x, e.clientY - bagPress.y) < 10 && mode?.bag) bagTap = bagPress.i; bagPress = null; });
   // The camera from the bag: first person from where you stand (the walker hidden), and back on foot where you finish.
   function cameraOut(opts) {
     me.visible = false;
@@ -3342,13 +3346,18 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (x && x !== mode.wasX) mode.sel = (mode.sel + x + n) % n;
     if (y && y !== mode.wasY) { const to = mode.sel - y * COLS; if (to >= 0 && to < n) mode.sel = to; else if (y < 0) mode.sel = n - 1; }
     mode.wasX = x; mode.wasY = y;
-    const it = items[mode.sel], go = aim.pad ? '✕' : 'Space', back = aim.pad ? '◯ or □' : 'Esc or Tab';
-    bagEl.innerHTML = `<div style="font-size:20px;margin-bottom:10px">The bag</div>`
-      + `<div style="display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px">` + items.map((o, i) => `<div ${i === mode.sel ? 'data-sel ' : ''}style="padding:8px 4px;border-radius:10px;text-align:center;`
+    const tap = bagTap; bagTap = null;
+    const again = tap != null && tap === mode.sel && mode.wait <= 0;   // the picked tile tapped again: use it
+    if (tap != null && tap < n) mode.sel = tap;
+    const tapping = fingers() && !aim.pad;
+    const it = items[mode.sel], go = aim.pad ? '✕' : 'Space', back = aim.pad ? '◯ or □' : tapping ? 'Bag' : 'Esc or Tab';
+    const html = `<div style="font-size:20px;margin-bottom:10px">The bag</div>`
+      + `<div style="display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px">` + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;padding:8px 4px;border-radius:10px;text-align:center;`
         + `background:${i === mode.sel ? 'rgba(250,204,21,.22)' : 'rgba(255,255,255,.06)'};border:2px solid ${i === mode.sel ? '#facc15' : 'transparent'};opacity:${o.go || o.have ? 1 : 0.45}">`
         + `<div style="font-size:30px;line-height:1.2">${o.icon}</div><div style="font-size:13px;margin-top:2px">${o.name}</div>${o.on ? '<div style="font-size:11px;color:#facc15">in hand</div>' : ''}</div>`).join('') + '</div>'
       + `<div style="margin-top:10px;min-height:2.6em"><b>${it.name}</b><div style="font:500 13px system-ui;opacity:.8">${it.note}</div></div>`
-      + `<div style="margin-top:6px;opacity:.8">${aim.pad ? 'D-pad or stick moves' : 'W A S D or the arrows move'} · <b style="color:#facc15">${go}</b> ${it.go ? 'uses it' : '—'}${it.hand ? ` · <b style="color:#facc15">${aim.pad ? '△' : 'F'}</b> ${it.on ? 'puts it away' : 'carries it'}` : ''} · <b>${back}</b> closes</div>`;
+      + `<div style="margin-top:6px;opacity:.8">${aim.pad ? 'D-pad or stick moves' : tapping ? 'Tap a tile' : 'W A S D or the arrows move'} · <b style="color:#facc15">${tapping ? 'Tap it again' : go}</b> ${it.go ? 'uses it' : '—'}${it.hand ? ` · <b style="color:#facc15">${aim.pad ? '△' : tapping ? 'Walk' : 'F'}</b> ${it.on ? 'puts it away' : 'carries it'}` : ''} · <b>${back}</b> closes</div>`;
+    if (html !== mode.bagHtml) bagEl.innerHTML = mode.bagHtml = html;   // written only when it changes
     if (mode.shown !== mode.sel) { mode.shown = mode.sel; bagEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }   // a full bag scrolls:
     glide(bagEl, aim.ry, dt);                    // to the highlight when it moves, and with the right stick any time
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
@@ -3357,7 +3366,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       toast(gear.hand ? `${handName()} in hand. ${aim.pad ? '✕' : 'Space'} away from the bike uses it.` : 'Put away.', 2.5);
       mode.items = bagItems(); save();
     } else if (bagKey && !wasBag) { mode.bag = false; bagEl.style.display = 'none'; }
-    else if (aim.a && !wasA && it.go) { mode.bag = false; bagEl.style.display = 'none'; it.hand?.(); it.go(); }
+    else if (((aim.a && !wasA) || again) && it.go) { mode.bag = false; bagEl.style.display = 'none'; it.hand?.(); it.go(); }
     wasA = aim.a; wasB = aim.b; wasBag = bagKey;
   }
 
