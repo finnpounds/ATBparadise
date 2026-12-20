@@ -479,7 +479,7 @@ function retile(x, z, r) {
         branches?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
-      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
+      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
       sets.push({ kind, list, base, crowns, branches });
     }
   }
@@ -785,6 +785,7 @@ const crates = world.STASHES.map((s, i) => {
   const item = s.cloth ? buildItem('cloth', CLOTH[s.cloth]) : s.supply ? buildItem('supply', { kind: s.supply }) : buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
   item.position.set(s.x, world.height(s.x, s.z), s.z);
   item.rotation.y = i * 2.4;
+  item.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });   // it lies still: no matrix worked out again
   scene.add(item);
   return item;
 });

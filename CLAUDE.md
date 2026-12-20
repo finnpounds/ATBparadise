@@ -828,6 +828,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   change to the bike, the garage, the rack or the bin made while the parts screen is open; each part keeps its wear as it is now, and a
   part bought, sold or found since stops it (`undos` in workshop.js). The Wear % box (`settings.showWear`, also on the settings screen)
   badges every tile with its condition; This bike lists every part on the bike; Settings › How parts wear says what wear does to each.
+- Running better (Finn, 2026-12-20: "see if just like there are ways to make the game run better"). Measured headless (`window.renderer.info`,
+  software GL, so counts not milliseconds): in town on Four Winds a frame was about 1,940 draw calls over 9,300 scene objects; out on
+  the trails 530 to 650 calls. Three walks every object every frame, so loose props cost even when they are not drawn. Now: props that
+  never move are baked into one mesh (`bakeFlat` in partMesh.js: flat Lambert boxes into one vertex-coloured mesh; sprint gates, disc
+  golf tees and baskets, skinnies, the shed's furniture), display bikes are one mesh a material (`still`: workshop yards, kept bikes),
+  stashes and their markers past 170 m are hidden (twelve looked at a frame), and trees, stashes and baked props have their matrices
+  frozen. Town: about 1,250 calls, 7,500 objects. New static props should go through `bakeFlat` (in activities.js set `props` while
+  `put()` gathers them); anything that moves, is removed, or has its material changed later must stay out. Not done: tree blocks are
+  250 m squares, so a frame draws about 2.9 M triangles, most of them trees (smaller blocks would trade triangles for draw calls; not
+  measured on a real GPU). `window.renderer` is there for measuring.
 - The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
   inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many
   [bikes], and they should all be like nicely sort of there, displayed ... default take your lights off"; "make the home shop like way

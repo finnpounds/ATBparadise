@@ -169,6 +169,7 @@ export function bakeFlat(g, only = () => true) {
   geo.setAttribute('color', new THREE.BufferAttribute(join(col), 3));
   const merged = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading }));
   merged.castShadow = true;
+  merged.matrixAutoUpdate = false;
   g.add(merged);
   const empty = [];
   g.traverse(o => { if (o !== g && o.isGroup && !o.children.length) empty.push(o); });
