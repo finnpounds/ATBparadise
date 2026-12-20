@@ -153,6 +153,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Load time: `height()` now looks up sites and built jumps by 64 m square (`tiles`), and path searches skip paths whose box is too far
   (`boxGap`); same answers on every map (checked by hashing stashes, trees, venues and heights), and Four Winds loads in about 22 s in
   node where it took 35 before the new trails.
+- Sprints forgive the corners (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the corners"): your place on
+  the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
+  four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old
+  point-by-point rule, since it ends where it starts. In main.js; pars are unchanged.
 - Spring blossom (same ask: "cherry blossoms and flowers ... fall in the wind"): `bloom` in seasons.js (mid-April to mid-May). Planted
   cherries (a fifth tree field) flower pink, one broadleaf in twenty anywhere (`isCherry` in main.js) white; petals fall round them and
   drift down the wind (trailfx.js `cherries`).

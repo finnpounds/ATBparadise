@@ -2625,9 +2625,15 @@ renderer.setAnimationLoop(now => {
     const p = sprint.s.pts, gap = k => Math.hypot(p[k] - bike.x, p[k + 1] - bike.z);
     sprint.t += dt;
     ghost.frame(bike, sprint.t, dt);
-    while (sprint.k < p.length - 2 && gap(sprint.k + 2) < gap(sprint.k)) sprint.k += 2;
-    if (gap(sprint.k) > 25) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
-    else if (sprint.k >= p.length - 2 && gap(sprint.k) < 6) {
+    // Where you are on the course is the nearest of the next 160 m of it (points are 4 m apart), so a hairpin cut
+    // or swung wide still counts (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the
+    // corners"). Off it means 45 m from the course for four seconds, not a moment 25 m from one point.
+    // (A lap ends where it starts, so there the next point along has to be the nearer one, as before.)
+    if (sprint.s.lap) while (sprint.k < p.length - 2 && gap(sprint.k + 2) < gap(sprint.k)) sprint.k += 2;
+    else for (let k = sprint.k + 2, best = gap(sprint.k); k <= Math.min(p.length - 2, sprint.k + 80); k += 2) if (gap(k) < best) { best = gap(k); sprint.k = k; }
+    sprint.off = gap(sprint.k) > 45 ? (sprint.off || 0) + dt : 0;
+    if (sprint.off > 4) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
+    else if (sprint.k >= p.length - 2 && gap(sprint.k) < 9) {
       const { s, t } = sprint, best = state.best[s.name], gold = t <= s.par && !state.golds.includes(s.name);
       if (gold) state.golds.push(s.name);
       state.best[s.name] = Math.min(best ?? Infinity, t);
