@@ -3612,10 +3612,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
-      help.textContent = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : 0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
+      let words = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : 0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
-        help.textContent += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (held: more · twice: swap)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
-      help.style.display = help.textContent ? 'block' : 'none';
+        words += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (held: more · twice: swap)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
+      if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
+      help.style.display = help.textContent && !(mode.kind === 'foot' && mode.bag) ? 'block' : 'none';   // the open bag has its own keys
       if (mode.kind === 'menu') menuFrame(dt, aim);
       else if (mode.kind === 'foot') footFrame(dt, aim);
       else if (mode.kind === 'disc') discFrame(dt, aim);

@@ -665,15 +665,18 @@ function retile(x, z, r) {
 // A yard is built when the rider first comes near, since each bike is a few hundred pieces.
 const RIGS = Object.values(PRESETS), APRONS = [0x3f6b4f, 0x7a4b8a, 0x2f5d8a, 0x8a6a2f, 0x8a3b3b];
 const yards = world.WORKSHOPS.map(() => null);
-function buildYard(i) {
+// Made over three frames (a bike, the other bike, the rest), so no frame carries all of it.
+function* buildYard(i) {
   const w = world.WORKSHOPS[i], along = Math.atan2(w.face[1], -w.face[0]), g = new THREE.Group();   // along: the heading that runs along the wall
   const put = (thing, [x, z], turn) => { thing.position.set(x, world.height(x, z), z); thing.rotation.y = turn; g.add(thing); return thing; };
   const stand = put(buildStand(), w.stand, along), hung = buildBike(RIGS[i % RIGS.length], { rider: false });
   hung.position.y = CLAMP.y;
   stand.add(hung);
+  yield;
   const parked = put(buildBike(RIGS[(i + 3) % RIGS.length], { rider: false }), w.parked, along);
   parked.rotation.order = 'YXZ';
   parked.rotation.z = -0.2;                             // leaning on the wall
+  yield;
   still(g);                                             // none of that moves again: one mesh a material (partMesh.js)
   const keeper = put(buildKeeper(APRONS[i % APRONS.length]), w.keeper, Math.atan2(w.face[0], w.face[1]));
   scene.add(g);
@@ -3425,8 +3428,9 @@ renderer.setAnimationLoop(now => {
   // Workshop yards appear as the rider nears; the shopkeeper turns to watch the bike go by.
   world.WORKSHOPS.forEach((w, i) => {
     const far = Math.hypot(w.x - bike.x, w.z - bike.z);
-    if (far < 160) yards[i] ??= buildYard(i);
-    if (far < 20 && yards[i]) yards[i].keeper.rotation.y = Math.atan2(bike.x - w.keeper[0], bike.z - w.keeper[1]);
+    if (far < 160) yards[i] ??= { job: buildYard(i) };
+    if (yards[i]?.job) { const step = yards[i].job.next(); if (step.done) yards[i] = step.value; }
+    if (far < 20 && yards[i]?.keeper) yards[i].keeper.rotation.y = Math.atan2(bike.x - w.keeper[0], bike.z - w.keeper[1]);
   });
   // People by the trails turn to watch a bike come close. Pete's saddlebag is picked up by riding over it.
   walkedOff(bike.x, bike.z);
