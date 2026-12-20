@@ -920,8 +920,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   golf tees and baskets, skinnies, the shed's furniture), display bikes are one mesh a material (`still`: workshop yards, kept bikes),
   stashes and their markers past 170 m are hidden (twelve looked at a frame), and trees, stashes and baked props have their matrices
   frozen. Town: about 1,250 calls, 7,500 objects. New static props should go through `bakeFlat` (in activities.js set `props` while
-  `put()` gathers them); anything that moves, is removed, or has its material changed later must stay out. Not done: tree blocks are
-  250 m squares, so a frame draws about 2.9 M triangles, most of them trees (smaller blocks would trade triangles for draw calls; not
+  `put()` gathers them); anything that moves, is removed, or has its material changed later must stay out. Rocks and roots were one mesh each for the whole map, never culled, so every one was drawn every frame and again for the shadows: they are now a mesh per 250 m square (`squares` in main.js), and the armour stones of mud holes are hidden until one is laid. Town on Four Winds: 2.9 M triangles a frame to 1.8 M. Not done: tree blocks are
+  250 m squares, so most of a frame's triangles are still trees (smaller blocks would trade triangles for draw calls; not
   measured on a real GPU). `window.renderer` is there for measuring.
 - The big garage (Finn, 2026-12-20: "pick out a frame, put the frame in the stand ... fully build the bike at your stand ... unlimited
   inventory for the workshop garage ... selling duplicates at the stores ... all the frames you have not found yet are hidden"; "leave many

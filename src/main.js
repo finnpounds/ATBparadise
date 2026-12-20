@@ -768,13 +768,24 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 // Rocks and fallen logs on the trails.
 {
   const m = new THREE.Object3D();
-  const rocks = new THREE.InstancedMesh(rockShape(), flat(0x8b8d88), world.ROCKS.length);
-  world.ROCKS.forEach(([x, z, r, h], i) => {
-    m.position.set(x, world.height(x, z) + h * 0.3, z);
-    m.rotation.set(x, z, x + z);
-    m.scale.set(r * 1.15, h, r * 1.15);
-    m.updateMatrix();
-    rocks.setMatrixAt(i, m.matrix);
+  // Rocks and roots are a mesh for each 250 m square, as the trees are, so squares out of view or past the haze are not
+  // drawn. As one mesh for the whole map every rock was drawn every frame and again for the shadows: on Four Winds
+  // 9,000 rocks, 660,000 of a frame's 2.9 million triangles.
+  const squares = (things, where) => {
+    const out = new Map();
+    for (const t of things) { const [x, z] = where(t), k = `${Math.floor(x / 250)},${Math.floor(z / 250)}`; out.has(k) ? out.get(k).push(t) : out.set(k, [t]); }
+    return [...out.values()];
+  };
+  const rockGeo = rockShape(), rockMat = flat(0x8b8d88), rocks = squares(world.ROCKS, r => r).map(list => {
+    const mesh = new THREE.InstancedMesh(rockGeo, rockMat, list.length);
+    list.forEach(([x, z, r, h], i) => {
+      m.position.set(x, world.height(x, z) + h * 0.3, z);
+      m.rotation.set(x, z, x + z);
+      m.scale.set(r * 1.15, h, r * 1.15);
+      m.updateMatrix();
+      mesh.setMatrixAt(i, m.matrix);
+    });
+    return mesh;
   });
   const logs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.19, 0.22, 1, 7).rotateX(Math.PI / 2), flat(0x5e452f), world.LOGS.length);
   world.LOGS.forEach(([x, z, angle, len], i) => {
@@ -785,19 +796,23 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
     logs.setMatrixAt(i, m.matrix);
   });
   // Roots across the trail: each a tapered pair of sticks, high in the middle and dipping into the ground at the ends.
-  const roots = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 1, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5), flat(0x6b4a2e), world.ROOTS.length * 2);
-  world.ROOTS.forEach(([x1, z1, x2, z2, tall, thick], i) => {
-    const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, top = world.height(mx, mz) + tall - thick;
-    [[x1, z1], [x2, z2]].forEach(([ex, ez], j) => {
-      const end = world.height(ex, ez) - thick, run = Math.hypot(ex - mx, ez - mz);
-      m.position.set(mx, top, mz);
-      m.rotation.set(Math.atan2(top - end, run), Math.atan2(ex - mx, ez - mz), 0, 'YXZ');
-      m.scale.set(thick, thick, Math.hypot(run, top - end));
-      m.updateMatrix();
-      roots.setMatrixAt(i * 2 + j, m.matrix);
+  const rootGeo = new THREE.CylinderGeometry(0.6, 1, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5), rootMat = flat(0x6b4a2e);
+  const roots = squares(world.ROOTS, r => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]).map(list => {
+    const mesh = new THREE.InstancedMesh(rootGeo, rootMat, list.length * 2);
+    list.forEach(([x1, z1, x2, z2, tall, thick], i) => {
+      const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, top = world.height(mx, mz) + tall - thick;
+      [[x1, z1], [x2, z2]].forEach(([ex, ez], j) => {
+        const end = world.height(ex, ez) - thick, run = Math.hypot(ex - mx, ez - mz);
+        m.position.set(mx, top, mz);
+        m.rotation.set(Math.atan2(top - end, run), Math.atan2(ex - mx, ez - mz), 0, 'YXZ');
+        m.scale.set(thick, thick, Math.hypot(run, top - end));
+        m.updateMatrix();
+        mesh.setMatrixAt(i * 2 + j, m.matrix);
+      });
     });
+    return mesh;
   });
-  for (const mesh of [rocks, logs, roots]) { mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
+  for (const mesh of [...rocks, logs, ...roots]) { mesh.castShadow = true; mesh.frustumCulled = mesh !== logs; mesh.matrixAutoUpdate = false; scene.add(mesh); }
   // A trail over bare slickrock wears no line into it, so it is marked with painted white dashes.
   const dashes = [];
   for (const p of world.PATHS) if (p.surface === 'rock') {
