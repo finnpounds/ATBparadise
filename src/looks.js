@@ -1,35 +1,9 @@
 // Cheap looks (Finn, 2026-12-19: "frame rate is crucial. implement the 5 that are close to free but worth having",
-// after the graphics experiments): detail drawn into the ground, lumpy rocks, ponds that mirror their shores, and
-// the tone mapping set in main.js. (The fifth, Poisson-disc spacing, is in world.js's plants.) ?fps puts a
-// frame-rate readout in the corner, for judging any of it on a real GPU.
+// after the graphics experiments): lumpy rocks, ponds that mirror their shores, and the tone mapping set in
+// main.js. Poisson-disc spacing is in world.js's plants. Procedural ground detail was tried and taken out (Finn,
+// 2026-12-20: "they just look a little weird"). ?fps puts a frame-rate readout in the corner, for judging any of
+// it on a real GPU.
 import * as THREE from 'three';
-
-const base = THREE.Material.prototype.onBeforeCompile;   // sky.js's: the shared light uniforms
-
-// Ground: value noise at two scales lightens and darkens each fragment, so a 1 m cell is no longer one flat
-// colour. The vertex colour stands in for splat weights: green ground gets grass-blade streaks, brown ground
-// speckled leaf litter. Broad patches make meadows drier here and lusher there. The detail fades with distance so
-// it doesn't shimmer. wlNoise and vWorldLight come from sky.js's fog chunk.
-export function groundDetail(mat) {
-  mat.customProgramCacheKey = () => 'ground-detail';
-  mat.onBeforeCompile = function (shader, r) {
-    base.call(this, shader, r);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-	#ifdef USE_FOG
-	{
-		vec2 q = vWorldLight.xz;
-		float amp = 1.0 / ( 1.0 + length( vWorldLight - cameraPosition ) * 0.035 );
-		float d = 0.6 * wlNoise( q * 1.7 ) + 0.4 * wlNoise( q * 5.3 + 7.1 );
-		float green = clamp( ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) * 8.0, 0.0, 1.0 );
-		float blades = wlNoise( q * vec2( 31.0, 7.0 ) );
-		float litter = step( 0.72, wlNoise( q * 9.0 + 11.0 ) );
-		float k = mix( d + 0.25 * litter - 0.12, 0.6 * d + 0.55 * blades - 0.1, green );
-		diffuseColor.rgb *= 1.0 + amp * 0.9 * ( k - 0.45 );
-		diffuseColor.rgb *= mix( vec3( 1.05, 1.0, 0.9 ), vec3( 0.94, 1.03, 1.0 ), wlNoise( q * 0.06 ) );
-	}
-	#endif`);
-  };
-}
 
 // Rocks: a dodecahedron (36 triangles, against the old icosahedron's 20) with each corner pushed in or out a little
 // and the underside flattened, so a rock is a lumpy boulder rather than a die. (Split icosahedra, 80 triangles,
