@@ -105,8 +105,8 @@ state.clock ??= 9;
 const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a), sky = new THREE.Color();
 const HEMI_DAY = new THREE.Color(0xe2ebff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x667755), GROUND_NIGHT = new THREE.Color(0x1d2530);
 const SUN_DAY = new THREE.Color(0xffedc8), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
-const NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80), sunLight = new THREE.Color();
-const skyThings = createSky(scene), sunDir = new THREE.Vector3(), moonDir = MOON_AT.clone().normalize();
+const FLASH = new THREE.Color(0xd8d4ff), NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80), sunLight = new THREE.Color();
+const skyThings = createSky(scene, { thunder: (delay, near) => sound.thunder(delay, near) }), sunDir = new THREE.Vector3(), moonDir = MOON_AT.clone().normalize();
 // The bike's light: a spot from the lamp's lens (bikeMesh's userData.beam), aimed to meet the ground about
 // a dozen metres ahead (further from a headlamp, which sits higher). Its strength grows with the lamp's
 // lumens, though not in proportion, so a 3000-lumen Betty is not a floodlit stadium; a dynamo lights only
@@ -118,7 +118,8 @@ headlamp.shadow.camera.near = 0.2;
 headlamp.shadow.bias = -0.0008;
 headlamp.position.set(0, 0, 0);   // a SpotLight starts a metre up; this one sits on the lens
 headlamp.visible = false;
-window.headlamp = headlamp;   // for poking at from the browser console
+window.headlamp = headlamp;
+window.sky = skyThings;   // sky.wonder('aurora' | 'bow' | 'strike' | 'meteor') from the console   // for poking at from the browser console
 let darkSaid = false;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // How dark it is now, 0 (day) to 1 (night), and the sun's height (-1 midnight, 1 noon).
@@ -160,8 +161,22 @@ function skyNow(dt, going) {
     sun.intensity = 0.3 * night * (1 - 0.6 * shower);
   }
   sun.target.position.set(bike.x, bike.y, bike.z);
-  skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon: scene.background, light: sunLight.copy(sun.color).multiplyScalar(sun.intensity),
-    wind: state.wind?.speed, blowing: state.wind ? blowing(state.wind) : undefined });
+  // Wonders (Finn, 2026-12-20: "Aurora Borealis in the winter time, shooting stars in the sky in the summertime ... rainbows ...
+  // lightning, all that thunder"): the northern lights from mid-November to February, shooting stars on every clear night (one a
+  // minute or so in summer, five a minute round mid-August, the Perseids; one in five minutes otherwise), a rainbow as a shower
+  // clears with the sun out, and lightning in steady rain and in summer showers. Drawn by sky.js; the flash lights the world here.
+  const t = year.t, W = state.weather;
+  const flash = skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon: scene.background, light: sunLight.copy(sun.color).multiplyScalar(sun.intensity),
+    wind: state.wind?.speed, blowing: state.wind ? blowing(state.wind) : undefined,
+    aurora: t >= 8.4 ? smooth(8.4, 9, t) * (1 - smooth(11.6, 12, t)) : 0,
+    stars: 0.2 + 0.8 * smooth(2.8, 3.3, t) * (1 - smooth(5.8, 6.3, t)) + 4 * Math.exp(-(((t - 5.4) / 0.12) ** 2)),
+    storm: W.raining && !year.snowing ? shower * (W.kind === 'steady' ? 1 : W.kind === 'shower' && t > 2.5 && t < 6.5 ? 0.5 : 0) : 0,
+    snowing: year.snowing });
+  if (flash > 0.001) {
+    scene.background.lerp(FLASH, Math.min(0.8, flash * 0.7));
+    scene.fog.color.copy(scene.background);
+    hemi.intensity += 3 * flash;
+  }
   // The bike's light: on once it is getting dark.
   const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0], beam = bikeMesh.userData.beam;
   const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent;
