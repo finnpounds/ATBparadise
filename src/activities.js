@@ -22,6 +22,7 @@ import { dressRider, bone, bone2, joint, burnDown } from './riderMesh.js';
 import { riderScale } from './apparel.js';
 import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome } from './camp.js';
 import { windAt, exposure } from './wind.js';
+import { buildSights } from './sightMesh.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, STORE as COUNTER, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
@@ -2667,6 +2668,24 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     save();
   }
 
+  // Sights (world.SIGHTS): a map's landmarks, each one mesh, found once by coming within its reach on the bike or on foot
+  // (state.sights, this map's save, by name). A cap each, 15 more for the last.
+  const SIGHTS = world.SIGHTS, SIGHT_SET = 15;
+  for (const m of buildSights(SIGHTS, ground)) scene.add(m);
+  function nearSight(x, z) {
+    if (!SIGHTS.length) return;
+    const seen = (state.sights ??= []);
+    if (seen.length >= SIGHTS.length) return;
+    const s = SIGHTS.find(s => Math.abs(s.x - x) < s.r && Math.abs(s.z - z) < s.r && Math.hypot(s.x - x, s.z - z) < s.r && !seen.includes(s.n));
+    if (!s) return;
+    seen.push(s.n);
+    const all = seen.length >= SIGHTS.length, pay = 1 + (all ? SIGHT_SET : 0);
+    state.caps += pay;
+    sound.pickup?.();
+    found(s.n, `${s.say} · Sight ${seen.length} of ${SIGHTS.length}${all ? ': every one of them' : ''} · +${pay} cap${pay > 1 ? 's' : ''}`);
+    save();
+  }
+
   // The corner store (world.STORE): a sign over the door, an ice chest and a newspaper box. Enter at the door, or ✕ on foot,
   // opens the counter (snacks.js STORE).
   const SHOP = world.STORE;
@@ -2720,6 +2739,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     tumble(dt, loose);
     nearWeed(p.x, p.z, dt);
     nearRuler(p.x, p.z);
+    nearSight(p.x, p.z);
     held.visible = gear.hand === 'disc';           // a disc in hand shows, in its colour
     if (held.visible) held.material.color.setHex(disc().color);
     // The stride for poseMe (an open can or a lit cigarette in hand goes along; sideFrame lifts it for each sip or drag).
@@ -3258,6 +3278,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       golfClock += dt;
       nearWeed(bike.x, bike.z, dt);
       nearRuler(bike.x, bike.z);
+      nearSight(bike.x, bike.z);
       if (MINIGOLF && near([MINIGOLF.x, MINIGOLF.z], 120)) spinCranks();
       LOST.forEach((l, i) => {                     // a lost disc in the rough: ride over it to pick it up
         if (gear.lost.includes(i) || !near([l.x, l.z], 1.8)) return;

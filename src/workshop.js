@@ -25,7 +25,7 @@ import { roomOf } from './unlimited.js';
 import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff } from './packing.js';
 import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
-import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY } from './world.js';
+import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS } from './world.js';
 import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen } from './fishing.js';
@@ -268,6 +268,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
       + ((state.ruler ?? []).length ? li(`A mysterious ruler · ${state.ruler.length}/${Object.keys(MAPS).length} maps`, `A boxwood folding rule, thirteen inches to the foot. It stood at the very middle of ${state.ruler.map(m => MAPS[m]?.name ?? m).join(', ')}. There is only ever one in the bag`, state.ruler.length >= Object.keys(MAPS).length) : '')
+      + (SIGHTS.length ? li(`Sights · ${(state.sights ?? []).length}/${SIGHTS.length}`, 'Landmarks to come across: gates, shrines and lanterns, summit crosses and cairns, arches and hoodoos, a lighthouse, a wreck. A cap each, 15 more for them all'
+        + ((state.sights ?? []).length ? ': ' + state.sights.join(', ') : ''), (state.sights ?? []).length === SIGHTS.length) : '')
       + li(`Litter picked up · ${(state.litter ?? []).length}/${LITTER.length}`, `Cans, bottles and wrappers just off the trails. A cap for every ${LITTER_EVERY}th, ${LITTER_SET} more for the lot`
         + (state.empties ? ` · ${state.empties} empty can${state.empties > 1 ? 's' : ''} in the bag, to set up and shoot` : ''), (state.litter ?? []).length === LITTER.length)
       + li(`Fresh drops picked up · ${state.dropsGot ?? 0}`, `Besides the stashes, ${DROPS} parts, kits and spares lie out by the trails at any time. Every ${EVERY / DROPS} m you ride, one moves on to somewhere else with something else, so the woods are always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
