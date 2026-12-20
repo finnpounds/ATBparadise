@@ -10,7 +10,7 @@ import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARG
 import { GOLF, GOLF_PAR, BALL_R, CUP_R, METER_SWEEP, heightAt, surface, inside, crankBar, ballAt, hit as putt, roll, play } from './minigolf.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
-import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink } from './economy.js';
+import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind } from './economy.js';
 import { roomOf } from './unlimited.js';
 import * as KD from './kendama.js';
 import { PARTS } from './catalogue.js';
@@ -21,11 +21,11 @@ import { dressRider, bone, bone2, joint, burnDown } from './riderMesh.js';
 import { riderScale } from './apparel.js';
 import { CAMPSITES, SHELTERS, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome } from './camp.js';
 import { windAt, exposure } from './wind.js';
+import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, STORE as COUNTER, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, canRoll, roll as rollUp, rollTime, grams } from './snacks.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
 const BREW = 7;               // seconds to brew a pot
-const SIP_TIME = 1.1;         // seconds the hand takes up to the mouth and back for a sip or a drag
 // Kendama goals, in the order to learn them (kendama.js), as [id, name]. Each pays the first time.
 export const TRICKS = KD.GOALS;
 // The goals done: state.kendamaDone, made from the first kendama game's count of tricks in order for old saves.
@@ -37,10 +37,15 @@ export function kendamaDone(state) {
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
 export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, parkPose = () => {}, takeCamera, photoMode, openShed = () => {} }) {
+  // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
+  // Each has what is left of the open one (0 to 1) in its own place on the save.
+  const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
+  const SLOT = { beer: 'can', smoke: 'cig', snack: 'bite', coffee: 'cup' };
+  const going = what => state[SLOT[what]] > 0;
   // Opening a beer or lighting a cigarette makes its sound: a can cracked, a lighter struck (not for one already going).
   const openOne = (st, what) => {
-    const going = st[what === 'beer' ? 'can' : 'cig'] > 0, ok = openSupply(st, what);
-    if (ok && !going) (what === 'beer' ? sound.crack : sound.lighter)?.();
+    const was = st[SLOT[what]] > 0, ok = what === 'snack' ? openSnack(st) : what === 'coffee' ? openCoffee(st) : openSupply(st, what);
+    if (ok && !was) (what === 'beer' || (what === 'coffee' && COFFEES[st.now.coffee]?.cup === 'can') ? sound.crack : what === 'smoke' ? sound.lighter : null)?.();
     return ok;
   };
   // What a footstep on foot lands on: boards on a covered bridge or a skinny, snow, leaves under the trees, else the ground.
@@ -345,7 +350,40 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   put(new THREE.CylinderGeometry(0.0335, 0.0335, 0.07, 10), 0x2d5aa8, 0, -0.008, 0, can);        // the label, plain colours
   put(new THREE.CylinderGeometry(0.0336, 0.0336, 0.012, 10), 0xc23b2e, 0, 0.012, 0, can);
   can.visible = false;
-  const puffs = [...Array(7)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 7), new THREE.MeshBasicMaterial({ color: 0xdedede, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return m; });
+  // Smoke: wisps off the lit end, and a cloud breathed out after each drag, carried off on the wind (smokeFrom).
+  const puffs = [...Array(18)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xdedede, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return m; });
+  // The other things a hand can hold (snacks.js): a bottle (brown or clear glass), a coffee to go (an iced cup with a straw,
+  // or a can), a snack (a bar, a bag, a whoopie pie, a cider donut, a banana) and the glass pipe. Each is made at the hand,
+  // its top up, in the right hand's frame, and coloured for the kind when it comes out (dressHand).
+  const bottle = new THREE.Group();
+  const glass = put(new THREE.CylinderGeometry(0.031, 0.031, 0.12, 10), 0x4a2a10, 0, -0.01, 0, bottle);
+  put(new THREE.CylinderGeometry(0.012, 0.031, 0.04, 10), 0x4a2a10, 0, 0.07, 0, bottle).material = glass.material;
+  put(new THREE.CylinderGeometry(0.0125, 0.0125, 0.05, 8), 0x4a2a10, 0, 0.115, 0, bottle).material = glass.material;
+  const bottleLabel = put(new THREE.CylinderGeometry(0.0315, 0.0315, 0.06, 10), 0xefe6cf, 0, -0.02, 0, bottle);
+  put(new THREE.CylinderGeometry(0.014, 0.014, 0.008, 8), 0xd4d4d8, 0, 0.142, 0, bottle);             // the cap's ring
+  glass.material.transparent = true; glass.material.opacity = 0.9;
+  const cup = new THREE.Group();                                                                         // an iced coffee, see-through
+  const cupBody = put(new THREE.CylinderGeometry(0.042, 0.032, 0.14, 12), 0x8b5a2b, 0, 0, 0, cup);
+  const cupBand = put(new THREE.CylinderGeometry(0.0425, 0.039, 0.035, 12), 0xf26b21, 0, 0.02, 0, cup);
+  put(new THREE.CylinderGeometry(0.043, 0.043, 0.008, 12), 0xf5f5f5, 0, 0.072, 0, cup);              // the lid
+  put(new THREE.CylinderGeometry(0.004, 0.004, 0.1, 6), 0x16a34a, 0.008, 0.11, 0, cup).rotation.z = -0.15;   // the straw
+  const snackG = { bar: new THREE.Group(), bag: new THREE.Group(), round: new THREE.Group(), ring: new THREE.Group(), banana: new THREE.Group() };
+  const barWrap = put(new THREE.BoxGeometry(0.035, 0.12, 0.014), 0x1f5130, 0, 0, 0, snackG.bar);
+  const barBit = put(new THREE.BoxGeometry(0.033, 0.03, 0.013), 0xd8b26a, 0, 0.068, 0, snackG.bar);   // the bit out of the wrapper
+  const bagBody = put(new THREE.BoxGeometry(0.1, 0.13, 0.035), 0xc2272d, 0, 0, 0, snackG.bag);
+  const bagTop = put(new THREE.BoxGeometry(0.1, 0.012, 0.012), 0xc2272d, 0, 0.07, 0, snackG.bag);
+  put(new THREE.CylinderGeometry(0.035, 0.035, 0.015, 12).rotateX(Math.PI / 2), 0x3a2214, 0, 0, -0.012, snackG.round);
+  put(new THREE.CylinderGeometry(0.033, 0.033, 0.012, 12).rotateX(Math.PI / 2), 0xf5f0e6, 0, 0, 0, snackG.round);   // the cream
+  put(new THREE.CylinderGeometry(0.035, 0.035, 0.015, 12).rotateX(Math.PI / 2), 0x3a2214, 0, 0, 0.012, snackG.round);
+  put(new THREE.TorusGeometry(0.03, 0.014, 6, 12), 0xc08a4e, 0, 0, 0, snackG.ring);
+  put(new THREE.TorusGeometry(0.07, 0.013, 6, 10, 2.2).rotateZ(-0.6), 0xf2d544, 0.06, -0.03, 0, snackG.banana);
+  const pipe = new THREE.Group();
+  const pipeMat = new THREE.MeshLambertMaterial({ color: 0x2aa198, transparent: true, opacity: 0.85 });
+  const pipeBowl = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), pipeMat); pipeBowl.position.set(0, 0, 0.07); pipe.add(pipeBowl);
+  const pipeStem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.08, 8).rotateX(Math.PI / 2), pipeMat); pipeStem.position.z = 0.03; pipe.add(pipeStem);
+  const pipeEmber = new THREE.Mesh(new THREE.CircleGeometry(0.009, 8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3f6212 })); pipeEmber.position.set(0, 0.012, 0.07); pipe.add(pipeEmber);
+  pipe.userData.ember = pipeEmber;
+  for (const g of [bottle, cup, pipe, ...Object.values(snackG)]) { g.visible = false; me.add(g); }
   // A mug of coffee, for the fire and the café, and the can: both ride in the right hand (poseMe).
   const mug = new THREE.Group();
   put(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 10), 0xe8e2d4, 0, 0, 0, mug);
@@ -357,6 +395,25 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // with what it holds. Where its smoke comes from goes in meSmoke (world space) for the wisps.
   let meSmoke = null;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // Where the right hand goes from the lips for each thing, in first person.
+  // The eye sits just over the lips, so what is at the lips is under the view: the hand comes to one side of the mouth and
+  // the thing is tipped up into the bottom of the view (a cheat, as in any first-person game).
+  const POV = { beer: V(-0.035, 0, 0.06), togo: V(-0.035, -0.08, 0.16), smoke: V(-0.06, -0.05, 0.05), snack: V(-0.04, -0.06, 0.14) };
+  // Colours the things in hand for the kind open now (snacks.js), when that changes.
+  let handKey = '';
+  function dressHand(cig, what) {
+    const n = state.now ?? {}, key = [cig.uuid, what, n.beer, n.coffee, n.smoke, n.snack].join();
+    if (key === handKey) return;
+    handKey = key;
+    const B = BEERS[n.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[n.coffee] ?? COFFEES.dunkin, S = SMOKES[n.smoke] ?? SMOKES[HOUSE_SMOKE], N = SNACKS[n.snack] ?? SNACKS.clif;
+    const [body, band] = what === 'togo' ? [C.color, C.band] : [B.body, B.band];
+    can.children[0].material.color.setHex(body); can.children[1].material.color.setHex(band);
+    glass.material.color.setHex(B.bottle === 'clear' ? 0xd9a441 : 0x4a2a10); bottleLabel.material.color.setHex(B.band);
+    cupBand.material.color.setHex(C.band);
+    if (!S.pipe) { cig.children[0].material.color.setHex(S.filter); cig.userData.paper.material.color.setHex(S.paper); }
+    for (const m of [barWrap, bagBody, bagTop]) m.material.color.setHex(N.wrap);
+    barBit.material.color.setHex(N.color);
+  }
   function poseMe() {
     const d = dressMe(), k = d.k, o = meDo, body = d.body;
     if (o.sit) { body.position.set(0, 0.46 - HIP * k, -0.03); body.rotation.set(-0.12, 0, 0); }
@@ -381,8 +438,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         hand = o.sit ? knee.clone().add(V(0.01, 0.07, -0.05)) : V(0, -0.6 * k, 0.02).applyMatrix4(arm.matrix);
       } else {
         const rest = o.what ? on(-0.19 * k, 1.0 * k, 0.24 * k) : o.sit ? knee.clone().add(V(-0.01, 0.07, -0.05)) : on(-0.23 * k, 0.8 * k, -0.12 * k * Math.sin(o.step) * o.moving);
-        // At the lips; in first person, in front of the face, low, where the view sees it come up.
-        const to = mouth.clone().add(fp() && mode?.kind !== 'camp' ? V(-0.07, -0.07, 0.3) : o.what === 'smoke' ? V(-0.015, -0.03, 0.075) : V(-0.02, -0.075, 0.085));
+        // At the lips. In first person (Finn, 2026-12-20: "can should come up to the face, and the cig should come up to the
+        // face, like kind of POV") it comes right up to them too: the can tipped up into the middle of the view, the
+        // cigarette's filter at the lips (the view looks down at it, footFrame), a snack to the mouth.
+        const to = mouth.clone().add(fp() && mode?.kind !== 'camp' ? (POV[o.what] ?? V(-0.035, -0.005, 0.05)) : o.what === 'smoke' ? V(-0.015, -0.03, 0.075) : V(-0.02, -0.075, 0.085));
         hand = rest.lerp(to, o.lift);
       }
       const elbow = joint(shoulder, hand, UPPER * k, FORE * k, V(s * 0.6, -0.5 - (s < 0 ? o.lift : 0), -0.7));
@@ -390,22 +449,51 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       L.elbow.position.copy(elbow);
       L.hand.position.copy(hand);
       if (s > 0) return;
-      // What the right hand holds. A can tips back as it comes up (further as it empties); a cigarette sits between two
-      // fingers pointing ahead, and at the mouth its filter is at the lips.
-      const cig = d.limbs[1].cig;
-      can.visible = o.what === 'beer'; mug.visible = o.what === 'coffee'; cig.visible = o.what === 'smoke';
-      const tip = -o.lift * (1 + 0.6 * (1 - Math.min(1, o.full ?? state.can ?? 0)));
-      // The fingers wrap round the can or the mug from the outside, so it sits on the thumb's side of the fist.
-      if (can.visible) { can.position.copy(hand).add(V(0.035, 0.03, 0.005)); can.rotation.set(fp() && mode?.kind !== 'camp' ? tip * 0.4 : tip, 0, 0); }   // in first person tipped less, so its side shows
+      // What the right hand holds. A can or a bottle tips back as it comes up (further as it empties); a cigarette sits
+      // between two fingers pointing ahead, and at the mouth its filter is at the lips; a snack goes to the mouth.
+      const cig = d.limbs[1].cig, eyes = fp() && mode?.kind !== 'camp', lips = mouth.clone();
+      dressHand(cig, o.what);
+      const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, S = smokeKind(state), N = SNACKS[state.now?.snack] ?? SNACKS.clif;
+      const beer = o.what === 'beer', togo = o.what === 'togo';
+      can.visible = (beer && !B.bottle) || (togo && C.cup !== 'iced'); bottle.visible = beer && !!B.bottle; cup.visible = togo && C.cup === 'iced';
+      mug.visible = o.what === 'coffee'; cig.visible = o.what === 'smoke' && !S.pipe; pipe.visible = o.what === 'smoke' && !!S.pipe;
+      for (const [shape, g] of Object.entries(snackG)) g.visible = o.what === 'snack' && N.shape === shape;
+      const left = o.full ?? (beer ? state.can : togo ? state.cup : 0) ?? 0;
+      const tip = -o.lift * (1 + 0.6 * (1 - Math.min(1, left)));
+      // The fingers wrap round the can or the mug from the outside, so it sits on the thumb's side of the fist. In first
+      // person a can is tipped right up, its top at the lips and its bottom up in the middle of the view (POV); a bottle
+      // the same by its neck; an iced coffee comes up to the straw.
+      const drinkAt = (g, top, deep) => {
+        const lean = eyes ? -o.lift * (deep + 0.5 * (1 - Math.min(1, left))) : tip;
+        g.rotation.set(lean, 0, 0);
+        g.position.copy(hand).add(V(0.035, 0.03, 0.005));
+        if (eyes && o.lift > 0) g.position.lerp(lips.clone().sub(V(0, top * Math.cos(lean), top * Math.sin(lean))), o.lift);
+      };
+      if (can.visible) drinkAt(can, 0.06, 1.6);
+      if (bottle.visible) drinkAt(bottle, 0.145, 1.5);
+      if (cup.visible) { cup.rotation.set((eyes ? -0.35 : -0.15) * o.lift, 0, 0); cup.position.copy(hand).add(V(0.035, 0.035, 0.005)); if (o.lift > 0) cup.position.lerp(lips.clone().sub(eyes ? V(0.008, 0.08, -0.16) : V(0.008, 0.15, -0.012)), o.lift); }
       if (mug.visible) { mug.position.copy(hand).add(V(0.04, 0.025, 0.005)); mug.rotation.set(tip * 0.8, 0, 0); }
+      for (const g of Object.values(snackG)) if (g.visible) {
+        g.position.copy(hand).add(V(0.03, 0.04, 0.01)).lerp(lips.clone().add(eyes ? V(0, -0.01, 0.17) : V(0, -0.025, 0.03)), o.lift);
+        g.rotation.set(-0.3 - 0.9 * o.lift, 0.3 * (1 - o.lift), 0);
+        g.scale.setScalar(1);
+        if (N.shape === 'bar') { barBit.scale.y = Math.max(0.1, state.bite ?? 1); barBit.position.y = 0.053 + 0.015 * (state.bite ?? 1); }   // eaten down
+      }
+      // In first person the can, the cigarette or the snack comes within a few centimetres of the eye: the camera's near
+      // end comes in for it (0.1 m would cut it away), and goes back out once it is down (depth is finer far off then).
+      nearFor(eyes && o.lift > 0.02 ? 0.025 : 0.1);
       meSmoke = null;
-      if (cig.visible) {
-        const eyes = fp() && mode?.kind !== 'camp';        // in first person it comes up into view, standing up between the fingers
-        cig.position.copy(hand).add(V(0.015, 0.045, 0.03)).lerp(eyes ? hand.clone().add(V(0.015, 0.025, 0.02)) : mouth.clone().add(V(0, 0, 0.005)), o.lift);
-        cig.rotation.set(eyes ? 0.2 - 1.2 * o.lift : 0.2 * (1 - o.lift), -0.45 * (1 - o.lift), 0, 'YXZ');
-        burnDown(cig, state.cig || 0);
+      if (cig.visible || pipe.visible) {
+        const g = cig.visible ? cig : pipe;
+        g.position.copy(hand).add(V(0.015, 0.045, 0.03)).lerp(lips.clone().add(eyes ? V(0.005, -0.02, 0.02) : V(0, 0, 0.005)), o.lift);
+        g.rotation.set(eyes ? 0.2 - 0.6 * o.lift : 0.2 * (1 - o.lift), -0.45 * (1 - o.lift), 0, 'YXZ');
+        if (cig.visible) burnDown(cig, state.cig || 0);
+        // The lit end glows brighter as a drag pulls on it.
+        const ember = g.userData.ember;
+        ember.scale.setScalar(1 + 0.6 * o.lift);
+        ember.material.color.setHex(o.lift > 0.4 ? 0xffa04a : pipe.visible ? 0x9a3412 : 0xff5a1f);
         me.updateMatrixWorld();
-        meSmoke = { tip: cig.localToWorld(V(0, 0, cig.userData.ember.position.z)), mouth: me.localToWorld(mouth.clone().add(V(0, 0, 0.06))) };
+        meSmoke = { tip: cig.visible ? cig.localToWorld(V(0, 0, ember.position.z)) : pipe.localToWorld(V(0, 0.015, 0.07)), mouth: me.localToWorld(mouth.clone().add(V(0, 0, 0.06))), big: S.weed ? 1.5 : 1 };
       }
     });
     // In first person your own head is not drawn (the eye is in it); the rest of you is.
@@ -439,13 +527,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const CONTROLS = {
     disc: ['A D aim · W S aim up, down · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick or d-pad aim, up and down · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike'],
-    kendama: ['Space tosses · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R juggles (a kenflip) · F or 2 swaps grip, or puts it down · Esc back on the bike',
-      '✕ tosses · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ juggles (a kenflip) · △ swaps grip, or puts it down · ◯ back on the bike'],
+    kendama: ['Space tosses · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R kenflips · F or 2 swaps grip, or puts it down · Esc puts it away',
+      '✕ tosses · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ kenflips · △ swaps grip, or puts it down · ◯ puts it away'],
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
-    foot: ['W A S D walk (Shift held runs) · J L look round, I K up and down · Tab, I or R opens the bag · Space uses what is in hand, or by the bike gets on · F uses what is in hand anywhere · Esc back on the bike',
-      'Left stick walk (click L3 to run) · right stick looks round and up and down · R3 a sip or a drag · □ opens the bag · ✕ uses what is in hand, or by the bike gets on · △ uses what is in hand anywhere · ◯ back on the bike'],
+    foot: ['W A S D walk (Shift held runs) · click the view and the mouse looks round (or J L I K) · Space hops, or by the bike gets on · F or a click uses what is in hand · X puts a can down or picks it up · Tab or I opens the bag · Esc lets the mouse go',
+      'Left stick walk (click L3 to run) · right stick looks round · ✕ hops, or by the bike gets on · R2 or △ uses what is in hand · R1 puts a can down or picks it up · R3 a sip, a drag or a bite · □ opens the bag'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
       '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp'],
     break: ['Space takes a sip (a drag) · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag) · △ another when it is done · ◯ back on the bike, keeping what is left'],
@@ -582,9 +670,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (ride.lit) { holding = 'smoke'; ride.lit = false; }       // a cigarette smoked riding is still going on foot
     panel.style.display = 'block';
   }
+  // The camera's near end (main.js makes it 0.1 m).
+  function nearFor(n) { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } }
   function getOn() {
+    nearFor(0.1);
     ride.lit = mode?.kind === 'foot' && holding === 'smoke' && state.cig > 0;   // a cigarette going as you walk rides on in the hand
-    if (mode?.kind === 'foot') { if (bike.onStand) sound.kickstand?.(true); bagEl.style.display = 'none'; afoot = false; parkPose(null); }   // back on: the bike as it was left
+    if (mode?.kind === 'foot') {                 // back on: the bike as it was left; the cans put down packed up; the mouse let go
+      if (bike.onStand) sound.kickstand?.(true); bagEl.style.display = 'none'; afoot = false; parkPose(null);
+      packCans();
+      if (document.pointerLockElement) document.exitPointerLock?.();
+    }
     if (versus && mode?.kind === 'kendama' && versus.kind === 'kendama') settle(mode.moshMost ?? 0, versus.mosh, true, 'moshikame');
     if (versus && VS_KIND[versus.kind] === mode?.kind) forfeit();      // left the game before the end
     if (versus?.kind === 'hang' && (mode?.kind === 'menu' || mode?.kind === 'break' || mode?.kind === 'foot')) forfeit();   // done hanging out: they ride on
@@ -622,7 +717,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const FLICK = 0.35;                               // s: a pull let go faster than this throws; slower puts it away
   // The mouse pull: press anywhere on the game, drag down for power and sideways to tip, let go to throw.
   const drag = { on: false, x: 0, y: 0, dx: 0, dy: 0 };
-  addEventListener('pointerdown', e => { if (mode?.kind === 'disc' && e.button === 0 && !e.target.closest?.('button, input, select')) Object.assign(drag, { on: true, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); });
+  addEventListener('pointerdown', e => { if (mode?.kind === 'disc' && e.button === 0 && !document.pointerLockElement && !e.target.closest?.('button, input, select')) Object.assign(drag, { on: true, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); });
   addEventListener('pointermove', e => { if (drag.on) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });
   addEventListener('pointerup', () => { drag.on = false; });
   const TAP_IN = 1.5;                               // a disc this close to the basket is tapped in for one more throw
@@ -717,14 +812,18 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
 
   // ---- Throwing in the field: off the bike anywhere, a disc from your bag, thrown from beside the bike for as long
   // as you like. Each throw says how far it went; the longest with each disc is kept (state.fieldBest). ----
-  function startField() {
-    const { x, z, yaw } = place(1.2);
+  // quick: from walking about (R2 or a click with the disc in hand): the throw starts at once (the button still held draws the
+  // power, let go to throw), and once it lands you are walking again.
+  function startField(quick = false) {
+    const { x, z, yaw } = place(1.2), p = me.position;
     const w = Math.random() ** 2 * 3, a = Math.random() * Math.PI * 2;   // a light breeze, now and then
-    getOff('disc', { field: true, lie: [x, z], strokes: [], throws: 0, disc: null, wait: 0, hand: 1, bank: 0, wind: [Math.sin(a) * w, Math.cos(a) * w], said: '', pull: null, tip: 0, pullPower: 0,
-      yaw, pitch: 0.15, key: null, lineKey: null, puttThrow: false });
-    stand(x, z, yaw);
+    const wind = state.wind ? windAt(state.wind, p.x, p.z, exposure(world, p.x, p.z)) : [Math.sin(a) * w, Math.cos(a) * w];
+    getOff('disc', { field: true, quick, lie: [x, z], strokes: [], throws: 0, disc: null, wait: 0, hand: 1, bank: 0, wind, said: '', pull: null, tip: 0, pullPower: 0,
+      yaw: quick ? footCam : yaw, pitch: quick ? Math.max(0, Math.min(0.5, 0.15 + footPitch * 0.5)) : 0.15, key: null, lineKey: null, puttThrow: false });
+    stand(x, z, quick ? footCam : yaw);
+    if (quick) { wasHeld = false; snap = false; }   // the press that raised it draws the power
     beam.visible = circle.visible = false;
-    toast(`${disc().name} in hand. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 5);
+    if (!quick) toast(`${disc().name} in hand. Pull back to throw: right stick down or drag the mouse down, tip it to curve, flick it back.`, 5);
   }
   function fieldLanded(d, far) {
     mode.wait = 1.8;
@@ -849,6 +948,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (mode.wait > 0) {                          // a pause to see where it went
       discBar(false);
       if ((mode.wait -= dt) <= 0) {
+        if (mode.quick) { const y = mode.yaw; discMesh.visible = trail.visible = false; hideDisc(); getOn(); footCam = y; me.rotation.y = y; return; }   // walking about again
         if (mode.field) { discMesh.visible = trail.visible = false; mode.key = null; stand(...mode.lie, mode.yaw); return; }   // the disc back in your hand
         if (mode.next === 'done') return finishRound();
         const fresh = mode.next === 'hole';
@@ -1008,7 +1108,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     let pull = null;
     if ((aim.ry || 0) > 0.2) pull = { power: clamp((aim.ry - 0.2) / 0.75, 0, 1), tip: clamp(aim.rx || 0, -1, 1), how: 'stick' };
     else if (drag.on) pull = drag.dy > 6 ? { power: clamp(drag.dy / 220, 0, 1), tip: clamp(drag.dx / 160, -1, 1), how: 'mouse' } : null;
-    else if (aim.held && (mode.pull?.how === 'button' || !wasHeld)) {
+    else if ((aim.held || (mode.quick && (aim.r2 || mouseHeld))) && (mode.pull?.how === 'button' || !wasHeld)) {
       charge = mode.pull?.how === 'button' ? Math.min(1, charge + dt) : 0;   // a second to full
       pull = { power: charge, tip: 0, how: 'button' };
     }
@@ -1032,7 +1132,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     mode.pullPower = mode.pull?.power ?? 0;
     mode.tip = mode.pull?.tip ?? 0;
-    wasHeld = aim.held;
+    wasHeld = aim.held || (mode.quick && (aim.r2 || mouseHeld));
     if (mode.pull) arm.rotation.x = mode.pullPower * 1.2;            // drawn back
     else if (swing > 0) { swing -= dt; arm.rotation.x = -1.4 * (1 - swing / 0.25); } else arm.rotation.x *= 0.9;
     held.visible = !mode.disc;
@@ -1137,22 +1237,25 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const note = (text, color = '#fff') => { shotNote.textContent = text; shotNote.style.color = color; shotNote.style.display = 'block'; mode.noteT = 1.8; };
   // The mouse: once the view is clicked it aims (pointer lock), and a held button draws.
   let mouseDX = 0, mouseDY = 0, mouseHeld = false;
+  // On foot too (2026-12-20, Finn: "just walk around like a third-person game"): click the view and the mouse looks round, as
+  // in Minecraft; a click then uses what is in hand. Esc lets the mouse go (the browser's own).
+  const mouseMode = () => mode?.kind === 'shoot' || (mode?.kind === 'foot' && !mode.bag);
   addEventListener('mousemove', e => {   // a jump of hundreds of pixels comes with taking the lock in some browsers: not a real move
-    if (mode?.kind === 'shoot' && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mouseDX += e.movementX; mouseDY += e.movementY; }
+    if (mouseMode() && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mouseDX += e.movementX; mouseDY += e.movementY; }
   });
   addEventListener('mousedown', e => {
-    if (mode?.kind !== 'shoot' || e.target.closest?.('button, input, select')) return;
+    if (!mouseMode() || e.target.closest?.('button, input, select, #settings, #workshop, #bigmap')) return;
     if (!document.pointerLockElement) document.body.requestPointerLock?.();
     else mouseHeld = true;
   });
   addEventListener('mouseup', () => { mouseHeld = false; });
 
-  function startShooting(practice = false, range = RANGE) {
+  function startShooting(practice = false, range = RANGE, look = null) {
     R = range; cans = R.meshes;
     if (!R.free) park(...R.mat);                   // cans you set up are shot from beside the bike, where you got off
-    setCans(true);
-    const first = R.cans[0], eyeY = ground(...R.mat) + EYE, d = Math.hypot(first[0] - R.mat[0], first[2] - R.mat[1]);
-    getOff('shoot', { yaw: Math.atan2(first[0] - R.mat[0], first[2] - R.mat[1]), pitch: Math.atan2(first[1] - eyeY, d), stones: [], left: R.free ? Infinity : R.stones ?? cans.length, cleared: 0, wait: 0, practice, t: Math.random() * 9, draw: 0, full: 0, armed: false, slow: 0, noteT: 0, wasB: true });
+    if (!R.loose) setCans(true);                   // cans put down on foot stay as they are, knocked over or not
+    const first = R.cans[0], eyeY = ground(...R.mat) + EYE, d = first ? Math.hypot(first[0] - R.mat[0], first[2] - R.mat[1]) : 1;
+    getOff('shoot', { yaw: look ? look.yaw : Math.atan2(first[0] - R.mat[0], first[2] - R.mat[1]), pitch: look ? look.pitch : Math.atan2(first[1] - eyeY, d), stones: [], left: R.free ? Infinity : R.stones ?? cans.length, cleared: 0, wait: 0, practice, t: Math.random() * 9, draw: 0, full: 0, armed: false, slow: 0, noteT: 0, wasB: true, quick: !!look, step: 0 });
     inHand();
     stand(...R.mat, mode.yaw);
     me.visible = false;                            // first person
@@ -1171,10 +1274,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     Object.assign(mode, { draw: 0, full: 0, armed: false, cocked: g.type === 'pistol', cockT: 0 });
   }
   function endShooting() {
-    if (R.free) { scene.remove(freeCans); freeCans.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); freeCans.clear(); }
+    if (R.free && !R.loose) { scene.remove(freeCans); freeCans.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); freeCans.clear(); }
     sightGroup.visible = gunGroup.visible = stoneTrail.visible = false;
     shotNote.style.display = 'none';
-    if (document.pointerLockElement) document.exitPointerLock?.();
+    if (document.pointerLockElement && !mode?.quick) document.exitPointerLock?.();   // raised on foot, the mouse goes on looking round
   }
   // Each can: on the rail until hit, then it flies off with the stone's push, tumbles and bounces to rest.
   function knock(i, s) {
@@ -1185,8 +1288,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     u.rest = false;
     if (R.kind[i] === 'plate') sound.gong(); else sound.clank();
   }
-  function tumble(dt) {
-    cans.forEach(c => {
+  function tumble(dt, list = cans) {
+    list.forEach(c => {
       const u = c.userData;
       if (!u.down || u.rest || !u.v) return;
       u.v[1] -= 9.81 * dt;
@@ -1250,9 +1353,17 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       trailGeo.attributes.position.needsUpdate = true;
     }
 
-    // Aim: stick or keys, fine aim on the right stick, the mouse once the view is clicked.
-    mode.yaw -= aim.x * 0.35 * realDt + mouseDX * 0.0011;
-    mode.pitch = Math.max(-0.25, Math.min(0.35, mode.pitch + aim.y * 0.25 * realDt - mouseDY * 0.0011));
+    // Aim: stick or keys, fine aim on the right stick, the mouse once the view is clicked. Raised on foot (mode.quick),
+    // it is a walk-about game's controls: the left stick or W A S D walks, the right stick or the mouse aims.
+    if (mode.quick) {
+      const ax = Math.abs(aim.rx || 0) > 0.12 ? aim.rx : 0, ay = Math.abs(aim.ry || 0) > 0.12 ? -aim.ry : 0;
+      mode.yaw -= ax * 1.3 * realDt + mouseDX * 0.0011;
+      mode.pitch = Math.max(-0.5, Math.min(0.6, mode.pitch + ay * 0.9 * realDt - mouseDY * 0.0011));
+      walkOn(aim, mode.yaw, realDt, 0.5);
+    } else {
+      mode.yaw -= aim.x * 0.35 * realDt + mouseDX * 0.0011;
+      mode.pitch = Math.max(-0.25, Math.min(0.35, mode.pitch + aim.y * 0.25 * realDt - mouseDY * 0.0011));
+    }
     mouseDX = mouseDY = 0;
     // △ or 2: the next slingshot or gun you own, between shots.
     if (aim.b && !mode.wasB && !live && !mode.armed && !(mode.cockT > 0) && owned().length > 1) {
@@ -1264,7 +1375,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.wasB = aim.b;
     // Shooting. A slingshot: a fresh press of Space, ✕, R2 or a mouse button draws; let go to shoot. A pump gun:
     // held, it pumps; let go to fire. A lever gun: a press works the lever, the next fires. A pistol: a press fires.
-    const type = g.type, pull = !!(aim.held || aim.r2 || mouseHeld || (aim.ry || 0) > 0.5);   // as in disc golf, pulling the right stick down draws
+    const type = g.type, pull = !!(aim.held || aim.r2 || mouseHeld || (!mode.quick && (aim.ry || 0) > 0.5));   // as in disc golf, pulling the right stick down draws
     const press = pull && !wasHeld, ready = mode.left > 0 && !live;
     if (mode.cockT > 0 && (mode.cockT -= realDt) <= 0) mode.cocked = true;
     let fire = null, drawn = 1;
@@ -1319,12 +1430,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       setTimeout(() => toast(`Five for five! The range keeper hands you a ${SLINGS[PRIZE_SLING].name}: faster stones, straighter shots.`, 7), 3000);
     }
     const allDown = cans.every(c => c.userData.down);
-    if (R.free && allDown && !live && (mode.wait += realDt) > (settled ? 1 : 3)) {   // cans you set up yourself: stood back up, as many times as you like
+    if (R.free && !R.loose && cans.length && allDown && !live && (mode.wait += realDt) > (settled ? 1 : 3)) {   // cans you set up yourself: stood back up, as many times as you like
       mode.wait = 0; mode.cleared++;
       setCans(true);
       note(`All down. Set up again (${mode.cleared} cleared)`, '#facc15');
     }
-    if ((mode.left === 0 || (R.wild && allDown)) && !live && (mode.wait += realDt) > (settled ? 1 : 3)) {
+    if (!R.free && (mode.left === 0 || (R.wild && allDown)) && !live && (mode.wait += realDt) > (settled ? 1 : 3)) {
       const hit = cans.filter(c => c.userData.down).length, missed = cans.length - hit;
       endShooting();
       if (R.wild) {
@@ -1381,7 +1492,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     pouch.visible = mode.left > 0 && !live;
     const marks = cans.map((c, i) => `${R.dist[i]} ${c.userData.down ? '●' : '○'}`).join('  ');
     const state_ = type === 'lever' ? (mode.cocked ? ' · cocked' : mode.cockT > 0 ? '' : ' · uncocked') : type === 'pump' && mode.armed ? ` · ${Math.round(drawn * g.pumps)} pump${Math.round(drawn * g.pumps) === 1 ? "" : "s"}` : '';
-    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : ' · click the view to aim with the mouse'}`;
+    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.loose ? `Your cans (${cans.filter(c => c.userData.down).length}/${cans.length} down)` : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.loose ? 'shoot what you like' : R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : ' · click the view to aim with the mouse'}`;
   }
 
   // The mini golf meter runs a quarter slower after a cigarette, and a little faster after a beer.
@@ -1390,57 +1501,89 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // ---- A break: a beer or a cigarette, stood by the bike ----
   // The meter for what is left in the can or the cigarette.
   function drawMeter(what) {
-    const now = (what === 'beer' ? state.can : state.cig) || 0;
-    const pct = Math.round(now * 100);
-    meter.innerHTML = what === 'beer'
-      ? `<div style="width:34px;height:64px;margin:0 auto 6px;border:2px solid #d4d4d8;border-radius:6px 6px 4px 4px;background:rgba(0,0,0,.35);position:relative;overflow:hidden">
-          <div style="position:absolute;left:0;right:0;bottom:0;height:${pct}%;background:linear-gradient(#fde68a,#f59e0b)"></div></div>${pct ? `${Math.ceil(now * SIPS - 1e-6)} sip${Math.ceil(now * SIPS - 1e-6) > 1 ? 's' : ''} left` : 'empty'}`
-      : `<div style="width:120px;height:12px;margin:0 auto 6px;display:flex;align-items:center">
-          <div style="width:22px;height:10px;background:#d6a05a;border-radius:2px 0 0 2px"></div>
-          <div style="width:${(98 * now).toFixed(1)}px;height:10px;background:#f4f4f5"></div>
-          <div style="width:${now > 0 ? 4 : 0}px;height:10px;background:#ef6c2c;box-shadow:0 0 6px #f97316;border-radius:0 2px 2px 0"></div></div>${pct ? `about ${Math.max(1, Math.round(now * DRAGS))} drag${Math.round(now * DRAGS) > 1 ? 's' : ''} left` : 'just the filter'}`;
-  }
-  // A sip or a drag in the middle of a game (Finn, 2026-12-19: "smoke and drink when you play dominoes and golf and disc golf"):
-  // V takes a sip and N a drag; on a controller L3 takes one of whichever is in hand, and L3 held half a second swaps
-  // beer for cigarette. An open can or a lit one is used first; else a new one is opened. The meter shows in the corner.
-  const SIDE_GAMES = ['disc', 'golf', 'dominoes', 'shoot', 'foot'];
-  let sipping = null, holding = 'beer', l3At = -1, was = { v: true, n: true, l3: true };
-  const ride = { lit: false, t: -1, puffAt: -9, clock: 0 };   // a cigarette smoked riding (rideSmoke)
-  const have = what => (what === 'beer' ? state.can > 0 || state.beers > 0 : state.cig > 0 || state.smokes > 0);
-  function sideFrame(dt, aim) {
-    const v = !!aim.sipBeer, n = !!aim.sipSmoke, l3 = !!aim.l3;
-    let want = null;
-    if (v && !was.v) want = 'beer';
-    if (n && !was.n) want = 'smoke';
-    if (l3 && !was.l3) l3At = 0;
-    if (l3 && l3At >= 0 && (l3At += dt) > 0.5) {         // held: swap what's in hand
-      l3At = -1;
-      const other = holding === 'beer' ? 'smoke' : 'beer';
-      if (have(other)) { holding = other; toast(other === 'beer' ? 'Beer in hand. L3 takes a sip.' : 'Cigarette in hand. L3 takes a drag.', 2.5); }
+    const now = state[SLOT[what]] || 0, pct = Math.round(now * 100);
+    if (what === 'beer' || what === 'coffee') {
+      const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, n = what === 'beer' ? SIPS : C.sips, left = Math.ceil(now * n - 1e-6);
+      meter.innerHTML = `<div style="width:34px;height:64px;margin:0 auto 6px;border:2px solid #d4d4d8;border-radius:6px 6px 4px 4px;background:rgba(0,0,0,.35);position:relative;overflow:hidden">
+          <div style="position:absolute;left:0;right:0;bottom:0;height:${pct}%;background:${what === 'beer' ? 'linear-gradient(#fde68a,#f59e0b)' : 'linear-gradient(#c08a5a,#5b3a1e)'}"></div></div>`
+        + `${what === 'beer' ? B.short : C.name}<br>${pct ? `${left} sip${left > 1 ? 's' : ''} left` : 'empty'}`;
+    } else if (what === 'snack') {
+      const N = SNACKS[state.now?.snack] ?? SNACKS.clif, left = Math.ceil(now * N.bites - 1e-6);
+      meter.innerHTML = `<div style="display:flex;gap:3px;justify-content:center;margin:0 auto 6px">${[...Array(N.bites)].map((_, i) => `<div style="width:14px;height:14px;border-radius:4px;background:${i < left ? '#' + N.color.toString(16).padStart(6, '0') : 'rgba(0,0,0,.35)'};border:1px solid #d4d4d8"></div>`).join('')}</div>${N.name}<br>${left ? `${left} bite${left > 1 ? 's' : ''} left` : 'all gone'}`;
+    } else {
+      const K = smokeKind(state), hex = c => '#' + c.toString(16).padStart(6, '0');
+      meter.innerHTML = K.pipe ? `<div style="font-size:26px">🫧</div>a bowl · ${pct ? `about ${Math.max(1, Math.round(now * K.drags))} hit${Math.round(now * K.drags) > 1 ? 's' : ''} left` : 'cashed'}`
+        : `<div style="width:120px;height:12px;margin:0 auto 6px;display:flex;align-items:center">
+          <div style="width:22px;height:10px;background:${hex(K.filter)};border-radius:2px 0 0 2px"></div>
+          <div style="width:${(98 * now).toFixed(1)}px;height:10px;background:${hex(K.paper)}"></div>
+          <div style="width:${now > 0 ? 4 : 0}px;height:10px;background:#ef6c2c;box-shadow:0 0 6px #f97316;border-radius:0 2px 2px 0"></div></div>${K.one[0].toUpperCase() + K.one.slice(1)}<br>${pct ? `about ${Math.max(1, Math.round(now * K.drags))} drag${Math.round(now * K.drags) > 1 ? 's' : ''} left` : 'just the filter'}`;
     }
-    if (!l3 && was.l3 && l3At >= 0) { l3At = -1; want = have(holding) ? holding : have('beer') ? 'beer' : have('smoke') ? 'smoke' : null; }
-    was = { v, n, l3 };
+  }
+  // A sip, a drag or a bite in the middle of a game or walking about (Finn, 2026-12-19: "smoke and drink when you play dominoes
+  // and golf and disc golf"; 2026-12-20: "anywhere where you should be able to smoke a cig, you could also like have a snack or
+  // make coffee or drink a beer"): V a sip of beer, N a drag, Y a bite, T a sip of coffee; on a controller L3 (R3 on foot)
+  // uses whatever is in hand, and held half a second swaps to the next thing you have. An open one is used first; else a
+  // new one is opened. The meter shows in the corner.
+  const SIDE_GAMES = ['disc', 'golf', 'dominoes', 'shoot', 'foot'];
+  // Seconds the hand takes up to the mouth, a moment there, and back: a sip held, a drag pulled in, a bite.
+  const TAKES = { beer: 1.6, smoke: 1.8, snack: 1.1, coffee: 1.4 };
+  const lifted = (t, T) => { const u = Math.max(0, Math.min(1, t / 0.4, (T - t) / 0.45)); return u * u * (3 - 2 * u); };
+  let sipping = null, holding = 'beer', l3At = -1, was = { l3: true };
+  const ride = { lit: false, t: -1, puffAt: -9, clock: 0, what: 'smoke' };   // something in hand riding (rideHand)
+  const have = what => going(what) || count(state, what) > 0;
+  const HAND_WORD = { beer: 'a beer', smoke: 'a smoke', snack: 'a snack', coffee: 'a coffee' };
+  const HAND_KEY = { beer: 'V', smoke: 'N', snack: 'Y', coffee: 'T' };
+  const NONE = { beer: 'No beer in the bag: six-packs at any workshop or the corner store.', smoke: 'Nothing to smoke: packs at any workshop or the corner store, or roll your own.',
+    snack: 'No snacks: the corner store has them.', coffee: 'No coffee to go: the corner store has it.' };
+  // Takes one sip, drag or bite of what is open. A bite gives back some of the sprint legs at once.
+  function useOne(what) {
+    if (what === 'beer') takeSip(state);
+    else if (what === 'smoke') { takeDrag(state); puffAt = performance.now(); }
+    else if (what === 'snack') { const back = takeBite(state); bike.reserve = Math.min(100, (bike.reserve ?? 100) + back * 100); }
+    else sipCoffee(state, COFFEE_LASTS);
+    if (!going(what)) toast(what === 'beer' ? `Empty.${state.beers ? ` ${state.beers} more in the bag.` : ''}` : what === 'smoke' ? `Done.${state.smokes ? ` ${state.smokes} more to smoke.` : ''}`
+      : what === 'snack' ? 'All gone.' : 'Empty cup.', 2);
+  }
+  // L3 held: the next thing you have in hand.
+  function swapHand(pad) {
+    const list = HANDS.filter(have);
+    if (!list.length) return;
+    holding = list[(list.indexOf(holding) + 1) % list.length];
+    toast(`${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} in hand. ${pad ? 'Click it' : HAND_KEY[holding]} to ${holding === 'smoke' ? 'take a drag' : holding === 'snack' ? 'take a bite' : 'take a sip'}.`, 2.5);
+  }
+  let nextTake = null;
+  function sideFrame(dt, aim) {
+    const keys = { beer: !!aim.sipBeer, smoke: !!aim.sipSmoke, snack: !!aim.eat, coffee: !!aim.sipCoffee }, l3 = !!aim.l3;
+    let want = null;
+    for (const w of HANDS) if (keys[w] && !was[w]) want = w;
+    if (l3 && !was.l3) l3At = 0;
+    if (l3 && l3At >= 0 && (l3At += dt) > 0.5) { l3At = -1; swapHand(aim.pad); }   // held: swap what's in hand
+    if (!l3 && was.l3 && l3At >= 0) { l3At = -1; want = have(holding) ? holding : HANDS.find(have) ?? null; }
+    was = { ...keys, l3 };
+    if (want && sipping) { nextTake = want; want = null; }      // pressed mid-sip: kept, and done once this one is down
+    if (!want && !sipping && nextTake) { want = nextTake; nextTake = null; }
     if (want && !sipping) {
-      if (!openOne(state, want)) toast(want === 'beer' ? 'No beer in the bag.' : 'No cigarettes left.', 2);
+      if (!openOne(state, want)) toast(NONE[want], 2.5);
       else { sipping = { what: want, t: 0 }; holding = want; }
     }
     if (sipping) {
-      const t0 = sipping.t;
+      const t0 = sipping.t, T = TAKES[sipping.what];
       sipping.t += dt;
-      if (t0 < SIP_TIME * 0.5 && sipping.t >= SIP_TIME * 0.5) { if (sipping.what === 'beer') takeSip(state); else { takeDrag(state); puffAt = performance.now(); } }
-      if (sipping.t >= SIP_TIME) sipping = null;
+      if (t0 < T * 0.5 && sipping.t >= T * 0.5) useOne(sipping.what);
+      if (sipping.t >= T) sipping = null;
     }
     if (state.cig > 0 && holding === 'smoke') burn(state, dt);
-    const shown = sipping?.what ?? (state.can > 0 && holding === 'beer' ? 'beer' : state.cig > 0 && holding === 'smoke' ? 'smoke' : state.can > 0 ? 'beer' : state.cig > 0 ? 'smoke' : null);
+    const shown = sipping?.what ?? (going(holding) ? holding : HANDS.find(going) ?? null);
     meter.style.display = shown ? 'block' : 'none';
     if (shown) drawMeter(shown);
-    // In the right hand, coming up to the mouth for each sip or drag (poseMe draws it).
-    meDo.what = shown; meDo.lift = sipping ? Math.sin(Math.PI * sipping.t / SIP_TIME) ** 2 : 0;
-    // Smoke: a thin wisp off the lit end, and a cloud breathed out after a drag. With no one drawn (dominoes), from where you are.
+    // In the right hand, coming up to the mouth for each sip, drag or bite (poseMe draws it).
+    meDo.what = shown === 'coffee' ? 'togo' : shown; meDo.lift = sipping ? lifted(sipping.t, TAKES[sipping.what]) : 0;
+    meDo.full = shown === 'coffee' ? state.cup : null;
+    // Smoke: wisps off the lit end, and a cloud breathed out after a drag. With no one drawn (dominoes), from where you are.
     const since = (performance.now() - puffAt) / 1000, t = performance.now() / 1000;
     puffs.forEach((p, i) => {
-      if (meSmoke) { smokeFrom(p, i, t, since, meSmoke); return; }
-      if (since > 3) { p.visible = false; return; }
+      if (meSmoke && shown === 'smoke') { smokeFrom(p, i, t, since, meSmoke); return; }
+      if (since > 3 || shown !== 'smoke') { p.visible = false; return; }
       const k = (since * 0.5 + i / puffs.length) % 1, at = me.visible ? me.position : bike.position;
       p.visible = true;
       p.position.set(at.x + Math.sin(i * 2.3) * 0.15 * k, at.y + 1.6 + k * 1.2, at.z + Math.cos(i * 1.9) * 0.12 * k);
@@ -1448,70 +1591,97 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       p.scale.setScalar(1 + k * 4);
     });
   }
-  // One puff of a cigarette's smoke at time t, `since` seconds after the last drag: off the lit end, or breathed out.
+  // The wind where the smoke is, looked up now and then (wind.js): smoke drifts off downwind.
+  let windHere = [0, 0], windAtT = -9;
+  const smokeWind = (x, z) => {
+    const now = performance.now() / 1000;
+    if (now - windAtT > 0.5) { windAtT = now; windHere = state.wind ? windAt(state.wind, x, z, exposure(world, x, z)) : [0, 0]; }
+    return windHere;
+  };
+  // One puff of smoke at time t, `since` seconds after the last drag: off the lit end in a thin rising wisp, or breathed
+  // out in a cloud that billows and spreads (Finn, 2026-12-20: "a little more smoke for the cigarette ... it could go the
+  // direction of the wind"). The wind carries both off; riding, the smoke is left behind in the air.
   function smokeFrom(p, i, t, since, at) {
-    const k = (t * 0.35 + i / puffs.length) % 1, blow = since > 0.45 && since < 2.4 ? 1 - (since - 0.45) / 1.95 : 0, o = blow > 0.05 && i % 2 ? at.mouth : at.tip;
+    const n = puffs.length, exhale = i % 3 !== 0;                       // two in three of the puffs are breath, one in three the wisp
+    const [wx, wz] = smokeWind(at.tip.x, at.tip.z), [vx, vz] = at.vel ?? [0, 0], big = at.big ?? 1;
+    if (!exhale) {
+      const k = (t * 0.32 + i / n) % 1, age = k * 3;
+      p.visible = true;
+      p.position.set(at.tip.x + Math.sin(i * 2.3 + t * 1.3) * 0.05 * k + (wx * 0.35 - vx * 0.9) * age, at.tip.y + k * 0.7, at.tip.z + Math.cos(i * 1.9 + t) * 0.05 * k + (wz * 0.35 - vz * 0.9) * age);
+      p.material.opacity = 0.2 * (1 - k) * Math.min(1, k * 8);
+      p.scale.setScalar(0.25 + k * 1.8);
+      return;
+    }
+    // Breath: out from the mouth half a second after the drag, a stream that slows, rises and spreads over three seconds.
+    const j = Math.floor(i / 3) * 2 + (i % 3) - 1, lag = (j / (n * 2 / 3)) * 0.9, age = since - 0.5 - lag;
+    if (age < 0 || age > 3.4) { p.visible = false; return; }
+    const u = age / 3.4, out = 1 - Math.exp(-age * 2.2);                // how far it has gone out of the mouth, slowing
+    const fx = at.dir?.[0] ?? 0, fz = at.dir?.[1] ?? 0;                 // the way the face points, when known
     p.visible = true;
-    const age = k / 0.35, [vx, vz] = at.vel ?? [0, 0];   // riding, the smoke is left behind in the air
-    p.position.set(o.x + Math.sin(i * 2.3 + t) * 0.1 * k - vx * age * 0.9, o.y + k * 0.9, o.z + Math.cos(i * 1.9 + t * 0.7) * 0.1 * k - vz * age * 0.9);
-    p.material.opacity = (o === at.tip ? 0.14 : 0.42 * blow) * (1 - k);
-    p.scale.setScalar(o === at.tip ? 0.3 + k * 1.6 : 0.6 + k * 2.6);
+    p.position.set(at.mouth.x + fx * 0.45 * out + Math.sin(i * 1.7 + t) * 0.06 * u + (wx * 0.4 - vx * 0.9) * age,
+      at.mouth.y + 0.04 * out + 0.25 * u * u - 0.02, at.mouth.z + fz * 0.45 * out + Math.cos(i * 2.1 + t) * 0.06 * u + (wz * 0.4 - vz * 0.9) * age);
+    p.material.opacity = 0.5 * big * (1 - u) * Math.min(1, age * 6);
+    p.scale.setScalar((0.5 + u * 4.2) * (0.8 + 0.3 * big));
   }
   let puffAt = -1e9;
+  // A break: stopped on the bike, the start card's beer, smoke, snack or coffee; on foot it is just opened and carried.
   function startBreak(what) {
-    const had = what === 'beer' ? state.can > 0 : state.cig > 0;
+    const had = going(what);
     if (!openOne(state, what)) return;
-    if (afoot) {                                   // on foot, you walk about with it: V (or L3) sips, N drags
+    if (afoot) {                                   // on foot, you walk about with it
       holding = what;
-      toast(what === 'beer' ? (had ? 'Back to that beer.' : 'Cracked a beer.') + ' Walk about with it: V or R3 takes a sip.'
-        : (had ? 'Lit the rest of that cigarette.' : 'Lit a cigarette.') + ' Walk about with it: N or R3 takes a drag.', 4);
+      toast(`${had ? 'Back to' : 'Opened'} ${HAND_WORD[what]}. Walk about with it: ${HAND_KEY[what]} or R3 to ${what === 'smoke' ? 'take a drag' : what === 'snack' ? 'take a bite' : 'take a sip'}.`, 4);
       return;
     }
     const side = bike.heading + Math.PI / 2;
     getOff('break', { t: 0, what, sipT: -1, done: false, wasA: true, wasB: true });
     stand(bike.x + Math.sin(side) * 0.9, bike.z + Math.cos(side) * 0.9, bike.heading + Math.PI);
-    can.visible = what === 'beer';
-    puffs.forEach(p => { p.visible = what === 'smoke'; p.material.opacity = 0; });
+    puffs.forEach(p => { p.visible = false; p.material.opacity = 0; });
     meter.style.display = 'block';
-    toast(what === 'beer' ? (had ? 'Back to that beer.' : 'Cracked a beer. Each sip is a bit of buzz: tricks pay double, but the aim wobbles.')
-      : (had ? 'Lit the rest of that cigarette.' : 'Lit a cigarette. Each drag steadies the aim, and costs the legs a little sprint.'), 4);
+    const K = smokeKind(state);
+    toast(what === 'beer' ? (had ? 'Back to that beer.' : `Cracked a ${(BEERS[state.now.beer] ?? BEERS[HOUSE_BEER]).short}. Each sip is a bit of buzz: tricks pay double, but the aim wobbles.`)
+      : what === 'smoke' ? (had ? `Lit the rest of ${K.one}.` : K.weed ? `Lit ${K.one}. Each drag gets you a little higher: tricks pay more, the snacks count double.` : `Lit ${K.one}. Each drag steadies the aim, and costs the legs a little sprint.`)
+      : what === 'snack' ? `${(SNACKS[state.now.snack] ?? SNACKS.clif).name}. Each bite gives the legs back a little.` : `${(COFFEES[state.now.coffee] ?? COFFEES.dunkin).name}. Each sip, a little more power for a while.`, 4);
   }
   function breakFrame(dt, aim) {
     mode.t += dt;
-    const beer = mode.what === 'beer', left = beer ? state.can : state.cig;
-    if (!beer) burn(state, dt);                    // a lit cigarette burns down by itself, more slowly than drags take it
+    const what = mode.what, T = TAKES[what];
+    if (what === 'smoke') burn(state, dt);         // a lit cigarette burns down by itself, more slowly than drags take it
     if (versus?.kind === 'hang' && mode.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = mode.t + 10; }
-    // ✕ or Space: the hand comes up for a sip or a drag (one at a time); △ or 2, once it's finished, opens another.
+    // ✕ or Space: the hand comes up for a sip, a drag or a bite (one at a time); △ or 2, once it's finished, opens another.
     const pressA = aim.a && !mode.wasA, pressB = aim.b && !mode.wasB;
     mode.wasA = aim.a; mode.wasB = aim.b;
-    if (pressA && mode.sipT < 0 && left > 0) mode.sipT = 0;
+    if (pressA && mode.sipT < 0 && going(what)) mode.sipT = 0;
     if (mode.sipT >= 0) {
       const was = mode.sipT;
       mode.sipT += dt;
-      if (was < SIP_TIME * 0.5 && mode.sipT >= SIP_TIME * 0.5) {   // at the mouth
-        if (beer) takeSip(state); else { takeDrag(state); mode.puffAt = mode.t; }
-      }
-      if (mode.sipT >= SIP_TIME) mode.sipT = -1;
+      if (was < T * 0.5 && mode.sipT >= T * 0.5) { useOne(what); if (what === 'smoke') mode.puffAt = mode.t; }   // at the mouth
+      if (mode.sipT >= T) mode.sipT = -1;
     }
-    const now = beer ? state.can : state.cig;
+    const now = state[SLOT[what]];
     if (!now && !mode.done && mode.sipT < 0) {
       mode.done = true;
-      toast(beer ? `Empty. The can goes in the bag.${state.beers ? ` △ or 2 cracks another (${state.beers} left).` : ''}`
-        : `Down to the filter.${state.smokes ? ` △ or 2 lights another (${state.smokes} left).` : ''}`, 4);
+      if (count(state, what)) toast(`△ or 2 opens another (${count(state, what)} left).`, 4);
     }
-    if (mode.done && pressB && (beer ? state.beers : state.smokes) > 0) { openOne(state, mode.what); mode.done = false; }
+    if (mode.done && pressB && count(state, what) > 0) { openOne(state, what); mode.done = false; }
     const p = me.position, yaw = me.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw);
-    meDo.what = now > 0 || mode.sipT >= 0 ? mode.what : null;      // the hand comes up for each sip or drag (poseMe)
-    meDo.lift = mode.sipT >= 0 ? Math.sin(Math.PI * mode.sipT / SIP_TIME) ** 2 : 0;
-    if (!beer) puffs.forEach((s, i) => { if (meSmoke) smokeFrom(s, i, mode.t, mode.t - (mode.puffAt ?? -9), meSmoke); else s.visible = false; });
+    meDo.what = now > 0 || mode.sipT >= 0 ? (what === 'coffee' ? 'togo' : what) : null;      // the hand comes up for each one (poseMe)
+    meDo.lift = mode.sipT >= 0 ? lifted(mode.sipT, T) : 0;
+    if (what === 'smoke') puffs.forEach((s, i) => { if (meSmoke) smokeFrom(s, i, mode.t, mode.t - (mode.puffAt ?? -9), { ...meSmoke, dir: [fx, fz] }); else s.visible = false; });
     const a = mode.t * 0.2 + yaw + 0.6, e = eye();
-    if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x + fx * 6, p.y + 1.2, p.z + fz * 6), dt, true);   // the view, and the can coming up
+    if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x + fx * 6, p.y + 1.2 + 6 * headTilt(), p.z + fz * 6), dt, true);   // the view, and the can coming up
     else follow(p.x + Math.sin(a) * 3.2, p.y + 1.7, p.z + Math.cos(a) * 3.2, new THREE.Vector3(p.x, p.y + 1.2, p.z), dt);
-    help.textContent = help.textContent.replace(/sip \(a drag\)/, beer ? 'sip' : 'drag');
-    drawMeter(mode.what);
-    panel.textContent = beer ? `${state.buzz > 0 ? `Buzzed ${Math.ceil(state.buzz / 60)} min` : 'Not buzzed yet'} · ${state.beers} more in the bag`
-      : `${state.steady > 0 ? `Steady ${Math.ceil(state.steady / 60)} min` : 'Not steady yet'} · legs ${Math.round((1 - (state.lungs || 0)) * 100)}% · ${state.smokes} more in the pack`;
+    help.textContent = help.textContent.replace(/sip \(a drag\)/, what === 'smoke' ? 'drag' : what === 'snack' ? 'bite' : 'sip');
+    drawMeter(what);
+    panel.textContent = what === 'beer' ? `${state.buzz > 0 ? `Buzzed ${Math.ceil(state.buzz / 60)} min` : 'Not buzzed yet'} · ${state.beers} more in the bag`
+      : what === 'smoke' ? (smokeKind(state).weed ? `${state.high > 0 ? `High ${Math.ceil(state.high / 60)} min` : 'Not high yet'} · ${state.smokes} more to smoke`
+        : `${state.steady > 0 ? `Steady ${Math.ceil(state.steady / 60)} min` : 'Not steady yet'} · legs ${Math.round((1 - (state.lungs || 0)) * 100)}% · ${state.smokes} more to smoke`)
+      : what === 'snack' ? `${state.fed > 0 ? `Fed ${Math.ceil(state.fed / 60)} min` : 'Hungry'} · ${count(state, 'snack')} more snacks`
+      : `${state.boost > 0 ? `Coffee ${Math.ceil(state.boost / 60)} min` : 'No coffee in you yet'} · ${count(state, 'coffee')} more`;
   }
+  // In first person the head goes with the hand (radians of look, up positive): back for a long pull on a can, down to see
+  // the cigarette or the snack coming up.
+  const headTilt = () => meDo.lift * ({ beer: 0.18, togo: -0.3, smoke: -0.22, snack: -0.25 }[meDo.what] ?? 0);
 
   // ---- Trail work (trailwork.js): stood by the job, a stroke for each press of the button (held, it keeps going at an
   // easy pace). The saw goes back and forth, the McLeod chops. Done, the rider gets back on; a dug jump is ridden from the top. ----
@@ -1738,21 +1908,24 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (mode.home) {                     // at home the camera stays out in the yard, looking back at the couch and the shed
       const [fx, fz] = world.GARAGE.face, base = Math.atan2(fx, fz);
       mode.yaw = base + Math.max(-1, Math.min(1, ((mode.yaw - base + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI - aim.x * 0.9 * dt));
-    } else mode.yaw += (0.04 - aim.x * 0.9) * dt;
-    const p = fireG.position, lift = mode.sleep ? Math.sin(Math.min(1, mode.sleep.t / mode.sleep.len) * Math.PI) : 0;
-    if (mode.home && !lift) {
+    } else if (!mode.sleep) mode.yaw += (0.04 - aim.x * 0.9) * dt;
+    const p = fireG.position, lift = 0;
+    if (mode.sleep) sleepView(dt, aim, p);
+    else if (mode.home) {
       const [cx, cz] = world.GARAGE.shed.couch;
       follow(p.x + Math.sin(mode.yaw) * 4.5, p.y + 1.2, p.z + Math.cos(mode.yaw) * 4.5, V3((p.x + cx) / 2, p.y + 0.2, (p.z + cz) / 2), dt);
-    } else follow(p.x + Math.sin(mode.yaw) * (6.5 + lift * 3), p.y + 2.3 + lift * 5, p.z + Math.cos(mode.yaw) * (6.5 + lift * 3), V3(p.x, p.y + 0.7 + lift * 6, p.z), dt);
+    } else follow(p.x + Math.sin(mode.yaw) * 6.5, p.y + 2.3, p.z + Math.cos(mode.yaw) * 6.5, V3(p.x, p.y + 0.7, p.z), dt);
     const where = mode.home ? 'Your shed' : mode.site ? mode.site.name : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
     if (mode.sleep) {
       const s = mode.sleep;
       s.t += dt;
-      const u = Math.min(1, s.t / s.len);
-      if (state.settings.daynight) state.clock = (s.from + s.hours * u) % 24;
-      dusk.style.display = 'block';
-      dusk.style.opacity = String((state.settings.daynight ? 0.35 : 0.95) * Math.sin(u * Math.PI));
-      panel.textContent = `${where}${time}\nAsleep… z z z`;
+      const u = Math.min(1, s.t / s.len), run = Math.max(0, Math.min(1, (s.t - RISE) / (s.len - RISE)));
+      // The night goes by once the view is up: slowly at first, then faster and faster, easing in to the sunrise.
+      if (state.settings.daynight) state.clock = (s.from + s.hours * run * run * (3 - 2 * run) ** 0.6) % 24;
+      // With day and night off the clock doesn't move, so the sleep is a fade to black and back instead.
+      dusk.style.display = state.settings.daynight ? 'none' : 'block';
+      dusk.style.opacity = String(0.95 * Math.sin(u * Math.PI));
+      panel.textContent = `${where}${time}\nAsleep… z z z · ${aim.pad ? 'the stick' : 'W A S D'} looks round`;
       if (u >= 1) wake();
       return;
     }
@@ -1760,7 +1933,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (mode.morning) toast(mode.home ? 'You have slept. ◯ or Esc gets up.' : 'You have slept. ◯ or Esc packs up camp.', 3);
       else if (sleepy(state.clock, state.settings.daynight)) {
         const hours = state.settings.daynight ? nightLength(state.clock) : 0;
-        mode.sleep = { t: 0, from: state.clock, hours, len: state.settings.daynight ? 4 + hours * 0.4 : 2.5, rain: state.weather.raining || Math.random() < RAIN_CHANCE };
+        mode.sleep = { t: 0, from: state.clock, hours, len: state.settings.daynight ? RISE + 5 + hours * 0.5 : 2.5, rain: state.weather.raining || Math.random() < RAIN_CHANCE, yaw: mode.yaw + Math.PI, pitch: 0.1, lookX: 0, lookY: 0 };
       } else toast(`Too early to sleep at ${hhmm(state.clock)}. Bed is from ${BED}:00: hold △ or 2 to let the evening go by.`, 4);
     }
     if (aim.b && state.settings.daynight && !mode.morning && !sleepy(state.clock, true)) state.clock = Math.min(BED, state.clock + dt * 0.5);   // half an hour a second, up to bed time
@@ -1783,6 +1956,31 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     k.a = aim.a; k.style = aim.style;
     panel.textContent = `${where}${time}${mode.morning ? '\nMorning. Pack up when you are ready.' : mode.fire ? '\nThe fire is going.' : ''}`;
+  }
+  // Asleep (Finn, 2026-12-20: "it pans up to the sky and then just fast forwards to the morning, like to the sunrise. And
+  // you should be able to look around in that as well"): the view comes in to where you lie and tips up to the stars over
+  // RISE seconds, the night runs on fast, and as morning comes it turns east and down to the sunrise. The stick (or W A S D)
+  // looks round all the while, on top of where it would look.
+  const RISE = 1.8;
+  function sleepView(dt, aim, p) {
+    const s = mode.sleep, up = Math.min(1, s.t / RISE), e = up * up * (3 - 2 * up);
+    const run = Math.max(0, (s.t - RISE) / (s.len - RISE)), dawn = Math.max(0, Math.min(1, (run - 0.72) / 0.28)), d = dawn * dawn * (3 - 2 * dawn);
+    s.lookX = Math.max(-Math.PI, Math.min(Math.PI, s.lookX - (aim.x || 0) * 1.4 * dt));
+    s.lookY = Math.max(-0.9, Math.min(0.6, s.lookY + (aim.y || 0) * 1.0 * dt));
+    // Lying beside the fire (or on the couch, at home), a little off the ground.
+    // At home the couch is against the wall, so the view goes out to the yard in front of it, facing away from the shed.
+    const F = world.GARAGE.face, out = Math.atan2(F[0], F[1]);
+    if (mode.home && !s.bed) s.yaw = out;
+    const [bx, bz] = s.bed ??= mode.home ? [world.GARAGE.shed.couch[0] + F[0] * 3, world.GARAGE.shed.couch[1] + F[1] * 3] : [p.x + Math.sin(mode.yaw) * 2.2, p.z + Math.cos(mode.yaw) * 2.2];
+    const by = ground(bx, bz) + 1.0;
+    // The camera comes from where it was to where you lie.
+    const from = s.from3 ??= camera.position.clone(), eye = V3(bx, by, bz);
+    const pos = from.clone().lerp(eye, e);
+    // Up to the sky, then round to the east (+x) and down to the horizon for the sunrise.
+    const east = mode.home && Math.cos(Math.PI / 2 - out) < -0.2 ? out : Math.PI / 2, turn = ((east - s.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    const yaw = s.yaw + turn * d + s.lookX, pitch = (0.1 + 1.05 * e) * (1 - d) + 0.12 * d + s.lookY;
+    const look = pos.clone().add(V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(8));
+    follow(pos.x, pos.y, pos.z, look, dt, true);
   }
   function wake() {
     const s = mode.sleep, W = state.weather;
@@ -1822,7 +2020,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     kd.visible = true;
     cue.style.display = 'block';
     camera.fov = 55; camera.updateProjectionMatrix();
-    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. Square or R juggles.', 5);
+    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. Square or R kenflips.', 5);
   }
   const kSay = (what, long = 1.6) => { mode.said = what; mode.saidT = long; };
   function goal(id, name) {
@@ -1843,7 +2041,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     for (const e of k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b })) {
       if (e.type === 'land') {
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
-        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9 }[spot] ?? 1);
+        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1 }[spot] ?? 1);
         mode.pause = 0.06; mode.sink = 1; puff = true;
         if (e.flips) pop(e.name + '!', 1.2, '#facc15');
         else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
@@ -1851,6 +2049,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         kSay(e.name);
         goal(e.goal, e.name);
         if (e.flips) goal('kenflip', 'Kenflip');
+        if (e.flips > 1) goal('double', 'Double kenflip');
+        if (e.kinds >= 5) goal('free5', 'Five different moves in one line');
       } else if (e.type === 'pop') { mode.lift = 1; mode.dy = mode.tamaY != null ? mode.tamaY - k.y : 0; }
       else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; mode.dy = 0; }
       else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); pop(`${e.name}!`, 1.8, '#facc15'); goal(e.id, e.name); }
@@ -1859,10 +2059,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         if (versus?.kind === 'kendama' && e.n === versus.mosh + 1) kSay(`${e.n}! That beats ${versus.name}`);
         if (e.n >= 10) goal('mosh10', 'Moshikame ×10');
         if (e.n > best.mosh) { best.mosh = e.n; if (e.n % 10 === 0) kSay(`Moshikame ${e.n}, a new best`); }
-      } else if (e.type === 'lineEnd' && e.clean && e.moves > best.line) {
-        if (e.moves >= 3) toast(`Kendama: a ${e.moves}-move line, your longest.`);
-        best.line = e.moves;
-      } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? 'Tama grip: toss for a lighthouse, stick forward for an airplane' : 'Ken grip');
+      } else if (e.type === 'lineEnd') {
+        // Freestyle: any line scores (a point a move, two a kenflip, one more for each move new to the line); a clean
+        // end (put down, not dropped) keeps it, and the best is kept.
+        if (e.clean && e.moves > best.line) { if (e.moves >= 3) toast(`Kendama: a ${e.moves}-move line, your longest.`); best.line = e.moves; }
+        if (e.clean && e.score > (best.score ?? 0)) { if (e.score >= 8) toast(`Kendama: ${e.score} points in one line (${e.kinds} different moves), your best.`, 4); best.score = e.score; }
+      } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? `Tama grip: toss for a lighthouse, stick forward for an airplane, to the side to pull up to lunar` : 'Ken grip');
     }
 
     // Your eyes, and your hand in front of your chest. It jumps up a little as it tosses and gives as it catches.
@@ -1916,6 +2118,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (flying) { turn = 2 * Math.PI * k.tilt; kenAt = hf(H, [0, k.y, 0]); }
       else if (k.state === 'lh_st') { turn = k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lighthouse.at - 0.03, 0).applyAxisAngle(F, -turn)); }
       else if (k.state === 'planed') { turn = Math.PI; kenAt = hf(H, [0, KD.KEN_SPOTS.airplane.at, 0]); }
+      else if (k.state === 'lunar_st') { turn = Math.PI / 2 + k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lunar.at, 0).applyAxisAngle(F, -k.lean)); }
       else { turn = k.swing; kenAt = H.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING - KD.TIE); }
       kq.premultiply(kq2.setFromAxisAngle(F, -turn));
       mode.q = kq.clone();
@@ -1998,11 +2201,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.saidT -= dt;
     const done = kendamaDone(state), next = KD.GOALS.find(g => !done.includes(g[0]));
     const lineNames = k.line.map(m => KD.MOVES[m]?.name ?? KD.moveFor(...m.split('>')).name);
-    const map = tamaHeld ? `${stick('▲', 'W')} airplane · centred lighthouse` : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup`;
+    const map = k.state === 'lh_st' ? `${btn} falls in` : k.state === 'lunar_st' ? `${btn} turns it in` : tamaHeld ? `${stick('▲', 'W')} airplane · ${stick('◀ ▶', 'A D')} lunar · centred lighthouse` : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup`;
     const doing = st.balance && k.steady < 1.5 ? `Hold it up: ${stick('stick', 'A D')} toward the way it leans`
       : flying ? `${tamaHeld ? KD.MOVES[k.kenMove].name : KD.POSES[k.pose].name}${k.flip > 0 ? ' · flipping' : ''}…` : `${st.name} · ${map}`;
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
-      lineNames.length ? `Line: ${lineNames.join(' › ')}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}` : `Best line ${best.line} · best moshikame ${best.mosh}`,
+      lineNames.length ? `Line: ${lineNames.join(' › ')}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts (${stick('△', 'F')} puts it down and keeps them)` : ''}` : `Best line ${best.line} · best score ${best.score ?? 0} · best moshikame ${best.mosh}`,
       next ? `Next to learn: ${next[1]} (${done.length}/${KD.GOALS.length})` : `All ${KD.GOALS.length} learned`].join('\n');
   }
 
@@ -2269,78 +2472,259 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     return 'down';
   }
   // What you carry on foot (Finn, 2026-12-19: "equip it as your thing that you use when you're off the bike"): a disc, a
-  // slingshot or gun, or the kendama, picked in the bag. ✕ away from the bike, or △ anywhere, uses it.
+  // slingshot or gun, or the kendama, picked in the bag. R2, a click, △ or F uses it where you stand (2026-12-20, Finn: "if you
+  // have your disc, you know, you can walk around and then hit a button to shoot, and then it like brings up the throw meter"):
+  // a disc is thrown and you are back walking once it lands; a slingshot or gun comes up to the eye and you walk about with it
+  // raised (◯ or Esc lowers it); the kendama is played where you stand.
   const HAND = { disc: () => disc().name, sling: () => sling().name, kendama: () => 'Kendama' };
   const handName = () => HAND[gear.hand]?.();
   function useHand() {
-    if (gear.hand === 'disc') startField();
-    else if (gear.hand === 'sling') startCans();
+    const p = me.position;
+    if (gear.hand === 'disc') { startField(true); }
+    else if (gear.hand === 'sling') raiseSling();
     else if (gear.hand === 'kendama') { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); }
     else return false;
     return true;
+  }
+  // The slingshot or gun up to the eye where you stand, aimed the way you look, at the cans you have put down.
+  function raiseSling() {
+    const p = me.position, list = loose.filter(c => Math.hypot(c.position.x - p.x, c.position.z - p.z) < 80);
+    const r = { free: true, loose: true, mat: [p.x, p.z], facing: footCam, meshes: list, kind: list.map(() => 'can'), post: [],
+      cans: list.map(c => [c.position.x, c.position.y, c.position.z]), dist: list.map(c => Math.max(1, Math.round(Math.hypot(c.position.x - p.x, c.position.z - p.z)))) };
+    startShooting(true, r, { yaw: footCam, pitch: Math.max(-0.4, Math.min(0.5, footPitch * 0.6)) });
+    if (!list.length) toast(`Nothing set up to shoot at. ${'R1 or X'} puts a can down where you stand.`, 4);
   }
   const afootOk = () => (bike.walking || bike.carry) && speed() < 2.5;   // pushing or carrying the bike, you can put it down as you go
   const toBike = () => Math.hypot(me.position.x - bike.x, me.position.z - bike.z);
   // A step on foot is in the way of trunks, rocks, buildings and walls, but not of anything under half a metre.
   const solid = (x, z) => { const hit = world.blocked(x, z, 0.5); return hit && hit[2] > 0.3; };
+  // Walking (footFrame, and with a slingshot raised): the left stick or W A S D, the way the camera looks (yaw). Running is
+  // L3 clicked (on until you stop) or Shift held. Slower uphill and in water; slides along what is in the way. Returns how
+  // far it went and which way, for the stride.
+  function walkOn(aim, yaw, dt, pace = 1) {
+    const p = me.position, m = Math.min(1, Math.hypot(aim.x, aim.y));
+    if (aim.l3 && !mode.wasL3) mode.run = true;
+    mode.wasL3 = aim.l3;
+    if (m <= 0.15) { mode.run = false; return null; }
+    const running = mode.run || aim.run, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -Math.cos(yaw), rz = Math.sin(yaw);
+    const k = Math.hypot(aim.x, aim.y), dx = (fx * aim.y + rx * aim.x) / k, dz = (fz * aim.y + rz * aim.x) / k;
+    const grade = Math.max(0, (ground(p.x + dx * 0.5, p.z + dz * 0.5) - ground(p.x, p.z)) / 0.5);
+    const v = WALK * (running ? 2.2 : 1) * pace * m * (world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1) / (1 + 3 * grade);
+    let nx = p.x + dx * v * dt, nz = p.z + dz * v * dt;
+    if (solid(nx, nz)) { if (!solid(nx, p.z)) nz = p.z; else if (!solid(p.x, nz)) nx = p.x; else { nx = p.x; nz = p.z; } }   // slide along what is in the way
+    if (Math.hypot(nx - bike.x, nz - bike.z) > FAR_FROM_BIKE) { nx = p.x; nz = p.z; panel.textContent = 'Better not leave the bike any farther.'; }
+    const moved = Math.hypot(nx - p.x, nz - p.z);
+    p.set(nx, ground(nx, nz) + (mode.jumpY || 0), nz);
+    const stride = Math.floor((mode.step ?? 0) / Math.PI);
+    mode.step = (mode.step ?? 0) + moved / 0.75 * Math.PI;           // a stride every 0.75 m
+    if (Math.floor(mode.step / Math.PI) !== stride && !(mode.jumpY > 0)) sound.footstep?.(underfoot(nx, nz), running);
+    return { dx, dz, running };
+  }
+
+  // Cans put down on foot (Finn, 2026-12-20: "You should be able to walk around and just like put cans down"): R1 or X puts one
+  // down in front of you (one of your empties if you have any, else an old tin can), picks up one you are standing by, or stands
+  // a knocked-over one back up. They stay where they are, shot over or not, until you get back on the bike, when they are
+  // packed up (your empties back in the bag).
+  const looseG = new THREE.Group(), loose = [];
+  scene.add(looseG);
+  function putCan() {
+    const p = me.position, yaw = me.rotation.y;
+    let near = null, d = 1.5;
+    for (const c of loose) { const e = Math.hypot(c.position.x - p.x, c.position.z - p.z); if (e < d) { d = e; near = c; } }
+    if (near) {
+      const u = near.userData;
+      if (u.down) {                                    // stood back up where it lies
+        Object.assign(u, { down: false, rest: false, v: null });
+        near.rotation.set(0, 0, 0);
+        near.position.y = ground(near.position.x, near.position.z) + 0.065;
+        sound.clank?.();
+        toast('Stood it back up.', 1.5);
+      } else {
+        looseG.remove(near); loose.splice(loose.indexOf(near), 1);
+        if (u.empty) state.empties = (state.empties || 0) + 1;
+        toast(`Picked it up${u.empty ? ': back in the bag' : ''}.`, 1.5);
+      }
+      return;
+    }
+    if (loose.length >= 12) { toast('That is plenty of cans out. Pick some up, or shoot them over.', 3); return; }
+    const x = p.x + Math.sin(yaw) * 0.9, z = p.z + Math.cos(yaw) * 0.9;
+    if (solid(x, z) || world.surfaceAt(x, z) === 'water') { toast('No room for a can there.', 2); return; }
+    const empty = state.empties > 0;
+    if (empty) state.empties--;
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.13, 10), flat(empty ? 0xc8ccd2 : 0xb04a32));
+    put(new THREE.CylinderGeometry(0.046, 0.046, 0.045, 10), empty ? [0x1d4ed8, 0xb91c1c, 0x15803d][loose.length % 3] : 0xd8cfa8, 0, 0, 0, c);   // its label
+    c.position.set(x, ground(x, z) + 0.065, z);
+    c.castShadow = true;
+    c.userData = { down: false, empty, rot: new THREE.Euler() };
+    loose.push(c); looseG.add(c);
+    sound.clank?.();
+    toast(`${empty ? 'One of your empties' : 'An old tin can'} set down.${loose.length === 1 ? ` R2 or a click with a slingshot or gun in hand shoots.` : ''}`, 2.5);
+  }
+  function packCans() {
+    const back = loose.filter(c => c.userData.empty).length;
+    for (const c of loose) { c.geometry.dispose(); looseG.remove(c); }
+    loose.length = 0;
+    if (back) state.empties = (state.empties || 0) + back;
+  }
+
+  // Weed growing wild (world.WEEDS): ride or walk up to a plant to pick it, once each restock.
+  const weedMesh = world.WEEDS.map(([x, z]) => {
+    const g = new THREE.Group(), y = ground(x, z), leaf = 0x3f7d2a;
+    put(new THREE.CylinderGeometry(0.012, 0.018, 1.1, 5), 0x557a2e, 0, 0.55, 0, g);
+    [[0.35, 0.32], [0.6, 0.26], [0.85, 0.18], [1.05, 0.1]].forEach(([h, r], i) => {
+      const fan = put(new THREE.ConeGeometry(r, 0.16, 7), i === 3 ? 0x6b8f3a : leaf, 0, h, 0, g);
+      fan.rotation.y = i * 0.45;
+      fan.scale.y = 0.6;
+    });
+    g.position.set(x, y, z);
+    scene.add(g);
+    return g;
+  });
+  const picked = () => (state.weedPicked ??= {});
+  let weedT = 0;
+  function nearWeed(x, z, dt) {
+    if ((weedT -= dt) > 0) return;
+    weedT = 0.25;
+    const now = Math.floor((state.odo || 0) / 4000);
+    world.WEEDS.forEach(([wx, wz], i) => {
+      const gone = picked()[i] === now;
+      weedMesh[i].visible = !gone;
+      if (gone || Math.abs(wx - x) > 1.8 || Math.abs(wz - z) > 1.8 || Math.hypot(wx - x, wz - z) > 1.8) return;
+      picked()[i] = now;
+      pantry(state).weed = (pantry(state).weed || 0) + GROW_G;
+      weedMesh[i].visible = false;
+      sound.pickup?.();
+      toast(`A weed plant growing wild: picked ${grams(GROW_G)}. ${pantry(state).papers > 0 || pantry(state).pipe ? 'Roll it or pack a bowl from the bag.' : 'Papers or a pipe at the corner store.'}`, 5);
+      save();
+    });
+  }
+
+  // The corner store (world.STORE): a sign over the door, an ice chest and a newspaper box. Enter at the door, or ✕ on foot,
+  // opens the counter (snacks.js STORE).
+  const SHOP = world.STORE;
+  if (SHOP) {
+    const [fx, fz] = SHOP.face, [dx, dz] = SHOP.door, yaw = Math.atan2(fx, fz), y = ground(dx, dz);
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    const g = c.getContext('2d'); g.fillStyle = '#1e3a2f'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#f5f0e6'; g.font = 'bold 44px Georgia, serif';
+    g.textAlign = 'center'; g.fillText(SHOP.name, 256, 50); g.font = '600 20px system-ui, sans-serif'; g.fillStyle = '#facc15'; g.fillText('BEER · CIGARETTES · SNACKS · COFFEE', 256, 82);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.75), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+    sign.position.set(dx + fx * 0.06, y + 2.75, dz + fz * 0.06); sign.rotation.y = yaw; scene.add(sign);
+    put(new THREE.BoxGeometry(1.2, 2.1, 0.06), 0x3b2a1a, dx + fx * 0.03, y + 1.05, dz + fz * 0.03).rotation.y = yaw;   // the door
+    const side = [fz, -fx];
+    put(new THREE.BoxGeometry(1.1, 0.9, 0.6), 0xe8eef2, dx + fx * 0.4 + side[0] * 1.5, y + 0.45, dz + fz * 0.4 + side[1] * 1.5).rotation.y = yaw;   // the ice chest
+    put(new THREE.BoxGeometry(0.45, 1, 0.4), 0x1d4ed8, dx + fx * 0.35 - side[0] * 1.3, y + 0.5, dz + fz * 0.35 - side[1] * 1.3).rotation.y = yaw;   // a newspaper box
+  }
+  const atStore = (x, z, r = 3.5) => SHOP && Math.hypot(SHOP.x - x, SHOP.z - z) < r;
+  function openStore(sel = 0) {
+    const items = COUNTER.filter(o => !o.once?.(state));
+    openMenu(`${SHOP.name} · ${state.caps} caps`, items.map(o => ({ label: `${o.group}: ${o.name} · ${o.price} caps`, note: o.note, go: () => {
+      const i = items.indexOf(o);
+      if (state.caps < o.price) toast(`${o.price} caps: you have ${state.caps}.`, 2.5);
+      else { state.caps -= o.price; o.give(state); sound.pickup?.(); toast(`Bought: ${o.name}.`, 2); save(); }
+      openStore(i);
+    } })), { sel, back: afoot ? 'Back outside' : 'Back on the bike' });
+  }
+
   let wasBag = true;
   function footFrame(dt, aim) {
     const bagKey = aim.style || aim.bag;
     if (mode.bag) { bagFrame(dt, aim, bagKey); return; }
     bagEl.style.display = 'none';
     const p = me.position, near = toBike() < 2.2;
+    // Looking round: the right stick, J L I K, or the mouse once the view is clicked (Minecraft's way).
     const look = (Math.abs(aim.rx) > 0.15 ? aim.rx : 0) + (aim.cam?.[0] || 0);
-    footCam -= look * dt * 2.2;                  // right turns the view right, a smaller heading
+    footCam -= look * dt * 2.4 + mouseDX * 0.0024;           // right turns the view right, a smaller heading
     const tilt = (Math.abs(aim.ry || 0) > 0.15 ? -aim.ry : 0) + (aim.cam?.[1] || 0);   // the right stick back, or I, looks up; forward, or K, down
-    footPitch = Math.max(-0.7, Math.min(0.8, footPitch + tilt * dt * 1.5));
-    const c = footCam, fx = Math.sin(c), fz = Math.cos(c), rx = -Math.cos(c), rz = Math.sin(c);
-    const m = Math.min(1, Math.hypot(aim.x, aim.y));
-    // Running: a click of L3 (on until you stop), or Shift held.
-    if (aim.l3 && !mode.wasL3) mode.run = true;
-    mode.wasL3 = aim.l3;
-    if (m <= 0.15) mode.run = false;
-    const running = mode.run || aim.run;
-    if (m > 0.15) {
-      const k = Math.hypot(aim.x, aim.y), dx = (fx * aim.y + rx * aim.x) / k, dz = (fz * aim.y + rz * aim.x) / k;
-      const grade = Math.max(0, (ground(p.x + dx * 0.5, p.z + dz * 0.5) - ground(p.x, p.z)) / 0.5);
-      const v = WALK * (running ? 2.2 : 1) * m * (world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1) / (1 + 3 * grade);
-      let nx = p.x + dx * v * dt, nz = p.z + dz * v * dt;
-      if (solid(nx, nz)) { if (!solid(nx, p.z)) nz = p.z; else if (!solid(p.x, nz)) nx = p.x; else { nx = p.x; nz = p.z; } }   // slide along what is in the way
-      if (Math.hypot(nx - bike.x, nz - bike.z) > FAR_FROM_BIKE) { nx = p.x; nz = p.z; panel.textContent = 'Better not leave the bike any farther.'; }
-      const moved = Math.hypot(nx - p.x, nz - p.z);
-      p.set(nx, ground(nx, nz), nz);
-      const stride = Math.floor(mode.step / Math.PI);
-      mode.step += moved / 0.75 * Math.PI;           // a stride every 0.75 m
-      if (Math.floor(mode.step / Math.PI) !== stride) sound.footstep?.(underfoot(nx, nz), running);
-      if (!fp()) { let turn = Math.atan2(dx, dz) - me.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); me.rotation.y += turn * Math.min(1, dt * 10); }
-    } else mode.step += (Math.round(mode.step / Math.PI) * Math.PI - mode.step) * Math.min(1, dt * 8);   // feet together
+    footPitch = Math.max(-0.7, Math.min(0.8, footPitch + tilt * dt * 1.5 - mouseDY * 0.0018));
+    mouseDX = mouseDY = 0;
+    const c = footCam, fx = Math.sin(c), fz = Math.cos(c);
+    // A little jump: ✕ or Space with nothing to do here.
+    if (mode.jumpY > 0 || mode.jumpV > 0) {
+      mode.jumpV -= 9.8 * dt; mode.jumpY = Math.max(0, mode.jumpY + mode.jumpV * dt);
+      if (mode.jumpY === 0) { mode.jumpV = 0; sound.footstep?.(underfoot(p.x, p.z), true); }
+    }
+    const walked = walkOn(aim, c, dt);
+    p.y = ground(p.x, p.z) + (mode.jumpY || 0);
+    if (walked) { if (!fp()) { let turn = Math.atan2(walked.dx, walked.dz) - me.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); me.rotation.y += turn * Math.min(1, dt * 10); } }
+    else mode.step += (Math.round(mode.step / Math.PI) * Math.PI - mode.step) * Math.min(1, dt * 8);   // feet together
     if (fp()) me.rotation.y = c;
+    tumble(dt, loose);
+    nearWeed(p.x, p.z, dt);
     held.visible = gear.hand === 'disc';           // a disc in hand shows, in its colour
     if (held.visible) held.material.color.setHex(disc().color);
     // The stride for poseMe (an open can or a lit cigarette in hand goes along; sideFrame lifts it for each sip or drag).
-    meDo.step = mode.step; meDo.moving += ((m > 0.15 ? 1 : 0) - meDo.moving) * Math.min(1, dt * 6);
-    if (fp()) { const e = eye(); follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(footPitch - 0.2), e.z + fz * 6), dt, true); }
-    else follow(p.x - fx * 3.6, p.y + 1.9 - 1.4 * footPitch, p.z - fz * 3.6, new THREE.Vector3(p.x + fx * 1.5, p.y + 1.1 + 4 * footPitch, p.z + fz * 1.5), dt);
+    meDo.step = mode.step; meDo.moving += ((walked ? 1 : 0) - meDo.moving) * Math.min(1, dt * 6);
+    // The camera: over the right shoulder, close, looking where you look (2026-12-20, "like a third-person game"); in first
+    // person from your eyes, the head going with the hand for a sip or a drag (headTilt).
+    if (fp()) { const e = eye(); follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(footPitch - 0.2 + headTilt()), e.z + fz * 6), dt, true); }
+    else {
+      const back = 2.9, sx = -Math.cos(c) * 0.55, sz = Math.sin(c) * 0.55, cp = Math.cos(footPitch * 0.8);   // a little to the right
+      follow(p.x - fx * back * cp + sx, p.y + 1.75 - 1.6 * Math.sin(footPitch * 0.8), p.z - fz * back * cp + sz,
+        new THREE.Vector3(p.x + fx * 4 + sx, p.y + 1.35 + 4 * Math.tan(footPitch * 0.8), p.z + fz * 4 + sz), dt);
+    }
     // Another rider here (main.js's nearby): ✕ calls them over to hang out where you stand; they chat while you're near.
     const pal = !near && !versus && nearby?.(p.x, p.z);
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, ✕ works on your bikes; up to the
     // couch, the drum or the cooler, ✕ sits down by the fire.
     const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
+    const store = !pal && !shed && atStore(p.x, p.z, 3.2);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
     if (versus?.kind === 'hang' && versus.foot) {
       versus.t += dt;
       if (versus.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = versus.t + 10; }
       if (Math.hypot(p.x - versus.at[0], p.z - versus.at[1]) > 10 || (!versus.chat.length && versus.t > versus.next + 6)) forfeit();   // walked off, or talked out
     }
-    if (m <= 0.15 || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${aim.pad ? '✕' : 'Space'} hangs out · ` : '')
-      + (shed === 'work' ? `Your workbench · ${aim.pad ? '✕' : 'Space'} works on your bikes · ` : shed === 'couch' ? `The couch · ${aim.pad ? '✕' : 'Space'} sits down by the fire · ` : '') + (state.can > 0 && holding === 'beer' ? `A beer in hand (${aim.pad ? 'R3' : 'V'} sips) · ` : state.cig > 0 && holding === 'smoke' ? `A cigarette going (${aim.pad ? 'R3' : 'N'} drags) · ` : '') + (near ? `By the bike · ${aim.pad ? '✕' : 'Space'} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
-      + (handName() ? ` · in hand: ${handName()} (${aim.pad ? (near ? '△' : '✕') : (near ? 'F' : 'Space')})` : '');
+    const X = aim.pad ? '✕' : 'Space', USE = aim.pad ? 'R2' : 'F or a click', CAN = aim.pad ? 'R1' : 'X';
+    const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? 'A joint going' : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'R3' : HAND_KEY[holding]}) · ` : '';
+    if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = (pal ? `${pal.name} is here · ${X} hangs out · ` : '')
+      + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : '')
+      + (store ? `${SHOP.name} · ${X} goes in · ` : '') + inHand + (near ? `By the bike · ${store ? (aim.pad ? '◯' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike`)
+      + (handName() ? ` · in hand: ${handName()} (${USE})` : '') + (loose.length ? ` · ${loose.length} can${loose.length > 1 ? 's' : ''} out (${CAN})` : '');
+    const use = (aim.r2 && !mode.wasR2) || (mouseHeld && !mode.wasMouse) || (aim.b && !wasB), putDown = (aim.r1 || aim.put) && !mode.wasPut;
+    mode.wasR2 = aim.r2; mode.wasMouse = mouseHeld; mode.wasPut = aim.r1 || aim.put;
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
-    if (aim.a && !wasA) { if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') startHome(); else if (!useHand()) openBag(); }
-    else if (aim.b && !wasB) { if (!useHand()) toast(`Nothing in hand. Pick a disc, a slingshot or gun, or the kendama in the bag and press ${aim.pad ? '△' : 'F'} to carry it.`, 4); }
+    if (aim.a && !wasA) {
+      if (store) openStore(); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') startHome();
+      else if (!(mode.jumpY > 0)) { mode.jumpV = 3.4; mode.jumpY = 0.001; }   // nothing here: a hop
+    }
+    else if (use) { if (!useHand()) toast(`Nothing in hand. Pick a disc, a slingshot or gun, or the kendama in the bag and press ${aim.pad ? '△' : 'F'} to carry it.`, 4); }
+    else if (putDown) putCan();
     else if (bagKey && !wasBag) openBag();
     wasA = aim.a; wasB = aim.b; wasBag = bagKey;
   }
+
+  // Rolling one (from the bag): a cigarette from tobacco and a paper, a joint from weed (ground, or picked apart by hand), or
+  // a bowl packed in the pipe. The hands work at it for a few seconds; then it goes in the bag, and you are on foot again.
+  function startRoll(what) {
+    const why = canRoll(state, what);
+    if (why) { toast(why + '.', 3); return; }
+    const at = me.position.clone(), yaw = me.rotation.y;
+    getOff('roll', { t: 0, what, T: rollTime(state, what) });
+    stand(at.x, at.z, yaw);
+    bar.style.display = 'block'; fill.style.width = '0%';
+  }
+  function rollFrame(dt) {
+    mode.t += dt;
+    const k = Math.min(1, mode.t / mode.T), p = me.position, yaw = me.rotation.y, e = eye();
+    arm.rotation.set(-0.9 + 0.12 * Math.sin(mode.t * 9), 0, 0.25);          // both hands at it, in front of the chest
+    meDo.what = null;
+    fill.style.width = `${k * 100}%`;
+    panel.textContent = `${{ rollie: 'Rolling a cigarette', joint: pantry(state).grinder ? 'Grinding and rolling a joint' : 'Picking it apart and rolling a joint', bowl: 'Packing a bowl' }[mode.what]}…`;
+    if (fp()) follow(e.x, e.y, e.z, new THREE.Vector3(p.x + Math.sin(yaw) * 0.6, p.y + 1.05, p.z + Math.cos(yaw) * 0.6), dt, true);
+    else follow(p.x + Math.sin(yaw + 0.8) * 1.8, p.y + 1.7, p.z + Math.cos(yaw + 0.8) * 1.8, new THREE.Vector3(p.x, p.y + 1.15, p.z), dt);
+    if (k >= 1) {
+      const what = mode.what;
+      rollUp(state, what);
+      arm.rotation.set(0, 0, 0);
+      (state.now.want ??= {}).smoke = what;              // the one just rolled is the one lit next
+      if (state.cig > 0 && state.now.smoke !== what) { state.cig = 0; toast('Put out the other one.', 2); }
+      getOn();
+      holding = 'smoke';
+      toast(`${{ rollie: 'Rolled a cigarette', joint: 'Rolled a joint', bowl: 'Packed a bowl' }[what]}. ${aim0()} lights it.`, 4);
+      save();
+    }
+  }
+  const aim0 = () => 'N or R3';
 
   // The bag: a grid of tiles, four across. Things you have none of are greyed, with what it would take.
   const bagEl = document.createElement('div');
@@ -2358,6 +2742,36 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     });
     if (!ok) me.visible = true;
   }
+  // A tile for each kind of beer, smoke, snack and coffee in the bag (snacks.js), the open one first. Picking one opens it and
+  // carries it (V, N, Y or T, or R3, takes a sip, a drag or a bite); a lit smoke of another kind is put out for it.
+  const ICON = { beer: '🍺', smoke: '🚬', snack: '🍫', coffee: '🥤' }, KINDS = { beer: BEERS, smoke: SMOKES, snack: SNACKS, coffee: COFFEES };
+  function kindTiles() {
+    const out = [];
+    for (const what of HANDS) {
+      const list = kinds(state, what), open = going(what) ? state.now?.[what] : null;
+      if (open && !list.some(([id]) => id === open)) list.unshift([open, 0]);
+      for (const [id, n] of list) {
+        const K = KINDS[what][id] ?? {}, isOpen = id === open, nm = K.short ?? K.name ?? id;
+        const icon = what === 'beer' && K.bottle ? '🍾' : what === 'smoke' && K.pipe ? '🫧' : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
+        out.push({ icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}`,
+          go: () => {
+            (state.now.want ??= {})[what] = id;
+            if (going(what) && !isOpen) {
+              if (what === 'smoke') { state.cig = 0; toast('Put the other one out.', 2); }
+              else { toast(`Finish the open one first (${(KINDS[what][state.now[what]] ?? {}).name ?? 'it'}).`, 3); startBreak(what); return; }
+            }
+            startBreak(what);
+          } });
+      }
+    }
+    if (!out.length) out.push({ icon: '🍺', name: 'Beer', note: 'None: six-packs at any workshop or the corner store', go: null });
+    const p = pantry(state);
+    if (p.weed > 0) out.push({ icon: '🌿', name: `Weed ${grams(p.weed)}`, note: `Roll a joint (${JOINT_G} g and a paper) or pack a bowl (${BOWL_G} g, a pipe)`, go: null, have: true });
+    if (p.tobacco > 0 || p.papers > 0) out.push({ icon: '📜', name: 'Roll a cigarette', note: canRoll(state, 'rollie') ?? `${p.tobacco} rolls of tobacco · ${p.papers} papers${p.tips ? ` · ${p.tips} tips` : ''}`, go: !canRoll(state, 'rollie') && (() => startRoll('rollie')) });
+    if (p.weed > 0 && (p.papers > 0)) out.push({ icon: '🌀', name: 'Roll a joint', note: canRoll(state, 'joint') ?? `${p.grinder ? 'Ground first' : 'Picked apart by hand (a grinder is quicker)'} · ${p.papers} papers`, go: !canRoll(state, 'joint') && (() => startRoll('joint')) });
+    if (p.pipe) out.push({ icon: '🫧', name: 'Pack a bowl', note: canRoll(state, 'bowl') ?? `${BOWL_G} g in the glass pipe: three hits`, go: !canRoll(state, 'bowl') && (() => startRoll('bowl')) });
+    return out;
+  }
   function bagItems() {
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
     return [
@@ -2366,8 +2780,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
       { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
-      { icon: '🍺', name: 'Beer', note: state.can > 0 ? `One open · ${state.beers} more in the bag` : state.beers > 0 ? `${state.beers} left · tricks pay double` : 'None: six-packs at any workshop', go: (state.can > 0 || state.beers > 0) && (() => startBreak('beer')) },
-      { icon: '🚬', name: 'Cigarettes', note: state.cig > 0 ? `One half-smoked · ${state.smokes} more in the pack` : state.smokes > 0 ? `${state.smokes} left · a steady aim` : 'None: packs at any workshop', go: (state.cig > 0 || state.smokes > 0) && (() => startBreak('smoke')) },
+      ...kindTiles(),
       ...gear.discs.map(id => ({ icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${far(id)} m` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } })),
       ...owned().map(id => ({ icon: SLINGS[id].type === 'sling' ? '🪨' : '🔫', name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } })),
       { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
@@ -2405,14 +2818,14 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // ---- The start card: what can be done at this spot, one button each, or back on the bike. ----
   const menuEl = document.createElement('div');
   Object.assign(menuEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 22px', borderRadius: '14px',
-    background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 16px system-ui, sans-serif', display: 'none', minWidth: '320px', maxWidth: 'min(560px, 86vw)', border: '2px solid #facc15' });
+    background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 16px system-ui, sans-serif', display: 'none', minWidth: '320px', maxWidth: 'min(560px, 86vw)', maxHeight: '82vh', overflowY: 'auto', border: '2px solid #facc15' });
   document.body.append(menuEl);
   // Up to three options: one button each (✕ △ □, or Space/1, 2, 3). More than three: a list, moved through with the
   // d-pad, the stick or W S, and the highlighted one picked with ✕ or Space.
-  function openMenu(title, options) {
-    getOff('menu', { options, wait: 0.25, sel: 0, wasY: 0 });
-    me.visible = false;
-    setRider(true);                               // still on the bike while choosing
+  function openMenu(title, options, { sel = 0, back } = {}) {
+    const foot = afoot;
+    getOff('menu', { options, wait: 0.25, sel, wasY: 0, back });
+    if (!foot) { me.visible = false; setRider(true); }   // still on the bike while choosing (on foot, still standing there)
     panel.style.display = 'none';
     menuEl.style.display = 'block';
     mode.title = title;
@@ -2421,9 +2834,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const list = mode.options.length > 3, back = aim.pad ? '◯' : 'Esc';
     const glyph = i => list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : ['Space or 1', '2', '3'])[i];
     menuEl.innerHTML = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
-      + mode.options.map((o, i) => `<div style="margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : 100}px">${o.note || ''}</div></div>`).join('')
+      + mode.options.map((o, i) => `<div ${list && i === mode.sel ? 'data-sel ' : ''}style="margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : 100}px">${o.note || ''}</div></div>`).join('')
       + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : 'W S or the arrows, Space picks'}</div>` : '')
       + `<div style="margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : 96}px">${back}</b>${mode.back ?? 'Not now'}</div>`;
+    if (list) menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' });   // a long list (the corner store) scrolls
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasC = aim.style; mode.wasY = Math.sign(Math.round(aim.y)); return; }   // a button still held from opening this does not pick
     let pick = -1;
     if (list) {
@@ -2514,6 +2928,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (RANGE && near(RANGE.mat, 5)) return 'slingshot range';
       if (standHere()) return 'shooting stand';
       if (tableHere()) return 'dominoes';
+      if (atStore(bike.x, bike.z)) return SHOP.name;
       if (fishHere()) return 'hop off and fish';
       if (speed() < 1 && !hasKit(state) && siteAt(bike.x, bike.z, 14)) return 'campsite';
       if (speed() < 1 || afootOk()) return bike.carry ? 'put the bike down' : 'hop off';
@@ -2559,6 +2974,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         openGame(stand.name, [{ label: `Shoot the ${stand.cans.length} targets`, note: `${stand.dist.join(', ')} m · ${stand.stones} stones${got ? ' · made it already' : ' · all down and the part left here is yours'}`, go: () => startShooting(true, stand) }]);
         return true;
       }
+      if (atStore(bike.x, bike.z)) { openStore(); return true; }
       const table = tableHere();
       if (table) {
         const r = state.dominoes;
@@ -2595,6 +3011,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       }
       if (mode.kind === 'fish') { if (!fishing.back()) { toast('Rod back on the bike.'); getOn(); } return true; }
       if (mode.kind === 'break') { const then = mode.then; getOn(); then?.(); return true; }   // what's left is kept for next time
+      if (mode.kind === 'roll') { arm.rotation.set(0, 0, 0); toast('Put it away for now.', 1.5); getOn(); return true; }
+      if (mode.kind === 'shoot' && mode.quick) { toast(`${sling().name} lowered.`, 1.5); getOn(); return true; }
       if (mode.kind === 'work') { mode.progress?.(mode.job, 0); toast(`Left it for now: ${mode.J.verb}, ${mode.J.strokes} strokes, starts over.`); getOn(); return true; }
       if (mode.kind === 'dominoes') {
         if (mode.table?.back()) return true;      // only stepped back from choosing an end
@@ -2628,6 +3046,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while riding: the biathlon clock and the flag. Returns words for the HUD, or ''.
     ride(dt) {
       golfClock += dt;
+      nearWeed(bike.x, bike.z, dt);
       if (MINIGOLF && near([MINIGOLF.x, MINIGOLF.z], 120)) spinCranks();
       LOST.forEach((l, i) => {                     // a lost disc in the rough: ride over it to pick it up
         if (gear.lost.includes(i) || !near([l.x, l.z], 1.8)) return;
@@ -2650,8 +3069,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     frame(dt, aim) {
       if (!mode) return false;
       help.textContent = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1) : (CONTROLS[mode.kind]?.[aim.pad ? 1 : 0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
-      if (SIDE_GAMES.includes(mode.kind) && (have('beer') || have('smoke')))
-        help.textContent += aim.pad ? ` · L3 ${holding === 'beer' ? 'sip' : 'drag'} (hold: swap)` : `${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}`;
+      if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
+        help.textContent += aim.pad ? ` · ${mode.kind === 'foot' ? 'R3' : 'L3'} ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (hold: swap)` : `${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       help.style.display = help.textContent ? 'block' : 'none';
       if (mode.kind === 'menu') menuFrame(dt, aim);
       else if (mode.kind === 'foot') footFrame(dt, aim);
@@ -2664,6 +3083,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'fish') fishing.frame(dt, aim);
       else if (mode.kind === 'work') workFrame(dt, aim);
       else if (mode.kind === 'camp') campFrame(dt, aim);
+      else if (mode.kind === 'roll') rollFrame(dt);
       else brewFrame(dt);
       if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, mode.kind === 'foot' ? { ...aim, l3: aim.r3 } : aim);   // on foot L3 runs, so R3 sips
       else if (mode?.kind !== 'break') meter.style.display = 'none';
@@ -2679,6 +3099,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       for (const r of WILD_RANGES) out.push({ x: r.mat[0], z: r.mat[1], color: '#b45309', icon: '🎯', kind: 'woods', label: full && `${r.name}: ${r.cans.length} targets, ${r.dist[0]} to ${r.dist[r.dist.length - 1]} m${state.wild?.[r.key] ? ' · cleaned' : ' · knock them all down for a part'}` });
       if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', kind: 'games', label: full && `Kendama by the water (${kendamaDone(state).length}/${TRICKS.length})` });
       for (const t of TABLES) out.push({ x: t.x, z: t.z, color: '#7c3aed', icon: '🎲', kind: 'games', label: full && `Dominoes with ${t.rival} at ${t.name}${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
+      if (SHOP) out.push({ x: SHOP.x, z: SHOP.z, color: '#15803d', icon: '🏪', kind: 'shop', label: full && `${SHOP.name}: beer, cigarettes, snacks, coffee, papers and pipes` });
       for (const c of CAMPSITES) out.push({ x: c.x, z: c.z, color: '#a16207', icon: '⛺', kind: 'camp', label: full && `${c.name}${camp(state).sites.includes(c.key) ? ' · slept here' : ` · first night pays ${SITE_PAY} caps`}` });
             if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, kind: 'goal', label: full && 'Flag' });
       return out;
@@ -2699,34 +3120,48 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // from what this returns: { lift, left } or null). It burns down as you ride; the meter shows what is left. at is
     // where bikeMesh last put the lit end and the mouth, in the world.
     rideSmoke(dt, press, at) {
+      // Riding (2026-12-20, Finn: "anywhere where you should be able to smoke a cig, you could also like have a snack ... or
+      // drink a beer"): V a sip of beer, Y a bite, T a sip of coffee, all in the left hand off the bar. press is which, or
+      // 'hand' (L3): whatever is in hand.
+      if (press === 'hand') press = have(holding) ? holding : HANDS.find(have) ?? 'smoke';
       if (press && ride.t < 0) {
-        const had = state.cig > 0;
-        if (!ride.lit && !openOne(state, 'smoke')) toast('No cigarettes left: a pack of ten at any workshop.', 2.5);
-        else {
-          if (!ride.lit) toast(had ? 'Lit the rest of that cigarette.' : `Lit a cigarette. ${state.smokes} left in the pack.`, 2.5);
-          ride.lit = true; ride.t = 0; holding = 'smoke';
-        }
+        if (press === 'smoke') {
+          const had = state.cig > 0;
+          if (!ride.lit && !openOne(state, 'smoke')) toast(NONE.smoke, 2.5);
+          else {
+            if (!ride.lit) toast(had ? `Lit the rest of ${smokeKind(state).one}.` : `Lit ${smokeKind(state).one}. ${state.smokes} more to smoke.`, 2.5);
+            ride.lit = true; ride.t = 0; ride.what = 'smoke'; holding = 'smoke';
+          }
+        } else if (!openOne(state, press)) toast(NONE[press], 2.5);
+        else { ride.t = 0; ride.what = press; holding = press; }
       }
-      if (!ride.lit) { if (ride.shown) { ride.shown = false; meter.style.display = 'none'; puffs.forEach(p => { p.visible = false; }); } return null; }
       ride.clock += dt;
-      burn(state, dt);
+      if (ride.lit) burn(state, dt);
       let lift = 0;
       if (ride.t >= 0) {
-        const t0 = ride.t;
+        const t0 = ride.t, T = TAKES[ride.what];
         ride.t += dt;
-        if (t0 < SIP_TIME * 0.5 && ride.t >= SIP_TIME * 0.5) { takeDrag(state); ride.puffAt = ride.clock; }
-        if (ride.t >= SIP_TIME) ride.t = -1; else lift = Math.sin(Math.PI * ride.t / SIP_TIME) ** 2;
+        if (t0 < T * 0.5 && ride.t >= T * 0.5) { if (ride.what === 'smoke') { takeDrag(state); ride.puffAt = ride.clock; } else useOne(ride.what); }
+        if (ride.t >= T) ride.t = -1; else lift = lifted(ride.t, T);
       }
-      if (!(state.cig > 0) && ride.t < 0) {
+      if (ride.lit && !(state.cig > 0) && !(ride.t >= 0 && ride.what === 'smoke')) {
         ride.lit = false;
-        toast(`Down to the filter.${state.smokes ? ` N or L3 lights another (${state.smokes} left).` : ''}`, 3);
-        return null;
+        toast(`Done.${state.smokes ? ` N or L3 lights another (${state.smokes} left).` : ''}`, 3);
       }
+      const other = ride.t >= 0 && ride.what !== 'smoke';
+      if (!ride.lit && !other) { if (ride.shown) { ride.shown = false; meter.style.display = 'none'; puffs.forEach(p => { p.visible = false; }); } return null; }
       ride.shown = true;
       meter.style.display = 'block';
-      drawMeter('smoke');
-      if (at) { const it = { ...at, vel: [bike.vx, bike.vz] }; puffs.forEach((p, i) => smokeFrom(p, i, ride.clock, ride.clock - ride.puffAt, it)); }
-      return { lift, left: state.cig };
+      drawMeter(other ? ride.what : 'smoke');
+      if (ride.lit && at) { const it = { ...at, vel: [bike.vx, bike.vz], big: smokeKind(state).weed ? 1.5 : 1, dir: [Math.sin(bike.heading), Math.cos(bike.heading)] }; puffs.forEach((p, i) => smokeFrom(p, i, ride.clock, ride.clock - ride.puffAt, it)); }
+      else puffs.forEach(p => { p.visible = false; });
+      if (other) {
+        const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, N = SNACKS[state.now?.snack] ?? SNACKS.clif;
+        return { lift, left: state[SLOT[ride.what]], what: ride.what === 'snack' ? 'snack' : 'can',
+          color: ride.what === 'beer' ? (B.bottle ? (B.bottle === 'clear' ? 0xd9a441 : 0x4a2a10) : B.body) : ride.what === 'coffee' ? C.color : N.wrap,
+          band: ride.what === 'beer' ? B.band : ride.what === 'coffee' ? C.band : N.color };
+      }
+      return { lift, left: state.cig, what: 'smoke' };
     },
     // A line to light up on the minimap: the way to the flag and back in the biathlon, the line to the basket in disc golf.
     route() {

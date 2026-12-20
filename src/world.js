@@ -1705,3 +1705,76 @@ export const DROP_SPOTS = [];   // { x, z, spot }
     }
   }
 }
+
+// ---- The corner store (Finn, 2026-12-20: "a convenience store ... sells like beer and cigs and snacks and coffee"): a little
+// brick shop at the edge of town on every map, its door to a path. Its counter (snacks.js STORE) is opened with Enter at the door
+// (activities.js). Placed last of all, as the framebuilder was, so nothing before it moved: the nearest spot 14-80 m from the
+// town where it stands 3.5 m clear of every path, clear of trees, rocks, logs, water, buildings, stashes, plates, litter and
+// caps, with a path within 12 m of its door and ground that falls under 0.5 m across it. ----
+const STORES = { fells: 'Spot Pond Variety', paradise: 'Valley Mart', ridgegap: 'Gap General Store', bridges: 'Hartwell Country Store', fourwinds: 'Hollis Variety' };
+export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z], face: [x, z], box: the building }
+{
+  const W = 7, D = 5.5, cx = (BUILDINGS[0].x + BUILDINGS[2].x) / 2, cz = (BUILDINGS[0].z + BUILDINGS[2].z) / 2;
+  const edge = (x, z) => {
+    let best = [Infinity, 0, 0];
+    for (const p of PATHS) {
+      const q = p.pts;
+      for (let i = 0; i < q.length - 2; i += 2) {
+        const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * dx + (z - q[i + 1]) * dz) / (dx * dx + dz * dz || 1)));
+        const px = q[i] + dx * t, pz = q[i + 1] + dz * t, d = Math.hypot(x - px, z - pz) - p.half;
+        if (d < best[0]) best = [d, px, pz];
+      }
+    }
+    return best;
+  };
+  const near = (list, x, z, r) => list.some(o => Math.abs((o.x ?? o[0]) - x) < W / 2 + r && Math.abs((o.z ?? o[1]) - z) < D / 2 + r);
+  let spot = null;
+  for (let r = 14; r <= 80 && !spot; r += 2) for (let a = 0; a < 36 && !spot; a++) {
+    const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.09)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.09));
+    const ring = [];
+    for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) ring.push([x + i * (W / 2), z + j * (D / 2)], [x + j * (W / 2), z + i * (D / 2)]);
+    if (ring.some(([px, pz]) => !dry(px, pz) || edge(px, pz)[0] < 3.5)) continue;
+    const ys = ring.map(([px, pz]) => height(px, pz));
+    if (Math.max(...ys) - Math.min(...ys) > 0.5) continue;
+    if (BUILDINGS.some(b => Math.abs(b.x - x) < (b.w + W) / 2 + 4 && Math.abs(b.z - z) < (b.d + D) / 2 + 4)) continue;
+    if (near(TREES, x, z, 2.5) || near(ROCKS, x, z, 3) || near(LOGS, x, z, 5) || near(STASHES, x, z, 6) || near(PLATES, x, z, 6) || near(LITTER, x, z, 6) || near(CAPS, x, z, 4) || near(DROP_SPOTS, x, z, 4)) continue;
+    if (Math.hypot(SPAWN.x - x, SPAWN.z - z) < 12 || SEGMENTS.some(s => Math.hypot(s.pts[0] - x, s.pts[1] - z) < 20)) continue;
+    if (WORKSHOPS.some(w => Math.hypot(w.x - x, w.z - z) < 12)) continue;
+    const [d, px, pz] = edge(x, z);
+    if (d > 12) continue;
+    spot = { x, z, px, pz };
+  }
+  if (spot) {
+    const { x, z, px, pz } = spot, face = Math.abs(px - x) > Math.abs(pz - z) ? [Math.sign(px - x), 0] : [0, Math.sign(pz - z)];
+    const box = { x, z, w: W, d: D, h: 3.2, color: 0x9c4a3a };
+    BUILDINGS.push(box);
+    const door = [x + face[0] * W / 2, z + face[1] * D / 2];
+    STORE = { name: PLACES.store ?? STORES[MAP_ID] ?? 'Corner Store', x: door[0] + face[0] * 1.8, z: door[1] + face[1] * 1.8, door, face, box };
+  }
+}
+
+// ---- Weed growing wild (Finn, 2026-12-20: "there could be weed added to the game. Find it growing"): a few plants in sunny
+// spots off the trails, far from town. Ride or walk up to one to pick it (snacks.js GROW_G, once each restock). Own dice,
+// placed after everything else, and nothing else looks at them. [x, z] ----
+export const WEEDS = [];
+{
+  const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
+  let seed9 = 9900 + mapNo * 71;
+  const dice = () => {
+    let t = seed9 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4), town = BUILDINGS[0];
+  for (let k = 0; k < 6; k++) {
+    for (let tries = 0; tries < 600; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 12 + dice() * 20;
+      const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - town.x, z - town.z) < 250
+        || TREES.some(t => Math.abs(t[0] - x) < 3 && Math.abs(t[1] - z) < 3) || WEEDS.some(([wx, wz]) => Math.hypot(wx - x, wz - z) < 200)) continue;
+      WEEDS.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
+      break;
+    }
+  }
+}

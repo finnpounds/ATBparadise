@@ -18,11 +18,12 @@ export const riderKey = suffix => 'altbike.rider' + suffix;
 export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'year', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
   'beans', 'beers', 'smokes', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'bin', 'papers', 'wall', 'weather',
   'learn', 'learnBase', 'learnSaid', 'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide', 'tools',
-  'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested',   // camp: the overnighters' kit and nights (campsite keys carry their map)
+  'wheelsets', 'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested',   // camp: the overnighters' kit and nights (campsite keys carry their map)
   'guide', 'photoLook', 'photos', 'fishing',   // photo.js: the field guide, the film look last used, pictures taken; fishing
   'kit', 'closet', 'look', 'dirt',   // the rider's clothes and looks (apparel.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
-  'load', 'pack'];   // what rides on the bike and where it is packed (packing.js)
+  'load', 'pack',   // what rides on the bike and where it is packed (packing.js)
+  'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'fed'];   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
 // the disc bag they went into is the rider's.

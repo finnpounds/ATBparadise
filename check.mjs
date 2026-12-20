@@ -1268,7 +1268,7 @@ if (!process.env.MAP) {
   const wait = s => { for (let t = 0; t < s; t += DT) tick(balance()); };
   const STICK = { n: [0, 0], l: [-1, 0], r: [1, 0], fwd: [0, 1], back: [0, -1] };
   const last = () => { const e = events.filter(e => e.type === 'land' || e.type === 'miss').at(-1); return e?.type === 'land' ? e.name : `missed (${e?.why})`; };
-  // One move: toss (or juggle) with the stick where it goes; `late` keeps the stick centred until that many seconds before the catch.
+  // One move: toss (or kenflip) with the stick where it goes; `late` keeps the stick centred until that many seconds before the catch.
   function play(dir, { flip = false, late = null, flipIn = false } = {}) {
     const [x, y] = STICK[dir], n = events.length;
     tick({ toss: !flip, flip, x: late == null ? x : 0, y: late == null ? y : 0 });
@@ -1327,8 +1327,17 @@ if (!process.env.MAP) {
   // A second flip pressed too close to the catch cannot finish.
   tick({ flip: true }); for (let i = 0; i < 400 && k.phase === 'fly'; i++) { const tLeft = k.timeLeft(); tick({ flip: tLeft < 0.12 && k.flips === 1 && !k.f2 && (k.f2 = true) }); }
   const halfFlip = last();
+  // Kenflip mashed in the air (Finn, 2026-12-20: "it can get stuck doing 10 flips like totally sideways"): two at most, and the ken is square after.
+  wait(1); tick({ flip: true }); let mashMost = 0;
+  for (let i = 0; i < 400 && k.phase === 'fly'; i++) { tick({ flip: i % 2 === 0 }); mashMost = Math.max(mashMost, k.flips + Math.ceil(k.flip - 1e-6)); }
+  const mashed = last(), squareAfter = k.flip === 0 && k.flipT === 0;
+  // Lunar: tama grip, stick to the side pulls the ken up onto its side; held up with the stick, then tossed in onto the spike.
+  wait(1); tick({ alt: true }); tick({}); wait(2); if (k.state !== 'tama_grip') { tick({ alt: true }); tick({}); wait(3); }
+  play('r'); wait(2);
+  const lunar = events.filter(e => e.type === 'land').at(-1)?.name, lunarIn = play('n');
   console.log(`\nKendama: ${said.join('; ')}; moshikame on a kept press ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${flip}; ${flip2};`
-    + ` ${gripNow.replace('_', ' ')}: ${house}, then ${fall}; ${plane}; turned 50 ms before the catch ${tooLate}; tama swinging ${swung}; flip pressed late ${halfFlip}.`);
+    + ` ${gripNow.replace('_', ' ')}: ${house}, then ${fall}; ${plane}; turned 50 ms before the catch ${tooLate}; tama swinging ${swung}; flip pressed late ${halfFlip};`
+    + ` kenflip mashed in the air: ${mashMost} turns at most, ${mashed}, ken ${squareAfter ? 'square' : 'left turned'} after; ${lunar}, then ${lunarIn}.`);
   // How late the stick can move and still land a pass, big cup to small cup (Finn, 2026-12-18: "landing the tricks with timing, not super hard").
   const lateness = () => {
     let ok = 0;
@@ -1352,6 +1361,7 @@ if (!process.env.MAP) {
   expect(said.every(s => !s.includes('missed')) && atw && mosh >= 10 && aj && earth === 'Earth turn' && flip === 'Kenflip big cup' && flip2 === 'Double kenflip big cup'
     && gripNow === 'tama_grip' && house === 'Lighthouse' && fall === 'Fall in' && plane === 'Airplane'
     && tooLate.includes('turning') && swung.includes('missed') && halfFlip.includes('flip'), 'kendama: a move cannot be landed, a line is not called, or a bad move lands');
+  expect(mashMost <= 2 && squareAfter && lunar === 'Lunar' && lunarIn === 'Lunar, in', 'kendama: mashing kenflip runs past a double or leaves the ken turned, or lunar cannot be landed');
 }
 
 // Handling: steering is leaning, one grip budget for braking and turning, pumping, landings, frames.
@@ -1488,6 +1498,27 @@ console.log('\nHandling:');
     const [fresh] = climb(1), [smokedUp, top] = climb(0.6);
     console.log(`  standing up 10% for 15 s: ${fresh.toFixed(1)} km/h with fresh legs, ${smokedUp.toFixed(1)} smoked down to 60% (reserve never over ${top.toFixed(0)} J/kg)`);
     expect(smokedUp < fresh - 0.5 && top <= 60 + 1e-9, 'cigarettes should shrink the sprint reserve');
+    // Kinds (snacks.js; Finn, 2026-12-20: "different kinds of beer ... cigarettes ... a convenience store ... snacks and coffee ... weed ...
+    // roll your own"): the house kind is whatever of the total isn't a named kind; the one picked opens; a stronger beer buzzes more;
+    // a joint gets you high, not steady; a snack gives legs back (twice when high); rolling uses a paper and tobacco or weed.
+    const SN = await import('./src/snacks.js');
+    const kd = { beers: 6, smokes: 0 };
+    SN.addBeer(kd, 'heady', 2); SN.addBeer(kd, 'highlife', 6);
+    const list = SN.kinds(kd, 'beer').map(([id, n]) => `${n} ${id}`).join(', ');
+    kd.now.want = { beer: 'heady' }; E.open(kd, 'beer'); while (E.sip(kd)); const heady = kd.buzz;
+    const plain = { beers: 1 }; E.open(plain, 'beer'); while (E.sip(plain));
+    const rl = { pantry: { papers: 2, tobacco: 1, weed: 0.6, tips: 1 } };
+    const why = SN.canRoll(rl, 'bowl'), rolled = SN.roll(rl, 'rollie') && SN.roll(rl, 'joint'), cantMore = !SN.roll(rl, 'joint');
+    rl.now.want = { smoke: 'joint' }; E.open(rl, 'smoke'); while (E.drag(rl));
+    const bag = { pantry: { snack: { clif: 1 } } }; SN.openSnack(bag); let legs = 0, b; while ((b = SN.bite(bag)) > 0) legs += b;
+    const highBag = { high: 60, pantry: { snack: { clif: 1 } } }; SN.openSnack(highBag); let legsHigh = 0; while ((b = SN.bite(highBag)) > 0) legsHigh += b;
+    const cup = { pantry: { coffee: { dunkin: 1 } } }; SN.openCoffee(cup); let cupSips = 0; while (SN.sipCoffee(cup, 180)) cupSips++;
+    console.log(`  kinds: a bag of ${list}; a can of Heady Topper buzzes ${(heady / 60).toFixed(1)} min against ${(plain.buzz / 60).toFixed(1)} for the house beer;`
+      + ` rolled a cigarette and a joint (${SN.pantry(rl).papers} papers, ${SN.grams(SN.pantry(rl).weed)} left; no pipe: "${why}"), the joint: ${(rl.high / 60).toFixed(1)} min high, ${(rl.steady / 60).toFixed(1)} min steady;`
+      + ` a Clif bar gives back ${Math.round(legs * 100)}% of the legs (${Math.round(legsHigh * 100)}% high), ${Math.round(bag.fed / 60)} min fed; an iced coffee is ${cupSips} sips, ${Math.round(cup.boost / 60)} min of boost`);
+    expect(list === '6 gansett, 2 heady, 6 highlife' && heady > plain.buzz * 1.4 && rolled && cantMore && why && SN.pantry(rl).papers === 0 && SN.pantry(rl).tips === 0
+      && rl.high > 0 && rl.steady < E.STEADY_LASTS && legs > 0 && Math.abs(legsHigh - 2 * legs) < 1e-9 && bag.fed > 0 && cupSips === SN.COFFEES.dunkin.sips && cup.boost > 0,
+      'beer, smoke, snack and coffee kinds, and rolling, should do what the store says');
   }
   // Progressive steering: a gentle weave (a third of the stick) is bars first. The turn starts at once while
   // the lean comes in more slowly than it does for full steer.
@@ -1977,6 +2008,34 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`Shed: ${spareN} spares into the parts bin (${binnedN} in it), the bike's own parts kept: ${onBike ? 'yes' : 'no'}; the frame on the bike refused: ${refused ? 'no' : 'yes'}; all back out as they were: ${sameBack ? 'yes' : 'no'}. A night at home: ${Math.round(slept.rest * 100)}% rested, ${night.rested} s of riding.${wet.length ? ` In the water: ${wet}` : ''}`);
   expect(spareN > 0 && binnedN === spareN && onBike && !refused && sameBack && slept.rest === 1 && night.rested === camp.RESTED && !night.buzz && !wet.length, 'the shed\'s parts bin or bed is wrong');
 
+  // Parts off a stored bike (2026-12-20): one taken off goes into My parts and leaves a gap; put back, the bike is whole
+  // again; ridden out with a gap, the gap is made up from spares; and every part is still somewhere, once.
+  {
+    const everywhere = () => { const n = {}; const add = (s, id) => { n[`${s}|${id}`] = (n[`${s}|${id}`] ?? 0) + 1; };
+      for (const s in st.owned) if (!G.SHARED.includes(s)) for (const id in st.owned[s]) add(s, id);
+      for (const b of st.garage) for (const [s, id] of b.parts) add(s, id);
+      for (const w of st.wheelsets ?? []) for (const [s, id] of w.parts) add(s, id);
+      return Object.fromEntries(Object.entries(n).sort()); };
+    const all0 = JSON.stringify(everywhere()), kept = st.garage[0], saddle = kept.build.saddle;
+    const off = G.takeOff(st, 0, 'saddle'), gap = G.missing(kept).join(), inMine = saddle in st.owned.saddle, frameStays = !G.takeOff(st, 0, 'frame');
+    const back = G.putOn(st, 0, 'saddle', saddle) && G.whole(kept) && !(saddle in st.owned.saddle);
+    G.takeOff(st, 0, 'saddle');
+    const was = st.build.frame, no = G.swap(st, 0), filled = !no && st.build.saddle && st.build.saddle !== 'none' && st.build.saddle in st.owned.saddle;
+    G.swap(st, 0);
+    const same = JSON.stringify(everywhere()) === all0;
+    console.log(`Garage parts: took the saddle off the kept bike (gap: ${gap}, in My parts: ${inMine ? 'yes' : 'no'}), the frame stays on: ${frameStays ? 'yes' : 'no'}; put back whole: ${back ? 'yes' : 'no'}; ridden out with a gap, the saddle came from spares: ${filled ? 'yes' : `no ${no}`}; every part still somewhere once: ${same ? 'yes' : 'no'}.`);
+    expect(off && gap === 'saddle' && inMine && frameStays && back && filled && st.build.frame === was && same, 'parts off a stored bike are wrong');
+
+    // Wheelsets: keep the wheels (the bike gets spare ones), put them back on, take a set apart; nothing lost or doubled.
+    for (const s of G.WHEELSET) for (const q of PARTS[s]) if (q.id !== 'none' && !(q.id in st.owned[s]) && Object.keys(st.owned[s]).length < 6) st.owned[s][q.id] = 0.8;
+    const w0 = JSON.stringify(everywhere()), rims0 = st.build.rims, tyres0 = st.build.tyres;
+    const kNo = G.keepWheels(st), kept1 = st.wheelsets?.length === 1 && st.build.rims !== rims0 && !(rims0 in st.owned.rims) && st.build.rims in st.owned.rims;
+    const oNo = G.wheelsOn(st, 0), on1 = st.build.rims === rims0 && st.build.tyres === tyres0 && st.wheelsets.length === 1 && !(st.wheelsets[0].parts[0][1] in st.owned.rims);
+    const sameW = JSON.stringify(everywhere()) === w0, apart = G.wheelsApart(st, 0) && !st.wheelsets.length && JSON.stringify(everywhere()) === w0;
+    console.log(`Wheelsets: kept the ${G.wheelsetName({ parts: [['rims', rims0], ['hubs', st.build.hubs]] })} ${kNo || 'and rode on spares'}; put back on ${oNo || 'with the spares kept in their place'}; nothing lost or doubled: ${sameW ? 'yes' : 'no'}; taken apart: ${apart ? 'yes' : 'no'}.`);
+    expect(!kNo && kept1 && !oNo && on1 && sameW && apart, 'wheelsets are wrong');
+  }
+
   // People: eight on every map, clear of the trees and the water, every buyer's kind in the build book.
   const { PEOPLE, BAG } = P;
   console.log(`People: ${PEOPLE.map(p => `${p.name}${p.kind ? ` (${p.kind.name})` : ''} by the ${p.segment}`).join('; ')}. Pete's bag ${BAG ? Math.round(Math.hypot(BAG.x - P.person('pete').x, BAG.z - P.person('pete').z)) + ' m from him' : 'nowhere'}.`);
@@ -2456,6 +2515,18 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(j?.kind === 'deadfall' && pay1 === tw.JOBS.deadfall.pay && pay2 === 0 && !tw.jobHere(st, DEADFALL[0].x, DEADFALL[0].z) && tw.hasTool(st, 'deadfall') && !tw.hasTool(st, 'dig') && bought,
     'trail work rules: a job should be found, pay once, and a tool be bought once');
   expect(JSON.parse(JSON.stringify(st)).trail.cleared[0] === 0, 'trail work is not kept in the save');
+}
+
+// The corner store (Finn, 2026-12-20: "a convenience store ... beer and cigs and snacks and coffee") and weed growing wild: a store
+// in every town, on dry level ground by a path, clear of the other buildings and workshops; six plants far out, on dry open ground.
+{
+  const S = world.STORE, W = world.WEEDS;
+  const clear = S && world.BUILDINGS.filter(b => b !== S.box).every(b => Math.abs(b.x - S.box.x) > (b.w + S.box.w) / 2 + 3 || Math.abs(b.z - S.box.z) > (b.d + S.box.d) / 2 + 3);
+  const door = S && world.surfaceAt(S.x, S.z) !== 'water' && !world.blocked(S.x, S.z);
+  const town = world.BUILDINGS[0];
+  console.log(`\nCorner store: ${S ? `${S.name}, ${Math.round(Math.hypot(S.box.x - town.x, S.box.z - town.z))} m from the town's first building` : 'none'}; weed: ${W.length} plants, nearest town ${Math.round(Math.min(...W.map(([x, z]) => Math.hypot(x - town.x, z - town.z))))} m`);
+  expect(S && clear && door, 'the corner store is missing, crowds another building, or its door is blocked');
+  expect(W.length === 6 && W.every(([x, z]) => world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z)), 'weed should grow in six dry, open spots');
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);

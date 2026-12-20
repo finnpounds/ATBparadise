@@ -1,6 +1,7 @@
 // Shops, jobs and wear: what each workshop sells, gives away and asks for, what things cost, and
 // how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
+import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore } from './snacks.js';
 import { PARTS, slotsIn, colourway, BAGS } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { CLOTHES } from './apparel.js';
@@ -55,37 +56,43 @@ export function open(state, what) {
   const k = what === 'beer' ? 'can' : 'cig';
   if (state[k] > 0) return true;
   if (!((what === 'beer' ? state.beers : state.smokes) > 0)) return false;
-  if (what === 'beer') state.beers--; else state.smokes--;
+  const id = pick(state, what);                        // the kind picked in the bag, else the first there is (snacks.js)
+  takeOne(state, what, id);
+  state.now[what] = id;
   state[k] = 1;
   return true;
 }
-// One sip or drag: true if there was any to have. A can's last sip puts the empty in the bag.
+// One sip or drag: true if there was any to have. A can's last sip puts the empty in the bag. A stronger beer buzzes more;
+// a joint or a bowl gets you high instead of steady.
 export function sip(state) {
   if (!(state.can > 0)) return false;
-  const part = Math.min(state.can, 1 / SIPS);
+  const part = Math.min(state.can, 1 / SIPS), abv = (BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER]).abv;
   state.can = state.can - part < 1e-6 ? 0 : state.can - part;
-  state.buzz = Math.min(BUZZ_MOST, (state.buzz || 0) + BUZZ_LASTS * part);
+  state.buzz = Math.min(BUZZ_MOST, (state.buzz || 0) + BUZZ_LASTS * part * abv / 5);
   if (!state.can) state.empties = (state.empties || 0) + 1;
   return true;
 }
+export const smokeKind = state => SMOKES[state.now?.smoke] ?? SMOKES[HOUSE_SMOKE];
 export function drag(state) {
   if (!(state.cig > 0)) return false;
-  const part = Math.min(state.cig, 1 / DRAGS);
+  const K = smokeKind(state), part = Math.min(state.cig, 1 / K.drags);
   state.cig = state.cig - part < 1e-6 ? 0 : state.cig - part;
-  state.steady = Math.min(STEADY_LASTS, (state.steady || 0) + STEADY_LASTS * part * 2);   // half a cigarette steadies you fully
-  state.lungs = Math.min(LUNGS_MOST, (state.lungs || 0) + LUNGS_PER * part);
+  state.steady = Math.min(STEADY_LASTS, (state.steady || 0) + STEADY_LASTS * part * 2 * K.steady);   // half a cigarette steadies you fully
+  state.lungs = Math.min(LUNGS_MOST, (state.lungs || 0) + LUNGS_PER * part * K.lungs);
+  if (K.high) state.high = Math.min(HIGH_MOST, (state.high || 0) + HIGH_LASTS * part * K.high);
   return true;
 }
-export function burn(state, dt) { if (state.cig > 0) state.cig = Math.max(0, state.cig - BURN * dt); }
+export function burn(state, dt) { if (state.cig > 0) state.cig = Math.max(0, state.cig - BURN * smokeKind(state).burn * dt); }
 // Seconds of riding go by: the buzz and the calm wear off, and the lungs come back.
 export function wearOff(state, dt) {
   state.buzz = Math.max(0, (state.buzz || 0) - dt);
   state.steady = Math.max(0, (state.steady || 0) - dt);
   state.lungs = Math.max(0, (state.lungs || 0) - LUNGS_BACK * dt);
+  wearOffMore(state, dt);                              // high and fed (snacks.js)
 }
 // How much the aim shakes (1 is sober and smoke-free), and what a trick pays.
 export const shake = state => (state.steady > 0 ? 0.5 : 1) * (state.buzz > 0 ? 1.6 : 1);
-export const trickPay = (state, caps) => state.buzz > 0 ? caps * 2 : caps;
+export const trickPay = (state, caps) => Math.round(caps * (state.buzz > 0 ? 2 : 1) * (state.high > 0 ? 1.5 : 1));   // high, half as much again
 
 // A repeatable run of "random" numbers from a seed, so a shelf is the same every time you look at it.
 function dice(seed) {

@@ -20,6 +20,7 @@ const PAD = [['Cross', 'Pedal, full power (or push the left stick forward: furth
   ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
+const FOLLOWS = { loose: 'Loose', soft: 'Soft', firm: 'Firm' };   // how hard the chase camera swings back behind the bike (main.js FOLLOW)
 const SEASONS = { turn: 'The year turns as you ride', spring: 'Always spring (mud season)', summer: 'Always summer', autumn: 'Always autumn', winter: 'Always winter (snow and ice)' };
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
 
@@ -27,6 +28,21 @@ const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k
 // and unstick(), for the buttons at the top that the controller can reach. Returns
 // { isOpen, open, close, frame(pad) }: frame is called every frame while open, with the controller's
 // state (or null), so the screen can be worked from the controller.
+// How parts wear (Finn, 2026-12-20: "an explanation somewhere, like in a settings FAQ, about what happens when each part
+// gets worn"). The numbers are economy.js's wear() and tune.js's tuneFor(), and breakdowns.js for chains and flats.
+const WEAR_FAQ = [
+  ['What wears', 'Riding wears the parts on the bike you ride, never below 15%. Stored bikes, wheelsets, the parts bin and spares don\'t wear. Nothing wears in free build. Frames, bars, stems, saddles, pedals, grips, hubs, spokes and the rest don\'t wear at all.'],
+  ['Chain', 'Wears with every metre: three times as fast in mud and water, a bit slower on the road, and a lubed chain (6 km a bottle) wears at under a third of the rate. A worn-out chain wastes up to 7% of your pedalling, makes shifts slower and the drivetrain noisier. Under 35% it can snap when you stand and stomp; under 20%, any time you pedal hard.'],
+  ['Cassette, chainrings, rear derailleur', 'Wear slowly along with the chain (grit and lube count the same). A worn-out cassette wastes up to 3% of your pedalling; it and the rear derailleur make shifts slower. A worn crankset is only worth less.'],
+  ['Shift housing', 'Grit gets in: wears fastest in mud and water, and sealed housing lasts about seven times as long. Gummed-up housing makes shifts slower.'],
+  ['Brake pads (brakes)', 'Wear only while braking. Worn-out pads stop about a third weaker, and under 60% they squeal.'],
+  ['Brake housing', 'Wears like shift housing. On cable brakes it costs up to 13% of the stopping power; hydraulic brakes don\'t mind.'],
+  ['Rims and rotors', 'Rim brake pads grind the rims as they brake, nine times as fast with mud on them; disc pads grind the rotors instead, and grit hurts them less. Either way a worn-out one costs up to 13% of the stopping power.'],
+  ['Tyres', 'Barely wear rolling, but a skid eats them about seventy times as fast. Worn-out tyres grip up to 13% less, and under 40% you get three times as many flats.'],
+  ['Wheels out of true', 'Not wear, but close: landings over about 4.5 m/s knock the wheels out of true. Under 85% true a rim brake rubs once a turn: drag, a squeal and weaker brakes. Any workshop trues them, or your own stand at home, for free.'],
+  ['Putting it right', 'A tune-up kit makes any part as new (Triangle, or Tune up on its tile). Lube slows chain wear. Worn parts sell for less (a part at 15% fetches under half what it would new). Tick Wear % to see each part\'s condition on its tile, or open This bike in the parts screen to see the bike you ride.'],
+];
+
 export function createSettings({ bike, sound, actions }) {
   const el = document.getElementById('settings');
   // Two cards: the pause menu (Esc or Options: resume, the map, missions, parts, settings, out of trouble) and the settings.
@@ -54,6 +70,10 @@ export function createSettings({ bike, sound, actions }) {
       <small>The parts screen lists only parts you have (and what is on the bike), so each tab is short. Off, every part is there, greyed until found. The Owned only box and L3 on the parts screen do the same.</small></label>
     <label><input type="checkbox" data-opt="unlimited"> Unlimited inventory
       <small>The bags hold everything, and beers, smokes, coffee, tune-up kits, lube, the tool roll's spares and worms never run out. Parts and caps are still found and earned. Off again, you have what you had before.</small></label>
+    <label><input type="checkbox" data-opt="showWear"> Wear % on parts
+      <small>Each part's tile in the parts screen shows how worn it is: green, amber under 70%, red under 40%. The Wear % box there does the same.</small></label>
+    <button data-do="wear">How parts wear</button>
+    <dl class="wearfaq" hidden>${WEAR_FAQ.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>
     <label><input type="checkbox" data-opt="daynight"> Day and night
       <small>The sun goes down and comes up again: a day takes 24 minutes. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
     <label><input type="checkbox" data-opt="reflections"> Pond reflections
@@ -73,6 +93,8 @@ export function createSettings({ bike, sound, actions }) {
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How far you can see before the haze. Far asks more of the computer.</small></label>
+    <label>Camera follow <select data-opt="follow">${Object.entries(FOLLOWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>How hard the camera swings back behind you. Soft and Loose let it lag more when you ride slowly and tighten as you go faster; Firm is the old pull, the same at every speed.</small></label>
     <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button></div>
@@ -107,11 +129,13 @@ export function createSettings({ bike, sound, actions }) {
     opt('free').checked = !!state.free;
     opt('hideUnfound').checked = !!state.settings.hideUnfound;
     opt('unlimited').checked = !!state.settings.unlimited;
+    opt('showWear').checked = !!state.settings.showWear;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
     opt('reflections').checked = state.settings.reflections !== false;
     opt('volume').value = state.settings.volume;
     opt('view').value = state.settings.view ?? 'normal';
+    opt('follow').value = state.settings.follow ?? 'soft';
     opt('seasons').value = state.settings.seasons ?? 'turn';
     opt('month').value = String(Math.floor((((state.year ?? 7.5) % 12) + 12) % 12));
     opt('clock').value = state.clock ?? 9;
@@ -140,7 +164,7 @@ export function createSettings({ bike, sound, actions }) {
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
-    else if (name === 'view' || name === 'seasons' || name === 'month') set(name, e.target.value);
+    else if (name === 'view' || name === 'follow' || name === 'seasons' || name === 'month') set(name, e.target.value);
     else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' ? Number(e.target.value) : e.target.checked);
   });
 
@@ -169,6 +193,10 @@ export function createSettings({ bike, sound, actions }) {
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
         const ids = Object.keys(VIEWS), at = ids.indexOf(state.settings.view ?? 'normal');
         set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
+      }
+      else if ((n.cross || n.left || n.right) && name === 'follow') {
+        const ids = Object.keys(FOLLOWS), at = ids.indexOf(state.settings.follow ?? 'soft');
+        set('follow', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
       }
       else if ((n.cross || n.left || n.right) && name === 'seasons') {
         const ids = Object.keys(SEASONS), at = ids.indexOf(state.settings.seasons ?? 'turn');
@@ -212,6 +240,7 @@ export function createSettings({ bike, sound, actions }) {
     if (what === 'export') return exportFile();
     if (what === 'import') return importFile();
     if (what === 'settings') { showView('full'); focus = 0; return show(); }
+    if (what === 'wear') { const faq = el.querySelector('.wearfaq'); faq.hidden = !faq.hidden; if (!faq.hidden) faq.scrollIntoView({ block: 'nearest' }); return; }
     if (what === 'unstick' && actions.onFoot?.()) what = 'bike';
     api.close(); if (what !== 'close') actions[what]();
   };
