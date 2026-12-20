@@ -222,10 +222,12 @@ function skyNow(dt, going) {
   for (const o of bikeMesh.userData.lenses) o.material.color.setHex(on && output > 0.2 ? light.tint : 0xdfe3e8);
   // The worn headlamp: from your head on the bike, or from your head on foot (the walker), shining along the camera's look.
   const worn = PARTS.headlamp.find(p => p.id === state.build.headlamp) ?? PARTS.headlamp[0], walker = window.activities?.walker?.();
-  if (walker && walker.userData.lampId !== worn.id) {   // the lamp drawn on your head on foot
+  // The lamp drawn on your head on foot: on the head itself (activities.js dressMe), so it sits, crouches and nods with it;
+  // put on again when the lamp changes or you are dressed anew (a new head).
+  if (walker && (walker.userData.lampId !== worn.id || walker.userData.lampMesh && walker.userData.lampMesh.parent !== walker.userData.head)) {
     walker.userData.lampMesh?.removeFromParent();
-    walker.userData.lampMesh = worn.id === 'none' ? null : lamp(worn, c => new THREE.MeshLambertMaterial({ color: c }));
-    if (walker.userData.lampMesh) { walker.userData.lampMesh.position.set(0, 1.78 * riderScale(state.look?.height), 0.1); walker.add(walker.userData.lampMesh); }
+    walker.userData.lampMesh = worn.id === 'none' || !walker.userData.head ? null : lamp(worn, c => new THREE.MeshLambertMaterial({ color: c }));
+    if (walker.userData.lampMesh) { walker.userData.lampMesh.position.copy(walker.userData.lampAt); walker.userData.head.add(walker.userData.lampMesh); }
     walker.userData.lampId = worn.id;
   }
   if (walker?.userData.lampMesh) walker.userData.lampMesh.visible = !state.settings.firstPerson;
