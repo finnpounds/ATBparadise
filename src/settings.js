@@ -57,60 +57,67 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <h2>Settings</h2>
     <p class="pad"></p>
     <div class="do"><button data-do="close">Back to riding</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="unstick">Stuck? Back to a path</button></div>
+    <h3>Riding</h3>
     <label><input type="checkbox" data-opt="auto"> Automatic gears</label>
-    <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
     <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling (Cross twice)
       <small>On the controller, tap Cross twice and the pedals keep turning, so there is nothing to hold down. A brake, Cross again, the stick pulled back or walking stops them.</small></label>
-    <label><input type="checkbox" data-opt="leverFeel"> Brake lever feel (DualSense)
-      <small class="leverNow"></small></label>
-    <label><input type="checkbox" data-opt="swapBrakes"> Swap brake levers
-      <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
-    <label><input type="checkbox" data-opt="firstPerson"> First-person view
-      <small>See the trail from the rider's eyes, and play disc golf, mini golf and the rest from them too. Off, the camera rides behind.</small></label>
     <label><input type="checkbox" data-opt="ragdoll"> Ragdoll crashes
       <small>Hit a tree, a rock or a wall hard, go over the bars or wash out, and the rider is thrown off and tumbles. Space or Circle gets up.</small></label>
     <label><input type="checkbox" data-opt="breakdowns"> Breakdowns
       <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
-    <label><input type="checkbox" data-opt="free"> Free build
-      <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
-    <label><input type="checkbox" data-opt="hideUnfound"> Hide parts not found yet
-      <small>The parts screen lists only parts you have (and what is on the bike), so each tab is short. Off, every part is there, greyed until found. The Owned only box and L3 on the parts screen do the same.</small></label>
-    <label><input type="checkbox" data-opt="hideFrames"> Hide frames not found yet
-      <small>The Frame tab lists only frames you have, so the ones still out there stay a surprise. On by default. Off, every frame is there, greyed until found.</small></label>
-    <label><input type="checkbox" data-opt="unlimited"> Unlimited inventory
-      <small>The bags hold everything, and beers, smokes, coffee, tune-up kits, lube, the tool roll's spares and worms never run out. Parts and caps are still found and earned. Off again, you have what you had before.</small></label>
-    <label><input type="checkbox" data-opt="showWear"> Wear % on parts
-      <small>Each part's tile in the parts screen shows how worn it is: green, amber under 70%, red under 40%. The Wear % box there does the same.</small></label>
-    <button data-do="wear">How parts wear</button>
-    <dl class="wearfaq" hidden>${WEAR_FAQ.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>
-    <label><input type="checkbox" data-opt="daynight"> Day and night
-      <small>The sun goes down and comes up again: a day takes 24 minutes. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
+    <h3>Controller</h3>
+    <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
+    <label><input type="checkbox" data-opt="leverFeel"> Brake lever feel (DualSense)
+      <small class="leverNow"></small></label>
+    <label><input type="checkbox" data-opt="swapBrakes"> Swap brake levers
+      <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
+    <h3>View and sound</h3>
+    <label><input type="checkbox" data-opt="firstPerson"> First-person view
+      <small>See the trail from the rider's eyes, and play disc golf, mini golf and the rest from them too. Off, the camera rides behind.</small></label>
+    <label>Camera follow <select data-opt="follow">${Object.entries(FOLLOWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>How hard the camera swings back behind you. Soft and Loose let it lag more when you ride slowly and tighten as you go faster; Firm is the old pull, the same at every speed.</small></label>
+    <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>How far you can see before the haze. Far asks more of the computer.</small></label>
     <label><input type="checkbox" data-opt="reflections"> Pond reflections
       <small>Ponds mirror the trees on their shores. It draws the land a second time while a pond is near and in view: turn it off if the frame rate dips there.</small></label>
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
       <small>Off: a close view over your shoulder with a target where the throw will land. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
-    <label>Seasons <select data-opt="seasons">${Object.entries(SEASONS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
-      <small>The year turns as you ride (as fast as the Month length below): snow and frozen ponds in winter, mud in April, green summers, autumn leaves.</small></label>
-    <label>Month <select data-opt="month">${MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select>
-      <small>Jump to a month (mid-month). If the season is held, the year starts turning again from there.</small></label>
+    <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
+    <h3>Time and seasons</h3>
+    <label><input type="checkbox" data-opt="daynight"> Day and night
+      <small>The sun goes down and comes up again: a day takes 24 minutes. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
     <label>Time of day <input type="range" min="0" max="23.5" step="0.5" data-opt="clock"> <b class="clockNow"></b>
       <small>Sets the clock and turns Day and night on. Left and right on the controller move it half an hour.</small></label>
     <label>Day length <input type="range" min="0" max="${DAY_MINUTES.length - 1}" step="1" data-opt="dayMinutes"> <b class="dayNow"></b>
       <small>Real minutes for a day and night, when Day and night is on. The year goes by days too, so this speeds it up or slows it down.</small></label>
+    <label>Seasons <select data-opt="seasons">${Object.entries(SEASONS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>The year turns as you ride (as fast as the Month length below): snow and frozen ponds in winter, mud in April, green summers, autumn leaves.</small></label>
+    <label>Month <select data-opt="month">${MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select>
+      <small>Jump to a month (mid-month). If the season is held, the year starts turning again from there.</small></label>
     <label>Month length <input type="range" min="0" max="${MONTH_DAYS.length - 1}" step="1" data-opt="monthDays"> <b class="monthNow"></b>
       <small>Days to a month. At its shortest every day is a new season, and they still blend into each other.</small></label>
-    <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
-    <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
-      <small>How far you can see before the haze. Far asks more of the computer.</small></label>
-    <label>Camera follow <select data-opt="follow">${Object.entries(FOLLOWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
-      <small>How hard the camera swings back behind you. Soft and Loose let it lag more when you ride slowly and tighten as you go faster; Firm is the old pull, the same at every speed.</small></label>
+    <h3>Parts and inventory</h3>
+    <label><input type="checkbox" data-opt="free"> Free build
+      <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
+    <label><input type="checkbox" data-opt="unlimited"> Unlimited inventory
+      <small>The bags hold everything, and beers, smokes, coffee, tune-up kits, lube, the tool roll's spares and worms never run out. Parts and caps are still found and earned. Off again, you have what you had before.</small></label>
+    <label><input type="checkbox" data-opt="hideUnfound"> Hide parts not found yet
+      <small>The parts screen lists only parts you have (and what is on the bike), so each tab is short. Off, every part is there, greyed until found. The Owned only box and L3 on the parts screen do the same.</small></label>
+    <label><input type="checkbox" data-opt="hideFrames"> Hide frames not found yet
+      <small>The Frame tab lists only frames you have, so the ones still out there stay a surprise. On by default. Off, every frame is there, greyed until found.</small></label>
+    <label><input type="checkbox" data-opt="showWear"> Wear % on parts
+      <small>Each part's tile in the parts screen shows how worn it is: green, amber under 70%, red under 40%. The Wear % box there does the same.</small></label>
+    <button data-do="wear">How parts wear</button>
+    <dl class="wearfaq" hidden>${WEAR_FAQ.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>
+    <h3>Map and save</h3>
     <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button></div>
     <small class="saves">Progress is kept in this browser. Export writes every map's progress and your saved rigs to a file, to back up or to load on another computer or browser.</small>
     <input type="file" accept=".json,application/json" hidden>
+    <h3>Controls</h3>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation or Xbox)', PAD)}</div>
-    <small>On the controller: D-pad up and down to move, Cross to choose, left and right for volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
+    <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
   </div>`;
   const status = el.querySelector('.pad'), pauseEl = el.querySelector('.paused'), fullEl = el.querySelector('.full');
   const all = { pause: [...pauseEl.querySelectorAll('button')], full: [...fullEl.querySelectorAll('[data-opt], button')] };
@@ -211,6 +218,12 @@ export function createSettings({ bike, sound, actions, triggers }) {
         focus = from !== focus ? from : (focus + (n.down ? 1 : -1) + rows.length) % rows.length;
         show();
         (rows[focus].closest('label') || rows[focus]).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+      if ((n.l1 || n.r1) && view === 'full') {   // L1 R1: to the first setting under the next heading, or the one before
+        const heads = [...fullEl.querySelectorAll('h3')], firsts = heads.map(h => rows.findIndex(r => h.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING)).filter(i => i >= 0);
+        const next = n.r1 ? firsts.find(i => i > focus) ?? firsts[0] : firsts.filter(i => i < focus).pop() ?? firsts[firsts.length - 1];
+        if (next !== undefined) { focus = next; show(); (heads[firsts.indexOf(next)] ?? rows[focus]).scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+        return;
       }
       if (n.circle) { if (view === 'full') { showView('pause'); focus = 0; return show(); } return api.close(); }   // from the settings, back to the pause menu
       if (n.cross && row.dataset.do) return act(row.dataset.do);

@@ -506,6 +506,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.learn`, rider save); a rider with 300 m ridden when it came in skips them, and so does Skip on the pause menu.
 - Pause menu (same batch): Esc or Options opens Paused (Resume, Map, Missions, Parts, Settings and controls, Stuck/Back to the bike, Skip the
   lessons), with the objective and a tally; the settings are its second card (Circle goes back to it). ↑ ↓ and Enter work on it too.
+  The settings card is under headings (Riding, Controller, View and sound, Time and seasons, Parts and inventory, Map and save,
+  Controls; it was one list of 25 settings five screens long); L1 and R1 jump between them. A new setting goes under its heading.
 - Frame feel, stronger (same batch): each frame's steering differs from the stock Karakoram's 1.7x as much as its geometry alone says
   (`FEEL`, `QUICK_STOCK` in tune.js; the Karakoram is unchanged, a typical 90s frame went from 0.96 to 1.07), the darty and wandering
   pushes are 1.5x, a flexy frame loses 8% of a standing stomp (was 5%) and 2% seated (1.5%), and stiff frames pass on more chatter.
