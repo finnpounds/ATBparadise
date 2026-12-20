@@ -1674,6 +1674,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) activities.hopOff();
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
+  if (bigmap.isOpen() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
+  if (bigmap.isOpen() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();
   if (bigmap.isOpen() && ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) bigmap.zoom(/Equal|Add/.test(e.code) ? 1 : -1);   // + and - zoom the full map
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike);
   if (e.code === 'Escape' && !settings.isOpen() && activities.quit()) return;   // off the bike: back on it (on foot, only by the bike)
@@ -1771,7 +1773,7 @@ function crashFrame(dt, pad) {
 }
 let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
 let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
-let mapCursor = null, stuckFor = 0;   // where the controller points on the full map; seconds spent trying to move and not moving
+let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
 let declined = null; // the sprint just given up, which does not start again until you have left its gate
@@ -1901,10 +1903,16 @@ renderer.setAnimationLoop(now => {
         if (to) mapCursor = { x: to.x, z: to.z };
       }
       if (pad.nav.r2 || pad.nav.l2) bigmap.zoom(pad.nav.r2 ? 1 : -1, mapCursor);   // R2 closer, L2 farther, about the cursor
-      if (pad.nav.square) {                           // Square tracks the next mission that has a place, and goes to it
+      // The right stick goes up and down the missions (held, it repeats); Square tracks the highlighted one, or with none
+      // highlighted the next that has a place, and the cursor goes to it.
+      const ry = pad.lookY || 0;
+      if (Math.abs(ry) > 0.5) { if ((missionStick -= dt) <= 0) { bigmap.step(Math.sign(ry)); missionStick = missionStick < -1 ? 0.12 : 0.28; } }
+      else missionStick = 0;
+      if (pad.nav.square && !bigmap.choose()) {
         const list = missions().filter(m => m.at), i = list.findIndex(m => m.id === state.tracked), m = list[(i + 1) % list.length];
-        if (m) { if (state.tracked !== m.id) pickMission(m); mapCursor = { x: m.at.x, z: m.at.z }; bigmap.show('missions'); }
+        if (m) { if (state.tracked !== m.id) pickMission(m); bigmap.show('missions'); }
       }
+      if (pad.nav.square) { const m = missions().find(q => q.id === state.tracked); if (m?.at) mapCursor = { x: m.at.x, z: m.at.z }; }
       if (pad.nav.triangle) bigmap.show();            // Triangle swaps the side panel between the missions and the key
       if (pad.nav.cross) mapClick({ ...mapCursor });
       if (pad.nav.circle) bigmap.close();
