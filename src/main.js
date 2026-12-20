@@ -35,6 +35,8 @@ import { createActivities } from './activities.js';
 import { RESTED_POWER } from './camp.js';
 import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
+import { createSongbirds } from './songbirds.js';
+import { kindsAt, monthOf } from './birds.js';
 import { createAnimals } from './animals.js';
 import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
@@ -1615,6 +1617,10 @@ window.boating = boating;
 const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), personLook, standing: () => activities.standing() });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
+// Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
+const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID,
+  still: () => !!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8 });
+const birdFrame = (dt, walker) => songbirds.frame(dt, { dark: 1 - daylight().day, walker });
 // The basket's seat on the bike as drawn now (for a cat to ride in), or null with no basket.
 let seatOf = null, seatObj = null;
 const basketSeat = () => {
@@ -2282,6 +2288,7 @@ function photoSubjects() {
   for (const r of animals.rabbits) if (r.on) out.push({ kind: 'rabbit', at: at(r.a.root, 0.12), h: 0.3 });
   for (const f of critters.flocks) for (const b of f.birds) out.push({ kind: 'goose', at: at(b.g, 0.4), h: 0.8 });
   if (critters.squirrel.visible) out.push({ kind: 'squirrel', at: at(critters.squirrel, 0.1), h: 0.22 });
+  out.push(...songbirds.subjects());
   for (const p of PEOPLE) out.push({ kind: 'person', name: p.name, at: [p.x, world.height(p.x, p.z) + 0.9, p.z], h: 1.75 });
   for (const r of riders.riders) out.push({ kind: 'person', name: r.name, at: r.at ? [r.at.walk[0], world.height(...r.at.walk) + 0.9, r.at.walk[1]] : [r.x, r.y + 1, r.z], h: 1.75 });   // riders out on the trails, or at a game
   out.push({ kind: 'bike', name: bikeName(state.build), at: [bike.x, bike.y + 0.5, bike.z], h: 1.1 });
@@ -2294,12 +2301,12 @@ function lightAt(x, y, z) {
   sun.position.copy(sun.target.position).add(off);
   updateTiles(x, z);
 }
-const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen),
+const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), spotted: id => songbirds.spotted(id),
   toast: (...a) => toast(...a), earn: (...a) => earn(...a), credit: () => document.getElementById('credit').textContent,
   live: {                              // the world going on while you walk about with the camera
-    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
+    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.renderer = renderer; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
+window.renderer = renderer; window.songbirds = songbirds; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -2765,7 +2772,9 @@ resize();
 function surroundings() {
   let water = 0;
   for (let a = 0; a < 16; a++) water += world.surfaceAt(bike.x + (a < 8 ? 15 : 40) * Math.cos(a * 0.785), bike.z + (a < 8 ? 15 : 40) * Math.sin(a * 0.785)) === 'water' ? 1 : 0;
-  return { water: Math.min(1, water / 5), open: world.openAt(bike.x, bike.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0 };
+  const eye = camera.position;   // the birds singing out of sight: the kinds about here, now (birds.js)
+  return { water: Math.min(1, water / 5), open: world.openAt(bike.x, bike.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0,
+    birds: kindsAt(eye.x, eye.z, monthOf(state.year), 1 - daylight().day) };
 }
 
 const camGoal = new THREE.Vector3();
@@ -3181,6 +3190,7 @@ renderer.setAnimationLoop(now => {
   airTime = bike.grounded ? 0 : airTime + dt;
 
   critters.frame(dt, now);
+  birdFrame(dt, activities.walker());
   animals.frame(dt, now);
   const hole = activities.hole();                       // a rider playing along walks to the hole you're on
   for (const r of riders.riders) if (r.at?.joined) {
