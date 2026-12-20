@@ -160,15 +160,15 @@ export function shopFix(state) {
 // Wheels are set up tubeless at a workshop or on the home workbench, with sealant and valves you bring: a bottle of sealant
 // (both tyres) and, for a tubeless-ready rim and tyre, a pair of tubeless valve stems. Both are sold (sealant at every
 // workshop, valves at the co-op, the bike shop and the framebuilder) and lie about in the woods. Tubeless-ready is the
-// catalogue's own `tubeless` on the rim and the tyre; any other pair gets the old split-tube trick, "ghetto tubeless": a
+// catalogue's own `tubeless` on the rim and the tyre; any other pair gets the old split-tube trick: a
 // split 20" tube as rim strip, its own valve, and the sealant. It works, but burps air more readily. Either way there's no
 // tube to pinch on a rim strike (it can burp instead), the sealant seals most thorns before you notice, and the tyre rolls
 // a little easier with no tube rubbing inside it. Sealant dries out over about 60 km; a bottle tops it up, anywhere with
 // the tool roll. Change the tyres or the rims, or put a tube in by the trail, and the setup goes (the valves come back
 // to the tool roll; the sealant is lost).
-export const TUBELESS_PRICE = 3, GHETTO_PRICE = 2, TOPUP_PRICE = 1, SEALANT_PRICE = 3, VALVES_PRICE = 3, SEALANT_LASTS = 60000;
-export const SEALS = 0.85, BURPS = { ready: 0.06, ghetto: 0.18 };
-export const tubelessKind = (rim, tyre) => rim?.tubeless && tyre?.tubeless ? 'ready' : 'ghetto';
+export const TUBELESS_PRICE = 3, SPLIT_PRICE = 2, TOPUP_PRICE = 1, SEALANT_PRICE = 3, VALVES_PRICE = 3, SEALANT_LASTS = 60000;
+export const SEALS = 0.85, BURPS = { ready: 0.06, split: 0.18 };
+export const tubelessKind = (rim, tyre) => rim?.tubeless && tyre?.tubeless ? 'ready' : 'split';
 export const sellsValves = kind => ['coop', 'shop', 'frames'].includes(kind);
 // The setup going: tubed again. A tubeless-ready setup's valves come out and go back in the tool roll.
 function untubeless(state) {

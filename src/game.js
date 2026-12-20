@@ -87,7 +87,7 @@ const fresh = () => ({
   toolkit: { roll: false, tubes: 0, patches: 0, links: 0, spokes: 0, plugs: 0 },   // the tool roll and what it is used up on (breakdowns.js)
   trouble: null,   // a breakdown on your bike: { kind: flat | chain | loose | spoke, where: rear | front, burp } (breakdowns.js)
   troubleAt: 0,    // the odometer at the last breakdown: never two within a few km
-  tubeless: null,  // the wheels set up tubeless: { tyres, rims, kind: ready | ghetto, sealant: metres left }
+  tubeless: null,  // the wheels set up tubeless: { tyres, rims, kind: ready | split, sealant: metres left }
   helped: 0,       // riders helped by the trail
   fixed: 0,        // your own breakdowns fixed by the trail
   papers: {},      // each frame's papers, by id: { seed, how it came to you, date } (provenance.js makes its serial and history)
@@ -135,6 +135,7 @@ export function take(slot, id, condition, remember = true, how) {
     if (state.build?.[slot] === from) state.build[slot] = to;
     for (const g of state.got ?? []) if (g.slot === slot && g.id === from) g.id = to;
   }
+  if (state.tubeless?.kind === 'ghetto') state.tubeless.kind = 'split';   // the split-tube setup's old name (renamed 2026-12-20)
   const groups = state.owned.drivetrain;
   delete state.owned.drivetrain;
   for (const id in groups ?? {}) take('drivetrain', id, groups[id], false);
