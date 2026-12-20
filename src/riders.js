@@ -139,12 +139,14 @@ export function groupRoute(x, z, len, seed = 0, likes = { dirt: 2, gravel: 2, ro
   for (let i = 1; i < pts.length; i++) length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
   return { pts, stop: there.length - 1, length };
 }
-{
-  for (const [id, v] of Object.entries(VENUES)) {
+// The way to each venue: worked out at load for the games, and the first time anyone heads for a hub (hangouts.js).
+function routeTo(id) {
+  {
+    const v = VENUES[id];
     const [vx, vz] = v.spots[0];
     let start = null, best = Infinity;
     for (const n of nodes) { const [x, z] = xz(n), d = Math.hypot(x - vx, z - vz); if (d < best) { best = d; start = n; } }
-    if (best > 120) { delete VENUES[id]; continue; }      // too far off any path to ride to
+    if (best > 120) { delete VENUES[id]; return false; }      // too far off any path to ride to
     v.from = start;
     const dist = new Map([[start, 0]]), next = new Map(), heap = [[0, start]];
     const push = e => { heap.push(e); let i = heap.length - 1; while (i) { const j = (i - 1) >> 1; if (heap[j][0] <= heap[i][0]) break; [heap[i], heap[j]] = [heap[j], heap[i]]; i = j; } };
@@ -156,7 +158,9 @@ export function groupRoute(x, z, len, seed = 0, likes = { dirt: 2, gravel: 2, ro
     }
     NEXT[id] = next;
   }
+  return true;
 }
+for (const id of Object.keys(VENUES)) routeTo(id);
 // A way in to (x, z) over the paths from about `len` metres off along them (mail.js's messenger): the farthest spot in a straight
 // line among those that far along, then the paths to the point nearest (x, z), then straight across to it. [[x, z]...] or null.
 export function inbound(x, z, len) {
@@ -320,6 +324,7 @@ export function createRiders(rand = Math.random) {
   // At the venue's path point: off the bike, and walk over to the first spot.
   function arrive(r) {
     const v = VENUES[r.goal];
+    if (v.hub) { const id = r.goal; r.goal = null; if (!onHub?.(r, id)) r.outing = 60; return; }   // hangouts.js finds them a spot
     r.at = { venue: r.goal, spot: 0, t: 0, left: v.each * v.spots.length * (0.8 + 0.4 * rand()), walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading };
     r.goal = null; r.v = 0;
     r.visits = (r.visits || 0) + 1;
@@ -388,7 +393,7 @@ export function createRiders(rand = Math.random) {
   function atVenue(r, dt) {
     const a = r.at, v = VENUES[a.venue] ?? { spots: [a.stand], each: Infinity }, at = v.spots[a.spot];
     // Playing with you, they stand a couple of metres off your spot and keep up with you from hole to hole.
-    const spot = a.joined && a.venue !== 'hang' ? [at[0] + 2.2, at[1] + 1.2] : at, pace = a.joined ? 3 : 1.4;
+    const spot = a.joined && a.venue !== 'hang' ? [at[0] + 2.2, at[1] + 1.2] : at, pace = a.joined && !a.hub ? 3 : 1.4;
     r.pedalling = false;
     const walkTo = ([tx, tz]) => {
       const dx = tx - a.walk[0], dz = tz - a.walk[1], d = Math.hypot(dx, dz);
@@ -398,11 +403,19 @@ export function createRiders(rand = Math.random) {
       a.facing = Math.atan2(dx, dz);
       return false;
     };
-    if (a.leaving) { if (walkTo(a.bike)) { r.at = null; place(r, 0); } return; }
+    if (a.leaving) {
+      if (!walkTo(a.bike)) return;
+      r.at = null;
+      if (a.snap) snap(r, a.bike);          // put somewhere off its path (a hub, a gathering): back onto the nearest path point
+      place(r, 0);
+      if (a.next) headFor(r, a.next.id, a.next.at);
+      return;
+    }
     if (!walkTo(spot)) return;
     const aim = a.venue === 'disc' ? COURSES[0].holes[a.spot].basket : a.venue === 'range' ? [RANGE.cans[0][0], RANGE.cans[0][2]]
       : a.venue === 'kendama' ? [KENDAMA.x + Math.sin(KENDAMA.facing), KENDAMA.z + Math.cos(KENDAMA.facing)] : null;
     if (aim) a.facing = Math.atan2(aim[0] - spot[0], aim[1] - spot[1]);
+    if (a.face != null) a.facing = a.face;  // at a hub: facing the fire, the table, the music
     if (a.joined) return;
     a.t += dt; a.left -= dt;
     if (a.t > v.each && a.spot < v.spots.length - 1) { a.spot++; a.t = 0; }
@@ -418,9 +431,33 @@ export function createRiders(rand = Math.random) {
   // Waiting for a group ride: the bike leant where it was put (x, z), the rider standing at `stand` facing the others.
   const gather = (r, x, z, heading, stand) => {
     Object.assign(r, { x, z, y: height(x, z), heading, v: 0, lean: 0, goal: null, broken: null, group: null });
-    r.at = { venue: 'hang', spot: 0, t: 0, left: Infinity, walk: [...stand], bike: [x, z], heading, facing: heading + Math.PI, stand, joined: true };
+    r.at = { venue: 'hang', spot: 0, t: 0, left: Infinity, walk: [...stand], bike: [x, z], heading, facing: heading + Math.PI, stand, joined: false, snap: true };   // not `joined`: main.js sends joined riders off when no game is on
   };
-  return { riders, step, mend, join, hang,
+  // Back on the paths at the point nearest (x, z), heading along it.
+  function snap(r, [x, z]) {
+    const [n] = nearestNode(x, z);
+    if (n == null) return;
+    r.p = Math.floor(n / 65536); r.k = Math.min(n % 65536, PATHS[r.p].pts.length - 4); r.dir = 1; r.t = 0; r.v = 0;
+  }
+  // Hubs (hangouts.js): head for one over the paths (its way worked out the first time), stay at a spot there, leave for the next.
+  let onHub = null;
+  function headFor(r, id, at) {
+    if (!VENUES[id]) { VENUES[id] = { name: 'hanging out', spots: [at], each: Infinity, hub: true }; if (!routeTo(id)) { VENUES[id] = { name: 'hanging out', spots: [at], hub: true, lost: true }; return false; } }
+    if (VENUES[id].lost) return false;
+    r.goal = id; r.goalFor = 0;
+    return true;
+  }
+  // At a hub at once, as if they'd been there a while: the bike leant or laid at spot.bike, the rider walking from it to their stand.
+  function settle(r, spot) {
+    Object.assign(r, { x: spot.bike[0], z: spot.bike[1], y: height(...spot.bike), heading: spot.heading, v: 0, lean: 0, goal: null, broken: null, pedalling: false });
+    // Not `joined` (that is for a game with you, and ends with it): hangouts.js says when they go (leave).
+    r.at = { venue: 'hang', hub: spot.hub, standI: spot.standI, bikeI: spot.bikeI, spot: 0, t: 0, left: Infinity, walk: [...spot.bike], bike: [...spot.bike],
+      heading: spot.heading, facing: spot.facing, face: spot.facing, stand: spot.stand, joined: false, snap: true, lie: spot.lie, dance: spot.dance };
+  }
+  function leave(r, next) { if (!r.at) return; r.at.leaving = true; r.at.next = next ? { id: next.id, at: [next.x, next.z] } : null; }
+  return { riders, step, mend, join, hang, settle, leave, headFor, onHub: f => { onHub = f; },
+    // At a hub, not leaving: one you can walk or ride up to and hang out with.
+    chilling: (x, z, d) => riders.find(r => r.at?.hub && !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d),
     startGroup, endGroup, gather, group: () => group, groupGo: () => { if (group) group.halt = false; },
     // Riding by within d of you, not stopped for anything: one you could call over.
     passing: (x, z, d, ok = () => true) => riders.find(r => !r.at && !r.broken && !r.group && Math.hypot(r.x - x, r.z - z) < d && ok(r)), near: (x, z, d) => riders.find(r => r.broken && Math.hypot(r.x - x, r.z - z) < d),

@@ -61,6 +61,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/snacks.js` | Beer, cigarette, snack and coffee kinds (the house kind is whatever of `state.beers`/`smokes` isn't a named kind), the corner store's counter (`STORE`), weed, rolling (papers, tobacco, tips, grinder, pipe), being high and being fed. No rendering; economy.js sips and drags by kind, activities.js draws and runs it. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/breakdowns.js` | Breakdowns (flat, snapped chain, loose stem, broken spoke): when they happen, how they ride, the tool roll and its fixes, tubeless setups, and what a broken-down rider needs. No rendering. |
+| `src/hangouts.js`, `src/hubMesh.js` | Hangouts: the bar in each town (`world.BAR`, placed by `findBar` at the end of venues.js), the hubs riders chill at (its patio and fire pit, campsites, porches, five fires and lean-tos in the woods, `WOODS`), who goes where, and party nights. No rendering; hubMesh.js draws the bar's yard, the party and the fires, main.js the people. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
@@ -974,6 +975,28 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.hung`) they mark a stash 60-700 m away as the waypoint. Not offered again by the same rider for 3 minutes.
   On foot (walk-around mode), a rider going by within 6 m shows on the panel and ✕/Space hangs out with no card (`hangOnFoot`): they
   stop in front of you and chat, handing you a smoke or a beer you're out of (it goes in the bag); walk 10 m off or get on and they ride on.
+- Hangouts and the bar (Finn, 2026-12-20: "a little bar in the town, just small little third spaces that the NPCs chill in sometimes ... at
+  nighttime ... a little dance party ... everyone leaves their bikes around and there's like lights ... people hanging out around a fire";
+  "those little like chilling hubs can just work as like nodes that the little riders go between ... a few of them can just like be free
+  roaming ... the sense of like all the riders are in this community"). Every map has a bar (`world.BAR`: The Sheepfold Tap, The Lucky Spoke,
+  The Gap Tavern, The Kingpost, The Four Winds Tap), a clapboard building with a gable roof by town, found last of all (`findBar`, called at
+  the very end of venues.js clear of every place to play, so nothing placed moved; on the Fells, where nothing near town is that level, on a
+  levelled site). Its yard has picnic tables, a fire pit with log benches and string lights on four poles that glow after dusk. Hubs
+  (`HUBS` in hangouts.js): the bar's patio (shut 2:00 to 11:00) and fire pit, every campsite's ring, the dominoes porches, and five fires and
+  lean-tos in the woods per map (`WOODS`, own dice, looks only), each with stands and bike spots. The 21 crowd riders go hub to hub over
+  the paths (`headFor`, `settle`, `leave` in riders.js), stay 4-10 minutes and pick the next by how much it wants people at this hour and how
+  far it is; the seven named riders roam as before. Out of sight (150 m) a hub starts with its people already there. Bikes are leant or laid
+  down; flames burn at a hub fire while anyone is there. Past 40 m a hub rider is two simple meshes (`simpleHub` in main.js).
+  Party nights (`PARTY`, `partyOn`): with day and night on, at 20:30 a roll (two nights in three, `state.partyTonight`) says whether there is a
+  party in the bar's yard from 21:00 to 1:30: everyone not near you comes (the party takes people from the other hubs too), 12 dance on the
+  floor, bikes lie all round, the bulbs change colour on the beat, four coloured beams sweep from the far poles, a DJ table with speakers,
+  and a little house beat made in sound.js (`party(vol)`, 116 a minute, heard from about 140 m; not heard by ear here). `?party` starts one.
+  Stopped (or on foot) by a hub with people at it, Enter opens its card (`hubMenu`): Dance at the party (on foot; knees on the beat, an arm
+  up; walking off stops it, `activities.dance`), hang out with the nearest one (a smoke or beer, as with a rider called over; they stay
+  at the hub after), or ride with two of them to the disc golf course, mini golf, the kendama bench or the range: they ride there, the place
+  is tracked (an Errands mission, `outing`) and Enter by them there plays them as at any game. The bar and the woods' fires you've been near
+  are on the maps (Hangouts in the key; 🍺, 🎶 on a party night, 🔥) with who's there now. Group-ride riders waiting at the co-op used to be
+  sent off at once (they were `joined`, which main.js ends when no game is on); they now wait.
 - Group rides (Finn, 2026-12-19, from the list of next adds: "Riders who invite you on a Sunday loop at a set time, with a coffee
   or beer stop"; `src/groupride.js` rules, riders.js `groupRoute`/`startGroup`): the Sunday coffee loop (9:00) and the evening beer ride
   (17:30) gather four of the crowd in the co-op's yard, bikes leant, for a game hour either side of the time; with day and night off one
