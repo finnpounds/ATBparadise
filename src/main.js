@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
-import { groundDetail, rockShape, reflections, MIRROR } from './looks.js';
+import { rockShape, reflections, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
@@ -229,7 +229,6 @@ const box = (w, h, d, color, x, y, z) => {
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
 const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-groundDetail(groundMat);   // procedural detail in each cell (looks.js)
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 const sum = new THREE.Color();

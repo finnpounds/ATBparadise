@@ -1,35 +1,9 @@
 // Cheap looks (Finn, 2026-12-19: "frame rate is crucial. implement the 5 that are close to free but worth having",
-// after the graphics experiments): detail drawn into the ground, lumpy rocks, ponds that mirror their shores, and
-// the tone mapping set in main.js. (The fifth, Poisson-disc spacing, is in world.js's plants.) ?fps puts a
-// frame-rate readout in the corner, for judging any of it on a real GPU.
+// after the graphics experiments): lumpy rocks, ponds that mirror their shores, and the tone mapping set in
+// main.js. Poisson-disc spacing is in world.js's plants. Procedural ground detail was tried and taken out (Finn,
+// 2026-12-20: "they just look a little weird"). ?fps puts a frame-rate readout in the corner, for judging any of
+// it on a real GPU.
 import * as THREE from 'three';
-
-const base = THREE.Material.prototype.onBeforeCompile;   // sky.js's: the shared light uniforms
-
-// Ground: value noise at two scales lightens and darkens each fragment, so a 1 m cell is no longer one flat
-// colour. The vertex colour stands in for splat weights: green ground gets grass-blade streaks, brown ground
-// speckled leaf litter. Broad patches make meadows drier here and lusher there. The detail fades with distance so
-// it doesn't shimmer. wlNoise and vWorldLight come from sky.js's fog chunk.
-export function groundDetail(mat) {
-  mat.customProgramCacheKey = () => 'ground-detail';
-  mat.onBeforeCompile = function (shader, r) {
-    base.call(this, shader, r);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-	#ifdef USE_FOG
-	{
-		vec2 q = vWorldLight.xz;
-		float amp = 1.0 / ( 1.0 + length( vWorldLight - cameraPosition ) * 0.035 );
-		float d = 0.6 * wlNoise( q * 1.7 ) + 0.4 * wlNoise( q * 5.3 + 7.1 );
-		float green = clamp( ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) * 8.0, 0.0, 1.0 );
-		float blades = wlNoise( q * vec2( 31.0, 7.0 ) );
-		float litter = step( 0.72, wlNoise( q * 9.0 + 11.0 ) );
-		float k = mix( d + 0.25 * litter - 0.12, 0.6 * d + 0.55 * blades - 0.1, green );
-		diffuseColor.rgb *= 1.0 + amp * 0.9 * ( k - 0.45 );
-		diffuseColor.rgb *= mix( vec3( 1.05, 1.0, 0.9 ), vec3( 0.94, 1.03, 1.0 ), wlNoise( q * 0.06 ) );
-	}
-	#endif`);
-  };
-}
 
 // Rocks: a dodecahedron (36 triangles, against the old icosahedron's 20) with each corner pushed in or out a little
 // and the underside flattened, so a rock is a lumpy boulder rather than a die. (Split icosahedra, 80 triangles,
@@ -47,9 +21,10 @@ export function rockShape() {
 // screen's size, and the water shader (sky.js) shows it, rippled, where it would show the sky. To keep it cheap the
 // mirror draws only what is on layer MIRROR (the ground tiles and the trees' trunks and crowns: main.js), only REACH metres out (past
 // that the picture is left clear and the water shows its own sky), and uses this frame's shadows rather than
-// drawing them again.
+// drawing them again. The picture is drawn every other frame (EVERY): the water looks it up through the mirror
+// camera it was drawn from (reflMat), so a frame-old picture still lines up with the shore; only moving things lag.
 export const MIRROR = 3;
-const NEAR = 160, REACH = 220, SCALE = 1 / 3, CLEAR = new THREE.Color();
+const NEAR = 160, REACH = 220, SCALE = 1 / 3, EVERY = 2, CLEAR = new THREE.Color();
 export function reflections(renderer, scene, camera, sheets, waterMat, on) {
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(1, 1);
   const mirror = new THREE.PerspectiveCamera(), normal = new THREE.Vector3(0, 1, 0), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4();
@@ -60,13 +35,16 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on) {
   waterMat.needsUpdate = true;
   mirror.layers.set(MIRROR);
   const render = renderer.render.bind(renderer);
+  let last = null, age = 0;
   renderer.render = (s, cam) => {
     waterMat.uniforms.reflOn.value = 0;
     if (s === scene && on()) {
       let best = null, dist = NEAR;
       frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));   // only a pond in view
       sheets.forEach((sh, i) => { spheres[i].center.y = sh.position.y; const d = spheres[i].distanceToPoint(cam.position); if (sh.visible && d < dist && frustum.intersectsSphere(spheres[i])) { dist = d; best = sh; } });
-      if (best && cam.position.y > best.position.y) {
+      if (best && cam.position.y > best.position.y && best === last && ++age < EVERY) waterMat.uniforms.reflOn.value = 1;   // last frame's picture
+      else if (best && cam.position.y > best.position.y) {
+        last = best; age = 0;
         renderer.getDrawingBufferSize(size).multiplyScalar(SCALE).floor();
         if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
         const y0 = best.position.y;
@@ -95,8 +73,8 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on) {
         renderer.shadowMap.autoUpdate = auto;
         for (const sh of sheets) sh.visible = sh.userData.was;
         waterMat.uniforms.reflOn.value = 1;
-      }
-    }
+      } else last = null;
+    } else if (s === scene) last = null;
     return render(s, cam);
   };
 }
