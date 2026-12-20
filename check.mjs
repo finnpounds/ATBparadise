@@ -1637,6 +1637,15 @@ console.log('\nHandling:');
   expect(pumped > coasted + 2 && pumped > 4.5, 'pumping rollers should keep the speed up');
   const held = createBike(0, -3, 0, rollers); held.vz = 6; for (let t = 0; held.z < 60 && t < 30; t += DT) stepBike(held, { pedal: 0, brake: 0, steer: 0, stand: 1 }, DT, rollers);
   expect(Math.hypot(held.vx, held.vz) < pumped - 0.5, 'just holding stand should not pump');
+  // The button is the legs both ways (2026-12-20): pressed into each dip and let go over each crest keeps the speed; held, soft
+  // legs keep some of it; a manual carries through; and tapping in no rhythm at all still beats sitting.
+  const legs = how => { const b = createBike(0, -3, 0, rollers); b.vz = 6; let up = 0;
+    for (let t = 0; b.z < 60 && t < 30; t += DT) { const ph = ((b.z % 5) + 5) % 5 / 5; stepBike(b, { pedal: 0, brake: 0, steer: 0, ...how(ph, t) }, DT, rollers); if (b.wheelie > 0.15) up += DT; }
+    return [Math.hypot(b.vx, b.vz), up]; };
+  const [rhythm] = legs(ph => ({ stand: ph > 0.75 || ph < 0.25 ? 1 : 0 })), [late] = legs(ph => ({ stand: ph > 0.9 || ph < 0.4 ? 1 : 0 })), [blind] = legs((ph, t) => ({ stand: (t * 1.2) % 1 < 0.5 ? 1 : 0 }));
+  const [heldV] = legs(() => ({ stand: 1 })), [manualV, manualUp] = legs(() => ({ lean: 1 }));
+  console.log(`  the same rollers: in rhythm ${rhythm.toFixed(1)} m/s, 0.15 of a roller late ${late.toFixed(1)}, tapped blind ${blind.toFixed(1)}, standing held ${heldV.toFixed(1)}, a manual ${manualV.toFixed(1)} (front up ${manualUp.toFixed(1)} s), seated ${coasted.toFixed(1)}`);
+  expect(rhythm > 5.5 && late > 5 && blind > coasted + 2 && heldV > coasted + 2 && heldV < rhythm - 0.5 && manualV > 4.5 && manualUp > 5, 'standing up and sitting down should pump rollers, held should pump some, and a manual should carry through');
   // Landings: off a 1.5 m ledge at 8 m/s, onto flat ground and onto a 35% landing ramp.
   const land = slope => {
     const w = { ...flat('dirt'), height: (x, z) => z < 0 ? 1.5 : z < 3 ? 0 : -(z - 3) * slope };
@@ -2699,6 +2708,47 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   });
   console.log(`Dug jumps, rolled in at 25 km/h and pedalled up to 30 from the top of the run-in: ${airs.map(a => a.toFixed(2) + ' s').join(', ')} in the air`);
   expect(airs.every(a => a > 0.25), 'a dug jump gives no air');
+  // More digging: bends flagged for a berm and straights flagged for rollers. A built berm stands up on the outside of
+  // its bend and leaves the inside alone; dug rollers pumped (press into each dip, let go over the top) keep more speed than coasted.
+  const { BERM_SPOTS, ROLL_SPOTS, buildBerm, digRollers, bermLift, BERMS } = world;
+  expect(BERM_SPOTS.length >= 3 && ROLL_SPOTS.length >= 2, `too little to dig: ${BERM_SPOTS.length} berm spots, ${ROLL_SPOTS.length} roller spots`);
+  const out = (d, k, far) => { const [x, z] = d.pts[k], [ax, az] = d.pts[k - 1], [bx, bz] = d.pts[k + 1], L = Math.hypot(bx - ax, bz - az) || 1; return [x - (bz - az) / L * d.side * far, z + (bx - ax) / L * d.side * far]; };
+  const banks = BERM_SPOTS.map((d, i) => {
+    const before = bermLift(...out(d, 3, 1.8));
+    buildBerm(i);
+    expect(!TREES.some(([x, z]) => bermLift(x, z) - before > 0.3 && Math.hypot(x - d.x, z - d.z) < 14), `a tree stands in the berm on ${d.trail || 'a trail'}`);
+    return [bermLift(...out(d, 3, 1.8)) - before, bermLift(...out(d, 3, -2))];
+  });
+  console.log(`Berms to build: ${BERM_SPOTS.length} (${banks.map(([up]) => up.toFixed(1)).join(', ')} m of bank on the outside once built), on ${[...new Set(BERM_SPOTS.map(d => d.trail || 'a trail'))].join(', ')}`);
+  expect(banks.every(([up, inside]) => up > 0.9 && inside < 0.05), 'a built berm does not stand on the outside of its bend');
+  const rolled = ROLL_SPOTS.map((d, i) => {
+    digRollers(i);
+    const fx = Math.sin(d.angle), fz = Math.cos(d.angle), ride = pump => {
+      const b = createBike(d.x - fx * 14, d.z - fz * 14, d.angle, world); b.vx = fx * 6; b.vz = fz * 6;
+      let stand = 0;
+      for (let t = 0; t < 8; t += DT) {
+        const u = (b.x - d.x) * fx + (b.z - d.z) * fz, ph = ((u + d.gap * 1.5) % d.gap + d.gap) % d.gap - (d.gap - d.len) / 2;   // metres onto this roller
+        if (u > d.gap + d.len / 2 + 3) break;
+        if (pump && Math.abs(u) < d.gap * 1.5) { if (ph > d.len * 0.75 || ph < 0) stand = 1; else if (ph > d.len * 0.25) stand = 0; }
+        stepBike(b, { pedal: 0, brake: 0, steer: 0, stand }, DT, world);
+      }
+      return Math.hypot(b.vx, b.vz);
+    };
+    return [ride(false), ride(true)];
+  });
+  console.log(`Rollers to dig: ${ROLL_SPOTS.length}; entered at 6 m/s, coasting leaves ${rolled.map(r => r[0].toFixed(1)).join(', ')} m/s, pumping ${rolled.map(r => r[1].toFixed(1)).join(', ')} m/s`);
+  expect(rolled.every(([coast, pumped]) => pumped > coast + 0.3), 'dug rollers cannot be pumped');
+  { const st2 = {}, jb = tw.jobHere(st2, BERM_SPOTS[0].x, BERM_SPOTS[0].z), jr = tw.jobHere(st2, ROLL_SPOTS[0].x, ROLL_SPOTS[0].z);
+    expect(jb && jr && tw.finishJob(st2, jb) === tw.JOBS[jb.kind].pay && tw.finishJob(st2, jr) === tw.JOBS[jr.kind].pay && tw.finishJob(st2, jb) === 0
+      && tw.trailState({ trail: { cleared: [], armoured: [], dug: [] } }).bermed.length === 0, 'berm and roller jobs: found, paid once, and an old save takes them'); }
+  // The pump track's tight ends are bermed (maps with a pump track), and the way in is left open.
+  const ringPath = world.PATHS.filter(p => p.name === 'Pump Track').sort((a, b) => b.pts.length - a.pts.length)[0];
+  if (ringPath) {
+    let banked = 0, n = ringPath.pts.length / 2;
+    for (let i = 0; i < n; i++) if (bermLift(ringPath.pts[2 * i], ringPath.pts[2 * i + 1]) > 0.2) banked++;
+    console.log(`Pump track: ${banked} of ${n} points of the ring ride a berm`);
+    expect(banked >= 6 && banked < n * 0.7, 'the pump track has no berms, or is bermed all the way round');
+  }
   // The rules: each job is found where it is, pays once, and a save brings it back.
   const st = {};
   const j = tw.jobHere(st, DEADFALL[0].x, DEADFALL[0].z);

@@ -587,7 +587,7 @@ export const ROOTS = [];
 {
   let sd = 1919;
   const roll = () => { let t = sd += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const clear = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && !WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 40)
+  const clear = (x, z, sprints = false) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && !WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 40)
     && !JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 12) && !ROLLERS.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 12)
     && !BRIDGES.some(b => Math.hypot(x - (b.a[0] + b.b[0]) / 2, z - (b.a[1] + b.b[1]) / 2) < b.len / 2 + 15)
     && !SKINNIES.some(s => Math.hypot(x - s.a[0], z - s.a[1]) < 150)
@@ -1942,4 +1942,121 @@ export const MAILBOXES = [];
       break;
     }
   }
+}
+
+// ---- Berms on the pump track, and more to dig (Finn, 2026-12-20: "a lot of the pump tracks are just like bumps ... make sure
+// there's like berms. I really like the idea of a berm. Digging missions could be kind of cool too, like just like adding berms
+// and logs and cool features on trails"). All of it comes after everything else in this file, from its own dice, and the only
+// ground it changes on load is the pump track's own turns, so nothing placed before it moved.
+// A banked turn laid on a line of points, as bermLift reads them.
+function bank(side, h, pts) {
+  const p = pts.flat(), xs = pts.map(q => q[0]), zs = pts.map(q => q[1]);
+  return { side, h, p, x0: Math.min(...xs) - 3.5, x1: Math.max(...xs) + 3.5, z0: Math.min(...zs) - 3.5, z1: Math.max(...zs) + 3.5 };
+}
+const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
+// The pump track's ring gets a berm round each tight end (where it turns tighter than about 22 m), with a gap wherever
+// another path comes in, so the way onto the track is not walled off.
+{
+  const ring = PATHS.filter(p => p.name === 'Pump Track').sort((a, b) => b.pts.length - a.pts.length)[0];
+  const n = ring ? ring.pts.length / 2 : 0, at = i => { const k = ((i % n) + n) % n; return [ring.pts[2 * k], ring.pts[2 * k + 1]]; };
+  if (ring && n > 12 && Math.hypot(at(0)[0] - at(n - 1)[0], at(0)[1] - at(n - 1)[1]) < 12) {
+    const others = PATHS.filter(p => p !== ring && p.name);   // (unnamed paths are bare dirt and pads, not ways in)
+    const step = Math.hypot(at(1)[0] - at(0)[0], at(1)[1] - at(0)[1]) || 1, span = Math.max(1, Math.round(6 / step));
+    const turn = i => { const a = at(i - span), b = at(i), c = at(i + span); return wrapPi(Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1])) / (span * step); };   // rad a metre
+    const open = i => { const [x, z] = at(i); return others.some(p => { for (let k = 0; k < p.pts.length; k += 2) if (Math.hypot(p.pts[k] - x, p.pts[k + 1] - z) < 4.5) return true; return false; }); };
+    const tight = Array.from({ length: n }, (_, i) => Math.abs(turn(i)) > 1 / 22 && !open(i));
+    const from = tight.indexOf(false);
+    for (let k = 0, run = []; from >= 0 && k <= n; k++) {
+      const i = from + k;
+      if (k < n && tight[((i % n) + n) % n]) { run.push(i); continue; }
+      if (run.length * step >= 9) BERMS.push(bank(turn(run[0]) > 0 ? 1 : -1, 1.1, run.map(at)));
+      run = [];
+    }
+  }
+}
+// Spots flagged for more digging on the trails: BERM_SPOTS, a bend that turns 35 to 125 degrees in 20 m ({ x, z, side, h, pts,
+// from: [x, z, heading] where a bike is set down to try it, trail }), and ROLL_SPOTS, 26 m of straight for three rollers
+// ({ x, z, angle, trail }). Built by buildBerm and digRollers (trailwork.js keeps what is done in the save).
+export const BERM_SPOTS = [], ROLL_SPOTS = [];
+{
+  let seed10 = 7300 + Object.keys(MAPS).indexOf(MAP_ID) * 41;
+  const dice = () => {
+    let t = seed10 += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const trails = PATHS.filter(workable);
+  const clear = (x, z, sprints = false) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && WORKSHOPS.every(w => Math.hypot(x - w.x, z - w.z) > 40)
+    && BUILDINGS.every(b => Math.hypot(x - b.x, z - b.z) > 30) && JUMPS.every(j => Math.hypot(x - j[0], z - j[1]) > j[3] / 2 + 20)
+    && ROLLERS.every(([rx, rz]) => Math.hypot(x - rx, z - rz) > 20) && STASHES.every(s => Math.hypot(x - s.x, z - s.z) > 8)
+    && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && (sprints || !onSprint(x, z))
+    && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25) && BERMS.every(b => x < b.x0 - 15 || x > b.x1 + 15 || z < b.z0 - 15 || z > b.z1 + 15)
+    && DIGS.every(d => Math.hypot(d.x - x, d.z - z) > 60) && DEADFALL.every(d => Math.hypot(d.x - x, d.z - z) > 40) && MUD.every(m => Math.hypot(m.x - x, m.z - z) > m.r + 15)
+    && BERM_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110) && ROLL_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110);
+  const free = (x, z) => !blocked(x, z) && !['water', 'road', 'mud'].includes(surfaceAt(x, z));
+  // Every bend on the workable trails, in an order shuffled by the dice; the first five that have the room.
+  const bends = [];
+  for (const p of trails) for (let i = 4; i < p.pts.length - 4; i += 2) {
+    const x = p.pts[i], z = p.pts[i + 1], a = along(p, i, -10), c = along(p, i, 10);
+    if (!a || !c) continue;
+    const turn = wrapPi(Math.atan2(c[0] - x, c[1] - z) - Math.atan2(x - a[0], z - a[1]));
+    if (Math.abs(turn) >= 0.6 && Math.abs(turn) <= 2.2) bends.push([p, i, turn]);
+  }
+  for (let k = bends.length - 1; k > 0; k--) { const m = Math.floor(dice() * (k + 1)); [bends[k], bends[m]] = [bends[m], bends[k]]; }
+  for (const [p, i, turn] of bends) {
+    if (BERM_SPOTS.length >= 5) break;
+    const x = p.pts[i], z = p.pts[i + 1], a = along(p, i, -10), far = along(p, i, -24);
+    if (!far || !clear(x, z, true)) continue;   // a berm may go on a sprint: it only holds the bike in, and the par is from the trail as it was
+    const side = turn > 0 ? 1 : -1, pts = [];
+    for (let d = -9; d <= 9; d += 3) pts.push(along(p, i, d));
+    let ok = true;
+    for (let m = 0; m < pts.length - 1 && ok; m++) {      // room for the dirt on the outside, and no steep side hill
+      const [qx, qz] = pts[m], dx = pts[m + 1][0] - qx, dz = pts[m + 1][1] - qz, L = Math.hypot(dx, dz) || 1;
+      for (const d of [0, 1.2, 2.4, 3.2]) ok &&= free(qx - dz / L * side * d, qz + dx / L * side * d);
+      ok &&= Math.abs(height(qx - dz / L * side * 2.5, qz + dx / L * side * 2.5) - height(qx, qz)) < 1.4;
+    }
+    if (ok) {                                           // no trunk may stand in the dirt once it is built
+      BERMS.push(bank(side, 1.1, pts));
+      ok = !TREES.some(t => Math.abs(t[0] - x) < 16 && Math.abs(t[1] - z) < 16 && bermLift(t[0], t[1]) > 0.15);
+      BERMS.pop();
+    }
+    if (ok) BERM_SPOTS.push({ x, z, side, h: 1.1, pts, from: [...far, Math.atan2(a[0] - far[0], a[1] - far[1])], trail: p.name || '' });
+  }
+  for (let k = 0; k < 4 && trails.length; k++) {
+    for (let tries = 0; tries < 9000; tries++) {
+      const p = trails[Math.floor(dice() * trails.length)], i = 2 * (2 + Math.floor(dice() * (p.pts.length / 2 - 4)));
+      const x = p.pts[i], z = p.pts[i + 1], a = along(p, i, -13), c = along(p, i, 13);
+      if (!a || !c || !clear(x, z)) continue;
+      let ok = true;
+      for (let d = -11; d < 13 && ok; d += 2) { const q = along(p, i, d), t = (d + 13) / 26; ok = Math.hypot(q[0] - (a[0] + (c[0] - a[0]) * t), q[1] - (a[1] + (c[1] - a[1]) * t)) < 0.6; }
+      let fx = (c[0] - a[0]) / 26, fz = (c[1] - a[1]) / 26;
+      const L = Math.hypot(fx, fz); fx /= L; fz /= L;
+      const grade = (height(x + fx * 10, z + fz * 10) - height(x - fx * 10, z - fz * 10)) / 20;
+      if (!ok || Math.abs(grade) > 0.08) continue;
+      if (grade > 0) { fx = -fx; fz = -fz; }                // ridden downhill
+      for (let u = -15; u <= 15 && ok; u += 1) for (let v = -2.4; v <= 2.4 && ok; v += 0.6) ok = free(x + fx * u + fz * v, z + fz * u - fx * v);
+      const off = (ox, oz) => { const u = (ox - x) * fx + (oz - z) * fz; return Math.abs(u) < 20 ? Math.abs((ox - x) * fz - (oz - z) * fx) : Infinity; };   // how far off the run, m
+      if (!ok || ROCKS.some(r => off(r[0], r[1]) < 2 + r[2]) || LOGS.some(l => off(l[0], l[1]) < 3.5)) continue;   // nothing to stop the bike rolling in or out
+      const angle = Math.atan2(fx, fz), rollers = [-6.5, 0, 6.5].map(u => [x + fx * u, z + fz * u, angle, 4.5, 0.45, 'roll', 0.8]);
+      DUG.push(...rollers);                                // tried out: a bike ridden in at 6.5 m/s must get over them
+      const { crossed } = rideAt(x + fx * 5, z + fz * 5, angle, 20, 6.5);
+      DUG.length -= rollers.length;
+      if (!crossed) continue;
+      ROLL_SPOTS.push({ x, z, angle, len: 4.5, h: 0.45, gap: 6.5, trail: p.name || '' });
+      break;
+    }
+  }
+}
+export function buildBerm(i) {
+  const d = BERM_SPOTS[i];
+  if (!d || d.built) return;
+  d.built = true;
+  BERMS.push(bank(d.side, d.h, d.pts));
+}
+export function digRollers(i) {
+  const d = ROLL_SPOTS[i];
+  if (!d || d.dug) return;
+  d.dug = true;
+  for (const u of [-d.gap, 0, d.gap]) DUG.push([d.x + Math.sin(d.angle) * u, d.z + Math.cos(d.angle) * u, d.angle, d.len, d.h, 'roll', 0.8]);
 }

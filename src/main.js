@@ -832,7 +832,9 @@ function workHere(job) {
         bike.heading = d.angle;
       }
       sound.pickup();
-      earn(pay, `${J.done}${j.trail ? ` on ${j.trail}` : ''}${j.kind === 'dig' ? '. Give it a go!' : '.'}`);
+      if (j.kind === 'berm') { const [x, z, heading] = world.BERM_SPOTS[j.i].from; park(x, z); bike.heading = heading; }   // set down before the bend, to rail it
+      if (j.kind === 'rollers') { const d = world.ROLL_SPOTS[j.i]; park(d.x - Math.sin(d.angle) * 14, d.z - Math.cos(d.angle) * 14); bike.heading = d.angle; }
+      earn(pay, `${J.done}${j.trail ? ` on ${j.trail}` : ''}${j.kind === 'deadfall' || j.kind === 'mud' ? '.' : j.kind === 'rollers' ? '. Pump them: press into each dip, let go over the top.' : '. Give it a go!'}`);
     },
   });
 }
