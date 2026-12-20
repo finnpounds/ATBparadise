@@ -3342,9 +3342,9 @@ renderer.setAnimationLoop(now => {
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
   sound.update(bike, input, bike.tune, dt);
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; sound.setEnv(surroundings()); }
-  if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto); }
+  if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
   if (bike.missed !== heardMissed) { heardMissed = bike.missed; sound.deadClick(); }
-  if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront); }   // the chain lands when the cranks have brought it round
+  if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
   if (bike.grounded && !wasGrounded && airTime > 0.15) {   // a real landing, not a wheel skipping over a lump
     const hard = Math.min(1, bike.impact / 7);
     sound.land(hard);

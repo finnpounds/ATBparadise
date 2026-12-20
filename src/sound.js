@@ -132,6 +132,19 @@ export function createSound() {
     many('crunch_ice', 3, i => kit.crunch('ice', sr, 1000 + i));
     many('rimStrike', 3, i => kit.rimStrike(sr, 1100 + i));
     many('pedalStrike', 3, i => kit.pedalStrike(sr, 1200 + i));
+    for (const [key, climb, front, seed] of [['chainUp', true, false, 1300], ['chainDown', false, false, 1310], ['ringUp', true, true, 1320], ['ringDown', false, true, 1330]])
+      many(key, 4, i => kit.chainOn(sr, seed + i, climb, front));
+  }
+  // The shifter's own clicks (soundkit.js shifter), made when the bike's shifter changes: three of each way, each hand,
+  // one a frame (the queue), so a new shifter never stalls a frame; until they are made the recorded click stands in.
+  let leverKind;
+  function levers(kind) {
+    leverKind = kind;
+    for (const key of ['pushR', 'letR', 'pushF', 'letF']) bank['lever_' + key] = [];
+    if (!kind) return;
+    const sr = ctx.sampleRate, seed = 1400 + 40 * kit.LEVERS.indexOf(kind);
+    for (const [key, push, front] of [['pushR', true, false], ['letR', false, false], ['pushF', true, true], ['letF', false, true]])
+      for (let i = 0; i < 3; i++) todo.push(() => { if (leverKind === kind) bank['lever_' + key].push(toBuffer(kit.shifter(kind, sr, seed + 4 * i + key.length + (front ? 2 : 0), push, front))); });
   }
   // A crunch from a surface's bank, if it is made yet.
   function crunchAt(t, kind, vol, wet = 0.05) {
@@ -537,6 +550,7 @@ export function createSound() {
       // blurs into a buzz, and a clutch hub is silent. Starting to pedal again after a coast
       // catches the pawls with one louder clack.
       if (hub.pitch !== hubPitch) pawls(hub.pitch);
+      if ((tune.lever ?? null) !== leverKind) levers(tune.lever ?? null);
       const clicks = coasting || (b.walking && speed > 0.6) ? speed / 2.1 * hub.points : 0;   // per second: the wheel is 2.1 m round
       if (clicks && hub.loud) {
         if (fwNext < now) fwNext = now + 0.005;
@@ -583,23 +597,26 @@ export function createSound() {
       const t = ctx.currentTime, n = 7 + Math.floor(rnd(0, 4)), rate = len < 0.2 ? 0.045 : 0.07;
       for (let i = 0; i < n; i++) grain(t + i * rate, 500, 1800, 0.035, 0.03 * (1 - i / n) * hushNow, { q: 1, wet: 0.1 });
     },
-    // The lever click when the rider asks for a shift. The game's own automatic shifts make no
-    // click, only the chain landing. crisp: 1 is a clean shift, 0 is a slow grind, where the chain
-    // skates over the teeth a few times before it drops.
-    shift(front, crisp, byHand) {
+    // The lever click when the rider asks for a shift: the bike's own shifter (soundkit.js shifter), pulling cable or
+    // letting it go. The game's own automatic shifts make no click, only the chain landing. crisp: 1 is a clean shift,
+    // 0 is a slow grind, where the chain skates over the teeth a few times before it drops. up: to a harder gear.
+    shift(front, crisp, byHand, up = false) {
       if (!ctx) return;
-      if (byHand && shifts.length) click(front ? 0.78 : 1, front ? 0.5 : 0.4);
+      const push = front ? up : !up, key = 'lever_' + (push ? 'push' : 'let') + (front ? 'F' : 'R');
+      if (byHand && leverKind && has(key)) play(pick(key), ctx.currentTime, { rate: rnd(0.96, 1.04), vol: (front ? 0.5 : 0.42) * rnd(0.85, 1.05), pan: front ? -0.12 : 0.12, wet: 0.04 });
+      else if (byHand && shifts.length) click(front ? 0.78 : 1, front ? 0.5 : 0.4);
       else if (byHand) blip({ freq: front ? 900 : 1700, to: front ? 300 : 750, len: 0.03, vol: 0.12 });
       if (crisp < 0.6) for (let i = 0, t = ctx.currentTime + 0.05, n = 2 + Math.round((0.6 - crisp) * 10); i < n; i++, t += rnd(0.03, 0.06))
         play(pick('cog'), t, { rate: rnd(1.2, 1.6), vol: 0.025 * rnd(0.6, 1), wet: 0.05 });
       if (front) for (let i = 0, t = ctx.currentTime + 0.04; i < 6; i++, t += 0.025) grain(t, 2500, 5000, 0.03, 0.012, { q: 3 });   // the chain brushing the cage
     },
-    // The chain landing on the new cog or ring, when the shift finishes: a metal clack, with a bit of
-    // chain shiver after it.
-    shiftLand(front) {
+    // The chain landing on the new cog or ring, when the shift finishes: riding up the ramps onto a bigger one, dropping
+    // onto a smaller one (soundkit.js chainOn), with a bit of chain shiver after it.
+    shiftLand(front, up = false) {
       if (!ctx) return;
-      const t = ctx.currentTime;
-      play(pick(front ? 'ring' : 'cog'), t, { rate: rnd(0.92, 1.08), vol: front ? 0.11 : 0.075, wet: 0.1 });
+      const t = ctx.currentTime, key = (front ? 'ring' : 'chain') + ((front ? up : !up) ? 'Up' : 'Down');
+      if (has(key)) play(pick(key), t, { rate: rnd(0.95, 1.05), vol: front ? 0.14 : 0.1, pan: 0.08, wet: 0.1 });
+      else play(pick(front ? 'ring' : 'cog'), t, { rate: rnd(0.92, 1.08), vol: front ? 0.11 : 0.075, wet: 0.1 });
       for (let i = 0, at = t + 0.02; i < 2; i++, at += rnd(0.02, 0.04)) play(pick('rattle'), at, { rate: rnd(0.7, 1), vol: 0.012, wet: 0 });
     },
     land(hard = 0.5) {
