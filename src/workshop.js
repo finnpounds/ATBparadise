@@ -635,7 +635,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       cross && key('✕', cross, row?.classList.contains('locked') && !d.part),
       tune ? key('△', tune.disabled ? 'Tune up: no kits' : `Tune up (${state.kits} kit${state.kits === 1 ? '' : 's'})`, tune.disabled) : '',
       slider ? key('← →', 'Adjust') : many.length > 1 ? key('← →', 'Choose') : '',
-      key('R stick', 'Scroll fast'), key('L1 R1', 'Tab'), key('L2 R2', secs.length > 1 ? 'Subcategory' : 'Tab'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Next rig'), key('□', 'Play build'), key('○', 'Close'),
+      key('R stick', 'Scroll fast'), key('L1 R1', 'Tab'), key('L2 R2', secs.length > 1 ? 'Subcategory' : 'Tab'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Next rig'), key('□', 'Play build'), key('◯', 'Close'),
     ].filter(Boolean).join('');
   }
   // The tabs, in order, for L1 and R1.

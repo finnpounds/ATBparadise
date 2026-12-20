@@ -51,6 +51,7 @@ import { plantsFor } from './plants.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
 import { stepWeather, rainHeavy, KINDS } from './weather.js';
 import { stage, loaded } from './loading.js';
+import { seen as padKindSeen, padKind } from './pad.js';
 
 await stage(0.86, 'Building the town');
 
@@ -1459,9 +1460,13 @@ function skidMark(x, z) {
 // gears back to the game. The right stick swings the camera. Create opens your parts, the touchpad
 // the map and Options the settings (which also open the map and parts, and get a stuck bike out).
 // In a menu, nav says what moves the focus: the d-pad or the left stick, repeating while held.
+// An Xbox pad has no touchpad: there View tapped opens the parts and View held (0.4 s) the map (pad.js
+// names the buttons its way on screen).
 const padWas = [], padRepeat = {};
+let viewSince = 0, viewDone = false;
 function readPad() {
   const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
+  padKindSeen(pad);
   if (!pad) return null;
   const B = i => pad.buttons[i]?.value ?? 0;
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
@@ -1488,8 +1493,21 @@ function readPad() {
     if (busy || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
     else settings.open();
   }
-  if (hit(17) && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike);
-  if (hit(8) && !bigmap.isOpen() && !settings.isOpen()) openParts();
+  const toggleMap = () => { if (!workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike); };
+  const parts = () => { if (!bigmap.isOpen() && !settings.isOpen()) openParts(); };
+  if (padKind() === 'xbox') {
+    const now = performance.now();
+    if (B(8) > 0.5) {
+      if (!viewSince) viewSince = now;
+      else if (!viewDone && now - viewSince > 400) { viewDone = true; toggleMap(); }
+    } else {
+      if (viewSince && !viewDone) parts();
+      viewSince = 0; viewDone = false;
+    }
+  } else {
+    if (hit(17)) toggleMap();
+    if (hit(8)) parts();
+  }
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
   const l3 = hit(10), drag = l3 && !busy && !settings.isOpen() ? 1 : 0;   // L3, riding: a drag on a cigarette (as in the games)

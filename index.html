@@ -139,6 +139,7 @@
   #workshop .subs .on { background: #2b2b2e; border-color: #2b2b2e; color: #fff; }
   #workshop.pad li.focus button.sub { outline: 2px solid #2b2b2e; outline-offset: 1px; }   /* the choice Cross will pick on a row of several */
   #workshop.pad button[data-tune]::before { content: '△ '; }
+  body.xbox #workshop.pad button[data-tune]::before { content: 'Ⓨ '; }   /* an Xbox pad: src/pad.js */
   #workshop.pad li.focus { outline: 2px solid #2b2b2e; outline-offset: -2px; }   /* where the controller is */
   #workshop li.head { margin-top: 10px; padding: 4px 10px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a4a1c; cursor: default; }
   #workshop li.head:hover, #workshop li.none:hover { background: none; }
