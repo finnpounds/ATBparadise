@@ -233,7 +233,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   ones lose speed). Pumping: each press of stand is one push of the legs, which gains speed in dips and costs it over crests.
   Chatter: bumps cost a seated rider speed and shake the camera; standing and fat, soft tyres soak most of it up. Short chainstays lift the front easier (`lift`).
   Progressive steering (Finn, 2026-12-19: "the front wheel really starts the turn"): half the turn asked for comes from the bars at once,
-  before the lean catches up; small lean changes come in gently (a 30% weave reaches its lean in 0.3 s), big ones fast; in a gentle
+  before the lean catches up; the lean itself comes in on a spring (see Tipping, below); in a gentle
   weave the rider's upper body stays quieter than the bike. A held steering key eases in over 0.25 s. In the air the nose follows the
   arc only at jump speeds; a hop comes down level, and falling, the bike points at the ground it will land on (`hopTip`, `hopped`).
   The wheels track apart (Finn, 2026-12-19, after the game Cranked's trailer): the bike swings round its back wheel, so in a
@@ -438,6 +438,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   so the bike hooks up in a dip and lets go over a crest. Camber: `b.camber`, the slope across the bike, pulls it downhill at `CAMBER`
   (0.6) of its worth, so off-camber turns have less grip and turns into the slope more (berms keep their own rule). Sprint pars follow
   by themselves (`parFor`). The stick forward sets how hard the legs push across its travel (15% to the rim); Cross is full power.
+- Tipping, progressive (Finn, 2026-12-20: throwing the stick back and forth gave "a glitchy, quick tilting ... make that way more
+  progressive"; it also calms the first-person camera): the lean follows what is asked on a spring with no overshoot (`LEAN` 7 a second,
+  `b.leanRate`, `ROLL` now 2.8 rad/s at most), so the tipping itself builds and dies away. A full stick lays the bike over in about
+  0.55 s (was 0.25); the stick thrown side to side every 0.15 s at 25 km/h rocks it 7° (was 16°), a 0.12 s tap 12° (25°); the fastest
+  tipping is about 90-160°/s (was 240). The bars still start the turn at once: 20° of turn in the first half second at 25 km/h (was 25°).
+  A pedal strike kicks the lean up instead of jumping it.
 - Logs (Finn, 2026-12-20: "monster truck over a log ... bunny hop over them easier. The hitboxes are just like crazy, and then they stall
   you"): to the bike a log is as wide as it looks (it used to stop the tyres 22 cm either side), a hop of 20 cm carries over (a tap is
   enough; it used to need 34 cm for the whole 0.8 m), and `rockUnder` sees a log as a 34 cm ridge, so the big-rock rules ride it: front

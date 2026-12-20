@@ -1382,11 +1382,21 @@ console.log('\nHandling:');
   const yawMax = yaws[yaws.length - 1], t90 = yaws.findIndex(y => y >= 0.9 * yawMax) * DT;
   const radius = kmh(tb) / 3.6 / yawMax;
   console.log(`  full steer at 25 km/h on pavement: the turn builds to 90% in ${t90.toFixed(2)} s, ${(tb.lean * 57.3).toFixed(0)}° of lean, a ${radius.toFixed(1)} m radius`);
-  expect(t90 > 0.08 && t90 < 0.35 && radius > 5 && radius < 13, 'a full turn should build in about a fifth of a second');
+  expect(t90 > 0.08 && t90 < 0.45 && radius > 5 && radius < 13, 'a full turn should build in about a third of a second');
   // Flicking from a full right lean to a left one takes longer at speed: the spinning wheels hold the bike up.
   const flick = kph => { const [f, fw] = at('road', kph); run(f, { pedal: 1, brake: 0, steer: 1 }, 0.6, fw); let t = 0; while (f.lean > -0.45 && t < 2) { stepBike(f, { pedal: 1, brake: 0, steer: -1 }, DT, fw); t += DT; } return t; };
   console.log(`  flicking from full right lean to left: ${flick(10).toFixed(2)} s at 10 km/h, ${flick(40).toFixed(2)} s at 40 km/h`);
-  expect(flick(40) > flick(10) * 1.1 && flick(40) < 0.5, 'the bike should be slower to flick over at speed, but not sluggish');
+  expect(flick(40) > flick(10) * 1.1 && flick(40) < 0.8, 'the bike should be slower to flick over at speed, but not sluggish');
+  // Progressive lean: the stick thrown from side to side five times a second rocks the bike only a little, and the
+  // tipping builds and dies away (no jump in how fast it tips from one frame to the next).
+  {
+    const [f, fw] = at('dirt', 25); let lo = 9, hi = -9, jerk = 0, rate = 0, was = 0;
+    for (let i = 0; i < 180; i++) { stepBike(f, { pedal: 1, brake: 0, steer: Math.floor((i + 3) / 6) % 2 ? -1 : 1 }, 1 / 60, fw);
+      const r = (f.lean - was) * 60; if (i > 30) { lo = Math.min(lo, f.lean); hi = Math.max(hi, f.lean); jerk = Math.max(jerk, Math.abs(r - rate)); } was = f.lean; rate = r; }
+    const rock = (hi - lo) / 2;
+    console.log(`  the stick thrown side to side 5 times a second at 25 km/h rocks the bike ${(rock * 57.3).toFixed(1)}° either way; the tipping changes by at most ${(jerk * 57.3).toFixed(0)}°/s in a frame`);
+    expect(rock < 0.1 && jerk < 0.6, 'throwing the stick side to side should rock the bike a little, smoothly');
+  }
   // Pedal strike: pedalling round a flat-out pavement corner clips the inside pedal now and then; coasting never does.
   const strikes = pedal => { const [p, pw] = at('road', 25); let n = 0; run(p, { pedal, brake: 0, steer: 1 }, 3, pw, () => { if (p.pedalStrike > 0.39) n++; }); return n; };
   const bbs = PARTS.frame.map(f => tuneFor(withPart(STOCK, 'frame', f.id)).bbHeight).sort((a, b) => a - b);
