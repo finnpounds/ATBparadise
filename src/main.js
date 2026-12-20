@@ -1236,6 +1236,11 @@ function missions(now = performance.now()) {
     const s = world.SEGMENTS.find(q => q.name === mo.segment);
     out.push({ id: 'mo', group: 'Errands', title: `Beat par on the ${mo.segment}`, note: `${mo.name}'s sprint · par ${clock(s.par).slice(0, -2)}${state.best[s.name] ? ` · your best ${clock(state.best[s.name]).slice(0, -2)}` : ''}`, at: { x: s.pts[0], z: s.pts[1] } });
   }
+  for (const q of state.parcels ?? []) {
+    const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // a parcel taken before parcels went only to found workshops: roughly where
+    out.push({ id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery${known ? '' : ' · somewhere about here'}`,
+      at: known ? { x: w.x, z: w.z } : { x: w.x + 70 * Math.sin(q.to * 2.4), z: w.z + 70 * Math.cos(q.to * 2.4) } });
+  }
   for (const p of PEOPLE) if (p.kind && !state.sold?.[p.id]) {
     const fit = (state.garage ?? []).find(b => whole(b) && p.kind.test(resolve(b.build)));
     out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants a ${p.kind.name.toLowerCase()}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z } });
@@ -1393,10 +1398,13 @@ const workshop = createWorkshop(renderer, {
   setBuild(next) { state.build = next; refit(); },
   changed: refit,
   sound,
-  // A delivery taken: point the way. A shed not found yet is only marked roughly.
+  // A delivery taken: it is tracked at once (the ★ on the minimap, the objective line and the pin over the workshop) and the
+  // waypoint goes there (Finn, 2026-12-20: "Parcel delivery missions should actually send you somewhere").
   onJob(job) {
-    const to = world.WORKSHOPS[job.to], known = state.known.includes(job.to);
-    setWaypoint(known ? { x: to.x, z: to.z } : { x: to.x + 70 * Math.sin(job.to * 2.4), z: to.z + 70 * Math.cos(job.to * 2.4) });
+    const to = world.WORKSHOPS[job.to];
+    state.tracked = `parcel:${job.key}`;
+    missionsAt = -1;
+    setWaypoint({ x: to.x, z: to.z });
   },
   // An alleycat, started from the co-op's Shop tab: the clock starts now.
   onAlleycat(race) {
