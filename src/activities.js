@@ -40,7 +40,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail }) {
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -867,7 +867,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     cue.style.display = 'none';
     menuEl.style.display = meter.style.display = 'none';
     panel.style.display = bar.style.display = cross.style.display = help.style.display = 'none';
+    const boat = mode?.boat;
     mode = null;
+    if (boat) { save(); return; }                // fished from the boat: still sitting in it
     if (afoot) { toFoot(me.position.x, me.position.z, me.rotation.y); save(); return; }   // a game played on foot ends standing
     setRider(true);
     save();
@@ -3408,7 +3410,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // ---- Fishing (angling.js): from the bank, in first person. ----
   const fishing = window.fishing = createFishing({ scene, camera, state, save, earn, toast, sound, panel });
   function startFishing(spot) {
-    getOff('fish', {});
+    getOff('fish', { boat: !!spot.boat });   // from a boat (boating.js), done fishing is back in the boat
     me.visible = false;
     fishing.start(spot);
   }
@@ -3416,6 +3418,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z, bike.heading) : null;
   return {
     busy: () => !!mode,
+    fishFrom: spot => startFishing(spot),   // from a boat (boating.js)
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,
     rollOne: what => startRoll(what),   // for poking at from the browser console
@@ -3449,6 +3452,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (atStore(bike.x, bike.z)) return SHOP.name;
       { const m = mail?.at(bike.x, bike.z); if (m) return m.kind === 'post' ? m.name : 'mailbox'; }
       if (fishHere()) return 'hop off and fish';
+      if (speed() < 1.5 && boatOffer?.(bike.x, bike.z)) return 'hop off: launch the Oru';
       if (speed() < 1 && !hasKit(state) && siteAt(bike.x, bike.z, 14)) return 'campsite';
       if (speed() < 1 || afootOk()) return bike.carry ? 'put the bike down' : 'hop off';
       return '';
@@ -3501,9 +3505,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         openMenu(`Dominoes at ${table.name}`, [{ label: `Play ${table.rival}`, note: r ? `Won ${r.won}, lost ${r.lost}${r.drawn ? `, drawn ${r.drawn}` : ''}` : `Draw seven tiles each. First out wins, or close the line.`, go: () => startDominoes(table) }]);
         return true;
       }
-      const fish = fishHere();                     // by the water with a rod: fishing first on the hop-off card
-      if (fish) {
-        openMenu(`Off the bike: ${fish.where}`, [{ label: 'Go fishing', note: fish.note, go: () => startFishing(fish.spot) }, { label: 'Hop off and walk about', note: 'Park the bike; the bag has the rest', go: hopDown }]);
+      const fish = fishHere(), oru = speed() < 1.5 ? boatOffer?.(bike.x, bike.z) : null;   // by the water with a rod or the Oru: those first on the hop-off card
+      if (fish || oru) {
+        openMenu(`Off the bike: ${fish?.where ?? oru.where}`, [fish && { label: 'Go fishing', note: fish.note, go: () => startFishing(fish.spot) }, oru && { label: oru.label, note: oru.note, go: oru.go },
+          { label: 'Hop off and walk about', note: 'Park the bike; the bag has the rest', go: hopDown }].filter(Boolean));
         return true;
       }
       const site = speed() < 1 && siteAt(bike.x, bike.z, 14);

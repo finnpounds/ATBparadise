@@ -1096,6 +1096,11 @@ function thingMesh(t) {
     add(new THREE.BoxGeometry(0.22 * k, 0.12 * k, 0.18 * k), 0xb8925e, [0, 0.06 * k, 0]);
     add(new THREE.BoxGeometry(0.225 * k, 0.122 * k, 0.012), 0xe8dcc4, [0, 0.06 * k, 0]);   // the string
     h = 0.12 * k;
+  } else if (t.kind === 'oru') {                               // the Oru folded: a white box with its handle and straps (42 x 13 x 23 in)
+    add(new THREE.BoxGeometry(0.33, 0.58, 1.07), 0xeeeeea, [0, 0.29, 0]);
+    add(new THREE.BoxGeometry(0.335, 0.05, 1.075), 0x3a3f44, [0, 0.4, 0]);
+    add(new THREE.BoxGeometry(0.05, 0.04, 0.16), 0x1f2226, [0, 0.6, 0]);
+    h = 0.62;
   } else if (t.kind === 'rod') { add(new THREE.CylinderGeometry(0.022, 0.022, 0.6, 8), 0x4a4f2a, [0, 0.022, 0], [Math.PI / 2, 0, 0]); h = 0.045; }
   else if (t.kind === 'discs') { for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.105, 0.105, 0.018, 14), [0xf2c12e, 0xe0482f, 0x3f8fd9][i], [0, 0.01 + i * 0.019, 0]); h = 0.06; }
   else { add(new THREE.BoxGeometry(0.1, 0.05, 0.08), 0x6a5a48, [0, 0.025, 0]); h = 0.05; }
