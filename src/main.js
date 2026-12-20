@@ -4,7 +4,7 @@ import { rockShape, reflections, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad } from './bikeMesh.js';
-import { lamp } from './partMesh.js';
+import { lamp, still, bakeFlat } from './partMesh.js';
 import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
@@ -558,7 +558,7 @@ function buildYard(i) {
   const parked = put(buildBike(RIGS[(i + 3) % RIGS.length], { rider: false }), w.parked, along);
   parked.rotation.order = 'YXZ';
   parked.rotation.z = -0.2;                             // leaning on the wall
-  g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });   // none of that moves again
+  still(g);                                             // none of that moves again: one mesh a material (partMesh.js)
   const keeper = put(buildKeeper(APRONS[i % APRONS.length]), w.keeper, Math.atan2(w.face[0], w.face[1]));
   scene.add(g);
   return { keeper };
@@ -609,9 +609,9 @@ function buildShed() {
   // building, leant on their stands, newest nearest (Finn, 2026-12-20: "they should all be like nicely sort of there, displayed").
   const stand = place(S.stand, along), bikes = (state.garage ?? []).slice(-SHOWN).reverse(), kept = bikes[0];
   stand.add(buildStand());
-  if (kept) { const b = buildBike(kept.build, { rider: false }); b.position.y = CLAMP.y; stand.add(b); }
+  if (kept) { const b = still(buildBike(kept.build, { rider: false })); b.position.y = CLAMP.y; stand.add(b); }
   bikes.slice(1).forEach((q, k) => {
-    const spot = place(S.park(k), out), b = buildBike(q.build, { rider: false });
+    const spot = place(S.park(k), out), b = still(buildBike(q.build, { rider: false }));
     b.rotation.z = 0.1;
     spot.add(b);
     box(0.5, 0.04, 0.06, 0x6b4f33, 0, 0.02, 0.62, spot);          // a wheel stop under the front tyre
@@ -660,22 +660,7 @@ function buildShed() {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), bulbs);
     b.position.set(x, y0 - sag, z); g.add(b);
   }
-  {                                     // bake the flat boxes and drums into one mesh
-    g.updateMatrixWorld(true);
-    const pos = [], nor = [], col = [], flat = [];
-    g.traverse(o => { if (o.userData.flat) flat.push(o); });
-    for (const o of flat) {
-      const geo = o.geometry.toNonIndexed().applyMatrix4(o.matrixWorld), c = o.material.color;
-      for (const v of geo.attributes.position.array) pos.push(v);
-      for (const v of geo.attributes.normal.array) nor.push(v);
-      for (let k = 0; k < geo.attributes.position.count; k++) col.push(c.r, c.g, c.b);
-      o.parent.remove(o); o.geometry.dispose(); geo.dispose(); o.material.dispose();
-    }
-    const all = new THREE.BufferGeometry();
-    all.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); all.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); all.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const baked = new THREE.Mesh(all, new THREE.MeshLambertMaterial({ vertexColors: true }));
-    baked.castShadow = true; g.add(baked);
-  }
+  bakeFlat(g, o => o.userData.flat);   // the boxes and drums: one mesh (the bikes, frames, bulbs and embers stay as they are)
   g.traverse(o => { o.updateMatrix?.(); o.matrixAutoUpdate = false; });
   scene.add(g);
   return { g, bulbs, embers, key: shedKey() };
@@ -807,6 +792,7 @@ const crates = world.STASHES.map((s, i) => {
 // colour of what is there (world.RARITY): gold over a common part, blue over a rare one (a frame, hub,
 // rims or gear), violet over a grail frame, red over tune-up kits. Unlit, so it glows even in shade.
 const markerShape = new THREE.OctahedronGeometry(0.42);
+let stashTurn = 0;
 const hovers = world.STASHES.map((s, i) => {
   if (!crates[i]) return null;
   const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: world.RARITY[world.rarity(s)].color }));
@@ -889,17 +875,20 @@ const litter = world.LITTER.map((l, i) => {
 });
 const hideCap = i => { capMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); capMesh.instanceMatrix.needsUpdate = true; };
 
-// Sprints: a green start gate and a red finish gate across the trail.
+// Sprints: a green start gate and a red finish gate across the trail. They never move, so all of them are one mesh (bakeFlat).
+const gateBoxes = [];
 for (const s of world.SEGMENTS) {
   const n = s.pts.length;
   for (const [i, color] of [[0, 0x2e9e5b], [n - 4, 0xc23a3a]]) {
     const x = s.pts[i], z = s.pts[i + 1], angle = Math.atan2(s.pts[i + 2] - x, s.pts[i + 3] - z), y = world.height(x, z);
     const ax = Math.cos(angle) * 2.3, az = -Math.sin(angle) * 2.3;                  // across the trail
-    box(0.14, 4.8, 0.14, 0xdddddd, x + ax, y + 2.4, z + az);
-    box(0.14, 4.8, 0.14, 0xdddddd, x - ax, y + 2.4, z - az);
-    box(4.6, 0.6, 0.06, color, x, y + 4.5, z).rotation.y = angle;   // high enough for the camera to pass under
+    gateBoxes.push(box(0.14, 4.8, 0.14, 0xdddddd, x + ax, y + 2.4, z + az), box(0.14, 4.8, 0.14, 0xdddddd, x - ax, y + 2.4, z - az));
+    const banner = box(4.6, 0.6, 0.06, color, x, y + 4.5, z);   // high enough for the camera to pass under
+    banner.rotation.y = angle;
+    gateBoxes.push(banner);
   }
 }
+{ const gates = new THREE.Group(); gates.add(...gateBoxes); scene.add(bakeFlat(gates)); }
 
 // Summits: a cairn on each high point.
 for (const s of world.SUMMITS) {
@@ -1244,7 +1233,7 @@ function messengerFrame(dt) {
     }
     g.position.set(s.a[0], 0, s.a[1]);
     g.rotation.y = s.heading;
-    scene.add(g);
+    scene.add(bakeFlat(g));   // planks, posts and ramps: one mesh a skinny
   }
 }
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
@@ -1845,7 +1834,7 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
+window.renderer = renderer; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();
@@ -2689,7 +2678,12 @@ renderer.setAnimationLoop(now => {
     h.rotation.y = now / 650;
     h.position.y = h.userData.y + Math.sin(now / 480 + h.position.x) * 0.2;
   };
-  for (const h of hovers) if (h?.parent) bob(h);
+  // A stash and its marker past 170 m are a few pixels in the haze: not drawn, a few of them looked at each frame.
+  for (let k = 0; k < 12; k++) {
+    const i = stashTurn = (stashTurn + 1) % hovers.length, h = hovers[i];
+    if (h?.parent) { const near = (h.position.x - camera.position.x) ** 2 + (h.position.z - camera.position.z) ** 2 < (h.visible ? 170 * 170 : 160 * 160); h.visible = crates[i].visible = near; }
+  }
+  for (const h of hovers) if (h?.parent && h.visible) bob(h);
   for (const [, h] of dropShown.values()) bob(h);
   // Stashes: ride up to a crate to take what is in it, if there is room in the pack.
   const marks = mapMarks(false);

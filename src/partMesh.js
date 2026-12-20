@@ -136,6 +136,46 @@ export function bake(g) {
   return g;
 }
 
+// A thing that will never move again (a bike in a workshop's stand, a kept bike at home): every mesh that shares a
+// material becomes one, moving parts and all, and no matrix is worked out again. Fewer objects for three to walk each frame.
+export function still(g) {
+  g.traverse(o => { if (o.userData.keep) o.userData.keep = false; });
+  bake(g);
+  g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
+  return g;
+}
+
+// Loose flat-coloured props that never move (posts, signs, pads): all of them under g become one mesh with vertex colours,
+// one draw call whatever their colours. For plain Lambert materials with no texture only; g itself is returned, holding the
+// one mesh (in g's own space). Anything else under g is left as it is.
+export function bakeFlat(g, only = () => true) {
+  g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(), list = [], pos = [], nor = [], col = [];
+  g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.material.isMeshLambertMaterial && !o.material.map && !o.material.transparent && !o.material.wireframe && o.material.side === THREE.FrontSide && !o.children.length && only(o)) list.push(o); });
+  if (list.length < 2) return g;
+  let n = 0, flatShading = false;
+  for (const o of list) {
+    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)), c = o.material.color, k = geo.attributes.position.count;
+    const tint = new Float32Array(k * 3);
+    for (let i = 0; i < k; i++) { tint[i * 3] = c.r; tint[i * 3 + 1] = c.g; tint[i * 3 + 2] = c.b; }
+    pos.push(geo.attributes.position.array); nor.push(geo.attributes.normal.array); col.push(tint);
+    n += k; flatShading ||= o.material.flatShading;
+    geo.dispose(); o.geometry.dispose(); o.material.dispose(); o.removeFromParent();
+  }
+  const join = arrays => { const out = new Float32Array(n * 3); let at = 0; for (const a of arrays) { out.set(a, at); at += a.length; } return out; };
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(join(pos), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(join(nor), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(join(col), 3));
+  const merged = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading }));
+  merged.castShadow = true;
+  g.add(merged);
+  const empty = [];
+  g.traverse(o => { if (o !== g && o.isGroup && !o.children.length) empty.push(o); });
+  empty.forEach(o => o.removeFromParent());
+  return g;
+}
+
 // ---- looks by part id, where the catalogue's own fields don't say enough ----
 const PEDAL = {
   'suntour-xc-ii': 'beartrap', 'mks-sylvan-touring': 'quill', 'mks-lambda': 'ribbed', 'mks-allways': 'ribbed',

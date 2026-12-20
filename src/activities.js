@@ -5,6 +5,7 @@
 // raises and lowers the aim, and holding Space or Cross draws up the power, which rises to full and
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import * as THREE from 'three';
+import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, MINIGOLF, viewAt, setUpCans } from './venues.js';
@@ -65,10 +66,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     return s;
   };
   const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
-  const put = (geo, color, x, y, z, parent = scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  let props = null;   // while set, put() gathers props that never move here, to be baked into one mesh (partMesh.js bakeFlat)
+  const put = (geo, color, x, y, z, parent = props ?? scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const ground = (x, z) => world.height(x, z);
 
   // ---- The disc golf courses: a concrete tee pad and a numbered post at each tee, a basket at each hole. ----
+  props = new THREE.Group();
   for (const course of COURSES) course.holes.forEach((h, i) => {
     const [tx, tz] = h.tee, [bx, bz] = h.basket, toward = Math.atan2(bx - tx, bz - tz);
     put(new THREE.BoxGeometry(1.3, 0.1, 2.6), 0xb9b4a8, tx, ground(tx, tz) + 0.03, tz).rotation.y = toward;
@@ -84,6 +87,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     put(new THREE.CylinderGeometry(0.3, 0.12, 0.5, 10, 1, true), 0xdfe3e7, bx, y + 1.05, bz).material.wireframe = true;   // the chains
     put(new THREE.TorusGeometry(0.31, 0.03, 5, 14).rotateX(Math.PI / 2), 0xf2c531, bx, y + 1.32, bz);
   });
+  scene.add(bakeFlat(props)); props = null;   // tee pads, signs, posts and baskets: one mesh, and what is left (band and chains) loose under it
 
   // ---- The biathlon range: a mat, five targets on posts, and a flag post round the trail. The shooting
   // stands in the woods (WILD_RANGES) have a mat and their own targets the same way. r.meshes: the targets. ----
