@@ -17,14 +17,15 @@ export const BASE = MAP.base;       // metres above sea level of the lowest poin
 const STEEPER = MAP.steeper ?? 1.25; // the game's hills are this much taller than the real ones, for the riding
 
 // roll = rolling drag in m/s², grip = share of gravity the tyres can hold sideways
+// roll is rolling drag in m/s² (2026-12-20: about halved off-road, so the bike carries its speed: dirt was a 4% grade's worth).
 export const SURFACES = {
-  grass:  { roll: 0.9,  grip: 0.5,  color: 0x6f9d4c },
-  road:   { roll: 0.15, grip: 0.9,  color: 0x55555c },
-  gravel: { roll: 0.5,  grip: 0.6,  color: 0xc2ad82 },
-  dirt:   { roll: 0.4,  grip: 0.7,  color: 0xb08d5e },
+  grass:  { roll: 0.5,  grip: 0.5,  color: 0x6f9d4c },
+  road:   { roll: 0.1,  grip: 0.9,  color: 0x55555c },
+  gravel: { roll: 0.28, grip: 0.6,  color: 0xc2ad82 },
+  dirt:   { roll: 0.2,  grip: 0.7,  color: 0xb08d5e },
   mud:    { roll: 2.05,  grip: 0.35, color: 0x5c4230 },
   water:  { roll: 3.3,  grip: 0.4,  color: 0x6d8c7c },
-  rock:   { roll: 0.3,  grip: 0.95, color: 0xbf8a68 },   // bare slickrock: fast and very grippy
+  rock:   { roll: 0.15, grip: 0.95, color: 0xbf8a68 },   // bare slickrock: fast and very grippy
   ice:    { roll: 0.12, grip: 0.12, color: 0xbcd3df },   // a frozen pond (seasons.js): glass, unless the tyres are studded
 };
 const NAMES = Object.keys(SURFACES), WATER0 = 10;   // grid values from WATER0 up are water bodies
@@ -618,10 +619,14 @@ export const ROLLABLE = 0.28;
 // Up to CLIMBABLE a rock can be ridden up onto with the front wheel lifted (or, to 36 cm, hit hard enough to bounce up it);
 // the bike is let through it only while it is climbing (physics.js, b.climb).
 export const CLIMBABLE = 0.5;
+// Logs across the trail (Finn, 2026-12-20: "monster truck over a log ... bunny hop over them easier. The hitboxes are just like crazy"):
+// to the bike a log is as wide as it looks and no wider (it used to stop the tyres 22 cm either side of it), a hop that gets the wheels
+// most of the way up it (LOG_HOP) carries over, and rockUnder sees it as a ridge, so it is ridden up front wheel first like a big rock.
+const LOG_R = 0.18, LOG_TALL = 0.34, LOG_HOP = 0.2;
 const rideBuckets = new Map(), bumps = new Map();
 for (const s of [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...ROCKS.filter(r => r[3] > ROLLABLE),
   ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]]),
-  ...LOGS.flatMap(([x, z, angle, len]) => { const out = []; for (let t = -len / 2; t <= len / 2; t += 0.45) out.push([x + Math.sin(angle) * t, z + Math.cos(angle) * t, 0.18, 0.34]); return out; })]) {
+  ...LOGS.flatMap(([x, z, angle, len]) => { const out = []; for (let t = -len / 2; t <= len / 2; t += 0.3) out.push([x + Math.sin(angle) * t, z + Math.cos(angle) * t, LOG_R, LOG_TALL, true]); return out; })]) {
   const k = bucket(s[0], s[1]);
   if (!rideBuckets.has(k)) rideBuckets.set(k, []);
   rideBuckets.get(k).push(s);
@@ -637,15 +642,20 @@ for (const r of ROOTS) {
   if (!roots.has(k)) roots.set(k, []);
   roots.get(k).push(r);
 }
+for (const [x, z, angle, len] of LOGS) {                // a log, to rockUnder: a ridge as tall as the log, like a root
+  const k = bucket(x, z), ex = Math.sin(angle) * len / 2, ez = Math.cos(angle) * len / 2;
+  if (!roots.has(k)) roots.set(k, []);
+  roots.get(k).push([x - ex, z - ez, x + ex, z + ez, LOG_TALL, LOG_R]);
+}
 const TYRE = 0.22;
 export function bikeBlocked(x, z, up = 0, y, climbing = false) {
   const fallen = deadfallHit(x, z, up);
   if (fallen) return fallen;
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
-    for (const [sx, sz, radius, tall] of rideBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
+    for (const [sx, sz, radius, tall, log] of rideBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
       if (climbing && tall <= CLIMBABLE) continue;      // up on it, front wheel first
-      const dx = x - sx, dz = z - sz, r = radius + (tall < 0.5 ? TYRE : BIKE), d = Math.hypot(dx, dz);
-      if (d < r && d > 0 && tall > up) return [dx / d, dz / d, r - d];
+      const dx = x - sx, dz = z - sz, r = radius + (log ? 0.06 : tall < 0.5 ? TYRE : BIKE), d = Math.hypot(dx, dz);
+      if (d < r && d > 0 && (log ? LOG_HOP : tall) > up) return [dx / d, dz / d, r - d];
     }
   }
   return blocked(x, z, Infinity, y);                   // buildings, bridge walls and the side of a skinny

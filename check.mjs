@@ -188,12 +188,20 @@ const { ROCKS, LOGS } = world;
     return past;
   };
   const ridden = cross(false), hopped = cross(true);
+  // Logs are ridden over front wheel first, like a big rock (Finn, 2026-12-20): a tap of a hop is enough, and from a stop
+  // against one, pedalling with the weight back lifts the front onto it; pedalling alone does not.
+  const logRun = (back, v0, input) => { const b = createBike(lx - ax * back, lz - az * back, Math.atan2(ax, az), world); b.vx = ax * v0; b.vz = az * v0; let along = 0, hopDone = false;
+    for (let t = 0; t < 4; t += DT) { along = (b.x - lx) * ax + (b.z - lz) * az; if (along > 1.5) return kmh(b); const i = input(along, t, b); if (i.hop && (hopDone || !b.grounded)) i.hop = 0; if (i.hop) hopDone = true; stepBike(b, { pedal: 1, brake: 0, steer: 0, ...i }, DT, world); } return 0; };
+  const tapped = logRun(9, 4, along => ({ hop: along > -1.5 ? 1 : 0, hopHeld: 0 })), plain = logRun(9, 7, () => ({}));
+  const fromStop = logRun(0.6, 0, (along, t) => ({ lean: t > 0.5 && t < 1.2 ? 1 : 0 })), pushing = logRun(0.6, 0, () => ({}));
+  console.log(`  a log: ridden into seated at 25 km/h the bike bounces over it at ${plain.toFixed(0)} km/h; a tapped hop at 14 km/h ${tapped ? 'clears it' : 'does not clear it'}; stopped against it, pedalling with the weight back ${fromStop ? 'gets over' : 'does not get over'}, pedalling alone ${pushing ? 'gets over' : 'does not'}`);
+  expect(plain > 5 && plain < 20 && tapped && fromStop && !pushing, 'a log should be ridden over front wheel first or with a small hop, and stop a bike just pushed against it');
   const walker = createBike(lx - ax * 4, lz - az * 4, Math.atan2(ax, az), world);
   run(walker, { pedal: 0, brake: 0, steer: 0, walk: 1 }, 5, world);
   const walked = (walker.x - lx) * ax + (walker.z - lz) * az;
   // Past means clear of the log (1.5 m, as for the hop): mud just beyond some logs halves walking pace.
   console.log(`${ROCKS.length} rocks and boulders, ${LOGS.length} logs. Riding at a log at 25 km/h: ${ridden ? 'rides through' : 'stopped by it'}; with a bunny hop: ${hopped ? 'clears it' : 'stopped by it'}; walking the bike for 5 s ends ${walked.toFixed(1)} m past it`);
-  expect(!ridden && hopped && walked > 1.5, 'logs do not behave: riding in should stop the bike; a hop or walking should get past');
+  expect(ridden && hopped && walked > 1.5, 'logs do not behave: riding in fast, a hop or walking should get past');
 }
 // Small rocks: ridden up and over (cheaper with the front lifted just before), weaved past (only the tyres
 // need room by a low rock), and in gardens of three along the trails with open trail between.
@@ -1446,7 +1454,7 @@ console.log('\nHandling:');
     expect(seatedLeft > 60 && standLeft < 20 && c10stand > 21, 'seated riding should drain the legs slowly, a standing sprint fast');
     const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 90), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
     console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
-    expect(c10 > 12 && c10 < 20 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 28 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
+    expect(c10 > 12 && c10 < 25 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 34 && flatTop < 46, 'climbs should be slower than flats and descents, with a short-effort surge');
     const pars = SEGMENTS.map(s => s.length / s.par * 3.6);
     console.log(`  sprint pars from the physics: ${Math.min(...pars).toFixed(0)} to ${Math.max(...pars).toFixed(0)} km/h on average`);
     expect(pars.every(v => v > 10 && v < 50), 'a sprint par is out of reach or far too easy');
