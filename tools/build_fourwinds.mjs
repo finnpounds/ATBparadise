@@ -1198,6 +1198,17 @@ const PLACES = {
     { name: 'Hoodoo Halt', area: 'the Slickrock', x: 440, z: 1335 },
     { name: 'Driftwood Halt', area: 'the Headlands', x: -1000, z: 590 },
   ],
+  // Hang glider launches on the tops (the helicopter in town drops you at any of them), and the helipad.
+  gliders: [
+    { name: 'Nordspitz Launch', x: NORD_TOP[0] + 12, z: NORD_TOP[1] + 14 },
+    { name: 'Ostgrat Launch', x: 548, z: -1118 },
+    { name: 'Alm Launch', x: 98, z: -888 },
+    { name: 'Murmelsee Launch', x: 990, z: -1188 },
+    { name: 'Fog Ridge Launch', x: -742, z: -246 },
+    { name: 'Bald Knob Launch', x: -722, z: 562 },
+    { name: 'Mesa Launch', x: 420, z: 1235 },
+  ],
+  helipad: { name: 'Hollis Heliport', x: 70, z: 100 },
   tours: [
     { id: 'north', name: 'North: the Nordkette', from: 'Greta at the gondola station', steps: [
       { go: 'Ride the Hollis Gondola up to the Alm', x: GOND_TOP[0], z: GOND_TOP[1], r: 30, say: 'Greta was right: you can see the whole town from up here.' },
