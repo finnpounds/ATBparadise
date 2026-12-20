@@ -715,13 +715,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D walk (Shift held runs) · click the view and the mouse looks round (or J L I K) · Space hops, or by the bike gets on · C sits down · F or a click uses what is in hand · X puts a can down or picks it up · Tab or I opens the bag · Esc lets the mouse go',
       'Left stick walk (L1 to run) · right stick looks round · ✕ hops, or by the bike gets on · R3 sits down · R2 or △ uses what is in hand · R1 puts a can down or picks it up · L3 a sip, a drag or a bite · □ opens the bag',
-      'Stick walks (Pump held runs) · drag the view to look round · Hop hops, or by the bike gets on · Front sits down · Walk uses what is in hand · Rear puts a can down or picks it up · Bag opens the bag'],
+      'Stick walks (Run held runs) · drag the view to look round · Hop hops, or by the bike gets on · Sit sits down · Use uses what is in hand · Can puts a can down or picks it up · Bag opens the bag'],
     camp: ['Space or 1 sleeps till morning · hold 2 lets the evening go by · 3 a beer by the fire, or coffee · A D look round · Esc packs up camp',
       '✕ sleeps till morning · hold △ lets the evening go by · □ a beer by the fire, or coffee · left stick looks round · ◯ packs up camp',
       'Sleep sleeps till morning · hold Wait to let the evening go by · Beer a beer by the fire, or coffee · the stick looks round · Menu packs up camp'],
     sit: ['The mouse, J L I K or A D look round · Tab or I opens the bag: the stove, coffee, camp food, a beer or a smoke · C or Space gets up',
       'Either stick looks round · □ opens the bag: the stove, coffee, camp food, a beer or a smoke · R3 or ✕ gets up',
-      'Drag the view to look round · Bag opens the bag: the stove, coffee, camp food, a beer or a smoke · Front or Hop gets up'],
+      'Drag the view to look round · Bag opens the bag: the stove, coffee, camp food, a beer or a smoke · Sit or Hop gets up'],
     break: ['Space takes a sip (a drag), held for as long as you like · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · △ another when it is done · ◯ back on the bike, keeping what is left',
       'Sip takes a sip (a drag), held for as long as you like · Another when it is done · Menu back on the bike, keeping what is left'],
     work: ['Tap Space for each stroke, or hold it · Esc stops (the work so far is lost)', 'Tap ✕ for each stroke, or hold it · ◯ stops (the work so far is lost)',
@@ -3069,7 +3069,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (versus.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = versus.t + 10; }
       if (Math.hypot(p.x - versus.at[0], p.z - versus.at[1]) > 10 || (!versus.chat.length && versus.t > versus.next + 6)) forfeit();   // walked off, or talked out
     }
-    const X = aim.pad ? '✕' : fingers() ? 'Hop' : 'Space', USE = aim.pad ? 'R2' : fingers() ? 'Walk' : 'F or a click', CAN = aim.pad ? 'R1' : fingers() ? 'Rear' : 'X';
+    const X = aim.pad ? '✕' : fingers() ? 'Hop' : 'Space', USE = aim.pad ? 'R2' : fingers() ? 'Use' : 'F or a click', CAN = aim.pad ? 'R1' : fingers() ? 'Can' : 'X';
     // Hanging the hammock: the tree in reach, its strap tied with ✕; the second tree has to be HANG apart from the first.
     const hang = mode.hang, tree = hang && treeInReach(p.x, p.z);
     if (hang?.a && Math.hypot(p.x - hang.a[0], p.z - hang.a[1]) > 40) { mode.hang = null; firstStrap.visible = false; toast('Straps put away: too far from the first tree.', 3); }
@@ -3358,15 +3358,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.wasX = x; mode.wasY = y;
     const tap = bagTap; bagTap = null;
     const again = tap != null && tap === mode.sel && mode.wait <= 0;   // the picked tile tapped again: use it
+    if (tap === -1) { mode.bag = false; bagEl.style.display = 'none'; wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }   // Close, top right: on a phone the bag lies over the Bag button
     if (tap != null && tap < n) mode.sel = tap;
     const tapping = fingers() && !aim.pad;
-    const it = items[mode.sel], go = aim.pad ? '✕' : 'Space', back = aim.pad ? '◯ or □' : tapping ? 'Bag' : 'Esc or Tab';
-    const html = `<div style="font-size:20px;margin-bottom:10px">The bag</div>`
+    const it = items[mode.sel], go = aim.pad ? '✕' : 'Space', back = aim.pad ? '◯ or □' : tapping ? 'Close' : 'Esc or Tab';
+    const html = `<div style="font-size:20px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">The bag${aim.pad ? '' : '<span data-i="-1" style="cursor:pointer;font-size:14px;padding:5px 12px;border-radius:9px;background:rgba(255,255,255,.12)">Close ✕</span>'}</div>`
       + `<div style="display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px">` + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;padding:8px 4px;border-radius:10px;text-align:center;`
         + `background:${i === mode.sel ? 'rgba(250,204,21,.22)' : 'rgba(255,255,255,.06)'};border:2px solid ${i === mode.sel ? '#facc15' : 'transparent'};opacity:${o.go || o.have ? 1 : 0.45}">`
         + `<div style="font-size:30px;line-height:1.2">${o.icon}</div><div style="font-size:13px;margin-top:2px">${o.name}</div>${o.on ? '<div style="font-size:11px;color:#facc15">in hand</div>' : ''}</div>`).join('') + '</div>'
       + `<div style="margin-top:10px;min-height:2.6em"><b>${it.name}</b><div style="font:500 13px system-ui;opacity:.8">${it.note}</div></div>`
-      + `<div style="margin-top:6px;opacity:.8">${aim.pad ? 'D-pad or stick moves' : tapping ? 'Tap a tile' : 'W A S D or the arrows move'} · <b style="color:#facc15">${tapping ? 'Tap it again' : go}</b> ${it.go ? 'uses it' : '—'}${it.hand ? ` · <b style="color:#facc15">${aim.pad ? '△' : tapping ? 'Walk' : 'F'}</b> ${it.on ? 'puts it away' : 'carries it'}` : ''} · <b>${back}</b> closes</div>`;
+      + `<div style="margin-top:6px;opacity:.8">${aim.pad ? 'D-pad or stick moves' : tapping ? 'Tap a tile' : 'W A S D or the arrows move'} · <b style="color:#facc15">${tapping ? 'Tap it again' : go}</b> ${it.go ? 'uses it' : '—'}${it.hand ? ` · <b style="color:#facc15">${aim.pad ? '△' : tapping ? 'Use' : 'F'}</b> ${it.on ? 'puts it away' : 'carries it'}` : ''} · <b>${back}</b> closes</div>`;
     if (html !== mode.bagHtml) bagEl.innerHTML = mode.bagHtml = html;   // written only when it changes
     if (mode.shown !== mode.sel) { mode.shown = mode.sel; bagEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }   // a full bag scrolls:
     glide(bagEl, aim.ry, dt);                    // to the highlight when it moves, and with the right stick any time
@@ -3661,7 +3662,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (!mode) return false;
       let words = mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
-        words += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (held: more · twice: swap)` : fingers() && mode.kind !== 'foot' ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('beer') || have('smoke') ? ' (held for more)' : ''}` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
+        words += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (held: more · twice: swap)` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game.
       if (helpOf !== mode.kind) { helpOf = mode.kind; helpAge = 0; } else helpAge += dt;
