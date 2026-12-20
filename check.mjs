@@ -268,6 +268,8 @@ for (const { name, from, to, mid } of world.LIFTS) {
   for (const [x, z] of [from, off, ...(mid ? [mid] : [])]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
   if (mid) expect(Math.abs((mid[0] - from[0]) * (to[1] - from[1]) - (mid[1] - from[1]) * (to[0] - from[0])) / Math.hypot(to[0] - from[0], to[1] - from[1]) < 8 && height(...to) - height(...mid) > 20, `${name}: the mid station is off the line or too near the top`);
   expect(height(...to) - height(...from) > 40, `${name} does not climb much`);
+  // The stations drawn at each end (main.js station(): up to 9 by 14 m round the end) stand clear of every building.
+  for (const [x, z] of [from, to]) expect(!world.BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 8 && Math.abs(b.z - z) < b.d / 2 + 8), `${name}: the station at ${x.toFixed(0)}, ${z.toFixed(0)} runs into a building`);
 }
 // Ferries: a dock at each end, dry and clear, with the bike set down 6 m on past the far one; the line between is over water.
 for (const { name, a: fa, b: fb } of world.FERRIES) {

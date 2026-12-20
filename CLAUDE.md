@@ -126,7 +126,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   d-pad left/right at the bottom station sets you down at the top; towers and chairs are looks only), a flooded
   quarry, beaver ponds, stone walls (rows of low rocks to hop). Paradise Valley (the Baldy Express, Baldy Road to Old Baldy's top, 145 m up) and Covered
   Bridge Country (the Palisades Double, Talus Traverse over the cliff to the upland's top, 63 m up) got lifts too (Finn,
-  2026-12-18: "a ski lift where you can get up the big mountain"); a meadow ribbon keeps trees off each line. The Fells has none:
+  2026-12-18: "a ski lift where you can get up the big mountain"); a meadow ribbon keeps trees off each line (the later ones: see More lifts, below). The Fells has none:
   its highest ground is 85 m and it is real land. A made-up map's buildings outside the town's flat
   ground get their own level plot in world.js.
 - Covered Bridge Country (Finn, 2026-12-18: "another New England paradise ... covered bridges, lakes, quarries, cliffs,
@@ -1092,6 +1092,22 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   comes first and Esc/◯ gets on). Whatever is in hand is used with R2, a click or △/F, without a card: a disc throws from where you stand
   (power held, the real wind), a slingshot or BB gun comes up to aim while you can still walk (left stick), and back down after. R1 or X
   puts one of your empties (or a can from the store) down where you stand, or picks it up; they stay put till you ride off.
+- Places on foot (Finn, 2026-12-20: "you gotta be able to interact with shops etc from on foot"): walked up to a shopkeeper, someone by
+  the trail, a broken-down rider, the bar's door, a lift's bottom or mid station, the station, a Loop Line halt, a glider launch, the
+  helipad or a canoe, ✕/Space does what Enter does there on the bike, ahead of getting on a bike leant close by (`placeOnFoot` in main.js,
+  fed through activities.js's `nearby` with `place: true`; the panel says what). What carries the bike (lift, ferry, train, railcar,
+  helicopter, glider, canoe) first brings it to you and puts you on it (`activities.bring`, as L2 held does), then goes. The parts
+  screen opened on foot is the shop of the workshop you walked up to (`openParts` reads `activities.standing()`).
+- More lifts and their stations (same day: "more chairlifts for hills, maybe chairlifts, gondolas, etc.. there should be little
+  loading/unloading stations for the gondolas"). Eleven more, `late: true` in the generators, from a path at the foot of a big climb to
+  a path at its top: Paradise (Westside Chair up Baldy's west face, Skyline Gondola, Cathedral Chair), Ridge and Gap (Gap Gondola to
+  Hogback Ridge, Long Mountain Chair, Ledge Ridge Chair), Covered Bridge (Ledge Gondola, Pinnacle Chair, East Upland Chair), Four Winds
+  (Coast Gondola up to Obergrat, Mesa Chair). A late lift has no meadow ribbon (that moved every tree, and so every stash, sprint and
+  venue): `world.clearLiftLines()`, called by main.js once every module has placed its things, takes the trees within 6.5 m of a chair's
+  line (8 m of a gondola's) out of `TREES` and the collision buckets; in node they stay. Hashed: only `LIFTS` changed on any map. Every
+  lift end has a station (`station()` in main.js, boxes in the lift's one mesh, looks only): a chair's plank deck with yellow load lines,
+  a roof on posts over the bull wheel and the operator's hut; a gondola's terminal shed open at both ends with the wheel house under its
+  roof. End towers are low (chairs 2.9 m, gondolas 4.2 m) so chairs and cabins come in at the deck. check.mjs keeps stations off buildings.
 - Kinds of beer, smokes, snacks and coffee (same ask: "different kinds of beer ... cigarettes ... a convenience store ... snacks and
   coffee ... weed ... roll your own"; `src/snacks.js`): Narragansett and Marlboro Reds are the house kinds (what the workshops sell),
   six more beers (bottles and cans, a stronger one buzzes more), four more cigarette brands, eight snacks (bites give back the sprint legs

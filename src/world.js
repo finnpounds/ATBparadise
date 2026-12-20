@@ -2174,7 +2174,7 @@ const clearSpot = (h, lo, hi, reach, score = null) => {
     const hs = [...ring, ...wide].map(([ox, oz]) => height(x + ox, z + oz));
     return Math.max(...hs) - Math.min(...hs) < 2 && wide.every(([ox, oz]) => dry(x + ox, z + oz))
       && !BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 9 && Math.abs(b.z - z) < b.d / 2 + 9)
-      && !LIFTS.some(l => [l.from, l.to, l.mid].some(q => q && Math.hypot(q[0] - x, q[1] - z) < 16))
+      && !LIFTS.some(l => !l.late && [l.from, l.to, l.mid].some(q => q && Math.hypot(q[0] - x, q[1] - z) < 16))
       && !SIGHTS.some(s => Math.hypot(s.x - x, s.z - z) < 9);
   };
   let best = null, most = -Infinity;
@@ -2209,3 +2209,23 @@ export const TOURS = (PLACES.tours || []).map(t => ({ ...t, steps: t.steps.map(s
   const g = s.sight && SIGHTS.find(q => q.n === s.sight);
   return { r: 22, ...s, ...(g && { x: g.x, z: g.z, r: Math.max(s.r ?? 22, g.r ?? 0) }) };
 }) }));
+// Lifts added after a map was laid out (`late`; Finn, 2026-12-20: "more chairlifts for hills, maybe chairlifts, gondolas, etc.") have
+// no meadow ribbon in the generator, which would have moved every tree and so every stash, sprint and venue placed round them. Their
+// lines are cleared here instead, once: main.js calls this after every module has placed its things, so only the trees within reach
+// of the chairs (and the stations at the ends) go, from TREES and from the bike's collision buckets. In node (check.mjs) they stay.
+let liftsCleared = false;
+export function clearLiftLines() {
+  if (liftsCleared) return 0;
+  liftsCleared = true;
+  const late = LIFTS.filter(l => l.late);
+  if (!late.length) return 0;
+  const under = (x, z) => late.some(l => {
+    const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+    const t = (x - ax) * ux + (z - az) * uz;
+    return t > -9 && t < len + 9 && Math.abs((x - ax) * uz - (z - az) * ux) < (l.kind === 'gondola' ? 8 : 6.5);
+  });
+  const gone = new Set();
+  for (let i = TREES.length; i--;) if (under(TREES[i][0], TREES[i][1])) { gone.add(`${TREES[i][0]},${TREES[i][1]}`); TREES.splice(i, 1); }
+  for (const map of [buckets, rideBuckets]) for (const [k, list] of map) map.set(k, list.filter(s => !(s[3] === Infinity && gone.has(`${s[0]},${s[1]}`))));
+  return gone.size;
+}
