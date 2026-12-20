@@ -60,6 +60,7 @@ import { stepWeather, rainHeavy, KINDS } from './weather.js';
 import { stage, loaded } from './loading.js';
 import { seen as padKindSeen, padKind } from './pad.js';
 import { createTriggers } from './triggers.js';
+import { createFog } from './fog.js';
 
 await stage(0.86, 'Building the town');
 
@@ -1355,9 +1356,8 @@ function missions(now = performance.now()) {
     out.push({ id: 'mo', group: 'Errands', title: `Beat par on the ${mo.segment}`, note: `${mo.name}'s sprint · par ${clock(s.par).slice(0, -2)}${state.best[s.name] ? ` · your best ${clock(state.best[s.name]).slice(0, -2)}` : ''}`, at: { x: s.pts[0], z: s.pts[1] } });
   }
   for (const q of state.parcels ?? []) {
-    const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // a parcel taken before parcels went only to found workshops: roughly where
-    out.push({ id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery${known ? '' : ' · somewhere about here'}`,
-      at: known ? { x: w.x, z: w.z } : { x: w.x + 70 * Math.sin(q.to * 2.4), z: w.z + 70 * Math.cos(q.to * 2.4) } });
+    const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
+    out.push({ id: `parcel:${q.key}`, group: 'Deliveries', title: `Parcel to ${known ? w.name : 'a shed you have not found'}`, note: `${q.pay} caps on delivery`, at: { x: w.x, z: w.z } });
   }
   for (const p of PEOPLE) if (p.kind && !state.sold?.[p.id]) {
     const fit = (state.garage ?? []).find(b => whole(b) && p.kind.test(resolve(b.build)));
@@ -1427,7 +1427,16 @@ const who = () => ({ kit: state.kit, look: state.look });   // the rider's cloth
 let bikeMesh = buildBike(state.build, { who: who() });
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
-const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked });
+// The full map's fog of war (fog.js). A save from before it starts with what it has plainly been near: the town, the workshops on
+// the map, the stashes found and the summits reached.
+const fog = createFog(world, state);
+if (!state.seen) {
+  fog.reveal(world.SPAWN.x, world.SPAWN.z, 260);
+  for (const i of state.known) fog.reveal(world.WORKSHOPS[i].x, world.WORKSHOPS[i].z);
+  for (const i of state.found) if (world.STASHES[i]) fog.reveal(world.STASHES[i].x, world.STASHES[i].z);
+  for (const i of state.summits) if (world.SUMMITS[i]) fog.reveal(world.SUMMITS[i].x, world.SUMMITS[i].z);
+}
+const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked }, () => fog.canvas());
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
 // Mid-October paints exactly the old map.
@@ -2842,6 +2851,8 @@ renderer.setAnimationLoop(now => {
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
   moveChairs(now);
+
+  fog.step(bike.x, bike.z);   // the full map's fog clears round where the bike goes
 
   // Workshops: hidden ones are discovered by riding up to them.
   const at = nearWorkshop();
