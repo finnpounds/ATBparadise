@@ -158,6 +158,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Load time: `height()` now looks up sites and built jumps by 64 m square (`tiles`), and path searches skip paths whose box is too far
   (`boxGap`); same answers on every map (checked by hashing stashes, trees, venues and heights), and Four Winds loads in about 22 s in
   node where it took 35 before the new trails.
+  Quicker again (Finn, 2026-12-20: "see if just like there are ways to make the game run better"): `blocked()` looks up buildings by
+  32 m square (`housesAt`, in building order, so the first hit is the same) and skips trunks out of reach before the square root,
+  `bermLift` looks up berms by square, and the dead-end, puddle, plant and disc golf searches reject by box first. Every placed thing,
+  and height, surface and `blocked` on a 7 m grid, hash the same on all five maps. In node Four Winds' world builds in about 12 s
+  (it was 27 with the later additions), the 2 km maps in 5 to 6 s (6 to 10). Changes to these searches must keep the answers:
+  hash the exports of world.js and venues.js before and after.
   Gentler, with more lifts (Finn, 2026-12-20: "The islands are also like way too steep"; "dial down the steepness overall of everything.
   Like, still have some fun, like, steep sections you can skid down"; "add more like lifts ... ski lifts with mid-load stations ... going
   up any big climb with switchbacks"): the range is about three quarters as tall (393 m of relief), the hills and slickrock domes about two
@@ -455,7 +461,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   stick steer, back on it leans back (wheelie) or, when stopped, waddles the bike backwards (1 m/s),
   right stick camera, Options settings, touchpad map, Create parts. Xbox pads and the DualShock 4 use the same standard layout (Finn, 2026-12-20);
   an Xbox pad has no touchpad, so View tapped opens the parts and View held (0.4 s) the map (`readPad` in main.js), and the hints show its names (`src/pad.js`). Keyboard and controller both
-  work at once; the settings screen (`src/settings.js`) lists both. Every screen works from the controller
+  work at once; the settings screen (`src/settings.js`) lists both. The help in the top corner shows the controller's buttons once one is
+  pressed and the keys again on a real key press (`helpFor` in main.js); it and the HUD are hidden under the full map. Every screen works from the controller
   (2026-12-17): Options closes whatever is open, and the settings screen has Map, Parts and "Back to a path"
   buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
   when held; Circle closes. The parts list is a grid of picture tiles (Finn, 2026-12-18: "little boxes of the items... like

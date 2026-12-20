@@ -86,9 +86,10 @@ const keepClear = new Uint8Array(N * N);   // 0: woods. 1: no trees (beside a pa
 
 // Sets every cell within r of (x, z). With onlyEmpty, cells that already hold something are left alone.
 function stamp(into, x, z, r, value, onlyEmpty = false) {
+  const rr = r * r;
   for (let cz = z - r; cz <= z + r; cz += 0.5) {
     for (let cx = x - r; cx <= x + r; cx += 0.5) {
-      if (Math.hypot(cx - x, cz - z) <= r && inside(cx, cz) && !(onlyEmpty && into[cell(cx, cz)])) into[cell(cx, cz)] = value;
+      if ((cx - x) * (cx - x) + (cz - z) * (cz - z) <= rr && inside(cx, cz) && !(onlyEmpty && into[cell(cx, cz)])) into[cell(cx, cz)] = value;
     }
   }
 }
@@ -311,7 +312,7 @@ function tiles(list, reach) {
   return at;
 }
 const SITE_TILES = tiles(SITES, s => s[2] + 25), sitesAt = (x, z) => SITE_TILES.get(tile(x, z)) || NONE;
-await stage(0.225, 'Shaping lumps and hollows');
+await stage(0.24, 'Shaping lumps and hollows');
 // ---- Lumps and hollows: a little made-up roughness on top of the real ground ----
 // rough says how lumpy the ground is at each spot (2 m cells, 0 to 255): woods a lot, singletrack
 // some, fire roads a little; tarmac, water and building plots not at all. Blurred so it fades in.
@@ -389,9 +390,18 @@ export const BERMS = (MAP.berms || []).map(([side, h, ...p]) => {
   const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2);
   return { side, h, p, x0: Math.min(...xs) - 3.5, x1: Math.max(...xs) + 3.5, z0: Math.min(...zs) - 3.5, z1: Math.max(...zs) + 3.5 };
 });
+// The map's own berms by 32 m square, so a spot looks only at the few near it. Berms added later (the pump track's,
+// ones dug or tried out) come after these in BERMS and are few: they are looked through one by one.
+const BERM_TILE = 32, bermTiles = new Map(), BERMS_LAID = BERMS.length;
+for (const b of BERMS) for (let i = Math.floor(b.x0 / BERM_TILE); i <= Math.floor(b.x1 / BERM_TILE); i++) for (let j = Math.floor(b.z0 / BERM_TILE); j <= Math.floor(b.z1 / BERM_TILE); j++) {
+  const k = i * 8192 + j;
+  bermTiles.has(k) ? bermTiles.get(k).push(b) : bermTiles.set(k, [b]);
+}
 export function bermLift(x, z) {
   let top = 0;
-  for (const b of BERMS) {
+  const near = bermTiles.get(Math.floor(x / BERM_TILE) * 8192 + Math.floor(z / BERM_TILE));
+  for (let n = 0, later = BERMS.length - BERMS_LAID, all = (near ? near.length : 0) + later; n < all; n++) {
+    const b = n < later ? BERMS[BERMS_LAID + n] : near[n - later];
     if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
     let best = Infinity, d = 0, s = 0, run = 0;
     for (let i = 0; i < b.p.length - 2; i += 2) {
@@ -417,8 +427,8 @@ export function height(x, z, deck = true) {
     const t = Math.min(1, Math.max(0, (flat + 25 - Math.hypot(x - sx, z - sz)) / 25));
     h += (y - h) * t * t * (3 - 2 * t);
   }
-  for (const [rx, rz] of ROLLERS) {
-    const d2 = (x - rx) ** 2 + (z - rz) ** 2;
+  for (let i = 0; i < ROLLERS.length; i++) {
+    const d2 = (x - ROLLERS[i][0]) ** 2 + (z - ROLLERS[i][1]) ** 2;
     if (d2 < 60) h += roller(d2);
   }
   for (const j of JUMP_TILES.get(tile(x, z)) || NONE) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
@@ -466,7 +476,7 @@ export function onSkinny(x, z, margin = 0) {
   return null;
 }
 
-await stage(0.315, 'Growing the trees');
+await stage(0.31, 'Growing the trees');
 // ---- Trees: the Fells is thick mixed woods wherever it isn't water, path, meadow or building ----
 // [x, z, size, kind]: kind 0 is a pine, 1 a broadleaf. Most are ordinary; a few are giants.
 export const TREES = [];
@@ -717,18 +727,40 @@ function deadfallHit(x, z, up) {
   }
   return null;
 }
+// The buildings by 32 m square, each list in the order they were built (so the first one hit is the same one as
+// looking through them all), made again whenever one is added. Buildings never move once built.
+const HOUSE_TILE = 32, houseTiles = new Map();
+let housed = -1;
+function housesAt(x, z) {
+  if (housed !== BUILDINGS.length) {
+    houseTiles.clear();
+    for (const b of BUILDINGS) {
+      const rx = b.w / 2 + BIKE, rz = b.d / 2 + BIKE;
+      for (let i = Math.floor((b.x - rx) / HOUSE_TILE); i <= Math.floor((b.x + rx) / HOUSE_TILE); i++) for (let j = Math.floor((b.z - rz) / HOUSE_TILE); j <= Math.floor((b.z + rz) / HOUSE_TILE); j++) {
+        const k = i * 8192 + j;
+        houseTiles.has(k) ? houseTiles.get(k).push(b) : houseTiles.set(k, [b]);
+      }
+    }
+    housed = BUILDINGS.length;
+  }
+  return houseTiles.get(Math.floor(x / HOUSE_TILE) * 8192 + Math.floor(z / HOUSE_TILE));
+}
 // If (x, z) is inside a tree, rock, log or building, returns [nx, nz, depth]: the direction out and
 // how far. up is how high the bike is off the ground: anything lower than that is cleared.
 export function blocked(x, z, up = 0, y) {
   const fallen = deadfallHit(x, z, up);   // first, so a tree touching the bike beside it can't let it squeeze through the trunk
   if (fallen) return fallen;
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
-    for (const [sx, sz, radius, tall] of buckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
-      const dx = x - sx, dz = z - sz, r = radius + BIKE, d = Math.hypot(dx, dz);
-      if (d < r && d > 0 && tall > up) return [dx / d, dz / d, r - d];
+    const list = buckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET));
+    if (list) for (let i = 0; i < list.length; i++) {
+      const s = list[i], dx = x - s[0], dz = z - s[1], r = s[2] + BIKE;
+      if (dx >= r || -dx >= r || dz >= r || -dz >= r || s[3] <= up) continue;   // cheaply out of reach: the same answer, sooner
+      const d = Math.hypot(dx, dz);
+      if (d < r && d > 0) return [dx / d, dz / d, r - d];
     }
   }
-  for (const b of BUILDINGS) {
+  const houses = housesAt(x, z);
+  if (houses) for (const b of houses) {
     const dx = x - b.x, dz = z - b.z;
     const px = b.w / 2 + BIKE - Math.abs(dx), pz = b.d / 2 + BIKE - Math.abs(dz);
     if (px > 0 && pz > 0) return px < pz ? [Math.sign(dx) || 1, 0, px] : [0, Math.sign(dz) || 1, pz];
@@ -800,7 +832,7 @@ for (const p of PATHS) if (p.surface !== 'road') {
   }
 }
 
-await stage(0.35, 'Timing the sprints');
+await stage(0.355, 'Timing the sprints');
 // ---- Sprints: timed runs along real named trails. pts is a point every 4 m or so; par is in seconds. ----
 // Par comes from the physics: a rider flat out on the plain bike, along the trail's own climbs, descents and
 // surfaces, braking only for bends too tight to take at speed; then a sixth more, for lines and gates.
@@ -982,7 +1014,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   const ends = [];
   for (const p of trails) for (const end of [0, p.pts.length - 2]) {
     const x = p.pts[end], z = p.pts[end + 1], back = end ? end - 2 : 2, dx = x - p.pts[back], dz = z - p.pts[back + 1], len = Math.hypot(dx, dz) || 1;
-    const alone = PATHS.every(q => q === p || q.pts.every((v, i) => i % 2 || Math.hypot(v - x, q.pts[i + 1] - z) > 15));
+    const alone = PATHS.every(q => q === p || boxGap(q, x, z) > 15 || q.pts.every((v, i) => i % 2 || Math.hypot(v - x, q.pts[i + 1] - z) > 15));
     if (alone) ends.push([x + dx / len * 6, z + dz / len * 6]);
   }
   let got = 0;
@@ -1161,7 +1193,7 @@ export const LITTER = [];
   }
 }
 
-await stage(0.43, 'Planting blueberries and ferns');
+await stage(0.415, 'Planting blueberries and ferns');
 // ---- Plants (2026-12-18, Finn: "research local shrubs and plants and add more detail to the landscape") ----
 // What grows under and between the trees, after the Fells' own surveys (DCR's Middlesex Fells Resource
 // Management Plan; the mixed-oak forest community description): lowbush blueberry and huckleberry mats with
@@ -1190,7 +1222,9 @@ export const PLANTS = [];
   const isWater = (x, z) => inside(x, z) && grid[cell(x, z)] >= WATER0;
   const boxes = WATERS.map(w => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (let i = 0; i < w.p.length; i += 2) { a = Math.min(a, w.p[i]); b = Math.max(b, w.p[i]); c = Math.min(c, w.p[i + 1]); d = Math.max(d, w.p[i + 1]); } return [a - 10, b + 10, c - 10, d + 10]; });
   const waterNear = (x, z, r) => {
-    if (!boxes.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)) return false;
+    let by = false;
+    for (let i = 0; i < boxes.length && !by; i++) { const b = boxes[i]; by = x > b[0] && x < b[1] && z > b[2] && z < b[3]; }
+    if (!by) return false;
     for (let a = 0; a < 8; a++) if (isWater(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)) return true;
     return false;
   };
@@ -1277,7 +1311,7 @@ export const PLANTS = [];
 }
 
 
-await stage(0.54, 'Dropping trees across the trails');
+await stage(0.495, 'Dropping trees across the trails');
 // ---- Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): deadfall to saw out, mud holes to armour with
 // stone, and spots to dig a jump. Placed last, with their own dice, so nothing before them moves. What has been
 // done is kept in the save (trailwork.js) and put back with clearDeadfall, armourMud and digJump. None of it
@@ -1447,7 +1481,7 @@ export const PUDDLES = [];
   let seed7 = 8800 + Object.keys(MAPS).indexOf(MAP_ID) * 61;
   const dice = () => { let t = seed7 += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const wet = s => s === 'dirt' || s === 'gravel' || s === 'mud' || s === 'grass';
-  const away = (x, z) => !JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 6) && !ROLLERS.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 8)
+  const away = (x, z) => !JUMPS.some(j => Math.abs(x - j[0]) < j[3] / 2 + 6 && Math.abs(z - j[1]) < j[3] / 2 + 6 && Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 6) && !ROLLERS.some(r => Math.abs(x - r[0]) < 8 && Math.abs(z - r[1]) < 8 && Math.hypot(x - r[0], z - r[1]) < 8)
     && !BRIDGES.some(b => Math.hypot(x - (b.a[0] + b.b[0]) / 2, z - (b.a[1] + b.b[1]) / 2) < b.len / 2 + 6)
     && !SKINNIES.some(s => Math.hypot(x - (s.a[0] + s.b[0]) / 2, z - (s.a[1] + s.b[1]) / 2) < Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) / 2 + 6)
     && Math.hypot(x - SPAWN.x, z - SPAWN.z) > 30;
@@ -1511,7 +1545,7 @@ export function puddleAt(x, z) {
   }
 }
 
-await stage(0.56, 'Lighting the framebuilder\'s torch');
+await stage(0.52, 'Lighting the framebuilder\'s torch');
 // ---- The framebuilder (Finn, 2026-12-19: "a metalworking shop that specifically does the frame bending ... adding disc
 // brake mount posts to old 90s mountain bikes"): a steel-clad shed at the edge of town, its door to the street. It cold-sets
 // steel rear ends, brazes disc tabs on, and moves brake posts up for 650b wheels (workshop.js). It is placed last, after
@@ -1625,7 +1659,7 @@ export const ICED_SEEN = 50;
   const ends = [];
   for (const p of trails) for (const end of [0, p.pts.length - 2]) {
     const x = p.pts[end], z = p.pts[end + 1], back = end ? end - 2 : 2, dx = x - p.pts[back], dz = z - p.pts[back + 1], len = Math.hypot(dx, dz) || 1;
-    if (PATHS.every(q => q === p || q.pts.every((v, i) => i % 2 || Math.hypot(v - x, q.pts[i + 1] - z) > 15))) ends.push([home(x, z), x + dx / len * 14, z + dz / len * 14]);
+    if (PATHS.every(q => q === p || boxGap(q, x, z) > 15 || q.pts.every((v, i) => i % 2 || Math.hypot(v - x, q.pts[i + 1] - z) > 15))) ends.push([home(x, z), x + dx / len * 14, z + dz / len * 14]);
   }
   ends.sort((a, b) => b[0] - a[0]);
   let at = null;
@@ -1638,7 +1672,7 @@ export const ICED_SEEN = 50;
   const top = SUMMITS[0];
   if (top && (at = ring(top.x, top.z, 4, 20, 3))) put(ICED[1], ...at, 'on the highest summit');
 
-  await stage(0.67, 'Hiding the bling');
+  await stage(0.535, 'Hiding the bling');
   // The grill: in the deepest woods, as far from any path as the map goes (but no more than 110 m; it has to be found).
   // nearestPath over every path point at every grid spot took half the load (2.5-8 s), so the path points go in 20 m
   // cells and only the cells near enough are looked at: the same distance to the same point, so the same spot.
@@ -1826,8 +1860,8 @@ export const SIGHTS = (PLACES.sights || []).map(s => {
   const ok = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 14 && [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].every(([ox, oz]) => dry(x + ox, z + oz) && !blocked(x + ox, z + oz))
     && nearestPath(x, z)[0] - nearestPath(x, z)[1].half > 1.5 + room * 0.4
     && !BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + room + 1.5 && Math.abs(b.z - z) < b.d / 2 + room + 1.5)
-    && !TREES.some(t => Math.abs(t[0] - x) < room + 0.8 && Math.abs(t[1] - z) < room + 0.8)
-    && level(x, z);
+    && level(x, z)
+    && !TREES.some(t => Math.abs(t[0] - x) < room + 0.8 && Math.abs(t[1] - z) < room + 0.8);
   // Not on a steep bank: the ground across it falls no more than a third of its width (a lighthouse wants a shelf).
   const level = (x, z) => { const hs = [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].map(([ox, oz]) => height(x + ox, z + oz)); return Math.max(...hs) - Math.min(...hs) < 0.4 + room * 0.66; };
   for (let r = 0; r <= reach; r += 1) for (let a = 0, n = Math.max(1, Math.round(r * 3)); a < n; a++) {
