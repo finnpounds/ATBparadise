@@ -256,6 +256,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const r = dressRider(group, { hip: [0, HIP * k, 0], shoulder: [0.19 * k, (HIP + 0.48) * k, 0] }, { kit: state.kit, look: state.look }, pedal, k);
     for (const l of r.limbs) l.grip.visible = false;       // the fingers on the levers are the bike's
     r.body.matrixAutoUpdate = false;
+    // The worn headlamp (main.js) goes on the head itself, so it follows it when you sit, crouch or look down.
+    me.userData.head = r.face; me.userData.lampAt = r.lampAt.clone().sub(r.face.position);
     me.add(group);
     return (dressed = { ...r, group, k, key });
   }
