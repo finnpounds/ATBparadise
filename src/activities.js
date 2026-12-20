@@ -13,6 +13,7 @@ import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind } from './economy.js';
 import { roomOf } from './unlimited.js';
+import { glide } from './pad.js';
 import * as KD from './kendama.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
@@ -38,7 +39,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {} }) {
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -256,6 +257,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const r = dressRider(group, { hip: [0, HIP * k, 0], shoulder: [0.19 * k, (HIP + 0.48) * k, 0] }, { kit: state.kit, look: state.look }, pedal, k);
     for (const l of r.limbs) l.grip.visible = false;       // the fingers on the levers are the bike's
     r.body.matrixAutoUpdate = false;
+    // The worn headlamp (main.js) goes on the head itself, so it follows it when you sit, crouch or look down.
+    me.userData.head = r.face; me.userData.lampAt = r.lampAt.clone().sub(r.face.position);
     me.add(group);
     return (dressed = { ...r, group, k, key });
   }
@@ -3013,7 +3016,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // couch, the drum or the cooler, ✕ sits down by the fire.
     const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
-    const store = !pal && !shed && atStore(p.x, p.z, 3.2);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
+    const store = !pal && !shed && atStore(p.x, p.z, 3.2);
+    const post = !pal && !shed && !store && !near && mail?.at(p.x, p.z, 2.4);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
     if (versus?.kind === 'hang' && versus.foot) {
       versus.t += dt;
       if (versus.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = versus.t + 10; }
@@ -3033,7 +3037,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? `${smokeKind(state).one.replace(/^a/, 'A')} going` : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'L3' : HAND_KEY[holding]}) · ` : '';
     if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = hangSay + (pal ? `${pal.name} is here · ${X} hangs out · ` : '')
       + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : '')
-      + (store ? `${SHOP.name} · ${X} goes in · ` : '') + inHand + (near ? `By the bike · ${store ? (aim.pad ? '◯' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike (${CALL} held brings it here)`)
+      + (store ? `${SHOP.name} · ${X} goes in · ` : '') + (post ? `${post.kind === 'post' ? post.name : 'A mailbox'} · ${X} mails your finds home · ` : '') + inHand + (near ? `By the bike · ${store ? (aim.pad ? '◯' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike (${CALL} held brings it here)`)
       + (handName() ? ` · in hand: ${handName()} (${USE})` : '') + (loose.length ? ` · ${loose.length} can${loose.length > 1 ? 's' : ''} out (${CAN})` : '');
     const use = (aim.r2 && !mode.wasR2) || (mouseHeld && !mode.wasMouse) || (aim.b && !wasB), putDown = (aim.r1 || aim.put) && !mode.wasPut;
     mode.wasR2 = aim.r2; mode.wasMouse = mouseHeld; mode.wasPut = aim.r1 || aim.put;
@@ -3043,7 +3047,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (sitPress) sitHere();
     else if (aim.a && !wasA) {
       if (tree && tree !== hang.a) tieStrap(tree);
-      else if (store) openStore(); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') startHome();
+      else if (store) openStore(); else if (post) mail.open(post); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') startHome();
       else if (!(mode.jumpY > 0)) { mode.jumpV = 3.4; mode.jumpY = 0.001; }   // nothing here: a hop
     }
     else if (use) { if (!useHand()) toast(`Nothing in hand. Pick a disc, a slingshot or gun, or the kendama in the bag and press ${aim.pad ? '△' : 'F'} to carry it.`, 4); }
@@ -3227,7 +3231,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // The bag: a grid of tiles, four across. Things you have none of are greyed, with what it would take.
   const bagEl = document.createElement('div');
   Object.assign(bagEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 18px', borderRadius: '14px',
-    background: 'rgba(30,30,32,.93)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', width: 'min(560px, 90vw)', border: '2px solid #facc15', zIndex: 60 });
+    background: 'rgba(30,30,32,.93)', color: '#fff', font: '600 15px system-ui, sans-serif', display: 'none', width: 'min(560px, 90vw)', maxHeight: '88vh', overflowY: 'auto', border: '2px solid #facc15', zIndex: 60 });
   document.body.append(bagEl);
   // The camera from the bag: first person from where you stand (the walker hidden), and back on foot where you finish.
   function cameraOut() {
@@ -3278,6 +3282,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       hasKit(state) && SHELTERS[camp(state).shelter]?.hang && { icon: '🪢', name: mode.hang ? 'Stop hanging the hammock' : 'Hang the hammock', note: packed(state, carry()) || (mode.hang ? 'Put the straps away' : `Walk up to a tree and press ${'✕ or Space'} to tie the first strap, then to a second tree ${HANG[0]} to ${HANG[1]} m from it`),
         go: !packed(state, carry()) && (() => { if (mode.hang) { mode.hang = null; firstStrap.visible = false; } else mode.hang = { a: null }; }) },
       hasKit(state) && !SHELTERS[camp(state).shelter]?.hang && { icon: '⛺', name: 'Make camp', note: packed(state, carry()) || campSpot().why || `${siteAt(bike.x, bike.z, 14)?.name ?? 'Here, by the bike'}: pitch the ${SHELTERS[camp(state).shelter].name}, light a fire, sleep till morning`, go: !packed(state, carry()) && !campSpot().why && startCamp },
+      phone && { icon: '📱', name: 'Phone', note: state.load?.length ? `Call a bike messenger to take your ${state.load.length} found part${state.load.length > 1 ? 's' : ''} home` : 'Call a bike messenger, or find the nearest mailbox', go: () => { mode.wait = 0.3; phone(); } },
       takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', go: cameraOut },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
@@ -3302,11 +3307,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.wasX = x; mode.wasY = y;
     const it = items[mode.sel], go = aim.pad ? '✕' : 'Space', back = aim.pad ? '◯ or □' : 'Esc or Tab';
     bagEl.innerHTML = `<div style="font-size:20px;margin-bottom:10px">The bag</div>`
-      + `<div style="display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px">` + items.map((o, i) => `<div style="padding:8px 4px;border-radius:10px;text-align:center;`
+      + `<div style="display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px">` + items.map((o, i) => `<div ${i === mode.sel ? 'data-sel ' : ''}style="padding:8px 4px;border-radius:10px;text-align:center;`
         + `background:${i === mode.sel ? 'rgba(250,204,21,.22)' : 'rgba(255,255,255,.06)'};border:2px solid ${i === mode.sel ? '#facc15' : 'transparent'};opacity:${o.go || o.have ? 1 : 0.45}">`
         + `<div style="font-size:30px;line-height:1.2">${o.icon}</div><div style="font-size:13px;margin-top:2px">${o.name}</div>${o.on ? '<div style="font-size:11px;color:#facc15">in hand</div>' : ''}</div>`).join('') + '</div>'
       + `<div style="margin-top:10px;min-height:2.6em"><b>${it.name}</b><div style="font:500 13px system-ui;opacity:.8">${it.note}</div></div>`
       + `<div style="margin-top:6px;opacity:.8">${aim.pad ? 'D-pad or stick moves' : 'W A S D or the arrows move'} · <b style="color:#facc15">${go}</b> ${it.go ? 'uses it' : '—'}${it.hand ? ` · <b style="color:#facc15">${aim.pad ? '△' : 'F'}</b> ${it.on ? 'puts it away' : 'carries it'}` : ''} · <b>${back}</b> closes</div>`;
+    if (mode.shown !== mode.sel) { mode.shown = mode.sel; bagEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }   // a full bag scrolls:
+    glide(bagEl, aim.ry, dt);                    // to the highlight when it moves, and with the right stick any time
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
     if (aim.b && !wasB && it.hand) {             // carry it, or put it away
       if (it.on) delete gear.hand; else it.hand();
@@ -3339,7 +3346,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       + mode.options.map((o, i) => `<div ${list && i === mode.sel ? 'data-sel ' : ''}style="margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : 100}px">${o.note || ''}</div></div>`).join('')
       + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : 'W S or the arrows, Space picks'}</div>` : '')
       + `<div style="margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : 96}px">${back}</b>${mode.back ?? 'Not now'}</div>`;
-    if (list) menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' });   // a long list (the corner store) scrolls
+    // A long list (the corner store) scrolls: to the highlight when it moves, and with the right stick (or the mouse wheel) any time.
+    if (list && mode.shown !== mode.sel) { mode.shown = mode.sel; menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }
+    glide(menuEl, aim.ry, dt);
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasC = aim.style; mode.wasY = Math.sign(Math.round(aim.y)); return; }   // a button still held from opening this does not pick
     let pick = -1;
     if (list) {
@@ -3434,6 +3443,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (standHere()) return 'shooting stand';
       if (tableHere()) return 'dominoes';
       if (atStore(bike.x, bike.z)) return SHOP.name;
+      { const m = mail?.at(bike.x, bike.z); if (m) return m.kind === 'post' ? m.name : 'mailbox'; }
       if (fishHere()) return 'hop off and fish';
       if (speed() < 1 && !hasKit(state) && siteAt(bike.x, bike.z, 14)) return 'campsite';
       if (speed() < 1 || afootOk()) return bike.carry ? 'put the bike down' : 'hop off';
@@ -3480,6 +3490,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         return true;
       }
       if (atStore(bike.x, bike.z)) { openStore(); return true; }
+      { const m = mail?.at(bike.x, bike.z); if (m) { mail.open(m); return true; } }
       const table = tableHere();
       if (table) {
         const r = state.dominoes;

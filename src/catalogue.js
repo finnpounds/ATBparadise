@@ -1287,7 +1287,8 @@ export const PRESETS = {
 // bars rolled in the stem (degrees, positive tips them up and back), the saddle tilted in the post's
 // clamp (degrees, positive is nose up), and the brake levers turned round the bar (degrees from as
 // built, positive tips them down). Tilt and levers are looks only. Limits are [low, high].
-export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 9] };
+export const FIT = { post: [-80, 200], stem: [-20, 60], bars: [-30, 30], tilt: [-15, 15], lever: [-20, 50], psi: [-10, 10], spacer: [0, 9], slack: [-5, 5] };
+// Cable slack (fit.slack): how long the housing is cut, from -5 (short, pulled close) to +5 (long, swinging loops); looks only.
 // Headset spacers' colours (fit.spacer is a place in this list): plain black and silver alloy, the headset's own colour, and
 // anodised ones as sold in packs. Looks only.
 // On a threadless stem the stem height is the spacer stack (geometry.js SPACERS_AT: 20 mm at 0).
