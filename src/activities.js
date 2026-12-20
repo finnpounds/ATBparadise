@@ -3364,8 +3364,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // ---- The start card: what can be done at this spot, one button each, or back on the bike. ----
   const menuEl = document.createElement('div');
   Object.assign(menuEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 22px', borderRadius: '14px',
-    background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 16px system-ui, sans-serif', display: 'none', minWidth: '320px', maxWidth: 'min(560px, 86vw)', maxHeight: '82vh', overflowY: 'auto', border: '2px solid #facc15' });
+    background: 'rgba(30,30,32,.97)', color: '#fff', font: '600 16px system-ui, sans-serif', display: 'none', minWidth: '320px', maxWidth: 'min(560px, 86vw)', maxHeight: '82vh', overflowY: 'auto', border: '2px solid #facc15', zIndex: 6 });   // over the found card (5): this one waits for an answer
   document.body.append(menuEl);
+  // A row can be tapped or clicked too (on a phone there is no 2 or 3 to press): a press let go where it began, so a drag
+  // still scrolls a long list. `tapped` is the option's number, or 'back'; menuFrame takes it.
+  let tapped = null, press = null;
+  menuEl.addEventListener('pointerdown', e => { const row = e.target.closest?.('[data-i], [data-back]'); press = row ? { id: e.pointerId, x: e.clientX, y: e.clientY, pick: row.dataset.back != null ? 'back' : +row.dataset.i } : null; });
+  menuEl.addEventListener('pointerup', e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 10 && mode?.kind === 'menu') tapped = press.pick; press = null; });
   // Up to three options: one button each (✕ △ □, or Space/1, 2, 3). More than three: a list, moved through with the
   // d-pad, the stick or W S, and the highlighted one picked with ✕ or Space.
   function openMenu(title, options, { sel = 0, back } = {}) {
@@ -3378,15 +3383,19 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   function menuFrame(dt, aim) {
     const list = mode.options.length > 3, back = aim.pad ? '◯' : 'Esc';
-    const glyph = i => list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : ['Space or 1', '2', '3'])[i];
-    menuEl.innerHTML = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
-      + mode.options.map((o, i) => `<div ${list && i === mode.sel ? 'data-sel ' : ''}style="margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : 100}px">${o.note || ''}</div></div>`).join('')
-      + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : 'W S or the arrows, Space picks'}</div>` : '')
-      + `<div style="margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : 96}px">${back}</b>${mode.back ?? 'Not now'}</div>`;
+    const tap = fingers() && !aim.pad;   // on-screen controls: there is no 2 or 3, so the rows say Tap
+    const glyph = i => list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : tap ? ['Tap', 'Tap', 'Tap'] : ['Space or 1', '2', '3'])[i];
+    const html = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
+      + mode.options.map((o, i) => `<div data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : 100}px">${o.note || ''}</div></div>`).join('')
+      + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : tap ? 'Tap one (drag to scroll)' : 'W S or the arrows, Space picks'}</div>` : '')
+      + `<div data-back style="cursor:pointer;margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : 96}px">${tap ? 'Tap' : back}</b>${mode.back ?? 'Not now'}</div>`;
+    if (html !== mode.html) menuEl.innerHTML = mode.html = html;   // written only when it changes: every frame was a layout every frame, and no row lived long enough to click
     // A long list (the corner store) scrolls: to the highlight when it moves, and with the right stick (or the mouse wheel) any time.
     if (list && mode.shown !== mode.sel) { mode.shown = mode.sel; menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }
     glide(menuEl, aim.ry, dt);
-    if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasC = aim.style; mode.wasY = Math.sign(Math.round(aim.y)); return; }   // a button still held from opening this does not pick
+    if ((mode.wait -= dt) > 0) { tapped = null; wasA = aim.a; wasB = aim.b; wasC = aim.style; mode.wasY = Math.sign(Math.round(aim.y)); return; }   // a button still held from opening this does not pick
+    const tap1 = tapped; tapped = null;
+    if (tap1 === 'back') { getOn(); return; }
     let pick = -1;
     if (list) {
       const y = Math.abs(aim.y) > 0.5 ? Math.sign(aim.y) : 0;           // up is +1
@@ -3395,6 +3404,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (aim.a && !wasA) pick = mode.sel;
     } else pick = aim.a && !wasA ? 0 : aim.b && !wasB ? 1 : aim.style && !wasC ? 2 : -1;
     wasA = aim.a; wasB = aim.b; wasC = aim.style;
+    if (tap1 != null) pick = tap1;
     const o = mode.options[pick];
     if (!o) return;
     menuEl.style.display = 'none';
