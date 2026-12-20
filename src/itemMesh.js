@@ -201,6 +201,12 @@ const MAKE = {
   }),
   // A basket or a rack: an open wire box.
   cargo(g, part) {
+    if (['wedge', 'stembag', 'toptube'].includes(part.type)) {   // a little bag on its own
+      const c = part.color ?? 0x2b2d2f;
+      if (part.type === 'stembag') add(g, new THREE.CylinderGeometry(0.045, 0.04, 0.13, 10), c, [0, 0.065, 0]);
+      else add(g, new THREE.BoxGeometry(part.type === 'wedge' ? 0.1 : 0.06, 0.07, part.type === 'wedge' ? 0.16 : 0.2), c, [0, 0.035, 0], [0, 0.5, 0]);
+      return;
+    }
     if (['seatpack', 'barroll', 'framebag', 'bikepacking', 'saddlebag'].includes(part.type)) {   // soft bags, lying in a heap
       const c = part.color ?? 0x2b2d2f, kinds = part.type === 'bikepacking' ? ['seatpack', 'barroll', 'framebag'] : [part.type];
       kinds.forEach((k, i) => {
@@ -219,6 +225,7 @@ const MAKE = {
     }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) tube(g, v(sx * w / 2, 0.02, sz * d / 2), v(sx * w / 2, h, sz * d / 2), 0.008, c);
     for (let i = -2; i <= 2; i++) tube(g, v(i * w / 6, 0.02, -d / 2), v(i * w / 6, 0.02, d / 2), 0.004, c);
+    if (part.type === 'panniers') for (const s of [-1, 1]) add(g, new THREE.BoxGeometry(0.3, 0.3, 0.1), part.color ?? 0xd9a21b, [s * 0.1, 0.15, s * 0.22], [0, 0.2, 0]);
     g.rotation.z = 0.12;
   },
   // Tune-up kits: a red toolbox.

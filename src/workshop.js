@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
-import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, CLEAR_26, LIFT_650 } from './catalogue.js';
+import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, CLEAR_26, LIFT_650, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
 import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin } from './garage.js';
 import { papers } from './provenance.js';
 import { PEOPLE } from './people.js';
@@ -18,6 +18,7 @@ import { rideStats, testLoop, LOOP, feelOf, tuneFor } from './tune.js';
 import { lowestPost, layout } from './geometry.js';
 import { state, save, owns, conditions, keepToOwned, take } from './game.js';
 import { roomOf } from './unlimited.js';
+import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff } from './packing.js';
 import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY } from './world.js';
@@ -38,7 +39,7 @@ const RIGS_KEY = 'altbike.rigs';
 // The order here is the order parts arrive in when a build is played back.
 const FLY = { frame: [0, 1.8, 0], tyres: [-1.3, 0.5, 0], rims: [-1.4, 0.3, 0], spokes: [-1.3, 0.15, 0], hubs: [-1.2, 0, 0], cassette: [-1.3, 0, -0.2], cranks: [-1.1, 0.2, 0], chain: [-1, -0.3, 0],
   frontMech: [-0.9, 0.5, 0], rearMech: [-1.2, -0.2, -0.3], bars: [0, 0.9, 0.4], stem: [0, 1.1, 0.5], grips: [0, 0.6, 0.7], levers: [0, 0.8, 0.6], shifters: [0, 1, 0.5],
-  saddle: [0, 0.9, -0.3], brakes: [0, 0.8, 0], brakeHousing: [0, 1.1, 0.2], shiftHousing: [-0.6, 1, 0], pedals: [-1, 0.3, 0.5], cargo: [0, 0.5, 1],
+  saddle: [0, 0.9, -0.3], brakes: [0, 0.8, 0], brakeHousing: [0, 1.1, 0.2], shiftHousing: [-0.6, 1, 0], pedals: [-1, 0.3, 0.5], cargo: [0, 0.5, 1], rack: [0, 0.6, -1], seatbag: [0, 0.8, -0.8], framebag: [0.8, 0.4, 0], stembag: [0, 0.9, 0.6],
   rotors: [0, 0.6, -0.4], headset: [0, 1.2, 0.3], ringBolts: [-1.1, 0.4, 0.2], crankCaps: [-1.2, 0.1, 0.3], light: [0, 1, 0.8] };
 const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 
@@ -262,7 +263,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       </li>`;
     };
     // The saddlebag: what is being carried. Parcels take room, set by the rack or basket.
-    const carry = roomOf(state, p.cargo.carry), used = state.parcels.reduce((n, q) => n + q.size, 0) + kitRoom(state), pct = c => `${Math.round(c * 100)}% condition`;
+    const carry = roomOf(state, bagRoom(p)), used = state.parcels.reduce((n, q) => n + q.size, 0) + kitRoom(state), pct = c => `${Math.round(c * 100)}% condition`;
     const partOf = (of, id) => PARTS[of].find(q => q.id === id);
     // A row at the counter; one with a part (of, id) is a tile with its picture.
     const item = (attrs, button, can, name, note, of, id) =>
@@ -277,7 +278,17 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         + (k.sealant || k.valves ? ` · ${k.sealant || 0} bottle${k.sealant === 1 ? '' : 's'} of sealant, ${k.valves || 0} pair${k.valves === 1 ? '' : 's'} of tubeless valves` : '')
         + (tl ? ` · Tubeless (${tl.kind === 'ready' ? 'tubeless-ready' : 'split-tube ghetto'}), sealant ${tl.sealant > 0 ? `good for ${(tl.sealant / 1000).toFixed(0)} km` : 'dried out: get it topped up'}` : '');
     };
-    const bag = () => head(`Saddlebag ${used}/${carry === Infinity ? '∞' : carry} · ${state.kits} kits · ${state.lube} lube`)
+    // Packing (packing.js): where each thing rides, on the Cargo tab. A row's button (or Cross) moves it to the next place that takes it.
+    const packRows = () => {
+      const list = packed(state, p), bags = bagsOn(p), fill = at => list.filter(t => t.at === at).reduce((n, t) => n + t.size, 0), r = x => +x.toFixed(2);
+      const where = [...bags.map(b => `${title(b.part)} ${r(fill(b.slot))}/${b.room}`), `pockets ${r(fill('pocket'))}/0.5`, fill('back') ? `backpack ${r(fill('back'))}` : null].filter(Boolean).join(' · ');
+      return head(`Packing${summary(state, p) ? ' · ' + summary(state, p) : ''}`) + none(where)
+        + (list.length ? list.map(t => item(`data-pack="${esc(t.key)}"`, 'Move', true, t.name,
+          `${t.at === 'back' ? 'In the backpack' : t.at === 'pocket' ? 'In your pockets' : `In the ${placeName(t.at)}: ${title(p[t.at])}`} · ${r(t.size)} room · ${t.kg.toFixed(1)} kg${t.part ? ' · found out on the trails: left at the next workshop or home' : ''}${t.must ? ' · needs room in a bag' : ''}`)).join('')
+          : none('Nothing to carry yet. Parts you find ride along in the racks and bags until you stop at a workshop or home.'))
+        + (state.load?.length && (shop >= 0 || garage) ? item('data-pack="drop"', 'Leave them', true, 'Leave the found parts here', 'They stay in My parts; the bike gets lighter') : '');
+    };
+    const bag = () => head(`Bags ${used}/${carry === Infinity ? '∞' : carry} · ${state.kits} kits · ${state.lube} lube${summary(state, p) ? ' · ' + summary(state, p) : ''}`)
       + none(toolNote())
       + (state.trouble ? none(`⚠ ${troubleName(state.trouble)[0].toUpperCase() + troubleName(state.trouble).slice(1)}: stop by the trail and press Enter (d-pad ◀ ▶) to fix it, or a workshop sorts it.`) : '')
       + (trueNow < 0.995 ? none(`Wheels ${Math.round(trueNow * 100)}% true${trueNow < 0.85 ? ': rubbing the brake pads. Any workshop can true them.' : '.'}`) : '')
@@ -326,7 +337,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
         `Whole groupset, new in the box · ${partOf(o.slot, o.id).year} · ${Object.keys(unpack(o.id)).map(q => SLOTS[q].toLowerCase()).join(', ')}`, o.slot, o.id));
       const board = jobs(shop, state).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
         `Parcel for ${state.known.includes(j.to) ? WORKSHOPS[j.to].name : 'a shed you have not found yet'}`, `size ${j.size} · pays ${j.pay} caps · ${(j.metres / 1000).toFixed(1)} km away`));
-      const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && of !== 'shiftHousing').flatMap(of => Object.keys(state.owned[of]).filter(id => build[of] !== id && id !== 'none')
+      const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).filter(id => !Object.keys(SLOTS).some(s => (TWIN[s] ?? s) === of && build[s] === id) && id !== 'none')
         .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`, of, id)));
       // Every workshop has the forecast pinned up: the next half hour or so of rain and the wind (weather.js).
       const outlook = head(`Forecast at ${W.name}`) + none(forecast(state.weather, state.wind, fromWord).join('<br>'));
@@ -440,8 +451,9 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
     // Recently acquired: the last eight parts found, bought or taken from a free bin, newest first,
     // with how far back down the trail. Ones since sold are left out.
     const ago = at => { const km = ((state.odo ?? 0) - at) / 1000; return km < 0.1 ? 'just now' : `${km.toFixed(1)} km ago`; };
+    const placed = (of, part) => (of === 'cargo' && placeOf(part)) || of;   // a rack or bag is shown in its own place on the bike
     const recent = () => head('Recently acquired') + (state.got.filter(g => g.id in state.owned[g.slot]).slice(-8).reverse()
-      .map(g => [g, PARTS[g.slot].find(q => q.id === g.id)]).filter(([, part]) => part).map(([g, part]) => row(g.slot, part, ago(g.at))).join('')
+      .map(g => [g, PARTS[g.slot].find(q => q.id === g.id)]).filter(([, part]) => part).map(([g, part]) => row(placed(g.slot, part), part, ago(g.at))).join('')
       || none('Parts you find, buy or take from a free bin show up here, newest first.'));
     // Wheels: lacing, front and rear, and a word on who builds them.
     // A click on the row itself (or Cross on the controller) moves on to the next lacing.
@@ -471,7 +483,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       const fitted = PARTS[of].find(q => q.id === build[of]), all = fitted ? coloursOf(of, fitted) : [];
       const colours = all.length < 2 ? '' : `<li class="lace colours"><b>Colour</b> ${all.map(q =>
         `<button data-part="${q.id}" data-in="${of}" class="${q.id === build[of] ? 'on' : ''} ${owns(of, q.id) ? '' : 'locked'}"><i style="background:${swatch(q)}"></i>${q.finish}</button>`).join(' ')}</li>`;
-      return colours + (PARTS[of].filter(part => shown(part) && (!mineOnly || owns(of, part.id) || build[of] === part.id)).map(part => row(of, part)).join('') || none('None found yet'));
+      return colours + (PARTS[of].filter(part => shown(part) && (!BAGS.includes(of) || part.id === 'none' || placeOf(part) === of) && (!mineOnly || owns(of, part.id) || build[of] === part.id)).map(part => row(of, part)).join('') || none('None found yet'));
     };
     // The garage: the bikes kept here, each with its parts; leave this one and ride out on another, or on your spares.
     const garageList = () => {
@@ -521,8 +533,8 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
           return item(`data-wall="down|${ph.id}"`, 'Take down', true, esc(ph.name), `${esc(ph.caption)} · ${ph.date} · ${(ph.at / 1000).toFixed(1)} km on the clock`, ph.thumb ? 'snap' : 'wall', ph.id); }).join('');
     };
     el.parts.innerHTML = slot === 'fit' ? fitRows() : slot === 'kit' ? kitRows() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p)
-      : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + slotRows(of)).join('')
-      : warnings() + bag() + recent() + head('All your parts') + Object.keys(SLOTS).filter(of => of !== 'paint').flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(of, part))).join('');
+      : slot !== 'mine' ? (GROUPS[slot] ? warnings() : '') + (slot === 'cargo' ? packRows() : '') + (slot === 'tyres' ? laceRows() : '') + slotsIn(slot).map(of => (GROUPS[slot] ? head(SLOTS[of]) : '') + slotRows(of)).join('')
+      : warnings() + bag() + recent() + head('All your parts') + Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).map(id => PARTS[of].find(q => q.id === id)).filter(Boolean).map(part => row(placed(of, part), part))).join('');
     showStats(build);
     const rigs = { ...PRESETS, ...savedRigs() }, mine = savedRigs();
     const current = Object.keys(rigs).find(n => same(rigs[n], build));
@@ -848,6 +860,17 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       refresh();
       return say('Bought · on the Kit tab', CLOTH[o.id].name);
     }
+    // Packing: move a thing to the next bag that takes it (packing.js), or leave the found parts here.
+    const pk = e.target.closest('[data-pack]');
+    if (pk) {
+      const key = pk.dataset.pack, p = resolve(getBuild());
+      if (key === 'drop') { const n = dropOff(state); save(); changed?.(); refresh(); return say('Left here', `${n} found part${n === 1 ? '' : 's'} off the bike. They are still in My parts.`); }
+      const at = nextPlace(state, p, key), t = packed(state, p).find(q => q.key === key);
+      if (!t) return;
+      packAt(state, key, at);
+      save(); changed?.(); refresh();
+      return say(t.name, at === t.at ? `Nowhere else takes it: it stays in the ${placeName(at)}` : `Now in the ${placeName(at)}${p[at] ? `: ${title(p[at])}` : ''}`);
+    }
     // The photo wall: hang a photo of this bike, or take one down.
     const wall = e.target.closest('[data-wall]');
     if (wall) {
@@ -897,7 +920,7 @@ export function createWorkshop(renderer, { getBuild, setBuild, changed, sound, o
       if (d.supply === 'stove') { state.caps -= STOVE_PRICE; state.stove = true; }
       if (d.supply === 'beans') { state.caps -= BEANS_PRICE; state.beans += BEANS_POTS; }
       if (d.camp) {                           // camping: a shelter or bag bought (left here if the bags are too small), or the kit left or packed
-        const c = camp(state), carry = roomOf(state, resolve(getBuild()).cargo.carry), others = state.parcels.reduce((n, q) => n + q.size, 0);
+        const c = camp(state), carry = roomOf(state, bagRoom(resolve(getBuild()))), others = state.parcels.reduce((n, q) => n + q.size, 0);
         if (SHELTERS[d.camp]) { state.caps -= SHELTERS[d.camp].price; c.shelter = d.camp; }
         if (d.camp === 'bag') { state.caps -= BAG.price; c.bag = true; }
         if (d.camp === 'leave') c.left = true;

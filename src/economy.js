@@ -1,7 +1,7 @@
 // Shops, jobs and wear: what each workshop sells, gives away and asks for, what things cost, and
 // how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
-import { PARTS, slotsIn, colourway } from './catalogue.js';
+import { PARTS, slotsIn, colourway, BAGS } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { CLOTHES } from './apparel.js';
 
@@ -99,7 +99,7 @@ const from = (list, roll) => list[Math.floor(roll() * list.length)];
 
 export const restock = state => Math.floor(state.odo / RESTOCK);   // how many restocks there have been
 // What a workshop sells: its specialties, with Drivetrain and Brakes meaning all of their parts.
-export const sells = shop => WORKSHOPS[shop].sells.flatMap(slotsIn);
+export const sells = shop => WORKSHOPS[shop].sells.flatMap(slotsIn).filter(s => !BAGS.slice(1).includes(s));   // racks and bags are all one list, sold as cargo
 export const price = (slot, condition) => Math.max(1, Math.round(BASE[slot] * (0.4 + 0.6 * condition)));
 export const tradeIn = (slot, condition) => Math.max(1, Math.round(price(slot, condition) * 0.4));
 
