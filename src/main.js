@@ -673,11 +673,11 @@ const yards = world.WORKSHOPS.map(() => null);
 function* buildYard(i) {
   const w = world.WORKSHOPS[i], along = Math.atan2(w.face[1], -w.face[0]), g = new THREE.Group();   // along: the heading that runs along the wall
   const put = (thing, [x, z], turn) => { thing.position.set(x, world.height(x, z), z); thing.rotation.y = turn; g.add(thing); return thing; };
-  const stand = put(buildStand(), w.stand, along), hung = buildBike(RIGS[i % RIGS.length], { rider: false });
+  const stand = put(buildStand(), w.stand, along), hung = buildBike(RIGS[i % RIGS.length], { rider: false, lite: true });
   hung.position.y = CLAMP.y;
   stand.add(hung);
   yield;
-  const parked = put(buildBike(RIGS[(i + 3) % RIGS.length], { rider: false }), w.parked, along);
+  const parked = put(buildBike(RIGS[(i + 3) % RIGS.length], { rider: false, lite: true }), w.parked, along);
   parked.rotation.order = 'YXZ';
   parked.rotation.z = -0.2;                             // leaning on the wall
   yield;
@@ -733,7 +733,7 @@ function buildShed() {
   const stand = place(S.stand, along), bikes = (state.garage ?? []).slice(-SHOWN).reverse(), kept = bikes[0];
   stand.add(buildStand());
   // Each bike is tens of milliseconds to make, so they are wheeled out one a frame after the yard is up (updateShed), newest first.
-  const todo = [], wheelOut = (build, parent, set) => todo.push(() => { const b = still(buildBike(build, { rider: false })); set(b); b.updateMatrix(); if (!parent.parent) g.add(parent); parent.add(b); });   // (a spot left empty by the baking was taken out of the yard)
+  const todo = [], wheelOut = (build, parent, set) => todo.push(() => { const b = still(buildBike(build, { rider: false, lite: true })); set(b); b.updateMatrix(); if (!parent.parent) g.add(parent); parent.add(b); });   // (a spot left empty by the baking was taken out of the yard)
   if (kept) wheelOut(kept.build, stand, b => { b.position.y = CLAMP.y; });
   bikes.slice(1).forEach((q, k) => {
     const spot = place(S.park(k), out);
@@ -814,7 +814,7 @@ function buildFolk(k) {
   const me = buildPerson(p.look);
   me.position.set(p.x, world.height(p.x, p.z), p.z);
   me.rotation.y = p.facing;
-  const parked = buildBike(state.sold?.[p.id]?.build ?? RIGS[(k + 2) % RIGS.length], { rider: false });
+  const parked = buildBike(state.sold?.[p.id]?.build ?? RIGS[(k + 2) % RIGS.length], { rider: false, lite: true });
   parked.position.set(p.bikeAt[0], world.height(...p.bikeAt), p.bikeAt[1]);
   parked.rotation.order = 'YXZ';
   parked.rotation.set(0, p.along, -0.12);         // on its kickstand
@@ -1402,7 +1402,7 @@ function messengerFrame(dt) {
     messenger = null; return;
   }
   if (!courier) {
-    const ride = fuse(buildBike(PRESETS[MESSENGER.rig], { who: someone(7) })), g = new THREE.Group();
+    const ride = fuse(buildBike(PRESETS[MESSENGER.rig], { who: someone(7), lite: true })), g = new THREE.Group();
     packLoad(ride, [{ key: 'satchel', kind: 'parcel', at: 'back', size: 1, kg: 1 }]);
     g.add(ride); scene.add(g);
     courier = { g, ride, pose: { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0 } };
@@ -1879,7 +1879,7 @@ function drawRiders(dt) {
     if (!d) {
       if (built) return;
       built = true;
-      const g = new THREE.Group(), ride = fuse(buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1) }));   // dressed from the same racks as you (apparel.js)
+      const g = new THREE.Group(), ride = fuse(buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1), lite: true }));   // dressed from the same racks as you (apparel.js)
       g.add(ride);
       let me = null;
       if (down) {
