@@ -1064,9 +1064,9 @@ function setRider(on) {
 }
 // First person, on the bike and off it (a setting): the rider's own head is not drawn.
 const firstPerson = () => !!state.settings.firstPerson;
-const FP = { pitch: -0.46, fov: 90 };     // the first-person gaze below level (rad) and the view's height (degrees)
+const FP = { pitch: -0.5, fov: 90 };     // the first-person gaze below level (rad) and the view's height (degrees)
 window.fp = FP;                           // for poking at from the browser console
-function setHead(on) { for (const m of bikeMesh.userData.hide || []) m.visible = on; }
+function setHead(on) { const u = bikeMesh.userData; for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = on; }   // first person on the bike: no head, no torso
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
