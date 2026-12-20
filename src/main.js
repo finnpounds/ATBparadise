@@ -24,7 +24,8 @@ import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
 import { stockUp } from './unlimited.js';
-import { wear, knock, wearOff, trickPay, COFFEE_LASTS } from './economy.js';
+import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
+import * as drops from './drops.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { createActivities } from './activities.js';
@@ -703,6 +704,29 @@ const hovers = world.STASHES.map((s, i) => {
   scene.add(m);
   return m;
 });
+
+// Fresh drops (drops.js): drawn like stashes, and redrawn when one moves on or is taken. Returns those lying out now.
+const dropShown = new Map();     // key -> [item, marker]
+let dropSig = '', dropsNow = [];
+function showDrops() {
+  const sig = Math.floor((state.odo ?? 0) * drops.DROPS / drops.EVERY) + '|' + (state.drops?.length ?? 0);   // a drop moves every EVERY / DROPS metres
+  if (sig === dropSig) return dropsNow;
+  dropSig = sig;
+  state.drops = drops.prune(state.odo, state.drops ?? []);
+  dropsNow = drops.live(state.odo, state.drops);
+  for (const [key, meshes] of dropShown) if (!dropsNow.some(d => d.key === key)) { scene.remove(...meshes); dropShown.delete(key); }
+  for (const d of dropsNow) if (!dropShown.has(d.key)) {
+    const item = d.supply ? buildItem('supply', { kind: d.supply }) : buildItem(d.kits ? 'kit' : d.slot, d.kits ? {} : PARTS[d.slot].find(q => q.id === d.id));
+    item.position.set(d.x, world.height(d.x, d.z), d.z);
+    item.rotation.y = d.g * 2.4 + d.k;
+    const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: world.RARITY[world.rarity(d)].color }));
+    m.position.set(d.x, world.height(d.x, d.z) + 2.4, d.z);
+    m.userData.y = m.position.y;
+    scene.add(item, m);
+    dropShown.set(d.key, [item, m]);
+  }
+  return dropsNow;
+}
 
 // Bottle caps on the trails: one shape drawn once per cap, shrunk to nothing when collected.
 const capMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10).rotateX(Math.PI / 2), flat(0xf2c531), world.CAPS.length);
@@ -1770,6 +1794,58 @@ function mapMarks(full) {
   return marks;
 }
 
+// What a stash or a drop holds goes to you, with its card. A part you have already: you keep the better copy and the
+// other's trade-in is paid in caps (Finn, 2026-12-20: "there probably also need to be like duplicate parts too").
+function handOver(s, more = '') {
+    const tier = world.rarity(s);
+    const bonus = world.RARITY[tier].caps, paid = (bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '') + more;
+    state.caps += bonus;
+    if (s.cloth) {                        // clothes: into the closet, or caps if you have them already
+      const c = CLOTH[s.cloth], had = state.closet.includes(c.id);
+      if (had) state.caps += 2; else state.closet.push(c.id);
+      found(`${tier === 'iced' ? 'Iced out! ' : ''}${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · press I, then Kit, to wear it'}${paid}`);
+    }
+    else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits > 1 ? `${s.kits} of them, each makes` : 'One, makes'} one part as new${more}`); }
+    else if (s.supply) {                  // tubeless sealant, valves or a spare tube someone dropped: into the tool roll
+      const k = kitOf(state);
+      k[s.supply] = (k[s.supply] || 0) + s.n;
+      found(world.SUPPLIES[s.supply], {
+        sealant: 'Sets the wheels up tubeless at a workshop or at home, or tops the sealant up by the trail',
+        valves: 'For tubeless-ready rims and tyres: with a bottle of sealant, any workshop or your workbench sets them up',
+        tubes: `For a flat by the trail${k.roll ? '' : ', with a tool roll\'s levers and pump'}, or for a rider who has one`,
+      }[s.supply] + ` · ${k[s.supply]} carried${more}`);
+    }
+    else if (s.gear === 'rod') {          // a rod left by the water, with a few flies in its tube
+      const fs = state.fishing ??= freshFishing(), g = RODS[s.id], had = fs.rods.includes(s.id);
+      if (!had) { fs.rods.push(s.id); fs.rod = s.id; }
+      const extra = g.kind === 'spin' ? {} : g.kind === 'tenkara' ? { caddis: 3, pheasant: 3 } : { woolly: 2, clouser: 2, foamspider: 3 };
+      for (const [id, n] of Object.entries(extra)) fs.lures[id] = (fs.lures[id] ?? 0) + n;
+      if (had) state.caps += 3;
+      found(g.name, `${g.note}${had ? ' · you have one, so 3 caps' : ` · with ${Object.entries(extra).map(([id, n]) => `${n} ${LURES[id].name}`).join(', ')} · stop by water and press Enter to fish`}${paid}`);
+    }
+    else if (s.gear) {                    // a lost disc or a slingshot: into the bag, or caps if you have one already
+      state.gear ??= freshGear();
+      const g = (s.gear === 'disc' ? DISCS : SLINGS)[s.id], list = s.gear === 'disc' ? state.gear.discs : state.gear.slings, had = list.includes(s.id);
+      if (!had) { list.push(s.id); if (s.gear === 'sling') state.gear.sling = s.id; }
+      if (had) state.caps += 3;
+      found(g.name, s.gear === 'disc' ? `Golf disc: ${g.kind}, flight ${g.flight}${had ? ' · you have one, so 3 caps' : ' · in the bag for disc golf'}${paid}`
+        : `${slingNote(g)}${had ? ' · you have one, so 3 caps' : ` · at the range, △ or 2 changes what you shoot`}${paid}`);
+    }
+    else {                                // straight into your parts; keep the better copy if you already have one
+      const had = state.free ? undefined : state.owned[s.slot]?.[s.id], c = s.condition;
+      take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
+      if (had === undefined || c > had) carryHome(state, s.slot, s.id);   // it rides home on the racks (packing.js); a worse copy is only caps
+      const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is worth its trade-in
+      state.caps += spare;
+      const twice = had === undefined ? '' : c > had ? ` · better than yours (${Math.round(had * 100)}%), which goes for ${spare} cap${spare > 1 ? 's' : ''}` : ` · you have a better one, so ${spare} cap${spare > 1 ? 's' : ''}`;
+      found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
+        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${twice}${paid}`
+        + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
+    }
+    sound.pickup();
+    save();
+}
+
 // The workshop within reach, if any.
 // The nearest, since the co-op and the bike shop face each other across the street.
 const nearWorkshop = () => {
@@ -2303,10 +2379,12 @@ renderer.setAnimationLoop(now => {
     if (v > 0.5) ride.mins += dt / 60;
     if (trail && !ride.trails.includes(trail) && ride.trails.length < 30) ride.trails.push(trail);
   }
-  for (const h of hovers) if (h?.parent) {            // the markers over the crates turn and bob
+  const bob = h => {                                   // the markers over the crates and drops turn and bob
     h.rotation.y = now / 650;
     h.position.y = h.userData.y + Math.sin(now / 480 + h.position.x) * 0.2;
-  }
+  };
+  for (const h of hovers) if (h?.parent) bob(h);
+  for (const [, h] of dropShown.values()) bob(h);
   // Stashes: ride up to a crate to take what is in it, if there is room in the pack.
   const marks = mapMarks(false);
   world.STASHES.forEach((s, i) => {
@@ -2317,50 +2395,18 @@ renderer.setAnimationLoop(now => {
     if (far > 2.6) return;
     state.found.push(i);
     scene.remove(crates[i], hovers[i]);
-    const bonus = world.RARITY[tier].caps, paid = bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '';
-    state.caps += bonus;
-    if (s.cloth) {                        // clothes: into the closet, or caps if you have them already
-      const c = CLOTH[s.cloth], had = state.closet.includes(c.id);
-      if (had) state.caps += 2; else state.closet.push(c.id);
-      found(`${tier === 'iced' ? 'Iced out! ' : ''}${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · press I, then Kit, to wear it'}${paid}`);
-    }
-    else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits} of them, each makes one part as new`); }
-    else if (s.supply) {                  // tubeless sealant, valves or a spare tube someone dropped: into the tool roll
-      const k = kitOf(state);
-      k[s.supply] = (k[s.supply] || 0) + s.n;
-      found(world.SUPPLIES[s.supply], {
-        sealant: 'Sets the wheels up tubeless at a workshop or at home, or tops the sealant up by the trail',
-        valves: 'For tubeless-ready rims and tyres: with a bottle of sealant, any workshop or your workbench sets them up',
-        tubes: `For a flat by the trail${k.roll ? '' : ', with a tool roll\'s levers and pump'}, or for a rider who has one`,
-      }[s.supply] + ` · ${k[s.supply]} carried`);
-    }
-    else if (s.gear === 'rod') {          // a rod left by the water, with a few flies in its tube
-      const fs = state.fishing ??= freshFishing(), g = RODS[s.id], had = fs.rods.includes(s.id);
-      if (!had) { fs.rods.push(s.id); fs.rod = s.id; }
-      const extra = g.kind === 'spin' ? {} : g.kind === 'tenkara' ? { caddis: 3, pheasant: 3 } : { woolly: 2, clouser: 2, foamspider: 3 };
-      for (const [id, n] of Object.entries(extra)) fs.lures[id] = (fs.lures[id] ?? 0) + n;
-      if (had) state.caps += 3;
-      found(g.name, `${g.note}${had ? ' · you have one, so 3 caps' : ` · with ${Object.entries(extra).map(([id, n]) => `${n} ${LURES[id].name}`).join(', ')} · stop by water and press Enter to fish`}${paid}`);
-    }
-    else if (s.gear) {                    // a lost disc or a slingshot: into the bag, or caps if you have one already
-      state.gear ??= freshGear();
-      const g = (s.gear === 'disc' ? DISCS : SLINGS)[s.id], list = s.gear === 'disc' ? state.gear.discs : state.gear.slings, had = list.includes(s.id);
-      if (!had) { list.push(s.id); if (s.gear === 'sling') state.gear.sling = s.id; }
-      if (had) state.caps += 3;
-      found(g.name, s.gear === 'disc' ? `Golf disc: ${g.kind}, flight ${g.flight}${had ? ' · you have one, so 3 caps' : ' · in the bag for disc golf'}${paid}`
-        : `${slingNote(g)}${had ? ' · you have one, so 3 caps' : ` · at the range, △ or 2 changes what you shoot`}${paid}`);
-    }
-    else {                                // straight into your parts; keep the better copy if you already have one
-      take(s.slot, s.id, s.condition, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
-      carryHome(state, s.slot, s.id);                 // it rides home on the racks (packing.js)
-      const c = s.condition;
-      found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${paid}`
-        + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
-    }
-    sound.pickup();
-    save();
+    handOver(s);
   });
+  // Fresh drops: the same, but they move on as you ride (drops.js), and come back with something else somewhere else.
+  for (const d of showDrops()) {
+    const far = Math.hypot(d.x - bike.x, d.z - bike.z);
+    if (far < world.STASH_SEEN) marks.push({ x: d.x, z: d.z, color: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') });
+    if (far > 2.6) continue;
+    (state.drops ??= []).push(d.key);
+    state.dropsGot = (state.dropsGot ?? 0) + 1;
+    showDrops();
+    handOver(d, ' · a fresh drop: more turn up as you ride');
+  }
 
   updateShed();
   // What is carried: drawn and weighed again when it changes; found parts are left at a workshop or home when you stop there.
