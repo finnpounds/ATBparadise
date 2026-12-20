@@ -1,6 +1,7 @@
 // The settings screen: whether a controller is connected, both sets of controls, and a few options.
 // Keyboard and controller both work all the time; there is nothing to switch between.
 import { state, save, freeze } from './game.js';
+import { glide, inView } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
@@ -195,12 +196,19 @@ export function createSettings({ bike, sound, actions, triggers }) {
     },
     view: () => view,
     close() { open = false; el.hidden = true; },
-    frame(pad) {
+    frame(pad, dt = 1 / 60) {
       status.textContent = pad ? `Controller connected: ${pad.pad.id.replace(/\s*\(.*\)/, '')}.`
         : 'No controller seen. Pair it in System Settings › Bluetooth (hold the PS button with Create on a DualSense or Share on a DualShock 4, or the pair button on top of an Xbox pad, until the light flashes), then press any button on it with this window in front.';
       if (!pad) return;
       const n = pad.nav, row = rows[focus], name = row.dataset.opt;
-      if (n.up || n.down) { focus = (focus + (n.down ? 1 : -1) + rows.length) % rows.length; show(); }
+      const box = el.querySelector(':scope > div:not([hidden])');
+      glide(box, pad.lookY, dt);      // the right stick scrolls the card; the d-pad or left stick moves the highlight
+      if (n.up || n.down) {
+        const from = inView(box, rows.map(r => r.closest('label') || r), focus);
+        focus = from !== focus ? from : (focus + (n.down ? 1 : -1) + rows.length) % rows.length;
+        show();
+        (rows[focus].closest('label') || rows[focus]).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
       if (n.circle) { if (view === 'full') { showView('pause'); focus = 0; return show(); } return api.close(); }   // from the settings, back to the pause menu
       if (n.cross && row.dataset.do) return act(row.dataset.do);
       if (n.cross && name === 'map') { save(); const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
