@@ -1085,6 +1085,32 @@ for (const v of H) lo = Math.min(lo, v);
 const dm = new Int16Array(H.length);
 H.forEach((v, k) => { dm[k] = Math.round((v - lo) * 10); });
 const shift = lo;
+// Biomes (src/biomes.js; looks only, so nothing placed in the world moves): each country's own trees and ground, and the little
+// countries inside them. Heights (lo, hi) are above the lowest ground. Big ones first: where two overlap the stronger wins, the later on a tie.
+const BIOMES = [
+  // North. Dark spruce on the lower slopes, a belt of larch above it (gold in autumn, bare in winter), then stunted pines and tundra.
+  { n: 'Fichtenwald', x: 0, z: -620, rx: 1700, rz: 330, edge: 0.25, hi: 200, needles: [0x1f4f33, 0x24573a, 0x1b4a30], tall: 1.25, wide: 1.05, floor: 0x5b4a33, summer: [0x3f6e35, 0x467538], bush: 0x3f6a3a },
+  { n: 'Lärchenwald', x: 0, z: -1000, rx: 1700, rz: 560, edge: 0.2, lo: 200, hi: 285, larch: true, needles: [0x5f9a48, 0x6aa550, 0x57903f], tall: 1.1, wide: 0.85, floor: 0x8a7a45, grass: 0x7fa850, autumn: [0xe0b040, 0xd9772b, 0xe8c050] },
+  { n: 'Hochalm', x: 0, z: -1150, rx: 1700, rz: 520, edge: 0.2, lo: 285, needles: [0x3a5f3a, 0x44663c], tall: 0.5, wide: 0.75, floor: 0x8f9366, grass: 0x9aa565, summer: [0x6f8a45], autumn: [0xb5622a, 0xc98a2e], bush: 0x8a5a35 },
+  // East. Maple hills in scarlet, birches along the upper Sakura, tea-green terraces, and tall dark cedars round the Fox Shrine.
+  { n: 'Momiji hills', x: 1000, z: 150, rx: 520, rz: 520, edge: 0.35, summer: [0x4f8a3a, 0x5a9440, 0x6a9a3a], autumn: [0xc8322a, 0xd9482b, 0xb5282e, 0xe0672b, 0xd8a03a, 0xc8322a], floor: 0x8a4a32, grass: 0x6fa548, bush: 0x9a3a2e },
+  { n: 'Birch flats', x: 1120, z: -420, rx: 300, rz: 260, edge: 0.35, summer: [0x7fae4a, 0x8ab852], autumn: [0xf0cf45, 0xe8c23a, 0xf5d95a], tall: 1.2, wide: 0.7, floor: 0xb39a52, grass: 0x8ab04c },
+  { n: 'Tea terraces', x: 1200, z: 880, rx: 240, rz: 200, edge: 0.35, evergreen: true, summer: [0x3f7a3a, 0x4a8540], tall: 0.6, wide: 1.1, grass: 0x6fb44a, floor: 0x5f7a3a, bush: 0x3f7a3a },
+  { n: 'Sugi grove', x: 1450, z: -290, rx: 150, rz: 170, edge: 0.4, needles: [0x1d4a35, 0x22523a], tall: 1.7, wide: 0.9, evergreen: true, summer: [0x2f5f3a], floor: 0x6a4030, grass: 0x4f8a45, bush: 0x2f5f3a },
+  // South. Juniper and sage on red sand, gold cottonwoods down the washes on the way there, and the oasis, green all year.
+  { n: 'Cottonwood wash', x: -60, z: 520, rx: 420, rz: 190, edge: 0.4, summer: [0x6f9a3f, 0x7aa545], autumn: [0xf0c63a, 0xe8b830, 0xf5d24a], tall: 1.15, grass: 0xa9a55a, floor: 0xa58a55, bush: 0x8a8a4a },
+  { n: 'Juniper flats', x: 150, z: 1080, rx: 1150, rz: 470, edge: 0.3, evergreen: true, needles: [0x5a7048, 0x657a4f, 0x4f6642], summer: [0x6a7a4a, 0x73824f, 0x5f7044], tall: 0.55, wide: 0.9, grass: 0xb5a068, floor: 0xb07f58, bush: 0x8a8f66 },
+  { n: 'Hidden Oasis', x: OASIS.c[0], z: OASIS.c[1], rx: 120, rz: 105, edge: 0.45, evergreen: true, summer: [0x3f9a3a, 0x4aa844, 0x35903a], needles: [0x3f8a3f], tall: 1.25, wide: 1.1, grass: 0x55b04a, floor: 0x4f8a3f, bush: 0x3f9a3a },
+  // West. Golden grass and wide, dark live oaks; redwoods in the fog on the ridge; wind-bent grey scrub along the bluffs.
+  { n: 'Golden hills', x: -820, z: 120, rx: 430, rz: 900, edge: 0.3, evergreen: true, summer: [0x45602f, 0x4f6a33, 0x3f5a2c], needles: [0x3f6238, 0x466a3c], tall: 0.75, wide: 1.3, grass: 0xc9b25a, floor: 0xa99a58, bush: 0x6a7a45 },
+  { n: 'Fog forest', x: -740, z: -250, rx: 190, rz: 220, edge: 0.4, needles: [0x1f4a33, 0x245238, 0x1a4430], tall: 1.8, wide: 1.15, evergreen: true, summer: [0x2f5a35], floor: 0x7a4a36, grass: 0x5f9248, bush: 0x2f6a3a },
+  { n: 'Bluff scrub', x: -1060, z: 200, rx: 130, rz: 880, edge: 0.4, evergreen: true, summer: [0x7a8a62, 0x86956a], needles: [0x66785a], tall: 0.5, wide: 1.2, grass: 0xb7b57a, floor: 0xa7a070, bush: 0x8a9a72 },
+  // The islands: green all year.
+  { n: 'Mango Cay', x: -1345, z: -335, rx: 130, rz: 160, edge: 0.3, evergreen: true, summer: [0x3fa040, 0x4aae48, 0x58b83f], needles: [0x3f9040], grass: 0x74bf52, floor: 0x5fa548, bush: 0x3fa040 },
+  { n: 'Driftwood Cay', x: -1355, z: 610, rx: 120, rz: 135, edge: 0.3, evergreen: true, summer: [0x4f9a45, 0x5aa54a], needles: [0x4a8a45], tall: 0.8, grass: 0x9ab85a, floor: 0x8aa558, bush: 0x6a9a55 },
+  // Between town and Momiji: apple orchards, small round trees that go red and yellow.
+  { n: 'Orchards', x: 470, z: 130, rx: 200, rz: 130, edge: 0.45, summer: [0x5a8f3a, 0x64993f], autumn: [0xd9482b, 0xe8b830, 0xc8322a, 0xa8b03a], tall: 0.65, wide: 0.95, grass: 0x74a84a },
+];
 const out = {
   name: 'Four Winds', size: SIZE, cell: CELL, base: BASE + +shift.toFixed(1), steeper: 1,
   height: Buffer.from(dm.buffer).toString('base64'),
@@ -1095,6 +1121,7 @@ const out = {
   berms: BERMS,
   rocks: ROCKS.map(r => r.map(v => +(+v).toFixed(2))),
   trees: TREES,
+  biomes: BIOMES,
   places: PLACES,
   credit: 'Four Winds: made up.',
 };
