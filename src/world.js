@@ -283,7 +283,7 @@ GARAGE.x = GARAGE.door[0] + GARAGE.face[0] * 2; GARAGE.z = GARAGE.door[1] + GARA
 // where each thing stands, as [x, z], by how far along the wall from the door and how far out from it. Looks, and the couch.
 {
   const [dx, dz] = GARAGE.door, [fx, fz] = GARAGE.face, at = (along, out) => [dx - fz * along + fx * out, dz + fx * along + fz * out];
-  GARAGE.shed = { at, bench: at(2.4, 0.4), crates: at(4.1, 0.45), stand: at(2.4, 2.1), couch: at(-2.7, 0.55), drum: at(-2.7, 3), cooler: at(-4.3, 0.5) };
+  GARAGE.shed = { at, bench: at(2.4, 0.4), crates: at(4.1, 0.45), stand: at(2.4, 2.1), couch: at(-2.7, 0.55), drum: at(-2.7, 3), cooler: at(-4.3, 0.5), frames: at(4.6, 1.7), park: k => at(-5.7 - (k % 4) * 0.75, 1 + Math.floor(k / 4) * 2.3) };   // two rows of four: a neighbour stands close on Four Winds   // frames: the rack of spare frames, out in the yard past the crates and park(k), where the k-th kept bike stands in a row beside the building (looks only; check.mjs keeps eight of them clear)
 }
 export const SPAWN = PLACES.spawn;
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
