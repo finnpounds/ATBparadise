@@ -1159,9 +1159,25 @@ export const PLANTS = [];
   let lo = Infinity, hi = -Infinity;
   for (let z = -HALF + 20; z < HALF; z += 40) for (let x = -HALF + 20; x < HALF; x += 40) { const h = height(x, z, false); lo = Math.min(lo, h); hi = Math.max(hi, h); }
   const MUD = NAMES.indexOf('mud'), ROCKY = NAMES.indexOf('rock');
+  // Poisson-disc spacing (Finn, 2026-12-19, one of the cheap looks): a plant that would stand inside another's
+  // reach is not grown, so clumps read as separate plants instead of merged blobs, and there are fewer to draw.
+  // Two plants keep 0.45 of their sizes apart (cattails 0.25: reeds grow in stands). The dice are rolled the same
+  // either way, so nothing placed after the plants moves.
+  const near = new Map(), SPACE = 2, key = (i, j) => i * 100003 + j;
+  const crowded = (x, z, size, kind) => {
+    const i0 = Math.floor(x / SPACE), j0 = Math.floor(z / SPACE);
+    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const p of near.get(key(i, j)) ?? []) {
+      const k = kind === CATTAIL && p[3] === CATTAIL ? 0.25 : 0.45;
+      if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < (k * (size + p[2])) ** 2) return true;
+    }
+    return false;
+  };
   const add = (x0, z0, size, kind) => {
-    const x = Math.round(x0 * 100) / 100, z = Math.round(z0 * 100) / 100, g = grid[cell(x, z)];
-    if ((g === 0 || g === MUD || g === ROCKY) && !BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 3 && Math.abs(z - b.z) < b.d / 2 + 3)) PLANTS.push([x, z, Math.round(size * 100) / 100, kind]);
+    const x = Math.round(x0 * 100) / 100, z = Math.round(z0 * 100) / 100, g = grid[cell(x, z)], s = Math.round(size * 100) / 100;
+    if (!(g === 0 || g === MUD || g === ROCKY) || BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 3 && Math.abs(z - b.z) < b.d / 2 + 3) || crowded(x, z, s, kind)) return;
+    const p = [x, z, s, kind], k = key(Math.floor(x / SPACE), Math.floor(z / SPACE));
+    PLANTS.push(p);
+    near.has(k) ? near.get(k).push(p) : near.set(k, [p]);
   };
   const [FERN, BERRY, LAUREL, HAZEL, SWAMP, CATTAIL, SEDGE, GOLDEN, SCRUB] = PLANT_KINDS.keys();
   // One try at growing something at (x, z): what grows depends on the ground, the water near, the height

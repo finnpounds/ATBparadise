@@ -282,7 +282,7 @@ uniform vec3 deep, zenith, horizon, glintDir, glintCol;
 uniform float time, ripple;
 uniform vec2 flow;
 varying vec3 vW;
-#ifdef FX_REFLECT
+#ifdef REFLECT
 uniform sampler2D reflTex;
 uniform mat4 reflMat;
 uniform float reflOn;
@@ -301,8 +301,8 @@ void main() {
 	r.y = abs( r.y );
 	float fres = 0.03 + 0.97 * pow( 1.0 - max( dot( - v, n ), 0.0 ), 5.0 );
 	vec3 sky = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, r.y ), 0.55 ) ) + wlHaze( r );
-	#ifdef FX_REFLECT
-	if ( reflOn > 0.5 ) { vec4 rp = reflMat * vec4( vW + vec3( n.x, 0.0, n.z ) * 0.8, 1.0 ); sky = texture2D( reflTex, rp.xy / rp.w ).rgb; }   // fx.js: the shore mirrored
+	#ifdef REFLECT
+	if ( reflOn > 0.5 ) { vec4 rp = reflMat * vec4( vW + vec3( n.x, 0.0, n.z ) * 0.8, 1.0 ); vec4 m = texture2D( reflTex, rp.xy / rp.w ); sky = mix( sky, m.rgb, m.a ); }   // looks.js: the shore mirrored
 	#endif
 	vec3 c = mix( deep, sky, clamp( fres * 1.1 + 0.08, 0.0, 1.0 ) );
 	float g = max( dot( r, glintDir ), 0.0 );

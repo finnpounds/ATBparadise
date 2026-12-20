@@ -76,6 +76,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
+| `src/looks.js` | Cheap looks: procedural detail in the ground shader, lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
@@ -267,6 +268,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   looking down, the sky toward the far shore), ripple downwind (stronger in wind and rain) and glitter under the sun or moon
   (`water` from sky.js). Materials with the `LEAFY` define (tree crowns, bushes, plants) let the light through: backlit
   crowns glow gold-green at the edges and on their shaded side.
+- Cheap looks (Finn, 2026-12-19, after testing graphics techniques for beauty against frame time: "frame rate is crucial. implement the 5
+  that are close to free"; the measurements are in project files, graphics-tests/): Neutral tone mapping (exposure 1.15; AgX washed the
+  colours out); procedural ground detail (noise in the ground shader, grass blades on green cells, litter speckle on brown, fading with
+  distance; `groundDetail` in looks.js); rocks are a subdivided icosahedron pushed about by noise (looks only, same size); plants are
+  Poisson-disc spaced (`crowded` in world.js: a plant is not grown within 0.45 of the two sizes of another, cattails 0.25; about 5% fewer,
+  the dice unchanged so nothing else moved); ponds mirror their shores (`reflections`, the Pond reflections setting, on by default):
+  only a pond within 160 m and in view, a third-size picture, the same frame's shadows, and nothing on layer `MIRRORLESS` (the plants).
+  Measured in headless software GL, the first three cost nothing measurable; see the PR for the reflection. Tried and left out for frame
+  rate: branching (fractal) trees, alpha-masked leaf cards, VSM soft shadows, height mist; Finn still says no light shafts.
 - Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
   last with their own dice, after the Fells' own surveys (DCR's Middlesex Fells Resource Management Plan, the state's mixed-oak forest
   description): blueberry and huckleberry mats and mountain laurel thickets under the oaks (more on high ground), ferns in low and damp
