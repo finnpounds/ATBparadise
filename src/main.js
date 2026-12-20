@@ -3,7 +3,7 @@ import * as world from './world.js';
 import { rockShape, reflections, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
-import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad } from './bikeMesh.js';
+import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
 import { lamp, still, bakeFlat } from './partMesh.js';
 import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
@@ -611,9 +611,12 @@ function retile(x, z, r) {
 // Buildings: a box with a pyramid roof. Workshops fly an orange flag.
 {
   const roofShape = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4);   // 1 x 1 base, 1 tall
+  // They never move, so every wall on the map is one mesh and every roof and flag another (bakeFlat): two draw calls for
+  // the lot, where a town in view was a hundred and more, and as many again for its shadows.
+  const walls = new THREE.Group(), tops = new THREE.Group();
   for (const b of world.BUILDINGS) {
     const y = world.height(b.x, b.z);
-    box(b.w, b.h, b.d, b.color, b.x, y + b.h / 2, b.z).receiveShadow = true;
+    walls.add(box(b.w, b.h, b.d, b.color, b.x, y + b.h / 2, b.z));
     let roof;
     if (b.roof === 'gable') {      // a pitched roof with its ridge along the long side, gable ends on the short ones
       const span = Math.min(b.w, b.d) + 1.2, long = Math.max(b.w, b.d) + 1.2;
@@ -627,14 +630,14 @@ function retile(x, z, r) {
       roof.scale.set(b.w + 1.2, b.h * 0.5, b.d + 1.2);
       roof.position.set(b.x, y + b.h * 1.25, b.z);
     }
-    roof.castShadow = true;
-    scene.add(roof);
+    tops.add(roof);
   }
   for (const w of world.WORKSHOPS) {
     const y = world.height(w.x, w.z);
-    box(0.12, 6, 0.12, 0xdddddd, w.x + 4, y + 3, w.z);
-    box(1.1, 0.6, 0.05, 0xe8742c, w.x + 4.6, y + 5.6, w.z);
+    tops.add(box(0.12, 6, 0.12, 0xdddddd, w.x + 4, y + 3, w.z), box(1.1, 0.6, 0.05, 0xe8742c, w.x + 4.6, y + 5.6, w.z));
   }
+  scene.add(bakeFlat(walls), bakeFlat(tops));
+  walls.children.forEach(m => { m.receiveShadow = true; });
 }
 
 // Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.
@@ -785,6 +788,7 @@ function buildFolk(k) {
   parked.position.set(p.bikeAt[0], world.height(...p.bikeAt), p.bikeAt[1]);
   parked.rotation.order = 'YXZ';
   parked.rotation.set(0, p.along, -0.12);         // on its kickstand
+  still(parked);                                  // it stands there for good: a few meshes, not a hundred
   g.add(me, parked);
   scene.add(g);
   return folks[k] = { g, me };
@@ -1171,9 +1175,10 @@ if (STATION) {
   const part = (w, h, d, color, a, b, up, ground) => {             // a box in the station's frame, up metres over the ground at (a, b)
     const [x, z] = at(a, b), m = box(w, h, d, color, x, (ground ?? world.height(x, z)) + up, z);
     m.rotation.y = f;
-    m.receiveShadow = true;
+    built.add(m);
     return m;
   };
+  const built = new THREE.Group();                                 // every box of it, made one mesh once they are all in
   if (!STATION.depot) {
     for (let a = -PLATFORM / 2 + 1; a < PLATFORM / 2; a += 2) {     // the platform, in 2 m lengths that follow the ground
       const [x, z] = at(a, 2.75), y = Math.max(...[[a - 1, 1], [a + 1, 1], [a - 1, 4.5], [a + 1, 4.5]].map(p => world.height(...at(...p))));
@@ -1210,6 +1215,8 @@ if (STATION) {
     scene.add(board);
   }
   part(3.6, 0.68, 0.04, 0x1f3b5a, -PLATFORM / 2 + 2.5, 0.4, 2.3, by);
+  scene.add(bakeFlat(built));
+  built.children.forEach(m => { m.receiveShadow = true; });
 }
 // Standing by the station, slow enough to get off.
 const atStation = () => STATION && Math.hypot(STATION.x - bike.x, STATION.z - bike.z) < BOARD && Math.hypot(bike.vx, bike.vz) < 3;
@@ -1310,7 +1317,7 @@ function messengerFrame(dt) {
     messenger = null; return;
   }
   if (!courier) {
-    const ride = buildBike(PRESETS[MESSENGER.rig], { who: someone(7) }), g = new THREE.Group();
+    const ride = fuse(buildBike(PRESETS[MESSENGER.rig], { who: someone(7) })), g = new THREE.Group();
     packLoad(ride, [{ key: 'satchel', kind: 'parcel', at: 'back', size: 1, kg: 1 }]);
     g.add(ride); scene.add(g);
     courier = { g, ride, pose: { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0 } };
@@ -1506,7 +1513,7 @@ function stackLoad(force) {
 world.WORKSHOPS.forEach((w, i) => { if (!w.hidden && !state.known.includes(i)) state.known.push(i); });   // shops that are on the map from the start
 const bike = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneNow());
 const who = () => ({ kit: state.kit, look: state.look });   // the rider's clothes and looks (apparel.js)
-let bikeMesh = buildBike(state.build, { who: who() });
+let bikeMesh = fuse(buildBike(state.build, { who: who() }));
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
 // The full map's fog of war (fog.js). A save from before it starts with what it has plainly been near: the town, the workshops on
@@ -1554,7 +1561,7 @@ window.sound = sound;
 function refit() {
   scene.remove(bikeMesh);
   disposeBike(bikeMesh);
-  bikeMesh = buildBike(state.build, { who: who() });
+  bikeMesh = fuse(buildBike(state.build, { who: who() }));
   scene.add(bikeMesh);
   settle(state);                                   // a found part now on the bike is off the pile
   stackLoad(true);
@@ -1580,7 +1587,7 @@ state.journal.unshift(ride);
 function setRider(on) {
   scene.remove(bikeMesh);
   disposeBike(bikeMesh);
-  bikeMesh = buildBike(state.build, { rider: on, who: who() });
+  bikeMesh = fuse(buildBike(state.build, { rider: on, who: who() }));
   scene.add(bikeMesh);
   stackLoad(true);
   poseBike(bikeMesh, bike, false, 0.02);
@@ -1777,7 +1784,7 @@ function drawRiders(dt) {
     if (far > 200 || simple) return;
     let d = riderMeshes[i];
     if (!d) {
-      const g = new THREE.Group(), ride = buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1) });   // dressed from the same racks as you (apparel.js)
+      const g = new THREE.Group(), ride = fuse(buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1) }));   // dressed from the same racks as you (apparel.js)
       g.add(ride);
       let me = null;
       if (down) {

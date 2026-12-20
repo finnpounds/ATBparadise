@@ -86,20 +86,30 @@ export function gearGeometry(teeth, inner, thick, windows = 0) {
   return geo;
 }
 
+// Materials that differ only in colour are one kind: plain Lambert or Phong, nothing on them that is changed later (clothes
+// that get muddy keep userData.clean, lamps glow). Null for anything else.
+const kindOf = m => (m.isMeshLambertMaterial || m.isMeshPhongMaterial) && !m.map && !m.transparent && m.opacity === 1 && !m.vertexColors && !m.wireframe
+  && !m.polygonOffset && m.emissive.getHex() === 0 && !Object.hasOwn(m, 'onBeforeCompile') && !Object.keys(m.userData).length
+  ? [m.type, m.isMeshPhongMaterial ? m.specular.getHex() + '/' + m.shininess : '', m.flatShading, m.side].join() : null;
 // Merge every mesh under g that shares a material into one mesh, so a detailed part draws cheaply.
 // Meshes marked userData.keep (they move by themselves) are left alone.
-export function bake(g) {
+// blend: materials that differ only in colour (kindOf) share a mesh too, the colours going onto its vertices. For things
+// whose colours are never changed again (a bike on show, a bike being ridden).
+export function bake(g, blend = false) {
   g.updateMatrixWorld(true);
   const inv = g.matrixWorld.clone().invert(), groups = new Map();
   g.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || o.userData.keep) return;
     let k = o.parent;
     while (k !== g) { if (k.userData.keep) return; k = k.parent; }
-    if (!groups.has(o.material)) groups.set(o.material, []);
-    groups.get(o.material).push(o);
+    const key = blend && !o.geometry.attributes.color && kindOf(o.material) || o.material;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o);
   });
-  for (const [m, list] of groups) {
+  for (const [key, list] of groups) {
     if (list.length < 2) continue;
+    const mixed = typeof key === 'string', m = mixed ? list[0].material.clone() : key, col = [];
+    if (mixed) { m.color.set(0xffffff); m.vertexColors = true; }
     const pos = [], nor = [], uv = [], mapped = !!m.map && list.every(o => o.geometry.attributes.uv);   // a textured material (bling.js's pavé) keeps its UVs
     for (const o of list) {
       const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), mx = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
@@ -111,6 +121,7 @@ export function bake(g) {
       pos.push(geo.attributes.position.array);
       nor.push(geo.attributes.normal.array);
       if (mapped) uv.push(geo.attributes.uv.array);
+      if (mixed) { const c = o.material.color, tint = new Float32Array(geo.attributes.position.count * 3); for (let i = 0; i < tint.length; i += 3) { tint[i] = c.r; tint[i + 1] = c.g; tint[i + 2] = c.b; } col.push(tint); }
       geo.dispose();
       o.geometry.dispose();
       o.removeFromParent();
@@ -125,6 +136,7 @@ export function bake(g) {
     geo.setAttribute('position', new THREE.BufferAttribute(join(pos), 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(join(nor), 3));
     if (mapped) geo.setAttribute('uv', new THREE.BufferAttribute(join(uv), 2));
+    if (mixed) geo.setAttribute('color', new THREE.BufferAttribute(join(col), 3));
     const merged = new THREE.Mesh(geo, m);
     merged.castShadow = true;
     g.add(merged);
@@ -140,7 +152,7 @@ export function bake(g) {
 // material becomes one, moving parts and all, and no matrix is worked out again. Fewer objects for three to walk each frame.
 export function still(g) {
   g.traverse(o => { if (o.userData.keep) o.userData.keep = false; });
-  bake(g);
+  bake(g, true);
   g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
   return g;
 }
