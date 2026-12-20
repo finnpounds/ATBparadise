@@ -2765,7 +2765,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const pal = !near && !versus && nearby?.(p.x, p.z);
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, ✕ works on your bikes; up to the
     // couch, the drum or the cooler, ✕ sits down by the fire.
-    const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
+    const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
     const store = !pal && !shed && atStore(p.x, p.z, 3.2);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
     if (versus?.kind === 'hang' && versus.foot) {

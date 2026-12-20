@@ -2064,8 +2064,40 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const sameBack = JSON.stringify(st.owned) === owned0 && !G.binned(st).length;
   const camp = await import('./src/camp.js'), night = { buzz: 3, steady: 2, lungs: 0.5 }, slept = camp.sleepHome(night);
   const SH = world.GARAGE.shed, wet = Object.entries(SH).filter(([k, p]) => Array.isArray(p) && world.surfaceAt(...p) === 'water').map(([k]) => k);
+  for (let k = 0; k < 8; k++) { const q = SH.park(k); if (world.blocked(...q) || world.surfaceAt(...q) === 'water' || Math.abs(world.height(...q) - world.height(...SH.bench)) > 0.4) wet.push(`park ${k}`); }   // the row of kept bikes stands on clear, level ground
   console.log(`Shed: ${spareN} spares into the parts bin (${binnedN} in it), the bike's own parts kept: ${onBike ? 'yes' : 'no'}; the frame on the bike refused: ${refused ? 'no' : 'yes'}; all back out as they were: ${sameBack ? 'yes' : 'no'}. A night at home: ${Math.round(slept.rest * 100)}% rested, ${night.rested} s of riding.${wet.length ? ` In the water: ${wet}` : ''}`);
   expect(spareN > 0 && binnedN === spareN && onBike && !refused && sameBack && slept.rest === 1 && night.rested === camp.RESTED && !night.buzz && !wet.length, 'the shed\'s parts bin or bed is wrong');
+
+  // Duplicates and the frame pile (2026-12-20): a second copy of a part is kept, not sold on the spot; when yours goes onto a
+  // kept bike the duplicate takes its place; a frame from the pile is built up from spares, the bin, and where they run out
+  // the bike being kept, which is left with gaps; no copy of any part is lost or made on the way.
+  {
+    const D = await import('./src/spares.js');
+    const s2 = { free: false, caps: 0, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])) };
+    s2.owned.shiftHousing = s2.owned.brakeHousing = { ...s2.owned.brakeHousing, ...s2.owned.shiftHousing };
+    const copies = () => { let n = 0; for (const s in s2.owned) if (!G.SHARED.includes(s) && s !== 'paint') n += Object.keys(s2.owned[s]).filter(id => id !== 'none').length;
+      for (const b of s2.garage) n += b.parts.length; for (const q of Object.values(s2.bin ?? {})) n += Object.keys(q).length; return n + (s2.dupes ?? []).length; };
+    const went = D.gain(s2, 'grips', STOCK.grips, 0.6), kept1 = s2.owned.grips[STOCK.grips] === 1 && s2.dupes.length === 1;
+    const rig = normalise(PRESETS['Drop-bar tourer']);
+    for (const s of Object.keys(SLOTS)) if (rig[s] !== 'none' && s !== 'saddle' && s !== 'paint') s2.owned[s][rig[s]] ??= 0.7;
+    G.toBin(s2, 'bars', rig.bars);
+    const pile = G.framePile(s2), n0 = copies(), plan = G.buildPlan(s2, rig.frame), no = G.buildUp(s2, rig.frame), kept = s2.garage[0];
+    const owned = Object.keys(SLOTS).filter(s => s !== 'paint' && s2.build[s] !== 'none' && !(s2.build[s] in s2.owned[s]));
+    const gaps = kept ? G.missing(kept) : [], promoted = s2.owned.grips[STOCK.grips] === 0.6 && !s2.dupes.length, built = s2.build, n2 = copies();
+    const lone = { free: false, build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [STOCK[s]]: 1 }])) };
+    const refused = G.buildPlan(lone, rig.frame).no && G.buildPlan({ ...lone, free: true }, STOCK.frame).no;
+    console.log(`Duplicates and the frame pile: a second pair of grips is kept as a duplicate (${went}), and takes their place once they are on a kept bike: ${promoted ? 'yes' : 'no'}; pile ${pile.length} frame${pile.length === 1 ? '' : 's'}; the ${G.bikeName(built)} built up in the stand${no ? ` NOT: ${no}` : ''}`
+      + ` with ${plan.binned?.map(q => q[0]).join(', ') || 'nothing'} from the bin and ${plan.borrowed?.join(', ') || 'nothing'} off the kept bike (its gaps: ${gaps.join(', ') || 'none'}); copies of parts ${n0} before, ${n2} after.`);
+    expect(went === 0.6 && kept1 && pile.length === 1 && !no && built.frame === rig.frame && built.bars === rig.bars && !owned.length && promoted && kept && n0 === n2
+      && plan.binned.some(q => q[0] === 'bars') && plan.borrowed.join() === gaps.join() && refused, `duplicates or the frame pile are wrong ${no} ${owned}`);
+    // Lights come off a bike left at home and go onto the one ridden out.
+    const lampId = PARTS.light.find(q => q.id !== 'none').id, tailId = PARTS.tail.find(q => q.id !== 'none').id, n1 = copies();
+    s2.owned.light[lampId] = 0.9; s2.owned.tail[tailId] = 0.8; s2.build = { ...s2.build, light: lampId, tail: tailId };
+    const swapNo = G.swap(s2, 0), left = s2.garage[0];
+    const lightsMoved = !swapNo && left.build.light === 'none' && left.build.tail === 'none' && !left.parts.some(([t]) => t === 'light' || t === 'tail') && lampId in s2.owned.light && s2.build.light === lampId && s2.build.tail === tailId && copies() === n1 + 2;
+    console.log(`Lights off a kept bike: the ${left.name} is kept without its lights, and the ${G.bikeName(s2.build)} rides out with them: ${lightsMoved ? 'yes' : `no ${swapNo}`}.`);
+    expect(lightsMoved, 'lights did not come off the kept bike');
+  }
 
   // Parts off a stored bike (2026-12-20): one taken off goes into My parts and leaves a gap; put back, the bike is whole
   // again; ridden out with a gap, the gap is made up from spares; and every part is still somewhere, once.

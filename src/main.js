@@ -19,7 +19,7 @@ import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES } from './story.js';
-import { worth, sell as sellBike, hang, binned, whole } from './garage.js';
+import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
@@ -567,7 +567,9 @@ let shed = null;
 function buildShed() {
   const G = world.GARAGE, S = G.shed, g = new THREE.Group(), [fx, fz] = G.face, along = Math.atan2(fz, -fx), out = Math.atan2(fx, fz);
   const mat = c => new THREE.MeshLambertMaterial({ color: c });
-  const box = (w, h, d, c, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  // Every box and drum here is flat-coloured and never moves, so at the end they are all baked into one mesh with vertex colours.
+  const box = (w, h, d, c, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.userData.flat = true; parent.add(m); return m; };
+  const cyl = (r, h, c, x, y, z, parent, n = 12) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, n), mat(c)); m.position.set(x, y, z); m.userData.flat = true; parent.add(m); return m; };
   const place = ([x, z], turn, lift = 0) => { const p = new THREE.Group(); p.position.set(x, world.height(x, z) + lift, z); p.rotation.y = turn; g.add(p); return p; };
   // The workbench: a top on four legs, a shelf under, a vise at one end, a pegboard of tools on the wall behind (x runs along the wall).
   const bench = place(S.bench, out);
@@ -587,12 +589,55 @@ function buildShed() {
     m.position.set([-0.2, 0.2, 0, -0.05][k], [0.36, 0.36, 0.69, 0.75][k], [0, 0, 0, 0.05][k]);
     crates.add(m);
   });
-  // The repair stand, with the bike you stored last (if any) up in it.
-  const stand = place(S.stand, along), kept = state.garage?.at(-1);
+  // The frame pile (garage.js framePile): a low rack out in the yard, up to five of your spare frames stood in it.
+  const rack = place(S.frames, out);
+  box(1.1, 0.05, 0.05, 0x6b4f33, 0, 0.03, -0.3, rack); box(1.1, 0.05, 0.05, 0x6b4f33, 0, 0.03, 0.3, rack);
+  for (const x of [-0.5, 0.5]) { box(0.05, 0.75, 0.05, 0x6b4f33, x, 0.4, -0.3, rack); }
+  box(1.1, 0.04, 0.04, 0x6b4f33, 0, 0.76, -0.3, rack);
+  framePile(state).slice(-5).forEach((id, k) => {
+    const m = buildItem('frame', PARTS.frame.find(q => q.id === id) ?? {}), f = m.children[0];
+    f.rotation.z = 0.1; f.position.set(0, 0.06, 0);    // stood up, leaning a little on the next one
+    m.position.set(-0.36 + k * 0.18, 0, -0.02);
+    rack.add(m);
+  });
+  let couchAt = null;
+  const couch0 = () => couchAt ??= place(S.couch, out);
+  // The repair stand, with the bike you stored last (if any) up in it; the seven kept before it stand in a row beside the
+  // building, leant on their stands, newest nearest (Finn, 2026-12-20: "they should all be like nicely sort of there, displayed").
+  const stand = place(S.stand, along), bikes = (state.garage ?? []).slice(-SHOWN).reverse(), kept = bikes[0];
   stand.add(buildStand());
   if (kept) { const b = buildBike(kept.build, { rider: false }); b.position.y = CLAMP.y; stand.add(b); }
+  bikes.slice(1).forEach((q, k) => {
+    const spot = place(S.park(k), out), b = buildBike(q.build, { rider: false });
+    b.rotation.z = 0.1;
+    spot.add(b);
+    box(0.5, 0.04, 0.06, 0x6b4f33, 0, 0.02, 0.62, spot);          // a wheel stop under the front tyre
+  });
+  if (bikes.length > 1) { const [x0, z0] = S.park(0), [x1, z1] = S.park(bikes.length - 2), rail = place([(x0 + x1) / 2, (z0 + z1) / 2], out); box(0.75 * (bikes.length - 1) + 0.3, 0.05, 0.05, 0x8a8f98, 0, 0.5, 0.95, rail); for (const e of [-1, 1]) box(0.05, 0.5, 0.05, 0x8a8f98, e * (0.375 * (bikes.length - 1) + 0.12), 0.25, 0.95, rail); }
+  // Making it home (Finn, 2026-12-20: "make the home shop like way chiller ... pretty cool and fun"): a rug and a cable-spool
+  // table by the couch, a camp chair across the fire, a boombox on the bench, plants by the door, a dartboard, bunting out
+  // to a pole, a stack of old tyres, a bird house and a pink flamingo. Looks only.
+  box(2.6, 0.02, 1.7, 0x8a3b3b, 0, 0.01, 1.35, couch0());
+  for (const z of [0.75, 1.35, 1.95]) box(2.6, 0.022, 0.12, 0xe0c890, 0, 0.012, z, couch0());
+  cyl(0.38, 0.05, 0xb58d5a, 0, 0.44, 1.3, couch0()); cyl(0.14, 0.4, 0x9b7448, 0, 0.21, 1.3, couch0()); cyl(0.38, 0.05, 0xb58d5a, 0, 0.03, 1.3, couch0());
+  for (const [x, z, c] of [[-0.12, 1.25, 0xd23b2a], [0.1, 1.38, 0xe8e2d0], [0.18, 1.18, 0x2f6fa8]]) cyl(0.033, 0.12, c, x, 0.53, z, couch0(), 8);
+  const chair = place(S.at(-0.9, 3.4), out + 2.3);
+  box(0.5, 0.04, 0.45, 0x2f6fa8, 0, 0.36, 0, chair); box(0.5, 0.45, 0.04, 0x2f6fa8, 0, 0.6, -0.24, chair).rotation.x = -0.2;
+  for (const [x, z] of [[-0.23, -0.2], [0.23, -0.2], [-0.23, 0.2], [0.23, 0.2]]) box(0.03, 0.36, 0.03, 0x8a8f98, x, 0.18, z, chair);
+  box(0.46, 0.2, 0.13, 0x26262b, 0.15, 1.03, -0.12, bench); for (const x of [0.02, 0.28]) cyl(0.07, 0.02, 0x9ca3af, x, 1.03, -0.05, bench).rotation.x = Math.PI / 2;
+  box(0.3, 0.02, 0.02, 0x9ca3af, 0.15, 1.16, -0.12, bench);
+  for (const a of [-1.15, 1.15]) { const pot = place(S.at(a, 0.3), out); cyl(0.17, 0.3, 0xa8553a, 0, 0.15, 0, pot, 10); for (const [x, y, z, r] of [[0, 0.5, 0, 0.2], [0.1, 0.68, 0.04, 0.14], [-0.08, 0.74, -0.05, 0.12]]) box(r * 1.6, r * 1.6, r * 1.6, 0x4f8a3c, x, y, z, pot).rotation.set(0.5, 0.6, 0.2); }
+  const board = place(S.at(-1.2, 0.05), out, 1.55);
+  for (const [r, c, z] of [[0.24, 0x26262b, 0], [0.19, 0xe8e2d0, 0.006], [0.12, 0xd23b2a, 0.012], [0.04, 0x2e8b57, 0.018]]) cyl(r, 0.03, c, 0, 0, z, board, 16).rotation.x = Math.PI / 2;
+  const pole = place(S.at(-2.7, 5), out); box(0.07, 2.7, 0.07, 0x6b4f33, 0, 1.35, 0, pole);
+  { const [ax, az] = S.at(-2.7, 0.15), [bx, bz] = S.at(-2.7, 5), ya = world.height(ax, az) + 2.75, yb = world.height(bx, bz) + 2.65;
+    for (let k = 1; k < 14; k++) { const u = k / 14, f = new THREE.Group(); f.position.set(ax + (bx - ax) * u, ya + (yb - ya) * u - 0.3 * Math.sin(u * Math.PI), az + (bz - az) * u); f.rotation.y = along; g.add(f);
+      box(0.2, 0.24, 0.012, [0x2e7dd1, 0xf1f1f1, 0xd23b2a, 0x2e8b57, 0xe8b53a][k % 5], 0, -0.12, 0, f); } }
+  const tyres = place(S.at(5.3, 0.5), out); for (let k = 0; k < 4; k++) cyl(0.33, 0.1, 0x1c1c1e, (k % 2) * 0.03, 0.05 + k * 0.1, 0, tyres, 14);
+  const birds = place(S.at(4.9, 3.6), out); box(0.05, 1.7, 0.05, 0x6b4f33, 0, 0.85, 0, birds); box(0.24, 0.22, 0.2, 0xe8b53a, 0, 1.8, 0, birds); box(0.32, 0.04, 0.28, 0xa8553a, 0, 1.93, 0, birds);
+  const bird = place(S.at(-4.9, 2.4), out + 0.5); box(0.02, 0.5, 0.02, 0x26262b, 0, 0.25, 0, bird); box(0.14, 0.14, 0.3, 0xf06a9b, 0, 0.56, 0, bird); box(0.04, 0.26, 0.04, 0xf06a9b, 0, 0.76, 0.14, bird).rotation.x = 0.3; box(0.06, 0.06, 0.12, 0xf06a9b, 0, 0.9, 0.22, bird);
   // The couch, facing out to the fire drum, a cooler at its end.
-  const couch = place(S.couch, out);
+  const couch = couch0();
   box(1.8, 0.4, 0.8, 0x6b7a4a, 0, 0.2, 0, couch);
   box(1.8, 0.5, 0.2, 0x5d6b40, 0, 0.62, -0.32, couch);
   for (const x of [-0.95, 0.95]) box(0.2, 0.55, 0.8, 0x5d6b40, x, 0.3, 0, couch);
@@ -601,6 +646,8 @@ function buildShed() {
   const drum = place(S.drum, 0);
   const steel = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.8, 14, 1, true), mat(0x5a3b2a));
   steel.material.side = THREE.DoubleSide; steel.position.y = 0.4; drum.add(steel);
+  const embers = new THREE.MeshBasicMaterial({ color: 0x2a2320 }), coals = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 12), embers);   // glowing after dark, like the bulbs
+  coals.position.y = 0.66; drum.add(coals);
   // String lights: two sagging runs under the eaves, bulbs that glow after dark.
   const bulbs = new THREE.MeshBasicMaterial({ color: 0x55504a });   // no light of their own: a point light would cost every material in the scene
   const y0 = world.height(G.door[0], G.door[1]) + 2.6;
@@ -609,11 +656,28 @@ function buildShed() {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), bulbs);
     b.position.set(x, y0 - sag, z); g.add(b);
   }
+  {                                     // bake the flat boxes and drums into one mesh
+    g.updateMatrixWorld(true);
+    const pos = [], nor = [], col = [], flat = [];
+    g.traverse(o => { if (o.userData.flat) flat.push(o); });
+    for (const o of flat) {
+      const geo = o.geometry.toNonIndexed().applyMatrix4(o.matrixWorld), c = o.material.color;
+      for (const v of geo.attributes.position.array) pos.push(v);
+      for (const v of geo.attributes.normal.array) nor.push(v);
+      for (let k = 0; k < geo.attributes.position.count; k++) col.push(c.r, c.g, c.b);
+      o.parent.remove(o); o.geometry.dispose(); geo.dispose(); o.material.dispose();
+    }
+    const all = new THREE.BufferGeometry();
+    all.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); all.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); all.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const baked = new THREE.Mesh(all, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    baked.castShadow = true; g.add(baked);
+  }
   g.traverse(o => { o.updateMatrix?.(); o.matrixAutoUpdate = false; });
   scene.add(g);
-  return { g, bulbs, key: shedKey() };
+  return { g, bulbs, embers, key: shedKey() };
 }
-const shedKey = () => `${binned(state).length}|${state.garage?.length ?? 0}|${state.garage?.at(-1)?.name ?? ''}`;
+const SHOWN = 8;   // kept bikes drawn at home: one in the stand, seven in the row
+const shedKey = () => `${binned(state).length}|${state.garage?.length ?? 0}|${(state.garage ?? []).slice(-SHOWN).map(q => q.build.frame + (q.build.paint ?? '') + q.parts.length).join()}|${framePile(state).slice(-5).join()}`;
 function updateShed() {
   const far = Math.hypot(world.GARAGE.x - bike.x, world.GARAGE.z - bike.z);
   if (far > 200) return;
@@ -622,6 +686,7 @@ function updateShed() {
   if (!shed) return;
   const glow = Math.max(0, Math.min(1, (0.75 - daylight().day) / 0.4));
   shed.bulbs.color.setRGB(0.33 + 0.67 * glow, 0.31 + 0.55 * glow, 0.29 + 0.2 * glow);
+  shed.embers.color.setRGB(0.16 + 0.84 * glow, 0.14 + 0.3 * glow, 0.12);
 }
 
 // The workshop whose shopkeeper is within talking distance, or -1.
@@ -1897,7 +1962,7 @@ function mapMarks(full) {
   if (state.waypoint && !(star && Math.hypot(state.waypoint.x - star.x, state.waypoint.z - star.z) < 2))
     marks.push({ ...state.waypoint, color: '#d946ef', guide: true, kind: 'goal', label: full && 'Waypoint' });
   // The garage, the people who want bikes (on the full map), the story's next place and the alleycat's checkpoints.
-  marks.push({ x: world.GARAGE.x, z: world.GARAGE.z, color: '#84cc16', kind: 'places', label: full && 'Your garage' });
+  marks.push({ x: world.GARAGE.x, z: world.GARAGE.z, color: '#84cc16', icon: '🏠', kind: 'places', label: full && 'Home: your garage' });   // a little house (Finn, 2026-12-20)
   // Other riders: one broken down by the trail shows in orange once you're near; the rest only close by, in pale blue.
   for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - bike.x, r.z - bike.z) < 300 : !full && Math.hypot(r.x - bike.x, r.z - bike.z) < 120)
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
@@ -1958,9 +2023,8 @@ function handOver(s, more = '') {
       const had = state.free ? undefined : state.owned[s.slot]?.[s.id], c = s.condition;
       take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       if (had === undefined || c > had) carryHome(state, s.slot, s.id);   // it rides home on the racks (packing.js); a worse copy is only caps
-      const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is worth its trade-in
-      state.caps += spare;
-      const twice = had === undefined ? '' : c > had ? ` · better than yours (${Math.round(had * 100)}%), which goes for ${spare} cap${spare > 1 ? 's' : ''}` : ` · you have a better one, so ${spare} cap${spare > 1 ? 's' : ''}`;
+      const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
+      const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
         `${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${twice}${paid}`
         + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
