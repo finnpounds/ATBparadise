@@ -166,6 +166,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   and height, surface and `blocked` on a 7 m grid, hash the same on all five maps. In node Four Winds' world builds in about 12 s
   (it was 27 with the later additions), the 2 km maps in 5 to 6 s (6 to 10). Changes to these searches must keep the answers:
   hash the exports of world.js and venues.js before and after.
+  The biggest find: world.js and venues.js wait at the top (`await stage`), and V8 never compiles loops at the top of such a module
+  fast, so the height smoothing alone took 1.5 s. Every top-level block in them is now a function called on the spot (`(() => { ... })();`),
+  and the hot bare loops are wrapped the same way: same code, same answers (hashed), Four Winds' world in about 6 s in node and the
+  2 km maps in 2 to 3 s. Keep heavy loops in these two files inside a function.
   Gentler, with more lifts (Finn, 2026-12-20: "The islands are also like way too steep"; "dial down the steepness overall of everything.
   Like, still have some fun, like, steep sections you can skid down"; "add more like lifts ... ski lifts with mid-load stations ... going
   up any big climb with switchbacks"): the range is about three quarters as tall (393 m of relief), the hills and slickrock domes about two
@@ -503,6 +507,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`state.learn`, rider save); a rider with 300 m ridden when it came in skips them, and so does Skip on the pause menu.
 - Pause menu (same batch): Esc or Options opens Paused (Resume, Map, Missions, Parts, Settings and controls, Stuck/Back to the bike, Skip the
   lessons), with the objective and a tally; the settings are its second card (Circle goes back to it). ↑ ↓ and Enter work on it too.
+  The settings card is under headings (Riding, Controller, View and sound, Time and seasons, Parts and inventory, Map and save,
+  Controls; it was one list of 25 settings five screens long); L1 and R1 jump between them. A new setting goes under its heading.
 - Frame feel, stronger (same batch): each frame's steering differs from the stock Karakoram's 1.7x as much as its geometry alone says
   (`FEEL`, `QUICK_STOCK` in tune.js; the Karakoram is unchanged, a typical 90s frame went from 0.96 to 1.07), the darty and wandering
   pushes are 1.5x, a flexy frame loses 8% of a standing stomp (was 5%) and 2% seated (1.5%), and stiff frames pass on more chatter.
