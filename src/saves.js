@@ -23,6 +23,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'kit', 'closet', 'look', 'dirt',   // the rider's clothes and looks (apparel.js)
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
+  'lent',   // a kept bike out on loan (quests.js)
   'load', 'pack',   // what rides on the bike and where it is packed (packing.js)
   'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'fed'];   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
 

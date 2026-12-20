@@ -176,6 +176,23 @@ export function inbound(x, z, len) {
   if (off > 1.5) pts.push([x, z]);
   return pts;
 }
+// The way over the paths from near (ax, az) to near (bx, bz): [[x, z, surface]...] from the path point nearest a to the one
+// nearest b, or null if either is more than `off` metres from a path or the paths don't join (quests.js: Kai's hill climb).
+export function routeBetween(ax, az, bx, bz, off = 80) {
+  const [a, da] = nearestNode(ax, az), [b, db] = nearestNode(bx, bz);
+  if (a == null || b == null || da > off || db > off) return null;
+  const out = search(a), way = walkBack(out.from, a, b);
+  return way && way.map(n => [...xz(n), PATHS[Math.floor(n / 65536)].surface]);
+}
+const ROLLING = { road: 0.006, gravel: 0.028, dirt: 0.02, rock: 0.015, grass: 0.05, sand: 0.06 };
+// The speed a rider makes at `wkg` up or down a grade on a surface: power against gravity and rolling (and the air, roughly),
+// capped where riders would be braking for bends.
+export const raceSpeed = (wkg, grade, surface) => {
+  const a = G * (grade + (ROLLING[surface] ?? 0.02)), k = 0.0045;          // k: the air's drag on a kilo, per (m/s)²
+  let lo = 0, hi = 30;
+  for (let i = 0; i < 30; i++) { const v = (lo + hi) / 2; if (v * (a + k * v * v) < wkg) lo = v; else hi = v; }   // power = force × speed
+  return Math.min(lo, grade < -0.02 ? 12 : 10.5);
+};
 const SPEEDS = { road: 1.15, gravel: 1.05, dirt: 1, rock: 0.85 };
 const BREAK_EVERY = [240, 540];   // seconds of riding between one rider breaking down and the next (only one at a time)
 export const WAITS = 540;         // seconds a broken-down rider waits for help before sorting it out themselves
@@ -337,8 +354,8 @@ export function createRiders(rand = Math.random) {
     if (!riders.some(r => r.broken) && (nextBreak -= dt) <= 0) {
       // Someone breaks down where you can't see it happen, so they're come across rather than watched.
       // Out of sight: 150 to 600 m away if anyone is, otherwise the nearest one past 150 m.
-      const far = r => Math.hypot(r.x - player.x, r.z - player.z), out = riders.filter(r => !r.at && !r.group && far(r) > 150 && far(r) < 600);
-      const r = out.length ? out[Math.floor(rand() * out.length)] : riders.filter(r => !r.at && !r.group && far(r) > 150).sort((a, b) => far(a) - far(b))[0];
+      const far = r => Math.hypot(r.x - player.x, r.z - player.z), out = riders.filter(r => !r.at && !r.group && !r.race && far(r) > 150 && far(r) < 600);
+      const r = out.length ? out[Math.floor(rand() * out.length)] : riders.filter(r => !r.at && !r.group && !r.race && far(r) > 150).sort((a, b) => far(a) - far(b))[0];
       if (r) { r.broken = { need: NEED_KINDS[Math.floor(rand() * NEED_KINDS.length)], left: WAITS }; r.v = 0; r.called = false; place(r, 0); nextBreak = BREAK_EVERY[0] + rand() * (BREAK_EVERY[1] - BREAK_EVERY[0]); }
       else nextBreak = 30;
     }
@@ -346,6 +363,7 @@ export function createRiders(rand = Math.random) {
     for (const r of riders) {
       const gap = Math.hypot(r.x - player.x, r.z - player.z);
       if (r.group) continue;
+      if (r.race) { if (stepRace(r, dt)) events.push({ kind: 'race-done', r }); continue; }
       if (r.at) { atVenue(r, dt); continue; }
       if (r.goal && (r.goalFor += dt) > 500) r.goal = null;    // couldn't find the way (a venue off this part of the paths): another time
       if (!r.goal && !r.broken && (r.outing -= dt) <= 0) {     // time for something off the bike
@@ -454,12 +472,52 @@ export function createRiders(rand = Math.random) {
     r.at = { venue: 'hang', hub: spot.hub, standI: spot.standI, bikeI: spot.bikeI, spot: 0, t: 0, left: Infinity, walk: [...spot.bike], bike: [...spot.bike],
       heading: spot.heading, facing: spot.facing, face: spot.facing, stand: spot.stand, joined: false, snap: true, lie: spot.lie, dance: spot.dance };
   }
+  // A race (quests.js, Kai's hill climb): r rides pts ([[x, z, surface]...]) flat out on `wkg` watts a kilo, with no thought for you;
+  // waits at the start until go(). At the end they stop there, off the bike, and wait (at), till let go with leave().
+  function race(r, pts, wkg) {
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    Object.assign(r, { at: null, goal: null, broken: null, group: null, v: 0, x: pts[0][0], z: pts[0][1], y: height(pts[0][0], pts[0][1]) });
+    r.race = { pts, cum, s: 0, wkg, going: false, t: 0 };
+    r.heading = Math.atan2(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
+    return cum[cum.length - 1];
+  }
+  function stepRace(r, dt) {
+    const R = r.race, P = R.pts, c = R.cum, end = c[c.length - 1];
+    if (!R.going) { r.v = 0; r.pedalling = false; return false; }
+    R.t += dt;
+    let i = 0;
+    while (i < c.length - 2 && c[i + 1] <= R.s) i++;
+    const len = Math.max(0.5, c[i + 1] - c[i]), grade = (height(P[i + 1][0], P[i + 1][1]) - height(P[i][0], P[i][1])) / len;
+    const want = raceSpeed(R.wkg, grade, P[i][2]);
+    r.v += Math.max(-4 * dt, Math.min(2 * dt, want - r.v));
+    R.s = Math.min(end, R.s + r.v * dt);
+    while (i < c.length - 2 && c[i + 1] <= R.s) i++;
+    const u = (R.s - c[i]) / Math.max(0.01, c[i + 1] - c[i]), a = P[i], b = P[i + 1];
+    const was = r.heading, head = Math.atan2(b[0] - a[0], b[1] - a[1]);
+    r.heading = was + angle(head - was) * Math.min(1, dt * 5);
+    const yaw = dt ? angle(r.heading - was) / dt : 0;
+    r.lean += (Math.max(-0.5, Math.min(0.5, Math.atan(-r.v * yaw / G))) - r.lean) * Math.min(1, dt * 6);
+    r.steer = r.v > 0.5 ? Math.max(-0.5, Math.min(0.5, -yaw * 1.07 / r.v)) : 0;
+    r.x = a[0] + (b[0] - a[0]) * u + Math.cos(r.heading) * 0.6; r.z = a[1] + (b[1] - a[1]) * u - Math.sin(r.heading) * 0.6; r.y = height(r.x, r.z);
+    r.pitch = Math.atan(grade);
+    r.pedalling = grade > -0.03; if (r.pedalling) r.crank += r.v / 0.335 / 2.2 * dt;
+    r.metres += r.v * dt;
+    if (R.s < end - 0.3) return false;
+    const t = R.t;
+    r.race = null;
+    const stand = [r.x + Math.sin(r.heading) * 1.5, r.z + Math.cos(r.heading) * 1.5];
+    r.at = { venue: 'hang', spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading + Math.PI, stand, joined: false, snap: true, raced: t };
+    r.v = 0;
+    return true;
+  }
   function leave(r, next) { if (!r.at) return; r.at.leaving = true; r.at.next = next ? { id: next.id, at: [next.x, next.z] } : null; }
-  return { riders, step, mend, join, hang, settle, leave, headFor, onHub: f => { onHub = f; },
+  return { riders, step, mend, join, hang, settle, leave, headFor, race, go: r => { if (r.race) r.race.going = true; },
+    stopRace: r => { r.race = null; snap(r, [r.x, r.z]); place(r, 0); }, onHub: f => { onHub = f; },
     // At a hub, not leaving: one you can walk or ride up to and hang out with.
     chilling: (x, z, d) => riders.find(r => r.at?.hub && !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d),
     startGroup, endGroup, gather, group: () => group, groupGo: () => { if (group) group.halt = false; },
     // Riding by within d of you, not stopped for anything: one you could call over.
-    passing: (x, z, d, ok = () => true) => riders.find(r => !r.at && !r.broken && !r.group && Math.hypot(r.x - x, r.z - z) < d && ok(r)), near: (x, z, d) => riders.find(r => r.broken && Math.hypot(r.x - x, r.z - z) < d),
+    passing: (x, z, d, ok = () => true) => riders.find(r => !r.at && !r.broken && !r.group && !r.race && Math.hypot(r.x - x, r.z - z) < d && ok(r)), near: (x, z, d) => riders.find(r => r.broken && Math.hypot(r.x - x, r.z - z) < d),
     playing: (x, z, d) => riders.find(r => r.at && !r.at.leaving && r.at.venue !== 'hang' && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d) };
 }

@@ -1045,6 +1045,14 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   let headBeam = null; const headLenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.userData.headBeam) headBeam = o; if (o.userData.headLens) headLenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
   bike.userData = { L, k: rk, slots, decks, kick, kickMount: ks?.mount, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  // A part under 6 cm across is about a texel of the sun's shadow map (4.4 cm): its shadow can't be seen, so it isn't drawn
+  // into the map. About a fifth of a bike's shadow draw calls.
+  bike.updateMatrixWorld(true);
+  bike.traverse(o => {
+    if (!o.isMesh || !o.castShadow) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    if (o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.03) o.castShadow = false;
+  });
   return bike;
 }
 
