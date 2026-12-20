@@ -7,9 +7,10 @@ import * as THREE from 'three';
 
 const SPRAY = 220, LEAVES = 260;
 const SHADES = [0xc8642a, 0xd9a03a, 0x9c3b22, 0xb5892f, 0x8a6a2a, 0x7d8a34, 0xe0b04a];
-const GREEN = [0x5a8a3a, 0x4f7d35, 0x6f8f3a, 0x8a7a3a], PETALS = [0xf2eeee, 0xf6e4ea, 0xece6e4], BROWN = [0x7a5a36, 0x8a6a40, 0x6a4a2c, 0x9c7a4a];
+const GREEN = [0x5a8a3a, 0x4f7d35, 0x6f8f3a, 0x8a7a3a], PETALS = [0xf2eeee, 0xf6e4ea, 0xece6e4], PINK = [0xf7c6d6, 0xf4b3c8, 0xfadde6, 0xf2eeee], BROWN = [0x7a5a36, 0x8a6a40, 0x6a4a2c, 0x9c7a4a];
 
-export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 }) }) {
+// cherries: [x, z] of the cherry trees, whose petals fall round them in blossom time wherever they stand.
+export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 }), cherries = [] }) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   const mesh = (geo, n, mat) => {
     const m = new THREE.InstancedMesh(geo, mat, n);
@@ -23,7 +24,7 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
   const leafMesh = mesh(new THREE.PlaneGeometry(0.16, 0.11), LEAVES, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
   const bits = [...Array(SPRAY)].map(() => ({ life: 0 }));
   const leaves = [...Array(LEAVES)].map(() => ({ state: 0 }));   // 0 unused, 1 falling (or blown up), 2 lying
-  let splashOwed = 0, nextBit = 0, owed = 0, woods = 0, sinceWoods = 1, fallOwed = 0;
+  let splashOwed = 0, nextBit = 0, owed = 0, woods = 0, sinceWoods = 1, fallOwed = 0, petalOwed = 0, near = [];
 
   // Tyre tracks: thin dark strips pressed into dirt, gravel, grass and mud, the oldest reused.
   const TRACKS = 3000, trackAt = new Float32Array(TRACKS * 18), trackGeo = new THREE.BufferGeometry();
@@ -55,10 +56,10 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     sprayMesh.setColorAt(nextBit, col.set(color).offsetHSL(0, 0, (Math.random() - 0.5) * 0.16));
     sprayMesh.instanceColor.needsUpdate = true;
   };
-  const place = (l, x, z) => {                     // a leaf somewhere, its colour and how it tumbles
+  const place = (l, x, z, pink = false) => {       // a leaf (or a petal) somewhere, its colour and how it tumbles
     Object.assign(l, { x, z, rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, phase: Math.random() * 6, age: 0, sway: 0.5 + Math.random() });
     const i = leaves.indexOf(l), L = season();
-    const shades = L.fresh > 0.5 && L.leaves > 0.3 ? PETALS : L.turn < 0.3 ? GREEN : L.leaves < 0.5 ? BROWN : SHADES;
+    const shades = pink ? PINK : (L.bloom ?? 0) > 0.2 || (L.fresh > 0.5 && L.leaves > 0.3) ? PETALS : L.turn < 0.3 ? GREEN : L.leaves < 0.5 ? BROWN : SHADES;
     leafMesh.setColorAt(i, col.set(shades[Math.floor(Math.random() * shades.length)]).offsetHSL(0, 0, (Math.random() - 0.5) * 0.1));
     leafMesh.instanceColor.needsUpdate = true;
   };
@@ -149,9 +150,19 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
       let n = 0;
       for (let a = 0; a < 8; a++) n += world.woodsAt(bike.x + 9 * Math.sin(a * 0.785), bike.z + 9 * Math.cos(a * 0.785)) ? 1 : 0;
       woods = n / 8;
+      near = cherries.filter(([x, z]) => Math.abs(x - bike.x) < 30 && Math.abs(z - bike.z) < 30);
     }
     const L = season(), litter = L.snow > 0.4 ? 0 : Math.min(1, L.fall + 0.5 * (1 - L.leaves) * L.turn + 0.15);   // leaves lying about: none under snow
-    fallOwed += dt * 7 * woods * L.fall;
+    fallOwed += dt * 7 * woods * (L.fall + 0.5 * (L.bloom ?? 0));   // in blossom time the wild cherries and shadbush shed petals
+    // Petals off the cherry trees nearby, drifting down the wind (they fall slower than leaves: see the sway).
+    petalOwed += dt * 2.5 * near.length * (L.bloom ?? 0);
+    for (; petalOwed >= 1; petalOwed--) {
+      const l = free();
+      if (!l) break;
+      const [cx, cz] = near[Math.floor(Math.random() * near.length)], a = Math.random() * 6.28, r = Math.random() * 2.8, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
+      place(l, x, z, true);
+      l.state = 1; l.y = world.height(x, z) + 4.5 + Math.random() * 4; l.vx = 0; l.vz = 0; l.vy = -0.4; l.sway = 1.2 + Math.random() * 0.6;
+    }
     for (; fallOwed >= 1; fallOwed--) {
       const l = free();
       if (!l) break;
