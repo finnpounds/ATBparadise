@@ -352,6 +352,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   long, 0.55x to 1.45x the loop; Finn, 2026-12-20: "how much slack the cables have and make them just sort of naturally overlap well").
   Runs that cross lie against each other, never through (`lay()`: points closer than the two radii pushed apart, ends kept in their
   stops, eased smooth; within the noise of a bike's build time).
+  A cantilever's straddle yoke moves up or down with the Straddle height row on the Fit tab (`fit.straddle`, -20 to +40 mm, never below
+  the arms' tips; shown only with cantis; Finn, 2026-12-20: "adjust the cantilever triangle height"). Looks only.
   The split-tube tubeless setup is `kind: 'split'` (saves' old name is carried over in game.js).
 - Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
   `ROLL` rad/s (scaled by the frame's `quick`, from trail and wheelbase), and the lean sets the turn. Braking and cornering share one

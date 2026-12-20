@@ -632,7 +632,9 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
   const stayAt = rb / stayTop.distanceTo(rear), bossR = 0.055 + (STAY_X - 0.055) * stayAt - 0.004;
   const qf = basis(uF, fwd, false), qr = basis(stayUp, aft, true);
   // The front straddle yoke sits low over the tyre and forward of the crown, under the hanger; the rear one stands up the stays.
-  const yokeF = v(0, CANTI_WIDE(brakes) ? 0.075 : 0.095, 0.025);
+  // The Straddle height setting moves both yokes up or down, never below the arms' tips (partMesh brakeSet: 50 mm wide, 82 low).
+  const tipY = CANTI_WIDE(brakes) ? 0.05 : 0.082, straddle = y => Math.max(tipY + 0.01, y + (parts.fit.straddle ?? 0) / 1000);
+  const yokeF = v(0, straddle(CANTI_WIDE(brakes) ? 0.075 : 0.095), 0.025), yokeR = straddle(CANTI_WIDE(brakes) ? 0.11 : 0.12);
   let frontCaliper, rearCaliper;
   if (disc) {                       // calipers behind the fork leg and between the stays, astride the rotors
     const R = (disc.size ?? 160) / 2000, turn = (d, a) => v(0, d.y * Math.cos(a) + d.z * Math.sin(a), -d.y * Math.sin(a) + d.z * Math.cos(a));
@@ -645,7 +647,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
     rearCaliper = rear.clone().add(v(ROTOR_X + 0.006, 0, 0)).addScaledVector(rd, R + 0.014);
   } else if (brakes.id !== 'none') {
     fit('brakes', steer, brakeSet(brakes, mat, { boss: bossF, face, cable: false, yoke: yokeF, stand: STAND }), frontBrake).quaternion.copy(qf);
-    const rb2 = fit('brakes', bike, brakeSet(brakes, mat, { boss: bossR, face, cable: false, stand: STAND }), rearBrake);
+    const rb2 = fit('brakes', bike, brakeSet(brakes, mat, { boss: bossR, face, cable: false, yoke: v(0, yokeR, 0), stand: STAND }), rearBrake);
     rb2.quaternion.copy(qr);
     rb2.scale.x = -1;
   }
@@ -749,7 +751,7 @@ export function buildBike(build, { rider = true, who = null, lite = false } = {}
 
     const vb = brakes.type !== 'canti', bh = brakes.type === 'mini-v' ? 0.08 : 0.105;
     const noodle = (c, q) => onBrake(c, q, 0.05 + (q === qr ? bossR : bossF) - 0.045, bh + 0.035);
-    const yoke = CANTI_WIDE(brakes) ? 0.11 : 0.12;   // the straddle yoke, up from the posts
+    const yoke = yokeR;   // the straddle yoke, up from the posts
     if (leverAt[1] && leverAt[-1] && brakes.id !== 'none') {
       const bf = part('brakeHousing', steer), br = part('brakeHousing', bike), hw = part('brakes', steer), hwr = part('brakes', bike);
       // Front.
