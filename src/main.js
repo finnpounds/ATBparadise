@@ -18,7 +18,7 @@ import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES } from './story.js';
-import { worth, sell as sellBike, hang, binned } from './garage.js';
+import { worth, sell as sellBike, hang, binned, whole } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
@@ -1105,7 +1105,7 @@ function missions(now = performance.now()) {
     out.push({ id: 'mo', group: 'Errands', title: `Beat par on the ${mo.segment}`, note: `${mo.name}'s sprint · par ${clock(s.par).slice(0, -2)}${state.best[s.name] ? ` · your best ${clock(state.best[s.name]).slice(0, -2)}` : ''}`, at: { x: s.pts[0], z: s.pts[1] } });
   }
   for (const p of PEOPLE) if (p.kind && !state.sold?.[p.id]) {
-    const fit = (state.garage ?? []).find(b => p.kind.test(resolve(b.build)));
+    const fit = (state.garage ?? []).find(b => whole(b) && p.kind.test(resolve(b.build)));
     out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants a ${p.kind.name.toLowerCase()}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z } });
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
@@ -1603,7 +1603,7 @@ function skidMark(x, z) {
 // An Xbox pad has no touchpad: there View tapped opens the parts and View held (0.4 s) the map (pad.js
 // names the buttons its way on screen).
 const padWas = [], padRepeat = {};
-let viewSince = 0, viewDone = false;
+let viewSince = 0, viewDone = false, padUndo = false;   // padUndo: the touchpad (View held on Xbox) pressed in the parts screen
 function readPad() {
   const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
   padKindSeen(pad);
@@ -1639,13 +1639,13 @@ function readPad() {
     const now = performance.now();
     if (B(8) > 0.5) {
       if (!viewSince) viewSince = now;
-      else if (!viewDone && now - viewSince > 400) { viewDone = true; toggleMap(); }
+      else if (!viewDone && now - viewSince > 400) { viewDone = true; if (workshop.isOpen()) padUndo = true; else toggleMap(); }
     } else {
       if (viewSince && !viewDone) parts();
       viewSince = 0; viewDone = false;
     }
   } else {
-    if (hit(17)) toggleMap();
+    if (hit(17)) { if (workshop.isOpen()) padUndo = true; else toggleMap(); }   // the touchpad: the map, or undo in the parts screen
     if (hit(8)) parts();
   }
   const r3 = hit(11);
@@ -1655,7 +1655,8 @@ function readPad() {
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
     left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
-    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3, l3 };
+    cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3, l3, undo: padUndo };
+  padUndo = false;
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
     doAction();
     nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened,
@@ -1945,6 +1946,7 @@ addEventListener('keydown', e => {
   }
   if (activities.busy() && e.code === 'Tab') e.preventDefault();   // on foot, Tab opens the bag, not the next link
   if (activities.busy() && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
+  if (workshop.isOpen() && ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || (e.code === 'KeyU' && !e.repeat))) { e.preventDefault(); return workshop.undo(); }   // undo in the parts screen
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) activities.hopOff();
   if (e.code === 'KeyT' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     const b = PARTS.bell.find(p => p.id === state.build.bell);
@@ -2088,7 +2090,7 @@ function talk(p) {
     return say(`The ${s.name}`, `${p.line} Par's ${clock(s.par).slice(0, -2)}.${best ? ` Your best is ${clock(best).slice(0, -2)}${best <= s.par ? '. Not bad.' : '. Keep trying.'}` : ' Have a go.'}`);
   }
   if (state.sold?.[p.id]) return say(`The ${state.sold[p.id].name}`, 'Riding it every day. Best bike I ever had.');
-  const fits = kept.map((b, i) => ({ b, i })).filter(({ b }) => p.kind.test(resolve(b.build)));
+  const fits = kept.map((b, i) => ({ b, i })).filter(({ b }) => whole(b) && p.kind.test(resolve(b.build)));   // a bike with a part taken off isn't sold
   if (!fits.length) return say(`Wants a ${p.kind.name.toLowerCase()}`, `${p.line} (${p.kind.blurb}) Build one, keep it in your garage, then come and find me.`);
   activities.menu(`${p.name} wants a ${p.kind.name.toLowerCase()}`, fits.slice(0, 3).map(({ b }) => ({
     label: `Sell them the ${b.name} for ${offer(p, worth(b))} caps`, note: `From your garage, with its ${b.parts.length} parts`,
