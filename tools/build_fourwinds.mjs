@@ -828,7 +828,7 @@ const SHEDS = [
   ['Whaleback Shack', 600, 1060, true, ['frame', 'drivetrain', 'saddle']],
   ['Driftwood Bait & Bike', -1050, 700, false, ['tyres', 'saddle', 'hubs'], true, true],
   ['Fog Ridge Lookout', -760, -270, true, ['bars', 'frame']],
-  ['Mango Cay Rum Shack', -1330, -300, true, ['pedals', 'grips', 'cargo'], true, false],
+  ["Desmond's Beach Bar & Bikes", -1330, -300, false, ['pedals', 'grips', 'cargo', 'tyres', 'saddle'], true, true],   // was a hidden 'Rum Shack' (Finn, 2026-12-20: "You got to have a better one than that")
 ];
 function besideAt(x, z) {
   let best = [Infinity, null, 0];
@@ -999,6 +999,59 @@ const PLACES = {
   sprints: PATHS.filter(p => p.pace).map(p => [p.n, p.pace]),
   hides: [[-60, -26, 'behind the co-op'], [62, -42, 'under the clock tower'], [-18, -80, 'behind the steeple']],
 };
+
+// ---------- sights ----------
+// Things to come across (Finn, 2026-12-20: "a little more just like density of cool stuff going on ... think about the areas of the
+// map a little bit more"): each country's own landmarks, named, found once by riding or walking up to them (world.SIGHTS,
+// sightMesh.js draws them). `on` sights stand over a trail (a gate you ride through: a is the trail's heading, w the gap between
+// its posts); the others stand `off` metres to one side of a trail, and world.js moves each to the nearest clear spot.
+{
+  const spot = (name, f) => { const line = pathLine(name), i = Math.max(2, Math.min(line.length - 3, Math.round(f * (line.length - 1)))); return { line, i, p: line[i], hd: headingAt(line, i), half: PATHS.find(q => q.n === name).w }; };
+  const on = (k, n, trail, f, say, more = {}) => { const { p, hd, half } = spot(trail, f); return { k, n, x: +p[0].toFixed(1), z: +p[1].toFixed(1), a: +hd.toFixed(3), w: +(2 * half + 1.6).toFixed(1), on: 1, say, ...more }; };
+  const off = (k, n, trail, f, side, out, say, more = {}) => { const { p, hd } = spot(trail, f); return { k, n, x: +(p[0] + Math.cos(hd) * side * out).toFixed(1), z: +(p[1] - Math.sin(hd) * side * out).toFixed(1), a: +(hd + (side > 0 ? -1 : 1) * Math.PI / 2).toFixed(3), say, ...more }; };
+  const put = (k, n, x, z, a, say, more = {}) => ({ k, n, x, z, a, say, ...more });
+  // A row of gates along a trail, 5 m apart: one sight, found at its first gate.
+  const row = (n, trail, f, count, say) => { const { line, i, half } = spot(trail, f); return { k: 'torii', n, x: +line[i][0].toFixed(1), z: +line[i][1].toFixed(1), a: +headingAt(line, i).toFixed(3), w: +(2 * half + 1.6).toFixed(1), on: 1, say,
+    more: [...Array(count - 1).keys()].map(c => { const j = Math.min(line.length - 3, i + Math.round((c + 1) * 5 / 3)); return [+line[j][0].toFixed(1), +line[j][1].toFixed(1), +headingAt(line, j).toFixed(3)]; }) }; };
+  PLACES.sights = [
+    // Hollis Square
+    put('statue', 'The Founder on his High Wheel', 15, 13, 0, 'Ezra Hollis, bronze, on the penny-farthing he rode in from the coast in 1884. Somebody has left a bottle cap on the plinth.'),
+    put('fountain', 'The Common Fountain', -150, -112, 0, 'Three tiers of green copper on Hollis Common. Students wash their chains in it. The college asks them not to.'),
+    off('bench', 'The Reading Bench', "Scholar's Walk", 0.5, 1, 3, 'A bench with a brass plate: "Sit. The reading will keep."'),
+    off('anchor', 'The Mill Wheel Anchor', 'Mill Race', 0.45, -1, 4, 'An anchor a long way from any ship, left where the old mill stood. Nobody remembers who dragged it up the river.'),
+    // The Nordkette
+    put('cross', 'Nordspitz Gipfelkreuz', NORD_TOP[0] - 14, NORD_TOP[1] - 10, 0.4, 'The summit cross on the Nordspitz, with a tin box bolted to it. The book inside is mostly complaints about the wind.'),
+    put('cross', 'Ostgrat Gipfelkreuz', OST_TOP[0] + 12, OST_TOP[1] - 12, -0.3, 'A larch-wood cross over Blausee. On a clear day you can see the sea from here, and the islands.'),
+    off('cairn', 'The West Cairn', 'Grat Trail', 0.02, 1, 4, 'A cairn as tall as you at the west end of the Grat. Everyone who passes adds a stone. You add a stone.'),
+    off('bench', 'Stadtblick', 'Höhenweg', 0.5, 1, 3, 'The town-view bench on the Höhenweg: the whole of Hollis Square under your feet, and the river going off to the sea.'),
+    off('cairn', 'Steinmann', 'Seeblick', 0.4, -1, 4, 'A stone man on the way down to the coast, built where the path is hardest to find in fog.'),
+    off('lantern', 'The Alm Wayside Shrine', 'Hut Road', 0.85, 1, 3.5, 'A little wayside shrine below the Alm. Somebody keeps the candle lit; nobody has seen who.'),
+    // Momiji
+    row('Senbon Torii', 'Fox Shrine Trail', 0.42, 9, 'Nine red gates in a row up the hill, each paid for by somebody whose bike was stolen and came back.'),
+    off('shrine', 'The Fox Shrine', 'Fox Shrine Trail', 0.58, 1, 4.5, 'A small red shrine with two stone foxes. One holds a key in its mouth, the other a spoke.'),
+    on('torii', 'Kasumi Gate', 'Kasumi Lake Loop', 0.5, 'A single gate on the lake shore. In the morning mist it seems to stand on the water.'),
+    off('lantern', 'The Lily Pond Lantern', 'Lily Pond Loop', 0.3, 1, 3, 'A stone lantern green with moss. Frogs sit in the window of it as if it were theirs.'),
+    off('lantern', 'The Riverwalk Lantern', 'Sakura Riverwalk', 0.35, -1, 3.5, 'A stone lantern under the cherries on the Sakura. Petals collect in its roof in spring.'),
+    on('torii', 'Tea Garden Gate', 'Tea Garden Trail', 0.3, 'The gate to the tea gardens. The rows beyond it are older than the town.'),
+    off('bench', 'Moon-viewing Bench', 'Maple Run', 0.2, 1, 3, 'A bench facing east over nothing in particular, for the moon to come up over.'),
+    // The Slickrock
+    on('arch', 'Keyhole Arch', 'Hoodoo Alley', 0.35, 'A sandstone arch right over the trail. You duck, though there is room for three of you.'),
+    on('arch', 'The Eye of the Whale', 'Whaleback', 0.55, 'A hole worn clean through a fin of rock, and the trail goes through it.'),
+    off('hoodoo', 'The Chess Pieces', 'Petrified Dunes', 0.5, 1, 7, 'Five hoodoos in a huddle, capped with harder stone: a king, a queen and three that might be pawns.'),
+    off('hoodoo', 'Teetering Rock', 'Red Ledge', 0.5, -1, 6, 'A boulder the size of a shed on a neck of rock the size of a bucket. It has been about to fall for ten thousand years.'),
+    off('cairn', 'Sunset Cairn', 'Sunset Rim', 0.5, 1, 4, 'A cairn on the rim, where people sit to watch the rock go from red to purple.'),
+    off('hoodoo', 'The Sentinels', 'Gooseneck', 0.5, 1, 6, 'Three tall hoodoos keeping watch over the Gooseneck.'),
+    // The Headlands and the islands
+    off('lighthouse', 'Point Hollis Light', 'Coastal Trail', 0.3, 1, 9, 'The lighthouse on the point: white with a red band, built after the Driftwood Queen went down. It still turns.', { r: 30 }),
+    off('bench', 'Whale Watch', 'Bluff Trail', 0.45, 1, 3, 'A bench on the bluff. Carved in the back: "saw one, March 9th. Then nothing for six years. Worth it."'),
+    off('cairn', 'Bald Knob Cairn', 'Knob Trail', 0.5, 1, 4, 'The top of Bald Knob, marked with a heap of stones and one bicycle bell that rings when it blows.'),
+    off('anchor', "The Queen's Anchor", 'Harbour Road', 0.8, 1, 5, 'The anchor of the Driftwood Queen, brought up in a net. The harbour paints it every spring.'),
+    off('wreck', 'The Driftwood Queen', 'Driftwood Cay Loop', 0.5, 1, 6, 'The ribs of the ferry before this one, on the beach where she came ashore. Gulls nest in the bow.'),
+    put('beachbar', "Desmond's Bar", -1322, -292, 2.4, 'A palm-thatch bar on the sand beside the bike shed: four stools, a shelf of bottles, a blender that runs off a bicycle, and two surfboards nobody has seen move. Desmond will true your wheel between rounds.'),
+    off('lantern', 'The Rum Lantern', 'Mango Cay Loop', 0.5, -1, 3.5, 'A ship\'s lantern on a post at the far end of Mango Cay. Desmond lights it when the bar is open, which is always.'),
+    off('bench', 'Sea Lion Bench', 'Sea Lion Point', 0.5, 1, 3, 'A bench above the rocks where the sea lions haul out and argue.'),
+  ];
+}
 
 // ---------- write ----------
 let lo = Infinity;

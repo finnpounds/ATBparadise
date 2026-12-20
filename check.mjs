@@ -2597,6 +2597,17 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 {
   const R = world.RULER;
   console.log(`\nMysterious ruler: ${R ? `${Math.round(Math.hypot(R.x, R.z))} m from the middle, on ${world.surfaceAt(R.x, R.z)}` : 'none'}`);
+  // Sights: each inside the map on dry ground; one that is not a gate over a trail stands clear of the paths, and no two share a name.
+  const SG = world.SIGHTS;
+  if (SG.length) {
+    console.log(`Sights: ${SG.length} (${[...new Set(SG.map(s => s.k))].join(', ')}), ${SG.filter(s => s.on).length} over a trail`);
+    for (const s of SG) {
+      expect(Math.max(Math.abs(s.x), Math.abs(s.z)) < HALF - 10 && world.surfaceAt(s.x, s.z) !== 'water', `sight ${s.n} is in the water or off the map`);
+      if (!s.on) expect(!world.blocked(s.x, s.z) && world.nearestPath(s.x, s.z)[0] - world.nearestPath(s.x, s.z)[1].half > 1.2, `sight ${s.n} is on a path or in a tree`);
+      expect(world.nearestPath(s.x, s.z)[0] < 60, `sight ${s.n} is nowhere near a path`);
+    }
+    expect(new Set(SG.map(s => s.n)).size === SG.length, 'two sights share a name');
+  }
   expect(R && Math.hypot(R.x, R.z) < 400 && world.surfaceAt(R.x, R.z) !== 'water' && !world.blocked(R.x, R.z), 'the mysterious ruler should stand near the middle of the map, on dry, open ground');
 }
 

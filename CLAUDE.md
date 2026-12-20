@@ -157,6 +157,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
   four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old
   point-by-point rule, since it ends where it starts. In main.js; pars are unchanged.
+- Sights (Finn, 2026-12-20: "a little more just like density of cool stuff going on ... think about the areas of the map a little bit
+  more"): a made-up map can give `places.sights`, named landmarks found once by riding or walking within reach (`world.SIGHTS`, placed
+  last with no dice so nothing moved; `state.sights`, per map, by name; a cap each, 15 for the set; Book tab). Four Winds has 31: the
+  Founder on his high wheel and a fountain in town; summit crosses, cairns and a wayside shrine on the Nordkette; Senbon Torii (nine red
+  gates over Fox Shrine Trail), the Fox Shrine, gates and stone lanterns in Momiji; Keyhole Arch and the Eye of the Whale over rock
+  trails, hoodoos; Point Hollis Light, the wreck of the Driftwood Queen, anchors, benches. `src/sightMesh.js` draws each as one mesh
+  with vertex colours (one shared material). Looks only: nothing about a sight is solid. A sight that is `on` a trail is a gate ridden
+  through; the others are moved by world.js to the nearest clear, fairly level spot.
+  Mango Cay's workshop is Desmond's Beach Bar & Bikes (it was a hidden "Rum Shack"; Finn, 2026-12-20: "You got to have a better one
+  than that"): on the map, more stock, coffee and maps, and a thatched bar beside it (a sight).
 - Spring blossom (same ask: "cherry blossoms and flowers ... fall in the wind"): `bloom` in seasons.js (mid-April to mid-May). Planted
   cherries (a fifth tree field) flower pink, one broadleaf in twenty anywhere (`isCherry` in main.js) white; petals fall round them and
   drift down the wind (trailfx.js `cherries`).

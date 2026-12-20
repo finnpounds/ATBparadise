@@ -1812,3 +1812,27 @@ for (let r = 0; r <= 400 && !RULER; r += 1.5) {
     RULER = { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 };
   }
 }
+
+// ---- Sights (a made-up map's places.sights; Finn, 2026-12-20: "a little more just like density of cool stuff going on"): named
+// landmarks to come across, each found once from within `r` metres (state.sights; sightMesh.js draws them, activities.js finds them).
+// Placed last of all and with no dice, so nothing else moved. One that stands over a trail (`on`: a gate ridden through) stays where
+// the map put it; the others move to the nearest spot within 16 m (a lighthouse 40) that is inside the map, on plain dry, fairly level ground
+// 1.5 m clear of every path, with no tree, rock or building in it. Looks only: nothing about a sight is solid. ----
+export const SIGHTS = (PLACES.sights || []).map(s => {
+  const out = { r: 7, ...s };
+  if (s.on) return out;
+  const reach = s.k === 'lighthouse' ? 40 : 16;
+  const room = s.k === 'lighthouse' ? 3.2 : s.k === 'fountain' || s.k === 'hoodoo' || s.k === 'wreck' || s.k === 'beachbar' ? 2.4 : 1.2;
+  const ok = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 14 && [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].every(([ox, oz]) => dry(x + ox, z + oz) && !blocked(x + ox, z + oz))
+    && nearestPath(x, z)[0] - nearestPath(x, z)[1].half > 1.5 + room * 0.4
+    && !BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + room + 1.5 && Math.abs(b.z - z) < b.d / 2 + room + 1.5)
+    && !TREES.some(t => Math.abs(t[0] - x) < room + 0.8 && Math.abs(t[1] - z) < room + 0.8)
+    && level(x, z);
+  // Not on a steep bank: the ground across it falls no more than a third of its width (a lighthouse wants a shelf).
+  const level = (x, z) => { const hs = [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].map(([ox, oz]) => height(x + ox, z + oz)); return Math.max(...hs) - Math.min(...hs) < 0.4 + room * 0.66; };
+  for (let r = 0; r <= reach; r += 1) for (let a = 0, n = Math.max(1, Math.round(r * 3)); a < n; a++) {
+    const x = s.x + r * Math.cos(a / n * 6.283), z = s.z + r * Math.sin(a / n * 6.283);
+    if (ok(x, z)) return { ...out, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 };
+  }
+  return out;
+});
