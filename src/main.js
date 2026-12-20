@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
+import { groundDetail, rockShape, reflections, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll } from './bikeMesh.js';
@@ -91,6 +92,9 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
+// Neutral tone mapping (the Khronos one): highlights roll off instead of clipping, colours keep their hue. 1.15 brings the midtones back up.
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.15;
 
 // Day and night (a setting, off unless chosen). A day takes 24 minutes, an hour a minute, and runs only
 // while you ride or play. The sun climbs and sets across the sky; after dusk the moon gives a faint blue
@@ -225,6 +229,7 @@ const box = (w, h, d, color, x, y, z) => {
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
 const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+groundDetail(groundMat);   // procedural detail in each cell (looks.js)
 const palette = Object.fromEntries(Object.entries(world.SURFACES).map(([name, s]) => [name, new THREE.Color(s.color)]));
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 const sum = new THREE.Color();
@@ -281,6 +286,7 @@ function makeTile(tx, tz, cell) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
+  tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
   tile.cell = cell;
   tile.look = lookKey;
   const plants = cell === 1 && plantsFor(tx, tz, TILE, look);   // ferns, blueberry, laurel and the rest, on near tiles only, in the season's colours
@@ -340,6 +346,8 @@ function retile(x, z, r) {
     waterSheets.push(sheet);
     scene.add(sheet);
   }
+  reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false);   // ponds mirror their shores (looks.js)
+  for (const light of [hemi, sun, headlamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
 
 // Trees and undergrowth, in 250 m blocks so that blocks out of view are skipped. Pines are a trunk
@@ -394,7 +402,7 @@ function retile(x, z, r) {
         branches?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
-      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; scene.add(mesh); }
+      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
       sets.push({ kind, list, base, crowns, branches });
     }
   }
@@ -567,7 +575,7 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 // Rocks and fallen logs on the trails.
 {
   const m = new THREE.Object3D();
-  const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), flat(0x8b8d88), world.ROCKS.length);
+  const rocks = new THREE.InstancedMesh(rockShape(), flat(0x8b8d88), world.ROCKS.length);
   world.ROCKS.forEach(([x, z, r, h], i) => {
     m.position.set(x, world.height(x, z) + h * 0.3, z);
     m.rotation.set(x, z, x + z);
