@@ -910,13 +910,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     el.chip.classList.add('show');
   }
   // Dragging a fit slider re-builds the bike straight away, without redrawing the list under the pointer.
-  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tyre pressure', 'psi', 1]];
+  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tyre pressure', 'psi', 1], ['slack', 'Cable slack', 'slack', 1]];
   // A threadless stem on a threadless fork stands on spacers, so its height is a stack of them (10 mm, and a 5 when it needs one).
   const spaced = p => p.stem?.kind === 'threadless' && !p.frame.threaded && p.bars.type !== 'bullmoose';
   const stack = mm => { const tens = Math.floor(mm / 10), five = mm % 10 >= 5; return mm < 5 ? 'none' : `${tens || ''}${five ? '½' : ''}`; };   // tens of mm: a ½ is a 5 mm spacer
   const fitText = (n, unit, build, k) => k === 'stem' && spaced(resolve(build)) ? stack(SPACERS_AT + n)
     : unit === 'psi' ? `${psiFor(resolve(build).tyres.width, n)} psi`
     : unit === 'tilt' ? (n ? `nose ${n > 0 ? 'up' : 'down'} ${Math.abs(n)}°` : 'level')
+    : unit === 'slack' ? (n ? `${n > 0 ? 'longer' : 'shorter'} ${Math.abs(n)}` : 'as cut')
     : unit === 'lever' ? (n ? `${Math.abs(n)}° ${n > 0 ? 'down' : 'up'}` : 'as built')
     : `${n > 0 ? '+' : ''}${n}${unit === '°' ? '°' : ' mm'}`;
   el.parts.addEventListener('input', e => {
