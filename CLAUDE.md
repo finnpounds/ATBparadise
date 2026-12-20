@@ -314,7 +314,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Wonders (Finn, 2026-12-20: "Aurora Borealis in the winter time, shooting stars in the sky in the summertime ... rainbows ...
   lightning, all that thunder"; keep them cheap, frame rate is crucial): all in sky.js, driven from `skyNow`. The northern lights
   (three curtains low in the north, one additive mesh, drawn only when out) on seven winter nights in ten (a roll each dusk), mid-November
-  to February. Shooting stars on clear nights: one in five minutes most of the year, about one a minute in summer, five a minute round
+  to February, with drifting patches that blush purple and violet tops (Finn, 2026-12-20: "some little hues of purple"). Shooting stars on clear nights: one in five minutes most of the year, about one a minute in summer, five a minute round
   mid-August. A rainbow (`wlRainbow`, in the dome, the far haze and the ponds) for two to three minutes as a shower clears with the sun
   out; it sits as if the sun were no more than 24° up, so the always-afternoon sun still gets one. Lightning in steady rain and in summer
   showers: a bolt 0.5-3.7 km off, the world lit in two or three flickers (`FLASH` in main.js), thunder from sound.js (`thunder`, made
@@ -367,7 +367,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Frame geometry (stack, reach, seat tube, angles, head tube, chainstay, BB drop, fork rake) comes from Bike Insights where it has the frame (Finn, 2026-12-17); the catalogue header lists which. Drawn wheelbases match the site's within a few mm.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
-- Steering is left and right, not toward the camera. The camera follows the bike's path.
+- Steering is left and right, not toward the camera. The camera follows the bike's path. How hard it swings back behind the bike is the
+  Camera follow setting (Finn, 2026-12-20: "a little strong. Maybe it should modulate with how fast you're going"; `FOLLOW` in main.js):
+  Soft by default (2.4 a second at 29 km/h and over, 40% of that at a standstill), Loose (1.6, 35%), Firm (the old 3.5 at every speed).
 - Controller (PlayStation): L2 front brake, R2 rear brake, L1/R1 rear derailleur, d-pad up/down
   front derailleur, Cross or left stick forward pedal, Circle hop, Square stand, Triangle walk, left
   stick steer, back on it leans back (wheelie) or, when stopped, waddles the bike backwards (1 m/s),
