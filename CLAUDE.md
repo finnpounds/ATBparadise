@@ -208,6 +208,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   it in four quarters (Chemin des Vignes, Lavender Lane, Olive Road, Sunflower Road) lined with cypress pairs, through four field biomes
   (vines, lavender's purple ground, olives, sunflowers), over three more covered bridges (Vineyard, Lavender, Olive Mill). To the path router a stream is wet all along its line (`seam`): pools
   laid end to end leave slivers the water grid calls dry. Islands: 22 m of level beach and a 3.6 m rise.
+- Road edges (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a clear edge to it
+  could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
+  drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`roadGap`, `DITCH` in main.js's `makeTile`). Looks only: the bike
+  rides `world.height`. It reads clearly across open grass and faintly on the woods' brown floor. Far tiles (4 m cells) have none.
 - Sprints forgive the corners (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the corners"): your place on
   the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
   four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old
