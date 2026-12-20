@@ -118,20 +118,21 @@ export const CHALLENGES = [
 // each a goal on the objective line, taught as you ride. They run once per rider (state.learn, in the rider's save): a rider
 // with more than 300 m on the odometer when this came in skips them, and the pause menu can skip them too.
 // ev is what main.js has seen since the lesson began: { stood (s), pumps, hops, stops, off, on }. say(pad) picks the buttons.
+// say(pad, touch): the words for a controller, for the on-screen buttons of a phone (touch.js), or for the keys.
 export const LESSONS = [
   { id: 'ride', goal: 'Ride 100 m down the street', test: (s, ev, base) => (s.odo ?? 0) - base.odo >= 100,
-    say: pad => pad ? 'Cross (or the left stick pushed forward) pedals, the left stick steers. The bike leans into a turn the way a real one does: ease it over.'
-      : 'W pedals, A and D steer. The bike leans into a turn the way a real one does: ease it over.' },
+    say: (pad, touch) => (touch ? 'Push the stick at the bottom left up to pedal, and to the side to steer.'
+      : pad ? 'Cross (or the left stick pushed forward) pedals, the left stick steers.' : 'W pedals, A and D steer.') + ' The bike leans into a turn the way a real one does: ease it over.' },
   { id: 'stand', goal: 'Ride standing up for 4 seconds', test: (s, ev) => ev.stood >= 4,
-    say: pad => `Hold ${pad ? 'Square' : 'Shift'} to stand on the pedals. Standing is the sprint: more power, but the legs bar over your speed empties fast. Sitting down saves them.` },
+    say: (pad, touch) => `Hold ${touch ? 'Pump' : pad ? 'Square' : 'Shift'} to stand on the pedals. Standing is the sprint: more power, but the legs bar over your speed empties fast. Sitting down saves them.` },
   { id: 'pump', goal: 'Pump three times', test: (s, ev) => ev.pumps >= 3,
-    say: pad => `Each tap of ${pad ? 'Square' : 'Shift'} is one push of the legs into the bike. Tap it as you roll down into a dip and you gain speed for free; over a crest it costs you.` },
+    say: (pad, touch) => `Each tap of ${touch ? 'Pump' : pad ? 'Square' : 'Shift'} is one push of the legs into the bike. Tap it as you roll down into a dip and you gain speed for free; over a crest it costs you.` },
   { id: 'hop', goal: 'Hop twice', test: (s, ev) => ev.hops >= 2,
-    say: pad => `${pad ? 'Circle' : 'Space'} hops: a tap for a small one, held for a big one. Hop over logs, roots and the smaller rocks.` },
+    say: (pad, touch) => `${touch ? 'The Hop button' : pad ? 'Circle' : 'Space'} hops: a tap for a small one, held for a big one. Hop over logs, roots and the smaller rocks.` },
   { id: 'stop', goal: 'Get up to 15 km/h, then brake to a stop', test: (s, ev) => ev.stops >= 1,
-    say: pad => `${pad ? 'L2 is the front brake, R2 the rear' : 'S pulls both brakes; C is the front alone, X the rear'}. Pull the rear hard and it locks into a skid. Stopped, a foot goes down.` },
+    say: (pad, touch) => `${touch ? 'Front and Rear are the brakes' : pad ? 'L2 is the front brake, R2 the rear' : 'S pulls both brakes; C is the front alone, X the rear'}. Pull the rear hard and it locks into a skid. Stopped, a foot goes down.` },
   { id: 'off', goal: 'Hop off the bike, then get back on', test: (s, ev) => ev.off && ev.on, pay: 3,
-    say: pad => `Stopped, ${pad ? 'a tap of Triangle' : 'Enter'} gets you off to walk about: your bag, the camera, a beer, a game. Walk back to the bike and ${pad ? 'Cross' : 'Space'} gets you on.` },
+    say: (pad, touch) => `Stopped, ${touch ? 'Act' : pad ? 'a tap of Triangle' : 'Enter'} gets you off to walk about: your bag, the camera, a beer, a game. Walk back to the bike and ${touch ? 'Hop' : pad ? 'Cross' : 'Space'} gets you on.` },
 ];
 const lessonsDone = s => (s.learn ??= (s.odo ?? 0) > 300 || (s.story?.step ?? 0) > 0 ? LESSONS.length : 0) >= LESSONS.length;
 export const learning = s => !lessonsDone(s);
@@ -149,11 +150,11 @@ export function current(s) {
 
 // Called a few times a second with the bike's position and this ride. Moves the story on and pays out, and returns
 // what to show: [{ kind: 'say' | 'done' | 'challenge', who, text, goal, pay }].
-export function tick(s, at, ride, ev = {}, pad = false) {
+export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
   const out = [];
   if (!lessonsDone(s)) {                    // the first ride's lessons, before the story begins
     const l = LESSONS[s.learn], base = s.learnBase ??= { odo: s.odo ?? 0 };
-    if (s.learnSaid !== s.learn) { s.learnSaid = s.learn; out.push({ kind: 'say', who: '', chapter: `First ride ${s.learn + 1}/${LESSONS.length}`, text: l.say(pad), goal: l.goal }); }
+    if (s.learnSaid !== s.learn) { s.learnSaid = s.learn; out.push({ kind: 'say', who: '', chapter: `First ride ${s.learn + 1}/${LESSONS.length}`, text: l.say(pad, touch), goal: l.goal }); }
     if (l.test(s, ev, base)) {
       s.caps += l.pay ?? 0;
       out.push({ kind: 'done', goal: l.goal, pay: l.pay ?? 0 });

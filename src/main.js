@@ -3410,7 +3410,7 @@ renderer.setAnimationLoop(now => {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
       sound.coin(); missionsAt = -1; save();
     }
-    for (const e of storyTick(state, bike, ride, learnEv, padSeen)) {
+    for (const e of storyTick(state, bike, ride, learnEv, padSeen, touch.active)) {
       if (e.kind === 'say') speak(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who ? `“${e.text}”` : e.text);
       else { toast(`${e.kind === 'challenge' ? 'Challenge' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
       save();
@@ -3437,8 +3437,8 @@ renderer.setAnimationLoop(now => {
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
     : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
     : sprint || activities.racing() ? 'give up the race' : train ? (LOOP.length ? 'take the train' : 'take the train to another map') : job ? JOBS[job.kind].verb : activities.prompt();
-  promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : 'Enter'}: ${offer}`
-    : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : 'Press R to go back to the nearest path'}` : '';
+  promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
+    : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
   moveChairs(now);
 

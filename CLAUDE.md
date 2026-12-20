@@ -86,7 +86,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
-| `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout. |
+| `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout (frames a second, milliseconds, draw calls and triangles). |
 | `src/mail.js` | Sending found parts home: the post office in each town (`world.POST`) and blue boxes by the trails (`world.MAILBOXES`), and the bike messenger called on the phone, who rides in over the paths, takes the load and rides off. No rendering; main.js draws them. |
 | `src/packing.js` | Racks and bags (five places, `BAGS` in catalogue.js), what is packed where (`packed`, `state.pack`), found parts riding along until dropped at a workshop or home (`state.load`), and what it all weighs (`laden`). No rendering; bikeMesh.js `packLoad` draws the pile. |
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
@@ -616,6 +616,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   minimap, HUD and prompt clear of them and hides the keyboard help. A controller hides them too (Finn, 2026-12-20: a DualShock on a phone or iPad): iOS and
   iPadOS Safari read a Bluetooth DualShock 4 or DualSense through the Gamepad API, so the first button press (`gamepadconnected`, or
   `touch.padUsed()` from `readPad`) puts the controller UI up, and on a touch screen `body.padTouch` keeps the keyboard help hidden.
+  On touch the first-ride lessons and the action prompt name the on-screen buttons (`say(pad, touch)` in story.js; "Act: hop off"); most
+  other hints still name keys. A phone on its side (under 480 px tall): the map credit goes top left, where it can be read, and the yellow
+  card is narrower and higher. The buttons are hidden under the parts screen (Ride it closes it), the stick and grid under the map, and
+  all of the top row but Menu under the pause card.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
   tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.

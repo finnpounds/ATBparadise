@@ -79,11 +79,12 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on) {
   };
 }
 
-// ?fps: frames a second and milliseconds a frame, averaged over the last second, top left.
+// ?fps: frames a second and milliseconds a frame, averaged over the last second, and the last frame's draw calls and
+// triangles, top left.
 if (typeof location !== 'undefined' && /[?&]fps/.test(location.search)) {
   const el = Object.assign(document.createElement('div'), { style: 'position:fixed;left:8px;top:8px;z-index:99;font:600 14px monospace;color:#fff;background:#0008;padding:3px 6px;border-radius:4px;pointer-events:none' });
   document.body.appendChild(el);
   let n = 0, t0 = performance.now();
-  const tick = now => { n++; if (now - t0 > 1000) { el.textContent = `${(n * 1000 / (now - t0)).toFixed(0)} fps · ${((now - t0) / n).toFixed(1)} ms`; n = 0; t0 = now; } requestAnimationFrame(tick); };
+  const tick = now => { n++; if (now - t0 > 1000) { const r = window.renderer?.info.render; el.textContent = `${(n * 1000 / (now - t0)).toFixed(0)} fps · ${((now - t0) / n).toFixed(1)} ms` + (r ? ` · ${r.calls} draw calls · ${(r.triangles / 1e6).toFixed(2)} M triangles` : ''); n = 0; t0 = now; } requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }
