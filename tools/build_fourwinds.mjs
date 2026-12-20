@@ -1190,6 +1190,36 @@ const PLACES = {
   shopName: 'Hollis Square Cycles',
   lifts: [{ name: 'Hollis Gondola', from: GOND_BOTTOM, to: GOND_TOP, kind: 'gondola', mid: GOND_MID, top: 'the Alm' }, { name: 'Nordspitz Chair', from: NORD_BOTTOM, to: NORD_TOP, top: 'the Nordspitz' }, { name: 'Ostgrat Chair', from: OST_BOTTOM, to: OST_TOP, top: 'the Ostgrat' }, ...MORE_LIFTS],
   // The ferry: a boat between two docks, either way (Enter at either end).
+  // The Loop Line (a railcar round the edge of the map; world.js moves each halt to clear ground beside its path) and the
+  // tours somebody in town sends you on, one to each country (a step is a sight by name, or a place).
+  loop: [
+    { name: 'Alm Halt', area: 'the Nordkette', x: 80, z: -868 },
+    { name: 'Shiosai Halt', area: 'Momiji', x: 1300, z: 272 },
+    { name: 'Hoodoo Halt', area: 'the Slickrock', x: 440, z: 1335 },
+    { name: 'Driftwood Halt', area: 'the Headlands', x: -1000, z: 590 },
+  ],
+  tours: [
+    { id: 'north', name: 'North: the Nordkette', from: 'Greta at the gondola station', steps: [
+      { go: 'Ride the Hollis Gondola up to the Alm', x: GOND_TOP[0], z: GOND_TOP[1], r: 30, say: 'Greta was right: you can see the whole town from up here.' },
+      { go: 'Find the cairn by the Spiegelsee', sight: 'Spiegelsee Cairn', say: 'The lake in the high hollow, flat as a mirror.' },
+      { go: 'Stand at the cross on the Nordspitz', sight: 'Nordspitz Gipfelkreuz', say: 'The top of the map. Everything from here is downhill.' },
+    ] },
+    { id: 'east', name: 'East: Momiji', from: 'Mrs Tanaka at the café', steps: [
+      { go: 'Ride out to the Momiji Corners Store', x: SHEDS[3][1], z: SHEDS[3][2], r: 25, say: 'Covered bridges all the way out. Mrs Tanaka says hello.' },
+      { go: "Find the stonecutters' winch at Ishikiri Quarry", sight: "The Stonecutters' Winch", say: 'They cut the town hall out of this hole. Now it is full of sky.' },
+      { go: 'See the Floating Gate from Pine Beach', sight: 'The Floating Gate', say: 'A red gate standing in the sea, and nobody else on the sand.' },
+    ] },
+    { id: 'south', name: 'South: the Slickrock', from: 'Ray at the co-op', steps: [
+      { go: 'Ride down to the Redrock Trading Post', x: SHEDS[5][1], z: SHEDS[5][2], r: 25, say: 'Red dust on everything already. Ray said it would get in your teeth.' },
+      { go: 'Go under Rainbow Bridge on The Halfpipe', sight: 'Rainbow Bridge', r: 14, say: 'In one wall and out the other, under thirty feet of rock.' },
+      { go: 'Watch the rock turn from the Sunset Cairn', sight: 'Sunset Cairn', say: 'The rim. Sit a minute.' },
+    ] },
+    { id: 'west', name: 'West: the Headlands', from: 'Old Tom at the post office', steps: [
+      { go: 'Climb to the cairn on Bald Knob', sight: 'Bald Knob Cairn', say: 'Grass, wind, and the sea on three sides.' },
+      { go: 'Take the ferry and find the wreck of the Driftwood Queen', sight: 'The Driftwood Queen', r: 28, say: "Tom's father was her mate. He tells it differently every time." },
+      { go: "Have one at Desmond's on Mango Cay", sight: "Desmond's Bar", r: 28, say: 'Over the red bridge to the end of the road. Desmond already knows your order.' },
+    ] },
+  ],
   ferries: [{ name: 'Driftwood Ferry', a: FERRY_A, b: FERRY_B, to: 'Driftwood Cay', back: 'Driftwood' }],
   bridges: BRIDGES.map(({ n, a, b, w, style }) => ({ n, a: a.map(v => +v.toFixed(1)), b: b.map(v => +v.toFixed(1)), w, ...(style && { style }) })),
   dominoes: TABLES,

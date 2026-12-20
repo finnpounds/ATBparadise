@@ -75,6 +75,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
 | `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js draws them and hands them over like stashes. |
+| `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
@@ -208,6 +209,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   it in four quarters (Chemin des Vignes, Lavender Lane, Olive Road, Sunflower Road) lined with cypress pairs, through four field biomes
   (vines, lavender's purple ground, olives, sunflowers), over three more covered bridges (Vineyard, Lavender, Olive Mill). To the path router a stream is wet all along its line (`seam`): pools
   laid end to end leave slivers the water grid calls dry. Islands: 22 m of level beach and a 3.6 m rise.
+- The Loop Line and the tours (Finn, 2026-12-20: "missions in the town that point you towards each kind of like area ... a train that
+  runs in a loop around ... the outside edge ... of the map, that gets you from ... the north, the south, the east, and the west ... easily").
+  A made-up map can give `places.loop` (halts `{ name, area, x, z }`) and `places.tours` (`{ id, name, from, steps: [{ go, say, r, x, z | sight }] }`);
+  world.js, last of all and with no dice, moves each halt to clear, fairly level ground 3-14 m off a path (`world.LOOP`, with `face`) and gives
+  sight steps their sight's place (`world.TOURS`). Four Winds has four halts (Alm, Shiosai, Hoodoo, Driftwood): a platform, a sign and a red and
+  cream railcar, one mesh each. Enter at a halt, or at the town's station (the same card as the trains to the other maps), rides to any other
+  stop at once; 🚃 on the maps. No track is drawn round the map and the railcar doesn't move: it is a card and a jump, like the lifts.
+  Tours (`src/tours.js`, `state.tours`, the map's save): four, one to each country, three steps each, one step open at a time in the Missions
+  tab's Round the map group; coming within a step's reach on the bike pays 2 caps, the last 6, all four 15 more. On the bike only, not on foot.
 - Road edges (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a clear edge to it
   could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
   drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`roadGap`, `DITCH` in main.js's `makeTile`). Looks only: the bike
