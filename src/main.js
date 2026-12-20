@@ -1445,7 +1445,7 @@ const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: (
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
-window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit;   // for poking at from the browser console
+window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
 const MARKS = 1500, markAt = new Float32Array(MARKS * 18), markGeo = new THREE.BufferGeometry();

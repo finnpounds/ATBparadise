@@ -1,0 +1,79 @@
+// Frame building at the framebuilder (Finn, 2026-12-20: "It would be pretty neat if there was even an option to build
+// frames as well"). You draw up a steel frame there: what kind of bike, its size, how slack the front is, how long the
+// back is, the tubing, how it is joined, the brake mounts, dropouts, steerer, bosses and colour, and the builder makes it.
+// It becomes a frame like any other (catalogue.js addFrames), owned and kept in the rider's save (state.myFrames), with
+// the shop's name on the down tube. Rules only; workshop.js draws the bench and bikeMesh.js the frame.
+//
+// The kinds start from real frames' numbers: the trail 26" from the typical 90s hardtail (catalogue.js mtb), the
+// hillibike from Rivendell's 650b Clem Smith Jr. and Surly's Bridge Club, the 29er from Surly's Karate Monkey and Krampus,
+// the all-road from Black Mountain's Monstercross and All-City's Space Horse (Bike Insights, as in the catalogue). The
+// sizes and the knobs are this game's own steps.
+import { PARTS, addFrames } from './catalogue.js';
+
+export const KINDS = {
+  trail: { name: 'Trail 26"', wheel: '26', stack: 0.506, reach: 0.423, seatTube: 0.468, seatAngle: 73, headAngle: 71, headTube: 0.107, chainstay: 0.426, bbDrop: 0.04, rake: 0.041,
+    note: 'A rigid 90s-style mountain bike: low, quick and chuckable' },
+  hillibike: { name: '650b hillibike', wheel: '650b', stack: 0.58, reach: 0.405, seatTube: 0.5, seatAngle: 72, headAngle: 71, headTube: 0.15, chainstay: 0.47, bbDrop: 0.068, rake: 0.052,
+    note: 'Tall front, long stays, fat 650b tyres: sit up and roll over things' },
+  niner: { name: '29er', wheel: '700c', stack: 0.6, reach: 0.415, seatTube: 0.46, seatAngle: 73, headAngle: 70, headTube: 0.1, chainstay: 0.44, bbDrop: 0.065, rake: 0.047,
+    note: 'Big wheels and a steady front: rolls through roots and rock gardens' },
+  allroad: { name: 'All-road 700c', wheel: '700c', stack: 0.585, reach: 0.38, seatTube: 0.53, seatAngle: 73, headAngle: 72, headTube: 0.15, chainstay: 0.44, bbDrop: 0.072, rake: 0.05,
+    note: 'Monstercross: quick on gravel and roads, fine on the trails' },
+};
+// Each choice: [label, what it does to the numbers]. d is the design, f the frame being made.
+export const SIZES = { S: [-0.04, -0.03, -0.02, -0.03], M: [0, 0, 0, 0], L: [0.035, 0.025, 0.018, 0.025], XL: [0.07, 0.05, 0.034, 0.05] };   // seat tube, stack, reach, head tube
+export const OPTIONS = {
+  kind: Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, v.name])),
+  size: { S: 'Small', M: 'Medium', L: 'Large', XL: 'Extra large' },
+  head: { slack: 'Slack', mid: 'Standard', steep: 'Steep' },
+  stays: { short: 'Short', mid: 'Standard', long: 'Long' },
+  tubing: { light: 'Thin-wall', mid: 'Standard', stout: 'Oversize' },
+  joins: { tig: 'TIG welded', fillet: 'Fillet brazed', lugs: 'Lugged' },
+  mounts: { rim: 'Rim brake posts', disc: 'Disc tabs', both: 'Both' },
+  dropout: { vertical: 'Vertical', horizontal: 'Horizontal' },
+  steerer: { quill1: '1" threaded', quill: '1⅛" threaded', threadless: '1⅛" threadless' },
+  bosses: { plain: 'Two bottles', loaded: 'Bikepacking' },
+};
+export const LABELS = { kind: 'Kind', size: 'Size', head: 'Head angle', stays: 'Chainstays', tubing: 'Tubing', joins: 'Joints', mounts: 'Brakes',
+  dropout: 'Dropouts', steerer: 'Steerer', bosses: 'Bosses', color: 'Colour' };
+export const DRAFT = { kind: 'trail', size: 'M', head: 'mid', stays: 'mid', tubing: 'mid', joins: 'tig', mounts: 'rim', dropout: 'vertical', steerer: 'threadless', bosses: 'plain', color: 'red' };
+// Caps: the steel, the time, and more time for fillets and lugs.
+export const FRAME_PRICE = 45, JOIN_PRICE = { tig: 0, fillet: 10, lugs: 15 };
+export const priceOf = d => FRAME_PRICE + (JOIN_PRICE[d.joins] ?? 0);
+export const DRAFT_ID = 'own-draft';
+
+// A design with anything missing or unknown set to the plain choice.
+export const designOf = d => Object.fromEntries(Object.entries(DRAFT).map(([k, v]) => [k,
+  k === 'color' ? (PARTS.paint.some(q => q.id === d?.color && q.color != null) ? d.color : v) : d?.[k] in OPTIONS[k] ? d[k] : v]));
+
+// The frame a design makes. builder: the shop's name, on the down tube; n: which of your frames this is.
+export function makeFrame(design, { id = DRAFT_ID, builder = 'Framebuilder', n = 1, name, year = new Date().getFullYear() } = {}) {
+  const d = designOf(design), K = KINDS[d.kind], [st, sk, rc, ht] = SIZES[d.size];
+  const seatTube = K.seatTube + st;
+  const size = K.wheel === '26' ? `${Math.round(seatTube / 0.0254 * 2) / 2}"` : `${Math.round((seatTube + 0.03) * 100)} cm`;
+  const head = { slack: -1.5, mid: 0, steep: 1.5 }[d.head], [steer, threaded] = { quill1: [1, true], quill: [1.125, true], threadless: [1.125, false] }[d.steerer];
+  return {
+    id, brand: builder, name: name || `${K.name} No. ${n}`, year, size, wheel: K.wheel,
+    color: PARTS.paint.find(q => q.id === d.color)?.color ?? 0xb3261e,
+    stack: +(K.stack + sk).toFixed(3), reach: +(K.reach + rc).toFixed(3), seatTube: +seatTube.toFixed(3), seatAngle: K.seatAngle - (d.size === 'XL' ? 0.5 : 0),
+    headAngle: K.headAngle + head, headTube: +(K.headTube + ht).toFixed(3), rake: +(K.rake + (head > 0 ? -0.005 : head < 0 ? 0.006 : 0)).toFixed(3),
+    chainstay: +(K.chainstay + { short: -0.02, mid: 0, long: 0.025 }[d.stays]).toFixed(3), bbDrop: K.bbDrop,
+    fat: { light: 0.9, mid: 1, stout: 1.15 }[d.tubing], metal: 'steel', mounts: d.mounts, dropout: d.dropout, rear: 135,
+    steerer: steer, threaded, routing: 'down',
+    look: { joins: d.joins, dropout: d.dropout === 'horizontal' ? 'forged' : 'plate', ...(d.bosses === 'loaded' ? { bosses: { down: 2, top: 1, fork: 3 } } : {}) },
+    design: d,
+  };
+}
+
+// The rider's frames, put into the catalogue: on load, and after each one is made.
+export const loadFrames = state => addFrames(state.myFrames ?? []);
+// Draw up the design on the bench: it goes into the catalogue as the draft frame, to be tried on.
+export const draft = (design, builder) => addFrames([makeFrame(design, { builder, n: 0, name: 'Drawing board' })]);
+// Have it built: a new frame of your own, returned (the caller takes it and pays).
+export function build(state, design, builder, name) {
+  const mine = state.myFrames ??= [], n = mine.length + 1;
+  const f = makeFrame(design, { id: `own-${n}-${Date.now().toString(36)}`, builder, n, name });
+  mine.push(f);
+  addFrames([f]);
+  return f;
+}

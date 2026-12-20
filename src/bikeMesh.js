@@ -1,7 +1,7 @@
 // Draws a bike (and rider) from a build. Every part is made of simple shapes sized from the
 // catalogue's real numbers. Local axes: +z forward, +y up, -x is the rider's right (the drive side).
 import * as THREE from 'three';
-import { resolve, LACING, BAGS, placeOf, PARTS } from './catalogue.js';
+import { resolve, LACING, BAGS, placeOf, PARTS, COAT } from './catalogue.js';
 import { partModel } from './itemMesh.js';
 import { layout } from './geometry.js';
 import { dressRider, bone, bone2, joint as bend, burnDown, clothMaterial } from './riderMesh.js';
@@ -73,13 +73,17 @@ function forkEnd(m, at) {
 
 // A decal: text printed round a tube, centred at t (0-1 from a to b), on the side `out` points to. It reads left to
 // right for someone looking at that side, upright, in plain bold capitals (names as text, no logos).
-function decal(parent, text, a, b, r, t, out, color, cap = 0.6) {
+function decal(parent, text, a, b, r, t, out, color, cap = 0.6, edge = null) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), font = '900 92px "Helvetica Neue", Arial, sans-serif';
   const setup = () => { x.font = font; if (x.letterSpacing !== undefined) x.letterSpacing = '6px'; };
   setup();                                   // measure with the spacing on, or the first and last letters are cut off
   const w = Math.ceil(x.measureText(text).width + 6 * text.length) + 32;
   c.width = w; c.height = 128;               // (resizing clears the context's settings)
   setup(); x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (edge != null) {                        // retro decals: the letters outlined in a second colour
+    x.lineWidth = 14; x.lineJoin = 'round'; x.strokeStyle = '#' + edge.toString(16).padStart(6, '0');
+    x.strokeText(text, w / 2, 68);
+  }
   x.fillText(text, w / 2, 68);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -164,26 +168,41 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   const fr = part('frame', bike), k = f.fat, look = frameLook(f), factory = parts.paint.color == null;
   const stayTop = f.triple ? along(cluster, headTop, 0.17) : cluster;   // GT's triple triangle: stays run on to the top tube
   const seatTop = cluster.clone().addScaledVector(seatDir, 0.03);
-  const scheme = factory ? look.scheme : 'solid', second = gloss(look.second);
-  const base = new THREE.Color(parts.paint.color ?? f.color), to = new THREE.Color(look.second);
-  const lo = bb.y - 0.05, hi = headTop.y + 0.02;
-  // The paint at a point: a fade runs from the frame's colour low down into the second colour up top, in six bands.
-  const coat = p => scheme !== 'fade' ? paint : gloss(base.clone().lerp(to, Math.round(Math.max(0, Math.min(1, (p.y - lo) / (hi - lo))) * 6) / 6 * 0.85).getHex());
-  const ptube = (r, a, b, rb = r) => {
-    const n = scheme === 'fade' ? Math.max(1, Math.ceil(a.distanceTo(b) / 0.06)) : 1;
+  // The paint job (catalogue.js coatOf): 'maker' is the frame's own scheme on its factory paint, solid over a repaint.
+  const job = parts.coat ?? COAT, paintOf = id => PARTS.paint.find(q => q.id === id)?.color ?? f.color;
+  const scheme = job.scheme === 'maker' ? (factory ? look.scheme : 'solid') : job.scheme;
+  const secondColour = job.scheme === 'maker' ? look.second : paintOf(job.second), second = gloss(secondColour);
+  const base = new THREE.Color(parts.paint.color ?? f.color), to = new THREE.Color(secondColour);
+  const lo = bb.y - 0.05, hi = headTop.y + 0.02, zFront = headTop.z + 0.03, zBack = rear.z;
+  const fades = scheme === 'fade' || scheme === 'sweep';
+  // The paint at a point, on the main triangle, the stays or the fork. A fade runs from the base colour low down into the
+  // second colour up top ('fade'), or from the head tube back to the dropouts ('sweep'), in bands; two-tone paints the
+  // stays and fork in the second colour.
+  const coat = (p, where = 'main') => {
+    if (scheme === 'twotone' && where !== 'main') return second;
+    if (!fades) return paint;
+    const t = scheme === 'fade' ? (p.y - lo) / (hi - lo) : (p.z - zFront) / (zBack - zFront);
+    return gloss(base.clone().lerp(to, Math.round(Math.max(0, Math.min(1, t)) * 8) / 8 * 0.9).getHex());
+  };
+  const ptube = (r, a, b, rb = r, where) => {
+    const n = fades ? Math.max(1, Math.ceil(a.distanceTo(b) / 0.05)) : 1;
     for (let i = 0; i < n; i++) {
       const p = a.clone().lerp(b, i / n), q = a.clone().lerp(b, (i + 1) / n);
-      tube(fr, coat(p.clone().lerp(q, 0.5)), r + (rb - r) * i / n, p, q, 12, r + (rb - r) * (i + 1) / n);
+      tube(fr, coat(p.clone().lerp(q, 0.5), where), r + (rb - r) * i / n, p, q, 12, r + (rb - r) * (i + 1) / n);
     }
   };
   const ttEnd = headTop.clone().addScaledVector(steerer, 0.02), dtEnd = headBot.clone().addScaledVector(steerer, -0.02);
   ptube(0.016 * k, bb, seatTop);
-  // Decals, on the factory paint only (a repaint goes over them): the maker down the down tube, the model along the top tube.
-  if (factory && !iced && typeof document !== 'undefined') {
-    const lum = base.r * 0.3 + base.g * 0.59 + base.b * 0.11, ink = lum > 0.55 ? 0x1c1c1e : 0xf4f4f0;
+  // Decals: the maker down the down tube, the model along the top tube, on the factory paint (a repaint goes over them)
+  // unless the paint job puts them back; retro ones are outlined in the second colour; your own words go down the down tube.
+  const decals = job.decals === 'maker' ? (factory && !iced ? 'names' : 'none') : job.decals;
+  if (decals !== 'none' && typeof document !== 'undefined') {
+    const under = fades ? base.clone().lerp(to, 0.45) : base, lum = under.r * 0.3 + under.g * 0.59 + under.b * 0.11, ink = job.ink === 'auto' ? (lum > 0.55 ? 0x1c1c1e : 0xf4f4f0) : paintOf(job.ink);
+    const edge = decals === 'retro' ? (job.ink === 'auto' || paintOf(job.ink) === secondColour ? (lum > 0.55 ? 0xf4f4f0 : 0x1c1c1e) : secondColour) : null;
+    const words = decals === 'own' ? (job.text || f.brand).toUpperCase() : f.brand.toUpperCase();
     for (const s of [-1, 1]) {
-      decal(fr, f.brand.toUpperCase(), bb, dtEnd, 0.018 * k, 0.56, v(s, 0, 0), ink, 1.4);
-      if (!look.step) decal(fr, f.name.toUpperCase(), cluster, ttEnd, 0.015 * k, f.triple ? 0.6 : 0.52, v(s, 0, 0), ink, 0.85);
+      decal(fr, words, bb, dtEnd, 0.018 * k, 0.56, v(s, 0, 0), ink, 1.4, edge);
+      if (!look.step && decals !== 'own') decal(fr, f.name.toUpperCase(), cluster, ttEnd, 0.015 * k, f.triple ? 0.6 : 0.52, v(s, 0, 0), ink, 0.85, edge);
     }
   }
   // A step-through (look.step): the top tube bows up from the head tube and meets the seat tube low down.
@@ -194,6 +213,10 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   ptube(0.018 * k, bb, dtEnd);
   tube(fr, scheme === 'panels' ? second : coat(headTop), 0.021 * k, headTop, headBot);
   if (scheme === 'panels') tube(fr, second, 0.0165 * k, along(bb, cluster, 0.45), along(bb, cluster, 0.75));   // the seat-tube band
+  if (scheme === 'bands') for (const t of [0.6, 0.68, 0.76]) {     // three stripes round the seat tube and the down tube, 80s style
+    tube(fr, second, 0.0166 * k, along(bb, seatTop, t - 0.018), along(bb, seatTop, t + 0.018));
+    tube(fr, second, 0.0186 * k, along(bb, dtEnd, t * 0.55 + 0.53 - 0.012), along(bb, dtEnd, t * 0.55 + 0.53 + 0.012));   // up by the head tube, clear of the decal
+  }
   tube(fr, coat(bb), 0.021 * k, v(-0.034, bb.y, bb.z), v(0.034, bb.y, bb.z));                              // BB shell, 68 mm
   tube(fr, metal, 0.02 * k, seatTop.clone().addScaledVector(seatDir, -0.012), seatTop);                 // seat collar
   tube(fr, metal, 0.0035, seatTop.clone().add(v(-0.016 * k, -0.006, -0.02 * k)), seatTop.clone().add(v(0.016 * k, -0.006, -0.02 * k)), 6);   // binder bolt
@@ -202,11 +225,11 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   for (const s of [-1, 1]) {
     const drop = rear.clone().add(side(s)), stayEnd = stayTop.clone().add(v(s * (f.triple ? 0.024 : 0.012), 0, 0));
     // Stays taper toward the dropouts, as drawn steel and alloy stays do.
-    ptube(0.0065 * k, drop.clone().addScaledVector(chainDir(s), 0.03), bb.clone().add(v(s * 0.02, 0, 0)), 0.011 * k);
-    ptube(0.0058 * k, drop.clone().addScaledVector(stayEnd.clone().sub(drop).normalize(), 0.03), stayEnd, 0.0085 * k);
-    dropout(fr, coat(rear), drop, chainDir(s).setX(0).normalize(), stayEnd.clone().sub(drop).setX(0).normalize(), look.dropout, s < 0);
+    ptube(0.0065 * k, drop.clone().addScaledVector(chainDir(s), 0.03), bb.clone().add(v(s * 0.02, 0, 0)), 0.011 * k, 'stay');
+    ptube(0.0058 * k, drop.clone().addScaledVector(stayEnd.clone().sub(drop).normalize(), 0.03), stayEnd, 0.0085 * k, 'stay');
+    dropout(fr, coat(rear, 'stay'), drop, chainDir(s).setX(0).normalize(), stayEnd.clone().sub(drop).setX(0).normalize(), look.dropout, s < 0);
   }
-  tube(fr, coat(bb), 0.006 * k, along(bb, rear, 0.17).add(side(-0.38)), along(bb, rear, 0.17).add(side(0.38)), 8);   // chainstay bridge
+  tube(fr, coat(bb, 'stay'), 0.006 * k, along(bb, rear, 0.17).add(side(-0.38)), along(bb, rear, 0.17).add(side(0.38)), 8);   // chainstay bridge
   // Bottle bosses: a pair on top of the down tube (a second pair underneath on some), and under the top tube on some.
   const boss = (at, out, r) => tube(fr, metal, 0.0028, at.clone().addScaledVector(out, r), at.clone().addScaledVector(out, r + 0.005), 6);
   const dtUp = perpTo(dtEnd.clone().sub(bb).normalize()).multiplyScalar(-1);   // square to the down tube, upward
@@ -218,7 +241,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
     boss(at, v(0, -1, 0), 0.015 * k);
   }
   // Joints, in the paint (or bare alloy lugs).
-  const jm = iced ? gold : look.lug != null ? mat(look.lug) : null, dir = (a, b) => b.clone().sub(a).normalize();
+  const jm = iced ? gold : job.accent !== 'none' ? gloss(paintOf(job.accent)) : look.lug != null ? mat(look.lug) : null, dir = (a, b) => b.clone().sub(a).normalize();
   const edge = look.edge != null ? mat(look.edge) : null;
   const j = (at, to, r) => joint(fr, jm ?? coat(at), look.joins, at, [dir(at, to)], r, edge);
   j(ttEnd, ttCurve ? ttCurve.getPointAt(0.05) : cluster, 0.015 * k); j(dtEnd, bb, 0.018 * k);
@@ -260,7 +283,7 @@ export function buildBike(build, { rider = true, who = null } = {}) {
   // Fork: a flat crown on lugged and fillet frames, a unicrown on welded ones; blades that run straight down
   // the steering axis and bend forward to the dropouts (the rake).
   const fork = part('frame', steer), crown = headBot.clone().addScaledVector(steerer, 0.025);
-  const forkPaint = iced ? gold : factory && f.forkColor ? gloss(f.forkColor) : coat(bb);   // some frames came with a contrasting fork
+  const forkPaint = iced ? gold : factory && f.forkColor && job.scheme === 'maker' ? gloss(f.forkColor) : coat(scheme === 'sweep' ? headBot : bb, 'fork');   // some frames came with a contrasting fork
   const uni = look.joins === 'tig' || look.joins === 'smooth';
   if (!uni) {
     const cb = shape(fork, new THREE.BoxGeometry(0.13, 0.024, 0.034), forkPaint, rel(crown));

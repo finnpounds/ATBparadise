@@ -644,6 +644,26 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(LOOP.every(L => [a, b, c].every(r => r[L.id].t > 0.1 && r[L.id].t < 80)), 'a test loop section was not finished');
   expect(normalise(PRESETS['Freewheel klunker']).stem === 'tioga-t-bone' && normalise({ ...STOCK, frame: 'ross-mt-hood-85' }).stem === 'kalloy-quill-1', 'a 1" frame should get a 1" quill');
 }
+{ // Frame building at the framebuilder and paint jobs (Finn, 2026-12-20): each kind of frame drawn up there goes together
+  // with the stock parts and rides the test loop; the choices change how it rides; a paint job is looks only.
+  const FB = await import('./src/framebuild.js'), { testLoop } = await import('./src/tune.js'), C = await import('./src/catalogue.js');
+  const made = Object.keys(FB.KINDS).map((kind, i) => FB.makeFrame({ kind, size: ['S', 'M', 'L', 'XL'][i], joins: ['tig', 'fillet', 'lugs', 'tig'][i], mounts: ['rim', 'disc', 'both', 'rim'][i] },
+    { id: `own-check-${kind}`, builder: 'Check Frameworks' }));
+  const variants = [['steep', 'short', 'light'], ['slack', 'long', 'stout']].map(([head, stays, tubing]) => FB.makeFrame({ kind: 'trail', head, stays, tubing }, { id: `own-check-${head}`, builder: 'Check Frameworks' }));
+  C.addFrames([...made, ...variants]);
+  const rides = made.map(f => { const b = normalise({ ...STOCK, frame: f.id }); return [f, b, resolve(b), testLoop(b)]; });
+  console.log('Frames built at the framebuilder: ' + rides.map(([f, b, p, L]) => `${f.name} ${f.size} (${p.tyres.size}, ${p.brakes.name}) loop ${Object.values(L).reduce((n, x) => n + x.t, 0).toFixed(1)} s`).join('; '));
+  expect(rides.every(([f, b, p, L]) => b.frame === f.id && p.frame.custom && Object.values(L).every(x => x.t > 0.1 && x.t < 80)), 'a frame built at the framebuilder does not go together and ride the loop');
+  expect(rides.every(([f, b, p]) => !why('brakes', p.brakes, b) && !why('tyres', p.tyres, b)), 'a built frame gets brakes or tyres that do not fit');
+  const [quick, calm] = variants.map(f => [tuneFor({ ...STOCK, frame: f.id }), testLoop({ ...STOCK, frame: f.id })]);
+  console.log(`  steep head, short stays, thin-wall: quick ${quick[0].quick.toFixed(2)}, flex ${quick[0].flex.toFixed(2)}, flick ${quick[1].flick.t.toFixed(2)} s; slack, long, oversize: quick ${calm[0].quick.toFixed(2)}, flex ${calm[0].flex.toFixed(2)}, flick ${calm[1].flick.t.toFixed(2)} s`);
+  expect(quick[0].quick > calm[0].quick && quick[0].flex > calm[0].flex, 'the framebuilder\'s choices do not change how the frame rides');
+  const job = { scheme: 'sweep', second: 'teal', accent: 'cream', decals: 'own', ink: 'black', text: 'Best <day> ever!' }, painted = normalise({ ...STOCK, coat: job });
+  console.log(`  paint job kept as ${JSON.stringify(painted.coat)}`);
+  expect(painted.coat?.scheme === 'sweep' && painted.coat.text === 'Best day ever!' && !normalise(STOCK).coat && !normalise({ ...STOCK, coat: C.COAT }).coat, 'a paint job is not kept, or not cleaned up');
+  expect(JSON.stringify(rideStats(painted)) === JSON.stringify(rideStats(STOCK)), 'a paint job changes how the bike rides');
+  for (const f of [...made, ...variants]) PARTS.frame.splice(PARTS.frame.indexOf(PARTS.frame.find(q => q.id === f.id)), 1);   // the rest of the checks see the catalogue's own frames
+}
 
 // Disc brakes, doubles and hardware (Finn, 2026-12-17: "Add disc brakes ... I want also like a 2x situation to
 // be possible ... extractor caps and chainring bolts"). Disc brakes need disc mounts, a hub with a rotor mount and

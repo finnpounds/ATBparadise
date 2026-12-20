@@ -917,7 +917,7 @@ const MOUNTS = { 'surly-krampus': 'disc', 'surly-bridge-club': 'disc', 'tumblewe
 const DROPOUT = { 'surly-karate-monkey': 'horizontal', 'surly-ogre': 'horizontal', 'surly-troll': 'horizontal', 'surly-krampus': 'horizontal',
   'surly-cross-check': 'horizontal', 'surly-steamroller': 'track', 'surly-1x1': 'track', 'bianchi-pista-10': 'track' };
 const REAR = { 'surly-steamroller': 120, 'bianchi-pista-10': 120 };
-for (const f of PARTS.frame) {
+const fill = f => {
   f.dropout ??= DROPOUT[f.id] ?? 'vertical';
   f.rear ??= REAR[f.id];
   f.routing ??= ROUTING[f.id] ?? (f.wheel === '26' && f.year >= 1988 && f.year <= 1999 ? 'top' : 'down');
@@ -927,6 +927,17 @@ for (const f of PARTS.frame) {
   const [steerer, threaded] = STEERER[f.id] ?? (f.year && f.year <= 1990 ? [1, true] : f.year && f.year <= 1995 ? [1.125, true] : [1.125, false]);
   f.steerer ??= steerer;
   f.threaded ??= threaded;
+  return f;
+};
+PARTS.frame.forEach(fill);
+// Frames built for you at the framebuilder (framebuild.js), kept in the rider's save (state.myFrames). They go on the end
+// of the frame list, so every part placed in the world from the list stays where it was; `custom` keeps them out of
+// stashes, shelves and free bins. Called again with the same id, a frame is replaced (the design being drawn up).
+export function addFrames(list = []) {
+  for (const f of list) {
+    const at = PARTS.frame.findIndex(q => q.id === f.id), made = fill({ ...mtb, ...f, custom: true });
+    if (at >= 0) PARTS.frame[at] = made; else PARTS.frame.push(made);
+  }
 }
 // Bar clamp diameters other than 25.4 mm: road drops at 26.0, modern oversize bars at 31.8. From memory.
 const BAR_CLAMP = { 'nitto-noodle': 26, 'nitto-randonneur': 26, 'crust-towel-rack': 31.8, 'salsa-cowchipper': 31.8, 'salsa-woodchipper': 31.8,
@@ -1112,6 +1123,21 @@ export const LACING = {
   '2x': { name: '2-cross', strength: 0.93, cross: 2 },
   radial: { name: 'Radial', strength: 0.85, cross: 0, front: true },
 };
+// The paint job over the paint colour (Finn, 2026-12-20: "add the option to add like fades and different layers of color
+// and decals"). build.paint is the base coat; build.coat, if there is one, is { scheme, second, accent, decals, ink, text }:
+// how a second colour goes on, lugs and joints picked out in an accent, and the decals. Looks only. 'maker' is what the
+// frame came with: its own fade, panels or splatter and its maker's names on the factory paint, plain over a repaint.
+export const SCHEMES = { maker: 'As it came', solid: 'Solid', fade: 'Fade up', sweep: 'Fade back', panels: 'Panels', twotone: 'Two-tone', bands: 'Bands', splatter: 'Splatter' };
+export const DECALS = { maker: 'As it came', names: 'Names', none: 'None', retro: 'Retro', own: 'Your words' };
+export const COAT = { scheme: 'maker', second: 'cream', accent: 'none', decals: 'maker', ink: 'auto', text: '' };
+export function coatOf(build) {
+  const c = build?.coat, paints = PARTS.paint.map(q => q.id);
+  if (!c || typeof c !== 'object') return null;
+  const pick = (v, ok, d) => ok.includes(v) ? v : d;
+  return { scheme: pick(c.scheme, Object.keys(SCHEMES), 'maker'), second: pick(c.second, paints.filter(id => id !== 'factory'), 'cream'),
+    accent: pick(c.accent, ['none', ...paints], 'none'), decals: pick(c.decals, Object.keys(DECALS), 'maker'), ink: pick(c.ink, ['auto', ...paints], 'auto'),
+    text: String(c.text ?? '').replace(/[^\w .,'&!?#*+-]/g, '').slice(0, 20) };
+}
 export const lacingOf = build => ({
   front: build?.lacing?.front in LACING ? build.lacing.front : '3x',
   rear: build?.lacing?.rear in LACING && !LACING[build.lacing.rear].front ? build.lacing.rear : '3x',
@@ -1236,6 +1262,8 @@ export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, bu
 export function normalise(build, has = () => true) {
   const out = { fit: fitOf(build), lacing: lacingOf(build) }, group = unpack(build?.drivetrain);
   if (build?.cold && Object.keys(build.cold).length) out.cold = { ...build.cold };
+  const coat = coatOf(build);
+  if (coat && JSON.stringify(coat) !== JSON.stringify(COAT)) out.coat = coat;
   if (build?.mods && Object.keys(build.mods).length) out.mods = Object.fromEntries(Object.entries(build.mods).map(([id, m]) => [id, { ...m }]));
   for (const slot in SLOTS) {
     const id = build?.[slot] ?? group[slot];
@@ -1273,7 +1301,7 @@ export function needs(build, slot, id, has) {
 // The actual part objects for a build. Tyres come back with the size and width for this frame, and
 // drivetrain sums up the gearing for drawing: { rings, cogs: [smallest, biggest], color, speeds }.
 export function resolve(build) {
-  const b = normalise(build), p = { fit: b.fit, lacing: b.lacing };
+  const b = normalise(build), p = { fit: b.fit, lacing: b.lacing, coat: b.coat ?? COAT };
   for (const slot in SLOTS) p[slot] = find(slot, b[slot]);
   p.frame = { ...p.frame, rear: rearOf(p.frame, b), wheel: wheelOf(p.frame, b), mounts: mountsOf(p.frame, b), mods: modsOf(p.frame, b), converted: converted(p.frame, b) };
   // A tyre measures about 0.4 mm wider for each mm of rim width over the 19 mm it is sized on (Continental).

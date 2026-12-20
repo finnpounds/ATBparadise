@@ -7,6 +7,7 @@ import { MAP_ID, SAVE_TAG } from './maps.js';
 import { loadSaves, writeSaves } from './saves.js';
 import { kitOf } from './apparel.js';
 import { note } from './provenance.js';
+import { loadFrames } from './framebuild.js';
 
 // Adding anything after a ? in the address (say ?test) gives a separate save, so testing never
 // touches the real one (maps.js SAVE_TAG). The save is in two parts (saves.js): the rider's (the bike,
@@ -101,6 +102,7 @@ const fresh = () => ({
 
 export const state = { ...fresh(), ...loadSaves(localStorage, MAP_ID, SAVE_TAG) };
 state.gear = { ...freshGear(), ...state.gear };
+loadFrames(state);   // frames built for you at a framebuilder join the catalogue before the build is checked
 // Once a save file has been loaded in (settings), the game in memory must not write over it before
 // the page reloads.
 let frozen = false;
