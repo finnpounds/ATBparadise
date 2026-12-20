@@ -29,7 +29,14 @@ const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k
 // state (or null), so the screen can be worked from the controller.
 export function createSettings({ bike, sound, actions }) {
   const el = document.getElementById('settings');
-  el.innerHTML = `<div>
+  // Two cards: the pause menu (Esc or Options: resume, the map, missions, parts, settings, out of trouble) and the settings.
+  el.innerHTML = `<div class="paused">
+    <h2>Paused</h2>
+    <p class="now"></p>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="map">Map</button><button data-do="missions">Missions</button>
+      <button data-do="parts">Parts</button><button data-do="settings">Settings and controls</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <small class="tally"></small>
+  </div><div class="full" hidden>
     <h2>Settings</h2>
     <p class="pad"></p>
     <div class="do"><button data-do="close">Back to riding</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="unstick">Stuck? Back to a path</button></div>
@@ -72,10 +79,22 @@ export function createSettings({ bike, sound, actions }) {
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation)', PAD)}</div>
     <small>On the controller: D-pad up and down to move, Cross to choose, left and right for volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
   </div>`;
-  const status = el.querySelector('.pad'), rows = [...el.querySelectorAll('[data-opt], button')];
-  const unstickBtn = el.querySelector('[data-do="unstick"]');
+  const status = el.querySelector('.pad'), pauseEl = el.querySelector('.paused'), fullEl = el.querySelector('.full');
+  const all = { pause: [...pauseEl.querySelectorAll('button')], full: [...fullEl.querySelectorAll('[data-opt], button')] };
+  const unstickBtns = el.querySelectorAll('[data-do="unstick"]');
   const opt = name => el.querySelector(`[data-opt=${name}]`);
-  let open = false, focus = 0;
+  let open = false, focus = 0, view = 'pause', rows = all.pause;
+  const showView = v => {
+    view = v; rows = all[v]; pauseEl.hidden = v !== 'pause'; fullEl.hidden = v !== 'full';
+    const skip = pauseEl.querySelector('[data-do="skip"]');
+    skip.hidden = !actions.learning?.();
+    all.pause = [...pauseEl.querySelectorAll('button')].filter(b => !b.hidden);
+    if (v === 'pause') rows = all.pause;
+    if (v === 'pause') {
+      pauseEl.querySelector('.now').textContent = actions.objective?.() ?? '';
+      pauseEl.querySelector('.tally').textContent = actions.tally?.() ?? '';
+    }
+  };
 
   const show = () => {
     opt('auto').checked = bike.auto;
@@ -100,7 +119,7 @@ export function createSettings({ bike, sound, actions }) {
     el.querySelector('.dayNow').textContent = `${dm} min`;
     el.querySelector('.monthNow').textContent = `${monthDaysName(md)} (a month is ${Math.round(dm * md)} min)`;
     el.querySelector('.clockNow').textContent = state.settings.daynight ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` : 'off (always just after noon)';
-    rows.forEach((r, i) => (r.closest('label') || r).classList.toggle('focus', i === focus));
+    for (const r of [...all.pause, ...all.full]) (r.closest('label') || r).classList.toggle('focus', r === rows[focus]);
   };
   const set = (name, value) => {
     if (name === 'free') return actions.free(value), show();
@@ -124,13 +143,16 @@ export function createSettings({ bike, sound, actions }) {
 
   const api = {
     isOpen: () => open,
-    open() {
+    // v: 'pause' (the default, Esc or Options) or 'full' (the settings themselves).
+    open(v = 'pause') {
       open = true; el.hidden = false;
       const foot = actions.onFoot?.();          // on foot, the last button takes you back to the bike instead
-      unstickBtn.textContent = foot ? 'Back to the bike' : 'Stuck? Back to a path';
-      focus = foot ? rows.indexOf(unstickBtn) : 0;
+      for (const b of unstickBtns) b.textContent = foot ? 'Back to the bike' : 'Stuck? Back to a path';
+      showView(v);
+      focus = foot ? rows.findIndex(r => r.dataset.do === 'unstick') : 0;
       show();
     },
+    view: () => view,
     close() { open = false; el.hidden = true; },
     frame(pad) {
       status.textContent = pad ? `Controller connected: ${pad.pad.id.replace(/\s*\(.*\)/, '')}.`
@@ -138,7 +160,7 @@ export function createSettings({ bike, sound, actions }) {
       if (!pad) return;
       const n = pad.nav, row = rows[focus], name = row.dataset.opt;
       if (n.up || n.down) { focus = (focus + (n.down ? 1 : -1) + rows.length) % rows.length; show(); }
-      if (n.circle) return api.close();
+      if (n.circle) { if (view === 'full') { showView('pause'); focus = 0; return show(); } return api.close(); }   // from the settings, back to the pause menu
       if (n.cross && row.dataset.do) return act(row.dataset.do);
       if (n.cross && name === 'map') { save(); const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
@@ -186,9 +208,16 @@ export function createSettings({ bike, sound, actions }) {
   const act = what => {
     if (what === 'export') return exportFile();
     if (what === 'import') return importFile();
+    if (what === 'settings') { showView('full'); focus = 0; return show(); }
     if (what === 'unstick' && actions.onFoot?.()) what = 'bike';
     api.close(); if (what !== 'close') actions[what]();
   };
   el.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => act(b.dataset.do)));
+  // The pause menu from the keyboard too: ↑ ↓ move, Enter picks.
+  addEventListener('keydown', e => {
+    if (!open || view !== 'pause' || e.repeat) return;
+    if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); focus = (focus + (e.code === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length; show(); }
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); e.stopImmediatePropagation(); act(rows[focus].dataset.do); }
+  }, true);
   return api;
 }

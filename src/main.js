@@ -16,7 +16,7 @@ import { createSettings } from './settings.js';
 import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
-import { tick as storyTick, current as storyNow, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES } from './story.js';
+import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES } from './story.js';
 import { worth, sell as sellBike, hang, binned } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
@@ -969,6 +969,10 @@ function missions(now = performance.now()) {
       : state.peteAsked ? { id: 'pete', group: 'Errands', title: "Find Pete's saddlebag", note: `Beside the ${pete.segment}, past its start · ${BAG_PAY} caps`, at: { x: BAG.x, z: BAG.z } }
       : { id: 'pete', group: 'Errands', title: 'Pete looks lost', note: `By the start of the ${pete.segment}: go and talk to him`, at: { x: pete.x, z: pete.z } });
   if (gang) out.push({ id: 'group', group: 'Errands', title: gang.riding ? `Ride the ${gang.ride.name} with ${gang.names}` : nextRide(state), note: gang.riding ? 'Stay with the group' : 'Ride to the co-op and press Enter', at: gang.riding ? { x: gang.members[0].x, z: gang.members[0].z } : { x: gang.start[0], z: gang.start[1] } });
+  for (const t of state.tips ?? []) if (!state.found.includes(t.i)) {
+    const st = world.STASHES[t.i];
+    out.push({ id: `tip:${t.i}`, group: 'Tips', title: `${t.who}'s stash`, note: `${t.who} told you of it: look about where the ? is`, at: { x: st.x, z: st.z } });
+  }
   for (const r of riders.riders) if (r.broken) out.push({ id: `rider:${r.name}`, group: 'Errands', title: `Help ${r.name}`, note: 'Broken down by the trail', at: { x: r.x, z: r.z } });
   const mo = PEOPLE.find(p => p.role === 'racer');
   if (mo && !state.golds.includes(mo.segment)) {
@@ -980,7 +984,11 @@ function missions(now = performance.now()) {
     out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants a ${p.kind.name.toLowerCase()}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z } });
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
-  if (state.tracked && !out.some(m => m.id === state.tracked)) state.tracked = null;   // done, or gone
+  if (state.tracked && !out.some(m => m.id === state.tracked)) {   // done, or gone: the waypoint it set goes with it
+    const was = missionsWere.find(m => m.id === state.tracked)?.at, w = state.waypoint;
+    state.tracked = null;
+    if (was && w && Math.hypot(w.x - was.x, w.z - was.z) < 1) setWaypoint(null);
+  }
   return missionsWere = out;
 }
 // What the goal line and the pin follow: the mission picked, else the story's next step.
@@ -1049,7 +1057,11 @@ window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
 const settings = createSettings({ bike, sound, actions: {
   map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
-  onFoot: () => activities.onFoot(), bike: () => activities.backToBike() } });
+  onFoot: () => activities.onFoot(), bike: () => activities.backToBike(),
+  missions: () => { bigmap.open(bike); bigmap.show('missions'); },
+  objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z))} m ${compass(g.target.x - bike.x, g.target.z - bike.z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
+  learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op.'); },
+  tally: () => `${state.caps} caps · ${state.found.length}/${world.STASHES.length} stashes · ${((state.odo ?? 0) / 1000).toFixed(1)} km ridden` } });
 window.sound = sound;
 
 // Refit the bike after anything changes: a part, its condition, free build.
@@ -1352,7 +1364,14 @@ function hangDone(r, result) {
       state.hung[r.id] = true;
       const near = world.STASHES.map((s, i) => ({ s, i, d: Math.hypot(s.x - bike.x, s.z - bike.z) }))
         .filter(o => !state.found.includes(o.i) && o.d > 60 && o.d < 700).sort((a, b) => a.d - b.d)[0];
-      if (near) { state.waypoint = { x: near.s.x, z: near.s.z }; tip = ` Oh, and there's something stashed out that way, about ${Math.round(near.d / 10) * 10} m. I'll mark it for you.`; }
+      if (near) {                         // a tip: a ? on the maps, a mission of its own, and tracked at once (the star and the pin)
+        if (!state.revealed.includes(near.i)) state.revealed.push(near.i);
+        (state.tips ??= []).push({ i: near.i, who: r.name });
+        state.tracked = null;
+        pickMission({ id: `tip:${near.i}`, at: { x: near.s.x, z: near.s.z } });
+        tip = ` Oh, and there's something stashed out that way, about ${Math.round(near.d / 10) * 10} m. I'll mark it for you.`;
+        setTimeout(() => toast(`★ ${r.name}'s stash is marked on your map, ${Math.round(near.d / 10) * 10} m ${compass(near.s.x - bike.x, near.s.z - bike.z)}. Follow the star.`, 6), 400);
+      }
     }
     const line = result === 'chat' ? r.chat[Math.floor(Math.random() * r.chat.length)] : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
     speak(r.name, result === 'chat' ? `${r.name} stops for a chat` : 'See you out there', `“${line}${tip}”`, tip ? 10 : 7);
@@ -1500,6 +1519,25 @@ const helpEl = document.getElementById('help'), hud = document.getElementById('h
 let toastUntil = 0;
 // The card that says what was just picked up: its full name, big, with what it is underneath.
 const foundEl = document.getElementById('found'), goalEl = document.getElementById('goal');
+goalEl.innerHTML = '<i class="arrow">➤</i><i class="star">★</i><b></b><span></span>';
+const goalArrow = goalEl.querySelector('.arrow'), goalText = goalEl.querySelector('b'), goalFar = goalEl.querySelector('span');
+const camAhead = new THREE.Vector3();
+// The objective line: what you're doing now, how far and which way, and an arrow that points at it from the camera's view
+// (up is straight ahead on screen). The arrow fades out once you're within 25 m.
+function objectiveLine(g, far) {
+  goalEl.classList.toggle('none', !g);
+  if (!g) return;
+  const text = `${g.goal}${g.progress ?? ''}`;
+  if (goalText.textContent !== text) goalText.textContent = text;
+  const where = far > 10 ? `${far < 1000 ? `${far} m` : `${(far / 1000).toFixed(1)} km`} ${compass(g.target.x - bike.x, g.target.z - bike.z)}` : g.target ? 'here' : '';
+  if (goalFar.textContent !== where) goalFar.textContent = where;
+  goalArrow.classList.toggle('here', !g.target || far < 25);
+  if (g.target) {
+    camera.getWorldDirection(camAhead);
+    const turn = Math.atan2(g.target.x - camera.position.x, g.target.z - camera.position.z) - Math.atan2(camAhead.x, camAhead.z);
+    goalArrow.style.transform = `rotate(${(-turn - Math.PI / 2).toFixed(3)}rad)`;   // ➤ points right; turned to point up when ahead
+  }
+}
 // A find shows at once; a line being spoken (below) is put back to be said again after it.
 function found(name, note) {
   if (speaking && saying) lines.unshift(saying);
@@ -1542,6 +1580,8 @@ function toast(text, seconds = 4) {
 }
 
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+// Which way (dx, dz) points, as a compass word: north is -z, east +x (as the maps have it).
+const compass = (dx, dz) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8];
 // A trick's caps: double with a beer in you.
 function trick(caps, why) {
   state.tricks = (state.tricks || 0) + 1;            // counted for the story
@@ -1573,9 +1613,13 @@ function mapMarks(full) {
   marks.push(...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full));
   for (const i of state.revealed) if (!state.found.includes(i)) {
     const s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
-    marks.push({ x: s.x, z: s.z, color: '#' + r.color.toString(16).padStart(6, '0'), kind: 'stash', label: full && (r.caps ? `${r.name} stash` : 'Stash') });
+    const tip = state.tips?.find(t => t.i === i);
+    marks.push({ x: s.x, z: s.z, color: '#' + r.color.toString(16).padStart(6, '0'), kind: 'stash', shape: 'tip', label: full && `${r.caps ? `${r.name} stash` : 'A stash'}${tip ? `: ${tip.who}'s tip` : ''}` });
   }
-  if (state.waypoint) marks.push({ ...state.waypoint, color: '#d946ef', guide: true, kind: 'goal', label: full && 'Waypoint' });
+  // The waypoint, unless it sits on the objective (tracking a mission sets it there): the star says it already.
+  const aim = !alleycat && followed(), star = aim?.target;
+  if (state.waypoint && !(star && Math.hypot(state.waypoint.x - star.x, state.waypoint.z - star.z) < 2))
+    marks.push({ ...state.waypoint, color: '#d946ef', guide: true, kind: 'goal', label: full && 'Waypoint' });
   // The garage, the people who want bikes (on the full map), the story's next place and the alleycat's checkpoints.
   marks.push({ x: world.GARAGE.x, z: world.GARAGE.z, color: '#84cc16', kind: 'places', label: full && 'Your garage' });
   // Other riders: one broken down by the trail shows in orange once you're near; the rest only close by, in pale blue.
@@ -1585,8 +1629,11 @@ function mapMarks(full) {
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - bike.x, p.z - bike.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants a ${p.kind.name.toLowerCase()}`}` : p.name) });
-  const goal = storyNow(state);
-  if (goal?.target && !alleycat) marks.push({ x: goal.target.x, z: goal.target.z, color: '#facc15', guide: true, kind: 'goal', label: full && `Story: ${goal.goal}` });
+  // Missions with a place: the one you're on is a gold star (on the minimap it points the way from the rim, and it pulses);
+  // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m.
+  for (const m of missions()) if (m.at && !alleycat && !(star && m.at.x === star.x && m.at.z === star.z))
+    marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: 'diamond', kind: 'missions', near: 140, label: full && `${m.id === 'story' ? 'Story' : m.group}: ${m.title}` });
+  if (star) marks.push({ x: star.x, z: star.z, color: '#facc15', shape: 'star', pulse: true, guide: true, kind: 'goal', label: full && `${state.tracked ? 'Tracking' : 'Story'}: ${aim.goal}${aim.progress ?? ''}` });
   if (alleycat) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i));
     for (const i of left.length ? left : [0]) marks.push({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#ef4444', guide: true, kind: 'goal', label: full && `Alleycat: ${world.WORKSHOPS[i].name}` });
@@ -1791,6 +1838,7 @@ let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the rig
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
 let declined = null; // the sprint just given up, which does not start again until you have left its gate
+const learnEv = { stood: 0, pumps: 0, hops: 0, stops: 0, off: 0, on: 0 }, learnWas = {};   // the first ride's lessons (story.js)
 let alleycat = null; // the alleycat being ridden: { stops, got, t, par } (story.js)
 let sinceStory = 0;
 
@@ -1943,6 +1991,7 @@ renderer.setAnimationLoop(now => {
   helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
     sound.quiet();
+    if (activities.onFoot()) learnEv.off = 1;
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
     animals.ride();
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
@@ -2201,11 +2250,21 @@ renderer.setAnimationLoop(now => {
     sound.pickup();
     save();
   }
+  // What the first ride's lessons watch for (story.js LESSONS): seconds stood up, pumps, hops, stops from speed, off and on.
+  {
+    const v = Math.hypot(bike.vx, bike.vz);
+    if (bike.stand && !bike.walking && v > 2) learnEv.stood += dt;
+    if (input.stand && !learnWas.stand && !bike.walking && v > 2) learnEv.pumps++;
+    if (bike.hopped && !learnWas.hop) learnEv.hops++;
+    if (v > 4.1) learnWas.fast = true; else if (v < 0.3 && learnWas.fast) { learnWas.fast = false; learnEv.stops++; }
+    if (learnEv.off) learnEv.on = 1;
+    learnWas.stand = input.stand; learnWas.hop = bike.hopped;
+  }
   // The story and the challenges (story.js), a few times a second; the alleycat every frame.
   if ((sinceStory += dt) > 0.3) {
     sinceStory = 0;
     if (bike.grounded) record(state, 'speed', Math.hypot(bike.vx, bike.vz) * 3.6);
-    for (const e of storyTick(state, bike, ride)) {
+    for (const e of storyTick(state, bike, ride, learnEv, padSeen)) {
       if (e.kind === 'say') speak(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who ? `“${e.text}”` : e.text);
       else { toast(`${e.kind === 'challenge' ? 'Challenge' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
       save();
@@ -2426,7 +2485,7 @@ renderer.setAnimationLoop(now => {
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   {
     const g = followed(), far = g?.target && Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z));
-    goalEl.textContent = g ? `▸ ${g.goal}${g.progress}${far > 10 ? ` · ${far} m` : ''}` : '';
+    objectiveLine(g, far);
     placeStoryPin(now);
   }
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,

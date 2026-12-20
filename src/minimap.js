@@ -61,10 +61,20 @@ export function createMinimap() {
       ctx.globalAlpha = 1; ctx.lineWidth = 6; ctx.stroke();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
     }
+    const t = performance.now();
     for (const m of marks) {                         // a ringed dot, 7 m across
       let dx = m.x - bike.x, dz = m.z - bike.z;
       const far = Math.hypot(dx, dz);
       if (m.guide && far > RANGE * 0.92) { dx *= RANGE * 0.92 / far; dz *= RANGE * 0.92 / far; }
+      else if (m.near && far > m.near) continue;     // shown only once it is close (side missions)
+      if (m.shape) {                                 // an objective or a tip: its own shape, kept upright
+        ctx.save();
+        ctx.translate(dx, dz);
+        ctx.rotate(Math.PI - bike.heading);
+        drawShape(ctx, m, m.shape === 'star' ? 15 : 11, m.pulse ? t : 0);
+        ctx.restore();
+        continue;
+      }
       ctx.beginPath();
       ctx.arc(dx, dz, m.icon ? 12 : 7, 0, 6.283);
       ctx.fillStyle = m.icon ? '#fff' : m.color; ctx.strokeStyle = m.icon ? m.color : '#fff'; ctx.lineWidth = m.icon ? 3.5 : 2.5;
@@ -119,4 +129,35 @@ export function createMinimap() {
     ctx.fill(); ctx.stroke();
   };
   return { map, draw, paint };
+}
+
+// The shapes that say what a mark is for (Finn, 2026-12-20: "a little star on the map or a special symbol for your story
+// objective, different symbols for the secondary objectives. Like make it not cluttered"): a gold star is what you are
+// doing now (the story's step, or the mission you track), a diamond another mission (gold for the story, silver for the
+// rest), and a ? a stash someone told you of or a bought map showed. Drawn about (0, 0) at radius r; pulse (a time in ms)
+// rings it, to catch the eye. Shared by the minimap and the full map.
+export const SHAPES = { star: '★', diamond: '◆', tip: '?' };
+export function drawShape(ctx, m, r, pulse = 0) {
+  if (pulse) {
+    const k = (pulse / 1400) % 1;
+    ctx.beginPath(); ctx.arc(0, 0, r * (1 + 1.2 * k), 0, 6.283);
+    ctx.strokeStyle = m.color; ctx.globalAlpha = 0.9 * (1 - k); ctx.lineWidth = r * 0.22; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  ctx.beginPath();
+  if (m.shape === 'star') for (let i = 0; i < 10; i++) {
+    const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r;
+    ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q);
+  }
+  else if (m.shape === 'diamond') { ctx.moveTo(0, -r); ctx.lineTo(r * 0.72, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.72, 0); }
+  else ctx.arc(0, 0, r * 0.75, 0, 6.283);
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = m.color; ctx.strokeStyle = m.shape === 'tip' ? '#fff' : 'rgba(20, 24, 22, .85)'; ctx.lineWidth = r * 0.2;
+  ctx.fill(); ctx.stroke();
+  if (m.shape === 'tip') {
+    ctx.font = `800 ${Math.round(r * 1.1)}px "Avenir Next", "Helvetica Neue", Arial, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    ctx.fillText('?', 0, r * 0.06);
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  }
 }

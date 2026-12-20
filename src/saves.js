@@ -17,7 +17,7 @@ export const riderKey = suffix => 'altbike.rider' + suffix;
 // or it stays behind on the map where it was written.
 export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'year', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
   'beans', 'beers', 'smokes', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'bin', 'papers', 'wall', 'weather',
-  'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide', 'tools',
+  'learn', 'learnBase', 'learnSaid', 'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'golfGuide', 'tools',
   'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested',   // camp: the overnighters' kit and nights (campsite keys carry their map)
   'guide', 'photoLook', 'photos', 'fishing',   // photo.js: the field guide, the film look last used, pictures taken; fishing
   'kit', 'closet', 'look', 'dirt'];   // the rider's clothes and looks (apparel.js)

@@ -355,6 +355,22 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   it becomes the waypoint, the map goes to it, and the goal line and gold pin follow it instead of the story; clicking it again lets
   go. The list scrolls (Finn, 2026-12-20: "scroll through missions"): the mouse wheel over it, ↑ ↓ (PageUp/PageDown by five) or the right stick move a highlight through it and Enter or Square tracks the highlighted one; on a controller, Square with nothing highlighted tracks the next mission with a place, and Triangle swaps Missions and Key. The story's next place has a gold map pin over it in the
   world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
+- Objectives (Finn, 2026-12-20: "kind of hard to see what your objective is ... a little star on the map or a special symbol for your story
+  objective, different symbols for the secondary objectives. Like make it not cluttered"): marks can have a `shape` (`drawShape` in
+  minimap.js, shared with bigmap.js). A gold ★ is what you're on now (`followed()`: the tracked mission, else the story's step): it pulses,
+  points from the minimap's rim when far, and the gold pin floats over it in the world. Other missions with a place are ◆ diamonds (gold
+  for the story when you track something else, silver for the rest; on the minimap only within 140 m, `near`); stashes a bought map or a
+  rider told you of are a ? in the stash's rarity colour. A rider's stash tip is a mission of its own (`state.tips`, Tips group) and is
+  tracked at once. The objective line sits top middle under the key help: ★, the goal, how far and which compass way, and an arrow
+  turned to point at it from the camera's view (gone within 25 m).
+- First ride (same batch): six lessons before the story (`LESSONS` in story.js: ride 100 m, stand 4 s, pump three times, hop twice, brake to a
+  stop from 15 km/h, hop off and back on; 3 caps), on the objective line and the found card, counted by main.js (`learnEv`). Once per rider
+  (`state.learn`, rider save); a rider with 300 m ridden when it came in skips them, and so does Skip on the pause menu.
+- Pause menu (same batch): Esc or Options opens Paused (Resume, Map, Missions, Parts, Settings and controls, Stuck/Back to the bike, Skip the
+  lessons), with the objective and a tally; the settings are its second card (Circle goes back to it). ↑ ↓ and Enter work on it too.
+- Frame feel, stronger (same batch): each frame's steering differs from the stock Karakoram's 1.7x as much as its geometry alone says
+  (`FEEL`, `QUICK_STOCK` in tune.js; the Karakoram is unchanged, a typical 90s frame went from 0.96 to 1.07), the darty and wandering
+  pushes are 1.5x, a flexy frame loses 8% of a standing stomp (was 5%) and 2% seated (1.5%), and stiff frames pass on more chatter.
 - Touch and phone play (2026-12-19, from the list of next adds: "On-screen controls, so people without a controller can try it";
   `src/touch.js`): shown from the first touch (or `?touch`), hidden by a real key. A thumb stick bottom left steers smoothly (`steer()`,
   read in main.js) and pedals pushed up; past a third of the way it also holds W A S D, so walking, aiming and menus work. Nine buttons

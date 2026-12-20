@@ -11,7 +11,18 @@
   #help { top: 14px; font-weight: 400; }
   #hud { bottom: 40px; font-size: 22px; }
   #info { bottom: 16px; }
-  #goal { top: 14px; left: auto; right: 16px; max-width: 40vw; text-align: right; color: #fde68a; }
+  /* The objective line (Finn, 2026-12-20: "kind of hard to see what your objective is"): top middle, a star, the goal, how far and
+     which way, and an arrow turning to point at it from where the camera looks. */
+  #goal { top: 78px; left: 50%; transform: translateX(-50%); max-width: min(620px, 70vw); display: flex; align-items: center; gap: 9px;
+    padding: 6px 14px 6px 10px; border-radius: 999px; background: rgba(20, 24, 22, .55); color: #fff; white-space: nowrap;
+    font: 600 15px/1.25 "Avenir Next", "Helvetica Neue", Arial, sans-serif; transition: opacity .4s; }
+  #goal:empty, #goal.none { opacity: 0; }
+  #goal .star { color: #facc15; font-size: 18px; -webkit-text-stroke: .6px #5b4300; }
+  #goal b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  #goal span { color: #fde68a; font-weight: 500; }
+  #goal .arrow { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; font-style: normal; color: #facc15;
+    font-size: 17px; transition: opacity .5s; }
+  #goal .arrow.here { opacity: 0; }
   #legs { position: fixed; left: 16px; bottom: 72px; width: 150px; height: 7px; border-radius: 4px; background: rgba(0, 0, 0, .35); overflow: hidden;
     box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: opacity .6s; }
   #legs i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
@@ -26,13 +37,13 @@
   #power.coast { opacity: .4; }
   #shift { position: fixed; left: 172px; bottom: 79px; font: 700 13px/1 ui-monospace, Menlo, monospace; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
   #credit { left: auto; right: 16px; bottom: 198px; font-size: 10px; font-weight: 400; opacity: .8; }
-  #toast { position: fixed; left: 50%; top: 90px; transform: translateX(-50%); max-width: min(560px, 80vw); padding: 10px 16px; border-radius: 10px;
+  #toast { position: fixed; left: 50%; top: 124px; transform: translateX(-50%); max-width: min(560px, 80vw); padding: 10px 16px; border-radius: 10px;
     background: rgba(30, 30, 32, .88); color: #fff; font: 600 15px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center;
     opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
   #toast.show { opacity: 1; }
   #found, #prompt { position: fixed; left: 50%; transform: translateX(-50%); border-radius: 12px; background: rgba(30, 30, 32, .9); color: #fff;
     font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
-  #found { top: 150px; padding: 14px 26px 16px; max-width: min(620px, 86vw); border: 2px solid #ffd23a; }
+  #found { top: 176px; padding: 14px 26px 16px; max-width: min(620px, 86vw); border: 2px solid #ffd23a; }
   #found small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #ffd23a; }
   #found b { display: block; font-size: 26px; line-height: 1.2; margin: 2px 0 4px; }
   #found span { font-size: 14px; opacity: .85; }
@@ -52,6 +63,11 @@
   #settings label, #settings button { display: block; width: fit-content; margin: 6px 0; padding: 5px 9px; border-radius: 8px; border: 2px solid transparent; font: inherit; }
   #settings button { background: #2b2b2e; color: #fff; cursor: pointer; }
   #settings .focus { border-color: #e8742c; }
+  #settings > div[hidden], #settings button[hidden] { display: none; }
+  #settings .paused { width: 320px; text-align: center; }
+  #settings .paused .now { margin: 4px 0 14px; color: #5b4300; font-weight: 600; }
+  #settings .paused .menu button { width: 100%; margin: 7px 0; padding: 9px; font-weight: 600; font-size: 16px; }
+  #settings .paused .tally { margin-top: 12px; }
   #settings .cols { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 12px; }
   #settings table { border-collapse: collapse; font-size: 13px; }
   #settings caption { text-align: left; font-weight: 700; padding-bottom: 4px; }
@@ -77,6 +93,9 @@
   #bigmap .quests li.nowhere { cursor: default; }
   #bigmap .quests span { grid-column: 1; font-weight: 400; font-size: 12px; color: #555; }
   #bigmap .quests em { grid-column: 2; grid-row: 1; font-style: normal; font-weight: 500; color: #777; white-space: nowrap; }
+  #bigmap .quests .glyph { font-style: normal; margin-right: 5px; color: #9ca3af; -webkit-text-stroke: .5px #333; }
+  #bigmap .quests .glyph.story { color: #facc15; }
+  #bigmap .quests .glyph.now { color: #facc15; font-size: 15px; }
   #bigmap .quests li.group { padding: 10px 8px 4px; font: 800 12px/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #8a6d1d; }
   #bigmap .quests li.note { font-weight: 400; font-size: 11px; color: #666; padding: 10px 8px 4px; }
   #bigmap .key li { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; cursor: pointer; user-select: none; }
@@ -199,7 +218,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
-<div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc settings<br>C front brake · X rear brake (skid) · Shift stand, pump · Z lean back (wheelie, manual) · Space hop · F walk, dab<br>Q E rear gears · 1 2 front gears · G auto gears · R stuck? back to a path</div>
+<div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc pause<br>C front brake · X rear brake (skid) · Shift stand, pump · Z lean back (wheelie, manual) · Space hop · F walk, dab<br>Q E rear gears · 1 2 front gears · G auto gears · R stuck? back to a path</div>
 <div id="power" title="Power: how much of your legs' power this gear lets you put down"><i></i></div><div id="shift"></div>
 <div id="legs" title="Legs: the sprint reserve"><i></i><s></s></div>
 <div id="hud" class="hud"></div>

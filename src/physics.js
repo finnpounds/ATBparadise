@@ -373,7 +373,7 @@ export function stepBike(b, input, dt, world) {
   if (b.grounded && !walking && !b.track && !b.foot) {
     const rough = (T.nervous ?? 0) * Math.min(1, (b.chatter || 0) / 4) * Math.max(0, Math.min(1, (v - 7) / 8));
     const climb = (T.wander ?? 0) * Math.max(0, Math.min(1, (rise - 0.06) / 0.1)) * (b.stand ? 0.3 : 1) * (input.pedal > 0 ? 1 : 0) * Math.max(0, 1 - v / 5);
-    b.lean += (0.9 * rough * Math.sin(b.wob * 1.7) * Math.sin(b.wob * 0.63) + 0.35 * climb * Math.sin(b.crank || 0)) * dt;
+    b.lean += (1.4 * rough * Math.sin(b.wob * 1.7) * Math.sin(b.wob * 0.63) + 0.55 * climb * Math.sin(b.crank || 0)) * dt;   // 1.5x since 2026-12-20, to be felt
   }
 
   b.backing = false;
@@ -454,7 +454,7 @@ export function stepBike(b, input, dt, world) {
       ? Math.min(power * spun(vf, b.ratio) / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) / b.ratio,
           grip * G * (b.stand && !hard ? 0.75 : 1) * (pitchGoal > 0.04 ? T.bite ?? 1 : 1) / T.eff)   // out of the saddle the back tyre bites less on loose ground; short stays dig in climbing
         * T.eff * (b.shifting ? 0.3 : 1)
-        * (1 - (T.flex ?? 0) * (b.stand ? 0.05 : 0.015)) / (T.mass ?? 1)   // a flexy frame gives under a stomp; a heavy one is slower to get going and up hills
+        * (1 - (T.flex ?? 0) * (b.stand ? 0.08 : 0.02)) / (T.mass ?? 1)   // a flexy frame gives under a stomp; a heavy one is slower to get going and up hills
         * (1 + (b.stand ? 0.25 : 0.12) * Math.cos(2 * b.crank)) : 0;   // power comes in two surges per turn of the cranks
     // The shape of the ground under the bike: curvature along the way it points, 1/m, positive in a dip.
     const h0 = world.height(b.x, b.z), bend = (world.height(b.x + fx * 1.5, b.z + fz * 1.5) - 2 * h0 + world.height(b.x - fx * 1.5, b.z - fz * 1.5)) / 2.25;
