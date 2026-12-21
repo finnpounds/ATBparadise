@@ -3201,6 +3201,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const how = parkBike();
     toast(`${how === 'tree' ? 'Leaned the bike on a tree.' : how === 'stand' ? 'Bike up on its kickstand.' : 'Laid the bike down.'} ${'Walk about; the bag has everything for off the bike.'}`, 4);
   }
+  const hopRow = () => ({ label: bike.carry ? 'Put the bike down' : 'Hop off', note: 'Park the bike and walk about; the bag has the rest', go: hopDown, alt: true }), withHop = l => l.length > 2 ? [...l, hopRow()] : [l[0], hopRow(), ...l.slice(1)];   // second, or last in a long list
   function toFoot(x, z, yaw) {
     getOff('foot', { bag: false, sel: 0, wait: 0.25, step: 0, wasY: 0, wasX: 0 });
     stand(x, z, yaw);
@@ -3719,7 +3720,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     // Another rider here (main.js's nearby): ✕ calls them over to hang out where you stand; they chat while you're near.
     // A shop, a lift, the station and the like (main.js's placeOnFoot, `place`) come before the bike leant by them.
-    const ven = !versus && venueAt(p), spot = !versus && (ven ? { ...ven, place: true } : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
+    const ven = !versus && venueAt(p), spot = !versus && (ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, ✕ works on your bikes; up to the
     // couch, the drum or the cooler, ✕ sits down by the fire.
     const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
@@ -4178,6 +4179,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   menuEl.addEventListener('pointerup', e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 10 && mode?.kind === 'menu') tapped = press.pick; press = null; });
   // Up to three options: one button each (✕ △ □, or Space/1, 2, 3). More than three: a list, moved through with the
   // d-pad, the stick or W S, and the highlighted one picked with ✕ or Space.
+  // The `alt` option (Hop off, placed by withHop) is on △ or 2 in a long list too.
   // `up`: where Esc, ◯ or the back row goes instead of closing the card (a store's aisle goes back to the aisles).
   function openMenu(title, options, { sel = 0, back, up } = {}) {
     const foot = afoot, seat = mode?.kind === 'foot' ? mode.seat : null;
@@ -4186,11 +4188,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     panel.style.display = 'none';
     menuEl.style.display = 'block';
     mode.title = title;
+    wasB = true;                   // the press that opened this is not a pick
   }
   function menuFrame(dt, aim) {
     const list = mode.options.length > 3, back = aim.pad ? '◯' : 'Esc';
     const tap = fingers() && !aim.pad;   // on-screen controls: there is no 2 or 3, so the rows say Tap
-    const glyph = i => list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : tap ? ['Tap', 'Tap', 'Tap'] : ['Space or 1', '2', '3'])[i];
+    const alt = mode.options.findIndex(o => o.alt);
+    const glyph = i => list && i === alt && !tap ? (aim.pad ? '△' : '2') : list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : tap ? ['Tap', 'Tap', 'Tap'] : ['Space or 1', '2', '3'])[i];
     const html = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
       + mode.options.map((o, i) => `<div data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : 100}px">${o.note || ''}</div></div>`).join('')
       + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : tap ? 'Tap one (drag to scroll)' : 'W S or the arrows, Space picks'}</div>` : '')
@@ -4199,7 +4203,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // A long list (the corner store) scrolls: to the highlight when it moves, and with the right stick (or the mouse wheel) any time.
     if (list && mode.shown !== mode.sel) { mode.shown = mode.sel; menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }
     glide(menuEl, aim.ry, dt);
-    if ((mode.wait -= dt) > 0) { tapped = null; wasA = aim.a; wasB = aim.b; wasC = aim.style; mode.wasY = Math.sign(Math.round(aim.y)); return; }   // a button still held from opening this does not pick
+    const hop = alt >= 0 && aim.b && !wasB;           // a second quick △ hops off, without waiting out the pause below
+    if ((mode.wait -= dt) > 0 && !hop) { tapped = null; wasA = aim.a; wasB = aim.b; wasC = aim.style; mode.wasY = Math.sign(Math.round(aim.y)); return; }   // a button still held from opening this does not pick
     const tap1 = tapped; tapped = null;
     if (tap1 === 'back') { menuUp(); return; }
     let pick = -1;
@@ -4208,6 +4213,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (y && y !== mode.wasY) mode.sel = (mode.sel - y + mode.options.length) % mode.options.length;
       mode.wasY = y;
       if (aim.a && !wasA) pick = mode.sel;
+      if (hop) pick = alt;
     } else pick = aim.a && !wasA ? 0 : aim.b && !wasB ? 1 : aim.style && !wasC ? 2 : -1;
     wasA = aim.a; wasB = aim.b; wasC = aim.style;
     if (tap1 != null) pick = tap1;
@@ -4676,48 +4682,26 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     rival: () => versus,
     hole: () => (mode?.kind === 'disc' || mode?.kind === 'golf') ? mode.hole : -1,   // the hole being played, for a rider playing along
     work: offerWork,               // trail work here (main.js finds the job): offerWork(job, has the tool, { progress, finished })
-    // What the action button (Enter, or d-pad left/right) would do here, as words for the prompt, or ''.
-    // What the action button would offer here, as words for the prompt, or ''. The spots answer at
-    // up to 6 m/s (pressing stops the bike); a break (coffee, a beer, a smoke) only when stopped.
-    prompt() {
-      if (mode || run || speed() > 6) return '';
-      if (teeHere()) return 'disc golf';
-      if (golfTeeHere() >= 0) return 'mini golf';
-      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5)) return 'kendama';
-      if (RANGE && near(RANGE.mat, 5)) return 'slingshot range';
-      if (standHere()) return 'shooting stand';
-      { const c = gunClub.at(bike); if (c) return c === 'disc' ? CLUB.disc.name : c === 'shop' ? CLUB.shop.name : clubCard(c).name.replace(/^The /, ''); }
-      if (tableHere()) return 'dominoes';
-      if (atStore(bike.x, bike.z)) return SHOP.name;
-      { const m = mail?.at(bike.x, bike.z); if (m) return m.kind === 'post' ? m.name : 'mailbox'; }
-      if (fishHere()) return 'hop off and fish';
-      if (speed() < 1.5 && boatOffer?.(bike.x, bike.z)) return 'hop off: launch the Oru';
-      if (speed() < 1 && !hasKit(state) && siteAt(bike.x, bike.z, 14)) return 'campsite';
-      if (speed() < 1 || afootOk()) return bike.carry ? 'put the bike down' : 'hop off';
-      return '';
+    // The games and places here for the action button (main.js offersHere): [{ label, note, go, card }]. The spots answer at up to
+    // 6 m/s (their card stops the bike); fishing, the Oru and a campsite's sign only when stopped.
+    offers() {
+      if (mode || run || speed() > 6) return [];
+      const out = [], v = venueAt(bike), m = mail?.at(bike.x, bike.z), c = gunClub.at(bike);
+      if (v) out.push({ label: teeHere() ? 'disc golf' : golfTeeHere() >= 0 ? 'mini golf' : c === 'disc' ? CLUB.disc.name : c === 'shop' ? CLUB.shop.name : v.table ? 'dominoes' : v.name.replace(/^The /, ''), go: v.go, card: true });
+      if (atStore(bike.x, bike.z)) out.push({ label: SHOP.name, note: 'The corner store', go: () => openStore(), card: true });
+      if (m) out.push({ label: m.kind === 'post' ? m.name : 'mailbox', note: 'Mail your finds home', go: () => mail.open(m), card: true });
+      const fish = fishHere(), oru = speed() < 1.5 ? boatOffer?.(bike.x, bike.z) : null;
+      if (fish) out.push({ label: 'go fishing', note: fish.note, where: `Off the bike: ${fish.where}`, go: () => startFishing(fish.spot) });
+      if (oru) out.push({ label: 'launch the Oru', note: oru.note, where: `Off the bike: ${oru.where}`, go: oru.go });
+      const site = speed() < 1 && !hasKit(state) && siteAt(bike.x, bike.z, 14);
+      if (site) out.push({ label: `read the sign at ${site.name}`, note: 'Campers welcome. Bring a shelter and a sleeping bag: the co-op and the workshops with coffee sell them', go: () => toast(`${site.name}: a fire ring, benches and a woodpile. Bring a tent, tarp or bivy and a sleeping bag, and room in your bags to carry them.`, 7) });
+      return out;
     },
-    // The action button: a start card for the spot, saying what can be done and with which button.
-    action() {
-      if (mode || run || speed() > 6) return false;
-      const v = venueAt(bike);
-      if (v && !v.table) { v.go(); return true; }
-      if (atStore(bike.x, bike.z)) { openStore(); return true; }
-      { const m = mail?.at(bike.x, bike.z); if (m) { mail.open(m); return true; } }
-      if (v) { v.go(); return true; }       // a dominoes table
-      const fish = fishHere(), oru = speed() < 1.5 ? boatOffer?.(bike.x, bike.z) : null;   // by the water with a rod or the Oru: those first on the hop-off card
-      if (fish || oru) {
-        openMenu(`Off the bike: ${fish?.where ?? oru.where}`, [fish && { label: 'Go fishing', note: fish.note, go: () => startFishing(fish.spot) }, oru && { label: oru.label, note: oru.note, go: oru.go },
-          { label: 'Hop off and walk about', note: 'Park the bike; the bag has the rest', go: hopDown }].filter(Boolean));
-        return true;
-      }
-      const site = speed() < 1 && siteAt(bike.x, bike.z, 14);
-      if (site && !hasKit(state)) {
-        openMenu(site.name, [{ label: 'Read the sign', note: 'Campers welcome. Bring a shelter and a sleeping bag: the co-op and the workshops with coffee sell them', go: () => toast(`${site.name}: a fire ring, benches and a woodpile. Bring a tent, tarp or bivy and a sleeping bag, and room in your bags to carry them.`, 7) }]);
-        return true;
-      }
-      if (speed() < 1 || afootOk()) { hopDown(); return true; }
-      return false;
-    },
+    // Hopping off, as words for the prompt ('' while rolling), as a card's row (always on Triangle or 2), and added to the
+    // start card that is up.
+    canHop: () => mode || run || (speed() >= 1 && !afootOk()) ? '' : bike.carry ? 'put the bike down' : 'hop off',
+    withHop,
+    addHop() { if (mode?.kind === 'menu' && !mode.foot && !mode.options.some(o => o.alt)) mode.options = withHop(mode.options); },
     // The biathlon being ridden, if any: give it up (the action button does this mid-race).
     racing: () => !!run,
     giveUp() { if (!run) return false; run = null; toast('Biathlon given up.'); if (versus?.kind === 'range') forfeit(); return true; },

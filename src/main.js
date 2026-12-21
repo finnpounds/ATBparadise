@@ -1831,7 +1831,7 @@ function missions(now = performance.now()) {
     out.push(state.pete === 'carried' ? { id: 'pete', group: 'Errands', title: 'Take the saddlebag back to Pete', note: `By the start of the ${pete.segment} · ${BAG_PAY} caps`, at: { x: pete.x, z: pete.z } }
       : state.peteAsked ? { id: 'pete', group: 'Errands', title: "Find Pete's saddlebag", note: `Beside the ${pete.segment}, past its start · ${BAG_PAY} caps`, at: { x: BAG.x, z: BAG.z } }
       : { id: 'pete', group: 'Errands', title: 'Pete looks lost', note: `By the start of the ${pete.segment}: go and talk to him`, at: { x: pete.x, z: pete.z } });
-  if (gang) out.push({ id: 'group', group: 'Errands', title: gang.riding ? `Ride the ${gang.ride.name} with ${gang.names}` : nextRide(state), note: gang.riding ? 'Stay with the group' : 'Ride to the co-op and press Enter', at: gang.riding ? { x: gang.members[0].x, z: gang.members[0].z } : { x: gang.start[0], z: gang.start[1] } });
+  if (gang && !gang.dud) out.push({ id: 'group', group: 'Errands', title: gang.riding ? `Ride the ${gang.ride.name} with ${gang.names}` : nextRide(state), note: gang.riding ? 'Stay with the group' : 'Ride to the co-op and press Enter', at: gang.riding ? { x: gang.members[0].x, z: gang.members[0].z } : { x: gang.start[0], z: gang.start[1] } });
   for (const t of state.tips ?? []) if (!state.found.includes(t.i)) {
     const st = world.STASHES[t.i];
     out.push({ id: `tip:${t.i}`, group: 'Tips', title: t.title ?? `${t.who}'s stash`, note: `${t.who} told you of it: look about where the ? is`, at: { x: st.x, z: st.z } });
@@ -2355,7 +2355,7 @@ function groupFrame(dt) {
     if (gang.away > 60) { riders.endGroup(); toast(`The group rode on without you. ${gang.ride.name} another time.`, 5); gang = null; state.groupRiding = false; }
   }
 }
-const groupHere = (x = bike.x, z = bike.z) => gang?.waiting && Math.hypot(gang.start[0] - x, gang.start[1] - z) < 15;
+const groupHere = (x = bike.x, z = bike.z) => gang?.waiting && Math.hypot(gang.start[0] - x, gang.start[1] - z) < 6 && Math.hypot(bike.vx, bike.vz) < 3;   // in among them, not the whole street (it was 15 m)
 function groupMenu() {
   activities.menu(gang.ride.name, [
     { label: 'Ride with them', note: `${(gang.route.length / 1000).toFixed(1)} km with a ${gang.ride.stop} stop, with ${gang.names}`, go() {
@@ -2363,10 +2363,9 @@ function groupMenu() {
       gang.waiting = false; gang.riding = true; state.groupRiding = true;
       speak(gang.members[0].name, gang.ride.name, `“${gang.ride.says}”`, 7);
     } },
-    { label: 'Not today', note: 'They\'ll ride without you', go() {} },
   ]);
 }
-const groupStopHere = (x = bike.x, z = bike.z) => gang?.riding && riders.group()?.halt && Math.hypot(gang.members[0].x - x, gang.members[0].z - z) < 20 && Math.hypot(bike.vx, bike.vz) < 1.5;
+const groupStopHere = (x = bike.x, z = bike.z) => gang?.riding && riders.group()?.halt && gang.members.some(r => Math.hypot(r.x - x, r.z - z) < 6) && Math.hypot(bike.vx, bike.vz) < 1.5;
 function groupStop() {
   const lead = gang.members[0];
   activities.hangWith(gang.ride.stop === 'beer' ? { ...lead, has: ['beer', ...lead.has] } : lead, () => { riders.groupGo(); toast(`${lead.name}: “Right, back on the bikes.”`, 4); }, { coffee: gang.ride.stop === 'coffee' });
@@ -2680,8 +2679,7 @@ function motelCard(m) {
   activities.menu(m.name, [
     { label: `A room till morning · ${m.price} caps`, note: "A hot shower, a real bed and a full night's sleep, your kit washed and dry by morning, coffee in the lobby", go: () => pay(m.price) && activities.room(m) },
     { label: `Just the shower · ${SHOWER_PRICE} cap`, note: muddy ? `You're ${state.dirt > 0.6 ? 'caked in mud' : state.dirt > 0.3 ? 'muddy' : 'a bit dusty'}: wash it off, kit and all` : "You're clean already", go: () => { if (!muddy) toast("You're clean already.", 3); else if (pay(SHOWER_PRICE)) { state.dirt = 0; save(); toast('Clean from top to toe.', 3); } } },
-    { label: 'Off the bike', note: 'Throw a disc, shoot some cans, kendama, a smoke', go: () => activities.action() },
-  ].slice(0, activities.walker() ? 2 : 3));
+  ]);
 }
 function placeOnFoot(x, z) {
   const put = (name, say, go) => ({ name, say, place: true, go });
@@ -2694,8 +2692,6 @@ function placeOnFoot(x, z) {
   if (folk) return put(folk.name, 'talks', () => talk(folk));
   const down = riders.near(x, z, TALK + 1);
   if (down) return put(`${down.name}, broken down`, 'helps', () => helpMenu(down));
-  if (groupHere(x, z)) return put(gang.ride.name, `rides with ${gang.names}`, groupMenu);
-  if (groupStopHere(x, z)) return put(`${gang.members[0].name} and the others`, `stops for ${gang.ride.stop === 'beer' ? 'a beer' : 'a coffee'}`, groupStop);
   const playing = riders.playing(x, z, 6);
   if (playing) return put(playing.name, `${PLAY[playing.at.venue]} them`, () => joinRider(playing));
   const qh = questHere(x, z);
@@ -2727,6 +2723,8 @@ function placeOnFoot(x, z) {
   if (inn) return put(inn.name, 'takes a room or a shower', () => motelCard(inn));
   const canoe = boating.launchHere(x, z);
   if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
+  if (groupHere(x, z)) return put(gang.ride.name, `rides with ${gang.names}`, groupMenu);
+  if (groupStopHere(x, z)) return put(`${gang.members[0].name} and the others`, `stops for ${gang.ride.stop === 'beer' ? 'a beer' : 'a coffee'}`, groupStop);
   return null;
 }
 function hangDone(r, result) {
@@ -4052,52 +4050,75 @@ function doAction() {
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (liftRide.on()) return;                          // on a lift there is nothing to press
   if (boating.on()) return boating.action();          // afloat: land, climb aboard a sailboat, or back into your boat
-  if (party.invite()) return party.invite().go();      // friends getting a game together: in
-  if (groupHere()) return groupMenu();
-  if (groupStopHere()) return groupStop();
-  if (talkTo() >= 0) return openParts('shop');
-  if (alleycat) { toast('Alleycat: given up.'); alleycat = null; return; }
-  if (meetups.racing()) return meetups.giveUp();
-  if (nearFolk()) return talk(nearFolk());
-  const stuckRider = riders.near(bike.x, bike.z, TALK + 1);
-  if (stuckRider) return helpMenu(stuckRider);
-  const pal = !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
-  if (pal) return joinRider(pal);
-  const by = callable();
-  if (by) return callOver(by);
-  const qh = questHere();
-  if (qh) return qh.go();
-  if (crewHere()) return crewHere().go();
-  if (barHere()) return barMenu();
-  const crowd = !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
-  if (crowd) return hubMenu(crowd);
-  if (Math.hypot(bike.vx, bike.vz) < 1 && pondlife.turtleHere()) return pondlife.carry();
-  const kitty = animals.catHere();
-  if (kitty) return toast(animals.toBasket(kitty), 3);
-  if (animals.inBasket() && Math.hypot(bike.vx, bike.vz) < 1) return toast(animals.letOut(), 3);
-  if (state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5) return fixMenu();
-  if (nearGarage()) return activities.menu('Your shed', [
+  if (activities.busy()) return;                      // a card is up, or you're off the bike: Enter is the pick there
+  const { list, ask } = offersHere();
+  if (ask) return activities.menu(list.find(o => o.where)?.where ?? 'Right here', activities.withHop(list.map(o => ({ label: o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))));
+  if (!list.length) { activities.hopOff(); return; }
+  list[0].go();
+  if (list[0].card) activities.addHop();
+}
+// Everything the action button could do where the bike is, the shops first: { list: [{ label, note, go }], ask }. The prompt and
+// the button both read it. Finn, 2026-12-21: the evening ride's gathering hid the shops, and by a canoe or someone to talk to "I
+// just want to get off my bike". So with more than one thing here, or one that isn't a place you came to, the button asks
+// (`ask`), and every card has Hop off on Triangle (or 2): Triangle twice is always off the bike.
+//   card: its own start card opens, with Hop off added to it.   direct: it just happens (the shop, a lift, the train).
+//   small: someone riding by, a cat: on the card if there is one, but never the reason a shop or a tee asks first.
+function offersHere() {
+  const all = [], v = Math.hypot(bike.vx, bike.vz), slow = v < 1.5 || ((bike.walking || bike.carry) && v < 2.5), out = !sprint && !activities.racing();
+  const add = (label, go, more) => all.push({ label, go, ...more });
+  const racing = !out || alleycat || meetups.racing(), pals = party.invite();
+  if (pals) return { list: [{ label: pals.label, go: pals.go }], ask: false };          // friends getting a game together: in
+  if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper', () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
+  if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
+  if (meetups.racing()) add('give up the alleycat', () => meetups.giveUp());
+  const folk = nearFolk(), down = riders.near(bike.x, bike.z, TALK + 1), pal = out && riders.playing(bike.x, bike.z, 6), by = callable(), qh = questHere(), crew = crewHere();
+  if (folk) add(`talk to ${folk.name}`, () => talk(folk));
+  if (down) add(`help ${down.name}`, () => helpMenu(down), { note: 'Broken down' });
+  if (pal) add(`${PLAY[pal.at.venue]} ${pal.name}`, () => joinRider(pal), { card: true });
+  if (qh) add(qh.label, qh.go);
+  if (crew) add(crew.label, crew.go);
+  if (barHere()) add(`${world.BAR.name}: ask round the bar`, barMenu, { card: true });
+  const crowd = !sprint && v < 1.5 && hangouts.near(bike.x, bike.z, 9);
+  if (crowd && !barHere()) add(crowd.kind === 'meet' ? meetups.label() : crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`, () => hubMenu(crowd), { card: true });
+  if (state.trouble && v < 1.5 && talkTo() < 0) add(`fix the ${troubleName(state.trouble)}`, fixMenu, { card: fixes(state).some(o => o.ok) });
+  if (nearGarage()) add('your shed', () => activities.menu('Your shed', [
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
     { label: 'Sit on the couch', note: 'By the fire drum, with the whole bag: a beer and a smoke, rolling one, the stove, coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
-    { label: 'Off the bike', note: 'Throw a disc, shoot some cans, kendama, a smoke', go: () => activities.action() },
-  ]);
-  const bothy = Math.hypot(bike.vx, bike.vz) < 1.5 && bothyAt(bike.x, bike.z);
-  if (bothy) return activities.menu(bothy.n, [
+  ]), { card: true });
+  const bothy = v < 1.5 && bothyAt(bike.x, bike.z), inn = motelHere(), canoe = canoeHere(), lift = liftHere(), air = out && flying.here(), far = farHere();
+  if (bothy) add(bothy.n, () => activities.menu(bothy.n, [
     { label: 'Stay the night', note: `${bothy.say} A fire by the door; inside, a full night's sleep whatever the weather, no kit needed`, go: () => activities.bothy(bothy) },
-    { label: 'Off the bike', note: 'Throw a disc, shoot some cans, kendama, a smoke', go: () => activities.action() },
-  ]);
-  if (motelHere()) return motelCard(motelHere());
-  if (canoeHere()) return boating.takeCanoe(canoeHere());
-  if (liftHere() >= 0) return rideLift(liftHere());
-  if (!sprint && !activities.racing() && flying.here()) return flying.here().go();
-  if (atStation() && !sprint && !activities.racing()) return trainCard();
-  if (haltHere() >= 0 && !sprint && !activities.racing()) return loopCard(haltHere());
-  if (farHere() >= 0 && !sprint && !activities.racing()) return farCard(farHere());
-  if (sprint) { toast(`${sprint.s.name}: given up.`); declined = sprint.s; sprint = null; ghost.cancel(); return; }
-  if (activities.giveUp()) return;
+  ]), { card: true });
+  if (inn) add(`${inn.name}: a room or a shower`, () => motelCard(inn), { card: true });
+  if (canoe) add(`take a canoe out on ${canoe.name}`, () => boating.takeCanoe(canoe), { note: 'The bike goes across the thwarts' });
+  if (lift >= 0) { const l = lifts[lift]; add(l.boat ? `take the ${l.name} to ${l.dest}` : `ride the ${l.name} up${l.top ? ` to ${l.top}` : ''}`, () => rideLift(lift), { direct: true }); }
+  if (air) add(air.label, air.go, { card: /helicopter up$/.test(air.label) });
+  if (out && atStation()) add('take a train or ferry', trainCard, { card: true });
+  else if (out && haltHere() >= 0) add(departures(MAP_ID, LOOP[haltHere()].name).length ? 'take a train or ferry' : 'take the train', () => loopCard(haltHere()), { card: true });
+  else if (out && far >= 0) add(`take the ${FAR[far].kind === 'dock' ? farBoat(FAR[far]) : 'helicopter'} off the island`, () => farCard(far), { card: true });
+  if (sprint) add('give up the race', () => { toast(`${sprint.s.name}: given up.`); declined = sprint.s; sprint = null; ghost.cancel(); });
+  if (activities.racing()) add('give up the race', () => activities.giveUp());
+  if (racing) return { list: all.slice(0, 1), ask: false };
   const job = trailJob();
-  if (job) return workHere(job);
-  activities.action();
+  if (job) add(JOBS[job.kind].verb, () => workHere(job), { card: true });
+  if (groupHere()) add(`join the ${gang.ride.name}`, groupMenu, { note: `With ${gang.names}`, card: true });
+  if (groupStopHere()) add(`stop with ${gang.members[0].name} and the others`, groupStop);
+  all.push(...activities.offers());
+  const big = all.length;
+  if (by) add(`hang out with ${by.name}`, () => callOver(by), { small: true });
+  const kitty = animals.catHere(), aboard = v < 1 && animals.inBasket();
+  if (v < 1 && pondlife.turtleHere()) add('carry the box turtle over the trail', () => pondlife.carry(), { small: true });
+  if (kitty) add(state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`, () => toast(animals.toBasket(kitty), 3), { small: true });
+  else if (aboard) add(`let ${aboard.c.name} ${aboard.on === 'basket' ? 'out' : 'down'}`, () => toast(animals.letOut(), 3), { small: true });
+  if (!slow) return { list: all.slice(0, 1), ask: false };      // rolling by: the first thing, as it comes
+  if (big === 1 && (all[0].direct || all[0].card)) return { list: all.slice(0, 1), ask: false };
+  return { list: all, ask: all.length > 0 };
+}
+// The prompt's words for it: up to two things, and hopping off, which is always there once you've stopped.
+function offerWords() {
+  const { list, ask } = offersHere();
+  if (!list.length) return activities.canHop();
+  return ask ? `${list.slice(0, 2).map(o => o.label).join(' · ')}${list.length > 2 ? ` · ${list.length - 2} more` : ''} · hop off` : list[0].label;
 }
 
 // A shared build (share.js): a link with #bike= puts it in your rigs (the parts screen's list) and offers to ride it now.
@@ -4451,20 +4472,7 @@ renderer.setAnimationLoop(now => {
   // Stuck: in the water, or trying to go and going nowhere, for a few seconds. Say how to get out.
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
-  const talk = talkTo(), stuck = stuckFor > 3, lift = talk < 0 ? liftHere() : -1, train = talk < 0 && lift < 0 && (atStation() || haltHere() >= 0 || farHere() >= 0), canoe = talk < 0 && lift < 0 && canoeHere(), air = talk < 0 && lift < 0 && !train && flying.here();
-  const folk = talk < 0 && nearFolk(), home = talk < 0 && !folk && nearGarage(), downRider = talk < 0 && !folk && riders.near(bike.x, bike.z, TALK + 1);
-  const mine = state.trouble && Math.hypot(bike.vx, bike.vz) < 1.5 && troubleName(state.trouble);
-  const pal = talk < 0 && !folk && !downRider && !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
-  const by = talk < 0 && !folk && !downRider && !pal && callable();
-  const qh = talk < 0 && !folk && !downRider && !pal && !by && questHere(), bar = talk < 0 && !folk && !downRider && !pal && !by && !qh && barHere();
-  const crew = talk < 0 && !folk && !downRider && !pal && !by && !qh && crewHere();
-  const crowd = talk < 0 && !folk && !downRider && !pal && !by && !qh && !crew && !bar && !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
-  const kitty = talk < 0 && !folk && !downRider && !pal && !by && !crowd && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
-  const shell = talk < 0 && !folk && !downRider && !pal && !by && !crowd && Math.hypot(bike.vx, bike.vz) < 1 && pondlife.turtleHere();
-  const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
-  const offer = party.invite() ? party.invite().label : groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat || meetups.racing() ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : crew ? crew.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'meet' ? meetups.label() : crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : shell ? 'carry the box turtle over the trail' : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : talk < 0 && motelHere() ? `${motelHere().name}: a room or a shower` : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
-    : sprint || activities.racing() ? 'give up the race' : train ? (farHere() >= 0 ? `take the ${FAR[farHere()].kind === 'dock' ? farBoat(FAR[farHere()]) : 'helicopter'} off the island` : LOOP.length && !(haltHere() >= 0 && departures(MAP_ID, LOOP[haltHere()].name).length) && !atStation() ? 'take the train' : 'take a train or ferry') : air ? air.label : job ? JOBS[job.kind].verb : activities.prompt();
+  const stuck = stuckFor > 3, offer = offerWords();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || meetups.racing() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
