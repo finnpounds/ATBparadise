@@ -66,8 +66,10 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     // The picture is made for the water that fills most of the view (big and near); the one it was made for keeps it
     // until another is clearly bigger. It comes in and goes out gently with the distance to the nearest water.
+    const m = cam.matrixWorld.elements, pr = cam.projectionMatrix.elements;
+    const down = -m[9] - Math.abs(m[5]) / pr[5] - Math.abs(m[1]) / pr[0] < 0;   // looking wholly up, there is no water to see
     let best = null, most = 0, near = NEAR;
-    for (const w of shores) {
+    if (down) for (const w of shores) {
       w.box.min.y = w.box.max.y = w.sh.position.y;
       if (!w.sh.visible || y <= w.sh.position.y + 0.05 || w.box.distanceToPoint(cam.position) > NEAR || !frustum.intersectsBox(w.box)) continue;
       const d = gap(w, x, z), score = w.size / (10 + d) * (w === last ? 1.4 : 1);
