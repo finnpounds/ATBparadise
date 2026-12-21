@@ -35,7 +35,7 @@ export const HOLD = { turn: null, spring: 1.6, summer: 4.5, autumn: 7.5, winter:
 //   fresh:  how new and pale the green is (spring), 0 to 1
 //   fall:   leaves coming down in the woods, 0 to 1 (1 is mid-October's rate)
 //   showers: how often it rains, 1 as before (summer has fewer, spring more)
-const KEYS = [
+const NEW_ENGLAND = [
   { t: 0,    snow: 0.75, frozen: 1, mud: 0.2,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1 },
   { t: 0.6,  snow: 0.2,  frozen: 0, mud: 0.7,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1.2 },
   { t: 1.2,  snow: 0,    frozen: 0, mud: 0.85, leaves: 0.1,  turn: 0,    fresh: 1, fall: 0,    showers: 1.3 },
@@ -51,8 +51,10 @@ const KEYS = [
   { t: 12,   snow: 0.75, frozen: 1, mud: 0.2,  leaves: 0,    turn: 0,    fresh: 1, fall: 0,    showers: 1 },
 ];
 
-// What the year is like at t (months from 1 March, any number: it wraps).
-export function seasonAt(t) {
+// What the year is like at t (months from 1 March, any number: it wraps). C: the island's climate (climate.js); without one,
+// New England's year.
+export function seasonAt(t, C = null) {
+  const KEYS = C?.keys ?? NEW_ENGLAND;
   t = ((t % 12) + 12) % 12;
   let i = 0;
   while (KEYS[i + 1].t < t) i++;
@@ -62,8 +64,10 @@ export function seasonAt(t) {
   // Spring blossom (Finn, 2026-12-20: "in the spring, there should be like cherry blossoms and flowers ... they all fall in the
   // wind"): cherries flower from mid-April, are full in late April and are over by mid-May; meadow flowers run April to June.
   const ramp = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
-  out.bloom = ramp((t - 1.3) / 0.35) * (1 - ramp((t - 2.05) / 0.35));
+  const b0 = t - (C?.bloom ?? 0);                    // earlier or later where the climate says so, or never
+  out.bloom = C?.bloom === null ? 0 : ramp((b0 - 1.3) / 0.35) * (1 - ramp((b0 - 2.05) / 0.35));
   out.flowers = ramp((t - 1.4) / 0.6) * (1 - ramp((t - 3.7) / 0.7));
+  out.life = C?.life ? C.life(t) : t;                // the time of year its flowers and small animals keep
   out.month = Math.floor(t);
   out.season = SEASON_OF[out.month];
   // Precipitation falls as snow once the ground holds it.
@@ -79,13 +83,13 @@ export function dateName(t) {
 }
 
 // What changed between two times of year that is worth a word on screen, or null.
-export function news(before, now) {
+export function news(before, now, C = null) {
   if (!before.frozen && now.frozen) return 'The ponds have frozen over: you can ride on the ice. Studded tyres bite into it; without them it is like glass.';
   if (before.frozen && !now.frozen) return 'The ice has gone out on the ponds.';
   if (before.snow < 0.3 && now.snow >= 0.3) return 'Snow is lying in the woods. Wide tyres float on it; narrow ones sink and wallow. Pavement and rock are icy: studded tyres grip.';
   if (before.mud < 0.6 && now.mud >= 0.6) return 'Mud season: the frost is coming out of the ground and the trails are soft. Knobby tyres help.';
   if (before.leaves < 0.5 && now.leaves >= 0.5) return 'The leaves are out.';
-  if (before.turn < 0.3 && now.turn >= 0.3) return 'The maples are starting to turn.';
+  if (before.turn < 0.3 && now.turn >= 0.3) return C?.turning ?? 'The maples are starting to turn.';
   if (before.leaves > 0.5 && now.leaves <= 0.5) return 'Most of the leaves are down.';
   return null;
 }

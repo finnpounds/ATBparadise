@@ -129,7 +129,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <label>Day length <input type="range" min="0" max="${DAY_MINUTES.length - 1}" step="1" data-opt="dayMinutes"> <b class="dayNow"></b>
       <small>Real minutes for a day and night, when Day and night is on. The year goes by days too, so this speeds it up or slows it down.</small></label>
     <label>Seasons <select data-opt="seasons">${Object.entries(SEASONS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
-      <small>The year turns as you ride (as fast as the Month length below): snow and frozen ponds in winter, mud in April, green summers, autumn leaves.</small></label>
+      <small>The year turns as you ride (as fast as the Month length below): snow and frozen ponds in winter, mud in April, green summers, autumn leaves. Each island has its own climate: deep snow in the Driftless, hardly any on Strade Bianche, summer all year on Volcano Isle.</small></label>
     <label>Month <select data-opt="month">${MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select>
       <small>Jump to a month (mid-month). If the season is held, the year starts turning again from there.</small></label>
     <label>Month length <input type="range" min="0" max="${MONTH_DAYS.length - 1}" step="1" data-opt="monthDays"> <b class="monthNow"></b>
