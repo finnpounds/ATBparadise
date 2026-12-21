@@ -86,6 +86,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/herds.js`, `src/livestock.js` | Horses and cows: where the herds graze and which breeds (searched for on every made-up map, no rendering), and the animals drawn and moved. Looks only. |
 | `src/flowers.js` | Looks only: spring and summer wildflowers in drifts, by biome, one mesh per near ground tile. |
+| `src/swim.js`, `src/swimMesh.js` | Swimming holes. swim.js, no rendering: up to four rope swings a map over deep water (searched for, no dice), the swing, the flight, the entry and its score (`state.swim`, the map's save). swimMesh.js draws the leaning tree, rope and stand, and the rings and splashes (`ripple`, `splash`) for anything that goes in the water. activities.js swims and swings you. |
+| `src/ambience.js` | What the world round you sounds like: how much of each ambient loop is heard for the month, hour, trees, water, wind and rain (`mix`), and when frogs, turtles and fireflies are out. No rendering; main.js's `hearWorld` feeds sound.js's `ambient`. |
+| `src/soundworker.js` | A worker that makes soundkit.js's sounds first wanted mid-ride (ambient loops, frogs, splashes), so no frame waits for one. |
+| `src/shore.js`, `src/pondlife.js` | The banks and the turtles' logs (searched for, no dice, no rendering); and frogs, painted turtles, a box turtle on the trail now and then, and fireflies, drawn and moved (five draw calls). Looks and sound only. |
+| `src/dog.js` | The shop dog, one a map by the town's bike shop: says hello, runs along your line for up to 1.8 km, goes home. Looks and sound only. |
 | `src/chickens.js` | Hens by the houses that keep them (a building's `hens`): they peck, wander and run from the bike. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. Off the bike (games, on foot, lifts, flights, boats, a crash) `frame(dt, at)` keeps them falling round the camera. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
@@ -120,7 +125,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), pavement and slickrock roll loops, skids (stick-slip), brake pads on a rim or rotor, the chain's rollers on the teeth, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
-| `tools/soundride.mjs` | Renders a scripted 47 s ride (`tools/soundride.js`: 15 sections, dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
+| `tools/soundride.mjs` | Renders a scripted ride of about 3.5 minutes (`tools/soundride.js`: dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow, each songbird, paddling, then twelve places to stand and listen) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
 | `sounds/` | Samples cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs`, `build_ridgegap.mjs` and `build_bridges.mjs` (the made-up maps; the later ones copy the first's noise, shapes and path router), `cut_sounds.py`. |
 | `old/` | The first, invented map. Not used. |
@@ -1887,6 +1892,22 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   The Fells and Fells Island pages carry the OpenStreetMap credit. Day and night: on in new saves, and turned on once in old ones
   (`settings.dayAsked`; they had it off only as the default), said in a toast; turned off again it stays off. The stock bike has no light,
   so on the starting island the first morning waits for a light (Starling Island, above; `clockOn` in isles.js).
+  so on the starting island the clock holds at 16:30 until the rail pass (`LATE` in main.js; camping still brings the night).
+- More life in the world (Finn, 2026-12-21: "just focus on ambient sound being nice in the game. I really like the idea of the fireflies
+  and the frogs and stuff. Maybe add some turtles ... the shop dog would be nice. Yeah, do all of that"). Swimming holes: one to four rope
+  swings on every map (🏊 on the maps). On foot at the rope, ✕/Space takes it and swings, ✕ again lets go; the stick back or forward in the
+  air tucks a flip. The first swing at each pays 2 caps, each new kind of entry 1 to 8, all of a map's 10. Walking into water over your depth
+  swims; frozen or cold water says no. Not in the day's 21 things (`ACTS`): it is shut in winter, which would break True Best Day Ever.
+  Pond life: green frogs and bullfrogs on the banks near you (April to October) plop in when you come within 3 m and call on summer nights;
+  painted turtles sun on 1 to 11 logs a map (mid-April to October, by day, dry) and slide off when you come close; a box turtle crosses a woods
+  trail every 5 to 12 minutes of riding, and stopped by it Enter (or ✕ on foot) carries it over for a cap; fireflies from late May to early
+  August, dusk to after midnight, dry, thickest over open grass. All but the fireflies go in the photo field guide, and the dog too.
+  The shop dog (`DOGS` in dog.js names one a map: Ziggy on Four Winds): stop by the bike shop and it comes to say hello (a cap a restock);
+  ride off and it follows the line you rode at up to 38 km/h, sits when you stop (✕ on foot pats it), and heads home after 1.8 km or seven
+  minutes, or if you drop it by 100 m.
+  Ambient sound: leaves, pines, lapping, brook, surf, rain (there was none), rain on water, crickets, katydids and peepers are loops made in
+  soundkit.js, mixed by where the camera is and going on in every mode (off the bike the world used to fall silent). About 0.05 ms a frame for
+  the animals. Seen headless; not heard, felt or run on a real GPU by anyone yet.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
