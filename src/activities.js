@@ -11,7 +11,7 @@ import * as world from './world.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, MINIGOLF, viewAt, setUpCans } from './venues.js';
 import { GOLF, GOLF_PAR, BALL_R, CUP_R, METER_SWEEP, heightAt, surface, inside, crankBar, ballAt, hit as putt, roll, play } from './minigolf.js';
-import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear, glassOf } from './gear.js';
+import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound } from './gear.js';
 import { listCount, IDS as BIRD_IDS } from './birds.js';
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
@@ -21,6 +21,8 @@ import { glide } from './pad.js';
 import * as KD from './kendama.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
+import { CLUB, LONG_SHOTS, ENDS, POP_TIME } from './clubs.js';
+import { createClubGames, buildBow, buildArrow, aimArrow } from './clubgames.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve, bagRoom } from './catalogue.js';
 import { dressRider, bone, bone2, joint, burnDown, smokeLook } from './riderMesh.js';
@@ -781,8 +783,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const shootHelp = (pad, type, swap, touch) => {
     const fire = pad ? '✕ or R2' : touch ? 'Fire' : 'Space or a mouse button';
     const how = { sling: `hold ${fire}${pad ? ', or pull the right stick down,' : ''} to draw all the way, let go`,
+      bow: `hold ${fire} to draw, let go to loose`,
       lever: `${fire} works the lever, again fires`, pump: `hold ${fire} to pump (it is sighted in at ten pumps; fewer shoot low), let go to fire`, pistol: `${fire} fires` }[type];
-    return `${pad ? 'Left stick aim' : touch ? 'The stick or a finger on the view aims' : 'A D W S or the mouse aim'} · ${how} · dot on the 10 m target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : touch ? 'Change' : '2'} changes ${type === 'sling' ? 'slingshot' : 'gun'}` : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} gives up`;
+    return `${pad ? 'Left stick aim' : touch ? 'The stick or a finger on the view aims' : 'A D W S or the mouse aim'} · ${how} · dot on the 10 m target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : touch ? 'Change' : '2'} changes ${type === 'sling' ? 'slingshot' : type === 'bow' ? 'bow' : 'gun'}` : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} gives up`;
   };
   panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
   document.body.append(panel, bar, cross, help);
@@ -1076,6 +1079,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (mode?.kind === 'shoot') endShooting();
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
     if (mode?.kind === 'fish') fishing.stop();
+    if (mode?.kind === 'club') gunClub.stop();
     held.material.color.setHex(0xf2c531);
     if (mode?.kind === 'golf') { putter.visible = golfBall.visible = golfPath.visible = false; notch.style.display = cancelTag.style.display = 'none'; bar.style.bottom = '140px'; held.visible = true; arm.rotation.set(0, 0, 0); camera.fov = 58; camera.updateProjectionMatrix(); }
     chairG.visible = false;
@@ -1560,7 +1564,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // Sighted in for the nearest target; the reticle has a mark under its middle for each farther one
   // (holdover in throws.js): put the 24 mark on the 24 m plate and a full-draw stone hits it.
   const ZERO = RANGE ? RANGE.dist[0] : 10;
-  const DRAW = 0.7, HOLD = 1.5, EYE = 1.55;
+  const HOLD = 1.5, EYE = 1.55;
   const zero = (pitch, g) => sightIn(pitch, g, ZERO);
   const along = (x, z) => (x - R.mat[0]) * Math.sin(R.facing) + (z - R.mat[1]) * Math.cos(R.facing);
   const across = (x, z) => (x - R.mat[0]) * Math.cos(R.facing) - (z - R.mat[1]) * Math.sin(R.facing);
@@ -1611,6 +1615,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       gunMoving = pivot;
     }
   }
+  // A bow instead (clubgames.js), and the arrow it looses.
+  const bowView = buildBow(), arrow = buildArrow();
+  arrow.visible = false; scene.add(bowView.group, arrow);
   // A stoneTrail behind the stone in flight, so you can see where it went.
   const TRAIL = 24, trailGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3));
   const stoneTrail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
@@ -1644,7 +1651,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   let mouseDX = 0, mouseDY = 0, mouseHeld = false;
   // On foot too (2026-12-20, Finn: "just walk around like a third-person game"): click the view and the mouse looks round, as
   // in Minecraft; a click then uses what is in hand. Esc lets the mouse go (the browser's own).
-  const mouseMode = () => mode?.kind === 'shoot' || (mode?.kind === 'foot' && !mode.bag);
+  const mouseMode = () => mode?.kind === 'shoot' || mode?.kind === 'club' || (mode?.kind === 'foot' && !mode.bag);
   addEventListener('mousemove', e => {   // a jump of hundreds of pixels comes with taking the lock in some browsers: not a real move
     if (mouseMode() && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mouseDX += e.movementX; mouseDY += e.movementY; }
   });
@@ -1693,23 +1700,26 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     ticks.forEach(t => t.remove());
     makeTicks(farther);
     holds = farther.map(D => holdover(g, ZERO, D));
-    if (g.type !== 'sling') buildGun({ ...g, id: slingId() });
+    if (isGun(g)) buildGun({ ...g, id: slingId() });
     Object.assign(mode, { draw: 0, full: 0, armed: false, cocked: g.type === 'pistol', cockT: 0 });
   }
   function endShooting() {
     if (R.free && !R.loose) { scene.remove(freeCans); freeCans.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); freeCans.clear(); }
-    sightGroup.visible = gunGroup.visible = stoneTrail.visible = false;
+    sightGroup.visible = gunGroup.visible = bowView.group.visible = arrow.visible = stoneTrail.visible = false;
     shotNote.style.display = 'none';
     if (document.pointerLockElement && !mode?.quick) document.exitPointerLock?.();   // raised on foot, the mouse goes on looking round
   }
   // Each can: on the rail until hit, then it flies off with the stone's push, tumbles and bounces to rest.
   function knock(i, s) {
-    const c = cans[i], u = c.userData;
+    fling(cans[i], s);
+    if (R.kind[i] === 'plate') sound.gong(); else sound.clank();
+  }
+  function fling(c, s, k = 1) {                  // k: how much of the shot's push it takes (a bullet goes through)
+    const u = c.userData;
     u.down = true;
-    u.v = [s.vx * 0.12 + (Math.random() - 0.5), 2.2 + Math.random(), s.vz * 0.12 + (Math.random() - 0.5)];
+    u.v = [s.vx * 0.12 * k + (Math.random() - 0.5), 2.2 + Math.random(), s.vz * 0.12 * k + (Math.random() - 0.5)];
     u.spin = [8 + Math.random() * 10, Math.random() * 6, (Math.random() - 0.5) * 10];
     u.rest = false;
-    if (R.kind[i] === 'plate') sound.gong(); else sound.clank();
   }
   function tumble(dt, list = cans) {
     list.forEach(c => {
@@ -1782,6 +1792,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     const live = mode.stones.find(s => !s.done);
     stoneMesh.visible = stoneTrail.visible = !!live;
+    if (g.type === 'bow') {                        // an arrow, which stays where it stuck until the next
+      const s = live ?? mode.stones.at(-1);
+      stoneMesh.visible = false; arrow.visible = !!s && s.done !== 'can' && s.done !== 'gone';
+      if (arrow.visible) aimArrow(arrow, s);
+    } else arrow.visible = false;
     if (live) {
       stoneMesh.position.set(live.x, live.y, live.z);
       stoneMesh.scale.setScalar(g.type === 'sling' ? 1.6 : 0.6);   // a BB is smaller than a stone
@@ -1816,52 +1831,30 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // held, it pumps; let go to fire. A lever gun: a press works the lever, the next fires. A pistol: a press fires.
     const type = g.type, pull = !!(aim.held || aim.r2 || mouseHeld || (!mode.quick && (aim.ry || 0) > 0.5));   // as in disc golf, pulling the right stick down draws
     const press = pull && !wasHeld, ready = mode.left > 0 && !live && !(mode.theirs?.left > 0) && !(mode.friends && !fg.open);   // in a match, not while they shoot
-    if (mode.cockT > 0 && (mode.cockT -= realDt) <= 0) mode.cocked = true;
-    let fire = null, drawn = 1;
-    if (type === 'sling' || type === 'pump') {
-      const T = type === 'pump' ? g.pump * g.pumps : DRAW;
-      if (press && ready) mode.armed = true;
-      if (pull && mode.armed) {
-        const was = mode.draw;
-        mode.draw = Math.min(T, mode.draw + realDt);
-        if (mode.draw >= T) mode.full += realDt;
-        if (type === 'pump' && Math.floor(mode.draw / g.pump + 1e-6) > Math.floor(was / g.pump + 1e-6)) sound.pumpStroke();
-      }
-      drawn = type === 'pump' ? Math.floor(mode.draw / g.pump + 1e-6) / g.pumps : mode.draw / DRAW;
-      if (!pull && wasHeld && mode.armed) {
-        if (drawn > (type === 'pump' ? 0 : 0.15)) fire = drawn;
-        mode.armed = false; mode.draw = 0; mode.full = 0;
-      }
-    } else {
-      if (press && ready) {
-        if (mode.cocked) fire = 1;
-        else if (type === 'lever' && !(mode.cockT > 0)) { mode.cockT = g.cock; sound.lever(); }
-      }
-      drawn = mode.cocked ? 1 : mode.cockT > 0 ? 1 - mode.cockT / g.cock : 0;
-    }
+    const { fire, drawn } = trigger(g, mode, { pull, press, loose: !pull && wasHeld, ready }, realDt, sound);
     // The drift: always a little, less with a better slingshot, least just after full draw; it grows as the arm tires.
     // A gun is shouldered (or held out): its drift is steady.
     mode.t += realDt;
-    const amp = (type === 'sling' ? g.spread * (mode.armed ? (drawn < 1 ? 1.4 : 0.8) : 1.2) + Math.max(0, mode.full - HOLD) * 0.007 : g.spread) * shake(state) * inTheDark();   // a cigarette halves it, a beer adds to it
+    const amp = drift(g, mode, drawn, HOLD) * shake(state) * inTheDark();   // a cigarette halves it, a beer adds to it
     const swayY = amp * (Math.sin(mode.t * 2.3) * 0.7 + Math.sin(mode.t * 3.7 + 1.3) * 0.3);
     const swayP = amp * (Math.sin(mode.t * 1.9 + 0.7) * 0.7 + Math.sin(mode.t * 4.1) * 0.3);
     const yaw = mode.yaw + swayY, pitch = mode.pitch + swayP;
     if (fire != null) {
       mode.left--;
-      if (type === 'sling') sound.snap(); else sound.pop(type === 'pistol');
+      shotSound(g, sound);
       // A BB gun throws each BB a little off the aim, anywhere within its scatter.
       const r = (g.scatter ?? 0) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
       const e = [me.position.x, me.position.y + EYE, me.position.z];
       const shot = [...e, yaw + r * Math.cos(a), zero(pitch + r * Math.sin(a), g), fire];
       mode.stones.push(Object.assign(launch('stone', ...shot, g), { drawn: fire }));
       if (mode.friends) club.send({ show: { k: 'cans', p: shot } });
-      if (type !== 'sling') { mode.cocked = false; if (type === 'pistol') mode.cockT = g.cock; }
+      if (isGun(g)) { mode.cocked = false; if (type === 'pistol') mode.cockT = g.cock; }
     }
     wasHeld = pull;
     fill.style.width = `${drawn * 100}%`;
-    const tight = type === 'sling' || type === 'pump' ? drawn : mode.cocked ? 1 : 0;
+    const tight = !isGun(g) || type === 'pump' ? drawn : mode.cocked ? 1 : 0;
     drawRing.style.width = drawRing.style.height = `${(1.9 - 0.9 * tight) * 100}%`;
-    drawRing.style.borderColor = type === 'sling' && mode.full > HOLD ? '#ef4444' : tight >= 1 ? '#4ade80' : '#facc15';
+    drawRing.style.borderColor = !isGun(g) && mode.full > (g.hold ?? HOLD) ? '#ef4444' : tight >= 1 ? '#4ade80' : '#facc15';
     if ((mode.noteT -= realDt) <= 0) shotNote.style.display = 'none';
 
     // Done: a moment to watch the last stone and cans, then the result.
@@ -1912,7 +1905,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     camera.position.set(p.x, ey, p.z);
     if (mode.slow > 0 && mode.lastCan) camera.lookAt(mode.lastCan.position);
     else camera.lookAt(p.x + Math.sin(yaw) * cp * 10, ey + Math.sin(pitch) * 10, p.z + Math.cos(yaw) * cp * 10);
-    const fov = mode.slow > 0 ? 16 : type === 'sling' ? 42 - 14 * drawn : type === 'pistol' ? 36 : 30;   // narrower than riding, to see the cans; closer still at full draw, or down a rifle's sights
+    const fov = mode.slow > 0 ? 16 : !isGun(g) ? 42 - 14 * drawn : type === 'pistol' ? 36 : 30;   // narrower than riding, to see the cans; closer still at full draw, or down a rifle's sights
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, realDt * 8); camera.updateProjectionMatrix(); }
     const perRad = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);   // screen pixels per radian, near the middle
     let lastLabel = -99;                         // a flat-shooting gun bunches the marks: a label only where there is room for it
@@ -1926,7 +1919,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // The slingshot in front of the camera: bands from the prong tips back to the pouch.
     sightGroup.position.copy(camera.position); sightGroup.quaternion.copy(camera.quaternion);
     sightGroup.visible = type === 'sling' && mode.slow <= 0;
-    gunGroup.visible = type !== 'sling' && mode.slow <= 0;
+    gunGroup.visible = isGun(g) && mode.slow <= 0;
+    bowView.group.visible = type === 'bow' && mode.slow <= 0;
+    if (type === 'bow') bowView.set(camera, drawn, mode.left > 0 && !live);
     if (gunGroup.visible) {
       gunGroup.position.copy(camera.position); gunGroup.quaternion.copy(camera.quaternion);
       if (type === 'pistol' && mode.cockT > 0) gunGroup.rotateX(0.12 * mode.cockT / g.cock);   // the kick
@@ -1941,7 +1936,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     pouch.visible = mode.left > 0 && !live;
     const marks = cans.map((c, i) => `${R.dist[i]} ${c.userData.down ? '●' : '○'}`).join('  ');
     const state_ = type === 'lever' ? (mode.cocked ? ' · cocked' : mode.cockT > 0 ? '' : ' · uncocked') : type === 'pump' && mode.armed ? ` · ${Math.round(drawn * g.pumps)} pump${Math.round(drawn * g.pumps) === 1 ? "" : "s"}` : '';
-    panel.textContent = `${mode.theirs ? (mode.theirs.left ? `${versus?.name} shooting: ${mode.theirs.hit} down, ${mode.theirs.left} to go` : `Match: you ${mode.hits}, ${versus?.name} ${mode.theirs.hit} · ${mode.left} shots left`) : run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.loose ? `Your cans (${cans.filter(c => c.userData.down).length}/${cans.length} down)` : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.loose ? 'shoot what you like' : R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : fingers() ? ' · drag a finger on the view to aim' : ' · click the view to aim with the mouse'}`;
+    panel.textContent = `${mode.theirs ? (mode.theirs.left ? `${versus?.name} shooting: ${mode.theirs.hit} down, ${mode.theirs.left} to go` : `Match: you ${mode.hits}, ${versus?.name} ${mode.theirs.hit} · ${mode.left} shots left`) : run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.loose ? `Your cans (${cans.filter(c => c.userData.down).length}/${cans.length} down)` : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.loose ? 'shoot what you like' : R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : type === 'bow' ? 'arrows' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : fingers() ? ' · drag a finger on the view to aim' : ' · click the view to aim with the mouse'}`;
     if (mode.friends) panel.textContent = `${fg.open ? `${Math.ceil(fg.left)} s left` : 'Cans'} · ${scores()}\n${marks} · ${g.name}, the same for everyone${state_}`;
   }
 
@@ -1980,7 +1975,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // make coffee or drink a beer"): V a sip of beer, N a drag, Y a bite, T a sip of coffee; on a controller L3
   // uses whatever is in hand, and held half a second swaps to the next thing you have. An open one is used first; else a
   // new one is opened. The meter shows in the corner.
-  const SIDE_GAMES = ['disc', 'golf', 'dominoes', 'shoot', 'foot'];
+  const SIDE_GAMES = ['disc', 'golf', 'dominoes', 'shoot', 'club', 'foot'];
   // Seconds the hand takes up to the mouth, a moment there, and back: a sip held, a drag pulled in, a bite.
   // Held (Finn, 2026-12-20: "instead of tapping to take a drag, it should be hold on the thing. So you can like smoke the whole cig
   // in one drag or do the whole sip in one beer if you want to"): the hand comes up (UP s), and at the mouth it takes a sip's worth
@@ -3236,11 +3231,23 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // a disc is thrown and you are back walking once it lands; a slingshot or gun comes up to the eye and you walk about with it
   // raised (◯ or Esc lowers it); the kendama is played where you stand.
   const HAND = { disc: () => disc().name, sling: () => sling().name, kendama: () => 'Kendama', axe: () => 'Axe', camera: () => 'Camera', glass: () => 'Binoculars', rod: () => 'Fishing rod' };
+  // Your own rifle or shotgun (gear.js locker): out where you stand, on steel plates and any cans you have put down, or on clays.
+  const myRifle = () => RIFLES[inUse(longGuns(state, RIFLES), locker(state).rifle)], myShotgun = () => SHOTGUNS[inUse(longGuns(state, SHOTGUNS), locker(state).shotgun)];
+  Object.assign(HAND, { rifle: () => myRifle()?.name, shotgun: () => myShotgun()?.name });
+  function takeAim(kind) {
+    const { x, z } = me.position, yaw = footCam, cans = loose.filter(c => !c.userData.down).map(c => ({ x: c.position.x, y: c.position.y, z: c.position.z, r: 0.08, can: c, dist: Math.round(Math.hypot(c.position.x - x, c.position.z - z)) })).filter(c => c.dist > 2 && c.dist < 250);
+    if (kind === 'clays' && !gunClub.canTrap(x, z, yaw)) { toast('No open sky to throw clays into here: trees, a bank or people all round. Try a meadow or a trail corner.', 4); return; }
+    getOff('club', {});
+    gunClub.startField(kind, { x, z, yaw, cans, knock: (c, s) => fling(c, s, 1 / 6) });
+    if (inTheDark() > 1.2) toast('Dark out: hard to hold on what you can barely see. A headlamp helps (Parts › Cockpit › Headlamp).', 5);
+  }
   const handName = () => HAND[gear.hand]?.();
   function useHand() {
     const p = me.position;
     if (gear.hand === 'disc') { startField(true); }
     else if (gear.hand === 'sling') raiseSling();
+    else if (gear.hand === 'rifle' && myRifle()) takeAim('steel');
+    else if (gear.hand === 'shotgun' && myShotgun()) takeAim('clays');
     else if (gear.hand === 'kendama') { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); }
     else if (gear.hand === 'axe' && state.tools?.axe) chopTree();
     else if (gear.hand === 'camera' && takeCamera) cameraOut();
@@ -3517,7 +3524,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function hotbar() {
     const out = [{ id: '', icon: '✋', name: 'Hands free' }];
     if (gear.discs.length) out.push({ id: 'disc', icon: '🥏', name: disc().name, set: () => { gear.hand = 'disc'; } });
-    if (owned().length) out.push({ id: 'sling', icon: sling().type === 'sling' ? '🪨' : '🔫', name: sling().name, set: () => { gear.hand = 'sling'; } });
+    if (owned().length) out.push({ id: 'sling', icon: slingIcon(sling()), name: sling().name, set: () => { gear.hand = 'sling'; } });
+    if (myRifle()) out.push({ id: 'rifle', icon: '🎯', name: myRifle().name });
+    if (myShotgun()) out.push({ id: 'shotgun', icon: '🟠', name: myShotgun().name });
     out.push({ id: 'kendama', icon: '🪀', name: 'Kendama' });
     if (state.tools?.axe) out.push({ id: 'axe', icon: '🪓', name: 'Axe' });
     if (takeCamera) out.push({ id: 'camera', icon: '📷', name: 'Camera' }, { id: 'glass', icon: '🔭', name: 'Binoculars' });
@@ -3744,7 +3753,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const aSay = tree && tree !== hang?.a ? 'Tie a strap round this tree' : pal?.place ? `${pal.say[0].toUpperCase()}${pal.say.slice(1)}` : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
         : rope ? 'Take the rope' : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
-      const useSay = gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? `Throw the ${disc().name}` : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'kendama' ? 'Play kendama'
+      const useSay = gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? `Throw the ${disc().name}` : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'rifle' && myRifle() ? `Shoot steel with the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Shoot clays with the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
       const k = s => `<b style="color:#facc15">${s}</b>`;
       chip([aSay && `${k(X)} ${aSay}`, useSay && `${k(USE)} ${useSay}`, byFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp());
@@ -4114,7 +4123,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       !mode.seat && { icon: '☕', name: 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
       ...kindTiles(),
       ...gear.discs.map(id => ({ icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${far(id)} m` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } })),
-      ...owned().map(id => ({ icon: SLINGS[id].type === 'sling' ? '🪨' : '🔫', name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } })),
+      ...owned().map(id => ({ icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } })),
+      ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { icon: '🎯', name: RIFLES[id].name, note: 'Steel plates out in front of you, near and far, and any cans you put down', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
+      ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { icon: '🟠', name: SHOTGUNS[id].name, note: `Clays off a little trap${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
       { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
       { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets when you shoot` : 'None yet: drink a beer, or pick up cans', go: null, have: state.empties > 0 },
     ].filter(Boolean);
@@ -4286,12 +4297,68 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const got = state.wild?.[stand.key];
       openGame(stand.name, [{ label: `Shoot the ${stand.cans.length} targets`, note: `${stand.dist.join(', ')} m · ${stand.stones} stones${got ? ' · made it already' : ' · all down and the part left here is yours'}`, go: () => startShooting(true, stand) }]);
     } };
+    const at = gunClub.at(P);
+    if (at) return clubCard(at);
     const table = tableHere(P);
     if (table) return { name: `Dominoes at ${table.name}`, say: `sits down with ${table.rival}`, table: true, go() {
       const r = state.dominoes;
       openMenu(`Dominoes at ${table.name}`, [{ label: `Play ${table.rival}`, note: r ? `Won ${r.won}, lost ${r.lost}${r.drawn ? `, drawn ${r.drawn}` : ''}` : `Draw seven tiles each. First out wins, or close the line.`, go: () => startDominoes(table) }]);
     } };
     return null;
+  }
+  // ---- The disc shop and the shooting club (clubs.js, clubgames.js): what each spot offers. ----
+  const gunClub = window.club = createClubGames({ scene, camera, state, save, earn, toast, sound, panel, bar, fill, bow: bowView, did, slingsOwned: owned, slingId, sling,
+    steadiness: () => shake(state) * inTheDark(), pickSling: id => { gear.sling = id; }, windAt: (x, z) => windAt(state.wind, x, z, exposure(world, x, z)), touching: fingers, end: () => getOn(),
+    standAt: (x, z, yaw) => { stand(x, z, yaw); me.visible = false; },
+    mouse: { take: () => { mouseDX = mouseDY = 0; mouseHeld = false; }, move: () => { const m = [mouseDX, mouseDY]; mouseDX = mouseDY = 0; return m; }, held: () => mouseHeld, free: () => { if (document.pointerLockElement) document.exitPointerLock?.(); } } });
+  function startClub(kind, round) {
+    const at = kind === 'skeet' ? CLUB.skeet.stations[3] : kind === 'long' ? CLUB.long.mat : CLUB.near.mat, a = (kind === 'skeet' ? CLUB.skeet : kind === 'long' ? CLUB.long : CLUB.near).facing;
+    const back = kind === 'skeet' ? 6 : 2.5, x = at[0] - Math.sin(a) * back, z = at[1] - Math.cos(a) * back;
+    if (!world.blocked(x, z)) park(x, z); else park(...at);
+    getOff('club', {});
+    gunClub.start(kind, round);
+    if (inTheDark() > 1.2) toast('Dark out: hard to hold on what you can barely see. A headlamp helps (Parts › Cockpit › Headlamp).', 5);
+  }
+  const bestOf = (v, unit = '') => v ? ` · best ${v}${unit}` : '';
+  const clubOption = {
+    long: () => ({ label: 'Long range', note: `${LONG_SHOTS} rounds through a scope at steel ${CLUB.long.gongs[0].dist} to ${CLUB.long.gongs.at(-1).dist} m out. Mind the wind${bestOf(Math.max(0, ...Object.values(gunClub.best().long)))}`, go: () => startClub('long') }),
+    archery: () => ({ label: 'Archery', note: `${ENDS} arrows at butts 18, 30 and 45 m out${gear.slings.some(id => SLINGS[id]?.type === 'bow') ? '' : `, with the club's ${SLINGS.sage.name}`}${bestOf(gunClub.best().archery)}`, go: () => startClub('archery') }),
+    pops: () => ({ label: 'Pop-up targets', note: `${POP_TIME} seconds with your ${sling().name}. Leave the blue ones${bestOf(gunClub.best().pops)}`, go: () => startClub('pops') }),
+    skeet: () => ({ label: 'Skeet, a short round', note: `12 clays from three stations${bestOf(gunClub.best().skeet[12], '/12')}`, go: () => startClub('skeet', 12) }),
+    full: () => ({ label: 'Skeet, the full round', note: `25 clays, all eight stations${bestOf(gunClub.best().skeet[25], '/25')}`, go: () => startClub('skeet', 25) }),
+  };
+  function clubCard(at) {
+    const S = CLUB.shop;
+    if (at === 'disc') return { name: CLUB.disc.name, say: 'looks at the discs', go: () => openDiscShop() };
+    if (at === 'shop') return { name: S.name, say: 'goes in', go: () => openGunShop() };
+    const [name, say, keys] = { long: ['The long range', 'shoots', ['long']], near: ['Archery and pop-up targets', 'shoots', ['archery', 'pops']], skeet: ['The skeet field', 'shoots skeet', ['skeet', 'full']] }[at];
+    return { name, say, go: () => openGame(`${S.name} · ${name}`, keys.map(k => clubOption[k]())) };
+  }
+  // Something bought over a shop's counter; what: its name. Returns whether it was.
+  function buy(price, what, give) {
+    if (state.caps < price) { toast(`${price} caps: you have ${state.caps}.`, 2.5); return false; }
+    state.caps -= price; give(); sound.pickup?.(); toast(`Bought: ${what}.`, 2.5); save();
+    return true;
+  }
+  const outside = () => ({ back: afoot ? 'Back outside' : 'Back on the bike' });
+  function openDiscShop(sel = 0) {
+    const list = Object.entries(DISCS).filter(([id, g]) => g.price && !gear.discs.includes(id)).sort((a, b) => parseFloat(a[1].flight) - parseFloat(b[1].flight));
+    openMenu(`${CLUB.disc.name} · ${state.caps} caps`, list.length ? list.map(([id, g], i) => ({ label: `${g.name} · ${g.price} caps`, note: `${g.kind[0].toUpperCase()}${g.kind.slice(1)}, ${g.flight}. ${flies(g, 1)}`,
+      go: () => { if (buy(g.price, g.name, () => { gear.discs.push(id); gear.disc = id; })) toast(`Bought: ${g.name}. It's the one in your hand now.`, 3); openDiscShop(i); } }))
+      : [{ label: 'You own every disc they sell', note: 'The rest lie lost in the rough and the woods', go: () => openDiscShop() }], { sel: Math.min(sel, Math.max(0, list.length - 1)), ...outside() });
+  }
+  function openGunShop(sel = 0) {
+    openMenu(`${CLUB.shop.name} · ${state.caps} caps`, [
+      { label: 'The counter', note: 'Slingshots, BB guns, bows, rifles and shotguns, all yours to take along', go: () => openCounter() },
+      ...Object.values(clubOption).map(f => f())], { sel, ...outside() });
+  }
+  function openCounter(sel = 0) {
+    const L = locker(state);
+    const list = [...Object.entries(SLINGS).filter(([id, g]) => g.price && !gear.slings.includes(id)).map(([id, g]) => [g, slingNote(g), () => { gear.slings.push(id); gear.sling = id; }]),
+      ...Object.entries(RIFLES).filter(([id, g]) => g.price && !L.rifles.includes(id)).map(([id, g]) => [g, `${rifleNote(g)}. Shoots steel anywhere, on foot`, () => { L.rifles.push(id); L.rifle = id; gear.hand = 'rifle'; }]),
+      ...Object.entries(SHOTGUNS).filter(([id, g]) => g.price && !L.shotguns.includes(id)).map(([id, g]) => [g, `${shotgunNote(g)}. Clays anywhere, on foot`, () => { L.shotguns.push(id); L.shotgun = id; gear.hand = 'shotgun'; }])];
+    openMenu(`${CLUB.shop.name} · the counter · ${state.caps} caps`, list.length ? list.map(([g, note, give], i) => ({ label: `${g.name} · ${g.price} caps`, note, go: () => { buy(g.price, g.name, give); openCounter(i); } }))
+      : [{ label: 'You own everything on the wall', note: 'Go and shoot it', go: () => openGunShop() }], { sel: Math.min(sel, Math.max(0, list.length - 1)), back: 'Back', up: () => openGunShop() });
   }
   // ---- Fishing (angling.js): from the bank, in first person. ----
   const fishing = window.fishing = createFishing({ scene, camera, state, save, earn, toast, sound, panel });
@@ -4619,6 +4686,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5)) return 'kendama';
       if (RANGE && near(RANGE.mat, 5)) return 'slingshot range';
       if (standHere()) return 'shooting stand';
+      { const c = gunClub.at(bike); if (c) return c === 'disc' ? CLUB.disc.name : c === 'shop' ? CLUB.shop.name : clubCard(c).name.replace(/^The /, ''); }
       if (tableHere()) return 'dominoes';
       if (atStore(bike.x, bike.z)) return SHOP.name;
       { const m = mail?.at(bike.x, bike.z); if (m) return m.kind === 'post' ? m.name : 'mailbox'; }
@@ -4671,6 +4739,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         toast(`Walk back to the bike to get on: it's ${Math.ceil(toBike())} m off.${callMode() === 'hold' ? ` Or hold L2 or B to bring it here.` : ''} Or Settings › Back to the bike.`, 3);
         return false;
       }
+      if (mode.kind === 'club') { toast(gunClub.field() ? 'Put away.' : 'Round given up.', 1.5); getOn(); return true; }
       if (mode.kind === 'fish') { if (!fishing.back()) { toast('Rod back on the bike.'); getOn(); } return true; }
       if (mode.kind === 'break') { const then = mode.then; getOn(); then?.(); return true; }   // what's left is kept for next time
       if (mode.kind === 'roll') { const seat = mode.seat; meDo.roll = null; toast('Put it away for now.', 1.5); getOn(); if (seat) resit(seat); return true; }
@@ -4733,7 +4802,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while off the bike, with the aim: { x, y: -1..1, held: throw button }.
     frame(dt, aim) {
       if (!mode) return false;
-      let words = mode.room ? '' : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
+      let words = mode.room ? '' : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${holding === 'smoke' ? 'drag' : holding === 'snack' ? 'bite' : 'sip'} (held: more · twice: swap)` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
@@ -4750,6 +4819,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'dominoes') dominoesFrame(dt, aim);
       else if (mode.kind === 'break') breakFrame(dt, aim);
       else if (mode.kind === 'fish') fishing.frame(dt, aim);
+      else if (mode.kind === 'club') { gunClub.frame(dt, aim); tumble(dt, loose); }
       else if (mode.kind === 'work') workFrame(dt, aim);
       else if (mode.kind === 'camp') campFrame(dt, aim);
       else if (mode.kind === 'roll') rollFrame(dt);
@@ -4772,6 +4842,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       for (const t of TABLES) out.push({ x: t.x, z: t.z, color: '#7c3aed', icon: '🎲', kind: 'games', label: full && `Dominoes with ${t.rival} at ${t.name}${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
       if (SHOP) out.push({ x: SHOP.x, z: SHOP.z, color: '#15803d', icon: '🏪', kind: 'shop', label: full && `${SHOP.name}: beer, cigarettes, snacks, coffee, papers and pipes` });
       for (const c of CAMPSITES) out.push({ x: c.x, z: c.z, color: '#a16207', icon: '⛺', kind: 'camp', label: full && `${c.name}${camp(state).sites.includes(c.key) ? ' · slept here' : ` · first night pays ${SITE_PAY} caps`}` });
+      out.push(...gunClub.marks(full));
             if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, kind: 'goal', label: full && 'Flag' });
       return out;
     },
@@ -4782,6 +4853,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], heading: RANGE.facing + Math.PI / 2, name: 'the biathlon range' });
       for (const t of TABLES) { const [fx, fz] = fwd(t); out.push({ x: t.x - fx * 2.5, z: t.z - fz * 2.5, heading: t.facing, name: `the dominoes table at ${t.name}` }); }
       if (KENDAMA) out.push({ x: KENDAMA.x - Math.sin(KENDAMA.facing) * 2, z: KENDAMA.z - Math.cos(KENDAMA.facing) * 2, heading: KENDAMA.facing, name: 'the kendama bench' });
+      out.push(...gunClub.spots());
       return out;
     },
     cancelRun() { run = null; },

@@ -783,9 +783,18 @@ export function createSound() {
     stone() { blip({ type: 'triangle', freq: rnd(700, 900), to: 500, len: 0.06, vol: 0.16 }); blip({ type: 'sine', at: 0.02, freq: 160, to: 90, len: 0.1, vol: 0.2 }); },   // a flat stone set down on another
     whoosh() { blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
     chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
-    gong() { blip({ type: 'sine', freq: rnd(560, 620), to: 520, len: 0.7, vol: 0.2 }); blip({ type: 'triangle', freq: rnd(1500, 1700), to: 1400, len: 0.3, vol: 0.07 }); },   // a stone ringing a steel plate
+    gong(at = 0) { blip({ type: 'sine', at, freq: rnd(560, 620), to: 520, len: 0.7, vol: 0.2 }); blip({ type: 'triangle', at, freq: rnd(1500, 1700), to: 1400, len: 0.3, vol: 0.07 }); },   // a stone ringing a steel plate
     clank() { blip({ type: 'triangle', freq: rnd(1100, 1400), to: 700, len: 0.18, vol: 0.2 }); blip({ noise: true, freq: 2500, len: 0.04, vol: 0.12 }); },
     snap() { blip({ type: 'sine', freq: 240, to: 90, len: 0.08, vol: 0.25 }); },
+    // The shooting club (clubgames.js): a rifle's crack and the roll after it (kick: 1 for a .22, 3 for a .308), its bolt, a shotgun, a
+    // bowstring, an arrow into straw, a clay breaking and the trap's arm. at: seconds until it is heard.
+    rifle(kick = 1) { blip({ noise: true, freq: 2600 - 400 * kick, len: 0.05 + 0.03 * kick, vol: 0.2 + 0.07 * kick }); blip({ type: 'sine', freq: 190 - 25 * kick, to: 50, len: 0.06 + 0.05 * kick, vol: 0.12 + 0.09 * kick }); blip({ noise: true, at: 0.05, freq: 500, len: 0.25 + 0.2 * kick, vol: 0.03 + 0.025 * kick, wet: 0.5 }); },
+    shotgun() { blip({ noise: true, freq: 1300, len: 0.11, vol: 0.36 }); blip({ type: 'sine', freq: 130, to: 42, len: 0.18, vol: 0.34 }); blip({ noise: true, at: 0.06, freq: 420, len: 0.55, vol: 0.08, wet: 0.5 }); },
+    bolt(at = 0) { blip({ type: 'triangle', at, freq: 1100, to: 800, len: 0.03, vol: 0.12 }); blip({ noise: true, at: at + 0.05, freq: 2600, len: 0.05, vol: 0.06 }); blip({ type: 'triangle', at: at + 0.2, freq: 1500, to: 1100, len: 0.03, vol: 0.14 }); },
+    twang() { blip({ type: 'triangle', freq: 210, to: 130, len: 0.16, vol: 0.2 }); blip({ noise: true, freq: 1500, len: 0.07, vol: 0.09 }); },
+    thunk() { blip({ type: 'sine', freq: 170, to: 80, len: 0.09, vol: 0.3 }); blip({ noise: true, freq: 700, len: 0.06, vol: 0.12 }); },
+    clay(at = 0) { for (let i = 0; i < 5; i++) blip({ type: 'triangle', at: at + i * 0.018, freq: rnd(2200, 3600), to: 1500, len: 0.05, vol: 0.07 }); blip({ noise: true, at, freq: 3000, len: 0.07, vol: 0.14 }); },
+    trap() { blip({ type: 'triangle', freq: 380, to: 210, len: 0.07, vol: 0.18 }); blip({ noise: true, freq: 1200, len: 0.09, vol: 0.09 }); },
     // BB guns: a spring gun's twang and puff, a CO2 pistol's sharper crack, the lever going over, a pump stroke.
     pop(co2 = false) { blip({ noise: true, freq: co2 ? 3200 : 1400, len: co2 ? 0.05 : 0.09, vol: co2 ? 0.3 : 0.24 }); blip({ type: 'triangle', freq: co2 ? 900 : 520, to: 200, len: 0.07, vol: 0.12 }); },
     lever() { blip({ type: 'triangle', freq: 900, to: 600, len: 0.04, vol: 0.14 }); blip({ type: 'triangle', at: 0.22, freq: 1300, to: 1000, len: 0.04, vol: 0.16 }); blip({ noise: true, at: 0.2, freq: 2400, len: 0.03, vol: 0.08 }); },

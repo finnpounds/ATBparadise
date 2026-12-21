@@ -63,6 +63,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
+| `src/clubs.js`, `src/clubgames.js` | The disc shop and the shooting club on every map but the tutorial. clubs.js, no rendering: where they go (`layClubs`, called last of all; stored spots in `SPOTS`, searched for again if one no longer fits), the rounds, the scoring, the clays and the shot after them. clubgames.js draws the shops, ranges and skeet field and runs the long range, archery, pop-ups and skeet; activities.js has their cards and counters. |
+| `tools/clubspots.mjs` | Searches a map for its clubs (`MAP=highland node tools/clubspots.mjs`) and prints the `SPOTS` line for clubs.js. |
 | `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 14 New England fish (where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
 | `src/boats.js`, `src/boating.js` | Boats. boats.js, no rendering: the canoe, the Oru and the daysailer, a boat's step on the water (paddled, a stream's current, the wind's drift, sailed on a polar), canoe launches and the sailboats' rounds (searched for on every map, no dice), landing and putting in. boating.js draws and runs it: main.js's `boatFrame` while afloat. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
@@ -72,7 +74,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/breakdowns.js` | Breakdowns (flat, snapped chain, loose stem, broken spoke): when they happen, how they ride, the tool roll and its fixes, tubeless setups, and what a broken-down rider needs. No rendering. |
 | `src/hangouts.js`, `src/hubMesh.js` | Hangouts: the bar in each town (`world.BAR`, placed by `findBar` at the end of venues.js), the hubs riders chill at (its patio and fire pit, campsites, porches, five fires and lean-tos in the woods, `WOODS`), who goes where, and party nights. No rendering; hubMesh.js draws the bar's yard, the party and the fires, main.js the people. |
-| `src/motels.js`, `src/motelMesh.js` | Inns and motels: where they go (`layMotels`, put up last of all, a search with no dice), their names, paint and prices; no rendering. motelMesh.js draws their doors, windows, walkway and signs, main.js the card at the door, activities.js the night. |
+| `src/motels.js`, `src/motelMesh.js` | Inns and motels: where they go (`layMotels`, put up last of all but the clubs, a search with no dice), their names, paint and prices; no rendering. motelMesh.js draws their doors, windows, walkway and signs, main.js the card at the door, activities.js the night. |
 | `src/weekend.js`, `src/meetups.js`, `src/weekendMesh.js` | What the riders do together: the weekend's crew dig, bike show and swap meet, the alleycat against other riders, a local's favourite trail. weekend.js is the rules (calendar, stalls and what a swap is worth, show themes and judges, the dig's job, the race planned), no rendering; meetups.js runs them in the game (cards, prompts, missions, marks), weekendMesh.js draws the blankets, boards and the crew's tools. |
 | `src/quests.js` | Favours and errands (the bar's card, a bonked rider's text): rumours, parts, photos, lending a bike, the sunset ride, the party run, lost and found, Kai's hill climb. No rendering; main.js runs and draws them. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
@@ -284,12 +286,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`first` in maps.js, kept as `altbike.map`). Its story (`ISLAND_STORY` in story.js) is Hal's first four steps, two stashes, a
   summit and a parcel, then the rail pass (a step's `then`) and a ride to the station; the station card says "Rail pass needed"
   until then. The island's story since (Finn, 2026-12-21: "it should be like a story of sorts, and you complete something that sort of
-  introduces you to each task as you go around the island. Those missions should be prompted ... main quests, side quests"): 17 steps
+  introduces you to each task as you go around the island. Those missions should be prompted ... main quests, side quests"): 15 steps
   round the island, each showing one thing (a coffee from the corner store drunk off the bike, a cat, stashes and fitting what you find
-  on the parts screen, Lookout Hill and its hut, Walt the angler and a fish, a parcel, the hidden kiosk, hanging out with a rider), then
+  on the parts screen, Lookout Hill and its hut, a parcel, the hidden kiosk, hanging out with a rider), then
   the pass. Steps count what awards.js logs as done on the map (`act(id)` reads `state.done`), and the story keeps its step by id
   (`state.story.id`; saves from the first island list are moved by `ISLAND_WAS`). Side quests (`SIDE`, island only, `state.side`, map
-  save): 16, each from someone there (Mo, Dana, Dot, Walt, Dee, Hal), opening once the story or another side quest gets past its
+  save): 17 (landing a fish is one since 2026-12-21, Finn: fishing "should not be main story quest related ... at least on the Starling Island";
+  `story()` moves saves that were on it), each from someone there (Mo, Dana, Dot, Walt, Dee, Hal), opening once the story or another side quest gets past its
   `after`, one about every 12 s so each card is read, on the map's Missions tab (Side quests) and paid once. check.mjs plays both
   through on the island. Words name the controller's, the phone's or the keys' buttons (`B()`). Seen headless; not played by Finn.
   A save from before the islands gets the pass on load (`grantPass`: only while `pass` is unset), and so does loading any
@@ -298,7 +301,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   grow much; rough outer islands at its edges with far stations, the crossings as loading screens.
   Made small (Finn, 2026-12-21: "a little too big. Like, I wish everything was more compacted in ... just be able to do the quests and
   things quickly there and get on with it"): about 740 m across (it was 1.8 km), the main story 4.1 km of riding where it was 12.7, about
-  23 minutes with the stops where it was 52 (`tools/storytime.mjs`: a learner at an easy effort; the stops are a guess). `PLACES.snug` (0.5
+  21 minutes with the stops where it was 52 (`tools/storytime.mjs`: a learner at an easy effort; the stops are a guess). `PLACES.snug` (0.5
   here, `SNUG` in world.js, 1 on every other map) is a small map's share: gaps in metres between placed things times it, and counts through
   `many(n)`, in world.js, venues.js, camp.js, hangouts.js and riders.js's `groupRoute`; check.mjs's minimums follow. At 1 nothing changes
   (the other 11 maps hash the same). New placement code should use both. Stashes 79 (137), six plates, 30 pieces of litter, two campsites.
@@ -1143,8 +1146,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bank in first person. Hold ✕/Space to load the rod and let go to cast (a gold ring shows where); a fly rod false-casts while held, one
   stroke a second, each adding 3.2 m of line, and let go on the back stroke it piles up and spooks the fish. Then fish it the lure's way
   (`how`): a worm sits under a bobber, spinners are reeled (hold), poppers and minnows twitched (□), streamers stripped (tap ✕), dry flies
-  and nymphs drift with a stream's current. A take: nibbles then the bobber under, a knock on the rod, or a rise; □ sets the hook in its
-  window (too soon on a dry fly pulls it away). The fight (`createFight`): reel while it rests, not on its runs; the drag gives at 0.7 of the
+  and nymphs drift with a stream's current. A take: nibbles then the bobber under, a knock on the rod, or a rise; then a big □
+  comes up in the middle and there are 2.5 s to press it (`HOOK_TIME`; Finn, 2026-12-21: "The timing on fishing is brutal ... Just have square
+  come up and you can press square"). Pressed early does nothing, and a missed bite never costs the worm. The fight (`createFight`): reel while it rests, not on its runs; the drag gives at 0.7 of the
   line, so a line parts only when you reel into a run or a jump; lean the stick against the run to tire it; two seconds slack and it falls
   off. Tenkara has no drag or reel and breaks on big fish. Six rods (Zebco 33 to start; Featherlight, Ugly Stik, Redington 4wt sold at
   odd-numbered workshops; Fenglass 7wt and Tenkara Hane lie by the water on each map), 13 lures and flies, nightcrawlers at every shop.
@@ -1229,6 +1233,27 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   stone, but each shot is thrown off the aim within the gun's `scatter`. △ or 2 at the range changes what is in hand (`state.gear.sling`;
   without it, the best slingshot). The Buck and the 15XT lie in the woods on every map (appended stashes, own dice); the Red Ryder and
   760 are sold with the other gear.
+- Shooting clubs and disc shops (Finn, 2026-12-21: "in certain parts of the map are like disc shops, or ... BB gun slingshot stores. They
+  just kind of look like gun stores ... a long distance rifle or two, maybe a bow and arrow ... skeet shooting"). Each map but Starling
+  Island has one of each out in the country (🥏 and 🏹 on the maps, fast-travel spots). `layClubs(herds)` runs last, after `layMotels` (main.js and check.mjs,
+  after the railway; the herds are found before it and handed in), with its own dice, so nothing placed moved: hashed on every map, only
+  `BUILDINGS` (+2) and the trees, bushes, plants, rocks and a log in the lanes differ. After any map rebuild run `tools/clubspots.mjs`.
+  Disc shop: eight more discs (`shop: true` in gear.js: sold only there; flight numbers from infinitediscs.com) and the ones workshops
+  sell, each with its flight in words. Shooting shop: every slingshot and BB gun with a price, and two bows (Samick Sage, Bear Legit; type `bow`
+  in `SLINGS`, so they work at the ranges, on foot and in the bag too). Rifles and shotguns (`RIFLES`, `SHOTGUNS`; owned ones in
+  `state.gear.locker`): a CZ 457 .22, a Tikka T3x .308, a Remington 870, a Browning Citori, sold only there; the club lends the CZ and the 870 on its
+  own ranges. Bought, they travel with you (Finn, the same day: "absolutely have the rifles travel with you too"), packed as `longguns` (about 3 kg
+  each), on the hotbar, in the bag and on the Carried tab. On foot, any map: a rifle raised sets up to five steel plates 40 to 220 m out, the clearest way near
+  where you look (`setUpSteel` shoots each with both rifles first; never toward a building or a person), and any cans you put down count too; a
+  shotgun sets down a small trap (`setUpTrap`) that throws a clay per press, now and then a pair. No end, no pay; best run in `state.club.run`.
+  Four games, all first person: the long range (10 rounds through a scope at steel 50 to 300 m; marks for each plate, wind that drifts the
+  round, the ring heard at the speed of sound; plates past the view distance are left out and it says so), archery (9 arrows, butts at 18, 30
+  and 45 m, ten rings), pop-ups (45 s with whatever sling, BB gun or bow you carry; blue is a friend) and skeet (12 clays or the real 25
+  round eight stations; press to pull, press to shoot, lead it; a miss says how far behind). The field is American skeet's (21 yard
+  circle, houses, crossing point, from Wikipedia); the clays are drawn near twice life size and the pattern is a touch kind. First round pays 4
+  caps, a new best 3, every plate rung 8 a club, 90 at archery 6, a straight 12 or 25 at skeet 8 or 20. Bests: `state.club` (rider save).
+  `trigger()` in gear.js is what a pull does by type, shared with the slingshot range. Bullet speeds and drags are from general knowledge.
+  Not felt or heard by Finn: aim speed, sway, the skeet lead, prices, the shots' sounds.
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
   fade rolls it hyzer as it slows or comes down; airspeed, so wind changes both) and a skid on landing. Drag slows a disc by a

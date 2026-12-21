@@ -4,7 +4,7 @@
 // Looks only: nothing blocks the bike, and there is no sound. A herd is made when the bike first comes within 190 m of it.
 import * as THREE from '../vendor/three.module.js';
 import { bakeFlat } from './partMesh.js';
-import { findHerds, BREEDS, dice } from './herds.js';
+import { BREEDS, dice } from './herds.js';
 
 const mats = {};
 const mat = c => mats[c] ??= new THREE.MeshLambertMaterial({ color: c });
@@ -99,7 +99,7 @@ function sheep([, fleece, face, look], k, seed) {
   return { g, head, up: -0.3, down: 1.0 };
 }
 
-export function createLivestock({ scene, world, bike, biomeAt, avoid = [], found = findHerds(world, biomeAt, avoid) }) {
+export function createLivestock({ scene, world, bike, herds: found }) {   // found: findHerds' (herds.js)
   const herds = found.map((h, hi) => ({ ...h, hi, beasts: null }));
   const dry = (x, z, kind) => { const s = world.surfaceAt(x, z); return (s === 'grass' || kind === 'sheep' && (s === 'road' || s === 'gravel')) && !world.blocked(x, z, 0); };
   const MAKE = { cow, horse, sheep };
