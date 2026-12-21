@@ -3245,6 +3245,69 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   } else expect(zones.length === 0, 'flow zones on a map that has none');
 }
 
+// Footbridges and links (world.layFootbridges, last of all so nothing placed moved): where a made-up map's trail stopped at a
+// stream and began again on the far bank, a footbridge now carries it over; a trail that joined nothing has a link. Each bridge is
+// ridden across both ways on the physics from a roll, dry all the way, its deck no steeper than 30% and clear of the water, with
+// dirt (not water) underfoot and nothing standing on it; each link is dry trail from end to end.
+{
+  const bridges = world.layFootbridges(), rows = [];
+  for (const br of bridges) {
+    const at = u => [br.a[0] + (br.b[0] - br.a[0]) * u / br.len, br.a[1] + (br.b[1] - br.a[1]) * u / br.len], grade = Math.abs(br.yb - br.ya) / br.len;
+    let dry = true, clear = true, over = Infinity;
+    for (let u = 0.5; u < br.len; u += 0.5) { const [x, z] = at(u); dry &&= surfaceAt(x, z) !== 'water'; clear &&= !blocked(x, z); if (u > br.wet[0] + 0.6 && u < br.wet[1] - 0.6) over = Math.min(over, height(x, z) - height(x, z, false) - 0.6); }
+    expect(dry && clear && grade <= 0.3 && over > 0, `footbridge on ${br.trail} at ${br.a.map(Math.round)}: ${dry ? '' : 'water on the deck, '}${clear ? '' : 'something stands on it, '}${Math.round(grade * 100)}% deck, ${over.toFixed(1)} m over the water`);
+    for (const dir of [1, -1]) {
+      const from = at(dir > 0 ? 0.3 : br.len - 0.3), to = at(dir > 0 ? br.len : 0), heading = dir > 0 ? br.heading : br.heading + Math.PI;
+      const b = createBike(from[0], from[1], heading, world);
+      b.vx = Math.sin(heading) * 4; b.vz = Math.cos(heading) * 4;
+      let t = 0, wet = false;
+      for (; t < br.len / 2 + 6 && Math.hypot(b.x - to[0], b.z - to[1]) > 1.5; t += 1 / 60) { stepBike(b, { pedal: 0.6, brake: 0, steer: 0 }, 1 / 60, world); wet ||= b.surface === 'water'; }
+      expect(Math.hypot(b.x - to[0], b.z - to[1]) <= 1.5 && !wet && !b.crash, `footbridge on ${br.trail} at ${br.a.map(Math.round)}: not ridden across ${dir > 0 ? 'a to b' : 'b to a'} (${wet ? 'in the water' : b.crash || `${Math.hypot(b.x - to[0], b.z - to[1]).toFixed(1)} m short`})`);
+    }
+    rows.push(`${br.trail} over ${br.over || 'a brook'} (${br.len.toFixed(0)} m)`);
+  }
+  for (const l of world.LINKS) {
+    let dry = true;
+    for (let u = 0; u <= l.len; u += 0.5) dry &&= surfaceAt(l.a[0] + (l.b[0] - l.a[0]) * u / l.len, l.a[1] + (l.b[1] - l.a[1]) * u / l.len) !== 'water';
+    expect(dry && l.len <= 60, `link from ${l.trail} at ${l.a.map(Math.round)}: ${dry ? '' : 'wet, '}${l.len.toFixed(0)} m`);
+  }
+  expect(MAP_ID !== 'fourwinds' || (bridges.length >= 10 && world.LINKS.some(l => l.trail === 'Lily Pond Loop')), `Four Winds: ${bridges.length} footbridges, Lily Pond Loop ${world.LINKS.some(l => l.trail === 'Lily Pond Loop') ? 'joined' : 'still joins nothing'}`);
+  console.log(`\nFootbridges: ${rows.join('; ') || 'none'}. Links: ${world.LINKS.map(l => `${l.trail} to ${l.to || 'a path'} (${l.len.toFixed(0)} m)`).join('; ') || 'none'}`);
+}
+
+// Horses and cows (herds.js) and wildflowers (flowers.js): looks only, found last from the finished world with no dice of its own.
+// Every animal stands on open dry grass off the paths and clear of buildings; a made-up map has herds, Four Winds both kinds
+// in at least three of its quarters, the Fells none. Flowers grow only on grass, never in winter, and Four Winds' countries each
+// flower with kinds of their own in spring and in summer.
+{
+  const { findHerds, dice: rnd } = await import('./src/herds.js'), { CAMPSITES } = await import('./src/camp.js'), { flowersAt, flowering } = await import('./src/flowers.js'), { biomeAt } = await import('./src/biomes.js');
+  const herds = findHerds(world, biomeAt, CAMPSITES.map(c => [c.x, c.z, 30]));
+  for (const h of herds) for (const [x, z] of h.animals) {
+    expect(world.surfaceAt(x, z) === 'grass' && !world.woodsAt(x, z) && !world.blocked(x, z, 0), `a ${h.name} ${h.kind} of the herd at ${Math.round(h.x)}, ${Math.round(h.z)} is not on open grass`);
+    const [d, p] = world.nearestPath(x, z);
+    expect(d - p.half > 2.5, `a ${h.name} ${h.kind} stands on ${p.name || 'a path'}`);
+  }
+  if (MAP_ID === 'fells') expect(herds.length === 0, 'herds on the Fells');
+  else expect(herds.length >= 3 && herds.every(h => h.animals.length >= 2), `only ${herds.length} herds`);
+  if (MAP_ID === 'fourwinds') {
+    const quarter = h => Math.abs(h.x) > Math.abs(h.z) ? (h.x > 0 ? 'E' : 'W') : (h.z < 0 ? 'N' : 'S');
+    expect(herds.length >= 10 && new Set(herds.map(quarter)).size >= 3 && herds.some(h => h.kind === 'cow') && herds.some(h => h.kind === 'horse'), 'Four Winds wants ten herds, cows and horses, in three quarters');
+  }
+  expect(flowering(10.5).much === 0 && flowering(0.5).much === 0 && flowering(2.5).much > 0.9 && flowering(4.5).much > 0.9, 'flowers out of season');
+  const kinds = [new Set(), new Set()];
+  let n = 0;
+  for (let i = 0; i < 40; i++) {
+    const tx = Math.floor((rnd(i, 71) * 2 - 1) * (world.HALF - 100) / 100) * 100, tz = Math.floor((rnd(i, 72) * 2 - 1) * (world.HALF - 100) / 100) * 100;
+    for (const [s, t] of [[0, 2.5], [1, 4.8]]) for (const [x, z, kind] of flowersAt(tx, tz, 100, t, biomeAt)) {
+      n++; kinds[s].add(kind);
+      if (world.surfaceAt(x, z) !== 'grass') { expect(false, `a ${kind} grows on ${world.surfaceAt(x, z)}`); break; }
+    }
+    expect(flowersAt(tx, tz, 100, 10.5, biomeAt).length === 0, 'flowers in January');
+  }
+  if (MAP_ID === 'fourwinds') expect(kinds[0].size >= 8 && kinds[1].size >= 8, `Four Winds flowers in only ${kinds[0].size} spring and ${kinds[1].size} summer kinds`);
+  console.log(`Herds: ${herds.length} (${herds.filter(h => h.kind === 'cow').length} of cows, ${herds.filter(h => h.kind === 'horse').length} of horses, ${herds.reduce((s, h) => s + h.animals.length, 0)} animals: ${[...new Set(herds.map(h => h.name))].join(', ') || 'none'}). Flowers in 40 tiles: ${n} clumps, ${kinds[0].size} kinds in spring, ${kinds[1].size} in summer`);
+}
+
 // Seshing (sesh.js; Finn, 2026-12-21): every rider's profile names real kinds and their keepsake is a real part; offering, asking and
 // swapping move the right things and count towards being mates; what a rider carries runs out and comes back each restock; a rider
 // having theirs lifts it every few seconds and finishes it.
