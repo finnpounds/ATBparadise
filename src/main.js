@@ -3151,7 +3151,7 @@ function talk(p) {
   const kept = state.garage ?? [];
   if (p.role === 'angler') {          // a tip for this water, now: the best the first time, the next best after
     const n = (state.anglerTips ??= {})[p.name] = (state.anglerTips[p.name] ?? -1) + 1;
-    return say(n ? 'Another thing' : p.line, advice(p.body, { hour: state.settings?.daynight ? state.clock : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state) }));
+    return say(n ? 'Another thing' : p.line, advice(p.body, { hour: state.settings?.daynight ? state.clock : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state), month: state.year }));
   }
   if (p.role === 'lost') {
     if (state.pete === 'carried') {
