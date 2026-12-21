@@ -3195,10 +3195,8 @@ export function levelStands(list) {
   HOLD_TILES = tiles(STANDS, s => s[2] + HOLD_BLEND + 1);
   return STANDS;
 }
-// A building put up last of all, after everything on the map has been placed and laid (motels.js): the building itself, a level
-// plot of [x, z, metres] under it at the height its middle had (eased back into the land over HOLD_BLEND, stopping short of any
-// tread, as a level stand's is), and the trees, bushes and plants where `clear(x, z)` says taken out of what is drawn.
-export function putUp(box, [x, z, r], clear) {
+// A level stand of r metres at the height its middle had, stopping short of every tread it would reach.
+function holdLevel(x, z, r) {
   const y = height(x, z), treads = [];
   for (const q of PATHS) {
     if (boxGap(q, x, z) > r + HOLD_BLEND + 3) continue;
@@ -3206,6 +3204,41 @@ export function putUp(box, [x, z, r], clear) {
   }
   STANDS.push([x, z, r, y, treads]);
   HOLD_TILES = tiles(STANDS, s => s[2] + HOLD_BLEND + 1);
+}
+// What fills a map's empty stretches (fills.js), added last of all so nothing placed moved: built jumps, berms, skinnies ({ kind, a, b, H,
+// trail }), sprints ({ name, trail, at: [x, z], length }: `length` metres of that path on from the point nearest `at`) and sights.
+export function addFills({ jumps = [], berms = [], skinnies = [], sprints = [], sights = [] }) {
+  for (const j of jumps) {
+    JUMPS.push(j);
+    for (const [k, list] of tiles([j], o => o[3])) JUMP_TILES.has(k) ? JUMP_TILES.get(k).push(...list) : JUMP_TILES.set(k, list);
+  }
+  for (const [side, h, ...p] of berms) {
+    const b = bank(side, h, p.filter((_, i) => i % 2 === 0).map((x, i) => [x, p[2 * i + 1]]));
+    BERMS.push(b);
+  }
+  for (const { kind, a, b, H, trail } of skinnies) {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), heading = Math.atan2(b[0] - a[0], b[1] - a[1]), ramp = kind === 'log' ? 1.6 : 2.4;
+    const at = u => height(a[0] + Math.sin(heading) * u, a[1] + Math.cos(heading) * u, false);
+    SKINNIES.push({ kind, a, b, w: kind === 'log' ? 0.4 : 0.5, len, heading, ramp, ya: at(ramp), yb: at(len - ramp), H, trail });
+  }
+  for (const { name, trail, at, length } of sprints) {
+    const pts = [];
+    let best = Infinity, from = null;
+    for (const p of PATHS) if (p.name === trail) for (let i = 0; i < p.pts.length - 2; i += 2) { const d = Math.hypot(p.pts[i] - at[0], p.pts[i + 1] - at[1]); if (d < best) { best = d; from = [p, i]; } }
+    if (!from) continue;
+    for (let d = 0; d <= length; d += 4) { const q = along(...from, d + 0.01); if (q) pts.push(...q); }
+    SEGMENTS.push({ name, pts, length: pts.length * 2 - 4, par: parFor(pts) });
+  }
+  for (const s of sights) {                              // `hold`: metres of level stand cut into the slope for it
+    if (s.hold) holdLevel(s.x, s.z, s.hold);
+    SIGHTS.push(s);
+  }
+}
+// A building put up last of all, after everything on the map has been placed and laid (motels.js): the building itself, a level
+// plot of [x, z, metres] under it at the height its middle had (eased back into the land over HOLD_BLEND, stopping short of any
+// tread, as a level stand's is), and the trees, bushes and plants where `clear(x, z)` says taken out of what is drawn.
+export function putUp(box, [x, z, r], clear) {
+  holdLevel(x, z, r);
   BUILDINGS.push(box);
   dropTrees((px, pz) => Math.abs(px - x) < r + 2 && Math.abs(pz - z) < r + 2 && clear(px, pz));
   for (const list of [BUSHES, PLANTS]) for (let i = list.length; i--;) if (Math.abs(list[i][0] - x) < r + 2 && Math.abs(list[i][1] - z) < r + 2 && clear(list[i][0], list[i][1])) list.splice(i, 1);

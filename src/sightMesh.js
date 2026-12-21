@@ -410,6 +410,128 @@ export function buildSights(SIGHTS, ground) {
         add(cyl(0.12, 0.12, 2.2, 6), RUST, -1.2, 4.6, -0.8);
         for (const [x, z] of [[3.4, 1.2], [-3.1, 2.0], [0.8, -3.4]]) add(box(0.5, 0.3, 0.9), 0x8a5a3a, x, drop(x, z) + 0.15, z, [0, 0.8, 0]);   // split rounds for the stove
       },
+      // What fills Four Winds' empty stretches (fills.js), a kind or two for each country.
+      library() {                                                  // a book box on a post, painted like a little house
+        const paint = [0x3f7fae, 0x8a3b32][s.c || 0];
+        add(box(0.1, 1.1, 0.1), WOOD, 0, 0.5, 0); add(box(0.62, 0.6, 0.42), paint, 0, 1.33, 0); add(box(0.5, 0.46, 0.03), INK, 0, 1.33, 0.21);
+        for (let i = 0; i < 9; i++) { const h = 0.13 + dice() * 0.06; add(box(0.045, h, 0.03), [0xb3452e, 0xe9d8a6, 0x3f6f4f, 0xd9a036, 0x5b6f9a][i * 7 % 5], -0.2 + i * 0.05, 1.1 + h / 2, 0.23); }
+        for (let i = 0; i < 7; i++) add(box(0.05, 0.16, 0.03), [0x7a4b8a, 0xe9d8a6, 0xb3452e][i % 3], -0.17 + i * 0.056, 1.46, 0.23);
+        add(box(0.54, 0.025, 0.04), WHITE, 0, 1.36, 0.225);
+        for (const sx of [-1, 1]) add(box(0.46, 0.04, 0.56), 0x4a4a4e, sx * 0.18, 1.73, 0, [0, 0, -sx * 0.6]);
+      },
+      koi() {                                                      // carp streamers on a bamboo pole; c 1: strings of race flags
+        add(cyl(0.05, 0.07, 7, 6), s.c ? 0xb8b2a4 : 0xb9a45a, 0, 3.4, 0); add(new THREE.SphereGeometry(0.16, 6, 5), 0xd9b23a, 0, 7, 0);
+        if (s.c) {
+          for (const a of [0.4, 2.5, 4.6]) for (let i = 1; i < 8; i++) { const t = i / 8, x = Math.sin(a) * 3 * t, z = Math.cos(a) * 3 * t, y = 6.6 * (1 - t) + 0.5 * t - Math.sin(t * 3.14) * 0.5; add(box(0.34, 0.3, 0.02), [WHITE, 0xd7263d, 0xf2c531, 0x2f6fb0, 0x3f8f4f][(i + Math.round(a)) % 5], x, y + Math.max(0, drop(x, z)), z, [0, a + 1.57, 0]); }
+        } else for (const [y, r, c1] of [[6.3, 0.34, 0x2a2a30], [5.3, 0.3, 0xd23a2e], [4.45, 0.24, 0x3b78b8]]) {
+          add(cyl(r * 0.55, r, 1.9, 7), c1, 1.1, y - 0.12, 0, [0, 0, 1.45]); add(new THREE.SphereGeometry(r * 0.32, 5, 4), WHITE, 0.4, y + r * 0.35, r * 0.75); add(new THREE.SphereGeometry(r * 0.32, 5, 4), WHITE, 0.4, y + r * 0.35, -r * 0.75);
+          for (const k of [-1, 1]) add(box(0.6, 0.06, r * 1.1), c1, 2.25, y - 0.27 + k * 0.1, 0, [0, 0, k * 0.5]);
+          add(cyl(r * 0.85, r * 0.9, 0.22, 7), WHITE, 0.95, y - 0.1, 0, [0, 0, 1.45], [1.12, 1, 1.12]);
+        }
+      },
+      bigchair() {                                                 // a slatted chair three metres tall
+        const wood = s.c ? 0xb8392e : 0x9a7a52, dark = s.c ? 0x9c2e25 : 0x86683f;
+        for (const x of [-1.1, 1.1]) { add(box(0.2, 1.7, 0.2), dark, x, 0.75, 1); add(box(0.2, 1.3, 0.2), dark, x, 0.55, -0.8); add(box(0.5, 0.1, 2.4), wood, x * 1.05, 1.65, 0.1); }
+        for (let i = 0; i < 6; i++) add(box(2.1, 0.09, 0.3), i % 2 ? wood : dark, 0, 1.12 - i * 0.05, 1 - i * 0.34, [0.15, 0, 0]);
+        for (let i = 0; i < 5; i++) add(box(0.38, 2.5 - Math.abs(i - 2) * 0.22, 0.09), i % 2 ? dark : wood, -0.86 + i * 0.43, 1.95 - Math.abs(i - 2) * 0.1, -1.15, [-0.28, 0, 0]);
+        add(box(2.1, 0.16, 0.1), dark, 0, 1.6, -1.12, [-0.28, 0, 0]);
+      },
+      fixit() {                                                    // a trailside repair stand: a post with arms, tools on cables, a pump
+        const paint = [0xe07b28, 0xc8372d][s.c || 0];
+        add(box(0.9, 0.08, 0.6), 0xa7a59c, 0, 0.02, 0); add(box(0.22, 1.5, 0.12), paint, 0, 0.8, 0); add(box(0.3, 0.1, 0.18), paint, 0, 1.55, 0);
+        for (const x of [-0.17, 0.17]) add(cyl(0.025, 0.025, 0.5, 6), INK, x, 1.4, 0.24, [1.5, 0, 0]);                 // the arms a saddle hangs on
+        for (let i = 0; i < 5; i++) { add(cyl(0.006, 0.006, 0.4, 4), STONE, -0.08 + i * 0.04, 1.0, 0.075); add(box(0.022, 0.14, 0.02), i % 2 ? INK : 0xc9ccd0, -0.08 + i * 0.04, 0.76, 0.075); }
+        add(cyl(0.035, 0.045, 0.85, 8), INK, 0.36, 0.48, 0.05); add(cyl(0.012, 0.012, 0.3, 5), 0xc9ccd0, 0.36, 1.02, 0.05); add(box(0.28, 0.035, 0.035), INK, 0.36, 1.18, 0.05); add(box(0.24, 0.04, 0.16), 0xc9ccd0, 0.36, 0.08, 0.05);
+        if (s.c) { for (const x of [-0.6, 0.6]) add(cyl(0.05, 0.06, 2.3, 6), RED, x, 1.1, -0.15); for (const k of [-1, 1]) add(box(1.7, 0.07, 0.62), 0x33363a, 0, 2.33, -0.15 + k * 0.26, [k * 0.45, 0, 0]); }
+      },
+      shelter() {                                                  // a shingled bus shelter with a bench, a stop sign on a pole and a box of geraniums
+        for (const x of [-1.4, 1.4]) add(box(0.1, 2.2, 1.5), 0x8a6a45, x, 1.05, -0.2);
+        add(box(2.9, 2.2, 0.1), 0x9a7850, 0, 1.05, -0.95); add(box(2.6, 0.07, 0.45), WOOD, 0, 0.48, -0.65); add(box(2.6, 0.44, 0.06), OLD, 0, 0.22, -0.5);
+        for (const k of [-1, 1]) add(box(3.4, 0.08, 1.25), 0x5a5148, 0, 2.42, -0.2 + k * 0.52, [k * 0.5, 0, 0]);
+        add(box(0.6, 0.8, 0.03), WHITE, 0.8, 1.4, -0.88); add(box(0.5, 0.1, 0.035), 0xf2c531, 0.8, 1.7, -0.88);
+        const g = drop(2, 0.7); add(cyl(0.04, 0.04, 2.5, 6), STONE, 2, 1.2 + g, 0.7); add(cyl(0.3, 0.3, 0.04, 14), 0xf2c531, 2, 2.4 + g, 0.7, [1.57, 0, 0]); add(box(0.34, 0.1, 0.06), INK, 2, 2.4 + g, 0.7);
+        add(box(1.1, 0.2, 0.25), WOOD, -0.7, 0.95, -0.93); for (let i = 0; i < 6; i++) add(lump(0.09), i % 2 ? 0xd7263d : 0x4f7a3f, -1.15 + i * 0.18, 1.12, -0.93);
+      },
+      skifence() {                                                 // skis stood in a row on two rails
+        for (const x of [-2.2, 0, 2.2]) add(box(0.12, 1.3, 0.12), OLD, x, drop(x, -0.1) + 0.55, -0.1);
+        for (let i = 0; i < 17; i++) {
+          const x = -2.1 + i * 0.263, h = 1.5 + dice() * 0.5, g = drop(x, 0), color = [0xd7263d, 0x2f6fb0, 0xf2c531, WHITE, 0x3f8f4f, 0xe07b28, 0x26221f][Math.floor(dice() * 7)], lean = (dice() - 0.5) * 0.1;
+          add(box(0.09, h, 0.025), color, x, g + h / 2, 0, [0, 0, lean]); add(box(0.09, 0.2, 0.025), color, x - Math.sin(lean) * h / 2, g + h + 0.07, 0.05, [0.5, 0, lean]); add(box(0.1, 0.16, 0.06), INK, x, g + h * 0.45, 0.03);
+        }
+        for (const y of [0.45, 1.0]) add(box(4.6, 0.08, 0.06), WOOD, 0, y, -0.06);
+      },
+      stand() {                                                    // help yourself: a counter under an awning; c: 0 peaches, 1 oysters, 2 the Alm's fridge, 3 a solar freezer
+        const c = s.c || 0, wall = [0xe9dcc0, 0x3f7fae, 0x7a5a3a, 0xf1eee6][c], roof = [0xd9603a, 0xf1eee6, 0x5a5148, 0x1f2f55][c], alt = [WHITE, 0x3f7fae, 0x5a5148, 0x2a3f70][c];
+        if (c === 3) {
+          add(box(1.5, 0.85, 0.75), wall, 0, 0.45, 0); add(box(1.56, 0.08, 0.8), 0xd9dcdf, 0, 0.92, 0); add(box(0.9, 0.3, 0.02), 0xd7263d, 0, 0.5, 0.385);
+          for (const x of [-0.95, 0.95]) add(cyl(0.05, 0.05, 2.2, 6), STONE, x, 1.1, -0.2);
+          add(box(2.3, 0.06, 1.3), roof, 0, 2.2, -0.05, [0.35, 0, 0]); for (let i = -2; i <= 2; i++) add(box(0.03, 0.07, 1.3), 0xc9ccd0, i * 0.45, 2.21, -0.05, [0.35, 0, 0]);
+          return;
+        }
+        add(box(2.2, 0.9, 0.7), wall, 0, 0.42, 0.1); add(box(2.36, 0.07, 0.86), WOOD, 0, 0.9, 0.1);
+        for (const x of [-1.1, 1.1]) for (const z of [-0.75, 0.5]) add(box(0.09, 2.2, 0.09), WOOD, x, 1.05, z);
+        add(box(2.2, 1.9, 0.07), c ? wall : 0xcdb98f, 0, 0.95, -0.75);
+        for (let i = 0; i < 8; i++) add(box(0.32, 0.05, 1.75), i % 2 ? alt : roof, -1.12 + i * 0.32, 2.2, -0.05, [0.22, 0, 0]);
+        if (c === 2) { add(box(0.7, 1.3, 0.55), 0xe9ecee, -0.65, 1.45, -0.42); add(box(0.62, 1.1, 0.02), 0x9fc4d4, -0.65, 1.5, -0.14); }
+        const fruit = [0xf0a35a, 0x9aa39c, 0xe8c860][c];
+        for (let b = 0; b < (c === 2 ? 1 : 3); b++) { const x = c === 2 ? 0.45 : -0.7 + b * 0.62; add(box(0.52, 0.16, 0.5), c === 1 ? 0xdfeaf0 : 0xa9824f, x, 1.0, 0.12); for (let i = 0; i < 9; i++) add(lump(0.075), i % 4 ? fruit : [0xe07b5a, 0xbfc6bf, 0xd9b548][c], x - 0.16 + (i % 3) * 0.16, 1.1, -0.03 + Math.floor(i / 3) * 0.15, [dice() * 3, 0, 0], c === 1 ? [1.2, 0.45, 0.9] : [1, 1, 1]); }
+        add(box(0.16, 0.18, 0.14), INK, 0.98, 1.03, 0.35);                                                        // the honesty box
+        add(box(1.3, 0.34, 0.04), WHITE, 0, 0.5, 0.47); add(box(1.0, 0.07, 0.05), roof === WHITE ? 0x3f7fae : roof, 0, 0.55, 0.475); add(box(0.7, 0.05, 0.05), INK, 0, 0.43, 0.475);
+      },
+      bell() {                                                     // a great bell hung in a timber frame; c 1: a ship's bell, smaller, in white posts
+        const post = s.c ? WHITE : WOOD, k = s.c ? 0.55 : 1;
+        for (const x of [-0.95, 0.95]) { add(box(0.18, 2.6, 0.18), post, x, 1.25, 0); add(box(0.12, 1.1, 0.12), post, x, 0.5, 0.4, [-0.7, 0, 0]); add(box(0.12, 1.1, 0.12), post, x, 0.5, -0.4, [0.7, 0, 0]); }
+        add(box(2.4, 0.2, 0.22), post, 0, 2.6, 0); if (!s.c) for (const d of [-1, 1]) add(box(2.7, 0.06, 0.6), 0x5a5148, 0, 2.86, d * 0.24, [d * 0.55, 0, 0]);
+        add(cyl(0.32 * k, 0.62 * k, 1.05 * k, 10), 0xb08a3a, 0, 2.45 - 0.62 * k, 0); add(cyl(0.63 * k, 0.66 * k, 0.12 * k, 10), 0x8f6d2a, 0, 2.45 - 1.17 * k, 0); add(new THREE.SphereGeometry(0.1 * k, 6, 5), INK, 0, 2.4 - 1.28 * k, 0);
+        if (!s.c) add(box(0.9, 0.14, 0.72), 0x8a3b32, 0, 2.38, 0); add(cyl(0.015, 0.015, 0.9, 5), 0xd9c9a0, 0, 1.95 - 1.2 * k, 0);
+      },
+      vending() {                                                  // a drinks machine, its rows of cans lit, a recycling bin beside it
+        add(box(1.05, 0.08, 0.8), 0xa7a59c, 0, 0.0, 0); add(box(1, 1.85, 0.7), 0xd7263d, 0, 0.96, 0); add(box(0.86, 0.95, 0.03), 0xf6fbff, 0, 1.33, 0.35); add(box(1.02, 0.12, 0.72), WHITE, 0, 1.92, 0);
+        for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) add(cyl(0.05, 0.05, 0.2, 7), [0x4a2a18, 0xe9d8a6, 0x2f6f4f, 0x2f5fa0, 0xc98a2a][(r * 2 + i) % 5], -0.33 + i * 0.13, 1.06 + r * 0.29, 0.39);
+        add(box(0.7, 0.2, 0.03), INK, 0, 0.35, 0.355); add(box(0.14, 0.26, 0.03), 0xc9ccd0, 0.36, 0.68, 0.355); add(cyl(0.2, 0.18, 0.85, 9), 0x3b78b8, 0.85, 0.42, 0.05); add(cyl(0.07, 0.07, 0.03, 8), INK, 0.85, 0.86, 0.05);
+      },
+      boules() {                                                   // a gravel pitch edged in timber, eight balls and a jack, a scoreboard, a chair
+        add(box(3, 0.1, 5), 0xd8c9a2, 0, 0.0, 0); for (const x of [-1.55, 1.55]) add(box(0.12, 0.2, 5.2), WOOD, x, 0.05, 0); for (const z of [-2.55, 2.55]) add(box(3.2, 0.2, 0.12), WOOD, 0, 0.05, z);
+        add(new THREE.SphereGeometry(0.05, 6, 5), 0xe07b28, 0.2, 0.1, -1.3);
+        for (let i = 0; i < 8; i++) add(new THREE.SphereGeometry(0.075, 7, 5), i % 2 ? 0xc9ccd0 : 0x8f949a, 0.2 + (dice() - 0.5) * 1.5, 0.12, -1.3 + (dice() - 0.4) * 1.7);
+        for (const x of [-2.3, -1.85]) add(box(0.06, 1.5, 0.06), WOOD, x, drop(x, -1) + 0.7, -1); add(box(0.7, 0.8, 0.05), 0x2b3a33, -2.07, drop(-2.07, -1) + 1.25, -0.96); for (let i = 0; i < 5; i++) add(box(0.4 - (i % 2) * 0.12, 0.035, 0.02), WHITE, -2.1, drop(-2.07, -1) + 1.5 - i * 0.12, -0.925);
+      },
+      petro() {                                                    // a dark slab leant on a boulder, pale figures pecked in it; the Hand Slab has red hands
+        const hands = s.n.includes('Hand'), g = -0.15;
+        add(box(3, 2.1, 0.45), hands ? 0xc98a5a : 0x5a352a, 0, 0.9 + g, 0, [-0.22, 0, 0.04]); add(lump(1.1), SAND2, 0.7, 0.4 + g, -0.95, [0.4, 0.3, 0], [1.4, 0.9, 1]); add(lump(0.5), SAND, -1.7, 0.15 + g, 0.25, [0.4, 1, 0]);
+        const peck = (x, y, w, h, turn = 0) => add(box(w, h, 0.03), hands ? 0x8f2a1f : 0xe0b48a, x, y + g, 0.24 - (y - 0.9) * 0.224, [-0.22, 0, turn]);
+        if (hands) for (let i = 0; i < 14; i++) { const x = -1.2 + (i % 5) * 0.58 + dice() * 0.15, y = 0.45 + Math.floor(i / 5) * 0.52 + dice() * 0.12, k = 0.7 + dice() * 0.5; peck(x, y, 0.13 * k, 0.14 * k); for (let f = 0; f < 4; f++) peck(x + (f - 1.5) * 0.04 * k, y + 0.13 * k, 0.022 * k, 0.14 * k, (1.5 - f) * 0.15); peck(x + 0.1 * k, y + 0.01, 0.08 * k, 0.025 * k, 0.6); }
+        else {
+          for (const [x, y] of [[-1, 1.45], [-0.3, 1.5], [-1.05, 0.55]]) { peck(x, y, 0.34, 0.16); for (const d of [-0.13, -0.06, 0.06, 0.13]) peck(x + d, y - 0.14, 0.025, 0.16); peck(x + 0.2, y + 0.12, 0.1, 0.08); peck(x + 0.16, y + 0.22, 0.16, 0.03, 0.6); }
+          for (let i = 0; i < 16; i++) { const a = i * 0.62, r = 0.03 + i * 0.016; peck(1.05 + Math.cos(a) * r, 1.45 + Math.sin(a) * r, 0.06, 0.06); }
+          for (const wx of [0.22, 0.78]) for (let i = 0; i < 10; i++) peck(wx + Math.cos(i * 0.628) * 0.2, 0.55 + Math.sin(i * 0.628) * 0.2, 0.06, 0.05);   // two wheels
+          peck(0.42, 0.72, 0.42, 0.035, 0.1); peck(0.6, 0.63, 0.35, 0.035, -0.7); peck(0.4, 0.63, 0.3, 0.035, 0.6); peck(0.42, 0.98, 0.07, 0.42, -0.25); peck(0.5, 1.23, 0.12, 0.12); peck(0.62, 0.95, 0.32, 0.04, -0.4);
+        }
+      },
+      spyglass() {                                                 // a coin viewer on a stalk, or a brass telescope on a post
+        const coin = s.n.includes('Coin'), m = coin ? 0x9fb4b8 : 0xc09a3e;
+        add(cyl(0.2, 0.26, 0.1, 9), STONE, 0, 0.03, 0); add(cyl(0.06, 0.08, 1.25, 7), coin ? 0x7f9498 : WOOD, 0, 0.65, 0);
+        if (coin) { add(new THREE.SphereGeometry(0.26, 9, 7), m, 0, 1.45, 0, [0, 0, 0], [1, 0.9, 1.1]); for (const x of [-0.11, 0.11]) { add(cyl(0.07, 0.07, 0.2, 8), INK, x, 1.5, -0.3, [1.57, 0, 0]); add(cyl(0.045, 0.045, 0.12, 8), INK, x, 1.5, 0.3, [1.57, 0, 0]); } add(box(0.1, 0.14, 0.05), 0xc9a43a, 0, 1.28, 0.25); }
+        else { add(cyl(0.075, 0.06, 0.7, 8), m, 0, 1.4, -0.25, [1.5, 0, 0]); add(cyl(0.055, 0.045, 0.45, 8), 0x9c7a2c, 0, 1.36, 0.28, [1.5, 0, 0]); }
+      },
+      van() {                                                      // an old split-window camper: two-tone, a surfboard on the roof, grass up its wheels
+        const low = 0xe2703a, top = 0xf3e6c8;
+        add(box(1.75, 0.75, 4), low, 0, 0.75, 0); add(box(1.68, 0.75, 3.8), top, 0, 1.48, 0); add(box(1.5, 0.14, 3.5), top, 0, 1.9, 0);
+        for (const x of [-0.85, 0.85]) { for (let i = 0; i < 4; i++) add(box(0.04, 0.42, 0.7), 0x33424a, x, 1.5, 1.35 - i * 0.88); for (const z of [-1.25, 1.25]) { add(cyl(0.33, 0.33, 0.2, 11), INK, x * 0.98, 0.32, z, [0, 0, 1.57]); add(cyl(0.16, 0.16, 0.22, 8), 0xd9dcdf, x * 0.99, 0.32, z, [0, 0, 1.57]); } }
+        for (const x of [-0.38, 0.38]) add(box(0.68, 0.42, 0.04), 0x33424a, x, 1.5, 1.92); for (const x of [-0.58, 0.58]) add(cyl(0.13, 0.13, 0.06, 10), WHITE, x, 0.85, 2.02, [1.57, 0, 0]);
+        add(cyl(0.3, 0.3, 0.04, 12), top, 0, 0.92, 2.01, [1.57, 0, 0]); add(box(1.8, 0.12, 0.12), 0xc9ccd0, 0, 0.45, 2.05); add(box(1.8, 0.12, 0.12), 0xc9ccd0, 0, 0.45, -2.05);
+        add(new THREE.SphereGeometry(0.3, 8, 5), 0x7fa86a, 0.15, 2.06, -0.1, [0, 0, 0], [0.85, 0.16, 4.6]); for (const z of [-0.9, 0.8]) add(box(1.4, 0.05, 0.06), INK, 0, 2.0, z);
+        for (const [x, z] of [[1, 1.3], [-1, -1.2], [1, -1.4], [-1, 1.1], [0.95, 0.1]]) add(new THREE.ConeGeometry(0.16, 0.5, 5), 0x7f8f4a, x, drop(x, z) + 0.2, z, [0, dice(), dice() * 0.3]);
+      },
+      tyrefence() {                                                // a ranch fence hung with dead tyres; c 1: with hubcaps and chainrings
+        for (const x of [-2.4, -0.8, 0.8, 2.4]) add(box(0.13, 1.5, 0.13), 0x8a7a66, x, drop(x, 0) + 0.6, 0, [0, 0, (dice() - 0.5) * 0.1]);
+        for (const y of [0.55, 1.1]) for (const x of [-1.6, 0, 1.6]) add(box(1.65, 0.12, 0.05), 0x9a8a74, x, (drop(x - 0.8, 0) + drop(x + 0.8, 0)) / 2 + y, 0.06, [0, 0, Math.atan2(drop(x + 0.8, 0) - drop(x - 0.8, 0), 1.6)]);
+        for (let i = 0; i < 8; i++) {
+          const x = -2.25 + i * 0.64, y = drop(x, 0) + 0.78 + dice() * 0.12;
+          if (s.c) { const r = 0.16 + dice() * 0.1; add(cyl(r, r, 0.05, 12), i % 3 ? 0xc9ccd0 : 0xb08a3a, x, y + 0.15, 0.13, [1.57, 0, 0]); add(cyl(r * 0.4, r * 0.4, 0.06, 8), i % 2 ? 0x8f949a : INK, x, y + 0.15, 0.14, [1.57, 0, 0]); }
+          else add(new THREE.TorusGeometry(0.31, 0.032, 5, 14), i % 4 === 1 ? 0xb99a63 : INK, x, y, 0.14 + (i % 2) * 0.05, [0, 0, 0], [1, 1 + dice() * 0.08, 1]);
+        }
+      },
     };
     (kinds[s.k] || kinds.cairn)();
     const geo = new THREE.BufferGeometry();
