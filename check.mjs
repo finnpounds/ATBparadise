@@ -2422,7 +2422,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   let racksOk = true;
   for (let r = 0; r < 8; r++) {
     const st = { odo: r * 4000 + 1, bought: [], closet: [...Object.values(A.START)] }, c = rack(coop, st), n = rack(shopNo, st);
-    racksOk &&= c.length === 4 && c.every(o => !(A.CLOTH[o.id].year >= 2000) && !st.closet.includes(o.id)) && n.length === 4 && n.every(o => A.CLOTH[o.id].price >= 6 && o.price > A.CLOTH[o.id].price);
+    racksOk &&= c.length === 4 && c.every(o => !(A.CLOTH[o.id].year >= 2000) && !st.closet.includes(o.id)) && n.length === 5 && n[0].id === 'skoll' && n.every(o => A.CLOTH[o.id].price >= 6 && o.price > A.CLOTH[o.id].price);
+    racksOk &&= !rack(shopNo, { ...st, closet: [...st.closet, 'skoll'] }).some(o => o.id === 'skoll');   // the Sköll jacket hangs there until you own it
     racksOk &&= rack(1, st).length === 0 || WORKSHOPS[1].kind != null;
   }
   expect(racksOk, 'a clothes rack stocks the wrong things, or a shed sells clothes');
@@ -3509,6 +3510,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(world.surfaceAt(...B.yard) !== 'water' && !world.blocked(...B.yard), "the bar's yard is wet or blocked");
   }
   for (const h of H.HUBS) for (const [x, z] of h.stands) expect(world.surfaceAt(x, z) !== 'water', `a place to stand at ${h.name} is in the water`);
+  for (const h of H.HUBS) if (h.kind !== 'party' && h.kind !== 'meet') {      // room for you to stand in among them, with every place taken
+    const at = H.beside(h, h.stands, [h.x + 6, h.z]);
+    expect(at && h.stands.every(([x, z]) => Math.hypot(at[0] - x, at[1] - z) > 0.8) && h.stands.some(([x, z]) => Math.hypot(at[0] - x, at[1] - z) < 2.5), `no room to stand with the others at ${h.name}`);
+  }
   for (const w of H.WOODS) expect(world.woodsAt(w.x, w.z) && world.nearestPath(w.x, w.z)[0] - world.nearestPath(w.x, w.z)[1].half > 4, `${w.name} is out of the woods or on a path`);
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const R = createRiders(rand), hang = H.createHangouts(R, rand), far = { x: 1e5, z: 1e5, v: 0, heading: 0 };
@@ -4167,6 +4172,11 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     if ((P.carry.includes('weed') && !P.weed) || (P.carry.includes('beer') && !P.beer) || (P.carry.includes('smoke') && !P.smoke)) bad.push(`${r.name} carries what they don't have`);
   });
   const st = { beers: 0, smokes: 0, pantry: {}, mates: {} }, idx = id => ROSTER.findIndex(r => r.id === id), dez = ROSTER[idx('dez')], kai = ROSTER[idx('kai')];
+  // Talking: a stranger says who they are first, everyone has plenty to say, and more by a fire at night.
+  for (const [i, r] of ROSTER.entries()) {
+    const day = S.talk(st, r, i), night = S.talk(st, r, i, { fire: true, night: true });
+    expect(day[0].startsWith(`I'm ${r.name}.`) && day.length >= 4 && night.length > day.length && night.every(l => typeof l === 'string' && !/undefined/.test(l)), `sesh: ${r.name} has nothing to say`);
+  }
   SN.addBeer(st, 'pbr', 2); SN.addSmoke(st, 'joint', 1); SN.addWeed(st, 1, 3);
   const fave = S.offer(st, dez, { what: 'beer', id: 'pbr', n: 1 }, idx('dez')), no = S.offer(st, kai, { what: 'beer', id: 'pbr', n: 1 }, idx('kai'));
   const beersLeft = st.beers, smoke0 = st.smokes, asked = S.ask(st, dez, 'smoke', 0, idx('dez'));

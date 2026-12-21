@@ -52,7 +52,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/framebuild.js` | Frame building at the framebuilder: the kinds (trail 26", 650b hillibike, 29er, all-road 700c), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
-| `src/apparel.js` | What the rider wears (85 real pieces in ten places: head, eyes, top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
+| `src/apparel.js` | What the rider wears (91 real pieces in eleven places: head, eyes, mouth, top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
 | `src/riderMesh.js` | Draws the rider and the clothes: limbs are bones of pieces (sleeve, bare arm, glove cuff), so short sleeves and shorts show skin; hats, glasses and shoes are shared with found clothes. `tint()` muddies and wets them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
 | `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?colours` (every colourway), `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
@@ -1533,7 +1533,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   party in the bar's yard from 21:00 to 1:30: everyone not near you comes (the party takes people from the other hubs too), 12 dance on the
   floor, bikes lie all round, the bulbs change colour on the beat, four coloured beams sweep from the far poles, a DJ table with speakers,
   and a little house beat made in sound.js (`party(vol)`, 116 a minute, heard from about 140 m; not heard by ear here). `?party` starts one.
-  Stopped (or on foot) by a hub with people at it, Enter opens its card (`hubMenu`): Dance at the party (on foot; knees on the beat, an arm
+  Stopped (or on foot) by the party, Enter opens its card (`hubMenu`; at other hubs you stand straight in with them, below): Dance at the party (on foot; knees on the beat, an arm
   up; walking off stops it, `activities.dance`), hang out with the nearest one (a smoke or beer, as with a rider called over; they stay
   at the hub after), or ride with two of them to the disc golf course, mini golf, the kendama bench or the range: they ride there, the place
   is tracked (an Errands mission, `outing`) and Enter by them there plays them as at any game. The bar and the woods' fires you've been near
@@ -1567,9 +1567,22 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (once you've met), swap, shoot cans (`MATCH_SHOTS` 8 each, they go first, their stones knock cans down at `hitChance`; most down wins),
   sit down with them, or ask about them. Riders also hand theirs round unasked, now and then (`handRound`). How well you know them
   (`state.mates[id]`, rider save; `bond`): Met, Friend at 6, Good friend at 14, Best mates at 28; a best mate gives you their keepsake
-  part once. Friends ride over to your campfire of an evening (`campVisit` in main.js) and sit with you, bringing their own. The hub card
-  has "Sit down by the fire with them". The Book tab lists Riders you know. Riders off the bike are now stepped and drawn while you are
+  part once. Friends ride over to your campfire of an evening (`campVisit` in main.js) and sit with you, bringing their own. The Book tab lists Riders you know. Riders off the bike are now stepped and drawn while you are
   on foot or in a game off the bike (they used to freeze). Played in a headless browser (hang, offer, pass, a whole can match); not felt.
+  At the fires (Finn, 2026-12-21: "instead of sit down by the fire, just do hang out by the fire ... stand near where the other people are
+  standing"; "camera control instead of it panning 360"; "maybe they just like offer you stuff when you're there ... going on rides ... talk to the
+  people"): Enter by a hangout with people (not a party or a meet, which keep their cards) stands you in among them with no card (`joinHub` in
+  main.js, `beside` in hangouts.js, `standSoon` in activities.js). Someone holds something out 3 to 5 s after you come (20 s if you were just
+  there), then every 25 to 45 s; they talk among themselves between; ✕ takes it (`seshTick`). ✕ looking at anyone near talks to them
+  (`talkWith`, `seshCard`): a card down the left, the view turned to them, with what they just said (`talk` in sesh.js), Keep talking, Go for a
+  ride (`rideOptions` in main.js: their favourite trail, or a game with them and one more), Shoot cans, and Offer and Ask as cards of their own.
+  Only who you're talking to or looking at turns to you (`eyeing`). A rider called over from the bike is the same, on foot. On a break, brewing
+  and by the camp fire the view stays where you leave it (`lookRound`: either stick, J L I K, the mouse, a finger). Not felt by Finn: the pacing.
+- Firelight (Finn, same message: "make the fire ... like a light source of its own in a nice way. You can see firelight through the trees"): up to
+  three fires (hubs', your own, the camp's, the drum at home) light the ground, trees and people within 30 m, in sky.js's shader patch (`setFires`,
+  `LIGHT.wlFire`), not by three's lights, so none recompiles a material and with none near it costs one test a pixel. It casts no shadows. hubMesh.js
+  gives each a glow that trunks cut off (seen from 230 m at night), sparks and a flicker, from `firesNow` in main.js, in every mode; by day only a
+  little close by. Not measured on a real GPU.
 - Favours (Finn, 2026-12-20: "Brainstorm more NPC quests"; he picked nine of ten, all but walking a newbie round; `src/quests.js`, `state.quests` per map):
   Enter at the bar's door (`barMenu` in main.js; on foot too) lists what's going, things to hand in first and the crowd in the yard last. The bartender
   (`BARKEEP`: Sal, Dottie, Hal, Mags, Lefty) sells a rumour for a beer (or 2 caps): the best stash not found or marked, a grail first, as a tip. A
@@ -1778,7 +1791,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the drawn rider (`riderScale`, `layout(parts, k)`); the ride numbers always use 178 cm. The Fit tab says what seatpost your legs
   want and whether the frame is big or small for you, with a button to set the post. Clothes come from the co-op's thrift rack (used,
   before 2000), the bike shop's rack (the dearer pieces), and 8 per map in the woods (appended stashes, seed 5900, after the BB guns).
-  Mud and water dirty them (`state.dirt`), rain rinses them down to 30% and darkens them while it falls; a wash at any workshop is 1 cap.
+  The Klättermusen Sköll jacket (Finn, 2026-12-21; `stock: 'shop'`)
+  is always on the bike shop's clothes rack until you own it, and in no other picker, so nothing in the woods or on other riders moved. Mud and water dirty them (`state.dirt`), rain rinses them down to 30% and darkens them while it falls; a wash at any workshop is 1 cap.
 - Photo mode, replay and a camera (Finn, 2026-12-19: "photo mode and replay is great. You should be able to have a camera also and like set
   your bike up and take pictures ... of animals", and "put up the pictures that you take with the camera in the garage"). P on foot, or Photo mode in the bag (Finn, 2026-12-19: photos only from walking; not while riding),
   stops the world for a free camera on a 25 m lead from the bike: fly, look, zoom, a film look (Portra, disposable with an orange
