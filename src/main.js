@@ -75,7 +75,8 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
   PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, SUNSET, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
-world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
+await world.layFlow();     // every module has placed its things: now the flow zones by the lifts are laid where nothing is (world.js)
+world.clearLiftLines();   // ...and the late lifts' lines are cleared of trees (world.js)
 
 await stage(0.72, 'Building the town');
 
