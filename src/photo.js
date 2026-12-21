@@ -40,14 +40,14 @@ const db = new Promise((ok, no) => {
 });
 const store = async mode => (await db).transaction('photos', mode).objectStore('photos');
 const ask = req => new Promise((ok, no) => { req.onsuccess = () => ok(req.result); req.onerror = () => no(req.error); });
-const album = {
+export const album = {
   put: async p => ask((await store('readwrite')).put(p)),
   all: async () => (await ask((await store('readonly')).getAll())).sort((a, b) => b.t - a.t),
   get: async id => ask((await store('readonly')).get(id)),
   del: async id => ask((await store('readwrite')).delete(id)),
 };
 
-export function createPhoto({ scene, camera, renderer, world, state, bike, mesh, poseBike, setRider, toast, earn, save, subjects, live, lightAt, mapId, credit, menu, shot, spotted = () => {} }) {
+export function createPhoto({ scene, camera, renderer, world, state, bike, mesh, poseBike, setRider, toast, earn, save, subjects, live, lightAt, mapId, credit, menu, shot, spotted = () => {}, kept = () => {} }) {
   let mode = null;                     // null, or { kind: 'photo' | 'replay' | 'camera' | 'album', ... }
   const replay = createReplay(30);
 
@@ -444,7 +444,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     const thumb = thumbC.toDataURL('image/jpeg', 0.72);
     out.toBlob(blob => {
       const p = { id: `${now.getTime()}`, t: now.getTime(), map: mapId, caption: words || (kind === 'camera' ? `With the ${cam.name}.` : 'Photo mode.'), blob, thumb };
-      album.put(p).then(() => { state.photos = (state.photos || 0) + 1; save(); }).catch(() => toast('The picture could not be kept: this browser has no room for it.'));
+      album.put(p).then(() => { state.photos = (state.photos || 0) + 1; kept(p); save(); }).catch(() => toast('The picture could not be kept: this browser has no room for it.'));
     }, 'image/jpeg', 0.92);
     if (kind === 'camera') {
       shot?.(seen);                  // main.js: a photo someone asked for (quests.js)
