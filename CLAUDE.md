@@ -250,6 +250,29 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   rooster in a flock of four or more), each one baked mesh, made when the bike first comes within 130 m: they peck, wander within 3 m of home,
   run flapping from a bike inside 5 m and walk back. Looks only, no sound. Pizza is two snacks (`slice`, `roni` in snacks.js, shape `slice`),
   sold at every corner store with the rest: 2 and 3 caps, four bites, the most filling snack short of camp food. No pizzeria building.
+- Benched trails (Finn, 2026-12-20: "the trails are not leveled at all. if a trail (like a fire road) is along a semi steep hill, level
+  it somewhat so it's not at a crazy slant. take inspiration from real life trail design"). On every map each path is cut into its
+  hillside as a real one is (cut and fill): the tread, out to `half` + 0.6 m, takes the height of the trail's own centre line, tipped
+  downhill by a fifth of the hill's slope and at most `OUTSLOPE` (road 2%, gravel 3%, dirt and rock 4.5%: a real tread's outslope); a
+  cut bank above and a fill slope below, 2 to 7 m wide by how steep the hill is, ease back into the land. A trail's profile along its
+  length is unchanged (its rollers, grade and pars), only the slant across goes. Treads that meet or run side by side share the ground
+  by nearness; not under water or on a bridge, fading in over 10 m. `benchTrails()` in world.js switches it on, and main.js and
+  check.mjs call it only once every module that places things as it loads (venues, hangouts, camp, people) has loaded, so nothing
+  placed moved on any map (hashed); a new module that places things on load must be imported before that call in check.mjs too.
+  `height()` adds `benchAt`: millimetres on a 1 m grid by 32 m square, made when a square is first asked for. Skinnies are stood on
+  the benched tread again. How far treads tip across, mean, before and after: Four Winds road 22% to 4%, gravel 25% to 6%, dirt 29%
+  to 5%; the Fells dirt 13% to 4%; Paradise dirt 15% to 3% (check.mjs prints and checks it). What is left is at hairpins and where
+  two trails overlap at different heights. On Four Winds the generator also stopped laying trail twice: a path routed place to place
+  used to come back up the way it went down to a place off to one side (2.7 km in all: Coastal Trail, Bald Knob Fire Road, a dozen
+  more); `unspur` leaves both copies out, or keeps one as a branch where it leads to a lift's station (three). That rebuild moved
+  Four Winds' stashes once more. Not done: the other made-up maps still have some doubled trail (Ridge and Gap about 800 m), and
+  about 3.5 km of Four Winds trail lies along another path. Not felt by Finn yet.
+  Merged with the lifts' stations (2026-12-21): the order in main.js and check.mjs is `clearLiftLines`, `benchTrails`, `layLifts`,
+  `layFlow`. A rebuild of Four Winds rerolls what is placed, which showed three things, now fixed for every map: a shooting stand
+  in the woods is tried with a real stone before it is placed (venues.js; a trunk beside the line passed `sight`); a station's
+  level pad eases away from campsites (`layLifts(keep)`, `PAD_KEEP`; Paradise's summit camp was tipped by one, unseen because
+  check.mjs loaded camp.js after the pads); and no campsite is picked within 18 m of a lift's end (camp.js). None of the three moved
+  anything on the other four maps. Late lifts' ends are fixed coordinates on paths, so after any Four Winds rebuild check them.
 - Road edges (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a clear edge to it
   could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
   drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`roadGap`, `DITCH` in main.js's `makeTile`). Looks only: the bike
@@ -665,7 +688,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   tap (under 0.25 s) is the action button (`doAction`, but never giving up a race, which stays on the d-pad) and held it walks the bike.
   D-pad left/right still do the action. Create tapped opens the parts and held 0.4 s the map on every pad (only Chrome reports the
   touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings: Easy
-  pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake, Cross, the stick back or a walk) and, off by default, Swap
+  pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake is touched at all, or a walk; Finn, 2026-12-20: "it only gets disrupted if you like tap the brakes at all") and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
 - Controls that forgive and tell (Finn, 2026-12-20: "possible intuitive control updates ... cutting edge ... from ergonomics and control
   intuitivity"; all in main.js, nothing in physics.js). Legs on the right stick (`settings.legStick`, off by default, Controller heading):
@@ -1189,6 +1212,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   fed through activities.js's `nearby` with `place: true`; the panel says what). What carries the bike (lift, ferry, train, railcar,
   helicopter, glider, canoe) first brings it to you and puts you on it (`activities.bring`, as L2 held does), then goes. The parts
   screen opened on foot is the shop of the workshop you walked up to (`openParts` reads `activities.standing()`).
+  Everything else too (Finn, 2026-12-21: "can you interact with everything that you can interact with on the bike, just on foot"):
+  a disc golf tee or lone hole, a mini golf tee, the kendama bench, the range, a shooting stand, a dominoes table (`venueAt` in
+  activities.js, shared with the bike's `action()`), the group ride gathering or its halfway stop, a rider playing a game, a favour
+  (a bonked rider's snack; Kai's climb brings the bike), a cat saying hello, and a trail job. A game walked up to starts there and ends
+  with you on foot, and leaves the bike where you left it (`park` is skipped while afoot); the biathlon brings the bike. While you walk,
+  the world goes on as when riding (`footWorld` in main.js: riders, hangouts, the group ride, favours, the messenger, animals, birds,
+  yards built as you near them), and stashes, drops, caps, litter, plates, summits, Pete's bag, hidden workshops and the map's fog
+  are picked up or cleared where you walk (`collect`, shared with riding). A start card on foot whose choice starts nothing leaves you
+  standing.
 - More lifts and their stations (same day: "more chairlifts for hills, maybe chairlifts, gondolas, etc.. there should be little
   loading/unloading stations for the gondolas"). Eleven more, `late: true` in the generators, from a path at the foot of a big climb to
   a path at its top: Paradise (Westside Chair up Baldy's west face, Skyline Gondola, Cathedral Chair), Ridge and Gap (Gap Gondola to

@@ -456,6 +456,17 @@ export const WILD_RANGES = [];
       if (!clear(...mat) || !apart(mat) || woods(...mat) < 3) continue;
       if (cans2.some(t => !clear(...t) || !flyable(mat, t) || !sight(mat, t) || Math.abs(height(...t) - height(...mat)) > 3)) continue;
       const kind = layout.map(l => l[2]), post = cans2.map(t => height(...t) + POST);
+      // ...and a stone really gets there: a trunk beside the line, clear of `sight`, can still be in the way of the stone's arc
+      const eye = [mat[0], height(...mat) + 1.55, mat[1]];
+      if (cans2.some((t, n) => {
+        const c = [t[0], post[n] + TARGETS[kind[n]].up, t[1]], yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]);
+        for (let pitch = -0.25; pitch <= 0.25; pitch += 0.0025) {
+          const st = launch('stone', ...eye, yaw, pitch, 1);
+          let a = [st.x, st.y, st.z];
+          while (!step(st, 1 / 240, world)) { if (passBy(a, [st.x, st.y, st.z], c) < TARGETS[kind[n]].hit) return false; a = [st.x, st.y, st.z]; }
+        }
+        return true;
+      })) continue;
       WILD_RANGES.push({ name: nameOf('Shooting stand', p, mat), mat, facing: Math.atan2(ox, oz), trail: p.name || 'the trail', kind, post,
         cans: cans2.map((t, n) => [t[0], post[n] + TARGETS[kind[n]].up, t[1]]), dist: layout.map(l => l[0]), stones: layout.length + 1, key: `range${WILD_RANGES.length}`, prize: prize(), wild: true });
       spots.push(mat, ...cans2);
