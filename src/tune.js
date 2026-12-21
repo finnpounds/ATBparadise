@@ -114,8 +114,9 @@ export function feelOf(p, tune) {
 export function rideStats(build, condition) {
   const p = resolve(build), tune = tuneFor(build, condition), DT = 1 / 60;
   const ground = (surface, slope = 0) => ({ SURFACES, HALF: Infinity, height: (x, z) => z * slope, surfaceAt: () => surface, blocked: () => null });
-  const cruise = world => {
+  const cruise = (world, snow = 0) => {
     const b = createBike(0, 0, 0, world, tune);
+    b.snow = snow;
     for (let t = 0; t < 40; t += DT) stepBike(b, { pedal: 1, brake: 0, steer: 0 }, DT, world);
     return Math.max(0, b.vz * 3.6);
   };
@@ -130,6 +131,8 @@ export function rideStats(build, condition) {
     road: cruise(road),                       // km/h flat out on pavement
     dirt: cruise(ground('dirt')),             // km/h flat out on singletrack
     mud: cruise(ground('mud')),               // km/h in mud; walking pace means the tyres can't cope
+    get sand() { return cruise(ground('sand')); },   // km/h on loose sand, and in deep snow: measured only when asked for
+    get deep() { return cruise(ground('grass'), 0.9); },
     climb: 100 * Math.tan(Math.asin(Math.max(0, Math.min(0.99, spare / G)))),   // steepest rideable dirt climb, %
     grip: dirtGrip,                           // sideways g the tyres hold on dirt
     stop: stopper.z,                          // metres to stop from 30 km/h on pavement

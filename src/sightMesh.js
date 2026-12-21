@@ -258,17 +258,30 @@ export function buildSights(SIGHTS, ground) {
       // Driftless's own. A railway tunnel's two stone portals and its vault, lying in the bottom of the cut (an `on` sight: z along
       // the trail, len long, w the bore): the land can't arch over it, so the cut stays open above and the portals fill its ends.
       tunnel() {
-        const ice = !!s.ice, lava = !!s.lava || ice, L = s.len || 40, R = (s.w || 6) / 2 + 0.4, LIME = lava ? 0x2e2c2e : 0xb9b09a, SOOT = ice ? 0x5fb4dc : lava ? 0x1f1d1f : 0x4a4640, N = 9;   // a lava tube is black basalt, a glacier's cave (ice) blue inside and snow on top
+        const lava = !!s.lava, L = s.len || 40, R = (s.w || 6) / 2 + 0.4, LIME = lava ? 0x2e2c2e : 0xb9b09a, SOOT = lava ? 0x1f1d1f : 0x4a4640, N = 9;   // a lava tube is black basalt
+        if (s.ice) {                                                // a glacier's cave (Fat Tire Island): blue inside, snow over it, lying down the slope a piece at a time
+          const D = 2, BLUE = [0x6fc3e6, 0x8fd3ee, 0x5fb4dc, 0xa9dcf0], SNOWY = [0xf1f6fa, 0xe9f3f8, 0xf6fafc];
+          for (let u = -L / 2 + D / 2, i = 0; u < L / 2; u += D, i++) {
+            const g = Math.min(drop(0, u - D / 2), drop(0, u + D / 2)) - 0.3, r = R + 0.25 * Math.sin(i * 1.7), end = u < -L / 2 + D || u > L / 2 - D, out = r + 1.5 + 0.3 * Math.sin(i * 2.3);
+            for (let k = 0; k < N; k++) {
+              const t = (k + 0.5) / N * Math.PI, c = Math.cos(t), h = Math.sin(t);
+              add(box(0.5, r * Math.PI / N + 0.15, D + 0.5), BLUE[(k * 3 + i) % 4], c * r, g + h * r, u, [0, 0, t]);
+              add(box(1.4, out * Math.PI / N + 0.4, D + 0.6), end ? BLUE[(k + i) % 2 * 2 + 1] : SNOWY[(k + i) % 3], c * out, g + h * out, u, [0, 0, t]);
+            }
+            for (const sx of [-1, 1]) add(lump(1.3 + dice() * 0.6), SNOWY[i % 3], sx * (out + 0.7), drop(sx * (out + 0.7), u) + 0.2, u);
+          }
+          return;
+        }
         for (let k = 0; k < N; k++) {                              // the vault: staves round a half circle, the whole length
           const t = (k + 0.5) / N * Math.PI, cx = Math.cos(t) * R, cy = Math.sin(t) * R;
-          add(box(0.5, R * Math.PI / N + 0.08, L), k % 3 ? SOOT : ice ? 0x8fd3ee : 0x55504a, cx, cy, 0, [0, 0, t]);
+          add(box(0.5, R * Math.PI / N + 0.08, L), k % 3 ? SOOT : 0x55504a, cx, cy, 0, [0, 0, t]);
         }
         if (lava) {                                                 // a lava tube: no built portals, just the flow's crust heaped over it in black lumps
           for (let u = -L / 2; u <= L / 2; u += 2.6) for (const sx of [-1, 1]) for (const up of [0.15, 0.55]) {
             const t = up * Math.PI + (sx < 0 ? Math.PI * (1 - 2 * up) : 0), r = 1.1 + dice() * 0.7;
-            add(lump(r), ice ? (dice() < 0.4 ? 0xa9dcf0 : 0xe9f3f8) : dice() < 0.3 ? 0x3a3638 : 0x262427, Math.cos(t) * (R + r * 0.6), drop(0, u) + Math.sin(t) * (R + r * 0.6), u);
+            add(lump(r), dice() < 0.3 ? 0x3a3638 : 0x262427, Math.cos(t) * (R + r * 0.6), drop(0, u) + Math.sin(t) * (R + r * 0.6), u);
           }
-          for (let u = -L / 2; u <= L / 2; u += 2.2) add(lump(1.2 + dice() * 0.6), ice ? 0xf1f6fa : 0x2a282a, (dice() - 0.5) * 1.5, R + 0.9, u);
+          for (let u = -L / 2; u <= L / 2; u += 2.2) add(lump(1.2 + dice() * 0.6), 0x2a282a, (dice() - 0.5) * 1.5, R + 0.9, u);
           return;
         }
         for (const sd of [-1, 1]) {                                // the portals: a stone face round the arch, a keystone and a date stone
