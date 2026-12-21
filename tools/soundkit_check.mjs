@@ -28,3 +28,7 @@ wav('hop', string(i => K.hopPop(SR, 600 + i), 4, 0.3));
 for (const k of K.LEVERS) wav('shift_' + k, string(i => K.shifter(k, SR, 700 + i, i % 2 === 0, i >= 4), 8, 0.4));
 wav('chain_on', string(i => K.chainOn(SR, 800 + i, i % 2 === 0, i >= 2), 4, 0.5));
 console.log(`crunch banks ${(t1 - t0).toFixed(0)} ms (12 of each, the game makes fewer), loops ${(t2 - t1).toFixed(0)} ms`);
+// A stroke as the boat plays it: the catch, then the lift a third of a second in, quieter.
+wav('paddle', string(i => { const c = K.paddleCatch(SR, 900 + i, 0.35), l = K.paddleLift(SR, 950 + i), at = Math.floor(0.33 * SR), x = new Float32Array(at + l.length);
+  for (let j = 0; j < c.length; j++) x[j] += c[j] * 0.9; for (let j = 0; j < l.length; j++) x[at + j] += l[j] * 0.35; return x; }, 6, 0.1));
+{ const h = K.hullLoop(SR), twice = new Float32Array(h.length * 2); twice.set(h); twice.set(h, h.length); wav('loop_hull', twice); }

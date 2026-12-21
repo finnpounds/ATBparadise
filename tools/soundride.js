@@ -6,7 +6,10 @@ const BIRDS = ['chickadee', 'titmouse', 'robin', 'cardinal', 'bluejay', 'goldfin
 // Before them, each kind of shifter (soundkit.js LEVERS), 3 s apiece, pedalling slowly on dirt: a rear shift to a bigger
 // cog, one back to a smaller cog, and the front onto the big ring, each with its chain landing.
 const LEVERS = ['trigger', 'thumb', 'grip', 'barend', 'ratchet', 'friction'], B0 = 47 + LEVERS.length * 3;
-export const DUR = B0 + BIRDS.length * 2;
+// Last, paddling a canoe at a steady 1.7 m/s, strokes 1.6 a second: first as it used to sound (a plop each half stroke),
+// then as boating.js plays it now (the blade going in, the drips coming out, water along the hull).
+const P0 = B0 + BIRDS.length * 2;
+export const DUR = P0 + 12;
 export const SECTIONS = [
   [0, 4, 'pedal on dirt, 6 m/s'], [4, 8, 'coast on dirt (freewheel)'], [8, 12, 'pedal on gravel, 7 m/s'],
   [12, 14, 'skid on gravel'], [14, 18, 'pedal on road, 9 m/s, two shifts'], [18, 21, 'rear brake on road (rim)'],
@@ -14,6 +17,7 @@ export const SECTIONS = [
   [30, 33, 'skid on road'], [33, 36, 'through a puddle'], [36, 38, 'pedal strike in a corner'], [38, 41, 'walking on gravel'], [41, 44, 'stopped in the woods'], [44, 47, 'pedal through snow'],
   ...LEVERS.map((id, i) => [47 + i * 3, 50 + i * 3, `shifts: ${id}`]),
   ...BIRDS.map((id, i) => [B0 + i * 2, B0 + 2 + i * 2, `songbird: ${id}`]),
+  [P0, P0 + 6, 'paddling, as it was (plops)'], [P0 + 6, P0 + 12, 'paddling, now'],
 ];
 const TUNE = { lever: 'trigger', hub: { points: 24, pitch: 4200, loud: 1 }, tread: { knob: 0.8, width: 50 }, rub: 0, squeal: false, chain: 0.8, rings: [24, 34, 46] };
 let crank = 0, y = 0, vy = 0, air = false;
@@ -50,7 +54,16 @@ export function RIDE(t, dt) {
       once(0.4, ['shift', false, 1, true, false]); once(0.62, ['shiftLand', false, false]);
       once(1.3, ['shift', false, 1, true, true]); once(1.5, ['shiftLand', false, true]);
       once(2.1, ['shift', true, 1, true, true]); once(2.45, ['shiftLand', true, true]); break;
-    default: b.vz = 0; once(0.05, ['song', BIRDS[sec - 21], 0.4, 12]); break;
+    default:
+      b.vz = 0;
+      if (sec < 21 + BIRDS.length) { once(0.05, ['song', BIRDS[sec - 21], 0.4, 12]); break; }
+      for (let k = 0; k < 10; k++) {                    // a stroke every 1/1.6 s, the blade in for half of it
+        const go = 0.3 + k / 1.6, side = k % 2 ? -1 : 1;
+        if (sec === 21 + BIRDS.length) { once(go, ['plop', 0.25]); once(go + 0.31, ['plop', 0.25]); }
+        else { once(go, ['paddle', 'catch', side, 0.8]); once(go + 0.31, ['paddle', 'lift', side, 0.8]); }
+      }
+      if (sec > 21 + BIRDS.length) events.push(['hull', 1.7]);
+      break;
   }
   b.crank = crank;
   return { b, input, tune, events, env: at < dt ? { water: sec === 10 ? 0.5 : 0, open: sec === 4 ? 0.7 : 0.2, lubed: true, birds: sec >= 15 ? [] : [['chickadee', 1], ['robin', 1], ['woodthrush', 1]] } : null };

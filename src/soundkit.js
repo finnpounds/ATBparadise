@@ -343,3 +343,52 @@ export function chainOn(sr, seed, climb = true, front = false) {
   if (!climb) ring(x, s(at + r.range(0.025, 0.04)), [[r.range(850, 1000), 0.02, 0.3 * f + 0.15], [r.range(2100, 2500), 0.008, 0.25]], sr);   // the slack slapping the stay
   return normalise(x);
 }
+
+// ---- Paddling: a blade in still water ----
+// (Finn, 2026-12-21: the paddle "seems kind of annoying and not good". It was a sine sliding up an octave, "bloop", twice a
+// stroke.) Water's own sound is bubbles: each one rings once at its size's pitch (Minnaert, about 3.3 kHz over its radius in
+// mm) and dies in a few milliseconds, its pitch creeping up only a few percent as it rises (van den Doel's model), over a
+// wash of low, churning noise. So nothing here slides an octave, and most of the sound is soft and low.
+// A bubble added into x at sample `at`: f Hz, d s to die, a loud; the pitch creeps up by `rise` of itself over the bubble.
+function bubble(x, at, f, d, a, sr, rise = 0.06) {
+  const n = Math.min(x.length - at, Math.ceil(d * 6 * sr)), k = Math.exp(-1 / (d * sr));
+  let ph = 0;
+  for (let i = 0, e = a; i < n; i++, e *= k) { ph += TAU * f * (1 + rise * i / n) / sr; x[at + i] += e * Math.sin(ph) * Math.min(1, i / (sr * 0.0008)); }
+}
+// The catch: the blade going in edge first (a soft, low "chuk" with a few big bubbles under it), then the pull, a churning
+// swirl behind the blade that swells and fades as the stroke goes by. len: how long the pull is, s.
+export function paddleCatch(sr, seed, len = 0.4) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil((len + 0.25) * sr));
+  noiseBurst(x, 0, 0.07, [['lp', r.range(700, 1000), 0.8], ['hp', 90, 0.7]], t => Math.min(1, t * 12) * (1 - t) ** 2.5, 0.9, sr, r);
+  for (let k = 0; k < 4; k++) bubble(x, Math.floor(r.range(0.004, 0.05) * sr), r.range(350, 900), r.range(0.008, 0.018), r.range(0.12, 0.3), sr);
+  // The pull: noise low and dark, beating slowly as the vortex rolls off the blade's edge.
+  const at = Math.floor(0.03 * sr), wob = r.range(9, 14), ph = r.range(0, 6);
+  noiseBurst(x, at, len, [['lp', r.range(500, 750), 0.7], ['hp', 120, 0.7], ['lp', 1100, 0.7]],
+    t => Math.sin(Math.PI * Math.min(1, t * 1.15)) ** 1.4 * (0.7 + 0.3 * Math.sin(ph + TAU * wob * t * len)), 0.55, sr, r);
+  for (let k = 0; k < 10; k++) bubble(x, at + Math.floor(r() * len * sr), r.range(500, 1600), r.range(0.004, 0.01), r.range(0.03, 0.09), sr);
+  return normalise(x);
+}
+// The lift: the blade tearing out of the water (a short, brighter rush), then the drips running off it, fewer and farther
+// apart, each a tiny tick on the surface and a small bubble ringing high.
+export function paddleLift(sr, seed) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil(0.75 * sr));
+  noiseBurst(x, 0, 0.09, [['bp', r.range(900, 1400), 0.8], ['lp', 3000, 0.7]], t => Math.min(1, t * 8) * (1 - t) ** 2, 0.5, sr, r);
+  for (let k = 0; k < 5; k++) bubble(x, Math.floor(r.range(0, 0.06) * sr), r.range(800, 2000), r.range(0.004, 0.01), r.range(0.08, 0.18), sr);
+  const drips = Math.round(r.range(6, 11));
+  for (let k = 0, t = r.range(0.07, 0.12); k < drips && t < 0.68; k++, t += r.range(0.03, 0.09) * (1 + k * 0.25)) {
+    const a = 0.22 * (1 - 0.6 * k / drips) * r.range(0.5, 1), i = Math.floor(t * sr);
+    noiseBurst(x, i, 0.003, [['hp', 2500, 0.7]], u => 1 - u, a * 0.4, sr, r);
+    bubble(x, i + Math.floor(0.0015 * sr), r.range(1400, 3600), r.range(0.003, 0.008), a, sr, 0.15);
+  }
+  return normalise(x);
+}
+// The hull moving: water chuckling along the sides and a soft wash off the stern. A loop, turned up with the boat's speed.
+export function hullLoop(sr, seed = 23) {
+  const r = seeded(seed), len = 3, fade = 0.2, n = Math.ceil((len + fade) * sr), x = new Float32Array(n);
+  for (let i = 0; i < n; i++) x[i] = r.noise();
+  biquad(x, 'lp', 450, 0.6, sr); biquad(x, 'hp', 70, 0.7, sr); biquad(x, 'lp', 700, 0.7, sr);
+  for (let i = 0, g = 0; i < n; i++) { if (!(i % 256)) { const t = i / sr; g = 0.6 + 0.4 * Math.sin(TAU * 0.7 * t) * Math.sin(TAU * 1.9 * t + 1.3); } x[i] *= g; }
+  normalise(x, 0.6);
+  for (let k = 0; k < 14 * (len + fade); k++) bubble(x, Math.floor(r() * (n - sr * 0.05)), r.range(300, 1100), r.range(0.005, 0.012), r.range(0.05, 0.15), sr);
+  return normalise(seamless(x, len, sr));
+}
