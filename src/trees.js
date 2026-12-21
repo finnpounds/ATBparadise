@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { MIRROR } from './looks.js';
 
 export const NEAR = 75;
-const CELL = 25, SLACK = 10, ROOM = 420;     // trees are looked up by CELL squares, gathered again every SLACK metres; at most ROOM of one form
+const CELL = 25, SLACK = 10, TURN = 0.35, ROOM = 420;     // trees are looked up by CELL squares, gathered again every SLACK metres; at most ROOM of one form
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 const dice = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const BARK = [0x5f4630, 0x5f4630, 0x74452f], WHITE = new THREE.Color(0xe2ddd0);
@@ -75,7 +75,7 @@ const FACES = Array.from({ length: 20 }, (_, f) => { const v = [0, 1, 2].map(i =
 function crown(seed, lumps, [sx, sy], light = [0.6, 1.24]) {
   const rnd = dice(seed), out = pile(), Y = 7.7;
   const balls = lumps.map(([a, up, off, r, flat = 0.85]) => ({ c: new THREE.Vector3(Math.sin(a) * off * sx, up * sy, Math.cos(a) * off * sx), r: new THREE.Vector3(r * sx, r * flat * sx, r * sx) }));
-  const inside = (p, but) => balls.some(b => b !== but && ((p.x - b.c.x) / b.r.x) ** 2 + ((p.y - b.c.y) / b.r.y) ** 2 + ((p.z - b.c.z) / b.r.z) ** 2 < 0.8);
+  const inside = (p, but) => balls.some(b => b !== but && ((p.x - b.c.x) / b.r.x) ** 2 + ((p.y - b.c.y) / b.r.y) ** 2 + ((p.z - b.c.z) / b.r.z) ** 2 < 1.05);
   // The plain crown: a 20-sided ball 2.5 wide and 2.1 tall, seen from its middle.
   const slide = p => { const d = new THREE.Vector3(p.x / 2.5, p.y / 2.1, p.z / 2.5).normalize(); let k = 9; for (const [n, h] of FACES) { const c = n.dot(d); if (c > 0.01) k = Math.min(k, h / c); } return [d.x * k * 2.5, d.y * k * 2.1 + Y, d.z * k * 2.5]; };
   for (const b of balls) {
@@ -100,7 +100,7 @@ function trunk(seed, bark, r0, r1, h, { sides = 7, flare = 1.7, limbs = false, w
   const out = pile(), rnd = dice(seed), base = rgb(bark), pale = WHITE.toArray(), dark = [0.03, 0.028, 0.026];
   if (white) {                                   // birch: white, with short dark dashes round it and a dark foot
     const rings = [[0, 0, 0, r0 * flare], [0, 0.35, 0, r0]], dash = [0, 0];
-    for (let y = 0.8; y < h - 0.4; y += 0.45 + 0.3 * rnd()) { rings.push([0, y, 0, r0 + (r1 - r0) * y / h], [0, y + 0.07, 0, r0 + (r1 - r0) * y / h]); dash.push(Math.floor(rnd() * sides) + 1, 0); }
+    for (let y = 0.8; y < h - 0.4; y += 0.7 + 0.45 * rnd()) { rings.push([0, y, 0, r0 + (r1 - r0) * y / h], [0, y + 0.07, 0, r0 + (r1 - r0) * y / h]); dash.push(Math.floor(rnd() * sides) + 1, 0); }
     rings.push([0, h, 0, r1]);
     // rings[k] to rings[k + 1] is dash k - 1 when it is a dash
     stem(out, rings, sides, (s, k) => { const i = Math.floor(k), d = dash[i]; if (i === 0) return k < 0.5 ? dim(pale, 0.35) : pale; return d && ((s % sides) - (d - 1) + sides) % sides < 3 ? dark : pale; });
@@ -121,7 +121,7 @@ const FORMS = {
   round0: () => [trunk(6, BARK[0], 0.2, 0.1, 6.6, { limbs: true }), crown(7, [[0, 0.05, 0, 0.74, 0.8], [0.3, -0.1, 0.62, 0.5], [1.7, -0.22, 0.66, 0.46], [2.9, 0.02, 0.6, 0.5], [4.2, -0.18, 0.66, 0.48], [5.3, 0.12, 0.55, 0.48], [2, 0.55, 0.2, 0.52]], [2.5, 2.1])],
   round1: () => [trunk(7, BARK[0], 0.2, 0.1, 6.6, { limbs: true }), crown(23, [[0, 0, 0.1, 0.7, 0.85], [0.9, -0.28, 0.6, 0.5], [2.5, -0.05, 0.64, 0.52], [3.9, -0.3, 0.62, 0.44], [5.2, 0, 0.62, 0.5], [0.4, 0.5, 0.3, 0.5], [3.4, 0.62, 0.25, 0.42]], [2.5, 2.1])],
   round2: () => [trunk(8, BARK[0], 0.2, 0.1, 6.6, { limbs: true }), crown(41, [[1, -0.05, 0.08, 0.78, 0.7], [0, -0.1, 0.7, 0.42], [TAU / 5, 0.08, 0.66, 0.46], [TAU * 2 / 5, -0.15, 0.72, 0.42], [TAU * 3 / 5, 0.1, 0.62, 0.48], [TAU * 4 / 5, -0.12, 0.7, 0.44], [4, 0.45, 0.28, 0.5]], [2.5, 2.1])],
-  birch: () => [trunk(9, BARK[0], 0.17, 0.07, 6.9, { sides: 7, flare: 1.35, limbs: true, white: true }), crown(67, [[0, -0.1, 0, 0.6, 1.1], [0.6, -0.5, 0.46, 0.4], [2.7, -0.42, 0.5, 0.4], [4.7, -0.55, 0.46, 0.38], [1.6, 0.2, 0.42, 0.42], [3.9, 0.3, 0.36, 0.42], [5.6, 0.12, 0.42, 0.4], [1, 0.85, 0.1, 0.36, 1.2]], [2.5, 2.1], [0.68, 1.26])],
+  birch: () => [trunk(9, BARK[0], 0.17, 0.07, 6.9, { sides: 6, flare: 1.35, limbs: true, white: true }), crown(67, [[0, -0.1, 0, 0.6, 1.1], [0.6, -0.5, 0.46, 0.4], [2.7, -0.42, 0.5, 0.4], [4.7, -0.55, 0.46, 0.38], [1.6, 0.2, 0.42, 0.42], [3.9, 0.3, 0.36, 0.42], [5.6, 0.12, 0.42, 0.4], [1, 0.85, 0.1, 0.36, 1.2]], [2.5, 2.1], [0.68, 1.26])],
 };
 
 // sets: main.js's trees, with `forms` (a form a tree). frame(eye) gathers the ones near; refresh() after their colours or places change.
@@ -141,20 +141,25 @@ export function createNearTrees(scene, sets) {
     pools[name][1].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ROOM * 3), 3);
     for (const m of pools[name]) { m.count = 0; m.visible = false; m.frustumCulled = false; m.boundingSphere = around; m.matrixAutoUpdate = false; m.layers.enable(MIRROR); scene.add(m); }
   }
-  let ax = Infinity, az = Infinity;
-  const mat = new THREE.Matrix4(), col = new THREE.Color();
+  let ax = Infinity, az = Infinity, ayaw = 0, awide = 0;
+  const mat = new THREE.Matrix4(), col = new THREE.Color(), look = new THREE.Vector3();
   return {
     shapes, pools,
     refresh() { ax = Infinity; },
-    frame({ x, y, z }) {
-      if (Math.hypot(x - ax, z - az) < SLACK) return;
-      ax = x; az = z; around.center.set(x, y, z);
+    // Only the trees in view, and TURN more either side: gathered again once the camera has turned that far. Looking well up or down, all round.
+    frame(camera) {
+      const { x, y, z } = camera.position, { x: lx, y: ly, z: lz } = camera.getWorldDirection(look), yaw = Math.atan2(lx, lz);
+      const wide = Math.abs(ly) > 0.6 ? 4 : Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect / Math.sqrt(1 - ly * ly)) + TURN;
+      if (Math.hypot(x - ax, z - az) < SLACK && Math.abs(Math.atan2(Math.sin(yaw - ayaw), Math.cos(yaw - ayaw))) < TURN - 0.05 && wide < awide + 0.05) return;
+      ax = x; az = z; ayaw = yaw; awide = wide; around.center.set(x, y, z);
       const R = NEAR + SLACK, count = {};
       for (const name in pools) count[name] = 0;
       for (let i = Math.floor((x - R) / CELL); i <= Math.floor((x + R) / CELL); i++) for (let j = Math.floor((z - R) / CELL); j <= Math.floor((z + R) / CELL); j++)
         for (const [set, n] of cells.get(i * 4096 + j) ?? []) {
           const t = set.list[n], name = set.forms[n];
-          if ((t[0] - x) ** 2 + (t[1] - z) ** 2 > R * R || count[name] >= ROOM) continue;
+          const d = Math.hypot(t[0] - x, t[1] - z);
+          if (d > R || count[name] >= ROOM) continue;
+          if (d > 2 * SLACK) { const a = Math.atan2(t[0] - x, t[1] - z) - yaw; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > wide + (SLACK + 4) / d) continue; }
           const k = count[name]++, [w, c] = pools[name];
           w.setMatrixAt(k, set.base[n]);
           set.crowns.getMatrixAt(n, mat); c.setMatrixAt(k, mat);

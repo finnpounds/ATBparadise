@@ -329,7 +329,7 @@ function skyNow(dt, going) {
   // minute or so in summer, five a minute round mid-August, the Perseids; one in five minutes otherwise), a rainbow as a shower
   // clears with the sun out, and lightning in steady rain and in summer showers. Drawn by sky.js; the flash lights the world here.
   const t = year.t, W = state.weather;
-  nearTrees?.frame(camera.position);
+  nearTrees?.frame(camera);                                   // the fuller trees near by (trees.js)
   meadow?.frame(camera.position, look, lookKey);          // grass round the camera (meadow.js)
   movingWater?.frame(dt, look.frozen);                      // falls, foam and shallows (waterMesh.js)
   skyThings.water.uniforms.polar.value = polarOf(state);   // polarized glasses: see into the water near you
