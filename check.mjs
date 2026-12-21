@@ -3010,7 +3010,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   });
   console.log(`Rollers to dig: ${ROLL_SPOTS.length}; entered at 6 m/s, coasting leaves ${rolled.map(r => r[0].toFixed(1)).join(', ')} m/s, pumping ${rolled.map(r => r[1].toFixed(1)).join(', ')} m/s`);
   expect(rolled.every(([coast, pumped]) => pumped > coast + 0.3), 'dug rollers cannot be pumped');
-  { const st2 = {}, jb = tw.jobHere(st2, BERM_SPOTS[0].x, BERM_SPOTS[0].z), jr = tw.jobHere(st2, ROLL_SPOTS[0].x, ROLL_SPOTS[0].z);
+  if (BERM_SPOTS.length && ROLL_SPOTS.length) { const st2 = {}, jb = tw.jobHere(st2, BERM_SPOTS[0].x, BERM_SPOTS[0].z), jr = tw.jobHere(st2, ROLL_SPOTS[0].x, ROLL_SPOTS[0].z);
     expect(jb && jr && tw.finishJob(st2, jb) === tw.JOBS[jb.kind].pay && tw.finishJob(st2, jr) === tw.JOBS[jr.kind].pay && tw.finishJob(st2, jb) === 0
       && tw.trailState({ trail: { cleared: [], armoured: [], dug: [] } }).bermed.length === 0, 'berm and roller jobs: found, paid once, and an old save takes them'); }
   // The pump track's tight ends are bermed (maps with a pump track), and the way in is left open.
@@ -3254,7 +3254,14 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   for (const d of out) { const t = I.readTicket(I.ticket(MAP_ID, d.id)); expect(t.from === MAP_ID && t.to === d.id && t.by === d.by && t.name === MAPS[d.id].name, `ticket to ${d.id}`); }
   if (MAP_ID === 'fourwinds') for (const id in I.ISLES) if (I.ISLES[id].port) expect(world.LOOP.some(h => h.name === I.ISLES[id].port) && I.departures(MAP_ID, I.ISLES[id].port).some(d => d.id === id), `no harbour at ${I.ISLES[id].port} for ${id}`);
   expect(I.readTicket('paradise').from === 'paradise', 'an old ticket');
-  expect(I.grantPass({ odo: 0 }, MAP_ID) === !I.PASS_NEEDED.has(MAP_ID) && I.grantPass({ odo: 400 }, 'tutorial') && !I.grantPass({ odo: 0 }, 'tutorial'), 'the rail pass');
+  expect(I.grantPass({ odo: 0 }, MAP_ID) === !I.PASS_NEEDED.has(MAP_ID) && I.grantPass({ odo: 400 }, 'tutorial') && !I.grantPass({ odo: 0 }, 'tutorial')
+    && !I.grantPass({ pass: false, odo: 900 }, 'tutorial') && I.grantPass({ pass: false }, 'paradise'), 'the rail pass');
+  if (MAP_ID === 'tutorial') {   // the starting island's story ends in the rail pass and a ride to the station
+    const { STORY } = await import('./src/story.js'), st = { pass: false }, pass = STORY.find(q => q.id === 'pass');
+    pass?.then(st);
+    expect(st.pass && STORY.at(-1).id === 'station' && STORY.at(-1).where().x != null, 'the starting island story does not give the rail pass');
+    console.log(`Starting island story: ${STORY.map(q => q.id).join(', ')}`);
+  }
   console.log(`\nIslands: ${out.map(d => `${d.by} to ${MAPS[d.id].name}`).join(', ')}`);
 }
 

@@ -13,6 +13,7 @@ export const ISLES = {
   ridgegap: { by: 'train', at: 'the north-east', over: 'the long trestle' },
   paradise: { by: 'ferry', at: 'the south-west', port: 'Driftwood Halt' },
   bridges: { by: 'ferry', at: 'the south-east', port: 'Shiosai Halt' },
+  tutorial: { by: 'train', at: 'the far south-west', over: 'the causeway from Starling Island' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 
@@ -22,7 +23,10 @@ export const crossingBy = (from, to) => (isle(from).by === 'train' || from === '
 // The rail pass: a new rider earns it on the starting island; anyone who has ridden anywhere else already has it.
 export const PASS_NEEDED = new Set(['tutorial']);
 export function grantPass(s, here) {
-  if (!s.pass && (!PASS_NEEDED.has(here) || (s.odo ?? 0) > 300)) s.pass = true;
+  // A rider who has never been asked (a save from before the islands) gets one unless they are new here; after that,
+  // only the starting island's story gives it (or loading any other island).
+  if (s.pass == null) s.pass = !PASS_NEEDED.has(here) || (s.odo ?? 0) > 300;
+  else if (!s.pass && !PASS_NEEDED.has(here)) s.pass = true;
   return !!s.pass;
 }
 export const mayLeave = (s, here) => !PASS_NEEDED.has(here) || !!s.pass;
@@ -30,7 +34,8 @@ export const mayLeave = (s, here) => !PASS_NEEDED.has(here) || !!s.pass;
 // The lines on a departure card at a place: the station (port null) or, on Four Winds, a harbour halt by its name.
 // Each is { id, by, label, note }.
 export function departures(here, port = null) {
-  return Object.keys(MAPS).filter(id => id !== here && id in ISLES).filter(id => {
+  const order = Object.keys(MAPS).sort((a, b) => !!ISLES[b]?.home - !!ISLES[a]?.home);   // the home island first
+  return order.filter(id => id !== here && id in ISLES).filter(id => {
     if (here !== 'fourwinds' || !port) return true;
     return ISLES[id].port === port;
   }).map(id => {
