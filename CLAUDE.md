@@ -721,7 +721,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   colours out); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants
   are Poisson-disc spaced (`crowded` in world.js: none within 0.45 of the two sizes of another, cattails 0.25; about 5% fewer, the dice
   unchanged so nothing else moved); ponds mirror their shores (`reflections`, the Pond reflections setting, on by default): only a pond
-  within 160 m and in view, drawn at a third size, out to 220 m (the water's own sky shows past that), the same frame's shadows, and only
+  within 160 m and in view, drawn at a third size, out to 340 m on a clear day (then the far land), 220 m in fog or rain (then the water's own sky), the same frame's shadows, and only
   what is on layer `MIRROR` (ground tiles, trees, buildings, bridges, the far land, so mountains show in the lakes; lights must be on it too). On Finn's M3 at 2048x1536 (render only, synced):
   ground detail and tone mapping under 0.5 ms; the reflection about 3.3 ms by a pond (11.6 to 14.9 ms), drawn every other frame
   for a while, every frame again since 2026-12-21 (Finn: reflections "still a little strange sometimes"): the old one slid back and forth as
