@@ -2551,7 +2551,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       gold: () => save.golds.push(P.person('mo').segment), tricks: () => { save.tricks += 10; }, alleycat: () => { save.alleycat = { won: 1 }; },
       ...Object.fromEntries(['meet', 'stamp1', 'stamp2', 'stamp4', 'first', 'half', 'all'].map(step => [step, () => {      // the passport's steps: talk to locals, their leads marked done
         const a = L.locals().find(q => !L.stamped(save, q)); L.talk(save, a); if (step !== 'meet') { save.areas[a.id].n = a.leads.length; L.talk(save, a); } }])),
-      ...Object.fromEntries([['coffee', 'coffee'], ['cat', 'cat'], ['fish', 'fishing'], ['hang', 'hangout']].map(([step, id]) => [step, () => { const d = ((save.done ??= {})[MAP_ID] ??= {})[id] ??= { n: 0 }; d.n++; }])),
+      ...Object.fromEntries([['coffee', 'coffee'], ['cat', 'cat'], ['hang', 'hangout']].map(([step, id]) => [step, () => { const d = ((save.done ??= {})[MAP_ID] ??= {})[id] ??= { n: 0 }; d.n++; }])),
       light: () => { const l = PARTS.light.find(q => q.id !== 'none'); save.build.light = l.id; save.owned.light[l.id] = 1; } })[g.id]?.();
   }
   const challenges = S.CHALLENGES.filter(c => { try { c.test(save, {}, ride); return false; } catch { return true; } });
@@ -2718,6 +2718,14 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const [lw, ls, lt] = dragFight(0.5), [mw, , mt] = dragFight(0.7), [tw, ts, tt] = dragFight(0.9);
   console.log(`  drag on a 23" largemouth, careful: light lands ${lw}/30 in ${lt.toFixed(0)} s (${ls} snapped), middling ${mw}/30 in ${mt.toFixed(0)} s, tight ${tw}/30 in ${tt.toFixed(0)} s (${ts} snapped)`);
   expect(lw >= 25 && mw >= 25 && ts > ls + 3 && lt > mt, 'fishing: the drag setting makes no difference (tight should snap big fish more, light take longer), or a light drag loses fish');
+  // The hook (Finn, 2026-12-21: "The timing on fishing is brutal"): with every lure, on every fish, open water and ice, there are
+  // at least two seconds to press it, and a bobber's nibbles are all over before the prompt comes up.
+  let shortest = Infinity, early = 0;
+  for (const l of Object.keys(Fi.LURES)) for (const id of Object.keys(Fi.FISH)) for (const ice of [false, true]) for (let i = 0; i < 20; i++) {
+    const t = Fi.take(l, id, rnd, ice); shortest = Math.min(shortest, t.window[1] - t.window[0]); if (t.nibbles.some(n => n >= t.window[0]) || t.window[0] < t.under) early++;
+  }
+  console.log(`  setting the hook: at least ${shortest.toFixed(1)} s to press it, whatever took what`);
+  expect(shortest >= 2 && !early, 'fishing: too little time to set the hook, or the prompt comes up before the bobber goes under');
   // Tackle where the town's riders shop, and someone on the bank of the water to say what to throw.
   expect(Fi.sellsTackle(0) && WORKSHOPS.some((w, i) => w.kind === 'shop' && Fi.sellsTackle(i)), 'fishing: the co-op or the bike shop sells no rods');
   const A = Fi.anglers();
@@ -3599,7 +3607,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const makeSide = { tricks: () => bump('tricks', 5), modern: () => { const l = PARTS.light.find(q => q.year >= 2005); sv.build.light = l.id; sv.owned.light[l.id] = 1; }, dominoes: () => bump('dominoes'),
       minigolf: () => bump('minigolf'), discgolf: () => bump('discgolf'), range: () => bump('shooting'), biathlon: () => bump('biathlon'), pump: () => bump('sprint:Pump track lap'),
       plate: () => sv.plates.push(0), kendama: () => bump('kendama'), canoe: () => bump('boat', 200), litter: () => sv.litter.push(1, 2, 3, 4, 5), birds: () => bump('birds'),
-      photo: () => bump('photo'), trail: () => bump('trailwork'), camp: () => bump('camp') };
+      photo: () => bump('photo'), fish: () => bump('fishing'), trail: () => bump('trailwork'), camp: () => bump('camp') };
     const sideSaid = [], sideDone = [];
     for (let k = 0; k < 4000 && sideDone.length < S2.SIDE.length; k++) {
       for (const e of S2.tick(sv, { x: 0, z: 0 }, { km: 0, climb: 0 })) { if (e.kind === 'say' && e.chapter === 'Side quest') sideSaid.push(e.goal); if (e.kind === 'side') sideDone.push(e.goal); }
@@ -3607,6 +3615,16 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     }
     console.log(`Starting island side quests: ${S2.SIDE.length} (${S2.SIDE.map(q => q.id).join(', ')}), ${sideSaid.length} said, ${sideDone.length} done, paying ${sv.caps} caps`);
     expect(S2.SIDE.length >= 12 && sideSaid.length === S2.SIDE.length && sideDone.length === S2.SIDE.length && S2.SIDE.every(q => makeSide[q.id]), 'the starting island side quests can not all be done');
+    // Fishing left the story for a side quest (2026-12-21). A save on one of its two steps goes on to the parcel, which can still be
+    // done; one past them, or at the end, keeps its step and is not asked to fish again; one before them still gets the side quest.
+    const older = (id, step) => { const s = { ...structuredClone(sv), jobsDone: ['old'], side: undefined, story: { step, id, base: {}, said: step } }, said = S2.tick(s, { x: 0, z: 0 }, { km: 0, climb: 0 }); return { s, said, at: S2.current(s)?.id ?? null, skip: !!s.side?.done.includes('fish') }; };
+    const k = STORY.findIndex(q => q.id === 'parcels'), onWalt = older('walt', k), onFish = older('fish', k + 1), after = older('hang', k + 4), over = older('#done', STORY.length + 2), before = older('cat', STORY.findIndex(q => q.id === 'cat'));
+    const told = onWalt.said.some(e => e.kind === 'say' && e.goal === STORY[k].goal);
+    onFish.s.jobsDone.push('new'); S2.tick(onFish.s, { x: 0, z: 0 }, { km: 0, climb: 0 });
+    const on = S2.current(onFish.s)?.id;
+    console.log(`  a save from when the story had fishing in it: on Walt goes to ${onWalt.at}, on the fish ${onFish.at} then ${on}, past them stays on ${after.at}, finished stays ${over.at ?? 'finished'}`);
+    expect(!STORY.some(q => q.id === 'walt' || q.id === 'fish') && onWalt.at === 'parcels' && told && !onWalt.skip && onFish.at === 'parcels' && on === STORY[k + 1].id
+      && after.at === 'hang' && after.skip && over.at === null && over.skip && before.at === 'cat' && !before.skip, 'a save from when the island story had fishing in it is stuck, sent back, or asked to fish again');
   }
   console.log(`\nIslands: ${out.map(d => `${d.by} to ${MAPS[d.id].name}`).join(', ')}`);
 }

@@ -1,6 +1,6 @@
 // How long Starling Island's main story takes, step by step:  MAP=tutorial node tools/storytime.mjs
 // Each step's place is ridden to over the paths by a rider still learning: an easy effort (3 W/kg), never over 20 km/h, slower up
-// hills (riders.js raceSpeed). HANDS is a guess at the seconds a step takes standing still: reading Hal, shopping, a fish. Compare two
+// hills (riders.js raceSpeed). HANDS is a guess at the seconds a step takes standing still: reading Hal, shopping. Compare two
 // versions of the island by the riding, which is measured; the hands are the same on both.
 import * as world from '../src/world.js';
 import '../src/venues.js';
@@ -8,7 +8,7 @@ world.layFootbridges();        // the links between trails, which riders.js's pa
 const { routeBetween, raceSpeed } = await import('../src/riders.js'), { STORY } = await import('../src/story.js');
 
 const { SPAWN, WORKSHOPS, SEGMENTS, STASHES, height } = world;
-const HANDS = { hello: 10, chain: 40, back1: 10, light: 40, coffee: 60, cat: 15, stashes: 10, summits: 10, hut: 15, walt: 10, fish: 75, parcels: 30, hidden: 10, hang: 60, pass: 10, station: 5 };
+const HANDS = { hello: 10, chain: 40, back1: 10, light: 40, coffee: 60, cat: 15, stashes: 10, summits: 10, hut: 15, parcels: 30, hidden: 10, hang: 60, pass: 10, station: 5 };
 const EASY = 3, TOP = 20 / 3.6;
 let at = { x: SPAWN.x, z: SPAWN.z };
 // Metres and seconds to a place: over the paths, then straight across to it at a walk through the trees (2 m/s).

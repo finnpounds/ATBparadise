@@ -62,6 +62,7 @@ const GAMES = {
   kendama: [null, null, null, ['Grip', 'KeyF', 'f'], ['Kenflip', 'KeyR', 'r'], null, null, null, ['Toss', 'Space', ' ']],
   shoot: [null, null, null, ['Change', 'KeyF', 'f'], null, null, SIP, DRAG, ['Fire', 'Space', ' ']],
   club: [null, null, null, ['Change', 'KeyF', 'f'], ['Zoom', 'KeyR', 'r'], null, SIP, DRAG, ['Fire', 'Space', ' ']],   // the shooting club's ranges
+  fish: [['Rod ◀', 'KeyQ', 'q'], ['Rod ▶', 'KeyE', 'e'], null, ['Lure', 'KeyF', 'f'], ['Set', 'KeyR', 'r'], null, SIP, DRAG, ['Cast', 'Space', ' ']],
   dominoes: [null, null, null, null, null, null, SIP, DRAG, ['Lay', 'Space', ' ']],
   work: [null, null, null, null, null, null, null, null, ['Work', 'Space', ' ']],
   break: [null, null, null, null, null, null, null, ['Another', 'KeyF', 'f'], ['Sip', 'Space', ' ']],
