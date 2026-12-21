@@ -3448,6 +3448,43 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(got === full && again && deals.length > 0 && S.level(st, 'dez') === 4 && lifts >= 6 && h.left <= 0, 'sesh: stock, swaps, levels or a rider having theirs are wrong');
 }
 
+// Daily awards and trophies (awards.js): a day's sheet from did() and from the save changing, the steps, the Matt Clifford
+// Award at bedtime (not with a beer in the day), the daily extras, trophies paid once, an old save's case opened quietly,
+// and the record by map that the passport reads.
+{
+  const A = await import('./src/awards.js');
+  const fresh = () => ({ caps: 0, odo: 0, tricks: 40, fishing: { total: 2 }, boost: 0, buzz: 0, steady: 0, high: 0, lungs: 0, mates: {}, litter: [], best: {} });
+  A.reset();
+  const s = fresh(), can = { lifts: true, gliders: true, jobs: true };
+  const opened = A.tick(s, 0.5, can);                         // the first tick reads the save: 40 tricks and 2 fish are a bronze each
+  const quiet = opened.length === 1 && opened[0].kind === 'case' && s.trophies.got.includes('tricks:0') && s.trophies.got.includes('fishing:0');
+  const capsAfterCase = s.caps, out = [];
+  for (const id of ['discgolf', 'minigolf', 'kendama']) A.did(id, 1, id === 'discgolf' ? 'Hollis Course' : null);
+  s.tricks += 5; s.fishing.total++; s.boost += 300; s.photos = 1; s.odo += 16000; s.litter = [1, 2, 3, 4, 5];
+  s.mates = { a: { met: 1 }, b: { met: 1 }, c: { met: 2 } };
+  out.push(...A.tick(s, 1500, can));                          // 25 minutes, 16 km: eight things (disc golf, mini golf, kendama, tricks, a fish, coffee, a photo, hanging out)
+  const d = A.summary(s, can), steps = out.filter(e => e.kind === 'step').map(e => e.step.id), daily = out.filter(e => e.kind === 'daily').map(e => e.award.id);
+  A.slept();
+  const end = A.tick(s, 1, can).find(e => e.kind === 'day');
+  // Day two: a beer, then bed: no Clifford.
+  s.buzz += 240; A.tick(s, 1300, can); s.odo += 4000; A.tick(s, 10, can); A.slept();
+  const end2 = A.tick(s, 1, can).find(e => e.kind === 'day');
+  // Every thing in one day: the diamond.
+  A.reset(); const t = fresh(); A.tick(t, 0.5, can);
+  for (const a of A.ACTS) A.did(a.id, a.need ?? 1);
+  const all = A.tick(t, 5, can), diamond = all.some(e => e.kind === 'step' && e.step.id === 'true');
+  const noLifts = A.summary(t, { lifts: false }).all === A.ACTS.length - 1;
+  const rec = A.doneOn(s, MAP_ID, 'discgolf:Hollis Course'), recAll = A.doneOn(s, MAP_ID, 'tricks');
+  console.log(`\nAwards: ${A.ACTS.length} things to do a day, ${A.TROPHY_COUNT} trophies; an old save's case opened with ${capsAfterCase} caps; day one ${d.n}/${d.all} (${steps.join(', ')}; ${daily.join(', ')}), `
+    + `Clifford at bedtime ${end?.clifford}, after a beer ${end2?.clifford}; every thing at once: ${diamond ? 'True Best Day Ever' : 'no diamond'}; by map: disc golf at Hollis ${rec?.n}, tricks ${recAll?.n}`);
+  expect(quiet && capsAfterCase > 0, 'awards: an old save\'s trophies should open as one quiet case');
+  expect(d.n === 8 && steps.join() === 'good,great' && daily.includes('far') && daily.includes('social') && daily.includes('litter'), `awards: day one's sheet is wrong (${d.n}, ${steps}, ${daily})`);
+  expect(end?.clifford === true && end2?.clifford === false && s.trophies.clifford === 1 && s.day.k === 3, 'awards: the Matt Clifford Award or the day turning over is wrong');
+  expect(diamond && noLifts && rec?.n === 1 && recAll?.n === 5, 'awards: the True Best Day Ever, a map without lifts or the record by map is wrong');
+  expect(new Set(A.trophyList().map(x => x.id)).size === A.TROPHY_COUNT, 'awards: trophy ids must be unique');
+  A.reset();
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;

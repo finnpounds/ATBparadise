@@ -6,6 +6,7 @@
 import * as world from './world.js';
 import { COURSES, RANGE, KENDAMA, TABLES, MINIGOLF, WILD_RANGES, LOST } from './venues.js';
 import { MAPS, MAP_ID } from './maps.js';
+import { slept } from './awards.js';
 
 const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, WORKSHOPS, height, surfaceAt, blocked, woodsAt } = world;
 
@@ -61,6 +62,7 @@ export const nightLength = clock => ((WAKE - clock) % 24 + 24) % 24;
 
 // A night's sleep: how well it went (0 to 1) and what it did. fire: there was one; rain: it rained in the night.
 export function sleep(state, { shelter, fire, rain, site }) {
+  slept();                                           // the day's awards close (awards.js)
   const s = shelterOf(shelter), c = camp(state);
   const rest = Math.min(1, (SHELTERS[shelter] ? s.rest : c.bag ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0));
   const firstEver = c.nights === 0, firstHere = site && !c.sites.includes(site.key);
@@ -76,6 +78,7 @@ export function sleep(state, { shelter, fire, rain, site }) {
 
 // A night at home, in your own bed: always a full night, rain or not, and no campsite or night out counted.
 export function sleepHome(state) {
+  slept();
   state.rested = RESTED;
   state.buzz = 0;
   state.steady = 0;
