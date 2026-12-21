@@ -2538,6 +2538,8 @@ let helpPad = false;
 function helpFor(pad) { if (pad !== helpPad) { helpPad = pad; document.getElementById('help').innerHTML = pad ? HELP_PAD : HELP_KEYS; } }
 addEventListener('keydown', e => { if (e.isTrusted) helpFor(false); });
 let triWas = false, triAt = 0, triSlow = false, crossAt = 0, crossWas = false, cruise = false;   // the Triangle tap, and easy pedalling
+let legDownAt = 0, legUpWas = false, legHop = false;   // legs on the right stick: when it was last down, and a hop flicked from there
+let hopKept = 0, slideBuzz = 0;                          // a hop asked for just before landing; the slide rumble's clock
 function readPad() {
   const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
   padKindSeen(pad);
@@ -2621,10 +2623,23 @@ function readPad() {
   }
   crossWas = cross;
   if (cruise && (state.settings.easyPedal === false || front > 0.1 || rear > 0.1 || ay > 0.4 || walk || busy || settings.isOpen())) cruise = false;
-  return { pedal: Math.max(B(0), cruise ? 1 : 0, Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle ? 1 : 0, hopHeld: B(1) > 0.5 ? 1 : 0,
-    stand: B(2) > 0.5 ? 1 : 0, walk, shift: r1 - l1, shiftFront: up - down, nav,
+  // Legs on the right stick (a setting, off by default): while the bike is rolling or in the air, the stick down is the legs
+  // pushed (Square held), let up is the legs sucked up (Square let go), and flicked from down to up within 0.22 s it is a hop
+  // (Circle pressed, and held for as long as the stick stays up). Left and right still swing the camera; its tilt waits
+  // until the bike is stopped. It only feeds the inputs the buttons feed, so every move works from either.
+  let legStand = 0, legPress = 0, legs = false;
+  if (state.settings.legStick && !busy && !settings.isOpen() && !bike.walking && (!bike.grounded || Math.hypot(bike.vx, bike.vz) > 1.5)) {
+    const ly = pad.axes[3] || 0, t = performance.now(), upNow = ly < -0.45;
+    legs = true;
+    if (ly > 0.45) { legStand = 1; legDownAt = t; }
+    if (upNow && !legUpWas && t - legDownAt < 220) { legPress = 1; legHop = true; }
+    if (!upNow) legHop = false;
+    legUpWas = upNow;
+  } else { legUpWas = legHop = false; legDownAt = 0; }
+  return { pedal: Math.max(B(0), cruise ? 1 : 0, Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle || legPress ? 1 : 0, hopHeld: B(1) > 0.5 || legHop ? 1 : 0,
+    stand: B(2) > 0.5 || legStand ? 1 : 0, walk, shift: r1 - l1, shiftFront: up - down, nav,
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
-    lookX: curve(pad.axes[2] || 0), lookY: curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, pad };
+    lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, pad };
 }
 const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
 
@@ -3318,6 +3333,13 @@ renderer.setAnimationLoop(now => {
     input.shiftFront = input.shiftFront || pad.shiftFront;
     input.drag = input.drag || pad.drag;
   }
+  // A hop asked for in the last 0.12 s of a flight is kept and goes as the wheels touch down (it used to be lost, so
+  // hopping again off a landing took a press timed to the frame).
+  if (input.hop && !bike.grounded) hopKept = now;
+  else if (hopKept) {
+    if (now - hopKept > 120) hopKept = 0;
+    else if (bike.grounded) { input.hop = 1; hopKept = 0; }
+  }
   const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz), v0 = [bike.vx, bike.vy, bike.vz], loopedBefore = bike.looped;
   // Weather (weather.js): passing showers, showers and steady rain, with dry spells of 4 to 22 minutes between,
   // planned a few spells ahead so the workshops can forecast it. Rain soaks the trails in a minute and a half;
@@ -3694,6 +3716,10 @@ renderer.setAnimationLoop(now => {
     camera.position.x += (Math.random() - 0.5) * 0.03 * shake;
     if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
   }
+  // A tyre letting go is felt: a light buzz while the back wheel is locked and sliding, and a rumble that builds as the
+  // bike slides sideways toward a washout (b.slide runs up to 0.45 s), so the hands know before the eyes do.
+  const sliding = bike.grounded && !bike.walking ? Math.min(1, (bike.slide || 0) / 0.45) : 0, loose = Math.max(sliding, bike.grounded && bike.skid ? 0.3 : 0);
+  if (loose > 0.05 && (slideBuzz -= dt) <= 0) { slideBuzz = 0.07; rumble(pad?.pad, sliding * 0.7, 0.15 + loose * 0.35, 90); }
   camKick *= Math.exp(-9 * dt);
   if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), bike.y + 1.1 - down * 2.5, bike.z + cz * (2 + down * 6));
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
