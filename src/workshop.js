@@ -21,7 +21,7 @@ import { PEOPLE } from './people.js';
 import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE } from './apparel.js';
-import { picture, want, drawSome, photoOf } from './thumbs.js';
+import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
 import { linkFor, cardFor } from './share.js';
 import { rideStats, testLoop, LOOP, feelOf, tuneFor } from './tune.js';
 import { lowestPost, layout, SPACERS_AT } from './geometry.js';
@@ -31,7 +31,8 @@ import { roomOf } from './unlimited.js';
 import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff } from './packing.js';
 import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
-import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS } from './world.js';
+import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
+import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACT, CLIFFORD } from './awards.js';
 import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen } from './fishing.js';
@@ -62,6 +63,7 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // onJob(job) is called when a delivery is taken, so the game can point the way.
 // onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
 export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed, sound, onJob, onAlleycat, friends = null }) {
+  useRenderer(renderer);   // the tiles' pictures are drawn by the game's renderer (thumbs.js)
   // Undo (Finn, 2026-12-20: "an option to like undo ... undo step"): each change to the bike, the garage, the wheel rack
   // or the parts bin keeps how things were just before, while the parts screen is open. Undo puts the bike, the garage,
   // the wheelsets and the bin back, and where each part was; how worn each part is stays as it is now. Buying, selling or
@@ -199,7 +201,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     ui.classList.toggle('home', on);
     room.visible = on;
     floor.visible = !on;
-    scene.background = on ? homeBg : studio;
+    scene.background = on ? homeBg : behind ?? studio;
     hemi.intensity = on ? 1.1 : 2.2;
     hemi.color.set(on ? 0xffe9cc : 0xffffff);
     hemi.groundColor.set(on ? 0x3a3029 : 0xb9bdb6);
@@ -207,6 +209,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     lamp.castShadow = !on;
   }
   const studio = scene.background;
+  let behind = null;   // where you paused, blurred (main.js pausedStill()): the backdrop instead of the studio's
+  function setStill(canvas) {
+    behind?.dispose();
+    behind = canvas ? new THREE.CanvasTexture(canvas) : null;
+    if (behind) behind.colorSpace = THREE.SRGBColorSpace;
+    ui.classList.toggle('still', !!behind);
+  }
 
   const ui = document.getElementById('workshop');
   ui.innerHTML = `
@@ -354,6 +363,20 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
       + head(`Challenges · ${(state.challenges ?? []).length}/${CHALLENGES.length}`)
       + CHALLENGES.map(c => li(c.name, `${c.pay} caps`, (state.challenges ?? []).includes(c.id))).join('')
+      + (() => {                              // today's sheet and the trophy case (awards.js)
+        const d = daySummary(state, { lifts: LIFTS.length > 0, gliders: (GLIDERS?.length ?? 0) > 0, jobs: Object.values(tally(state)).some(([done, of]) => done < of) });
+        const T = trophies(state), list = trophyList(), mins = Math.round(d.mins);
+        return head(`Today · day ${d.day} · ${d.n}/${d.all} things`)
+          + li(DAY_STEPS.map(st => `${d.got.includes(st.id) ? st.medal : '·'} ${st.name}${st.need < Infinity ? ` ${st.need}` : ` (all ${d.all})`}`).join('  '),
+            `${mins} min, ${d.km.toFixed(1)} km so far. The day runs till you sleep (a camp, a hammock, your own bed) or two hours on the go; ${Math.round(d.left / 60)} min of that left`, d.got.includes('true') || null)
+          + li('The Matt Clifford Award', d.clifford === 'gone' ? 'Not today: a beer or a smoke was had. Tomorrow' : `${DAILY[0].how}. ${d.clifford === 'on' ? `Still clean: ${Math.max(0, CLIFFORD.mins - mins)} min and ${Math.max(0, CLIFFORD.km - d.km).toFixed(1)} km to go, then it's yours at bedtime` : 'Clean all day: it\'s yours when you sleep'}. ${CLIFFORD.pay} caps · ${T.clifford ?? 0} so far`, d.clifford === 'gone' ? false : null)
+          + DAILY.slice(1).map(a => li(a.name, `${a.how}. ${a.pay} caps`, d.got.includes(a.id) || null)).join('')
+          + d.acts.map(a => li(`${a.icon} ${a.name}${a.need > 1 && !a.done ? ` · ${a.got}/${a.need}` : ''}`, a.how, a.done || null)).join('')
+          + head(`Trophies · ${T.got.length}/${list.length}`)
+          + (T.past?.length ? li('Days gone', T.past.map(p => `Day ${p.k}: ${p.n}/${p.all}${p.step ? ' ' + DAY_STEPS.find(st => st.id === p.step).medal : ''}${p.clifford ? ' ✨Clifford' : ''}`).join(' · '), null) : '')
+          + list.map(t => { const got = T.got.includes(t.id), n = t.act ? T.n[t.act] ?? 0 : null;
+            return li(`${got ? t.medal : '○'} ${t.name}`, `${t.act ? `${ACT[t.act].icon} ` : ''}${t.how}${!got && t.act ? ` · ${Math.floor(n).toLocaleString('en')} so far` : ''}${t.pay ? ` · ${t.pay} caps` : ''}`, got || false); }).join('');
+      })()
       + head('People who want bikes')
       + PEOPLE.filter(q => q.kind).map(q => li(`${q.name}: ${q.kind.name}`, state.sold?.[q.id] ? `Sold them a ${state.sold[q.id].name}.` : `${q.kind.blurb} By the ${q.segment.replace(/ sprint$/, '')}.`, !!state.sold?.[q.id])).join('')
       + head(`Build book · ${state.book.length}/${BOOK.length}`)
@@ -1561,7 +1584,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
 
   const api = {
     isOpen: () => open,
-    open(name, atWorkshop, tab, inGarage = false) {  // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail; tab: the tab to start on; inGarage: at your garage
+    open(name, atWorkshop, tab, inGarage = false, still = null) {  // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail; tab: the tab to start on; inGarage: at your garage; still: a canvas of where you paused, for the backdrop
       mineOnly = el.mine.checked = !!state.settings.hideUnfound;   // the settings' "Hide parts not found yet", which the Owned only box and L3 also set
       where = name;
       undos.length = 0;   // undo covers this visit to the parts screen
@@ -1569,6 +1592,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       shop = atWorkshop;
       garage = inGarage;
       if (garage && atWorkshop < 0) { pitch = 0.15; zoom = 0.85; } else { pitch = 0; zoom = 1; }
+      setStill(still);
       setHome(garage && atWorkshop < 0);
       if (tab) slot = tab;
       open = true;
@@ -1625,9 +1649,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         if (play.t >= built + 0.4 && play.shown === order.length) { play.shown++; showChip('frame'); }
         if (play.t > built + 3) stopPlay();
       }
-      const w = innerWidth, h = innerHeight, panel = w > 720 && !play ? ui.querySelector('aside').offsetWidth : 0;
+      const w = innerWidth, h = innerHeight, side = ui.querySelector('aside'), panel = !play && side.offsetHeight > h * 0.7 ? side.offsetWidth : 0;   // the list beside the bike, not under it
       camera.aspect = w / h;
-      camera.setViewOffset(w, h, -panel / 2, -h * 0.03, w, h);   // centre the bike in the space beside the panel
+      camera.setViewOffset(w, h, -panel / 2, -h * (h <= 480 && w > h ? 0.09 : 0.03), w, h);   // centre the bike in the space beside the panel (a phone on its side: under the numbers)
       const rider = slot === 'kit' && !play, far = (rider ? 4.9 : 4.3) * Math.max(1, 1.15 / camera.aspect) * zoom;   // step back on narrow screens, and for the rider
       const lift = bike.position.y, up = Math.max(-0.6 - lift, Math.min(2.2, pitch));   // never under the floor
       camera.position.set(-Math.cos(view) * far, (rider ? 1.5 : 1.25) + lift + up, Math.sin(view) * far);

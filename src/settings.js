@@ -3,9 +3,11 @@
 import { state, save, freeze } from './game.js';
 import { glide, inView } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
+import * as cloud from './cloud.js';
 import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
+import { canFull, isFull, iPhone, fullscreen } from './screen.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off and walk (W A S D, J L look round); Tab, I or R opens the bag; Space by the bike gets back on'],
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop). Steer in the air alone to whip it sideways; let go to land straight. Held when stopped: a track stand (A D to balance; let go and a foot goes down)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
@@ -52,8 +54,9 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="map">Map</button><button data-do="missions">Missions</button>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="fullscreen">Full screen</button><button data-do="map">Map</button><button data-do="missions">Missions</button>
       <button data-do="parts">Parts</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <small class="fulltip" hidden></small>
     <small class="tally"></small>
   </div><div class="full" hidden>
     <h2>Settings</h2>
@@ -123,6 +126,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button></div>
     <small class="saves">Progress is kept in this browser. Export writes every map's progress and your saved rigs to a file, to back up or to load on another computer or browser.</small>
     <input type="file" accept=".json,application/json" hidden>
+    <div class="do"><button data-do="cloudIn">Sign in with Google</button><button data-do="cloudSync">Save to the cloud now</button><button data-do="cloudOut">Sign out</button><button data-do="cloudDelete">Delete my account</button></div>
+    <small class="cloudNote"></small>
     <h3>Controls</h3>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation or Xbox)', PAD)}</div>
     <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
@@ -133,9 +138,13 @@ export function createSettings({ bike, sound, actions, triggers }) {
   const opt = name => el.querySelector(`[data-opt=${name}]`);
   let open = false, focus = 0, view = 'pause', rows = all.pause;
   const showView = v => {
+    cloudShow();
+    all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
     view = v; rows = all[v]; pauseEl.hidden = v !== 'pause'; fullEl.hidden = v !== 'full';
     const skip = pauseEl.querySelector('[data-do="skip"]');
     skip.hidden = !actions.learning?.();
+    pauseEl.querySelector('[data-do="fullscreen"]').hidden = isFull() || !canFull() && !iPhone();   // nothing to offer a page already filling the screen
+    pauseEl.querySelector('.fulltip').hidden = true;
     all.pause = [...pauseEl.querySelectorAll('button')].filter(b => !b.hidden);
     if (v === 'pause') rows = all.pause;
     if (v === 'pause') {
@@ -292,12 +301,48 @@ export function createSettings({ bike, sound, actions, triggers }) {
   });
   const importFile = () => { note.textContent = 'Pick the save file. (If no window opens, click Import save with the mouse.)'; picker.click(); };
 
+  // Cloud saves (cloud.js): the buttons that fit, and a line saying where things stand.
+  function cloudShow() {
+    const st = cloud.status(), btn = what => el.querySelector(`[data-do="${what}"]`);
+    btn('cloudIn').hidden = st.signedIn || !cloud.usable();
+    for (const what of ['cloudSync', 'cloudOut', 'cloudDelete']) btn(what).hidden = !st.signedIn || !cloud.usable();
+    const ago = st.at ? Math.round((Date.now() - st.at) / 60e3) : null;
+    const privacy = `<a href="${cloud.PRIVACY}" target="_blank" rel="noopener">What is kept, and how to delete it</a>`;
+    el.querySelector('.cloudNote').innerHTML = !cloud.usable()
+      ? 'Cloud saves are for your real save: this tab has a test save of its own.'
+      : (st.signedIn
+        ? `Signed in as ${st.email.replace(/[&<>"']/g, '')}. ${ago === null ? 'Not saved to the cloud yet.' : `Saved to the cloud ${ago < 1 ? 'just now' : `${ago} min ago`}.`} It saves every minute while you play, and a newer save from another device is loaded when the game starts. ${privacy}.`
+        : `Sign in with Google and your progress is kept online too, so it follows you to another computer or phone. Only your save and your Google sign-in are kept: no password, nothing else. For players 13 and older. ${privacy}.`)
+      + (st.problem ? ` <b>${st.problem.replace(/[&<>"']/g, '')}</b>` : '');
+  }
+  const cloudAct = async what => {
+    const noteEl = el.querySelector('.cloudNote');
+    try {
+      if (what === 'cloudIn') { noteEl.textContent = 'Off to Google to sign in…'; return await cloud.signIn(); }
+      if (what === 'cloudSync') { save(); noteEl.textContent = 'Saving…'; await cloud.push(true); }
+      if (what === 'cloudOut') await cloud.signOut();
+      if (what === 'cloudDelete') {
+        if (!confirm('Delete your account and your cloud save for good? Your progress in this browser stays.')) return;
+        await cloud.deleteAccount();
+      }
+      showView(view); focus = Math.min(focus, rows.length - 1); show();
+      if (what === 'cloudDelete') noteEl.textContent = 'Your account and cloud save are deleted. Your progress in this browser is still here.';
+    } catch (e) { noteEl.textContent = `That didn't work: ${e.message}`; }
+  };
+
   // The buttons at the top: back to riding, the map, the parts, and out of a pond or a thicket.
   const act = what => {
+    if (what.startsWith('cloud')) return cloudAct(what);
     if (what === 'export') return exportFile();
     if (what === 'import') return importFile();
     if (what === 'settings') { showView('full'); focus = 0; return show(); }
     if (what === 'wear') { const faq = el.querySelector('.wearfaq'); faq.hidden = !faq.hidden; if (!faq.hidden) faq.scrollIntoView({ block: 'nearest' }); return; }
+    if (what === 'fullscreen') {
+      const tip = el.querySelector('.fulltip');
+      if (!canFull()) { tip.hidden = false; tip.textContent = 'On an iPhone, Safari can\'t fill the screen for a page. Tap Share, then Add to Home Screen, and open AltBike from there: no browser round it, sideways. It keeps a save of its own, so Export save here (Settings) and Import it there.'; return; }
+      fullscreen().then(ok => { if (ok) return api.close(); tip.hidden = false; tip.textContent = 'Tap Full screen on the screen itself: the browser only allows it from a tap or a click, not a controller.'; });
+      return;
+    }
     if (what === 'unstick' && actions.onFoot?.()) what = 'bike';
     api.close(); if (what !== 'close') actions[what]();
   };

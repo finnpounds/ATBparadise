@@ -10,7 +10,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   use `/opt/homebrew/bin/python3.13`; macOS blocks the Xcode python from reading Documents.
   There is no build step and no `node_modules`: Three.js is two files in `vendor/`.
 - **Online:** `https://finnpounds.github.io/ATBparadise/` (the path is case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
-  `main`, after `node check.mjs` passes. Only `index.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
+  `main`, after `node check.mjs` passes. Only `index.html`, `privacy.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
   the game loads relative and inside those.
 - **Check:** `node check.mjs` in this folder. It rides the physics without a browser and checks
   the map, collisions, every part on every frame, and each riding move, on every map (the Fells, then
@@ -86,6 +86,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/lifts.js` | Lifts drawn (towers, stations, cables, chairs with bike hooks, gondola cabins with a bike rack, T-bars, a bike lift's rail) from what `layLifts` in world.js laid out, and a ride up one: getting on, the line sped up with the camera free, getting off at the top. main.js's `liftFrame` while riding. |
 | `src/isles.js` | The archipelago: every map an island, Four Winds the home one; how each is reached (ferry or train), the harbour halts on Four Winds, departure lines, the ticket a crossing leaves for the next page load, the rail pass. No rendering; index.html draws the crossing as the loading screen. |
 | `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
+| `src/awards.js` | Daily awards and trophies: the day's sheet (`state.day`: 21 things to do, the steps Good day, Great day, Best day ever, True Best Day Ever), the Matt Clifford Award and other daily ones, the trophy case (`state.trophies`), and `state.done`, everything done by map (`logDone`; the passport reads it). No rendering. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
@@ -101,8 +102,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/packing.js` | Racks and bags (five places, `BAGS` in catalogue.js), what is packed where (`packed`, `state.pack`), found parts riding along until dropped at a workshop or home (`state.load`), and what it all weighs (`laden`). No rendering; bikeMesh.js `packLoad` draws the pile. |
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/loading.js` | The loading screen (Finn, 2026-12-20: "a nice little logo that says best day ever and a loading bar"): the badge and bar are drawn in index.html before any script; world.js, venues.js and main.js call `stage(at, words)` at their big steps, which moves the bar and waits a frame so it shows. The bar's numbers come from `LOADTIME=1 node ...` (prints each step's time). It fades once the game's second frame is drawn. In node it does nothing. |
+| `src/cloud.js`, `src/cloudboot.js` | Cloud saves: sign in with Google (Supabase Auth, PKCE, no library), the save kept in table `altbike_saves` (`tools/cloud_saves.sql`), synced every minute and on load. cloudboot.js runs before main.js (index.html) so a newer cloud save lands before game.js reads the save. `privacy.html` says what is kept. No rendering; settings.js has the buttons. |
 | `src/net.js`, `src/party.js` | Riding with friends: net.js connects up to four browsers (room introductions over Supabase Realtime, then WebRTC straight to the host; what a rider's state looks like on the wire, the host's ground of dropped parts), no rendering; party.js runs the ride in the game (the invite card, the others drawn on their own bikes with name tags and map marks, the host's world applied, parts dropped and picked up). |
 | `src/triggers.js` | The DualSense's adaptive triggers as brake levers, over WebHID (a setting): the effect bytes, the output report for USB and Bluetooth, finding and asking for the controller. No rendering; main.js calls `frame()`. |
+| `src/screen.js` | Full screen on its side: the pause menu's Full screen button and a phone's first touch (where the browser can), whether the page already fills the screen (home-screen app), and the iPhone note. `src/manifest.webmanifest` and `src/icons/` make AltBike a home-screen app. No rendering. |
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
 | `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), pavement and slickrock roll loops, skids (stick-slip), brake pads on a rim or rotor, the chain's rollers on the teeth, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
@@ -313,10 +316,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
   drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`roadGap`, `DITCH` in main.js's `makeTile`). Looks only: the bike
   rides `world.height`. It reads clearly across open grass and faintly on the woods' brown floor. Far tiles (4 m cells) have none.
-- Sprints forgive the corners (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the corners"): your place on
-  the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
-  four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old
-  point-by-point rule, since it ends where it starts. In main.js; pars are unchanged.
+- Sprints are won at the gate (Finn, 2026-12-21: "you should be able to just ride straight up the mountain and like not do the
+  switchbacks and not have it take you out of the race ... the objective is get through the gate, not stay on the course"; it was
+  2026-12-20's "cushy tolerance for the corners" before): a sprint ends only at its red gate (within 9 m, once you have been 20 m from
+  it) or when given up; leaving the course never ends it. Your place on the course (the minimap's line) is the nearest point of what is
+  left of it within 45 m. A shortcut still sets a time and a best, but par's gold needs the course: a run that got along it more than an
+  eighth of its length (60 m at least) farther than you rode is "cutting the course" and gets no under par (straight lines beat most
+  pars: Westgratweg's 651 m are 98 m as the crow flies). A lap (the pump track) keeps the point-by-point rule and 45 m off for four
+  seconds still ends it. In main.js; pars are unchanged.
 - Sights (Finn, 2026-12-20: "a little more just like density of cool stuff going on ... think about the areas of the map a little bit
   more"): a made-up map can give `places.sights`, named landmarks found once by riding or walking within reach (`world.SIGHTS`, placed
   last with no dice so nothing moved; `state.sights`, per map, by name; a cap each, 15 for the set; Book tab). Four Winds has 31: the
@@ -736,7 +743,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   tap (under 0.25 s) is the action button (`doAction`, but never giving up a race, which stays on the d-pad) and held it walks the bike.
   D-pad left/right still do the action. Create tapped opens the parts and held 0.4 s the map on every pad (only Chrome reports the
   touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings: Easy
-  pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake is touched at all, or a walk; Finn, 2026-12-20: "it only gets disrupted if you like tap the brakes at all") and, off by default, Swap
+  pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake is touched at all, or a walk; Finn, 2026-12-20: "it only gets disrupted if you like tap the brakes at all"; since 2026-12-21 also "pressing X again cancels it": a third press pedals while held, then lets go of the lock) and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
 - Controls that forgive and tell (Finn, 2026-12-20: "possible intuitive control updates ... cutting edge ... from ergonomics and control
   intuitivity"; all in main.js, nothing in physics.js). Legs on the right stick (`settings.legStick`, off by default, Controller heading):
@@ -766,6 +773,22 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   other hints still name keys. A phone on its side (under 480 px tall): the map credit goes top left, where it can be read, and the yellow
   card is narrower and higher. The buttons are hidden under the parts screen (Ride it closes it), the stick and grid under the map, and
   all of the top row but Menu under the pause card, and the stick and grid under the pause and settings cards too. On foot a finger dragged across the view looks round (and aims a slingshot): activities.js feeds it to the mouse look, and `body.touching` has `touch-action: none` (lists scroll all the same, being scrollers of their own); the on-foot and sitting hints name the on-screen buttons (a third entry in `CONTROLS`, `fingers()`; the grid on foot is Sit, Can, Use, Run, Hop). A start card's rows can be tapped or clicked (`tapped` in activities.js; on touch they say Tap, since there is no 2 or 3), the card is written only when its words change and lies over the found card; in a game off the bike the objective line is hidden on touch (`body.in-game`). The bag's tiles can be tapped or clicked too: once picks a tile, again uses it (`bagTap`), and Close, top right, shuts it (on a phone the bag lies over the Bag button). In a game off the bike the grid is that game's own buttons (`GAMES` in touch.js, `touch.layout(activities.game())` from main.js: disc golf Tilt ◀ ▶, Fore / back, Disc, Throw; mini golf Fine, Look, Guide, Behind, Hit; kendama Grip, Kenflip, Toss; the range Change, Fire; Sip and Drag, which are V and N; also dominoes, trail work, a break and camp; on foot Sip, Drag, Bite, Sit, Can, Use, Run, Hop, with the top row kept), the top row is only Menu, the games' hints name those buttons (`CONTROLS[kind][2]`) and go after twelve seconds, a disc's pull-back and mini golf's look-round follow their own finger (the other thumb may be on the stick), and a tap never locks the mouse. Headless touch only. The parts screen on a phone on its side (`max-height: 480px` in index.html): no rig row, the tabs in one row that scrolls sideways, smaller ride numbers, Play build beside Ride it.
+- A phone on its side with a controller (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun. So make it,
+  like, good to play full screen sideways"). The parts screen's backdrop is where you paused, blurred (`pausedStill` in main.js: the
+  frame drawn once more and copied out small; at home it is still the garage), the panel a frosted pane and the tiles solid cards. Tile
+  pictures are drawn by the game's own renderer in a corner of its canvas and copied out (`useRenderer` in thumbs.js): a second WebGL
+  context is too many for an iPhone. Under 480 px tall and sideways (`max-height: 480px` and `orientation: landscape` in index.html)
+  the parts list sits beside the bike with the tabs and button bar in one scrolling line each, the ride numbers are chips under the
+  bike's name, and the pause card's buttons are in two columns; upright, a phone is asked to turn sideways (`#turn`). Full screen:
+  `src/screen.js` (an iPhone's Safari can't, so Add to Home Screen, which keeps a save of its own). The menu froze on Finn's iPhone:
+  `inView` in pad.js used to start a held d-pad's next move from the row in the middle whenever the highlight was half out of a small
+  list, which it always is while the list is still gliding to the last move, so the highlight went back and forth; it now does that
+  only after the right stick has scrolled the list. Not tried on a real iPhone from here.
+  A controller that drops out (Finn, 2026-12-21, an iPad and a DualSense on USB-C: "disconnecting ... freezing"; `pickPad`
+  in main.js): the pad used last is kept by its id; gone for a third of a second, every held button is let go (`padRelease`),
+  the ride pauses and a note asks for a button press once it is back; hiding the page lets go too. Rumble is one effect at a
+  time, 0.12 s apart at least (the slide and chatter asked for up to 14 a second), faint buzzes skipped on an iPad or iPhone,
+  and given up for the visit after three refusals. Checked with a fake pad in headless Chromium, not on an iPad.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
   tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.
@@ -978,6 +1001,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Tackle is now sold at every other workshop and at the co-op, the bike shop and any shop with bait in its name (Finn couldn't buy fly rods:
   the town's shops and Four Winds' bait shop had none). Anglers (`anglers()`, up to three a map, rivers and brooks first; placed last, no dice)
   stand on banks with a rod; talking to one gives `advice()`: what's in that water and a spin lure and a fly for now, the next best each time.
+  Reading the water (Finn, 2026-12-21: "the fishing simulator, like just put some real work into that"; all in fishing.js and angling.js):
+  each bank has cover in front of it (`coverFor`: lily pads, weed beds, a fallen tree, boulders, by the kind of water), made from a hash of
+  the bank's place (the same every visit) and drawn only while fishing, so nothing on the map moved. Most of the school holds by it, a lure
+  fished by it gets up to 1.8x the bites and bigger fish (`coverBoost`), weeds and pads snag what isn't weedless or on top (`coverSnag`;
+  the trick worm is weedless, and a new lure, the Booyah frog, walks over pads), and a hooked fish near cover runs for it: let it run in
+  without leaning the rod against it and it wraps the line (`weeded`: □ pulls it out, more likely with a tired fish, or it breaks off).
+  The season counts in open water: each fish has a temperature band (`LIKES_TEMP`) against the month's water (`WATER_TEMP`, streams
+  cooler in summer), so trout are on in spring and autumn and bass in summer (`seasonFactor`, 0.35 to 1.25). Hatches (`HATCHES`,
+  `hatchOdds`): Hendricksons in spring afternoons, caddis and sulphurs on summer evenings, Tricos on August mornings, likeliest on
+  streams; rolled on arrival and every 90 s, lasting a few minutes; bugs dance over the water, trout and sunfish rise, a dry fly gets up
+  to 3x the bites and one put down within 2 m of a fresh rise draws that fish. The drag is set in a fight (W S, the d-pad or the stick
+  up and down; `DRAGS` 50-90%, `state.fishing.drag`, 70% as before): light takes longer, tight turns a fish but a big one's head shakes
+  can part the line. With a controller, the take, the runs, the head shakes, jumps and a parted line rumble. Your hands are drawn on
+  the rod (the left one cranks as you reel) and under a fish held up, and a fish let go swims off. Not felt by Finn yet.
 - Boats (Finn, 2026-12-20: "hop in a canoe with your bike and maybe fish from the canoe or take it downstream ... Should be some boats
   sailing around. And you should be able to get in them. Maybe even like a folding kayak, like the Oru kayak ... find some high alpine lake
   and pop that thing in and boat around and like fly fish ... and then camp"): `src/boats.js` (rules) and `src/boating.js` (drawing,
@@ -1343,6 +1380,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   toss from it to turn in onto the spike (Lunar, in). Freestyle: a line scores a point a move, two more each kenflip, one more for each
   move new to the line, kept as `kendamaBest.score` when put down clean (△/F). Goals added: Lunar, Lunar in, Double kenflip, five
   different moves in a line.
+- Kendama, seshable (Finn, 2026-12-21: small cup "keep the same grip on it, same as base cup, and turn the wrist around, kind of like
+  you're punching out a fist"; "incorporating juggles and lunars and swaps ... make it a little more seshable ... triangle for sara grip ...
+  a grip switch button"; facts from his kendama-trick-space GROUND_TRUTH.md). Small cup is the fist rolled half a turn about the forearm
+  (`FOREARM` in kendama.js), so the spike ends up pointing sideways, away from the arm, small cup up (it used to roll about the ken's own
+  barrel, spike still forward); the drawing rolls it that way, spike lifting over. △/F is the grip button: while it hangs, ken grip, sara
+  grip (the sarado held like a pen, spike down: centred base cup, forward big cup, back small cup; `sbase`, `sbig`, `ssmall` poses with
+  `hold`, the point in the hand), tama grip, round again; with something in the air it changes hands (a swap: let go of the ken and catch
+  the tama, the ken landing on it by the stick, or the other way); tapped on a cup, a toss onto the tama; tapped on a lighthouse, lunar or
+  airplane, a trade (stick back: Trade spike); held 0.45 s on a cup or stall it puts it down and banks the line. Toss again while a kenflip
+  turns is a juggle (the tama caught and thrown up again; □ after it flips again); a kenflip off the spike back onto it is a whirlwind;
+  in tama grip □ turns the ken a whole turn more (1 turn lighthouse, lighthouse flip, lunar flip, jumping stick). Lighthouses settle in
+  0.9 s (was 1.5). One trick at a time is called out on the panel with how it's done (`CALLS`), landing it pays 3 more points; points are a
+  move each, two a flip or turn, three a juggle, two a swap, one for a move new to the line. 24 goals (8 new). check.mjs lands each.
+  The hand eases to the part it catches in a swap (`handOff`). Not felt by Finn.
 - Sleeping till morning (Finn, 2026-12-20: "it pans up to the sky and then just fast forwards to the morning, like to the sunrise. And you
   should be able to look around"): by the fire or at home, the view comes down to where you lie (at home, out in the yard), tips up to the
   stars, the night runs on, slowly then fast, and the view turns east and down to the sunrise; the stick or W A S D looks round all along
@@ -1464,6 +1515,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   which studs bite into. Frozen, the trails' puddles are ice too (`b.puddleIce`: no drag or splash, slick unless studded), and snow doesn't fill them. The minimap and full map are repainted with the season (`minimap.paint`). Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
   rarer. Winter parts (`winter: true`, kept out of the older stash pickers): five studded tyres, three fat tyres, two fat rims and the
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
+- Cloud saves (Finn, 2026-12-21: "safely do game saves for people. Like just a little login screen ... simple, safe, easy";
+  he picked the lowest-risk plan): optional, under Settings › Map and save. Sign in with Google only (no passwords kept anywhere;
+  Apple needs a paid developer account). The game talks to Supabase Auth and PostgREST with fetch (cloud.js, PKCE), in its own
+  project (`altbike`, icmfbewyruajaujpacqy; Finn, 2026-12-21: not cksim). One row per player, `altbike_saves` (user id, the Export save object, server
+  time); row level security keeps each row to its owner; `altbike_delete_me()` deletes the sign-in and, by cascade, the save.
+  Nothing else is kept. Only the real save syncs (`SAVE_TAG === ''`): a test tab never touches the cloud. On load, before the
+  game reads the save (`cloudboot.js`, imported by index.html ahead of main.js), a cloud row newer than this browser's last
+  sync is loaded (newest wins; the browser's own progress goes to `altbike.cloud.backup`, and its own settings are kept);
+  the first sign-in on a browser with progress of its own asks which to keep. While playing it sends the save every minute
+  and when the page is hidden, only if it changed. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older.
+  Supabase setup needed by hand (Finn's accounts): the Google provider (a Google Cloud OAuth client) and the redirect URLs
+  (the Pages address and `http://localhost:5183/`). Tested headless against a mocked Supabase only.
 - Riding with friends (Finn, 2026-12-20: "a simple version of this. I want 4 players ... drop items and other people pick them up"):
   Pause menu › Ride with friends › Invite friends hosts a ride on this device and copies a link (`…/#ride=CODE`); friends anywhere open
   it and join (no accounts). The relay (Supabase Realtime broadcast on Finn's `cksim-rooms` project, channel `altbike-CODE`, the
@@ -1552,6 +1615,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   on the Golden hills, lavender spires, red poppies and sunflowers in their fields, desert marigold, irises and lilies in Momiji;
   elsewhere violets, bluets, dandelions, then daisies, black-eyed Susans, clover, chicory. About 800 clumps a tile on Four Winds
   (some 12,000 triangles), hidden past 160 m with the plants. Frame cost not measured on a real GPU; not seen by Finn.
+- Daily awards and trophies (Finn, 2026-12-21: "the Matt Clifford Award, where you don't drink or smoke for a whole day ... if you do every
+  activity that's possible in the game in a day ... true best day ever ... steps for that. Also ... trophies for all the activities"; `src/awards.js`).
+  A day is from waking to sleeping (a camp, the hammock, your own bed: `slept()` from camp.js) or two hours of play with no sleep, with day
+  and night on or off. `ACTS` lists 21 things (sprint, five tricks, a disc golf hole, a mini golf hole, a can down, the biathlon, a kendama
+  catch, a fish, dominoes, hanging out, a coffee, naming a bird, a photo, a find, an errand, a cat, 200 m afloat, a lift, a glide, a trail
+  job, making camp); lifts, gliders and trail jobs drop out where the map has none left. Steps: Good day 4 (3 caps), Great day 8 (6), Best
+  day ever 12 (12), True Best Day Ever every one (50, 💎). The Matt Clifford Award: no beer, cigarette, spliff or joint all day (read off a
+  rise in buzz, steady, high or lungs), at least 20 min and 3 km, paid at bedtime, 8 caps. Daily extras: Big day out (15 km), Social
+  butterfly (three riders), Leave no trace (five litter), Crazy cat lady (three cats). Trophies: bronze, silver, gold for each thing by
+  all-time count, the four steps and Clifford days (70); a save from before starts its case from what it already shows (tricks, fish,
+  photos, finds, nights...). Most things are read off the save as it changes (`SIGNALS`); the games with no counter call `did(id, n,
+  detail)`. A new activity: an entry in `ACTS` and a `did()` or a `SIGNALS` reader. Today's sheet and the case are on the Book tab, today's
+  count on the pause menu. Not felt by Finn; the day's length and the steps' numbers are guesses.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
@@ -1573,5 +1649,4 @@ is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came
 and choosable: lugged frames, cantilever hangers, front hubs. Not now.
 Falling off without the ragdoll setting (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
-more of the Fells, a trick list (the moves exist; a list to work through does not), menus that work from the controller, and
-putting it online.
+more of the Fells, a trick list (the moves exist; a list to work through does not), menus that work from the controller.

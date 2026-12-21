@@ -13,6 +13,7 @@
 // instanced mesh for its chairs (as before); a ride adds one chair.
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
+import { did } from './awards.js';
 
 export const LIFT_SPEED = 2.5;                // m/s, chairs going round
 const GAP = { chair: 14, gondola: 45, tbar: 12, cable: 0 };
@@ -223,6 +224,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     const name = l.name;
     r = null;
     done();
+    did('lift', 1, name);                           // awards.js
     if (!quiet) toast(k === 'gondola' ? `Rode the ${name} up to ${l.top || 'the top'}, the bike on the cabin's rack.` : k === 'tbar' ? `Pulled up the ${name}${l.top ? ` to ${l.top}` : ''}. Let go and roll on.`
       : k === 'cable' ? `The ${name} pushed you up the hill.` : `Rode the ${name} up to ${l.top || 'the top'}.`, 4);
     save();
