@@ -12,6 +12,8 @@ import { WORKSHOPS, SEGMENTS, SUMMITS, STASHES, PLATES, GARAGE } from './world.j
 import { PEOPLE, person } from './people.js';
 import { BOOK } from './buildbook.js';
 import { PARTS, resolve } from './catalogue.js';
+import { MAP_ID, MAPS } from './maps.js';
+import { STATION } from './venues.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
 const coop = WORKSHOPS[0], shop = WORKSHOPS[SHOP], mo = person('mo');
@@ -34,7 +36,7 @@ const more = (key, need, total) => (s, base) => {
 
 // who says it, where they are (for the marker), what they say, the goal, and the test: done(s, base, at) is true when
 // the step is done, or count(s, base) gives { got, need }. at is the bike's position. pay is caps on finishing.
-export const STORY = [
+const TOWN_STORY = [
   { id: 'hello', who: '', chapter: 'New in town', goal: `Say hello at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop),
     say: `You've moved to town with an old bike and not much else. The co-op on the main street is where everyone starts: Hal runs it.` },
   { id: 'chain', who: 'Hal', goal: 'Get the chain on your bike above 90%',
@@ -87,7 +89,27 @@ export const STORY = [
   { id: 'end', who: 'Hal', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 25, kits: 3,
     say: `${mo ? 'You beat Mo! Mo is telling everyone it was a fluke.' : 'You did it!'} Come back to the co-op, I want to shake your hand.` },
 ];
-export const LAST = { who: 'Hal', say: `That's the town won over. Three tune-up kits for you, on the house. There's always another alleycat, and people out there still want bikes.` };
+// Starling Island, the starting island (Finn, 2026-12-21: "a little starting island with a tutorial ... once some little story
+// tutorial missions are complete, you can just like get a pass to take the train"): Hal's first four steps, then a short run of
+// the things the big islands are made of, and the rail pass. The last step sends you to the station.
+const home = MAPS.fourwinds.name;
+const ISLAND_STORY = [
+  ...TOWN_STORY.slice(0, 4),
+  { id: 'stashes', who: 'Hal', chapter: 'Round the island', goal: 'Find two stashes', count: more('stashes', 2, STASHES.length),
+    say: `Old riders hid parts all over this island and forgot where. The gold markers in the woods: ride up to one and it's yours. Find two.` },
+  { id: 'summits', who: 'Hal', goal: 'Reach a summit', count: more('summits', 1, SUMMITS.length), pay: 3,
+    say: `Now get up high. Lookout Hill is the big one, but any top with a cairn counts. They're on your map.` },
+  { id: 'parcels', who: 'Hal', goal: 'Deliver a parcel', count: more('jobs', 1),
+    say: `Caps don't grow on trees. The notice board on my Shop tab has parcels for the shacks round the island. Take one.` },
+  { id: 'pass', who: 'Hal', chapter: 'The rail pass', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 5,
+    then: s => { s.pass = true; },
+    say: `That's the island done, near enough. Come back to the co-op: I've got something for you.` },
+  ...(STATION ? [{ id: 'station', who: 'Hal', goal: `Ride to ${STATION.name}`, where: () => STATION, near: () => STATION,
+    say: `Here: a rail pass. The train over the causeway goes to ${home}, the big island, and from there to all the others. The station's down by the harbour. Bring the bike.` }] : []),
+];
+export const STORY = MAP_ID === 'tutorial' ? ISLAND_STORY : TOWN_STORY;
+const ISLAND_LAST = { who: 'Hal', say: `Press Enter at the station for the train to ${home}. Come back and see us some time.` };
+export const LAST = MAP_ID === 'tutorial' ? ISLAND_LAST : { who: 'Hal', say: `That's the town won over. Three tune-up kits for you, on the house. There's always another alleycat, and people out there still want bikes.` };
 
 // Challenges: one-off goals with a cap prize, on the Book tab. rec is state.records (the longest manual and so on),
 // ride is this ride's journal entry.
@@ -176,6 +198,7 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
     if (!done) break;
     s.caps += step.pay ?? 0;
     s.kits += step.kits ?? 0;
+    step.then?.(s);
     out.push({ kind: 'done', goal: step.goal, pay: step.pay ?? 0 });
     st.step++;
     st.base = tally(s);

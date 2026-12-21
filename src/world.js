@@ -177,14 +177,36 @@ const dry = (x, z) => inside(x, z) && (grid[cell(x, z)] === 0 || grid[cell(x, z)
 // cannot hold anything nearer, so the searches below skip it (same answer, far fewer corners looked at).
 const BOXES = new Map(PATHS.map(p => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (let i = 0; i < p.pts.length; i += 2) { x0 = Math.min(x0, p.pts[i]); x1 = Math.max(x1, p.pts[i]); z0 = Math.min(z0, p.pts[i + 1]); z1 = Math.max(z1, p.pts[i + 1]); } return [p, [x0, z0, x1, z1]]; }));
 const boxGap = (p, x, z) => { const b = BOXES.get(p); return Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])) - 0.001; };
+// Every path corner also goes into 32 m squares (NEAR), so nearestPath looks at the squares round the point, ring by ring,
+// and stops once nothing farther out can be nearer. Ties go to the earlier path and the earlier corner, as a walk down
+// PATHS in order would give: the same answer as before, many times quicker (it was the biggest part of a load).
+const NEAR_CELL = 32, NEAR = new Map(), ORDER = new Map();
+function indexPath(p) {
+  const o = ORDER.size;
+  ORDER.set(p, o);
+  for (let i = 0; i < p.pts.length; i += 2) {
+    const k = Math.floor(p.pts[i] / NEAR_CELL) * 65536 + Math.floor(p.pts[i + 1] / NEAR_CELL);
+    let c = NEAR.get(k);
+    if (!c) NEAR.set(k, c = []);
+    c.push(p, i);
+  }
+}
+for (const p of PATHS) indexPath(p);
 export function nearestPath(x, z, only = () => true) {
-  let best = [Infinity, null, 0];
-  for (const p of PATHS) if (only(p)) {
-    if (boxGap(p, x, z) >= best[0]) continue;
-    for (let i = 0; i < p.pts.length; i += 2) {
-      const d = Math.hypot(p.pts[i] - x, p.pts[i + 1] - z);
-      if (d < best[0]) best = [d, p, i];
+  let best = [Infinity, null, 0], bestO = Infinity;
+  const ci = Math.floor(x / NEAR_CELL), cj = Math.floor(z / NEAR_CELL), most = Math.ceil((2 * HALF + Math.abs(x) + Math.abs(z)) / NEAR_CELL) + 2;
+  for (let r = 0; r <= most; r++) {
+    for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j += (i === ci - r || i === ci + r) ? 1 : 2 * r) {
+      const c = NEAR.get(i * 65536 + j);
+      if (c) for (let k = 0; k < c.length; k += 2) {
+        const p = c[k], n = c[k + 1], d = Math.hypot(p.pts[n] - x, p.pts[n + 1] - z);
+        if (d > best[0]) continue;
+        const o = ORDER.get(p);
+        if ((d < best[0] || o < bestO || (o === bestO && n < best[2])) && only(p)) { best = [d, p, n]; bestO = o; }
+      }
+      if (r === 0) break;
     }
+    if (best[0] <= r * NEAR_CELL) break;
   }
   return best;
 }
@@ -2141,7 +2163,23 @@ export function findBar(avoid = []) {
     return best;
   };
   const lists = [[TREES, 2.2], [ROCKS, 2.5], [LOGS, 3], [STASHES, 3], [PLATES, 3], [LITTER, 2], [CAPS, 2], [DROP_SPOTS, 2], [WEEDS, 3], [MAILBOXES, 3], [SIGHTS, 4]];
-  const clear = (x, z) => lists.every(([l, r]) => !l.some(o => Math.abs((o.x ?? o[0]) - x) < r && Math.abs((o.z ?? o[1]) - z) < r)) && !(RULER && Math.hypot(RULER.x - x, RULER.z - z) < 3);
+  // Everything in lists goes into 8 m squares once (each with its own reach r, at most 4 m), so a spot looks only at the
+  // squares round it: the same box test on the same things, so the same answer as looking down every list (it took 5 s).
+  const CELL8 = 8, near = new Map();
+  for (const [l, r] of lists) for (const o of l) {
+    const ox = o.x ?? o[0], oz = o.z ?? o[1], k = Math.floor(ox / CELL8) * 8192 + Math.floor(oz / CELL8);
+    let c = near.get(k);
+    if (!c) near.set(k, c = []);
+    c.push(ox, oz, r);
+  }
+  const clear = (x, z) => {
+    const ci = Math.floor(x / CELL8), cj = Math.floor(z / CELL8);
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+      const c = near.get(i * 8192 + j);
+      if (c) for (let k = 0; k < c.length; k += 3) if (Math.abs(c[k] - x) < c[k + 2] && Math.abs(c[k + 1] - z) < c[k + 2]) return false;
+    }
+    return !(RULER && Math.hypot(RULER.x - x, RULER.z - z) < 3);
+  };
   const clearOf = (x, z) => avoid.every(([ax, az, r]) => Math.hypot(ax - x, az - z) > r);
   // The building on ground level to 14 cm a metre round it (as check.mjs looks at every building), the yard dry, clear and
   // within 2 m of level, so the tables and the dancing stand on it.
@@ -2370,10 +2408,14 @@ export function clearLiftLines() {
   liftsCleared = true;
   const late = LIFTS.filter(l => l.late);
   if (!late.length) return 0;
-  const under = (x, z) => late.some(l => {
-    const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
-    const t = (x - ax) * ux + (z - az) * uz;
-    return t > -9 && t < len + 9 && Math.abs((x - ax) * uz - (z - az) * ux) < (l.kind === 'gondola' ? 8 : l.kind === 'cable' ? 3 : 6.5);
+  const lines = late.map(l => {
+    const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), w = l.kind === 'gondola' ? 8 : l.kind === 'cable' ? 3 : 6.5, m = 9 + w;
+    return { ax, az, len, ux: (bx - ax) / len, uz: (bz - az) / len, w, x0: Math.min(ax, bx) - m, x1: Math.max(ax, bx) + m, z0: Math.min(az, bz) - m, z1: Math.max(az, bz) + m };
+  });
+  const under = (x, z) => lines.some(l => {
+    if (x < l.x0 || x > l.x1 || z < l.z0 || z > l.z1) return false;   // (outside the box round the line: too far to be under it)
+    const t = (x - l.ax) * l.ux + (z - l.az) * l.uz;
+    return t > -9 && t < l.len + 9 && Math.abs((x - l.ax) * l.uz - (z - l.az) * l.ux) < l.w;
   });
   return dropTrees(under);
 }
@@ -2818,6 +2860,7 @@ function buildFlow({ spot, lift, loop, parts, T, spur, cross, x, z }, nth) {
     let bx0 = Infinity, bz0 = Infinity, bx1 = -Infinity, bz1 = -Infinity;
     for (let i = 0; i < p.pts.length; i += 2) { bx0 = Math.min(bx0, p.pts[i]); bx1 = Math.max(bx1, p.pts[i]); bz0 = Math.min(bz0, p.pts[i + 1]); bz1 = Math.max(bz1, p.pts[i + 1]); }
     BOXES.set(p, [bx0, bz0, bx1, bz1]);
+    indexPath(p);
   }
   // Ridden round once by a steady hand: it must get round clean, close to the line. That lap, plus a tenth, is par.
   const ride = rideFlow(loop, 1);
