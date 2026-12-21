@@ -68,6 +68,7 @@ import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
 import { createFlying } from './flying.js';
 import { thermalSun } from './flight.js';
+import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
@@ -75,8 +76,9 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
   PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, SUNSET, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
-await world.layFlow();     // every module has placed its things: now the flow zones by the lifts are laid where nothing is (world.js)
-world.clearLiftLines();   // ...and the late lifts' lines are cleared of trees (world.js)
+world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
+world.layLifts();         // the lifts' stations get their level pads and solid huts, posts and towers
+await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
 
 await stage(0.72, 'Building the town');
 
@@ -1062,101 +1064,12 @@ for (const s of world.SUMMITS) {
   });
 }
 
-// Chairlifts: towers up the line, a cable each side, and chairs going round at 2.5 m/s. Looks only:
-// the bike rides up by being lifted to the top (Enter or d-pad left/right at the bottom).
-// A gondola (kind 'gondola') has taller towers and closed red cabins further apart. A ferry (world.FERRIES) is a lift
-// with no line: a dock at each end and a boat going back and forth, taken from either dock.
-const LIFT_SPEED = 2.5, CHAIR_GAP = 14, CABIN_GAP = 45;
+// Lifts (lifts.js draws them, from where world.js's layLifts put their stations, pads and towers): chairs, gondolas, T-bars and
+// bike elevators, ridden from the bottom or a mid station (Enter or d-pad left/right). A ferry (world.FERRIES) is a lift with no
+// line: a dock at each end and a boat going back and forth, taken from either dock.
+const LIFT_ICON = { chair: '🚡', gondola: '🚠', tbar: '🎿', cable: '⏫' };
 const FERRY_LIFTS = world.FERRIES.flatMap(f => [{ name: f.name, from: f.a, to: f.b, kind: 'boat', dest: f.to }, { name: f.name, from: f.b, to: f.a, kind: 'boat', dest: f.back, twin: true }]);
-// Boxes [w, h, d, colour, x, y, z, turn about y] as one mesh with vertex colours: a lift's towers are one draw call, and so is a chair.
-const liftMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-function boxes(list) {
-  const pos = [], nor = [], col = [], c = new THREE.Color();
-  for (const [w, h, d, colour, x, y, z, turn = 0] of list) {
-    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
-    g.rotateY(turn).translate(x, y, z);
-    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
-    c.set(colour);
-    for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return g;
-}
-// A station at each end of a lift (Finn, 2026-12-20: "little loading/unloading stations"), boxes in the lift's one mesh, looks only:
-// a plank deck round the bull wheel with a yellow line where you load, a roof on four posts over the wheel and the operator's hut
-// beside it with a window. A gondola's terminal is bigger: a shed open at both ends, walls each side of the cabins' way, the
-// wheel inside under its roof, and a concrete apron.
-function station(x, z, y, tall, heading, gondola) {
-  const ux = Math.sin(heading), uz = Math.cos(heading), ax = uz, az = -ux;        // along the line, and across it
-  const at = (a, b) => [x + ax * a + ux * b, z + az * a + uz * b];
-  const out = [], put = (w, h, d, colour, a, b, up) => { const [px, pz] = at(a, b); out.push([w, h, d, colour, px, y + up, pz, heading]); };
-  if (gondola) {
-    put(9, 1.8, 14, 0xa8a49a, 0, 0, -0.65);                                        // the apron, deep enough to stand on a slope
-    for (const a of [-4.2, 4.2]) put(0.4, tall + 0.6, 12, 0xd9d2c3, a, 0, (tall + 0.6) / 2);   // the walls, each side of the cabins
-    for (const a of [-4.2, 4.2]) put(0.42, 1.2, 12.02, 0xb43a2c, a, 0, 1.6);       // a red band along them
-    put(10, 0.4, 13, 0x4b4f54, 0, 0, tall + 1.1);                                  // the roof over the wheel
-    put(9.4, 1.1, 12.6, 0x7a7d80, 0, 0, tall + 0.4);                               // the wheel house under it
-    put(0.4, 1.4, 4, 0x2a3440, 4.42, 2.5, 2.4);                                    // windows in the walls
-    put(0.4, 1.4, 4, 0x2a3440, -4.42, -2.5, 2.4);
-    return out;
-  }
-  put(7, 1.6, 10, 0x8a6a45, 0, 0, -0.65);                                          // the deck, deep enough to stand on a slope
-  for (const b of [-2.4, 2.4]) put(6.8, 0.02, 0.18, 0xe8c547, 0, b, 0.16);       // where you load and get off
-  for (const a of [-3.1, 3.1]) for (const b of [-3.6, 3.6]) put(0.25, tall + 0.9, 0.25, 0x5f646b, a, b, (tall + 0.9) / 2);   // the roof's posts
-  put(7.6, 0.3, 8.6, 0x3f4a45, 0, 0, tall + 1.05);                                 // the roof
-  put(2.2, 2.4, 2.4, 0x6d4a34, 4.9, 0, 1.2);                                       // the operator's hut, a window, its own roof
-  put(2.24, 0.7, 1.4, 0x2a3440, 4.9, 0, 1.6);
-  put(2.8, 0.2, 3, 0x3f4a45, 4.9, 0, 2.5);
-  return out;
-}
-const lifts = [...world.LIFTS, ...FERRY_LIFTS].map(l => {
-  if (l.kind === 'boat') return ferryOf(l);
-  const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), heading = Math.atan2(bx - ax, bz - az);
-  const sx = Math.cos(heading) * 1.7, sz = -Math.sin(heading) * 1.7;              // from the middle of the line out to each cable
-  const n = Math.max(2, Math.round(len / 40)), tops = [], steel = [];
-  for (let k = 0; k <= n; k++) {
-    const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, y = world.height(x, z), tall = k === 0 || k === n ? (l.kind === 'gondola' ? 4.2 : 2.9) : 9 + (l.kind === 'gondola' ? 4 : 0);   // low at the stations, so a chair comes in at seat height
-    steel.push([0.45, tall, 0.45, 0x5f646b, x, y + tall / 2, z], [4.2, 0.3, 0.3, 0x5f646b, x, y + tall, z, heading]);
-    if (k === 0 || k === n) {                                                      // the bull wheel at each end
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.25, 16), flat(0x8b8d88));
-      wheel.position.set(x, y + tall + 0.2, z);
-      scene.add(wheel);
-      steel.push(...station(x, z, y, tall, heading, l.kind === 'gondola'));
-    }
-    tops.push(y + tall - 0.1);
-  }
-  // A mid station (`mid`): a deck under the line with a little hut beside it and a sign post, where you can get on for the top.
-  if (l.mid) {
-    const [mx, mz] = l.mid, y = world.height(mx, mz), ox = Math.cos(heading) * 5.2, oz = -Math.sin(heading) * 5.2;
-    steel.push([7, 0.3, 9, 0x8a6a45, mx, y, mz, heading], [3, 2.6, 3.4, 0x6d4a34, mx + ox, y + 1.3, mz + oz, heading], [3.6, 0.25, 4, 0x3f4a45, mx + ox, y + 2.7, mz + oz, heading],
-      [0.14, 2.4, 0.14, 0x5f646b, mx - ox * 0.75, y + 1.2, mz - oz * 0.75], [1.5, 0.5, 0.08, 0xf4f1e6, mx - ox * 0.75, y + 2.3, mz - oz * 0.75, heading]);
-  }
-  const frame = new THREE.Mesh(boxes(steel), liftMat);
-  frame.castShadow = true;
-  scene.add(frame);
-  const at = (t, side) => {                                                        // a point on one side's cable, t from 0 (bottom) to 1
-    const f = Math.min(n - 1e-6, t * n), k = Math.floor(f), u = f - k;
-    return [ax + (bx - ax) * t + sx * side, tops[k] + (tops[k + 1] - tops[k]) * u, az + (bz - az) * t + sz * side];
-  };
-  for (const side of [1, -1]) {
-    const pts = [];
-    for (let k = 0; k <= n; k++) pts.push(new THREE.Vector3(...at(k / n, side)));
-    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x333333 })));
-  }
-  // The chairs (or a gondola's red, windowed cabins on hangers): one instanced mesh a lift, so a long lift is one draw call
-  // however many chairs are on it (each chair used to be three; frame rate is crucial).
-  const gap = l.kind === 'gondola' ? CABIN_GAP : CHAIR_GAP, count = Math.floor(2 * len / gap);
-  const hung = new THREE.InstancedMesh(boxes(l.kind === 'gondola'
-    ? [[0.08, 1.6, 0.08, 0x444444, 0, -0.8, 0], [1.9, 2.1, 1.9, 0xc0362c, 0, -2.7, 0], [1.95, 0.75, 1.95, 0x2a3440, 0, -2.35, 0], [2.1, 0.15, 2.1, 0xdddddd, 0, -1.6, 0]]
-    : [[0.06, 2, 0.06, 0x444444, 0, -1, 0], [1.3, 0.12, 0.55, 0x2f5d8a, 0, -2, 0], [1.3, 0.6, 0.08, 0x2f5d8a, 0, -1.7, -0.27]]), liftMat, count);
-  hung.frustumCulled = false;                                                       // its box is the one chair's; the whole line is a few thousand triangles
-  hung.castShadow = l.kind === 'gondola';
-  scene.add(hung);
-  return { ...l, len, heading, at, chairs: [], hung, count, gap };
-});
+const lifts = [...world.LIFTS.map(l => drawLift(scene, l, flat)), ...FERRY_LIFTS.map(ferryOf)];
 // A ferry's docks and boat. The boat rides the water between the two docks (out from each about 14 m), and waits a little at each.
 function ferryOf(l) {
   const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), heading = Math.atan2(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
@@ -1502,15 +1415,24 @@ const moveChairs = now => lifts.forEach(l => {
   });
 });
 // The lift whose bottom (or mid station) you are standing at, if any.
-const liftHere = () => lifts.findIndex(l => [l.from, l.mid].some(p => p && Math.hypot(p[0] - bike.x, p[1] - bike.z) < 7) && Math.hypot(bike.vx, bike.vz) < 3);
-function rideLift(i) {
-  const l = lifts[i], x = l.to[0] + Math.sin(l.heading) * 6, z = l.to[1] + Math.cos(l.heading) * 6;
+// Where a lift can be got on: a chair's load line at the bottom or a mid station, a ferry's dock. [lift, which one] or null.
+const boardsOf = l => l.boat ? [{ x: l.from[0], z: l.from[1] }] : l.boards;
+function liftNear(x, z) {
+  for (let i = 0; i < lifts.length; i++) { const j = boardsOf(lifts[i]).findIndex(q => Math.hypot(q.x - x, q.z - z) < 7); if (j >= 0) return [i, j]; }
+  return null;
+}
+// The lift whose bottom (or mid station) you are stopped at, if any.
+const liftHere = () => Math.hypot(bike.vx, bike.vz) < 3 ? (liftNear(bike.x, bike.z)?.[0] ?? -1) : -1;
+function rideLift(i, j = liftNear(bike.x, bike.z)?.[1] ?? 0) {
+  const l = lifts[i];
+  if (!l.boat) { activities.cancelRun(); return liftRide.start(l, j); }   // ridden up, sped up, in a frame of its own (liftFrame)
+  const x = l.to[0] + Math.sin(l.heading) * 6, z = l.to[1] + Math.cos(l.heading) * 6;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: l.heading, wheelie: 0 });
   sprint = null;
   ghost.cancel();
   photo.cut();
   firstFrame = true;
-  toast(l.boat ? `Took the ${l.name} over to ${l.dest}, the bike lashed to the rail.` : l.kind === 'gondola' ? `Rode the ${l.name} up to ${l.top || 'the top'}, the bike hung on the cabin's rack.` : `Rode the ${l.name} up to ${l.top || 'the top'}, with the bike hung on the chair.`);
+  toast(`Took the ${l.name} over to ${l.dest}, the bike lashed to the rail.`);
 }
 
 // The story's next place (Finn, 2026-12-19: "for story objectives, like a little map marker that you go towards"): a gold
@@ -1775,6 +1697,10 @@ const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) =
   look: () => personLook(state), save: () => save(), menu: (...a) => activities.menu(...a), putBike: (...a) => putBike(...a), landed: () => { firstFrame = true; },
   sun: () => thermalSun(daylight().h, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
+// Riding a lift up (lifts.js): getting on, the ride sped up with the camera free to look round, getting off at the top.
+const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
+  seat: p => activities.liftSeat(p), save: () => save(), done: () => { sprint = null; ghost.cancel(); photo.cut(); firstFrame = true; } });
+window.liftRide = liftRide; window.lifts = lifts;
 // Riding with friends (party.js, net.js): up to four, from a link.
 const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), personLook, standing: () => activities.standing() });
 const ghost = createGhost(scene, world, state);
@@ -2117,8 +2043,8 @@ function placeOnFoot(x, z) {
   if (folk) return put(folk.name, 'talks', () => talk(folk));
   const down = riders.near(x, z, TALK + 1);
   if (down) return put(`${down.name}, broken down`, 'helps', () => helpMenu(down));
-  const li = lifts.findIndex(l => [l.from, l.mid].some(p => p && Math.hypot(p[0] - x, p[1] - z) < 7));
-  if (li >= 0) { const l = lifts[li]; return carried(`The ${l.name}`, l.boat ? `takes it to ${l.dest}, bike and all` : `rides it up${l.top ? ` to ${l.top}` : ''}, bike and all`, () => rideLift(li)); }
+  const near = liftNear(x, z);
+  if (near) { const [li] = near, l = lifts[li]; return carried(`The ${l.name}`, l.boat ? `takes it to ${l.dest}, bike and all` : `rides it up${l.top ? ` to ${l.top}` : ''}, bike and all`, () => rideLift(li)); }
   if (STATION && Math.hypot(STATION.x - x, STATION.z - z) < BOARD) return carried(STATION.name, 'takes the train', trainCard);
   const halt = LOOP.findIndex(h => Math.hypot(h.x - x, h.z - z) < 6);
   if (halt >= 0) return carried(`${LOOP[halt].name} halt`, 'takes the Loop Line', () => loopCard(halt));
@@ -2765,7 +2691,7 @@ function mapMarks(full) {
   for (const r of riders.riders) if (r.broken || r.at ? Math.hypot(r.x - bike.x, r.z - bike.z) < 300 : !full && Math.hypot(r.x - bike.x, r.z - bike.z) < 120)
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
-  for (const l of world.LIFTS) for (const p of [l.from, l.mid]) if (p && (full || Math.hypot(p[0] - bike.x, p[1] - bike.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: '🚡', kind: 'places', label: full && `${l.name}${p === l.mid ? ', mid station' : ''}: up to ${l.top || 'the top'}` });
+  for (const l of world.LIFTS) for (const p of [l.from, l.mid]) if (p && (full || Math.hypot(p[0] - bike.x, p[1] - bike.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: LIFT_ICON[world.liftKind(l)], kind: 'places', label: full && `${l.name}${p === l.mid ? ', mid station' : ''}: up to ${l.top || 'the top'}` });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps${LOOP.length ? ', and the Loop Line' : ''}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - bike.x, l.z - bike.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - bike.x, flying.pad().z - bike.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: the helicopter up to any glider launch` });
@@ -2905,6 +2831,7 @@ function putBike(x0, z0, heading) {
   endCrash();
   if (boating.on()) boating.abandon();                // afloat and taken somewhere else: the boat is put away
   flying.abandon();
+  liftRide.abandon();
   let x = x0, z = z0;
   for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = x0 + r; z = z0 + r; }
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading, steer: 0, wheelie: 0, wheelieRate: 0, grounded: true, walking: false });
@@ -3140,6 +3067,23 @@ function flyFrame(dt, pad, now) {
   moveChairs(now);
   renderer.render(scene, camera);
 }
+// On a lift (lifts.js): the right stick, J L I K or a mouse drag looks round, ✕, Space or Enter held hurries it.
+function liftFrame(dt, pad, now) {
+  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  promptEl.classList.remove('show');
+  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  weatherNow(dt);
+  liftRide.frame(dt, { lookX: (pad?.lookX || 0) + held('KeyL') - held('KeyJ'), lookY: (pad?.lookY || 0) + held('KeyK') - held('KeyI'), hurry: held('Space', 'Enter', 'NumpadEnter') || (pad?.pedal || 0) > 0.5, pad: !!pad }, now);
+  sound.quiet();
+  updateTiles(bike.x, bike.z);
+  fog.step(bike.x, bike.z);
+  minimap.draw(bike, mapMarks(false), []);
+  fallNow(dt);
+  skyNow(dt, 0);
+  seasonNow(dt);
+  moveChairs(now);
+  renderer.render(scene, camera);
+}
 let boatFish = false;
 function boatFrame(dt, pad, now) {
   helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
@@ -3172,7 +3116,7 @@ function boatFrame(dt, pad, now) {
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 function doAction() {
-  if (flying.on()) return;                            // in the air there is nothing to press
+  if (flying.on() || liftRide.on()) return;          // in the air, or on a lift, there is nothing to press
   if (boating.on()) return boating.action();          // afloat: land, climb aboard a sailboat, or back into your boat
   if (groupHere()) return groupMenu();
   if (groupStopHere()) return groupStop();
@@ -3317,6 +3261,7 @@ renderer.setAnimationLoop(now => {
     seasonNow(dt);
     return renderer.render(scene, camera);
   }
+  if (liftRide.on()) return liftFrame(dt, pad, now);
   if (flying.on()) return flyFrame(dt, pad, now);
   if (boating.on()) return boatFrame(dt, pad, now);
   const input = {

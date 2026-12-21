@@ -79,6 +79,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
 | `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js draws them and hands them over like stashes. |
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
+| `src/lifts.js` | Lifts drawn (towers, stations, cables, chairs with bike hooks, gondola cabins with a bike rack, T-bars, a bike lift's rail) from what `layLifts` in world.js laid out, and a ride up one: getting on, the line sped up with the camera free, getting off at the top. main.js's `liftFrame` while riding. |
 | `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
@@ -1182,6 +1183,27 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   lift end has a station (`station()` in main.js, boxes in the lift's one mesh, looks only): a chair's plank deck with yellow load lines,
   a roof on posts over the bull wheel and the operator's hut; a gondola's terminal shed open at both ends with the wheel house under its
   roof. End towers are low (chairs 2.9 m, gondolas 4.2 m) so chairs and cabins come in at the deck. check.mjs keeps stations off buildings.
+- Lifts reworked (Finn, 2026-12-20: stations "don't have collision boxes in a way that makes intuitive sense to ride over, and they
+  don't exist on flat ground for the dropoff always ... make more of them around hills, and things like them. bike elevators ... short
+  T-bars or mid-load stations ... the ski chair lift should have little hooks for the bike ... when you get on the chairlift, you like
+  actually kind of get on it ... a reasonably sped up overview ... you can pan around during it"). `world.layLifts()` (called by main.js
+  after `clearLiftLines`, and by check.mjs before its lift checks, so nothing placed moved: hashed) lays every lift out on every map:
+  each station stands on a level pad (`PADS`, applied last in `height()`, easing back into the hillside over `PAD_BLEND` 16 m; on a pad
+  exactly its level, two pads' rims blended), levelled to its trail's height when a path is within 25 m, with a level way across to it,
+  so you ride off the trail straight onto the deck; an end station whose deck would reach into water moves up to 14 m along its line;
+  no tree, rock, log or root stays on a deck. What stands up is solid and nothing else (`SOLIDS` in `blocked()`): the hut (placed where
+  no path runs), a chair station's four roof posts, a gondola terminal's walls (a doorway in each side), a T-bar's post, every tower
+  (moved along the line off paths). No pole stands in the middle of a deck any more. A long chair or gondola with no mid station gets
+  one where a trail crosses near its middle (`autoMid`: Ostgrat, Sakura, Coast Gondola, Baldy Express, Westside, Gap Gondola). Kinds
+  (`liftKind`, `LIFT_LOOK`): chair, gondola, `tbar` (you stay on the bike, pulled by a T-bar behind the saddle) and `cable` (a bike
+  lift after Trondheim's Trampe: a rail in a steep road, your foot on a plate). Four Winds got six T-bars (Headlands, Wasserfall,
+  Juniper, Tea Garden, Sea Lion, Föhn; found by a search for straight, steadily rising lines between paths 25 m or more apart in
+  height) and two bike lifts (Bald Knob Fire Road, 18%; Headlands Road, 14%), all `late`. Riding one (`src/lifts.js`): the bike rolls
+  to the load line; on a chair you step off, the chair comes round behind you, you sit and the bike is lifted onto the hook behind the
+  back rest (every chair has one); a gondola takes the bike on its side rack; then the line up at about 10 + length/45 seconds (at most
+  28; T-bars 6 + length/40, bike lifts 4 + length/30), ✕ / Space / Enter held hurries it threefold; the camera circles on the right
+  stick, J L I K or a mouse drag, the wheel in and out; at the top you get off, the bike comes down and you are back on it on the deck
+  (a T-bar or bike lift lets you go rolling). Ferries are still a jump. Not felt by Finn; no sound of the chairs yet.
 - Kinds of beer, smokes, snacks and coffee (same ask: "different kinds of beer ... cigarettes ... a convenience store ... snacks and
   coffee ... weed ... roll your own"; `src/snacks.js`): Narragansett and Marlboro Reds are the house kinds (what the workshops sell),
   six more beers (bottles and cans, a stronger one buzzes more), four more cigarette brands, eight snacks (bites give back the sprint legs
