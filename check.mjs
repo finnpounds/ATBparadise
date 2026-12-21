@@ -1632,13 +1632,14 @@ console.log('\nHandling:');
     const [, seatedLeft] = ride(0, 1, 30), [, standLeft] = ride(0, 1, 30, 1), [c10stand] = ride(0.1, 1, 15, 1);
     console.log(`  after 30 s flat out the reserve has ${seatedLeft.toFixed(0)} J/kg left seated, ${standLeft.toFixed(0)} standing; standing up 10% for 15 s: ${c10stand.toFixed(0)} km/h`);
     expect(seatedLeft > 60 && standLeft < 20 && c10stand > 21, 'seated riding should drain the legs slowly, a standing sprint fast');
-    // Easy pedalling holds the group ride's pace (Finn, 2026-12-21: it was full power, and a group ride was hard to stay with).
+    // Easy pedalling holds a quick, all-day pace (Finn, 2026-12-21: "like 25 miles an hour" on the flat, "faster than the group"):
+    // never into the reserve, easing off up hills.
     const cruiseAt = grade => { const w = slopeW(-grade), b = createBike(0, 0, 0, w); run(b, { pedal: 0, brake: 0, steer: 0 }, 0, w);
-      for (let t = 0; t < 60; t += DT) stepBike(b, { pedal: cruisePedal(b, DT), brake: 0, steer: 0 }, DT, w); return kmh(b); };
-    const [cr0, cr10] = [cruiseAt(0), cruiseAt(0.1)];
-    console.log(`  easy pedalling holds ${cr0.toFixed(1)} km/h on the flat, ${cr10.toFixed(1)} up 10% (the group rides 19.4 and 13.2)`);
-    expect(Math.abs(cr0 - 19.4) < 1 && Math.abs(cr10 - 13.2) < 1, 'easy pedalling should hold the group ride\'s pace, on the flat and up a climb');
-    const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 90), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
+      for (let t = 0; t < 60; t += DT) stepBike(b, { pedal: cruisePedal(b, DT), brake: 0, steer: 0 }, DT, w); return [kmh(b), b.reserve]; };
+    const [[cr0, crLegs], [cr10]] = [cruiseAt(0), cruiseAt(0.1)];
+    console.log(`  easy pedalling holds ${cr0.toFixed(1)} km/h on flat dirt, ${cr10.toFixed(1)} up 10%, the legs at ${crLegs.toFixed(0)} of 100`);
+    expect(cr0 > 33 && cr0 < 39 && cr10 > 14 && cr10 < 18 && crLegs > 99, 'easy pedalling should hold a quick pace on the flat, ease off up a climb, and never spend the reserve');
+    const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 150), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
     console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
     expect(c10 > 12 && c10 < 25 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 30 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
     const pars = SEGMENTS.map(s => s.length / s.par * 3.6);

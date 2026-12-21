@@ -2,9 +2,10 @@
 // No rendering here. `world` needs height(x, z), surfaceAt(x, z), blocked(x, z), SURFACES and HALF.
 
 const G = 9.8;
-const POWER = 4.9;      // rider power per kg (W/kg, so m²/s³): a strong rider. Sets top speed and how fast hills go by. It was 6.6 (Finn, 2026-12-20:
-                        // "a little bit stronger"), then (2026-12-21) "a touch overpowered ... on flats" and on a group ride: so less all-day power,
-                        // and the seated surge digs in on climbs (CLIMB_DIG) rather than everywhere
+const POWER = 5.8;      // rider power per kg (W/kg, so m²/s³): a strong rider. Sets top speed and how fast hills go by. It was 6.6 (Finn, 2026-12-20:
+                        // "a little bit stronger"), then 4.9 (2026-12-21: "a touch overpowered ... on flats" on a group ride), then this (same night:
+                        // "25 miles an hour" on the flat, "up to 30 if you like really sprint", trails "18 to 22"): 40 km/h seated on the road, 37 on
+                        // dirt, a standing sprint to 46 (where the stock bike's top gear spins out). The seated surge digs in on climbs (CLIMB_DIG)
 const AERO = 0.0037;    // air drag per (m/s)² per kg: a sitting-up rider on a mountain bike (CdA about 0.55 m², 90 kg with the bike)
 const WHEELBASE = 1.07;
 const CORNER = 7;       // sideways m/s² that full steering asks for; only pavement can hold it
@@ -121,16 +122,19 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
 // hop (1 on the frame the button goes down: the bike jumps at once) with hopHeld (still held: letting
 // go on the way up cuts the hop short), and shift / shiftFront (-1 or +1 on that frame) for the
 // rear and front derailleurs.
-// Easy pedalling's pace (Finn, 2026-12-21: on a group ride it was "honestly hard to even continue going slow enough with
-// everyone"; it used to be full power). The legs hold an easy cruise: the group ride's own pace, 5.4 m/s (19 km/h) on the
-// flat, easing up hills as the group does (1 - 3.2 x grade, down to 0.6 of it) and letting the bike roll on downhill.
-// How hard they push is kept on the bike (`b.cruise`, a proportional-integral hold, so it settles without hunting).
-export const CRUISE = 5.4;
+// Easy pedalling's pace (Finn, 2026-12-21: "Make the flat pace like nice and high ... faster than the group for sure ... like
+// 25 miles an hour"; it used to be full power). The legs hold 40 km/h on the flat, or as near as all-day legs (POWER, never the
+// reserve) get on loose ground,
+// ease off up hills (1 - 6 x grade, to 0.35 of it: 28 km/h up 5%, 16 up 10%, which the legs hold without dipping into the
+// reserve) and let the bike roll downhill. How hard they push is kept on the bike (`b.cruise`, a proportional-integral hold,
+// so it settles without hunting).
+export const CRUISE = 40 / 3.6;
 export function cruisePedal(b, dt, pace = CRUISE) {
-  const grade = Math.tan(b.pitch || 0), want = pace * (grade > 0 ? Math.max(0.6, 1 - 3.2 * grade) : 1);
+  const grade = Math.tan(b.pitch || 0), want = pace * (grade > 0 ? Math.max(0.35, 1 - 6 * grade) : 1);
   const short = want - Math.hypot(b.vx, b.vz);
-  const held = b.cruise ?? 0.35, push = held + 0.35 * short;
-  if (push > 0 && push < 1) b.cruise = Math.max(0, Math.min(1, held + 0.25 * short * dt));   // no wind-up while flat out or coasting
+  const top = Math.min(1, b.legsFull > 0 ? 0.98 * POWER / b.legsFull : 1);   // never into the reserve: easy legs are all-day legs
+  const held = b.cruise ?? 0.35, push = Math.min(top, held + 0.35 * short);
+  if (push > 0 && push < top) b.cruise = Math.max(0, Math.min(1, held + 0.25 * short * dt));   // no wind-up while flat out or coasting
   else b.cruise = held;
   return Math.max(0, Math.min(1, push));
 }
@@ -628,6 +632,7 @@ export function stepBike(b, input, dt, world) {
     vf += (input.pedal * drive - G * Math.sin(pitchGoal) + pumped) * dt;
     const used = input.pedal * drive * Math.max(vf, 0) / (T.eff || 1);   // W/kg the legs are putting out
     const spend = POWER - used;
+    b.legsFull = drive * Math.max(vf, 0) / (T.eff || 1);   // W/kg a full push would be putting out now (easy pedalling stays under POWER)
     b.reserve = Math.max(0, Math.min(RESERVE * (b.lungs ?? 1), b.reserve + (spend < 0 && !b.stand ? spend * SEATED_DRAIN * (1.2 - 0.45 * dig) : spend) * dt));
 
     const back = input.back || 0;                      // the stick pulled back, 0 to 1
