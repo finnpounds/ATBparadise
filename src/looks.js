@@ -20,16 +20,16 @@ export function rockShape() {
 // Ponds mirror their shores (a setting, on by default: state.settings.reflections). Before each frame, if water is on
 // screen and near, the land is drawn again from a camera mirrored in its surface into a picture a third the screen's
 // size, and the water shader (sky.js) shows it, rippled, where it would show the sky. To keep it cheap the mirror draws
-// only what is on layer MIRROR (ground tiles, trees, buildings, bridges, the far land: main.js), only REACH metres out (past
-// that the far land takes over as it does in the view itself, farland.js; with that closed in by fog or rain, the shore
-// fades into the water's own sky, wlMirror in sky.js), and uses this frame's shadows rather than drawing them again.
+// only what is on layer MIRROR (ground tiles, trees, buildings, bridges, the far land: main.js), only so far out: on a clear
+// day WOODS metres, where the far land takes over as it does in the view itself (farland.js; nearer, a lake's far woods
+// showed as a smooth band), and with that closed in by fog or rain REACH metres, where the shore fades into the water's own sky, wlMirror in sky.js), and uses this frame's shadows rather than drawing them again.
 // There is one picture for all the water in view, drawn every frame. The shader looks it up by which way the reflection
 // leaves the water, not by where on the water it is, so it also sits right on water at another level than the one it was
 // drawn for (a river's next pool, a lake by its outlet). (Finn, 2026-12-21: "still a little strange sometimes": it used
 // to be drawn every other frame, sliding back and forth as you rode, and to be wrong on all but the nearest water. What
 // is past the reach used to be drawn as well, unseen: leaving it out pays for a picture every frame.)
 export const MIRROR = 3;
-const NEAR = 160, REACH = 220, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color();
+const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color();
 export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand) {
   const gl = renderer.extensions, fine = gl.has('EXT_color_buffer_float') || gl.has('EXT_color_buffer_half_float');   // 8 bits band in the dark woods
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: fine ? THREE.HalfFloatType : THREE.UnsignedByteType });
@@ -85,7 +85,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     mirror.position.set(x, 2 * y0 - y, z);   // the camera and what it looks at, mirrored in the water
     mirror.up.set(0, 1, 0).applyQuaternion(cam.quaternion).reflect(normal);
     mirror.lookAt(look.x, 2 * y0 - look.y, look.z);
-    const F = LIGHT.wlFar.value, near0 = F.z, reach = Math.min(REACH, cam.far, near0), open = F.x > 0.5;   // open: the far land shows
+    const F = LIGHT.wlFar.value, near0 = F.z, open = F.x > 0.5, reach = Math.min(open ? WOODS : REACH, cam.far, near0);   // open: the far land shows
     mirror.near = cam.near; mirror.far = open ? cam.far : reach; mirror.projectionMatrix.copy(cam.projectionMatrix);
     const e = mirror.projectionMatrix.elements;
     e[0] /= MARGIN; e[5] /= MARGIN;           // a little wider than the view: ripples look past its edges
