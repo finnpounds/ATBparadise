@@ -1663,7 +1663,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Nothing else is kept. Only the real save syncs (`SAVE_TAG === ''`): a test tab never touches the cloud. On load, before the
   game reads the save (`cloudboot.js`, imported by index.html ahead of main.js), a cloud row newer than this browser's last
   sync is loaded (newest wins; the browser's own progress goes to `altbike.cloud.backup`, and its own settings are kept);
-  the first sign-in on a browser with progress of its own asks which to keep. While playing it sends the save every minute
+  the first sign-in on a browser with progress of its own asks which to keep (the account's, this browser's, or a new game).
+  A start screen (Finn, 2026-12-21: "one save for everyone just with their Gmail account"): until a browser has signed in or
+  picked Play as guest (`altbike.cloud.guest`), the game opens on a card with both (`welcome`, `choose` in cloud.js, over the
+  loading screen; mouse, keys or a pad). Signing in to an empty account from a browser with progress asks: bring it, or start a
+  new game. Settings › Map and save › Start a new game (`newGame`): downloads this browser's save as a file, clears it (keeping
+  the settings and rigs), starts on Starling Island, and when signed in the new game replaces the account's save 5 s in. While playing it sends the save every minute
   and when the page is hidden, only if it changed. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older.
   Supabase setup needed by hand (Finn's accounts): the Google provider (a Google Cloud OAuth client) and the redirect URLs
   (the Pages address and `http://localhost:5183/`). Tested headless against a mocked Supabase only.

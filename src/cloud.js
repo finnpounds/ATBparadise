@@ -12,13 +12,18 @@
 // last synced came from another device and is loaded (newest wins; this browser's progress is kept in
 // altbike.cloud.backup, and its own settings stay). While playing, every minute and when the page is hidden, the
 // save goes up if it has changed. The first time you sign in on a browser that has progress of its own while the
-// cloud has some too, you are asked which to keep.
+// cloud has some too, you are asked which to keep; with an empty account, whether to bring this browser's progress or start
+// a new game there.
+//
+// The start screen (Finn, 2026-12-21: "one save for everyone just with their Gmail account"): until a browser has signed in
+// or picked Play as guest, the game opens on a card with both (welcome()). Start a new game (settings, and that card's
+// choices) downloads this browser's progress as a file first, then clears it (newGame()).
 import { exportSaves, readSaveFile, importSaves, riderKey, keyFor } from './saves.js';
 import { MAPS, SAVE_TAG } from './maps.js';
 
 const API = 'https://icmfbewyruajaujpacqy.supabase.co';
 const KEY = 'sb_publishable_G89TWblrVccmwrJebTU0Qg_4DF_I54P';   // public by design: the rules on the table keep each save to its owner
-const STORE = 'altbike.cloud', BACKUP = 'altbike.cloud.backup', VERIFIER = 'altbike.cloud.verifier';
+const STORE = 'altbike.cloud', BACKUP = 'altbike.cloud.backup', VERIFIER = 'altbike.cloud.verifier', GUEST = 'altbike.cloud.guest';
 export const PRIVACY = './privacy.html';
 // Cloud saves only for the real save.
 export const usable = () => SAVE_TAG === '';
@@ -83,7 +88,12 @@ export async function push(force = false, keepalive = false) {
 // The player's id, from the access token.
 const me = () => JSON.parse(atob(session.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
 
-const hasLocal = () => !!localStorage.getItem(riderKey('')) || Object.keys(MAPS).some(id => localStorage.getItem(keyFor(id, '')));
+// Whether this browser holds progress: a rider with only its settings (left by a new game) is none.
+const hasLocal = (suffix = '') => {
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem(riderKey(suffix)) || 'null'); } catch { /* damaged: count it as progress */ r = { bad: 1 }; }
+  return (!!r && Object.keys(r).some(k => k !== 'settings')) || Object.keys(MAPS).some(id => localStorage.getItem(keyFor(id, suffix)));
+};
 
 // Puts the cloud's save in this browser, keeping what was here as a backup, and this browser's own settings
 // (view distance, sharpness and the rest suit a device, not a player).
@@ -119,13 +129,28 @@ export async function boot() {
   const row = await Promise.race([pull(), new Promise((_, no) => setTimeout(() => no(new Error('the cloud took too long')), 5000))])
     .catch(e => { last = `Couldn't reach the cloud (${e.message}); playing from this browser.`; return undefined; });
   if (row === undefined) return;
-  if (!row) return void push(true).catch(e => { last = `Couldn't save to the cloud: ${e.message}`; });
+  const up = () => push(true).catch(e => { last = `Couldn't save to the cloud: ${e.message}`; });
+  if (!row) {
+    // A new account. Nothing here: the new game goes up once it has started (start()). Progress here: bring it, or start afresh.
+    if (!hasLocal()) { session.fresh = true; keep(); return; }
+    if (first && await choose('Your Google account is new', `This browser already has progress:\n${summaryHere()}`, [
+      ['Bring this progress to my account', 'It goes up now, and follows you to any device you sign in on.'],
+      ['Start a new game on my account', 'This browser\'s progress is downloaded to you as a file first, so it isn\'t lost.']]) === 1) {
+      newGame(); return;
+    }
+    return void up();
+  }
   if (first) {
     if (!hasLocal()) return land(row);
     let words;
     try { words = readSaveFile(JSON.stringify(row.save)).summary.join('\n'); } catch { words = 'a save'; }
-    if (confirm(`Your Google account already has a save:\n\n${words}\n\nOK: play that save here (this browser's progress is kept as a backup).\nCancel: keep this browser's progress and put it in the cloud instead.`)) land(row);
-    else await push(true).catch(e => { last = `Couldn't save to the cloud: ${e.message}`; });
+    const pick = await choose('Your Google account already has a save', words, [
+      ['Play my account\'s save', 'This browser\'s progress is kept here as a backup.'],
+      ['Keep this browser\'s progress', 'It replaces the save on your account.'],
+      ['Start a new game', 'Both saves are downloaded to you as files first; the new game replaces the one on your account.']]);
+    if (pick === 0) land(row);
+    else if (pick === 1) await up();
+    else { downloadRow(row); newGame(); }
     return;
   }
   if (row.updated_at !== session.synced) land(row);   // another device saved since this one last did: newest wins
@@ -136,6 +161,8 @@ export function start(save) {
   if (!usable()) return;
   const up = keepalive => { if (!session) return; save(); push(false, keepalive).catch(e => { last = `Couldn't save to the cloud: ${e.message}`; }); };
   setInterval(() => up(false), 60e3);
+  // A new game on a signed-in account goes up as soon as it is going, so another device finds it.
+  if (session?.fresh) setTimeout(() => { save(); push(true).then(() => { if (session) { delete session.fresh; keep(); } }).catch(e => { last = `Couldn't save to the cloud: ${e.message}`; }); }, 5000);
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') up(true); });
 }
 
@@ -159,6 +186,106 @@ export async function deleteAccount() {
   await rest('rpc/altbike_delete_me', { method: 'POST', body: '{}' });
   session = null; keep();
   localStorage.removeItem(BACKUP);
+}
+
+// What this browser holds, in words.
+function summaryHere() {
+  try { return readSaveFile(JSON.stringify(exportSaves(localStorage, SAVE_TAG))).summary.join('\n'); } catch { return 'a save'; }
+}
+
+// Downloads this browser's progress as a save file (the same file Export save writes).
+export function download(suffix = SAVE_TAG) {
+  const blob = new Blob([JSON.stringify(exportSaves(localStorage, suffix), null, 1)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `altbike-save-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return a.download;
+}
+
+// Downloads the account's save as a file.
+function downloadRow(row) {
+  const blob = new Blob([JSON.stringify(row.save, null, 1)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `altbike-account-save-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+// A new game: this browser's progress is downloaded as a file, then cleared, keeping this browser's settings (they suit
+// the device) and saved rigs. A new rider starts on Starling Island, as anyone does. Signed in, the new game goes up to the
+// account a few seconds after it starts, replacing the save there. The caller reloads the page (or, at boot, the game
+// simply reads the cleared save).
+export function newGame(suffix = SAVE_TAG) {
+  if (hasLocal(suffix)) download(suffix);
+  const mine = JSON.parse(localStorage.getItem(riderKey(suffix)) || 'null');
+  for (const id in MAPS) localStorage.removeItem(keyFor(id, suffix));
+  localStorage.removeItem(riderKey(suffix));
+  if (mine?.settings) localStorage.setItem(riderKey(suffix), JSON.stringify({ settings: mine.settings }));
+  if (!suffix) { localStorage.setItem('altbike.map', 'tutorial'); sessionStorage.removeItem('altbike.back'); sessionStorage.removeItem('altbike.train'); }
+  if (session && !suffix) { session.fresh = true; keep(); }
+}
+
+// A card over the loading screen with a few choices ([label, note]); resolves to the one picked. Mouse, touch, keys
+// (arrows, Enter) or a controller (d-pad, Cross).
+export function choose(title, text, options, foot = '') {
+  return new Promise(done => {
+    const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const card = document.createElement('div');
+    card.id = 'choose';
+    card.innerHTML = `<style>
+      #choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(40, 26, 14, .35); font-family: inherit; }
+      #choose .card { width: min(440px, 90vw); max-height: 90vh; overflow: auto; background: #f6ead2; color: #3a2a1c; border-radius: 16px; padding: 22px 22px 16px;
+        box-shadow: 0 12px 30px rgba(60, 35, 15, .35); }
+      #choose h2 { margin: 0 0 8px; font-size: 19px; }
+      #choose p { margin: 0 0 14px; font-size: 14px; line-height: 1.4; white-space: pre-line; color: #5a4430; }
+      #choose button { display: block; width: 100%; text-align: left; margin: 0 0 10px; padding: 11px 14px; border-radius: 10px; border: 2px solid #c9a46a;
+        background: #fffaf0; color: #3a2a1c; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+      #choose button small { display: block; font-weight: 400; font-size: 12.5px; color: #7a5a3a; margin-top: 3px; }
+      #choose button:focus, #choose button:hover { outline: none; border-color: #b5541c; background: #fff1dc; }
+      #choose .foot { font-size: 12px; color: #7a5a3a; margin: 4px 0 0; }
+      #choose .foot a { color: #9a4a1a; }
+    </style><div class="card"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${options.map(([l, n], i) =>
+      `<button data-i="${i}">${esc(l)}${n ? `<small>${esc(n)}</small>` : ''}</button>`).join('')}${foot ? `<p class="foot">${foot}</p>` : ''}</div>`;
+    document.body.append(card);
+    const buttons = [...card.querySelectorAll('button')];
+    let at = 0, held = {}, live = true;
+    const focus = i => { at = (i + buttons.length) % buttons.length; buttons[at].focus(); };
+    const pick = i => { if (!live) return; live = false; card.remove(); removeEventListener('keydown', key, true); done(i); };
+    buttons.forEach((b, i) => b.addEventListener('click', () => pick(i)));
+    const key = e => {
+      if (e.key === 'ArrowDown' || e.key === 's') { focus(at + 1); e.preventDefault(); }
+      else if (e.key === 'ArrowUp' || e.key === 'w') { focus(at - 1); e.preventDefault(); }
+      else if (e.key === 'Enter' || e.key === ' ') { pick(at); e.preventDefault(); }
+      e.stopPropagation();
+    };
+    addEventListener('keydown', key, true);
+    focus(0);
+    // A controller: d-pad or stick up and down, Cross picks.
+    const poll = () => {
+      if (!live) return;
+      for (const p of navigator.getGamepads?.() ?? []) {
+        if (!p) continue;
+        const now = { down: p.buttons[13]?.pressed || p.axes[1] > 0.6, up: p.buttons[12]?.pressed || p.axes[1] < -0.6, go: p.buttons[0]?.pressed };
+        if (now.down && !held.down) focus(at + 1);
+        if (now.up && !held.up) focus(at - 1);
+        if (now.go && !held.go && held.seen) { pick(at); return; }
+        held = { ...now, seen: true };
+        break;
+      }
+      requestAnimationFrame(poll);
+    };
+    requestAnimationFrame(poll);
+  });
+}
+
+// The start screen: until this browser has signed in or chosen to play as a guest, ask once.
+export async function welcome() {
+  if (!usable() || session || localStorage.getItem(GUEST)) return;
+  const pick = await choose('Welcome to AltBike', 'Sign in with Google and your game is saved to your account, so you can pick it up on any computer or phone.', [
+    ['Sign in with Google', 'Only your save and your Google sign-in are kept: no password, nothing else.'],
+    ['Play as guest', 'Your game is kept in this browser only. You can sign in later under Settings, Map and save.']],
+    `For players 13 and older. <a href="${PRIVACY}" target="_blank" rel="noopener">What is kept, and how to delete it</a>.`);
+  if (pick === 0) { await signIn(); return new Promise(() => {}); }   // off to Google: the game doesn't start here
+  localStorage.setItem(GUEST, '1');
 }
 
 // For the settings screen.
