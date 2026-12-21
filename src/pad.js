@@ -66,16 +66,21 @@ function watch() {
 // after the list was glided away from the highlight starts from what shows (`inView`), so nothing is out of reach.
 export const SCROLL = 1300;
 const carry = new WeakMap();   // the part of a pixel not scrolled yet: Safari rounds scrollTop, so slow pushes would never move
+const glided = new WeakSet();  // boxes the stick has scrolled since the highlight last moved
 export function glide(box, y, dt) {
   if (!box || Math.abs(y) < 0.12) return false;
   const v = (carry.get(box) || 0) + y * SCROLL * dt, whole = Math.trunc(v);
   carry.set(box, v - whole);
-  if (whole) box.scrollTop += whole;
+  if (whole) { box.scrollTop += whole; glided.add(box); }
   return true;
 }
 // The index into rows of the one to start a move from: `at` if it shows in box, else the row nearest the box's middle.
+// Only after the stick has scrolled the box: a list still gliding to the last move (a smooth scroll takes about 0.3 s,
+// longer than a held d-pad's repeat) has its highlight half out of a small box, and taking the middle row then sent the
+// highlight back where it was, over and over. On a phone on its side the list froze like that (Finn, 2026-12-21).
 export function inView(box, rows, at) {
-  if (!box || !rows.length) return at;
+  if (!box || !rows.length || !glided.has(box)) return at;
+  glided.delete(box);
   const b = box.getBoundingClientRect(), r = rows[at]?.getBoundingClientRect();
   if (r && r.bottom > b.top + 4 && r.top < b.bottom - 4) return at;
   const mid = (b.top + b.bottom) / 2;

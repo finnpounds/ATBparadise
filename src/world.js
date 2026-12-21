@@ -2377,6 +2377,8 @@ export function clearLiftLines() {
   });
   return dropTrees(under);
 }
+// A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
+export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);
 // Takes the trees standing where `where(x, z)` says out of TREES and out of the bike's collision buckets.
 function dropTrees(where) {
   const gone = new Set(), squares = new Set();

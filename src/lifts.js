@@ -13,6 +13,7 @@
 // instanced mesh for its chairs (as before); a ride adds one chair.
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
+import { did } from './awards.js';
 
 export const LIFT_SPEED = 2.5;                // m/s, chairs going round
 const GAP = { chair: 14, gondola: 45, tbar: 12, cable: 0 };
@@ -223,6 +224,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     const name = l.name;
     r = null;
     done();
+    did('lift', 1, name);                           // awards.js
     if (!quiet) toast(k === 'gondola' ? `Rode the ${name} up to ${l.top || 'the top'}, the bike on the cabin's rack.` : k === 'tbar' ? `Pulled up the ${name}${l.top ? ` to ${l.top}` : ''}. Let go and roll on.`
       : k === 'cable' ? `The ${name} pushed you up the hill.` : `Rode the ${name} up to ${l.top || 'the top'}.`, 4);
     save();
@@ -334,7 +336,9 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     bar.quaternion.setFromUnitVectors(DOWN, A.normalize()).multiply(TURN.setFromAxisAngle(UP, h));
   }
   // Seated on the chair's left half, as the chair hangs at the cable point c.
-  function seatOnChair(c, h) { seat({ x: c[0] - Math.cos(h) * 0.32, y: c[1] - 1.94 - 0.46, z: c[2] + Math.sin(h) * 0.32, yaw: h, sit: true }); }
+  // Sat on the chair's left seat: the hips 7 cm over the cushion and back against the back rest (they sat in the cushion, Finn
+  // 2026-12-21: "the chairs also fit a little low").
+  function seatOnChair(c, h) { seat({ x: c[0] - Math.cos(h) * 0.32 - Math.sin(h) * 0.05, y: c[1] - 1.94 - 0.46 + 0.07, z: c[2] + Math.sin(h) * 0.32 - Math.cos(h) * 0.05, yaw: h, sit: true }); }
   // The bike on the hook behind the chair's right half (t 0 stood below it, 1 hung).
   function hookBike(c, h, t = 1) {
     const hx = c[0] + Math.cos(h) * 0.32 - Math.sin(h) * 0.82, hz = c[2] - Math.sin(h) * 0.32 - Math.cos(h) * 0.82;

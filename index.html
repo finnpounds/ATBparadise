@@ -4,8 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AltBike</title>
+<!-- Added to a phone's home screen, AltBike opens with no browser round it, sideways (src/screen.js). -->
+<link rel="manifest" href="src/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AltBike">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e0f10">
+<link rel="apple-touch-icon" href="src/icons/altbike-180.png">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #a8d4e6; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0f10; touch-action: manipulation; }   /* dark round the notch; no double-tap zoom */
+  body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }   /* a held button is not a text selection */
+  input, textarea { -webkit-user-select: text; user-select: text; }
+  /* A phone held upright: turn it sideways (src/screen.js). Under the loading screen, over everything else. */
+  #turn { display: none; }
+  @media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
+    #turn { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: rgba(14, 15, 16, .94); color: #fff4dc; font: 600 17px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center; padding: 30px; }
+    #turn b { font-size: 46px; line-height: 1; display: inline-block; animation: turn 1.6s ease-in-out infinite; }
+    @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  }
   canvas { display: block; }
   .hud { position: fixed; left: 16px; font: 600 15px/1.3 ui-monospace, Menlo, monospace; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
   #help { top: 14px; font-weight: 400; }
@@ -80,6 +98,17 @@
   #settings .paused .now { margin: 4px 0 14px; color: #5b4300; font-weight: 600; }
   #settings .paused .menu button { width: 100%; margin: 7px 0; padding: 9px; font-weight: 600; font-size: 16px; }
   #settings .paused .tally { margin-top: 12px; }
+  #settings .paused .fulltip { color: #8a4a12; }
+  /* A phone on its side: the pause card's buttons in two columns, so the whole card fits without scrolling. */
+  @media (max-height: 480px) and (orientation: landscape) {
+    #settings > div { padding: 12px 18px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+    #settings .paused { width: min(520px, 86vw); }
+    #settings .paused h2 { font-size: 20px; }
+    #settings .paused .now { margin: 2px 0 8px; font-size: 13px; }
+    #settings .paused .menu { display: grid; grid-template-rows: repeat(6, auto); grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: 10px; }
+    #settings .paused .menu button { margin: 3px 0; padding: 6px; font-size: 14px; }
+    #settings .paused .tally { margin-top: 6px; }
+  }
   #settings .cols { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 12px; }
   #settings table { border-collapse: collapse; font-size: 13px; }
   #settings caption { text-align: left; font-weight: 700; padding-bottom: 4px; }
@@ -133,6 +162,16 @@
   #workshop h1 { margin: 0 12px; font: 800 clamp(20px, 3.6vw, 34px)/1 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
   #workshop header p { margin: 8px 0 0; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: #555; }
   #workshop.home header h1 { color: #f1e6d4; } #workshop.home header p { color: #b9ab96; }   /* at home: the garage behind is dark */
+  /* Away from home the backdrop is where you paused, blurred (main.js pausedStill()): light words with a shadow over it, the panel
+     a frosted pane that lets it show, and the tiles solid cards on it (Finn, 2026-12-21). */
+  #workshop.still header h1 { color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .55); }
+  #workshop.still header p { color: #f1f1ee; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
+  #workshop.still aside { background: rgba(246, 246, 242, .72); }
+  #workshop.still li.tile { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .22); }
+  #workshop.still li.tile.on { background: #fff4ec; }
+  #workshop.still li.tile.peek { background: #eef4fb; }
+  #workshop.still li:not(.tile):not(.head):not(.none) { background: rgba(255, 255, 255, .9); }
+  #workshop.still li.on:not(.tile) { background: #fff4ec; }
   #workshop aside { position: absolute; left: 0; top: 0; bottom: 0; width: var(--panel); box-sizing: border-box; padding: 14px;
     background: rgba(255, 255, 255, .92); border-right: 1px solid #d5d7d2; display: flex; flex-direction: column; gap: 12px; }
   #workshop select, #workshop input, #workshop button { font: inherit; }
@@ -234,7 +273,7 @@
   #workshop .play { bottom: 66px; background: #fff; color: #2b2b2e; }
   #workshop.playing aside, #workshop.playing dl, #workshop.playing button { display: none; }
   #workshop.playing header, #workshop.playing .chip { left: 0; }
-  @media (max-width: 720px) {
+  @media (max-width: 720px) and (min-height: 481px) {   /* a phone held upright: the list under the bike */
     #workshop aside { top: auto; width: auto; right: 0; height: 42%; border-right: 0; border-top: 1px solid #d5d7d2; }
     #workshop header, #workshop .chip { left: 0; }
     #workshop .chip { bottom: 44%; }
@@ -242,13 +281,39 @@
     #workshop .ride { bottom: calc(42% + 12px); }
     #workshop .play { bottom: calc(42% + 62px); }
   }
-  @media (max-height: 480px) and (min-width: 721px) {   /* a phone on its side: the list needs the room, and the numbers must clear the buttons */
+  /* A phone on its side, whatever its width (an iPhone in Safari is about 750 × 340; an SE 667 × 375), and with a controller
+     (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun"): the list beside the bike gets the room. The
+     rig row goes, the tabs and the button bar scroll sideways in one line each, the card under the grid keeps to its first lines,
+     and the ride numbers are a strip of chips under the bike's name instead of a box over the bike. */
+  @media (max-height: 480px) and (orientation: landscape) {
+    #workshop { --panel: min(46vw, 400px); }
+    #workshop aside { padding: 8px 8px 6px; gap: 6px; }
+    #workshop .status { font-size: 10.5px; gap: 2px 5px; }
+    #workshop .status label { white-space: nowrap; }
+    #workshop .status span { flex: 1 0 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #workshop .status button { padding: 1px 6px; font-size: 11px; }
     #workshop .rigs { display: none; }
-    #workshop nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; }
-    #workshop nav button { flex: none; }
-    #workshop dl { top: 74px; font-size: 11px; padding: 5px 10px; }
-    #workshop dl div { padding: 0; }
-    #workshop .play { bottom: 16px; right: 136px; }
+    #workshop nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; gap: 4px; }
+    #workshop nav button { flex: none; padding: 4px 8px; font-size: 10px; }
+    #workshop ul { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 5px; min-height: 0; }
+    #workshop li.tile b { font-size: 11px; }
+    #workshop li.tile small { font-size: 10px; -webkit-line-clamp: 1; }
+    #workshop .card { flex: none; padding: 5px 8px; font-size: 11px; max-height: 3.6em; overflow: hidden; }
+    #workshop .card b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #workshop .card small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    #workshop .card .papers { display: none; }
+    #workshop.pad .padbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; gap: 4px 8px; padding-top: 5px; font-size: 11px; }
+    #workshop header { top: 6px; }
+    #workshop h1 { font-size: 20px; }
+    #workshop header p { margin-top: 3px; font-size: 9px; }
+    #workshop dl { left: calc(var(--panel) + 8px); right: 8px; top: 52px; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px;
+      padding: 0; background: none; border: 0; font-size: 10px; }
+    #workshop dl div { gap: 4px; padding: 1px 6px; border-radius: 9px; background: rgba(255, 255, 255, .85); }
+    #workshop dl div:nth-child(n+11) { display: none; }   /* the frame's feel in words: the Frame tab's card says it */
+    #workshop .chip { bottom: 52px; }
+    #workshop .ride, #workshop .play { bottom: 8px; padding: 7px 14px; font-size: 12px; }
+    #workshop .ride { right: 8px; }
+    #workshop .play { right: 112px; }
   }
 
   /* The loading screen (src/loading.js moves the bar): drawn before any script, gone once the game is on screen. */
@@ -274,6 +339,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
+<div id="turn"><b>📱</b>Turn your phone sideways to ride.</div>
 <div id="loading">
 <svg class="badge" viewBox="0 0 360 330" role="img" aria-label="Best Day Ever">
   <defs>

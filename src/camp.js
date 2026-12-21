@@ -6,6 +6,7 @@
 import * as world from './world.js';
 import { COURSES, RANGE, KENDAMA, TABLES, MINIGOLF, WILD_RANGES, LOST } from './venues.js';
 import { MAPS, MAP_ID } from './maps.js';
+import { slept } from './awards.js';
 
 const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, WORKSHOPS, height, surfaceAt, blocked, woodsAt } = world;
 
@@ -20,6 +21,10 @@ export const SHELTERS = {
   hammock: { name: 'ENO DoubleNest hammock and Atlas straps', room: 1, price: 20, rest: 0.95, wet: 0.65, hang: true, note: 'Hung between two trees 3 to 5½ m apart: on foot, the bag\'s Hang the hammock, then a strap round each tree you pick. Light; rain gets in' },
 };
 export const BAG = { name: 'Sleeping bag and pad', room: 1, price: 16 };
+// No shelter at all (Finn, 2026-12-21: "anytime it's the night, you should be able to go into your inventory and ... sleep"): lying
+// out by the fire in your clothes, a sleeping bag if you have one. A worse night than any shelter, and rain soaks you.
+export const STARS = { name: 'Under the stars', room: 0, rest: 0.6, wet: 0.35, bagRest: 0.75 };
+export const shelterOf = id => SHELTERS[id] ?? STARS;
 // Packable chairs (Finn, 2026-12-20: "you should be able to just like sit. There should be packable chairs and stuff too"): sat
 // in anywhere on foot (camp(state).chair). seat is its height off the ground, m; without one you sit on the ground. They pack
 // small, so they take no room from parcels (packing.js packs them like the stove).
@@ -57,8 +62,9 @@ export const nightLength = clock => ((WAKE - clock) % 24 + 24) % 24;
 
 // A night's sleep: how well it went (0 to 1) and what it did. fire: there was one; rain: it rained in the night.
 export function sleep(state, { shelter, fire, rain, site }) {
-  const s = SHELTERS[shelter], c = camp(state);
-  const rest = Math.min(1, s.rest * (rain ? s.wet : 1) + (fire ? 0.1 : 0));
+  slept();                                           // the day's awards close (awards.js)
+  const s = shelterOf(shelter), c = camp(state);
+  const rest = Math.min(1, (SHELTERS[shelter] ? s.rest : c.bag ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0));
   const firstEver = c.nights === 0, firstHere = site && !c.sites.includes(site.key);
   c.nights++;
   if (site && firstHere) c.sites.push(site.key);
@@ -72,6 +78,7 @@ export function sleep(state, { shelter, fire, rain, site }) {
 
 // A night at home, in your own bed: always a full night, rain or not, and no campsite or night out counted.
 export function sleepHome(state) {
+  slept();
   state.rested = RESTED;
   state.buzz = 0;
   state.steady = 0;
@@ -118,6 +125,28 @@ export function treePairs(x, z, r = 15) {
   for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) if (!hangable(near[i], near[j])) out.push([near[i], near[j]]);
   const far = ([a, b]) => Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - z);
   return out.sort((p, q) => far(p) - far(q));
+}
+// ---- A fire of your own, anywhere out of town (Finn, 2026-12-21: "You can like make a fire. There could be an axe where you could
+// like get down a tree or something, like find firewood to make fires. Maybe even like cook some fish"). Wood is carried in the bag
+// (state.wood, armfuls): picked up by hand under the trees, or chopped from a tree felled with the axe. ----
+export const WOOD_MAX = 12;                         // armfuls the bag holds
+export const FIRE_WOOD = 3;                         // armfuls to light a fire
+export const BURN = 80;                             // seconds of fire an armful gives
+export const GATHER = { strokes: 6, wood: 2 };      // picking up dead sticks under the trees: stoops, and what it gives
+// Felling a tree with the axe: strokes and armfuls by the tree's size (world.TREES' third number, about 0.6 to 1.6).
+export const fellStrokes = size => Math.round(5 + 7 * size);
+export const fellWood = size => Math.round(3 + 4 * size);
+// A tree the axe may take: a pine or a broadleaf, not a planted one (an orchard, the cherries), not in town.
+export const fellable = t => t && (t[3] === 0 || t[3] === 1) && !t[4] && !inTown(t[0], t[1]);
+const inTown = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) < 180 || BUILDINGS.some(b => Math.hypot(b.x - x, b.z - z) < Math.max(b.w, b.d) / 2 + 25);
+// Can a fire be lit here? '' if so, or why not: not in the water, on a road, in town, or in a trunk or a rock.
+export function fireable(x, z) {
+  const s = surfaceAt(x, z);
+  if (s === 'water' || s === 'ice') return 'Not on the water.';
+  if (s === 'road' || s === 'boardwalk') return 'Not on the road: step off it.';
+  if (inTown(x, z)) return 'Not in town: walk out a way.';
+  if (blocked(x, z, 0)) return 'No room for a fire here.';
+  return '';
 }
 // Dead wood for a fire: under the trees, or nearly (at a campsite it is stacked by the ring).
 export const firewood = (x, z) => [...Array(12).keys()].filter(a => woodsAt(x + Math.sin(a * 0.524) * 14, z + Math.cos(a * 0.524) * 14)).length >= 3;

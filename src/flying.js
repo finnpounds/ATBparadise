@@ -4,7 +4,7 @@
 // and the map follow it). Frame rate: a ramp is one baked mesh and a wing, shown within 500 m; the flight is one group.
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { GLIDER, createGlide, stepGlide, createThermals } from './flight.js';
+import { GLIDER, HELI, createGlide, stepGlide, createThermals, createHeli, stepHeli } from './flight.js';
 import { windAt } from './wind.js';
 import { bakeFlat } from './partMesh.js';
 import { handItems, burnDown, wear } from './riderMesh.js';
@@ -46,6 +46,25 @@ function pilotMesh([shirt, legs, skin, hair, cap]) {
   return g;
 }
 
+// The helicopter (nose along +z, skids on y = 0): the red cabin, the bubble, the tail boom and fin, skids, the main and tail
+// rotors (turned by whoever flies or idles it), and a carrier for the bike on the right-hand side, outboard of the skid.
+function heliMesh() {
+  const body = new THREE.Group();
+  box(body, 1.7, 1.5, 2.6, 0xd7263d, [0, 1.45, 0.3]);
+  box(body, 1.5, 0.9, 1.0, 0x1d2730, [0, 1.6, 1.75]);               // the bubble
+  box(body, 0.35, 0.4, 3.6, 0xd7263d, [0, 1.85, -2.6]);
+  box(body, 0.1, 1.1, 0.6, 0xf2efe6, [0, 2.3, -4.2]);
+  box(body, 0.5, 0.3, 0.5, 0x3a3f46, [0, 2.3, 0.3]);
+  for (const sx of [-0.95, 0.95]) { box(body, 0.1, 0.1, 3, 0x3a3f46, [sx, 0.1, 0.4]); for (const sz of [-0.5, 1.2]) box(body, 0.07, 0.75, 0.07, 0x3a3f46, [sx * 0.9, 0.45, sz]); }
+  box(body, 0.06, 0.06, 2.2, 0x222222, [-1.45, 0.32, 0.3]);         // the bike carrier, out past the right skid
+  for (const sz of [-0.5, 1.1]) box(body, 0.55, 0.05, 0.05, 0x222222, [-1.2, 0.3, sz]);
+  const rotor = new THREE.Group(); rotor.position.set(0, 2.55, 0.3); body.add(rotor);
+  box(rotor, 9, 0.05, 0.28, 0x2b2f33, [0, 0, 0]); box(rotor, 0.28, 0.05, 9, 0x2b2f33, [0, 0, 0]);
+  const tail = new THREE.Group(); tail.position.set(0.12, 2.3, -4.2); body.add(tail);
+  box(tail, 0.04, 1.5, 0.14, 0x2b2f33, [0, 0, 0]);
+  return { body, rotor, tail };
+}
+
 export function createFlying({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, save, menu, putBike, sun = () => 1, landed = () => {} }) {
   const LAUNCHES = world.GLIDERS.map((l, i) => ({ ...l, i }));
   const PAD = world.HELIPAD;
@@ -68,7 +87,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     return { l, g };
   });
   // ---- The helipad: a grey pad with a white H, and a helicopter whose rotor idles round. ----
-  let heli = null, rotor = null, tailRotor = null;
+  let heli = null, rotor = null, tailRotor = null, padBody = null, padSpot = null;
   if (PAD) {
     const g = new THREE.Group(), y = Math.max(...[[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].map(([a, b]) => world.height(PAD.x + a, PAD.z + b)));
     const back = PAD.face + Math.PI;                                   // the pad lies behind where you stand, away from the path
@@ -76,22 +95,15 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(6, 6.3, 0.5, 20), mat(0x6d7278)); disc.position.y = -0.2; disc.receiveShadow = true; padG.add(disc);
     for (const sx of [-1.1, 1.1]) box(padG, 0.4, 0.02, 3, 0xf2efe6, [sx, 0.06, 0]);
     box(padG, 2.2, 0.02, 0.4, 0xf2efe6, [0, 0.06, 0]);
-    const body = new THREE.Group(); body.position.set(0, 0.05, 0); body.rotation.y = 0.5; padG.add(body);
-    box(body, 1.7, 1.5, 2.6, 0xd7263d, [0, 1.45, 0.3]);
-    box(body, 1.5, 0.9, 1.0, 0x1d2730, [0, 1.6, 1.75]);               // the bubble
-    box(body, 0.35, 0.4, 3.6, 0xd7263d, [0, 1.85, -2.6]);
-    box(body, 0.1, 1.1, 0.6, 0xf2efe6, [0, 2.3, -4.2]);
-    box(body, 0.5, 0.3, 0.5, 0x3a3f46, [0, 2.3, 0.3]);
-    for (const sx of [-0.95, 0.95]) { box(body, 0.1, 0.1, 3, 0x3a3f46, [sx, 0.1, 0.4]); for (const sz of [-0.5, 1.2]) box(body, 0.07, 0.75, 0.07, 0x3a3f46, [sx * 0.9, 0.45, sz]); }
-    box(body, 2.3, 0.08, 0.5, 0x222222, [0, 0.95, 0.3]);              // the bike rack across the skids
-    rotor = new THREE.Group(); rotor.position.set(0, 2.55, 0.3); body.add(rotor);
-    box(rotor, 9, 0.05, 0.28, 0x2b2f33, [0, 0, 0]); box(rotor, 0.28, 0.05, 9, 0x2b2f33, [0, 0, 0]);
-    tailRotor = new THREE.Group(); tailRotor.position.set(0.12, 2.3, -4.2); body.add(tailRotor);
-    box(tailRotor, 0.04, 1.5, 0.14, 0x2b2f33, [0, 0, 0]);
+    const hm = heliMesh(), body = hm.body; rotor = hm.rotor; tailRotor = hm.tail; padBody = body;
+    body.position.set(0, 0.05, 0); body.rotation.y = 0.5; padG.add(body);
     box(g, 0.1, 2.4, 0.1, 0x3a3a3a, [-2.2, 1.2, 1.2]);                // a sign post by where you stand
     box(g, 1.6, 0.5, 0.06, 0x1f3b5a, [-2.2, 2.2, 1.2]);
     g.position.set(PAD.x, y, PAD.z); g.rotation.y = back;
     scene.add(g); heli = g;
+    g.updateMatrixWorld(true);
+    const at = body.getWorldPosition(new THREE.Vector3());
+    padSpot = { x: at.x, y: at.y - 0.05, z: at.z, heading: back + 0.5 };     // where it stands on the pad, for flying it off
   }
 
   // ---- In the air ----
@@ -142,13 +154,18 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   // Where the bike rides: hung level under the pilot's harness, lashed along the keel, so it banks and pitches with the
   // wing (it used to dangle a metre lower, half as banked). Worked out from the bike's own size when you clip in.
   const seat = new THREE.Matrix4(), straps = [];
-  function seatBike() {
+  // The bike's own box, stood upright at the origin.
+  function bikeBox() {
     const m = bikeMesh(), keep = [m.position.clone(), m.quaternion.clone()];
     m.position.set(0, 0, 0); m.quaternion.identity(); m.updateMatrixWorld(true);
     const box = new THREE.Box3(), part = new THREE.Box3();
     m.traverseVisible(o => { if (o.geometry) { o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); box.union(part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } });
     m.position.copy(keep[0]); m.quaternion.copy(keep[1]);
     if (box.isEmpty()) box.set(new THREE.Vector3(-0.3, 0, -0.9), new THREE.Vector3(0.3, 1.05, 0.9));
+    return box;
+  }
+  function seatBike() {
+    const box = bikeBox();
     seat.makeTranslation(-(box.min.x + box.max.x) / 2, -0.97 - box.max.y, -0.6 - (box.min.z + box.max.z) / 2);
   }
 
@@ -175,13 +192,18 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (quiet) return;
     const L = log(), wet = world.surfaceAt(g.x, g.z) === 'water', r = wet && world.rescue(g.x, g.z);
     const far = Math.round(Math.hypot(g.x - g.from[0], g.z - g.from[1])), secs = Math.round(g.t), spot = PAD && Math.hypot(g.x - PAD.x, g.z - PAD.z) < 25;
+    // Touched down on land, you are on the bike at once, rolling on at the glider's ground speed along its nose (Finn,
+    // 2026-12-21: "if you come like coasting into a trail, like you should be able to just continue on the bike with speed").
+    // Not into a trunk or a wall: there the bike is stood clear of it, stopped.
+    const roll = !wet && !world.blocked(g.x, g.z) ? Math.max(0, (g.gx ?? 0) * Math.sin(g.heading) + (g.gz ?? 0) * Math.cos(g.heading)) : 0;
     putBike(r ? r.x : g.x, r ? r.z : g.z, r ? r.heading ?? g.heading : g.heading);
+    if (roll > 0) Object.assign(bike, { vx: Math.sin(g.heading) * roll, vz: Math.cos(g.heading) * roll });
     const first = !L.n, best = far > L.far;
     L.n++; L.far = Math.max(L.far, far); L.long = Math.max(L.long, secs);
     let pay = (first ? 3 : 0) + (spot ? 3 : 0);
     if (spot) L.spot++;
     if (pay) { state.caps += pay; sound.coin?.(); }
-    toast(`${wet ? 'Ditched in the water and swam the lot ashore' : spot ? 'Landed by the helipad in town' : 'Landed'}: ${far} m from the ${g.name}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} in the air, ${Math.round(g.top - g.y)} m down${best && !first ? ', your longest glide' : ''}${pay ? ` · +${pay} caps` : ''}.`, 7);
+    toast(`${wet ? 'Ditched in the water and swam the lot ashore' : spot ? 'Landed by the helipad in town' : roll > 1 ? `Touched down at ${Math.round(roll * 3.6)} km/h and rode on` : 'Landed'}: ${far} m from the ${g.name}, ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} in the air, ${Math.round(g.top - g.y)} m down${best && !first ? ', your longest glide' : ''}${pay ? ` · +${pay} caps` : ''}.`, 7);
     landed(); save();
   }
   function frame(dt, input, now) {
@@ -191,10 +213,13 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     // The wing: banked, nose down with speed; the bike strapped level under the harness, moving with it.
     const nose = -0.08 - 0.022 * (f.v - GLIDER.trim) + Math.atan2(f.vy, f.v) * 0.5;
     wing.position.set(f.x, f.y + 1.2, f.z);
-    wing.rotation.set(-nose, f.heading, -f.bank, 'YXZ');
+    // A bank to the right (f.bank > 0) dips the right wing, which is the wing's -x: a positive roll about its nose. It used to
+    // be drawn the other way, leaning out of every turn (Finn, 2026-12-21). The pilot swings their weight to the low side.
+    wing.rotation.set(-nose, f.heading, f.bank, 'YXZ');
+    pilot.position.x = -0.35 * f.bank;
     wing.updateMatrix();
     M.multiplyMatrices(wing.matrix, seat);
-    Object.assign(bike, { x: M.elements[12], z: M.elements[14], y: M.elements[13], heading: f.heading, lean: -f.bank, pitch: nose, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, onStand: false, foot: 0 });
+    Object.assign(bike, { x: M.elements[12], z: M.elements[14], y: M.elements[13], heading: f.heading, lean: f.bank, pitch: nose, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, onStand: false, foot: 0 });
     const m = bikeMesh();
     poseBike(m, bike);
     M.decompose(m.position, m.quaternion, S);
@@ -227,30 +252,129 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   }
   // What is here to do: a launch or the helipad within reach of the stopped bike.
   function here() {
-    if (f || Math.hypot(bike.vx, bike.vz) > 3) return null;
+    if (f || hf || Math.hypot(bike.vx, bike.vz) > 3) return null;
     const l = LAUNCHES.find(l => Math.hypot(l.x - bike.x, l.z - bike.z) < 6);
     if (l) return { label: `fly the hang glider off the ${l.name}`, go: () => start(l) };
+    if (parked && Math.hypot(parked.x - bike.x, parked.z - bike.z) < 8) return { label: 'fly the helicopter', go: heliStart };
     if (PAD && Math.hypot(PAD.x - bike.x, PAD.z - bike.z) < 6) return { label: `${PAD.name}: take the helicopter up`, go: heliCard };
     return null;
   }
   function heliCard() {
-    menu(`${PAD.name}: the helicopter`, [...LAUNCHES].sort((a, b) => world.height(b.x, b.z) - world.height(a.x, a.z)).map(l => ({
+    const fly = parked
+      ? { label: 'Fly it yourself', note: `It's parked where you left it, ${Math.round(Math.hypot(parked.x - PAD.x, parked.z - PAD.z))} m off`, go() { toast('The helicopter is out where you set it down: fly it from there.', 4); } }
+      : { label: 'Fly it yourself', note: 'The left stick flies it, R2 climbs, L2 comes down; set down anywhere dry and get out', go: heliStart };
+    menu(`${PAD.name}: the helicopter`, [fly, ...[...LAUNCHES].sort((a, b) => world.height(b.x, b.z) - world.height(a.x, a.z)).map(l => ({
       label: `Fly up to the ${l.name}`, note: `${Math.round(world.height(l.x, l.z) - world.height(PAD.x, PAD.z))} m over town, the bike on the skid rack. A glider waits at the ramp`,
       go() { putBike(l.x, l.z, l.out); save(); setTimeout(() => toast(`The helicopter set you down at the ${l.name} and went back for the next lot.`, 6), 300); },
-    })));
+    }))]);
   }
-  // The sites near the bike are shown, the rotor idles.
+  // ---- Flying the helicopter yourself (flight.js stepHeli). You sit in the bubble, the bike rides on the carrier outboard of
+  // the right skid. Set down on dry land and stopped, the action button gets you out with the bike beside it; it stays
+  // parked there (a 🚁 on the maps) to fly again, and is flown back to the pad once you are 700 m from it. ----
+  let hf = null, hm = null, parked = null, spin = 0, spinAng = 0;
+  const heliSeat = new THREE.Matrix4();
+  function heliPilot(g) {
+    const [shirt, , skin, hair, cap] = look(), p = new THREE.Group();
+    box(p, 0.42, 0.45, 0.3, shirt, [0, 1.42, 1.35]);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mat(skin)); head.position.set(0, 1.78, 1.38); p.add(head);
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(cap ?? hair)); lid.position.set(0, 1.79, 1.37); p.add(lid);
+    g.add(p); return p;
+  }
+  function heliStart() {
+    const from = parked ?? padSpot;
+    if (!from) return;
+    if (!hm) { hm = heliMesh(); scene.add(hm.body); }
+    hm.pilot?.removeFromParent(); hm.pilot = heliPilot(hm.body);
+    hm.body.visible = true;
+    if (padBody) padBody.visible = !!parked;                           // taken off the pad
+    hf = createHeli(from.x, from.z, from.y, from.heading);
+    hf.from = [from.x, from.z];
+    parked = null;
+    setRider(false);
+    const b = bikeBox();
+    heliSeat.makeTranslation(-1.45 - (b.min.x + b.max.x) / 2, 0.36 - b.min.y, 0.3 - (b.min.z + b.max.z) / 2);
+    camYaw = hf.heading; swing = tilt = 0;
+    cue.style.display = 'block';
+    toast('In the pilot\'s seat, the bike on the carrier. Climb to lift off.', 5);
+  }
+  function heliPlace() {
+    hm.body.position.set(hf.x, hf.y, hf.z);
+    hm.body.rotation.set(-hf.pitch, hf.heading, hf.bank, 'YXZ');
+    hm.body.updateMatrix();
+    M.multiplyMatrices(hm.body.matrix, heliSeat);
+    Object.assign(bike, { x: M.elements[12], z: M.elements[14], y: M.elements[13], heading: hf.heading, lean: hf.bank, pitch: -hf.pitch, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, onStand: false, foot: 0 });
+    const m = bikeMesh();
+    poseBike(m, bike);
+    M.decompose(m.position, m.quaternion, S);
+  }
+  function heliFrame(dt, input) {
+    dt = Math.min(dt, 0.05);
+    stepHeli(hf, dt, { pitch: input.pitch, roll: input.roll, up: input.up }, world.height, world.HALF);
+    heliPlace();
+    spin = Math.min(1, spin + dt / 2);
+    spinAng += dt * (2 + 22 * spin);
+    hm.rotor.rotation.y = spinAng; hm.tail.rotation.x = spinAng * 4;
+    // The camera: behind and above, swung by the right stick, a little farther back the faster it goes.
+    swing += ((input.lookX || 0) * 2.6 - swing) * Math.min(1, dt * 6);
+    tilt += ((input.lookY || 0) - tilt) * Math.min(1, dt * 6);
+    let turn = hf.heading - swing - camYaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    camYaw += turn * (1 - Math.exp(-2.5 * dt));
+    const back = 13 + hf.v * 0.12, cx = Math.sin(camYaw), cz = Math.cos(camYaw), gx = hf.x - cx * back, gz = hf.z - cz * back;
+    camera.position.lerp(Q.set(gx, Math.max(hf.y + 4.5 - tilt * 4, world.height(gx, gz) + 1.5), gz), 1 - Math.exp(-5 * dt));
+    camera.lookAt(hf.x + cx * 8, hf.y + 1.2, hf.z + cz * 8);
+    const agl = Math.round(hf.y - world.height(hf.x, hf.z)), wet = world.surfaceAt(hf.x, hf.z) === 'water';
+    const out = hf.onGround && Math.abs(hf.v) < 1.5 ? (wet ? 'On the water: find dry ground to get out' : `${input.pad ? 'Triangle or d-pad' : 'Enter'}: get out with the bike`) : '';
+    cue.textContent = `Helicopter · ${Math.round(Math.abs(hf.v) * 3.6)} km/h · ${hf.onGround ? 'on the ground' : `${agl} m up`}${hf.vy > 0.3 ? ' · climbing' : hf.vy < -0.3 ? ' · coming down' : ''}${out ? ' · ' + out : ''}\n${input.pad ? 'Left stick: forward, back, turn · R2 climb · L2 down' : 'W S forward and back · A D turn · Space climb · Shift down'} · let go to hover`;
+  }
+  // The action button in the helicopter: out with the bike, if it is sat on dry land and stopped.
+  function heliOut() {
+    if (!hf.onGround || Math.abs(hf.v) > 1.5) return toast(hf.onGround ? 'Let it stop first.' : 'Set it down first: L2 or Shift brings it down.', 3);
+    if (world.surfaceAt(hf.x, hf.z) === 'water') return toast('Not on the water: find dry ground.', 3);
+    const g = hf; hf = null;
+    parked = { x: g.x, y: g.y, z: g.z, heading: g.heading };
+    hm.body.rotation.set(0, g.heading, 0); hm.pilot.visible = false;
+    cue.style.display = 'none';
+    Object.assign(bike, { lean: 0, pitch: 0 });
+    setRider(true);
+    // The bike goes down beside the carrier, on the helicopter's right, facing the way it does.
+    const rx = -Math.cos(g.heading), rz = Math.sin(g.heading);
+    putBike(g.x + rx * 3.2, g.z + rz * 3.2, g.heading);
+    const far = Math.round(Math.hypot(g.x - g.from[0], g.z - g.from[1]));
+    const L = log(); L.heli = (L.heli ?? 0) + 1;
+    if (L.heli === 1) { state.caps += 2; sound.coin?.(); }
+    toast(`Set down ${far} m from where you took off${L.heli === 1 ? ' · +2 caps for a first flight' : ''}. It's parked here to fly again; get 700 m off and it's flown back to the pad.`, 7);
+    landed(); save();
+  }
+  // Taken somewhere else in the air (fast travel, the train): it goes back to the pad.
+  function heliAway() {
+    hf = null; parked = null; spin = 0;
+    if (hm) hm.body.visible = false;
+    if (padBody) padBody.visible = true;
+    cue.style.display = 'none';
+    Object.assign(bike, { lean: 0, pitch: 0 });
+    setRider(true);
+  }
+  // The sites near the bike are shown, the rotor idles; a parked helicopter spins down, and goes home when you're far off.
   function step(dt, now) {
     for (const s of sites) s.g.visible = Math.hypot(s.l.x - bike.x, s.l.z - bike.z) < 500;
     if (heli) {
       heli.visible = Math.hypot(PAD.x - bike.x, PAD.z - bike.z) < 500;
       if (heli.visible) { rotor.rotation.y = now / 1000 * 2.2; tailRotor.rotation.x = now / 1000 * 9; }
     }
+    if (parked && hm) {
+      const d = Math.hypot(parked.x - bike.x, parked.z - bike.z);
+      if (d > 700) { parked = null; hm.body.visible = false; if (padBody) padBody.visible = true; return; }
+      hm.body.visible = d < 500;
+      spin = Math.max(0.1, spin - dt / 8); spinAng += dt * (2 + 22 * spin);
+      hm.rotor.rotation.y = spinAng; hm.tail.rotation.x = spinAng * 4;
+    }
   }
   return {
-    on: () => !!f, frame, smokeAt: () => smokeAt, here, world: step, abandon() { if (f) finish(true); },
-    hide() { cue.style.display = 'none'; }, show() { if (f) cue.style.display = 'block'; },
-    launches: () => LAUNCHES, pad: () => PAD,
+    on: () => !!f || !!hf, frame: (dt, input, now) => hf ? heliFrame(dt, input) : frame(dt, input, now), smokeAt: () => smokeAt, here, world: step,
+    abandon() { if (f) finish(true); if (hf) heliAway(); },
+    action() { if (hf) heliOut(); },
+    hide() { cue.style.display = 'none'; }, show() { if (f || hf) cue.style.display = 'block'; },
+    launches: () => LAUNCHES, pad: () => PAD, parked: () => parked,
     // In the air, a cloud on the maps over each thermal that has grown.
     marks: () => thermals.list.filter(t => thermals.grown(t) > 0.3).map(t => ({ x: t.x, z: t.z, color: '#8fb8de', icon: '☁️', kind: 'places', label: 'a thermal: circle under the cloud' })),
     thermals: () => thermals.list,
