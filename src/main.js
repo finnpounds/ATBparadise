@@ -27,7 +27,7 @@ import { worth, sell as sellBike, hang, binned, whole, framePile } from './garag
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
-import { state, save, freeze, conditions, take } from './game.js';
+import { state, save, freeze, conditions, take, dayTurnedOn } from './game.js';
 import { start as cloudStart } from './cloud.js';
 import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { stockUp } from './unlimited.js';
@@ -36,7 +36,7 @@ import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
-import { departures, ticket, readTicket, grantPass, mayLeave } from './isles.js';
+import { departures, ticket, readTicket, grantPass, mayLeave, PASS_NEEDED } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
@@ -53,16 +53,18 @@ import { RODS, LURES, freshFishing, anglers, advice } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
-import { createPhoto } from './photo.js';
+import { createPhoto, album } from './photo.js';
 import { bikeName } from './garage.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
-import { createRiders, VENUES, groupRoute } from './riders.js';
+import { createRiders, VENUES, groupRoute, ROSTER } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
 import { createTouch } from './touch.js';
 import { createParty } from './party.js';
 import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS as GROUP_N } from './groupride.js';
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS, tally as trailTally } from './trailwork.js';
-import { tick as awardsTick, did, summary as daySummary, STEPS as AWARD_STEPS } from './awards.js';
+import { tick as awardsTick, did, summary as daySummary, today, STEPS as AWARD_STEPS } from './awards.js';
+import { mark as markPage, rode, photographed, gathered, pageNow, closePage, worth as pageWorth } from './daybook.js';
+import { createDayPage } from './daypage.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { flowersFor } from './flowers.js';
@@ -192,6 +194,7 @@ window.wornLamp = wornLamp;
 const lookDir = new THREE.Vector3(), lampPos = new THREE.Vector3();
 window.sky = skyThings;   // sky.wonder('aurora' | 'bow' | 'strike' | 'meteor') from the console   // for poking at from the browser console
 let darkSaid = false;
+const LATE = 16.5;                         // half past four, the hour the starting island holds at
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // How dark it is now, 0 (day) to 1 (night), and the sun's height (-1 midnight, 1 noon).
 function daylight() {
@@ -201,7 +204,11 @@ function daylight() {
 const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 function skyNow(dt, going) {
   awardsNow(dt);
-  if (state.settings.daynight) state.clock = (state.clock + dt * 24 / (dayMinutes(state.settings) * 60)) % 24;   // a day of the settings' length
+  if (state.settings.daynight) {
+    const c = state.clock + dt * 24 / (dayMinutes(state.settings) * 60);   // a day of the settings' length
+    // A new rider still on the starting island has no light: the afternoon holds there until the rail pass (camping still brings the night).
+    state.clock = !state.pass && PASS_NEEDED.has(MAP_ID) && state.clock <= LATE && c > LATE ? LATE : c % 24;
+  }
   const { h, elev, day, dusk } = daylight(), night = 1 - day;
   // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
   // (This is the horizon's colour and the fog's; sky.js darkens the dome overhead and adds the sun's glow on top.)
@@ -1900,7 +1907,7 @@ addEventListener('pagehide', () => triggers.off());
 cloudStart(save, freeze);
 const settings = createSettings({ bike, sound, triggers, actions: {
   map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
-  onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(),
+  onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   missions: () => { bigmap.open(bike); bigmap.show('missions'); },
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z))} m ${compass(g.target.x - bike.x, g.target.z - bike.z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op.'); },
@@ -2998,7 +3005,7 @@ function lightAt(x, y, z) {
   sun.position.copy(sun.target.position).add(off);
   updateTiles(x, z);
 }
-const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), spotted: id => songbirds.spotted(id),
+const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), spotted: id => songbirds.spotted(id), kept: p => photographed(state, p.id, p.caption, MAP_ID, bike.x, bike.z),
   toast: (...a) => toast(...a), earn: (...a) => earn(...a), credit: () => document.getElementById('credit').textContent,
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); livestock.frame(dt, now, { x, z }); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt, { x, z }); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
@@ -3090,6 +3097,10 @@ function readPad() {
     padRepeat[key] = now + (held > 1600 ? 35 : held > 900 ? 60 : 90);
     return true;
   };
+  if (dayPage.isOpen() && !settings.isOpen()) {      // the day book: turn the pages, save one, close it
+    const sx = pad.axes[0] || 0, close = hit(1) | hit(0) | hit(9);
+    return { page: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), save: hit(2), close } };
+  }
   if (photo.busy()) return { raw: pad };            // photo mode, the replay, the camera: photo.js reads the controller itself
   const busy = workshop.isOpen() || bigmap.isOpen();
   if (activities.busy() && !settings.isOpen()) {      // off the bike: Circle or Options quits a game; nothing else here applies
@@ -3284,15 +3295,32 @@ const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')
 // cover what the game just said.
 const awardCan = () => ({ lifts: world.LIFTS.length > 0, gliders: (world.GLIDERS?.length ?? 0) > 0, jobs: Object.values(trailTally(state)).some(([done, of]) => done < of) });
 let awardT = 0, awardCanNow = null;
-const awardLines = [];
+const awardLines = dayTurnedOn ? ['Day and night are on now: the sun sets. Settings › Time and seasons turns them off'] : [];
+// The day book (daybook.js, daypage.js): today's page is gathered as you go, closed with the day, and shown in the morning.
+let pageDue = 0;
+const PAGE_CREDIT = { fells: 'Map © OpenStreetMap contributors, USGS', fellsisland: 'Map after © OpenStreetMap contributors, USGS' };
+const pageMore = more => ({ map: MAP_ID, month: dateName(state.year), bike: bikeName(state.build), who: id => ROSTER.find(r => r.id === id)?.name, ...more });
+const dayPage = createDayPage({ here: { id: MAP_ID, map: minimap.map }, toast: (...a) => toast(...a),
+  mapName: id => MAPS[id]?.name ?? id, creditOf: id => PAGE_CREDIT[id] ?? '',
+  partName: (slot, id) => { const p = PARTS[slot]?.find(p => p.id === id); return p ? `${slot === 'frame' ? 'a ' : ''}${title(p)}${slot === 'frame' ? ' frame' : ''}` : 'a part'; },
+  picture: async id => { try { const p = await album.get(id); return p ? await createImageBitmap(p.blob) : null; } catch { return null; } },
+  pages: () => {
+    const d = daySummary(state, awardCan()), now = { ...pageNow(state, today(state), pageMore({ n: d.n, all: d.all })), soFar: true };
+    return [...(state.daybook ?? []), ...(pageWorth(now) ? [now] : [])];
+  } });
+window.dayPage = dayPage;                  // for poking at from the browser console
+setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => dayPage.keepChart()), 20000);   // this island's map, for pages read on other islands
 var awardsReady = true;                // var: skyNow can run before this line has (it then waits)
 function awardsNow(dt) {
   if (!awardsReady) return;
   if (awardLines.length && performance.now() > toastUntil) toast(awardLines.shift(), 3.5);
+  markPage(state, MAP_ID, bike.x, bike.z);           // the line on today's page (daybook.js)
+  if (pageDue && performance.now() > pageDue && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
   if ((awardT += dt) < 0.5) return;
   if (!awardCanNow || Math.random() < 0.02) awardCanNow = awardCan();
   const out = awardsTick(state, awardT, awardCanNow);
   awardT = 0;
+  gathered(state);
   for (const e of out) {
     if (e.kind === 'did') awardLines.push(`Today ✓ ${e.act.icon} ${e.act.name} · ${e.n}/${e.all}`);
     else if (e.kind === 'trophy') { awardLines.push(`Trophy ${e.trophy.medal} ${e.trophy.name}${e.pay ? ` +${e.pay} caps` : ''}`); sound.coin(); }
@@ -3303,8 +3331,12 @@ function awardsNow(dt) {
       speak('Today', `${e.step.medal} ${e.step.name}!`, e.step.id === 'true' ? `Every single thing there is to do here, in one day: ${e.n} of ${e.all}. +${e.pay} caps.`
         : `${e.n} things done today. +${e.pay} caps.${(n => n ? ` ${n.name} at ${Math.min(n.need, e.all)}.` : '')(AWARD_STEPS[AWARD_STEPS.indexOf(e.step) + 1])}`, 9);
       sound.coin();
-    } else if (e.kind === 'day') speak('The day', `Day ${e.day} done${e.step ? `: ${e.step.medal} ${e.step.name}` : ''}`,
-      `${e.n} of ${e.all} things to do.${e.clifford ? ` And not a drop or a drag all day: the Matt Clifford Award, +${e.pay} caps.` : ''} ${e.why === 'sleep' ? 'A new day starts when you wake.' : 'Two hours on the go without a sleep: a new day starts now.'}`, 10);
+    } else if (e.kind === 'day') {
+      const page = closePage(state, e.sheet, pageMore({ n: e.n, all: e.all, clifford: e.clifford, place: e.place }));
+      if (page && e.why === 'sleep') pageDue = performance.now() + 2500;   // read in the morning, once the sun is up
+      speak('The day', `Day ${e.day} done${e.step ? `: ${e.step.medal} ${e.step.name}` : ''}`,
+      `${e.n} of ${e.all} things to do.${e.clifford ? ` And not a drop or a drag all day: the Matt Clifford Award, +${e.pay} caps.` : ''} ${e.why === 'sleep' ? 'A new day starts when you wake.' : 'Two hours on the go without a sleep: a new day starts now.'}${page && e.why !== 'sleep' ? ' Its page is in the day book, on the pause menu.' : ''}`, 10);
+    }
   }
   if (out.length) save();
 }
@@ -3546,6 +3578,8 @@ const touch = createTouch();   // on-screen controls on a phone or tablet (touch
 addEventListener('keydown', e => {
   sound.start();
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
+  if (dayPage.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return dayPage.key(e); }
+  if (e.repeat && dayPage.justClosed()) return;
   keys[e.code] = true;
   if (photo.busy()) { photo.key(e); if (e.code !== 'F12') e.preventDefault(); return; }
   if (e.code === 'KeyP' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // photos are taken on foot
@@ -3923,8 +3957,9 @@ renderer.setAnimationLoop(now => {
   padSeen = !!pad;
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
-  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen()) sound.quiet();   // a paused world makes no noise
+  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen()) sound.quiet();   // a paused world makes no noise
   if (settings.isOpen()) return settings.frame(pad, dt);
+  if (dayPage.isOpen()) return dayPage.frame(pad?.page ?? null);   // the world waits while you read
   if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
   if (!bigmap.isOpen()) mapCursor = null;
   else {                                              // ...and while you read the map
@@ -4149,11 +4184,13 @@ renderer.setAnimationLoop(now => {
   // The journal: distance, climbing, top speed, time and trails of this ride.
   {
     const v = Math.hypot(bike.vx, bike.vz);
+    const climbed = ride.climb;
     ride.km += v * dt / 1000;
     if (bike.grounded) ride.climb += Math.max(0, Math.min(0.5, bike.y - (ride.y ?? bike.y)));
     ride.y = bike.y;
     if (bike.grounded) ride.top = Math.max(ride.top, v * 3.6);
     if (v > 0.5) ride.mins += dt / 60;
+    rode(state, { m: v * dt, climb: ride.climb - climbed, kmh: bike.grounded ? v * 3.6 : 0, trail, rain: state.weather.raining });   // today's page
     if (trail && !ride.trails.includes(trail) && ride.trails.length < 30) ride.trails.push(trail);
   }
   const bob = h => {                                   // the markers over the crates and drops turn and bob
