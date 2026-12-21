@@ -795,6 +795,14 @@ export function createSound() {
     thunk() { blip({ type: 'sine', freq: 170, to: 80, len: 0.09, vol: 0.3 }); blip({ noise: true, freq: 700, len: 0.06, vol: 0.12 }); },
     clay(at = 0) { for (let i = 0; i < 5; i++) blip({ type: 'triangle', at: at + i * 0.018, freq: rnd(2200, 3600), to: 1500, len: 0.05, vol: 0.07 }); blip({ noise: true, at, freq: 3000, len: 0.07, vol: 0.14 }); },
     trap() { blip({ type: 'triangle', freq: 380, to: 210, len: 0.07, vol: 0.18 }); blip({ noise: true, freq: 1200, len: 0.09, vol: 0.09 }); },
+    // Paintball (paintgame.js): a marker's puff of air (vol 0 to 1 by how far off, size over 1 for a bigger gun), a ball bursting, one going
+    // by your ear, a hit called, feet sliding in the dirt, a hopper shaken and clicked home.
+    puff(vol = 1, size = 1) { blip({ noise: true, freq: 1500 / size, len: 0.05 + 0.03 * size, vol: 0.17 * vol * size }); blip({ type: 'triangle', freq: rnd(330, 380) / size, to: 120, len: 0.05, vol: 0.15 * vol }); },
+    splat(vol = 1) { blip({ noise: true, freq: 700, len: 0.07, vol: 0.2 * vol }); blip({ type: 'sine', freq: rnd(420, 560), to: 130, len: 0.06, vol: 0.16 * vol }); },
+    whizz() { blip({ noise: true, freq: 3600, len: 0.09, vol: 0.05 }); },
+    tagged() { [0, 0.06].forEach((at, i) => blip({ type: 'sine', at, freq: i ? 1760 : 1320, len: 0.12, vol: 0.13, wet: 0.1 })); },
+    slip() { blip({ noise: true, freq: 900, len: 0.45, vol: 0.09 }); },
+    reload() { for (let i = 0; i < 6; i++) blip({ noise: true, at: 0.1 + i * 0.05 + Math.random() * 0.02, freq: 2600, len: 0.03, vol: 0.06 }); blip({ type: 'triangle', freq: 800, to: 500, len: 0.04, vol: 0.1 }); },
     // BB guns: a spring gun's twang and puff, a CO2 pistol's sharper crack, the lever going over, a pump stroke.
     pop(co2 = false) { blip({ noise: true, freq: co2 ? 3200 : 1400, len: co2 ? 0.05 : 0.09, vol: co2 ? 0.3 : 0.24 }); blip({ type: 'triangle', freq: co2 ? 900 : 520, to: 200, len: 0.07, vol: 0.12 }); },
     lever() { blip({ type: 'triangle', freq: 900, to: 600, len: 0.04, vol: 0.14 }); blip({ type: 'triangle', at: 0.22, freq: 1300, to: 1000, len: 0.04, vol: 0.16 }); blip({ noise: true, at: 0.2, freq: 2400, len: 0.03, vol: 0.08 }); },

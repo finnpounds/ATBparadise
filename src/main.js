@@ -102,7 +102,8 @@ import { createSwimHoles } from './swimMesh.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { layRail, RAIL } from './railway.js';
-import { golfKeep } from './golfkeep.js';
+import { golfKeep, paintKeep } from './golfkeep.js';
+import { layField, PAINT, HX, HZ, toWorld } from './paintball.js';
 import { openViews } from './viewpoints.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
@@ -125,6 +126,7 @@ layMotels(HERDS);         // an inn by every town and motels out along the roads
 layClubs(HERDS);          // then the disc shop and the shooting club, clear of all of it (clubs.js)
 venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf courses, on level ground clear of everything (venues.js)
 openViews(golfKeep());    // and each summit's best view is opened: the trees in its way thinned and a bench set facing it (viewpoints.js)
+layField(paintKeep(HERDS));   // and last of all the paintball field, at its stored spot, clear of everything above (paintball.js)
 
 await stage(0.72, 'Building the town');
 
@@ -626,6 +628,7 @@ function retile(x, z, r) {
   keep.push([world.GARAGE.x, world.GARAGE.z, 14], [world.RULER.x, world.RULER.z, 2]);
   const golf = venues.MINIGOLF;
   if (golf) golf.holes.forEach((h, i) => { for (let v = 0; v <= golf.length; v += 2) keep.push([...golf.toWorld(i, 0, v), 5]); });
+  if (PAINT) for (let u = -HX; u <= HX; u += 6.5) for (let v = -HZ; v <= HZ; v += 5) keep.push([...toWorld(PAINT, u, v), 5]);   // the paintball field is mown
   meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
 }
 
@@ -2178,7 +2181,7 @@ function parkPose(p) {
 }
 const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
 window.swimHoles = swimHoles;   // for poking at from the browser console
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles });
+const activities = createActivities({ riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles });
 window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),

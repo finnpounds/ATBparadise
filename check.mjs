@@ -4327,6 +4327,54 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`Waterfalls: ${F.length}${F.length ? `, the tallest ${Math.max(...F.map(f => f.drop)).toFixed(1)} m` : ''}`);
 }
 
+// Paintball (paintball.js), laid after everything else as the game does: at its stored spot, dry and fairly level, off the paths, its
+// sign walked up to; every cover solid, every corner of the field reached; matches the riders play out end in good time with nobody
+// stuck; and a beer, a cigarette or a spliff picked up does nothing until it is drunk or smoked.
+{
+  const B = await import('./src/paintball.js'), { paintKeep } = await import('./src/golfkeep.js'), { ROSTER } = await import('./src/riders.js');
+  const venues = await import('./src/venues.js'), { findHerds, herdsKeepOff } = await import('./src/herds.js'), { biomeAt } = await import('./src/biomes.js'), { CAMPSITES } = await import('./src/camp.js');
+  const F = B.layField(paintKeep(findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES))));
+  if (MAP_ID === 'tutorial') expect(!F, 'paintball: Starling Island should have no field');
+  else {
+    expect(F, 'paintball: the field no longer fits its stored spot: run tools/paintspots.mjs');
+    if (F) {
+      let lo = 1e9, hi = -1e9, off = 1e9;
+      for (let u = -B.HX - 1; u <= B.HX + 1; u++) for (let v = -B.HZ - 1; v <= B.HZ + 1; v++) {
+        const [x, z] = B.toWorld(F, u, v), y = world.height(x, z), [d, path] = world.nearestPath(x, z);
+        lo = Math.min(lo, y); hi = Math.max(hi, y); off = Math.min(off, d - path.half);
+        if (['water', 'ice'].includes(surfaceAt(x, z))) expect(false, 'paintball: water on the field');
+        const inCover = B.COURSE.some(c => Math.abs(u - c.x) < c.w / 2 + 0.9 && Math.abs(v - c.z) < c.d / 2 + 0.9);
+        if (!inCover && Math.abs(u) <= B.HX && Math.abs(v) <= B.HZ) expect(!blocked(x, z), `paintball: something stands in the field at ${u}, ${v}`);
+      }
+      expect(hi - lo < 3.5 && off > 2, `paintball: the field falls ${(hi - lo).toFixed(1)} m or is ${off.toFixed(1)} m from a trail`);
+      for (const c of B.COURSE) expect(blocked(...B.toWorld(F, c.x, c.z)), `paintball: the ${c.k} at ${c.x}, ${c.z} is not solid`);
+      expect(F.sign && !blocked(F.sign.x, F.sign.z), 'paintball: no way up to its sign');
+      const N = B.navCheck(), ground = B.groundOf(F), len = {}; let seed = 11, stuck = 0;
+      const rand = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+      expect(N.cut === 0, `paintball: ${N.cut} places to hide can't be run to`);
+      for (const mode of ['ffa', 'team']) for (let k = 0; k < 3; k++) {
+        const M = B.createMatch({ mode, riders: [...ROSTER].sort(() => rand() - 0.5).slice(0, 5), ground, rand, skill: 0.4, auto: true }), was = M.players.map(() => [0, 0, 0]);
+        while (!M.over) { M.frame(1 / 60); M.players.forEach((p, i) => { const w = was[i]; if (p.out > 0 || M.count > 0 || Math.hypot(p.x - w[0], p.z - w[1]) > 1.2) was[i] = [p.x, p.z, 0]; else if ((w[2] += 1 / 60) > 25) { stuck++; w[2] = 0; } }); }
+        (len[mode] ??= []).push(Math.round(M.t));
+        expect(M.t > 40 && M.t <= B.MODES[mode].time + 5, `paintball: a ${mode} match took ${M.t.toFixed(0)} s`);
+      }
+      expect(!stuck, `paintball: a rider stood in one place for 25 s, ${stuck} times`);
+      // Walk over everything lying about without touching it: no faster, no steadier. Then take it.
+      const M = B.createMatch({ riders: ROSTER.slice(0, 5), ground, rand }), me = M.players[0], quick = M.quick(me), loose = M.loose(me); let got = 0;
+      while (M.count > 0) M.frame(1 / 60);
+      for (let i = 0; i < 60 * 40 && !M.over; i++) { const it = M.items[0]; me.shield = 9; if (it) { me.x = it.x; me.z = it.z; } M.frame(1 / 60, {}); got += M.events.filter(e => e.k === 'grab' && e.p === me).length; }
+      expect(got > 2 && me.fx.beer === 0 && me.fx.smoke === 0 && M.quick(me) === quick, `paintball: picking things up (${got}) should do nothing by itself`);
+      M.took(me, 'beer', 6); const drunk = [M.quick(me), M.loose(me)];
+      expect(drunk[0] > quick && drunk[1] > loose, 'paintball: a beer should make you faster and your aim looser');
+      const legs = M.legsMax(me); M.took(me, 'smoke', 8);
+      expect(M.loose(me) < drunk[1] && M.legsMax(me) < legs, 'paintball: a cigarette should steady your aim and shorten your sprint');
+      let caps = 0; const fx = JSON.stringify(me.fx); for (let i = 0; i < 40; i++) caps += M.took(me, 'smoke', 1, true);
+      expect(caps === B.HIT_CAPS && JSON.stringify(me.fx) === fx, `paintball: spliffs paid ${caps} caps, or did something else`);
+      console.log(`Paintball: ${F.name}, falls ${(hi - lo).toFixed(1)} m across, ${off.toFixed(0)} m off a trail; matches of ${len.ffa.join(', ')} s and, in teams, ${len.team.join(', ')} s`);
+    }
+  }
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
