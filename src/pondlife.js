@@ -2,54 +2,15 @@
 // turtles"): frogs on the banks that call, and plop in when you come close; painted turtles sunning on logs, who slide off; a box
 // turtle crossing a trail now and then, to stop for and carry over; fireflies over the grass on early summer nights. Which are
 // out by the month, the hour and the weather is ambience.js's. Looks and sound only: nothing here is solid, and the logs are
-// put by the shape of the shore with no dice, after everything else, so nothing placed moved.
+// put by the shape of the shore (shore.js), so nothing placed moved.
 // Four draw calls for all of it: the frogs, the turtles and the logs are instanced, the fireflies one lot of points.
 import * as THREE from 'three';
 import * as world from './world.js';
-import { BODIES } from './fishing.js';
-import { launches } from './boats.js';
-import { holes } from './swim.js';
+import { pieceAt } from './fishing.js';
+import { banks, logs, isSea, hash } from './shore.js';
 import { bakeFlat } from './partMesh.js';
 import { blob, stick } from './animals.js';
 import { fireflies, frogsOut, bullfrogs, frogsCall, turtlesOut } from './ambience.js';
-
-const TAU = Math.PI * 2, wet = (x, z) => { const s = world.surfaceAt(x, z); return s === 'water' || s === 'ice'; };
-const hash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
-
-// The banks, looked up by 40 m square: { x, z, dx, dz (out over the water), y (the water), still }.
-const CELL = 40, cellOf = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
-function banks() {
-  const grid = new Map(), all = [];
-  for (const body of BODIES) {
-    if (body.area > 4e5) continue;                 // not the sea
-    const still = body.kind !== 'brook' && body.kind !== 'river';
-    for (const { p, y } of body.pieces) for (let i = 0, carry = 0; i < p.length; i += 2) {
-      const j = (i + 2) % p.length, ex = p[j] - p[i], ez = p[j + 1] - p[i + 1], len = Math.hypot(ex, ez);
-      for (carry += len; carry >= 4; carry -= 4) {
-        const k = 1 - Math.min(1, (carry - 4) / len), x = p[i] + ex * k, z = p[i + 1] + ez * k, nx = -ez / len, nz = ex / len;
-        const a = wet(x + nx * 1.6, z + nz * 1.6), b = wet(x - nx * 1.6, z - nz * 1.6);
-        if (a === b) continue;                     // where two pieces of a stream meet, or no water by here after all
-        const s = a ? 1 : -1, q = { x, z, dx: nx * s, dz: nz * s, y, still, body };
-        all.push(q);
-        const c = cellOf(x, z); grid.get(c)?.push(q) ?? grid.set(c, [q]);
-      }
-    }
-  }
-  return { all, near(x, z) { const out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...grid.get(cellOf(x + i * CELL, z + j * CELL)) ?? []); return out; } };
-}
-// The turtles' logs: fallen in off the bank, one about every 120 m of still shore, three on one water, sixteen a map at most.
-const LOGS = 16;
-function logs(all) {
-  const out = [], off = [...launches().map(l => [l.x, l.z, 18]), ...holes().map(h => [h.x, h.z, 24])];
-  for (const q of all.filter(q => q.still).sort((a, b) => hash(a.x, a.z) - hash(b.x, b.z))) {
-    if (out.length >= LOGS) break;
-    if (out.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 120) || out.filter(o => o.body === q.body).length >= 3 || off.some(([x, z, r]) => Math.hypot(x - q.x, z - q.z) < r)) continue;
-    const turn = (hash(q.z, q.x) - 0.5) * 1.1, dx = q.dx * Math.cos(turn) - q.dz * Math.sin(turn), dz = q.dx * Math.sin(turn) + q.dz * Math.cos(turn), len = 3.6 + 2 * hash(q.x + 1, q.z);
-    if (![0.35, 0.7, 1.1].every(k => wet(q.x + dx * len * k, q.z + dz * len * k)) || world.nearestPath(q.x, q.z)[0] < 5) continue;
-    out.push({ ...q, dx, dz, len, r: 0.17 + 0.07 * hash(q.x, q.z + 1) });
-  }
-  return out;
-}
 
 const only = g => bakeFlat(g).children[0].geometry;   // a little group made one geometry with its colours on it
 function frogShape() {                                // about 9 cm, drawn half again as big; green, so a colour an instance darkens it
@@ -67,15 +28,16 @@ function turtleShape() {                              // a painted turtle, 16 cm
 }
 function logShape() {                                 // a metre long, a metre through, scaled to each
   const g = new THREE.Group();
-  g.add(stick(0.72, 1, 1, 0x6f6250, 0, 0, 0, Math.PI / 2), stick(0.2, 0.3, 1.6, 0x7a6c58, 0.2, 0.3, 0.55, 0.3, -0.5));
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 1, 1, 9).translate(0, 0.5, 0).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6f6250 }));
+  g.add(trunk, stick(0.2, 0.3, 1.6, 0x7a6c58, 0.2, 0.3, 0.55, 0.3, -0.5));
   g.children[1].scale.set(1, 1, 0.2);
   return only(g);
 }
 
-const FROGS = 9, FLIES = 260, BOX = 26;
+const FROGS = 9, FLIES = 520, BOX = 26;
 const FROG_GREEN = [new THREE.Color(0x5f9a35), new THREE.Color(0x7d8f3a), new THREE.Color(0x4f8a3f)], BULL = new THREE.Color(0x5c6b2c);
 
-export function createPondlife({ scene, bike, state, sound, camera, toast, earn, ripple, walker }) {
+export function createPondlife({ scene, bike, state, sound, camera, earn, ripple, walker }) {
   const shore = banks(), LOG = logs(shore.all), lit = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const many = (geo, n, shadow = false) => { const m = new THREE.InstancedMesh(geo, lit, n); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; scene.add(m); return m; };
   const frogM = many(frogShape(), FROGS), turtleM = many(turtleShape(), 15), logM = LOG.length ? many(logShape(), LOG.length, true) : null;
@@ -116,34 +78,34 @@ export function createPondlife({ scene, bike, state, sound, camera, toast, earn,
     vertexShader: `attribute vec2 seed; uniform float time, much, px; varying float glow;
       void main() {
         float every = 4.6 + 2.6 * seed.x, t = mod(time + seed.x * 37.0, every);
-        glow = (smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.35, 0.95, t))) * step(seed.y, much);
+        glow = (smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.4, 1.3, t))) * step(seed.y, much);
         vec3 p = position;
         p.x += 0.7 * sin(time * 0.31 + seed.x * 40.0) + 0.25 * t; p.z += 0.7 * cos(time * 0.27 + seed.x * 71.0);
-        p.y += 0.25 * sin(time * 0.5 + seed.x * 90.0) + 0.45 * t * t * step(t, 0.95);
+        p.y += 0.25 * sin(time * 0.5 + seed.x * 90.0) + 0.45 * t * t * step(t, 1.3);
         vec4 v = modelViewMatrix * vec4(p, 1.0);
         glow *= 1.0 - smoothstep(${(BOX * 0.7).toFixed(1)}, ${BOX.toFixed(1)}, length(v.xz));
         gl_Position = projectionMatrix * v;
-        gl_PointSize = glow > 0.01 ? clamp(px * 0.3 / -v.z, 3.0, 46.0) : 0.0;
+        gl_PointSize = glow > 0.01 ? clamp(px * 0.75 / -v.z, 7.0, 80.0) : 0.0;
       }`,
     fragmentShader: `varying float glow;
-      void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0 || glow < 0.01) discard; float k = pow(1.0 - d, 3.0) + 1.2 * smoothstep(0.24, 0.1, d); gl_FragColor = vec4(vec3(0.82, 1.0, 0.28) * k * glow, 1.0); }` }));
+      void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0 || glow < 0.01) discard; float k = 0.75 * pow(1.0 - d, 2.4) + 1.5 * smoothstep(0.26, 0.1, d); gl_FragColor = vec4(vec3(0.82, 1.0, 0.28) * k * glow, 1.0); }` }));
   flies.frustumCulled = false; flies.visible = false; scene.add(flies);
   let next = 0;
-  function fliesNow(dt, much, near) {
+  function fliesNow(dt, much) {
     flyU.much.value += (much - flyU.much.value) * Math.min(1, dt * 0.6);
     flies.visible = flyU.much.value > 0.01;
     if (!flies.visible) return;
     flyU.time.value += dt; flyU.px.value = innerHeight * Math.min(devicePixelRatio, 2) / (2 * Math.tan(camera.fov * Math.PI / 360)) * 0.5;
     const e = camera.position, P = F.pos;
     let moved = 0;
-    for (let n = 0; n < FLIES && moved < 14; n++) {   // a few a frame go round again, so a fast ride costs no more than a slow one
+    for (let n = 0; n < FLIES && moved < 24; n++) {   // a few a frame go round again, so a fast ride costs no more than a slow one
       const i = next = (next + 1) % FLIES, j = i * 3;
       if (Math.abs(P[j] - e.x) < BOX && Math.abs(P[j + 2] - e.z) < BOX && F.ok[i] !== 0) continue;
-      let x = e.x + (Math.random() * 2 - 1) * BOX, z = e.z + (Math.random() * 2 - 1) * BOX;
-      const on = world.surfaceAt(x, z), keen = on === 'grass' ? (world.woodsAt(x, z) ? 0.35 : 1) : on === 'water' ? 0.25 : on === 'dirt' || on === 'mud' ? 0.6 : 0;
+      const a = Math.random() * Math.PI * 2, far = BOX * 0.98 * Math.random() ** 0.75, x = e.x + Math.cos(a) * far, z = e.z + Math.sin(a) * far;
+      const on = world.surfaceAt(x, z), water = on === 'water' ? pieceAt(x, z) : null, keen = on === 'grass' ? (world.woodsAt(x, z) ? 0.35 : 1) : water && !isSea(water.body) ? 0.25 : on === 'dirt' || on === 'mud' ? 0.6 : 0;
       moved++;
       F.ok[i] = 1;
-      P[j] = x; P[j + 2] = z; P[j + 1] = Math.random() < keen ? world.height(x, z) + (on === 'water' ? 1.2 : 0.35) + Math.random() ** 2 * 1.9 : -500;
+      P[j] = x; P[j + 2] = z; P[j + 1] = Math.random() < keen ? (water ? water.y : world.height(x, z)) + 0.35 + Math.random() ** 2 * 1.9 : -500;
     }
     if (moved) flyG.attributes.position.needsUpdate = true;
   }
@@ -155,11 +117,11 @@ export function createPondlife({ scene, bike, state, sound, camera, toast, earn,
   function boxFrame(dt, y, out) {
     if (!box) {
       if (!(out > 0.3) || pace < 2.5 || walker?.() || (nextBox -= dt) > 0) return;
-      const fx = bike.vx / (pace || 1), fz = bike.vz / (pace || 1), x = bike.x + fx * 38, z = bike.z + fz * 38, [d, p, i] = world.nearestPath(x, z), a = p?.pts?.[i], b = p?.pts?.[Math.min(i + 1, (p?.pts?.length ?? 1) - 1)] ?? a;
+      const fx = bike.vx / (pace || 1), fz = bike.vz / (pace || 1), x = bike.x + fx * 38, z = bike.z + fz * 38, [d, p, i] = world.nearestPath(x, z);
       nextBox = 8;
-      if (d > p.half || !a || a === b || !['dirt', 'gravel'].includes(world.surfaceAt(x, z)) || !world.woodsAt(x + fz * 9, z - fx * 9)) return;
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, side = Math.random() < 0.5 ? 1 : -1, nx = -(b[1] - a[1]) / len * side, nz = (b[0] - a[0]) / len * side;
-      box = { x: x - nx * p.half * 0.5, z: z - nz * p.half * 0.5, nx, nz, far: p.half * 1.5 + 1.4, gone: 0, tuck: 0 };
+      if (d > 12 || i < 2 || !['dirt', 'gravel'].includes(world.surfaceAt(p.pts[i], p.pts[i + 1])) || !world.woodsAt(x + fz * 9, z - fx * 9)) return;
+      const ax = p.pts[i], az = p.pts[i + 1], ex = ax - p.pts[i - 2], ez = az - p.pts[i - 1], len = Math.hypot(ex, ez) || 1, side = Math.random() < 0.5 ? 1 : -1, nx = -ez / len * side, nz = ex / len * side;
+      box = { x: ax - nx * p.half * 0.5, z: az - nz * p.half * 0.5, nx, nz, far: p.half * 1.5 + 1.4, gone: 0, tuck: 0 };
       nextBox = 300 + Math.random() * 420;
     }
     const d = Math.hypot(box.x - y.x, box.z - y.z);
@@ -192,7 +154,7 @@ export function createPondlife({ scene, bike, state, sound, camera, toast, earn,
     frame(dt, now) {
       const { t, h, dark, rain, frozen } = now, y = you(dt), e = camera.position;
       if ((look -= dt) <= 0) { look = 0.8; near = shore.near(e.x, e.z); }
-      fliesNow(dt, frozen ? 0 : fireflies(t, h, dark, rain), near);
+      fliesNow(dt, frozen ? 0 : fireflies(t, h, dark, rain));
 
       const out = frozen ? 0 : frogsOut(t), some = out * FROGS, calls = frogsCall(t, dark);
       let n = 0;
@@ -234,7 +196,7 @@ export function createPondlife({ scene, bike, state, sound, camera, toast, earn,
           o.at = null;
           if (dl > 90 || i >= l.on.length * sun + 0.3 || !sun) { if (dl > 90) o.gone = 0; continue; }
           if (o.gone > 0) { if (close > 16 && (o.gone -= dt) <= 0) o.slip = 0; continue; }
-          if (!o.slip && close < (pace > 1.2 ? 9 : 4)) o.slip = -0.25 * i - Math.random() * 0.3 - 0.01;
+          if (!o.slip && close < (pace > 1.2 ? 9 : 5.5)) o.slip = -0.25 * i - Math.random() * 0.3 - 0.01;
           if (o.slip) {
             const before = o.slip; o.slip += dt;
             if (before < 0 && o.slip >= 0) o.slip = 0.001;

@@ -5,6 +5,7 @@
 import { blob, box, stick, skeleton, finish, pose } from './animals.js';
 import { MAP_ID } from './maps.js';
 import { restock } from './economy.js';
+import { pieceAt } from './fishing.js';
 
 // Each map's own: name, coat, belly and paws, and a bandana.
 const DOGS = {
@@ -25,7 +26,7 @@ function build() {
   for (const s of [-1, 1]) { const ear = blob(0.06, 0.45, 1.25, 0.8, coat === 0xf1ece2 ? pale : coat, s * 0.1, 0.24, 0.12); ear.rotation.z = s * 0.35; a.head.add(ear, blob(0.014, 1, 1, 0.6, dark, s * 0.043, 0.26, 0.245)); }
   a.tail.position.set(0, 0.1, -0.12);
   a.tail.add(stick(0.018, 0.032, 0.3, coat, 0, 0, 0, -0.9), blob(0.03, 1, 1.3, 1, pale, 0, 0.18, -0.235));
-  return finish(a);
+  return finish(a, true);
 }
 
 export function createDog({ scene, world, bike, state, sound, camera, earn, toast, walker }) {
@@ -109,8 +110,8 @@ export function createDog({ scene, world, bike, state, sound, camera, earn, toas
       pose(a, { sit: d.sit * (1 - d.lie), lie: d.lie, swing: moving ? (run ? 0.8 : 0.5) : 0, phase: d.phase, bound: run ? 1 : 0, pitch: run ? Math.sin(d.phase) * 0.1 : 0,
         headYaw: away < 12 && !moving ? Math.max(-1, Math.min(1, wrap(Math.atan2(y.x - d.x, y.z - d.z) - d.yaw))) : 0, headDown: d.lie * (away > 12 ? 0.35 : 0) - (sit ? 0.25 : 0), tail: moving ? 0.5 : 0.2 - d.lie * 0.7 });
       a.tail.rotation.z = Math.sin(now / 55) * 0.6 * Math.min(1, glad);
-      const water = world.surfaceAt(d.x, d.z) === 'water';
-      a.root.position.set(d.x, world.height(d.x, d.z) + (water ? 0.28 : 0) + (run ? Math.abs(Math.sin(d.phase / 2)) * 0.05 : 0), d.z); a.root.rotation.y = d.yaw;
+      const ground = world.height(d.x, d.z), water = world.surfaceAt(d.x, d.z) === 'water' ? (pieceAt(d.x, d.z)?.y ?? ground) - 0.36 : -Infinity;   // it swims
+      a.root.position.set(d.x, Math.max(ground, water) + (run ? Math.abs(Math.sin(d.phase / 2)) * 0.05 : 0), d.z); a.root.rotation.y = d.yaw;
     },
   };
 }

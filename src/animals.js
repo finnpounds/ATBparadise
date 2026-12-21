@@ -49,9 +49,9 @@ export function skeleton({ hip, len, w, legR, leg, foot, frontHip = hip }) {
   });
   return { root, torso, head, tail, legs, hip, len, frontHip };
 }
-export function finish(a) {
+export function finish(a, blend = false) {   // blend: colours onto one mesh a limb (partMesh.js bake)
   for (const g of [a.torso, a.head, a.tail, ...a.legs]) {
-    g.userData.keep = false; bake(g); g.userData.keep = true;
+    g.userData.keep = false; bake(g, blend); g.userData.keep = true;
     g.traverse(o => { if (o.isMesh) o.castShadow = g === a.torso; });
   }
   return a;

@@ -46,7 +46,7 @@ const clamp01 = x => Math.max(0, Math.min(1, x));
 // How loud each ambient loop is when it is all there (ambience.js's mix at 1). Set by tools/soundride.mjs so the world sits well
 // under the bike and none of it is ever the loudest thing: about -36 to -42 dBFS.
 const AMB_VOL = { leaves: 0.11, pines: 0.085, lap: 0.18, brook: 0.085, surf: 0.17, rain: 0.13, rainwater: 0.08, crickets: 0.04, katydids: 0.032, peepers: 0.042 };
-const NEAR_KIT = { frog_green: (sr, i) => kit.frogCall('green', sr, 1600 + i), frog_bull: (sr, i) => kit.frogCall('bull', sr, 1610 + i), plip: (sr, i) => kit.splash(sr, 1620 + i, 0.05), splashBig: (sr, i) => kit.splash(sr, 1630 + i, 1) };
+const NEAR_KIT = { frog_green: (sr, i) => ['frogCall', 'green', sr, 1600 + i], frog_bull: (sr, i) => ['frogCall', 'bull', sr, 1610 + i], plip: (sr, i) => ['splash', sr, 1620 + i, 0.05], splashBig: (sr, i) => ['splash', sr, 1630 + i, 1] };   // soundkit's maker, and what it is given
 
 export function createSound() {
   let ctx, out, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain, buzz, buzzTone, buzzGain;
@@ -184,9 +184,27 @@ export function createSound() {
     return { src, filter, gain };
   }
 
+  // Something of soundkit.js's first wanted mid-ride, made in a worker so no frame waits for it, then handed to done. With no
+  // worker to be had (or rendering offline, tools/soundride.mjs) it is made here, one a frame.
+  let maker = null, jobs = new Map(), jobN = 0;
+  const here = ([name, args, done]) => todo.push(() => done(kit[name](...args)));
+  const noMaker = () => { maker = false; jobs.forEach(here); jobs.clear(); };
+  function offThread([name, ...args], done) {
+    if (maker === null) {
+      if (typeof Worker === 'undefined' || !(ctx instanceof AudioContext)) maker = false;
+      else try {
+        maker = new Worker(new URL('./soundworker.js', import.meta.url), { type: 'module' });
+        maker.onmessage = ({ data: { id, x } }) => { const job = jobs.get(id); jobs.delete(id); job?.[2](x); };
+        maker.onerror = noMaker;
+      } catch { maker = false; }
+    }
+    const job = [name, args, done];
+    if (!maker) return here(job);
+    jobs.set(++jobN, job); maker.postMessage({ id: jobN, name, args });
+  }
   // An ambient loop (soundkit.js ambientLoop) round your head: the same loop twice, half its length apart, left and right.
-  function around(kind) {
-    const sr = kit.AMBIENT[kind][1], x = kit.ambientLoop(kind), buffer = ctx.createBuffer(1, x.length, sr), gain = ctx.createGain();
+  function around(kind, x) {
+    const sr = kit.AMBIENT[kind][1], buffer = ctx.createBuffer(1, x.length, sr), gain = ctx.createGain();
     buffer.getChannelData(0).set(x);
     gain.gain.value = 0; gain.connect(out);
     const pans = [-0.65, 0.65].map(v => { const p = ctx.createStereoPanner(); p.pan.value = v; p.connect(gain); return p; });
@@ -199,7 +217,7 @@ export function createSound() {
   // A one-shot from the bank out in the world: which side and how far (m), dulled and echoed with distance.
   function nearSound(kind, pan, dist, vol) {
     if (!ctx) return;
-    if (!has(kind)) { if (!bank[kind]) { bank[kind] = []; const make = NEAR_KIT[kind]; for (let i = 0; i < 3; i++) todo.push(() => bank[kind].push(toBuffer(make(ctx.sampleRate, i)))); } return; }   // made the first time it is wanted, a frame or two late
+    if (!has(kind)) { if (!bank[kind]) { bank[kind] = []; const make = NEAR_KIT[kind]; for (let i = 0; i < 3; i++) offThread(make(ctx.sampleRate, i), x => bank[kind].push(toBuffer(x))); } return; }   // made the first time it is wanted, a moment late
     const v = vol * Math.min(1, 5 / (dist + 2)) * (0.4 + 0.6 * hushNow);
     if (v > 0.001) play(pick(kind), ctx.currentTime, { rate: rnd(0.93, 1.07), vol: v, pan, wet: Math.min(0.7, 0.15 + dist / 60), filter: ['lowpass', Math.max(900, 9000 * 15 / (dist + 15))] });
   }
@@ -620,7 +638,7 @@ export function createSound() {
       for (const kind in AMB_VOL) {
         const want = (mix[kind] ?? 0) * (paused ? 0.25 : 1);
         let l = amb[kind];
-        if (!l && want > 0.02) { amb[kind] = 'coming'; todo.push(() => { amb[kind] = around(kind); }); }
+        if (!l && want > 0.02) { amb[kind] = 'coming'; offThread(['ambientLoop', kind], x => { amb[kind] = around(kind, x); }); }
         if (!l || l === 'coming') continue;
         if (want > 0.004) { l.idle = now; if (!l.srcs) l.start(); }
         else if (l.srcs && now - l.idle > 8) { for (const s of l.srcs) s.stop(); l.srcs = null; }

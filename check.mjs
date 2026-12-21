@@ -3674,6 +3674,51 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   A.reset();
 }
 
+// The day book (daybook.js): a day's page from what was ridden, found and photographed; its line thinned, written and read back
+// close to where it was; an empty day leaves no page; the book holds PAGES of them.
+{
+  const B = await import('./src/daybook.js'), A = await import('./src/awards.js');
+  const s = { odo: 0, clock: 9, settings: { daynight: true }, got: [] }, rode = [];
+  B.gathered(s);
+  for (let i = 0; i < 4000; i++) { const x = i * 3 - 600, z = 200 * Math.sin(i / 60); rode.push([x, z]); B.mark(s, MAP_ID, x % 1200, z); }
+  B.rode(s, { m: 900, climb: 120, kmh: 31, trail: 'Loop', rain: true }); s.odo = 12000; s.clock = 21;
+  s.got = [{ slot: 'frame', id: 'x' }]; B.gathered(s); B.gathered(s);
+  B.photographed(s, 7, 'A deer', MAP_ID, 1, 2);
+  const sheet = { k: 3, did: { cat: 2, fishing: 1 }, got: ['good'], mates: ['a'], t: 1500, odo: 0 }, page = B.closePage(s, sheet, { map: MAP_ID, who: () => 'Kai', place: 'home' });
+  const line = page ? B.read(page.legs[0][1]) : [], pts = line.reduce((a, p) => a + p.length / 2, 0), size = JSON.stringify(page).length;
+  const curve = []; for (let i = 0; i < 200; i++) curve.push(i * 10, Math.round(80 * Math.sin(i / 9)));
+  const back = B.read(B.write([B.thin(curve, 3)]))[0]; let off = 0;
+  for (let i = 0; i < 200; i++) { let d = 1e9; for (let j = 0; j + 3 < back.length; j += 2) { const [ax, az, bx, bz] = back.slice(j, j + 4), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((curve[i * 2] - ax) * dx + (curve[i * 2 + 1] - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(curve[i * 2] - ax - t * dx, curve[i * 2 + 1] - az - t * dz)); } off = Math.max(off, d); }
+  const said = page ? B.words(page).join(' ') : '';
+  const none = B.closePage(s, { k: 4, did: {}, got: [], mates: [], t: 10, odo: 12000 }, { map: MAP_ID });
+  for (let i = 0; i < B.PAGES + 5; i++) { s.odo += 1000; B.closePage(s, { ...sheet, k: 5 + i, odo: s.odo - 1000 }, { map: MAP_ID }); }
+  console.log(`\nDay book: a 12 km day is ${pts} points and ${size} bytes ("${B.nameOf(page)}"), the line back within ${off.toFixed(1)} m; ${s.daybook.length} pages kept. ${said}`);
+  expect(page && pts > 40 && pts <= 330 && size < 6000 && off < 6, `day book: the line should be small and true (${pts} points, ${size} bytes, ${off.toFixed(1)} m off)`);
+  expect(page?.km === 12 && page.finds.length === 1 && page.photos.length === 1 && page.with[0] === 'Kai' && page.rain && /Kai/.test(said) && /own bed/.test(said), 'day book: the page has lost something of the day');
+  expect(none === null && s.daybook.length === B.PAGES && s.daybook.at(-1).k === 4 + B.PAGES + 5, 'day book: an empty day should leave no page, and the oldest go first');
+  expect(A.ACTS.every(a => B.deeds({ did: { [a.id]: 2 } })[0]?.[1]), 'day book: a thing to do has no words');
+}
+
+// More life in the world (Finn, 2026-12-21): a swing off every rope lands you in deep water, further out from higher up, with time
+// for a flip; let go too soon and you are back on the bank; every turtle's log lies in the water clear of the trails; and what is
+// heard and seen keeps to its month and hour.
+{
+  const S = await import('./src/swim.js'), Sh = await import('./src/shore.js'), Am = await import('./src/ambience.js'), H = S.holes(), L = Sh.logs();
+  const off = (h, at, turn) => { const s = S.grab(h); let low = 9, air = 0; for (let i = 0; i < 1500; i++) { const e = S.swing(s, { y: s.phase === 'air' ? turn : 1, go: s.phase === 'rope' && s.th > at }, 1 / 60); if (s.phase === 'rope') low = Math.min(low, s.y - h.wy); else air += 1 / 60; if (e === 'splash' || e === 'bank') return { e, air, low, flip: Math.abs(s.flip) / (2 * Math.PI), out: Math.hypot(s.x - h.x, s.z - h.z), deep: S.deep(s.x, s.z) }; } return { e: 'never' }; };
+  for (const h of H) {
+    const a = off(h, 0, 0), b = off(h, 0.6, 1);
+    expect(a.e === 'splash' && a.deep && a.low > 0, `swim: the ${h.name} does not swing out over deep water (${JSON.stringify(a)})`);
+    expect(b.e === 'splash' && b.deep && b.out > a.out - 1 && b.flip > 0.75, `swim: no room for a flip off the ${h.name} (${JSON.stringify(b)})`);
+    expect(!blocked(h.x, h.z), `swim: the bank at the ${h.name} is in a tree or a wall`);
+  }
+  for (const l of L) expect(['water', 'ice'].includes(surfaceAt(l.x + l.dx * l.len * 0.7, l.z + l.dz * l.len * 0.7)) && world.nearestPath(l.x, l.z)[0] >= 5, 'pond life: a turtle log is out of the water or on a trail');
+  const quiet = { woods: 1, pine: 0.3, leaves: 0, wind: 0, still: 1, stream: 0, sea: 0, rain: 0, snowing: false, frozen: true, speed: 0 };
+  const jan = Am.mix({ ...quiet, t: 10.5, h: 22, dark: 1 }), jul = Am.mix({ ...quiet, leaves: 1, frozen: false, t: 5.4, h: 22, dark: 1 }), apr = Am.mix({ ...quiet, frozen: false, t: 1.5, h: 21, dark: 1 });
+  expect(jan.crickets + jan.katydids + jan.peepers + jan.lap === 0 && jul.crickets > 0.5 && jul.katydids > 0.2 && jul.peepers === 0 && apr.peepers > 0.8 && apr.crickets === 0, 'ambience: crickets, katydids or peepers out of season');
+  expect(Am.fireflies(3.8, 21.5, 1) > 0.8 && !Am.fireflies(3.8, 12, 0) && !Am.fireflies(7, 21, 1) && !Am.fireflies(3.8, 21.5, 1, 1) && Am.turtlesOut(4, 0) > 0.9 && !Am.turtlesOut(4, 1) && !Am.frogsOut(10), 'ambience: fireflies, turtles or frogs out at the wrong time');
+  console.log(`\nBy the water: ${H.length} rope swings (${H.map(h => h.name).join(', ') || 'none'}), ${L.length} logs for turtles`);
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
