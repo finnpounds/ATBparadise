@@ -1807,8 +1807,10 @@ function missions(now = performance.now()) {
   }
   return missionsWere = out;
 }
-// What the goal line and the pin follow: the mission picked, else the story's next step.
+// What the goal line and the pin follow: a sprint's red gate while racing (Finn, 2026-12-21: "the objective should be the end
+// of the course"), else the mission picked, else the story's next step.
 function followed() {
+  if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
   const m = state.tracked && missions().find(q => q.id === state.tracked);
   if (m) return { goal: m.title, progress: '', target: m.at };
   return storyNow(state);
@@ -3389,7 +3391,7 @@ function mapMarks(full) {
   // the others are diamonds, gold for the story and silver for the rest, on the minimap only once within 140 m.
   for (const m of missions()) if (m.at && !alleycat && !(star && m.at.x === star.x && m.at.z === star.z))
     marks.push({ x: m.at.x, z: m.at.z, color: m.id === 'story' ? '#facc15' : '#e5e7eb', shape: 'diamond', kind: 'missions', near: 140, label: full && `${m.id === 'story' ? 'Story' : m.group}: ${m.title}` });
-  if (star) marks.push({ x: star.x, z: star.z, color: '#facc15', shape: 'star', pulse: true, guide: true, kind: 'goal', label: full && `${state.tracked ? 'Tracking' : 'Story'}: ${aim.goal}${aim.progress ?? ''}` });
+  if (star) marks.push({ x: star.x, z: star.z, color: '#facc15', shape: 'star', pulse: true, guide: true, kind: 'goal', label: full && `${aim.race ? 'Racing' : state.tracked ? 'Tracking' : 'Story'}: ${aim.goal}${aim.progress ?? ''}` });
   if (alleycat) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i));
     for (const i of left.length ? left : [0]) marks.push({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#ef4444', guide: true, kind: 'goal', label: full && `Alleycat: ${world.WORKSHOPS[i].name}` });
