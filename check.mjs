@@ -3148,6 +3148,39 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(back && st.garage.length === 1 && st.garage[0].parts[0][2] < 1 && st.garage[0].parts[1][2] >= 0.15, 'a lent bike did not come back, worn');
 }
 
+// Flow zones (Finn, 2026-12-20: "little fun lappable jib sections ... some berms, some little jumps and rollers, things that are
+// predictable, nothing too spammy ... a nice kind of variety"): on Four Winds, short groomed loops by the northern lifts, laid after
+// everything else (world.layFlow) so nothing placed moved. Each is ridden round on the physics at four paces from a walk to flat out,
+// clean and close to its line; it has its four berms, at least two kinds of feature, air off its jumps, ground level across and no
+// steeper than 15% over any 2 m along, dirt underfoot, no trunk or rock on it, a way in from a trail, and a timed lap.
+{
+  await Promise.all([import('./src/venues.js'), import('./src/camp.js'), import('./src/hangouts.js')]);
+  const before = TREES.length, zones = await world.layFlow();
+  if (MAP_ID === 'fourwinds') {
+    const rows = [];
+    for (const f of zones) {
+      const n = f.loop.length, rides = [4, 5.5, 7.6, 9.5].map(p => world.rideFlow(f.loop, 1, p));
+      expect(rides.every(r => r.laps === 1 && !r.crash && r.worst < 2.5), `${f.name}: a lap at some pace crashed or ran off the line`);
+      expect(rides[2].air > 0.3, `${f.name}: no air off its jumps at 27 km/h`);
+      expect(f.berms.length === 4 && new Set(f.kit).size >= 2, `${f.name}: ${f.berms.length} berms, features ${f.kit.join(', ')}`);
+      let steep = 0, tilt = 0, dirt = 0, blockedAt = 0;
+      for (let i = 0; i < n; i++) {
+        const [x, z] = f.loop[i], [nx, nz] = f.loop[(i + 1) % n], dx = nx - x, dz = nz - z, l = Math.hypot(dx, dz);
+        if (!f.jumps.some(j => Math.hypot(j[0] - x, j[1] - z) < j[3] / 2 + 1)) steep = Math.max(steep, Math.abs(height(nx, nz) - height(x, z)) / l);
+        if (!f.berms.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) && !f.jumps.some(j => Math.hypot(j[0] - x, j[1] - z) < j[3] / 2 + 2)) tilt = Math.max(tilt, Math.abs(height(x - dz / l * 0.8, z + dx / l * 0.8) - height(x + dz / l * 0.8, z - dx / l * 0.8)) / 1.6);
+        if (surfaceAt(x, z) === 'dirt') dirt++;
+        if (blocked(x, z)) blockedAt++;
+      }
+      expect(steep < 0.15 && tilt < 0.06, `${f.name}: ${Math.round(steep * 100)}% along, ${Math.round(tilt * 100)}% across`);
+      expect(dirt === n && blockedAt === 0 && !TREES.some(t => f.loop.some(([x, z]) => Math.hypot(t[0] - x, t[1] - z) < 2.5)), `${f.name}: not all dirt, or something stands on it`);
+      expect((f.spur || world.trailAt(...f.loop[0], 200)) && f.trail && world.SEGMENTS.some(s => s.name === f.lap.name && s.lap), `${f.name}: no way in, or no lap`);
+      rows.push(`${f.name} ${n * 2} m off ${f.trail} (${f.kit.join(', ')}; lap ${rides[2].time.toFixed(1)} s at 27 km/h, ${rides[0].time.toFixed(1)} s at a walk; ${Math.round(steep * 100)}% at most)`);
+    }
+    console.log(`\nFlow zones by the lifts: ${rows.join('; ')}; ${before - TREES.length} trees taken out`);
+    expect(zones.length >= 5, `only ${zones.length} flow zones`);
+  } else expect(zones.length === 0, 'flow zones on a map that has none');
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
