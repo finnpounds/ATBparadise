@@ -28,6 +28,7 @@ import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, BED, RAIN_CHANCE, RESTED_POWER
 import { windAt, exposure } from './wind.js';
 import { buildSights } from './sightMesh.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, STORE as COUNTER, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
+import { did } from './awards.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
@@ -1200,6 +1201,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const h = HOLES[mode.hole], n = mode.throws + extra, diff = n - h.par;
     mode.strokes.push(n);
     (rec().discHoles ??= {})[mode.hole] = Math.min(rec().discHoles[mode.hole] ?? Infinity, n);
+    did('discgolf', 1, COURSES[COURSE].name || 'Disc golf');   // awards.js: today's sheet, trophies, the record by map
     if (how !== 'tap') sound.chains();
     toast(`${how === 'tap' ? 'Tapped in. ' : how ? `${how} ` : ''}Hole ${mode.hole + 1}: ${n} throw${n > 1 ? 's' : ''}. ${word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
     if (diff < 0) earn(n === 1 ? 10 : 1 - diff, n === 1 ? 'An ace!' : 'Under par.');
@@ -1664,6 +1666,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         cans.forEach((c, i) => {
           if (s.done || c.userData.down || passBy(a, [s.x, s.y, s.z], R.cans[i]) > TARGETS[R.kind[i]].hit) return;
           knock(i, s);
+          did('shooting');
           if (mode.hits != null) mode.hits++;      // a match against a rider (canMatch)
           s.done = 'can';
           const standing = cans.filter(q => !q.userData.down).length;
@@ -1816,6 +1819,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       }
       const time = run.t + missed * MISS, best = state.biathlonBest;
       state.biathlonBest = Math.min(best ?? Infinity, time);
+      did('biathlon');
       run = null;
       if (versus?.kind === 'range') settle(Math.round(time), versus.time);
       getOn();
@@ -2295,6 +2299,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function startCamp() {
     const why = packed(state, carry()), spot = !why && campSpot();
     if (why || spot.why) { toast(why || spot.why, 5); return; }
+    did('camp', 1, siteAt(bike.x, bike.z, 14)?.name);
     const [fx, fz] = spot.fire, [tx, tz] = spot.tent, kit = camp(state).shelter;
     getOff('camp', { t: 0, site: spot.site, fire: spot.wood, yaw: spot.face + 0.9, sleep: null, morning: false, keys: { a: true, style: true } });
     me.visible = false;
@@ -2319,6 +2324,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function startHammock(a, b) {
     const why = packed(state, carry()) || hangable(a, b);
     if (why) { toast(why, 5); return; }
+    did('camp', 1, 'hammock');
     const { mid, side } = hangHammock(a, b);
     // The fire 2.6 m off the hammock's middle, on whichever side is clear and dry.
     let f = null;
@@ -2514,6 +2520,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         if (k.line.length > 1) state.kendamaFP = (state.kendamaFP ?? 0) + 1;
         kSay(e.name);
         goal(e.goal, e.name);
+        did('kendama');
         if (e.flips) goal('kenflip', 'Kenflip');
         if (e.flips > 1) goal('double', 'Double kenflip');
         if (e.kinds >= 5) goal('free5', 'Five different moves in one line');
@@ -2750,6 +2757,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const h = GOLF[mode.hole], diff = n - h.par;
     mode.strokes.push(n);
     (state.golfHoles ??= {})[mode.hole] = Math.min(state.golfHoles[mode.hole] ?? Infinity, n);
+    did('minigolf', 1, h.name);
     toast(`${how ? how + ' ' : ''}${h.name}: ${n} stroke${n > 1 ? 's' : ''}. ${n === 1 ? 'Hole in one' : word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
     if (n === 1) earn(3, 'Hole in one!');
     else if (diff < 0) earn(1, 'Under par.');

@@ -84,6 +84,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
 | `src/lifts.js` | Lifts drawn (towers, stations, cables, chairs with bike hooks, gondola cabins with a bike rack, T-bars, a bike lift's rail) from what `layLifts` in world.js laid out, and a ride up one: getting on, the line sped up with the camera free, getting off at the top. main.js's `liftFrame` while riding. |
 | `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
+| `src/awards.js` | Daily awards and trophies: the day's sheet (`state.day`: 21 things to do, the steps Good day, Great day, Best day ever, True Best Day Ever), the Matt Clifford Award and other daily ones, the trophy case (`state.trophies`), and `state.done`, everything done by map (`logDone`; the passport reads it). No rendering. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
@@ -1490,6 +1491,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   on the Golden hills, lavender spires, red poppies and sunflowers in their fields, desert marigold, irises and lilies in Momiji;
   elsewhere violets, bluets, dandelions, then daisies, black-eyed Susans, clover, chicory. About 800 clumps a tile on Four Winds
   (some 12,000 triangles), hidden past 160 m with the plants. Frame cost not measured on a real GPU; not seen by Finn.
+- Daily awards and trophies (Finn, 2026-12-21: "the Matt Clifford Award, where you don't drink or smoke for a whole day ... if you do every
+  activity that's possible in the game in a day ... true best day ever ... steps for that. Also ... trophies for all the activities"; `src/awards.js`).
+  A day is from waking to sleeping (a camp, the hammock, your own bed: `slept()` from camp.js) or two hours of play with no sleep, with day
+  and night on or off. `ACTS` lists 21 things (sprint, five tricks, a disc golf hole, a mini golf hole, a can down, the biathlon, a kendama
+  catch, a fish, dominoes, hanging out, a coffee, naming a bird, a photo, a find, an errand, a cat, 200 m afloat, a lift, a glide, a trail
+  job, making camp); lifts, gliders and trail jobs drop out where the map has none left. Steps: Good day 4 (3 caps), Great day 8 (6), Best
+  day ever 12 (12), True Best Day Ever every one (50, 💎). The Matt Clifford Award: no beer, cigarette, spliff or joint all day (read off a
+  rise in buzz, steady, high or lungs), at least 20 min and 3 km, paid at bedtime, 8 caps. Daily extras: Big day out (15 km), Social
+  butterfly (three riders), Leave no trace (five litter), Crazy cat lady (three cats). Trophies: bronze, silver, gold for each thing by
+  all-time count, the four steps and Clifford days (70); a save from before starts its case from what it already shows (tricks, fish,
+  photos, finds, nights...). Most things are read off the save as it changes (`SIGNALS`); the games with no counter call `did(id, n,
+  detail)`. A new activity: an entry in `ACTS` and a `did()` or a `SIGNALS` reader. Today's sheet and the case are on the Book tab, today's
+  count on the pause menu. Not felt by Finn; the day's length and the steps' numbers are guesses.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
