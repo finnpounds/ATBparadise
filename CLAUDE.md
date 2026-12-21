@@ -1683,7 +1683,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   loading screen; mouse, keys or a pad). Signing in to an empty account from a browser with progress asks: bring it, or start a
   new game. Settings › Map and save › Start a new game (`newGame`): downloads this browser's save as a file, clears it (keeping
   the settings and rigs), starts on Starling Island, and when signed in the new game replaces the account's save 5 s in. While playing it sends the save every minute
-  and when the page is hidden, only if it changed. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older.
+  and when the page is hidden, only if it changed, and only if the account still holds the save this browser last saw (Finn, 2026-12-21:
+  two devices at once): if another device has saved since, nothing goes up and a card asks to load that save (this one kept as
+  `altbike.cloud.backup`) or keep this one and replace it. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older.
   Supabase setup needed by hand (Finn's accounts): the Google provider (a Google Cloud OAuth client) and the redirect URLs
   (the Pages address and `http://localhost:5183/`). Tested headless against a mocked Supabase only.
 - Riding with friends (Finn, 2026-12-20: "a simple version of this. I want 4 players ... drop items and other people pick them up"):

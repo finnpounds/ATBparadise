@@ -27,7 +27,7 @@ import { worth, sell as sellBike, hang, binned, whole, framePile } from './garag
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
-import { state, save, conditions, take } from './game.js';
+import { state, save, freeze, conditions, take } from './game.js';
 import { start as cloudStart } from './cloud.js';
 import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { stockUp } from './unlimited.js';
@@ -1897,7 +1897,7 @@ const triggers = createTriggers();   // the DualSense's adaptive triggers as bra
 if (state.settings.leverFeel) triggers.start();
 window.triggers = triggers;
 addEventListener('pagehide', () => triggers.off());
-cloudStart(save);
+cloudStart(save, freeze);
 const settings = createSettings({ bike, sound, triggers, actions: {
   map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(),
