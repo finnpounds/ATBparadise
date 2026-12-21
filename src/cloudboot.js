@@ -12,8 +12,13 @@ if (typeof location !== 'undefined') {
     const rest = q.toString();
     history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
   }
-  if (sessionStorage.getItem('altbike.cloud.code') || localStorage.getItem('altbike.cloud')) {
-    globalThis.loading?.set(0.02, 'Checking your cloud save');
-    try { await (await import('./cloud.js')).boot(); } catch (e) { console.warn('cloud save', e); }
-  }
+  // Until this browser has signed in or chosen to play as a guest, the start screen asks (cloud.js welcome()).
+  try {
+    const cloud = await import('./cloud.js');
+    if (!sessionStorage.getItem('altbike.cloud.code')) await cloud.welcome();
+    if (sessionStorage.getItem('altbike.cloud.code') || sessionStorage.getItem('altbike.cloud.error') || localStorage.getItem('altbike.cloud')) {
+      globalThis.loading?.set(0.02, 'Checking your cloud save');
+      await cloud.boot();
+    }
+  } catch (e) { console.warn('cloud save', e); }
 }

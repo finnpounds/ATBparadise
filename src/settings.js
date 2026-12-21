@@ -127,7 +127,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <h3>Map and save</h3>
     <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
-    <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button></div>
+    <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button><button data-do="newGame">Start a new game</button></div>
     <small class="saves">Progress is kept in this browser. Export writes every map's progress and your saved rigs to a file, to back up or to load on another computer or browser.</small>
     <input type="file" accept=".json,application/json" hidden>
     <div class="do"><button data-do="cloudIn">Sign in with Google</button><button data-do="cloudSync">Save to the cloud now</button><button data-do="cloudOut">Sign out</button><button data-do="cloudDelete">Delete my account</button></div>
@@ -343,6 +343,12 @@ export function createSettings({ bike, sound, actions, triggers }) {
   const act = what => {
     if (what.startsWith('cloud')) return cloudAct(what);
     if (what === 'export') return exportFile();
+    if (what === 'newGame') {
+      const signed = cloud.status().signedIn && cloud.usable();
+      if (!confirm(`Start a new game? Your progress here is downloaded to you as a save file first (Import save brings it back).${signed ? ' The new game replaces the save on your Google account too.' : ''} Your settings and saved rigs stay.`)) return;
+      save(); freeze(); cloud.newGame();
+      return void setTimeout(() => { location.href = location.pathname + location.search; }, 600);
+    }
     if (what === 'import') return importFile();
     if (what === 'settings') { showView('full'); focus = 0; return show(); }
     if (what === 'wear') { const faq = el.querySelector('.wearfaq'); faq.hidden = !faq.hidden; if (!faq.hidden) faq.scrollIntoView({ block: 'nearest' }); return; }
