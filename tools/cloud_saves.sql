@@ -1,5 +1,5 @@
 -- Cloud saves (src/cloud.js): one row per signed-in player, holding the same thing as an exported save file.
--- Applied to the Supabase project the game already uses for riding with friends (cksim-rooms). Nothing else is
+-- Applied to AltBike's own Supabase project (altbike, icmfbewyruajaujpacqy), apart from the friends relay's. Nothing else is
 -- kept: no names, no ages, no play data. Row level security lets each player read and write only their own row,
 -- and altbike_delete_me() deletes the player's account (and with it, by the cascade, their save).
 

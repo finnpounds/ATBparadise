@@ -2,8 +2,8 @@
 // Sign in with Google and your progress is kept online as well as in this browser, so it follows you to another
 // computer or phone. No drawing here; the settings screen has the buttons (Map and save).
 //
-// What is kept, and nothing else: one row per player in the Supabase project the friends relay already uses
-// (table altbike_saves, tools/cloud_saves.sql), holding what Export save writes to a file. Google checks the
+// What is kept, and nothing else: one row per player in AltBike's own Supabase project (altbike, kept apart from the
+// friends relay's; table altbike_saves, tools/cloud_saves.sql), holding what Export save writes to a file. Google checks the
 // password, so none is kept here or there. Row level security lets a signed-in player read and write only their
 // own row; Delete my account (altbike_delete_me) removes the sign-in and the save with it. Only the real save
 // syncs: a test tab (anything after a ? in the address) never touches the cloud.
@@ -16,8 +16,8 @@
 import { exportSaves, readSaveFile, importSaves, riderKey, keyFor } from './saves.js';
 import { MAPS, SAVE_TAG } from './maps.js';
 
-const API = 'https://tmvaqvmdqcnxazasafqs.supabase.co';
-const KEY = 'sb_publishable_sgpm4Y4FBOMXR8eSnT6-pA_QJEjnBTv';   // public by design: the rules on the table keep each save to its owner
+const API = 'https://icmfbewyruajaujpacqy.supabase.co';
+const KEY = 'sb_publishable_G89TWblrVccmwrJebTU0Qg_4DF_I54P';   // public by design: the rules on the table keep each save to its owner
 const STORE = 'altbike.cloud', BACKUP = 'altbike.cloud.backup', VERIFIER = 'altbike.cloud.verifier';
 export const PRIVACY = './privacy.html';
 // Cloud saves only for the real save.

@@ -1386,8 +1386,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
 - Cloud saves (Finn, 2026-12-21: "safely do game saves for people. Like just a little login screen ... simple, safe, easy";
   he picked the lowest-risk plan): optional, under Settings › Map and save. Sign in with Google only (no passwords kept anywhere;
-  Apple needs a paid developer account). The game talks to Supabase Auth and PostgREST with fetch (cloud.js, PKCE), in the same
-  project as the friends relay (`cksim-rooms`). One row per player, `altbike_saves` (user id, the Export save object, server
+  Apple needs a paid developer account). The game talks to Supabase Auth and PostgREST with fetch (cloud.js, PKCE), in its own
+  project (`altbike`, icmfbewyruajaujpacqy; Finn, 2026-12-21: not cksim). One row per player, `altbike_saves` (user id, the Export save object, server
   time); row level security keeps each row to its owner; `altbike_delete_me()` deletes the sign-in and, by cascade, the save.
   Nothing else is kept. Only the real save syncs (`SAVE_TAG === ''`): a test tab never touches the cloud. On load, before the
   game reads the save (`cloudboot.js`, imported by index.html ahead of main.js), a cloud row newer than this browser's last
