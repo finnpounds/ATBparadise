@@ -903,6 +903,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings: Easy
   pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake is touched at all, or a walk; Finn, 2026-12-20: "it only gets disrupted if you like tap the brakes at all"; since 2026-12-21 also "pressing X again cancels it": a third press pedals while held, then lets go of the lock; and since 2026-12-21 it holds a pace, not full power (`cruisePedal` in physics.js; Finn: "Make the flat pace like nice and high ... faster than the group for sure ... like 25 miles an hour"): 40 km/h asked for on the flat, never more than the all-day legs (`POWER`, never the reserve), so the stock bike holds 38.6 on the road and 35.6 on dirt, 24 up 5% and 16 up 10% (`1 - 6 x grade`), rolling free downhill; the stick or Cross still push harder) and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
+- One button, several things (Finn, 2026-12-21: the evening ride's zone "is too large ... I can't select going to the shops"; by a canoe or
+  someone to talk to "I just want to get off my bike"). `offersHere()` in main.js lists everything the action button could do where the bike is,
+  shops first; the prompt and the button both read it, so a new thing to do on the bike is one `add(...)` there (it used to be two long
+  chains kept in step by hand, first match wins). One place you came to (`card`, `direct`: a shop, a tee, a lift, the train) opens as before,
+  its card with Hop off added; more than one thing, or a person, a canoe, a glider launch, fishing, asks first. Hop off is second (last in a long list)
+  and always on Triangle or 2 (`withHop`, `alt` in activities.js), so Triangle twice, however quick, is off the bike; H still does it in one. Lifts and
+  a shopkeeper alone act at once. Someone riding by or a cat (`small`) is on the card but never makes a shop ask. Rolling (over 1.5 m/s) or
+  racing, only the first counts. The group ride is joined within 6 m of its gathering (was 15), its stop within 6 m of any of them. On foot
+  the corner store's door comes before whoever is standing by it. Checked headless with keys and a fake pad.
 - Controls that forgive and tell (Finn, 2026-12-20: "possible intuitive control updates ... cutting edge ... from ergonomics and control
   intuitivity"; all in main.js, nothing in physics.js). Legs on the right stick (`settings.legStick`, off by default, Controller heading):
   rolling over 1.5 m/s or in the air, the right stick down is Square held, let up is Square let go, and a flick from down to up inside
