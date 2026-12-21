@@ -62,6 +62,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
+| `src/clubs.js`, `src/clubgames.js` | The disc shop and the shooting club on every map but the tutorial. clubs.js, no rendering: where they go (`layClubs`, called last of all; stored spots in `SPOTS`, searched for again if one no longer fits), the rounds, the scoring, the clays and the shot after them. clubgames.js draws the shops, ranges and skeet field and runs the long range, archery, pop-ups and skeet; activities.js has their cards and counters. |
+| `tools/clubspots.mjs` | Searches a map for its clubs (`MAP=highland node tools/clubspots.mjs`) and prints the `SPOTS` line for clubs.js. |
 | `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 14 New England fish (where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
 | `src/boats.js`, `src/boating.js` | Boats. boats.js, no rendering: the canoe, the Oru and the daysailer, a boat's step on the water (paddled, a stream's current, the wind's drift, sailed on a polar), canoe launches and the sailboats' rounds (searched for on every map, no dice), landing and putting in. boating.js draws and runs it: main.js's `boatFrame` while afloat. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
@@ -1202,6 +1204,23 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   stone, but each shot is thrown off the aim within the gun's `scatter`. △ or 2 at the range changes what is in hand (`state.gear.sling`;
   without it, the best slingshot). The Buck and the 15XT lie in the woods on every map (appended stashes, own dice); the Red Ryder and
   760 are sold with the other gear.
+- Shooting clubs and disc shops (Finn, 2026-12-21: "in certain parts of the map are like disc shops, or ... BB gun slingshot stores. They
+  just kind of look like gun stores ... a long distance rifle or two, maybe a bow and arrow ... skeet shooting"). Each map but Starling
+  Island has one of each out in the country (🥏 and 🏹 on the maps, fast-travel spots). `layClubs(herds)` runs last (main.js and check.mjs,
+  after the railway; the herds are found before it and handed in), with its own dice, so nothing placed moved: hashed on every map, only
+  `BUILDINGS` (+2) and the trees, bushes, plants, rocks and a log in the lanes differ. After any map rebuild run `tools/clubspots.mjs`.
+  Disc shop: eight more discs (`shop: true` in gear.js: sold only there; flight numbers from infinitediscs.com) and the ones workshops
+  sell, each with its flight in words. Shooting shop: every slingshot and BB gun with a price, and two bows (Samick Sage, Bear Legit; type `bow`
+  in `SLINGS`, so they work at the ranges, on foot and in the bag too). Rifles and shotguns (`RIFLES`, `SHOTGUNS`) never leave the clubs:
+  they live in `state.gear.locker`, a CZ 457 and a Remington 870 on loan, a Tikka T3x .308 and a Browning Citori to buy.
+  Four games, all first person: the long range (10 rounds through a scope at steel 50 to 300 m; marks for each plate, wind that drifts the
+  round, the ring heard at the speed of sound; plates past the view distance are left out and it says so), archery (9 arrows, butts at 18, 30
+  and 45 m, ten rings), pop-ups (45 s with whatever sling, BB gun or bow you carry; blue is a friend) and skeet (12 clays or the real 25
+  round eight stations; press to pull, press to shoot, lead it; a miss says how far behind). The field is American skeet's (21 yard
+  circle, houses, crossing point, from Wikipedia); the clays are drawn near twice life size and the pattern is a touch kind. First round pays 4
+  caps, a new best 3, every plate rung 8 a club, 90 at archery 6, a straight 12 or 25 at skeet 8 or 20. Bests: `state.club` (rider save).
+  `trigger()` in gear.js is what a pull does by type, shared with the slingshot range. Bullet speeds and drags are from general knowledge.
+  Not felt or heard by Finn: aim speed, sway, the skeet lead, prices, the shots' sounds.
 - Disc golf (Finn, 2026-12-17: "Hone in the disc golf game. Take inspiration from Disc Golf Valley"; genre mechanics only, our own
   look). throws.js flies a disc on speed / glide / turn / fade with a bank angle (hyzer positive; turn rolls it anhyzer while fast,
   fade rolls it hyzer as it slows or comes down; airspeed, so wind changes both) and a skid on landing. Drag slows a disc by a

@@ -69,15 +69,14 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   }
   function target(g, w) { [['#f5f0e6', 1], ['#1c1c1c', 0.8], ['#2f7fc4', 0.6], ['#d8332b', 0.4], ['#f7d23a', 0.2]].forEach(([c, r]) => { g.fillStyle = c; g.beginPath(); g.arc(w / 2, w / 2, w / 2 * r, 0, 7); g.fill(); }); }
 
-  const faces = [];                              // the way each place shoots: its right-hand axis, for distances left and right
   const mat = (R, name, line) => {
     const { mat: [x, z], facing: a } = R, y = ground(x, z), s = Math.sin(a), c = Math.cos(a);
     box(2.6, 0.08, 2.4, 0x6b5a42, x, y + 0.02, z, a);
     for (const u of [-1.15, 1.15]) box(0.1, 2.4, 0.1, 0x5a4632, x - c * u - s * 1.1, y + 1.2, z + s * u - c * 1.1, a);
     board(2.4, 0.5, x - s * 1.05, y + 2.3, z - c * 1.05, a, (g, w, h) => { g.fillStyle = '#1f2d1c'; g.fillRect(0, 0, w, h); words(g, name, w / 2, h * 0.36, 30, '#f0e2b6', w - 20); words(g, line, w / 2, h * 0.75, 16, '#f97316', w - 20, 'system-ui, sans-serif'); });
-    faces.push(R);
   };
   const gongs = [], butts = [], pops = [];
+  const hide = p => p.shapes.forEach(q => { q.visible = false; });   // down, a pop-up shows only its stem
   const bright = color => new THREE.MeshBasicMaterial({ color, fog: false });   // seen through a scope from 300 m
   if (CLUB.long) {
     const L = CLUB.long, s = Math.sin(L.facing), c = Math.cos(L.facing), [x, z] = L.mat, y = ground(x, z);
@@ -97,8 +96,9 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       b.material.fog = false;
       gongs.push({ ...g, frame, plate, swing: 0, v: 0 });
     }
-    // An earth bank behind each plate stops the round.
-    for (const g of L.gongs) box(3.2, 1.9, 0.9, 0x6e5a3e, g.x + s * 1.7, ground(g.x + s * 1.7, g.z + c * 1.7) + 0.6, g.z + c * 1.7, L.facing);
+    // An earth bank behind each plate stops the round, but where it would stand before a farther plate.
+    const left = (g, d = g.dist) => ((g.x - x) * c - (g.z - z) * s) * d / g.dist;
+    for (const g of L.gongs) if (!L.gongs.some(f => f.dist > g.dist && Math.abs(left(f, g.dist) - left(g)) < 2.4)) box(3.2, 1.9, 0.9, 0x6e5a3e, g.x + s * 1.7, ground(g.x + s * 1.7, g.z + c * 1.7) + 0.6, g.z + c * 1.7, L.facing);
   }
   if (CLUB.near) {
     const N = CLUB.near, s = Math.sin(N.facing), c = Math.cos(N.facing);
@@ -121,6 +121,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       hinge.add(orange, bottle, friend); scene.add(hinge);
       box(0.4, 0.1, 0.25, 0x3c4246, p.x, y + 0.05, p.z, N.facing);
       pops.push({ ...p, hinge, shapes: [orange, bottle, friend], up: 0, t: 0, kind: 0 });
+      hide(pops.at(-1));
     }
   }
   const F = CLUB.skeet;
@@ -162,10 +163,10 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
 
   // ---- The overlay: a scope's picture, a bead or sight pins, drawn on a canvas over the view. ----
   const glassEl = document.createElement('canvas');
-  Object.assign(glassEl.style, { position: 'fixed', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', display: 'none', zIndex: 4 });
-  document.body.append(glassEl);
+  Object.assign(glassEl.style, { position: 'fixed', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', display: 'none' });
+  panel.before(glassEl);                         // over the view, under the words
   const shout = document.createElement('div');
-  Object.assign(shout.style, { position: 'fixed', left: '50%', top: 'calc(50% + 90px)', transform: 'translateX(-50%)', color: '#fff', font: '700 17px system-ui, sans-serif', textShadow: '0 0 4px #000', display: 'none', whiteSpace: 'nowrap', zIndex: 5 });
+  Object.assign(shout.style, { position: 'fixed', left: '50%', top: '68%', transform: 'translateX(-50%)', color: '#fff', font: '700 17px system-ui, sans-serif', textShadow: '0 0 4px #000', display: 'none', whiteSpace: 'nowrap', zIndex: 5 });
   document.body.append(shout);
   let G = null;                                  // the game going on
   const say = (text, color = '#fff', t = 2) => { shout.textContent = text; shout.style.color = color; shout.style.display = 'block'; G.sayT = t; };
@@ -227,7 +228,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     } else if (kind === 'archery') { Object.assign(G, { left: ENDS, arrows: [] }, face(...pos, butts[0].x, butts[0].y, butts[0].z)); useBow(last(bows(), slingId())); arrows.forEach(a => { a.visible = false; }); }
     else if (kind === 'pops') {
       Object.assign(G, { left: Infinity, clock: POP_TIME, ready: 2.5, next: 0, streak: 0, hits: 0 }, face(...pos, pops[3].x, pops[3].y, pops[3].z));
-      G.pitch = -0.02; useSling();
+      useSling();
     } else {
       const id = last(guns(), locker(state).shotgun);
       Object.assign(G, { order: ROUNDS[round], turn: 0, clays: [], results: [], gun: SHOTGUNS[id], shells: 0, gap: 0 });
@@ -255,7 +256,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     hands.visible = bow.group.visible = tracer.visible = false;
     glassEl.style.display = shout.style.display = bar.style.display = 'none';
     arrows.forEach(a => { a.visible = false; }); clays.forEach(c => { c.visible = false; }); bits.count = 0; bitList.length = 0;
-    for (const p of pops) { p.up = 0; p.want = 0; p.hinge.rotation.x = Math.PI / 2; }
+    for (const p of pops) { p.up = 0; p.want = 0; p.hinge.rotation.x = Math.PI / 2; hide(p); }
     camera.fov = 58; camera.updateProjectionMatrix();
     mouse.free();
   }
@@ -453,7 +454,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       }
       if (G.clock <= 0) { G.over = true; G.wait = 0; for (const p of pops) p.want = 0; }
     }
-    for (const p of pops) { if (p.want && (p.t -= dt) <= 0) p.want = 0; const to = p.want ? 1 : 0; if (p.up !== to) { p.up += Math.sign(to - p.up) * Math.min(Math.abs(to - p.up), dt * 7); p.hinge.rotation.x = (1 - p.up) * Math.PI / 2; } }
+    for (const p of pops) { if (p.want && (p.t -= dt) <= 0) p.want = 0; const to = p.want ? 1 : 0; if (p.up !== to) { p.up += Math.sign(to - p.up) * Math.min(Math.abs(to - p.up), dt * 7); p.hinge.rotation.x = (1 - p.up) * Math.PI / 2; if (!p.up) hide(p); } }
     if (G.over && !live && (G.wait += dt) > 1.2) {
       const B = best(), was = B.pops;
       B.pops = Math.max(was, G.score);
@@ -543,14 +544,14 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
 export function buildBow() {
   const group = new THREE.Group(), limb = new THREE.MeshLambertMaterial({ color: 0x6b3f22, flatShading: true }), grip = new THREE.MeshLambertMaterial({ color: 0x2a1c12, flatShading: true });
   group.visible = false;
-  const X = 0.07, Z = -0.78, add = (w, h, d, m, y, z, rx = 0) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(X, y, z); q.rotation.x = rx; group.add(q); };
+  const X = 0.07, Z = -1.15, add = (w, h, d, m, y, z, rx = 0) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(X, y, z); q.rotation.x = rx; group.add(q); };
   add(0.022, 0.16, 0.03, grip, -0.03, Z);
   for (const s of [1, -1]) { add(0.02, 0.2, 0.024, limb, -0.03 + s * 0.17, Z + 0.012, s * 0.15); add(0.024, 0.24, 0.012, limb, -0.03 + s * 0.37, Z + 0.065, s * 0.32); add(0.02, 0.1, 0.01, limb, -0.03 + s * 0.52, Z + 0.08, -s * 0.25); }
   const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), string = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xe9e4d8 }));
   string.frustumCulled = false;
   const nocked = buildArrow(); group.add(string, nocked);
   return { group, set(camera, drawn, arrow) {
-    group.position.copy(camera.position); group.quaternion.copy(camera.quaternion);
+    group.position.copy(camera.position); group.quaternion.copy(camera.quaternion); group.rotateZ(-0.22);   // canted, as a recurve is held
     const z = Z + 0.1 + drawn * 0.42, p = geo.attributes.position.array;
     p.set([X, 0.54, Z + 0.09, X, -0.045, z, X, -0.6, Z + 0.09]); geo.attributes.position.needsUpdate = true;
     nocked.visible = arrow; nocked.position.set(X - 0.012, -0.045, z - 0.72); nocked.rotation.set(0, Math.PI, 0);

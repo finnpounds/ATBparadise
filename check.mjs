@@ -3726,9 +3726,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       for (let k = 0; k < 60 && !s.done; k++) C.stepSkeet([c], [s], gun, 1 / 60);
       return c.out === 'hit';
     };
+    const lost = [];
     let led = 0, dead = 0, all = 0;
-    for (const gun of Object.values(SHOTGUNS)) for (let st = 1; st <= 8; st++) for (const h of 'HL') { const wait = st === 8 ? 0.35 : 0.75; all++; led += clay(st, h, gun, wait, true); dead += clay(st, h, gun, wait, false); }
-    expect(led === all, `skeet: ${all - led} of ${all} clays led right are missed`);
+    for (const gun of Object.values(SHOTGUNS)) for (let st = 1; st <= 8; st++) for (const h of 'HL') { const wait = st === 8 ? 0.35 : 0.75, ok = clay(st, h, gun, wait, true); all++; led += ok; if (!ok) lost.push(`${gun.name} ${st}${h}`); dead += clay(st, h, gun, wait, false); }
+    expect(led === all, `skeet: ${all - led} of ${all} clays led right are missed (${lost.join(', ')})`);
     expect(dead < all * 0.6, `skeet: ${dead} of ${all} clays break with no lead`);
     console.log(`\nClubs (laid in ${ms.toFixed(0)} ms, ${trees - world.TREES.length} trees out of the lanes): ${disc.name} by ${disc.course || 'the first course'}; ${shop.name}, steel at ${long.gongs.map(g => g.dist).join(', ')} m, butts at 18, 30 and 45 m, ${near.pops.length} pop-ups; `
       + `skeet: ${led}/${all} led clays broken, ${dead}/${all} shot at dead on`);

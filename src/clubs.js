@@ -317,7 +317,7 @@ export function stepSkeet(clays, shots, gun, dt) {
       for (const c of clays) {
         if (c.out || c.delay > 0) continue;
         const p = clayAt(c), q = [p[0] - s.x, p[1] - s.y, p[2] - s.z], along = q[0] * s.u[0] + q[1] * s.u[1] + q[2] * s.u[2];
-        if (along < from || along > s.d) continue;
+        if (along < from - CLAY.speed * h || along > s.d) continue;   // (a clay coming at you moves in as the shot goes out)
         const miss = q.map((v, i) => v - s.u[i] * along), off = Math.hypot(...miss);
         if (!s.near || off < s.near.off) s.near = { off, lead: -(miss[0] * c.ux + miss[2] * c.uz), up: -miss[1] };
         if (off < patternAt(gun, along) + CLAY.r) { c.out = 'hit'; s.done = true; said.push(['hit', s, c, off, along]); break; }

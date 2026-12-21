@@ -4202,7 +4202,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       ...Object.values(clubOption).map(f => f())], { sel, ...outside() });
   }
   function openCounter(sel = 0) {
-    const L = locker(state), stays = 'It stays in your locker here; every club has it';
+    const L = locker(state), stays = 'Kept for you at every club';
     const list = [...Object.entries(SLINGS).filter(([id, g]) => g.price && !gear.slings.includes(id)).map(([id, g]) => [g, slingNote(g), () => { gear.slings.push(id); gear.sling = id; }]),
       ...Object.entries(RIFLES).filter(([id, g]) => g.price && !L.rifles.includes(id)).map(([id, g]) => [g, `${rifleNote(g)}. ${stays}`, () => { L.rifles.push(id); L.rifle = id; }]),
       ...Object.entries(SHOTGUNS).filter(([id, g]) => g.price && !L.shotguns.includes(id)).map(([id, g]) => [g, `${shotgunNote(g)}. ${stays}`, () => { L.shotguns.push(id); L.shotgun = id; }])];
