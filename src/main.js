@@ -34,7 +34,7 @@ import { FED_POWER } from './snacks.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { createActivities } from './activities.js';
-import { RESTED_POWER } from './camp.js';
+import { RESTED_POWER, CAMPSITES } from './camp.js';
 import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
 import { createChickens } from './chickens.js';
@@ -77,7 +77,8 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
-world.layLifts();         // the lifts' stations get their level pads and solid huts, posts and towers
+world.benchTrails();      // the trails are benched into the hillsides, now that everything stands where it stood on the land as it was
+world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
 
 await stage(0.72, 'Building the town');
