@@ -2537,6 +2537,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   save.owned.chain[STOCK.chain] = 0.5;
   const ride = { km: 1, climb: 0 }, said = [];
   let at = { x: 0, z: 0 }, steps = 0;
+  const L = await import('./src/locals.js');
   for (let guard = 0; guard < 80 && S.current(save); guard++) {
     const out = S.tick(save, at, ride);
     said.push(...out.filter(e => e.kind === 'say' && e.chapter !== 'Side quest'));
@@ -2548,6 +2549,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       hidden: () => save.known.push(WORKSHOPS.findIndex(w => w.hidden)), modern: () => { const l = PARTS.light.find(q => q.year >= 2005); save.build.light = l.id; save.owned.light[l.id] = 1; },
       book: () => save.book.push('x'), garage: () => save.garage.push({}), sell: () => { save.sold.x = {}; }, stashes: () => save.found.push(1, 2, 3), summits: () => save.summits.push(0, 1),
       gold: () => save.golds.push(P.person('mo').segment), tricks: () => { save.tricks += 10; }, alleycat: () => { save.alleycat = { won: 1 }; },
+      ...Object.fromEntries(['meet', 'stamp1', 'stamp2', 'stamp4', 'first', 'half', 'all'].map(step => [step, () => {      // the passport's steps: talk to locals, their leads marked done
+        const a = L.locals().find(q => !L.stamped(save, q)); L.talk(save, a); if (step !== 'meet') { save.areas[a.id].n = a.leads.length; L.talk(save, a); } }])),
       ...Object.fromEntries([['coffee', 'coffee'], ['cat', 'cat'], ['fish', 'fishing'], ['hang', 'hangout']].map(([step, id]) => [step, () => { const d = ((save.done ??= {})[MAP_ID] ??= {})[id] ??= { n: 0 }; d.n++; }])),
       light: () => { const l = PARTS.light.find(q => q.id !== 'none'); save.build.light = l.id; save.owned.light[l.id] = 1; } })[g.id]?.();
   }
@@ -3772,6 +3775,77 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   sleepRoom(s);
   expect(s.dirt === 0 && s.rested === RESTED && s.buzz === 0, 'a night in a room leaves you tired or muddy');
   console.log(`Places to stay: ${M.map(m => `${m.name} (${m.price} caps)`).join(', ')}`);
+}
+
+// The locals and the passport (localbook.js, locals.js; Finn, 2026-12-21: "a structure that sends you kind of like around the map").
+// On every island but the first: everyone in the book is placed, by a trail, on clear dry ground, each lead has its place, and the
+// hidden things are off the trails and out of everything's way; each area played through from the first hello to its stamp, by going
+// where the star says; the back rooms open only for someone sent, and are stocked; the collections are real parts; a full page and
+// a full book pay once. A save from before the passport carries on where it was.
+{
+  const L = await import('./src/locals.js'), { LOCALS, BACKROOMS, INK, inBack } = await import('./src/localbook.js'), E = await import('./src/economy.js');
+  const { MAPS } = await import('./src/maps.js'), { ACTS } = await import('./src/awards.js'), { ROSTER } = await import('./src/riders.js'), { PEOPLE } = await import('./src/people.js');
+  const S = await import('./src/story.js'), { RIDER } = await import('./src/saves.js');
+  const book = LOCALS[MAP_ID] ?? [], all = L.locals(), off = (x, z) => { const [d, p] = world.nearestPath(x, z); return d - p.half; };
+  const bad = [], open = (x, z) => !world.blocked(x, z) && world.surfaceAt(x, z) !== 'water';
+  if (MAP_ID !== 'tutorial') expect(all.length === book.length && all.length >= 4, `only ${all.length} of ${book.length} locals have somewhere to stand`);
+  const taken = new Set([...ROSTER, ...PEOPLE].map(p => p.name));
+  for (const a of all) {
+    if (!open(a.x, a.z) || off(a.x, a.z) < 0.9 || off(a.x, a.z) > 41) bad.push(`${a.who} stands badly`);
+    if (taken.has(a.who)) bad.push(`there are two people called ${a.who}`);
+    if (a.show && (!a.board || !open(a.board.x, a.board.z) || off(a.board.x, a.board.z) < 0.6)) bad.push(`${a.who}'s board stands badly`);
+    if (a.show) for (const id of a.show.ids) if (!PARTS[a.show.slot].some(p => p.id === id)) bad.push(`${a.who}'s ${id} is no part`);
+    if (a.leads.length !== 3) bad.push(`${a.who} has ${a.leads.length} leads`);
+    for (const l of a.leads) {
+      if (!l.spot && !(l.act && !l.at)) bad.push(`${a.who}: "${l.go}" is nowhere`);
+      if (l.act && !ACTS.some(q => q.id === l.act)) bad.push(`${a.who}: no such thing to do as ${l.act}`);
+      if (l.back && (l.spot?.shop === undefined || !BACKROOMS[l.back])) bad.push(`${a.who}: "${l.go}" has no back room`);
+      if (l.curio && (!open(l.curio.x, l.curio.z) || off(l.curio.x, l.curio.z) < 8)) bad.push(`${a.who}: the ${l.hide} is not hidden well`);
+    }
+  }
+  expect(!bad.length, bad.join('; '));
+  // Played through: each area by doing what it says next, and nothing done from across the map.
+  const s = { caps: 0 }, far = { x: world.HALF * 4, z: world.HALF * 4 };
+  let leads = 0, warm = 0, rooms = 0;
+  for (const a of all) {
+    const was = s.caps;
+    expect(L.tick(s, a.x + 20, a.z).some(e => e.kind === 'hello' && e.area === a) || s.areas?.[a.id]?.seen, `nobody says ${a.who} is near`);
+    expect(!L.talk(s, a).stamp, `${a.who} stamps a stranger's passport`);
+    for (const l of a.leads) {
+      const w = L.want(s, a), id = l.spot?.shop, shut = l.back && !(s.backs ?? []).includes(id);
+      expect(w.lead === l && !L.tick(s, far.x, far.z).some(e => e.kind === 'lead'), `${a.who}: "${l.go}" is not the next thing, or is done from anywhere`);
+      if (l.act) for (let i = 0; i < (l.n ?? 1); i++) { const d = ((s.done ??= {})[MAP_ID] ??= {})[l.act] ??= { n: 0 }; d.n++; }
+      const at = l.curio ?? l.spot ?? far;
+      if (l.curio) warm += L.tick(s, at.x + 10, at.z).some(e => e.kind === 'warm');
+      const got = L.tick(s, at.x, at.z).find(e => e.kind === 'lead' && e.area === a);
+      expect(got, `${a.who}: "${l.go}" can't be done`);
+      leads += !!got;
+      if (l.back) {
+        const room = E.backRoom(id, { odo: 0, bought: [], owned: {}, backs: s.backs }), fits = inBack(l.back, PARTS);
+        expect(shut !== false && s.backs.includes(id) && room.length >= 4 && room.every(q => fits.some(([slot, p]) => slot === q.slot && p.id === q.id)), `the back room at ${WORKSHOPS[id].name} is wrong`);
+        rooms++;
+      }
+    }
+    const end = L.talk(s, a);
+    expect(end.stamp === a.name && L.stamped(s, a) && !L.want(s, a) && !L.talk(s, a).stamp && s.caps > was, `${a.who} won't stamp`);
+  }
+  for (const a of ACTS) ((s.done ??= {})[MAP_ID] ??= {})[a.id] ??= { n: 1 };
+  L.tick(s, far.x, far.z);
+  const page = L.pages(s).find(p => p.map === MAP_ID), again = L.tick(s, far.x, far.z).length;
+  if (all.length) expect(page.full && !again, `the ${MAPS[MAP_ID].name} page can't be filled`);
+  // The whole book, from a rail pass and a stamp at a time.
+  const b = { caps: 0, pass: true };
+  L.passStamp(b);
+  let last = null;
+  for (const p of L.pages(b)) for (const q of p.stamps) if (!q.at) last = L.stamp(b, p.map, q.id);
+  const t = L.total(b);
+  expect(last.book && last.pay >= L.BOOK_PAY && t.got === t.of && t.pages === t.all && !L.passStamp(b) && L.pages(b).every(p => INK[p.map]), 'the passport can not be filled');
+  expect(RIDER.includes('passport'), 'the passport is not the rider\'s');
+  // Old saves: with no step's name, on a step an island no longer has, and with the story finished.
+  const from = story => { const v = { learn: 99, caps: 0, jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, owned: {}, build: {}, story }; try { return S.current(v)?.id ?? 'done'; } catch (e) { return e.message; } };
+  const olds = [from({ step: 3, base: {} }), from({ step: 3, id: 'parcels', base: {} }), from({ step: 99, id: '#done', base: {} })];
+  if (all.length) expect(olds.slice(0, 2).every(id => id === 'done' || S.STORY.some(q => q.id === id)) && olds[2] === 'done', `an old save's story lands on ${olds.join(', ')}`);
+  console.log(`Locals: ${all.map(a => `${a.who} (${a.name})`).join(', ') || 'none here'}; ${leads} leads played, ${warm} hidden things, ${rooms} back rooms; passport ${t.of} stamps on ${t.all} pages; old saves land on ${olds.join(', ')}.`);
 }
 
 // Horses and cows (herds.js) and wildflowers (flowers.js): looks only, found last from the finished world with no dice of its own.

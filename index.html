@@ -97,6 +97,13 @@
   #settings .paused .now { margin: 4px 0 14px; color: #5b4300; font-weight: 600; }
   #settings .paused .menu button { width: 100%; margin: 7px 0; padding: 9px; font-weight: 600; font-size: 16px; }
   #settings .paused .tally { margin-top: 12px; }
+  #settings .passport { width: min(560px, 90vw); text-align: center; background: #f4ecd8 repeating-linear-gradient(45deg, transparent 0 9px, rgba(138, 74, 18, .045) 9px 10px); }
+  #settings .passport .turn { display: flex; align-items: center; justify-content: space-between; }
+  #settings .passport .turn button { font-size: 26px; line-height: 1; padding: 4px 16px 8px; }
+  #settings .passport .stamps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; margin: 10px 0; }
+  #settings .passport svg { width: 31%; min-width: 120px; font-family: "Avenir Next Condensed", "Arial Narrow", sans-serif; }
+  #settings .passport svg.got { opacity: .86; mix-blend-mode: multiply; }
+  #settings .passport > button { margin: 12px auto 0; }
   #settings .paused .fulltip { color: #8a4a12; }
   /* A phone on its side: the pause card's buttons in two columns, so the whole card fits without scrolling. */
   @media (max-height: 480px) and (orientation: landscape) {
@@ -104,6 +111,11 @@
     #settings .paused { width: min(520px, 86vw); }
     #settings .paused h2 { font-size: 20px; }
     #settings .paused .now { margin: 2px 0 8px; font-size: 13px; }
+    #settings .passport { width: min(700px, 92vw); }
+    #settings .passport svg { width: 18%; min-width: 0; }
+    #settings .passport .stamps { margin: 4px 0; gap: 2px 8px; }
+    #settings .passport small { margin-top: 4px; }
+    #settings .passport > button { margin-top: 6px; }
     #settings .paused .menu { display: grid; grid-template-rows: repeat(6, auto); grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: 10px; }
     #settings .paused .menu button { margin: 3px 0; padding: 6px; font-size: 14px; }
     #settings .paused .tally { margin-top: 6px; }

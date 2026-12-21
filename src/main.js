@@ -22,6 +22,9 @@ import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word
 import { pose as poseHand, smokeAt } from './seshMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import * as tours from './tours.js';
+import { locals, nearLocal, stamped, want, next as nextLocal, talk as talkLocal, tick as localTick, pages as passportPages, total as passportTotal, passStamp } from './locals.js';
+import { START_ISLE } from './localbook.js';
+import { curioMesh, boardMesh } from './localMesh.js';
 import { createMeetups } from './meetups.js';
 import { week } from './weekend.js';
 import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests } from './story.js';
@@ -953,7 +956,32 @@ function buildAngler(k) {
   scene.add(me);
   return anglerMesh[k] = me;
 }
-const nearFolk = (x = bike.x, z = bike.z) => PEOPLE.find(p => Math.hypot(p.x - x, p.z - z) < TALK) ?? ANGLERS.find(a => Math.hypot(a.x - x, a.z - z) < TALK + 1);
+// The locals (locals.js): each stands by the trail in their part of the map, some beside a board with their collection on it, and
+// what they send you to find lies hidden in the woods. Built as you come near, one thing a frame.
+const localMade = new Map();
+function buildLocal(px, pz) {
+  let built = false;
+  const show = (key, x, z, reach, make) => {
+    const far = Math.hypot(x - px, z - pz);
+    let g = localMade.get(key);
+    if (!g && far < reach && !built) {
+      built = true;
+      g = make();
+      g.position.set(x, world.height(x, z), z);
+      scene.add(g); localMade.set(key, g);
+    }
+    if (g) g.visible = far < reach + 40;
+    return far;
+  };
+  for (const a of locals()) {
+    const far = show(a.id, a.x, a.z, 160, () => { const g = buildPerson(a.look); g.rotation.y = a.facing; return g; });
+    if (far < 15 && localMade.has(a.id)) localMade.get(a.id).rotation.y = Math.atan2(px - a.x, pz - a.z);
+    if (a.board) show(a.id + ':board', a.board.x, a.board.z, 90, () => { const g = boardMesh(a.show); g.rotation.y = a.board.facing; return g; });
+    for (const { curio: c } of a.leads) if (c) show(a.id + ':curio', c.x, c.z, 110, () => { const g = curioMesh(c.kind); g.rotation.y = c.turn; return g; });
+  }
+}
+const asFolk = a => a && { role: 'local', name: a.who, x: a.x, z: a.z, area: a };
+const nearFolk = (x = bike.x, z = bike.z) => PEOPLE.find(p => Math.hypot(p.x - x, p.z - z) < TALK) ?? ANGLERS.find(a => Math.hypot(a.x - x, a.z - z) < TALK + 1) ?? asFolk(nearLocal(x, z));
 const nearGarage = (r = 4.5) => Math.hypot(world.GARAGE.x - bike.x, world.GARAGE.z - bike.z) < r;
 // Pete's saddlebag, lying by the trail until it is picked up.
 const bagMesh = BAG && !state.pete ? buildItem('kit') : null;
@@ -1791,7 +1819,7 @@ const aKind = p => `${/^[aeiou]/i.test(p.kind.name) ? 'an' : 'a'} ${p.kind.name.
 function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
-  const out = [], g = storyNow(state);
+  const out = [], g = storyNow(state, activities.standing() ?? bike);
   out.push(...meetups.missions());
   if (alleycat) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i)), i = left.length ? left[0] : 0;
@@ -1799,6 +1827,11 @@ function missions(now = performance.now()) {
   }
   if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target });
   out.push(...sideQuests(state));
+  for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
+    const w = want(state, a);
+    if (w) out.push({ id: `local:${a.id}`, group: 'Locals', title: w.goal, note: w.lead ? `${a.who} in ${a.name} · ${a.leads.indexOf(w.lead) + 1} of ${a.leads.length}` : w.back ? 'A passport stamp' : 'They know what there is round there',
+      at: w.x === undefined ? null : { x: w.x, z: w.z } });
+  }
   const pete = PEOPLE.find(p => p.role === 'lost');
   if (pete && BAG && state.pete !== 'returned')
     out.push(state.pete === 'carried' ? { id: 'pete', group: 'Errands', title: 'Take the saddlebag back to Pete', note: `By the start of the ${pete.segment} · ${BAG_PAY} caps`, at: { x: pete.x, z: pete.z } }
@@ -1842,7 +1875,10 @@ function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
   const m = state.tracked && missions().find(q => q.id === state.tracked);
   if (m) return { goal: m.title, progress: '', target: m.at };
-  return storyNow(state);
+  const at = activities.standing() ?? bike, g = storyNow(state, at);
+  if (g) return g;
+  const n = nextLocal(state, at.x, at.z);                        // the story is told: on to the next stamp
+  return n && { goal: n.goal, progress: '', target: { x: n.x, z: n.z } };
 }
 function pickMission(m) {
   state.tracked = state.tracked === m.id ? null : m.id;     // picked again, it is let go
@@ -1933,7 +1969,7 @@ const settings = createSettings({ bike, sound, triggers, actions: {
   missions: () => { bigmap.open(bike); bigmap.show('missions'); },
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z))} m ${compass(g.target.x - bike.x, g.target.z - bike.z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op.'); },
-  tally: () => `${state.caps} caps · ${state.found.length}/${world.STASHES.length} stashes · ${((state.odo ?? 0) / 1000).toFixed(1)} km ridden`
+  tally: () => `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} stashes · ${((state.odo ?? 0) / 1000).toFixed(1)} km ridden`
     + (d => ` · Today ${d.n}/${d.all}${d.next ? ` (${d.next.name} at ${d.nextNeed})` : ' 💎'}${d.clifford === 'gone' ? '' : ' · Matt Clifford on'}`)(daySummary(state, awardCan())) } });
 window.sound = sound;
 
@@ -2555,6 +2591,7 @@ function buildNear(px, pz) {
     if (far < 160 && !folks[k]) buildFolk(k);
     if (far < 15 && folks[k]) folks[k].me.rotation.y = Math.atan2(px - p.x, pz - p.z);
   });
+  buildLocal(px, pz);
 }
 function collect(px, pz, v, marks = []) {
   world.STASHES.forEach((s, i) => {
@@ -3317,6 +3354,13 @@ function speak(who, heading, text, seconds = 11, at = null) {
   lines.push([who, heading, text, seconds, at]);
   if (!speaking) nextLine();
 }
+// Someone you have just asked: their answer comes at once, and the card it cut short comes back after it.
+function answer(who, heading, text, seconds, at) {
+  if (saying && speaking && saying[0] !== who) lines.unshift(saying);
+  lines.unshift([who, heading, text, seconds, at]);
+  clearTimeout(speaking);
+  nextLine();
+}
 // Lines from someone you have ridden away from are dropped, and the card moves on.
 function walkedOff(x, z) {
   const gone = l => l?.[4] && Math.hypot(l[4].x - x, l[4].z - z) > 15;
@@ -3385,6 +3429,7 @@ setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => dayPage.keepCh
 var awardsReady = true;                // var: skyNow can run before this line has (it then waits)
 function awardsNow(dt) {
   if (!awardsReady) return;
+  localsNow(dt);
   if (awardLines.length && performance.now() > toastUntil) toast(awardLines.shift(), 3.5);
   markPage(state, MAP_ID, bike.x, bike.z);           // the line on today's page (daybook.js)
   if (pageDue && performance.now() > pageDue && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
@@ -3411,6 +3456,40 @@ function awardsNow(dt) {
     }
   }
   if (out.length) save();
+}
+// The locals and the passport (locals.js), wherever you are and whatever you're at: someone to meet near by, a lead done and the
+// next one, a stamp in the book.
+function stampCard(r) {
+  const page = passportPages(state).find(p => p.map === r.map), t = passportTotal(state);
+  if (r.map === START_ISLE) speak('Passport', 'Your first stamp', `The rail pass, stamped. ${t.of - 1} more to get, on ${t.all - 1} islands: the locals give them out. The passport is on the pause menu.`, 9);
+  else speak('Passport', r.book ? 'The whole passport, stamped' : r.page ? `${page.name}: every stamp` : `Stamped: ${r.stamp}`,
+    `${r.book ? `All ${t.of} stamps, on ${t.all} islands. There is nobody out here who doesn't know you.` : r.page ? `The ${page.name} page is full. ${t.got} of ${t.of} stamps in the book.`
+      : `${page.got} of ${page.stamps.length} on the ${page.name} page.`}${r.pay ? ` +${r.pay} caps.` : ''}`, r.page ? 12 : 8);
+  sound.pickup();
+}
+let sinceLocals = 0;
+function localsNow(dt) {
+  if ((sinceLocals += dt) < 0.3) return;
+  sinceLocals = 0;
+  const at = activities.standing() ?? bike, out = localTick(state, at.x, at.z), first = passStamp(state);
+  if (first) out.push({ kind: 'local', ...first });
+  if (!out.length) return;
+  for (const e of out) {
+    const a = e.area;
+    if (e.kind === 'hello') toast(`${a.who} is about: ${a.name}. ${Math.round(Math.hypot(a.x - at.x, a.z - at.z))} m ${compass(a.x - at.x, a.z - at.z)}, a ◆ on the map.`, 6);
+    else if (e.kind === 'warm') toast(`You're close. ${e.lead.go.split(' near ')[0].replace('Find ', '')[0].toUpperCase()}${e.lead.go.split(' near ')[0].replace('Find ', '').slice(1)} is somewhere just here.`, 5);
+    else if (e.kind === 'local') stampCard(e);
+    else {
+      speak(a.name, `Done: ${e.lead.go}`, `${e.lead.ok} +${e.pay} caps`, 8);
+      if (e.next) speak(a.who, e.next.go, `“${e.next.say}”`, 10);
+      else speak(a.who, `Back to ${a.who}`, `That's all three. ${a.who} has your ${a.name} stamp.`, 7);
+      sound.coin();
+      const w = want(state, a);
+      if (state.tracked === `local:${a.id}`) setWaypoint(w?.x === undefined ? null : { x: w.x, z: w.z });
+    }
+  }
+  missionsAt = -1;
+  save();
 }
 // Which way (dx, dz) points, as a compass word: north is -z, east +x (as the maps have it).
 const compass = (dx, dz) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8];
@@ -3482,6 +3561,8 @@ function mapMarks(full) {
   if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}: mail your finds home, free` });
   for (const m of world.MAILBOXES) if (full || Math.hypot(m.x - bike.x, m.z - bike.z) < 160) marks.push({ x: m.x, z: m.z, color: '#1d3f8f', kind: 'places', label: full && `Mailbox: mail your finds home, ${MAIL_PRICE.box} cap` });
   if (messenger) marks.push({ x: messenger.x, z: messenger.z, color: '#22d3ee', kind: 'riders', label: full && `${MESSENGER.name}, the bike messenger` });
+  for (const a of locals()) if (stamped(state, a) || want(state, a).lead) if (full || Math.hypot(a.x - bike.x, a.z - bike.z) < 150)   // the rest have a mission's diamond on them
+    marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', label: full && `${a.who}, ${a.name}${stamped(state, a) ? ' (stamped)' : ''}` });
   for (const p of PEOPLE) if (full || Math.hypot(p.x - bike.x, p.z - bike.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants ${aKind(p)}`}` : p.name) });
   // Missions with a place: the one you're on is a gold star (on the minimap it points the way from the rim, and it pulses);
@@ -3827,6 +3908,14 @@ function errand() {
 // Talking to someone by the trail: what they want, and a sale if a bike in your garage is what they want.
 function talk(p) {
   const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
+  if (p.role === 'local') {
+    const a = p.area, r = talkLocal(state, a);
+    answer(p.name, r.goal || a.name, `“${r.text}”`, 11, p);
+    if (r.stamp) stampCard(r);
+    else if (want(state, a) && state.tracked !== `local:${a.id}`) { missionsAt = -1; const m = missions().find(q => q.id === `local:${a.id}`); if (m) pickMission(m); }   // on the star, as a stash tip is
+    missionsAt = -1;
+    return save();
+  }
   const kept = state.garage ?? [];
   if (p.role === 'angler') {          // a tip for this water, now: the best the first time, the next best after
     const n = (state.anglerTips ??= {})[p.name] = (state.anglerTips[p.name] ?? -1) + 1;
