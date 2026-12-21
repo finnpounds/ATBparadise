@@ -77,7 +77,7 @@ export function partModel(slot, part) {
     if (part.mount === 'crown') { const d = bottleDynamo(part, mat); d.position.set(0.07, 0, 0); g.add(d); }
   }
   else if (slot === 'rings' && part.id !== 'none') part.teeth.forEach((n, i) => {   // the ring set, side by side as on a spider
-    const r = new THREE.Mesh(gearGeometry(n, Math.min(n * TOOTH - 0.012, (part.inner && i === part.teeth.length - 1 && part.teeth.length > 2 ? part.inner : part.bcd === 'vbc' ? 110 : part.bcd) / 2000 - 0.007), 0.003, part.teeth.length === 1 ? 4 : 0), mat(part.color ?? SILVER));
+    const r = new THREE.Mesh(gearGeometry(n, Math.min(n * TOOTH - 0.012, (part.inner && i === part.teeth.length - 1 && part.teeth.length > 2 ? part.inner : part.bcd === 'vbc' ? 110 : part.bcd) / 2000 - 0.007), 0.003, part.drilled ? 'drilled' : part.teeth.length === 1 ? 4 : 0), mat(part.color ?? SILVER));
     r.position.x = -i * 0.007; r.castShadow = true; g.add(r);
   });
   else if (slot === 'collar') { tube(g, v(0, -0.06, 0), v(0, 0.03, 0), 0.0136, SILVER); g.add(seatCollar(part, mat)); }   // on a stub of seatpost
