@@ -119,7 +119,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/stand.js` | Building a bike piece by piece in the stand at home: which places are empty (`state.off`), what goes on now and why not, fitting, taking off, leaving a half-built bike. No rendering; workshop.js shows it. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
-| `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom. Maps with none have New England's year. No rendering. |
+| `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom, latitude; and the sun (`sunAt`, `sunTimes`, `sunHour`, `lightAt`, `nightHours`). Maps with none have New England's year. No rendering. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/plows.js`, `src/crewMesh.js` | Winter crews: which ways are salted, plowed or groomed (`ways`, `keptAt`), the snow left on them (`snowAt`), and the plow truck and trail groomer that come by. plows.js has no rendering; crewMesh.js draws the two machines. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
@@ -314,7 +314,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `land` in maps.js says which drawing of a map this is: a save from an earlier one lets go of what it kept by place and keeps
   the story, side quests and the rider (`relaid` in saves.js); put it up by one whenever a map is redrawn. Seen headless; not ridden by Finn.
   The first morning (Finn, 2026-12-21: "the day should start in the morning ... a little after sunrise ... one of the first ones you should do
-  should be like purchase a bike light or a headlamp ... then day night can be turned on"): a new game starts at 6:30, and on the island the
+  should be like purchase a bike light or a headlamp ... then day night can be turned on"): a new game starts at 7:00, and on the island the
   clock waits at 7:45 (`MORNING`, `clockOn` in isles.js) until a light is on the bike or a headlamp on your head. The story's fifth step
   (`light`, after Hal's first four) is to buy one at the co-op and fit it; Hal then says night will come: sleep on your couch, camp, or
   ride on. It took the place of the step that had you fit a found part.
@@ -1793,6 +1793,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   winters. Volcano Isle: green all year, no northern lights. Every other map: New England's year as it was. `seasonAt(t, CLIMATE)`; `life` in it is the
   month frogs, fireflies, birds and flowers go by. Pond temperatures (`water`) set how fish feed. Looks and riding only: nothing placed reads
   the season on load. A new map with other weather wants an entry in `CLIMATES`. Not felt by Finn.
+  Day length (same ask): with day and night on, the sun goes where it would at the island's latitude (`lat`) that month, noon at 12:00, no summer
+  time. New England 15.1 h of day in June and 8.9 in December, Highland Isle 17.7 and 7.9 (its winter tilt is softened by `soft`; a real one is
+  about 6.5 h) with a low noon sun in winter, Volcano Isle 13.2 and 10.8 and the sun nearly overhead. Going by the sun now, not the clock: morning mist, thermals
+  and when fish feed (`sunHour`: sunrise is 6, sunset 18), bed time and waking (`nightHours`: an hour after sunset, 18:00 to 21:00; half an hour
+  after sunrise, 5:00 at the earliest), the sunset ride, where the view turns at dawn when you sleep. Still by the clock: the party, bar hours,
+  weekend meets, group rides, hatches. Settings shows the island's sunrise and sunset by the time slider. A new game starts at 7:00 (October's
+  sunrise is 6:38). With day and night off nothing changed.
 - Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month every 48 minutes by default (`state.year`,
   `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); Day length (6-96 min, `settings.dayMinutes`, default 24) and Month length (a third of a day, a season a day, up to 30 days; `settings.monthDays`, default 2, Finn's pick) set the speeds (`dayMinutes`, `monthMinutes` in seasons.js); `?season=winter` or `?month=10.5`
   hold it for testing. A new save starts in mid-October, which looks exactly as the game always did. The land is redrawn a quarter

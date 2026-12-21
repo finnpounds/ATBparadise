@@ -62,7 +62,7 @@ import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.j
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
-import { CLIMATE, auroraAt } from './climate.js';
+import { CLIMATE, auroraAt, sunAt, sunTimes, sunHour, lightAt as skyLight, hhmm } from './climate.js';
 import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
 import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
@@ -104,7 +104,7 @@ import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
-  PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, SUNSET, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
+  PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
@@ -219,10 +219,11 @@ const lookDir = new THREE.Vector3(), lampPos = new THREE.Vector3();
 window.sky = skyThings;   // sky.wonder('aurora' | 'bow' | 'strike' | 'meteor') from the console   // for poking at from the browser console
 let darkSaid = false;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// How dark it is now, 0 (day) to 1 (night), and the sun's height (-1 midnight, 1 noon).
+// How light it is now, 0 (night) to 1 (day), and the sun's height (elev, about 0.94 of a radian to 1): the island's own sun for
+// the month (climate.js). With day and night off, always just after noon.
 function daylight() {
-  const h = state.settings.daynight ? state.clock : 12.5, elev = Math.sin((h - 6) / 24 * Math.PI * 2);
-  return { h, elev, day: smooth(-0.35, 0.25, elev), dusk: Math.max(0, 1 - Math.abs(elev + 0.05) / 0.25) };
+  const on = state.settings.daynight, h = on ? state.clock : 12.5, elev = on ? sunAt(h, state.year).up / 0.94 : 0.99;
+  return { h, elev, day: skyLight(elev * 0.94), dusk: Math.max(0, 1 - Math.abs(elev + 0.05) / 0.25) };
 }
 const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 function skyNow(dt, going) {
@@ -246,7 +247,7 @@ function skyNow(dt, going) {
     const W = state.weather, kind = W.raining ? 'rain' : SKIES[W.sky] ? W.sky : 'fair', pre = W.raining ? 0 : smooth(150, 20, W.next ?? 999);
     skyGoal.splice(0, 4, ...SKY_LOOKS[kind]);
     skyGoal[0] = Math.max(skyGoal[0], 0.85 * pre); skyGoal[1] = Math.max(skyGoal[1], 0.8 * pre); skyGoal[2] *= 1 - pre; skyGoal[3] *= 1 - pre;
-    if (state.settings.daynight) skyGoal[3] = Math.max(skyGoal[3], smooth(4, 5.5, h) * (1 - smooth(7.5, 9.5, h)) * (0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
+    if (state.settings.daynight) skyGoal[3] = Math.max(skyGoal[3], smooth(4, 5.5, sunHour(h, state.year)) * (1 - smooth(7.5, 9.5, sunHour(h, state.year))) * (0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
     for (let i = 0; i < 4; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
     skyFresh = false;
   }
@@ -266,10 +267,10 @@ function skyNow(dt, going) {
   hemi.intensity = 1.7 * (0.06 + 0.94 * day) * (1 + 0.2 * skyLook[0]);   // a little blue: shade (and cloud shadow) is cool, sunlight warm Under a grey deck more of the light is from the sky.
   hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
-  // The sun rises in the east (+x), is in the south (+z) at noon and sets in the west, 54° up at noon. With day and
-  // night off it stays where the light always came from. sunDir is where it really is, below the horizon at night;
+  // The sun rises toward the east (+x), is in the south (+z) at noon and sets toward the west, as high and as far round as
+  // the island's latitude and the month have it (climate.js). With day and night off it stays where the light always came from. sunDir is where it really is, below the horizon at night;
   // the light is held a little above the horizon until the moon (low in the north-west, faint) takes over.
-  const daynight = state.settings.daynight, a = daynight ? (h - 6) / 12 * Math.PI : Math.atan2(NOON.z, NOON.x);
+  const daynight = state.settings.daynight, S = daynight && sunAt(h, state.year), a = S ? Math.atan2(S.south, S.east) : Math.atan2(NOON.z, NOON.x);
   const up = daynight ? elev * 0.94 : Math.atan2(NOON.y, Math.hypot(NOON.x, NOON.z));
   sunDir.set(Math.cos(up) * Math.cos(a), Math.sin(up), Math.cos(up) * Math.sin(a));
   if (day > 0.3) {
@@ -2097,7 +2098,7 @@ window.boating = boating;
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), save: () => save(), menu: (...a) => activities.menu(...a), putBike: (...a) => putBike(...a), landed: () => { firstFrame = true; },
-  sun: () => thermalSun(daylight().h, state.weather.raining ? 'rain' : state.weather.sky) });
+  sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
 // Riding a lift up (lifts.js): getting on, the ride sped up with the camera free to look round, getting off at the top.
 const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
@@ -2814,7 +2815,7 @@ function questMissions() {
     if (q.kind === 'party') Object.assign(m, q.got ? { title: `Take ${RUNS[q.run].name} to ${world.BAR.name}`, note: `Before the party starts at 21:00 · ${QUEST_KINDS.party.pay} caps`, at: { x: world.BAR.x, z: world.BAR.z } }
       : { title: `Pick up ${RUNS[q.run].name}`, note: `At ${RUNS[q.run].where()}, for the party tonight`, at: { x: RUNS[q.run].from().x, z: RUNS[q.run].from().z } });
     if (q.kind === 'bonk') Object.assign(m, { title: `Bring ${q.who} a snack`, note: `Bonked on the top, ${q.asl} m · ${BONK_PAY} caps`, at: { x: q.x, z: q.z } });
-    if (q.kind === 'sunset') Object.assign(m, { title: `Sunset ride with ${q.names}`, note: `Be on the top (${q.asl} m) before 18:00 · ${QUEST_KINDS.sunset.pay} caps`, at: { x: q.x, z: q.z } });
+    if (q.kind === 'sunset') Object.assign(m, { title: `Sunset ride with ${q.names}`, note: `Be on the top (${q.asl} m) before ${hhmm(sunTimes(state.year).set)} · ${QUEST_KINDS.sunset.pay} caps`, at: { x: q.x, z: q.z } });
     if (q.kind === 'climb') Object.assign(m, q.going ? { title: 'Race Kai to the top!', note: `${Math.round(q.gain)} m up`, at: { x: q.top.x, z: q.top.z } }
       : { title: "Kai's hill climb", note: `Meet Kai at the foot: ${Math.round(q.len / 10) * 10} m and ${Math.round(q.gain)} m up to the top`, at: { x: q.pts[0][0], z: q.pts[0][1] } });
     if (m.title) out.push(m);
@@ -2876,11 +2877,11 @@ function barMenu() {
       } })));
     } });
   }
-  if (ready(state, 'sunset') && state.settings.daynight && h >= 12 && h < 17.4) {
-    const minutes = (SUNSET - h) * dayMinutes(state.settings) / 24, top = sunsetTop(minutes * 60 * 6);
+  if (ready(state, 'sunset') && state.settings.daynight && h >= sunTimes(state.year).set - 6 && h < sunTimes(state.year).set - 0.6) {
+    const minutes = (sunTimes(state.year).set - h) * dayMinutes(state.settings) / 24, top = sunsetTop(minutes * 60 * 6);
     if (top) {
       const who = freeCrowd([], 0).slice(0, 2);
-      if (who.length) opts.push({ label: `Sunset ride with ${sayNames(who.map(r => r.name))}`, note: `Up on the top, ${top.asl} m, before the sun's down at 18:00 · ${Math.round(minutes)} minutes`, go() {
+      if (who.length) opts.push({ label: `Sunset ride with ${sayNames(who.map(r => r.name))}`, note: `Up on the top, ${top.asl} m, before the sun's down at ${hhmm(sunTimes(state.year).set)} · ${Math.round(minutes)} minutes`, go() {
         const q = startQuest(state, { kind: 'sunset', names: sayNames(who.map(r => r.name)), riders: who.map(r => r.id), x: top.x, z: top.z, asl: top.asl, placed: false });
         questTrack(q, { x: top.x, z: top.z });
         speak(who[0].name, 'Sunset ride', '“We\'re heading up to watch the sun go down. Meet you on the top?”', 7);
@@ -2962,11 +2963,11 @@ function questFrame(dt) {
       const who = q.riders.map(questRider).filter(Boolean);
       // They're up there waiting by the time you could be: put there once you're well off.
       if (!q.placed && Math.hypot(q.x - bike.x, q.z - bike.z) > 160) { q.placed = true; who.forEach((r, k) => { if (!r.at && !r.group && !r.race) waitAt(r, q.x + 2.5 * (k ? -1 : 1), q.z + 2, Math.PI * 1.5, k === 1); }); }
-      if (Math.hypot(q.x - me.x, q.z - me.z) < 18 && h < SUNSET + 0.1) {
+      if (Math.hypot(q.x - me.x, q.z - me.z) < 18 && h < sunTimes(state.year).set + 0.1) {
         endQuest(state, q); earn(QUEST_KINDS.sunset.pay, 'Made it up for the sunset.');
         speak(who[0]?.name ?? 'Sunset', 'Sunset', '“Right on time. Look at that.”', 7);
         setTimeout(() => who.forEach(letGo), 90e3);
-      } else if (h >= SUNSET + 0.25 || !state.settings.daynight) { endQuest(state, q, false); who.forEach(letGo); toast('The sun went down without you. Another evening.', 4); }
+      } else if (h >= sunTimes(state.year).set + 0.25 || !state.settings.daynight) { endQuest(state, q, false); who.forEach(letGo); toast('The sun went down without you. Another evening.', 4); }
     }
     if (q.kind === 'climb') {
       const kai = questRider('kai'), foot = q.pts[0], end = q.pts[q.pts.length - 1];
@@ -3945,7 +3946,7 @@ function talk(p) {
   const kept = state.garage ?? [];
   if (p.role === 'angler') {          // a tip for this water, now: the best the first time, the next best after
     const n = (state.anglerTips ??= {})[p.name] = (state.anglerTips[p.name] ?? -1) + 1;
-    return say(n ? 'Another thing' : p.line, advice(p.body, { hour: state.settings?.daynight ? state.clock : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state), month: state.year }));
+    return say(n ? 'Another thing' : p.line, advice(p.body, { hour: state.settings?.daynight ? sunHour(state.clock, state.year) : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state), month: state.year }));
   }
   if (p.role === 'lost') {
     if (state.pete === 'carried') {

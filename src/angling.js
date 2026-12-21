@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import * as F from './fishing.js';
 import { LUNKER, pieceAt, fromBank, bankNear } from './fishing.js';
+import { sunHour } from './climate.js';
 import { polarOf, CLOTH, SKIN } from './apparel.js';
 import { CREEL } from './snacks.js';
 const wet = (x, z) => world.surfaceAt(x, z) === 'water';
@@ -226,7 +227,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   const dragOf = () => F.DRAGS.includes(fishing().drag) ? fishing().drag : 0.7;
 
   let m = null;                 // the outing: where, what is in hand, and what is happening (null when not fishing)
-  const hour = () => state.settings?.daynight ? state.clock : 12.5;
+  const hour = () => state.settings?.daynight ? sunHour(state.clock, state.year) : 12.5;   // by the sun, not the clock: sunrise is 6, sunset 18
   const eyeAt = () => new THREE.Vector3(m.x, m.seat ?? world.height(m.x, m.z) + 1.62, m.z);   // seat: the eye's height sitting in a boat
   const dirOf = yaw => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   const rightOf = yaw => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
