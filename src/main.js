@@ -100,6 +100,7 @@ import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { layRail, RAIL } from './railway.js';
 import { golfKeep } from './golfkeep.js';
+import { openViews } from './viewpoints.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts } from './hangouts.js';
@@ -120,6 +121,7 @@ const HERDS = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));   // w
 layMotels(HERDS);         // an inn by every town and motels out along the roads (motels.js), clear of everything there is
 layClubs(HERDS);          // then the disc shop and the shooting club, clear of all of it (clubs.js)
 venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf courses, on level ground clear of everything (venues.js)
+openViews(golfKeep());    // and each summit's best view is opened: the trees in its way thinned and a bench set facing it (viewpoints.js)
 
 await stage(0.72, 'Building the town');
 

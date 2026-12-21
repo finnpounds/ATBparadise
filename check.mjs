@@ -4228,6 +4228,24 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nBy the water: ${H.length} rope swings (${H.map(h => h.name).join(', ') || 'none'}), ${L.length} logs for turtles`);
 }
 
+// Viewpoints (viewpoints.js), opened last of all as the game does: a bench at most tops, dry, level and off the trail, its way of
+// looking open, and no tree taken that a race plate is nailed to. Only trees, bushes and plants change.
+{
+  const { openViews, seen } = await import('./src/viewpoints.js'), { golfKeep } = await import('./src/golfkeep.js');
+  const plated = () => world.PLATES.filter(p => world.TREES.some(t => Math.hypot(t[0] - p.x, t[1] - p.z) < 1.5)).length;
+  const trees = world.TREES.length, had = plated(), views = openViews(golfKeep());
+  expect(views.length >= Math.min(2, world.SUMMITS.length), `only ${views.length} viewpoints`);
+  expect(plated() === had, 'a viewpoint felled a race plate\'s tree');
+  for (const v of views) {
+    const at = `the viewpoint bench at ${Math.round(v.x)}, ${Math.round(v.z)}`, y = world.height(v.x, v.z), [d, path] = world.nearestPath(v.x, v.z);
+    expect(['grass', 'rock'].includes(world.surfaceAt(v.x, v.z)) && !world.blocked(v.x, v.z, 0), `${at} is in water or in the way of something`);
+    expect(d > path.half + 1.5, `${at} is on ${path.name || 'a path'}`);
+    expect([[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => Math.abs(world.height(v.x + i, v.z + j) - y) < 0.25), `${at} is on a slope`);
+    expect(seen(v.x, v.z, v.a) > 10, `${at} looks at nothing`);
+  }
+  console.log(`Viewpoints: ${views.length} of ${world.SUMMITS.length} tops have one; ${trees - world.TREES.length} trees thinned (${views.map(v => v.cut).join(', ')})`);
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
