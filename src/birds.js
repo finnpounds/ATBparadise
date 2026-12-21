@@ -172,6 +172,10 @@ export function perchOn(n, limb, trunk = false) {
   return { x: x + wx, y: y0 - 0.15 + ly * tall, z: z + wz, yaw: out + turn };
 }
 
+// A perch a songbird would use and you could see it on: over dry ground, above it, and no more than 20 m up (Redwood Coast's
+// giants reach far higher, and a limb on a steep bank or out over a creek can hang below the ground or the water beside it).
+const perchable = p => { const g = world.height(p.x, p.z); return p.y > g - 0.1 && p.y < g + 20 && !water(world.surfaceAt(p.x, p.z)); };
+
 // ---- The birds round the eye ----
 // A few at a time (N), within ROOM metres of where you are; one that falls behind is moved ahead to somewhere that suits its kind.
 // step() returns what happened this frame: [{ sing: bird }, { flush: bird }].
@@ -203,6 +207,7 @@ export function createBirds({ rnd = Math.random, n = N } = {}) {
         return Object.assign(b, { state: 'ground', x: px, z: pz, y: world.height(px, pz), yaw: rnd() * 6.28 });
       }
       const p = perchOn(near[Math.floor(rnd() * near.length)], Math.floor(rnd() * 6), !!sp.trunk);
+      if (!perchable(p)) continue;
       return Object.assign(b, { state: 'perch', ...p });
     }
     b.on = false;
@@ -217,7 +222,8 @@ export function createBirds({ rnd = Math.random, n = N } = {}) {
       if (Math.abs(px) > world.HALF - 5 || Math.abs(pz) > world.HALF - 5) continue;
       if (ax == null && b.sp.ground > rnd() && !water(world.surfaceAt(px, pz))) { to = { x: px, y: world.height(px, pz), z: pz, yaw: a, state: 'ground' }; break; }
       const near = treesNear(px, pz, 10);
-      if (near.length) to = { ...perchOn(near[Math.floor(rnd() * near.length)], Math.floor(rnd() * 6), !!b.sp.trunk), state: 'perch' };
+      const p = near.length && perchOn(near[Math.floor(rnd() * near.length)], Math.floor(rnd() * 6), !!b.sp.trunk);
+      if (p && perchable(p)) to = { ...p, state: 'perch' };
     }
     if (!to) { const a = away, px = b.x + Math.sin(a) * 50, pz = b.z + Math.cos(a) * 50; to = { x: px, y: world.height(px, pz) + 25, z: pz, yaw: a, state: 'gone' }; }
     const d = Math.hypot(to.x - b.x, to.z - b.z);

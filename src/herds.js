@@ -32,6 +32,8 @@ const COUNTRY = [
   [/Vineyards|Lavender|Olive|Sunflowers|Orchards/, ['jersey', 'holstein'], ['grey', 'bay', 'chestnut']],
   [/Cay/, ['jersey'], ['palomino', 'paint']],
   // Driftless: dairy country, Holsteins mostly, a few Jerseys and the odd draft-horse team.
+  // Redwood Coast: Humboldt's Jerseys and beef cattle on the Bald Hills and the coastal prairie.
+  [/Bald Hills|Coastal prairie|Alder|Fir and tanoak|Old-growth|Fern gully/, ['jersey', 'angus', 'jersey', 'hereford'], ['bay', 'chestnut']],
   [/Ridgetop|River bottoms|Maple slopes|Hemlock|Coon Prairie/, ['holstein', 'holstein', 'holstein', 'jersey'], ['chestnut', 'black']],
   // Highland Isle: shaggy Highland cattle and garrons (Highland ponies); the sheep are chosen below.
   [/Heather moor|Hill grass|pinewood|Birch burn|Machair/, ['highland'], ['garron', 'garron', 'grey']],
