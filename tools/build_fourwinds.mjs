@@ -678,6 +678,37 @@ function markUsed(line, r = 6) {
 // How steep a path may be, by kind, unless it is marked `steep` (one of the few left to skid down) or is a bike park line (ridden
 // down from a lift). Lower than the grades written above, which were the first ones.
 const GRADE = { road: 0.06, gravel: 0.085, dirt: 0.11, rock: 0.12 };
+// A path is routed from each of its places to the next, and where a place lies off to one side (down a slope, out on a point) the
+// way on used to come straight back up the way in: a trail laid twice over, a couple of metres apart, for up to 150 m (the Coastal
+// Trail, the Bald Knob Fire Road, a dozen more). Joining the next leg on, the two are walked out from the join 4 m at a time, and
+// for as long as the laid one keeps within 6 m of the new and at its height (16 m or more: a hairpin's legs part sooner) that stretch of both is left out
+// (if it led down to a lift's station, it is laid once as a branch of its own).
+function unspur(line, next) {
+  const back = resample([...line].reverse(), 4), on = resample(next, 2);
+  let k = 0, along = 0;                                          // metres back along the laid line, and along the new leg, that lie together
+  for (let m = 1; m < back.length - 1; m++) {
+    let best = Infinity, at = 0;
+    for (let i = 0; i < on.length - 1 && i * 2 < m * 4 + 24; i++) { const d = Math.hypot(back[m][0] - on[i][0], back[m][1] - on[i][1]); if (d < best) { best = d; at = i * 2; } }
+    if (best < 6 && at >= along - 4 && Math.abs(hAt(...back[m]) - hAt(...on[at / 2])) < 1.2) { k = m; along = Math.max(along, at); }
+    else if (m - k > 12) break;                                  // the two may part for a few metres leaving the place and come together again
+  }
+  if (k < 4) return [...line, ...next.slice(1)];
+  const cut = (pts, at) => {                                   // the corners of pts more than `at` metres along it, after the point there
+    let s = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (s + L > at) { const t = (at - s) / L; return [[pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t], ...pts.slice(i)]; }
+      s += L;
+    }
+    return [pts[pts.length - 1]];
+  };
+  const kept = cut([...line].reverse(), k * 4).reverse(), spur = line.slice(kept.length - 1);
+  if ([...MORE_LIFTS, ...LATE_LIFTS].some(l => [l.from, l.to, l.mid].some(e => e && spur.some(q => Math.hypot(q[0] - e[0], q[1] - e[1]) < 40)))) keptSpurs.push([kept[kept.length - 1], ...spur]);   // it goes down to a lift: laid once, as a branch
+  spurs += k * 4;
+  return [...kept, ...cut(next, along)];
+}
+let spurs = 0;
+const keptSpurs = [];
 for (const spec of PATHS_SPEC) {
   if (spec.g && !spec.steep && !spec.park) spec.g = Math.min(spec.g, GRADE[spec.k]);
   let line;
@@ -696,7 +727,7 @@ for (const spec of PATHS_SPEC) {
     if (spec.straight) line = resample(via, 3);
     else {
       line = [via[0]];
-      for (let v = 0; v < via.length - 1; v++) line.push(...pull(route(via[v], via[v + 1], spec), spec).slice(1));
+      for (let v = 0; v < via.length - 1; v++) line = unspur(line, pull(route(via[v], via[v + 1], spec), spec));
       line = resample(chaikin(line, 3), 3);
     }
     if (spec.wiggle) {                                          // singletrack sways about, less near its ends
@@ -712,6 +743,7 @@ for (const spec of PATHS_SPEC) {
   }
   PATHS.push({ ...spec, line });
   markUsed(line);
+  for (const spur of keptSpurs.splice(0)) { console.log(`  ${spec.n}: a branch of ${Math.round(lengthOf(spur))} m kept, down to a lift`); const branch = resample(chaikin(spur, 3), 3); PATHS.push({ ...spec, line: branch }); markUsed(branch); }
 }
 
 // A bike park trail's hairpins swing out wide enough to ride round at speed (not the Lift Line's, which keeps its line).
@@ -1382,6 +1414,7 @@ console.log(`wrote src/fourwinds.js: ${pieces.length} path pieces (road ${km('ro
   const named = pieces.filter(p => p.n);
   let n = 0, a = 0, b = 0, c = 0;
   for (let x = -HALF + 20; x < HALF - 20; x += 12) for (let z = -HALF + 20; z < HALF - 20; z += 12) if (!wetAt(x, z)) { const g = Math.hypot(hAt(x + 6, z) - hAt(x - 6, z), hAt(x, z + 6) - hAt(x, z - 6)) / 12; n++; a += g > 0.15; b += g > 0.3; c += g > 0.5; }
+  console.log(`${spurs} m of trail that doubled back on itself left out`);
   console.log(`steeper than 8/12/18%: road ${share(named.filter(p => p.k === 'road'))}, gravel ${share(named.filter(p => p.k === 'gravel'))}, dirt ${share(named.filter(p => p.k === 'dirt' && !p.park))}, park ${share(named.filter(p => p.park))}, rock ${share(named.filter(p => p.k === 'rock'))}; land steeper than 15/30/50%: ${(a / n * 100).toFixed(0)}/${(b / n * 100).toFixed(0)}/${(c / n * 100).toFixed(0)}%; islands: ${['Mango Cay Loop', 'Driftwood Cay Loop', 'Coconut Run', 'Castaway'].map(k => k + ' ' + share(named.filter(p => p.n === k))).join(', ')}`);
 }
 console.log('lifts', PLACES.lifts.map(l => `${l.name} ${(hAt(...l.to) - hAt(...l.from)).toFixed(0)} m up`).join(', '));

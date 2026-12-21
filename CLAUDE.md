@@ -240,6 +240,23 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   rooster in a flock of four or more), each one baked mesh, made when the bike first comes within 130 m: they peck, wander within 3 m of home,
   run flapping from a bike inside 5 m and walk back. Looks only, no sound. Pizza is two snacks (`slice`, `roni` in snacks.js, shape `slice`),
   sold at every corner store with the rest: 2 and 3 caps, four bites, the most filling snack short of camp food. No pizzeria building.
+- Benched trails (Finn, 2026-12-20: "the trails are not leveled at all. if a trail (like a fire road) is along a semi steep hill, level
+  it somewhat so it's not at a crazy slant. take inspiration from real life trail design"). On every map each path is cut into its
+  hillside as a real one is (cut and fill): the tread, out to `half` + 0.6 m, takes the height of the trail's own centre line, tipped
+  downhill by a fifth of the hill's slope and at most `OUTSLOPE` (road 2%, gravel 3%, dirt and rock 4.5%: a real tread's outslope); a
+  cut bank above and a fill slope below, 2 to 7 m wide by how steep the hill is, ease back into the land. A trail's profile along its
+  length is unchanged (its rollers, grade and pars), only the slant across goes. Treads that meet or run side by side share the ground
+  by nearness; not under water or on a bridge, fading in over 10 m. `benchTrails()` in world.js switches it on, and main.js and
+  check.mjs call it only once every module that places things as it loads (venues, hangouts, camp, people) has loaded, so nothing
+  placed moved on any map (hashed); a new module that places things on load must be imported before that call in check.mjs too.
+  `height()` adds `benchAt`: millimetres on a 1 m grid by 32 m square, made when a square is first asked for. Skinnies are stood on
+  the benched tread again. How far treads tip across, mean, before and after: Four Winds road 22% to 4%, gravel 25% to 6%, dirt 29%
+  to 5%; the Fells dirt 13% to 4%; Paradise dirt 15% to 3% (check.mjs prints and checks it). What is left is at hairpins and where
+  two trails overlap at different heights. On Four Winds the generator also stopped laying trail twice: a path routed place to place
+  used to come back up the way it went down to a place off to one side (2.7 km in all: Coastal Trail, Bald Knob Fire Road, a dozen
+  more); `unspur` leaves both copies out, or keeps one as a branch where it leads to a lift's station (three). That rebuild moved
+  Four Winds' stashes once more. Not done: the other made-up maps still have some doubled trail (Ridge and Gap about 800 m), and
+  about 3.5 km of Four Winds trail lies along another path. Not felt by Finn yet.
 - Road edges (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a clear edge to it
   could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
   drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`roadGap`, `DITCH` in main.js's `makeTile`). Looks only: the bike

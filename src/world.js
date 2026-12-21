@@ -429,6 +429,107 @@ export function bermLift(x, z) {
   return top;
 }
 
+// ---- Benched trails (Finn, 2026-12-20: "if a trail (like a fire road) is along a semi steep hill, level it somewhat so it's
+// not at a crazy slant. take inspiration from real life trail design") ----
+// A real trail across a hillside is benched: the uphill side cut away and the spoil filled out on the downhill side, so the
+// tread is level across but for a few per cent of outslope that sheds water. Here every path's tread takes the height of its
+// own centre line (so the trail's profile along its length is just as it was: its rollers, its grade, its pars), tipped downhill
+// by a fifth of the hill's own slope and at most OUTSLOPE; past the tread's edge a cut bank and a fill slope, wider the steeper
+// the hill, ease back into the land. Where treads meet or run side by side (a junction, the legs of a switchback) each keeps
+// its own tread and they share the ground between by nearness, a steep bank where one leg runs close over another. Not under water or on a bridge, and it fades in
+// over FADE metres from either. It is switched on by benchTrails(), which main.js and check.mjs call once every module has
+// placed its things on the land as it was, so nothing placed moved; node tools that never call it see the old ground.
+const OUTSLOPE = { road: 0.02, gravel: 0.03, dirt: 0.045, rock: 0.045 }, KEEP = 0.2, FADE = 10, BENCH_TILE = 32, BENCH_REACH = 9;
+let benched = false;
+const benchSegs = new Map(), benchTiles = new Map(), benchKey = (i, j) => (i + 512) * 4096 + j + 512;
+export function benchTrails() {
+  if (benched) return;
+  for (const p of PATHS) {
+    const pts = [];                                             // the line in steps of 3 m or less (the Fells' real trails have corners far apart)
+    for (let i = 0; i < p.pts.length; i += 2) {
+      if (i) for (let k = 1, x0 = p.pts[i - 2], z0 = p.pts[i - 1], m = Math.ceil(Math.hypot(p.pts[i] - x0, p.pts[i + 1] - z0) / 3); k < m; k++) pts.push(x0 + (p.pts[i] - x0) * k / m, z0 + (p.pts[i + 1] - z0) * k / m);
+      pts.push(p.pts[i], p.pts[i + 1]);
+    }
+    const n = pts.length / 2, F = Math.max(1.3, p.half + 0.6), cap = OUTSLOPE[p.surface] ?? 0.045;
+    const y = new Float32Array(n), tip = new Float32Array(n), bank = new Float32Array(n), on = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = pts[2 * i], z = pts[2 * i + 1], a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+      const dx = pts[2 * b] - pts[2 * a], dz = pts[2 * b + 1] - pts[2 * a + 1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+      y[i] = ground(x, z) + lumps(x, z);
+      const fall = (ground(x + nx * F, z + nz * F) + lumps(x + nx * F, z + nz * F) - ground(x - nx * F, z - nz * F) - lumps(x - nx * F, z - nz * F)) / (2 * F);
+      tip[i] = Math.max(-cap, Math.min(cap, fall * KEEP));
+      bank[i] = Math.max(2, Math.min(7, 1.5 + 2.5 * Math.abs(fall) * F));
+      on[i] = !inside(x, z) || grid[cell(x, z)] >= WATER0 || (BRIDGES.length && onBridge(x, z, 1)) ? 0 : 1;
+    }
+    // full strength only FADE metres along the trail from water or a bridge
+    for (const dir of [1, -1]) for (let i = dir > 0 ? 1 : n - 2, run = 0; i >= 0 && i < n; i += dir) {
+      const step = Math.hypot(pts[2 * i] - pts[2 * (i - dir)], pts[2 * i + 1] - pts[2 * (i - dir) + 1]);
+      on[i] = Math.min(on[i], on[i - dir] + step / FADE);
+    }
+    p.bench = { pts, F, y, tip, bank, on };
+    for (let i = 0; i < n - 1; i++) {
+      if (!on[i] && !on[i + 1]) continue;
+      const x0 = pts[2 * i], z0 = pts[2 * i + 1], x1 = pts[2 * i + 2], z1 = pts[2 * i + 3], r = F + Math.max(bank[i], bank[i + 1]) + 1;
+      for (let ti = Math.floor((Math.min(x0, x1) - r) / BENCH_TILE); ti <= Math.floor((Math.max(x0, x1) + r) / BENCH_TILE); ti++) {
+        for (let tj = Math.floor((Math.min(z0, z1) - r) / BENCH_TILE); tj <= Math.floor((Math.max(z0, z1) + r) / BENCH_TILE); tj++) {
+          const k = benchKey(ti, tj);
+          benchSegs.has(k) ? benchSegs.get(k).push(p, i) : benchSegs.set(k, [p, i]);
+        }
+      }
+    }
+  }
+  // A skinny stands on the tread as it is now, its deck as far over the ground at its lowest as it was.
+  const over = SKINNIES.map(s => {
+    const at = u => [s.a[0] + Math.sin(s.heading) * u, s.a[1] + Math.cos(s.heading) * u], line = u => s.ya + (s.yb - s.ya) * (u - s.ramp) / (s.len - 2 * s.ramp);
+    let least = Infinity;
+    for (let u = s.ramp; u <= s.len - s.ramp; u += 0.5) least = Math.min(least, line(u) + s.H - height(...at(u), false));
+    return [at, Math.max(0.3, least)];   // and no lower than 30 cm: a bike coming up over the bench's edge is not lifted onto it
+  });
+  benched = true;
+  SKINNIES.forEach((s, i) => {
+    const [at, least] = over[i];
+    s.ya = height(...at(s.ramp), false); s.yb = height(...at(s.len - s.ramp), false);
+    for (let u = s.ramp; u <= s.len - s.ramp; u += 0.5) s.H = Math.max(s.H, +(height(...at(u), false) + least - (s.ya + (s.yb - s.ya) * (u - s.ramp) / (s.len - 2 * s.ramp))).toFixed(2));
+  });
+}
+// What benching adds to the ground at each corner of a 32 m square's 1 m grid, in millimetres; made when first asked for.
+function benchTile(k, ti, tj) {
+  const segs = benchSegs.get(k), M = BENCH_TILE + 1;
+  if (!segs) { benchTiles.set(k, null); return null; }
+  const out = new Int16Array(M * M);
+  let any = false;
+  for (let cj = 0; cj < M; cj++) for (let ci = 0; ci < M; ci++) {
+    const x = ti * BENCH_TILE + ci, z = tj * BENCH_TILE + cj;
+    let top = 0, sum = 0, sumY = 0;
+    for (let s = 0; s < segs.length; s += 2) {
+      const B = segs[s].bench, i = segs[s + 1], ax = B.pts[2 * i], az = B.pts[2 * i + 1], dx = B.pts[2 * i + 2] - ax, dz = B.pts[2 * i + 3] - az;
+      if (Math.abs(x - ax) > BENCH_REACH + Math.abs(dx) || Math.abs(z - az) > BENCH_REACH + Math.abs(dz)) continue;
+      const L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+      const ox = x - ax - dx * t, oz = z - az - dz * t, d = Math.hypot(ox, oz), reach = B.bank[i] + (B.bank[i + 1] - B.bank[i]) * t;
+      if (d >= B.F + reach) continue;
+      const w = (d <= B.F ? 1 : ease(1 - (d - B.F) / reach)) * (B.on[i] + (B.on[i + 1] - B.on[i]) * t);
+      if (w <= 0) continue;
+      const side = Math.max(-B.F, Math.min(B.F, (ox * -dz + oz * dx) / Math.sqrt(L2)));   // metres to the left of the line, no farther than the tread's edge
+      const share = w / (Math.max(0, d - B.F) + 0.3) ** 2;   // by nearness to the tread's edge: on a tread the ground is that tread's own
+      top = Math.max(top, w); sum += share;
+      sumY += share * (B.y[i] + (B.y[i + 1] - B.y[i]) * t + side * (B.tip[i] + (B.tip[i + 1] - B.tip[i]) * t));
+    }
+    if (!top) continue;
+    out[cj * M + ci] = Math.max(-32000, Math.min(32000, Math.round(top * (sumY / sum - ground(x, z) - lumps(x, z)) * 1000)));
+    any = true;
+  }
+  benchTiles.set(k, any ? out : null);
+  return any ? out : null;
+}
+function benchAt(x, z) {
+  const ti = Math.floor(x / BENCH_TILE), tj = Math.floor(z / BENCH_TILE), k = benchKey(ti, tj);
+  let g = benchTiles.get(k);
+  if (g === undefined) g = benchTile(k, ti, tj);
+  if (!g) return 0;
+  const fx = x - ti * BENCH_TILE, fz = z - tj * BENCH_TILE, i = Math.min(BENCH_TILE - 1, Math.floor(fx)), j = Math.min(BENCH_TILE - 1, Math.floor(fz)), ax = fx - i, az = fz - j, m = j * (BENCH_TILE + 1) + i;
+  return ((g[m] * (1 - ax) + g[m + 1] * ax) * (1 - az) + (g[m + BENCH_TILE + 1] * (1 - ax) + g[m + BENCH_TILE + 2] * ax) * az) / 1000;
+}
+
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 export function height(x, z, deck = true) {
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
@@ -436,6 +537,7 @@ export function height(x, z, deck = true) {
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
   if (g >= WATER0) return WATERS[g - WATER0].y - (frozen ? 0.05 : 0.6);   // the water is wading depth, or ice
   let h = ground(x, z) + lumps(x, z);
+  if (benched) h += benchAt(x, z);
   for (const [sx, sz, flat, y] of SITE_TILES.get(tile(x, z)) || NONE) {
     const t = Math.min(1, Math.max(0, (flat + 25 - Math.hypot(x - sx, z - sz)) / 25));
     h += (y - h) * t * t * (3 - 2 * t);

@@ -74,6 +74,7 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
+world.benchTrails();      // and the trails are benched into the hillsides, now that everything stands where it stood on the land as it was (world.js)
 
 await stage(0.72, 'Building the town');
 

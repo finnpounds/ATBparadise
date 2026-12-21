@@ -5,9 +5,36 @@ import { MAPS, MAP_ID } from './src/maps.js';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
+import './src/venues.js'; import './src/hangouts.js'; import './src/camp.js'; import './src/people.js';   // the modules that place things as they load, as main.js has them all loaded
 
 const { SURFACES, PATHS, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, roller, treeRadius } = world;
 const DT = 1 / 60;
+// Benched trails (Finn, 2026-12-20: "if a trail (like a fire road) is along a semi steep hill, level it somewhat so it's not at a
+// crazy slant"): how far the tread tips across, on the land as it was and once world.benchTrails() has cut every trail into its
+// hillside. Everything below is checked on the benched land, as the game is played.
+const benching = (() => {
+  const slant = () => {
+    const by = {};
+    for (const p of PATHS) for (let i = 1, e = Math.max(0.6, p.half); i < p.pts.length / 2 - 1; i++) {
+      const x = p.pts[2 * i], z = p.pts[2 * i + 1], dx = p.pts[2 * i + 2] - p.pts[2 * i - 2], dz = p.pts[2 * i + 3] - p.pts[2 * i - 1], L = Math.hypot(dx, dz) || 1, nx = -dz / L * e, nz = dx / L * e;
+      if (surfaceAt(x, z) === 'water' || world.bermLift(x + nx, z + nz) + world.bermLift(x - nx, z - nz) > 0) continue;
+      const c = Math.abs(height(x + nx, z + nz) - height(x - nx, z - nz)) / (2 * e), b = by[p.surface] ||= { n: 0, sum: 0, over: 0 };
+      b.n++; b.sum += c; if (c > 0.15) b.over++;
+    }
+    return by;
+  };
+  const line = () => {                                   // the ground every 2 m or so along every trail's own line
+    const hs = [];
+    for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m));
+    return hs;
+  };
+  const before = slant(), was = line();
+  world.benchTrails();
+  const after = slant(), now = line();
+  let moved = 0, far = 0;                                // a trail's own line stays put, but for a trail that runs on a road's bench
+  for (let i = 0; i < was.length; i++) { moved = Math.max(moved, Math.abs(now[i] - was[i])); if (Math.abs(now[i] - was[i]) > 0.35) far++; }
+  return { before, after, moved, far: far / was.length };
+})();
 const flat = name => ({ SURFACES, HALF: Infinity, height: () => 0, surfaceAt: () => name, blocked: () => null });
 const kmh = b => Math.hypot(b.vx, b.vz) * 3.6;
 const run = (b, input, seconds, w, each) => {
@@ -51,6 +78,15 @@ for (const v of [4, 6, 8, 12]) {
 
 // The map (MAP=paradise for the made-up one): its trails, plus the game's buildings, workshops and stashes.
 const { WATERS, WORKSHOPS, STASHES, HALF, trailAt, CREDIT } = world;
+{
+  const pc = b => b ? `${(100 * b.sum / b.n).toFixed(1)}% (${(100 * b.over / b.n).toFixed(0)}% of it over 15%)` : 'none';
+  console.log(`Benched trails: how far the tread tips across, before and after. ${Object.keys(benching.before).map(k => `${k} ${pc(benching.before[k])} to ${pc(benching.after[k])}`).join('; ')}. A trail's own line moved at most ${(benching.moved * 100).toFixed(0)} cm, ${(benching.far * 100).toFixed(1)}% of it more than 35 cm (where a trail shares a road's bench).`);
+  for (const k of Object.keys(benching.before)) {
+    const was = benching.before[k].sum / benching.before[k].n, now = benching.after[k].sum / benching.after[k].n;
+    expect(now < 0.09 && (was < 0.06 || now < was * 0.6), `${k} trails should be benched: they tip ${(now * 100).toFixed(1)}% across (${(was * 100).toFixed(1)}% unbenched)`);
+  }
+  expect(benching.far < 0.03 && benching.moved < 2.5, `benching should leave a trail's own line where it was: ${(benching.far * 100).toFixed(1)}% of it moved over 35 cm, at most ${(benching.moved * 100).toFixed(0)} cm`);
+}
 console.log(`\nThe map: ${MAPS[MAP_ID].name}, ${2 * HALF} m square. ${CREDIT}`);
 console.log('kind      paths   length km   steepest 10 m   named');
 for (const kind of ['road', 'gravel', 'dirt', 'rock']) {
