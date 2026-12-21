@@ -543,10 +543,10 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const BLOCK = 250, blocks = new Map();
   const blockOf = (x, z) => {
     const key = `${Math.floor(x / BLOCK)},${Math.floor(z / BLOCK)}`;
-    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [], palms: [], cacti: [] });
+    if (!blocks.has(key)) blocks.set(key, { pines: [], leafy: [], bushes: [], palms: [], cacti: [], cypress: [] });
     return blocks.get(key);
   };
-  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] === 3 ? 'cacti' : t[3] === 2 ? 'palms' : t[3] ? 'leafy' : 'pines'].push(t);
+  for (const t of world.TREES) blockOf(t[0], t[1])[t[3] === 4 ? 'cypress' : t[3] === 3 ? 'cacti' : t[3] === 2 ? 'palms' : t[3] ? 'leafy' : 'pines'].push(t);
   for (const b of world.BUSHES) blockOf(b[0], b[1]).bushes.push(b);
   // Bare branches: five limbs out and up from high on the trunk, and a short leader, all inside the crown.
   const limbs = [];
@@ -578,6 +578,8 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     pines: [new THREE.CylinderGeometry(0.15, 0.27, 3.4, 5).translate(0, 1.7, 0), new THREE.ConeGeometry(1.5, 6.4, 7).translate(0, 5.9, 0)],
     leafy: [new THREE.CylinderGeometry(0.1, 0.2, 6.6, 5).translate(0, 3.3, 0), new THREE.IcosahedronGeometry(1, 0).scale(2.5, 2.1, 2.5).translate(0, 7.7, 0)],   // tall thin trunks, canopy overhead
     bushes: [null, new THREE.IcosahedronGeometry(0.6, 0).scale(1, 0.7, 1).translate(0, 0.3, 0)],
+    // A cypress (planted tree kind 4, Strade Bianche): a short trunk and a tall, narrow flame of a crown, fattest a third of the way up.
+    cypress: [new THREE.CylinderGeometry(0.1, 0.18, 1.6, 5).translate(0, 0.8, 0), new THREE.LatheGeometry([[0, 0.9], [0.62, 1.6], [0.82, 3.6], [0.7, 6.4], [0.38, 8.8], [0, 10.2]].map(([r, y]) => new THREE.Vector2(r, y)), 7)],
   };
   const bark = flat(0x5f4630), white = Object.assign(flat(0xffffff), { defines: { LEAFY: '' } });   // LEAFY: crowns let the sun through from behind (sky.js)
   const m = new THREE.Object3D(), tint = new THREE.Color(), other = new THREE.Color();
@@ -585,19 +587,19 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const autumn = [0xd8b23a, 0xc9a227, 0xe0bb4a, 0x9aa83a, 0x6f8f3a, 0xd9772b, 0xb5482a, 0xd8b23a];   // mostly gold, some green, some rust
   const summer = [0x4f7d35, 0x5a8a3a, 0x46733a, 0x628f3f, 0x4f7d35, 0x557f37, 0x4a7a36, 0x5a8a3a];
   const spring = [0x93c45e, 0x9fca6a, 0x86b852, 0xece6e4, 0x93c45e, 0x9fca6a, 0xa8cf72, 0x86b852];   // new leaves, and a shadbush in flower
-  const LARCH = [0xe0b040, 0xd9a02e, 0xe8c050], PALM = [0x4f8a3a, 0x5c9440, 0x46803a], CACTUS = [0x5a8a4a, 0x4f7f45, 0x668f52], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
+  const CYPRESS = [0x2a4528, 0x2f4c2c, 0x263f25], LARCH = [0xe0b040, 0xd9a02e, 0xe8c050], PALM = [0x4f8a3a, 0x5c9440, 0x46803a], CACTUS = [0x5a8a4a, 0x4f7f45, 0x668f52], BLOSSOM = [0xf5b8cc, 0xf7c9d7, 0xf2a9c0];
   const bushSummer = [0x4f7a3a, 0x557f3a, 0x4a7536], bushSpring = [0x7fae52, 0x8ab85a, 0x76a64c], TWIGS = new THREE.Color(0x7a6650), SNOWY = new THREE.Color(0xeef2f5);
   const at = (list, x, z) => Math.floor(speckle(x, z) * list.length);
   const sets = [];
   for (const block of blocks.values()) {
-    for (const kind of ['pines', 'leafy', 'bushes', 'palms', 'cacti']) {
+    for (const kind of ['pines', 'leafy', 'bushes', 'palms', 'cacti', 'cypress']) {
       const list = block[kind], [trunkShape, crownShape] = shapes[kind];
       if (!list.length) continue;
       const trunks = trunkShape && new THREE.InstancedMesh(trunkShape, bark, list.length), crowns = new THREE.InstancedMesh(crownShape, white, list.length);
       const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, bark, list.length) : null;
       const bios = [];                                             // each tree's biome (biomes.js), which shapes and colours it
       const base = list.map(([x, z, size], i) => {
-        const y = world.height(x, z), bio = bios[i] = kind === 'palms' || kind === 'cacti' ? null : biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
+        const y = world.height(x, z), bio = bios[i] = kind === 'palms' || kind === 'cacti' || kind === 'cypress' ? null : biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
         m.position.set(x, y - 0.15, z);
         m.rotation.y = x + z;
         m.scale.set(wide, size * (0.85 + 0.4 * speckle(z, x)) * (bio?.tall ?? 1), wide);
@@ -625,6 +627,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
         }
         else if (kind === 'palms') tint.setHex(PALM[at(PALM, x, z)]).lerp(SNOWY, 0.15 * L.snow);
         else if (kind === 'cacti') tint.setHex(CACTUS[at(CACTUS, x, z)]).lerp(SNOWY, 0.25 * L.snow);
+        else if (kind === 'cypress') tint.setHex(CYPRESS[at(CYPRESS, x, z)]).lerp(SNOWY, 0.3 * L.snow);
         else if (kind === 'bushes') {
           const j = at(bush, x, z);
           tint.setHex(bushSummer[j]).lerp(other.setHex(bush[j]), L.turn).lerp(TWIGS, 1 - L.leaves).lerp(other.setHex(bushSpring[j]), L.fresh * L.leaves);
@@ -716,12 +719,13 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       const tri = new THREE.Shape([new THREE.Vector2(-span / 2, 0), new THREE.Vector2(span / 2, 0), new THREE.Vector2(0, b.h * 0.55)]);
       const geo = new THREE.ExtrudeGeometry(tri, { depth: long, bevelEnabled: false }).translate(0, 0, -long / 2);
       if (b.w > b.d) geo.rotateY(Math.PI / 2);
-      roof = new THREE.Mesh(geo, flat(0x5a4a40));
+      roof = new THREE.Mesh(geo, flat(b.tiles ?? 0x5a4a40));   // tiles: a roof colour of its own (Strade Bianche's terracotta)
       roof.position.set(b.x, y + b.h, b.z);
     } else {
-      roof = new THREE.Mesh(roofShape, flat(0x6e4a3a));
-      roof.scale.set(b.w + 1.2, b.h * 0.5, b.d + 1.2);
-      roof.position.set(b.x, y + b.h * 1.25, b.z);
+      const rh = b.roof === 'low' ? 1.3 : b.h * 0.5;          // 'low': a tower's shallow pyramid, not a spire
+      roof = new THREE.Mesh(roofShape, flat(b.tiles ?? 0x6e4a3a));
+      roof.scale.set(b.w + 1.2, rh, b.d + 1.2);
+      roof.position.set(b.x, y + b.h + rh / 2, b.z);
     }
     tops.add(roof);
     // A porch (a building's `porch`; Finn, 2026-12-20: "the downtown will be cooler with ... the porches"): on the side toward
@@ -1197,6 +1201,21 @@ for (const br of world.BRIDGES) {
     g.position.set(br.a[0], br.ya, br.a[1]);
     g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
     g.traverse(o => { if (o.isMesh && o.geometry.parameters.width * o.geometry.parameters.height * o.geometry.parameters.depth < 0.004) o.castShadow = false; });
+    scene.add(bakeFlat(g));
+    continue;
+  }
+  if (br.style === 'arch') {        // a stone arch (Strade Bianche's roads): a deck between low parapets, spandrel walls round one arch, abutments
+    const STONE = 0xb9a888, CAP = 0xd6cab0, n = Math.max(6, Math.round(L / 1.5)), RISE = 3.2;
+    part(W + 0.3, 0.4, L, 0xcfc3a4, 0, -0.2, L / 2);
+    for (const sd of [-1, 1]) { part(0.45, 0.85, L, STONE, sd * (W / 2 + 0.08), 0.42, L / 2); part(0.56, 0.12, L, CAP, sd * (W / 2 + 0.08), 0.9, L / 2); }
+    for (let i = 0; i < n; i++) {                                     // the arch's opening falls away from its crown to the springing at each end
+      const u = (i + 0.5) / n, t = 2 * u - 1, open = -0.95 - RISE * (1 - Math.sqrt(Math.max(0, 1 - t * t)));
+      part(W + 0.5, -0.4 - open, L / n + 0.02, i % 2 ? STONE : 0xb1a080, 0, (-0.4 + open) / 2, u * L);
+      part(W + 0.52, 0.2, L / n + 0.03, 0x8f826a, 0, open + 0.1, u * L);   // the ring of voussoirs, a shade darker
+    }
+    for (const z of [0.7, L - 0.7]) part(W + 1.2, 5, 1.6, 0x9e9076, 0, -2.6, z);
+    g.position.set(br.a[0], br.ya, br.a[1]);
+    g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
     scene.add(bakeFlat(g));
     continue;
   }

@@ -12,6 +12,7 @@ export const dice = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h =
 export const COWS = {
   alpine: ['Braunvieh', 0x8a7660, 0xd9cdb8, 'bell'], holstein: ['Holstein', 0xf1efe8, 0x1d1b1a, 'patch'], hereford: ['Hereford', 0x8f3d22, 0xf1efe8, 'face'],
   jersey: ['Jersey', 0xb98a56, 0x6a4a30, 'plain'], angus: ['Angus', 0x1e1c1b, 0x1e1c1b, 'plain'], highland: ['Highland', 0xa5612d, 0xc98a4a, 'bell'],
+  chianina: ['Chianina', 0xf0ede4, 0x2a2624, 'plain'],
 };
 export const HORSES = {
   bay: ['bay', 0x6e3b1f, 0x16120f, 'blaze'], chestnut: ['chestnut', 0x9a5226, 0xb0703a, 'plain'], grey: ['grey', 0xb9b6ae, 0x8a8780, 'plain'],
@@ -23,6 +24,7 @@ export const SHEEP = {
 };
 // Which breeds a country keeps, by its biome's name (Four Winds); anywhere else, New England's dairy cows and farm horses.
 const COUNTRY = [
+  [/Tuscan/, ['chianina', 'chianina', 'chianina'], ['grey', 'chestnut', 'bay']],   // Strade Bianche: the big white Chianina oxen
   [/Hochalm|Krummholz|Lärchenwald|Fichtenwald/, ['alpine', 'alpine', 'highland'], ['haflinger']],
   [/Golden|Bluff|Fog/, ['angus', 'hereford'], ['bay', 'palomino', 'chestnut']],
   [/Juniper|Cottonwood|Oasis/, ['hereford'], ['paint', 'paint', 'bay']],

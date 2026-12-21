@@ -343,6 +343,29 @@ export function buildSights(SIGHTS, ground) {
         add(box(0.7, 0.14, 0.04), INK, 0, 2.27, 0.48);           // TELEPHONE
         add(cyl(0.02, 0.5, 0.22, 4), RED, 0, 2.72, 0, [0, Math.PI / 4, 0]);
       },
+      chapel() {                                                   // a wayside chapel: plastered walls, a tiled gable, a bell in its little arch, a cypress either side
+        const TUF = 0xe2d6bc, TILE = 0xb5553a, g = Math.min(drop(-2.2, -3), drop(2.2, -3), drop(-2.2, 3), drop(2.2, 3), 0) - 0.2;
+        add(box(4.4, 4.2 - g, 6.2), TUF, 0, (4.2 + g) / 2, 0);
+        for (const sx of [-1, 1]) add(box(2.75, 0.18, 6.6), TILE, sx * 1.15, 4.85, 0, [0, 0, sx * -0.55]);
+        add(box(1.2, 1.6, 0.5), TUF, 0, 5.9, -3.0); add(box(0.6, 0.7, 0.52), INK, 0, 6.0, -3.0); add(cyl(0.14, 0.2, 0.3, 7), BRONZE, 0, 5.95, -3.0);
+        add(box(1.2, 2.2, 0.08), WOOD, 0, 1.1, -3.12); add(box(0.5, 0.5, 0.08), INK, 0, 3.1, -3.12);
+        for (const sx of [-1, 1]) { const x = sx * 3.4, h = drop(x, -2.6); add(cyl(0.45, 0.75, 6.5, 7), 0x2a4528, x, h + 4, -2.6); add(cyl(0.06, 0.1, 0.9, 5), OLD, x, h + 0.45, -2.6); }
+      },
+      tomb() {                                                     // an Etruscan tomb: a grassy mound ringed with a stone drum, a door cut into its face
+        add(cyl(4.6, 4.9, 1.4, 14), 0xc9b994, 0, 0.5, 0); add(cyl(4.7, 4.7, 0.18, 14), 0xb0a07c, 0, 1.25, 0);
+        add(lump(4.4), MOSS, 0, 1.2, 0, [0, 0.4, 0], [1, 0.42, 1]);
+        add(box(1.6, 1.4, 1.2), 0xb0a07c, 0, 0.7, -4.6); add(box(0.8, 1.1, 0.2), INK, 0, 0.6, -5.22);
+        for (const sx of [-1, 1]) add(box(0.5, 1.6, 0.5), 0xc9b994, sx * 1.0, 0.8, -5.0);
+      },
+      ape() {                                                      // a three-wheeled Ape van, parked, a crate of grapes in its bed
+        const g = Math.max(drop(0, -1.1), drop(0, 1.1));
+        for (const [x, z] of [[0, -1.0], [-0.55, 0.85], [0.55, 0.85]]) add(cyl(0.24, 0.24, 0.14, 10), INK, x, g + 0.24, z, [0, 0, Math.PI / 2]);
+        add(box(1.25, 0.95, 0.95), 0x8fb7c9, 0, g + 0.95, -0.85); add(box(1.1, 0.4, 0.04), GLASS, 0, g + 1.18, -1.33);
+        add(box(1.3, 0.16, 1.5), 0x8fb7c9, 0, g + 0.62, 0.55);
+        for (const sx of [-1, 1]) add(box(0.05, 0.3, 1.5), 0x8fb7c9, sx * 0.63, g + 0.84, 0.55);
+        add(box(0.6, 0.35, 0.45), WOOD, -0.25, g + 0.88, 0.5); add(lump(0.2), 0x4a2d4f, -0.25, g + 1.1, 0.5, [0, 0, 0], [1.3, 0.6, 1]);
+        add(box(0.5, 0.35, 0.45), WOOD, 0.3, g + 0.88, 0.9); add(lump(0.18), 0x6f8f3a, 0.3, g + 1.1, 0.9, [0, 0, 0], [1.3, 0.6, 1]);
+      },
       anchor() {
         const lean = [0.5, 0, 0.25];
         add(cyl(0.07, 0.09, 2.4, 6), RUST, 0, 1.0, 0, lean); add(box(1.5, 0.12, 0.12), RUST, 0.2, 1.85, 0.45, [0, 0.5, 0.2]);

@@ -2642,7 +2642,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function chopTree() {
     const p = me.position, t = treeInReach(p.x, p.z, 1.6);
     if (!t) { toast('Walk up to a tree to chop it.', 2.5); return; }
-    if (!fellable(t)) { toast(t[3] === 2 || t[3] === 3 ? 'Not that one: try a pine or a broadleaf.' : t[4] ? 'Somebody planted that one: leave it be.' : 'Not in town: walk out into the woods.', 3); return; }
+    if (!fellable(t)) { toast(t[3] >= 2 ? 'Not that one: try a pine or a broadleaf.' : t[4] ? 'Somebody planted that one: leave it be.' : 'Not in town: walk out into the woods.', 3); return; }
     if ((state.wood || 0) >= WOOD_MAX) { toast(`The bag holds ${WOOD_MAX} armfuls of wood already: light a fire first.`, 3); return; }
     const face = Math.atan2(t[0] - p.x, t[1] - p.z), off = world.treeRadius(t[2]) + 0.75;
     startWork({ kind: 'fell', tree: t, at: [t[0], t[1]], stand: [t[0] - Math.sin(face) * off, t[1] - Math.cos(face) * off, face],

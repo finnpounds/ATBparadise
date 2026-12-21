@@ -13,6 +13,7 @@ export const MAPS = {
   highland: { name: 'Highland Isle', file: './highland.js', blurb: 'A made-up Hebridean island: heather moors, a long ridge of crags with singletrack over its passes, bothies to sleep in, a distillery village at the head of a sea loch, stone bridges, a broch, standing stones and sheep on the roads.' },
   redwood: { name: 'Redwood Coast', file: './redwood.js', blurb: 'A made-up foggy Pacific island: old-growth redwood groves, fern gullies, gravel fire roads switchbacking up King Ridge to a fire lookout, a black sand beach on the Lost Coast with no road along it, elk on the Bald Hills, and Tanbark, a town of painted Victorians.' },
   volcano: { name: 'Volcano Isle', file: './volcano.js', blurb: 'A made-up volcanic island: Mount Ember with a crater lake in its caldera and a trail right round the rim, black lava flows ridden like slickrock down to a black sand beach, rainforest, cinder cones, hot springs to soak in and Port Ember on the shore.' },
+  strade: { name: 'Strade Bianche', file: './strade.js', blurb: 'Made-up Tuscan hill country on the sea: white gravel roads with race sectors, cypress lanes to the farmhouses, a hill town with espresso stops, vineyards, olive groves, sunflowers, stone bridges, travertine and a beach.' },
 };
 
 const asked = globalThis.process?.env?.MAP

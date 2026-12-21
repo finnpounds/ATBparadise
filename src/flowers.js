@@ -39,6 +39,7 @@ const COUNTRY = [
   [/Cay/, ['plumeria', 'hibiscus'], ['hibiscus', 'plumeria'], 0.9],
   [/Coastal prairie|Bald Hills/, ['poppy', 'iris', 'lupine'], ['lupine', 'poppy', 'seathrift', 'daisy'], 1.3],   // Redwood Coast: California poppies, Douglas iris, lupine
   [/Coon Prairie|Ridgetop/, ['violet', 'dandelion', 'lupine'], ['susan', 'chicory', 'mustard', 'daisy'], 1.2],   // Driftless's prairie and field edges
+  [/Tuscan/, ['redpoppy', 'daisy', 'mustard'], ['redpoppy', 'chicory', 'cornflower', 'lavender'], 1.1],   // Strade Bianche's macchia and verges (its fields match above)
 ];
 const ANYWHERE = [null, ['violet', 'bluet', 'dandelion'], ['daisy', 'susan', 'clover', 'chicory'], 1];
 const WOODS = ['trillium', 'violet', 'bluet'];

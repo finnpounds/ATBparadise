@@ -137,7 +137,7 @@ function trees() {
   if (treeGrid) return treeGrid;
   treeGrid = new Map();
   world.TREES.forEach((t, i) => {
-    if (t[3] === 2) return;   // no songbirds in the palms
+    if (t[3] === 2 || t[3] === 4) return;   // no songbirds in the palms or the cypresses
     const k = `${Math.floor(t[0] / CELL)},${Math.floor(t[1] / CELL)}`;
     (treeGrid.get(k) ?? treeGrid.set(k, []).get(k)).push(i);
   });

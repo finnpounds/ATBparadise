@@ -1192,7 +1192,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id) && !f.winter && !f.bling && !f.custom), grails = GRAILS.filter(id => !taken.has(id));
   const frameAt = k => frames[(k + mapNo * 19) % frames.length];
   let nextFrame = 0;
-  const frame = () => { for (let k = 0; k < frames.length; k++) { const f = frameAt(nextFrame++); if (!taken.has(f.id)) return f.id; } return null; };
+  const frame = () => { for (let k = 0; k < frames.length; k++) { const f = frameAt(nextFrame++); if (!taken.has(f.id) && !f.late) return f.id; } return null; };   // never a frame added later (late): stashes hold what they always held
   const slots = ['tyres', 'bars', 'cranks', 'saddle', 'hubs', 'rearMech', 'pedals', 'rims', 'stem', 'brakes', 'grips', 'shifters', 'cassette', 'levers', 'cargo', 'headset', 'rotors', 'frontMech'];
   let nextSlot = mapNo * 5;
   const part = () => {
