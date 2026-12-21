@@ -2127,7 +2127,7 @@ console.log('\nHandling:');
       for (let t = 0; t < 12; t += 0.5) {
         const { rise, set } = sunTimes(t, C), { bed, up, wake } = nightHours(t, C);
         expect(Math.abs(sunAt(rise, t, C).up) < 1e-6 && Math.abs(sunAt(set, t, C).up) < 1e-6 && sunAt(rise, t, C).east > 0 && sunAt(set, t, C).east < 0 && lightAt(sunAt(12, t, C).up) > 0.99, `climates: ${C.name}'s sun is wrong at ${t}`);
-        expect(Math.abs(sunHour(rise, t, C) - 6) < 1e-6 && Math.abs(sunHour(set, t, C) - 18) < 1e-6 && Math.abs(sunHour(12, t, C) - 12) < 1e-6 && Math.abs(sunHour(23.9999, t, C) - sunHour(0, t, C)) < 0.01, `climates: ${C.name}'s hours by the sun don't join up at ${t}`);
+        expect(Math.abs(sunHour(rise, t, C) - 6) < 1e-6 && Math.abs(sunHour(set, t, C) - 18) < 1e-6 && Math.abs(sunHour(12, t, C) - 12) < 1e-6 && Math.abs(sunHour(23.9999, t, C) - sunHour(0, t, C) - 24) < 0.01, `climates: ${C.name}'s hours by the sun don't join up at ${t}`);
         expect(bed >= 18 && bed <= 21 && up > 2 && wake >= 5 && wake < 9 && lightAt(sunAt(wake, t, C).up) > 0.5, `climates: bed time or waking is wrong in ${C.name} at ${t}`);
       }
     }
