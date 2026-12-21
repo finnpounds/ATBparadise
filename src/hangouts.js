@@ -30,6 +30,9 @@ function bikeSpots(cx, cz, r0, r1, n, seed) {
   return out;
 }
 
+// The log benches either side of a fire (hubMesh.js and activities.js draw them): [x, z, yaw], 1.7 m long, lying along yaw.
+const benches = (x, z, yaw, out = 1.9) => [-1, 1].map(s => [x + Math.cos(yaw) * out * s, z - Math.sin(yaw) * out * s, yaw]);
+
 // The swap meet's stalls in the bar's yard: [u, v] of the seller (world.BAR.at), and what they face; the blanket lies between.
 export const STALLS = [[-7.4, 5.6, 0, 6.6], [-7.4, 9.4, 0, 8.6], [-5, 13.4, -4, 8], [-1.6, 13.8, -1.6, 8], [1.8, 13.8, 1.4, 8], [1.2, 3.2, 0.4, 9]];
 export const MEET = { on: null };     // the meet in the bar's yard now: 'swap', 'show' or null (meetups.js sets it)
@@ -40,7 +43,7 @@ if (B) {
   const tables = B.tables.flatMap(([x, z, yaw]) => [-1, 1].map(s => { const px = x + Math.sin(yaw) * 0.95 * s, pz = z + Math.cos(yaw) * 0.95 * s; return [px, pz, Math.atan2(x - px, z - pz)]; }));
   const bikes = [...[-9.5, 9.5].flatMap(u => [2, 5, 8, 11].map(v => [...at(u, v), face + Math.PI / 2 + (v % 3) * 0.2])), ...[-6, -3, 3, 6].map(u => [...at(u, 16), face + (u % 2) * 0.3])].filter(([x, z]) => open(x, z));
   HUBS.push({ id: 'bar', name: B.name, kind: 'bar', x: B.yard[0], z: B.yard[1], fire: null, stands: tables, bikes, day: 3, night: 5 });
-  HUBS.push({ id: 'barfire', name: `the fire pit at ${B.name}`, kind: 'barfire', x: B.fire[0], z: B.fire[1], fire: B.fire, stands: ring(...B.fire, 1.7, 6, 0.3), bikes, day: 1, night: 5 });
+  HUBS.push({ id: 'barfire', name: `the fire pit at ${B.name}`, kind: 'barfire', x: B.fire[0], z: B.fire[1], fire: B.fire, logs: [-1, 1].map(s => [...at(4.5 + s * 2.1, 10), face + Math.PI / 2]), stands: ring(...B.fire, 1.7, 6, 0.3), bikes, day: 1, night: 5 });
   // The party: the dance floor, the fire and the tables, and bikes dropped all round the yard.
   const floor = [];
   for (const [u, v] of [[0, 0], [1.3, 0.4], [-1.3, -0.3], [0.4, 1.4], [-0.6, -1.4], [1.5, -1.2], [-1.6, 1.2], [0.2, -2.6], [2.6, 0.6], [-2.7, 0.2], [1.1, 2.6], [-1.2, 2.5]]) {
@@ -62,7 +65,7 @@ if (B) {
 CAMPSITES.forEach((c, i) => {
   // Round the fire ring, on the benches' side and the view's.
   const stands = ring(c.x, c.z, 1.9, 5, c.facing + 0.6);
-  HUBS.push({ id: `camp${i}`, name: c.name, kind: 'camp', x: c.x, z: c.z, fire: [c.x, c.z], stands, bikes: bikeSpots(c.x, c.z, 5, 9, 6, i * 0.7), day: 2, night: 4 });
+  HUBS.push({ id: `camp${i}`, name: c.name, kind: 'camp', x: c.x, z: c.z, fire: [c.x, c.z], logs: benches(c.x, c.z, c.facing), stands, bikes: bikeSpots(c.x, c.z, 5, 9, 6, i * 0.7), day: 2, night: 4 });
 });
 TABLES.slice(1).forEach((t, i) => {
   const stands = ring(t.x, t.z, 1.5, 3, (t.facing ?? 0) + 1);
@@ -102,8 +105,27 @@ export const WOODS = [];
       break;
     }
   }
-  WOODS.forEach((w, i) => HUBS.push({ id: `woods${i}`, name: w.name, kind: w.kind, x: w.x, z: w.z, fire: [w.x, w.z], stands: ring(w.x, w.z, 1.8, 5, w.facing + 0.6).slice(0, w.kind === 'leanto' ? 4 : 5),
+  WOODS.forEach((w, i) => HUBS.push({ id: `woods${i}`, name: w.name, kind: w.kind, x: w.x, z: w.z, fire: [w.x, w.z], logs: benches(w.x, w.z, w.facing).map(([x, z, a]) => [x, z, a + Math.PI / 2]), stands: ring(w.x, w.z, 1.8, 5, w.facing + 0.6).slice(0, w.kind === 'leanto' ? 4 : 5),
     bikes: bikeSpots(w.x, w.z, 4.5, 8, 6, i * 1.3), day: 2, night: 3, woods: w }));
+}
+// Where you stand to hang out at hub h (Finn, 2026-12-21: "just stand near where the other people are standing"): [x, z, facing],
+// in the ring round its fire, or beside someone at the tables, near the people there (folk: [[x, z]]) and to you (from: [x, z]).
+// Never where a rider stands or may come to stand, nor on a log bench. Null if there is no room.
+export function beside(h, folk, from) {
+  const spots = h.fire ? ring(...h.fire, 1.9, 48)
+    : h.stands.flatMap(([x, z, a]) => [-1, 1].map(s => [x + Math.cos(a) * 0.95 * s, z - Math.sin(a) * 0.95 * s, a]));
+  const onLog = (x, z) => (h.logs ?? []).some(([lx, lz, a]) => {
+    const dx = x - lx, dz = z - lz;
+    return Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 1 && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 0.35;
+  });
+  let best = null, score = Infinity;
+  for (const s of spots) {
+    const [x, z] = s;
+    if (!open(x, z) || onLog(x, z) || h.stands.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 0.85)) continue;
+    const near = folk.map(([fx, fz]) => Math.hypot(fx - x, fz - z)).sort((a, b) => a - b), d = (near[0] ?? 0) + (near[1] ?? 0) * 0.5 + Math.hypot(from[0] - x, from[1] - z) * 0.2;
+    if (d < score) { score = d; best = s; }
+  }
+  return best;
 }
 export const hub = id => HUBS.find(h => h.id === id);
 
@@ -209,5 +231,5 @@ export function createHangouts(riders, rand = Math.random) {
   }
   // A rider has ridden up to hub `id` (riders.js arrive): into a stand, if there's room, or back to riding.
   riders.onHub((r, id) => { const h = hub(id); return !!h && seat(r, h); });
-  return { step, members, fill, near: (x, z, d = 10) => HUBS.find(h => Math.hypot(h.x - x, h.z - z) < d && members(h).length) };
+  return { step, members, fill, near: (x, z, d = 10) => HUBS.filter(h => Math.hypot(h.x - x, h.z - z) < d && members(h).length).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] };
 }

@@ -104,7 +104,7 @@ import { golfKeep } from './golfkeep.js';
 import { openViews } from './viewpoints.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
-import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts } from './hangouts.js';
+import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
   PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
@@ -243,6 +243,7 @@ function daylight() {
 const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 function skyNow(dt, going) {
   awardsNow(dt);
+  firesNow();
   if (state.settings.daynight) {
     const c = state.clock + dt * 24 / (dayMinutes(state.settings) * 60);   // a day of the settings' length
     state.clock = clockOn(state, MAP_ID, c);     // a new rider's first morning waits until they have a light (isles.js)
@@ -2223,6 +2224,7 @@ const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, worl
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: (x, z) => world.height(x, z) });
 let partyNow = false, hourWas = null;
 function hubFrame(dt, now) {
+  if (rideWith && (activities.onFoot() || !activities.busy())) { const w = rideWith; rideWith = null; rideOut(w); }
   const { h, day } = daylight();
   if (hourWas != null && hourWas < PARTY.roll && h >= PARTY.roll) state.partyTonight = Math.random() < PARTY.odds;   // tonight's roll
   hourWas = h;
@@ -2230,12 +2232,15 @@ function hubFrame(dt, now) {
   partyNow = partyOn(h, state.partyTonight, state.settings.daynight);
   if (partyNow && !was && world.BAR) toast(`There's a party at ${world.BAR.name} tonight.`, 6);
   hangouts.step(dt, h, partyNow, bike);
-  const b = beat(now / 1000);
-  hubLooks.frame(now / 1000, { dark: 1 - day, on: partyNow, beat: b, from: camera.position, lit: id => hangouts.members(HUBS.find(o => o.id === id)).length > 0 });
   motelLooks.frame(1 - day);
   // The music, heard from about 140 m.
   const d = world.BAR ? Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) : Infinity;
   sound.party?.(partyNow ? Math.max(0, 1 - d / 140) ** 1.6 : 0);
+}
+// The fires and their light, the party's bulbs and beams: in every mode, so a fire goes on burning while you talk or play by it.
+function firesNow() {
+  const t = performance.now() / 1000;
+  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: activities.fireAt(), lit: id => hangouts.members(HUBS.find(o => o.id === id)).length > 0 });
 }
 // Far off (past about 70 m) a rider riding is one simple mesh in one draw call: two wheels, a frame in its colour, legs,
 // a body in their top's colour and a head, so 28 riders can be out at once. Close up they become a whole bike and rider.
@@ -2379,7 +2384,7 @@ function drawRiders(dt) {
     if (down === 'at') {                                // off the bike at a venue: it stands where they left it, they walk about
       const a = r.at;
       const youFar = Math.hypot(you.x - a.walk[0], you.z - a.walk[1]), rig = d.me.userData.hand;
-      if (a.hub) hubPose(r, i, d.ride, d.me, now, youFar < 6 && !a.dance ? Math.atan2(you.x - a.walk[0], you.z - a.walk[1]) : a.facing);
+      if (a.hub) hubPose(r, i, d.ride, d.me, now, youFar < 6 && !a.dance && activities.eyeing(r) ? Math.atan2(you.x - a.walk[0], you.z - a.walk[1]) : a.facing);
       else {
         d.ride.position.set(a.bike[0], world.height(...a.bike), a.bike[1]);
         d.ride.rotation.set(0, a.heading, -0.12);
@@ -2522,64 +2527,75 @@ function joinRider(r) {
       }, r.at.spot);
     } }]);
 }
-// A rider going by while you're stopped: call them over to hang out (activities.hangWith). They pull over and stand facing
+// A rider going by while you're stopped: call them over to hang out (activities.hangOnFoot). They pull over and stand facing
 // where you'll stand off the bike. The first time with each of them on a map, they tell you of a stash near by (a waypoint).
 const hungAt = new Map();                     // rider id -> when you last hung out, so the same one isn't offered again straight off
 const callable = () => Math.hypot(bike.vx, bike.vz) < 1 && !sprint && !activities.racing() && !activities.busy()
   && riders.passing(bike.x, bike.z, 15, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
-function callOver(r) {                        // from the bike: hang out, or follow them down their favourite trail
-  const lead = meetups.followOption(r);
-  if (!lead) return hangOut(r);
-  activities.menu(`${r.name} pulls up`, [{ label: 'Hang out', note: levelName(state, r.id), go: () => hangOut(r) }, lead]);
-}
+// You hop off, they stop in front of you, and ✕ talks to them (activities.js talkWith: what they have, a ride, cans).
 function hangOut(r) {
-  const side = bike.heading + Math.PI / 2, mx = bike.x + Math.sin(side) * 0.9, mz = bike.z + Math.cos(side) * 0.9, face = bike.heading + Math.PI;
-  riders.hang(r, [mx + Math.sin(face) * 1.7, mz + Math.cos(face) * 1.7]);
+  const at = activities.standing() ?? (activities.hopOff() && activities.standing());
+  if (!at) return;
+  const turn = [0, 0.7, -0.7, 1.4, -1.4, 2.4, -2.4].find(a => !world.blocked(at.x + Math.sin(at.yaw + a) * 1.7, at.z + Math.cos(at.yaw + a) * 1.7)) ?? 0;
+  riders.hang(r, [at.x + Math.sin(at.yaw + turn) * 1.7, at.z + Math.cos(at.yaw + turn) * 1.7]);
   hungAt.set(r.id, performance.now());
-  activities.hangWith(r, result => hangDone(r, result));
+  activities.hangOnFoot(r, result => hangDone(r, result), at.x, at.z);
 }
-// A hangout with people at it (hangouts.js), ridden or walked up to: hang out with whoever's nearest, dance if it's the party, or go
-// with a couple of them to play something (Finn, 2026-12-20: "if you found a little fire in the woods, you could like go for a ride with
-// some of the people there ... go fish or play kendama or play mini golf"). They ride there over the paths and start playing; the
-// place is tracked (the star), and once there Enter by one of them plays them as at any game (joinRider).
+// A hangout with people at it (hangouts.js), ridden or walked up to: you're in among them, no card (Finn, 2026-12-21: "maybe they
+// just like offer you stuff when you're there"): they hand things round, and ✕ talks to whoever you look at. From there it's a ride
+// with a couple of them (Finn, 2026-12-20: "if you found a little fire in the woods, you could like go for a ride with some of the
+// people there ... go fish or play kendama or play mini golf"). They ride there over the paths and start playing; the place is
+// tracked (the star), and once there Enter by one of them plays them as at any game (joinRider). The party and a meet have cards.
 const OUTING_GAMES = { disc: 'the disc golf course', golf: 'mini golf', kendama: 'the kendama bench', range: 'the range' };
-const hangHere = r => {                       // with someone already stood about, on foot or from the bike
-  hungAt.set(r.id, performance.now());
-  if (activities.standing()) { const at = activities.standing(); activities.hangOnFoot(r, res => hangDone(r, res), at.x, at.z); }
-  else activities.hangWith(r, res => hangDone(r, res));
-};
+const hangHere = r => activities.talkWith(r);      // with someone already stood about, on foot or from the bike
 let outing = null;                            // { venue, names, at: { x, z }, who: [riders], until }
 const sayNames = list => list.join(', ').replace(/, ([^,]*)$/, ' and $1');
 function hubMenu(h) {
   if (h.kind === 'meet') return meetups.menu();
+  if (h.kind !== 'party') return joinHub(h);
   const folk = hangouts.members(h), me = activities.standing() ?? { x: bike.x, z: bike.z };
   if (!folk.length) return;
   const far = r => Math.hypot(r.at.walk[0] - me.x, r.at.walk[1] - me.z), first = [...folk].sort((a, b) => far(a) - far(b))[0];
   const opts = [];
-  if (h.kind === 'party' && partyNow) opts.push({ label: 'Dance', note: `${folk.filter(r => r.at.dance).length} on the floor already · walk off to stop`, go() { if (activities.dance()) toast(`Dancing at ${world.BAR.name}. Walk off to stop.`, 4); } });
+  if (partyNow) opts.push({ label: 'Dance', note: `${folk.filter(r => r.at.dance).length} on the floor already · walk off to stop`, go() { if (activities.dance()) toast(`Dancing at ${world.BAR.name}. Walk off to stop.`, 4); } });
   const P = profile(first, first.i), carry = P.carry.filter(w => w !== 'snack').map(w => ({ beer: 'beers', smoke: 'smokes', weed: 'some weed' }[w]));
   opts.push({ label: `Hang out with ${first.name}`, note: `${levelName(state, first.id)} · ${carry.length ? `has ${carry.join(' and ')} on them` : 'a chat by the fire'}`, go: () => hangHere(first) });
-  const lead = h.kind !== 'party' && meetups.followOption(first);
-  if (lead) opts.push(lead);
-  // Sit down with them (sesh.js): sat by the fire or the yard's tables, they hand things round now and then (activities.js round).
-  if (h.kind !== 'party') opts.push({ label: `Sit down by ${h.kind === 'bar' ? 'the tables' : 'the fire'} with them`, note: `${sayNames(folk.slice(0, 3).map(r => r.name))}${folk.length > 3 ? ' and the rest' : ''} · they'll pass things round`, go() { if (activities.sitSoon()) toast(`Sat down with ${sayNames(folk.slice(0, 3).map(r => r.name))}.`, 3); } });
-  // What this lot are up for: a game that's on this map, the same one for a few minutes, with two of them (one if that's all).
-  const games = Object.keys(OUTING_GAMES).filter(g => VENUES[g]);
-  if (games.length && h.kind !== 'party') {
-    const g = games[(h.id.length * 7 + Math.floor(performance.now() / 240e3)) % games.length], who = folk.slice(0, 2), v = VENUES[g];
-    const d = Math.hypot(v.spots[0][0] - me.x, v.spots[0][1] - me.z);
-    opts.push({ label: `Ride to ${OUTING_GAMES[g]} with ${sayNames(who.map(r => r.name))}`, note: `${who.length > 1 ? "They're" : `${who[0].name}'s`} heading there now · ${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`} · play them when you get there`, go() {
-      for (const r of who) riders.leave(r, { id: g, x: v.spots[0][0], z: v.spots[0][1] });
-      outing = { venue: g, names: sayNames(who.map(r => r.name)), who, at: { x: v.spots[0][0], z: v.spots[0][1] }, until: performance.now() + 600e3 };
-      state.tracked = null; pickMission({ id: 'outing', at: outing.at });
-      speak(who[0].name, `Off to ${OUTING_GAMES[g]}`, `“${g === 'disc' ? 'Bring your putter.' : g === 'golf' ? 'Loser buys the beers.' : g === 'kendama' ? "I've been working on my lighthouse." : 'Bet I knock more cans down than you.'} See you there.”`, 7);
-    } });
-  }
-  activities.menu(h.kind === 'party' ? `The party at ${world.BAR.name}` : h.name, opts);
+  activities.menu(`The party at ${world.BAR.name}`, opts);
 }
-activities.setCrowd((x, z) => {                // on foot by a hangout with people at it: those within a few metres hand things round
-  const h = hangouts.near(x, z, 12);
-  return h ? hangouts.members(h).filter(r => !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 7) : null;
+// In with them (Finn, 2026-12-21: "instead of sit down by the fire, just do hang out by the fire and have your person be able to just
+// stand near where the other people are standing"): a place among them, facing the fire, the view toward the most of them.
+function joinHub(h) {
+  const folk = hangouts.members(h).filter(r => !r.at.leaving), me = activities.standing() ?? { x: bike.x, z: bike.z };
+  if (!folk.length) return;
+  const at = beside(h, folk.map(r => r.at.walk), [me.x, me.z]) ?? [me.x, me.z, Math.atan2(h.x - me.x, h.z - me.z)];
+  const mx = folk.reduce((a, r) => a + r.at.walk[0], 0) / folk.length - at[0], mz = folk.reduce((a, r) => a + r.at.walk[1], 0) / folk.length - at[1];
+  if (activities.standSoon([...at, Math.hypot(mx, mz) > 0.5 ? Math.atan2(mx, mz) : at[2]])) toast(`Hanging out with ${sayNames(folk.slice(0, 3).map(r => r.name))}. Walk off whenever you like.`, 3);
+}
+// What a rider is up for (the talk card's Go for a ride): their favourite trail, or a game on this map with them and the nearest of
+// the others, the closest places first.
+let rideWith = null;                          // { g, who }: said yes to on the card, set off once you're off it
+function rideOptions(r) {
+  const lead = meetups.followOption(r), out = lead ? [{ ...lead, short: 'their favourite trail' }] : [], h = r.at?.hub && !r.at.leaving && HUBS.find(o => o.id === r.at.hub);
+  if (!h || h.kind === 'party' || h.kind === 'meet') return out;
+  const gap = o => Math.hypot(o.at.walk[0] - r.at.walk[0], o.at.walk[1] - r.at.walk[1]);
+  const who = [r, ...hangouts.members(h).filter(o => o !== r && !o.at.leaving).sort((a, b) => gap(a) - gap(b)).slice(0, 1)], names = sayNames(who.map(o => o.name));
+  const games = Object.keys(OUTING_GAMES).filter(g => VENUES[g]).map(g => ({ g, d: Math.hypot(VENUES[g].spots[0][0] - h.x, VENUES[g].spots[0][1] - h.z) })).sort((a, b) => a.d - b.d);
+  for (const { g, d } of games) out.push({ label: `Ride to ${OUTING_GAMES[g]}`, short: OUTING_GAMES[g], note: `With ${names} · ${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`} · play them when you get there`, go() { rideWith = { g, who }; } });
+  return out;
+}
+function rideOut({ g, who }) {
+  const [x, z] = VENUES[g].spots[0];
+  for (const r of who) { activities.endHang(r); riders.leave(r, { id: g, x, z }); }
+  outing = { venue: g, names: sayNames(who.map(r => r.name)), who, at: { x, z }, until: performance.now() + 600e3 };
+  state.tracked = null; pickMission({ id: 'outing', at: outing.at });
+  if (activities.onFoot()) activities.bring();
+  speak(who[0].name, `Off to ${OUTING_GAMES[g]}`, `“${g === 'disc' ? 'Bring your putter.' : g === 'golf' ? 'Loser buys the beers.' : g === 'kendama' ? "I've been working on my lighthouse." : 'Bet I knock more cans down than you.'} See you there.”`, 7);
+}
+activities.setRides(rideOptions);
+activities.setHang(r => { hungAt.set(r.id, performance.now()); return result => hangDone(r, result); });
+activities.setCrowd((x, z) => {                // on foot by a hangout with people at it: those within a few metres, to talk to and be handed things by
+  const h = hangouts.near(x, z, 12), folk = h ? hangouts.members(h).filter(r => !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 7) : [];
+  return folk.length ? { name: h.name, fire: !!h.fire, folk } : null;
 });
 // Friends at your fire (sesh.js; Finn, 2026-12-21: "fires and camping and stuff when you encounter someone"): camped out, now and then
 // a rider you're friends with turns up, leans the bike and stands by the fire with theirs, talks, hands you something, and heads off
@@ -2617,13 +2633,13 @@ function campVisit(dt) {
   toast(`${r.name} rolls up to your fire. “Saw the smoke. Mind if I join?”${up ? ` You two: ${up.toLowerCase()}.` : ''}`, 6);
   save();
 }
-activities.setLead(r => meetups.followOption(r));
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
   const at = placeOnFoot(x, z);
   if (at) return at;
   if (world.BAR && Math.hypot(world.BAR.x - x, world.BAR.z - z) < 5) return { name: world.BAR.name, say: 'asks round the bar', place: true, go() { barMenu(); } };   // the bar's door: its card
   const h = hangouts.near(x, z, 7);           // or a hangout with people at it: its card
-  if (h) return { name: h.kind === 'meet' ? h.name : h.kind === 'party' ? 'The party' : `The crowd at ${h.name}`, go() { hubMenu(h); } };
+  if (h && (h.kind === 'meet' || h.kind === 'party')) return { name: h.kind === 'meet' ? h.name : 'The party', go() { hubMenu(h); } };
+  if (h) return hangouts.members(h).some(r => Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 2.6) ? null : { name: `the crowd at ${h.name}`, go() { joinHub(h); } };   // stood in with them already: nothing to press
   const r = riders.passing(x, z, 6, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
   return r && { name: r.name, go(x, z, yaw) {
     riders.hang(r, [x + Math.sin(yaw) * 1.5, z + Math.cos(yaw) * 1.5]);
@@ -4186,7 +4202,7 @@ function offersHere() {
   if (crew) add(crew.label, crew.go);
   if (barHere()) add(`${world.BAR.name}: ask round the bar`, barMenu, { card: true });
   const crowd = !sprint && v < 1.5 && hangouts.near(bike.x, bike.z, 9);
-  if (crowd && !barHere()) add(crowd.kind === 'meet' ? meetups.label() : crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`, () => hubMenu(crowd), { card: true });
+  if (crowd && !barHere()) add(crowd.kind === 'meet' ? meetups.label() : crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`, () => hubMenu(crowd), crowd.kind === 'meet' || crowd.kind === 'party' ? { card: true } : { direct: true });
   if (state.trouble && v < 1.5 && talkTo() < 0) add(`fix the ${troubleName(state.trouble)}`, fixMenu, { card: fixes(state).some(o => o.ok) });
   if (nearGarage()) add('your shed', () => activities.menu('Your shed', [
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
@@ -4212,7 +4228,7 @@ function offersHere() {
   if (groupStopHere()) add(`stop with ${gang.members[0].name} and the others`, groupStop);
   all.push(...activities.offers());
   const big = all.length;
-  if (by) add(`hang out with ${by.name}`, () => callOver(by), { small: true });
+  if (by) add(`hang out with ${by.name}`, () => hangOut(by), { small: true });
   const kitty = animals.catHere(), aboard = v < 1 && animals.inBasket();
   if (v < 1 && pondlife.turtleHere()) add('carry the box turtle over the trail', () => pondlife.carry(), { small: true });
   if (kitty) add(state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`, () => toast(animals.toBasket(kitty), 3), { small: true });
@@ -4325,6 +4341,7 @@ renderer.setAnimationLoop(now => {
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); }
   touch.layout(offBike ? activities.game() : null);   // the on-screen grid becomes that game's own buttons
+  document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('in-game', offBike && !activities.onFoot());   // touch.js: on a phone a game's own lines want the objective line's room
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
