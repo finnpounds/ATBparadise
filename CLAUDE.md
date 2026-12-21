@@ -783,8 +783,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   per part by `src/thumbs.js` (frames side on, as the bike draws them) a few a frame, nearest the highlight first; a card
   under the grid gives the highlighted or hovered tile's whole name and notes. The d-pad moves round the grid, L1/R1 change
   tab, L2/R2 jump between a tab's subcategories (shown as a strip under the tabs; landing on the fitted part), left/right
-  move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 puts on the next
-  rig. Free build is a checkbox on the settings screen (and in the panel). With a controller
+  move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 looks closer (below; the next
+  rig is Triangle there). Free build is a checkbox on the settings screen (and in the panel). With a controller
   connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
   The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls the list smoothly and leaves the highlight where it is, and the next d-pad move starts from what shows (Finn, 2026-12-20: "one stick should just be to like clean scroll on the menus, and the other one should be to like move between items"; `glide` and `inView` in pad.js, also on the settings screen, the start card and the bag; the full map keeps the right stick for the missions, since its left stick is the cursor);
   the bar shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
@@ -1383,8 +1383,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   garage's Enter card or the workbench on foot) draws the inside of your garage instead of the studio backdrop (`room`, `setHome` in
   workshop.js): plank walls, a workbench and pegboard, shelves of tyres, wheels on the wall, a mat, the bike up in the repair stand
   (`buildStand`, raised `CLAMP.y`; on the Kit tab it stands on the floor for the rider) under a hanging work lamp (a shadowed SpotLight)
-  and two dim shop tubes. Drag walks round it, drag up and down raises the view, the wheel steps in and out (every parts screen has
-  these now; a pad's right stick still only turns it). On the Garage tab each pile frame has Bare (new) and Built up (as before): Bare
+  and two dim shop tubes. Looking closer (Finn, 2026-12-21: "zoom in in the home workbench setting ... look around at the bike more,
+  look at certain things a little closer"; `view`, `now`, `setLook`, `steerLook` in workshop.js, on every parts screen): the camera goes round a
+  point on the bike, down to 32 cm from it. Drag goes round and over, the wheel or a pinch zooms where it points, a right-drag or two
+  fingers move across, a click or tap on a part goes to it and names it (off the bike, the whole bike again). The Look closer button or
+  R3 puts the list and numbers away; then the right stick goes round, the left moves across, R2 L2 zoom, L1 R1 step from part to part
+  (`STOPS`), Triangle is the next rig, and R3, Circle, Options or Esc goes back to the list. On the Garage tab each pile frame has Bare (new) and Built up (as before): Bare
   puts it in the stand with the parts `buildUp` picked laid out, not drawn (`bare` in workshop.js, every `userData.slots` but the frame
   and headlamp); This bike lists them under In the stand, and picking one (or another part on its tab) flies it on; Fit the lot does the
   rest. The build the rules see is whole all along, so nothing else changed; anything not fitted is bolted on as picked when the

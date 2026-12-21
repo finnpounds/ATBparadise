@@ -145,12 +145,19 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   const floor = new THREE.Mesh(new THREE.CircleGeometry(8, 48).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.22 }));
   floor.receiveShadow = true;
   scene.add(floor);
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
   // At home (Finn, 2026-12-20: "instead of the menu view, it should be on your stand and you can look around it and it's like
   // illuminated"): the inside of your garage, the bike up in the repair stand under a work lamp, the rest of the room dim.
-  // Drag (or the right stick) walks round it, drag up and down looks from higher or lower, the wheel steps in and out.
-  // Looks only. The room is 11 m across, so the camera, at most 5.5 m out, stays inside it.
-  let stand = null, home = false, pitch = 0, zoom = 1;   // stand: the repair stand at home; pitch: how far the view is raised (m); zoom: how far out (x)
+  // Looks only.
+  let stand = null, home = false;                          // stand: the repair stand at home
+  // The view goes round a point on the bike (Finn, 2026-12-21: "zoom in ... look around at the bike more, look at certain
+  // things a little closer"). yaw is round it, tip up over it (radians), zoom how far out (1 is the whole bike), off where the
+  // point is from the bike's middle. `view` is what is asked for, `now` what is drawn, gliding after it. `look` is looking
+  // closer: the list and the numbers put away, and the controller's sticks and triggers all on the view.
+  const TIP = 0.168, MID = new THREE.Vector3(0, 0.52, 0.05), NEAREST = 0.32, TAN = Math.tan(Math.PI / 12);   // TAN: half the 30 degree view
+  const view = { yaw: 0.55, tip: TIP, zoom: 1, off: new THREE.Vector3() }, now = { yaw: 0.55, tip: TIP, zoom: 1, off: new THREE.Vector3(), panel: 0 };
+  let look = false, stop = -1, whole = 1, onRider = false;   // stop: the part stepped to with L1 and R1; whole: the zoom this visit opened at
+  const across = new THREE.Vector3(), upward = new THREE.Vector3(), ray = new THREE.Raycaster(), aim = new THREE.Vector3();
   const room = new THREE.Group(), homeBg = new THREE.Color(0x15120f);
   room.visible = false;
   scene.add(room);
@@ -237,9 +244,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     </aside>
     <div class="chip"><span></span><strong></strong></div>
     <dl></dl>
+    <div class="lookbar"><button data-do="look">← Parts</button><span class="mouse">Drag to look round · wheel to zoom · click a part to go to it · right-drag to move</span><span class="finger">Drag to look round · pinch to zoom · tap a part to go to it · two fingers to move</span><span class="keys"></span></div>
+    <button class="closer" data-do="look" title="Put the list away and look round the bike up close">🔍 Look closer</button>
     <button class="play" data-do="play">▶ Play build</button>
     <button class="ride" data-do="ride">Ride it</button>`;
   const $ = q => ui.querySelector(q);
+  $('.lookbar .keys').innerHTML = [['R stick', 'Look round'], ['L stick', 'Move'], ['R2 L2', 'Zoom'], ['L1 R1', 'Next part'], ['△', 'Next rig'], ['□', 'Play build'], ['R3 ◯', 'Back']].map(([k, what]) => `<span><kbd>${k}</kbd>${what}</span>`).join('');
   const el = { card: $('.card'), bar: $('.padbar'), subs: $('.subs'), title: $('h1'), sub: $('header p'), rigs: $('select'), name: $('.rigs input'), slots: $('nav'), parts: $('ul'),
     chip: $('.chip'), stats: $('dl'), status: $('.status span'), free: $('[data-free]'), mine: $('[data-mine]'), wearPct: $('[data-wearpct]'), undo: $('[data-do="undo"]') };
 
@@ -250,7 +260,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   const badge = c => c == null || !state.settings?.showWear ? '' : `<em class="wear ${c >= 0.7 ? 'good' : c >= 0.4 ? 'fair' : 'poor'}">${Math.round(c * 100)}%</em>`;
   const loops = new Map();                // test loop times by build, as they take most of a second to ride
   const loopOf = b => { const k = JSON.stringify(b); if (!loops.has(k)) loops.set(k, testLoop(b)); return loops.get(k); };
-  let open = false, where = '', shop = -1, garage = false, slot = 'mine', bike = null, fly = null, play = null, yaw = 0.55, drag = null, focus = 0;
+  let open = false, where = '', shop = -1, garage = false, slot = 'mine', bike = null, fly = null, play = null, focus = 0;
 
   // A part's picture on its tile: drawn once by thumbs.js, filled in when ready (see wantPictures).
   const pic = (of, id) => { if (of === 'snap') return `<img alt="" src="${(state.wall ?? []).find(w => w.id === id)?.thumb ?? ''}" style="object-fit:cover">`;   // a picture from the camera (photo.js)
@@ -1074,7 +1084,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       cross && key('✕', cross, row?.classList.contains('locked') && !d.part),
       tune ? key('△', tune.disabled ? 'Tune up: no kits' : `Tune up (${state.kits} kit${state.kits === 1 ? '' : 's'})`, tune.disabled) : '',
       slider ? key('← →', 'Adjust') : many.length > 1 ? key('← →', 'Choose') : '',
-      key('R stick', 'Scroll'), key('L1 R1', 'Tab'), key('L2 R2', secs.length > 1 ? 'Subcategory' : 'Tab'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Next rig'), key('□', 'Play build'), key('Touchpad', 'Undo', !undos.length), key('◯', 'Close'),
+      key('R stick', 'Scroll'), key('L1 R1', 'Tab'), key('L2 R2', secs.length > 1 ? 'Subcategory' : 'Tab'), key('L3', mineOnly ? 'Show all parts' : 'Owned only'), key('R3', 'Look closer'), key('□', 'Play build'), key('Touchpad', 'Undo', !undos.length), key('◯', 'Close'),
     ].filter(Boolean).join('');
   }
   // The tabs, in order, for L1 and R1.
@@ -1090,17 +1100,18 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   }
   // The controller, once a frame: d-pad or left stick moves round the grid of tiles (left and right
   // also move a slider, or along a row of choices), L1 and R1 change tab, L2 and R2 jump between a
-  // tab's subcategories, Cross picks, Triangle tunes up, Square plays the build, R3 puts on the next
-  // rig, the right stick turns the bike (sideways) or scrolls the list (up and down),
+  // tab's subcategories, Cross picks, Triangle tunes up, Square plays the build, R3 looks
+  // closer (steerLook; the next rig is Triangle there), the right stick turns the bike (sideways) or scrolls the list (up and down),
   // Circle closes. Free build is on the settings screen. The button bar spells it out.
   function steer(pad, dt) {
     ui.classList.toggle('pad', !!pad);
     if (!pad) return;
     const n = pad.nav;
     if (play) { if (n.cross || n.circle) stopPlay(); return; }
+    if (look) return steerLook(pad, n, dt);
     if (n.circle) return api.close();
     if (n.undo) undo();
-    yaw -= pad.lookX * 0.04;
+    view.yaw -= pad.lookX * 2.4 * dt;
     glide(el.parts, pad.lookY, dt);       // the right stick, up or down, scrolls the list; the highlight stays where it is
     if (n.l3) { mineOnly = el.mine.checked = state.settings.hideUnfound = !mineOnly; save(); focus = 0; refresh(); el.parts.scrollTop = 0; say('Showing', mineOnly ? 'Only parts you own' : 'Every part, found or not'); }
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
@@ -1116,14 +1127,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       showFocus(false);
     } else if (n.left || n.right) move(Math.max(0, Math.min(list.length - 1, inView(el.parts, list, focus) + (n.right ? 1 : -1))));   // along the grid
     if (n.cross && row && !slider) (many.length > 1 && sub >= 0 ? many[sub] : row).click();
-    // L2 and R2 jump between a tab's subcategories (or change tab where it has none); R3 puts on the next rig, saved or stock.
+    // L2 and R2 jump between a tab's subcategories (or change tab where it has none).
     if ((n.l2 || n.r2) && !jumpSection(n.r2 ? 1 : -1)) nextTab(n.r2 ? 1 : -1);
-    if (n.r3) {
-      const opts = [...el.rigs.options].filter(o => o.value), at = opts.findIndex(o => o.selected) >= 0 ? opts.findIndex(o => o.selected) : rigAt;
-      rigAt = (at + 1) % opts.length;     // kept, since a rig you can't build yet leaves nothing selected
-      const to = opts[rigAt];
-      if (to) { say('Rig', to.textContent); el.rigs.value = to.value; el.rigs.dispatchEvent(new Event('change')); }
-    }
+    if (n.r3) return setLook(true);
     if (n.triangle) {                     // tune up the part under the highlight, or say why not
       const tune = row?.querySelector('[data-tune]');
       if (tune && !tune.disabled) tune.click();
@@ -1131,6 +1137,98 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     }
     if (n.square) startPlay();
   }
+
+  // The next rig, saved or stock.
+  function nextRig() {
+    const opts = [...el.rigs.options].filter(o => o.value), at = opts.findIndex(o => o.selected) >= 0 ? opts.findIndex(o => o.selected) : rigAt;
+    rigAt = (at + 1) % opts.length;     // kept, since a rig you can't build yet leaves nothing selected
+    const to = opts[rigAt];
+    if (to) { say('Rig', to.textContent); el.rigs.value = to.value; el.rigs.dispatchEvent(new Event('change')); }
+  }
+
+  // Looking closer: the list goes, and comes back as it was with the whole bike in view.
+  function setLook(on) {
+    look = on;
+    stop = -1;
+    ui.classList.toggle('look', on);
+    if (!on) wholeBike();
+  }
+  function wholeBike() { view.off.set(0, 0, 0); view.zoom = whole; view.tip = Math.max(0, Math.min(0.6, view.tip)); }
+  // How far out the camera is at zoom 1: farther on narrow screens, and for the rider.
+  const reach = () => (onRider ? 4.94 : 4.36) * Math.max(1, 1.15 / (innerWidth / innerHeight));
+  const setZoom = z => { view.zoom = Math.max(NEAREST / reach(), Math.min(1.25, z)); };
+  const perPixel = () => 2 * TAN * now.zoom * reach() / innerHeight;   // metres a pixel at the point looked at
+  // Slide the point looked at across the screen, in metres right and up, keeping it on or near the bike.
+  function slide(right, up) {
+    camera.matrixWorld.extractBasis(across, upward, ray.ray.direction);
+    view.off.addScaledVector(across, right).addScaledVector(upward, up);
+    view.off.set(Math.max(-0.45, Math.min(0.45, view.off.x)), Math.max(-0.55, Math.min(onRider ? 1.3 : 0.8, view.off.y)), Math.max(-1.05, Math.min(1.05, view.off.z)));
+  }
+  // In or out by k: in goes toward what is under the pointer (x, y in pixels), out drifts back to the whole bike.
+  function zoomBy(k, x, y) {
+    const was = view.zoom;
+    setZoom(was * k);
+    if (view.zoom < was && x !== undefined) {
+      const m = 2 * TAN * was * reach() / innerHeight * (1 - view.zoom / was);
+      slide((x - innerWidth / 2 - now.panel / 2) * m, -(y - innerHeight / 2 - innerHeight * drop()) * m);
+    } else if (view.zoom > was) view.off.multiplyScalar(Math.max(0, 1 - (view.zoom - was) / Math.max(0.001, whole - was)));
+  }
+  const drop = () => look ? 0 : innerHeight <= 480 && innerWidth > innerHeight ? 0.09 : 0.03;   // how far under the middle the bike sits (a phone on its side: under the numbers)
+  const middle = to => to.copy(MID).setY((onRider ? 0.85 : MID.y) + bike.position.y);
+  const drawn = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  // A tap or click on the bike goes to that spot, closer each time; off the bike, back to the whole of it.
+  function tapped(x, y) {
+    ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
+    const hit = ray.intersectObject(bike, true).find(h => drawn(h.object));
+    if (!hit) {                          // between the spokes or just past a thin part: the smallest part whose box it goes through
+      const size = q => q.box.getSize(new THREE.Vector3()).length();
+      const near = stops().filter(q => ray.ray.intersectsBox(q.box.clone().expandByScalar(0.015))).sort((a, b) => size(a) - size(b))[0];
+      return near ? goTo(near) : wholeBike();
+    }
+    view.off.copy(hit.point).sub(middle(new THREE.Vector3()));
+    if (view.zoom * reach() > 0.55) setZoom(Math.max(0.55 / reach(), view.zoom * 0.4));
+    const slots = Object.entries(bike.userData.slots);
+    for (let o = hit.object; o && o !== bike; o = o.parent) { const of = slots.find(([, gs]) => gs.includes(o)); if (of) return named(of[0]); }
+  }
+  const named = of => { const p = resolve(shown())[of]; if (p && SLOTS[of]) say(SLOTS[of], title(p)); };
+  // The places L1 and R1 step through, front to back: each part drawn, front and back ones apart, as { of, box }.
+  const STOPS = ['bars', 'levers', 'shifters', 'stem', 'headset', 'stembag', 'light', 'cargo', 'brakes', 'rotors', 'hubs', 'tyres', 'framebag', 'cranks', 'pedals', 'frontMech', 'rearMech', 'cassette', 'kickstand', 'saddle', 'collar', 'seatbag', 'rack', 'tail'];
+  function stops() {
+    const ends = [[], []];
+    for (const of of STOPS) {
+      const boxes = (bike.userData.slots[of] ?? []).filter(drawn).map(g => new THREE.Box3().setFromObject(g)).filter(b => !b.isEmpty());
+      if (!boxes.length) continue;
+      const z = b => (b.min.z + b.max.z) / 2, split = Math.max(...boxes.map(z)) - Math.min(...boxes.map(z)) > 0.5;
+      for (const list of split ? [boxes.filter(b => z(b) > 0), boxes.filter(b => z(b) <= 0)] : [boxes]) if (list.length) {
+        const box = list.reduce((a, b) => a.union(b), new THREE.Box3());
+        ends[z(box) > 0.1 ? 0 : 1].push({ of, box });
+      }
+    }
+    return ends.flat();
+  }
+  function goTo({ of, box }) {
+    const at = box.getCenter(new THREE.Vector3());
+    view.off.copy(at).sub(middle(new THREE.Vector3()));
+    setZoom(Math.max(0.5, box.getSize(new THREE.Vector3()).length() * 1.7 * Math.max(1, innerHeight / innerWidth)) / reach());
+    if (Math.abs(at.x) > 0.035 && Math.sign(at.x) === Math.sign(Math.cos(view.yaw))) view.yaw = Math.PI - view.yaw;   // it is on the far side: go round
+    view.yaw += Math.round((now.yaw - view.yaw) / (2 * Math.PI)) * 2 * Math.PI;   // the short way
+    named(of);
+  }
+  // The controller while looking closer: the right stick goes round, the left moves across, R2 and L2 in and out.
+  function steerLook(pad, n, dt) {
+    if (n.circle || n.r3) return setLook(false);
+    if (n.undo) undo();
+    if (n.square) return startPlay();
+    if (n.triangle) nextRig();
+    const B = i => pad.pad?.buttons[i]?.value ?? 0;
+    turn(-pad.lookX * 2.4 * dt, pad.lookY * 1.8 * dt);
+    const pull = B(7) - B(6);
+    if (Math.abs(pull) > 0.05) zoomBy(Math.exp(-pull * 1.6 * dt));
+    if (pad.steer || pad.lean) { const m = 0.6 * now.zoom * reach() * dt; slide(pad.steer * m, -pad.lean * m); }
+    const by = n.r1 || (n.right && !pad.steer) ? 1 : n.l1 || (n.left && !pad.steer) ? -1 : 0;
+    if (by) { const all = stops(); stop = stop < 0 ? (by > 0 ? 0 : all.length - 1) : (stop + by + all.length) % all.length; goTo(all[stop]); }
+  }
+  function turn(round, over) { view.yaw += round; view.tip = Math.max(-0.7, Math.min(1.45, view.tip + over)); }
 
   // Share: a link that loads this build into a friend's rigs (share.js), copied, and a picture card downloaded.
   async function shareBuild() {
@@ -1600,6 +1698,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       return;
     }
     if (t.dataset.do === 'play') startPlay();
+    if (t.dataset.do === 'look') return setLook(!look);
     if (t.dataset.do === 'undo') return undo();
     if (t.dataset.slot) { const was = slot; slot = t.dataset.slot; if (peek || (was === 'kit') !== (slot === 'kit')) { peek = null; rebuild(); } refresh(); }
     if (t.dataset.part && of === 'paint' && !state.free && getBuild().paint !== t.dataset.part) {   // the paint booth
@@ -1656,13 +1755,43 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     refresh();
   });
 
-  // Drag on the empty part of the screen to walk round the bike.
-  // Up and down raises and lowers the view, and the wheel steps in and out (2026-12-20, for the stand at home).
-  let dragY = 0;
-  ui.addEventListener('pointerdown', e => { if (e.target === ui) { drag = e.clientX; dragY = e.clientY; ui.setPointerCapture(e.pointerId); } });
-  ui.addEventListener('pointermove', e => { if (drag !== null) { yaw -= (e.clientX - drag) * 0.008; pitch = Math.max(-1, Math.min(2.2, pitch + (e.clientY - dragY) * 0.006)); drag = e.clientX; dragY = e.clientY; } });
-  ui.addEventListener('pointerup', () => { drag = null; });
-  ui.addEventListener('wheel', e => { if (e.target === ui) { zoom = Math.max(0.5, Math.min(1.25, zoom * Math.exp(e.deltaY * 0.001))); e.preventDefault(); } }, { passive: false });
+  // The view, by mouse or finger, on the empty part of the screen: drag goes round the bike and over it, the wheel or a pinch
+  // zooms where it points, a right-drag or two fingers move across, a click or tap goes to that part.
+  const down = new Map();              // the pointers held, by id: { x, y }
+  let tap = null;                      // a press that has not moved yet: { x, y, t }
+  ui.addEventListener('pointerdown', e => {
+    if (e.target !== ui || play) return;
+    down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    tap = down.size === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+    ui.setPointerCapture(e.pointerId);
+  });
+  ui.addEventListener('pointermove', e => {
+    const p = down.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (tap) { if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) return; tap = null; }   // a finger is never quite still
+    if (down.size > 1) {
+      const other = [...down.entries()].find(([id]) => id !== e.pointerId)[1];
+      const was = Math.hypot(p.x - other.x, p.y - other.y), is = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      if (was > 10 && is > 10) zoomBy(was / is, (e.clientX + other.x) / 2, (e.clientY + other.y) / 2);
+      slide(-dx / 2 * perPixel(), dy / 2 * perPixel());
+    } else if (e.buttons & 6) slide(-dx * perPixel(), dy * perPixel());
+    else turn(-dx * 0.008, dy * 0.006);
+    p.x = e.clientX; p.y = e.clientY;
+  });
+  const lifted = e => {
+    if (!down.delete(e.pointerId)) return;
+    if (tap && e.type === 'pointerup' && performance.now() - tap.t < 400) tapped(tap.x, tap.y);
+    tap = null;
+  };
+  ui.addEventListener('pointerup', lifted);
+  ui.addEventListener('pointercancel', lifted);
+  ui.addEventListener('contextmenu', e => { if (e.target === ui) e.preventDefault(); });
+  ui.addEventListener('wheel', e => {
+    if (e.target !== ui) return;
+    e.preventDefault();
+    if (!play) zoomBy(Math.exp(Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX, e.clientY);   // ctrlKey: a trackpad's pinch
+  }, { passive: false });
 
   const api = {
     isOpen: () => open,
@@ -1673,7 +1802,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       booth = -1;   // a new visit: a new paint job is paid for again
       shop = atWorkshop;
       garage = inGarage;
-      if (garage && atWorkshop < 0) { pitch = 0.15; zoom = 0.85; } else { pitch = 0; zoom = 1; }
+      whole = garage && atWorkshop < 0 ? 0.86 : 1;
+      setLook(false);
+      view.tip = whole < 1 ? 0.236 : TIP;
+      Object.assign(now, { yaw: view.yaw, tip: view.tip, zoom: view.zoom });
+      now.off.set(0, 0, 0);
+      down.clear(); tap = null;
       setStill(still);
       setHome(garage && atWorkshop < 0);
       if (tab) slot = tab;
@@ -1695,6 +1829,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       ui.hidden = true;
       document.body.classList.remove('in-workshop');
     },
+    back() { look && !play ? setLook(false) : api.close(); },   // Esc and Options: from looking closer to the list, else out
     toggle() { open ? api.close() : api.open(); },
     undo() { if (open && !play) undo(); },
     setFree(on) { el.free.checked = on; el.free.dispatchEvent(new Event('change')); },   // from the settings screen
@@ -1715,7 +1850,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         place(movers(fly.name), fly.name, (1 - fly.t) ** 3);
         if (fly.t === 1) fly = null;
       }
-      let view = yaw;
+      let side = null;                    // where Play build has the camera, or null
       if (play) {
         play.t += dt;
         const order = Object.keys(FLY).filter(name => name !== 'frame' && !bare.has(name) && movers(name).length);
@@ -1727,17 +1862,28 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
           if (play.t >= lands && play.shown === i) { play.shown++; showChip(name); }
         });
         const built = 1.6 + order.length * 0.8;
-        view = 0.55 * (1 - ease((play.t - 0.6) / 0.8) + ease((play.t - built) / 0.9));   // side-on while building
+        side = 0.55 * (1 - ease((play.t - 0.6) / 0.8) + ease((play.t - built) / 0.9));   // side-on while building
         if (play.t >= built + 0.4 && play.shown === order.length) { play.shown++; showChip('frame'); }
         if (play.t > built + 3) stopPlay();
       }
-      const w = innerWidth, h = innerHeight, side = ui.querySelector('aside'), panel = !play && side.offsetHeight > h * 0.7 ? side.offsetWidth : 0;   // the list beside the bike, not under it
+      const w = innerWidth, h = innerHeight, aside = ui.querySelector('aside'), panel = !play && aside.offsetHeight > h * 0.7 ? aside.offsetWidth : 0;   // the list beside the bike, not under it
+      const rider = slot === 'kit' && !play;
+      if (rider !== onRider) { onRider = rider; if (!play) wholeBike(); }
+      const k = 1 - Math.exp(-dt * 14);
+      if (play) { now.yaw = side ?? view.yaw; now.tip = TIP; now.zoom = whole; now.off.set(0, 0, 0); now.panel = 0; }
+      else {
+        for (const q of ['yaw', 'tip', 'zoom']) now[q] += (view[q] - now[q]) * k;
+        now.off.lerp(view.off, k);
+        now.panel += (panel - now.panel) * k;
+        if (Math.abs(panel - now.panel) < 0.5) now.panel = panel;
+      }
       camera.aspect = w / h;
-      camera.setViewOffset(w, h, -panel / 2, -h * (h <= 480 && w > h ? 0.09 : 0.03), w, h);   // centre the bike in the space beside the panel (a phone on its side: under the numbers)
-      const rider = slot === 'kit' && !play, far = (rider ? 4.9 : 4.3) * Math.max(1, 1.15 / camera.aspect) * zoom;   // step back on narrow screens, and for the rider
-      const lift = bike.position.y, up = Math.max(-0.6 - lift, Math.min(2.2, pitch));   // never under the floor
-      camera.position.set(-Math.cos(view) * far, (rider ? 1.5 : 1.25) + lift + up, Math.sin(view) * far);
-      camera.lookAt(0, (rider ? 0.85 : 0.52) + lift, 0.05);
+      camera.setViewOffset(w, h, -now.panel / 2, -h * drop(), w, h);   // centre the bike in the space beside the panel
+      const far = now.zoom * reach(), at = middle(aim).add(now.off), flat = Math.cos(now.tip) * far;
+      camera.position.set(at.x - Math.cos(now.yaw) * flat, at.y + Math.sin(now.tip) * far, at.z + Math.sin(now.yaw) * flat);
+      camera.position.y = Math.max(0.06, camera.position.y);   // never under the floor, nor at home through the walls or the ceiling
+      if (home) camera.position.set(Math.max(-5.3, Math.min(5.3, camera.position.x)), Math.min(3.1, camera.position.y), Math.max(-5.3, Math.min(5.3, camera.position.z)));
+      camera.lookAt(at);
       renderer.render(scene, camera);
     },
   };
