@@ -2778,8 +2778,38 @@ addEventListener('keydown', e => { if (e.isTrusted) helpFor(false); });
 let triWas = false, triAt = 0, triSlow = false, crossAt = 0, crossWas = false, cruise = false;   // the Triangle tap, and easy pedalling
 let legDownAt = 0, legUpWas = false, legHop = false;   // legs on the right stick: when it was last down, and a hop flicked from there
 let hopKept = 0, slideBuzz = 0;                          // a hop asked for just before landing; the slide rumble's clock
+// A controller that drops out (Finn, 2026-12-21: on an iPad over USB-C the DualSense "seems to be disconnecting ... and
+// like freezing"). The pad used last is kept by its id, so a second entry for the same controller (wired and Bluetooth
+// both listed while it hops over) or a slot that moved doesn't swap it for another. Gone for a third of a second, every
+// held button is let go (a brake, a lean, easy pedalling, a d-pad repeat would otherwise stay held from its last
+// snapshot), the ride pauses, and a note says to press a button once it is back. Hiding the page (the PS button's
+// system overlay, the app switcher) lets go of everything the same way.
+let padId = null, padLost = 0, padGone = false;
+function padRelease() {
+  padWas.length = 0; for (const k in padRepeat) delete padRepeat[k];
+  triWas = false; triSlow = false; crossWas = false; crossAt = 0; cruise = false;
+  viewSince = 0; viewDone = false; legUpWas = false; legHop = false; hopKept = 0;
+}
+addEventListener('visibilitychange', () => { if (document.hidden) padRelease(); });
+function pickPad() {
+  const pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected);
+  const pad = pads.find(p => p.id === padId) || pads.find(p => p.mapping === 'standard') || pads[0] || null;
+  const now = performance.now();
+  if (pad) {
+    if (padGone) { padGone = false; toast('Controller back.', 2.5); }
+    padId = pad.id; padLost = 0;
+  } else if (padId && !padGone) {
+    if (!padLost) padLost = now;
+    else if (now - padLost > 330) {
+      padGone = true; padRelease();
+      if (!settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !activities.busy()) settings.open();
+      toast('Controller dropped out. Press any button on it once it is back.', 6);
+    }
+  }
+  return pad;
+}
 function readPad() {
-  const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
+  const pad = pickPad();
   padKindSeen(pad);
   if (!pad) return null;
   if (pad.buttons.some(b => b.pressed)) touch.padUsed();   // the on-screen controls make way for a controller as it is used
@@ -2881,7 +2911,21 @@ function readPad() {
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
     lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, pad };
 }
-const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
+// Rumble, kept gentle on the controller's link: one effect at a time and no closer than 0.12 s apart (the slide and the
+// trail's chatter used to ask up to 14 a second), a faint buzz dropped on Apple's browsers (each effect there starts
+// a haptics player over the wire), and given up for the visit if the pad refuses three in a row.
+const APPLE = /iPad|iPhone|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+let rumbleUntil = 0, rumbleFails = 0;
+function rumble(pad, strong, weak, ms) {
+  const act = pad?.vibrationActuator, now = performance.now();
+  if (!state.settings.rumble || !act?.playEffect || rumbleFails >= 3 || now < rumbleUntil) return;
+  if (APPLE && Math.max(strong, weak) < 0.3) return;
+  rumbleUntil = now + Math.max(120, ms);
+  try {
+    act.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })
+      ?.then?.(r => { if (r !== 'preempted') rumbleFails = 0; }, () => { rumbleFails++; });
+  } catch { rumbleFails++; }
+}
 
 const promptEl = document.getElementById('prompt');
 const legsEl = document.getElementById('legs'), legsFill = legsEl.querySelector('i'), legsGone = legsEl.querySelector('s');
@@ -3901,16 +3945,25 @@ renderer.setAnimationLoop(now => {
     const p = sprint.s.pts, gap = k => Math.hypot(p[k] - bike.x, p[k + 1] - bike.z);
     sprint.t += dt;
     ghost.frame(bike, sprint.t, dt);
-    // Where you are on the course is the nearest of the next 160 m of it (points are 4 m apart), so a hairpin cut
-    // or swung wide still counts (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the
-    // corners"). Off it means 45 m from the course for four seconds, not a moment 25 m from one point.
-    // (A lap ends where it starts, so there the next point along has to be the nearer one, as before.)
-    if (sprint.s.lap) while (sprint.k < p.length - 2 && gap(sprint.k + 2) < gap(sprint.k)) sprint.k += 2;
-    else for (let k = sprint.k + 2, best = gap(sprint.k); k <= Math.min(p.length - 2, sprint.k + 80); k += 2) if (gap(k) < best) { best = gap(k); sprint.k = k; }
+    // A sprint is won at its red gate, however you get there (Finn, 2026-12-21: "you should be able to just ride straight
+    // up the mountain ... the objective is get through the gate, not stay on the course"): leaving the course never ends
+    // it. Where you are along it (for the minimap's line) is the nearest point of what is left of it, within 45 m. The gate counts once
+    // you have been 20 m from it, so a course that ends near where it starts can't finish at the start.
+    // A shortcut still sets a time and a best, but par's gold (5 caps once) needs the course (straight lines beat most
+    // pars easily: Westgratweg's 651 m are 98 m as the crow flies). The run is cut once it has got along the course more
+    // than an eighth of its length (60 m at least) farther than you have ridden, which is straight up through the
+    // switchbacks; cutting the odd corner, swinging wide or a detour stays clean.
+    // A lap ends where it starts, so it still goes point by point, and 45 m off it for four seconds ends it.
+    const end = p.length - 2;
+    if (sprint.s.lap) while (sprint.k < end && gap(sprint.k + 2) < gap(sprint.k)) sprint.k += 2;
+    else for (let k = sprint.k + 2, best = Math.min(45, gap(sprint.k)); k <= end; k += 2) if (gap(k) < best) { best = gap(k); sprint.k = k; }
+    if (gap(end) > 20) sprint.away = true;
     sprint.off = gap(sprint.k) > 45 ? (sprint.off || 0) + dt : 0;
-    if (sprint.off > 4) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
-    else if (sprint.k >= p.length - 2 && gap(sprint.k) < 9) {
-      const { s, t } = sprint, best = state.best[s.name], gold = t <= s.par && !state.golds.includes(s.name);
+    sprint.ridden = (sprint.ridden || 0) + Math.hypot(bike.vx, bike.vz) * dt;
+    if (sprint.s.length * sprint.k / end - sprint.ridden > Math.max(60, sprint.s.length / 8)) sprint.cut = true;
+    if (sprint.off > 4 && sprint.s.lap) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
+    else if (sprint.s.lap ? sprint.k >= end && gap(sprint.k) < 9 : sprint.away && gap(end) < 9) {
+      const { s, t, cut } = sprint, best = state.best[s.name], par = t <= s.par && !cut, gold = par && !state.golds.includes(s.name);
       if (gold) state.golds.push(s.name);
       state.best[s.name] = Math.min(best ?? Infinity, t);
       did('sprint', 1, s.name);                      // awards.js
@@ -3918,7 +3971,7 @@ renderer.setAnimationLoop(now => {
       sprint = null;
       sound.pickup();
       earn((best == null ? 5 : t < best ? 2 : 0) + (gold ? 5 : 0) || 1,
-        `${s.name}: ${clock(t)}${t <= s.par ? ', under par!' : ''}${best == null ? '' : t < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
+        `${s.name}: ${clock(t)}${par ? ', under par!' : cut ? ', cutting the course (par needs the trail)' : ''}${best == null ? '' : t < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
     }
   }
 
