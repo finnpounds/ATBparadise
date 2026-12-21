@@ -45,8 +45,8 @@ export function createWeekendLooks({ scene, world }) {
     return at(g, x + Math.sin(facing) * 1.35, z + Math.cos(facing) * 1.35, facing);
   }
   const rugs = [], fixed = [];
-  let was = '', tools = null;
-  const clear = () => { rugs.forEach(r => drop(r?.g)); rugs.length = 0; fixed.forEach(drop); fixed.length = 0; drop(tools?.g); tools = null; };
+  let was = '', tools = null, cards = [], named = '';
+  const clear = () => { rugs.forEach(r => drop(r?.g)); rugs.length = 0; fixed.forEach(drop); fixed.length = 0; cards.forEach(drop); cards = []; named = ''; drop(tools?.g); tools = null; };
   function sign(lines) { const [x, z] = B.at(6.3, 13.4); fixed.push(at(board(lines, 1.7, 1.1, 1.25), x, z, B.yaw)); }
 
   // McLeods: one a digger, in front of them, chopping.
@@ -84,12 +84,13 @@ export function createWeekendLooks({ scene, world }) {
     if (on.id === 'show') {
       if (!fixed.length) return sign(['BIKE SHOW', on.theme, 'three judges · all welcome']);
       if (fixed.length === 1) {
-        on.cards.forEach(([x, z, a, name]) => { const g = board([name], 0.5, 0.24, 0.3, '#ffffff', '#333333'); fixed.push(at(g, x + Math.sin(a) * 1.25, z + Math.cos(a) * 1.25, a)); });
         const [tx, tz] = B.at(-6.6, 8.6), t = new THREE.Group();   // the prize table: a cloth and three rosettes
         box(t, 1.3, 0.72, 0.55, 0xf3ead2, 0, 0.36, 0);
         [0x2a5bc0, 0xc0392b, 0xe8c53a].forEach((c, i) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 14).rotateX(Math.PI / 2.6), mat(c)); r.position.set(-0.4 + i * 0.4, 0.82, 0.05); t.add(r); box(t, 0.05, 0.02, 0.16, c, -0.4 + i * 0.4, 0.735, 0.18); });
         bake(t); fixed.push(at(t, tx, tz, B.yaw + Math.PI / 2));
       }
+      const sig = on.cards.map(c => c[3]).join();     // each bike's name on a card on the judges' side, once its rider is there
+      if (sig !== named) { cards.forEach(drop); named = sig; cards = on.cards.map(([x, z, a, name]) => at(board([name], 0.62, 0.2, 0.3, '#ffffff', '#333333'), x - Math.sin(a) * 1.3, z - Math.cos(a) * 1.3, a + Math.PI)); }
     }
     if (on.id === 'dig') {
       tools ??= crewKit(on.stands);
