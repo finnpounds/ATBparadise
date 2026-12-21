@@ -16,6 +16,7 @@ import { HUBS, WOODS } from './hangouts.js';
 import { CAMPSITES } from './camp.js';
 import { PEOPLE } from './people.js';
 import { RAIL } from './railway.js';
+import { MOTELS } from './motels.js';
 import { clayPath, CLAY, patternAt, launch, step, sightIn, holdover, passBy } from './throws.js';
 import { PELLETS, RIFLES } from './gear.js';
 
@@ -83,6 +84,7 @@ export function layClubs(herds = [], search = false) {
   for (const f of world.FLOW) for (const p of f.loop) busy(p[0], p[1], 9);
   for (const l of RAIL.lines) line(at(l.pts[0]), at(l.pts.at(-1)), 9);
   for (const b of BUILDINGS) busy(b.x, b.z, Math.hypot(b.w, b.d) / 2 + 2);
+  for (const m of MOTELS) busy(m.x, m.z, 10);              // the motels' doors and lots
   for (const j of world.JUMPS) busy(j[0], j[1], 8);
   const free = (x, z, r) => {
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const b of squares.get(key(x + i * S, z + j * S)) || []) if ((b[0] - x) ** 2 + (b[1] - z) ** 2 < (b[2] + r) ** 2) return false;

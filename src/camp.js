@@ -88,6 +88,13 @@ export function sleepHome(state) {
   state.lungs = Math.max(0, (state.lungs || 0) - 0.2);
   return { rest: 1, pay: 0 };
 }
+// A room at an inn or a motel (motels.js): a full night's sleep as at home, and a hot shower, the kit washed and dry by morning.
+export function sleepRoom(state, place = null) {
+  state.dirt = 0;
+  const r = sleepHome(state);
+  slept(place);                                      // the day's page says which one
+  return r;
+}
 
 // Can a camp go here? '' if so, or why not. Flat (under 0.9 m of rise across the tent and fire), not water, a path or a
 // road, clear of trees and rocks, and out of town.

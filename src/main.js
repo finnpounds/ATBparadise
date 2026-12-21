@@ -77,6 +77,8 @@ import { flowersFor } from './flowers.js';
 import { createLivestock } from './livestock.js';
 import { findHerds, herdsKeepOff } from './herds.js';
 import { layClubs } from './clubs.js';
+import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
+import { createMotelLooks } from './motelMesh.js';
 import { biomeAt, biomeOf } from './biomes.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
 import { stepWeather, rainHeavy, KINDS, SKIES } from './weather.js';
@@ -105,8 +107,9 @@ await world.layFlow();     // and the flow zones by the lifts are laid where not
 world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing
 world.levelStands([...venues.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);   // and a level stand under each disc golf tee and basket, and each sight, left on a slope
 layRail(STATION, true);   // and the Loop Line's railway, out from Hollis Central to each halt on viaducts and through tunnels (railway.js): solid piers, the trees under it gone
-const HERDS = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));   // where the horses and cows graze, found before the clubs so they stay where they were
-layClubs(HERDS);          // and the disc shop and the shooting club, clear of all of it (clubs.js)
+const HERDS = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));   // where the horses and cows graze, found before the motels and the clubs so they stay where they were
+layMotels(HERDS);         // an inn by every town and motels out along the roads (motels.js), clear of everything there is
+layClubs(HERDS);          // last of all, the disc shop and the shooting club, clear of all of it (clubs.js)
 
 await stage(0.72, 'Building the town');
 
@@ -2080,6 +2083,7 @@ const riders = createRiders();
 const riderMeshes = riders.riders.map(() => null);
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: (x, z) => world.height(x, z) });
+const motelLooks = createMotelLooks({ scene, MOTELS, ground: (x, z) => world.height(x, z) });
 let partyNow = false, hourWas = null;
 function hubFrame(dt, now) {
   const { h, day } = daylight();
@@ -2091,6 +2095,7 @@ function hubFrame(dt, now) {
   hangouts.step(dt, h, partyNow, bike);
   const b = beat(now / 1000);
   hubLooks.frame(now / 1000, { dark: 1 - day, on: partyNow, beat: b, from: camera.position, lit: id => hangouts.members(HUBS.find(o => o.id === id)).length > 0 });
+  motelLooks.frame(1 - day);
   // The music, heard from about 140 m.
   const d = world.BAR ? Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) : Infinity;
   sound.party?.(partyNow ? Math.max(0, 1 - d / 140) ** 1.6 : 0);
@@ -2627,6 +2632,17 @@ function collect(px, pz, v, marks = []) {
 // brings the bike to you first and puts you on it, as L2 held does, and then goes. `place` puts it ahead of getting on the bike.
 // A bothy's door (Highland Isle): within 5 m of the spot just outside it.
 const bothyAt = (x, z) => world.BOTHIES.find(b => Math.hypot(b.x - x, b.z - z) < 5);
+// A motel's office door: a room till morning (slept through, whatever the hour, and clean), or just the shower.
+const motelHere = () => Math.hypot(bike.vx, bike.vz) < 1.5 && motelAt(bike.x, bike.z);
+function motelCard(m) {
+  const pay = n => { if (state.caps < n) { toast(`${n} cap${n === 1 ? '' : 's'}, and you have ${state.caps}.`, 3); return false; } state.caps -= n; sound.pickup?.(); save(); return true; };
+  const muddy = (state.dirt || 0) > 0.08;
+  activities.menu(m.name, [
+    { label: `A room till morning · ${m.price} caps`, note: "A hot shower, a real bed and a full night's sleep, your kit washed and dry by morning, coffee in the lobby", go: () => pay(m.price) && activities.room(m) },
+    { label: `Just the shower · ${SHOWER_PRICE} cap`, note: muddy ? `You're ${state.dirt > 0.6 ? 'caked in mud' : state.dirt > 0.3 ? 'muddy' : 'a bit dusty'}: wash it off, kit and all` : "You're clean already", go: () => { if (!muddy) toast("You're clean already.", 3); else if (pay(SHOWER_PRICE)) { state.dirt = 0; save(); toast('Clean from top to toe.', 3); } } },
+    { label: 'Off the bike', note: 'Throw a disc, shoot some cans, kendama, a smoke', go: () => activities.action() },
+  ].slice(0, activities.walker() ? 2 : 3));
+}
 function placeOnFoot(x, z) {
   const put = (name, say, go) => ({ name, say, place: true, go });
   const carried = (name, say, go) => put(name, say, () => { if (activities.bring()) go(); });   // the bike under you first, then off you go
@@ -2667,6 +2683,8 @@ function placeOnFoot(x, z) {
   if (parked && Math.hypot(parked.x - x, parked.z - z) < 8) return carried('The helicopter', 'flies it', () => flying.here()?.go());
   const bothy = bothyAt(x, z);
   if (bothy) return put(bothy.n, 'stays the night', () => activities.bothy(bothy));
+  const inn = motelAt(x, z, 3);
+  if (inn) return put(inn.name, 'takes a room or a shower', () => motelCard(inn));
   const canoe = boating.launchHere(x, z);
   if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
   return null;
@@ -3453,6 +3471,7 @@ function mapMarks(full) {
   }
   for (const l of boating.racks()) if (full || Math.hypot(l.x - bike.x, l.z - bike.z) < 200) marks.push({ x: l.x, z: l.z, color: '#2f6b3a', icon: '🛶', kind: 'places', label: full && `Canoes: ${l.name}, free to take out` });
   for (const n of boating.fleet()) if (full ? true : Math.hypot(n.x - bike.x, n.z - bike.z) < 250) marks.push({ x: n.x, z: n.z, color: '#f2efe6', icon: '⛵', kind: 'places', label: full && `The ${n.S.name}, sailing ${n.S.body.name}: paddle up alongside to climb aboard` });
+  for (const m of MOTELS) if (full || Math.hypot(m.x - bike.x, m.z - bike.z) < 250) marks.push({ x: m.x, z: m.z, color: '#0f766e', icon: '🛏️', kind: 'places', label: full && `${m.name}: a room till morning, ${m.price} caps; a shower, ${SHOWER_PRICE}` });
   if (world.POST) marks.push({ x: world.POST.x, z: world.POST.z, color: '#1d3f8f', icon: '📮', kind: 'places', label: full && `${world.POST.name}: mail your finds home, free` });
   for (const m of world.MAILBOXES) if (full || Math.hypot(m.x - bike.x, m.z - bike.z) < 160) marks.push({ x: m.x, z: m.z, color: '#1d3f8f', kind: 'places', label: full && `Mailbox: mail your finds home, ${MAIL_PRICE.box} cap` });
   if (messenger) marks.push({ x: messenger.x, z: messenger.z, color: '#22d3ee', kind: 'riders', label: full && `${MESSENGER.name}, the bike messenger` });
@@ -3975,6 +3994,7 @@ function doAction() {
     { label: 'Stay the night', note: `${bothy.say} A fire by the door; inside, a full night's sleep whatever the weather, no kit needed`, go: () => activities.bothy(bothy) },
     { label: 'Off the bike', note: 'Throw a disc, shoot some cans, kendama, a smoke', go: () => activities.action() },
   ]);
+  if (motelHere()) return motelCard(motelHere());
   if (canoeHere()) return boating.takeCanoe(canoeHere());
   if (liftHere() >= 0) return rideLift(liftHere());
   if (!sprint && !activities.racing() && flying.here()) return flying.here().go();
@@ -4351,7 +4371,7 @@ renderer.setAnimationLoop(now => {
   const shell = talk < 0 && !folk && !downRider && !pal && !by && !crowd && Math.hypot(bike.vx, bike.vz) < 1 && pondlife.turtleHere();
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = party.invite() ? party.invite().label : groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat || meetups.racing() ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : crew ? crew.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'meet' ? meetups.label() : crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : shell ? 'carry the box turtle over the trail' : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : crew ? crew.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'meet' ? meetups.label() : crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : shell ? 'carry the box turtle over the trail' : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : talk < 0 && motelHere() ? `${motelHere().name}: a room or a shower` : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
     : sprint || activities.racing() ? 'give up the race' : train ? (farHere() >= 0 ? `take the ${FAR[farHere()].kind === 'dock' ? farBoat(FAR[farHere()]) : 'helicopter'} off the island` : LOOP.length && !(haltHere() >= 0 && departures(MAP_ID, LOOP[haltHere()].name).length) && !atStation() ? 'take the train' : 'take a train or ferry') : air ? air.label : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || meetups.racing() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
