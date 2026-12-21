@@ -28,6 +28,7 @@ import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
+import { start as cloudStart } from './cloud.js';
 import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
@@ -59,7 +60,8 @@ import { fromHash, decode, nameOf } from './share.js';
 import { createTouch } from './touch.js';
 import { createParty } from './party.js';
 import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS as GROUP_N } from './groupride.js';
-import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
+import { applyTrailWork, jobHere, hasTool, finishJob, JOBS, tally as trailTally } from './trailwork.js';
+import { tick as awardsTick, did, summary as daySummary, STEPS as AWARD_STEPS } from './awards.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { flowersFor } from './flowers.js';
@@ -86,6 +88,7 @@ world.benchTrails();      // the trails are benched into the hillsides, now that
 world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
 world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing
+world.levelStands([...venues.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);   // and a level stand under each disc golf tee and basket, and each sight, left on a slope
 
 await stage(0.72, 'Building the town');
 
@@ -192,6 +195,7 @@ function daylight() {
 }
 const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 function skyNow(dt, going) {
+  awardsNow(dt);
   if (state.settings.daynight) state.clock = (state.clock + dt * 24 / (dayMinutes(state.settings) * 60)) % 24;   // a day of the settings' length
   const { h, elev, day, dusk } = daylight(), night = 1 - day;
   // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
@@ -1657,13 +1661,15 @@ const triggers = createTriggers();   // the DualSense's adaptive triggers as bra
 if (state.settings.leverFeel) triggers.start();
 window.triggers = triggers;
 addEventListener('pagehide', () => triggers.off());
+cloudStart(save);
 const settings = createSettings({ bike, sound, triggers, actions: {
   map: () => bigmap.open(bike), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(),
   missions: () => { bigmap.open(bike); bigmap.show('missions'); },
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z))} m ${compass(g.target.x - bike.x, g.target.z - bike.z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op.'); },
-  tally: () => `${state.caps} caps · ${state.found.length}/${world.STASHES.length} stashes · ${((state.odo ?? 0) / 1000).toFixed(1)} km ridden` } });
+  tally: () => `${state.caps} caps · ${state.found.length}/${world.STASHES.length} stashes · ${((state.odo ?? 0) / 1000).toFixed(1)} km ridden`
+    + (d => ` · Today ${d.n}/${d.all}${d.next ? ` (${d.next.name} at ${d.nextNeed})` : ' 💎'}${d.clifford === 'gone' ? '' : ' · Matt Clifford on'}`)(daySummary(state, awardCan())) } });
 window.sound = sound;
 
 // Refit the bike after anything changes: a part, its condition, free build.
@@ -3015,6 +3021,35 @@ function trailSign(name, dt, speed, racing) {
   signUntil = now + 4000;
 }
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+// Daily awards and trophies (awards.js), ticked with the game's clock wherever it runs (riding, on foot, in a game). The day's
+// steps and its end are said on the card; a thing ticked off today and a trophy wait for the toast to be free, so they never
+// cover what the game just said.
+const awardCan = () => ({ lifts: world.LIFTS.length > 0, gliders: (world.GLIDERS?.length ?? 0) > 0, jobs: Object.values(trailTally(state)).some(([done, of]) => done < of) });
+let awardT = 0, awardCanNow = null;
+const awardLines = [];
+var awardsReady = true;                // var: skyNow can run before this line has (it then waits)
+function awardsNow(dt) {
+  if (!awardsReady) return;
+  if (awardLines.length && performance.now() > toastUntil) toast(awardLines.shift(), 3.5);
+  if ((awardT += dt) < 0.5) return;
+  if (!awardCanNow || Math.random() < 0.02) awardCanNow = awardCan();
+  const out = awardsTick(state, awardT, awardCanNow);
+  awardT = 0;
+  for (const e of out) {
+    if (e.kind === 'did') awardLines.push(`Today ✓ ${e.act.icon} ${e.act.name} · ${e.n}/${e.all}`);
+    else if (e.kind === 'trophy') { awardLines.push(`Trophy ${e.trophy.medal} ${e.trophy.name}${e.pay ? ` +${e.pay} caps` : ''}`); sound.coin(); }
+    else if (e.kind === 'case') speak('Trophies', `The trophy case is open`, `${e.n} trophies already, for what you've done so far: +${e.pay} caps. The Book tab has the case, and today's sheet.`, 9);
+    else if (e.kind === 'lost') awardLines.push(e.text);
+    else if (e.kind === 'daily') { speak('Today', e.award.name, `${e.award.how}. +${e.pay} caps`, 7); sound.coin(); }
+    else if (e.kind === 'step') {
+      speak('Today', `${e.step.medal} ${e.step.name}!`, e.step.id === 'true' ? `Every single thing there is to do here, in one day: ${e.n} of ${e.all}. +${e.pay} caps.`
+        : `${e.n} things done today. +${e.pay} caps.${(n => n ? ` ${n.name} at ${Math.min(n.need, e.all)}.` : '')(AWARD_STEPS[AWARD_STEPS.indexOf(e.step) + 1])}`, 9);
+      sound.coin();
+    } else if (e.kind === 'day') speak('The day', `Day ${e.day} done${e.step ? `: ${e.step.medal} ${e.step.name}` : ''}`,
+      `${e.n} of ${e.all} things to do.${e.clifford ? ` And not a drop or a drag all day: the Matt Clifford Award, +${e.pay} caps.` : ''} ${e.why === 'sleep' ? 'A new day starts when you wake.' : 'Two hours on the go without a sleep: a new day starts now.'}`, 10);
+  }
+  if (out.length) save();
+}
 // Which way (dx, dz) points, as a compass word: north is -z, east +x (as the maps have it).
 const compass = (dx, dz) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8];
 // A trick's caps: double with a beer in you.
@@ -3936,6 +3971,7 @@ renderer.setAnimationLoop(now => {
       const { s, t, cut } = sprint, best = state.best[s.name], par = t <= s.par && !cut, gold = par && !state.golds.includes(s.name);
       if (gold) state.golds.push(s.name);
       state.best[s.name] = Math.min(best ?? Infinity, t);
+      did('sprint', 1, s.name);                      // awards.js
       ghost.finish(s.name, best == null || t < best);
       sprint = null;
       sound.pickup();

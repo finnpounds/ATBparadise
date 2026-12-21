@@ -31,7 +31,8 @@ import { roomOf } from './unlimited.js';
 import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff } from './packing.js';
 import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
-import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS } from './world.js';
+import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
+import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACT, CLIFFORD } from './awards.js';
 import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen } from './fishing.js';
@@ -362,6 +363,20 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
       + head(`Challenges · ${(state.challenges ?? []).length}/${CHALLENGES.length}`)
       + CHALLENGES.map(c => li(c.name, `${c.pay} caps`, (state.challenges ?? []).includes(c.id))).join('')
+      + (() => {                              // today's sheet and the trophy case (awards.js)
+        const d = daySummary(state, { lifts: LIFTS.length > 0, gliders: (GLIDERS?.length ?? 0) > 0, jobs: Object.values(tally(state)).some(([done, of]) => done < of) });
+        const T = trophies(state), list = trophyList(), mins = Math.round(d.mins);
+        return head(`Today · day ${d.day} · ${d.n}/${d.all} things`)
+          + li(DAY_STEPS.map(st => `${d.got.includes(st.id) ? st.medal : '·'} ${st.name}${st.need < Infinity ? ` ${st.need}` : ` (all ${d.all})`}`).join('  '),
+            `${mins} min, ${d.km.toFixed(1)} km so far. The day runs till you sleep (a camp, a hammock, your own bed) or two hours on the go; ${Math.round(d.left / 60)} min of that left`, d.got.includes('true') || null)
+          + li('The Matt Clifford Award', d.clifford === 'gone' ? 'Not today: a beer or a smoke was had. Tomorrow' : `${DAILY[0].how}. ${d.clifford === 'on' ? `Still clean: ${Math.max(0, CLIFFORD.mins - mins)} min and ${Math.max(0, CLIFFORD.km - d.km).toFixed(1)} km to go, then it's yours at bedtime` : 'Clean all day: it\'s yours when you sleep'}. ${CLIFFORD.pay} caps · ${T.clifford ?? 0} so far`, d.clifford === 'gone' ? false : null)
+          + DAILY.slice(1).map(a => li(a.name, `${a.how}. ${a.pay} caps`, d.got.includes(a.id) || null)).join('')
+          + d.acts.map(a => li(`${a.icon} ${a.name}${a.need > 1 && !a.done ? ` · ${a.got}/${a.need}` : ''}`, a.how, a.done || null)).join('')
+          + head(`Trophies · ${T.got.length}/${list.length}`)
+          + (T.past?.length ? li('Days gone', T.past.map(p => `Day ${p.k}: ${p.n}/${p.all}${p.step ? ' ' + DAY_STEPS.find(st => st.id === p.step).medal : ''}${p.clifford ? ' ✨Clifford' : ''}`).join(' · '), null) : '')
+          + list.map(t => { const got = T.got.includes(t.id), n = t.act ? T.n[t.act] ?? 0 : null;
+            return li(`${got ? t.medal : '○'} ${t.name}`, `${t.act ? `${ACT[t.act].icon} ` : ''}${t.how}${!got && t.act ? ` · ${Math.floor(n).toLocaleString('en')} so far` : ''}${t.pay ? ` · ${t.pay} caps` : ''}`, got || false); }).join('');
+      })()
       + head('People who want bikes')
       + PEOPLE.filter(q => q.kind).map(q => li(`${q.name}: ${q.kind.name}`, state.sold?.[q.id] ? `Sold them a ${state.sold[q.id].name}.` : `${q.kind.blurb} By the ${q.segment.replace(/ sprint$/, '')}.`, !!state.sold?.[q.id])).join('')
       + head(`Build book · ${state.book.length}/${BOOK.length}`)

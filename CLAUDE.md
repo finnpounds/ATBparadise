@@ -10,7 +10,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   use `/opt/homebrew/bin/python3.13`; macOS blocks the Xcode python from reading Documents.
   There is no build step and no `node_modules`: Three.js is two files in `vendor/`.
 - **Online:** `https://finnpounds.github.io/ATBparadise/` (the path is case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
-  `main`, after `node check.mjs` passes. Only `index.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
+  `main`, after `node check.mjs` passes. Only `index.html`, `privacy.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
   the game loads relative and inside those.
 - **Check:** `node check.mjs` in this folder. It rides the physics without a browser and checks
   the map, collisions, every part on every frame, and each riding move, on every map (the Fells, then
@@ -84,6 +84,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
 | `src/lifts.js` | Lifts drawn (towers, stations, cables, chairs with bike hooks, gondola cabins with a bike rack, T-bars, a bike lift's rail) from what `layLifts` in world.js laid out, and a ride up one: getting on, the line sped up with the camera free, getting off at the top. main.js's `liftFrame` while riding. |
 | `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
+| `src/awards.js` | Daily awards and trophies: the day's sheet (`state.day`: 21 things to do, the steps Good day, Great day, Best day ever, True Best Day Ever), the Matt Clifford Award and other daily ones, the trophy case (`state.trophies`), and `state.done`, everything done by map (`logDone`; the passport reads it). No rendering. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
@@ -99,6 +100,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/packing.js` | Racks and bags (five places, `BAGS` in catalogue.js), what is packed where (`packed`, `state.pack`), found parts riding along until dropped at a workshop or home (`state.load`), and what it all weighs (`laden`). No rendering; bikeMesh.js `packLoad` draws the pile. |
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/loading.js` | The loading screen (Finn, 2026-12-20: "a nice little logo that says best day ever and a loading bar"): the badge and bar are drawn in index.html before any script; world.js, venues.js and main.js call `stage(at, words)` at their big steps, which moves the bar and waits a frame so it shows. The bar's numbers come from `LOADTIME=1 node ...` (prints each step's time). It fades once the game's second frame is drawn. In node it does nothing. |
+| `src/cloud.js`, `src/cloudboot.js` | Cloud saves: sign in with Google (Supabase Auth, PKCE, no library), the save kept in table `altbike_saves` (`tools/cloud_saves.sql`), synced every minute and on load. cloudboot.js runs before main.js (index.html) so a newer cloud save lands before game.js reads the save. `privacy.html` says what is kept. No rendering; settings.js has the buttons. |
 | `src/net.js`, `src/party.js` | Riding with friends: net.js connects up to four browsers (room introductions over Supabase Realtime, then WebRTC straight to the host; what a rider's state looks like on the wire, the host's ground of dropped parts), no rendering; party.js runs the ride in the game (the invite card, the others drawn on their own bikes with name tags and map marks, the host's world applied, parts dropped and picked up). |
 | `src/triggers.js` | The DualSense's adaptive triggers as brake levers, over WebHID (a setting): the effect bytes, the output report for USB and Bluetooth, finding and asking for the controller. No rendering; main.js calls `frame()`. |
 | `src/screen.js` | Full screen on its side: the pause menu's Full screen button and a phone's first touch (where the browser can), whether the page already fills the screen (home-screen app), and the iPhone note. `src/manifest.webmanifest` and `src/icons/` make AltBike a home-screen app. No rendering. |
@@ -299,7 +301,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   seconds still ends it. In main.js; pars are unchanged.
 - Sights (Finn, 2026-12-20: "a little more just like density of cool stuff going on ... think about the areas of the map a little bit
   more"): a made-up map can give `places.sights`, named landmarks found once by riding or walking within reach (`world.SIGHTS`, placed
-  last with no dice so nothing moved; `state.sights`, per map, by name; a cap each, 15 for the set; Book tab). Four Winds has 31: the
+  last with no dice so nothing moved; `state.sights`, per map, by name; a cap each, 15 for the set; Book tab). Four Winds had 31 at first (69 since map pass two, below): the
   Founder on his high wheel and a fountain in town; summit crosses, cairns and a wayside shrine on the Nordkette; Senbon Torii (nine red
   gates over Fox Shrine Trail), the Fox Shrine, gates and stone lanterns in Momiji; Keyhole Arch and the Eye of the Whale over rock
   trails, hoodoos; Point Hollis Light, the wreck of the Driftwood Queen, anchors, benches. `src/sightMesh.js` draws each as one mesh
@@ -1492,6 +1494,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   which studs bite into. Frozen, the trails' puddles are ice too (`b.puddleIce`: no drag or splash, slick unless studded), and snow doesn't fill them. The minimap and full map are repainted with the season (`minimap.paint`). Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
   rarer. Winter parts (`winter: true`, kept out of the older stash pickers): five studded tyres, three fat tyres, two fat rims and the
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
+- Cloud saves (Finn, 2026-12-21: "safely do game saves for people. Like just a little login screen ... simple, safe, easy";
+  he picked the lowest-risk plan): optional, under Settings › Map and save. Sign in with Google only (no passwords kept anywhere;
+  Apple needs a paid developer account). The game talks to Supabase Auth and PostgREST with fetch (cloud.js, PKCE), in its own
+  project (`altbike`, icmfbewyruajaujpacqy; Finn, 2026-12-21: not cksim). One row per player, `altbike_saves` (user id, the Export save object, server
+  time); row level security keeps each row to its owner; `altbike_delete_me()` deletes the sign-in and, by cascade, the save.
+  Nothing else is kept. Only the real save syncs (`SAVE_TAG === ''`): a test tab never touches the cloud. On load, before the
+  game reads the save (`cloudboot.js`, imported by index.html ahead of main.js), a cloud row newer than this browser's last
+  sync is loaded (newest wins; the browser's own progress goes to `altbike.cloud.backup`, and its own settings are kept);
+  the first sign-in on a browser with progress of its own asks which to keep. While playing it sends the save every minute
+  and when the page is hidden, only if it changed. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older.
+  Supabase setup needed by hand (Finn's accounts): the Google provider (a Google Cloud OAuth client) and the redirect URLs
+  (the Pages address and `http://localhost:5183/`). Tested headless against a mocked Supabase only.
 - Riding with friends (Finn, 2026-12-20: "a simple version of this. I want 4 players ... drop items and other people pick them up"):
   Pause menu › Ride with friends › Invite friends hosts a ride on this device and copies a link (`…/#ride=CODE`); friends anywhere open
   it and join (no accounts). The relay (Supabase Realtime broadcast on Finn's `cksim-rooms` project, channel `altbike-CODE`, the
@@ -1580,6 +1594,37 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   on the Golden hills, lavender spires, red poppies and sunflowers in their fields, desert marigold, irises and lilies in Momiji;
   elsewhere violets, bluets, dandelions, then daisies, black-eyed Susans, clover, chicory. About 800 clumps a tile on Four Winds
   (some 12,000 triangles), hidden past 160 m with the plants. Frame cost not measured on a real GPU; not seen by Finn.
+- Map pass two: level ground and more to see (Finn, 2026-12-21: after the lifts "some things are just not in, you know, flat places or
+  logical little areas"; "almost just a little bit too much like empty space, but some areas have like the perfect amount of density
+  ... variety should be kind of key"). Three causes, three fixes, nothing placed moved but the sights (hashed against main: only
+  `SIGHTS`, and `TOURS`, whose steps follow them). 1. A lift station's easing (16 m round its pad) tilted what already stood there
+  (a lookout building 2.4 m across, the Alm Halt, a launch, a camp): `layLifts` now keeps the ground of every building, sight, halt,
+  launch, helipad, workshop yard and mailbox near a pad, as it did the campsites' (`PAD_KEEP`); only the easing gives way, a deck stays
+  level. 2. A sight's place only asked for a fall under a half of its width, 1.5 m off the path, so benches and cairns stood on banks
+  and, since the trails were benched, on the cut itself: `SIGHTS` now looks first, 8 m farther, for a spot falling under a fifth of
+  its width and 5.5 m off the path (found from 9 m, was 7), and takes the old rule only when there is none. 3. `world.levelStands(list)`
+  (the end of world.js; main.js and check.mjs call it last, after the footbridges) cuts a small level stand (`STANDS`, eased out over
+  3.5 m, applied last in `height()`) under each disc golf tee, basket and sight still on ground steeper than about one in eight,
+  unless it is by a path, on a lift's pad, a bridge or a flow zone, or the bank is too steep: 60 on Four Winds, 1 to 8 elsewhere.
+  Sights on fairly level ground: 54 of 59 (five have no level room: Whale Watch, the Queen's Anchor, Stadtblick, two summit marks).
+  More to see: the 28 emptiest stretches of named trail (190 to 280 m from any building, sight, game, lift, bridge or herd) each got a
+  sight of their country's (69 in all), in eleven new kinds drawn by sightMesh.js: bee hives, a horned skull on a post, a fingerpost,
+  a soaking tub, six jizo, a freight wagon and an ore cart, a log trough, a picnic table, a windpump, a hay hut, a scarecrow. They are
+  `put(...)` lines at the end of the generator's sights, so a rebuild changes only `places.sights`. Disc golf tees beside a trail are
+  still on the slope. Seen headless: the meshes draw with no errors; not looked at closely, and not seen by Finn.
+- Daily awards and trophies (Finn, 2026-12-21: "the Matt Clifford Award, where you don't drink or smoke for a whole day ... if you do every
+  activity that's possible in the game in a day ... true best day ever ... steps for that. Also ... trophies for all the activities"; `src/awards.js`).
+  A day is from waking to sleeping (a camp, the hammock, your own bed: `slept()` from camp.js) or two hours of play with no sleep, with day
+  and night on or off. `ACTS` lists 21 things (sprint, five tricks, a disc golf hole, a mini golf hole, a can down, the biathlon, a kendama
+  catch, a fish, dominoes, hanging out, a coffee, naming a bird, a photo, a find, an errand, a cat, 200 m afloat, a lift, a glide, a trail
+  job, making camp); lifts, gliders and trail jobs drop out where the map has none left. Steps: Good day 4 (3 caps), Great day 8 (6), Best
+  day ever 12 (12), True Best Day Ever every one (50, 💎). The Matt Clifford Award: no beer, cigarette, spliff or joint all day (read off a
+  rise in buzz, steady, high or lungs), at least 20 min and 3 km, paid at bedtime, 8 caps. Daily extras: Big day out (15 km), Social
+  butterfly (three riders), Leave no trace (five litter), Crazy cat lady (three cats). Trophies: bronze, silver, gold for each thing by
+  all-time count, the four steps and Clifford days (70); a save from before starts its case from what it already shows (tricks, fish,
+  photos, finds, nights...). Most things are read off the save as it changes (`SIGNALS`); the games with no counter call `did(id, n,
+  detail)`. A new activity: an entry in `ACTS` and a `did()` or a `SIGNALS` reader. Today's sheet and the case are on the Book tab, today's
+  count on the pause menu. Not felt by Finn; the day's length and the steps' numbers are guesses.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
@@ -1601,5 +1646,4 @@ is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came
 and choosable: lugged frames, cantilever hangers, front hubs. Not now.
 Falling off without the ragdoll setting (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
-more of the Fells, a trick list (the moves exist; a list to work through does not), menus that work from the controller, and
-putting it online.
+more of the Fells, a trick list (the moves exist; a list to work through does not), menus that work from the controller.
