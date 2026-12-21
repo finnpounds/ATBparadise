@@ -79,12 +79,12 @@ export function tuneFor(build, condition = {}) {
     bbHeight: L.bb[1],                                       // m off the ground: a low bottom bracket strikes its pedals sooner in corners
     knob: p.tyres.knob,                                      // knobs shed mud: wet trails cost them less grip
     studs: p.tyres.studs ? 1 : 0,                            // carbide studs bite into ice and packed snow
-    snowFloat: clamp01((p.tyres.width - 35) / 65),           // how well the tyre rides on top of snow: 0 at 35 mm, 1 for a 100 mm fat tyre
+    snowFloat: clamp01((p.tyres.width - 38) / 52),           // how well the tyre rides on top of snow and loose sand: 0 at 38 mm, 0.3 stock, 0.9 for a 3.0" plus tyre, 1 for a fat one
     soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi)   // fat, soft tyres soak up the chatter,
       * (0.9 + 0.45 * (1 - flex)),                                                // and so does a springy steel frame; stiff aluminium passes it on
     flex,                                                    // 1 thin steel, about 0.1 a fat aluminium tube
     frameKg,
-    mass: (87.7 + frameKg) / 90,                             // rider and bike against a 90 kg reference with a 2.3 kg steel frame
+    mass: (87.7 + frameKg - Object.values(p).reduce((g, q) => g + (q?.saves ?? 0), 0) / 1000) / 90,   // less what was drilled out;                            // rider and bike against a 90 kg reference with a 2.3 kg steel frame
     nervous: clampTo((raw - 0.92) / 0.4, 0, 1),            // how darty the front is at speed over rough ground
     wander: clampTo(2.5 * (lift - 1) + 0.15 * (73 - p.frame.seatAngle), 0, 1),   // how light the front gets on a steep seated climb
     bite: 1 + 0.3 * (lift - 1),                              // the back tyre's hold climbing, from the weight on it
@@ -114,8 +114,9 @@ export function feelOf(p, tune) {
 export function rideStats(build, condition) {
   const p = resolve(build), tune = tuneFor(build, condition), DT = 1 / 60;
   const ground = (surface, slope = 0) => ({ SURFACES, HALF: Infinity, height: (x, z) => z * slope, surfaceAt: () => surface, blocked: () => null });
-  const cruise = world => {
+  const cruise = (world, snow = 0) => {
     const b = createBike(0, 0, 0, world, tune);
+    b.snow = snow;
     for (let t = 0; t < 40; t += DT) stepBike(b, { pedal: 1, brake: 0, steer: 0 }, DT, world);
     return Math.max(0, b.vz * 3.6);
   };
@@ -130,6 +131,8 @@ export function rideStats(build, condition) {
     road: cruise(road),                       // km/h flat out on pavement
     dirt: cruise(ground('dirt')),             // km/h flat out on singletrack
     mud: cruise(ground('mud')),               // km/h in mud; walking pace means the tyres can't cope
+    get sand() { return cruise(ground('sand')); },   // km/h on loose sand, and in deep snow: measured only when asked for
+    get deep() { return cruise(ground('grass'), 0.9); },
     climb: 100 * Math.tan(Math.asin(Math.max(0, Math.min(0.99, spare / G)))),   // steepest rideable dirt climb, %
     grip: dirtGrip,                           // sideways g the tyres hold on dirt
     stop: stopper.z,                          // metres to stop from 30 km/h on pavement

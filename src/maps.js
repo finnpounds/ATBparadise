@@ -16,6 +16,7 @@ export const MAPS = {
   redwood: { name: 'Redwood Coast', file: './redwood.js', blurb: 'A made-up foggy Pacific island: old-growth redwood groves, fern gullies, gravel fire roads switchbacking up King Ridge to a fire lookout, a black sand beach on the Lost Coast with no road along it, elk on the Bald Hills, and Tanbark, a town of painted Victorians.' },
   volcano: { name: 'Volcano Isle', file: './volcano.js', blurb: 'A made-up volcanic island: Mount Ember with a crater lake in its caldera and a trail right round the rim, black lava flows ridden like slickrock down to a black sand beach, rainforest, cinder cones, hot springs to soak in and Port Ember on the shore.' },
   strade: { name: 'Strade Bianche', file: './strade.js', blurb: 'Made-up Tuscan hill country on the sea: white gravel roads with race sectors, cypress lanes to the farmhouses, a hill town with espresso stops, vineyards, olive groves, sunflowers, stone bridges, travertine and a beach.' },
+  fattire: { name: 'Fat Tire Island', file: './fattire.js', blurb: 'A made-up snowy tropical island for plus and fat tyres: a glacier that never melts over palm forest, dune fields and a beach right round, four bridges out along the keys, sandbars you can ride when the tide is out, canoes for when it isn\'t, and shops that sell whole plus and fat bikes.' },
 };
 
 const asked = globalThis.process?.env?.MAP

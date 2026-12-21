@@ -113,7 +113,7 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
           0.5 + Math.random() * 0.6, 1.2 + Math.random() * Math.min(3.5, speed * 0.5));
       }
     }
-    const soft = ['dirt', 'gravel', 'grass', 'mud'].includes(bike.surface), half = (bike.tune?.wheelbase || 1.07) / 2;
+    const soft = ['dirt', 'gravel', 'grass', 'mud', 'sand', 'wetsand'].includes(bike.surface), half = (bike.tune?.wheelbase || 1.07) / 2;
     if (riding && bike.grounded && soft && speed > 0.5 && !bike.walking) {
       if (bike.wheelie > 0.1) wheels[0] = null; else press(0, bike.x + fx * half, bike.z + fz * half);   // front up in a wheelie: no line from it
       if (bike.nose > 0.1) wheels[1] = null; else press(1, bike.x - fx * half, bike.z - fz * half);     // back up on a stoppie

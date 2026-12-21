@@ -81,6 +81,13 @@
 //   cassette: kind ('cassette' | 'freewheel' | 'cog'), cogs.  shifters: type ('thumb' | 'rapidfire' |
 //   'grip' | 'trigger' | 'barend'), ratchet (a ratcheted friction lever: how it sounds).  levers: type ('mtb' | 'road').  Every metal part has a color.
 //   An id of 'none' means the slot is empty.
+//
+// DRILLIUM. drilled: holes are drawn through it (partMesh.js). saves: grams lighter than the part left alone, which come off
+// the bike's mass (tune.js). looks: the id of the part it was made from, for partMesh.js's look tables. Looked up 2026-12-21:
+// Sugino sold the 144 mm Mighty Competition ring drilled, 49 teeth among others, and Rino a drilled red 52/42 pair (Nelo's
+// Cycles, eBay); later Huret Jubilees had drilled cages (Classic Rendezvous); Campagnolo's four-hole front cage came in 1978
+// and the Super Record levers about 1974 (Bike Forums); Dia-Compe sells the Gran Compe 202 drilled (Velo Orange). Everything
+// called "drilled out" is a real part somebody took a drill press to. Grams saved, hole counts and the other years are guesses.
 
 import { room } from './geometry.js';   // the widest tyre a frame takes (why)
 
@@ -218,6 +225,15 @@ export const PARTS = {
     // (Bikepacking.com's news and rivbike.com). Its fork rake isn't listed: the Gus's 63 mm is taken.
     { ...mtb, id: 'rivendell-gus-boots-willsen', late: true, brand: 'Rivendell', name: 'Gus Boots Willsen', year: 2019, size: '54 cm', color: 0x4f5e3a, wheel: '650b', fat: 1.1, stack: 0.616, reach: 0.445, seatTube: 0.525, seatAngle: 71.5, headAngle: 69, headTube: 0.22, chainstay: 0.54, bbDrop: 0.053, rake: 0.063 },
     { ...mtb, id: 'rivendell-wolbis-slugstone', late: true, brand: 'Rivendell', name: 'Wolbis Slugstone (Susie W. Longbolts)', year: 2024, size: '56 cm', color: 0x2f6b4f, wheel: '700c', stack: 0.672, reach: 0.434, seatTube: 0.545, seatAngle: 71.5, headAngle: 69, headTube: 0.244, chainstay: 0.545, bbDrop: 0.075, rake: 0.063 },
+    // Fat Tire Island's (2026-12-21): fat bikes and a pair of plus bikes. late, as above. Geometry from Bike Insights' mediums (the
+    // 2021 Ice Cream Truck, 2020 Wednesday, 2022 Mukluk, 2020 Plus LWB and 2023 Prospector; seat tubes are its figure less 15 mm). The
+    // rear spacings are from memory. slot: how far the axle slides back, set so the biggest tyre each is sold with clears the seat tube, which
+    // is drawn straight here and is bent or offset on the real ones. plus: room for a 27.5+ or 29+ tyre (to PLUS_MOST), not a fat one.
+    { ...mtb, id: 'surly-ice-cream-truck', late: true, brand: 'Surly', name: 'Ice Cream Truck', year: 2021, size: 'M', color: 0xb9a6c9, mounts: 'disc', fat: 1.3, fatTyres: true, rear: 197, dropout: 'horizontal', slot: 0.036, stack: 0.598, reach: 0.427, seatTube: 0.404, seatAngle: 73, headAngle: 68, headTube: 0.105, chainstay: 0.44, bbDrop: 0.06, rake: 0.047 },
+    { ...mtb, id: 'surly-wednesday', late: true, brand: 'Surly', name: 'Wednesday', year: 2020, size: 'M', color: 0x5f6f3a, mounts: 'disc', fat: 1.25, fatTyres: true, rear: 177, dropout: 'horizontal', slot: 0.026, stack: 0.587, reach: 0.436, seatTube: 0.401, seatAngle: 73.5, headAngle: 69, headTube: 0.11, chainstay: 0.435, bbDrop: 0.055, rake: 0.047 },
+    { ...mtb, id: 'salsa-mukluk', late: true, brand: 'Salsa', name: 'Mukluk', year: 2022, size: 'M', color: 0xd8742c, metal: 'aluminium', mounts: 'disc', fat: 1.5, fatTyres: true, rear: 197, dropout: 'horizontal', slot: 0.033, stack: 0.611, reach: 0.428, seatTube: 0.442, seatAngle: 73, headAngle: 69, headTube: 0.123, chainstay: 0.44, bbDrop: 0.063, rake: 0.051 },
+    { ...mtb, id: 'jones-plus-lwb', late: true, brand: 'Jones', name: 'Plus LWB', year: 2020, size: 'M', color: 0x2f3a4a, wheel: '700c', mounts: 'disc', fat: 1.15, plus: true, rear: 148, stack: 0.615, reach: 0.4, seatTube: 0.41, seatAngle: 71, headAngle: 67.5, headTube: 0.158, chainstay: 0.508, bbDrop: 0.085, rake: 0.076 },
+    { ...mtb, id: 'tumbleweed-prospector', late: true, brand: 'Tumbleweed', name: 'Prospector', year: 2023, size: 'M', color: 0x8fa08a, wheel: '650b', mounts: 'disc', fat: 1.15, plus: true, rear: 148, dropout: 'horizontal', stack: 0.626, reach: 0.419, seatTube: 0.417, seatAngle: 73, headAngle: 69.5, headTube: 0.13, chainstay: 0.456, bbDrop: 0.059, rake: 0.053 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -279,6 +295,22 @@ export const PARTS = {
     // Babyshoe Pass from Rene Herse's page (42-584, tan wall standard); the Pari-Moto from retailers' listings.
     { id: 'rene-herse-babyshoe-pass', brand: 'Rene Herse', name: 'Babyshoe Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '650b': ['650b × 42', 42] } },
     { id: 'panaracer-pari-moto', brand: 'Panaracer', name: 'Pari-Moto', knob: 0, wall: 'black', fit: { '650b': ['650b × 42', 42] } },
+    // Plus and fat tyres (2026-12-21, for Fat Tire Island), late. Names and sizes from Bikepacking.com's 29+ list and Singletracks' fat
+    // tyre guide; the 27.5+ sizes, years and which are tubeless-ready are from memory. Plus tyres (2.8 to 3.25") go on a plus frame.
+    { id: 'surly-knard', late: true, brand: 'Surly', name: 'Knard', tubeless: true, year: 2012, knob: 0.4, wall: 'black', fit: { '700c': ['29 × 3.0', 76], '650b': ['27.5 × 3.0', 76], '26': ['26 × 3.8', 97] } },
+    { id: 'surly-dirt-wizard', late: true, brand: 'Surly', name: 'Dirt Wizard', tubeless: true, year: 2014, knob: 1, wall: 'black', fit: { '700c': ['29 × 3.0', 76], '650b': ['27.5 × 3.0', 76] } },
+    { id: 'wtb-ranger-plus', late: true, brand: 'WTB', name: 'Ranger', tubeless: true, year: 2016, knob: 0.65, wall: 'tan', fit: { '700c': ['29 × 3.0', 76], '650b': ['27.5 × 3.0', 76] } },
+    { id: 'teravail-coronado', late: true, brand: 'Teravail', name: 'Coronado', tubeless: true, year: 2018, knob: 0.7, wall: 'tan', fit: { '700c': ['29 × 2.8', 71], '650b': ['27.5 × 2.8', 71] } },
+    { id: 'maxxis-rekon-plus', late: true, brand: 'Maxxis', name: 'Rekon', tubeless: true, year: 2016, knob: 0.7, wall: 'black', fit: { '700c': ['29 × 2.8', 71], '650b': ['27.5 × 2.8', 71] } },
+    { id: 'maxxis-minion-dhf-plus', late: true, brand: 'Maxxis', name: 'Minion DHF', tubeless: true, year: 2016, knob: 0.95, wall: 'tan', fit: { '700c': ['29 × 3.0', 76], '650b': ['27.5 × 2.8', 71] } },
+    { id: 'vee-bulldozer', late: true, brand: 'Vee', name: 'Bulldozer', tubeless: true, year: 2016, knob: 0.95, wall: 'black', fit: { '700c': ['29 × 3.25', 82] } },
+    { id: '45nrth-wrathchild-plus', late: true, brand: '45NRTH', name: 'Wrathchild', tubeless: true, year: 2018, knob: 0.95, studs: true, wall: 'black', fit: { '700c': ['29 × 3.0', 76], '650b': ['27.5 × 3.0', 76] } },
+    { id: '45nrth-vanhelga', late: true, brand: '45NRTH', name: 'Vanhelga', tubeless: true, year: 2014, knob: 0.85, wall: 'tan', fit: { '26': ['26 × 4.0', 101] } },
+    { id: 'schwalbe-jumbo-jim', late: true, brand: 'Schwalbe', name: 'Jumbo Jim', tubeless: true, year: 2015, knob: 0.45, wall: 'black', fit: { '26': ['26 × 4.0', 101] } },
+    { id: 'maxxis-minion-fbf', late: true, brand: 'Maxxis', name: 'Minion FBF', tubeless: true, year: 2016, knob: 0.95, wall: 'black', fit: { '26': ['26 × 4.0', 101] } },
+    { id: '45nrth-dillinger-5', late: true, brand: '45NRTH', name: 'Dillinger 5', tubeless: true, year: 2014, knob: 0.85, studs: true, wall: 'tan', fit: { '26': ['26 × 4.6', 108] } },
+    { id: '45nrth-flowbeist', late: true, brand: '45NRTH', name: 'Flowbeist', tubeless: true, year: 2015, knob: 1, wall: 'black', fit: { '26': ['26 × 4.6', 108] } },
+    { id: 'surly-bud', late: true, brand: 'Surly', name: 'Bud', year: 2013, knob: 1, wall: 'black', fit: { '26': ['26 × 4.8', 112] } },
   ],
 
   // points is how many clicks the freewheel makes in one turn of the wheel, pitch how bright each
@@ -313,6 +345,13 @@ export const PARTS = {
     { id: 'shimano-dura-ace-7600-track', brand: 'Shimano', name: 'Dura-Ace HB-7600 track hub', points: 0, pitch: 0, loud: 0, color: 0xc9cdd3, body: ['fixed', 'freewheel'], holes: [32, 36], width: 120 },
     { id: 'surly-ultra-new-135', brand: 'Surly', name: 'Ultra New fixed/free hub, 135', points: 0, pitch: 0, loud: 0, color: 0x26262a, body: ['fixed', 'freewheel'], holes: [32, 36], width: 135 },
     { id: 'white-industries-eno-eccentric', brand: 'White Industries', name: 'ENO eccentric hub', points: 0, pitch: 0, loud: 0, color: 0xd8dbe0, body: ['freewheel'], holes: [32, 36], width: 135, eccentric: true },
+    // Hubs for wider rear ends (2026-12-21): boost (148 mm) for plus bikes, 177 and 197 for fat ones. Real names, the rest from memory.
+    { id: 'shimano-xt-m8010-boost', late: true, brand: 'Shimano', name: 'Deore XT FH-M8010 Boost', year: 2016, points: 36, pitch: 3500, loud: 0.6, color: 0x26262a, body: ['hg'], holes: [32], width: 148, disc: 'centerlock' },
+    { id: 'dt-swiss-350-boost', late: true, brand: 'DT Swiss', name: '350 Boost', year: 2016, points: 36, pitch: 4100, loud: 1, color: 0x26262a, body: ['hg', 'microspline'], holes: [28, 32], width: 148, disc: '6-bolt' },
+    { id: 'hope-fatsno-177', late: true, brand: 'Hope', name: 'Fatsno, 177', year: 2014, points: 40, pitch: 4500, loud: 1.45, color: 0xc23a3a, body: ['hg', 'microspline'], holes: [32], width: 177, disc: '6-bolt' },
+    { id: 'salsa-mukluk-177', late: true, brand: 'Salsa', name: 'Mukluk hub, 177', year: 2015, points: 16, pitch: 3300, loud: 0.7, color: 0x1c1c1e, body: ['hg'], holes: [32], width: 177, disc: '6-bolt' },
+    { id: 'hope-fatsno-197', late: true, brand: 'Hope', name: 'Fatsno, 197', year: 2014, points: 40, pitch: 4500, loud: 1.45, color: 0x2a5bc0, body: ['hg', 'microspline'], holes: [32], width: 197, disc: '6-bolt' },
+    { id: 'dt-swiss-350-big-ride', late: true, brand: 'DT Swiss', name: '350 Big Ride, 197', year: 2015, points: 36, pitch: 4100, loud: 1, color: 0x26262a, body: ['hg', 'microspline'], holes: [32], width: 197, disc: '6-bolt' },
   ],
 
   // Rims. sizes: the wheel sizes it is made in. holes: its spoke drillings. inner: width between the
@@ -341,6 +380,11 @@ export const PARTS = {
     // Fat bike rims (2026-12-19): 65 mm wide, too wide for any brake to reach, and only a fat frame has room for them.
     { id: 'surly-large-marge', winter: true, brand: 'Surly', name: 'Large Marge (disc only)', year: 2005, sizes: ['26'], holes: [32], inner: 59, weight: 1100, strength: 1.4, track: false, fat: true, color: 0xb9bdc4 },
     { id: 'surly-marge-lite', winter: true, brand: 'Surly', name: 'Marge Lite (disc only)', year: 2011, sizes: ['26'], holes: [32], inner: 59, weight: 780, strength: 1.15, track: false, fat: true, color: 0x1c1c1e },
+    // Plus rims, 39 to 52 mm inside, disc only (2026-12-21; from memory, the i45 is WTB's own name for its inner width).
+    { id: 'wtb-scraper-i45', late: true, brand: 'WTB', name: 'Scraper i45 (disc only)', tubeless: true, year: 2015, sizes: ['650b', '700c'], holes: [32], inner: 45, weight: 640, strength: 1.2, track: false, color: 0x1c1c1e },
+    { id: 'surly-rabbit-hole', late: true, brand: 'Surly', name: 'Rabbit Hole (disc only)', year: 2012, sizes: ['650b', '700c'], holes: [32], inner: 44, weight: 700, strength: 1.2, track: false, color: 0xb9bdc4 },
+    { id: 'velocity-dually', late: true, brand: 'Velocity', name: 'Dually (disc only)', tubeless: true, year: 2013, sizes: ['26', '650b', '700c'], holes: [32, 36], inner: 39, weight: 675, strength: 1.3, track: false, color: 0x26262a },
+    { id: 'stans-hugo-52', late: true, brand: "Stan's NoTubes", name: 'Hugo 52 (disc only)', tubeless: true, year: 2015, sizes: ['26', '650b', '700c'], holes: [32], inner: 52, weight: 640, strength: 1.15, track: false, color: 0x1c1c1e },
   ],
 
   // Spokes, a wheelset's worth. gauge: the thickness (mm) at the ends and in the middle; butted spokes
@@ -473,6 +517,10 @@ export const PARTS = {
     { id: 'hope-evo-cranks', late: true, brand: 'Hope', name: 'EVO crankset, 32', year: 2014, rings: [32], arms: 4, color: 0x1e1e21 },
     { id: 'cane-creek-eewings', late: true, brand: 'Cane Creek', name: 'eeWings titanium crankset, 32', year: 2018, rings: [32], arms: 4, color: 0x9a9da3 },
     { id: 'sugino-xd600-triple', late: true, brand: 'Sugino', name: 'XD600 triple, 46/34/24', year: 2010, rings: [46, 34, 24], arms: 5, bcd: 110, inner: 74, color: 0xc9cdd3 },
+    // Drillium (Finn, 2026-12-21: "add some drillium components"): 1970s racers drilled every part that would take a hole. See DRILLIUM below.
+    { id: 'campagnolo-super-record-drilled-cranks', late: true, drilled: true, brand: 'Campagnolo', name: 'Super Record crankset, drilled out, 52/42', year: 1974, rings: [52, 42], arms: 5, bcd: 144, saves: 70, color: 0xd8dbe0 },
+    { id: 'shimano-xt-m730-drilled-cranks', late: true, drilled: true, looks: 'shimano-xt-m730-cranks', brand: 'Shimano', name: 'Deore XT M730 crankset, drilled out', year: 1986, rings: [48, 38, 28], arms: 5, saves: 75, color: 0xc9cdd3 },
+    { id: 'sugino-75-track-drilled', late: true, drilled: true, brand: 'Sugino', name: '75 track crankset, drilled out', year: 1975, rings: [48], arms: 5, bcd: 144, saves: 60, color: 0xd8dbe0 },
   ],
 
   // Chainrings (Finn, 2026-12-20: "the ability to change out the chain rings if there's the proper bolt circle diameter"). The
@@ -494,6 +542,10 @@ export const PARTS = {
     { id: 'shimano-104-64-42-32-24', brand: 'Shimano', name: 'chainrings, 104/64, 42/32/24', year: 2003, teeth: [42, 32, 24], bcd: 104, inner: 64, arms: 4, color: 0x55585e },
     { id: 'white-industries-vbc-44-28', brand: 'White Industries', name: 'VBC chainrings, 44/28', year: 2014, teeth: [44, 28], bcd: 'vbc', arms: 5, color: 0xd8dbe0 },
     { id: 'sugino-track-144-46', brand: 'Sugino', name: 'track chainring, 144 BCD, 46', teeth: [46], bcd: 144, arms: 5, color: 0xd8dbe0 },
+    { id: 'sugino-mighty-competition-49', late: true, drilled: true, brand: 'Sugino', name: 'Mighty Competition drilled chainring, 144 BCD, 49', year: 1976, teeth: [49], bcd: 144, arms: 5, saves: 20, color: 0xd8dbe0 },
+    { id: 'rino-drilled-52-42', late: true, drilled: true, brand: 'Rino', name: 'drilled chainrings, red, 144 BCD, 52/42', year: 1980, teeth: [52, 42], bcd: 144, arms: 5, saves: 35, color: 0xb3261e },
+    { id: 'stronglight-dural-drilled-44-34', late: true, drilled: true, brand: 'Stronglight', name: 'Dural chainrings, drilled out, 110 BCD, 44/34', year: 1982, teeth: [44, 34], bcd: 110, arms: 5, saves: 25, color: 0xc9cdd3 },
+    { id: 'sugino-drilled-110-74-46-36-26', late: true, drilled: true, brand: 'Sugino', name: 'chainrings, drilled out, 110/74, 46/36/26', year: 1985, teeth: [46, 36, 26], bcd: 110, inner: 74, arms: 5, saves: 35, color: 0xc9cdd3 },
   ],
 
   // top: the biggest chainrings the cage is shaped for; capacity: the most teeth between the
@@ -517,6 +569,7 @@ export const PARTS = {
     { id: 'shimano-xt-m8025-fd', brand: 'Shimano', name: 'Deore XT M8025 double front derailleur', year: 2015, top: [34, 38], capacity: 10, color: 0x55585e },
     { id: 'shimano-grx-rx810-fd', brand: 'Shimano', name: 'GRX RX810 front derailleur', year: 2019, top: [46, 50], capacity: 17, color: 0x26262a },
     { id: 'shimano-105-r7000-fd', brand: 'Shimano', name: '105 R7000 front derailleur', year: 2018, top: [46, 53], capacity: 16, color: 0x26262a },
+    { id: 'campagnolo-record-4-hole-fd', late: true, drilled: true, brand: 'Campagnolo', name: 'Record front derailleur, four-hole cage', year: 1978, top: [50, 54], capacity: 14, saves: 6, color: 0xd8dbe0 },
   ],
 
   // pull: which shifters index it (they must share a pull). maxCog: the biggest cog it reaches
@@ -545,6 +598,8 @@ export const PARTS = {
     { id: 'shimano-deore-m6000-rd', brand: 'Shimano', name: 'Deore M6000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 41, cage: 'shadow', shift: 0.9, color: 0x26262a },
     { id: 'shimano-xt-m8000-rd', brand: 'Shimano', name: 'Deore XT M8000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 47, cage: 'shadow', shift: 0.95, color: 0x55585e },
     { id: 'shimano-grx-rx810-rd', brand: 'Shimano', name: 'GRX RX810 rear derailleur', year: 2019, pull: 'road11', maxCog: 34, capacity: 40, cage: 'shadow', shift: 0.93, color: 0x26262a },
+    { id: 'huret-jubilee-drilled-rd', late: true, drilled: true, brand: 'Huret', name: 'Jubilee rear derailleur, drilled cage', year: 1976, pull: 'friction', maxCog: 28, capacity: 28, cage: 'short', shift: 0.55, saves: 60, color: 0xd8dbe0 },
+    { id: 'campagnolo-super-record-drilled-rd', late: true, drilled: true, brand: 'Campagnolo', name: 'Super Record rear derailleur, drilled out', year: 1978, pull: 'friction', maxCog: 26, capacity: 28, cage: 'short', shift: 0.6, saves: 20, color: 0xc9cdd3 },
     // Chain tensioners (kind 'tensioner', from memory): one sprung pulley on the derailleur hanger, to take up a single
     // speed's slack in vertical dropouts. They don't shift.
     { id: 'surly-singleator', brand: 'Surly', name: 'Singleator chain tensioner', year: 1999, kind: 'tensioner', shift: 1, color: 0x26262a },
@@ -577,6 +632,7 @@ export const PARTS = {
     { id: 'surly-track-cog-17', brand: 'Surly', name: 'track cog, 17', kind: 'fixed', cogs: [17], fits: ['fixed'], color: 0xc9cdd3 },
     { id: 'shimano-dura-ace-track-cog-15', brand: 'Shimano', name: 'Dura-Ace track cog, 15', kind: 'fixed', cogs: [15], fits: ['fixed'], color: 0xd8dbe0 },
     { id: 'phil-wood-track-cog-18', brand: 'Phil Wood', name: 'track cog, 18', kind: 'fixed', cogs: [18], fits: ['fixed'], color: 0xd8dbe0 },
+    { id: 'surly-track-cog-17-drilled', late: true, drilled: true, brand: 'Surly', name: 'track cog, drilled out, 17', kind: 'fixed', cogs: [17], fits: ['fixed'], saves: 15, color: 0xc9cdd3 },
     { id: 'white-industries-eno-freewheel-18', brand: 'White Industries', name: 'ENO single-speed freewheel, 18', kind: 'freewheel', cogs: [18], fits: ['freewheel'], points: 36, pitch: 4600, loud: 1.1, color: 0xd8dbe0 },
     { id: 'dicta-freewheel-16', brand: 'Dicta', name: 'single-speed freewheel, 16', kind: 'freewheel', cogs: [16], fits: ['freewheel'], points: 18, pitch: 3400, loud: 1.2, color: 0x8d9096 },
     { id: 'acs-crossfire-18', brand: 'ACS', name: 'Crossfire freewheel, 18', kind: 'freewheel', cogs: [18], fits: ['freewheel'], points: 24, pitch: 3900, loud: 1, color: 0x26262a },
@@ -671,6 +727,8 @@ export const PARTS = {
     { id: 'hayes-dominion-a4', late: true, brand: 'Hayes', name: 'Dominion A4 hydraulic disc', year: 2019, type: 'disc', hydraulic: true, hose: 'hayes', caliper: 'post', pistons: 4, power: 10.3, color: 0x26262a },
     { id: 'hope-tech-4-v4', late: true, brand: 'Hope', name: 'Tech 4 V4 hydraulic disc', year: 2020, type: 'disc', hydraulic: true, hose: 'hope', caliper: 'post', pistons: 4, power: 10.5, color: 0xc4c8cf },
     { id: 'paul-touring-canti', late: true, brand: 'Paul Component', name: 'Touring Canti', type: 'canti', power: 6.6, color: 0xd8dbe0 },
+    { id: 'mafac-cantilever-drilled', late: true, drilled: true, looks: 'mafac-cantilever', brand: 'Mafac', name: 'Cantilever, drilled out', year: 1975, type: 'canti', power: 5.2, saves: 25, color: 0xc4c8cf },
+    { id: 'dia-compe-986-drilled', late: true, drilled: true, looks: 'dia-compe-986', brand: 'Dia-Compe', name: '986 cantilever, drilled out', year: 1988, type: 'canti', power: 5.8, saves: 25, color: 0xc9cdd3 },
   ],
 
   // pull: 'short' for cantilevers and mini V-brakes, 'long' for V-brakes. bar: 'flat' or 'drop'.
@@ -701,6 +759,10 @@ export const PARTS = {
     { id: 'trp-trail-evo-levers', late: true, brand: 'TRP', name: 'Trail EVO levers', year: 2021, type: 'mtb', bar: 'flat', hose: 'trp', color: 0x26262a },
     { id: 'hayes-dominion-levers', late: true, brand: 'Hayes', name: 'Dominion levers', year: 2019, type: 'mtb', bar: 'flat', hose: 'hayes', color: 0x26262a },
     { id: 'hope-tech-4-levers', late: true, brand: 'Hope', name: 'Tech 4 levers', year: 2020, type: 'mtb', bar: 'flat', hose: 'hope', color: 0xc4c8cf },
+    { id: 'campagnolo-super-record-levers', late: true, drilled: true, brand: 'Campagnolo', name: 'Super Record drilled brake levers', year: 1974, type: 'road', bar: 'drop', pull: 'short', saves: 20, color: 0xd8dbe0 },
+    { id: 'gran-compe-202-drilled', late: true, drilled: true, brand: 'Dia-Compe', name: 'Gran Compe 202 drilled brake levers', type: 'road', bar: 'drop', pull: 'short', saves: 20, color: 0xc4c8cf },
+    { id: 'dia-compe-ss5-drilled', late: true, drilled: true, looks: 'dia-compe-ss5', brand: 'Dia-Compe', name: 'SS-5 brake levers, drilled out', year: 1984, type: 'mtb', bar: 'flat', pull: 'short', saves: 20, color: 0xc4c8cf },
+    { id: 'shimano-lx-m570-drilled', late: true, drilled: true, looks: 'shimano-lx-m570-levers', brand: 'Shimano', name: 'Deore LX M570 brake levers, drilled out', year: 1999, type: 'mtb', bar: 'flat', pull: 'long', saves: 20, color: 0xaeb2b8 },
   ],
 
   // w is the width in metres; comfort is a game score out of 10.
@@ -991,6 +1053,7 @@ export const PARTS = {
     { id: 'ritchey-4-axis', brand: 'Ritchey', name: '4-Axis', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 80, rise: 6, color: 0x1c1c1e },
     { id: 'salsa-guide', brand: 'Salsa', name: 'Guide', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, color: 0x1c1c1e },
     { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 12, color: 0xd8dbe0 },
+    { id: 'cinelli-1a-drilled', late: true, drilled: true, brand: 'Cinelli', name: '1A quill, drilled out', year: 1975, kind: 'quill', steerer: 1, clamp: 26, length: 100, rise: -17, saves: 30, color: 0xd8dbe0 },
   ],
 
   // Cable housing (with its inner cables), shared by two slots: brake housing and shift housing.
@@ -1310,7 +1373,7 @@ export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hype
   microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel', fixed: 'track (fixed-cog)' };
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
-  dynasys: 'Shimano 10/11-speed mountain', road11: 'Shimano 11-speed road' };
+  dynasys: 'Shimano 10/11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era' };
 
 const find = (slot, id) => PARTS[slot].find(p => p.id === id);
 // The parts in a groupset, by slot ({} for anything else).
@@ -1323,6 +1386,21 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
   ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none',
   rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none' };
+
+// Wide bikes (Finn, 2026-12-21, Fat Tire Island: "all the shops pretty much sell like super plus size tire builds ... not all fat
+// bikes, but like stuff up to like, 2.8, 3"): whole bikes the island's shops sell (completes.js) and its riders ride. The first
+// of each kind of wheel: a 29+, a 27.5+, a fat bike; then dearer ones.
+const WIDE_KIT = { drivetrain: 'shimano-deore-m6100', brakes: 'avid-bb7-mtb', levers: 'avid-speed-dial-7', rotors: 'avid-g2-cleansweep-160', headset: 'cane-creek-40',
+  stem: 'velo-orange-threadless', spokes: 'dt-swiss-champion-black', brakeHousing: 'yokozuna-reaction', shiftHousing: 'shimano-sis-sp', crankCaps: 'shimano-preload-cap',
+  grips: 'ergon-gp1', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory' };
+export const WIDE = {
+  'Beach 29+': { ...WIDE_KIT, frame: 'surly-krampus', tyres: 'surly-knard', rims: 'surly-rabbit-hole', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-deore-m6000-2x', bars: 'velo-orange-seine' },
+  'Dune 27.5+': { ...WIDE_KIT, frame: 'tumbleweed-prospector', tyres: 'wtb-ranger-plus', rims: 'wtb-scraper-i45', hubs: 'dt-swiss-350-boost', stem: 'thomson-elite-x4', bars: 'jones-loop-h-bar', framebag: 'revelate-tangle' },
+  'Snow Pugsley': { ...WIDE_KIT, frame: 'surly-pugsley', tyres: 'surly-nate', rims: 'surly-large-marge', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-deore-m6000-2x', stem: 'thomson-elite-x4', bars: 'jones-h-bar', cargo: 'surly-8-pack' },
+  'Loop bar 29+': { ...WIDE_KIT, frame: 'jones-plus-lwb', tyres: 'teravail-coronado', rims: 'velocity-dually', hubs: 'dt-swiss-350-boost', stem: 'thomson-elite-x4', bars: 'jones-loop-h-bar', cargo: 'revelate-sweetroll' },
+  'Glacier Mukluk': { ...WIDE_KIT, frame: 'salsa-mukluk', tyres: '45nrth-dillinger-4', rims: 'surly-marge-lite', hubs: 'dt-swiss-350-big-ride', bars: 'velo-orange-seine' },
+  'Ice Cream Truck': { ...WIDE_KIT, frame: 'surly-ice-cream-truck', tyres: 'surly-bud', rims: 'surly-marge-lite', hubs: 'hope-fatsno-197', stem: 'thomson-elite-x4', bars: 'sklar-pbj' },
+};
 
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
 // Thumb shifters can't clamp to the Romanceür's drop bars, so it has bar-end shifters here.
@@ -1361,6 +1439,7 @@ export const PRESETS = {
   'Singlespeed 1x1': { frame: 'surly-1x1', tyres: 'maxxis-ardent', rims: 'velocity-cliffhanger', hubs: 'surly-ultra-new-135', cranks: 'surly-od-crankset',
     frontMech: 'none', rearMech: 'none', cassette: 'white-industries-eno-freewheel-18', chain: 'kmc-z510', shifters: 'none', bars: 'answer-hyperlite', grips: 'ergon-gp1',
     brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory' },
+  ...WIDE,
 };
 
 // How the bike is set up for its rider: seatpost up or down (mm), spacers under the stem (mm), the
@@ -1413,6 +1492,14 @@ export const lacingOf = build => ({
 // narrower and the tyre's beads are pinched together, wider and it sits flat and can roll off.
 // A fat bike's rim (40 mm and up inside) runs its own tyres, about one and a half to twice its width.
 export const tyreRange = inner => inner >= 40 ? [Math.round(inner * 1.4), Math.round(inner * 2)] : [Math.round(inner * 1.75), Math.round(inner * 3.5)];
+// Past 65 mm a tyre needs a frame made for it: a fat bike's (fatTyres) takes any, a plus bike's (plus) up to PLUS_MOST.
+export const PLUS_MOST = 84;
+// What makes a part one for a wide bike, in the slots where it matters (the shops on Fat Tire Island stock only these there).
+export const WIDE_PART = { frame: p => (p.plus || p.fatTyres) && p.mounts && p.mounts !== 'rim', tyres: p => Object.values(p.fit).some(([, w]) => w > 65), rims: p => p.inner >= 38,
+  hubs: p => p.width >= 135 && !!p.disc, brakes: p => p.type === 'disc', rotors: p => p.id !== 'none' };
+const PLUS = ['surly-krampus', 'surly-bridge-club', 'crust-scapegoat', 'rivendell-gus-boots-willsen'];   // sold for 27.5+ or 29+ tyres, from memory
+PARTS.frame.forEach(f => { if (PLUS.includes(f.id)) f.plus = true; });
+const tooFat = (frame, w) => w > 65 && !frame.fatTyres && !(frame.plus && w <= PLUS_MOST);
 // The frame's rear spacing on this build: a workshop may have cold-set it (build.cold, by frame id).
 const rearOf = (frame, build) => +build?.cold?.[frame.id] || frame.rear;
 // What the framebuilder has done to a frame on this build (build.mods, by frame id): disc tabs brazed on (disc), the rim
@@ -1444,8 +1531,10 @@ const wheelName = w => w === '26' ? '26"' : w;
 // Whether any tyre in this wheel size goes on a rim this wide inside and still clears the frame (room() in geometry.js).
 const roomy = (frame, wheel, inner) => {
   const [lo, hi] = tyreRange(inner), fits = room(frame, wheel);
-  return PARTS.tyres.some(t => { const w = t.fit[wheel]?.[1]; return w >= lo && w <= hi && (w <= 65 || frame.fatTyres) && w + 0.4 * (inner - 19) <= fits; });
+  return PARTS.tyres.some(t => { const w = t.fit[wheel]?.[1]; return w >= lo && w <= hi && !tooFat(frame, w) && w + 0.4 * (inner - 19) <= fits; });
 };
+// Whether a hub is as wide as the frame's dropouts, or near enough for a steel one.
+const spaced = (frame, rear, hub) => hub.width === rear || (frame.metal === 'steel' && Math.abs(hub.width - rear) <= 5);
 export function why(slot, part, build) {
   const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
   if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
@@ -1461,7 +1550,8 @@ export function why(slot, part, build) {
   if (slot === 'rims') return !part.sizes.includes(wheelOf(frame, build)) ? `not made in ${wheelName(wheelOf(frame, build))}`
     : part.fat && !frame.fatTyres ? 'a fat bike rim: the frame and fork have no room for it'
     : !roomy(frame, wheelOf(frame, build), part.inner) ? `${part.inner} mm wide inside: every tyre it takes is too big for the ${frame.name} (up to ${room(frame, wheelOf(frame, build))} mm fits)`
-    : part.track === false && !disc && on('brakes').id !== 'none' ? 'disc-only: no braking surface for rim brakes' : null;
+    : part.track === false && !disc && on('brakes').id !== 'none' ? 'disc-only: no braking surface for rim brakes'
+    : !PARTS.hubs.some(h => holesOf(part, h) && (!disc || h.disc) && spaced(frame, rearOf(frame, build), h)) ? `${part.holes.join(' or ')} holes: no hub ${rearOf(frame, build)} mm wide is drilled for it` : null;
   if (slot === 'hubs') {
     if (!holesOf(on('rims'), part)) return `needs a ${part.holes.join(' or ')}-hole rim`;
     if (disc && !part.disc) return 'no rotor mount: the disc brakes need one';
@@ -1475,7 +1565,7 @@ export function why(slot, part, build) {
     if (!(wheel in part.fit)) return `not made in ${wheelName(wheel)}`;
     const w = part.fit[wheel][1], inner = on('rims').inner, [lo, hi] = tyreRange(inner);
     if (converted(frame, build) && w > CLEAR_26 - LIFT_650) return `too tall for a 26" frame on 650b wheels: it rubs the fork crown (up to ${Math.floor(CLEAR_26 - LIFT_650)} mm fits)`;
-    if (w > 65 && !frame.fatTyres) return `${part.fit[wheel][0]}: a fat bike tyre, far too wide for this frame`;
+    if (tooFat(frame, w)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, far too wide for this frame`;
     const fits = room(frame, wheel), wide = w + 0.4 * (inner - 19);   // as wide as it stands on this rim (resolve)
     if (wide > fits) return `${Math.round(wide)} mm wide on this rim: it rubs the ${frame.name}'s fork crown or tubes (up to ${fits} mm fits)`;
     return w < lo ? `too narrow for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : w > hi ? `too wide for a ${inner} mm rim (it takes ${lo}–${hi} mm)` : null;
@@ -1593,7 +1683,7 @@ export function resolve(build) {
   p.tyres = { ...p.tyres, size, width };
   p.holes = holesOf(p.rims, p.hubs);
   // Swapped chainrings take the place of the crankset's own (drawn in their own colour).
-  if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, nw: p.rings.nw, guard: false, swapped: true };
+  if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, ringDrilled: !!p.rings.drilled, nw: p.rings.nw, guard: false, swapped: true };
   const cogs = p.cassette.cogs;
   p.drivetrain = { rings: p.cranks.rings, cogs: [cogs[0], cogs[cogs.length - 1]], color: p.cranks.color, speeds: `${p.cranks.rings.length} × ${cogs.length}` };
   return p;
@@ -1747,7 +1837,7 @@ export function detail(slot, p, build) {
     nipples: () => [p.year, 'a wheel build to change'],
     paint: () => [],
   }[TWIN[slot] ?? slot];
-  return bits().filter(Boolean).join(' · ');
+  return [...bits(), p.drilled ? `drilled${p.saves ? `, ${p.saves} g lighter` : ''}` : null].filter(Boolean).join(' · ');
 }
 
 // How well a build's wheels hold true, a game number (1 for a sound 36-spoke, 3-cross 90s wheel):

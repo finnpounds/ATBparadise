@@ -119,15 +119,15 @@ for (const b of BUILDINGS) {
   let lo = Infinity, hi = -Infinity;
   for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += 0.5) {
     for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += 0.5) {
-      expect(plain(surfaceAt(x, z)), `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
+      expect(plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
       lo = Math.min(lo, height(x, z)); hi = Math.max(hi, height(x, z));
     }
   }
   expect(hi - lo < 0.15, `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
 }
-// Trees stand on plain ground, outside buildings; workshops and stashes can be reached.
+// Trees stand on plain ground (palms on the beach too), outside buildings; workshops and stashes can be reached.
 for (const [x, z] of TREES) {
-  expect(plain(surfaceAt(x, z)), `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  expect(plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
   expect(!BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 1 && Math.abs(z - b.z) < b.d / 2 + 1), `tree in a building at ${x.toFixed(0)}, ${z.toFixed(0)}`);
 }
 for (const w of WORKSHOPS) expect(surfaceAt(w.x, w.z) !== 'water', `${w.name} is in the water`);
@@ -620,6 +620,20 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
 }
 expect(JSON.stringify(normalise({ frame: 'nope', tyres: 'rene-herse-barlow-pass' })) === JSON.stringify(normalise(STOCK)), 'normalise does not repair a bad build');
 
+// Drillium: parts drilled out for lightness. Each stays out of the old stashes, says what it saves, borrows its looks only
+// from a part there is, and makes the bike lighter by just that much.
+{
+  const drilled = Object.entries(PARTS).flatMap(([slot, list]) => list.filter(p => p.drilled).map(p => [slot, p]));
+  for (const [slot, p] of drilled) {
+    expect(p.late && p.saves > 0 && p.saves <= 100, `${p.id}: a drilled part must be late and save up to 100 g`);
+    expect(!p.looks || PARTS[slot].some(q => q.id === p.looks), `${p.id} looks like ${p.looks}, which is not a part`);
+  }
+  const cranks = PARTS.cranks.find(p => p.id === 'shimano-xt-m730-drilled-cranks'), light = tuneFor({ ...STOCK, cranks: cranks.id });
+  const plain = tuneFor({ ...STOCK, cranks: cranks.looks });
+  console.log(`Drillium: ${drilled.length} drilled parts in ${new Set(drilled.map(d => d[0])).size} slots; drilled XT cranks take ${((plain.mass - light.mass) * 90000).toFixed(0)} g off the bike.`);
+  expect(drilled.length >= 18 && Math.abs((plain.mass - light.mass) * 90000 - cranks.saves) < 1e-6, 'drilled cranks should be lighter by what they save');
+}
+
 const row = (name, build) => {
   const r = rideStats(build), t = tuneFor(build);
   console.log(name.padEnd(34), r.road.toFixed(1).padStart(6), r.dirt.toFixed(1).padStart(6), r.mud.toFixed(1).padStart(6),
@@ -1070,7 +1084,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     const n = world.PLANT_KINDS.map((_, k) => world.PLANTS.filter(p => p[3] === k).length);
     console.log(`Plants: ${world.PLANTS.length} (${world.PLANT_KINDS.map((k, i) => `${k} ${n[i]}`).join(', ')}).`);
     expect(world.PLANTS.every(([x, z]) => ['grass', 'mud', 'rock'].includes(world.surfaceAt(x, z))), 'a plant grows in water or on a path');
-    expect(n.every(c => c > 50), 'a kind of plant grows almost nowhere');
+    expect(n.every(c => c > 50 * SNUG), 'a kind of plant grows almost nowhere');
   }
   const later = { ...save(), odo: RESTOCK + 1 };
   expect(JSON.stringify(shelf(0, later)) !== JSON.stringify(shelf(0, state)) && JSON.stringify(shelf(0, state)) === JSON.stringify(shelf(0, save())), 'shelves should hold still, then change at a restock');
@@ -2114,8 +2128,8 @@ console.log('\nHandling:');
       expect(['snow', 'mud', 'leaves', 'turn', 'fresh', 'fall', 'showers'].every(k => K.every(q => q[k] >= 0 && (k === 'showers' ? q[k] < 2 : q[k] <= 1)) && (k === 'turn' || k === 'fresh' || Math.abs(first[k] - last[k]) < 0.01)), `${id}'s climate: numbers in range, and the year joins up`);
       expect(C.water.length === 12 && (!C.odds || Math.abs(Object.keys(SKIES).reduce((n, k) => n + C.odds[k], 0) - 1) < 1e-9), `${id}'s climate: twelve water temperatures and skies that add up to one`);
     }
-    expect(by.driftless.snow > NE.snow && by.driftless.ice > NE.ice && by.highland.snow > 0.5 && by.highland.snow < NE.snow && !by.highland.ice && !by.redwood.snow && !by.strade.snow && !by.volcano.snow && !by.volcano.ice && !by.strade.ice,
-      'climates: the Driftless should have more winter than New England, Highland Isle less and no ice, and the warm islands none');
+    expect(by.driftless.snow > NE.snow && by.driftless.ice > NE.ice && by.highland.snow > 0.5 && by.highland.snow < NE.snow && !by.highland.ice && !by.redwood.snow && !by.strade.snow && !by.volcano.snow && !by.volcano.ice && !by.strade.ice && by.fattire.snow > 2.5 && !by.fattire.ice && CLIMATES.fattire.keys.every(k => k.leaves === 1),
+      'climates: the Driftless should have more winter than New England, Highland Isle less and no ice, the warm islands none, and Fat Tire Island a snowy winter under green palms');
     expect(seasonAt(4, CLIMATES.volcano).leaves === 1 && seasonAt(10.5, CLIMATES.volcano).leaves === 1 && auroraAt(10, climateOf('fells')) === 1 && auroraAt(0.2, climateOf('highland')) > 0.1 && !auroraAt(10, CLIMATES.volcano), 'climates: the tropics are green all year, and the northern lights keep to the north');
     // The sun: 12 hours at the equinox everywhere, long summer days in the north and short winter ones, hardly any change in the
     // tropics; it rises east and sets west, is south at noon outside the tropics, and the sun's own hours join up over a day.
@@ -2358,7 +2372,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   for (let r = 0; r < 12; r++) {
     const st = { ...empty(), odo: r * 4000 + 1 };
     const c = shelf(0, st), n = shelf(shopNo, st), g = groupsets(shopNo, st);
-    coopOk &&= c.length >= 6 && c.every(o => !(part(o).year >= OLD_BEFORE) && o.condition < 0.81);
+    coopOk &&= c.length >= 6 && c.every(o => (MAP_ID === 'fattire' || !(part(o).year >= OLD_BEFORE)) && o.condition < 0.81);   // Fat Tire Island's co-op sells used fat bikes of any year
     shopOk &&= n.length >= 4 && n.every(o => (part(o).year == null || part(o).year >= NEW_FROM) && o.condition === 1) && g.length === 2 && g.every(o => part(o).year >= NEW_FROM && o.price > 0);
     boxes += g.length; g.forEach(o => seen.add(o.id));
   }
@@ -2986,13 +3000,13 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   // Winter crews (plows.js): roads salted, gravel plowed, nearly every trail groomed, so the stock bike gets around in deep winter; a few
   // are left deep for fat tyres. Fresh snow is off the crews' ways long before it packs down elsewhere, at once behind the machine.
   {
-    const { KEEP, ways, keptAt, snowAt, stepFresh, createCrews } = await import('./src/plows.js'), { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js');
-    const km = { road: 0, gravel: 0, trail: 0, left: 0 }, care = ways();
+    const { KEEP, ways, keptAt, snowAt, stepFresh, createCrews, powder } = await import('./src/plows.js'), { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js');
+    const km = { road: 0, gravel: 0, trail: 0, left: 0, powder: 0 }, care = ways();
     let off = 0, corners = 0;
     for (const p of PATHS) {
-      const k = care.get(p) ?? 'left';
+      const k = care.get(p) ?? (powder(p) ? 'powder' : 'left');
       for (let i = 2; i < p.pts.length; i += 2) km[k] += Math.hypot(p.pts[i] - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]) / 1000;
-      if (k !== 'left') for (let i = 0; i < p.pts.length; i += 2) if (!['water', 'ice'].includes(surfaceAt(p.pts[i], p.pts[i + 1]))) { corners++; if (!keptAt(p.pts[i], p.pts[i + 1])) off++; }
+      if (k !== 'left' && k !== 'powder') for (let i = 0; i < p.pts.length; i += 2) if (!['water', 'ice'].includes(surfaceAt(p.pts[i], p.pts[i + 1]))) { corners++; if (!keptAt(p.pts[i], p.pts[i + 1])) off++; }
     }
     const W = { powder: 0, fresh: 0 }, lies = 0.93, fatRig = { ...STOCK, frame: 'surly-pugsley', brakes: 'hope-tech-3-e4', rims: 'surly-marge-lite', tyres: 'surly-nate' };
     const top = (build, surface, snow, grade = 0) => {
@@ -3002,7 +3016,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       return Math.hypot(b.vx, b.vz) * 3.6;
     };
     const depth = k => snowAt(0, 0, lies, W, k), row = [['salted road', 'road', 'road'], ['plowed gravel', 'gravel', 'gravel'], ['groomed trail', 'dirt', 'trail'], ['untouched trail', 'dirt', null]].map(([n, s, k]) => [n, top(STOCK, s, 0), top(STOCK, s, depth(k)), top(fatRig, s, depth(k)), top(STOCK, s, 0, 0.1), top(STOCK, s, depth(k), 0.1)]);
-    console.log(`  winter crews: ${km.road.toFixed(1)} km of road salted, ${km.gravel.toFixed(1)} km of gravel plowed, ${km.trail.toFixed(1)} km of trail groomed, ${km.left.toFixed(1)} km left deep`);
+    console.log(`  winter crews: ${km.road.toFixed(1)} km of road salted, ${km.gravel.toFixed(1)} km of gravel plowed, ${km.trail.toFixed(1)} km of trail groomed, ${km.left.toFixed(1)} km left deep${km.powder ? `, ${km.powder.toFixed(1)} km of powder tracks on the glacier` : ''}`);
     console.log(`    flat out in mid-January, km/h (stock dry, stock now, Pugsley now; stock up 10% dry, now): ${row.map(([n, ...v]) => `${n} ${v.slice(0, 3).map(x => x.toFixed(0)).join(', ')}; ${v.slice(3).map(x => x.toFixed(0)).join(', ')}`).join(' | ')}`);
     expect(km.left <= (km.trail + km.left) * 0.12, `${km.left.toFixed(1)} km of trail left deep: nearly all should be groomed`);
     expect(off <= corners * 0.01, `${off} of ${corners} corners of the crews' ways are not kept`);
@@ -3402,7 +3416,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (const s of SG) {
       expect(Math.max(Math.abs(s.x), Math.abs(s.z)) < HALF - 10 && (world.surfaceAt(s.x, s.z) !== 'water' || s.afloat), `sight ${s.n} is in the water or off the map`);
       if (!s.on) expect(!world.blocked(s.x, s.z) && world.nearestPath(s.x, s.z)[0] - world.nearestPath(s.x, s.z)[1].half > 1.2, `sight ${s.n} is on a path or in a tree`);
-      expect(world.nearestPath(s.x, s.z)[0] < 60, `sight ${s.n} is nowhere near a path`);
+      expect(world.nearestPath(s.x, s.z)[0] < 60 || s.low, `sight ${s.n} is nowhere near a path`);   // low: on a key only the low tide joins on (ridden to, below)
     }
     expect(new Set(SG.map(s => s.n)).size === SG.length, 'two sights share a name');
   }
@@ -4279,6 +4293,63 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(jan.crickets + jan.katydids + jan.peepers + jan.lap === 0 && jul.crickets > 0.5 && jul.katydids > 0.2 && jul.peepers === 0 && apr.peepers > 0.8 && apr.crickets === 0, 'ambience: crickets, katydids or peepers out of season');
   expect(Am.fireflies(3.8, 21.5, 1) > 0.8 && !Am.fireflies(3.8, 12, 0) && !Am.fireflies(7, 21, 1) && !Am.fireflies(3.8, 21.5, 1, 1) && Am.turtlesOut(4, 0) > 0.9 && !Am.turtlesOut(4, 1) && !Am.frogsOut(10), 'ambience: fireflies, turtles or frogs out at the wrong time');
   console.log(`\nBy the water: ${H.length} rope swings (${H.map(h => h.name).join(', ') || 'none'}), ${L.length} logs for turtles`);
+}
+
+// Fat Tire Island: plus and fat bikes float on loose sand where a 2.1" tyre sinks; the tide goes out from round the keys and leaves
+// firm sand to ride, over to the two keys with no bridge; the glacier keeps its snow all summer; the town's shops sell whole bikes
+// that fit together; and there is a canoe on every key. On the older maps there is no tide, no ice cap and none of its bikes for sale.
+{
+  const { WIDE, STOCK, PARTS, SLOTS, normalise, why } = await import('./src/catalogue.js'), { tuneFor } = await import('./src/tune.js'), E = await import('./src/economy.js'), C = await import('./src/completes.js');
+  const { snowAt } = await import('./src/plows.js'), sands = {};
+  for (const [name, build] of [['stock', STOCK], ...Object.entries(WIDE)]) {
+    const whole = normalise(build);
+    for (const slot in SLOTS) if (build[slot]) expect(whole[slot] === build[slot], `${name}: its ${slot} ${build[slot]} doesn't go on (${why(slot, PARTS[slot].find(p => p.id === build[slot]), build)})`);
+    const top = (surface, snow = 0) => { const w = flat(surface), b = createBike(0, 0, 0, w, tuneFor(whole)); b.snow = snow; for (let t = 0; t < 40; t += DT) stepBike(b, { pedal: 1, brake: 0, steer: 0 }, DT, w); return kmh(b); };
+    sands[name] = [top('sand'), top('wetsand'), top('grass', 0.9)];
+  }
+  console.log(`\nPlus and fat, flat out in km/h on loose sand, tide flats, deep snow: ${Object.entries(sands).map(([n, v]) => `${n} ${v.map(x => x.toFixed(0)).join(', ')}`).join(' | ')}`);
+  for (const n in WIDE) expect(sands[n][0] > sands.stock[0] + 4 && sands[n][2] > sands.stock[2] + 3, `the ${n} floats no better than the stock bike on sand or snow`);
+  const fresh = r => ({ odo: r * 4000 + 1, bought: [], owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])) });
+  const wides = new Set(C.COMPLETES.filter(c => c.wide).map(c => c.id)), forSale = Array.from({ length: 12 }, (_, r) => WORKSHOPS.flatMap((w, i) => C.bikes(i, fresh(r))));
+  if (MAP_ID !== 'fattire') expect(!world.TIDE && !world.CANOES.length && forSale.every(l => l.every(o => !wides.has(o.id))) && world.capAt(0, 0) === 0, 'an older map has a tide, an ice cap or the island\'s wide bikes for sale');
+  else {
+    expect(forSale.every(l => l.length >= 4 && l.every(o => wides.has(o.id))), 'the island should always have four wide bikes for sale');
+    const wide = WORKSHOPS.flatMap((w, i) => E.shelf(i, fresh(0))).filter(o => o.slot === 'tyres').map(o => PARTS.tyres.find(p => p.id === o.id));
+    expect(wide.length >= 4 && wide.every(t => Object.values(t.fit).some(([, w]) => w > 65)), 'a shop here sells a narrow tyre');
+    // everywhere a bike can roll to from the town, on a 4 m grid, dry-tyred: at high water, then at low
+    const reach = () => {
+      const S = 4, N = Math.floor(HALF / S), id = (i, j) => (i + N) * (2 * N + 1) + j + N, seen = new Set(), at = [[Math.round(SPAWN.x / S), Math.round(SPAWN.z / S)]];
+      seen.add(id(...at[0]));
+      while (at.length) {
+        const [i, j] = at.pop();
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const u = i + a, v = j + b;
+          if (Math.abs(u) > N || Math.abs(v) > N || seen.has(id(u, v))) continue;
+          const mid = [(i + u) * S / 2, (j + v) * S / 2], to = [u * S, v * S];
+          if ([mid, to].some(q => surfaceAt(...q) === 'water') || Math.abs(height(...to) - height(i * S, j * S)) > S * 0.6) continue;
+          seen.add(id(u, v)); at.push([u, v]);
+        }
+      }
+      return (x, z) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (seen.has(id(Math.round(x / S) + a, Math.round(z / S) + b))) return true; return false; };
+    };
+    const low = world.SIGHTS.filter(s => s.low), high = reach();
+    const cut = low.filter(s => !high(s.x, s.z)).length;
+    world.setTide(world.TIDE);
+    const out = reach(), joined = low.filter(s => out(s.x, s.z)).length;
+    let bare = 0, sheet = 0;
+    for (let x = -HALF; x < HALF; x += 8) for (let z = -HALF; z < HALF; z += 8) { const on = surfaceAt(x, z); if (on === 'wetsand') bare++; if (on === 'water') sheet++; }
+    world.setTide(0);
+    let still = 0; for (let x = -HALF; x < HALF; x += 8) for (let z = -HALF; z < HALF; z += 8) if (surfaceAt(x, z) === 'wetsand') still++;
+    console.log(`Tide: ${world.TIDE} m; ${(bare * 64 / 10000).toFixed(0)} ha of flats at low water (${(still * 64 / 10000).toFixed(0)} at high); ${low.length} keys with no bridge, cut off at high water ${cut}, ridden to at low ${joined}`);
+    expect(low.length === 2 && cut === 2 && joined === 2, 'the tide should cut the two outer keys off and join them on again');
+    expect(bare * 64 > 200000 && still === 0 && sheet > 0, 'the tide lays too little sand bare, or leaves some bare at high water');
+    const boats = (await import('./src/boats.js')).launches();
+    for (const c of world.CANOES) expect(boats.some(l => l.name === c.n && Math.hypot(l.x - c.x, l.z - c.z) < 100), `no canoe on ${c.n}`);
+    let ice = 0, snow = 0, green = 0;
+    for (let x = -HALF; x < HALF; x += 16) for (let z = -HALF; z < HALF; z += 16) if (world.capAt(x, z) > 0.8) { ice++; if (snowAt(x, z, world.capAt(x, z), { powder: 0, fresh: 0 }) > 0.5) snow++; if (TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < 3)) green++; }
+    console.log(`Glacier: ${(ice * 256 / 10000).toFixed(0)} ha of ice cap, deep in snow in summer on ${(100 * snow / ice).toFixed(0)}% of it`);
+    expect(ice > 300 && snow > ice * 0.8 && green < ice * 0.02, 'the glacier is small, bare in summer or has trees on it');
+  }
 }
 
 // Viewpoints (viewpoints.js), opened last of all as the game does: a bench at most tops, dry, level and off the trail, its way of

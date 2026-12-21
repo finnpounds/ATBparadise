@@ -259,6 +259,19 @@ export function buildSights(SIGHTS, ground) {
       // the trail, len long, w the bore): the land can't arch over it, so the cut stays open above and the portals fill its ends.
       tunnel() {
         const lava = !!s.lava, L = s.len || 40, R = (s.w || 6) / 2 + 0.4, LIME = lava ? 0x2e2c2e : 0xb9b09a, SOOT = lava ? 0x1f1d1f : 0x4a4640, N = 9;   // a lava tube is black basalt
+        if (s.ice) {                                                // a glacier's cave (Fat Tire Island): blue inside, snow over it, lying down the slope a piece at a time
+          const D = 2, BLUE = [0x6fc3e6, 0x8fd3ee, 0x5fb4dc, 0xa9dcf0], SNOWY = [0xf1f6fa, 0xe9f3f8, 0xf6fafc];
+          for (let u = -L / 2 + D / 2, i = 0; u < L / 2; u += D, i++) {
+            const g = Math.min(drop(0, u - D / 2), drop(0, u + D / 2)) - 0.3, r = R + 0.25 * Math.sin(i * 1.7), end = u < -L / 2 + D || u > L / 2 - D, out = r + 1.5 + 0.3 * Math.sin(i * 2.3);
+            for (let k = 0; k < N; k++) {
+              const t = (k + 0.5) / N * Math.PI, c = Math.cos(t), h = Math.sin(t);
+              add(box(0.5, r * Math.PI / N + 0.15, D + 0.5), BLUE[(k * 3 + i) % 4], c * r, g + h * r, u, [0, 0, t]);
+              add(box(1.4, out * Math.PI / N + 0.4, D + 0.6), end ? BLUE[(k + i) % 2 * 2 + 1] : SNOWY[(k + i) % 3], c * out, g + h * out, u, [0, 0, t]);
+            }
+            for (const sx of [-1, 1]) add(lump(1.3 + dice() * 0.6), SNOWY[i % 3], sx * (out + 0.7), drop(sx * (out + 0.7), u) + 0.2, u);
+          }
+          return;
+        }
         for (let k = 0; k < N; k++) {                              // the vault: staves round a half circle, the whole length
           const t = (k + 0.5) / N * Math.PI, cx = Math.cos(t) * R, cy = Math.sin(t) * R;
           add(box(0.5, R * Math.PI / N + 0.08, L), k % 3 ? SOOT : 0x55504a, cx, cy, 0, [0, 0, t]);
