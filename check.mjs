@@ -2117,6 +2117,20 @@ console.log('\nHandling:');
     expect(by.driftless.snow > NE.snow && by.driftless.ice > NE.ice && by.highland.snow > 0.5 && by.highland.snow < NE.snow && !by.highland.ice && !by.redwood.snow && !by.strade.snow && !by.volcano.snow && !by.volcano.ice && !by.strade.ice,
       'climates: the Driftless should have more winter than New England, Highland Isle less and no ice, and the warm islands none');
     expect(seasonAt(4, CLIMATES.volcano).leaves === 1 && seasonAt(10.5, CLIMATES.volcano).leaves === 1 && auroraAt(10, climateOf('fells')) === 1 && auroraAt(0.2, climateOf('highland')) > 0.1 && !auroraAt(10, CLIMATES.volcano), 'climates: the tropics are green all year, and the northern lights keep to the north');
+    // The sun: 12 hours at the equinox everywhere, long summer days in the north and short winter ones, hardly any change in the
+    // tropics; it rises east and sets west, is south at noon outside the tropics, and the sun's own hours join up over a day.
+    const { sunAt, sunTimes, sunHour, nightHours, lightAt } = await import('./src/climate.js');
+    for (const id of ['fells', ...Object.keys(CLIMATES)]) {
+      const C = climateOf(id), len = t => { const { rise, set } = sunTimes(t, C); return set - rise; };
+      if (MAP_ID === 'fells') console.log(`  sun, ${C.name}: ${len(3.63).toFixed(1)} h in June, ${len(9.63).toFixed(1)} h in December; noon ${Math.round(sunAt(12, 3.63, C).up * 180 / Math.PI)}\u00b0 and ${Math.round(sunAt(12, 9.63, C).up * 180 / Math.PI)}\u00b0 up`);
+      expect(Math.abs(len(0.63) - 12) < 0.01 && len(3.63) > 12.9 && len(9.63) < 11.2 && len(9.63) > 7.5, `climates: ${C.name}'s days are the wrong length`);
+      for (let t = 0; t < 12; t += 0.5) {
+        const { rise, set } = sunTimes(t, C), { bed, up, wake } = nightHours(t, C);
+        expect(Math.abs(sunAt(rise, t, C).up) < 1e-6 && Math.abs(sunAt(set, t, C).up) < 1e-6 && sunAt(rise, t, C).east > 0 && sunAt(set, t, C).east < 0 && lightAt(sunAt(12, t, C).up) > 0.99, `climates: ${C.name}'s sun is wrong at ${t}`);
+        expect(Math.abs(sunHour(rise, t, C) - 6) < 1e-6 && Math.abs(sunHour(set, t, C) - 18) < 1e-6 && Math.abs(sunHour(12, t, C) - 12) < 1e-6 && Math.abs(sunHour(23.9999, t, C) - sunHour(0, t, C) - 24) < 0.01, `climates: ${C.name}'s hours by the sun don't join up at ${t}`);
+        expect(bed >= 18 && bed <= 21 && up > 2 && wake >= 5 && wake < 9 && lightAt(sunAt(wake, t, C).up) > 0.5, `climates: bed time or waking is wrong in ${C.name} at ${t}`);
+      }
+    }
     const pond = WATERS[0], [px, pz] = [pond.p[0], pond.p[1]];
     let wx = null, wz = null;
     for (let r = 1; r < 200 && wx === null; r++) for (let a = 0; a < 16; a++) { const x = px + r * Math.cos(a * 0.39), z = pz + r * Math.sin(a * 0.39); if (surfaceAt(x, z) === 'water') { wx = x; wz = z; break; } }
@@ -3070,7 +3084,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 }
 
 // Overnighters (Finn, 2026-12-19): campsites far out on flat, clear ground off a trail, apart from each other; the kit
-// takes the bags' room; you sleep only at night (or any time with day and night off), wake at half six, and a tent
+// takes the bags' room; you sleep only at night (or any time with day and night off), wake half an hour after sunrise, and a tent
 // sleeps a rainy night better than a tarp or bivy.
 {
   const C = await import('./src/camp.js'), { PARTS: P } = await import('./src/catalogue.js');
@@ -3107,7 +3121,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
   const bags = P.cargo.filter(q => q.type === 'bikepacking');
   expect(C.packed(s, 1) !== '' && C.packed(s, 3) === '' && bags.every(b => C.packed(s, b.carry) === '') && C.packed({ ...s, camp: { ...s.camp, left: true } }, 6) !== '', 'the camp kit does not take the bags\' room');
-  expect(C.sleepy(22, true) && C.sleepy(2, true) && !C.sleepy(15, true) && C.sleepy(15, false) && Math.abs(C.nightLength(22) - 8.5) < 1e-9 && Math.abs(C.nightLength(1) - 5.5) < 1e-9, 'bed time or the length of the night is wrong');
+  expect(C.sleepy(22, true, 9) && C.sleepy(2, true, 3.6) && !C.sleepy(15, true, 9.6) && C.sleepy(15, false) && Math.abs(C.nightLength(22, 0.63) - 8.5) < 0.01 && Math.abs(C.nightLength(1, 0.63) - 5.5) < 0.01, 'bed time or the length of the night is wrong');
   const rest = (shelter, rain) => C.sleep({ ...s, camp: { ...s.camp, nights: 1, sites: [] } }, { shelter, fire: false, rain, site: null }).rest;
   const night = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] }), again = C.sleep(s, { shelter: 'tent', fire: true, rain: false, site: sites[0] });
   console.log(`  a night: tent ${rest("tent", false).toFixed(2)}/${rest("tent", true).toFixed(2)} dry/rain, tarp ${rest("tarp", false).toFixed(2)}/${rest("tarp", true).toFixed(2)}, bivy ${rest("bivy", false).toFixed(2)}/${rest("bivy", true).toFixed(2)}; first night at a site pays ${night.pay}, the next ${again.pay}`);

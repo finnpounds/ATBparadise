@@ -138,7 +138,6 @@ export function bonkTop(x, z, seed) {
 export const BONK_PAY = 5;
 
 // Sunset ride: the highest top you can get to from the bar before 18:00, given `metres` you might ride by then.
-export const SUNSET = 18;                  // the sun is down (main.js daylight: elevation 0 at 18:00)
 export function sunsetTop(metres) {
   if (!BAR) return null;
   const ok = TOPS.filter(t => near(t, BAR.x, BAR.z) * 1.4 < metres && near(t, BAR.x, BAR.z) > 200);
