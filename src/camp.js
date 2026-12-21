@@ -210,11 +210,13 @@ export const CAMPSITES = [];
     }
     const [tx, tz] = tentSpot({ x: f.x, z: f.z, facing: face });
     if (campable(tx, tz) || blocked(tx, tz, 0)) continue;
+    const rx = Math.round(f.x * 10) / 10, rz = Math.round(f.z * 10) / 10;
+    if (blocked(rx, rz, 0)) continue;   // the spot is kept to a tenth of a metre, which can put it just inside a trunk
     const a = Math.atan2(f.x, -f.z), dir = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'][Math.round(a / 0.785 + 8) % 8];
     let name = `${dir} ${f.wet ? 'water' : f.top ? 'summit' : 'woods'} camp`;
     if (f.trail && !names.has(`${f.trail}`)) name = `${f.wet ? 'Waterside' : f.top ? 'Hilltop' : 'Woods'} camp off ${f.trail}`;
     names.add(f.trail);
-    CAMPSITES.push({ name, x: Math.round(f.x * 10) / 10, z: Math.round(f.z * 10) / 10, facing: face, key: `${MAP_ID}:site${CAMPSITES.length}` });   // keyed by map, so the camp record can be the rider's across maps
+    CAMPSITES.push({ name, x: rx, z: rz, facing: face, key: `${MAP_ID}:site${CAMPSITES.length}` });   // keyed by map, so the camp record can be the rider's across maps
   }
 }
 // The campsite at (x, z), within r metres, or null.
