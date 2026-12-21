@@ -35,9 +35,9 @@ function print(name) {
     for (const [y, col] of [[0, '#f2d22a'], [16, '#1d5fd1'], [30, '#e83f8a'], [44, '#111111'], [52, '#f2d22a']]) fill(col, 0, y, 64, 16);
     g.fillStyle = '#ffffff'; for (let x = 0; x < 64; x += 8) { g.beginPath(); g.moveTo(x, 30); g.lineTo(x + 4, 22); g.lineTo(x + 8, 30); g.fill(); }
   } else if (name === 'pile-cobolt') {
-    fill('#2350b4', 0, 0, 64, 64);                       // brushed wool: short tufts, lighter and darker
+    fill('#1f6ba3', 0, 0, 64, 64);                       // curly wool: lighter curls with dark gaps between them
     let s = 11; const roll = n => (s = s * 16807 % 2147483647) % n;
-    for (let i = 0; i < 900; i++) fill(i % 2 ? 'rgba(120,160,245,0.16)' : 'rgba(10,25,80,0.17)', roll(64), roll(64), 1, 1 + roll(2));
+    for (let i = 0; i < 260; i++) fill(i % 2 ? 'rgba(85,165,215,0.4)' : 'rgba(8,22,40,0.5)', roll(64), roll(64), 1 + roll(3), 1 + roll(2));
   } else if (name === 'checker') {
     for (let x = 0; x < 64; x += 8) for (let y = 0; y < 64; y += 8) fill((x + y) % 16 ? '#f2f2ee' : '#1c1c1e', x, y, 8, 8);
   }
@@ -211,7 +211,7 @@ export function dressRider(bike, L, who, pedal, k) {
   const R = 0.125 * k, chestTop = neck.clone().addScaledVector(spine, 0.02);
   const chest = stick(body, topM, R, hip.clone().addScaledVector(spine, 0.05), chestTop);
   if (top.pattern) chest.material.map = chest.material.map;   // prints wrap round the chest
-  ball(body, top.kind === 'tank' ? skin : top.kind === 'pile' ? topTrim : topM, R, chestTop, top.kind === 'tank' ? [1.15, 0.7, 0.9] : top.kind === 'pile' ? [1.4, 0.82, 1.08] : [1.35, 0.8, 1]);   // shoulders
+  ball(body, top.kind === 'tank' ? skin : topM, R, chestTop, top.kind === 'tank' ? [1.15, 0.7, 0.9] : [1.35, 0.8, 1]);   // shoulders
   if (top.kind === 'tank') ball(body, topM, R * 0.98, chestTop.clone().addScaledVector(spine, -0.02), [1.05, 0.75, 0.95]);
   ball(body, botM, 0.13 * k, hip.clone().addScaledVector(spine, 0.04), [1.15, 0.9, 1]);
   const front = (along, out) => hip.clone().addScaledVector(spine, along).addScaledVector(back, -out);
@@ -221,13 +221,19 @@ export function dressRider(bike, L, who, pedal, k) {
   if (top.kind === 'ringer' || top.kind === 'jersey' || top.kind === 'fleece') collar(topTrim, top.kind === 'ringer' ? 0.055 : 0.06);
   if (top.kind === 'fleece') box(body, topTrim, 0.05 * k, 0.12 * k, 0.012, front(0.39 * k, R)).quaternion.setFromUnitVectors(UP, spine);   // the snap placket
   if (top.kind === 'shell') { collar(topM, 0.07); stick(body, topTrim, 0.006, front(0.06, R + 0.003), front(0.43 * k, R + 0.003)); }
-  if (top.kind === 'pile') {                             // a high-loft wool jacket: the thicker body, panels over the shoulders, a tall collar
-    const face = (x, along, out = 0) => front(along * k, Math.sqrt(R ** 2 - (x * k) ** 2) + out).setX(x * k);
+  if (top.kind === 'pile') {                             // the Sköll jacket: a high-loft wool body, tough black panels over the shoulders, a tall collar
+    const face = (x, along, out = 0) => front(along * k, Math.sqrt(R ** 2 - (x * k) ** 2) + out).setX(x * k), plain = color => new THREE.MeshLambertMaterial({ color });
+    mesh(body, new THREE.SphereGeometry(R, 16, 6, 0, Math.PI * 2, 0, Math.PI * 0.36), topTrim, chestTop, [1.37, 0.84, 1.04]).quaternion.setFromUnitVectors(UP, spine.clone().addScaledVector(back, 0.35).normalize());
     stick(body, topM, R * 1.06, hip.clone().addScaledVector(spine, 0.025 * k).addScaledVector(back, 0.018 * k), hip.clone().addScaledVector(spine, 0.13 * k).addScaledVector(back, 0.004 * k));   // the longer back
-    stick(body, topM, 0.068 * k, neck.clone().addScaledVector(spine, 0.06 * k), neck.clone().addScaledVector(spine, 0.145 * k));
-    stick(body, topTrim, 0.006 * k, face(0.02, 0.1), face(0.02, 0.37), 6);                                 // the zip, off centre, short of the collar
-    for (const s of [-1, 1]) stick(body, topTrim, 0.006 * k, face(s * 0.1, 0.14), face(s * 0.07, 0.24), 6);   // hand pockets
-    box(body, new THREE.MeshLambertMaterial({ color: 0xe9edf5 }), 0.03 * k, 0.012 * k, 0.006, face(0.065, 0.35, 0.002)).quaternion.setFromUnitVectors(UP, spine);   // the embroidered name
+    stick(body, topM, 0.07 * k, neck.clone().addScaledVector(spine, 0.06 * k), neck.clone().addScaledVector(spine, 0.155 * k));
+    stick(body, topTrim, 0.007 * k, face(0.02, 0.08, 0.004), face(0.02, 0.44, 0.004), 6);                  // the zip, off centre
+    box(body, plain(0xc23a4a), 0.012 * k, 0.045 * k, 0.012, face(0.02, 0.4, 0.012)).quaternion.setFromUnitVectors(UP, spine);   // its woven pull
+    for (const s of [-1, 1]) stick(body, topTrim, 0.007 * k, face(s * 0.09, 0.13, 0.003), face(s * 0.085, 0.25, 0.003), 6);   // hand pockets
+    box(body, plain(0x2aa5dc), 0.014 * k, 0.014 * k, 0.006, face(0.07, 0.34, 0.002)).quaternion.setFromUnitVectors(UP, spine);   // the maker's mark
+    for (let i = 0; i < 5; i++) {                        // the embroidery: an arc of stitches on the right shoulder
+      const a = 0.5 + i * 0.5, d = v(-0.62 + 0.16 * Math.cos(a), 0.72, 0.12 + 0.2 * Math.sin(a)).normalize();
+      ball(body, plain(i % 2 ? 0xe9e4da : 0xc23a4a), 0.007 * k, chestTop.clone().add(v(d.x * R * 1.35, d.y * R * 0.85, d.z * R * 1.03)));
+    }
   }
   if (top.kind === 'shirt') for (const s of [-1, 1]) box(body, topM, 0.06 * k, 0.012, 0.05 * k, neck.clone().addScaledVector(spine, 0.04).add(v(s * 0.04 * k, 0, 0.05 * k))).rotation.z = s * 0.5;
   if (bottoms.kind === 'gshorts') mesh(body, new THREE.TorusGeometry(0.135 * k, 0.012 * k, 6, 20), botTrim, hip.clone().addScaledVector(spine, 0.1)).quaternion.setFromUnitVectors(v(0, 0, 1), spine);
@@ -311,7 +317,12 @@ export function dressRider(bike, L, who, pedal, k) {
     const armPiece = (m, r, t0, t1) => { if (t0 < 0.5 && t1 > 0.5) { piece(L.arm, m, r, t0, 0.5); piece(L.arm, m, r, 0.5, t1); } else piece(L.arm, m, r, t0, t1); };
     const loft = top.kind === 'pile' ? 1.15 : 1;          // thick wool
     if (sleeve > 0) armPiece(topM, 0.046 * k * loft, 0, sleeve);
-    if (top.kind === 'pile') armPiece(topTrim, 0.048 * k * loft, 0.62, sleeve);   // the panel down the lower sleeve
+    if (top.kind === 'pile') {                           // the panel down the outside and back of the lower sleeve (half round), and a bound cuff
+      const r = 0.0475 * k * loft;
+      armPiece(topTrim, r, 0.54, 0.93);
+      L.arm.at(-1).geometry = new THREE.CylinderGeometry(r, r, 1, 8, 1, true, s * 0.5 - 1.1, 2.2);
+      armPiece(topTrim, r, 0.93, sleeve);
+    }
     if (sleeve > 0 && sleeve < 0.9 && top.kind === 'ringer') armPiece(topTrim, 0.048 * k, sleeve - 0.05, sleeve);
     if (sleeve > 0.9 && top.trim && top.kind !== 'shell' && top.kind !== 'pile') armPiece(topTrim, 0.047 * k, sleeve - 0.04, sleeve);
     if (sleeve < 1) armPiece(skin, 0.038 * k, Math.max(0, sleeve - 0.02), 1);
