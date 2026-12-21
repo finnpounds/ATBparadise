@@ -2422,7 +2422,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   let racksOk = true;
   for (let r = 0; r < 8; r++) {
     const st = { odo: r * 4000 + 1, bought: [], closet: [...Object.values(A.START)] }, c = rack(coop, st), n = rack(shopNo, st);
-    racksOk &&= c.length === 4 && c.every(o => !(A.CLOTH[o.id].year >= 2000) && !st.closet.includes(o.id)) && n.length === 4 && n.every(o => A.CLOTH[o.id].price >= 6 && o.price > A.CLOTH[o.id].price);
+    racksOk &&= c.length === 4 && c.every(o => !(A.CLOTH[o.id].year >= 2000) && !st.closet.includes(o.id)) && n.length === 5 && n[0].id === 'skoll' && n.every(o => A.CLOTH[o.id].price >= 6 && o.price > A.CLOTH[o.id].price);
+    racksOk &&= !rack(shopNo, { ...st, closet: [...st.closet, 'skoll'] }).some(o => o.id === 'skoll');   // the Sköll jacket hangs there until you own it
     racksOk &&= rack(1, st).length === 0 || WORKSHOPS[1].kind != null;
   }
   expect(racksOk, 'a clothes rack stocks the wrong things, or a shed sells clothes');

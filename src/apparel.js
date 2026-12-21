@@ -38,6 +38,11 @@ export const CLOTHES = [
   c('top', 'thermal', 'Thrifted', 'Waffle thermal, oatmeal', 'tee', 0xd8ccb0, { sleeve: 0.95, price: 3 }),
   c('top', 'snap-t', 'Patagonia', 'Synchilla Snap-T, teal', 'fleece', 0x2b8a8a, { trim: 0x6b3fa0, sleeve: 0.95, year: 1985, price: 12 }),
   c('top', 'torrentshell', 'Patagonia', 'Torrentshell rain jacket, yellow', 'shell', 0xe3b52a, { trim: 0x3a3a3f, sleeve: 0.95, year: 2008, price: 15 }),
+  // Finn, 2026-12-21: "add a blue klattermusen sköll jacket". The Skoll Zip in Cobolt Blue: high-loft recycled wool, stretch-Kevlar
+  // panels on the shoulders and lower sleeves (trim), a zip that stops short of an overlapping collar, two hand pockets, a longer
+  // back (klattermusen.com, altitude-sports.com). stock: always on that kind of shop's clothes rack until you own it, and in no
+  // other picker (woods, thrift rack, other riders), so nothing placed or worn before it came has changed.
+  c('top', 'skoll', 'Klättermusen', 'Sköll wool jacket, cobolt blue', 'pile', 0x2350b4, { pattern: 'pile-cobolt', trim: 0x1b2f63, sleeve: 0.95, price: 28, stock: 'shop' }),
   c('top', 'wool-jersey', 'Ibex', 'Wool jersey, charcoal', 'jersey', 0x45474c, { trim: 0xc23b2b, sleeve: 0.95, year: 2000, price: 12 }),
   c('top', 'smartwool-tee', 'Smartwool', 'Merino tee, olive', 'tee', 0x5d6b3a, { sleeve: 0.32, year: 2005, price: 9 }),
   c('top', 'team-jersey', 'Thrifted', 'Loud 90s team jersey', 'jersey', 0xffffff, { pattern: 'team', trim: 0x111111, sleeve: 0.28, year: 1993, price: 4 }),
@@ -202,7 +207,7 @@ export function someone(n) {
   const kit = {};
   for (const slot in KIT) {
     if (slot === 'mouth') { kit[slot] = 'none'; continue; }    // no rolls, so everyone looks as they did before the grill came
-    const list = inKit(slot).filter(p => !p.bling && !p.tackle).map(p => p.id);
+    const list = inKit(slot).filter(p => !p.bling && !p.tackle && !p.stock).map(p => p.id);
     kit[slot] = slot in NONE && roll() < (slot === 'head' ? 0.25 : slot === 'cleats' ? 0.6 : 0.55) ? 'none' : pick(list);
   }
   return { kit, look: { skin: Math.floor(roll() * SKIN.length), hair: pick(Object.keys(HAIR)), hairColor: pick(Object.keys(HAIR_COLOR).slice(0, 9)),
