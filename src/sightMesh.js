@@ -339,6 +339,43 @@ export function buildSights(SIGHTS, ground) {
         add(new THREE.TorusGeometry(0.17, 0.04, 5, 10), RUST, 0.3, 2.12, 0.6, [0.5, 0.4, 0]);
         add(lump(0.5), STONE, -0.3, 0.1, -0.5, [1, 2, 0], [1.2, 0.5, 1]);
       },
+      // Redwood Coast (2026-12-21): a redwood ridden through, a sea stack, a banana slug, a house in a stump.
+      drivethru() {                                                // a giant's trunk in staves, a doorway cut through its foot along the trail
+        const R = 4.2, N = 22, BARK = 0x7a3a22, BARK2 = 0x6a3220, gap = (s.w || 3) / 2 + 0.5, door = 3.4, TOP = 34;
+        for (let k = 0; k < N; k++) {
+          const t = (k + 0.5) / N * Math.PI * 2, x = Math.cos(t) * R, z = Math.sin(t) * R, from = Math.abs(x) < gap ? door : Math.min(0, drop(x, z)) - 0.5;
+          add(box(R * 2 * Math.PI / N + 0.12, TOP - from, 0.9), k % 3 ? BARK : BARK2, x, from + (TOP - from) / 2, z, [0, Math.PI / 2 - t, 0]);
+        }
+        for (const sz of [-1, 1]) add(box(gap * 2 + 0.6, 0.5, 1.4), 0x9a5a38, 0, door + 0.2, sz * R);   // the cut's lintel, pale where the saw went
+        for (let k = 0; k < 6; k++) { const a = k * 1.05 + dice() * 0.5, y = 20 + k * 2.2; add(box(0.35, 0.35, 5), BARK2, Math.cos(a) * 4, y, Math.sin(a) * 4, [0.35, -a + Math.PI / 2, 0]); }
+        for (let k = 0; k < 5; k++) add(cyl(0.2, 5.5 - k * 0.7, 6, 7), k % 2 ? 0x22432a : 0x1e3d26, 0, TOP - 2 + k * 3.4, 0, [0, dice() * 3, 0]);
+        add(box(1.4, 0.5, 0.08), 0xe8dcc0, gap + 1.2, 2.4, -R - 0.5);   // the sign: CHANDELIER TREE, DRIVE THRU
+      },
+      seastack() {                                                 // a column of dark rock standing in the sea, grass and a cypress on top
+        const TALL = 24 + dice() * 8;
+        for (let y = -2; y < TALL; y += 3) { const r = 7 - y * 0.13 + dice() * 1.2; add(lump(r), dice() > 0.5 ? 0x4a4642 : 0x55504a, (dice() - 0.5) * 1.5, y, (dice() - 0.5) * 1.5, [dice() * 3, dice() * 3, 0], [1, 0.7, 1]); }
+        add(lump(7 - TALL * 0.13), 0x5f7a3f, 0, TALL + 1.2, 0, [0.3, 0.5, 0], [1, 0.25, 1]);
+        add(cyl(0.25, 0.35, 4), 0x4a3424, 1.2, TALL + 3, 0.5, [0.25, 0, 0.15]);
+        add(lump(2.4), 0x2f4a32, 1.9, TALL + 5.6, 0.9, [0, 0, 0], [1.6, 0.6, 1.2]);
+        for (let k = 0; k < 4; k++) add(lump(2.4 + dice() * 1.5), 0x3f3b38, (dice() - 0.5) * 18, -0.8, (dice() - 0.5) * 18);   // rocks awash round its foot
+      },
+      bigslug() {                                                  // a banana slug three metres long on a redwood plinth
+        const YELLOW = 0xe8c832, SPOT = 0x2a261f;
+        add(box(1.6, 0.6, 3.8), 0x7a3a22, 0, 0.3, 0);
+        add(new THREE.SphereGeometry(1, 12, 7), YELLOW, 0, 1.0, -0.2, [0, 0, 0], [0.6, 0.45, 1.6]);
+        add(new THREE.SphereGeometry(1, 10, 6), YELLOW, 0, 1.25, 1.35, [-0.4, 0, 0], [0.45, 0.42, 0.55]);
+        for (const sx of [-1, 1]) { add(cyl(0.04, 0.06, 0.6, 5), YELLOW, sx * 0.17, 1.8, 1.65, [0.5, 0, sx * 0.25]); add(lump(0.08), SPOT, sx * 0.24, 2.08, 1.82); }
+        for (let k = 0; k < 9; k++) add(lump(0.09 + dice() * 0.06), SPOT, (dice() - 0.5) * 0.8, 1.3 + dice() * 0.12, -1.4 + k * 0.32, [dice(), dice(), 0], [1, 0.4, 1]);
+      },
+      stumphouse() {                                               // a redwood stump with a door, a window, a stovepipe and a shake roof
+        const g = Math.min(drop(-2.8, 0), drop(2.8, 0), drop(0, -2.8), drop(0, 2.8)), BARK = 0x7a3a22;
+        add(cyl(2.7, 3.2, 3.6 - g, 14), BARK, 0, g + (3.6 - g) / 2, 0);
+        add(cyl(2.75, 2.75, 0.12, 14), 0xb07a52, 0, 3.62, 0);
+        add(cyl(0.1, 3.0, 1.4, 14), 0x6e5440, 0, 4.4, 0);
+        add(box(1.0, 2.0, 0.2), 0x4a3424, 0, g + 1.0, 3.0); add(box(0.7, 0.6, 0.15), GLASS, 1.8, 2.0, 2.35, [0, 0.65, 0]);
+        add(cyl(0.12, 0.12, 2.2, 6), RUST, -1.2, 4.6, -0.8);
+        for (const [x, z] of [[3.4, 1.2], [-3.1, 2.0], [0.8, -3.4]]) add(box(0.5, 0.3, 0.9), 0x8a5a3a, x, drop(x, z) + 0.15, z, [0, 0.8, 0]);   // split rounds for the stove
+      },
     };
     (kinds[s.k] || kinds.cairn)();
     const geo = new THREE.BufferGeometry();

@@ -12,7 +12,7 @@ import { tradeIn } from './economy.js';
 import { routeBetween, raceSpeed, ROSTER } from './riders.js';
 import { SNACKS, addBeer, addTo } from './snacks.js';
 
-export const BARKEEP = { 'The Sheepfold Tap': 'Sal', 'The Lucky Spoke': 'Dottie', 'The Gap Tavern': 'Hal', 'The Kingpost': 'Mags', 'The Four Winds Tap': 'Lefty', 'The Uff Da Tap': 'Arlene', 'The Puddingstone': 'Ruthie', 'The Stag': 'Fiona' };
+export const BARKEEP = { 'The Sheepfold Tap': 'Sal', 'The Lucky Spoke': 'Dottie', 'The Gap Tavern': 'Hal', 'The Kingpost': 'Mags', 'The Four Winds Tap': 'Lefty', 'The Uff Da Tap': 'Arlene', 'The Puddingstone': 'Ruthie', 'The Stag': 'Fiona', 'The Sawdust Tap': 'Merle' };
 export const barkeep = () => BAR ? BARKEEP[BAR.name] ?? 'the bartender' : 'the bartender';
 // What each kind is called, what it pays, and how far you ride (metres) before it is asked again once done or given up.
 export const KINDS = {
