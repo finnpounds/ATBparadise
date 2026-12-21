@@ -15,14 +15,14 @@ export function createMinimap() {
   map.width = map.height = 2 * world.HALF;
   const g = map.getContext('2d');
   const img = g.createImageData(map.width, map.height);
-  const names = Object.keys(world.SURFACES), under = new Uint8Array(map.width * map.height);
+  const names = [...Object.keys(world.SURFACES), 'cap'], under = new Uint8Array(map.width * map.height);
   for (let z = 0; z < map.height; z++) {
     for (let x = 0; x < map.width; x++) {
       const s = world.surfaceAt(x - world.HALF + 0.5, z - world.HALF + 0.5);
-      under[z * map.width + x] = names.indexOf(s === 'ice' ? 'water' : s);   // the water is painted as the season has it
+      under[z * map.width + x] = names.indexOf(s === 'ice' ? 'water' : s === 'grass' && world.capAt(x - world.HALF, z - world.HALF) > 0.5 ? 'cap' : s);   // the water is painted as the season has it
     }
   }
-  const paint = (colourOf = name => world.SURFACES[name].color, tree = 0x3f7a44) => {
+  const paint = (colourOf = name => world.SURFACES[name]?.color ?? 0xe2e8ef, tree = 0x3f7a44) => {
     const pal = names.map(colourOf);
     for (let i = 0; i < under.length; i++) { const c = pal[under[i]]; img.data[i * 4] = c >> 16; img.data[i * 4 + 1] = c >> 8 & 255; img.data[i * 4 + 2] = c & 255; img.data[i * 4 + 3] = 255; }
     g.setTransform(1, 0, 0, 1, 0, 0);

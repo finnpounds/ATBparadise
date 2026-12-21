@@ -21,6 +21,7 @@ export const ISLES = {
   redwood: { by: 'ferry', at: 'the west, past Fog Ridge', port: 'Fog Cove Landing', via: 'trawler' },
   volcano: { by: 'ferry', at: 'the far east', port: 'Pine Beach Pier', via: 'launch' },
   strade: { by: 'train', at: 'the south-west', over: 'the causeway', port: 'Hoodoo Halt' },   // shares Hoodoo Halt's causeway train with Starling
+  fattire: { by: 'ferry', at: 'the south-east', port: 'Pine Beach Pier', via: 'launch' },   // shares Pine Beach's launch with Volcano Isle
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,
@@ -28,7 +29,7 @@ const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // when it isn't the island's own train or ferry: 'tunnel' (the mountain railway, through the Nordkette and out over a trestle) or
 // 'heli' (a helicopter off a pad of its own), 'steamer' (a sternwheeler off a landing stage, up the river to the Driftless) or
 // 'harbour' (a harbour commuter ferry off a wharf, out to Fells Island) or 'trawler' (a fishing boat off a pier on the Headlands shore, out
-// to the Redwood Coast) or 'launch' (an open island launch with an awning off a pier at Pine Beach, out to Volcano Isle). FAR_PADS: far stations that are not Loop Line halts, found by world.js like the
+// to the Redwood Coast) or 'launch' (an open island launch with an awning off a pier at Pine Beach, out to Volcano Isle and Fat Tire Island). FAR_PADS: far stations that are not Loop Line halts, found by world.js like the
 // helipad (clear, fairly level ground by a path near `near`, no dice, after everything else).
 export const FAR_PADS = { fourwinds: [
   { name: 'Murmelsee Helipad', area: 'the high hollow over Momiji', x: 1225, z: -1000 },
@@ -75,7 +76,7 @@ export function departures(here, port = null, back = null) {
     return {
       id, by,
       label: via ? `${VIA[via]} to ${m.name}` : by === 'train' ? `The train to ${m.name}` : `The ferry to ${m.name}`,
-      note: `${via === 'tunnel' ? (here === 'fourwinds' ? 'Through the Nordkette and out over the water' : 'Over the water and in through the Nordkette') : via === 'heli' ? 'Over the sea, the bike on the skid rack,' : via === 'steamer' ? (here === 'fourwinds' ? 'Up the river on the paddle steamer, the bike on the foredeck,' : 'Down the river on the paddle steamer, the bike on the foredeck,') : via === 'harbour' ? 'Out past the lighthouse on the commuter ferry, the bike in the rack astern,' : via === 'trawler' ? 'Out through the fog on a crab boat, the bike lashed among the pots,' : via === 'launch' ? 'Across the bay under the launch\'s awning toward the smoke on the horizon, the bike on the stern,' : by === 'train' && i.over ? `Over ${i.over}` : by === 'ferry' ? 'Across the sea' : 'Along the line'} to ${i.home ? `the home island${home ? `, in at ${h.port}` : ''}` : `the island off ${i.at}`}${from}. ${m.blurb}`,
+      note: `${via === 'tunnel' ? (here === 'fourwinds' ? 'Through the Nordkette and out over the water' : 'Over the water and in through the Nordkette') : via === 'heli' ? 'Over the sea, the bike on the skid rack,' : via === 'steamer' ? (here === 'fourwinds' ? 'Up the river on the paddle steamer, the bike on the foredeck,' : 'Down the river on the paddle steamer, the bike on the foredeck,') : via === 'harbour' ? 'Out past the lighthouse on the commuter ferry, the bike in the rack astern,' : via === 'trawler' ? 'Out through the fog on a crab boat, the bike lashed among the pots,' : via === 'launch' ? `Across the bay under the launch's awning${[here, id].includes('volcano') ? ' toward the smoke on the horizon' : ''}, the bike on the stern,` : by === 'train' && i.over ? `Over ${i.over}` : by === 'ferry' ? 'Across the sea' : 'Along the line'} to ${i.home ? `the home island${home ? `, in at ${h.port}` : ''}` : `the island off ${i.at}`}${from}. ${m.blurb}`,
     };
   });
 }

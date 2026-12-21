@@ -44,7 +44,7 @@ const clear = (state, gap) => on(state) && !state.trouble && state.odo >= GRACE 
 export const PER_KM = { puncture: 1 / 100, loose: 1 / 100, chainStood: 1 / 3, chainWorn: 1 / 10 };
 export function rideOn(state, metres, { surface = 'dirt', pedal = 0, stand = 0, chatter = 0, tyres = 1, chain = 1 } = {}, rand = Math.random) {
   if (!(metres > 0) || !clear(state, GAP)) return null;
-  const km = metres / 1000, ground = { gravel: 1.5, rock: 1.5, road: 0.7, grass: 0.5, mud: 0.8, water: 0 }[surface] ?? 1;
+  const km = metres / 1000, ground = { gravel: 1.5, rock: 1.5, road: 0.7, grass: 0.5, mud: 0.8, water: 0, sand: 0.2, wetsand: 0.2 }[surface] ?? 1;
   const tl = tubeless(state);
   if (tl) tl.sealant = Math.max(0, tl.sealant - metres);
   if (rand() < PER_KM.puncture * km * ground * (tyres < 0.4 ? 3 : 1)) {

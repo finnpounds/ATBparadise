@@ -468,6 +468,7 @@ window.loading = (() => {
     redwood: 'M220 126 L228 110 L232 96 L236 110 L244 98 L248 84 L252 98 L262 92 L270 74 L276 90 L286 88 L292 104 L304 100 L318 112 L336 112 L360 116 L360 128 L220 128 Z',
     strade: 'M220 126 C236 118 250 112 266 110 C280 108 290 100 304 100 C318 100 330 108 360 110 L360 128 L220 128 Z M268 110 L269 94 L271 110 Z M300 100 L301 86 L303 100 Z M312 101 L313 90 L315 102 Z',
     volcano: 'M224 126 C240 120 256 114 270 100 L284 70 L290 74 L298 70 L310 98 C324 112 342 118 360 120 L360 128 L224 128 Z',
+    fattire: 'M226 126 C244 122 256 116 266 104 L282 86 C290 80 302 80 308 88 L322 106 C334 118 348 120 360 122 L360 128 L226 128 Z',
     driftless: 'M222 126 L232 104 L262 102 L270 114 L278 100 L310 98 L318 112 L326 102 L360 100 L360 128 L222 128 Z',
   };
   const land = LAND[t.to] || LAND.fourwinds, heli = t.by === 'heli', tunnel = t.by === 'tunnel', steamer = t.by === 'steamer', harbour = t.by === 'harbour', trawler = t.by === 'trawler', launch = t.by === 'launch', train = t.by === 'train' || tunnel;
@@ -499,7 +500,7 @@ window.loading = (() => {
     <g class="waves far"><path d="${wave(134)}" fill="none" stroke="#bfe0ea" stroke-opacity=".5" stroke-width="1.2"/></g>
     <g class="vessel" style="transform: translate(${startX}px, ${y}px)"><g>${vessel}</g></g>
     <g class="waves"><path d="${wave(170)}" fill="none" stroke="#d8eef4" stroke-opacity=".7" stroke-width="1.5"/><path d="${wave(186)}" fill="none" stroke="#d8eef4" stroke-opacity=".5" stroke-width="1.5"/></g>
-    ${launch ? '<g class="waves far"><circle cx="290" cy="62" r="5" fill="#8a8a8a" opacity=".55"/><circle cx="296" cy="52" r="7" fill="#9a9a9a" opacity=".4"/><circle cx="304" cy="40" r="9" fill="#aaa" opacity=".28"/></g><path d="M284 70 L290 74 L298 70 L295 78 L288 78 Z" fill="#d9542a" opacity=".7"/>' : ''}
+    ${launch && [t.to, t.from].includes('volcano') ? '<g class="waves far"><circle cx="290" cy="62" r="5" fill="#8a8a8a" opacity=".55"/><circle cx="296" cy="52" r="7" fill="#9a9a9a" opacity=".4"/><circle cx="304" cy="40" r="9" fill="#aaa" opacity=".28"/></g><path d="M284 70 L290 74 L298 70 L295 78 L288 78 Z" fill="#d9542a" opacity=".7"/>' : ''}
     ${trawler ? '<g opacity=".72"><rect y="96" width="360" height="40" fill="#e6ecee"/><ellipse cx="290" cy="104" rx="90" ry="14" fill="#f1f4f5"/><ellipse cx="120" cy="112" rx="110" ry="12" fill="#eef2f3"/></g>' : ''}
     ${mountain}${harbour ? '<rect x="56" y="86" width="7" height="22" fill="#f4f1e6"/><rect x="56" y="94" width="7" height="4" fill="#a8322a"/><rect x="55" y="82" width="9" height="4" fill="#1d2730"/><path d="M55 82 L59.5 77 L64 82 Z" fill="#a8322a"/><circle cx="59.5" cy="84" r="1.6" fill="#fff0b8"/>' : ''}
   </svg>`;

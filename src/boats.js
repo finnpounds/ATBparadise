@@ -40,7 +40,7 @@ const wet = (x, z) => world.surfaceAt(x, z) === 'water';
 export const afloat = (x, z) => {
   if (Math.abs(x) > world.HALF - 3 || Math.abs(z) > world.HALF - 3) return false;   // a lake's outline can run off the map's edge
   if (wet(x, z)) return true;
-  if (world.isFrozen()) return false;
+  if (world.isFrozen() || world.surfaceAt(x, z) === 'wetsand') return false;
   return wet(x + 1, z) || wet(x - 1, z) || wet(x, z + 1) || wet(x, z - 1) || JOINS.some(([jx, jz, r]) => (x - jx) ** 2 + (z - jz) ** 2 < r * r) || !!pieceAt(x, z);
 };
 // A hull of length len pointing at heading, centred on (x, z): its middle, bow and stern all on open water.
@@ -140,11 +140,43 @@ let launchesMade = null;
 export function launches() {
   if (launchesMade) return launchesMade;
   const out = [];
+  // The boat in from the bank at (ex, ez), (dx, dz) pointing up it: { x, z, put, ... }, or null where there's no room.
+  const from = (ex, ez, dx, dz, ang, wy) => {
+    const sx = ex + 3 * dx, sz = ez + 3 * dz;                             // where you stand, 3 m up the bank
+    if (afloat(sx, sz) || world.blocked(sx, sz) || world.surfaceAt(sx, sz) === 'road') return null;
+    if (world.height(sx, sz) - wy > 2.5 || world.height(ex + dx, ez + dz) - wy > 2) return null;
+    // In from here: the most open water within 10 m of the bank, the boat pointing out (down a river, with the current).
+    let put = null, most = 1;
+    for (let q = 2; q <= 10; q += 1) {
+      const px = ex - q * dx, pz = ez - q * dz, c = clearOf(px, pz), flow = pieceAt(px, pz)?.flow, head = flow ? Math.atan2(flow[0], flow[1]) : outward(px, pz);
+      if (c > most && room(px, pz, head, BOATS.canoe.len, BOATS.canoe.beam)) { most = c; put = [px, pz, head]; }
+    }
+    if (!put || out.some(o => Math.hypot(o.x - sx, o.z - sz) < 80)) return null;
+    return { x: sx, z: sz, yaw: ang + Math.PI, put, edge: [ex, ez], along: ang + Math.PI / 2, wy };
+  };
+  const leave = (best, body, name) => {
+    const cx = best.x - Math.sin(best.yaw) * 1.6 + Math.sin(best.along) * 2.2, cz = best.z - Math.cos(best.yaw) * 1.6 + Math.cos(best.along) * 2.2;
+    const canoe = world.blocked(cx, cz) || afloat(cx, cz) ? [best.x + Math.sin(best.along) * 2.2, best.z + Math.cos(best.along) * 2.2, best.along] : [cx, cz, best.along];
+    out.push({ x: best.x, z: best.z, yaw: best.yaw, put: best.put, y: best.wy, canoe, body, name });   // y: the water's level at this bank
+  };
+  // First the beaches a map asks for one on (Fat Tire Island: one on every key, the way off when the tide is in): the nearest water's edge.
+  for (const c of world.CANOES) {
+    let best = null;
+    for (let a = 0; a < 32; a++) {
+      const ang = a / 32 * Math.PI * 2, ox = -Math.sin(ang), oz = -Math.cos(ang);
+      let r = 0; while (r < 90 && (best ? r < best.r : true) && !wet(c.x + r * ox, c.z + r * oz)) r += 0.5;
+      const ex = c.x + r * ox, ez = c.z + r * oz, body = r > 3 && wet(ex, ez) && BODIES.find(b => b.pieces.includes(pieceAt(ex, ez)));
+      const b = body && from(ex, ez, -ox, -oz, ang, pieceAt(ex, ez).y);
+      if (b) best = { ...b, r, body };
+    }
+    if (best) leave(best, best.body, c.n);
+  }
+  const most = out.length + 8;
   // Not on the high lakes: those are for a boat you carry up (the Oru), 120 m or more over the map's lowest water.
   const low = Math.min(...BODIES.map(b => b.pieces[0].y));
   const bodies = BODIES.filter(b => b.name && ['lake', 'pond', 'quarry', 'river'].includes(b.kind) && b.area >= 6000 && Math.min(...b.pieces.map(p => p.y)) - low < 120).sort((a, b) => b.area - a.area);
   for (const body of bodies) {
-    if (out.length >= 8) break;
+    if (out.length >= most) break;
     const ends = body.kind === 'river' ? (() => { const ps = [...body.pieces].sort((a, b) => b.y - a.y); return [ps[0], ps[ps.length - 1]]; })() : [[...body.pieces].sort((a, b) => b.area - a.area)[0]];
     const starts = body.kind === 'river' ? ends.map(p => ({ x: p.cx, z: p.cz })) : openSpots(body, 1, 0);
     starts.forEach((s, k) => {
@@ -153,28 +185,23 @@ export function launches() {
         const ang = a / 32 * Math.PI * 2, dx = Math.sin(ang), dz = Math.cos(ang), r = run(s.x, s.z, dx, dz);
         if (r >= 1500) continue;
         const ex = s.x + r * dx, ez = s.z + r * dz;                       // the water's edge
-        const sx = ex + 3 * dx, sz = ez + 3 * dz;                         // where you stand, 3 m up the bank
-        if (afloat(sx, sz) || world.blocked(sx, sz) || world.surfaceAt(sx, sz) === 'road') continue;
-        const wy = (pieceAt(ex - dx, ez - dz) ?? body.pieces[0]).y;
-        if (world.height(sx, sz) - wy > 2.5 || world.height(ex + dx, ez + dz) - wy > 2) continue;
-        // In from here: the most open water within 10 m of the bank, the boat pointing out (down a river, with the current).
-        let put = null, most = 1;
-        for (let q = 2; q <= 10; q += 1) {
-          const px = ex - q * dx, pz = ez - q * dz, c = clearOf(px, pz), flow = pieceAt(px, pz)?.flow, head = flow ? Math.atan2(flow[0], flow[1]) : outward(px, pz);
-          if (c > most && room(px, pz, head, BOATS.canoe.len, BOATS.canoe.beam)) { most = c; put = [px, pz, head]; }
-        }
-        if (!put || out.some(o => Math.hypot(o.x - sx, o.z - sz) < 80)) continue;
-        const [d] = world.nearestPath(sx, sz);
-        if (!best || d < best.d) best = { d, x: sx, z: sz, yaw: ang + Math.PI, put, edge: [ex, ez], along: ang + Math.PI / 2, wy };
+        const b = from(ex, ez, dx, dz, ang, (pieceAt(ex - dx, ez - dz) ?? body.pieces[0]).y);
+        if (!b) continue;
+        const [d] = world.nearestPath(b.x, b.z);
+        if (!best || d < best.d) best = { ...b, d };
       }
-      if (!best) return;
-      const cx = best.x - Math.sin(best.yaw) * 1.6 + Math.sin(best.along) * 2.2, cz = best.z - Math.cos(best.yaw) * 1.6 + Math.cos(best.along) * 2.2;
-      const canoe = world.blocked(cx, cz) || afloat(cx, cz) ? [best.x + Math.sin(best.along) * 2.2, best.z + Math.cos(best.along) * 2.2, best.along] : [cx, cz, best.along];
-      const y = best.wy;                                // the water's level at this bank
-      out.push({ x: best.x, z: best.z, yaw: best.yaw, put: best.put, y, canoe, body, name: body.kind === 'river' ? `${body.name}, ${k ? 'lower' : 'upper'} put-in` : body.name });
+      if (best) leave(best, body, body.kind === 'river' ? `${body.name}, ${k ? 'lower' : 'upper'} put-in` : body.name);
     });
   }
   return launchesMade = out;
+}
+
+// Where a launch's canoe goes in now: its own spot, or with the tide out the first room straight out from it (null when there is
+// none within 200 m).
+export function putNow(l) {
+  const [x, z, h] = l.put, dx = -Math.sin(l.yaw + Math.PI), dz = -Math.cos(l.yaw + Math.PI);
+  for (let r = 0; r < (world.TIDE ? 200 : 1); r += 2) if (room(x + r * dx, z + r * dz, h, BOATS.canoe.len, BOATS.canoe.beam)) return { x: x + r * dx, z: z + r * dz, heading: h, y: l.body.pieces[0].y };
+  return world.TIDE ? null : { x, z, heading: h, y: l.y };
 }
 
 // Sailboats: one on each lake of 2.5 ha or more (two on a big bay), four at most a map, each keeping a ring of marks
@@ -194,15 +221,15 @@ export function fleet() {
         const at = Math.min(r * 0.66, r - 25);
         if (at < 20) continue;
         const x = c.x + at * dx, z = c.z + at * dz;
-        if (clear(x, z, 12)) marks.push([x, z]);
+        if (clear(x, z, 12) && world.alwaysWet(x, z)) marks.push([x, z]);
       }
-      const ok = (p, q) => { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6); for (let i = 1; i < n; i++) if (!clear(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n, 8)) return false; return true; };
+      const ok = (p, q) => { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6); for (let i = 1; i < n; i++) if (!clear(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n, 8) || !world.alwaysWet(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)) return false; return true; };
       const ring = [];
       for (const m of marks) if (!ring.length || ok(ring[ring.length - 1], m)) ring.push(m);
       while (ring.length > 3 && !ok(ring[ring.length - 1], ring[0])) ring.pop();
       if (ring.length < 4) continue;
       const [name, hull, trim] = NAMES[out.length % NAMES.length];
-      out.push({ name, hull, trim, body, marks: ring, y: body.pieces[0].y });
+      out.push({ name, hull, trim, body, marks: ring, get y() { return body.pieces[0].y; } });
     }
   }
   return fleetMade = out;

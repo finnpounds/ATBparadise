@@ -11,13 +11,16 @@
 // crews are out: it builds up thinly (W.fresh, half as deep on salt) and is gone a minute after it stops,
 // where an untouched trail takes ten to pack down. Now and then the machine itself comes along the way you are on; what it has
 // passed over is clear at once, so in a storm you can ride behind the plow.
-import { PATHS, surfaceAt, height } from './world.js';
+import { PATHS, surfaceAt, height, capAt } from './world.js';
 
 export const KEEP = { road: 0.04, gravel: 0.08, trail: 0.1 };
 export const WORDS = { road: 'plowed and salted', gravel: 'plowed', trail: 'groomed' };
 const RANK = { road: 3, gravel: 2, trail: 1 }, CLEARS = 60, FRESH = 0.2;   // seconds for the crews to get round after a snowfall
 const SQ = 8, EDGE = 0.4, LEAST = 260, DEEP = 0.1, DEEP_LEAST = 300;
 const lengthOf = p => { let l = 0; for (let i = 2; i < p.pts.length; i += 2) l += Math.hypot(p.pts[i] - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]); return l; };
+
+// Nobody grooms a glacier (Fat Tire Island's): a trail mostly on the ice cap is a powder track, but for the lift's own runs.
+export const powder = p => { let on = 0; for (let i = 0; i < p.pts.length; i += 2) on += capAt(p.pts[i], p.pts[i + 1]) > 0.4 ? 1 : -1; return on > 0; };
 
 // Which paths are looked after, worked out on first asking: main.js lays the last trails and footbridges after every module has loaded.
 let squares = null, care = null, long = null;
@@ -30,7 +33,7 @@ function lay() {
   for (const [name, l] of [...by].sort((a, b) => a[1] - b[1])) if (l >= DEEP_LEAST && left + l <= dirt * DEEP) { deep.add(name); left += l; }
   care = new Map(); squares = new Map(); long = [];
   for (const p of PATHS) {
-    const kind = p.surface === 'road' || p.surface === 'gravel' ? p.surface : (p.surface === 'dirt' || p.surface === 'rock') && (p.groomed || p.bridge || p.link || !deep.has(p.name)) ? 'trail' : null;
+    const kind = p.surface === 'road' || p.surface === 'gravel' ? p.surface : (p.surface === 'dirt' || p.surface === 'rock') && (p.groomed || p.bridge || p.link || !deep.has(p.name) && !powder(p)) ? 'trail' : null;
     if (!kind) continue;
     care.set(p, kind);
     if (lengthOf(p) >= LEAST) long.push([p, kind]);   // long enough to send a machine along
@@ -73,6 +76,7 @@ export function careWord(info) {
 // Snow at (x, z): W is the weather (powder on untouched ground, fresh on the crews' ways), lies the season's depth (year.snow).
 const fallen = { sum: 0 }, passed = new Map();   // snow that has come down this visit; how much had when a machine last went over a square
 export function snowAt(x, z, lies, W, kept = keptAt(x, z)) {
+  lies = Math.max(lies, capAt(x, z));                  // a glacier keeps its snow all year
   if (!kept) return lies * (0.6 + 0.4 * (W.powder || 0));
   const since = passed.has(key(x, z)) ? fallen.sum - passed.get(key(x, z)) : Infinity;
   return lies * (0.6 * KEEP[kept] + FRESH * Math.min(W.fresh || 0, since) * (kept === 'road' ? 0.5 : 1));

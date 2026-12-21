@@ -494,11 +494,55 @@ export const LOCALS = {
       ],
       bye: `Two thousand years, he tells everybody. Here. The stamp is a lion. He's smiling at the oil.` },
   ],
+
+  fattire: [
+    { id: 'flotsam', name: 'Flotsam', who: 'Marisol', at: 'sight:The Flotsam Anchor',
+      hi: `Welcome to Flotsam! Everything here washed up, me included. Now, what pressure are you running? No. Lower. Lower. There. Three things and I'll stamp you.`,
+      leads: [
+        L('Find the Bead Seat', `East along the beach there's a bar with stools made of old rims. Don't sit on the one with the wobble. That's Terry's.`, `The Bead Seat. Every stool wobbles.`, 'sight:The Bead Seat'),
+        L('Sit on the Snowline Bench', `Now up the Glacier Road, as far as the snow. There's a bench with one end in it. Take a scarf for one half of you.`, `The Snowline Bench. Your left leg is on holiday and your right leg is at work.`, 'sight:Snowline Bench'),
+        L('Cross the Flotsam Bridge', `Last one. Ride out over the Flotsam Bridge and stop in the middle. If you can see the bottom, the tide's out. If you can see fish, it isn't.`, `The middle of the Flotsam Bridge. You can see both.`, 'bridge:Flotsam Bridge'),
+      ],
+      bye: `Half frozen, a bit sunburnt, and sand in everything. You're a local. Flotsam: there.` },
+    { id: 'icecap', name: 'The Ice Cap', who: 'Thorvald', at: 'shop:Glacier Hut',
+      hi: `People say, Thorvald, why a glacier, here? I say, why palm trees, here? The ice was first. Ride soft and do not brake. I will show you.`,
+      leads: [
+        L('Stand at the Top of the Ice', `Go round the Whiteout Loop to the cairn. Nobody grooms it. That is not laziness, that is powder.`, `The Top of the Ice. You make the only tracks, and then you ride round and see them, and wonder whose they are.`, 'sight:Top of the Ice'),
+        L('Ride through the Blue Room', `So! You float. Now the west side, down the Crevasse Line, there is a cave through the edge. We call it the Blue Room. You will see.`, `The Blue Room. It's blue.`, 'sight:The Blue Room'),
+        L('Soak in the Glacier Hut Hot Tub', `Yes, blue. We are not poets. And now you are cold, so: the tub, by my hut. Get in quick, get out never.`, `The hot tub in the snow. A coconut floats past.`, 'sight:Glacier Hut Hot Tub'),
+      ],
+      bye: `I do not know where the coconut comes from. Nobody does. The Ice Cap: I stamp it cold, so it cracks a little.` },
+    { id: 'dunes', name: 'The Big Dunes', who: 'Zuri', at: 'shop:Big Dune Shack',
+      hi: `Skinny tyres go home from here on foot. I've got a photo of every one of them. You, I like the look of. Want to see where the sand keeps things?`,
+      show: { title: `Zuri's tyre wall`, slot: 'tyres', ids: ['surly-bud', 'surly-larry', 'surly-nate', '45nrth-dillinger-5', 'surly-knard', 'maxxis-minion-fbf'] },
+      leads: [
+        L('Find the Tubby Ann', `There's a ship up in the dunes. A ship! Go down the Big Dune Line and look for a mast.`, `The Tubby Ann. High, dry, and a good quarter of a mile from anything you'd call a harbour.`, 'sight:The Wreck of the Tubby Ann'),
+        L('Find the flamingo by Five Corners', `She had cargo too. Plastic flamingos, nine hundred. We found eight hundred and ninety-nine. The last one's off the Shore Road, near Five Corners.`, `Flamingo number nine hundred. It has been waiting since 1927, which is odd, for plastic.`, 'sight:Five Corners', { hide: 'flamingo' }),
+        L('Ride the North Dune Traverse', `Don't ask questions, it's bad luck. Now the big one: the traverse, up north. Eight dunes in a row. Weight back, spin easy, never stop on the up side.`, `The middle of the North Dune Traverse. You stopped on the up side.`, 'trail:North Dune Traverse'),
+      ],
+      bye: `Everybody stops on the up side. That's what the photo's for. Smile! The Big Dunes, stamped.` },
+    { id: 'meltwater', name: 'Meltwater', who: 'Hollis Ann', at: 'sight:Meltwater Table',
+      hi: `Shh. Listen. That's the glacier dripping. It drips in F. I moved here to write it down and I've got as far as the second bar.`,
+      leads: [
+        L('Find the Meltwater Hut and see its back room', `There's a hut in the trees, west of the lake, that isn't on anybody's map. Tell them I sent you. Studs and fat rubber, floor to ceiling. It smells wonderful.`, `The Meltwater Hut. It smells of a new inner tube the size of a sofa.`, 'shop:Meltwater Hut', { back: 'winter' }),
+        L('Go under the Moraine Arch', `Isn't it? Now south, to the rocks the ice left behind. One leans on another. Go under, and hum. You'll see why.`, `The Moraine Arch. You hum. It hums back, a bit flat.`, 'sight:Moraine Arch'),
+        L('Find the honey in the mango grove', `Flat! That's what I said! Then on down the Banyan Trail, there are bees who wear jackets. They're in F as well.`, `Mango Blossom Honey. The jackets have tiny buttons.`, 'sight:Mango Blossom Honey'),
+      ],
+      bye: `That's my second bar finished, then: drip, hum, bees. Here's your stamp. It's in F.` },
+    { id: 'keys', name: 'The Keys', who: 'Captain Dewey', at: 'shop:Middle Key Bait & Bikes',
+      hi: `Tide's on its way. Don't ask which way. That's the first thing you learn on the Keys, and the second thing is where I keep the canoes.`,
+      leads: [
+        L('Meet the Snowman of Windward Key', `Next key along there's a snowman made of coconuts. Say hello to him. He was mayor for a while.`, `The Snowman of Windward Key. He was a good mayor.`, 'sight:The Snowman of Windward Key'),
+        L('See Turtle Key Light', `Did more than the last one. Go on over the Turtle Pass to the light at the end. She's still lit. Nobody's sure who by.`, `Turtle Key Light. It blinks. You blink first.`, 'sight:Turtle Key Light'),
+        L('Reach the Pelican Bench', `Now the clever one. Pelican Key's got no bridge. There's a sandbar at low water and there's a canoe the rest of the time. Sit on the bench and tell me which you took.`, `The Pelican Bench. A pelican is on it. There is room for two.`, 'sight:Pelican Bench'),
+      ],
+      bye: `And you made it back! Half of them don't, they live there now. The Keys, stamped, and it'll run a bit when it gets wet.` },
+  ],
 };
 // The passport: the page for the starting island has one stamp, given with the rail pass.
 export const START_ISLE = 'tutorial';
 // The ink each page is stamped in.
 export const INK = { fourwinds: '#2f5d8a', fells: '#3f6b3a', paradise: '#b4541c', ridgegap: '#7a3b2e', bridges: '#a32626', tutorial: '#1f8a70', driftless: '#8a6a12',
-  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f' };
+  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3' };
 // The parts a specialist has, of all the parts there are: [slot, part].
 export const inBack = (id, PARTS) => { const B = BACKROOMS[id]; return B.slots.flatMap(slot => PARTS[slot].filter(p => p.id !== 'none' && !p.bling && !p.custom && (B.colours || !p.base) && B.fits(p, slot)).map(p => [slot, p])); };

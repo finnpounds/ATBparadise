@@ -40,6 +40,7 @@ const COUNTRY = [
   [/Coastal prairie|Bald Hills/, ['poppy', 'iris', 'lupine'], ['lupine', 'poppy', 'seathrift', 'daisy'], 1.3],   // Redwood Coast: California poppies, Douglas iris, lupine
   [/Coon Prairie|Ridgetop/, ['violet', 'dandelion', 'lupine'], ['susan', 'chicory', 'mustard', 'daisy'], 1.2],   // Driftless's prairie and field edges
   [/Tuscan/, ['redpoppy', 'daisy', 'mustard'], ['redpoppy', 'chicory', 'cornflower', 'lavender'], 1.1],   // Strade Bianche's macchia and verges (its fields match above)
+  [/Island jungle|Wet side|Dune scrub|Snowline firs|The Keys/, ['plumeria', 'hibiscus'], ['hibiscus', 'plumeria', 'lily'], 0.9],   // Fat Tire Island
   [/Lowland|Rainforest|Dry lee|Black sand/, ['plumeria', 'hibiscus'], ['hibiscus', 'plumeria', 'lily'], 0.9],   // Volcano Isle, in flower all year
 ];
 const ANYWHERE = [null, ['violet', 'bluet', 'dandelion'], ['daisy', 'susan', 'clover', 'chicory'], 1];
@@ -66,6 +67,7 @@ export function flowersAt(tx, tz, size, t, biomeAt = () => [null, 0]) {
     if (own > much) continue;                                              // they come out a few at a time
     const drift = noise(x / 23 + 40, z / 23 - 17) * 0.7 + noise(x / 7 - 5, z / 7 + 31) * 0.3;
     if (world.surfaceAt(x, z) !== 'grass') continue;
+    if (world.capAt(x, z) > 0.2) continue;                                 // nor on a glacier
     const woods = world.woodsAt(x, z);
     if (woods && (summer > 0.5 || own * 6 % 1 > 0.2)) continue;            // the woods' floor only in spring, and thinly
     if (drift < 0.33) continue;
