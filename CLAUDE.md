@@ -740,7 +740,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   you rode, used the nearest water's level for all the water in view (a lake by its outlet, a river's pools, showed smeared or missing
   shores), and drew all that lay past `REACH` unseen. Now the picture is made for the water that fills most of the view, the shader looks it up
   by the reflection's direction, far things are left out by hand (a mirror's triangles down 70-90% by lakes and rivers), its edges are smooth, it
-  fades in and out, and buildings and bridges are in it (layer `MIRROR`; bare branches too once the leaves are down). Procedural ground detail
+  fades in and out, and buildings and bridges are in it (layer `MIRROR`; bare branches too once the leaves are down). Lighter since later that day (Finn: "strategically simplify pond
+  reflections that retains qualities essential to natural beauty"): the mirror draws near ground in 2 m squares and trunks without end caps
+  (`plainer` in looks.js, a second index over the same corners), and three is handed only what it shows; about 40% fewer triangles, the same
+  picture (0.2% of pixels differ at most), 1.2 ms to 0.85 on Finn's M3 at 2048x1536. Procedural ground detail
   was tried and taken out (Finn, 2026-12-20: "they just look a little weird"). Tried and left out for frame
   rate: branching (fractal) trees, alpha-masked leaf cards, VSM soft shadows, height mist; Finn still says no light shafts.
 - Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
