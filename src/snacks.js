@@ -145,14 +145,25 @@ export const STORE = [
   { key: 'tobacco', group: 'Roll your own', name: 'Pouch of Drum rolling tobacco', note: `About ${TOBACCO_ROLLS} cigarettes, rolled in the bag with papers`, price: 6, give: s => { s.pantry.tobacco = (s.pantry.tobacco || 0) + TOBACCO_ROLLS; } },
   { key: 'papers', group: 'Roll your own', name: 'Zig-Zag papers, a booklet', note: '32 leaves', price: 2, give: s => { s.pantry.papers = (s.pantry.papers || 0) + 32; } },
   { key: 'tips', group: 'Roll your own', name: 'RAW filter tips', note: '50 tips: a rollie or a joint with a tip smokes cooler', price: 2, give: s => { s.pantry.tips = (s.pantry.tips || 0) + 50; } },
-  { key: 'grinder', group: 'Roll your own', name: 'Four-piece grinder', note: 'Rolls a joint in half the time', price: 10, once: s => s.pantry.grinder, give: s => { s.pantry.grinder = true; } },
-  { key: 'pipe', group: 'Roll your own', name: 'Glass spoon pipe', note: `Packs a bowl from ${BOWL_G} g`, price: 12, once: s => s.pantry.pipe, give: s => { s.pantry.pipe = true; } },
+  { key: 'grinder', group: 'Roll your own', name: 'Four-piece grinder', note: 'Rolls a joint in half the time', price: 10, once: s => s.pantry?.grinder, give: s => { s.pantry.grinder = true; } },
+  { key: 'pipe', group: 'Roll your own', name: 'Glass spoon pipe', note: `Packs a bowl from ${BOWL_G} g`, price: 12, once: s => s.pantry?.pipe, give: s => { s.pantry.pipe = true; } },
   ...Object.entries(SNACKS).filter(([, k]) => !k.meal).map(([id, k]) => ({ key: `snack.${id}`, group: 'Snacks', name: k.name, note: `${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, a little more power for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'snack', id, 1) })),
   ...Object.entries(MEALS).filter(([, k]) => !k.wild).map(([id, k]) => ({ key: `meal.${id}`, group: 'Camp food', name: k.name, note: `Cooked on the camp stove, sat down · ${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, fed for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'meal', id, 1) })),
   { key: 'stove', group: 'Camp food', name: 'Camp stove and pot', note: 'Coffee and camp food wherever you sit down', price: 18, once: s => s.stove, give: s => { s.stove = true; } },
   ...Object.entries(COFFEES).filter(([, k]) => !k.brewed).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
   { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
   { key: 'treats', group: 'For the cats', name: `${TREATS.name}, a bag`, note: `${TREATS.n} treats: one gets a cat into your basket, or up on your shoulders with no basket`, price: TREATS.price, give: s => { s.treats = (s.treats || 0) + TREATS.n; } },
+];
+
+// The counter's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"): the store opens on these,
+// each a list of its own. Every `group` above is in one.
+export const AISLES = [
+  { name: 'Beer and bubbly', groups: ['Beer', 'Bubbly'] },
+  { name: 'Cigarettes and vapes', groups: ['Cigarettes', 'Vapes'] },
+  { name: 'Roll your own', groups: ['Roll your own'] },
+  { name: 'Snacks and camp food', groups: ['Snacks', 'Camp food'] },
+  { name: 'Coffee', groups: ['Coffee'] },
+  { name: 'For the cats', groups: ['For the cats'] },
 ];
 
 export const pantry = state => {

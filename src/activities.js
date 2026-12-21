@@ -27,7 +27,7 @@ import { riderScale } from './apparel.js';
 import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, HANG, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
 import { buildSights } from './sightMesh.js';
-import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
+import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
@@ -3374,14 +3374,24 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     put(new THREE.BoxGeometry(0.45, 1, 0.4), 0x1d4ed8, dx + fx * 0.35 - side[0] * 1.3, y + 0.5, dz + fz * 0.35 - side[1] * 1.3).rotation.y = yaw;   // a newspaper box
   }
   const atStore = (x, z, r = 3.5) => SHOP && Math.hypot(SHOP.x - x, SHOP.z - z) < r;
+  // The counter opens on its aisles (snacks.js AISLES); each aisle is a list of its own, and backing out of one is the aisles again.
   function openStore(sel = 0) {
-    const items = COUNTER.filter(o => !o.once?.(state));
-    openMenu(`${SHOP.name} · ${state.caps} caps`, items.map(o => ({ label: `${o.group}: ${o.name} · ${o.price} caps`, note: o.note, go: () => {
+    const aisles = AISLES.map(a => ({ a, items: COUNTER.filter(o => a.groups.includes(o.group) && !o.once?.(state)) })).filter(x => x.items.length);
+    openMenu(`${SHOP.name} · ${state.caps} caps`, aisles.map(({ a, items }, k) => {
+      const prices = items.map(o => o.price), lo = Math.min(...prices), hi = Math.max(...prices);
+      return { label: a.name, note: `${items.length} ${items.length === 1 ? 'thing' : 'things'} · ${lo === hi ? lo : `${lo} to ${hi}`} caps`, go: () => openAisle(a, 0, k) };
+    }), { sel: Math.min(sel, aisles.length - 1), back: afoot ? 'Back outside' : 'Back on the bike' });
+  }
+  function openAisle(a, sel, k) {
+    const items = COUNTER.filter(o => a.groups.includes(o.group) && !o.once?.(state));
+    if (!items.length) { openStore(k); return; }
+    const mixed = a.groups.length > 1;
+    openMenu(`${SHOP.name} · ${a.name} · ${state.caps} caps`, items.map(o => ({ label: `${mixed ? `${o.group}: ` : ''}${o.name} · ${o.price} caps`, note: o.note, go: () => {
       const i = items.indexOf(o);
       if (state.caps < o.price) toast(`${o.price} caps: you have ${state.caps}.`, 2.5);
       else { state.caps -= o.price; o.give(state); sound.pickup?.(); toast(`Bought: ${o.name}.`, 2); save(); }
-      openStore(i);
-    } })), { sel, back: afoot ? 'Back outside' : 'Back on the bike' });
+      openAisle(a, i, k);
+    } })), { sel: Math.min(sel, items.length - 1), back: 'Back to the aisles', up: () => openStore(k) });
   }
 
   // The trunk within reach of (x, z), for a hammock strap: its side within a metre.
@@ -4020,9 +4030,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   menuEl.addEventListener('pointerup', e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 10 && mode?.kind === 'menu') tapped = press.pick; press = null; });
   // Up to three options: one button each (✕ △ □, or Space/1, 2, 3). More than three: a list, moved through with the
   // d-pad, the stick or W S, and the highlighted one picked with ✕ or Space.
-  function openMenu(title, options, { sel = 0, back } = {}) {
+  // `up`: where Esc, ◯ or the back row goes instead of closing the card (a store's aisle goes back to the aisles).
+  function openMenu(title, options, { sel = 0, back, up } = {}) {
     const foot = afoot, seat = mode?.kind === 'foot' ? mode.seat : null;
-    getOff('menu', { options, wait: 0.25, sel, wasY: 0, back, foot, seat });
+    getOff('menu', { options, wait: 0.25, sel, wasY: 0, back, foot, seat, up });
     if (!foot) { me.visible = false; setRider(true); }   // still on the bike while choosing (on foot, still standing there)
     panel.style.display = 'none';
     menuEl.style.display = 'block';
@@ -4042,7 +4053,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     glide(menuEl, aim.ry, dt);
     if ((mode.wait -= dt) > 0) { tapped = null; wasA = aim.a; wasB = aim.b; wasC = aim.style; mode.wasY = Math.sign(Math.round(aim.y)); return; }   // a button still held from opening this does not pick
     const tap1 = tapped; tapped = null;
-    if (tap1 === 'back') { getOn(); return; }
+    if (tap1 === 'back') { menuUp(); return; }
     let pick = -1;
     if (list) {
       const y = Math.abs(aim.y) > 0.5 ? Math.sign(aim.y) : 0;           // up is +1
@@ -4061,6 +4072,14 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (!mode && afoot) { toFoot(me.position.x, me.position.z, me.rotation.y); if (foot && seat) resit(seat); }   // on foot, a choice that started nothing leaves you there (sat, if you were)
   }
   let wasA = true, wasB = true, wasC = true;
+  // Back out of a card: to the card it came from (`up`), else off it as before.
+  function menuUp() {
+    if (!mode.up) { getOn(); return; }
+    const up = mode.up;
+    menuEl.style.display = 'none';
+    mode = null;
+    up();
+  }
 
   // ---- Shared ----
   // Turns and raises the aim, and draws the power while the button is held; true on the frame it is let go.
@@ -4246,7 +4265,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (!mode) return false;
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
       if (mode.kind === 'camp') { if (!mode.sleep) packUp(); return true; }   // asleep, you sleep on
-      if (mode.kind === 'menu') { getOn(); return true; }
+      if (mode.kind === 'menu') { menuUp(); return true; }
       if (mode.kind === 'foot' && mode.bag) { mode.bag = false; bagEl.style.display = 'none'; return true; }
       if (mode.kind === 'foot') {                // by the bike: on it. Away from it, Skate 3 style, it comes to you (a setting)
         if (toBike() < 2.2) { getOn(); return true; }
