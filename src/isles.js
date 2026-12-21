@@ -19,8 +19,8 @@ export const ISLES = {
   fellsisland: { by: 'ferry', at: 'the far west', port: 'Long Wharf', via: 'harbour' },
   highland: { by: 'ferry', at: 'the far north', port: 'Murmelsee Helipad', via: 'heli' },   // shares the helipad with the Fells
   redwood: { by: 'ferry', at: 'the west, past Fog Ridge', port: 'Fog Cove Landing', via: 'trawler' },
-  volcano: { by: 'ferry', at: 'the far east' },
-  strade: { by: 'train', at: 'the south-west' },
+  volcano: { by: 'ferry', at: 'the far east', port: 'Pine Beach Pier', via: 'launch' },
+  strade: { by: 'train', at: 'the south-west', over: 'the causeway', port: 'Hoodoo Halt' },   // shares Hoodoo Halt's causeway train with Starling
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,
@@ -28,15 +28,16 @@ const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // when it isn't the island's own train or ferry: 'tunnel' (the mountain railway, through the Nordkette and out over a trestle) or
 // 'heli' (a helicopter off a pad of its own), 'steamer' (a sternwheeler off a landing stage, up the river to the Driftless) or
 // 'harbour' (a harbour commuter ferry off a wharf, out to Fells Island) or 'trawler' (a fishing boat off a pier on the Headlands shore, out
-// to the Redwood Coast). FAR_PADS: far stations that are not Loop Line halts, found by world.js like the
+// to the Redwood Coast) or 'launch' (an open island launch with an awning off a pier at Pine Beach, out to Volcano Isle). FAR_PADS: far stations that are not Loop Line halts, found by world.js like the
 // helipad (clear, fairly level ground by a path near `near`, no dice, after everything else).
 export const FAR_PADS = { fourwinds: [
   { name: 'Murmelsee Helipad', area: 'the high hollow over Momiji', x: 1225, z: -1000 },
   { name: 'Steamboat Landing', area: 'the north shore of Mango Cay', x: -1330, z: -425, kind: 'dock' },
+  { name: 'Pine Beach Pier', area: 'the south end of Pine Beach on Shiosai Bay', x: 1390, z: 570, kind: 'dock', boat: 'launch' },
   { name: 'Fog Cove Landing', area: 'the Headlands shore by Harbour Road', x: -1010, z: 460, kind: 'dock', boat: 'trawler' },
   { name: 'Long Wharf', area: 'the far shore of Driftwood Cay', x: -1385, z: 545, kind: 'dock', boat: 'ferry' },
 ] };
-const VIA = { tunnel: 'The mountain railway', heli: 'The helicopter', steamer: 'The sternwheeler', harbour: 'The harbour ferry', trawler: 'The fishing boat' };
+const VIA = { tunnel: 'The mountain railway', heli: 'The helicopter', steamer: 'The sternwheeler', harbour: 'The harbour ferry', trawler: 'The fishing boat', launch: 'The island launch' };
 
 // How a crossing between two islands goes: by train only when both ends have a line, else by boat.
 export const crossingBy = (from, to) => (isle(from).by === 'train' || from === 'fourwinds') && (isle(to).by === 'train' || to === 'fourwinds') ? 'train' : 'ferry';
@@ -64,11 +65,11 @@ export function departures(here, port = null, back = null) {
     const i = isle(id), m = MAPS[id], h = isle(here);
     const home = id === 'fourwinds' && h.port && (back?.isle === here ? back.port === h.port : true);
     const via = (here === 'fourwinds' && port && i.via) || (home && h.via), by = via || crossingBy(here, id);
-    const from = here === 'fourwinds' && i.port && !port ? `, also ${i.via === 'heli' ? `by helicopter from the ${i.port}` : i.via === 'steamer' ? `by sternwheeler from the ${i.port} on Mango Cay` : i.via === 'harbour' ? `by the harbour ferry from ${i.port} on Driftwood Cay` : i.via === 'trawler' ? `by fishing boat from ${i.port} on the Headlands shore` : `from the far station at ${i.port.replace(' Halt', '')}`}` : '';
+    const from = here === 'fourwinds' && i.port && !port ? `, also ${i.via === 'heli' ? `by helicopter from the ${i.port}` : i.via === 'steamer' ? `by sternwheeler from the ${i.port} on Mango Cay` : i.via === 'harbour' ? `by the harbour ferry from ${i.port} on Driftwood Cay` : i.via === 'trawler' ? `by fishing boat from ${i.port} on the Headlands shore` : i.via === 'launch' ? `by the island launch from ${i.port} on Shiosai Bay` : `from the far station at ${i.port.replace(' Halt', '')}`}` : '';
     return {
       id, by,
       label: via ? `${VIA[via]} to ${m.name}` : by === 'train' ? `The train to ${m.name}` : `The ferry to ${m.name}`,
-      note: `${via === 'tunnel' ? (here === 'fourwinds' ? 'Through the Nordkette and out over the water' : 'Over the water and in through the Nordkette') : via === 'heli' ? 'Over the sea, the bike on the skid rack,' : via === 'steamer' ? (here === 'fourwinds' ? 'Up the river on the paddle steamer, the bike on the foredeck,' : 'Down the river on the paddle steamer, the bike on the foredeck,') : via === 'harbour' ? 'Out past the lighthouse on the commuter ferry, the bike in the rack astern,' : via === 'trawler' ? 'Out through the fog on a crab boat, the bike lashed among the pots,' : by === 'train' && i.over ? `Over ${i.over}` : by === 'ferry' ? 'Across the sea' : 'Along the line'} to ${i.home ? `the home island${home ? `, in at ${h.port}` : ''}` : `the island off ${i.at}`}${from}. ${m.blurb}`,
+      note: `${via === 'tunnel' ? (here === 'fourwinds' ? 'Through the Nordkette and out over the water' : 'Over the water and in through the Nordkette') : via === 'heli' ? 'Over the sea, the bike on the skid rack,' : via === 'steamer' ? (here === 'fourwinds' ? 'Up the river on the paddle steamer, the bike on the foredeck,' : 'Down the river on the paddle steamer, the bike on the foredeck,') : via === 'harbour' ? 'Out past the lighthouse on the commuter ferry, the bike in the rack astern,' : via === 'trawler' ? 'Out through the fog on a crab boat, the bike lashed among the pots,' : via === 'launch' ? 'Across the bay under the launch\'s awning toward the smoke on the horizon, the bike on the stern,' : by === 'train' && i.over ? `Over ${i.over}` : by === 'ferry' ? 'Across the sea' : 'Along the line'} to ${i.home ? `the home island${home ? `, in at ${h.port}` : ''}` : `the island off ${i.at}`}${from}. ${m.blurb}`,
     };
   });
 }

@@ -1442,7 +1442,7 @@ const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID,
 // ---- Far stations that are not halts (world.FAR, isles.js FAR_PADS): the Murmelsee Helipad, a pad with a white H, a parked
 // helicopter and a sign, whose helicopter flies to the Fells and Highland Isle. Looks only, like the town's helipad; Enter there is its card. ----
 const FAR = world.FAR;
-const farBoat = h => ({ ferry: 'harbour ferry', trawler: 'fishing boat' })[h.boat] ?? 'sternwheeler';   // a dock's boat, as the prompts say it
+const farBoat = h => ({ ferry: 'harbour ferry', trawler: 'fishing boat', launch: 'island launch' })[h.boat] ?? 'sternwheeler';   // a dock's boat, as the prompts say it
 for (const h of FAR) {
   const g = new THREE.Group(), back = h.face + Math.PI;
   const at = (a, b) => [h.x + Math.sin(back) * b + Math.cos(back) * a, h.z + Math.cos(back) * b - Math.sin(back) * a];
@@ -1484,7 +1484,8 @@ for (const h of FAR) {
 // A far station by the water (kind 'dock': the Steamboat Landing, the Driftless' way off Four Winds, and Long Wharf, Fells
 // Island's): a ticket booth and its sign where you stand, a landing stage on piles out over the water the nearest way, and the
 // boat moored along its end: a white sternwheeler (two decks, a pilot house, twin stacks, a red paddle wheel) or, with
-// `boat: 'ferry'`, a harbour commuter ferry, or with `boat: 'trawler'` (Fog Cove Landing, the Redwood Coast's) a crab boat. Looks only, like the helipad; Enter by the booth is its card.
+// `boat: 'ferry'`, a harbour commuter ferry, or with `boat: 'trawler'` (Fog Cove Landing, the Redwood Coast's) a crab boat, or with `boat: 'launch'` (Pine Beach Pier,
+// Volcano Isle's) an open island launch under a striped awning. Looks only, like the helipad; Enter by the booth is its card.
 function dock(h, y) {
   let dir = 0, run = Infinity;
   for (let a = 0; a < 32; a++) {
@@ -1524,6 +1525,17 @@ function dock(h, y) {
     boat(0.12, 3, 0.12, 0xd1d5db, 4.6, 0, 7.4);                                                         // the mast and its light
     boat(0.25, 0.25, 0.25, 0xf0c040, 4.6, 0, 8.9);
     for (const b of [-2, -0.7, 0.7, 2]) boat(0.06, 1, 1.6, 0x3a3a3a, -7.8, b, 2.1);                  // the bike rack astern
+  } else if (h.boat === 'launch') {
+    // An island launch: a white hull with a teal band, an open deck of benches under a red and white striped awning on posts,
+    // the helm forward, a flag astern and the bike on the stern.
+    boat(12, 1.4, 4, 0xf4f1e6, 0, 0, 0.4); boat(12.2, 0.3, 4.1, 0x1f7f7a, 0, 0, 0.95); boat(12.3, 0.2, 4.2, 0x9c7a52, 0, 0, 1.2);
+    boat(1.8, 0.9, 2.6, 0xf4f1e6, 5.6, 0, 1.4);                                                         // the bow
+    for (const a of [-4, -1.3, 1.3, 4]) for (const b of [-1.85, 1.85]) boat(0.12, 2, 0.12, 0xd1d5db, a, b, 2.3);   // awning posts
+    for (let k = 0; k < 6; k++) boat(9, 0.12, 0.66, k % 2 ? 0xf4f1e6 : 0xc0392b, 0, -1.65 + k * 0.66, 3.35);       // the awning
+    for (const a of [-3, -1, 1]) for (const b of [-1.3, 1.3]) boat(1.4, 0.45, 0.6, 0x7a4b2a, a, b, 1.55);   // benches
+    boat(0.9, 1, 1, 0xe8e2d4, 3.2, 0, 1.8); boat(0.1, 0.4, 0.6, 0x1d2730, 3.66, 0, 2.4);               // the helm
+    boat(0.08, 2.4, 0.08, 0xd1d5db, -5.6, 0, 2.4); boat(0.06, 0.6, 0.9, 0xf0c040, -5.6, 0.45, 3.3);    // the flag
+    boat(1.8, 0.9, 0.06, 0x3a3a3a, -5, 0, 1.75);                                                       // the bike
   } else if (h.boat === 'trawler') {
     // A North Coast crab boat: a dark green hull with a red bottom stripe, a white wheelhouse forward, a mast and boom aft of it,
     // crab pots stacked on the open deck astern, orange buoys, and the bike lashed among them.
@@ -3881,7 +3893,7 @@ function doAction() {
 {
   const t = readTicket(sessionStorage.getItem('altbike.train'));
   sessionStorage.removeItem('altbike.train');
-  const offBy = by => ({ heli: 'Set down by the helicopter', steamer: 'Off the sternwheeler', harbour: 'Off the harbour ferry', trawler: 'Off the fishing boat', tunnel: 'Off the mountain railway', ferry: 'Off the ferry' })[by] ?? 'Off the train';
+  const offBy = by => ({ heli: 'Set down by the helicopter', steamer: 'Off the sternwheeler', harbour: 'Off the harbour ferry', trawler: 'Off the fishing boat', launch: 'Off the island launch', tunnel: 'Off the mountain railway', ferry: 'Off the ferry' })[by] ?? 'Off the train';
   const halt = t?.port ? LOOP.find(h => h.name === t.port) ?? FAR.find(h => h.name === t.port) : null, came = t && (MAPS[t.from]?.name ?? 'the other island');
   if (halt) {
     putBike(halt.x, halt.z, halt.face + Math.PI / 2);   // along the platform, so the camera isn't in the railcar behind
