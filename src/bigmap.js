@@ -9,6 +9,7 @@
 // whatever is under the pointer or cursor always gets a card with its whole name.
 import * as world from './world.js';
 import { drawShape, SHAPES } from './minimap.js';
+import { careWord } from './plows.js';
 
 // The kinds of mark, most important first (drawn on top, named first). Goals (the waypoint, the story, races) can't be hidden.
 export const KINDS = [
@@ -52,7 +53,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), help = el.querySelector('small'), ctx = canvas.getContext('2d');
   let open = false, size = 0, hover = '';
   // A trail's name as its sign has it: its grade mark first, its length after (world.trailInfo).
-  const signed = name => { const t = name && world.trailInfo(name); return t ? `${t.mark} ${name}, ${t.length < 950 ? `${Math.round(t.length / 10) * 10} m` : `${(t.length / 1000).toFixed(1)} km`}${t.jumps ? `, ${t.jumps} jumps` : ''}` : name; };
+  const signed = name => { const t = name && world.trailInfo(name); return t ? `${t.mark} ${name}, ${t.length < 950 ? `${Math.round(t.length / 10) * 10} m` : `${(t.length / 1000).toFixed(1)} km`}${t.jumps ? `, ${t.jumps} jumps` : ''}${careWord(t) && `, ${careWord(t)}`}` : name; };
   // What is in view: its middle in world metres, and the zoom (1 is the whole world, up to 8 times closer).
   const view = { x: 0, z: 0, zoom: 1 }, MOST = 8;
   let seen = view;                                    // the bike, as last drawn: + and - zoom about it

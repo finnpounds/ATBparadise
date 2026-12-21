@@ -122,7 +122,7 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     // it, more the faster it is going. Pavement gives a little grey grit, water a splash.
     const sliding = riding && bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05 || bike.dab);
     if (sliding) {
-      const surf = bike.surface, color = surf === 'water' || surf === 'ice' || (bike.snow > 0.3 && surf !== 'road') ? 0xdfeef0 : surf === 'road' ? 0x6a6a6e : world.SURFACES[surf]?.color ?? 0x8a6a4a;
+      const surf = bike.surface, color = surf === 'water' || surf === 'ice' || ((bike.snow > 0.3 || bike.snow > 0.05 && bike.kept === 'trail') && surf !== 'road') ? 0xdfeef0 : surf === 'road' ? 0x6a6a6e : world.SURFACES[surf]?.color ?? 0x8a6a4a;
       owed += dt * Math.min(90, speed * (surf === 'road' ? 2 : 9));
       const rx = bike.x - fx * 0.5, rz = bike.z - fz * 0.5, side = Math.sign(bike.drift || bike.steer || 1);
       for (; owed >= 1; owed--) {

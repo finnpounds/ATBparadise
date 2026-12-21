@@ -62,6 +62,8 @@ import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.j
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
+import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
+import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
 import { bikeName } from './garage.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
@@ -361,6 +363,7 @@ state.year = heldYear() ?? state.year ?? 7.5;
 let year = seasonAt(state.year), lookKey = Math.round(state.year * 4) / 4, look = seasonAt(lookKey);
 window.setMonth = t => { state.year = t; };   // for poking at from the browser console (months from 1 March)
 const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redraw when the look changes (fn(look))
+setLying(look.snow > 0.3);
 world.setFrozen(look.frozen);   // with the look, so the ponds freeze as the ground is redrawn at the ice's level
 function seasonNow(dt) {
   const held = heldYear();
@@ -371,7 +374,7 @@ function seasonNow(dt) {
     const said = news(look, seasonAt(key));
     if (said) toast(said, 8);
     lookKey = key; look = seasonAt(key);
-    world.setFrozen(look.frozen);
+    world.setFrozen(look.frozen); setLying(look.snow > 0.3);
     for (const w of waterSheets) w.visible = !look.frozen;
     for (const f of seasonals) f(look);
   }
@@ -406,7 +409,10 @@ const LITTER = new THREE.Color(0x7d5a36), MOSS = new THREE.Color(0x5d7a3c), LEDG
 const GRASS = { summer: new THREE.Color(0x5f9a42), autumn: new THREE.Color(world.SURFACES.grass.color), spring: new THREE.Color(0x86b552), dormant: new THREE.Color(0x9a8f62) };
 const OLD_LITTER = new THREE.Color(0x5e4630), SHADE_LITTER = new THREE.Color(0x6a5a38);
 const SNOW = new THREE.Color(0xe2e8ef), PACKED = new THREE.Color(0xc9d0d8), SLUSH = new THREE.Color(0x9a9ea4);
-const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8], mud: [PACKED, 0.85], rock: [SNOW, 0.7], road: [SLUSH, 0.45], ice: [SNOW, 0.12], water: [SNOW, 0] };
+const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8], mud: [PACKED, 0.85], rock: [SNOW, 0.7], road: [SLUSH, 0.2], ice: [SNOW, 0.12], water: [SNOW, 0] };
+// Where the winter crews have been (plows.js): gravel shows through on a plowed road, a groomed trail is packed smooth and bluer
+// than the snow beside it.
+const KEPT_ON = { gravel: [PACKED, 0.4], trail: [new THREE.Color(0xaebccb), 0.92] };
 const grassNow = new THREE.Color(), litterNow = new THREE.Color(), cellColor = new THREE.Color(), bioGrass = new THREE.Color(), bioFloor = new THREE.Color(), bioGround = new THREE.Color();
 function groundLook(L) {
   grassNow.copy(GRASS.summer).lerp(GRASS.autumn, L.turn).lerp(GRASS.dormant, 1 - L.leaves).lerp(GRASS.spring, L.fresh * L.leaves);
@@ -469,16 +475,18 @@ function makeTile(tx, tz, cell) {
       cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grass : floor) : palette[name]);
       if (bio && name !== 'grass' && bio[name] != null) cellColor.lerp(bioGround.setHex(bio[name]), much);   // a biome's own sand, lava or cinder (Volcano Isle)
       if ((name === 'dirt' || name === 'mud') && look.mud > 0) cellColor.multiplyScalar(1 - 0.25 * look.mud);
-      if (drift > 0) { const [white, k] = SNOW_ON[name]; cellColor.lerp(white, drift * k); }
+      if (drift > 0) { const [white, k] = (name === 'gravel' || name === 'dirt' || name === 'mud') && KEPT_ON[keptAt(x + ox, z + oz)] || SNOW_ON[name]; cellColor.lerp(white, drift * k); }
       sum.add(cellColor);
     }
     // A road's edge (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a
     // clear edge to it could be kind of cool"): on near tiles the grass within a metre and a half of a road or a gravel road's
     // edge is drawn as a shallow ditch of dark cut earth. Looks only: the bike rides world.height, 20 cm over the ditch's bottom.
     const gap = cell === 1 && !edge ? roadGap(x, z) : Infinity, verge = gap > 0.3 && gap < 1.7 && world.surfaceAt(x, z) === 'grass';
-    if (verge) pos.setY(i, pos.getY(i) - 0.2);
+    // In winter the plow has filled the ditch: a low bank of thrown-up snow along every road (plows.js), looks only as well.
+    const bank = verge ? Math.min(1, drift) : 0;
+    if (verge) pos.setY(i, pos.getY(i) - 0.2 + 0.5 * bank);
     sum.multiplyScalar(0.25);
-    if (verge) sum.lerp(DITCH, 0.75);                        // cut earth
+    if (verge) sum.lerp(DITCH, 0.75).lerp(SNOW, bank);                        // cut earth
     else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') { const t = trailGap(x, z); if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7)); }
     sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 3);
   }
@@ -1709,6 +1717,22 @@ function messengerFrame(dt) {
     vx: Math.sin(m.heading) * m.v, vz: Math.cos(m.heading) * m.v, stand: 0 });
   poseBike(courier.ride, courier.pose, m.v > 0.3, dt);
 }
+// The winter crews' machines (plows.js), while snow lies: a plow on the roads, a groomer on the main trails, drawn while they are out.
+const crews = createCrews(), machines = new Map(), crewMet = new Set();
+window.crews = crews;   // crews.send('plow', bike.x, bike.z) for poking at
+function crewFrame(dt, now) {
+  const met = crews.step(dt, activities.standing() ?? bike, year.snow, state.weather);
+  if (met && !crewMet.has(met.kind)) {
+    crewMet.add(met.kind);
+    const M = MACHINES[met.kind];
+    speak(M.who, M.what, met.kind === 'plow' ? '“Roads are salted and the gravel\'s plowed. Tuck in behind me if it\'s coming down.”' : '“The main trails are groomed, any tyre will do. The rest we leave deep, for the fat bikes.”', 6);
+  }
+  for (const m of crews.out) {
+    if (!machines.has(m)) { const mesh = buildMachine(m.kind); scene.add(mesh.g); machines.set(m, mesh); }
+    machines.get(m).frame(m, now);
+  }
+  for (const [m, mesh] of machines) if (!crews.out.includes(m)) { scene.remove(mesh.g); mesh.dispose(); machines.delete(m); }
+}
 // Skinnies: a plank bridge on posts, or a felled log with its top flattened, each with a ramp at both ends.
 // The deck follows world.onSkinny, which is what the bike rides.
 {
@@ -2560,6 +2584,7 @@ function footWorld(dt, now) {
   riderEvents(riders.step(dt, { x: w.x, z: w.z, v: 0, heading: w.yaw }));
   drawRiders(dt);
   messengerFrame(dt);
+  crewFrame(dt, now);
   buildNear(w.x, w.z);
   collect(w.x, w.z, 0);
 }
@@ -3029,18 +3054,22 @@ function weatherNow(dt) {
   const W = state.weather, wetBefore = W.wet, puddlesBefore = W.puddles || 0;
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search) });
-  if (turned) toast(turned === 'start' ? (year.snowing ? 'Snow is coming in. Fresh powder is slow going: wide tyres float on it.' : `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.`)
+  if (turned) toast(turned === 'start' ? (year.snowing ? 'Snow is coming in. Fresh powder is slow going until the plows and groomers are round: wide tyres float on it.' : `Rain is coming in: ${KINDS[W.kind].name}. The trails will get slick: knobby tyres help.`)
     : (year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.') + ({ fog: ' Fog is settling in.', clear: ' The sky is clearing.', grey: ' It stays grey.' }[W.sky] ?? ''));
   const snowing = W.raining && year.snowing;
   if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
   W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
   bike.wet = Math.max(W.wet, year.mud);
-  bike.snow = year.snow * (0.6 + 0.4 * W.powder);
+  // The crews' ways (plows.js) carry a fraction of it: roads salted, gravel plowed, the main trails groomed. On foot, where you stand.
+  stepFresh(W, dt, snowing);
+  const here = activities.standing() ?? bike;
+  bike.kept = keptAt(here.x, here.z);
+  bike.snow = snowAt(here.x, here.z, year.snow, W, bike.kept);
   // Puddles don't fill with snow (it lies on them), and once the ponds freeze they are ice: slick patches in the
   // low spots of the trails, less of them showing under fresh powder.
   if (snowing) W.puddles = Math.max(0, puddlesBefore - dt / 900);
   bike.puddleIce = look.frozen;
-  bike.puddles = look.frozen ? 0.7 * (1 - 0.7 * W.powder) : W.puddles || 0;
+  bike.puddles = look.frozen ? 0.7 * (1 - 0.7 * W.powder) * (bike.kept ? 0.3 : 1) : W.puddles || 0;   // sanded where the crews go
   // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
   // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
   state.wind ??= freshWind();
@@ -3394,7 +3423,7 @@ function trailSign(name, dt, speed, racing) {
   const t = world.trailInfo(name);
   if (!t) return;
   signSeen.set(name, now);
-  signEl.innerHTML = `<b style="color:${t.colour}">${t.mark}</b>${name}<span>${t.length < 950 ? `${Math.round(t.length / 10) * 10} m` : `${(t.length / 1000).toFixed(1)} km`}${t.jumps ? ` · ${t.jumps} jump${t.jumps === 1 ? '' : 's'}` : ''}</span>`;
+  signEl.innerHTML = `<b style="color:${t.colour}">${t.mark}</b>${name}<span>${t.length < 950 ? `${Math.round(t.length / 10) * 10} m` : `${(t.length / 1000).toFixed(1)} km`}${t.jumps ? ` · ${t.jumps} jump${t.jumps === 1 ? '' : 's'}` : ''}${careWord(t) && ` · ${careWord(t)}`}</span>`;
   signEl.classList.add('show');
   signUntil = now + 4000;
 }
@@ -4372,6 +4401,7 @@ renderer.setAnimationLoop(now => {
   drawRiders(dt);
   if (visit) campVisit(dt);                            // camp packed up: a friend at the fire heads off
   messengerFrame(dt);
+  crewFrame(dt, now);
   trailFx.frame(dt);
   // The journal: distance, climbing, top speed, time and trails of this ride.
   {
@@ -4628,7 +4658,7 @@ renderer.setAnimationLoop(now => {
   powerEl.classList.toggle('coast', !bike.pedalling);
   shiftEl.textContent = bike.walking || speed < 0.5 && !bike.pedalling ? '' : shiftUp ? '▲' : shiftDown ? '▼' : '';
   shiftEl.style.color = shiftUp ? '#38bdf8' : '#f59e0b';
-  hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
+  hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${year.snow > 0.3 && bike.kept ? `, ${CARE[bike.kept]}${bike.snow > 0.3 ? ', fresh snow' : ''}` : bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   trailSign(trail, dt, speed, !!sprint);
   {
