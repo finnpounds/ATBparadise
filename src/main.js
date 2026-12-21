@@ -18,6 +18,8 @@ import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
 import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
+import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word, FRIEND, levelName } from './sesh.js';
+import { pose as poseHand, smokeAt } from './seshMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import * as tours from './tours.js';
 import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES } from './story.js';
@@ -1807,10 +1809,42 @@ function hubPose(r, i, ride, me, now, face) {
   me.rotation.y = face + (dancing ? 0.35 * Math.sin((now / 1000) * 116 / 120 * Math.PI + i) : 0);
   me.rotation.z = dancing ? 0.08 * Math.sin((now / 1000) * 116 / 60 * Math.PI + i * 2) : 0;
 }
+// Another rider's smoke (sesh.js, seshMesh.js): a wisp off the lit end and each drag breathed out, for the two nearest smoking.
+const npcPuffs = [...Array(12)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xdedede, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return m; });
+function npcSmoke(smokers, t) {
+  smokers.sort((a, b) => a.d - b.d);
+  npcPuffs.forEach((p, k) => {
+    const s = smokers[Math.floor(k / 6)], j = k % 6;
+    if (!s) { p.visible = false; return; }
+    const at = smokeAt(s.rig, s.me), big = s.sesh.hold === 'joint' ? 1.4 : 1;
+    if (j < 2) {                                        // the wisp off the lit end
+      const u = (t * 0.32 + j / 2) % 1;
+      p.visible = true;
+      p.position.set(at.tip.x + Math.sin(j * 2.3 + t * 1.3) * 0.05 * u, at.tip.y + u * 0.7, at.tip.z + Math.cos(j * 1.9 + t) * 0.05 * u);
+      p.material.opacity = 0.18 * (1 - u) * Math.min(1, u * 8); p.scale.setScalar(0.25 + u * 1.8);
+      return;
+    }
+    const age = s.sesh.clock - (s.sesh.puffAt ?? -9) - 0.4 - (j - 2) * 0.15;   // breathed out after a drag
+    if (age < 0 || age > 3) { p.visible = false; return; }
+    const u = age / 3, out = 1 - Math.exp(-age * 2.2), fx = Math.sin(s.me.rotation.y), fz = Math.cos(s.me.rotation.y);
+    p.visible = true;
+    p.position.set(at.mouth.x + fx * 0.45 * out + Math.sin(j * 1.7 + t) * 0.06 * u, at.mouth.y + 0.04 * out + 0.25 * u * u, at.mouth.z + fz * 0.45 * out + Math.cos(j * 2.1 + t) * 0.06 * u);
+    p.material.opacity = 0.45 * big * (1 - u) * Math.min(1, age * 6); p.scale.setScalar((0.5 + u * 4) * big);
+  });
+}
+// The riders go on (riders.js), riding or off the bike: the ones by you keep having theirs and the rest ride on.
+function stepRiders(dt) {
+  riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
+  drawRiders(dt);
+}
 function drawRiders(dt) {
-  const now = performance.now();
+  const now = performance.now(), you = activities.standing() ?? bike, smokers = [];
   let built = false;                                    // one whole bike and rider is made a frame (each is tens of ms): the rest keep their simple shape a frame longer
   riders.riders.forEach((r, i) => {
+    // What they have going (sesh.js): at a hangout, often a beer or a smoke of their own; hanging out with you, activities.js says.
+    if (!r.at && r.sesh) r.sesh = null;
+    else if (r.at?.hub && !r.sesh && !r.at.leaving && now > (r.seshNext ?? 0)) { r.seshNext = now + 60e3 + Math.random() * 120e3; r.sesh = Math.random() < 0.75 ? having(profile(r, r.i)) : null; }
+    if (r.sesh) { r.sesh.clock = now / 1000; r.sesh.lift = sip(r.sesh, dt); if (r.sesh.left <= 0) r.sesh = null; }
     const far = Math.hypot(r.x - bike.x, r.z - bike.z), down = r.broken ? 'down' : r.at ? 'at' : '';
     // At a hub and over 40 m off: the two simple meshes, and the whole bike and body let go.
     const hubFar = r.at?.hub && (Math.hypot(r.at.walk[0] - bike.x, r.at.walk[1] - bike.z) > (riderMeshes[i] ? 45 : 40) || (built && !riderMeshes[i])) && far < 260;
@@ -1843,7 +1877,7 @@ function drawRiders(dt) {
       g.add(ride);
       let me = null;
       if (down) {
-        me = buildPerson(personLook(someone(i + 1)));   // standing by the broken bike in the same clothes
+        me = buildPerson(personLook(someone(i + 1)), { hand: true });   // standing by the broken bike in the same clothes, a hand free for a beer or a smoke
         g.add(me);
         ride.rotation.order = 'YXZ';
       }
@@ -1852,11 +1886,18 @@ function drawRiders(dt) {
     }
     if (down === 'at') {                                // off the bike at a venue: it stands where they left it, they walk about
       const a = r.at;
-      if (a.hub) { hubPose(r, i, d.ride, d.me, now, far < 6 && !a.dance ? Math.atan2(bike.x - a.walk[0], bike.z - a.walk[1]) : a.facing); return; }
-      d.ride.position.set(a.bike[0], world.height(...a.bike), a.bike[1]);
-      d.ride.rotation.set(0, a.heading, -0.12);
-      d.me.position.set(a.walk[0], world.height(...a.walk), a.walk[1]);
-      d.me.rotation.y = a.joined || far < 6 ? Math.atan2(bike.x - a.walk[0], bike.z - a.walk[1]) : a.facing;
+      const youFar = Math.hypot(you.x - a.walk[0], you.z - a.walk[1]), rig = d.me.userData.hand;
+      if (a.hub) hubPose(r, i, d.ride, d.me, now, youFar < 6 && !a.dance ? Math.atan2(you.x - a.walk[0], you.z - a.walk[1]) : a.facing);
+      else {
+        d.ride.position.set(a.bike[0], world.height(...a.bike), a.bike[1]);
+        d.ride.rotation.set(0, a.heading, -0.12);
+        d.me.position.set(a.walk[0], world.height(...a.walk), a.walk[1]);
+        d.me.rotation.y = (a.joined || youFar < 6) && a.face == null ? Math.atan2(you.x - a.walk[0], you.z - a.walk[1]) : a.facing;
+      }
+      if (rig) {
+        poseHand(rig, r.sesh, r.sesh?.lift ?? 0);
+        if ((r.sesh?.hold === 'smoke' || r.sesh?.hold === 'joint') && youFar < 30) { d.me.updateMatrixWorld(true); smokers.push({ rig, me: d.me, sesh: r.sesh, d: youFar }); }
+      }
       return;
     }
     if (down) {                                         // laid down on its left side, the rider beside it looking at it
@@ -1871,6 +1912,7 @@ function drawRiders(dt) {
       vx: Math.sin(r.heading) * r.v, vz: Math.cos(r.heading) * r.v, stand: r.pitch > 0.08 && r.pedalling ? 1 : 0 });
     poseBike(d.ride, d.pose, r.pedalling, dt);
   });
+  npcSmoke(smokers, now / 1000);
 }
 // Group rides (groupride.js): at the ride's time a few riders gather in the co-op's yard, bikes leant, chatting. Enter there
 // joins them; they ride the loop (riders.js startGroup), pull over at the halfway for coffee or beers (Enter by them for the
@@ -1999,11 +2041,14 @@ function hubMenu(h) {
   const far = r => Math.hypot(r.at.walk[0] - me.x, r.at.walk[1] - me.z), first = [...folk].sort((a, b) => far(a) - far(b))[0];
   const opts = [];
   if (h.kind === 'party' && partyNow) opts.push({ label: 'Dance', note: `${folk.filter(r => r.at.dance).length} on the floor already · walk off to stop`, go() { if (activities.dance()) toast(`Dancing at ${world.BAR.name}. Walk off to stop.`, 4); } });
-  opts.push({ label: `Hang out with ${first.name}`, note: first.has.length ? `${first.name} has ${first.has.map(w => w === 'beer' ? 'a beer' : 'smokes').join(' and ')} going` : 'A chat by the fire', go() {
+  const P = profile(first, first.i), carry = P.carry.filter(w => w !== 'snack').map(w => ({ beer: 'beers', smoke: 'smokes', weed: 'some weed' }[w]));
+  opts.push({ label: `Hang out with ${first.name}`, note: `${levelName(state, first.id)} · ${carry.length ? `has ${carry.join(' and ')} on them` : 'a chat by the fire'}`, go() {
     hungAt.set(first.id, performance.now());
     if (activities.onFoot()) { const at = activities.standing(); activities.hangOnFoot(first, res => hangDone(first, res), at.x, at.z); }
     else activities.hangWith(first, res => hangDone(first, res));
   } });
+  // Sit down with them (sesh.js): sat by the fire or the yard's tables, they hand things round now and then (activities.js round).
+  if (h.kind !== 'party') opts.push({ label: `Sit down by ${h.kind === 'bar' ? 'the tables' : 'the fire'} with them`, note: `${sayNames(folk.slice(0, 3).map(r => r.name))}${folk.length > 3 ? ' and the rest' : ''} · they'll pass things round`, go() { if (activities.sitSoon()) toast(`Sat down with ${sayNames(folk.slice(0, 3).map(r => r.name))}.`, 3); } });
   // What this lot are up for: a game that's on this map, the same one for a few minutes, with two of them (one if that's all).
   const games = Object.keys(OUTING_GAMES).filter(g => VENUES[g]);
   if (games.length && h.kind !== 'party') {
@@ -2017,6 +2062,46 @@ function hubMenu(h) {
     } });
   }
   activities.menu(h.kind === 'party' ? `The party at ${world.BAR.name}` : h.name, opts);
+}
+activities.setCrowd((x, z) => {                // on foot by a hangout with people at it: those within a few metres hand things round
+  const h = hangouts.near(x, z, 12);
+  return h ? hangouts.members(h).filter(r => !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 7) : null;
+});
+// Friends at your fire (sesh.js; Finn, 2026-12-21: "fires and camping and stuff when you encounter someone"): camped out, now and then
+// a rider you're friends with turns up, leans the bike and stands by the fire with theirs, talks, hands you something, and heads off
+// at bedtime or after a few minutes.
+let visit = null, visitIn = 45;
+function campVisit(dt) {
+  const fire = activities.campFire();
+  const go = say => { const r = visit.r; riders.leave(r); r.sesh = null; if (say) toast(`${r.name} heads off. “${say}”`, 4); visit = null; };
+  if (!fire) { if (visit) go(''); visitIn = 45; return; }
+  if (visit) {
+    const v = visit, r = v.r;
+    v.t += dt;
+    if (fire.sleep) return go('Sleep well. See you out there.');
+    if (fire.morning || v.t > 330) return go(['Right, I should get going. Thanks for the fire.', 'That was perfect. Ride safe.'][Math.floor(Math.random() * 2)]);
+    if (v.t > v.next && v.lines.length) { toast(`${r.name}: “${v.lines.shift()}”`, 7); v.next = v.t + 20; }
+    if (!v.gave && v.t > 28) {
+      v.gave = true;
+      const o = handRound(state, r, Math.floor(state.odo / 4000), r.i, { hub: true }), a = o && askFor(state, r, o.what === 'hit' ? 'weed' : o.what, Math.floor(state.odo / 4000), r.i);
+      if (a?.ok) { toast(`${r.name} leaves you ${word(a.t)}. “For later.” It's in the bag.`, 5); save(); }
+    }
+    return;
+  }
+  if (fire.sleep || fire.morning || (visitIn -= dt) > 0) return;
+  visitIn = 120 + Math.random() * 150;
+  const r = riders.riders.filter(r => !r.at && !r.broken && !r.group && !r.race && !r.quest && level(state, r.id) >= FRIEND).sort(() => Math.random() - 0.5)[0];
+  if (!r || Math.random() < 0.35) return;
+  const a = Math.random() * Math.PI * 2, stand = [fire.x + Math.sin(a) * 2.1, fire.z + Math.cos(a) * 2.1], bx = fire.x + Math.sin(a) * 4.5, bz = fire.z + Math.cos(a) * 4.5;
+  if (world.blocked(bx, bz) || world.surfaceAt(bx, bz) === 'water') return;
+  riders.gather(r, bx, bz, a + Math.PI / 2, stand);
+  r.at.face = r.at.facing = a + Math.PI;                  // facing the fire
+  r.sesh = having(profile(r, r.i));
+  const P = profile(r, r.i);
+  visit = { r, t: 0, next: 8, gave: false, lines: [...(P.friend ?? []), ...r.chat].sort(() => Math.random() - 0.5).slice(0, 5) };
+  const up = bond(state, r.id, 2);
+  toast(`${r.name} rolls up to your fire. “Saw the smoke. Mind if I join?”${up ? ` You two: ${up.toLowerCase()}.` : ''}`, 6);
+  save();
 }
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
   const at = placeOnFoot(x, z);
@@ -3396,8 +3481,10 @@ renderer.setAnimationLoop(now => {
     bike.bagCan = null;                               // a drink open on foot is in the hand, not the stem bag
     if (activities.onFoot()) learnEv.off = 1;
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
+    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'menu' || activities.game() === 'break';
     if (activities.onFoot()) footWorld(dt, now);   // walking about, the world goes on round you
-    else animals.ride();
+    else { animals.ride(); if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire
+    if (activities.onFoot() || nearYou) campVisit(dt);
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, put: held('KeyX'),
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
@@ -3559,6 +3646,7 @@ renderer.setAnimationLoop(now => {
   questFrame(dt);
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt);
+  if (visit) campVisit(dt);                            // camp packed up: a friend at the fire heads off
   messengerFrame(dt);
   trailFx.frame(dt);
   // The journal: distance, climbing, top speed, time and trails of this ride.

@@ -65,6 +65,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/hangouts.js`, `src/hubMesh.js` | Hangouts: the bar in each town (`world.BAR`, placed by `findBar` at the end of venues.js), the hubs riders chill at (its patio and fire pit, campsites, porches, five fires and lean-tos in the woods, `WOODS`), who goes where, and party nights. No rendering; hubMesh.js draws the bar's yard, the party and the fires, main.js the people. |
 | `src/quests.js` | Favours and errands (the bar's card, a bonked rider's text): rumours, parts, photos, lending a bike, the sunset ride, the party run, lost and found, Kai's hill climb. No rendering; main.js runs and draws them. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
+| `src/sesh.js`, `src/seshMesh.js` | Seshing with riders: each rider's tastes and what they carry (`profile`), how well you know them (`state.mates`, levels Stranger to Best mates), offers, asks, swaps, passing a joint, their sips and drags (`having`, `sip`), what they hand round. No rendering. seshMesh.js is the arm and hand a standing person holds a can or a smoke in. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/tricklist.js` | The trick list (every trick the riding pays for, how each is done) and lines of tricks. No rendering; main.js's `trick()` feeds it, the Book tab shows it. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
@@ -1170,6 +1171,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   is tracked (an Errands mission, `outing`) and Enter by them there plays them as at any game. The bar and the woods' fires you've been near
   are on the maps (Hangouts in the key; 🍺, 🎶 on a party night, 🔥) with who's there now. Group-ride riders waiting at the co-op used to be
   sent off at once (they were `joined`, which main.js ends when no game is on); they now wait.
+- Seshing (Finn, 2026-12-21: "smoking and drinking with npc's should have them smoking and drinking as well, and option to pass and trade
+  brews smokes spliffs etc. make chilling and seshing well developed ... offer spliff, offer cigarette, offer beer ... compete at can
+  shooting ... Develop the players a little bit more"; `src/sesh.js` rules, `src/seshMesh.js` the hand). Every rider has a profile
+  (`profile`: the seven named ones written out, with where they're from, what they're into, their beer, smoke, weed, snack and coffee,
+  what they turn down, how well they shoot and a keepsake part; the 21 crowd riders made from lists) and carries a few of their own a
+  restock (`stock`). Riders stood about (hangs, hubs, the woods' fires) hold their own can, cigarette, joint or snack in a hand of their
+  own (`personHand`, built by `buildPerson(look, { hand: true })`) and lift it to the mouth (`sip`), smoke puffing off it (main.js
+  `npcSmoke`, 12 puffs pooled). On foot with a rider (✕/Space), the sesh card: pass a joint (puff, puff, pass: they take two and hand it
+  back), offer any beer, smoke, spliff or snack you have (a favourite pleases them more, some turn things down), ask for one of theirs
+  (once you've met), swap, shoot cans (`MATCH_SHOTS` 8 each, they go first, their stones knock cans down at `hitChance`; most down wins),
+  sit down with them, or ask about them. Riders also hand theirs round unasked, now and then (`handRound`). How well you know them
+  (`state.mates[id]`, rider save; `bond`): Met, Friend at 6, Good friend at 14, Best mates at 28; a best mate gives you their keepsake
+  part once. Friends ride over to your campfire of an evening (`campVisit` in main.js) and sit with you, bringing their own. The hub card
+  has "Sit down by the fire with them". The Book tab lists Riders you know. Riders off the bike are now stepped and drawn while you are
+  on foot or in a game off the bike (they used to freeze). Played in a headless browser (hang, offer, pass, a whole can match); not felt.
 - Favours (Finn, 2026-12-20: "Brainstorm more NPC quests"; he picked nine of ten, all but walking a newbie round; `src/quests.js`, `state.quests` per map):
   Enter at the bar's door (`barMenu` in main.js; on foot too) lists what's going, things to hand in first and the crowd in the yard last. The bartender
   (`BARKEEP`: Sal, Dottie, Hal, Mags, Lefty) sells a rumour for a beer (or 2 caps): the best stash not found or marked, a grail first, as a tip. A
