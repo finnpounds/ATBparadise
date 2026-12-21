@@ -4,7 +4,9 @@
 // a notice board of delivery jobs, and trade-in.
 import { MAPS } from './maps.js';
 import { glide, inView } from './pad.js';
-import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS } from './snacks.js';
+import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS } from './snacks.js';
+import { ROSTER } from './riders.js';
+import { profile, mate, level, LEVELS } from './sesh.js';
 import * as THREE from 'three';
 import { buildStand, CLAMP } from './itemMesh.js';
 import { BOOK } from './buildbook.js';
@@ -412,6 +414,15 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       + li(`Nights out · ${camp(state).nights}`, `Campsites slept at ${camp(state).sites.length}/${CAMPSITES.length}`
         + (camp(state).sites.length ? ': ' + CAMPSITES.filter(c => camp(state).sites.includes(c.key)).map(c => c.name).join(', ') : '') + (camp(state).wild ? ` · ${camp(state).wild} wild camps` : '')
         + (camp(state).shelter ? '' : ' · a shelter and a sleeping bag from a workshop with coffee, or the co-op'), camp(state).sites.length === CAMPSITES.length)
+      + (() => {                              // the riders you've hung out with (sesh.js): who they are, and how well you know them
+        const known = ROSTER.map((r, i) => [r, i]).filter(([r]) => state.mates?.[r.id]?.met > 0).sort(([a], [b]) => mate(state, b.id).n - mate(state, a.id).n);
+        if (!known.length) return head('Riders you know') + li('Nobody yet', 'Stop by a rider going past, or walk up to one, and hang out: share a beer or a smoke, swap, pass one round, shoot cans', false);
+        return head(`Riders you know · ${known.length}/${ROSTER.length}`) + known.map(([r, i]) => {
+          const P = profile(r, i), m = mate(state, r.id), l = level(state, r.id), next = LEVELS[l + 1];
+          return li(`${r.name} · ${LEVELS[l][1]}`, `From ${P.from}, into ${P.into}. ${P.beer ? `Drinks ${BEERS[P.beer].short}` : "Doesn't drink"}, ${P.smoke ? `smokes ${SMOKES[P.smoke].name}` : "doesn't smoke"}${P.weed ? ', tokes' : ''}; likes ${SNACKS[P.snack]?.name ?? 'a snack'}.`
+            + ` ${m.met} hang${m.met > 1 ? 's' : ''}, ${m.given} given, ${m.got} got, ${m.passed} passed round${m.shot ? `, cans ${m.won}/${m.shot}` : ''}${next ? ` · ${next[0] - m.n} more to ${next[1].toLowerCase()}` : ''}${P.keep ? (m.kept ? ' · gave you something of theirs' : ' · best mates get something of theirs') : ''}`, l >= 4 ? true : l >= 2 ? null : false);
+        }).join('');
+      })()
       + head('Ride journal')
       + state.journal.filter(r => r.km >= 0.05).slice(0, 10).map((r, i) => li(`${i ? r.date : 'Today, this ride'} · ${r.km.toFixed(1)} km`,
         `${Math.round(r.climb)} m climbed · top ${Math.round(r.top)} km/h · ${Math.round(r.mins)} min moving${r.trails.length ? ' · ' + r.trails.slice(0, 6).join(', ') + (r.trails.length > 6 ? ` and ${r.trails.length - 6} more` : '') : ''}`, null)).join('');
