@@ -33,6 +33,7 @@ import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, SIT
 import { windAt, exposure } from './wind.js';
 import { nightHours, sunAt, lightAt } from './climate.js';
 import { buildSights } from './sightMesh.js';
+import { VIEWS } from './viewpoints.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 import { holes as swimHoles, holeAt, deep, grab, swing as ropeStep, entry, score as scoreSwim, swum, HANDS as ROPE_HANDS, FLOAT } from './swim.js';
@@ -3364,7 +3365,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // Sights (world.SIGHTS): a map's landmarks, each one mesh, found once by coming within its reach on the bike or on foot
   // (state.sights, this map's save, by name). A cap each, 15 more for the last.
   const SIGHTS = world.SIGHTS, SIGHT_SET = 15;
-  for (const m of buildSights(SIGHTS, ground)) scene.add(m);
+  for (const m of buildSights([...SIGHTS, ...VIEWS], ground)) scene.add(m);
   function nearSight(x, z) {
     if (!SIGHTS.length) return;
     const seen = (state.sights ??= []);
@@ -3676,7 +3677,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // couch, the drum or the cooler, ✕ sits down by the fire.
     const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
-    const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null;
+    const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null, seatBy = !near && !pal && !shed && !tub ? benchBy(p.x, p.z) : null;
     const inWater = mode.sink > 0.3, rope = !pal && !inWater ? holeAt(p.x, p.z) : null;   // by a swimming hole's stand: the rope comes before the bike left by it
     const store = !pal && !shed && atStore(p.x, p.z, 3.2);
     const post = !pal && !shed && !store && !near && mail?.at(p.x, p.z, 2.4);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
@@ -3694,7 +3695,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.wasCall = !!aim.bike;
     const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? `${smokeKind(state).one.replace(/^a/, 'A')} going` : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'L3' : HAND_KEY[holding]}) · ` : '';
     if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = hangSay + (offered ? `${offered.o.label} · ${X} takes it · ` : mateBy ? `${mateBy.name} · ${X} for the sesh (offer, ask, swap, pass, shoot cans) · ` : '') + (pal ? (pal.place ? `${pal.name} · ${X} ${pal.say} · ` : `${pal.name} is here · ${X} hangs out · `) : '')
-      + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : tub ? `${tub.n} · ${X} gets in for a soak · ` : rope ? `${rope.name} · ${X} takes the rope · ` : inWater ? 'Swimming · ' : '')
+      + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : tub ? `${tub.n} · ${X} gets in for a soak · ` : seatBy ? `${seatBy.n} · ${X} sits down · ` : rope ? `${rope.name} · ${X} takes the rope · ` : inWater ? 'Swimming · ' : '')
       + (store ? `${SHOP.name} · ${X} goes in · ` : '') + (post ? `${post.kind === 'post' ? post.name : 'A mailbox'} · ${X} mails your finds home · ` : '') + inHand + (near ? `By the bike · ${store || pal || rope ? (aim.pad ? '◯' : fingers() ? 'Menu' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike${callMode() === 'walk' ? '' : ` (${fingers() && !aim.pad ? 'Menu, then Back to the bike' : callMode() === 'skate' ? (aim.pad ? '◯' : 'B') : `${CALL} held`} brings it here)`}`)
       + (handName() ? ` · in hand: ${handName()} (${USE})` : '') + (loose.length ? ` · ${loose.length} can${loose.length > 1 ? 's' : ''} out (${CAN})` : '');
     const use = (aim.r2 && !mode.wasR2) || (mouseHeld && !mode.wasMouse) || (aim.b && !wasB), putDown = (aim.r1 || aim.put) && !mode.wasPut;
@@ -3703,7 +3704,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.wasR3 = aim.r3;
     {                                              // the chip under the middle of the view: what ✕ does here, and what the hand does
       const aSay = tree && tree !== hang?.a ? 'Tie a strap round this tree' : pal?.place ? `${pal.say[0].toUpperCase()}${pal.say.slice(1)}` : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
-        : rope ? 'Take the rope' : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : '';
+        : rope ? 'Take the rope' : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
       const useSay = gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? `Throw the ${disc().name}` : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'rifle' && myRifle() ? `Shoot steel with the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Shoot clays with the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
@@ -3717,7 +3718,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
       else if (mateBy) seshCard(mateBy, !!mode.seat);
       else if (tree && tree !== hang.a) tieStrap(tree);
-      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub);
+      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy);
       else if (!(mode.jumpY > 0)) { mode.jumpV = 3.4; mode.jumpY = 0.001; }   // nothing here: a hop
     }
     else if (use) { if (!useHand()) toast(`Nothing in hand. Pick a disc, a slingshot or gun, or the kendama in the bag and press ${aim.pad ? '△' : 'F'} to carry it.`, 4); }
@@ -3811,11 +3812,23 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     state.dirt = 0;
     toast(`Into ${tub.n.replace(/^The /, 'the ')}. Exactly right.${muddy ? ' The mud soaks out of your kit.' : ''} The bag has it all from here: a beer, a smoke, rolling, a snack.`, 5);
   }
+  // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, ✕/Space sits down on it, looking
+  // where it looks.
+  const BENCH_Y = 0.5, BENCHES = [...VIEWS, ...(world.SIGHTS || []).filter(s => s.k === 'bench')];
+  const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || null;
+  function sitOnBench(b) {
+    if (mode?.kind !== 'foot' || mode.seat) return;
+    me.position.set(b.x, ground(b.x, b.z), b.z); me.rotation.y = footCam = b.a; footPitch = 0;
+    mode.jumpY = mode.jumpV = 0;
+    resit({ bench: b.n, chair: null, stove: false, cook: null, t: 0 });
+    mode.wait = 0.2;
+    snap = true;
+  }
   // Sat down again as `seat` says (after rolling one, which you do sat where you are): the body, the chair or couch, the stove and the drum.
   function resit(seat) {
     if (mode?.kind !== 'foot') return;
     mode.seat = seat;
-    meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; meDo.moving = 0;
+    meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; meDo.moving = 0;
     if (seat.chair) { if (chairOf !== seat.chair) buildChair(seat.chair); chairG.position.copy(me.position); chairG.rotation.y = me.rotation.y; chairG.visible = true; }
     if (seat.stove) stove.visible = true;
     if (seat.couch) {
@@ -3937,7 +3950,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     const X = aim.pad ? '✕' : fingers() ? 'Hop' : 'Space', BAG = aim.pad ? '□' : fingers() ? 'Bag' : 'Tab';
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
-    panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
+    panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${s.cook.what === 'coffee' ? 'coffee brewing' : `${SNACKS[s.cook.what].name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
       + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${mateBy.name} here: ${X} for the sesh, ${aim.pad ? 'R3' : 'C'} gets up` : ` · ${BAG} the bag · ${X} gets up`);
     const up = (aim.a && !wasA) || (aim.r3 && !mode.wasR3);
@@ -3958,7 +3971,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const at = me.position.clone(), yaw = me.rotation.y, seat = mode?.seat ?? null;
     getOff('roll', { t: 0, what, T: rollTime(state, what), seat });
     stand(at.x, at.z, yaw);
-    if (seat) { meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; if (seat.chair) chairG.visible = true; if (seat.couch) fireG.visible = true; }   // rolled sat where you are
+    if (seat) { meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.bench ? BENCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; if (seat.chair) chairG.visible = true; if (seat.couch) fireG.visible = true; }   // rolled sat where you are
     bar.style.display = 'block'; fill.style.width = '0%';
   }
   function rollFrame(dt) {

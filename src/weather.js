@@ -60,7 +60,7 @@ export function stepWeather(W, dt, { start = false, r = Math.random } = {}) {
     changed = 'start';
   } else if ((W.next -= dt) <= 0) {
     const s = W.plan.shift();
-    Object.assign(W, { raining: s.rain, kind: s.kind || null, next: s.len, sky: skyFor(s) });
+    Object.assign(W, { raining: s.rain, kind: s.kind || null, next: s.len, sky: skyFor(s), see: Math.abs(Math.sin(s.len * 7.31) * 9301) % 1 });   // see: how far a dry spell lets you see, 0 hazy to 1 crisp
     plan(W, r);
     changed = s.rain ? 'start' : 'stop';
   }
