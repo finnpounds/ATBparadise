@@ -2543,16 +2543,16 @@ function readPad() {
   const rx = sx, ry = sy, big = Math.max(Math.abs(rx), Math.abs(ry));
   const stretch = big > 0.05 ? Math.hypot(rx, ry) / big : 1, ax = Math.max(-1, Math.min(1, rx * stretch)), ay = Math.max(-1, Math.min(1, ry * stretch));
   // Settings: swapped brake levers (front on the right, as bikes are set up outside North America), and easy pedalling:
-  // Cross tapped twice within 0.3 s keeps the pedals turning until a brake, Cross again, the stick back or a walk.
+  // Cross tapped twice within 0.3 s keeps the pedals turning until a brake is touched at all (or a walk).
   const swap = state.settings.swapBrakes, front = B(swap ? 7 : 6), rear = B(swap ? 6 : 7), cross = B(0) > 0.5;
   if (cross && !crossWas) {
     const t = performance.now();
-    if (cruise) { cruise = false; crossAt = 0; }
+    if (cruise) crossAt = 0;
     else if (state.settings.easyPedal !== false && !busy && !settings.isOpen() && t - crossAt < 300) cruise = true;
     else crossAt = t;
   }
   crossWas = cross;
-  if (cruise && (state.settings.easyPedal === false || front > 0.1 || rear > 0.1 || ay > 0.4 || walk || busy || settings.isOpen())) cruise = false;
+  if (cruise && (state.settings.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy || settings.isOpen())) cruise = false;
   // Legs on the right stick (a setting, off by default): while the bike is rolling or in the air, the stick down is the legs
   // pushed (Square held), let up is the legs sucked up (Square let go), and flicked from down to up within 0.22 s it is a hop
   // (Circle pressed, and held for as long as the stick stays up). Left and right still swing the camera; its tilt waits
