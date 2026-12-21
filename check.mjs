@@ -3879,6 +3879,26 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(A.ACTS.every(a => B.deeds({ did: { [a.id]: 2 } })[0]?.[1]), 'day book: a thing to do has no words');
 }
 
+// More life in the world (Finn, 2026-12-21): a swing off every rope lands you in deep water, further out from higher up, with time
+// for a flip; let go too soon and you are back on the bank; every turtle's log lies in the water clear of the trails; and what is
+// heard and seen keeps to its month and hour.
+{
+  const S = await import('./src/swim.js'), Sh = await import('./src/shore.js'), Am = await import('./src/ambience.js'), H = S.holes(), L = Sh.logs();
+  const off = (h, at, turn) => { const s = S.grab(h); let low = 9, air = 0; for (let i = 0; i < 1500; i++) { const e = S.swing(s, { y: s.phase === 'air' ? turn : 1, go: s.phase === 'rope' && s.th > at }, 1 / 60); if (s.phase === 'rope') low = Math.min(low, s.y - h.wy); else air += 1 / 60; if (e === 'splash' || e === 'bank') return { e, air, low, flip: Math.abs(s.flip) / (2 * Math.PI), out: Math.hypot(s.x - h.x, s.z - h.z), deep: S.deep(s.x, s.z) }; } return { e: 'never' }; };
+  for (const h of H) {
+    const a = off(h, 0, 0), b = off(h, 0.6, 1);
+    expect(a.e === 'splash' && a.deep && a.low > 0, `swim: the ${h.name} does not swing out over deep water (${JSON.stringify(a)})`);
+    expect(b.e === 'splash' && b.deep && b.out > a.out - 1 && b.flip > 0.75, `swim: no room for a flip off the ${h.name} (${JSON.stringify(b)})`);
+    expect(!blocked(h.x, h.z), `swim: the bank at the ${h.name} is in a tree or a wall`);
+  }
+  for (const l of L) expect(['water', 'ice'].includes(surfaceAt(l.x + l.dx * l.len * 0.7, l.z + l.dz * l.len * 0.7)) && world.nearestPath(l.x, l.z)[0] >= 5, 'pond life: a turtle log is out of the water or on a trail');
+  const quiet = { woods: 1, pine: 0.3, leaves: 0, wind: 0, still: 1, stream: 0, sea: 0, rain: 0, snowing: false, frozen: true, speed: 0 };
+  const jan = Am.mix({ ...quiet, t: 10.5, h: 22, dark: 1 }), jul = Am.mix({ ...quiet, leaves: 1, frozen: false, t: 5.4, h: 22, dark: 1 }), apr = Am.mix({ ...quiet, frozen: false, t: 1.5, h: 21, dark: 1 });
+  expect(jan.crickets + jan.katydids + jan.peepers + jan.lap === 0 && jul.crickets > 0.5 && jul.katydids > 0.2 && jul.peepers === 0 && apr.peepers > 0.8 && apr.crickets === 0, 'ambience: crickets, katydids or peepers out of season');
+  expect(Am.fireflies(3.8, 21.5, 1) > 0.8 && !Am.fireflies(3.8, 12, 0) && !Am.fireflies(7, 21, 1) && !Am.fireflies(3.8, 21.5, 1, 1) && Am.turtlesOut(4, 0) > 0.9 && !Am.turtlesOut(4, 1) && !Am.frogsOut(10), 'ambience: fireflies, turtles or frogs out at the wrong time');
+  console.log(`\nBy the water: ${H.length} rope swings (${H.map(h => h.name).join(', ') || 'none'}), ${L.length} logs for turtles`);
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;

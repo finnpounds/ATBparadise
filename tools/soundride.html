@@ -27,6 +27,7 @@ for (let i = 1; i * STEP < DUR - 0.05; i++) {
     const f = RIDE(t, STEP);
     const t0 = performance.now();
     sound.update(f.b, f.input, f.tune, STEP);
+    sound.ambient(STEP, f.amb);
     const took = performance.now() - t0; spent += took; if (t > 2) worst = Math.max(worst, took);
     if (f.env) sound.setEnv(f.env);
     for (const [name, ...args] of f.events || []) sound[name]?.(...args);
