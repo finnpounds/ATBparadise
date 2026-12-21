@@ -80,6 +80,7 @@ import { createFlying, heliMesh } from './flying.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { layRail, RAIL } from './railway.js';
+import { golfKeep } from './golfkeep.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts } from './hangouts.js';
@@ -96,6 +97,7 @@ await world.layFlow();     // and the flow zones by the lifts are laid where not
 world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing
 world.levelStands([...venues.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);   // and a level stand under each disc golf tee and basket, and each sight, left on a slope
 layRail(STATION, true);   // and the Loop Line's railway, out from Hollis Central to each halt on viaducts and through tunnels (railway.js): solid piers, the trees under it gone
+venues.layGolf(golfKeep());   // and Four Winds' extra mini golf courses, on level ground clear of everything (venues.js)
 
 await stage(0.72, 'Building the town');
 
@@ -3783,6 +3785,7 @@ function flyFrame(dt, pad, now) {
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
+  activities.golfTick(dt);
   renderer.render(scene, camera);
 }
 // On a lift (lifts.js): the right stick, J L I K or a mouse drag looks round, ✕, Space or Enter held hurries it.
@@ -3805,6 +3808,7 @@ function railFrame(dt, pad, now) {
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
+  activities.golfTick(dt);
   renderer.render(scene, camera);
 }
 function liftFrame(dt, pad, now) {
@@ -3822,6 +3826,7 @@ function liftFrame(dt, pad, now) {
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
+  activities.golfTick(dt);
   renderer.render(scene, camera);
 }
 let boatFish = false;
@@ -3850,6 +3855,7 @@ function boatFrame(dt, pad, now) {
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
+  activities.golfTick(dt);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
   renderer.render(scene, camera);
 }

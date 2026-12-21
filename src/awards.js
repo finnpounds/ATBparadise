@@ -27,7 +27,7 @@ export const ACTS = [
   { id: 'sprint', icon: '⏱️', name: 'Ride a sprint', how: 'Through a green gate and on to the red one', unit: 'sprints', trophy: [[1, 'Off the line'], [25, 'Gate crasher'], [100, 'Segment hunter']] },
   { id: 'tricks', icon: '🤸', name: 'Land five tricks', need: 5, how: 'Wheelies, manuals, skids, whips, hops, spins', unit: 'tricks', trophy: [[25, 'Show-off'], [250, 'Style points'], [2000, 'Trick machine']] },
   { id: 'discgolf', icon: '🥏', name: 'Play a hole of disc golf', how: 'Any tee, any course, or a lone hole in the woods', unit: 'holes', trophy: [[1, 'Chains rattled'], [50, 'Hyzer flip'], [250, 'Disc golf dad']] },
-  { id: 'minigolf', icon: '⛳', name: 'Sink a hole of mini golf', how: 'The nine felt holes near town', unit: 'holes', trophy: [[1, 'Putt putt'], [50, 'Windmill whisperer'], [250, 'Felt legend']] },
+  { id: 'minigolf', icon: '⛳', name: 'Sink a hole of mini golf', how: 'The felt holes near town', unit: 'holes', trophy: [[1, 'Putt putt'], [50, 'Windmill whisperer'], [250, 'Felt legend']] },
   { id: 'shooting', icon: '🎯', name: 'Knock a can down', how: 'A slingshot or BB gun at the range, a stand in the woods or your own empties', unit: 'cans', trophy: [[1, 'Ping'], [100, 'Plinker'], [500, 'Dead eye']] },
   { id: 'biathlon', icon: '🚩', name: 'Race the biathlon', how: 'Round the red flag and back, then five cans', unit: 'races', trophy: [[1, 'Flag runner'], [10, 'Ski-less biathlete'], [50, 'Ride and shoot']] },
   { id: 'kendama', icon: '🪀', name: 'Land a kendama trick', how: 'At the bench by the water, or anywhere you carry one', unit: 'catches', trophy: [[10, 'Big cup'], [250, 'Moshikame'], [2500, 'Ken master']] },
@@ -108,7 +108,7 @@ export function trophies(state) {
   n.sprint = Object.keys(state.best ?? {}).length;
   n.biathlon = state.biathlonBest != null ? 1 : 0;
   n.discgolf = Object.keys(state.discHoles ?? {}).length;
-  n.minigolf = Object.keys(state.golfHoles ?? {}).length;
+  n.minigolf = Math.max(Object.keys(state.golfHoles ?? {}).length, Object.values(state.golf ?? {}).reduce((a, c) => a + Object.keys(c.holes).length, 0));
   n.kendama = (state.kendamaDone ?? []).length;
   n.hangout = Object.values(state.mates ?? {}).reduce((a, m) => a + (m.met || 0), 0);
   n.birds = Object.values(state.birds ?? {}).filter(e => e.seen).length;

@@ -7,8 +7,7 @@
 import { PATHS, height, HALF } from './world.js';
 import { PRESETS, resolve } from './catalogue.js';
 import { NEED_KINDS, NEEDS } from './breakdowns.js';
-import { COURSES, RANGE, KENDAMA, CAFE, MINIGOLF } from './venues.js';
-import { GOLF } from './minigolf.js';
+import { COURSES, RANGE, KENDAMA, CAFE, GOLF_SITES } from './venues.js';
 
 const G = 9.8;
 // look: shirt, shorts, skin, hair, cap (or null). pace: m/s on flat dirt. likes: how keen they are on each kind of path.
@@ -74,7 +73,8 @@ export const VENUES = {};
 {
   const c = COURSES[0]?.holes;
   if (c?.length) VENUES.disc = { name: 'disc golf', spots: c.map(h => h.tee), each: 45 };
-  if (MINIGOLF) VENUES.golf = { name: 'mini golf', spots: GOLF.map((h, i) => MINIGOLF.toWorld(i, h.tee[0], -1.2)), each: 25 };
+  const [golf] = GOLF_SITES;                             // the map's own course; nobody rides out to the others
+  if (golf) VENUES.golf = { name: 'mini golf', spots: golf.course.holes.map((h, i) => golf.toWorld(i, h.tee[0], -1.2)), each: 25 };
   if (RANGE) VENUES.range = { name: 'the range', spots: [RANGE.mat], each: 200 };
   if (KENDAMA) VENUES.kendama = { name: 'kendama', spots: [[KENDAMA.x, KENDAMA.z]], each: 200 };
   if (CAFE) VENUES.coffee = { name: 'coffee', spots: [[CAFE.x, CAFE.z]], each: 220 };
