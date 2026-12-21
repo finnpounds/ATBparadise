@@ -66,6 +66,7 @@ import { seen as padKindSeen, padKind } from './pad.js';
 import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
 import { createFlying } from './flying.js';
+import { thermalSun } from './flight.js';
 import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
@@ -1769,7 +1770,8 @@ const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a)
 window.boating = boating;
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
-  look: () => personLook(state), save: () => save(), menu: (...a) => activities.menu(...a), putBike: (...a) => putBike(...a), landed: () => { firstFrame = true; } });
+  look: () => personLook(state), save: () => save(), menu: (...a) => activities.menu(...a), putBike: (...a) => putBike(...a), landed: () => { firstFrame = true; },
+  sun: () => thermalSun(daylight().h, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
 // Riding with friends (party.js, net.js): up to four, from a link.
 const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), personLook, standing: () => activities.standing() });
@@ -3113,7 +3115,7 @@ function flyFrame(dt, pad, now) {
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
-  minimap.draw(bike, mapMarks(false), []);
+  minimap.draw(bike, [...mapMarks(false), ...flying.marks()], []);
   fallNow(dt);
   skyNow(dt, 0);
   seasonNow(dt);
