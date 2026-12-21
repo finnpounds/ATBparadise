@@ -37,6 +37,7 @@ const COUNTRY = [
   [/Sunflowers/, ['redpoppy', 'cornflower', 'daisy'], ['sunflower', 'sunflower', 'sunflower', 'cornflower'], 1.6],
   [/Orchards/, ['dandelion', 'clover', 'bluet'], ['daisy', 'clover', 'susan'], 1.1],
   [/Cay/, ['plumeria', 'hibiscus'], ['hibiscus', 'plumeria'], 0.9],
+  [/Coastal prairie|Bald Hills/, ['poppy', 'iris', 'lupine'], ['lupine', 'poppy', 'seathrift', 'daisy'], 1.3],   // Redwood Coast: California poppies, Douglas iris, lupine
   [/Coon Prairie|Ridgetop/, ['violet', 'dandelion', 'lupine'], ['susan', 'chicory', 'mustard', 'daisy'], 1.2],   // Driftless's prairie and field edges
 ];
 const ANYWHERE = [null, ['violet', 'bluet', 'dandelion'], ['daisy', 'susan', 'clover', 'chicory'], 1];

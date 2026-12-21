@@ -484,7 +484,7 @@ export const WILD_RANGES = [];
 // x, z is where you stand to take the train; facing points from there across the platform to the track. ----
 // The track's length, the platform's, and how near you must be to board.
 export const TRACK = 40, PLATFORM = 20, BOARD = 5;
-const STATION_NAMES = { fells: 'Sheepfold Halt', paradise: 'Paradise Valley Depot', bridges: 'Hartwell Station', driftless: 'Norskedal Depot', fellsisland: 'Fells Harbour Station', highland: 'Kilbrae Pier' };
+const STATION_NAMES = { fells: 'Sheepfold Halt', paradise: 'Paradise Valley Depot', bridges: 'Hartwell Station', driftless: 'Norskedal Depot', fellsisland: 'Fells Harbour Station', highland: 'Kilbrae Pier', redwood: 'Tanbark Landing' };
 // arrive is where the train sets you down: [x, z, heading], a few steps off the platform toward the start of the map,
 // facing that way, or at a depot (the town is behind it), a step out toward the line.
 const arriving = st => {
