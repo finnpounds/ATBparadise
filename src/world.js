@@ -28,6 +28,8 @@ export const SURFACES = {
   water:  { roll: 3.3,  grip: 0.4,  color: 0x6d8c7c },
   rock:   { roll: 0.15, grip: 0.95, color: 0xbf8a68 },   // bare slickrock: fast and very grippy
   ice:    { roll: 0.12, grip: 0.12, color: 0xbcd3df },   // a frozen pond (seasons.js): glass, unless the tyres are studded
+  sand:   { roll: 0.3,  grip: 0.55, color: 0xe3cf9c },   // dry, loose sand (Fat Tire Island): a narrow tyre sinks in it, a wide one floats (physics.js)
+  wetsand: { roll: 0.16, grip: 0.75, color: 0xb59c70 },  // the flats the tide has left: firm and quick
 };
 const NAMES = Object.keys(SURFACES), WATER0 = 10;   // grid values from WATER0 up are water bodies
 
@@ -90,11 +92,11 @@ const grid = new Uint8Array(N * N);        // index into NAMES (0 is grass), or 
 const keepClear = new Uint8Array(N * N);   // 0: woods. 1: no trees (beside a path, a building). 2: back gardens, the odd tree. 3: open meadow or park
 
 // Sets every cell within r of (x, z). With onlyEmpty, cells that already hold something are left alone.
-function stamp(into, x, z, r, value, onlyEmpty = false) {
+function stamp(into, x, z, r, value, onlyEmpty = false, spare = -1) {   // spare: cells holding this are left as they are
   const rr = r * r;
   for (let cz = z - r; cz <= z + r; cz += 0.5) {
     for (let cx = x - r; cx <= x + r; cx += 0.5) {
-      if ((cx - x) * (cx - x) + (cz - z) * (cz - z) <= rr && inside(cx, cz) && !(onlyEmpty && into[cell(cx, cz)])) into[cell(cx, cz)] = value;
+      if ((cx - x) * (cx - x) + (cz - z) * (cz - z) <= rr && inside(cx, cz) && !(onlyEmpty && into[cell(cx, cz)]) && into[cell(cx, cz)] !== spare) into[cell(cx, cz)] = value;
     }
   }
 }
@@ -116,21 +118,25 @@ function fill(poly, each) {
 }
 
 // Water: the reservoirs and ponds. y is the water level; p is the shoreline.
-export const WATERS = MAP.water.map(w => ({ name: w.n, y: w.y * STEEPER, p: w.p }));
+export const WATERS = MAP.water.map(w => ({ name: w.n, y: w.y * STEEPER, p: w.p, ...(w.tide && { tidal: true, high: w.y * STEEPER }) }));
 WATERS.forEach((w, i) => fill(w.p, c => { grid[c] = WATER0 + i; keepClear[c] = 1; }));
 
 // Open ground: car parks are tarmac, parks and meadows have no trees, streets of houses only a few.
 for (const o of MAP.open) {
   if (o.t === 'residential' || o.t === 'sparse') fill(o.p, c => { if (!keepClear[c]) keepClear[c] = 2; });
   else {
-    const as = { parking: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel' }[o.t], value = as ? NAMES.indexOf(as) : -1;   // worked out once, not for every cell
+    const as = { parking: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t], value = as ? NAMES.indexOf(as) : -1;   // worked out once, not for every cell
     fill(o.p, c => { if (grid[c] < WATER0) { keepClear[c] = 3; if (value >= 0) grid[c] = value; } });
   }
 }
 
+// Nothing grows on a glacier (MAP.cap).
+if (MAP.cap) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (grid[j * N + i] < WATER0 && capAt((i + 0.5) / 2 - HALF, (j + 0.5) / 2 - HALF) > 0.35) keepClear[j * N + i] = 3;
+
 // Paths: every road, fire road and trail. half = half the width in metres; pts is [x, z, x, z, ...].
 // A made-up map can mark a path groomed (c: 1): a flow trail or jump line, kept free of rocks, logs and mud.
 export const PATHS = MAP.paths.map(p => ({ name: p.n, surface: p.k, half: p.w, pts: p.p, ...(p.c && { groomed: true }) }));
+const SAND = NAMES.indexOf('sand');
 const CLEAR = { rock: 1, dirt: 1.4, gravel: 2, road: 2.5 };  // metres kept free of trees beside each kind of path
 (() => {
 for (const surface of ['rock', 'dirt', 'gravel', 'road']) {  // wider kinds paint over narrower ones
@@ -139,7 +145,7 @@ for (const surface of ['rock', 'dirt', 'gravel', 'road']) {  // wider kinds pain
     for (let i = 0; i < q.length - 2; i += 2) {
       const dx = q[i + 2] - q[i], dz = q[i + 3] - q[i + 1], n = Math.ceil(Math.hypot(dx, dz) / step);
       for (let s = 0; s <= n; s++) {
-        stamp(grid, q[i] + dx * s / n, q[i + 1] + dz * s / n, p.half, value);
+        stamp(grid, q[i] + dx * s / n, q[i + 1] + dz * s / n, p.half, value, false, surface === 'dirt' ? SAND : -1);   // a trail over sand is sand
         stamp(keepClear, q[i] + dx * s / n, q[i + 1] + dz * s / n, p.half + CLEAR[surface], 1, true);   // trees crowd the singletrack
       }
     }
@@ -167,7 +173,19 @@ export const openAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] >= 2;   //
 // In deep winter (seasons.js) the ponds freeze: the water is ice you can ride on, at the water's level.
 // The world is laid out with the water open; only the game, at run time, freezes it.
 let frozen = false;
-export const surfaceAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (frozen ? 'ice' : 'water') : NAMES[g]; };
+export const surfaceAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (frozen ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
+// The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
+// The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
+// boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
+export const TIDE = MAP.tide ?? 0;
+let ebb = 0;
+export const setTide = drop => { ebb = Math.max(0, Math.min(TIDE, drop)); for (const w of WATERS) if (w.tidal) w.y = w.high - ebb; };
+export const bedAt = (x, z) => ground(x, z);
+const bare = (w, x, z) => w.tidal && ground(x, z) > w.y - 0.2;
+// Water enough for a boat at (x, z) however low the tide.
+export const alwaysWet = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 && !(WATERS[g - WATER0].tidal && ground(x, z) > WATERS[g - WATER0].high - TIDE - 0.7); };
+// Snow that never melts: a glacier (MAP.cap, the heights it begins at and is whole by). 0 bare to 1 deep, whatever the month.
+export function capAt(x, z) { return MAP.cap ? Math.max(0, Math.min(1, (ground(x, z) - MAP.cap[0]) / (MAP.cap[1] - MAP.cap[0]))) : 0; }
 export const setFrozen = on => { frozen = !!on; };
 export const isFrozen = () => frozen;
 const ROCK = NAMES.indexOf('rock');
@@ -276,6 +294,7 @@ const FELLS = {
   hides: [[708, -930.5, 'behind the co-op'], [722, -889.5, 'behind the general store']],
 };
 const PLACES = MAP.places || FELLS;
+export const CANOES = PLACES.canoes || [];          // where a map wants a canoe left on the beach (boats.js launches): { n, x, z }
 const TOWN = PLACES.town;
 export const BUILDINGS = PLACES.buildings.map(b => ({ ...b }));
 const TOWN_BUILDINGS = BUILDINGS.length;
@@ -390,7 +409,7 @@ rough = new Uint8Array(RN * RN);
 for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) {
   const x = i * 2 + 1 - HALF, z = j * 2 + 1 - HALF, g = grid[cell(x, z)];
   rough[j * RN + i] = g >= WATER0 || sitesAt(x, z).some(([sx, sz, flat]) => Math.hypot(x - sx, z - sz) < flat + 8) ? 0
-    : [keepClear[cell(x, z)] >= 2 ? 90 : 255, 0, 65, 150, 110, 0, 255][g];   // bare rock keeps every edge
+    : [keepClear[cell(x, z)] >= 2 ? 90 : 255, 0, 65, 150, 110, 0, 255, 0, 90, 0][g];   // bare rock keeps every edge
 }
 })();
 (() => {
@@ -605,7 +624,11 @@ export function height(x, z, deck = true) {
   if (!deck && FOOTBRIDGES.length) { const b = onBridge(x, z, 0.5); if (b && b.bridge.wet && b.u >= b.bridge.wet[0] && b.u <= b.bridge.wet[1]) return b.bridge.bed; }   // the stream bed under a footbridge
   if (deck && SKINNIES.length) { const s = onSkinny(x, z); if (s) return s.y; }
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
-  if (g >= WATER0) return WATERS[g - WATER0].y - (frozen ? 0.05 : 0.6);   // the water is wading depth, or ice
+  if (g >= WATER0) {
+    const w = WATERS[g - WATER0];
+    if (!w.tidal) return w.y - (frozen ? 0.05 : 0.6);   // the water is wading depth, or ice
+    return Math.max(ground(x, z), deck ? w.y - 0.6 : w.high - TIDE - 2.5);   // tidal: the bed itself where it is shallower (or bare); drawn down to well under low water
+  }
   let h = ground(x, z) + lumps(x, z);
   if (benched) h += benchAt(x, z);
   for (const [sx, sz, flat, y] of SITE_TILES.get(tile(x, z)) || NONE) {
@@ -1194,7 +1217,10 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   const first = STASHES.length, mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const taken = new Set([...STASHES.map(s => baseOf(s.slot, s.id)), ...Object.values(STOCK)]);
   // Each map starts the frame list at a different place, so the three maps hide different frames.
-  const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id) && !f.winter && !f.bling && !f.custom), grails = GRAILS.filter(id => !taken.has(id));
+  // Two frames added later were in this list when the maps were made (skipped, but counted): any later one is left out, or the list
+  // would come round at another place and change what lies in the stashes.
+  const COUNTED = ['rivendell-gus-boots-willsen', 'rivendell-wolbis-slugstone'];
+  const frames = PARTS.frame.filter(f => !GRAILS.includes(f.id) && !f.winter && !f.bling && !f.custom && (!f.late || COUNTED.includes(f.id))), grails = GRAILS.filter(id => !taken.has(id));
   const frameAt = k => frames[(k + mapNo * 19) % frames.length];
   let nextFrame = 0;
   const frame = () => { for (let k = 0; k < frames.length; k++) { const f = frameAt(nextFrame++); if (!taken.has(f.id) && !f.late) return f.id; } return null; };   // never a frame added later (late): stashes hold what they always held
@@ -1463,7 +1489,7 @@ export const PLANTS = [];
   };
   const add = (x0, z0, size, kind) => {
     const x = Math.round(x0 * 100) / 100, z = Math.round(z0 * 100) / 100, g = grid[cell(x, z)], s = Math.round(size * 100) / 100;
-    if (!(g === 0 || g === MUD || g === ROCKY) || BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 3 && Math.abs(z - b.z) < b.d / 2 + 3) || crowded(x, z, s, kind)) return;
+    if (!(g === 0 || g === MUD || g === ROCKY) || capAt(x, z) > 0.2 || BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 3 && Math.abs(z - b.z) < b.d / 2 + 3) || crowded(x, z, s, kind)) return;
     const p = [x, z, s, kind], k = key(Math.floor(x / SPACE), Math.floor(z / SPACE));
     PLANTS.push(p);
     near.has(k) ? near.get(k).push(p) : near.set(k, [p]);
@@ -1723,6 +1749,7 @@ export const PUDDLES = [];
         const a = 0.9 + dice() * 1.4, b = Math.min(p.half + 0.3, 0.6 + dice() * 0.9);
         PUDDLES.push({ x: x + uz * (dice() - 0.5) * p.half * 0.5, z: z - ux * (dice() - 0.5) * p.half * 0.5, heading: Math.atan2(ux, uz), a, b,
           deep: Math.min(0.12, 0.04 + Math.max(0, dip) * 0.4 + dice() * 0.04) });
+        if (surfaceAt(PUDDLES.at(-1).x, PUDDLES.at(-1).z) === 'sand') PUDDLES.pop();   // rain sinks into a beach
         gap = 12 + dice() * 25;
       }
     }
@@ -2315,7 +2342,7 @@ export const BERM_SPOTS = [], ROLL_SPOTS = [];
     && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25) && BERMS.every(b => x < b.x0 - 15 || x > b.x1 + 15 || z < b.z0 - 15 || z > b.z1 + 15)
     && DIGS.every(d => Math.hypot(d.x - x, d.z - z) > 60) && DEADFALL.every(d => Math.hypot(d.x - x, d.z - z) > 40) && MUD.every(m => Math.hypot(m.x - x, m.z - z) > m.r + 15)
     && BERM_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110 * SNUG) && ROLL_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110 * SNUG);
-  const free = (x, z) => !blocked(x, z) && !['water', 'road', 'mud'].includes(surfaceAt(x, z));
+  const free = (x, z) => !blocked(x, z) && !['water', 'road', 'mud', 'sand'].includes(surfaceAt(x, z));
   // Every bend on the workable trails, in an order shuffled by the dice; the first five that have the room.
   const bends = [];
   for (const p of trails) for (let i = 4; i < p.pts.length - 4; i += 2) {

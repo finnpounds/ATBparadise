@@ -44,6 +44,7 @@ const PARS = {
   redwood: [3, 2, 2, 3, 6, 3, 4, 2],
   volcano: [2, 4, 2, 3, 2, 3, 3, 2],
   strade: [2, 2, 2, 3, 5, 2, 3, 2],
+  fattire: [2, 3, 2, 5, 3, 3, 3, 2],
   alm: [2, 3, 2, 3, 3],
   hoodoo: [2, 2, 2, 3, 2],
   momiji: [2, 4, 3, 3, 4],
@@ -208,6 +209,17 @@ export const GOLF_COURSES = {
     { name: 'The Ape', outline: rect(-1.2, 0, 1.2, 9.2), tee: [0, 0.7], cup: [0, 8.2], movers: [{ u: 0, v: 3.4, du: 0.85, r: 0.2, T: 3.2, look: 'ape' }, { u: 0, v: 5.8, du: 0.85, r: 0.2, T: 4.4, phase: 2, look: 'ape' }], blurb: 'Three wheels, no brakes' },
     { name: 'La Cantina', outline: cut(1.5, 9.2), tee: [0, 0.7], cup: [0, 8.3], posts: [[-0.4, 3.2], [0.4, 3.2], [-1, 4.6], [0, 4.6], [1, 4.6], [-0.5, 6], [0.5, 6]].map(([u, v]) => ({ u, v, r: 0.17, look: 'barrel' })), blurb: 'Seven barrels, one of them corked' },
     { name: 'Le Balze', lane: { pts: [[0, 0], [0, 10.6]], w: 0.8 }, climb: [[3.3, 0.9], [3.5, 0.45], [5.6, 0.45], [5.8, 0]], tee: [0, 0.7], cup: [-0.2, 9.4], kicks: [{ u0: -0.8, u1: 0.8, v: 3.25, h: 0.03, len: 0.4 }], blurb: 'Off one white cliff, then another' },
+  ] },
+
+  fattire: { name: 'Low Tide Links', blurb: 'Eight holes of sand, snow and palm trees', look: { felt: 0x3fa07a, rail: 0xf4e3c1, deck: 0xc79a5b, flag: 0xff6f91, water: 0x35b6c9, sand: 0xeed9a2 }, holes: [
+    { name: 'Palm Row', outline: rect(-0.95, 0, 0.95, 9.6), tee: [0, 0.7], cup: [0, 8.7], posts: row(5, i => ({ u: i % 2 ? 0.4 : -0.4, v: 2.5 + i * 1.1, r: 0.1, look: 'palm' })), blurb: 'Mind the coconuts' },
+    { name: 'The Sandbar', outline: rect(-1.5, 0, 1.5, 9.8), tee: [0, 0.7], cup: [0.6, 8.8], water: [{ u0: -1.5, v0: 3.2, u1: 1.5, v1: 6.4 }], dry: [{ u0: -0.34, v0: 3.1, u1: 0.34, v1: 6.5 }], way: [[0, 0.7], [0, 6.6], [0.6, 8.8]], blurb: 'Straight down it, before the tide turns' },
+    { name: 'Dune Field', outline: cut(1.6, 9.8), tee: [0, 0.7], cup: [0.4, 8.7], hills: [[-0.6, 3, 1, 0.12], [0.7, 4.2, 1, 0.13], [-0.5, 5.6, 1, 0.12], [0.5, 6.8, 0.8, 0.09]].map(([u, v, r, h]) => ({ u, v, r, h })), sand: [{ u: -1, v: 4.4, r: 0.4 }, { u: 1, v: 5.8, r: 0.4 }], blurb: 'Read it, then read it again' },
+    { name: 'The Glacier', lane: { pts: snake(4, 1.4, 10.7, 1.25), w: 0.53 }, climb: [[2, 0], [9.5, 0.3], [13, 0.3], [20, 0.6], [23, 0.6], [30, 0.9], [38, 0.95]], tee: [0, 0.7], cup: [4.2, 1.6], blurb: 'Four legs up to the ice' },
+    { name: 'Island Hopping', outline: rect(-1.3, 0, 1.3, 10), tee: [0.6, 0.7], cup: [-0.5, 9], water: [{ u0: -1.3, v0: 2.8, u1: 0.3, v1: 3.6 }, { u0: -0.3, v0: 5.6, u1: 1.3, v1: 6.4 }], way: [[0.6, 0.7], [0.8, 4.2], [-0.8, 6.6], [-0.5, 9]], blurb: 'One key, then the next' },
+    { name: 'Low Tide', outline: rect(-1.6, 0, 1.6, 9.8), tee: [-0.9, 0.7], cup: [-0.9, 8.8], water: [{ u0: 0.8, v0: 2.4, u1: 1.6, v1: 8 }], belts: [{ u0: -0.4, v0: 2.8, u1: 0.8, v1: 7.6, vu: 0.7, vv: 0.2, look: 'surf' }], posts: [{ u: -0.95, v: 4.9, r: 0.22, look: 'palm' }], blurb: 'It pulls you out to sea' },
+    { name: 'Five PSI', outline: cut(1.4, 9.2), tee: [0, 0.7], cup: [0, 8.3], posts: [[-0.45, 3.2], [0.45, 3.2], [-1, 4.7], [0, 4.7], [1, 4.7], [-0.5, 6.1], [0.5, 6.1]].map(([u, v]) => ({ u, v, r: 0.17, look: 'barrel' })), blurb: 'Bounce off everything' },
+    { name: 'Turtle Key Light', outline: cut(1.7, 9.6, 0.8), tee: [0, 0.7], cup: [0, 8.7], posts: [{ u: 0, v: 5.2, r: 0.42, look: 'lighthouse' }], sand: [{ u: -1.1, v: 6.6, r: 0.4 }, { u: 1.1, v: 6.6, r: 0.4 }], blurb: 'Round the light and home' },
   ] },
 
   // ---- Four Winds, one more in each country. ----

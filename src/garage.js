@@ -95,6 +95,14 @@ export function swap(state, i) {
   return '';
 }
 
+// A whole bike bought (economy.js bikes): it joins the garage, frame papers and all, and you ride out on it, the one you
+// came on taking its place there. Returns '' or why not.
+export function bring(state, { name, build, condition }) {
+  if (state.free) return 'Not in free build: every part is yours there.';
+  (state.garage ??= []).push({ name, build, parts: partsOf(build).map(([s, id]) => [s, id, condition]) });
+  return swap(state, state.garage.length - 1);
+}
+
 // A stored bike leaves for good (sold): its parts go with it. Returns the bike.
 export const sell = (state, i) => state.garage.splice(i, 1)[0];
 

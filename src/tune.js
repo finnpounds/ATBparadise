@@ -79,7 +79,7 @@ export function tuneFor(build, condition = {}) {
     bbHeight: L.bb[1],                                       // m off the ground: a low bottom bracket strikes its pedals sooner in corners
     knob: p.tyres.knob,                                      // knobs shed mud: wet trails cost them less grip
     studs: p.tyres.studs ? 1 : 0,                            // carbide studs bite into ice and packed snow
-    snowFloat: clamp01((p.tyres.width - 35) / 65),           // how well the tyre rides on top of snow: 0 at 35 mm, 1 for a 100 mm fat tyre
+    snowFloat: clamp01((p.tyres.width - 38) / 52),           // how well the tyre rides on top of snow and loose sand: 0 at 38 mm, 0.3 stock, 0.9 for a 3.0" plus tyre, 1 for a fat one
     soft: (1.25 - 0.5 * clamp01((p.tyres.width - 32) / 28)) * (1 + 0.3 * psi)   // fat, soft tyres soak up the chatter,
       * (0.9 + 0.45 * (1 - flex)),                                                // and so does a springy steel frame; stiff aluminium passes it on
     flex,                                                    // 1 thin steel, about 0.1 a fat aluminium tube

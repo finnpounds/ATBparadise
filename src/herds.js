@@ -30,7 +30,7 @@ const COUNTRY = [
   [/Juniper|Cottonwood|Oasis/, ['hereford'], ['paint', 'paint', 'bay']],
   [/Momiji|Birch|Tea|Sugi|Pine/, ['angus', 'jersey'], ['chestnut', 'grey', 'black']],
   [/Vineyards|Lavender|Olive|Sunflowers|Orchards/, ['jersey', 'holstein'], ['grey', 'bay', 'chestnut']],
-  [/Cay/, ['jersey'], ['palomino', 'paint']],
+  [/Cay|Island jungle|Wet side|Dune scrub|Snowline firs/, ['jersey'], ['palomino', 'paint']],
   // Driftless: dairy country, Holsteins mostly, a few Jerseys and the odd draft-horse team.
   // Redwood Coast: Humboldt's Jerseys and beef cattle on the Bald Hills and the coastal prairie.
   [/Bald Hills|Coastal prairie|Alder|Fir and tanoak|Old-growth|Fern gully/, ['jersey', 'angus', 'jersey', 'hereford'], ['bay', 'chestnut']],
@@ -53,7 +53,7 @@ export function findHerds(world, biomeAt = () => [null, 0], avoid = []) {
   for (const s of world.STASHES) keep.push([s.x, s.z, 6]);
   keep.push([world.SPAWN.x ?? world.SPAWN[0], world.SPAWN.z ?? world.SPAWN[1], 170]);
   const gap = (x, z) => { const [d, p] = world.nearestPath(x, z); return d - p.half; };
-  const ok = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 20 && world.surfaceAt(x, z) === 'grass' && !world.woodsAt(x, z) && !world.blocked(x, z, 0);
+  const ok = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 20 && world.surfaceAt(x, z) === 'grass' && !world.capAt(x, z) && !world.woodsAt(x, z) && !world.blocked(x, z, 0);
   const ring = (x, z, r, n, test) => { let k = 0; for (let i = 0; i < n; i++) if (test(x + r * Math.sin(i / n * 6.2832), z + r * Math.cos(i / n * 6.2832))) k++; return k; };
   const quarters = [[], [], [], []];                                   // north, east, south, west
   for (let gx = -HALF + 40; gx < HALF - 40; gx += 30) for (let gz = -HALF + 40; gz < HALF - 40; gz += 30) {

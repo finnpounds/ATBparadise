@@ -2,7 +2,7 @@
 // how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
 import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
-import { PARTS, slotsIn, colourway, BAGS, STOCK, why } from './catalogue.js';
+import { PARTS, SLOTS, slotsIn, colourway, BAGS, STOCK, why, WIDE, WIDE_PART, normalise } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { CLOTHES } from './apparel.js';
 import { MAP_ID } from './maps.js';
@@ -120,10 +120,15 @@ export const tradeIn = (slot, condition) => Math.max(1, Math.round(price(slot, c
 // Both are laid out by department with enough on the floor to build a whole bike (Finn, 2026-12-20: "pretty much
 // everything you need there to build a bike in different various categories"): FLOOR says how many of each part.
 export const OLD_BEFORE = 2000, NEW_FROM = 2005;
+// Fat Tire Island (Finn, 2026-12-21: "all the shops pretty much sell like super plus size tire builds ... the stores in the town ...
+// sell relevant bikes and parts"): every shop there stocks only plus and fat frames, tyres, rims and hubs, and disc brakes (WIDE_PART);
+// its co-op sells them used, of any year; and the town's two shops have whole bikes on the floor (bikes()).
+export const WIDE_SHOPS = MAP_ID === 'fattire';
+const here = (slot, p) => !WIDE_SHOPS || !WIDE_PART[slot] || WIDE_PART[slot](p);
 export const KINDS = {
-  coop: { fits: p => !(p.year >= OLD_BEFORE), condition: roll => 0.35 + roll() * 0.45, mark: 0.7,
-    blurb: `Used parts from before ${OLD_BEFORE}, cheap` },
-  shop: { fits: p => p.year == null || p.year >= NEW_FROM, condition: () => 1, mark: 1.5, blurb: `New parts, and boxed groupsets` },
+  coop: { fits: p => WIDE_SHOPS || !(p.year >= OLD_BEFORE), condition: roll => 0.35 + roll() * 0.45, mark: 0.7,
+    blurb: WIDE_SHOPS ? 'Used parts for plus and fat bikes, cheap' : `Used parts from before ${OLD_BEFORE}, cheap` },
+  shop: { fits: p => p.year == null || p.year >= NEW_FROM, condition: () => 1, mark: 1.5, blurb: WIDE_SHOPS ? 'New parts for plus and fat bikes, and boxed groupsets' : `New parts, and boxed groupsets` },
   frames: { shelf: 4, fits: p => p.metal === 'steel', condition: roll => 0.6 + roll() * 0.35, mark: 1.2, blurb: 'Steel frames, stripped and checked over' },
 };
 // A shop floor's departments, in the order the shelf is shown (the light rack and the brake counter are their own).
@@ -147,7 +152,7 @@ export const FLOOR = {
     ['skewers', 1], ['cassette', 2], ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['rings', 1], ['crankCaps', 1], ['chain', 2],
     ['shifters', 2], ['shiftHousing', 1], ['brakeHousing', 2], ['ferrules', 1], ['stem', 2], ['headset', 2], ['grips', 3], ['bell', 1],
     ['tail', 1], ['saddle', 3], ['collar', 1], ['pedals', 3], ['cargo', 2], ['kickstand', 1]],
-  coop: [['frame', 2], ['bars', 2], ['brakes', 2], ['levers', 1], ['rims', 2], ['hubs', 2], ['tyres', 3], ['spokes', 1], ['cassette', 1],
+  coop: [['frame', 2], ['bars', 2], ['brakes', 2], ['levers', 1], ['rims', 2], ['hubs', 2], ['tyres', 3], ...(WIDE_SHOPS ? [['rotors', 1]] : []), ['spokes', 1], ['cassette', 1],
     ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['chain', 1], ['shifters', 2], ['brakeHousing', 1], ['stem', 2], ['headset', 1],
     ['grips', 2], ['saddle', 3], ['pedals', 2], ['cargo', 2], ['kickstand', 1]],
 };
@@ -167,8 +172,8 @@ const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 // A part in several colours is stocked as one part, in a colour picked when it goes on the shelf (colourway).
 // Brake and shift housing are one list (TWIN): each is stocked under its own slot.
 const suits = (slot, p) => slot === 'shiftHousing' ? p.kind !== 'brake' : slot === 'brakeHousing' ? p.kind !== 'shift' : true;
-const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && suits(slot, p) && (!kindOf(shop) || kindOf(shop).fits(p)));
-const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom && suits(slot, p));   // the iced-out frame is never sold
+const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && suits(slot, p) && here(slot, p) && (!kindOf(shop) || kindOf(shop).fits(p)));
+const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom && suits(slot, p) && (p.id === 'none' || here(slot, p)));   // the iced-out frame is never sold
 const charge = (shop, slot, condition, mark = kindOf(shop)?.mark ?? 1) => Math.max(1, Math.round(price(slot, condition) * mark));
 const shedSlots = shop => sells(shop).filter(slot => slot !== 'light' && slot !== 'headlamp' && plain(slot).some(p => p.id !== 'none'));   // lights are on their own rack
 export const bentOf = shop => {
@@ -208,7 +213,7 @@ export function shelf(shop, state) {
       const pool = stock(shop, slot).filter(p => !(p.id in state.owned[slot]));
       for (let i = 0, tries = 0; i < n && tries < 30 && pool.length; tries++) {
         const house = houses[i];   // the first two of a slot go on the two house bikes: the groupset's part if it goes on, else any that does
-        const fit = house && pool.filter(p => !why(slot, p, house.build) && !(slot === 'frame' && (p.fatTyres || !rolls(p, house.build))));
+        const fit = house && pool.filter(p => !why(slot, p, house.build) && !(slot === 'frame' && (p.fatTyres && !WIDE_SHOPS || !rolls(p, house.build))));
         const part = fit?.length ? fit.find(p => p.id === house.group[slot]) ?? from(fit, roll) : from(pool, roll);
         if (!offer(slot, part, K.condition(roll))) continue;
         if (house) house.build[slot] = part.id;
@@ -230,6 +235,21 @@ export function shelf(shop, state) {
     }
   }
   return out.sort((a, b) => deptRank(a.slot) - deptRank(b.slot));
+}
+
+// Whole bikes on the floor in town on Fat Tire Island (catalogue.js WIDE): three new ones at the bike shop, one used at the co-op,
+// other ones each restock. A bike costs a good deal less than its parts would. [{ key, name, build, condition, price }]
+export function bikes(shop, state) {
+  const kind = WORKSHOPS[shop].kind, n = { shop: 3, coop: 1 }[kind];
+  if (!WIDE_SHOPS || !n) return [];
+  const names = Object.keys(WIDE), first = restock(state) * 2 + (kind === 'coop' ? 4 : 0), out = [];
+  for (let i = 0; i < n; i++) {
+    const name = names[(first + i) % names.length], key = `${restock(state)}-${shop}-bike-${name}`, build = normalise(WIDE[name]), condition = kind === 'shop' ? 1 : 0.6;
+    if (state.bought.includes(key)) continue;
+    const parts = Object.keys(SLOTS).filter(s => s in BASE && build[s] && build[s] !== 'none');
+    out.push({ key, name, build, condition, price: Math.round(0.45 * parts.reduce((sum, s) => sum + price(s, condition), 0)) });
+  }
+  return out;
 }
 
 // Boxed groupsets at the bike shop: two new ones a restock, of those you don't already have every part of. A box

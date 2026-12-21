@@ -31,7 +31,7 @@ export function holes() {
   const kinds = { quarry: 1.5, pond: 1.2, lake: 1.2, river: 1 };
   const spots = [];
   for (const easy of [false, true]) if (!spots.length) for (const body of BODIES) {   // where no bank is quite right (Strade Bianche), a higher or a farther one will do
-    if (!kinds[body.kind] || body.area < 1200) continue;
+    if (!kinds[body.kind] || body.area < 1200 || world.WATERS[body.pieces[0].i].tidal) continue;   // not where the tide goes out from under you
     const step = Math.max(6, Math.sqrt(body.area) / 12);
     for (const piece of body.pieces) {
       const p = piece.p;
