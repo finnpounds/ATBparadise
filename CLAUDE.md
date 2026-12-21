@@ -1314,6 +1314,23 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   should be able to look around"): by the fire or at home, the view comes down to where you lie (at home, out in the yard), tips up to the
   stars, the night runs on, slowly then fast, and the view turns east and down to the sunrise; the stick or W A S D looks round all along
   (`sleepView`). With day and night off it is still a fade to black.
+- On foot, fleshed out, and nights anywhere (Finn, 2026-12-21: "a full comb over the first person interface ... like Minecraft ... you
+  logically would get off your bike and be able to do something"; "teleport your bike back to you, like Skate 3 style ... turn on and off
+  in settings"; "anytime it's the night ... the tent ... make a fire ... an axe ... firewood ... cook some fish"). On foot a hotbar sits
+  at the bottom (`hotEl` in activities.js: hands free, each disc, slingshot or gun, the kendama, the axe, camera, binoculars, rod; d-pad
+  left/right or the mouse wheel moves it, a click or tap picks), a chip under the middle says what ✕ and R2 do here, and first person has
+  a dot in the middle. The bike comes to you (`settings.bikeCall`, Riding heading, "Bike comes to you"): Skate style (the default: Circle,
+  or B tapped, anywhere on foot, no distance limit), Held (L2 or B held, as before) or Walk back to it (150 m leash, no call). The axe
+  (Gränsfors Bruk Small Forest Axe, a trail tool, 10 caps) is carried from the hotbar: R2 or a click by a wild tree (`fellable` in camp.js:
+  pine or broadleaf, not planted, not in town) swings it (`fellStrokes`), the tree falls away from you and leaves `state.wood` armfuls
+  (`fellWood`, at most `WOOD_MAX` 12, rider save). Felling is for this visit only: `world.fellTree` takes it out of the collision buckets and
+  main.js's `fellTreeMesh` zeroes its instances, so nothing placed moves and it stands again next load. Pick up sticks (bag, under the
+  trees) gives 2. Make a fire (bag, `FIRE_WOOD` 3, `fireable`: not water, road or town) lights your own (`ownFire`, a ring and flames),
+  `BURN` 80 s an armful, stoked with Put wood on, out when you ride off or walk 60 m away. At night (day and night on) the bag opens with
+  Make camp (shelter pitched by your fire), Sleep under the stars (`STARS` in camp.js: rest 0.6, 0.75 with a sleeping bag; no shelter
+  needed) and the fire tiles. Fishing: △/2 on a landed fish keeps it (`SNACKS.fish`, `pantry.meal.fish`, `CREEL` 4; a lunker always goes
+  back); sat by your fire or at camp, the fish tile roasts it on a stick (no stove needed, `canCook(..., { fire })`), six bites.
+  Headless only; not felt by Finn: swing count, fire length, hotbar size, the call's whoosh.
 - Songbirds and birding (Finn, 2026-12-20: "various nice little birds flying around the game, chirping in various ways. Add that to the
   sound design. You could put a little birding in the game as well"): birds.js and songbirds.js. Twelve birds at a time live within 75 m of
   the camera, each a kind that suits the spot and the month (`kindsAt`: woods, edges, meadows, town, water, big water, high ground, rock;
