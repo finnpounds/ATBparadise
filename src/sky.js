@@ -24,6 +24,10 @@ export const LIGHT = {
   wlFar: { value: new THREE.Vector4(0, 1 / 2600, 448, 0) },
   // The wind in the leaves: [x, z] the way it blows, its strength (m/s, over open ground), the wind's own clock (wind.js W.t).
   wlWind: { value: new THREE.Vector4(1, 0, 0, 0) },
+  // A sea of cloud lying in the valleys (main.js skyNow): how high its top is, how lumpy that top (metres), how thick the cloud is
+  // per metre (0: none); its colour, and the way of the sun over it, [x, z], for the light on its lumps.
+  wlSea: { value: new THREE.Vector4(0, 12, 0, 0) },
+  wlSeaCol: { value: new THREE.Color(1, 1, 1) },
   wlBow: { value: new THREE.Vector4(0, -1, 0, 0) },   // a rainbow: the point opposite the sun, and how strong
 };
 // The rainbow is a ring of light round the point opposite the sun: the primary bow 40.4-42.6° from it, violet inside and red
@@ -82,6 +86,8 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	uniform vec4 wlCloud;
 	uniform vec4 wlBow;
 	uniform vec4 wlFar;
+	uniform vec4 wlSea;
+	uniform vec3 wlSeaCol;
 	${HAZE}
 	float wlHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 	float wlNoise( vec2 p ) {
@@ -94,6 +100,20 @@ mvPosition = modelViewMatrix * mvPosition;`);
 		vec2 p = ( vWorldLight.xz + wlCloud.xy ) * 0.0075;
 		float n = 0.62 * wlNoise( p ) + 0.28 * wlNoise( p * 2.13 + vec2( 5.2, 1.3 ) ) + 0.1 * wlNoise( p * 4.7 + vec2( 1.7, 9.2 ) );
 		return 1.0 - wlCloud.w * smoothstep( wlCloud.z, wlCloud.z + 0.08, n );
+	}
+	// The sea of cloud between the eye and this point: worked out, not marched. From above, the ray goes in at the cloud's top and the
+	// cloud thickens with how far through it goes, so hills stand out of it with soft shores; its lumps are lit from the sun's side.
+	float wlLump( vec2 p ) { p += wlCloud.xy * 0.4; return 0.5 * wlNoise( p * 0.0036 ) + 0.35 * wlNoise( p * 0.011 + vec2( 3.7, 8.1 ) ) + 0.15 * wlNoise( p * 0.031 ); }
+	vec4 wlSeaAt( vec3 d, float r, vec3 air ) {
+		float over = cameraPosition.y - wlSea.x;
+		if ( over < 0.0 ) return vec4( wlSeaCol, 1.0 - exp( - wlSea.z * ( d.y > 0.0 ? min( r, - over / d.y ) : r ) ) );
+		if ( vWorldLight.y > wlSea.x + wlSea.y || d.y > -0.0005 ) return vec4( 0.0 );
+		float t = min( r, over / - d.y );
+		vec2 p = cameraPosition.xz + d.xz * t;
+		float n = wlLump( p ), top = wlSea.x + wlSea.y * ( 2.0 * n - 1.0 ) * min( 1.0, over / 15.0 );
+		float thick = max( 0.0, top - vWorldLight.y ) * min( 12.0, 1.0 / - d.y );
+		float lit = 0.97 + 1.1 * ( n - wlLump( p + wlSun.xz * 45.0 ) );
+		return vec4( mix( wlSeaCol * ( vec3( 1.0 ) - vec3( 1.0, 0.85, 0.6 ) * clamp( 1.0 - lit, -0.06, 0.2 ) ), air, 1.0 - exp( - t * wlFar.y * 0.7 ) ), 1.0 - exp( - wlSea.z * thick ) );
 	}
 #endif`;
   swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );',
@@ -114,7 +134,7 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	#pragma unroll_loop_end
 #endif
 #if ( NUM_RECT_AREA_LIGHTS`);
-  swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor )', 'mix( gl_FragColor.rgb, fogColor + wlHaze( wlD ) + wlRainbow( wlD ), fogFactor )');
+  swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor );', 'mix( gl_FragColor.rgb, fogColor + wlHaze( wlD ) + wlRainbow( wlD ), fogFactor );\n\tif ( wlSea.z > 0.0 ) { vec4 wlS = wlSeaAt( wlD, wlR, fogColor + wlHaze( wlD ) ); gl_FragColor.rgb = mix( gl_FragColor.rgb, wlS.rgb, wlS.a ); }');
   swap('fog_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 wlD = vWorldLight - cameraPosition;\n\tfloat wlR = length( wlD );\n\twlD /= wlR;');
   // The blue of distance on a clear day, or the haze closing in as it did before far views, whichever there is more of.
   swap('fog_fragment', 'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );', 'float fogFactor = max( smoothstep( fogNear, fogFar, vFogDepth ) * ( 1.0 - wlFar.x ), wlFar.x * ( 1.0 - exp( - wlR * wlFar.y ) ) );');

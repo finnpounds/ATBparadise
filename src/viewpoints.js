@@ -40,8 +40,10 @@ export function openViews(keep = []) {
       const ox = t[0] - x, oz = t[1] - z;
       if (Math.abs(ox) > REACH || Math.abs(oz) > REACH) continue;
       const along = ox * dx + oz * dz, off = Math.abs(ox * dz - oz * dx), d = Math.hypot(ox, oz);
-      if (along < 0 || d > REACH || off > 2 + along * Math.tan(FAN)) continue;
-      if (height(t[0], t[1]) + 10.5 * t[2] < eye - 0.05 * d) continue;
+      if (d > 5.5) {                                     // (right round the bench there is none, so the camera behind you has room)
+        if (along < 0 || d > REACH || off > 2 + along * Math.tan(FAN)) continue;
+        if (height(t[0], t[1]) + 10.5 * t[2] < eye - 0.05 * d) continue;
+      }
       if (holy.has(`${t[0]},${t[1]}`) || (d > 30 && speckle(t[0], t[1]) < 0.11)) continue;
       gone.add(`${t[0]},${t[1]}`); cut++;
     }

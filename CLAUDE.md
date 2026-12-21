@@ -997,6 +997,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   sea past 200 m gets a bench facing it, and the trees standing up into a 50 degree fan of that view are taken out as far as 200 m, but for
   one in nine and any with a race plate. In the browser only and after everything is placed (`clearTrees`), so nothing moves. On foot, ✕/Space
   by any bench (these and the `bench` sights) sits you on it looking its way (`sitOnBench` in activities.js, `mode.seat.bench`; sitting on foot, so the bag works).
+  A sea of cloud (Finn, 2026-12-21: "having some fog sometimes ... maybe even be able to pop above the clouds"): fog now has a top. In a foggy
+  spell, and on misty mornings (two in five of them thick, gone by half past ten), cloud lies in the valleys: under its top the view closes in as fog always did
+  (`fogAmt` from the camera's height), out of it the sky is clear and the hills stand out of the cloud. `wlSeaAt` in sky.js adds it to the fog
+  of everything drawn, worked out rather than marched, and only while there is some (`LIGHT.wlSea`: top, lumps, thickness); `SEA` in main.js puts the top 18
+  to 45% of the way from the low land to the highest top, so every island has somewhere above it. Dry spells also differ in how far you see
+  (`W.see` in weather.js: the blue of distance 1.1 to 4.5 km thick).
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
