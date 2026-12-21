@@ -22,12 +22,12 @@ import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve, bagRoom } from './catalogue.js';
-import { dressRider, bone, bone2, joint, burnDown } from './riderMesh.js';
+import { dressRider, bone, bone2, joint, burnDown, smokeLook } from './riderMesh.js';
 import { riderScale } from './apparel.js';
 import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, HANG, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
 import { buildSights } from './sightMesh.js';
-import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, STORE as COUNTER, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
+import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, glassOf, sipsOf, lightWord, STORE as COUNTER, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
@@ -52,7 +52,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // Opening a beer or lighting a cigarette makes its sound: a can cracked, a lighter struck (not for one already going).
   const openOne = (st, what) => {
     const was = st[SLOT[what]] > 0, ok = what === 'snack' ? openSnack(st) : what === 'coffee' ? openCoffee(st) : openSupply(st, what);
-    if (ok && !was) (what === 'beer' || (what === 'coffee' && COFFEES[st.now.coffee]?.cup === 'can') ? sound.crack : what === 'smoke' ? sound.lighter : null)?.();
+    // A sparkling wine pops its cork; a vape just clicks on.
+    if (ok && !was) (what === 'beer' && BEERS[st.now.beer]?.fizz ? sound.pop : what === 'beer' || (what === 'coffee' && COFFEES[st.now.coffee]?.cup === 'can') ? sound.crack : what === 'smoke' ? (SMOKES[st.now.smoke]?.vape ? sound.click : sound.lighter) : null)?.();
     return ok;
   };
   // What a footstep on foot lands on: boards on a covered bridge or a skinny, snow, leaves under the trees, else the ground.
@@ -388,7 +389,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   put(new THREE.CylinderGeometry(0.012, 0.031, 0.04, 10), 0x4a2a10, 0, 0.07, 0, bottle).material = glass.material;
   put(new THREE.CylinderGeometry(0.0125, 0.0125, 0.05, 8), 0x4a2a10, 0, 0.115, 0, bottle).material = glass.material;
   const bottleLabel = put(new THREE.CylinderGeometry(0.0315, 0.0315, 0.06, 10), 0xefe6cf, 0, -0.02, 0, bottle);
-  put(new THREE.CylinderGeometry(0.014, 0.014, 0.008, 8), 0xd4d4d8, 0, 0.142, 0, bottle);             // the cap's ring
+  const capRing = put(new THREE.CylinderGeometry(0.014, 0.014, 0.008, 8), 0xd4d4d8, 0, 0.142, 0, bottle);   // the cap's ring
+  const foil = put(new THREE.CylinderGeometry(0.0135, 0.016, 0.045, 8), 0xf2a900, 0, 0.12, 0, bottle);   // a sparkling wine's foil, round the neck
+  foil.visible = false;
   glass.material.transparent = true; glass.material.opacity = 0.9;
   const cup = new THREE.Group();                                                                         // an iced coffee, see-through
   const cupBody = put(new THREE.CylinderGeometry(0.042, 0.032, 0.14, 12), 0x8b5a2b, 0, 0, 0, cup);
@@ -586,9 +589,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const B = BEERS[n.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[n.coffee] ?? COFFEES.dunkin, S = SMOKES[n.smoke] ?? SMOKES[HOUSE_SMOKE], N = SNACKS[n.snack] ?? SNACKS.clif;
     const [body, band] = what === 'togo' ? [C.color, C.band] : [B.body, B.band];
     can.children[0].material.color.setHex(body); can.children[1].material.color.setHex(band);
-    glass.material.color.setHex(B.bottle === 'clear' ? 0xd9a441 : 0x4a2a10); bottleLabel.material.color.setHex(B.band);
+    glass.material.color.setHex(glassOf(B)); bottleLabel.material.color.setHex(B.band);
+    // A sparkling wine: a bigger, darker bottle with foil round its neck (the cork's ring in the foil's colour).
+    const fizz = !!B.fizz; foil.visible = fizz; bottle.scale.set(fizz ? 1.25 : 1, fizz ? 1.4 : 1, fizz ? 1.25 : 1);
+    if (fizz) foil.material.color.setHex(B.foil); capRing.material.color.setHex(fizz ? B.foil : 0xd4d4d8);
     cupBand.material.color.setHex(C.band);
-    if (!S.pipe) { cig.children[0].material.color.setHex(S.filter); cig.userData.paper.material.color.setHex(S.paper); }
+    if (!S.pipe) smokeLook(cig, S);
     for (const m of [barWrap, bagBody, bagTop]) m.material.color.setHex(N.wrap);
     barBit.material.color.setHex(N.color); potFood.material.color.setHex(N.color);
   }
@@ -661,7 +667,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         if (eyes && o.lift > 0) g.position.lerp(lips.clone().sub(V(0, top * Math.cos(lean), top * Math.sin(lean))), o.lift);
       };
       if (can.visible) drinkAt(can, 0.06, 1.6);
-      if (bottle.visible) drinkAt(bottle, 0.145, 1.5);
+      if (bottle.visible) drinkAt(bottle, B.fizz ? 0.2 : 0.145, 1.5);
       if (cup.visible) { cup.rotation.set((eyes ? -0.35 : -0.15) * o.lift, 0, 0); cup.position.copy(hand).add(V(0.035, 0.035, 0.005)); if (o.lift > 0) cup.position.lerp(lips.clone().sub(eyes ? V(0.008, 0.08, -0.16) : V(0.008, 0.15, -0.012)), o.lift); }
       if (mug.visible) { mug.position.copy(hand).add(V(0.04, 0.025, 0.005)); mug.rotation.set(tip * 0.8, 0, 0); }
       for (const g of Object.values(snackG)) if (g.visible) {
@@ -686,7 +692,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         ember.scale.setScalar(1 + 0.6 * up);
         ember.material.color.setHex(up > 0.4 ? 0xffa04a : pipe.visible ? 0x9a3412 : 0xff5a1f);
         me.updateMatrixWorld();
-        meSmoke = { tip: cig.visible ? cig.localToWorld(V(0, 0, ember.position.z)) : pipe.localToWorld(V(0, 0.015, 0.07)), mouth: me.localToWorld(mouth.clone().add(V(0, 0, 0.06))), big: (S.weed ? 1.5 : 1) * Math.min(2.2, 0.8 + 0.25 * dragSize) };
+        meSmoke = { tip: cig.visible ? cig.localToWorld(V(0, 0, ember.position.z)) : pipe.localToWorld(V(0, 0.015, 0.07)), mouth: me.localToWorld(mouth.clone().add(V(0, 0, 0.06))), big: (S.weed ? 1.5 : S.vape ? 1.8 : 1) * Math.min(2.2, 0.8 + 0.25 * dragSize), vape: !!S.vape };
       }
     });
     // In first person your own head is not drawn (the eye is in it); the rest of you is.
@@ -885,22 +891,28 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (v.r) v.r.sesh = null;
   }
   // Puff, puff, pass: the joint (or spliff) you have going goes to them for a couple of hits, then comes back.
-  function passJoint(v) {
-    const r = v.r;
-    v.pass = { left: state.cig, id: state.now.smoke, was: r.sesh, until: v.t + 16 };
-    r.sesh = { hold: 'joint', id: state.now.smoke, left: state.cig, t: 0, next: 1.2, takes: 0 };
-    state.cig = 0;
+  // Passing round what you have going: a joint or a spliff (puff, puff, pass), a vape (a couple of hits), or a bottle of bubbly (a
+  // couple of swigs). They have it a moment and hand it back (passBack), less what they had.
+  function passJoint(v, what = 'smoke') {
+    const r = v.r, beer = what === 'beer', id = beer ? state.now.beer : state.now.smoke, K = beer ? null : SMOKES[id];
+    const hold = beer ? 'beer' : K?.weed ? 'joint' : 'smoke';
+    v.pass = { what, hold, left: beer ? state.can : state.cig, id, was: r.sesh, until: v.t + 16 };
+    r.sesh = { hold, id, left: beer ? state.can : state.cig, t: 0, next: 1.2, takes: 0 };
+    if (beer) state.can = 0; else state.cig = 0;
     mate(state, r.id).passed++;
-    toast(`You pass it to ${r.name}.`, 3);
-    levelUp(r, bond(state, r.id, 1));
+    toast(beer ? `You hand ${r.name} the bottle.` : `You pass it to ${r.name}.`, 3);
+    levelUp(r, bond(state, r.id, beer ? 2 : 1));
   }
   function passBack(v, quiet = false) {
-    const r = v.r, p = v.pass, left = r.sesh?.hold === 'joint' ? r.sesh.left : p.left - 0.2;
+    const r = v.r, p = v.pass, what = p.what ?? 'smoke', beer = what === 'beer';
+    const had = beer ? 2 / sipsOf(p.id) : SMOKES[p.id]?.vape ? 2 / SMOKES[p.id].drags : 0.2;      // a couple of swigs or hits
+    const left = !beer && r.sesh?.hold === p.hold && SMOKES[p.id]?.weed ? r.sesh.left : p.left - had;
     v.pass = null; r.sesh = p.was;
-    if (going('smoke')) { if (!quiet) toast(`${r.name} finishes it off for you.`, 3); return; }
-    state.now.smoke = p.id; state.cig = Math.max(0, left);
-    if (state.cig > 0.02) { inHand('smoke'); if (!quiet) toast(`${r.name} passes it back. “${['Good stuff.', 'Oh, that is nice.', 'Whew. Thanks.'][Math.floor(Math.random() * 3)]}”`, 4); }
-    else if (!quiet) toast(`${r.name} cashed it. “Oops. My bad.”`, 4);
+    if (going(what)) { if (!quiet) toast(`${r.name} finishes it off for you.`, 3); return; }
+    state.now[what] = p.id;
+    if (beer) state.can = Math.max(0, left); else state.cig = Math.max(0, left);
+    if ((beer ? state.can : state.cig) > 0.02) { inHand(what); if (!quiet) toast(`${r.name} passes it back. “${beer ? ['Oh, fancy.', 'Bubbles! Cheers to that.', 'Best day ever, honestly.'] : SMOKES[p.id]?.vape ? ['Ooh, that flavour.', 'Big cloud. Nice.', 'Sweet. Thanks.'] : ['Good stuff.', 'Oh, that is nice.', 'Whew. Thanks.']][Math.floor(Math.random() * 3)]}”`, 4); }
+    else if (!quiet) { if (beer) state.empties = (state.empties || 0) + 1; toast(`${r.name} ${beer ? 'killed the bottle' : SMOKES[p.id]?.vape ? 'hit it till it was done' : 'cashed it'}. “Oops. My bad.”`, 4); }
   }
   // Something handed round to you (sesh.js handRound), taken with ✕.
   function takeRound(r, o, v) {
@@ -925,6 +937,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const done = () => { v.lastDo = v.t; };
     if (going('smoke') && smokeKind(state).weed && P.weed && !v.pass)
       opts.push({ label: `Pass the ${smokeKind(state).one.replace(/^an? /, '')} to ${r.name}`, note: 'Puff, puff, pass: they take a couple of hits and hand it back', go: () => { done(); passJoint(v); } });
+    if (going('smoke') && smokeKind(state).vape && P.smoke && !v.pass)
+      opts.push({ label: `Pass ${smokeKind(state).one} to ${r.name}`, note: `A couple of hits of ${smokeKind(state).flavour}, and they hand it back`, go: () => { done(); passJoint(v); } });
+    if (going('beer') && BEERS[state.now.beer]?.fizz && P.beer && !v.pass)
+      opts.push({ label: `Pass the ${BEERS[state.now.beer].short} to ${r.name}`, note: 'A couple of swigs straight from the bottle, and they hand it back', go: () => { done(); passJoint(v, 'beer'); } });
     for (const t of yours(state).slice(0, 9)) {
       const k = keen(P, t);
       opts.push({ label: `Offer ${r.name} ${said(t)}`, note: k === 2 ? 'Just their thing' : k ? "They'd have one" : `${r.name} doesn't ${t.what === 'beer' ? 'drink' : 'smoke that'}`, go: () => {
@@ -932,7 +948,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         const res = offerTo(state, r, t, r.i);
         toast(`${r.name}: “${res.line}”`, 4);
         if (!res.ok) return;
-        if (t.what === 'beer') { r.sesh = { hold: 'beer', id: t.id, left: 1 }; sound.crack?.(); }
+        if (t.what === 'beer') { r.sesh = { hold: 'beer', id: t.id, left: 1 }; (BEERS[t.id]?.fizz ? sound.pop : sound.crack)?.(); }
         else if (t.what === 'smoke') r.sesh = { hold: SMOKES[t.id]?.weed ? 'joint' : 'smoke', id: t.id, left: 1 };
         else if (t.what === 'snack') r.sesh = { hold: 'snack', id: t.id, left: 1 };
         levelUp(r, res.up);
@@ -1894,7 +1910,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function drawMeter(what) {
     const now = state[SLOT[what]] || 0, pct = Math.round(now * 100);
     if (what === 'beer' || what === 'coffee') {
-      const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, n = what === 'beer' ? SIPS : C.sips, left = Math.ceil(now * n - 1e-6);
+      const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, n = what === 'beer' ? sipsOf(state.now?.beer) : C.sips, left = Math.ceil(now * n - 1e-6);
       meter.innerHTML = `<div style="width:34px;height:64px;margin:0 auto 6px;border:2px solid #d4d4d8;border-radius:6px 6px 4px 4px;background:rgba(0,0,0,.35);position:relative;overflow:hidden">
           <div style="position:absolute;left:0;right:0;bottom:0;height:${pct}%;background:${what === 'beer' ? 'linear-gradient(#fde68a,#f59e0b)' : 'linear-gradient(#c08a5a,#5b3a1e)'}"></div></div>`
         + `${what === 'beer' ? B.short : C.name}<br>${pct ? `${left} sip${left > 1 ? 's' : ''} left` : 'empty'}`;
@@ -1948,7 +1964,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function looksOf(what) {
     const B = BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER], C = COFFEES[state.now?.coffee] ?? COFFEES.dunkin, N = SNACKS[state.now?.snack] ?? SNACKS.clif;
     return { what: what === 'snack' ? 'snack' : 'can',
-      color: what === 'beer' ? (B.bottle ? (B.bottle === 'clear' ? 0xd9a441 : 0x4a2a10) : B.body) : what === 'coffee' ? C.color : N.wrap,
+      color: what === 'beer' ? (B.bottle ? glassOf(B) : B.body) : what === 'coffee' ? C.color : N.wrap,
       band: what === 'beer' ? B.band : what === 'coffee' ? C.band : N.color };
   }
   const have = what => going(what) || count(state, what) > 0;
@@ -2030,6 +2046,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function smokeFrom(p, i, t, since, at) {
     const n = puffs.length, exhale = i % 3 !== 0;                       // two in three of the puffs are breath, one in three the wisp
     const [wx, wz] = smokeWind(at.tip.x, at.tip.z), [vx, vz] = at.vel ?? [0, 0], big = at.big ?? 1;
+    if (!exhale && at.vape) { p.visible = false; return; }                 // a vape has nothing lit: only the cloud breathed out
     if (!exhale) {
       const k = (t * 0.32 + i / n) % 1, age = k * 3;
       p.visible = true;
@@ -2056,7 +2073,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (!openOne(state, what)) return;
     if (afoot) {                                   // on foot, you walk about with it
       inHand(what);
-      toast(`${had ? 'Back to' : 'Opened'} ${HAND_WORD[what]}. Walk about with it: ${HAND_KEY[what]} or L3 to ${what === 'smoke' ? 'take a drag' : what === 'snack' ? 'take a bite' : 'take a sip'}.`, 4);
+      const B = BEERS[state.now.beer], S = smokeKind(state), tub = mode?.seat?.tub;
+      const opened = had ? `Back to ${HAND_WORD[what]}` : what === 'beer' && B?.fizz ? `Pop! Opened the ${B.short}${tub ? ', in the hot tub. Best day ever' : ''}` : what === 'smoke' && S.vape ? `Took out ${S.one}` : `Opened ${HAND_WORD[what]}`;
+      toast(`${opened}. ${mode?.seat ? 'Sit back with it' : 'Walk about with it'}: ${HAND_KEY[what]} or L3 to ${what === 'smoke' ? (S.vape ? 'take a hit' : 'take a drag') : what === 'snack' ? 'take a bite' : what === 'beer' && B?.fizz ? 'take a swig' : 'take a sip'}.`, 4);
       return;
     }
     const side = bike.heading + Math.PI / 2;
@@ -2065,8 +2084,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     puffs.forEach(p => { p.visible = false; p.material.opacity = 0; });
     meter.style.display = 'block';
     const K = smokeKind(state);
-    toast(what === 'beer' ? (had ? 'Back to that beer.' : `Cracked a ${(BEERS[state.now.beer] ?? BEERS[HOUSE_BEER]).short}. Each sip is a bit of buzz: tricks pay double, but the aim wobbles.`)
-      : what === 'smoke' ? (had ? `Lit the rest of ${K.one}.` : K.weed ? `Lit ${K.one}. Each drag gets you a little higher: tricks pay more, the snacks count double.` : `Lit ${K.one}. Each drag steadies the aim, and costs the legs a little sprint.`)
+    const B = BEERS[state.now.beer] ?? BEERS[HOUSE_BEER];
+    toast(what === 'beer' ? (had ? 'Back to that beer.' : B.fizz ? `Pop! ${B.name}, the whole bottle: ${B.sips} sips, and every one a bit of buzz.` : `Cracked a ${B.short}. Each sip is a bit of buzz: tricks pay double, but the aim wobbles.`)
+      : what === 'smoke' ? (had ? `${lightWord(K)} the rest of ${K.one}.` : K.vape ? `Took out ${K.one}. Each hit steadies the aim a little, and costs the legs less than a cigarette.` : K.weed ? `Lit ${K.one}. Each drag gets you a little higher: tricks pay more, the snacks count double.` : `Lit ${K.one}. Each drag steadies the aim, and costs the legs a little sprint.`)
       : what === 'snack' ? `${(SNACKS[state.now.snack] ?? SNACKS.clif).name}. Each bite gives the legs back a little.` : `${(COFFEES[state.now.coffee] ?? COFFEES.dunkin).name}. Each sip, a little more power for a while.`, 4);
   }
   function breakFrame(dt, aim) {
@@ -3865,12 +3885,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (open && !list.some(([id]) => id === open)) list.unshift([open, 0]);
       for (const [id, n] of list) {
         const K = KINDS[what][id] ?? {}, isOpen = id === open, nm = K.short ?? K.name ?? id;
-        const icon = what === 'beer' && K.bottle ? '🍾' : what === 'smoke' && K.pipe ? '🫧' : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
-        out.push({ icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}`,
+        const icon = what === 'beer' && K.fizz ? '🍾' : what === 'beer' && K.bottle ? '🍺' : what === 'smoke' && K.vape ? '💨' : what === 'smoke' && K.pipe ? '🫧' : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
+        out.push({ icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
           go: () => {
             (state.now.want ??= {})[what] = id;
             if (going(what) && !isOpen) {
-              if (what === 'smoke') { state.cig = 0; toast('Put the other one out.', 2); }
+              if (what === 'smoke') { state.cig = 0; toast(SMOKES[state.now.smoke]?.vape ? 'Put the other one away.' : 'Put the other one out.', 2); }
               else { toast(`Finish the open one first (${(KINDS[what][state.now[what]] ?? {}).name ?? 'it'}).`, 3); startBreak(what); return; }
             }
             startBreak(what);
@@ -4334,7 +4354,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
           const had = state.cig > 0;
           if (!ride.lit && !openOne(state, 'smoke')) toast(NONE.smoke, 2.5);
           else {
-            if (!ride.lit) toast(had ? `Lit the rest of ${smokeKind(state).one}.` : `Lit ${smokeKind(state).one}. ${state.smokes} more to smoke.`, 2.5);
+            if (!ride.lit) toast(had ? `${lightWord(smokeKind(state))} the rest of ${smokeKind(state).one}.` : `${lightWord(smokeKind(state))} ${smokeKind(state).one}. ${state.smokes} more to smoke.`, 2.5);
             ride.lit = true; ride.t = 0; ride.what = 'smoke'; holding = 'smoke';
           }
         } else if (!openOne(state, press)) toast(NONE[press], 2.5);
@@ -4357,10 +4377,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       ride.shown = true;
       meter.style.display = 'block';
       drawMeter(other ? ride.what : 'smoke');
-      if (ride.lit && at) { const it = { ...at, vel: at.vel ?? [bike.vx, bike.vz], big: (smokeKind(state).weed ? 1.5 : 1) * Math.min(2.2, 0.8 + 0.25 * dragSize), dir: at.dir ?? [Math.sin(bike.heading), Math.cos(bike.heading)] }; puffs.forEach((p, i) => smokeFrom(p, i, ride.clock, ride.clock - ride.puffAt, it)); }
+      if (ride.lit && at) { const it = { ...at, vel: at.vel ?? [bike.vx, bike.vz], big: (smokeKind(state).weed ? 1.5 : smokeKind(state).vape ? 1.8 : 1) * Math.min(2.2, 0.8 + 0.25 * dragSize), vape: !!smokeKind(state).vape, dir: at.dir ?? [Math.sin(bike.heading), Math.cos(bike.heading)] }; puffs.forEach((p, i) => smokeFrom(p, i, ride.clock, ride.clock - ride.puffAt, it)); }
       else puffs.forEach(p => { p.visible = false; });
       if (other) return { lift, left: state[SLOT[ride.what]], ...looksOf(ride.what) };
-      return { lift, left: state.cig, what: 'smoke' };
+      return { lift, left: state.cig, what: 'smoke', kind: smokeKind(state) };
     },
     // The beer or coffee open now, as it looks ({ what: 'can', color, band }), or null: riding, it sits in a stem bag between
     // sips (bikeMesh.js, from main.js's bike.bagCan).

@@ -347,7 +347,10 @@ export function handItems() {
   const paper = put(cig, new THREE.CylinderGeometry(0.0045, 0.0045, 0.06, 6).rotateX(Math.PI / 2).translate(0, 0, 0.03), lam(0xf2efe6));
   const ember = put(cig, new THREE.CylinderGeometry(0.0047, 0.0047, 0.005, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a1f }));
   paper.position.z = 0.022; ember.position.z = 0.082;
-  cig.userData = { paper, ember };
+  // A vape in the same place (smokeLook shows one or the other): a body and a mouthpiece at the lips' end (the origin).
+  const vape = new THREE.Group(), vBody = put(vape, new THREE.BoxGeometry(1, 1, 1), lam(0x2563eb)), vTip = put(vape, new THREE.BoxGeometry(1, 1, 1), lam(0x111827));
+  vape.visible = false; cig.add(vape);
+  cig.userData = { paper, ember, filter: cig.children[0], vape, vBody, vTip };
   cig.visible = false;
   const held = new THREE.Group(), heldCan = new THREE.Group();
   const canBody = put(heldCan, new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), lam(0xf1f1ee));
@@ -376,9 +379,25 @@ export function bone(list, a, b) {
   }
 }
 
+// A smoke in the hand dressed as its kind K (snacks.js SMOKES): a cigarette in its filter and paper, or a vape (a Geek Bar's flat
+// box, a Krave's or a JUUL's slim stick) in its colours, with nothing lit. Only redone when the kind changes.
+export function smokeLook(cig, K) {
+  const U = cig.userData;
+  if (!K || U.kind === K) return;
+  U.kind = K;
+  const v = !!K.vape;
+  U.filter.visible = U.paper.visible = U.ember.visible = !v; U.vape.visible = v;
+  if (v) {
+    const box = K.shape === 'box', w = box ? 0.024 : 0.011, d = box ? 0.012 : 0.009, len = box ? 0.075 : 0.09, tip = box ? 0.016 : 0.012;
+    U.vTip.scale.set(w * 0.55, d * 0.8, tip); U.vTip.position.set(0, 0, tip / 2);
+    U.vBody.scale.set(w, d, len); U.vBody.position.set(0, 0, tip + len / 2);
+    U.vBody.material.color.setHex(K.paper); U.vTip.material.color.setHex(K.filter);
+  } else { U.filter.material.color.setHex(K.filter); U.paper.material.color.setHex(K.paper); }
+}
+
 // A cigarette burnt down to `left` (0 to 1): the paper shortens and the glowing end follows it.
 export function burnDown(cig, left) {
-  const { paper, ember } = cig.userData, k = Math.max(0.05, left);
+  const { paper, ember, kind } = cig.userData, k = kind?.vape ? 1 : Math.max(0.05, left);   // a vape doesn't burn down
   paper.scale.z = k;
   ember.position.z = 0.022 + 0.06 * k;
 }

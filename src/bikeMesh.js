@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { resolve, LACING, BAGS, placeOf, PARTS, COAT, SPACER_COLOURS } from './catalogue.js';
 import { partModel } from './itemMesh.js';
 import { layout, TOP_STACK, CROWN, REAR_GAP } from './geometry.js';
-import { dressRider, bone, bone2, joint as bend, burnDown, clothMaterial, wear } from './riderMesh.js';
+import { dressRider, bone, bone2, joint as bend, burnDown, smokeLook, clothMaterial, wear } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
 import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube } from './partMesh.js';
@@ -1346,6 +1346,7 @@ export function poseBike(bike, b, pedalling, dt) {
         const at = hand.clone().add(v(s * 0.035 * u.k, 0.03 * u.k, 0.02 * u.k)), lips = onBody(...u.mouth.toArray());
         limb.cig.position.copy(at.lerp(lips, lift));
         limb.cig.rotation.set(-0.35 * (1 - lift), s * 0.5 * (1 - lift) - b.steer * (1 - lift), 0, 'YXZ');
+        if (b.smoke.kind) smokeLook(limb.cig, b.smoke.kind);
         burnDown(limb.cig, b.smoke.left);
         // Where the smoke comes from, in the world, for activities.js's wisps (a frame late does not show).
         bike.updateMatrixWorld();

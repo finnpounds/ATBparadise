@@ -9,7 +9,7 @@ import { BOATS, ORU, stepBoat, sailing, windSide, launches, fleet, landing, putI
 import { pieceAt, bankNear, WATER } from './fishing.js';
 import { windAt } from './wind.js';
 import { CLOTH } from './apparel.js';
-import { hat, handItems, burnDown, wear } from './riderMesh.js';
+import { hat, handItems, burnDown, smokeLook, wear } from './riderMesh.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -152,6 +152,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     if (lift > 0) reach(u.arms[1], u.shoulder[1], to);
     if (hand.what === 'smoke') {
       cig.visible = true; cig.position.copy(to); cig.rotation.set(-0.3 * (1 - lift), 0.4 * (1 - lift), 0, 'YXZ');
+      if (hand.kind) smokeLook(cig, hand.kind);
       burnDown(cig, hand.left);
       paddler.updateMatrixWorld(true);
       smokeAt = { tip: cig.localToWorld(new THREE.Vector3(0, 0, cig.userData.ember.position.z)), mouth: paddler.localToWorld(mouth.clone()), vel: [Math.sin((b.sail ?? b).heading) * (b.sail ?? b).u, Math.cos((b.sail ?? b).heading) * (b.sail ?? b).u], dir: [Math.sin((b.sail ?? b).heading), Math.cos((b.sail ?? b).heading)] };

@@ -33,7 +33,7 @@ import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
-import { FED_POWER } from './snacks.js';
+import { FED_POWER, SMOKES } from './snacks.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { departures, ticket, readTicket, grantPass, mayLeave } from './isles.js';
@@ -1960,7 +1960,8 @@ function npcSmoke(smokers, t) {
   npcPuffs.forEach((p, k) => {
     const s = smokers[Math.floor(k / 6)], j = k % 6;
     if (!s) { p.visible = false; return; }
-    const at = smokeAt(s.rig, s.me), big = s.sesh.hold === 'joint' ? 1.4 : 1;
+    const vape = !!SMOKES[s.sesh.id]?.vape, at = smokeAt(s.rig, s.me), big = s.sesh.hold === 'joint' ? 1.4 : vape ? 1.7 : 1;
+    if (j < 2 && vape) { p.visible = false; return; }   // a vape: nothing lit, only the cloud
     if (j < 2) {                                        // the wisp off the lit end
       const u = (t * 0.32 + j / 2) % 1;
       p.visible = true;

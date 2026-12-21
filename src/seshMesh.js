@@ -2,8 +2,8 @@
 // for each sip or drag (sesh.js says when), and the smoke off it. buildPerson (itemMesh.js) bakes a person into one mesh; one made
 // with { hand: true } leaves the right arm out and carries this rig instead (`userData.hand`), turned with the body.
 import * as THREE from 'three';
-import { handItems, wear, joint, burnDown } from './riderMesh.js';
-import { BEERS, SMOKES, SNACKS, HOUSE_BEER } from './snacks.js';
+import { handItems, wear, joint, burnDown, smokeLook } from './riderMesh.js';
+import { BEERS, SMOKES, SNACKS, HOUSE_BEER, glassOf } from './snacks.js';
 
 const UP = new THREE.Vector3(0, 1, 0), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const S = V(-0.2, 1.36, 0), UPPER = 0.29, FORE = 0.27;          // the right shoulder, and the arm's two bones
@@ -37,13 +37,12 @@ export function pose(rig, h, lift) {
   if (what !== rig.shown || h?.id !== rig.id) {              // dressed as the kind it is, when it changes
     rig.shown = what; rig.id = h?.id;
     if (smoke) {
-      const K = SMOKES[h.id] ?? SMOKES.marlboro, [filter, paper] = rig.cig.children;
-      filter.material.color.setHex(K.filter); paper.material.color.setHex(K.paper);
+      smokeLook(rig.cig, SMOKES[h.id] ?? SMOKES.marlboro);
       rig.cig.scale.setScalar(what === 'joint' ? 1.35 : 1);
     } else if (what) {
       const B = BEERS[h.id] ?? BEERS[HOUSE_BEER], N = SNACKS[h.id];
       wear(rig.held, what === 'snack' ? { what: 'snack', color: N?.wrap ?? 0x1f5130, band: N?.color } : what === 'coffee' ? { what: 'can', color: 0xf5f0e6, band: 0xf26b21 }
-        : { what: 'can', color: B.bottle ? (B.bottle === 'clear' ? 0xd9a441 : 0x4a2a10) : B.body, band: B.band });
+        : { what: 'can', color: B.bottle ? glassOf(B) : B.body, band: B.band });
     }
   }
   if (smoke) {
