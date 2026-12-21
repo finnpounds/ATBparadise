@@ -256,7 +256,7 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
     return '';
   }
   // A cat sat by the stopped bike that could ride along (the basket, or your shoulders).
-  const catNear = () => Math.hypot(bike.vx, bike.vz) < 0.5 && (seat?.() || shoulder?.()) ? cats.find(k => k !== riding && k.state === 'greet' && !k.target && Math.hypot(k.x - bike.x, k.z - bike.z) < 2.5) : null;
+  const catNear = (x = bike.x, z = bike.z) => Math.hypot(bike.vx, bike.vz) < 0.5 && (seat?.() || shoulder?.()) ? cats.find(k => k !== riding && k.state === 'greet' && !k.target && Math.hypot(k.x - x, k.z - z) < 2.5) : null;   // (x, z): you on foot
 
   return {
     cats, herds, rabbits,   // for poking at from the browser console

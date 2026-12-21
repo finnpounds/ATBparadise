@@ -922,7 +922,7 @@ if (bagMesh) { bagMesh.position.set(BAG.x, world.height(BAG.x, BAG.z), BAG.z); s
 // Trail work: deadfall, mud holes and flagged jump spots (trailworkMesh.js).
 const trailWork = createTrailWorkMesh({ scene, state, retile });
 // The trail work to hand, if stopped or nearly by a job not yet done (and not busy off the bike).
-const trailJob = () => Math.hypot(bike.vx, bike.vz) < 3 && !activities.busy() ? jobHere(state, bike.x, bike.z) : null;
+const trailJob = (x = bike.x, z = bike.z, onFoot = false) => (onFoot || Math.hypot(bike.vx, bike.vz) < 3 && !activities.busy()) ? jobHere(state, x, z) : null;
 function workHere(job) {
   activities.work(job, hasTool(state, job.kind), {
     progress: (j, share) => trailWork.progress(j, share),
@@ -1905,7 +1905,7 @@ function groupFrame(dt) {
     if (gang.away > 60) { riders.endGroup(); toast(`The group rode on without you. ${gang.ride.name} another time.`, 5); gang = null; state.groupRiding = false; }
   }
 }
-const groupHere = () => gang?.waiting && Math.hypot(gang.start[0] - bike.x, gang.start[1] - bike.z) < 15;
+const groupHere = (x = bike.x, z = bike.z) => gang?.waiting && Math.hypot(gang.start[0] - x, gang.start[1] - z) < 15;
 function groupMenu() {
   activities.menu(gang.ride.name, [
     { label: 'Ride with them', note: `${(gang.route.length / 1000).toFixed(1)} km with a ${gang.ride.stop} stop, with ${gang.names}`, go() {
@@ -1916,7 +1916,7 @@ function groupMenu() {
     { label: 'Not today', note: 'They\'ll ride without you', go() {} },
   ]);
 }
-const groupStopHere = () => gang?.riding && riders.group()?.halt && Math.hypot(gang.members[0].x - bike.x, gang.members[0].z - bike.z) < 20 && Math.hypot(bike.vx, bike.vz) < 1.5;
+const groupStopHere = (x = bike.x, z = bike.z) => gang?.riding && riders.group()?.halt && Math.hypot(gang.members[0].x - x, gang.members[0].z - z) < 20 && Math.hypot(bike.vx, bike.vz) < 1.5;
 function groupStop() {
   const lead = gang.members[0];
   activities.hangWith(gang.ride.stop === 'beer' ? { ...lead, has: ['beer', ...lead.has] } : lead, () => { riders.groupGo(); toast(`${lead.name}: “Right, back on the bikes.”`, 4); }, { coffee: gang.ride.stop === 'coffee' });
@@ -2031,6 +2031,136 @@ activities.setNearby((x, z) => {               // on foot: a rider going by with
     activities.hangOnFoot(r, result => hangDone(r, result), x, z);
   } };
 });
+// What is picked up by coming close, riding or on foot (px, pz: the bike, or you walking; v: how fast): stashes, fresh drops,
+// Pete's saddlebag, caps, litter, race plates, summits, hidden workshops, and the full map's fog. Marks for the minimap go in marks.
+function riderEvents(list) {
+  for (const e of list) {
+    if (e.kind.startsWith('group')) groupEvent(e);
+    if (e.kind === 'say') toast(`${e.r.name}: “${e.text}”`, 3);
+    if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
+    if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
+    questRiderEvent(e);
+  }
+}
+// On foot (Finn, 2026-12-21: "can you interact with everything that you can interact with on the bike, just on foot"): the world
+// goes on as it does while you ride (the riders, the hangouts, the group ride, favours, the messenger, the animals and birds), and
+// what you walk up to is picked up as if ridden over. You are the one the riders swing round and say hello to.
+function footWorld(dt, now) {
+  const w = activities.standing();
+  if (!w) return animals.ride();
+  critters.frame(dt, now);
+  chickens.frame(dt, now);
+  birdFrame(dt, activities.walker());
+  animals.frame(dt, now);
+  groupFrame(dt);
+  hubFrame(dt, now);
+  questFrame(dt);
+  riderEvents(riders.step(dt, { x: w.x, z: w.z, v: 0, heading: w.yaw }));
+  drawRiders(dt);
+  messengerFrame(dt);
+  trailFx.frame(dt);
+  buildNear(w.x, w.z);
+  collect(w.x, w.z, 0);
+}
+// Workshop yards, anglers and people by the trails, built as you come near (riding or walking) and turning to watch you.
+function buildNear(px, pz) {
+  // Workshop yards appear as the rider nears; the shopkeeper turns to watch the bike go by.
+  world.WORKSHOPS.forEach((w, i) => {
+    const far = Math.hypot(w.x - px, w.z - pz);
+    if (far < 160) yards[i] ??= { job: buildYard(i) };
+    if (yards[i]?.job) { const step = yards[i].job.next(); if (step.done) yards[i] = step.value; }
+    if (far < 20 && yards[i]?.keeper) yards[i].keeper.rotation.y = Math.atan2(px - w.keeper[0], pz - w.keeper[1]);
+  });
+  // People by the trails turn to watch a bike come close. Pete's saddlebag is picked up by riding over it.
+  walkedOff(px, pz);
+  ANGLERS.forEach((a, k) => {
+    const far = Math.hypot(a.x - px, a.z - pz);
+    if (far < 160 && !anglerMesh[k]) buildAngler(k);
+    if (anglerMesh[k]) anglerMesh[k].visible = far < 200;
+  });
+  PEOPLE.forEach((p, k) => {
+    const far = Math.hypot(p.x - px, p.z - pz);
+    if (far < 160 && !folks[k]) buildFolk(k);
+    if (far < 15 && folks[k]) folks[k].me.rotation.y = Math.atan2(px - p.x, pz - p.z);
+  });
+}
+function collect(px, pz, v, marks = []) {
+  world.STASHES.forEach((s, i) => {
+    if (state.found.includes(i)) return;
+    const far = Math.hypot(s.x - px, s.z - pz);
+    const tier = world.rarity(s), dot = '#' + world.RARITY[tier].color.toString(16).padStart(6, '0');
+    if (far < (s.bling ? world.ICED_SEEN : world.STASH_SEEN)) marks.push({ x: s.x, z: s.z, color: dot });   // on the minimap once it's this close (iced-out pieces closer)
+    if (far > 2.6) return;
+    state.found.push(i);
+    scene.remove(crates[i], hovers[i]);
+    handOver(s);
+  });
+  for (const d of showDrops()) {
+    const far = Math.hypot(d.x - px, d.z - pz);
+    if (far < world.STASH_SEEN) marks.push({ x: d.x, z: d.z, color: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') });
+    if (far > 2.6) continue;
+    (state.drops ??= []).push(d.key);
+    state.dropsGot = (state.dropsGot ?? 0) + 1;
+    showDrops();
+    handOver(d, ' · a fresh drop: more turn up as you ride');
+  }
+  if (bagMesh?.parent && Math.hypot(BAG.x - px, BAG.z - pz) < 2.6) {
+    scene.remove(bagMesh);
+    state.pete = 'carried';
+    if (state.waypoint && Math.hypot(state.waypoint.x - BAG.x, state.waypoint.z - BAG.z) < 1) state.waypoint = null;
+    found("Pete's saddlebag", 'Take it back to Pete, by the start of the sprint');
+    sound.pickup();
+    save();
+  }
+  fog.step(px, pz);   // the full map's fog clears round where the bike goes
+
+  // Workshops: hidden ones are discovered by riding up to them.
+  const at = nearWorkshop(px, pz);
+  if (at >= 0 && !state.known.includes(at)) { state.known.push(at); save(); toast(`Discovered a hidden workshop: ${world.WORKSHOPS[at].name}`, 6); sound.pickup(); }
+  // Caps on the trail, and cairns on the summits.
+  world.CAPS.forEach(([x, z], i) => {
+    if (Math.abs(x - px) > 1.8 || Math.abs(z - pz) > 1.8 || state.capsGot.includes(i)) return;
+    state.capsGot.push(i);
+    state.caps++;
+    hideCap(i);
+    sound.coin();
+    save();
+  });
+  // Litter: ride or walk over it, not too fast, to pick it up. A cap for every fifth piece, more for the lot; a can
+  // goes in the bag as an empty to shoot at.
+  world.LITTER.forEach((l, i) => {
+    if (Math.abs(l.x - px) > 40 || Math.abs(l.z - pz) > 40 || state.litter.includes(i)) return;
+    marks.push({ x: l.x, z: l.z, color: '#9ca3af' });
+    if (Math.hypot(l.x - px, l.z - pz) > 1.6 || v > 5) return;
+    state.litter.push(i);
+    litter[i].visible = false;
+    const n = state.litter.length, all = n === world.LITTER.length, pay = (n % world.LITTER_EVERY === 0 ? 1 : 0) + (all ? world.LITTER_SET : 0);
+    if (l.kind === 'can') state.empties = (state.empties || 0) + 1;
+    state.caps += pay;
+    toast(`Picked up ${world.LITTER_KINDS[l.kind]} · ${n}/${world.LITTER.length}${all ? ', every last piece!' : ''}${pay ? ` · +${pay} cap${pay > 1 ? 's' : ''}` : ` · a cap every ${world.LITTER_EVERY}`}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
+    sound.pickup();
+    save();
+  });
+  // Race plates on the trees: ride up to the trunk to take one down.
+  world.PLATES.forEach((p, i) => {
+    if (state.plates.includes(i)) return;
+    const far = Math.hypot(p.x - px, p.z - pz);
+    if (far < 60) marks.push({ x: p.x, z: p.z, color: '#f4f4f0' });
+    if (far > 2.8) return;
+    state.plates.push(i);
+    plates[i].visible = false;
+    const all = state.plates.length === world.PLATES.length, pay = world.PLATE_PAY + (all ? world.PLATE_SET : 0);
+    state.caps += pay;
+    found(`Race plate #${p.n}`, `${p.race} · ${state.plates.length} of ${world.PLATES.length} plates${all ? `, the whole set! +${pay} caps` : ` · +${pay} caps`}`);
+    sound.pickup();
+    save();
+  });
+  world.SUMMITS.forEach((s, i) => {
+    if (Math.hypot(s.x - px, s.z - pz) > 6 || state.summits.includes(i)) return;
+    state.summits.push(i);
+    earn(5, `Summit: ${s.asl} m above sea level, near ${world.trailAt(s.x, s.z, 400) || 'nowhere in particular'} (${state.summits.length}/${world.SUMMITS.length}).`);
+  });
+}
 // On foot (Finn, 2026-12-20: "you gotta be able to interact with shops etc from on foot"): walked up to a shopkeeper, someone by
 // the trail, a rider broken down, a lift's bottom or mid station, the station, a Loop Line halt, a glider launch, the helipad or a
 // canoe, ✕ does what Enter does there on the bike. What carries the bike (a lift, a train, the helicopter, a glider, a canoe)
@@ -2044,6 +2174,17 @@ function placeOnFoot(x, z) {
   if (folk) return put(folk.name, 'talks', () => talk(folk));
   const down = riders.near(x, z, TALK + 1);
   if (down) return put(`${down.name}, broken down`, 'helps', () => helpMenu(down));
+  if (groupHere(x, z)) return put(gang.ride.name, `rides with ${gang.names}`, groupMenu);
+  if (groupStopHere(x, z)) return put(`${gang.members[0].name} and the others`, `stops for ${gang.ride.stop === 'beer' ? 'a beer' : 'a coffee'}`, groupStop);
+  const playing = riders.playing(x, z, 6);
+  if (playing) return put(playing.name, `${PLAY[playing.at.venue]} them`, () => joinRider(playing));
+  const qh = questHere(x, z);
+  if (qh && qh.ride) return carried("Kai's hill climb", qh.label, qh.go);
+  if (qh) return put('A favour', qh.label, qh.go);
+  const kitty = animals.catHere(x, z);
+  if (kitty) return put(kitty.c.name, state.treats > 0 ? 'gives a treat (up on your shoulders)' : 'says hello', () => toast(animals.toBasket(kitty), 3));
+  const job = trailJob(x, z, true);
+  if (job) return put(JOBS[job.kind].verb[0].toUpperCase() + JOBS[job.kind].verb.slice(1), 'gets to work', () => workHere(job));
   const near = liftNear(x, z);
   if (near) { const [li] = near, l = lifts[li]; return carried(`The ${l.name}`, l.boat ? `takes it to ${l.dest}, bike and all` : `rides it up${l.top ? ` to ${l.top}` : ''}, bike and all`, () => rideLift(li)); }
   if (STATION && Math.hypot(STATION.x - x, STATION.z - z) < BOARD) return carried(STATION.name, 'takes the train', trainCard);
@@ -2314,9 +2455,9 @@ function questRiderEvent(e) {
   save();
 }
 // Things you can do by a quest's people: give a bonked rider a snack, start Kai's race.
-function questHere() {
+function questHere(x = bike.x, z = bike.z) {
   const b = onNow(state, 'bonk'), r = b && questRider(b.rider);
-  if (r?.at && Math.hypot(r.at.walk[0] - bike.x, r.at.walk[1] - bike.z) < 6 && Math.hypot(bike.vx, bike.vz) < 1.5) return { label: `give ${b.who} a snack`, go() {
+  if (r?.at && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < 6 && Math.hypot(bike.vx, bike.vz) < 1.5) return { label: `give ${b.who} a snack`, go() {
     const id = pickSnack(state, 'snack');
     if (!id) return toast(`No snacks. The corner store and the shops sell them.`, 3);
     takeOne(state, 'snack', id);
@@ -2325,7 +2466,7 @@ function questHere() {
     setTimeout(() => letGo(r), 40e3);
   } };
   const c = onNow(state, 'climb');
-  if (c && !c.going && climbGo <= 0 && Math.hypot(c.pts[0][0] - bike.x, c.pts[0][1] - bike.z) < 14 && Math.hypot(bike.vx, bike.vz) < 1.5) return { label: 'race Kai up to the top', go() { climbGo = 3; toast('3… 2… 1…', 2.8); } };
+  if (c && !c.going && climbGo <= 0 && Math.hypot(c.pts[0][0] - x, c.pts[0][1] - z) < 14 && Math.hypot(bike.vx, bike.vz) < 1.5) return { label: 'race Kai up to the top', ride: true, go() { climbGo = 3; toast('3… 2… 1…', 2.8); } };
   if (c?.going && !c.over) return { label: 'give up the hill climb', go() { endQuest(state, c, false); c.over = true; const k = questRider('kai'); if (k?.race) riders.stopRace(k); else letGo(k); toast('Hill climb: given up.', 3); } };
   return null;
 }
@@ -2544,16 +2685,16 @@ function readPad() {
   const rx = sx, ry = sy, big = Math.max(Math.abs(rx), Math.abs(ry));
   const stretch = big > 0.05 ? Math.hypot(rx, ry) / big : 1, ax = Math.max(-1, Math.min(1, rx * stretch)), ay = Math.max(-1, Math.min(1, ry * stretch));
   // Settings: swapped brake levers (front on the right, as bikes are set up outside North America), and easy pedalling:
-  // Cross tapped twice within 0.3 s keeps the pedals turning until a brake, Cross again, the stick back or a walk.
+  // Cross tapped twice within 0.3 s keeps the pedals turning until a brake is touched at all (or a walk).
   const swap = state.settings.swapBrakes, front = B(swap ? 7 : 6), rear = B(swap ? 6 : 7), cross = B(0) > 0.5;
   if (cross && !crossWas) {
     const t = performance.now();
-    if (cruise) { cruise = false; crossAt = 0; }
+    if (cruise) crossAt = 0;
     else if (state.settings.easyPedal !== false && !busy && !settings.isOpen() && t - crossAt < 300) cruise = true;
     else crossAt = t;
   }
   crossWas = cross;
-  if (cruise && (state.settings.easyPedal === false || front > 0.1 || rear > 0.1 || ay > 0.4 || walk || busy || settings.isOpen())) cruise = false;
+  if (cruise && (state.settings.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy || settings.isOpen())) cruise = false;
   // Legs on the right stick (a setting, off by default): while the bike is rolling or in the air, the stick down is the legs
   // pushed (Square held), let up is the legs sucked up (Square let go), and flicked from down to up within 0.22 s it is a hop
   // (Circle pressed, and held for as long as the stick stays up). Left and right still swing the camera; its tilt waits
@@ -3249,7 +3390,8 @@ renderer.setAnimationLoop(now => {
     bike.bagCan = null;                               // a drink open on foot is in the hand, not the stem bag
     if (activities.onFoot()) learnEv.off = 1;
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
-    animals.ride();
+    if (activities.onFoot()) footWorld(dt, now);   // walking about, the world goes on round you
+    else animals.ride();
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, put: held('KeyX'),
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
@@ -3409,13 +3551,7 @@ renderer.setAnimationLoop(now => {
   groupFrame(dt);
   hubFrame(dt, now);
   questFrame(dt);
-  for (const e of riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading })) {
-    if (e.kind.startsWith('group')) groupEvent(e);
-    if (e.kind === 'say') toast(`${e.r.name}: “${e.text}”`, 3);
-    if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
-    if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
-    questRiderEvent(e);
-  }
+  riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt);
   messengerFrame(dt);
   trailFx.frame(dt);
@@ -3442,26 +3578,9 @@ renderer.setAnimationLoop(now => {
   for (const [, h] of dropShown.values()) bob(h);
   // Stashes: ride up to a crate to take what is in it, if there is room in the pack.
   const marks = mapMarks(false);
-  world.STASHES.forEach((s, i) => {
-    if (state.found.includes(i)) return;
-    const far = Math.hypot(s.x - bike.x, s.z - bike.z);
-    const tier = world.rarity(s), dot = '#' + world.RARITY[tier].color.toString(16).padStart(6, '0');
-    if (far < (s.bling ? world.ICED_SEEN : world.STASH_SEEN)) marks.push({ x: s.x, z: s.z, color: dot });   // on the minimap once it's this close (iced-out pieces closer)
-    if (far > 2.6) return;
-    state.found.push(i);
-    scene.remove(crates[i], hovers[i]);
-    handOver(s);
-  });
+  collect(bike.x, bike.z, Math.hypot(bike.vx, bike.vz), marks);
+  const at = nearWorkshop();
   // Fresh drops: the same, but they move on as you ride (drops.js), and come back with something else somewhere else.
-  for (const d of showDrops()) {
-    const far = Math.hypot(d.x - bike.x, d.z - bike.z);
-    if (far < world.STASH_SEEN) marks.push({ x: d.x, z: d.z, color: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') });
-    if (far > 2.6) continue;
-    (state.drops ??= []).push(d.key);
-    state.dropsGot = (state.dropsGot ?? 0) + 1;
-    showDrops();
-    handOver(d, ' · a fresh drop: more turn up as you ride');
-  }
 
   updateShed();
   // What is carried: drawn and weighed again when it changes; found parts are left at a workshop or home when you stop there.
@@ -3474,33 +3593,7 @@ renderer.setAnimationLoop(now => {
     }
     stackLoad();
   }
-  // Workshop yards appear as the rider nears; the shopkeeper turns to watch the bike go by.
-  world.WORKSHOPS.forEach((w, i) => {
-    const far = Math.hypot(w.x - bike.x, w.z - bike.z);
-    if (far < 160) yards[i] ??= { job: buildYard(i) };
-    if (yards[i]?.job) { const step = yards[i].job.next(); if (step.done) yards[i] = step.value; }
-    if (far < 20 && yards[i]?.keeper) yards[i].keeper.rotation.y = Math.atan2(bike.x - w.keeper[0], bike.z - w.keeper[1]);
-  });
-  // People by the trails turn to watch a bike come close. Pete's saddlebag is picked up by riding over it.
-  walkedOff(bike.x, bike.z);
-  ANGLERS.forEach((a, k) => {
-    const far = Math.hypot(a.x - bike.x, a.z - bike.z);
-    if (far < 160 && !anglerMesh[k]) buildAngler(k);
-    if (anglerMesh[k]) anglerMesh[k].visible = far < 200;
-  });
-  PEOPLE.forEach((p, k) => {
-    const far = Math.hypot(p.x - bike.x, p.z - bike.z);
-    if (far < 160 && !folks[k]) buildFolk(k);
-    if (far < 15 && folks[k]) folks[k].me.rotation.y = Math.atan2(bike.x - p.x, bike.z - p.z);
-  });
-  if (bagMesh?.parent && Math.hypot(BAG.x - bike.x, BAG.z - bike.z) < 2.6) {
-    scene.remove(bagMesh);
-    state.pete = 'carried';
-    if (state.waypoint && Math.hypot(state.waypoint.x - BAG.x, state.waypoint.z - BAG.z) < 1) state.waypoint = null;
-    found("Pete's saddlebag", 'Take it back to Pete, by the start of the sprint');
-    sound.pickup();
-    save();
-  }
+  buildNear(bike.x, bike.z);
   // What the first ride's lessons watch for (story.js LESSONS): seconds stood up, pumps, hops, stops from speed, off and on.
   {
     const v = Math.hypot(bike.vx, bike.vz);
@@ -3551,55 +3644,7 @@ renderer.setAnimationLoop(now => {
   promptEl.classList.toggle('show', !!offer || stuck);
   moveChairs(now);
 
-  fog.step(bike.x, bike.z);   // the full map's fog clears round where the bike goes
 
-  // Workshops: hidden ones are discovered by riding up to them.
-  const at = nearWorkshop();
-  if (at >= 0 && !state.known.includes(at)) { state.known.push(at); save(); toast(`Discovered a hidden workshop: ${world.WORKSHOPS[at].name}`, 6); sound.pickup(); }
-
-  // Caps on the trail, and cairns on the summits.
-  world.CAPS.forEach(([x, z], i) => {
-    if (Math.abs(x - bike.x) > 1.8 || Math.abs(z - bike.z) > 1.8 || state.capsGot.includes(i)) return;
-    state.capsGot.push(i);
-    state.caps++;
-    hideCap(i);
-    sound.coin();
-    save();
-  });
-  // Litter: ride or walk over it, not too fast, to pick it up. A cap for every fifth piece, more for the lot; a can
-  // goes in the bag as an empty to shoot at.
-  world.LITTER.forEach((l, i) => {
-    if (Math.abs(l.x - bike.x) > 40 || Math.abs(l.z - bike.z) > 40 || state.litter.includes(i)) return;
-    marks.push({ x: l.x, z: l.z, color: '#9ca3af' });
-    if (Math.hypot(l.x - bike.x, l.z - bike.z) > 1.6 || Math.hypot(bike.vx, bike.vz) > 5) return;
-    state.litter.push(i);
-    litter[i].visible = false;
-    const n = state.litter.length, all = n === world.LITTER.length, pay = (n % world.LITTER_EVERY === 0 ? 1 : 0) + (all ? world.LITTER_SET : 0);
-    if (l.kind === 'can') state.empties = (state.empties || 0) + 1;
-    state.caps += pay;
-    toast(`Picked up ${world.LITTER_KINDS[l.kind]} · ${n}/${world.LITTER.length}${all ? ', every last piece!' : ''}${pay ? ` · +${pay} cap${pay > 1 ? 's' : ''}` : ` · a cap every ${world.LITTER_EVERY}`}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
-    sound.pickup();
-    save();
-  });
-  // Race plates on the trees: ride up to the trunk to take one down.
-  world.PLATES.forEach((p, i) => {
-    if (state.plates.includes(i)) return;
-    const far = Math.hypot(p.x - bike.x, p.z - bike.z);
-    if (far < 60) marks.push({ x: p.x, z: p.z, color: '#f4f4f0' });
-    if (far > 2.8) return;
-    state.plates.push(i);
-    plates[i].visible = false;
-    const all = state.plates.length === world.PLATES.length, pay = world.PLATE_PAY + (all ? world.PLATE_SET : 0);
-    state.caps += pay;
-    found(`Race plate #${p.n}`, `${p.race} · ${state.plates.length} of ${world.PLATES.length} plates${all ? `, the whole set! +${pay} caps` : ` · +${pay} caps`}`);
-    sound.pickup();
-    save();
-  });
-  world.SUMMITS.forEach((s, i) => {
-    if (Math.hypot(s.x - bike.x, s.z - bike.z) > 6 || state.summits.includes(i)) return;
-    state.summits.push(i);
-    earn(5, `Summit: ${s.asl} m above sea level, near ${world.trailAt(s.x, s.z, 400) || 'nowhere in particular'} (${state.summits.length}/${world.SUMMITS.length}).`);
-  });
 
   // Sprints: ride through a green gate to start the clock, follow the trail, stop it at the red gate.
   if (!sprint) {
