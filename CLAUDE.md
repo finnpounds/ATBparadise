@@ -75,6 +75,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/birds.js`, `src/songbirds.js` | Songbirds. birds.js, no rendering: 17 real New England birds (where each lives, which months, how it looks, its song in words, field marks), habitat at a spot, perches on the real limbs main.js draws, the dozen birds round the eye (perched, hopping, flying off, gulls and ravens wheeling), the life list (`state.birds`). songbirds.js draws them (nine instanced meshes for all) and runs them: songs through sound.js `song`, heard close by while stopped puts a bird on the list, binoculars and photos (photo.js) by sight. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
+| `src/herds.js`, `src/livestock.js` | Horses and cows: where the herds graze and which breeds (searched for on every made-up map, no rendering), and the animals drawn and moved. Looks only. |
+| `src/flowers.js` | Looks only: spring and summer wildflowers in drifts, by biome, one mesh per near ground tile. |
 | `src/chickens.js` | Hens by the houses that keep them (a building's `hens`): they peck, wander and run from the bike. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
@@ -114,8 +116,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - The world is real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
   The OpenStreetMap credit must stay on screen.
 - Four Winds is the map the game opens on (Finn, 2026-12-20: "make Four Winds the default map ... It's the flagship after all"):
-  `MAP_ID` in maps.js, when no map was picked or asked for. A browser that already holds a Fells save and never picked a map stays
-  on the Fells; node (check.mjs, the tools) still starts with the Fells. The made-up maps' credit is just their name and "made up".
+  `MAP_ID` in maps.js, when no map was picked or asked for, in every browser (Finn, 2026-12-20: "again make four winds the default
+  map"; a browser holding an old Fells save used to stay on the Fells). A map picked on the settings screen is kept; node (check.mjs,
+  the tools) still starts with the Fells. The made-up maps' credit is just their name and "made up".
 - Paradise Valley (Finn, 2026-12-17: "how would you make the most fun possible map for this game?") is a
   second, made-up map beside the Fells, picked on the settings screen. Each map has its own save of what was found and done there
   (`altbike.save` stays the Fells'; others are `altbike.save.<map>`); the rider's part is shared (below). A made-up map brings its own
@@ -1457,6 +1460,36 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   paid trick must be added to `TRICKS` there (check.mjs reads physics.js's trick names and fails otherwise). Seen in a headless
   browser: fakie, the foot off, the list. Not checked: a 360 (no test has the air), a stall entered with real buttons in a browser.
   Not built: a lesson for any of it, stalls on skinnies. Not felt by anyone yet.
+- Footbridges, links and trail signs (Finn, 2026-12-20: audits "to make 4 winds like the best thing ever ... the map is kind of the
+  whole game just as much as the handling"). The audit of Four Winds as ridden found named trails cut at streams in 11 places (a wade
+  of 6 to 35 m, water drags like mud) and Lily Pond Loop joined to nothing. `world.layFootbridges()` (the end of world.js; main.js and
+  check.mjs call it last, after `layFlow`, so nothing placed moved) works on every made-up map: where a named dirt or rock trail's end
+  has water between it and another trail end (34 m) or path (36 m), it lays a plank footbridge (`BRIDGES` entry with `style: 'foot'`,
+  also in `FOOTBRIDGES`; 2.6 m wide, at most 30%, deck clear of the water, off buildings, trail work, stashes, sights and skinnies) and a
+  path piece over it (`bridge: true`); then any group of paths with 150 m or more of named trail that joins nothing gets one dry link
+  of at most 60 m (`link: true`, `LINKS`). Trees, plants, rocks and roots on the new lines are taken out. Four Winds has 10 footbridges
+  (vermilion rails east of x 550, timber elsewhere) and 2 links, Ridge and Gap 6, Paradise 3, Covered Bridge 2; the Fells none.
+  main.js draws each as one mesh, on trestle legs to the stream bed (`height(x, z, false)` gives the bed under a footbridge).
+  check.mjs rides each both ways. riders.js made its path graph before, so other riders don't use them. A trail sign
+  (`trailSign` in main.js, `#trailsign`) names a trail a second after you roll onto it, with a ski-map grade and its length and jumps
+  (`world.trailInfo(name)`: the share steeper than 12% over 12 m; ● easy, ■ over a tenth, ◆ over three tenths, ◆◆ over half), once in
+  90 s a trail, not during a sprint; the full map's caption gives the same for the trail under the cursor. Found and not fixed:
+  the Kasumi Chair (87 m up) has no trail down, only gravel road; laps off the Bald Knob and Mesa Chairs and the Headlands T-bar climb
+  about 48 m on the way down; some streams lie in slots 15 to 20 m deep. Not felt by Finn.
+- Horses, cows and wildflowers (Finn, 2026-12-20: "Add horses and cows"; "flowers in the spring and summer, I like the little mini
+  biomes a lot"). Both looks only, found from the finished world with no dice of the world's, so nothing placed moved. `src/herds.js`
+  (no rendering) searches each made-up map for herds: open grass out of the woods, no steeper than one in five, 7 to 70 m off a path,
+  clear of town, lifts, games, deer and campsites, 230 m apart, the map's four quarters taking turns; 14 on Four Winds, 6 on a 2 km
+  map, none on the Fells. Breeds go by biome: Braunvieh and Highland cows with bells and Haflingers on the alm, Angus, Herefords and
+  bays on the Golden hills, paints in the desert, Jerseys and Holsteins in the fields. `src/livestock.js` draws each animal as two
+  meshes (body; head and neck), made when the bike first comes within 190 m: they graze, amble, look up at a passing bike, horses
+  canter off from one ridden at them, cows step aside. The bike passes through them; no sound. `src/flowers.js`: from mid-April to
+  early September (`flowering(t)`, its own window; seasons.js's `flowers` is still unused) a near ground tile gets one more mesh of
+  flowers in drifts on the grass (the woods' floor thinly, in spring only), each drift one kind, spring's kinds giving way to
+  summer's patch by patch in June, by the biome's name (`COUNTRY`): gentian, edelweiss and alpenrose on the alm, poppies and lupine
+  on the Golden hills, lavender spires, red poppies and sunflowers in their fields, desert marigold, irises and lilies in Momiji;
+  elsewhere violets, bluets, dandelions, then daisies, black-eyed Susans, clover, chicory. About 800 clumps a tile on Four Winds
+  (some 12,000 triangles), hidden past 160 m with the plants. Frame cost not measured on a real GPU; not seen by Finn.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
