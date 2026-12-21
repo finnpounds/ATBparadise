@@ -2459,7 +2459,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   let at = { x: 0, z: 0 }, steps = 0;
   for (let guard = 0; guard < 80 && S.current(save); guard++) {
     const out = S.tick(save, at, ride);
-    said.push(...out.filter(e => e.kind === 'say'));
+    said.push(...out.filter(e => e.kind === 'say' && e.chapter !== 'Side quest'));
     steps += out.filter(e => e.kind === 'done').length;
     const g = S.current(save);
     if (!g) break;
@@ -2467,7 +2467,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     ({ chain: () => { save.owned.chain[STOCK.chain] = 1; }, sprint: () => { save.best.x = 60; }, parcels: () => save.jobsDone.push('a', 'b'),
       hidden: () => save.known.push(WORKSHOPS.findIndex(w => w.hidden)), modern: () => { const l = PARTS.light.find(q => q.year >= 2005); save.build.light = l.id; save.owned.light[l.id] = 1; },
       book: () => save.book.push('x'), garage: () => save.garage.push({}), sell: () => { save.sold.x = {}; }, stashes: () => save.found.push(1, 2, 3), summits: () => save.summits.push(0, 1),
-      gold: () => save.golds.push(P.person('mo').segment), tricks: () => { save.tricks += 10; }, alleycat: () => { save.alleycat = { won: 1 }; } })[g.id]?.();
+      gold: () => save.golds.push(P.person('mo').segment), tricks: () => { save.tricks += 10; }, alleycat: () => { save.alleycat = { won: 1 }; },
+      ...Object.fromEntries([['coffee', 'coffee'], ['cat', 'cat'], ['fish', 'fishing'], ['hang', 'hangout']].map(([step, id]) => [step, () => { const d = ((save.done ??= {})[MAP_ID] ??= {})[id] ??= { n: 0 }; d.n++; }])),
+      fit: () => { const l = PARTS.light.find(q => q.id !== save.build.light); save.build.light = l.id; save.owned.light[l.id] = 1; save.got = [{ slot: 'light', id: l.id, at: 0 }]; } })[g.id]?.();
   }
   const challenges = S.CHALLENGES.filter(c => { try { c.test(save, {}, ride); return false; } catch { return true; } });
   console.log(`Story: ${S.STORY.length} steps in ${S.STORY.filter(q => q.chapter).length} chapters, ${said.length} lines said, played through to the end: ${!S.current(save) ? 'yes' : 'no, stuck at ' + S.current(save).id}, paying ${save.caps} caps and ${save.kits} kits. ${S.CHALLENGES.length} challenges.`);
@@ -3394,6 +3396,22 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     pass?.then(st);
     expect(st.pass && STORY.at(-1).id === 'station' && STORY.at(-1).where().x != null, 'the starting island story does not give the rail pass');
     console.log(`Starting island story: ${STORY.map(q => q.id).join(', ')}`);
+    // Its side quests: each opens once the story has got past the step it waits on, and each is done by doing its thing.
+    const S2 = await import('./src/story.js'), sv = { learn: 99, free: false, caps: 0, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCK[k]]: 1 }])),
+      jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, tricks: 0, litter: [], done: { [MAP_ID]: {} },
+      story: { step: STORY.length, id: '#done', base: {}, said: STORY.length } };
+    const bump = (id, n = 1) => { const d = sv.done[MAP_ID][id] ??= { n: 0 }; d.n += n; };
+    const makeSide = { tricks: () => bump('tricks', 5), modern: () => { const l = PARTS.light.find(q => q.year >= 2005); sv.build.light = l.id; sv.owned.light[l.id] = 1; }, dominoes: () => bump('dominoes'),
+      minigolf: () => bump('minigolf'), discgolf: () => bump('discgolf'), range: () => bump('shooting'), biathlon: () => bump('biathlon'), pump: () => bump('sprint:Pump track lap'),
+      plate: () => sv.plates.push(0), kendama: () => bump('kendama'), canoe: () => bump('boat', 200), litter: () => sv.litter.push(1, 2, 3, 4, 5), birds: () => bump('birds'),
+      photo: () => bump('photo'), trail: () => bump('trailwork'), camp: () => bump('camp') };
+    const sideSaid = [], sideDone = [];
+    for (let k = 0; k < 4000 && sideDone.length < S2.SIDE.length; k++) {
+      for (const e of S2.tick(sv, { x: 0, z: 0 }, { km: 0, climb: 0 })) { if (e.kind === 'say' && e.chapter === 'Side quest') sideSaid.push(e.goal); if (e.kind === 'side') sideDone.push(e.goal); }
+      for (const m of S2.sideQuests(sv)) makeSide[m.id.slice(5)]?.();
+    }
+    console.log(`Starting island side quests: ${S2.SIDE.length} (${S2.SIDE.map(q => q.id).join(', ')}), ${sideSaid.length} said, ${sideDone.length} done, paying ${sv.caps} caps`);
+    expect(S2.SIDE.length >= 12 && sideSaid.length === S2.SIDE.length && sideDone.length === S2.SIDE.length && S2.SIDE.every(q => makeSide[q.id]), 'the starting island side quests can not all be done');
   }
   console.log(`\nIslands: ${out.map(d => `${d.by} to ${MAPS[d.id].name}`).join(', ')}`);
 }
