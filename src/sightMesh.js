@@ -331,6 +331,7 @@ export function buildSights(SIGHTS, ground) {
         add(box(1.0, 0.22, 1.0), RED, 0, 2.5, 0);
         add(box(0.7, 0.14, 0.04), INK, 0, 2.27, 0.48);           // TELEPHONE
         add(cyl(0.02, 0.5, 0.22, 4), RED, 0, 2.72, 0, [0, Math.PI / 4, 0]);
+      },
       chapel() {                                                   // a wayside chapel: plastered walls, a tiled gable, a bell in its little arch, a cypress either side
         const TUF = 0xe2d6bc, TILE = 0xb5553a, g = Math.min(drop(-2.2, -3), drop(2.2, -3), drop(-2.2, 3), drop(2.2, 3), 0) - 0.2;
         add(box(4.4, 4.2 - g, 6.2), TUF, 0, (4.2 + g) / 2, 0);
