@@ -3663,6 +3663,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // on foot, ✕/Space gets you in: sat on its floor, the water to your chest, facing down its length away from the pipe. It is
   // sitting on foot like the couch, so the whole bag works from it (a beer and a smoke at once, rolling, snacks). The soak
   // rinses the mud out of your kit.
+  const TUB_Y = 0.36;                              // the bench under the water: shoulders, arms and whatever is in hand stay out of it
   const tubBy = (x, z) => (world.SIGHTS || []).find(s => s.k === 'tub' && Math.hypot(s.x - x, s.z - z) < 2.6) || null;
   function soak(tub) {
     if (mode?.kind !== 'foot' || mode.seat) return;
@@ -3680,7 +3681,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function resit(seat) {
     if (mode?.kind !== 'foot') return;
     mode.seat = seat;
-    meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; meDo.moving = 0;
+    meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; meDo.moving = 0;
     if (seat.chair) { if (chairOf !== seat.chair) buildChair(seat.chair); chairG.position.copy(me.position); chairG.rotation.y = me.rotation.y; chairG.visible = true; }
     if (seat.stove) stove.visible = true;
     if (seat.couch) {
@@ -3823,7 +3824,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const at = me.position.clone(), yaw = me.rotation.y, seat = mode?.seat ?? null;
     getOff('roll', { t: 0, what, T: rollTime(state, what), seat });
     stand(at.x, at.z, yaw);
-    if (seat) { meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; if (seat.chair) chairG.visible = true; if (seat.couch) fireG.visible = true; }   // rolled sat where you are
+    if (seat) { meDo.sit = true; meDo.seatY = seat.couch ? COUCH_Y : seat.tub ? TUB_Y : seat.chair ? CHAIRS[seat.chair].seat : SIT_GROUND; if (seat.chair) chairG.visible = true; if (seat.couch) fireG.visible = true; }   // rolled sat where you are
     bar.style.display = 'block'; fill.style.width = '0%';
   }
   function rollFrame(dt) {

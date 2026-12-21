@@ -1664,7 +1664,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   whose corners can be 30 m apart, stands had cut up to 0.8 m into treads. Four Winds 80 stands (was 60); tees, baskets and sights still on a slope 22 to 9. A sight of
   kind `tub` (Four Winds: the Hot Spring Tub in the Slickrock, the Cedar Bath in Momiji) is a seat: walked up to on foot, ✕/Space
   gets you in (`soak` in activities.js, `mode.seat.tub`), sat on its floor with the water to your chest; it is sitting on foot, so
-  the whole bag works (a beer and a smoke at once, rolling, snacks), and the soak rinses your kit (`state.dirt`). Not from the
+  the whole bag works (a beer and a smoke at once, rolling, snacks), and the soak rinses your kit (`state.dirt`). You sit on a bench 36 cm up (`TUB_Y`; Finn, 2026-12-21: "gotta be able to drink and smoke in the hot tubs"), so shoulders, arms and the can or cigarette are out of the water. Not from the
   bike (hop off first), no steam, no sound. Seen headless: the trail sign, the prompt and the soak; not felt by Finn.
 - Daily awards and trophies (Finn, 2026-12-21: "the Matt Clifford Award, where you don't drink or smoke for a whole day ... if you do every
   activity that's possible in the game in a day ... true best day ever ... steps for that. Also ... trophies for all the activities"; `src/awards.js`).
