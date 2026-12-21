@@ -85,6 +85,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js draws them and hands them over like stashes. |
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
 | `src/lifts.js` | Lifts drawn (towers, stations, cables, chairs with bike hooks, gondola cabins with a bike rack, T-bars, a bike lift's rail) from what `layLifts` in world.js laid out, and a ride up one: getting on, the line sped up with the camera free, getting off at the top. main.js's `liftFrame` while riding. |
+| `src/railway.js`, `src/trains.js` | The Loop Line's railway. railway.js, no rendering: four lines straight out from Hollis Central (over the town's station) to each halt, a height profile found by a search (viaducts, cuttings, tunnels, never low across a trail), rack lines past 8%, piers, portals, the shuttles' timetable (`shuttle`), the legs of a ride (`legs`). trains.js draws the track and trains and runs a ride (main.js's `railFrame`). |
 | `src/isles.js` | The archipelago: every map an island, Four Winds the home one; how each is reached (ferry or train), the far stations on Four Winds (one way out per side: a Loop Line halt or the Murmelsee Helipad for each island, by ferry, train, mountain railway or helicopter), departure lines, the ticket a crossing leaves for the next page load, the rail pass. No rendering; index.html draws the crossing as the loading screen. |
 | `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
 | `src/awards.js` | Daily awards and trophies: the day's sheet (`state.day`: 21 things to do, the steps Good day, Great day, Best day ever, True Best Day Ever), the Matt Clifford Award and other daily ones, the trophy case (`state.trophies`), and `state.done`, everything done by map (`logDone`; the passport reads it). No rendering. |
@@ -236,7 +237,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   world.js, last of all and with no dice, moves each halt to clear, fairly level ground 3-14 m off a path (`world.LOOP`, with `face`) and gives
   sight steps their sight's place (`world.TOURS`). Four Winds has four halts (Alm, Shiosai, Hoodoo, Driftwood): a platform, a sign and a red and
   cream railcar, one mesh each. Enter at a halt, or at the town's station (the same card as the trains to the other maps), rides to any other
-  stop at once; 🚃 on the maps. No track is drawn round the map and the railcar doesn't move: it is a card and a jump, like the lifts.
+  stop at once; 🚃 on the maps. Since the railway (Finn, 2026-12-21: trains "all going into the center ... the infrastructure for the trains should be thought up kind of in a fun, intelligent way"):
+  `layRail` (railway.js; main.js calls it last, after `levelStands`, so nothing placed moved) lays a straight line from Hollis Central, an elevated
+  station over `STATION`, out to each halt. Its height is a search along the line (4 m steps): both ends level for a 34 m platform 6.5 m up,
+  viaduct where the land falls away (cheapest), tunnel where it rises (portals drawn), low track costly and never within 3 m of a trail (over
+  it by 5 m or under it by 4.5), never under a roof, only viaduct over water. A line that needs more than 8% (adhesion) is a rack railway (green
+  car, rack rail, up to 48%): the Nordkette Rack Railway (918 m, 45%) and the Headlands Rack Railway (1128 m, 25%); the Shiosai Line (1336 m, 224 m
+  in tunnel) and Hoodoo Line (1359 m) are red and cream two-car trains. Piers every 24 m, nudged off paths, buildings and stashes, are solid
+  (`world.addSolid`); trees within 4.5 m of the track are cleared in the browser only (`world.clearTrees`). A shuttle runs each line (16 m/s,
+  rack 8, 25 s at each end). The halt card now rides it: in to Hollis Central and out, four times sped up (Space hurries, Q or ◯ is there at
+  once), the camera free round the train; drawn on the minimap in dark red, tunnels dashed. A halt with a line has no railcar or ground rails.
+  Other maps have no Loop Line and so no railway. Seen headless; not ridden by Finn. Not built: the outer ring, a train map, stops between.
   Tours (`src/tours.js`, `state.tours`, the map's save): four, one to each country, three steps each, one step open at a time in the Missions
   tab's Round the map group; coming within a step's reach on the bike pays 2 caps, the last 6, all four 15 more. On the bike only, not on foot.
 - The archipelago (Finn, 2026-12-21: Four Winds "should ultimately just like be an island", the other maps islands round it, "the train

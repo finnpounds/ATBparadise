@@ -1,0 +1,202 @@
+// The Loop Line's railway, drawn, and its trains run and ridden (railway.js lays it out). Each line is one mesh (deck, rails,
+// parapets, piers, portals, platforms, the lift tower at a halt), the hub at Hollis Central another, and each line has its own
+// train shuttling out and back on it (one mesh, two cars; a rack railway's one car, its floor stepped to the slope).
+// A ride: the train you board leaves the platform, runs in to Hollis Central, stands a moment and runs out to where you are going,
+// sped up (hold ✕ / Space to hurry it, ◯ / Esc to be there), the camera free to circle it as on a lift. The bike rides in the
+// luggage end; you are set down at the halt with it. main.js's `railFrame` while riding.
+import * as THREE from '../vendor/three.module.js';
+import { RAIL, along, legs, shuttle, SPEED, PLATFORM } from './railway.js';
+import * as world from './world.js';
+
+const WARP = 4;                                        // a ride runs four times as fast as the trains do
+const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const C = new THREE.Color();
+// Boxes [w (across), h, d (along), colour, x, y, z, yaw, pitch] into one geometry with vertex colours.
+function boxes(list) {
+  const pos = [], nor = [], col = [], e = new THREE.Euler(), m = new THREE.Matrix4();
+  for (const [w, h, d, colour, x, y, z, yaw = 0, pitch = 0] of list) {
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    m.makeRotationFromEuler(e.set(-pitch, yaw, 0, 'YXZ')).setPosition(x, y, z);
+    g.applyMatrix4(m);
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+    C.set(colour);
+    for (let i = 0; i < g.attributes.position.count; i++) col.push(C.r, C.g, C.b);
+    g.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+const STONE = 0x9b9488, DECK = 0x6d6862, RAILC = 0x8c9096, SLEEPER = 0x4e463e, PLAT = 0xb3aa9a, ROOF = 0x3f4a45, CREAM = 0xf1e7cf, RED = 0xa8322a, GREEN = 0x2f5d46;
+
+// One line's track and works.
+function lineBoxes(l) {
+  const out = [], pts = l.pts, h = l.heading, ux = l.ux, uz = l.uz;
+  const side = (x, z, v) => [x + uz * v, z - ux * v];
+  for (let k = 1; k < pts.length; k++) {
+    const a = pts[k - 1], b = pts[k];
+    if (a.kind === 'tun' && b.kind === 'tun') continue;      // under the hill
+    const step = b.s - a.s, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, y = (a.y + b.y) / 2, pitch = Math.atan2(b.y - a.y, step), len = Math.hypot(step, b.y - a.y) + 0.12;
+    out.push([3.8, 1.1, len, DECK, x, y - 0.75, z, h, pitch]);                       // the deck
+    out.push([2.6, 0.12, len, SLEEPER, x, y - 0.16, z, h, pitch]);                   // ballast and sleepers
+    for (const v of [-0.72, 0.72]) { const [px, pz] = side(x, z, v); out.push([0.09, 0.14, len, RAILC, px, y - 0.03, pz, h, pitch]); }
+    if (l.rack) out.push([0.14, 0.18, len, 0x5a5e63, x, y - 0.02, z, h, pitch]);    // the toothed rack between the rails
+    for (const v of [-1.85, 1.85]) { const [px, pz] = side(x, z, v); out.push([0.12, 0.55, len, STONE, px, y + 0.05, pz, h, pitch]); }   // the parapets
+  }
+  for (const p of l.piers) {
+    const tall = p.y - 1.3 - (p.g - 1);
+    out.push([2.4, tall, 1.5, STONE, p.x, p.g - 1 + tall / 2, p.z, h]);
+    out.push([3.6, 0.5, 1.9, 0x8a8378, p.x, p.y - 1.45, p.z, h]);                    // its cap under the deck
+  }
+  for (const p of l.portals) {
+    const along = p.out * 1.2;                                                     // the face stands out of the hill
+    const x = p.x - ux * along, z = p.z - uz * along;
+    out.push([7, 7, 1.6, 0x8a8172, x, p.y + 1.6, z, h]);
+    out.push([4, 4.6, 1.7, 0x141414, x - ux * p.out * 0.08, p.y + 1.6, z - uz * p.out * 0.08, h]);
+    out.push([7.6, 0.6, 2.2, 0x6e665a, x, p.y + 5.3, z, h]);
+  }
+  // The platform at the halt: side platforms on the deck, a canopy, and a lift tower down to the halt's ground beside the end.
+  const end = pts[pts.length - 1];
+  for (const v of [-3.1, 3.1]) {
+    for (let s = l.len - PLATFORM + 2; s < l.len; s += 4) { const p = along(l, s), [px, pz] = side(p.x, p.z, v); out.push([2.4, 0.7, 4.05, PLAT, px, p.y - 0.15, pz, h]); }
+    const p = along(l, l.len - PLATFORM / 2), [px, pz] = side(p.x, p.z, v * 0.95);
+    for (const o of [-10, 0, 10]) { const [qx, qz] = [px + ux * o, pz + uz * o]; out.push([0.2, 3, 0.2, 0x5f646b, qx, p.y + 1.7, qz, h]); }
+    out.push([2.8, 0.2, PLATFORM - 6, ROOF, px, p.y + 3.25, pz, h]);
+  }
+  const [tx, tz] = side(end.x, end.z, 5.6), tg = world.height(tx, tz), tall = end.y + 3.6 - tg;
+  out.push([2.8, tall, 2.8, 0xc9c0ae, tx, tg + tall / 2, tz, h]);                // the lift tower
+  out.push([3.2, 0.3, 3.2, ROOF, tx, tg + tall + 0.15, tz, h]);
+  out.push([1.2, 2.2, 0.1, 0x2a3440, tx - ux * 1.42, tg + 1.1, tz - uz * 1.42, h]);   // its door at the ground, facing the hub
+  return out;
+}
+
+// Hollis Central: a high concourse over the town's station where the lines meet, on columns, under one roof.
+function hubBoxes() {
+  const hb = RAIL.hub, out = [], g = world.height(hb.x, hb.z);
+  out.push([16, 1.1, 16, DECK, hb.x, hb.y - 0.75, hb.z]);
+  out.push([15, 0.7, 15, PLAT, hb.x, hb.y - 0.1, hb.z]);
+  for (const [dx, dz] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) { const tall = hb.y - 1.3 - (world.height(hb.x + dx, hb.z + dz) - 1); out.push([1.3, tall, 1.3, STONE, hb.x + dx, hb.y - 1.3 - tall / 2, hb.z + dz]); }
+  for (const [dx, dz] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) out.push([0.3, 3.6, 0.3, 0x5f646b, hb.x + dx, hb.y + 2, hb.z + dz]);
+  out.push([15, 0.3, 15, 0x7a1f1a, hb.x, hb.y + 3.9, hb.z]);                     // a flat roof with a lantern on it
+  out.push([5, 1.2, 5, 0xf1e7cf, hb.x, hb.y + 4.6, hb.z]);
+  out.push([5.6, 0.3, 5.6, 0x7a1f1a, hb.x, hb.y + 5.3, hb.z]);
+  out.push([3, hb.y + 3.6 - g, 3, 0xc9c0ae, hb.x + 9.5, g + (hb.y + 3.6 - g) / 2, hb.z + 9.5]);   // its lift tower to the street
+  return out;
+}
+
+// A train: two cars along +z (a rack railway's one car), the floor at y 0, from z -L/2 to L/2.
+function trainMesh(rack) {
+  const out = [], car = (z0, len) => {
+    out.push([2.7, 1.2, len, rack ? GREEN : RED, 0, 0.95, z0]);
+    out.push([2.7, 1.35, len, CREAM, 0, 2.2, z0]);
+    out.push([2.9, 0.22, len + 0.2, 0x4b4f54, 0, 3, z0]);
+    for (const x of [-1.36, 1.36]) out.push([0.04, 0.75, len - 1.6, 0x1d2730, x, 2.25, z0]);
+    for (const zz of [-len / 2 + 0.03, len / 2 - 0.03]) out.push([2.2, 0.75, 0.04, 0x1d2730, 0, 2.25, z0 + zz]);
+    for (const zz of [-len / 2 + 2, len / 2 - 2]) out.push([2, 0.5, 2.2, 0x222222, 0, 0.3, z0 + zz]);
+  };
+  if (rack) car(0, 11);
+  else { car(-5.15, 10); car(5.15, 10); out.push([2.2, 1.9, 0.5, 0x2c2c2c, 0, 1.7, 0]); }
+  out.push([0.8, 0.45, 0.6, 0x5f646b, 0, 3.3, rack ? 2 : 3]);                       // the pantograph's base
+  const m = new THREE.Mesh(boxes(out), mat);
+  m.castShadow = true;
+  m.userData.len = rack ? 11 : 20.3;
+  return m;
+}
+
+export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast }) {
+  if (!RAIL.lines.length) return { on: () => false, frame() {}, start() {}, step() {}, abandon() {}, legs: () => [] };
+  const meshes = [];
+  for (const l of RAIL.lines) { const m = new THREE.Mesh(boxes(lineBoxes(l)), mat); m.castShadow = m.receiveShadow = true; meshes.push(m); }
+  const hub = new THREE.Mesh(boxes(hubBoxes()), mat); hub.castShadow = hub.receiveShadow = true; meshes.push(hub);
+  for (const m of meshes) { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
+  const trains = RAIL.lines.map(l => { const t = trainMesh(l.rack); scene.add(t); return t; });
+  const ride = trainMesh(false); ride.visible = false; scene.add(ride);
+  const rideRack = trainMesh(true); rideRack.visible = false; scene.add(rideRack);
+  // A train stood on the line at s, its nose facing dir (1 out from the hub): sat on the rails at both its ends.
+  const place = (m, l, s, dir) => {
+    const half = m.userData.len / 2 - 1, a = along(l, s - half * dir), b = along(l, s + half * dir);
+    m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    m.rotation.set(-Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)), Math.atan2(b.x - a.x, b.z - a.z), 0, 'YXZ');
+  };
+  // Where a train stands at each end: at the far end of the hub's platform (clear of the concourse), and at the buffers at the halt.
+  const ends = (l, m) => [PLATFORM - m.userData.len / 2 + 1, l.len - m.userData.len / 2];
+  let r = null, camYaw = 0, camPitch = 0.3, dist = 26;
+  const Q = new THREE.Vector3();
+
+  // The trains going about their lines (every frame, wherever you are); one whose line you ride is hidden.
+  function step(now) {
+    const t = now / 1000;
+    RAIL.lines.forEach((l, i) => {
+      const busy = r && r.legs.some(g => g.line === l);
+      trains[i].visible = !busy;
+      if (busy) return;
+      const at = shuttle(l, t), [lo, hi] = ends(l, trains[i]);
+      place(trains[i], l, lo + (hi - lo) * at.s / l.len, at.dir);
+    });
+  }
+
+  function start(from, to, done) {
+    const g = legs(from, to);
+    if (!g.length) return false;
+    r = { legs: g, i: 0, s: g[0].from, k: 0, phase: 'wait', hurry: 0, done, mesh: null };
+    pick();
+    camYaw = 0.6; camPitch = 0.32; dist = 26;
+    setRider(false); bikeMesh().visible = false;
+    return true;
+  }
+  function pick() {
+    const leg = r.legs[r.i];
+    ride.visible = rideRack.visible = false;
+    r.mesh = leg.line.rack ? rideRack : ride;
+    r.mesh.visible = true;
+  }
+  function finish() {
+    ride.visible = rideRack.visible = false;
+    bikeMesh().visible = true; setRider(true);
+    const done = r.done;
+    r = null;
+    done?.();
+  }
+
+  function frame(dt, input) {
+    const leg = r.legs[r.i], l = leg.line, dir = Math.sign(leg.to - leg.from) || 1;
+    camYaw -= (input.lookX || 0) * dt * 2.2;
+    camPitch = Math.max(-0.1, Math.min(1.2, camPitch - (input.lookY || 0) * dt * 1.5));
+    if (input.zoom) dist = Math.max(12, Math.min(70, dist * (1 + input.zoom * 0.1)));
+    r.hurry += ((input.hurry ? 1 : 0) - r.hurry) * Math.min(1, dt * 4);
+    if (input.skip) { r.i = r.legs.length - 1; r.phase = 'end'; r.k = 99; }
+    r.k += dt;
+    const [lo, hi] = ends(l, r.mesh);
+    const start = dir > 0 ? lo : hi, stop = dir > 0 ? hi : lo, run = Math.abs(stop - start);
+    if (r.phase === 'wait') { r.s = start; if (r.k > (r.i ? 1.6 : 1.2)) { r.phase = 'go'; r.k = 0; r.d = 0; } }
+    else if (r.phase === 'go') {
+      const v = SPEED[l.rack ? 'rack' : 'train'] * WARP * (1 + 2 * r.hurry);
+      const into = Math.min(1, 0.15 + r.k / 1.5), out = Math.min(1, Math.max(0.12, (run - r.d) / (v * 1.4)));
+      r.d = Math.min(run, r.d + v * Math.min(into, out) * dt);
+      r.s = start + r.d * dir;
+      if (r.d >= run - 0.01) {
+        if (r.i < r.legs.length - 1) { r.i++; pick(); r.phase = 'wait'; r.k = 0; }
+        else { r.phase = 'end'; r.k = 0; }
+      }
+    } else if (r.k > 0.9) { finish(); return; }
+    if (r.phase === 'end') r.s = stop;
+    const cur = r.legs[r.i], cl = cur.line, cd = Math.sign(cur.to - cur.from) || 1;
+    place(r.mesh, cl, r.s, cd);
+    // The bike rides along: kept under the train (hidden), so the world round it (tiles, birds) follows.
+    const p = along(cl, r.s);
+    Object.assign(bike, { x: p.x, z: p.z, y: p.y, vx: 0, vz: 0, vy: 0 });
+    const focus = [r.mesh.position.x, r.mesh.position.y + 2, r.mesh.position.z], yaw = r.mesh.rotation.y + Math.PI + camYaw;
+    const cx = focus[0] + Math.sin(yaw) * Math.cos(camPitch) * dist, cz = focus[2] + Math.cos(yaw) * Math.cos(camPitch) * dist;
+    const cy = Math.max(focus[1] + Math.sin(camPitch) * dist, world.height(cx, cz) + 2);
+    camera.position.lerp(Q.set(cx, cy, cz), 1 - Math.exp(-5 * dt));
+    camera.lookAt(...focus);
+    const toGo = r.legs.slice(r.i).reduce((a, g, j) => a + (j ? Math.abs(g.to - g.from) : Math.abs(stop - r.s)), 0);
+    const left = Math.round(toGo / (SPEED.train * WARP * (1 + 2 * r.hurry)));
+    const last = r.legs[r.legs.length - 1];
+    input.cue?.(`${cl.name}${r.legs.length > 1 && r.i === 0 ? ' · in to Hollis Central, then out' : ''} · to ${last.to === 0 ? 'Hollis Central' : last.line.halt}${r.phase === 'go' ? ` · ${left} s` : r.phase === 'wait' && r.i ? ' · Hollis Central' : ''}`);
+  }
+
+  return { on: () => !!r, start, frame, step, abandon() { if (r) { r.done = null; finish(); } }, meshes };
+}
