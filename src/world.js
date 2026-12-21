@@ -384,6 +384,7 @@ const ROLLERS = [];
 export const JUMPS = MAP.jumps || [];
 const JUMP_TILES = tiles(JUMPS, j => j[3]);
 const DUG = [];   // jumps dug by trail work (digJump below), in the same shape
+const flowRaster = [];   // flow zones laid after load (layFlow, at the end of this file): each one's graded ground and its jumps
 const ease = t => t * t * (3 - 2 * t);
 // A seventh number, if given, narrows it (a dug trail jump is 0.8 as wide).
 function jumpHeight(x, z, [jx, jz, angle, len, h, kind, wide = 1]) {
@@ -546,9 +547,10 @@ export function height(x, z, deck = true) {
     const d2 = (x - ROLLERS[i][0]) ** 2 + (z - ROLLERS[i][1]) ** 2;
     if (d2 < 60) h += roller(d2);
   }
+  if (flowRaster.length) h = flowGround(x, z, h);   // a flow zone's graded line and its jumps (layFlow, at the end of this file)
   for (const j of JUMP_TILES.get(tile(x, z)) || NONE) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   for (const j of DUG) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
-  if (BERMS.length) h += bermLift(x, z);
+  if (BERMS.length || flowRaster.length) h += bermLift(x, z);
   return h;
 }
 
@@ -2330,4 +2332,316 @@ export function clearLiftLines() {
   for (let i = TREES.length; i--;) if (under(TREES[i][0], TREES[i][1])) { gone.add(`${TREES[i][0]},${TREES[i][1]}`); TREES.splice(i, 1); }
   for (const map of [buckets, rideBuckets]) for (const [k, list] of map) map.set(k, list.filter(s => !(s[3] === Infinity && gone.has(`${s[0]},${s[1]}`))));
   return gone.size;
+}
+
+// ---- Flow zones under the lifts (Finn, 2026-12-20: "in the northern section of the map, there's a lot of like section under the
+// chairlift that trails kind of crisscross underneath, and it would be fun to have kind of like little fun lappable jib sections ...
+// flowy, chill kind of stuff ... some berms, some little jumps and rollers, things that are predictable, nothing too spammy ... a nice
+// kind of variety"). A zone is a short groomed loop by a lift line, about 250 m round: a way down with banked turns, a set of rollers,
+// a little table or a step-down, a berm round the bottom, and an easy way back up to the top to go again. It is timed as a lap.
+// Laid by layFlow(), which main.js calls (and check.mjs) once every module has placed its things, so nothing placed anywhere moved:
+// each loop is put where nothing is (no path, building, stash, venue, campsite, hub or rock in the way), its trees, bushes and plants
+// are taken out, the ground along it is graded level across and smooth along (flowRaster, read by height()), and its berms and jumps
+// are added. Every lap is ridden on the physics before it is kept. FLOW: { name, lift, x, z, loop: [[x, z]...] in the riding order,
+// spur, berms, jumps, kit: the features in the order they come, lap: its timed segment }.
+export const FLOW = [];
+const FLOW_AREA = { fourwinds: { zones: 6, north: -400 } };   // how many a map gets, north of z = north, by lifts whose middle is too
+// Where they went, found by layFlow({ search: true }) (node tools/flowspots.mjs prints them): [x, z, shape, hand, turn].
+const FLOW_SPOTS = {
+  fourwinds: [[-500,-1190,2,-1,1],[70,-1030,1,-1,2],[1270,-430,2,-1,1],[-1000,-640,2,1,2],[860,-410,2,-1,-1],[230,-430,1,1,-1]],
+};
+const FLOW_CELL = 1;                                           // metres a cell of a zone's ground raster
+function flowGround(x, z, h) {
+  for (const g of flowRaster) {
+    if (x < g.x0 || x > g.x1 || z < g.z0 || z > g.z1) continue;
+    const fx = (x - g.x0) / FLOW_CELL, fz = (z - g.z0) / FLOW_CELL, i = Math.min(g.nx - 2, Math.floor(fx)), j = Math.min(g.nz - 2, Math.floor(fz)), tx = fx - i, tz = fz - j, k = j * g.nx + i;
+    const mix = a => (a[k] * (1 - tx) + a[k + 1] * tx) * (1 - tz) + (a[k + g.nx] * (1 - tx) + a[k + g.nx + 1] * tx) * tz;
+    const w = mix(g.W);
+    if (w > 0) h = h * (1 - w) + mix(g.A);
+    for (const jm of g.jumps) if (Math.abs(x - jm[0]) < jm[3] && Math.abs(z - jm[1]) < jm[3]) h += jumpHeight(x, z, jm);
+  }
+  return h;
+}
+// The loop's shape in its own frame, drawn as a turtle walks it in steps of about 2 m: u down the hill from the top, v across. Down
+// the first straight (a), out and back through an S (two bends of `s` radians, radius 12), down the second straight (b), round the
+// bottom (a half circle of radius r), straight back up, and round the top (a half circle that closes the loop). hand -1 mirrors it.
+// { pts: [[u, v]...], parts: { a, s1, s2, b, bottom, up, top: [first, last] point } } in the order ridden.
+function flowShape({ a, b, s, r }, hand) {
+  const pts = [], parts = {};
+  let u = 0, v = 0, h = 0;                               // h: heading, 0 down the hill (+u), positive toward +v
+  const go = (name, len, bend = 0) => {
+    const n = Math.max(1, Math.round(len / 2)), from = pts.length;
+    for (let i = 0; i < n; i++) {
+      pts.push([u, v * hand]);
+      if (bend) { const dh = bend / n, R = len / Math.abs(bend), h2 = h + dh; u += R * Math.sign(bend) * (Math.sin(h2) - Math.sin(h)) * 1; v += R * Math.sign(bend) * (Math.cos(h) - Math.cos(h2)); h = h2; }
+      else { u += Math.cos(h) * len / n; v += Math.sin(h) * len / n; }
+    }
+    parts[name] = [from, pts.length - 1];
+  };
+  const R = 12, across = 2 * R * Math.sin(s), out = 2 * R * (1 - Math.cos(s)), top = r - out / 2;
+  go('a', a); go('s1', R * s, s); go('s2', R * s, -s); go('b', b);
+  go('bottom', Math.PI * r, -Math.PI); go('up', a + across + b); go('top', Math.PI * top, -Math.PI);
+  return { pts, parts };
+}
+// Shapes to try, biggest first (laps of about 210, 190 and 175 m).
+const FLOW_SHAPES = [{ a: 22, b: 26, s: 0.9, r: 14 }, { a: 20, b: 24, s: 0.8, r: 13 }, { a: 19, b: 21, s: 0.75, r: 12 }];
+// The features (Finn: "a nice kind of variety ... over just doing one thing over and over again"): each zone has its own kit, laid
+// in the order the straights come on the way down, and one for the way back up. Sizes are for the game's bike at 20-30 km/h: a roller
+// 5.5 m long and half a metre high pumps; a table 10 m long and 0.75 m high is cleared at about 22 km/h and rolled at less.
+const FLOW_KITS = [['rollers', 'table', null], ['table', 'step', 'pump'], ['doubles', 'table', 'pump'], ['rollers', 'step', null], ['table', 'rollers', 'pump'], ['step', 'doubles', null]];
+const FLOW_PARTS = {   // [offset along, kind, length, height] from the group's middle, m
+  rollers: [[-6, 'wave', 5, 0.5], [0, 'wave', 5, 0.5], [6, 'wave', 5, 0.5]],
+  doubles: [[-3.5, 'wave', 5.5, 0.55], [3.5, 'wave', 5.5, 0.55]],
+  table: [[0, 'table', 10, 0.75]],
+  step: [[-3, 'drop', 8, 0.6]],                        // the edge is 4 m past the middle, the landing after it
+  pump: [[-3.5, 'wave', 5, 0.3], [3.5, 'wave', 5, 0.3]],
+};
+// A bike ridden round a zone's loop by a steady hand: it looks 6 m ahead, pedals up to `pace` m/s (7.6: about 27 km/h) and eases
+// off for the bends. { time, laps, worst: furthest off the line, crash, air: longest time off the ground, slowest } over `laps` laps.
+export function rideFlow(loop, laps = 2, pace = 7.6) {
+  const n = loop.length, world = { SURFACES, HALF, height, surfaceAt, blocked, bikeBlocked, rockUnder, bermLift };
+  const head = i => { const a = loop[(i + n - 1) % n], b = loop[(i + 1) % n]; return Math.atan2(b[0] - a[0], b[1] - a[1]); };
+  const b = createBike(loop[0][0], loop[0][1], head(0), world);
+  b.vx = Math.sin(b.heading) * 6; b.vz = Math.cos(b.heading) * 6;
+  let at = 0, done = 0, t = 0, worst = 0, air = 0, longest = 0, crash = null, slowest = Infinity, lapAt = 0, times = [];
+  const DT = 1 / 60;
+  while (done < laps && t < 120 * laps) {
+    let best = Infinity, k = at;
+    for (let d = 0; d < 12; d++) { const i = (at + d) % n, e = Math.hypot(loop[i][0] - b.x, loop[i][1] - b.z); if (e < best) { best = e; k = i; } }
+    if (k < at && at - k > n / 2) { done++; times.push(t - lapAt); lapAt = t; }
+    at = k; worst = Math.max(worst, best);
+    const ahead = loop[(at + 3) % n], want = Math.atan2(ahead[0] - b.x, ahead[1] - b.z), err = Math.atan2(Math.sin(want - b.heading), Math.cos(want - b.heading));
+    let bend = 0;
+    for (let d = 1; d < 8; d++) bend = Math.max(bend, Math.abs(Math.atan2(Math.sin(head((at + d + 1) % n) - head((at + d) % n)), Math.cos(head((at + d + 1) % n) - head((at + d) % n)))));
+    const v = Math.hypot(b.vx, b.vz), top = bend > 0.12 ? Math.min(pace, 7) : pace;
+    stepBike(b, { pedal: v < top ? 1 : 0, brake: v > top + 1.2 ? 0.5 : 0, steer: Math.max(-1, Math.min(1, -err * 2.5)) }, DT, world);
+    if (b.crash && !crash) crash = b.crash;
+    air = b.grounded ? 0 : air + DT; longest = Math.max(longest, air);
+    if (t > 3) slowest = Math.min(slowest, v);
+    t += DT;
+  }
+  return { time: times.length ? Math.min(...times) : Infinity, laps: times.length, worst, crash, air: longest, slowest };
+}
+let flowLaid = false;
+export async function layFlow({ search = false } = {}) {
+  const area = FLOW_AREA[MAP_ID];
+  if (flowLaid || !area) return FLOW;
+  flowLaid = true;
+  const [V, C, Hg] = await Promise.all([import('./venues.js'), import('./camp.js'), import('./hangouts.js')]);
+  // Everything a zone must keep clear of: [x, z, metres].
+  const at = o => o == null ? null : Array.isArray(o) ? [o[0], o[1]] : typeof o.x === 'number' ? [o.x, o.z] : null;
+  const keep = [];
+  const add = (list, r) => { for (const o of list || []) { const p = at(o); if (p && isFinite(p[0])) keep.push([p[0], p[1], typeof r === 'function' ? r(o) : r]); } };
+  add(BUILDINGS, b => Math.hypot(b.w, b.d) / 2 + 10); add(WORKSHOPS, 30); add([SPAWN], 80); add(STASHES, 8); add(PLATES, 6); add(DROP_SPOTS, 8); add(WEEDS, 6);
+  add(SIGHTS, 14); add(SUMMITS, 15); add(LOOP, 20); add(GLIDERS, 25); add([HELIPAD, RULER, STORE, POST, BAR], 40); add(MAILBOXES, 6);
+  add(DEADFALL, 12); add(MUD, m => m.r + 4); add(DIGS, 20); add(BERM_SPOTS, 22); add(ROLL_SPOTS, 22); add(JUMPS, j => j[3] / 2 + 8); add(ROLLERS, 10);
+  add(LIFTS.flatMap(l => [l.from, l.to, ...(l.mid ? [l.mid] : [])]), 25); add(FERRIES.flatMap(f => [f.a, f.b]), 30); add(BRIDGES.flatMap(b => [b.a, b.b]), 15);
+  add(SKINNIES.map(s => [s.a[0] + Math.sin(s.heading) * s.len / 2, s.a[1] + Math.cos(s.heading) * s.len / 2, s.len]), s => s[2] / 2 + 12);
+  for (const b of BERMS) for (let i = 0; i < b.p.length; i += 2) keep.push([b.p[i], b.p[i + 1], 7]);   // (caps and litter may lie on a zone: they are drawn on the ground as it is)
+  for (const c of V.COURSES) for (const h of c.holes) { keep.push([...h.tee, 12], [...h.basket, 12]); const m = 6; for (let s = 1; s < m; s++) keep.push([h.tee[0] + (h.basket[0] - h.tee[0]) * s / m, h.tee[1] + (h.basket[1] - h.tee[1]) * s / m, 8]); }
+  for (const r of [...V.WILD_RANGES, V.RANGE]) if (r) { add([r.mat], 15); for (const c of r.cans || []) keep.push([c[0], c[2], 8]); }
+  add([V.KENDAMA, V.CAFE, V.STATION], 40); add(V.LOST, 6); add(C.CAMPSITES, 25); add(Hg.HUBS, 25); add(Hg.WOODS, 20);
+  if (V.MINIGOLF) keep.push([V.MINIGOLF.x, V.MINIGOLF.z, Math.hypot(V.MINIGOLF.width || 40, V.MINIGOLF.length || 40) / 2 + 10]);
+  const keepTiles = tiles(keep, k => k[2]);
+  const kept = (x, z) => (keepTiles.get(tile(x, z)) || NONE).every(k => Math.hypot(k[0] - x, k[1] - z) > k[2]);
+  const open = (x, z) => { const s = surfaceAt(x, z); return (s === 'grass' || s === 'sparse') && !onBridge(x, z, 3) && !onSkinny(x, z, 3); };
+  const smooth = (h, reach, closed) => {   // a moving average along the line, a few times over
+    let out = h;
+    for (let pass = 0; pass < 3; pass++) out = out.map((_, i) => { let s = 0, n = 0; for (let d = -reach; d <= reach; d++) { const k = closed ? (i + d + out.length) % out.length : Math.max(0, Math.min(out.length - 1, i + d)); s += out[k]; n++; } return s / n; });
+    return out;
+  };
+  const trial = (cx, cz, lift, shape, hand, rot) => {
+    const no = () => null;   // (why it was turned down: handy to count when tuning)
+    // The fall line here, turned by `rot` so the loop's legs run at an easy grade.
+    const gx = (height(cx + 12, cz) - height(cx - 12, cz)) / 24, gz = (height(cx, cz + 12) - height(cx, cz - 12)) / 24, s = Math.hypot(gx, gz);
+    const down = s > 0.01 ? Math.atan2(-gx, -gz) : Math.atan2(lift.to[0] - lift.from[0], lift.to[1] - lift.from[1]) + Math.PI / 2;
+    const turnBy = Math.abs(rot) > 1 ? Math.PI / 2 * Math.sign(rot) : s > 0.07 ? Math.min(1.2, Math.acos(Math.min(1, 0.065 / s))) * rot : 0, a = down + turnBy, fu = [Math.sin(a), Math.cos(a)], fv = [-Math.cos(a), Math.sin(a)];
+    if (s > 0.4) return no('steep');
+    const L = shape.a + shape.b + 2 * 12 * Math.sin(shape.s), ox = cx - fu[0] * L / 2, oz = cz - fu[1] * L / 2, { pts, parts } = flowShape(shape, hand);
+    const loop = pts.map(([u, v]) => [ox + fu[0] * u + fv[0] * v, oz + fu[1] * u + fv[1] * v]);
+    if (loop.some(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) > HALF - 40)) return no('edge');
+    // Coarse first (every fourth point), then every point: the line keeps clear of everything placed, and stays on open
+    // ground, but may cross a dirt or gravel trail (twice at most: a trail crossing is a way in).
+    const cross = new Uint8Array(loop.length);
+    for (const step of [4, 1]) {
+      let crossings = 0, was = false;
+      for (let i = 0; i < loop.length; i += step) {
+        const [x, z] = loop[i];
+        if (!kept(x, z)) return no('kept');
+        const sf = surfaceAt(x, z), trail = sf === 'dirt' || sf === 'gravel';
+        if (!trail && !open(x, z)) return no(sf);
+        if (step === 1) { if (trail && !was) crossings++; was = trail; if (trail) for (let d = -3; d <= 3; d++) cross[(i + d + loop.length) % loop.length] = 1; }
+      }
+      if (crossings > 2) return no('crossings');
+    }
+    for (let i = 0; i < parts.up[0] + 2; i++) if (cross[i]) return no('crossed');   // a trail may cross only the way back up, not a bend or the way down
+    for (let i = parts.up[1] - 1; i < loop.length; i++) if (cross[i]) return no('crossed');
+    const raw = loop.map(p => height(...p)), T = smooth(raw, 4, true);
+    let cut = 0, grade = 0;
+    for (let i = 0; i < loop.length; i++) { cut = Math.max(cut, Math.abs(T[i] - raw[i])); grade = Math.max(grade, Math.abs(T[(i + 1) % T.length] - T[i]) / 2); }
+    if (cut > 2 || grade > 0.12) return no(cut > 2 ? 'cut' : 'grade');
+    if (T[parts.b[1]] > T[parts.a[0]] - 0.5) return no('uphill');   // the way down goes down
+    for (let i = 0; i < loop.length; i++) if (cross[i] && Math.abs(T[i] - raw[i]) > 0.35) return no('crossing cut');
+    // The way in: a short spur to the nearest trail with a name.
+    let spur = null, sl = cross.some(c => c) ? 0 : Infinity;
+    const onto = [];                                     // it leaves from a straight, never a bend
+    for (const k of ['a', 'up']) for (let i = parts[k][0] + 3; i <= parts[k][1] - 3; i++) onto.push(i);
+    for (const i of sl > 0 ? onto : []) {
+      const [d, p, k] = nearestPath(...loop[i], q => q.name && q.surface !== 'road');
+      if (!p || d - p.half > 28 || d >= sl) continue;
+      const end = [p.pts[k], p.pts[k + 1]], len = Math.hypot(end[0] - loop[i][0], end[1] - loop[i][1]), steps = Math.max(2, Math.ceil(len / 2));
+      const line = Array.from({ length: steps + 1 }, (_, s) => [loop[i][0] + (end[0] - loop[i][0]) * s / steps, loop[i][1] + (end[1] - loop[i][1]) * s / steps]);
+      if (line.some(([x, z], s) => s < steps - 1 && (!kept(x, z) || !['grass', 'sparse', 'dirt', 'gravel'].includes(surfaceAt(x, z))))) continue;
+      if (Math.abs(height(...end) - T[i]) / len > 0.16) continue;
+      spur = { from: i, line, trail: p.name }; sl = d;
+    }
+    if (!spur && !cross.some(c => c)) return no('spur');
+    const near = new Set();
+    for (const p of PATHS) if (p.name && boxGap(p, cx, cz) < 70) for (let k = 0; k < p.pts.length; k += 2) if (Math.hypot(p.pts[k] - cx, p.pts[k + 1] - cz) < 70) { near.add(p.name); break; }
+    const toLift = Math.abs(((cx - lift.from[0]) * (lift.to[1] - lift.from[1]) - (cz - lift.from[1]) * (lift.to[0] - lift.from[0])) / Math.hypot(lift.to[0] - lift.from[0], lift.to[1] - lift.from[1]));
+    return { spot: [Math.round(cx), Math.round(cz), FLOW_SHAPES.indexOf(shape), hand, rot], lift, loop, parts, raw, T, spur, cross, score: near.size * 4 - toLift * 0.15 - sl * 0.3 - Math.abs(s - 0.07) * 40, x: cx, z: cz };
+  };
+  // Every 20 m within 220 m of a lift's line (its nearest), on the gentler ground there: the north's rows are pitches of 30-45% with
+  // benches and hollows between, and a loop wants a bench.
+  const lifts = LIFTS.filter(l => (l.from[1] + l.to[1]) / 2 < area.north), found = [];
+  const lineGap = (l, x, z) => {
+    const dx = l.to[0] - l.from[0], dz = l.to[1] - l.from[1], L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - l.from[0]) * dx + (z - l.from[1]) * dz) / L2));
+    return Math.hypot(x - l.from[0] - dx * t, z - l.from[1] - dz * t);
+  };
+  const nearest = (x, z) => { let lift = null, gap = 220; for (const l of lifts) { const d = lineGap(l, x, z); if (d < gap) { gap = d; lift = l; } } return [lift, gap]; };
+  const look = (gx, gz) => {
+    const [lift, gap] = nearest(gx, gz);
+    if (!lift) return;
+    const sx = (height(gx + 12, gz) - height(gx - 12, gz)) / 24, sz = (height(gx, gz + 12) - height(gx, gz - 12)) / 24;
+    if (Math.hypot(sx, sz) > 0.22) return;
+    for (const shape of FLOW_SHAPES) for (const hand of [1, -1]) for (const rot of [1, -1, 2, -2]) {
+      const r = trial(gx, gz, lift, shape, hand, rot);
+      if (r) { r.score -= gap * 0.05 - shape.a * 0.3; found.push(r); }
+    }
+  };
+  // The spots found for this map are kept below (FLOW_SPOTS), so a load only checks each one; if the land has changed under one, the
+  // ground within 60 m of it is searched again. With none kept (a new map, or search: true), the whole north is searched (some seconds).
+  const stored = !search && FLOW_SPOTS[MAP_ID];
+  if (stored) for (const [x, z, k, hand, rot] of stored) {
+    const [lift] = nearest(x, z), r = lift && trial(x, z, lift, FLOW_SHAPES[k], hand, rot);
+    if (r) { r.score = Infinity; found.push(r); continue; }
+    const before = found.length;
+    for (let dx = -60; dx <= 60; dx += 10) for (let dz = -60; dz <= 60; dz += 10) look(x + dx, z + dz);
+    for (let i = before; i < found.length; i++) found[i].score += 1e6;   // still before any found by a whole search
+  }
+  else for (let gx = -HALF + 60; gx < HALF - 60; gx += 10) for (let gz = -HALF + 60; gz < area.north; gz += 10) look(gx, gz);
+  found.sort((a, b) => b.score - a.score);
+  for (const z of found) {
+    if (FLOW.length >= area.zones || FLOW.some(f => f.lift === z.lift.name || Math.hypot(f.x - z.spot[0], f.z - z.spot[1]) < 280)) continue;   // one a lift, 280 m apart
+    z.x = z.spot[0]; z.z = z.spot[1];
+    const built = buildFlow(z, FLOW.length);
+    if (built) FLOW.push(built);
+  }
+  return FLOW;
+}
+// Lays one zone found by layFlow: the ground, the berms and jumps, the dirt, the trees out, the path and the lap.
+function buildFlow({ spot, lift, loop, parts, T, spur, cross, x, z }, nth) {
+  const n = loop.length, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const head = i => { const a = loop[(i + n - 1) % n], b = loop[(i + 1) % n]; return Math.atan2(b[0] - a[0], b[1] - a[1]); };
+  // A berm round each bend: the S's two, the bottom's and the top's, starting and ending two points (4 m) beyond it. Heading grows
+  // turning left, so a left turn's outside is on the right (side 1), as in bikepark.mjs.
+  const berms = [];
+  for (const [name, h] of [['s1', 1.0], ['s2', 1.0], ['bottom', 1.2], ['top', 1.1]]) {
+    const [i0, i1] = parts[name], pts = [], sg = Math.sign(wrap(head(i1) - head(i0)));
+    for (let i = i0 - 2; i <= i1 + 2; i++) pts.push(loop[(i + n) % n]);
+    berms.push(bank(sg > 0 ? 1 : -1, h, pts));
+  }
+  // The features: the zone's kit on the two straights down and the way back up, kept 4 m off the bends and off any trail crossing.
+  const kit = FLOW_KITS[nth % FLOW_KITS.length], jumps = [], laid = [];
+  const fit = (name, [i0, i1]) => {
+    const f = FLOW_PARTS[name], lo = Math.min(...f.map(q => q[0] - q[2] / 2)), hi = Math.max(...f.map(q => q[0] + q[2] / 2)) + (name === 'step' ? 3 : 0);   // the group's ends, m from its middle
+    for (const shift of [0, 1, -1, 2, -2, 3, -3]) {
+      const mid = Math.round((i0 + i1) / 2) + shift;
+      if ((mid - i0) * 2 + lo < 2.5 || (i1 - mid) * 2 - hi < 2.5) continue;
+      let clear = true;
+      for (let k = mid + Math.floor(lo / 2) - 2; k <= mid + Math.ceil(hi / 2) + 2 && clear; k++) clear = !cross[(k + n) % n];
+      if (!clear) continue;
+      for (const [off, kind, len, h] of f) {
+        const k = (mid + Math.round(off / 2) + n) % n;
+        jumps.push([+loop[k][0].toFixed(2), +loop[k][1].toFixed(2), +head(k).toFixed(3), len, h, kind, 0.9]);
+      }
+      laid.push(name);
+      return true;
+    }
+    return false;
+  };
+  // Where the kit's own pick has no room, the next that fits and isn't already in the zone; the way up only ever gets a pump.
+  for (const [part, name] of [['a', kit[0]], ['b', kit[1]]]) [name, 'table', 'doubles', 'step', 'rollers'].filter(q => !laid.includes(q)).some(q => fit(q, parts[part]));
+  if (kit[2]) fit('pump', parts.up);
+  // The ground: within 2.2 m of the line it is the line's own smoothed height (level across), easing back to the land by 5 m.
+  // (The berms' own lift is taken off the line's height, so the line rides the smooth profile and only the bank stands up beside it.)
+  for (const b of berms) addBerm(b);
+  const lines = [{ pts: loop, T: T.map((t, i) => t - bermLift(...loop[i])), closed: true }];
+  if (spur) {                                           // the spur runs evenly from the loop's height to the trail's
+    const m = spur.line.length - 1, from = T[spur.from], to = height(...spur.line[m]);
+    lines.push({ pts: spur.line, T: spur.line.map((_, k) => from + (to - from) * ease(k / m)), closed: false, spur: true });
+  }
+  const all = [...loop, ...(spur ? spur.line : [])], xs = all.map(p => p[0]), zs = all.map(p => p[1]);
+  const g = { x0: Math.floor(Math.min(...xs) - 8), z0: Math.floor(Math.min(...zs) - 8), x1: Math.ceil(Math.max(...xs) + 8), z1: Math.ceil(Math.max(...zs) + 8), jumps };
+  g.nx = Math.round((g.x1 - g.x0) / FLOW_CELL) + 1; g.nz = Math.round((g.z1 - g.z0) / FLOW_CELL) + 1;
+  g.W = new Float32Array(g.nx * g.nz); g.A = new Float32Array(g.nx * g.nz);
+  const D = new Float32Array(g.nx * g.nz).fill(Infinity), HT = new Float32Array(g.nx * g.nz);   // how far to the line, and its height there
+  for (const { pts, T: th, closed, spur: aside } of lines) for (let k = 0, m = closed ? pts.length : pts.length - 1; k < m; k++) {
+    const [ax, az] = pts[k], [bx, bz] = pts[(k + 1) % pts.length], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - 6 - g.x0) / FLOW_CELL)), i1 = Math.min(g.nx - 1, Math.ceil((Math.max(ax, bx) + 6 - g.x0) / FLOW_CELL));
+    const j0 = Math.max(0, Math.floor((Math.min(az, bz) - 6 - g.z0) / FLOW_CELL)), j1 = Math.min(g.nz - 1, Math.ceil((Math.max(az, bz) + 6 - g.z0) / FLOW_CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const px = g.x0 + i * FLOW_CELL, pz = g.z0 + j * FLOW_CELL, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L2)), d = Math.hypot(px - ax - dx * t, pz - az - dz * t) + (aside ? 0.5 : 0), c = j * g.nx + i;   // (the loop wins where the spur meets it)
+      if (d < D[c]) { D[c] = d; HT[c] = th[k] + (th[(k + 1) % th.length] - th[k]) * t; }
+    }
+  }
+  for (let c = 0; c < D.length; c++) { const d = D[c], w = d < 2.2 ? 1 : d < 5 ? ease(1 - (d - 2.2) / 2.8) : 0; g.W[c] = w; g.A[c] = w * HT[c]; }
+  flowRaster.push(g);
+  // Dirt on the line, no trees beside it; the trees, bushes and plants that stood there go.
+  const dirt = NAMES.indexOf('dirt');
+  for (const { pts, closed } of lines) for (let k = 0, m = closed ? pts.length : pts.length - 1; k < m; k++) {
+    const [ax, az] = pts[k], [bx, bz] = pts[(k + 1) % pts.length];
+    for (let s = 0; s <= 4; s++) {
+      const px = ax + (bx - ax) * s / 4, pz = az + (bz - az) * s / 4, r0 = 0.75;
+      for (let cz = pz - r0; cz <= pz + r0; cz += 0.5) for (let cx = px - r0; cx <= px + r0; cx += 0.5) if (inside(cx, cz) && Math.hypot(cx - px, cz - pz) <= r0 && grid[cell(cx, cz)] < WATER0 && (grid[cell(cx, cz)] === 0 || NAMES[grid[cell(cx, cz)]] === 'sparse')) grid[cell(cx, cz)] = dirt;
+      stamp(keepClear, px, pz, 4, 1);
+    }
+  }
+  const near = (px, pz, r) => { const i = Math.round((px - g.x0) / FLOW_CELL), j = Math.round((pz - g.z0) / FLOW_CELL); return i >= 0 && j >= 0 && i < g.nx && j < g.nz && D[j * g.nx + i] < r; };
+  const squares = map => { const out = []; for (let bx = Math.floor(g.x0 / BUCKET); bx <= Math.floor(g.x1 / BUCKET); bx++) for (let bz = Math.floor(g.z0 / BUCKET); bz <= Math.floor(g.z1 / BUCKET); bz++) { const k = bx * 8192 + bz; if (map.has(k)) out.push([k, map.get(k)]); } return out; };
+  for (let i = TREES.length; i--;) if (near(TREES[i][0], TREES[i][1], 4.5)) TREES.splice(i, 1);
+  for (const list of [BUSHES, PLANTS, ROCKS, LOGS]) for (let i = list.length; i--;) if (near(list[i][0], list[i][1], 3 + (list === ROCKS ? list[i][2] : 0))) list.splice(i, 1);
+  for (let i = ROOTS.length; i--;) if (near((ROOTS[i][0] + ROOTS[i][2]) / 2, (ROOTS[i][1] + ROOTS[i][3]) / 2, 3)) ROOTS.splice(i, 1);
+  // ...and out of the bike's way: trunks within 4.5 m, rocks and logs within 3 m (their squares only).
+  const out = s => s[3] === Infinity ? near(s[0], s[1], 4.5) : near(s[0], s[1], 3 + s[2]);
+  for (const map of [buckets, rideBuckets, bumps]) for (const [k, list] of squares(map)) if (list.some(out)) map.set(k, list.filter(s => !out(s)));
+  for (const [k, list] of squares(roots)) if (list.some(r => near((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 3))) roots.set(k, list.filter(r => !near((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 3)));
+  // Named for its lift, or (when that is taken) for the trail that leads in: the Spiegelsee Flow, the Grünsee Flow.
+  const ci = cross.findIndex(c => c), trail = spur ? spur.trail : ci >= 0 ? (nearestPath(...loop[ci], q => q.name)[1]?.name || '') : '';
+  let name = `${lift.name.replace(/ (Chair|Gondola)$/, '')} Flow`;
+  if (FLOW.some(f => f.name === name)) name = `${trail.replace(/ (Loop|Trail|Road|Way|Spur|Walk)$/, '') || 'North'} Flow`;
+  if (FLOW.some(f => f.name === name)) name = `${name} ${FLOW.length + 1}`;
+  for (const { pts, closed } of lines) {
+    const p = { name, surface: 'dirt', half: 1.1, pts: [...pts, ...(closed ? [pts[0]] : [])].flat().map(v => +v.toFixed(2)), groomed: true, flow: true };
+    PATHS.push(p);
+    let bx0 = Infinity, bz0 = Infinity, bx1 = -Infinity, bz1 = -Infinity;
+    for (let i = 0; i < p.pts.length; i += 2) { bx0 = Math.min(bx0, p.pts[i]); bx1 = Math.max(bx1, p.pts[i]); bz0 = Math.min(bz0, p.pts[i + 1]); bz1 = Math.max(bz1, p.pts[i + 1]); }
+    BOXES.set(p, [bx0, bz0, bx1, bz1]);
+  }
+  // Ridden round once by a steady hand: it must get round clean, close to the line. That lap, plus a tenth, is par.
+  const ride = rideFlow(loop, 1);
+  if (!ride.laps || ride.crash || ride.worst > 3) {
+    console.warn(`flow zone ${name} not kept: ${ride.crash || `${ride.laps} laps, ${ride.worst.toFixed(1)} m off`}`);
+  }
+  const lapPts = [...loop, loop[0]].flat(), length = loop.length * 2;
+  const lap = { name: `${name} lap`, pts: lapPts, length, par: Math.round(ride.time * 1.1 * 10) / 10, lap: true };
+  SEGMENTS.push(lap);
+  return { name, lift: lift.name, x, z, spot, loop, spur: spur ? spur.line : null, trail, berms, jumps, kit: laid, lap, ride };
+}
+// A berm laid after load, looked up by square like the map's own.
+function addBerm(b) {
+  for (let i = Math.floor(b.x0 / BERM_TILE); i <= Math.floor(b.x1 / BERM_TILE); i++) for (let j = Math.floor(b.z0 / BERM_TILE); j <= Math.floor(b.z1 / BERM_TILE); j++) {
+    const k = i * 8192 + j;
+    bermTiles.has(k) ? bermTiles.get(k).push(b) : bermTiles.set(k, [b]);
+  }
 }
