@@ -14,7 +14,9 @@ page.on('pageerror', e => console.log('page error:', e.message));
 await page.goto(`http://localhost:${port}/tools/soundride.html`);
 await page.waitForFunction(() => window.rendered, null, { timeout: 300000 });
 const t0 = Date.now();
-const [L, R] = await page.evaluate(() => window.rendered);
+// a long ride is too much for one answer: ten seconds at a time
+const len = await page.evaluate(() => window.rendered[0].length), L = new Int16Array(len), R = new Int16Array(len);
+for (let at = 0; at < len; at += SR * 10) { const [l, r] = await page.evaluate(([a, n]) => window.rendered.map(c => Array.from(c.slice(a, a + n))), [at, SR * 10]); L.set(l, at); R.set(r, at); }
 console.log('cost:', JSON.stringify(await page.evaluate(() => window.cost)));
 await browser.close(); server.close();
 const n = L.length, data = Buffer.alloc(44 + n * 4);

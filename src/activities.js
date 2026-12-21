@@ -25,12 +25,13 @@ import { JOBS, TOOLS } from './trailwork.js';
 import { resolve, bagRoom } from './catalogue.js';
 import { dressRider, bone, bone2, joint, burnDown, smokeLook } from './riderMesh.js';
 import { riderScale } from './apparel.js';
-import { LURES, freshFishing } from './fishing.js';
+import { LURES, freshFishing, pieceAt, tempOf } from './fishing.js';
 import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
 import { buildSights } from './sightMesh.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
+import { holes as swimHoles, holeAt, deep, grab, swing as ropeStep, entry, score as scoreSwim, swum, HANDS as ROPE_HANDS, FLOAT } from './swim.js';
 
 const MISS = 10;              // seconds added in the biathlon for each can left standing
 const TURN = 7, FAR = 500;    // metres: round the flag post; how far from the range the biathlon is given up
@@ -45,7 +46,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false }) {
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer, fell = () => false, water = null }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -259,6 +260,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // the disc and the tools in it. The right hand holds a can, a cigarette or a mug, and brings it up to the mouth. ----
   const me = new THREE.Group(), arm = new THREE.Group();
   arm.position.set(0.19, 1.4, 0);
+  // Swimming and off the rope (below) the whole figure turns over, whatever it holds with it: meDo.tip rad forward about
+  // meDo.tipAt metres up from the feet.
+  const tipM = new THREE.Matrix4();
+  me.updateMatrix = () => {
+    THREE.Object3D.prototype.updateMatrix.call(me);
+    if (meDo.tip) me.matrix.multiply(tipM.makeRotationX(meDo.tip).setPosition(0, meDo.tipAt * (1 - Math.cos(meDo.tip)), -meDo.tipAt * Math.sin(meDo.tip)));
+  };
   const held = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), 0xf2c531, 0, -0.62, 0.05, arm);   // a disc (in its colour), or the slingshot's pouch
   me.add(arm);
   let dressed = null;                               // { group, body, limbs, hide, mouth, k, key }
@@ -613,6 +621,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     body.updateMatrix();
     const on = (x, y, z) => V(x, y, z).applyMatrix4(body.matrix), mouth = d.mouth.clone().applyMatrix4(body.matrix);
     if (mode?.kind === 'foot' || o.sit) arm.rotation.set(o.sit ? 0 : dancing ? -2.3 - 0.45 * Math.sin(Math.PI * 2 * beatNow) : -0.35 * Math.sin(o.step) * o.moving, 0, 0);   // walking, the arm swings against its leg; dancing, it's up
+    const wet = o.swim || 0, rope = o.rope;        // swimming 0 to 1; 'hold' on the rope, 'air' off it (tuck 0 to 1)
     const rolling = mode?.kind === 'roll' && o.roll ? rollPose(o, k, on, mouth) : null;   // both hands at it (rollPose)
     if (!rolling) rollG.visible = false;
     let handL = null;                               // the left hand, which can hold a smoke while the right has a drink
@@ -620,6 +629,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const i = s > 0 ? 1 : 0, L = d.limbs[i], hip = on(s * 0.09 * k, HIP * k, 0), p = o.step + (s > 0 ? Math.PI : 0);
       // Legs: standing, a stride (each foot pushes back, then lifts and swings through), or sat with the feet out in front.
       const foot = o.sit ? V(s * (0.1 + 0.05 * sat) * k, 0.07, (0.5 + Math.max(0, 0.46 - seatY) * 0.6) * k * sat) : V(s * 0.1 * k, 0.07 + 0.09 * Math.max(0, Math.cos(p)) * o.moving, 0.24 * k * Math.sin(p) * o.moving);
+      if (wet) foot.lerp(V(s * (0.12 + 0.1 * Math.max(0, Math.sin(o.stroke))) * k, 0.1 + 0.12 * o.moving * Math.max(0, Math.sin(o.stroke)), (0.05 - 0.1 * o.moving) * k + 0.12 * k * Math.sin(o.stroke * 2 + (s > 0 ? Math.PI : 0)) * (1 - 0.5 * o.moving)), wet);   // a slow kick
+      if (rope) foot.set(s * 0.07 * k, 0.07 + 0.62 * k * (o.tuck || 0), (0.06 + 0.26 * (o.tuck || 0)) * k);
       const knee = joint(hip, foot, 0.44 * k, 0.47 * k, V(s * 0.1, sat, 1));
       bone(L.thigh, hip, knee); bone(L.shin, knee, foot);
       L.knee.position.copy(knee);
@@ -632,6 +643,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         arm.updateMatrix();
         hand = o.sit ? knee.clone().add(V(0.01, 0.07, -0.05)) : V(0, -0.6 * k, 0.02).applyMatrix4(arm.matrix);
         if (rolling) hand = rolling[0];
+        else if (wet || rope) hand.lerp(waterHand(1, k, on), rope ? 1 : wet);
         else if (o.left === 'smoke' && o.liftL > 0) hand.lerp(mouth.clone().add(fp() && mode?.kind !== 'camp' ? V(0.06, -0.05, 0.05) : V(0.015, -0.03, 0.075)), o.liftL);
         handL = hand;
       } else {
@@ -640,6 +652,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         // face, like kind of POV") it comes right up to them too: the can tipped up into the middle of the view, the
         // cigarette's filter at the lips (the view looks down at it, footFrame), a snack to the mouth.
         const to = mouth.clone().add(fp() && mode?.kind !== 'camp' ? (POV[o.what] ?? V(-0.035, -0.005, 0.05)) : o.what === 'smoke' ? V(-0.015, -0.03, 0.075) : V(-0.02, -0.075, 0.085));
+        if (rope || (wet && !o.what)) rest.lerp(waterHand(-1, k, on), rope ? 1 : wet);
         hand = rolling ? rolling[1] : rest.lerp(to, o.lift);
       }
       const elbow = joint(shoulder, hand, UPPER * k, FORE * k, V(s * 0.6, -0.5 - (s < 0 ? o.lift : o.liftL || 0), -0.7));
@@ -701,6 +714,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // In first person your own head is not drawn (the eye is in it); the rest of you is.
     const own = !(fp() && mode?.kind !== 'camp');
     for (const m of d.hide) m.visible = own;
+  }
+
+  // A hand in the water (breaststroke going, sculling when still), on the rope or off it. s: 1 left, -1 right.
+  function waterHand(s, k, on) {
+    const o = meDo;
+    if (o.rope === 'hold') return V(-s * 0.02, ROPE_HANDS + s * 0.05, 0.06);
+    if (o.rope) { const t = o.tuck || 0; return on(s * (0.5 - 0.32 * t) * k, (1.75 - 0.95 * t) * k, (0.1 + 0.3 * t) * k); }   // arms up and out, or round the shins
+    const p = o.stroke, sweep = Math.max(0, Math.sin(p)), still = on(s * (0.5 + 0.08 * Math.sin(p)) * k, 1.22 * k, (0.3 + 0.14 * Math.cos(p)) * k);
+    return still.lerp(on(s * (0.08 + 0.42 * sweep) * k, (1.5 + 0.42 * Math.cos(p)) * k, (0.16 - 0.05 * sweep) * k), o.moving);
   }
 
   // The HUD for off the bike: what is going on, a power bar and, for the slingshot, a crosshair.
@@ -851,6 +873,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // get back on, and they ride on.
   let nearby = null;                 // main.js: (x, z) => { name, go(x, z, yaw) } for a rider you could hang out with here
   let crowd = null;                  // main.js: (x, z) => the riders at a hangout within a few metres, who hand things round
+  let askLead = () => null;          // main.js: r => the option of following them down their favourite trail (meetups.js), or null
   const round = { t: 15, o: null };
   let sitPending = false;     // something held out to you by someone at a hangout
   function hangOnFoot(rival, done, x, z, quiet = false) {
@@ -968,6 +991,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     for (const d of trades(state, r, rs, r.i))
       opts.push({ label: `Swap your ${bare(d.give)} for ${r.name}'s ${bare(d.get)}`, note: 'A fair trade, they reckon', go: () => { done(); levelUp(r, doTrade(state, r, d, r.i)); toast(`Swapped. ${r.name}: “Pleasure doing business.”`, 3); if (d.give.what === 'beer') r.sesh = { hold: 'beer', id: d.give.id, left: 1 }; } });
     opts.push({ label: `Shoot cans with ${r.name}`, note: `${MATCH_SHOTS} shots each, ${r.name} first, most cans down wins · your ${sling().name}`, go: () => { done(); canMatch(v); } });
+    const lead = askLead(r);
+    if (lead) opts.push(lead);
     if (!seated) opts.push({ label: 'Sit down', note: `${r.name} stays and keeps you company`, go: () => { done(); v.sitNow = true; } });
     const m = mate(state, r.id);
     opts.push({ label: `About ${r.name}`, note: `${levelName(state, r.id)} · ${m.met} hangs`, go: () => { done(); toast(`${r.name}, from ${P.from}. Into ${P.into}. ${P.about ?? `Rides ${r.rig.replace(/^My /, 'a ')}.`} ${P.beer ? `Drinks ${BEERS[P.beer].short}` : "Doesn't drink"}, ${P.smoke ? `smokes ${SMOKES[P.smoke].name}` : "doesn't smoke"}${P.weed ? ', tokes' : ''}. You two: ${levelName(state, r.id).toLowerCase()}.`, 9); } });
@@ -2193,7 +2218,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   // The start card for a job: the tool's name and what it pays, or where to get the tool.
   function offerWork(job, has, hooks) {
-    const J = JOBS[job.kind], T = TOOLS[J.tool], what = J.verb[0].toUpperCase() + J.verb.slice(1);
+    const J = job.J ?? JOBS[job.kind], T = TOOLS[J.tool], what = J.verb[0].toUpperCase() + J.verb.slice(1);
     openMenu(`${what}${job.trail ? ` on ${job.trail}` : ''}`, has
       ? [{ label: `${what} with the ${T.name.split(' ').slice(-2).join(' ')}`, note: `${J.strokes} strokes: tap or hold ${'✕ or Space'} · +${J.pay} caps`, go: () => startWork(job, hooks) }]
       : [{ label: `It needs a ${T.name}`, note: `${T.price} caps at any workshop, with the supplies. ${T.note}.`, go: getOn }]);
@@ -3247,7 +3272,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const running = mode.run || aim.run, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -Math.cos(yaw), rz = Math.sin(yaw);
     const k = Math.hypot(aim.x, aim.y), dx = (fx * aim.y + rx * aim.x) / k, dz = (fz * aim.y + rz * aim.x) / k;
     const grade = Math.max(0, (ground(p.x + dx * 0.5, p.z + dz * 0.5) - ground(p.x, p.z)) / 0.5);
-    const v = WALK * (running ? 2.2 : 1) * pace * m * (world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1) / (1 + 3 * grade);
+    const v = WALK * (running ? 2.2 : 1) * pace * m * (world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1) / (1 + 3 * (mode.sink > 0.4 ? 0 : grade));
     let nx = p.x + dx * v * dt, nz = p.z + dz * v * dt;
     if (solid(nx, nz)) { if (!solid(nx, p.z)) nz = p.z; else if (!solid(p.x, nz)) nx = p.x; else { nx = p.x; nz = p.z; } }   // slide along what is in the way
     if (Math.hypot(nx - bike.x, nz - bike.z) > leash()) { nx = p.x; nz = p.z; panel.textContent = 'Better not leave the bike any farther (Settings › On foot: Bike comes to you lets you roam).'; }
@@ -3255,7 +3280,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     p.set(nx, ground(nx, nz) + (mode.jumpY || 0), nz);
     const stride = Math.floor((mode.step ?? 0) / Math.PI);
     mode.step = (mode.step ?? 0) + moved / 0.75 * Math.PI;           // a stride every 0.75 m
-    if (Math.floor(mode.step / Math.PI) !== stride && !(mode.jumpY > 0)) sound.footstep?.(underfoot(nx, nz), running);
+    if (Math.floor(mode.step / Math.PI) !== stride && !(mode.jumpY > 0) && !(mode.sink > 0.3)) sound.footstep?.(underfoot(nx, nz), running);
     return { dx, dz, running };
   }
 
@@ -3569,6 +3594,71 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     return { mateBy, offered };
   }
+  // ---- Swimming, and the rope swings (swim.js, swimMesh.js; Finn, 2026-12-21: swimming holes with a rope swing). Walk out of
+  // your depth and you swim; at a hole ✕/Space takes the rope, again lets go, and the stick turns you over in the air. ----
+  const waterTemp = (x, z) => tempOf(pieceAt(x, z)?.body.kind ?? 'lake', state.year);
+  let swimT = 0, strokeWas = 0;
+  function swimming(dt, walked) {
+    const p = me.position, on = deep(p.x, p.z), o = meDo;
+    if (!on && !mode.sink) { o.swim = 0; o.tip = 0; swimT = 0; return; }
+    if (on && !mode.swam) {
+      const c = Math.round(waterTemp(p.x, p.z));
+      mode.swam = true;
+      toast(c < 12 ? `${c}°C. That wakes you up.` : `In for a swim, ${c}°C.`, 3);
+    }
+    if (on) { if ((swimT += dt) > 1) state.dirt = 0; } else swimT = 0;
+    const depth = FLOAT - 0.6;                                            // the ground under the water is 0.6 m down
+    mode.sink = (mode.sink || 0) + ((on ? depth : 0) - (mode.sink || 0)) * Math.min(1, dt * 3.5);
+    if (!on && mode.sink < 0.02) mode.sink = 0;
+    o.swim = Math.min(1, mode.sink / depth);
+    p.y -= mode.sink + 0.03 * Math.sin(swimT * 1.7) * o.swim;
+    o.stroke = (o.stroke || 0) + dt * (walked ? (walked.running ? 6.4 : 4.4) : 2.2);
+    o.tipAt = 0.95; o.tip = (fp() ? 0.35 : 1.05) * o.moving * o.swim;
+    const n = Math.floor(o.stroke / Math.PI / 2);
+    if (on && n !== strokeWas) { strokeWas = n; if (walked) { sound.paddle?.('catch', 0, 0.35); water?.ripple(p.x, p.y + FLOAT, p.z, 0.9); } }
+  }
+  function takeRope(hole) {
+    if (world.isFrozen()) { toast('The water is frozen hard. Come back when it opens up.', 3); return; }
+    mode.swing = grab(hole); mode.wait = 0.25;
+    mode.jumpY = mode.jumpV = 0; mode.run = false;
+    Object.assign(meDo, { dance: false, moving: 0, swim: 0 });
+    me.rotation.y = hole.yaw;
+    snap = true;
+  }
+  function swingFrame(dt, aim) {
+    const s = mode.swing, h = s.hole, p = me.position, o = meDo, X = aim.pad ? '✕' : fingers() ? 'Hop' : 'Space';
+    footUI(false); chip('', false);
+    held.visible = false;
+    mouseDX = mouseDY = 0;
+    mode.wait -= dt;
+    const now = ropeStep(s, { y: aim.y || 0, go: aim.a && !wasA && mode.wait <= 0 }, dt);
+    wasA = aim.a; wasB = aim.b; wasBag = true;
+    p.set(s.x, s.y, s.z);
+    if (s.phase === 'rope') { o.rope = 'hold'; o.tuck = 0; o.tipAt = ROPE_HANDS; o.tip = -s.th; }
+    else { o.rope = 'air'; o.tuck = Math.min(1, Math.abs(s.spin) / 6); o.tipAt = 0.95; o.tip = s.flip - (s.lean ?? 0) * Math.exp(-s.t * 5); }
+    if (now === 'off') { s.lean = s.th; sound.whoosh?.(); }
+    // The camera stands off to the side of the stand and watches you out and in.
+    const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw), mx = h.x + fx * 2, mz = h.z + fz * 2;
+    follow(h.x + fx * 1.5 - fz * 6.2, h.wy + 2.6, h.z + fz * 1.5 + fx * 6.2, new THREE.Vector3((mx + p.x) / 2, p.y + 1.1, (mz + p.z) / 2), dt);
+    panel.textContent = s.phase === 'rope' ? `${h.name} · ${X} lets go: the farther out and up, the longer the flight` : 'Stick forward a front flip, back a backflip · let it go to open out';
+    if (now === 'splash') {
+      const e = entry(s.flip), got = scoreSwim(state, h, e), notes = got.notes.join(', ');
+      water?.splash(p.x, h.wy, p.z, e.clean ? 0.8 : 1);
+      sound.dip?.(0, 6, 1);
+      const said = `${e.name}${e.clean ? '!' : '. Ouch.'}${notes ? ` ${notes[0].toUpperCase()}${notes.slice(1)}.` : ''}`;
+      if (got.pay) earn(got.pay, said); else toast(said, 3);
+      save();
+      mode.sink = FLOAT - 0.6 + 0.9; mode.swam = true;   // under, and up again
+    }
+    if (now === 'splash' || now === 'bank') {
+      if (now === 'bank' && Math.hypot(p.x - h.x, p.z - h.z) < 3) p.set(h.x - fx * 1.6, 0, h.z - fz * 1.6);   // back down off the stand
+      p.y = ground(p.x, p.z);
+      mode.swing = null; mode.wait = 0.2;
+      Object.assign(o, { rope: null, tuck: 0, tip: 0 });
+      me.rotation.y = footCam = h.yaw + (now === 'splash' ? Math.PI : 0); footPitch = 0;   // in the water, facing the bank you came off
+      snap = true;
+    }
+  }
   let wasBag = true;
   function footFrame(dt, aim) {
     const bagKey = aim.style || aim.bag;
@@ -3577,6 +3667,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (sitPending) { sitPending = false; sitHere(); }
     const { mateBy, offered } = seshTick(dt, aim);
     if (mode.seat) { footUI(false); seatFrame(dt, aim, bagKey, mateBy, offered); return; }
+    if (mode.swing) { swingFrame(dt, aim); return; }
     footUI(true, aim);
     hotFrame(aim);
     if (aim.pad && aim.dpx && aim.x === aim.dpx) aim = { ...aim, x: 0 };   // the d-pad picks from the hotbar; the stick walks
@@ -3593,8 +3684,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       mode.jumpV -= 9.8 * dt; mode.jumpY = Math.max(0, mode.jumpY + mode.jumpV * dt);
       if (mode.jumpY === 0) { mode.jumpV = 0; sound.footstep?.(underfoot(p.x, p.z), true); }
     }
-    const walked = walkOn(aim, c, dt);
+    const walked = walkOn(aim, c, dt, mode.sink > 0.4 ? 1.35 : 1);   // out of your depth you swim, a little quicker than you wade
     p.y = ground(p.x, p.z) + (mode.jumpY || 0);
+    meDo.moving += ((walked ? 1 : 0) - meDo.moving) * Math.min(1, dt * 6);
+    swimming(dt, walked);
     if (walked) { if (!fp()) { let turn = Math.atan2(walked.dx, walked.dz) - me.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); me.rotation.y += turn * Math.min(1, dt * 10); } }
     else mode.step += (Math.round(mode.step / Math.PI) * Math.PI - mode.step) * Math.min(1, dt * 8);   // feet together
     if (fp()) me.rotation.y = c;
@@ -3605,7 +3698,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     held.visible = gear.hand === 'disc';           // a disc in hand shows, in its colour
     if (held.visible) held.material.color.setHex(disc().color);
     // The stride for poseMe (an open can or a lit cigarette in hand goes along; sideFrame lifts it for each sip or drag).
-    meDo.step = mode.step; meDo.moving += ((walked ? 1 : 0) - meDo.moving) * Math.min(1, dt * 6);
+    meDo.step = mode.step;
     if (walked && meDo.dance) meDo.dance = false;   // walking off the floor stops the dancing
     // The camera: over the right shoulder, close, looking where you look (2026-12-20, "like a third-person game"); in first
     // person from your eyes, the head going with the hand for a sip or a drag (headTilt).
@@ -3623,6 +3716,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
     const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null;
+    const inWater = mode.sink > 0.3, rope = !pal && !inWater ? holeAt(p.x, p.z) : null;   // by a swimming hole's stand: the rope comes before the bike left by it
     const store = !pal && !shed && atStore(p.x, p.z, 3.2);
     const post = !pal && !shed && !store && !near && mail?.at(p.x, p.z, 2.4);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
     const X = aim.pad ? '✕' : fingers() ? 'Hop' : 'Space', USE = aim.pad ? 'R2' : fingers() ? 'Use' : 'F or a click', CAN = aim.pad ? 'R1' : fingers() ? 'Can' : 'X';
@@ -3639,8 +3733,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.wasCall = !!aim.bike;
     const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? `${smokeKind(state).one.replace(/^a/, 'A')} going` : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'L3' : HAND_KEY[holding]}) · ` : '';
     if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = hangSay + (offered ? `${offered.o.label} · ${X} takes it · ` : mateBy ? `${mateBy.name} · ${X} for the sesh (offer, ask, swap, pass, shoot cans) · ` : '') + (pal ? (pal.place ? `${pal.name} · ${X} ${pal.say} · ` : `${pal.name} is here · ${X} hangs out · `) : '')
-      + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : tub ? `${tub.n} · ${X} gets in for a soak · ` : '')
-      + (store ? `${SHOP.name} · ${X} goes in · ` : '') + (post ? `${post.kind === 'post' ? post.name : 'A mailbox'} · ${X} mails your finds home · ` : '') + inHand + (near ? `By the bike · ${store || pal ? (aim.pad ? '◯' : fingers() ? 'Menu' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike${callMode() === 'walk' ? '' : ` (${fingers() && !aim.pad ? 'Menu, then Back to the bike' : callMode() === 'skate' ? (aim.pad ? '◯' : 'B') : `${CALL} held`} brings it here)`}`)
+      + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : tub ? `${tub.n} · ${X} gets in for a soak · ` : rope ? `${rope.name} · ${X} takes the rope · ` : inWater ? 'Swimming · ' : '')
+      + (store ? `${SHOP.name} · ${X} goes in · ` : '') + (post ? `${post.kind === 'post' ? post.name : 'A mailbox'} · ${X} mails your finds home · ` : '') + inHand + (near ? `By the bike · ${store || pal || rope ? (aim.pad ? '◯' : fingers() ? 'Menu' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike${callMode() === 'walk' ? '' : ` (${fingers() && !aim.pad ? 'Menu, then Back to the bike' : callMode() === 'skate' ? (aim.pad ? '◯' : 'B') : `${CALL} held`} brings it here)`}`)
       + (handName() ? ` · in hand: ${handName()} (${USE})` : '') + (loose.length ? ` · ${loose.length} can${loose.length > 1 ? 's' : ''} out (${CAN})` : '');
     const use = (aim.r2 && !mode.wasR2) || (mouseHeld && !mode.wasMouse) || (aim.b && !wasB), putDown = (aim.r1 || aim.put) && !mode.wasPut;
     mode.wasR2 = aim.r2; mode.wasMouse = mouseHeld; mode.wasPut = aim.r1 || aim.put;
@@ -3648,7 +3742,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.wasR3 = aim.r3;
     {                                              // the chip under the middle of the view: what ✕ does here, and what the hand does
       const aSay = tree && tree !== hang?.a ? 'Tie a strap round this tree' : pal?.place ? `${pal.say[0].toUpperCase()}${pal.say.slice(1)}` : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
-        : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : '';
+        : rope ? 'Take the rope' : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
       const useSay = gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? `Throw the ${disc().name}` : gear.hand === 'sling' ? `Raise the ${sling().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
@@ -3656,12 +3750,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       chip([aSay && `${k(X)} ${aSay}`, useSay && `${k(USE)} ${useSay}`, byFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp());
     }
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
-    if (sitPress) sitHere();
+    if (inWater && ((aim.a && !wasA) || sitPress || use || putDown || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
+    else if (sitPress) sitHere();
     else if (aim.a && !wasA) {
       if (offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
       else if (mateBy) seshCard(mateBy, !!mode.seat);
       else if (tree && tree !== hang.a) tieStrap(tree);
-      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub);
+      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub);
       else if (!(mode.jumpY > 0)) { mode.jumpV = 3.4; mode.jumpY = 0.001; }   // nothing here: a hop
     }
     else if (use) { if (!useHand()) toast(`Nothing in hand. Pick a disc, a slingshot or gun, or the kendama in the bag and press ${aim.pad ? '△' : 'F'} to carry it.`, 4); }
@@ -4147,7 +4242,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const look = new THREE.Vector3();
   let snap = false;
   // First person (a setting): the camera is at your eyes, a little in front of where your head would be.
-  const fp = () => !!state.settings.firstPerson;
+  const fp = () => !!state.settings.firstPerson && !mode?.swing;   // the rope swing is watched from the bank
   const eye = () => new THREE.Vector3(Math.sin(me.rotation.y) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(me.rotation.y) * 0.12).add(me.position);
   function follow(x, y, z, at, dt, eyes = false) {        // eyes: the camera is your head, so it goes with you at once
     camera.position.lerp(new THREE.Vector3(x, Math.max(y, ground(x, z) + 1), z), snap || eyes ? 1 : 1 - Math.exp(-4 * dt));
@@ -4455,6 +4550,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     fishFrom: spot => startFishing(spot),   // from a boat (boating.js)
     // Off the bike on foot (H, or the action button stopped with nothing else here).
     onFoot: () => mode?.kind === 'foot' && !mode.bag,
+    rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
+    takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     game: () => mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
     rollOne: what => startRoll(what),   // for poking at from the browser console
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
@@ -4503,7 +4600,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
-    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; },
+    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setLead: f => { askLead = f; },
     // Your camp's fire, for friends who turn up at it (main.js): { x, z, sleep } or null.
     campFire: () => mode?.kind === 'camp' && !mode.home && !mode.room ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
     bring: () => mode?.kind === 'foot' ? bikeHere() : true,   // on foot: the bike brought to where you stand and you on it (false if there's no room)
@@ -4670,6 +4767,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       if (MINIGOLF) out.push({ x: MINIGOLF.x, z: MINIGOLF.z, color: '#0d9488', icon: '⛳', kind: 'games', label: full && `Mini golf, ${GOLF.length} holes, par ${GOLF_PAR}${state.golfBest ? ` (best ${state.golfBest})` : ''}` });
       if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', kind: 'games', label: full && `Slingshot range: practice or biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
       for (const r of WILD_RANGES) out.push({ x: r.mat[0], z: r.mat[1], color: '#b45309', icon: '🎯', kind: 'woods', label: full && `${r.name}: ${r.cans.length} targets, ${r.dist[0]} to ${r.dist[r.dist.length - 1]} m${state.wild?.[r.key] ? ' · cleaned' : ' · knock them all down for a part'}` });
+      for (const h of swimHoles()) out.push({ x: h.x, z: h.z, color: '#0284c7', icon: '🏊', kind: 'games', label: full && `${h.name}${swum(state).holes.includes(h.name) ? '' : ' · not swung yet'}` });
       if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', kind: 'games', label: full && `Kendama by the water (${kendamaDone(state).length}/${TRICKS.length})` });
       for (const t of TABLES) out.push({ x: t.x, z: t.z, color: '#7c3aed', icon: '🎲', kind: 'games', label: full && `Dominoes with ${t.rival} at ${t.name}${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
       if (SHOP) out.push({ x: SHOP.x, z: SHOP.z, color: '#15803d', icon: '🏪', kind: 'shop', label: full && `${SHOP.name}: beer, cigarettes, snacks, coffee, papers and pipes` });

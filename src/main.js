@@ -22,6 +22,8 @@ import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word
 import { pose as poseHand, smokeAt } from './seshMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import * as tours from './tours.js';
+import { createMeetups } from './meetups.js';
+import { week } from './weekend.js';
 import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests } from './story.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
@@ -44,12 +46,16 @@ import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
 import { createChickens } from './chickens.js';
 import { createSongbirds } from './songbirds.js';
-import { kindsAt, monthOf } from './birds.js';
+import { kindsAt, monthOf, treesNear } from './birds.js';
+import { mix, cricketRate } from './ambience.js';
 import { createAnimals } from './animals.js';
+import { createPondlife } from './pondlife.js';
+import { isSea } from './shore.js';
+import { createDog, DOG } from './dog.js';
 import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
-import { RODS, LURES, freshFishing, anglers, advice } from './fishing.js';
+import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
@@ -80,6 +86,7 @@ import { seen as padKindSeen, padKind } from './pad.js';
 import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
 import { createFlying, heliMesh } from './flying.js';
+import { createSwimHoles } from './swimMesh.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { layRail, RAIL } from './railway.js';
@@ -177,6 +184,7 @@ renderer.toneMappingExposure = 1.15;
 // while you ride or play. The sun climbs and sets across the sky; after dusk the moon gives a faint blue
 // light, the stars come out and the bike's light (the Light slot) lights the trail. With it off it is
 // always just after noon, as it always was. ?night starts at ten at night with it on (for testing).
+const WEEK = /[?&](swap|show|dig)\b/.exec(location.search)?.[1];   // ?swap, ?show or ?dig: that weekend meet is on now (meetups.js)
 if (/night/.test(location.search)) { state.settings.daynight = true; state.clock = 22; }
 if (/party/.test(location.search)) { state.settings.daynight = true; state.clock = 22; state.partyTonight = true; }   // a party at the bar tonight (hangouts.js)
 state.clock ??= 9;
@@ -1026,10 +1034,11 @@ const trailWork = createTrailWorkMesh({ scene, state, retile });
 // The trail work to hand, if stopped or nearly by a job not yet done (and not busy off the bike).
 const trailJob = (x = bike.x, z = bike.z, onFoot = false) => (onFoot || Math.hypot(bike.vx, bike.vz) < 3 && !activities.busy()) ? jobHere(state, x, z) : null;
 function workHere(job) {
-  activities.work(job, hasTool(state, job.kind), {
+  const crew = meetups.crewJob(job);              // the Friday dig: half the strokes, their tools, beers after
+  activities.work(crew ? { ...job, J: crew } : job, !!crew || hasTool(state, job.kind), {
     progress: (j, share) => trailWork.progress(j, share),
     finished(j) {
-      const pay = finishJob(state, j), J = JOBS[j.kind];
+      const pay = finishJob(state, j) + (crew ? meetups.dug() : 0), J = JOBS[j.kind];
       trailWork.finished(j);
       if (j.kind === 'dig') {                   // back on the bike at the top of the run-in, to try it
         const d = world.DIGS[j.i], back = d.len / 2 + 14;
@@ -1783,6 +1792,7 @@ function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
   const out = [], g = storyNow(state);
+  out.push(...meetups.missions());
   if (alleycat) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i)), i = left.length ? left[0] : 0;
     out.push({ id: 'alleycat', group: 'Racing now', title: 'The alleycat', note: left.length ? `${left.length} checkpoint${left.length > 1 ? 's' : ''} to go` : 'Back to the co-op', at: { x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z } });
@@ -1992,6 +2002,7 @@ const workshop = createWorkshop(renderer, {
     missionsAt = -1;
     setWaypoint({ x: to.x, z: to.z });
   },
+  meetups: { race: () => meetups.startRace(), board: () => meetups.board() },
   // An alleycat, started from the co-op's Shop tab: the clock starts now.
   onAlleycat(race) {
     alleycat = race;
@@ -2016,7 +2027,10 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done) });
+const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
+window.swimHoles = swimHoles;   // for poking at from the browser console
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles });
+window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => !!state.settings.firstPerson, save: () => save(), landed: () => { firstFrame = true; } });
@@ -2039,7 +2053,7 @@ window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
 const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), personLook, standing: () => activities.shownAt(), activities,
   // Free to be brought to a game together: riding or walking about, not on the way somewhere or in the middle of something.
-  free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !crash && !photo.busy() && !liftRide.on() && !trains.on() && !flying.on() && !boating.on() });
+  free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !liftRide.on() && !trains.on() && !flying.on() && !boating.on() });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
@@ -2059,6 +2073,15 @@ const basketSeat = () => {
 const shoulders = () => activities.busy() ? activities.perch() : bikeMesh.userData.perch ?? null;
 const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound, seat: basketSeat, shoulder: shoulders,
   unseen: () => firstPerson() && !activities.busy(), toast: (...a) => toast(...a) });   // in first person on the bike it sits behind the eye: not drawn
+// Frogs, turtles and fireflies (pondlife.js), and the bike shop's dog (dog.js).
+const pondlife = createPondlife({ scene, bike, state, sound, camera, earn: (...a) => earn(...a), ripple: swimHoles.ripple, walker: () => activities.walker() });
+const shopDog = createDog({ scene, world, bike, state, sound, camera, earn: (...a) => earn(...a), toast: (...a) => toast(...a), walker: () => activities.walker() });
+window.pondlife = pondlife; window.shopDog = shopDog;
+function smallLife(dt, now) {
+  const { h, day } = daylight();
+  pondlife.frame(dt, { t: state.year, h, dark: 1 - day, rain: shower, frozen: look.frozen });
+  shopDog.frame(dt, now);
+}
 const trailFx = createTrailFx({ scene, world, bike, season: () => look, cherries: world.TREES.filter(isCherry) });
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
@@ -2257,11 +2280,25 @@ function drawRiders(dt) {
 // joins them; they ride the loop (riders.js startGroup), pull over at the halfway for coffee or beers (Enter by them for the
 // stop), and back at the co-op it pays. Not joined, they ride off when the time is up.
 let gang = null;
+// What the riders do together: the weekend's crew dig, bike show and swap meet, the alleycat against them, a local's favourite trail (meetups.js).
+let trackedWas = null;
+const meetups = createMeetups({ scene, state, bike, riders, hangouts, activities, sound, take, carryHome, save, found: (...a) => found(...a),
+  toast: (...a) => toast(...a), speak: (...a) => speak(...a), earn: (...a) => earn(...a), hangWith: r => hangHere(r), learning: () => learning(state),
+  busy: () => !!(sprint || alleycat || activities.racing()),
+  park(x, z, heading) { park(x, z); bike.heading = heading; },
+  track(id) {                                   // tracked while it's on; what you were following before comes back after
+    if (id && state.tracked !== id) trackedWas = state.tracked;
+    state.tracked = id ?? trackedWas;
+    missionsAt = -1;
+  },
+});
+window.meetups = meetups;   // for poking at from the browser console
+if (WEEK) { const w = week(state); state.settings.daynight = false; w.n = ['dig', 'show', 'swap'].indexOf(WEEK); w.in = 0; w.said = -1; }
 state.groupRiding = false;
 function groupFrame(dt) {
   groupTick(state, dt);
   const gat = !gang?.riding && gathering(state), W = world.WORKSHOPS[0];
-  if (gat && !gang) {
+  if (gat && !gang && !meetups.following()) {
     const start = [W.door[0] + W.face[0] * 9, W.door[1] + W.face[1] * 9], route = groupRoute(start[0], start[1], gat.ride.len, gat.seed);
     const far = r => Math.hypot(r.x - bike.x, r.z - bike.z);
     const members = riders.riders.filter(r => r.crowd && !r.at && !r.broken && !r.group).sort((a, b) => (far(a) > 120 ? 0 : 1) - (far(b) > 120 ? 0 : 1)).slice(0, GROUP_N);
@@ -2361,6 +2398,11 @@ function joinRider(r) {
 const hungAt = new Map();                     // rider id -> when you last hung out, so the same one isn't offered again straight off
 const callable = () => Math.hypot(bike.vx, bike.vz) < 1 && !sprint && !activities.racing() && !activities.busy()
   && riders.passing(bike.x, bike.z, 15, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
+function callOver(r) {                        // from the bike: hang out, or follow them down their favourite trail
+  const lead = meetups.followOption(r);
+  if (!lead) return hangOut(r);
+  activities.menu(`${r.name} pulls up`, [{ label: 'Hang out', note: levelName(state, r.id), go: () => hangOut(r) }, lead]);
+}
 function hangOut(r) {
   const side = bike.heading + Math.PI / 2, mx = bike.x + Math.sin(side) * 0.9, mz = bike.z + Math.cos(side) * 0.9, face = bike.heading + Math.PI;
   riders.hang(r, [mx + Math.sin(face) * 1.7, mz + Math.cos(face) * 1.7]);
@@ -2372,20 +2414,24 @@ function hangOut(r) {
 // some of the people there ... go fish or play kendama or play mini golf"). They ride there over the paths and start playing; the
 // place is tracked (the star), and once there Enter by one of them plays them as at any game (joinRider).
 const OUTING_GAMES = { disc: 'the disc golf course', golf: 'mini golf', kendama: 'the kendama bench', range: 'the range' };
+const hangHere = r => {                       // with someone already stood about, on foot or from the bike
+  hungAt.set(r.id, performance.now());
+  if (activities.standing()) { const at = activities.standing(); activities.hangOnFoot(r, res => hangDone(r, res), at.x, at.z); }
+  else activities.hangWith(r, res => hangDone(r, res));
+};
 let outing = null;                            // { venue, names, at: { x, z }, who: [riders], until }
 const sayNames = list => list.join(', ').replace(/, ([^,]*)$/, ' and $1');
 function hubMenu(h) {
+  if (h.kind === 'meet') return meetups.menu();
   const folk = hangouts.members(h), me = activities.standing() ?? { x: bike.x, z: bike.z };
   if (!folk.length) return;
   const far = r => Math.hypot(r.at.walk[0] - me.x, r.at.walk[1] - me.z), first = [...folk].sort((a, b) => far(a) - far(b))[0];
   const opts = [];
   if (h.kind === 'party' && partyNow) opts.push({ label: 'Dance', note: `${folk.filter(r => r.at.dance).length} on the floor already · walk off to stop`, go() { if (activities.dance()) toast(`Dancing at ${world.BAR.name}. Walk off to stop.`, 4); } });
   const P = profile(first, first.i), carry = P.carry.filter(w => w !== 'snack').map(w => ({ beer: 'beers', smoke: 'smokes', weed: 'some weed' }[w]));
-  opts.push({ label: `Hang out with ${first.name}`, note: `${levelName(state, first.id)} · ${carry.length ? `has ${carry.join(' and ')} on them` : 'a chat by the fire'}`, go() {
-    hungAt.set(first.id, performance.now());
-    if (activities.onFoot()) { const at = activities.standing(); activities.hangOnFoot(first, res => hangDone(first, res), at.x, at.z); }
-    else activities.hangWith(first, res => hangDone(first, res));
-  } });
+  opts.push({ label: `Hang out with ${first.name}`, note: `${levelName(state, first.id)} · ${carry.length ? `has ${carry.join(' and ')} on them` : 'a chat by the fire'}`, go: () => hangHere(first) });
+  const lead = h.kind !== 'party' && meetups.followOption(first);
+  if (lead) opts.push(lead);
   // Sit down with them (sesh.js): sat by the fire or the yard's tables, they hand things round now and then (activities.js round).
   if (h.kind !== 'party') opts.push({ label: `Sit down by ${h.kind === 'bar' ? 'the tables' : 'the fire'} with them`, note: `${sayNames(folk.slice(0, 3).map(r => r.name))}${folk.length > 3 ? ' and the rest' : ''} · they'll pass things round`, go() { if (activities.sitSoon()) toast(`Sat down with ${sayNames(folk.slice(0, 3).map(r => r.name))}.`, 3); } });
   // What this lot are up for: a game that's on this map, the same one for a few minutes, with two of them (one if that's all).
@@ -2442,12 +2488,13 @@ function campVisit(dt) {
   toast(`${r.name} rolls up to your fire. “Saw the smoke. Mind if I join?”${up ? ` You two: ${up.toLowerCase()}.` : ''}`, 6);
   save();
 }
+activities.setLead(r => meetups.followOption(r));
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
   const at = placeOnFoot(x, z);
   if (at) return at;
   if (world.BAR && Math.hypot(world.BAR.x - x, world.BAR.z - z) < 5) return { name: world.BAR.name, say: 'asks round the bar', place: true, go() { barMenu(); } };   // the bar's door: its card
   const h = hangouts.near(x, z, 7);           // or a hangout with people at it: its card
-  if (h) return { name: h.kind === 'party' ? 'The party' : `The crowd at ${h.name}`, go() { hubMenu(h); } };
+  if (h) return { name: h.kind === 'meet' ? h.name : h.kind === 'party' ? 'The party' : `The crowd at ${h.name}`, go() { hubMenu(h); } };
   const r = riders.passing(x, z, 6, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
   return r && { name: r.name, go(x, z, yaw) {
     riders.hang(r, [x + Math.sin(yaw) * 1.5, z + Math.cos(yaw) * 1.5]);
@@ -2459,6 +2506,7 @@ activities.setNearby((x, z) => {               // on foot: a rider going by with
 // Pete's saddlebag, caps, litter, race plates, summits, hidden workshops, and the full map's fog. Marks for the minimap go in marks.
 function riderEvents(list) {
   for (const e of list) {
+    if (meetups.event(e)) continue;
     if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') toast(`${e.r.name}: “${e.text}”`, 3);
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
@@ -2477,6 +2525,7 @@ function footWorld(dt, now) {
   birdFrame(dt, activities.walker());
   animals.frame(dt, now);
   groupFrame(dt);
+  meetups.frame(dt, now);
   hubFrame(dt, now);
   questFrame(dt);
   riderEvents(riders.step(dt, { x: w.x, z: w.z, v: 0, heading: w.yaw }));
@@ -2619,6 +2668,10 @@ function placeOnFoot(x, z) {
   const qh = questHere(x, z);
   if (qh && qh.ride) return carried("Kai's hill climb", qh.label, qh.go);
   if (qh) return put('A favour', qh.label, qh.go);
+  const crew = meetups.here(x, z);
+  if (crew) return put(crew.name, crew.label, crew.go);
+  if (pondlife.turtleHere(x, z)) return put('Box turtle', 'carries it over the trail, the way it was headed', () => pondlife.carry());
+  if (shopDog.here(x, z)) return put(`${DOG.name}, the shop dog`, 'gives a pat', () => shopDog.pat());
   const kitty = animals.catHere(x, z);
   if (kitty) return put(kitty.c.name, state.treats > 0 ? 'gives a treat (up on your shoulders)' : 'says hello', () => toast(animals.toBasket(kitty), 3));
   const job = trailJob(x, z, true);
@@ -2644,6 +2697,7 @@ function placeOnFoot(x, z) {
   return null;
 }
 function hangDone(r, result) {
+    if (meetups.following(r)) return;         // off down their favourite trail
     if (!r.at?.hub) riders.join(r, false);   // one at a hub stays there
     hungAt.set(r.id, performance.now());
     state.hung ??= {};
@@ -2805,8 +2859,8 @@ function barMenu() {
       } });
     }
   }
-  const folk = HUBS.filter(x => x.kind === 'bar' || x.kind === 'barfire' || x.kind === 'party').find(x => hangouts.members(x).length);
-  if (folk) opts.push({ label: folk.kind === 'party' && partyNow ? 'Join the party' : 'Out in the yard', note: `${hangouts.members(folk).map(r => r.name).slice(0, 3).join(', ')}${hangouts.members(folk).length > 3 ? ' and more' : ''}`, go() { hubMenu(folk); } });
+  const folk = HUBS.filter(x => x.kind === 'bar' || x.kind === 'barfire' || x.kind === 'party' || x.kind === 'meet').find(x => hangouts.members(x).length);
+  if (folk) opts.push({ label: folk.kind === 'meet' ? `${folk.name}, out in the yard` : folk.kind === 'party' && partyNow ? 'Join the party' : 'Out in the yard', note: `${hangouts.members(folk).map(r => r.name).slice(0, 3).join(', ')}${hangouts.members(folk).length > 3 ? ' and more' : ''}`, go() { hubMenu(folk); } });
   if (!opts.length) return toast(`${keep}: “Quiet one tonight. Nothing going.”`, 3);
   activities.menu(B.name, opts);
 }
@@ -3010,7 +3064,7 @@ function photoSubjects() {
   for (const r of animals.rabbits) if (r.on) out.push({ kind: 'rabbit', at: at(r.a.root, 0.12), h: 0.3 });
   for (const f of critters.flocks) for (const b of f.birds) out.push({ kind: 'goose', at: at(b.g, 0.4), h: 0.8 });
   if (critters.squirrel.visible) out.push({ kind: 'squirrel', at: at(critters.squirrel, 0.1), h: 0.22 });
-  out.push(...songbirds.subjects());
+  out.push(...songbirds.subjects(), ...pondlife.subjects(), ...shopDog.subjects());
   for (const p of PEOPLE) out.push({ kind: 'person', name: p.name, at: [p.x, world.height(p.x, p.z) + 0.9, p.z], h: 1.75 });
   for (const r of riders.riders) out.push({ kind: 'person', name: r.name, at: r.at ? [r.at.walk[0], world.height(...r.at.walk) + 0.9, r.at.walk[1]] : [r.x, r.y + 1, r.z], h: 1.75 });   // riders out on the trails, or at a game
   out.push({ kind: 'bike', name: bikeName(state.build), at: [bike.x, bike.y + 0.5, bike.z], h: 1.1 });
@@ -3159,7 +3213,7 @@ function readPad() {
   // A tap never gives up a race: that stays on the d-pad.
   const tri = B(3) > 0.5, triNow = performance.now();
   if (tri && !triWas) { triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && Math.hypot(bike.vx, bike.vz) < 2.5; }
-  if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && !sprint && !alleycat && !activities.racing()) doAction();
+  if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !activities.racing()) doAction();
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
   triWas = tri;
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
@@ -3389,7 +3443,7 @@ function mapMarks(full) {
       label: full && s.name + (s.name in state.best ? ` ${clock(state.best[s.name])}` : '') });
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', kind: 'summit', label: full && `${world.SUMMITS[i].asl} m` });
-  marks.push(...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full));
+  marks.push(...meetups.marks(full), ...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full));
   for (const i of state.revealed) if (!state.found.includes(i)) {
     const s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
     const tip = state.tips?.find(t => t.i === i);
@@ -3657,11 +3711,40 @@ resize();
 
 // What the sound needs of the bike's surroundings: how much lake is near, and whether it is in the open.
 function surroundings() {
-  let water = 0;
-  for (let a = 0; a < 16; a++) water += world.surfaceAt(bike.x + (a < 8 ? 15 : 40) * Math.cos(a * 0.785), bike.z + (a < 8 ? 15 : 40) * Math.sin(a * 0.785)) === 'water' ? 1 : 0;
   const eye = camera.position;   // the birds singing out of sight: the kinds about here, now (birds.js)
-  return { water: Math.min(1, water / 5), open: world.openAt(bike.x, bike.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0,
+  return { open: world.openAt(eye.x, eye.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0,
     birds: kindsAt(eye.x, eye.z, monthOf(state.year), 1 - daylight().day) };
+}
+// What is within earshot of the camera (ambience.js mixes it): how much wood and how much of it pine, and the water by kind,
+// louder the nearer, with the side it is on. Looked at twice a second wherever you are; the mix itself follows each frame.
+const RINGS = [[4, 1], [12, 0.8], [26, 0.45], [50, 0.2]];
+const heard = { woods: 0, pine: 0, still: 0, stream: 0, sea: 0, side: 0, wind: 0 };
+let sinceEnv = 1;
+function listen() {
+  const { x, y, z } = camera.position, e = camera.matrixWorld.elements, up = Math.max(0, y - world.height(x, z) - 12), far = 1 / (1 + up / 25);   // from a glider it all falls away
+  let under = 0, side = 0, all = 0;
+  for (let a = 0; a < 8; a++) under += world.woodsAt(x + 14 * Math.cos(a * 0.785), z + 14 * Math.sin(a * 0.785)) ? 1 : 0;
+  const near = treesNear(x, z, 25), wet = { still: 0, stream: 0, sea: 0 };
+  for (const [r, loud] of RINGS) {
+    const here = { still: 0, stream: 0, sea: 0 };
+    for (let a = 0; a < 12; a++) {
+      const dx = Math.cos(a * 0.5236), dz = Math.sin(a * 0.5236), px = x + dx * r, pz = z + dz * r, on = world.surfaceAt(px, pz);
+      if (on !== 'water' && on !== 'ice') continue;
+      const body = pieceAt(px, pz)?.body;
+      const kind = !body ? 'stream' : isSea(body) ? 'sea' : body.kind === 'brook' || body.kind === 'river' ? 'stream' : 'still';
+      here[kind] = Math.min(1, here[kind] + 0.4);
+      side += loud * (dx * e[0] + dz * e[2]); all += loud;
+    }
+    for (const k in wet) wet[k] = Math.max(wet[k], loud * here[k]);
+  }
+  Object.assign(heard, { woods: under / 8 * far, pine: near.length ? near.filter(n => world.TREES[n][3] === 0).length / near.length : 0,
+    still: wet.still * far, stream: wet.stream * far, sea: wet.sea * far, side: all ? side / all : 0, wind: Math.hypot(...windAt(state.wind ?? freshWind(), x, z, shelter)) });
+}
+function hearWorld(dt) {
+  if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
+  const { h, day } = daylight(), off = activities.busy() || crash;
+  sound.ambient(dt, { mix: mix({ ...heard, leaves: look.leaves, rain: shower, snowing: year.snowing, frozen: look.frozen, t: state.year, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
+    side: heard.side, rate: cricketRate(state.year), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || photo.busy() });
 }
 
 const camGoal = new THREE.Vector3();
@@ -3725,7 +3808,7 @@ function crashFrame(dt, pad) {
   renderer.render(scene, camera);
 }
 let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
-let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let sinceTune = 0, sinceSave = 0, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
@@ -3879,6 +3962,7 @@ function boatFrame(dt, pad, now) {
 
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
+const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.here(bike.x, bike.z);   // the dig crew, with their beers out
 function doAction() {
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (liftRide.on()) return;                          // on a lift there is nothing to press
@@ -3888,18 +3972,21 @@ function doAction() {
   if (groupStopHere()) return groupStop();
   if (talkTo() >= 0) return openParts('shop');
   if (alleycat) { toast('Alleycat: given up.'); alleycat = null; return; }
+  if (meetups.racing()) return meetups.giveUp();
   if (nearFolk()) return talk(nearFolk());
   const stuckRider = riders.near(bike.x, bike.z, TALK + 1);
   if (stuckRider) return helpMenu(stuckRider);
   const pal = !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
   if (pal) return joinRider(pal);
   const by = callable();
-  if (by) return hangOut(by);
+  if (by) return callOver(by);
   const qh = questHere();
   if (qh) return qh.go();
+  if (crewHere()) return crewHere().go();
   if (barHere()) return barMenu();
   const crowd = !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
   if (crowd) return hubMenu(crowd);
+  if (Math.hypot(bike.vx, bike.vz) < 1 && pondlife.turtleHere()) return pondlife.carry();
   const kitty = animals.catHere();
   if (kitty) return toast(animals.toBasket(kitty), 3);
   if (animals.inBasket() && Math.hypot(bike.vx, bike.vz) < 1) return toast(animals.letOut(), 3);
@@ -3978,6 +4065,7 @@ renderer.setAnimationLoop(now => {
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen()) sound.quiet();   // a paused world makes no noise
+  hearWorld(dt);                                      // but the woods, the water and the weather are heard whatever you are doing
   if (settings.isOpen()) return settings.frame(pad, dt);
   if (dayPage.isOpen()) return dayPage.frame(pad?.page ?? null);   // the world waits while you read
   if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
@@ -4016,6 +4104,8 @@ renderer.setAnimationLoop(now => {
     return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
   }
   if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
+  swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
+  smallLife(dt, now);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   if (crash) return crashFrame(dt, pad);
@@ -4163,7 +4253,6 @@ renderer.setAnimationLoop(now => {
 
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
   sound.update(bike, input, bike.tune, dt);
-  if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; sound.setEnv(surroundings()); }
   if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
   if (bike.missed !== heardMissed) { heardMissed = bike.missed; sound.deadClick(); }
   if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
@@ -4194,6 +4283,7 @@ renderer.setAnimationLoop(now => {
     else if (hole >= 0) riders.join(r, true, hole);
   }
   groupFrame(dt);
+  meetups.frame(dt, now);
   hubFrame(dt, now);
   questFrame(dt);
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
@@ -4282,13 +4372,15 @@ renderer.setAnimationLoop(now => {
   const pal = talk < 0 && !folk && !downRider && !sprint && !activities.racing() && riders.playing(bike.x, bike.z, 6);
   const by = talk < 0 && !folk && !downRider && !pal && callable();
   const qh = talk < 0 && !folk && !downRider && !pal && !by && questHere(), bar = talk < 0 && !folk && !downRider && !pal && !by && !qh && barHere();
-  const crowd = talk < 0 && !folk && !downRider && !pal && !by && !qh && !bar && !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
+  const crew = talk < 0 && !folk && !downRider && !pal && !by && !qh && crewHere();
+  const crowd = talk < 0 && !folk && !downRider && !pal && !by && !qh && !crew && !bar && !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
   const kitty = talk < 0 && !folk && !downRider && !pal && !by && !crowd && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
+  const shell = talk < 0 && !folk && !downRider && !pal && !by && !crowd && Math.hypot(bike.vx, bike.vz) < 1 && pondlife.turtleHere();
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
-  const offer = party.invite() ? party.invite().label : groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : talk < 0 && motelHere() ? `${motelHere().name}: a room or a shower` : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
+  const offer = party.invite() ? party.invite().label : groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat || meetups.racing() ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : crew ? crew.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'meet' ? meetups.label() : crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : shell ? 'carry the box turtle over the trail' : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : talk < 0 && motelHere() ? `${motelHere().name}: a room or a shower` : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
     : sprint || activities.racing() ? 'give up the race' : train ? (farHere() >= 0 ? `take the ${FAR[farHere()].kind === 'dock' ? farBoat(FAR[farHere()]) : 'helicopter'} off the island` : LOOP.length && !(haltHere() >= 0 && departures(MAP_ID, LOOP[haltHere()].name).length) && !atStation() ? 'take the train' : 'take a train or ferry') : air ? air.label : job ? JOBS[job.kind].verb : activities.prompt();
-  promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
+  promptEl.textContent = offer ? `${pad ? (sprint || alleycat || meetups.racing() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
   moveChairs(now);
@@ -4463,7 +4555,7 @@ renderer.setAnimationLoop(now => {
     placeStoryPin(now);
   }
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,
-    alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, activities.ride(dt), party.line(), trail, dateName(state.year) + (state.settings.daynight ? ` ${timeOfDay()}` : ''),
+    alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, meetups.line(), activities.ride(dt), party.line(), trail, dateName(state.year) + (state.settings.daynight ? ` ${timeOfDay()}` : ''),
     state.waypoint && `waypoint ${Math.round(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))} m`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.high > 0 && `high ${clock(state.high).slice(0, -2)}`, state.fed > 0 && `fed ${clock(state.fed).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     state.trouble && `⚠ ${troubleName(state.trouble)}`, `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');

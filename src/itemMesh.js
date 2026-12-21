@@ -165,8 +165,8 @@ function lay(t, obj, turn = [0, 0, 0]) {
 
 // Small parts are set on a sawn stump so they can be seen; big ones lie on the ground.
 function onStump(g, build) {
-  add(g, new THREE.CylinderGeometry(0.2, 0.24, 0.3, 9), 0x6b4a2f, [0, 0.15, 0]);
-  add(g, new THREE.CylinderGeometry(0.19, 0.19, 0.02, 9), 0xc8a877, [0, 0.305, 0]);
+  g.userData.stump = [add(g, new THREE.CylinderGeometry(0.2, 0.24, 0.3, 9), 0x6b4a2f, [0, 0.15, 0]),
+    add(g, new THREE.CylinderGeometry(0.19, 0.19, 0.02, 9), 0xc8a877, [0, 0.305, 0])];   // weekendMesh.js takes it away for a part on a blanket
   const top = new THREE.Group();
   top.position.y = 0.32;
   top.scale.setScalar(1.5);            // a little bigger than life, so a pedal reads from the saddle

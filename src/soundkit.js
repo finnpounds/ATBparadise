@@ -392,3 +392,143 @@ export function hullLoop(sr, seed = 23) {
   for (let k = 0; k < 14 * (len + fade); k++) bubble(x, Math.floor(r() * (n - sr * 0.05)), r.range(300, 1100), r.range(0.005, 0.012), r.range(0.05, 0.15), sr);
   return normalise(seamless(x, len, sr));
 }
+
+// ---- The world round you (Finn, 2026-12-21: "just focus on ambient sound being nice in the game"). Loops, each long enough that
+// it isn't heard going round; ambience.js says which are heard when, sound.js plays each twice, half a loop apart, left and right,
+// so it sits round you. They are made at the lowest sample rate their brightest part needs, to be quick to make.
+// A slow, wandering loudness for a loop of len s: a few sines that each go round a whole number of times, so the ends meet.
+function sway(r, len, lo = 0.5, waves = [1, 2, 3, 5]) {
+  const ph = waves.map(() => r.range(0, TAU)), sum = waves.reduce((n, w) => n + 1 / Math.sqrt(w), 0);
+  return t => { let v = 0; for (let k = 0; k < waves.length; k++) v += Math.sin(TAU * waves[k] * t / len + ph[k]) / Math.sqrt(waves[k]); return lo + (1 - lo) * (0.5 + 0.5 * v / sum); };
+}
+// Noise through filters, breathing with `env(t)` (looked up every 128 samples).
+function air(n, filters, env, sr, r) {
+  const x = new Float32Array(n);
+  for (let i = 0; i < n; i++) x[i] = r.noise();
+  for (const [type, f, q] of filters) biquad(x, type, f, q, sr);
+  for (let i = 0, g = env(0), to = g; i < n; i++) { if (!(i % 128)) { g = to; to = env((i + 128) / sr); } x[i] *= g + (to - g) * (i % 128) / 128; }
+  return x;
+}
+const mixIn = (x, y, a) => { let p = 0; for (const v of y) p = Math.max(p, Math.abs(v)); for (let i = 0; i < x.length; i++) x[i] += y[i] * a / (p || 1); return x; };
+const AMB = {
+  // Broad leaves: each a small dry flutter against its neighbours, thousands at once, coming in waves as the air moves.
+  leaves(sr, r, n, len) {
+    const env = sway(r, len, 0.3), x = air(n, [['bp', 3300, 0.5], ['lp', 6000, 0.6]], env, sr, r);
+    normalise(x, 0.55);
+    for (let k = 0; k < 90 * len; k++) { const at = Math.floor(r() * (n - sr * 0.03)); if (r() < env(at / sr)) hit(x, at, r.range(2200, 6500), 1.6, r.range(0.006, 0.02), r.range(0.15, 0.5), sr, r); }
+    return x;
+  },
+  // Pines: needles are too fine to rattle, they sigh: a soft, darker band that swells and drops.
+  pines(sr, r, n, len) { const x = air(n, [['bp', 620, 0.7], ['hp', 180, 0.7]], sway(r, len, 0.25, [1, 2, 3]), sr, r); return mixIn(x, air(n, [['bp', 1500, 0.8]], sway(r, len, 0.1, [1, 2, 4]), sr, r), 0.35 * peak(x)); },
+  // A lake's edge: a small wave turning over every second or two, a low push of water and a few bubbles as it runs back.
+  lap(sr, r, n, len) {
+    const x = air(n, [['lp', 260, 0.6], ['hp', 60, 0.7]], sway(r, len, 0.5), sr, r); normalise(x, 0.12);
+    for (let t = 0.1; t < n / sr - 0.7; t += r.range(0.7, 1.9)) {
+      const a = r.range(0.35, 1), at = Math.floor(t * sr);
+      noiseBurst(x, at, r.range(0.35, 0.65), [['lp', r.range(420, 800), 0.7], ['hp', 110, 0.7]], u => Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 2, a, sr, r);
+      for (let k = 0, m = Math.round(3 + 6 * a); k < m; k++) bubble(x, at + Math.floor(r.range(0.12, 0.6) * sr), r.range(320, 1000), r.range(0.008, 0.02), r.range(0.05, 0.16) * a, sr);
+    }
+    return x;
+  },
+  // A stream over stones: nothing but bubbles, big slow ones under small quick ones, over a low rush.
+  brook(sr, r, n, len) {
+    const x = air(n, [['lp', 900, 0.6], ['hp', 160, 0.7]], sway(r, len, 0.75, [2, 3, 5]), sr, r); normalise(x, 0.3);
+    for (let k = 0; k < 150 * len; k++) { const f = 280 * Math.pow(9, r() ** 1.4); bubble(x, Math.floor(r() * (n - sr * 0.08)), f, 0.022 * Math.pow(400 / f, 0.7), r.range(0.05, 0.3) * Math.pow(400 / f, 0.35), sr, 0.05); }
+    return x;
+  },
+  // The sea: a wave every six seconds or so gathers, falls over and runs up the sand hissing; the next is under way by then.
+  surf(sr, r, n, len) {
+    const x = air(n, [['lp', 300, 0.6], ['hp', 40, 0.7]], sway(r, len, 0.6), sr, r); normalise(x, 0.25);
+    const waves = Math.round(len / 5.6);
+    for (let k = 0; k < waves; k++) {
+      const t = (k + r.range(0.05, 0.35)) * len / waves, a = r.range(0.6, 1), at = Math.floor(t * sr);
+      noiseBurst(x, at, 3.6, [['lp', 650, 0.6], ['hp', 60, 0.7]], u => (u < 0.4 ? (u / 0.4) ** 2 : ((1 - u) / 0.6) ** 1.6), a * 2, sr, r);                  // the fall
+      noiseBurst(x, at + Math.floor(1.2 * sr), 3.4, [['bp', 2600, 0.5]], u => (u < 0.2 ? u / 0.2 : ((1 - u) / 0.8) ** 2), a * 0.4, sr, r);                    // the hiss up the sand
+    }
+    return x;
+  },
+  // Rain in the leaves and on the ground: a fine patter, each drop a tick, the near ones louder; no bright hiss.
+  rain(sr, r, n, len) {
+    const x = air(n, [['bp', 2200, 0.35], ['lp', 5200, 0.6]], sway(r, len, 0.8), sr, r); normalise(x, 0.32);
+    for (let k = 0; k < 260 * len; k++) hit(x, Math.floor(r() * (n - sr * 0.02)), r.range(700, 4200), r.range(1, 2.6), r.range(0.004, 0.012), 0.12 + 0.75 * r() ** 5, sr, r);
+    return x;
+  },
+  // Rain on open water: rounder, each drop a small bubble ringing.
+  rainwater(sr, r, n, len) {
+    const x = air(n, [['bp', 1500, 0.4]], () => 1, sr, r); normalise(x, 0.16);
+    for (let k = 0; k < 170 * len; k++) bubble(x, Math.floor(r() * (n - sr * 0.05)), r.range(900, 3800), r.range(0.004, 0.011), 0.05 + 0.45 * r() ** 4, sr, 0.1);
+    return x;
+  },
+  // Snowy tree crickets and field crickets: a handful, each at its own pitch near 3 kHz (kept low: higher is shrill), pulses in
+  // little runs, near ones and far ones. Every one goes round the loop a whole number of times.
+  crickets(sr, r, n, len) {
+    const x = new Float32Array(n);
+    for (let c = 0; c < 7; c++) {
+      const f = r.range(2500, 3500), times = Math.round(len * r.range(1.1, 2.2)), pulses = 3 + Math.floor(r() * 2), gap = r.range(0.034, 0.042), a = c < 2 ? 0.6 : r.range(0.12, 0.35), off = r() / times * len;
+      for (let k = 0; k * len / times + off < n / sr; k++) for (let p = 0; p < pulses; p++) {
+        const at = Math.floor((off + k * len / times + p * gap) * sr), m = Math.floor(0.026 * sr);
+        for (let i = 0; i < m && at + i < n; i++) x[at + i] += a * (0.6 + 0.4 * p / pulses) * Math.sin(Math.PI * i / m) ** 1.5 * Math.sin(TAU * f * (1 - 0.02 * i / m) * i / sr);
+      }
+    }
+    return x;
+  },
+  // Katydids up in the oaks: a dry two or three beat rasp, one tree answering another.
+  katydids(sr, r, n, len) {
+    const x = new Float32Array(n);
+    for (let c = 0; c < 4; c++) {
+      const times = Math.round(len / r.range(1.3, 2.1)), a = c ? r.range(0.2, 0.5) : 0.8, f = r.range(3000, 4200), off = r() * len / times;
+      for (let k = 0; k * len / times + off < n / sr - 0.6; k++) for (let b = 0, beats = r() < 0.5 ? 3 : 2; b < beats; b++)
+        noiseBurst(x, Math.floor((off + k * len / times + b * 0.17) * sr), 0.1, [['bp', f, 2.2]], u => Math.sin(Math.PI * u) * (0.45 + 0.55 * Math.sin(TAU * 9 * u) ** 2), a, sr, r);
+    }
+    return x;
+  },
+  // Spring peepers: a pond full of little rising whistles, each frog about once a second, none quite together.
+  peepers(sr, r, n, len) {
+    const x = new Float32Array(n);
+    for (let c = 0; c < 13; c++) {
+      const f = r.range(2450, 2950), times = Math.round(len * r.range(0.8, 1.25)), a = c < 2 ? 0.5 : r.range(0.08, 0.28), off = r() * len / times;
+      for (let k = 0; k * len / times + off < n / sr; k++) {
+        const at = Math.floor((off + k * len / times) * sr), m = Math.floor(0.13 * sr);
+        let ph = 0;
+        for (let i = 0; i < m && at + i < n; i++) { const u = i / m; ph += TAU * f * (1 + 0.09 * u) / sr; x[at + i] += a * Math.min(1, u * 9) * (1 - u) ** 0.8 * Math.sin(ph); }
+      }
+    }
+    return x;
+  },
+};
+const peak = x => { let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); return p; };
+// Each loop's length (s) and sample rate.
+export const AMBIENT = { leaves: [6, 24000], pines: [8, 12000], lap: [9, 12000], brook: [6, 16000], surf: [17, 16000], rain: [5, 24000], rainwater: [5, 16000], crickets: [8, 16000], katydids: [9, 16000], peepers: [7, 16000] };
+export function ambientLoop(kind, seed = 40) {
+  const [len, sr] = AMBIENT[kind], fade = 0.4, r = seeded(seed + 7 * Object.keys(AMBIENT).indexOf(kind));
+  // The crickets, katydids and peepers go round whole; the rest are rendered a little long and cross-faded into their own start.
+  return normalise(seamless(AMB[kind](sr, r, Math.ceil((len + fade) * sr), len), len, sr));
+}
+
+// ---- Frogs, one call at a time, as pondlife.js's frogs make them ----
+// green: a loose banjo string, plucked ("gunk"), now and then twice; bull: two or three deep, hoarse notes ("jug-o-rum").
+export function frogCall(kind, sr, seed) {
+  const r = seeded(seed), x = new Float32Array(Math.ceil((kind === 'bull' ? 2.1 : 0.7) * sr));
+  const pluck = (at, f, len, a, rough) => {                       // a glottal buzz: harmonics falling away, with a formant or two
+    const n = Math.min(x.length - at, Math.floor(len * sr));
+    let ph = 0;
+    for (let i = 0; i < n; i++) {
+      const u = i / n; ph += TAU * f * (1 + (kind === 'bull' ? 0.12 * Math.sin(Math.PI * u) : -0.1 * u)) / sr;
+      let v = 0; for (let h = 1; h <= 9; h++) { const F = f * h; v += Math.sin(ph * h) * (Math.exp(-(((F - rough[0]) / rough[1]) ** 2)) + 0.5 * Math.exp(-(((F - rough[2]) / rough[3]) ** 2))); }
+      x[at + i] += a * v * (kind === 'bull' ? Math.sin(Math.PI * u) ** 0.7 * (0.75 + 0.25 * Math.sin(TAU * 26 * i / sr)) : Math.min(1, u * 40) * Math.exp(-5.5 * u));
+    }
+  };
+  if (kind === 'bull') for (let k = 0, at = 0, m = 2 + Math.floor(r() * 2); k < m; k++, at += r.range(0.56, 0.64)) pluck(Math.floor(at * sr), r.range(98, 112), 0.48, 1 - 0.12 * k, [210, 90, 900, 300]);
+  else for (let k = 0, m = r() < 0.3 ? 2 : 1; k < m; k++) pluck(Math.floor(k * 0.3 * sr), r.range(170, 205), 0.3, 1 - 0.3 * k, [380, 160, 1500, 500]);
+  return normalise(x);
+}
+// Something going into the water: size 0.05 (a frog, "plip") to 1 (you, off a rope): the slap, the hollow closing up under it with a
+// low gulp, then the drops falling back.
+export function splash(sr, seed, size = 1) {
+  const r = seeded(seed), len = 0.35 + 1.1 * size, x = new Float32Array(Math.ceil(len * sr));
+  noiseBurst(x, 0, 0.05 + 0.3 * size, [['lp', 3200 - 1300 * size, 0.6], ['hp', 300 - 180 * size, 0.7]], u => Math.min(1, u * 14) * (1 - u) ** 2.2, 0.8, sr, r);
+  bubble(x, Math.floor((0.025 + 0.1 * size) * sr), 560 - 400 * size, 0.03 + 0.05 * size, 0.7, sr, 0.12);
+  for (let k = 0, m = Math.round(4 + 26 * size); k < m; k++) bubble(x, Math.floor(r.range(0.02, 0.3 * len) * sr), r.range(350, 1500) * (1.4 - 0.6 * size), r.range(0.005, 0.016), r.range(0.05, 0.22), sr);
+  for (let k = 0, m = Math.round(3 + 60 * size); k < m; k++) { const u = r() ** 0.7; bubble(x, Math.floor((0.12 + 0.8 * u * (len - 0.2)) * sr), r.range(900, 3200), r.range(0.003, 0.008), r.range(0.03, 0.16) * (1 - 0.7 * u), sr, 0.12); }
+  return normalise(x);
+}
