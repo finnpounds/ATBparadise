@@ -24,7 +24,10 @@ export const BAG = { name: 'Sleeping bag and pad', room: 1, price: 16 };
 // No shelter at all (Finn, 2026-12-21: "anytime it's the night, you should be able to go into your inventory and ... sleep"): lying
 // out by the fire in your clothes, a sleeping bag if you have one. A worse night than any shelter, and rain soaks you.
 export const STARS = { name: 'Under the stars', room: 0, rest: 0.6, wet: 0.35, bagRest: 0.75 };
-export const shelterOf = id => SHELTERS[id] ?? STARS;
+// A bothy (Highland Isle's world.BOTHIES; Finn, 2026-12-21: "a bothy to sleep in"): an old stone cottage left open for anyone. Four
+// walls, a roof and a stove: a full night's sleep, rain or not, with or without your own kit.
+export const BOTHY = { name: 'the bothy', room: 0, rest: 1, wet: 1, bagRest: 1 };
+export const shelterOf = id => id === 'bothy' ? BOTHY : SHELTERS[id] ?? STARS;
 // Packable chairs (Finn, 2026-12-20: "you should be able to just like sit. There should be packable chairs and stuff too"): sat
 // in anywhere on foot (camp(state).chair). seat is its height off the ground, m; without one you sit on the ground. They pack
 // small, so they take no room from parcels (packing.js packs them like the stove).
@@ -64,7 +67,7 @@ export const nightLength = clock => ((WAKE - clock) % 24 + 24) % 24;
 export function sleep(state, { shelter, fire, rain, site }) {
   slept();                                           // the day's awards close (awards.js)
   const s = shelterOf(shelter), c = camp(state);
-  const rest = Math.min(1, (SHELTERS[shelter] ? s.rest : c.bag ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0));
+  const rest = Math.min(1, (SHELTERS[shelter] || shelter === 'bothy' ? s.rest : c.bag ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0));
   const firstEver = c.nights === 0, firstHere = site && !c.sites.includes(site.key);
   c.nights++;
   if (site && firstHere) c.sites.push(site.key);
