@@ -198,7 +198,10 @@ export function buildSights(SIGHTS, ground) {
       },
       tub() {                                                      // a soaking tub with a pipe running into it
         const cedar = s.n.includes('Cedar');
-        if (cedar) { add(box(1.7, 0.75, 1.1), 0xa9713f, 0, 0.42, 0); add(box(1.5, 0.05, 0.9), WATER, 0, 0.74, 0); add(cyl(0.035, 0.035, 1.3, 6), 0x8aa05a, -0.9, 1.05, 0, [0, 0, 1.2]); add(cyl(0.05, 0.05, 1.0, 6), 0x8aa05a, -1.45, 0.5, 0); add(box(0.6, 0.06, 0.3), WOOD, 1.3, 0.3, 0); }
+        if (s.spring) {                             // a hot spring: a pool in the lava, ringed with black rocks
+          add(cyl(1.25, 1.4, 0.62, 14), 0x2a2a2c, 0, 0.31, 0); add(cyl(1.08, 1.08, 0.05, 14), WATER, 0, 0.58, 0);
+          for (let k = 0; k < 9; k++) { const t = k / 9 * Math.PI * 2; add(lump(0.32 + dice() * 0.18), k % 3 ? 0x2f2d30 : 0x3f3a38, Math.cos(t) * 1.45, 0.4, Math.sin(t) * 1.45); }
+        } else if (cedar) { add(box(1.7, 0.75, 1.1), 0xa9713f, 0, 0.42, 0); add(box(1.5, 0.05, 0.9), WATER, 0, 0.74, 0); add(cyl(0.035, 0.035, 1.3, 6), 0x8aa05a, -0.9, 1.05, 0, [0, 0, 1.2]); add(cyl(0.05, 0.05, 1.0, 6), 0x8aa05a, -1.45, 0.5, 0); add(box(0.6, 0.06, 0.3), WOOD, 1.3, 0.3, 0); }
         else { add(cyl(1.05, 1.05, 0.62, 14), 0x9aa0a6, 0, 0.31, 0); add(cyl(0.98, 0.98, 0.05, 14), 0x7a6a4a, 0, 0.58, 0); add(cyl(0.03, 0.03, 1.6, 5), RUST, -1.3, 0.55, 0, [0, 0, 1.35]); add(lump(0.45), SAND2, -2.0, 0.2, 0.2, [1, 0, 2]); }
       },
       jizo() {                                                     // six small stone figures in red bibs
@@ -255,15 +258,23 @@ export function buildSights(SIGHTS, ground) {
       // Driftless's own. A railway tunnel's two stone portals and its vault, lying in the bottom of the cut (an `on` sight: z along
       // the trail, len long, w the bore): the land can't arch over it, so the cut stays open above and the portals fill its ends.
       tunnel() {
-        const L = s.len || 40, R = (s.w || 6) / 2 + 0.4, LIME = 0xb9b09a, SOOT = 0x4a4640, N = 9;
+        const lava = !!s.lava, L = s.len || 40, R = (s.w || 6) / 2 + 0.4, LIME = lava ? 0x2e2c2e : 0xb9b09a, SOOT = lava ? 0x1f1d1f : 0x4a4640, N = 9;   // a lava tube is black basalt
         for (let k = 0; k < N; k++) {                              // the vault: staves round a half circle, the whole length
           const t = (k + 0.5) / N * Math.PI, cx = Math.cos(t) * R, cy = Math.sin(t) * R;
           add(box(0.5, R * Math.PI / N + 0.08, L), k % 3 ? SOOT : 0x55504a, cx, cy, 0, [0, 0, t]);
         }
+        if (lava) {                                                 // a lava tube: no built portals, just the flow's crust heaped over it in black lumps
+          for (let u = -L / 2; u <= L / 2; u += 2.6) for (const sx of [-1, 1]) for (const up of [0.15, 0.55]) {
+            const t = up * Math.PI + (sx < 0 ? Math.PI * (1 - 2 * up) : 0), r = 1.1 + dice() * 0.7;
+            add(lump(r), dice() < 0.3 ? 0x3a3638 : 0x262427, Math.cos(t) * (R + r * 0.6), drop(0, u) + Math.sin(t) * (R + r * 0.6), u);
+          }
+          for (let u = -L / 2; u <= L / 2; u += 2.2) add(lump(1.2 + dice() * 0.6), 0x2a282a, (dice() - 0.5) * 1.5, R + 0.9, u);
+          return;
+        }
         for (const sd of [-1, 1]) {                                // the portals: a stone face round the arch, a keystone and a date stone
           const z = sd * L / 2, g = drop(0, z);
           for (const sx of [-1, 1]) add(box(5.5, 9, 1.4), LIME, sx * (R + 2.75), g + 4.5, z);
-          for (let k = 0; k < N; k++) { const t = (k + 0.5) / N * Math.PI; add(box(1.0, R * Math.PI / N + 0.1, 1.5), k === 4 ? 0xd8d0b8 : 0xa8a088, Math.cos(t) * (R + 0.5), g + Math.sin(t) * (R + 0.5), z, [0, 0, t]); }
+          for (let k = 0; k < N; k++) { const t = (k + 0.5) / N * Math.PI; add(box(1.0, R * Math.PI / N + 0.1, 1.5), k === 4 ? (lava ? 0x3a3638 : 0xd8d0b8) : lava ? 0x2a282a : 0xa8a088, Math.cos(t) * (R + 0.5), g + Math.sin(t) * (R + 0.5), z, [0, 0, t]); }
           add(box(2 * R + 1.2, 9 - R - 0.6, 1.4), LIME, 0, g + R + 0.6 + (9 - R - 0.6) / 2, z);
           add(box(1.6, 0.6, 0.1), 0xe0d8c0, 0, g + 7.6, z + sd * 0.75);
         }

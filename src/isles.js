@@ -19,6 +19,7 @@ export const ISLES = {
   fellsisland: { by: 'ferry', at: 'the far west', port: 'Long Wharf', via: 'harbour' },
   highland: { by: 'helicopter', at: 'the far north' },   // crossingBy reads anything but 'train' as a boat until the archipelago gives it its helicopter (via 'heli')
   redwood: { by: 'ferry', at: 'the west, past Fog Ridge' },
+  volcano: { by: 'ferry', at: 'the far east' },
   strade: { by: 'train', at: 'the south-west' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
