@@ -2,7 +2,8 @@
 // weather and wind for everyone; each rider keeps their own save, bike, parts and finds. The others are drawn on their own
 // bikes in their own clothes, with a name over them and a mark on the maps. A spare part can be dropped on the ground for
 // the others: the first to ride over it gets it. Started from the pause menu's "Ride with friends"; a link with #ride=CODE
-// joins. main.js calls frame(), line(), marks().
+// joins. main.js calls frame(), line(), marks(). Games together (friendgames.js has the rules): the host's device referees,
+// activities.js plays them; here is the asking round, and the messages.
 import * as THREE from 'three';
 import { buildBike, poseBike, disposeBike, fuse } from './bikeMesh.js';
 import { buildItem, buildPerson, buildStand } from './itemMesh.js';
@@ -11,11 +12,14 @@ import { spares } from './garage.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { encode, decode } from './share.js';
 import { host, join, pack, unpack, fromLink, RATE, MAX } from './net.js';
+import { createReferee, NAMES, ROUND, clean } from './friendgames.js';
+import { COURSES, setUpCans } from './venues.js';
+import { windAt, exposure } from './wind.js';
 
 const COLOURS = ['#22d3ee', '#f472b6', '#a78bfa', '#fb923c'];
 const KEEP = 'altbike.ride';          // sessionStorage: the ride to get back into after the page reloads onto the host's map
 
-export function createParty({ scene, bike, state, world, take, save, toast, found, menu, personLook, standing }) {
+export function createParty({ scene, bike, state, world, take, save, toast, found, menu, personLook, standing, activities, free = () => true }) {
   let net = null, retried = false;
   const riders = new Map(), items = new Map(), asked = new Set(), shared = new Map();   // shared: the friends' bin at home, key -> item
   let sent = 0, told = 0, mine = null;     // mine: the rider's own day and night, clock and weather, given back on leaving
@@ -163,13 +167,82 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     scene.add(racks);
   }
 
+  // ---- Games together ----
+  let game = null, ref = null, passed = null;    // game: the referee's last word; passed: a game you said no to
+  const inGame = () => !!game?.players.some(p => p.id === net?.id);
+  const referee = () => ref ??= createReferee({ name: who, riders: () => riders.size + 1, holes: c => COURSES[c]?.holes,
+    wind: h => state.wind ? windAt(state.wind, ...h.tee, exposure(world, ...h.tee)).map(v => Math.round(v * 100) / 100) : [0, 0],
+    tell(S) { const m = { S: structuredClone(S) }; net?.play(m); heard(m); } });
+  // To the referee (yours, if you host), or straight to the other players ({ x }): a throw, a shot, the kendama in your hand.
+  const send = m => { if (!net) return; if (net.hosting) moved(net.id, m); else net.play(m); };
+  function moved(from, m) {                           // on the host: what a player says
+    if (!m || typeof m !== 'object') return;
+    if (m.show) { net.play({ show: m.show, from }, from); if (from !== net.id) activities.friendSaw(from, m.show); }
+    else referee().hear(from, m);
+  }
+  function heard(m) {                                 // on every device: what the referee says, or what another player is doing
+    if (m.show) return activities.friendSaw(m.from, m.show);
+    const S = m.S, was = game;
+    if (!S) return;
+    game = S.phase === 'over' ? null : S;
+    const you = S.players.some(p => p.id === net?.id), first = was?.id !== S.id;
+    if (S.phase === 'lobby') {
+      if (first && S.by !== net?.id) toast(`${clean(who(S.by))} is up for ${what(S)}. ${free() ? 'The action button joins in' : 'Join from the pause menu, Ride with friends'}.`, 8);
+      else if (!first && S.players.length > was.players.length && S.by === net?.id) toast(`${S.players.at(-1).name} is in.`, 3);
+    } else if (S.why === 'nobody' && you) toast('Nobody joined in this time.', 4);
+    else if (S.why === 'off' && you) toast('That game is off.', 3);
+    else if ((you || activities.friendsOn(S.id)) && !activities.friendGame(S, first || was.phase === 'lobby', free())) { toast('The game started without you: you were in the middle of something.', 5); send({ a: 'leave', id: S.id }); }
+  }
+  const what = S => S.game === 'disc' ? `disc golf, ${S.count} hole${S.count > 1 ? 's' : ''}` : S.game === 'dama' ? `kendama, like HORSE (${S.word})` : `shooting cans, ${ROUND} seconds`;
+  function ask(m) {
+    if (game) return toast('There is a game on already.', 3);
+    if (!riders.size) return toast('Nobody is riding with you yet: invite them first.', 4);
+    if (!free()) return toast('Finish what you are doing first.', 3);
+    send({ a: 'open', ...m });
+    toast('Asking your friends...', 3);
+  }
+  function say(a) {
+    if (!game) return;
+    if (a === 'join' && !free()) return toast('Finish what you are doing first, then join in.', 3);
+    if (a === 'pass') passed = game.id;
+    send({ a, id: game.id });
+    if (a === 'join') toast('You are in. It starts once everyone has answered.', 4);
+  }
+  // The start cards: every game, or the ones for the place you are at ('disc', 'dama', 'cans').
+  function games(only) {
+    const p = standing() ?? { x: bike.x, z: bike.z, yaw: bike.heading }, at = [p.x, p.z, p.yaw], opts = [];
+    if (!only || only === 'disc') {
+      const far = c => Math.hypot(c.holes[0].tee[0] - p.x, c.holes[0].tee[1] - p.z);
+      const i = COURSES.map((c, i) => i).filter(i => !COURSES[i].wild && COURSES[i].holes.length).sort((a, b) => far(COURSES[a]) - far(COURSES[b]))[0];
+      if (i != null) for (const n of new Set([Math.min(3, COURSES[i].holes.length), COURSES[i].holes.length]))
+        opts.push({ label: `Disc golf: ${n === COURSES[i].holes.length ? `all ${n} holes` : `${n} holes`}`, note: `${COURSES[i].name || 'The course by town'} · a throw at a time, farthest out goes next`, go: () => ask({ game: 'disc', course: i, count: n }) });
+    }
+    if (!only || only === 'dama') for (const word of ['KEN', 'KENDAMA'])
+      opts.push({ label: `Kendama, like HORSE: ${word}`, note: `${word === 'KEN' ? 'A quick one' : 'The long one'} · land a line, they have to match it, a miss is a letter`, go: () => ask({ game: 'dama', word, at }) });
+    if (!only || only === 'cans') opts.push({ label: `Shoot cans: ${ROUND} seconds`, note: `All at once at the same cans, everyone with ${activities.slingName()}. Most cans down wins`, go() {
+      const range = setUpCans(...at);
+      if (!range) return toast('No room to set up cans here: trees or water all round. Try somewhere more open.', 4);
+      ask({ game: 'cans', at, range, sling: activities.slingId() });
+    } });
+    menu('Play with your friends', opts);
+  }
+  // What the action button does about a game being got together: join in, or (yours) start with who's in. { label, go } or null.
+  function invite1() {
+    if (!net || game?.phase !== 'lobby') return null;
+    if (game.by === net.id) return game.players.length > 1 ? { label: `start ${NAMES[game.game].toLowerCase()} now (${game.players.length} in)`, go: () => say('start') } : null;
+    return inGame() || passed === game.id || !free() ? null : { label: `join ${clean(who(game.by))}: ${what(game)}`, go: () => say('join') };
+  }
+  const club = { me: () => net?.id, send, games, riding: () => !!net && riders.size > 0, at: id => riders.get(id)?.target?.foot ?? null };
+  activities.setClub(club);
+
   // ---- The ride ----
   const on = {
     ready: err => { if (err) { toast(err, 6); end(); } },
-    join(id, w) { add(id, w); toast(`${w.name || 'A friend'} joined the ride.`, 4); },
+    play: (from, m) => net?.hosting ? moved(from, m) : heard(m),
+    join(id, w) { add(id, w); ref?.again(); toast(`${w.name || 'A friend'} joined the ride.`, 4); },
     known: id => riders.has(id),
     who(id, w) { const r = riders.get(id); if (r && w.bike !== r.who.bike) add(id, w); else if (r) r.who = w; },
-    leave(id) { const n = who(id); gone(id); toast(`${n} left the ride.`, 4); },
+    leave(id) { const n = who(id); gone(id); ref?.gone(id); toast(`${n} left the ride.`, 4); },
     state(id, p) { const r = riders.get(id); if (r) r.target = unpack(p); },
     drop: dropped,
     gone: picked,
@@ -196,6 +269,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
   };
   // The host's world: their map (by train, the page starts again on it and rejoins), their time, season, weather and wind.
   function move(map, by) {
+    game = null; activities.friendsGone();
     sessionStorage.setItem(KEEP, net.code);
     toast(`Off to ${MAPS[map]?.name ?? 'the host’s map'}, where ${by} is riding...`, 4);
     net.close(); net = null;
@@ -211,6 +285,8 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     if (w.wind) state.wind = { ...state.wind, ...w.wind };
   }
   function end() {
+    game = ref = null;
+    activities.friendsGone();
     net?.close(); net = null;
     for (const id of [...riders.keys()]) gone(id);
     for (const key of [...items.keys()]) { const d = items.get(key); scene.remove(d.g); items.delete(key); }
@@ -249,11 +325,15 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     net?.who(me());
   }
   function open() {
+    if (activities.friendsOn()) return toast('You are in a game: ◯ or Esc twice leaves it.', 3);
     if (!net) return menu('Ride with friends', [
       { label: 'Invite friends', note: `Host a ride: up to ${MAX} of you, from anywhere. You get a link to send.`, go: hostRide },
       { label: `Your name: ${name().replace(/[<&]/g, '')}`, note: 'What your friends see over your head', go: rename },
     ]);
     menu(`Ride ${net.code} · ${riders.size + 1} rider${riders.size ? 's' : ''}${net.hosting ? ', hosted here' : ''}`, [
+      ...(!game ? riders.size ? [{ label: 'Play a game together', note: 'Disc golf, kendama like HORSE, or shooting cans', go: () => games() }] : []
+        : game.phase === 'lobby' && !inGame() ? [{ label: `Join ${clean(who(game.by))}: ${what(game)}`, note: 'You and your bike are brought there', go: () => say('join') }, ...(passed === game.id ? [] : [{ label: 'Not this time', note: 'They start without you', go: () => say('pass') }])]
+        : game.phase === 'lobby' ? [...(invite1() ? [{ label: 'Start the game now', note: `${game.players.map(p => p.name).join(', ')}`, go: () => say('start') }] : []), { label: game.by === net.id ? 'Call the game off' : 'Not playing after all', note: 'The ride goes on', go: () => say('leave') }] : []),
       ...(net.hosting ? [{ label: 'Invite more friends', note: 'The link again', go: invite }] : []),
       { label: 'Drop a part here', note: 'A spare, for the first friend to ride over it', go: dropHere },
       { label: net.hosting ? 'End the ride' : 'Leave the ride', note: net.hosting ? 'Everyone rides on alone in their own world' : 'You ride on alone, in your own world', go() { end(); sessionStorage.removeItem(KEEP + '.host'); toast('Riding alone again.', 3); } },
@@ -270,6 +350,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
       net.world({ map: MAP_ID, daynight: !!state.settings.daynight, clock: state.clock, year: state.year, weather: state.weather, wind: state.wind });
     }
     for (const r of riders.values()) draw(r, dt);
+    if (ref) ref.tick(Math.min(1, (now - (ref.at ?? now)) / 1000)), ref.at = now;     // real seconds, whatever the frame rate
     stands(riders.size);
     const foot = standing(), x = foot?.x ?? bike.x, z = foot?.z ?? bike.z;
     for (const [key, d] of items) {
@@ -291,5 +372,5 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     else if (again) setTimeout(() => { net = host(me(), on, again); toast(`Still hosting ride ${again}: your friends will follow you here.`, 5); }, 1500);
   }
   addEventListener('pagehide', () => net?.close(true));
-  return { open, frame, line, marks, riding: () => !!net, hosting: () => !!net?.hosting, host: hostRide, join: joinRide, link: () => net && link(), riders, items, drop: item => net?.drop(item), friendsBin };
+  return { open, games, invite: invite1, game: () => game, frame, line, marks, riding: () => !!net, hosting: () => !!net?.hosting, host: hostRide, join: joinRide, link: () => net && link(), riders, items, drop: item => net?.drop(item), friendsBin };
 }
