@@ -61,6 +61,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
+| `src/completes.js` | Complete bikes for sale: the list (28 named builds), which shop can have which, how many and for how much, and buying one. A new bike is a line in `COMPLETES`; check.mjs puts each together. No rendering; workshop.js shows them, main.js stands two in the shop's yard. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
 | `src/clubs.js`, `src/clubgames.js` | The disc shop and the shooting club on every map but the tutorial. clubs.js, no rendering: where they go (`layClubs`, called last of all; stored spots in `SPOTS`, searched for again if one no longer fits), the rounds, the scoring, the clays and the shot after them. clubgames.js draws the shops, ranges and skeet field and runs the long range, archery, pop-ups and skeet; activities.js has their cards and counters. |
@@ -576,6 +577,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   saddles or pedals at all). A shed stocks seven (hidden eight) round each of its specialties in turn, small hardware less, four in
   five in its bent (`BENTS`, `bentOf`, from its name: vintage, nineties, classic, modern or mixed, each with its own wear and mark-up;
   the bent must have three parts in each specialty), said on its For sale heading. Brake and shift housing are stocked by their kind.
+- Complete bikes (Finn, 2026-12-21: "there should probably also be stores that sell like complete bikes too. Some like full builds";
+  `src/completes.js`): top of the Shop tab's sales. A restock, the co-op has three (old, used; about 85 to 130 caps), the bike shop four (new;
+  about 195 to 285), the framebuilder two full builds, and a shed that sells frames one in its bent. Priced as a share of the parts' price
+  (`FLOOR_BIKES`; a full build 1.1x), always under what the parts cost loose there and over their trade-in; never one on a frame you have. Picking
+  one tries it on; Ride it out leaves on it and the bike you came on goes home to your garage whole (its lights come along if the new one has none), Send
+  it home puts the new one there. The seatpost is set for your height and the frame gets papers. The first two for sale stand in the shop's yard,
+  as they were when you rode up. Racks and bags in the four newer places had no price (NaN), which also broke what a buyer paid for a racked
+  bike: they now cost as cargo. Nothing placed moved. Prices not felt by Finn.
 - Each workshop has a yard on its trail side: a bearded shopkeeper holding a tyre, a bike in a repair
   stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I still opens parts anywhere.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a

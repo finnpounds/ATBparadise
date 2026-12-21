@@ -67,6 +67,7 @@ import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, W
 import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
 import { bikeName, missing } from './garage.js';
+import { bikes as bikesFor } from './completes.js';
 import { heal, hidden } from './stand.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createRiders, VENUES, groupRoute, ROSTER } from './riders.js';
@@ -799,11 +800,12 @@ const yards = world.WORKSHOPS.map(() => null);
 function* buildYard(i) {
   const w = world.WORKSHOPS[i], along = Math.atan2(w.face[1], -w.face[0]), g = new THREE.Group();   // along: the heading that runs along the wall
   const put = (thing, [x, z], turn) => { thing.position.set(x, world.height(x, z), z); thing.rotation.y = turn; g.add(thing); return thing; };
-  const stand = put(buildStand(), w.stand, along), hung = buildBike(RIGS[i % RIGS.length], { rider: false, lite: true });
+  const sale = bikesFor(i, state).map(o => o.build);   // the complete bikes it has for sale now, where it sells them
+  const stand = put(buildStand(), w.stand, along), hung = buildBike(sale[0] ?? RIGS[i % RIGS.length], { rider: false, lite: true });
   hung.position.y = CLAMP.y;
   stand.add(hung);
   yield;
-  const parked = put(buildBike(RIGS[(i + 3) % RIGS.length], { rider: false, lite: true }), w.parked, along);
+  const parked = put(buildBike(sale[1] ?? RIGS[(i + 3) % RIGS.length], { rider: false, lite: true }), w.parked, along);
   parked.rotation.order = 'YXZ';
   parked.rotation.z = -0.2;                             // leaning on the wall
   yield;

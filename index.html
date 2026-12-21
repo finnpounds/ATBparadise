@@ -262,6 +262,7 @@
   #workshop li.tile small { font-size: 11px; line-height: 1.25; -webkit-line-clamp: 2; }
   #workshop li.tile button { position: absolute; top: 8px; right: 8px; float: none; font-size: 11px; padding: 2px 6px; }
   #workshop li.tile button + button { top: 36px; }   /* a second button under the first, not over it */
+  #workshop li.tile[data-complete] button { position: static; width: 100%; margin-top: 3px; }   /* a complete bike's two buttons stand under its words, clear of the picture */
   #workshop li.tile.on { background: #fff4ec; }
   #workshop .card { padding: 8px 10px; border-radius: 8px; background: #2b2b2e; color: #fff; font-size: 12px; }   /* the whole of the highlighted tile */
   #workshop .card[hidden] { display: none; }
