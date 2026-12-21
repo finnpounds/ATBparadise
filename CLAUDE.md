@@ -787,8 +787,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   per part by `src/thumbs.js` (frames side on, as the bike draws them) a few a frame, nearest the highlight first; a card
   under the grid gives the highlighted or hovered tile's whole name and notes. The d-pad moves round the grid, L1/R1 change
   tab, L2/R2 jump between a tab's subcategories (shown as a strip under the tabs; landing on the fitted part), left/right
-  move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 puts on the next
-  rig. Free build is a checkbox on the settings screen (and in the panel). With a controller
+  move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 looks closer (below; the next
+  rig is Triangle there). Free build is a checkbox on the settings screen (and in the panel). With a controller
   connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
   The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls the list smoothly and leaves the highlight where it is, and the next d-pad move starts from what shows (Finn, 2026-12-20: "one stick should just be to like clean scroll on the menus, and the other one should be to like move between items"; `glide` and `inView` in pad.js, also on the settings screen, the start card and the bag; the full map keeps the right stick for the missions, since its left stick is the cursor);
   the bar shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
@@ -907,6 +907,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings: Easy
   pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake is touched at all, or a walk; Finn, 2026-12-20: "it only gets disrupted if you like tap the brakes at all"; since 2026-12-21 also "pressing X again cancels it": a third press pedals while held, then lets go of the lock; and since 2026-12-21 it holds a pace, not full power (`cruisePedal` in physics.js; Finn: "Make the flat pace like nice and high ... faster than the group for sure ... like 25 miles an hour"): 40 km/h asked for on the flat, never more than the all-day legs (`POWER`, never the reserve), so the stock bike holds 38.6 on the road and 35.6 on dirt, 24 up 5% and 16 up 10% (`1 - 6 x grade`), rolling free downhill; the stick or Cross still push harder) and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
+- One button, several things (Finn, 2026-12-21: the evening ride's zone "is too large ... I can't select going to the shops"; by a canoe or
+  someone to talk to "I just want to get off my bike"). `offersHere()` in main.js lists everything the action button could do where the bike is,
+  shops first; the prompt and the button both read it, so a new thing to do on the bike is one `add(...)` there (it used to be two long
+  chains kept in step by hand, first match wins). One place you came to (`card`, `direct`: a shop, a tee, a lift, the train) opens as before,
+  its card with Hop off added; more than one thing, or a person, a canoe, a glider launch, fishing, asks first. Hop off is second (last in a long list)
+  and always on Triangle or 2 (`withHop`, `alt` in activities.js), so Triangle twice, however quick, is off the bike; H still does it in one. Lifts and
+  a shopkeeper alone act at once. Someone riding by or a cat (`small`) is on the card but never makes a shop ask. Rolling (over 1.5 m/s) or
+  racing, only the first counts. The group ride is joined within 6 m of its gathering (was 15), its stop within 6 m of any of them. On foot
+  the corner store's door comes before whoever is standing by it. Checked headless with keys and a fake pad.
 - Controls that forgive and tell (Finn, 2026-12-20: "possible intuitive control updates ... cutting edge ... from ergonomics and control
   intuitivity"; all in main.js, nothing in physics.js). Legs on the right stick (`settings.legStick`, off by default, Controller heading):
   rolling over 1.5 m/s or in the air, the right stick down is Square held, let up is Square let go, and a flick from down to up inside
@@ -1399,8 +1408,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   garage's Enter card or the workbench on foot) draws the inside of your garage instead of the studio backdrop (`room`, `setHome` in
   workshop.js): plank walls, a workbench and pegboard, shelves of tyres, wheels on the wall, a mat, the bike up in the repair stand
   (`buildStand`, raised `CLAMP.y`; on the Kit tab it stands on the floor for the rider) under a hanging work lamp (a shadowed SpotLight)
-  and two dim shop tubes. Drag walks round it, drag up and down raises the view, the wheel steps in and out (every parts screen has
-  these now; a pad's right stick still only turns it). On the Garage tab each pile frame has Bare (new) and Built up (as before): Bare
+  and two dim shop tubes. Looking closer (Finn, 2026-12-21: "zoom in in the home workbench setting ... look around at the bike more,
+  look at certain things a little closer"; `view`, `now`, `setLook`, `steerLook` in workshop.js, on every parts screen): the camera goes round a
+  point on the bike, down to 32 cm from it. Drag goes round and over, the wheel or a pinch zooms where it points, a right-drag or two
+  fingers move across, a click or tap on a part goes to it and names it (off the bike, the whole bike again). The Look closer button or
+  R3 puts the list and numbers away; then the right stick goes round, the left moves across, R2 L2 zoom, L1 R1 step from part to part
+  (`STOPS`), Triangle is the next rig, and R3, Circle, Options or Esc goes back to the list. On the Garage tab each pile frame has Bare (new) and Built up (as before): Bare
   puts it in the stand with the parts `buildUp` picked laid out, not drawn (`bare` in workshop.js, every `userData.slots` but the frame
   and headlamp); This bike lists them under In the stand, and picking one (or another part on its tab) flies it on; Fit the lot does the
   rest. The build the rules see is whole all along, so nothing else changed; anything not fitted is bolted on as picked when the
