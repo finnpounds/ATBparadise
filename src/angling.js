@@ -14,6 +14,7 @@ import * as world from './world.js';
 import * as F from './fishing.js';
 import { LUNKER, pieceAt, fromBank, bankNear } from './fishing.js';
 import { polarOf } from './apparel.js';
+import { CREEL } from './snacks.js';
 const wet = (x, z) => world.surfaceAt(x, z) === 'water';
 
 // ---- Fish as they look: a low-poly body shaded back to belly, a forked tail, fins, and the marks that tell them apart. ----
@@ -299,6 +300,19 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     sound.pickup?.();
     save();
   }
+  // Kept for the fire (Finn, 2026-12-21: "Maybe even like cook some fish that you find"): △ on a landed fish puts it in the bag
+  // as camp food (snacks.js SNACKS.fish), up to CREEL at once. A lunker always goes back.
+  function keep() {
+    if (!m.fish) return false;
+    const meal = (state.pantry ??= {}).meal ??= {};
+    if (m.fish.lunker) { toast(`${m.fish.lunker} goes back: a fish like that is for catching again.`, 3); return false; }
+    if ((meal.fish || 0) >= CREEL) { toast(`The bag holds ${CREEL} fish already: cook one over a fire first.`, 3); return false; }
+    meal.fish = (meal.fish || 0) + 1;
+    sound.pickup?.();
+    toast(`Kept: ${F.FISH[m.fish.id].name.toLowerCase()}, ${F.sayLen(m.fish.inches)}. ${meal.fish} in the bag for the fire (sit by a fire of your own, or at camp).`, 4);
+    save();
+    return true;
+  }
   function release() {
     if (!m.fish) return;
     if (!m.ice) ring(m.x + Math.sin(m.look) * 1.2, m.wy ?? (m.seat != null ? m.sy : world.height(m.x, m.z)), m.z + Math.cos(m.look) * 1.2, 0.3, 1.5);
@@ -521,7 +535,8 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       fishShown.rotation.set(0.1 * Math.sin(m.t * 1.4), m.look + Math.PI / 2 + 0.25 * Math.sin(m.t * 0.7), 0.15, 'YXZ');
       m.lp = at.clone();
       raise = -0.2;
-      if (m.t > 0.6 && (pressA || pressStyle)) { release(); toReady(); }
+      if (m.t > 0.6 && pressB && keep()) toReady();
+      else if (m.t > 0.6 && (pressA || pressStyle)) { release(); toReady(); }
     }
     return draw(dt, aim, tension, bendTo, raise, lean);
   }
@@ -656,7 +671,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       : `Hold ${k.a} to reel${Lr.how === 'twitch' ? `, ${k.s} to twitch it` : ''} · ${k.s} sets the hook on a hit · ${k.o} reel in`;
     if (m.phase === 'fight') return `Hold ${k.a} to reel while it rests · let go when it runs · ${k.st} leans the rod against the run · let go of ${k.a} on a jump`;
     if (m.phase === 'snag') return `${k.s} tugs · ${k.o} breaks it off`;
-    if (m.phase === 'landed') return `${k.a} lets it go`;
+    if (m.phase === 'landed') return `${k.a} lets it go · ${k.t} keeps it to cook over a fire`;
     return '';
   }
 

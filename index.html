@@ -41,6 +41,14 @@
     background: rgba(30, 30, 32, .88); color: #fff; font: 600 15px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center;
     opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
   #toast.show { opacity: 1; }
+  /* The trail sign: the name and grade of the trail you have just rolled onto, for a few seconds, low in the middle. */
+  #trailsign { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); padding: 7px 14px; border-radius: 8px; white-space: nowrap;
+    background: rgba(30, 30, 32, .8); color: #fff; font: 600 15px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+    opacity: 0; transition: opacity .5s; pointer-events: none; z-index: 4; }
+  #trailsign.show { opacity: 1; }
+  #trailsign b { margin-right: 7px; }
+  #trailsign span { font-weight: 500; opacity: .75; margin-left: 8px; }
+  body.in-game #trailsign, body.touching #trailsign { bottom: auto; top: 168px; }
   #found, #prompt { position: fixed; left: 50%; transform: translateX(-50%); border-radius: 12px; background: rgba(30, 30, 32, .9); color: #fff;
     font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
   #found { top: 176px; padding: 14px 26px 16px; max-width: min(620px, 86vw); border: 2px solid #ffd23a; }
@@ -376,6 +384,7 @@ window.loading = (() => {
 <div id="info" class="hud"></div>
 <div id="goal" class="hud"></div>
 <div id="toast"></div>
+<div id="trailsign"></div>
 <div id="found"></div>
 <div id="prompt"></div>
 <div id="credit" class="hud">Trails and water © OpenStreetMap contributors · elevation USGS 3DEP</div>

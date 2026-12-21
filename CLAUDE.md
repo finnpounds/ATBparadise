@@ -66,6 +66,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/hangouts.js`, `src/hubMesh.js` | Hangouts: the bar in each town (`world.BAR`, placed by `findBar` at the end of venues.js), the hubs riders chill at (its patio and fire pit, campsites, porches, five fires and lean-tos in the woods, `WOODS`), who goes where, and party nights. No rendering; hubMesh.js draws the bar's yard, the party and the fires, main.js the people. |
 | `src/quests.js` | Favours and errands (the bar's card, a bonked rider's text): rumours, parts, photos, lending a bike, the sunset ride, the party run, lost and found, Kai's hill climb. No rendering; main.js runs and draws them. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
+| `src/sesh.js`, `src/seshMesh.js` | Seshing with riders: each rider's tastes and what they carry (`profile`), how well you know them (`state.mates`, levels Stranger to Best mates), offers, asks, swaps, passing a joint, their sips and drags (`having`, `sip`), what they hand round. No rendering. seshMesh.js is the arm and hand a standing person holds a can or a smoke in. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/tricklist.js` | The trick list (every trick the riding pays for, how each is done) and lines of tricks. No rendering; main.js's `trick()` feeds it, the Book tab shows it. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
@@ -75,6 +76,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
 | `src/birds.js`, `src/songbirds.js` | Songbirds. birds.js, no rendering: 17 real New England birds (where each lives, which months, how it looks, its song in words, field marks), habitat at a spot, perches on the real limbs main.js draws, the dozen birds round the eye (perched, hopping, flying off, gulls and ravens wheeling), the life list (`state.birds`). songbirds.js draws them (nine instanced meshes for all) and runs them: songs through sound.js `song`, heard close by while stopped puts a bird on the list, binoculars and photos (photo.js) by sight. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
+| `src/herds.js`, `src/livestock.js` | Horses and cows: where the herds graze and which breeds (searched for on every made-up map, no rendering), and the animals drawn and moved. Looks only. |
+| `src/flowers.js` | Looks only: spring and summer wildflowers in drifts, by biome, one mesh per near ground tile. |
 | `src/chickens.js` | Hens by the houses that keep them (a building's `hens`): they peck, wander and run from the bike. Looks only. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
@@ -115,8 +118,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - The world is real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
   The OpenStreetMap credit must stay on screen.
 - Four Winds is the map the game opens on (Finn, 2026-12-20: "make Four Winds the default map ... It's the flagship after all"):
-  `MAP_ID` in maps.js, when no map was picked or asked for. A browser that already holds a Fells save and never picked a map stays
-  on the Fells; node (check.mjs, the tools) still starts with the Fells. The made-up maps' credit is just their name and "made up".
+  `MAP_ID` in maps.js, when no map was picked or asked for, in every browser (Finn, 2026-12-20: "again make four winds the default
+  map"; a browser holding an old Fells save used to stay on the Fells). A map picked on the settings screen is kept; node (check.mjs,
+  the tools) still starts with the Fells. The made-up maps' credit is just their name and "made up".
 - Paradise Valley (Finn, 2026-12-17: "how would you make the most fun possible map for this game?") is a
   second, made-up map beside the Fells, picked on the settings screen. Each map has its own save of what was found and done there
   (`altbike.save` stays the Fells'; others are `altbike.save.<map>`); the rider's part is shared (below). A made-up map brings its own
@@ -264,8 +268,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   about 1.2 m/s. `thermalSun`: none before 9:00 or after 18:00, weak under grey or fog, none in rain. Each has a cumulus on top (fog-free,
   drawn within the camera's reach at the size it looks) and a ☁ on the minimap; a vario beeps faster and higher climbing (`sound.vario`).
   The bike rides strapped level under the harness, its pose the wing's (it used to dangle a metre lower, half banked). First flight 3 caps,
-  landing within 25 m of the helipad 3 (`state.glides`, the map's save). Enter at the helipad lists the launches; the helicopter is a card
-  and a jump (its rotor idles; it never flies). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
+  landing within 25 m of the helipad 3 (`state.glides`, the map's save). Enter at the helipad lists the launches (a card and a jump) and, first, Fly it yourself
+  (Finn, 2026-12-21: "fly the helicopter in very basic terms"; `HELI`, `createHeli`, `stepHeli` in flight.js, an arcade machine):
+  the stick forward or back asks for a speed along the nose (162 km/h flat out), left and right turn it, R2 or Space climbs and L2 or
+  Shift comes down, let go and it hovers; it sits on its skids on the ground and never crashes; the bike rides on a carrier outboard of
+  the right skid. Set down, stopped, on dry land, the action button gets you out with the bike beside it (2 caps the first time); it
+  stays parked there (🚁, `flying.parked()`, Enter by it flies again) until you are 700 m off, then it is back on the pad. No rotor
+  sound. The glider was drawn banked out of its turns (Finn, 2026-12-21): a right bank now dips the right wing (`rotation.z = bank`),
+  and touching down on land puts you on the bike at once at the glider's ground speed along its nose (`g.gx`, `g.gz`; about 40 km/h),
+  set through the bike's state (`vx`, `vz`), not physics.js. On a chairlift the rider sits 7 cm higher and back against the rest
+  (they sat in the cushion), and sits down and gets up over about half a second (`liftSeat` in activities.js, `meDo.sitK` in `poseMe`). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
 - Porches, hens and pizza (Finn, 2026-12-20: "the downtown will be cooler with all the stuff going on, the porches ... maybe have some
   chickens here and there ... there should probably be pizza"). A building can have `porch` (Four Winds' generator gives it to houses and
   shops, not halls, towers or sheds: 35): main.js draws a deck with a step, posts, a lean-to roof and a bench on the side toward the
@@ -676,6 +688,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   From a standstill the first shove is 60% harder, fading by 11 km/h (`SHOVE`), and a seated rider uses the whole surge, easing to the
   seated half by 22 km/h: 0-25 km/h seated 3.1 s (3.3). Stopped in top gear with the gears by hand: 10 km/h in 1.0 s after one shift (1.4 s
   after several). Full lean and the stoppie are as they were.
+- Less power, skids that bite, the woods' floor (Finn, 2026-12-21: on a group ride "much stronger than all the other group riders ...
+  a touch overpowered ... on flats", but "ride hard up hills if I want to"; skids "skid a little too far ... make some certain things
+  conditional or more intuitive"; trails with "clearer boundaries ... but some bikes should be able to ride out"). `POWER` 6.6 to 4.9
+  W/kg; seated, the surge is only `CLIMB_DIG` (a fifth) of its seated share on the flat and all of it from a 5% climb, which also drains
+  the reserve a little slower. Stock bike on dirt: flat out 35 km/h (was 39.5), road 37 (42), 30% stick 20 (25); up 10% 20 seated
+  then 17 after two minutes (22.6 / 20), standing 25 (28); 15% 12. A locked back wheel drags by `skidBite`: 0.5 seated, 0.32 standing,
+  more with the stick a little back (weight on it), and on loose ground more again kicked out sideways and as it slows (it digs in);
+  on pavement and rock it just slides. Dirt from 30 km/h: 8.9 m seated (10), 12.9 standing (14.9), 7.9 weight back, a skid turn 5.8.
+  Off a trail under the trees (`world.woodsAt`, grass there) the floor drags by speed (`FLOOR`, times `T.soft`²) and rattles
+  (`b.chatter`), with a little less grip: stock 19 km/h flat out (open grass 27), thin hard tyres 15.5; `b.offTrail`. main.js draws the
+  first metre beside a dirt, rock or mud trail as a darker trodden lip (`trailGap`, `TRODDEN`; near tiles, looks only). The group ride
+  climbs at `1 - 3.2 x grade` of its pace (13 km/h up 10%, was 10). Not felt by Finn.
 - Flow zones by the lifts (Finn, 2026-12-20: "little fun lappable jib sections ... flowy, chill ... some berms, some little jumps and
   rollers, things that are predictable, nothing too spammy ... a nice kind of variety"): six on Four Winds' north side (`FLOW`, `layFlow`
   at the end of world.js; other maps have none). Each is a groomed dirt loop of about 190 m by a lift (Westgrat, Nordspitz, Sakura, Coast,
@@ -1187,6 +1211,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   is tracked (an Errands mission, `outing`) and Enter by them there plays them as at any game. The bar and the woods' fires you've been near
   are on the maps (Hangouts in the key; 🍺, 🎶 on a party night, 🔥) with who's there now. Group-ride riders waiting at the co-op used to be
   sent off at once (they were `joined`, which main.js ends when no game is on); they now wait.
+- Seshing (Finn, 2026-12-21: "smoking and drinking with npc's should have them smoking and drinking as well, and option to pass and trade
+  brews smokes spliffs etc. make chilling and seshing well developed ... offer spliff, offer cigarette, offer beer ... compete at can
+  shooting ... Develop the players a little bit more"; `src/sesh.js` rules, `src/seshMesh.js` the hand). Every rider has a profile
+  (`profile`: the seven named ones written out, with where they're from, what they're into, their beer, smoke, weed, snack and coffee,
+  what they turn down, how well they shoot and a keepsake part; the 21 crowd riders made from lists) and carries a few of their own a
+  restock (`stock`). Riders stood about (hangs, hubs, the woods' fires) hold their own can, cigarette, joint or snack in a hand of their
+  own (`personHand`, built by `buildPerson(look, { hand: true })`) and lift it to the mouth (`sip`), smoke puffing off it (main.js
+  `npcSmoke`, 12 puffs pooled). On foot with a rider (✕/Space), the sesh card: pass a joint (puff, puff, pass: they take two and hand it
+  back), offer any beer, smoke, spliff or snack you have (a favourite pleases them more, some turn things down), ask for one of theirs
+  (once you've met), swap, shoot cans (`MATCH_SHOTS` 8 each, they go first, their stones knock cans down at `hitChance`; most down wins),
+  sit down with them, or ask about them. Riders also hand theirs round unasked, now and then (`handRound`). How well you know them
+  (`state.mates[id]`, rider save; `bond`): Met, Friend at 6, Good friend at 14, Best mates at 28; a best mate gives you their keepsake
+  part once. Friends ride over to your campfire of an evening (`campVisit` in main.js) and sit with you, bringing their own. The hub card
+  has "Sit down by the fire with them". The Book tab lists Riders you know. Riders off the bike are now stepped and drawn while you are
+  on foot or in a game off the bike (they used to freeze). Played in a headless browser (hang, offer, pass, a whole can match); not felt.
 - Favours (Finn, 2026-12-20: "Brainstorm more NPC quests"; he picked nine of ten, all but walking a newbie round; `src/quests.js`, `state.quests` per map):
   Enter at the bar's door (`barMenu` in main.js; on foot too) lists what's going, things to hand in first and the crowd in the yard last. The bartender
   (`BARKEEP`: Sal, Dottie, Hal, Mags, Lefty) sells a rumour for a beer (or 2 caps): the best stash not found or marked, a grail first, as a tip. A
@@ -1308,6 +1347,23 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   should be able to look around"): by the fire or at home, the view comes down to where you lie (at home, out in the yard), tips up to the
   stars, the night runs on, slowly then fast, and the view turns east and down to the sunrise; the stick or W A S D looks round all along
   (`sleepView`). With day and night off it is still a fade to black.
+- On foot, fleshed out, and nights anywhere (Finn, 2026-12-21: "a full comb over the first person interface ... like Minecraft ... you
+  logically would get off your bike and be able to do something"; "teleport your bike back to you, like Skate 3 style ... turn on and off
+  in settings"; "anytime it's the night ... the tent ... make a fire ... an axe ... firewood ... cook some fish"). On foot a hotbar sits
+  at the bottom (`hotEl` in activities.js: hands free, each disc, slingshot or gun, the kendama, the axe, camera, binoculars, rod; d-pad
+  left/right or the mouse wheel moves it, a click or tap picks), a chip under the middle says what ✕ and R2 do here, and first person has
+  a dot in the middle. The bike comes to you (`settings.bikeCall`, Riding heading, "Bike comes to you"): Skate style (the default: Circle,
+  or B tapped, anywhere on foot, no distance limit), Held (L2 or B held, as before) or Walk back to it (150 m leash, no call). The axe
+  (Gränsfors Bruk Small Forest Axe, a trail tool, 10 caps) is carried from the hotbar: R2 or a click by a wild tree (`fellable` in camp.js:
+  pine or broadleaf, not planted, not in town) swings it (`fellStrokes`), the tree falls away from you and leaves `state.wood` armfuls
+  (`fellWood`, at most `WOOD_MAX` 12, rider save). Felling is for this visit only: `world.fellTree` takes it out of the collision buckets and
+  main.js's `fellTreeMesh` zeroes its instances, so nothing placed moves and it stands again next load. Pick up sticks (bag, under the
+  trees) gives 2. Make a fire (bag, `FIRE_WOOD` 3, `fireable`: not water, road or town) lights your own (`ownFire`, a ring and flames),
+  `BURN` 80 s an armful, stoked with Put wood on, out when you ride off or walk 60 m away. At night (day and night on) the bag opens with
+  Make camp (shelter pitched by your fire), Sleep under the stars (`STARS` in camp.js: rest 0.6, 0.75 with a sleeping bag; no shelter
+  needed) and the fire tiles. Fishing: △/2 on a landed fish keeps it (`SNACKS.fish`, `pantry.meal.fish`, `CREEL` 4; a lunker always goes
+  back); sat by your fire or at camp, the fish tile roasts it on a stick (no stove needed, `canCook(..., { fire })`), six bites.
+  Headless only; not felt by Finn: swing count, fire length, hotbar size, the call's whoosh.
 - Songbirds and birding (Finn, 2026-12-20: "various nice little birds flying around the game, chirping in various ways. Add that to the
   sound design. You could put a little birding in the game as well"): birds.js and songbirds.js. Twelve birds at a time live within 75 m of
   the camera, each a kind that suits the spot and the month (`kindsAt`: woods, edges, meadows, town, water, big water, high ground, rock;
@@ -1466,6 +1522,36 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   paid trick must be added to `TRICKS` there (check.mjs reads physics.js's trick names and fails otherwise). Seen in a headless
   browser: fakie, the foot off, the list. Not checked: a 360 (no test has the air), a stall entered with real buttons in a browser.
   Not built: a lesson for any of it, stalls on skinnies. Not felt by anyone yet.
+- Footbridges, links and trail signs (Finn, 2026-12-20: audits "to make 4 winds like the best thing ever ... the map is kind of the
+  whole game just as much as the handling"). The audit of Four Winds as ridden found named trails cut at streams in 11 places (a wade
+  of 6 to 35 m, water drags like mud) and Lily Pond Loop joined to nothing. `world.layFootbridges()` (the end of world.js; main.js and
+  check.mjs call it last, after `layFlow`, so nothing placed moved) works on every made-up map: where a named dirt or rock trail's end
+  has water between it and another trail end (34 m) or path (36 m), it lays a plank footbridge (`BRIDGES` entry with `style: 'foot'`,
+  also in `FOOTBRIDGES`; 2.6 m wide, at most 30%, deck clear of the water, off buildings, trail work, stashes, sights and skinnies) and a
+  path piece over it (`bridge: true`); then any group of paths with 150 m or more of named trail that joins nothing gets one dry link
+  of at most 60 m (`link: true`, `LINKS`). Trees, plants, rocks and roots on the new lines are taken out. Four Winds has 10 footbridges
+  (vermilion rails east of x 550, timber elsewhere) and 2 links, Ridge and Gap 6, Paradise 3, Covered Bridge 2; the Fells none.
+  main.js draws each as one mesh, on trestle legs to the stream bed (`height(x, z, false)` gives the bed under a footbridge).
+  check.mjs rides each both ways. riders.js made its path graph before, so other riders don't use them. A trail sign
+  (`trailSign` in main.js, `#trailsign`) names a trail a second after you roll onto it, with a ski-map grade and its length and jumps
+  (`world.trailInfo(name)`: the share steeper than 12% over 12 m; ● easy, ■ over a tenth, ◆ over three tenths, ◆◆ over half), once in
+  90 s a trail, not during a sprint; the full map's caption gives the same for the trail under the cursor. Found and not fixed:
+  the Kasumi Chair (87 m up) has no trail down, only gravel road; laps off the Bald Knob and Mesa Chairs and the Headlands T-bar climb
+  about 48 m on the way down; some streams lie in slots 15 to 20 m deep. Not felt by Finn.
+- Horses, cows and wildflowers (Finn, 2026-12-20: "Add horses and cows"; "flowers in the spring and summer, I like the little mini
+  biomes a lot"). Both looks only, found from the finished world with no dice of the world's, so nothing placed moved. `src/herds.js`
+  (no rendering) searches each made-up map for herds: open grass out of the woods, no steeper than one in five, 7 to 70 m off a path,
+  clear of town, lifts, games, deer and campsites, 230 m apart, the map's four quarters taking turns; 14 on Four Winds, 6 on a 2 km
+  map, none on the Fells. Breeds go by biome: Braunvieh and Highland cows with bells and Haflingers on the alm, Angus, Herefords and
+  bays on the Golden hills, paints in the desert, Jerseys and Holsteins in the fields. `src/livestock.js` draws each animal as two
+  meshes (body; head and neck), made when the bike first comes within 190 m: they graze, amble, look up at a passing bike, horses
+  canter off from one ridden at them, cows step aside. The bike passes through them; no sound. `src/flowers.js`: from mid-April to
+  early September (`flowering(t)`, its own window; seasons.js's `flowers` is still unused) a near ground tile gets one more mesh of
+  flowers in drifts on the grass (the woods' floor thinly, in spring only), each drift one kind, spring's kinds giving way to
+  summer's patch by patch in June, by the biome's name (`COUNTRY`): gentian, edelweiss and alpenrose on the alm, poppies and lupine
+  on the Golden hills, lavender spires, red poppies and sunflowers in their fields, desert marigold, irises and lilies in Momiji;
+  elsewhere violets, bluets, dandelions, then daisies, black-eyed Susans, clover, chicory. About 800 clumps a tile on Four Winds
+  (some 12,000 triangles), hidden past 160 m with the plants. Frame cost not measured on a real GPU; not seen by Finn.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

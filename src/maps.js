@@ -13,13 +13,14 @@ export const MAPS = {
 const asked = globalThis.process?.env?.MAP
   || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('map'))
   || (typeof localStorage !== 'undefined' && localStorage.getItem('altbike.map'));
-// With nothing asked for: Four Winds, the flagship (Finn, 2026-12-20: "make Four Winds the default map in general when you
-// open the thing"). A browser that already has a Fells save and never picked a map stays on the Fells; node (check.mjs,
-// the tools) still starts with the Fells.
+// With nothing asked for: Four Winds, the flagship, for everyone (Finn, 2026-12-20: "make Four Winds the default map in general when you
+// open the thing"; 2026-12-21: "again make four winds the default map", so a browser holding an old Fells save opens on it too: the
+// Fells and its save are still there on the settings screen and by train). A map picked on the settings screen is kept. Node
+// (check.mjs, the tools) still starts with the Fells.
 // A browser with no save at all is a new rider: they start on Starling Island, the starting island, and earn the rail
 // pass there (Finn, 2026-12-21; isles.js).
 const stored = typeof location !== 'undefined' && typeof localStorage !== 'undefined' ? k => localStorage.getItem(k) : null;
-const first = !stored ? 'fells' : !stored('altbike.save') && !stored('altbike.rider') ? 'tutorial' : !stored('altbike.save') ? 'fourwinds' : 'fells';
+const first = typeof location === 'undefined' ? 'fells' : stored && !stored('altbike.save') && !stored('altbike.rider') ? 'tutorial' : 'fourwinds';
 export const MAP_ID = asked in MAPS ? asked : first;
 
 // Which save this visit uses: anything after a ? in the address (say ?test) gives a separate one, so testing never

@@ -2,7 +2,9 @@
 // No rendering here. `world` needs height(x, z), surfaceAt(x, z), blocked(x, z), SURFACES and HALF.
 
 const G = 9.8;
-const POWER = 6.6;      // rider power per kg (W/kg, so m²/s³): a strong rider (Finn, 2026-12-20: "a little bit stronger"). Sets top speed and how fast hills go by
+const POWER = 4.9;      // rider power per kg (W/kg, so m²/s³): a strong rider. Sets top speed and how fast hills go by. It was 6.6 (Finn, 2026-12-20:
+                        // "a little bit stronger"), then (2026-12-21) "a touch overpowered ... on flats" and on a group ride: so less all-day power,
+                        // and the seated surge digs in on climbs (CLIMB_DIG) rather than everywhere
 const AERO = 0.0037;    // air drag per (m/s)² per kg: a sitting-up rider on a mountain bike (CdA about 0.55 m², 90 kg with the bike)
 const WHEELBASE = 1.07;
 const CORNER = 7;       // sideways m/s² that full steering asks for; only pavement can hold it
@@ -10,12 +12,20 @@ const SHOVE = 0.6;      // how much harder the first shove from a standstill is,
 const PUSH = 4.2;       // hardest shove on the pedals: m/s² in a 1:1 gear, more in a lower one
 const SURGE = 4;       // W/kg more the legs can give for a short effort (a sprint out of a corner, a short climb)
 const SEATED_SURGE = 0.5;    // share of SURGE a seated rider uses
-const SEATED_DRAIN = 0.5;    // and how fast, against standing, a seated effort empties the reserve
+const CLIMB_DIG = 0.2;      // and the share of that a seated rider uses on the flat (all of it from a 5% climb up)
+const SEATED_DRAIN = 0.5;    // and how fast, against standing, a seated effort empties the reserve (a little less on a climb, where the rider settles into it)
 const RESERVE = 100;   // J/kg in the tank for those efforts: about 25 s flat out. It refills while riding easy or coasting.
 const SPIN = 3.3;       // m/s per unit of gear ratio at the cadence where the legs make full power (about 95 rpm);
                         // faster than that the power falls away (spun), and half as fast again they spin out
 // Legs spinning faster than SPIN make less power: 96% at 105 rpm, 90% at 110, 73% at 120, 0 at 141 (1.5 SPIN).
 const spun = (v, ratio) => { const c = v / (ratio * SPIN); return c <= 1 ? 1 : Math.max(0, 1 - ((c - 1) / 0.5) ** 2); };
+// How hard a locked back wheel drags, as a share of the grip on the weight it carries (Finn, 2026-12-21: skids "skid a little too
+// far ... make some certain things conditional or more intuitive"). Standing lifts weight off it, so it still slides farthest; the
+// stick back puts the weight over it and it bites. On loose ground the tyre ploughs: kicked out sideways it scrubs as well as slides
+// (a hockey stop), and as the slide slows it digs in, so a skid ends with a bite rather than slithering on at a walk. On pavement
+// and rock it just slides, as before.
+const skidBite = (b, lean, drift, vf, hard) => ((b.stand ? 0.32 : 0.5) + 0.16 * Math.max(0, Math.min(1, lean || 0)) * (b.stand ? 0.5 : 1)
+  + (hard ? 0 : 0.25 * Math.abs(Math.sin(drift || 0)) + 0.4 * Math.max(0, 1 - Math.abs(vf) / 4)));
 const HOP = 3.7;        // m/s upward from a bunny hop
 const SPIN_RATE = 4.6;   // rad/s the bike turns in the air with the hop held and the stick hard over: a held hop's 0.75 s is a 180 and a bit
 const BUNNY = 1.12;     // a hop with the front pulled up first leaves this much faster (a quarter higher)
@@ -36,6 +46,7 @@ const PUMP = 0.36;      // share of the extra weight in a dip that a well-timed 
 const PUMP_TIME = 0.35; // s: one push of the legs, from pressing stand
 const NO_WIND = [0, 0];
 const CAMBER = 0.6;      // how much of a side slope's pull the tyres feel: a trail's tread is worn flatter than the hillside it crosses
+const FLOOR = 0.014;    // the woods' floor off the trail: rolling drag per (m/s)² on top of the grass's own (T.soft² of it)
 const CHATTER = 0.012;  // how much speed a seated rider on a rigid bike loses to bumps (per v² per 1/m of curvature)
 
 // What the parts on the bike change. This one rides like the bike before parts existed.
@@ -163,8 +174,14 @@ export function stepBike(b, input, dt, world) {
   // glass without studs; with them it holds about like wet grass.
   const snow = ice ? 0 : b.snow || 0, studs = T.studs || 0;
   const sink = snow * (hard ? 0.25 : 2 * (1 - 0.6 * (T.snowFloat ?? 0.3)));
-  const roll = (surf.roll + sink) * (hard ? T.rollHard : T.rollLoose) * (1 + wet * (b.surface === 'mud' || b.surface === 'grass' ? 0.5 : hard ? 0 : 0.2));
-  const grip = surf.grip * (hard ? T.gripHard : T.gripLoose) * (1 - wet * (hard ? 0.15 : 0.38 - 0.2 * (T.knob ?? 0.8)))
+  // Off the trail under the trees (Finn, 2026-12-21: trails with "clearer boundaries ... but some bikes should be able to ride out"):
+  // leaf litter, sticks and hidden roots. A crawl is no trouble; at speed it shakes the bike down, and a thin hard tyre far more than
+  // a fat soft one (T.soft), so a trail is the fast way through the woods and a fat-tyred bike can still roam. A little less grip too.
+  const floor = b.surface === 'grass' && b.grounded && world.woodsAt?.(b.x, b.z) ? 1 : 0, vNow = Math.hypot(b.vx, b.vz);
+  b.offTrail = floor;
+  const roll = (surf.roll + sink) * (hard ? T.rollHard : T.rollLoose) * (1 + wet * (b.surface === 'mud' || b.surface === 'grass' ? 0.5 : hard ? 0 : 0.2))
+    + floor * (0.15 + FLOOR * vNow * vNow) * (T.soft ?? 1) ** 2;
+  const grip = (1 - 0.12 * floor) * surf.grip * (hard ? T.gripHard : T.gripLoose) * (1 - wet * (hard ? 0.15 : 0.38 - 0.2 * (T.knob ?? 0.8)))
     * (1 - snow * (hard ? 0.6 * (1 - 0.85 * studs) : 0.3 * (1 - 0.4 * studs))) * (ice ? 1 + 3.5 * studs : 1) * (1 - 0.25 * pud) * (1 - 0.75 * icy * (1 - 0.85 * studs));
   const brakeMax = T.brake * (1 - wet * (T.wetBrake ?? 0));   // rim brakes lose bite in the wet
   // Light and heavy (2026-12-20): tyres hold by the weight on them. Through a dip the bike is pressed into the ground and
@@ -564,7 +581,10 @@ export function stepBike(b, input, dt, world) {
     // along; standing up is the sprint, with the whole surge at full cost (Finn, 2026-12-19: "way slower for riding, but for
     // standing up it's pretty solid"). Seated flat out empties it in about 100 s, standing in about 20 s.
     // Getting going (2026-12-20): from a standstill a seated rider gives it the whole surge too, easing back to the seated half by 6 m/s (22 km/h).
-    const power = (POWER + SURGE * (b.stand ? 1 : SEATED_SURGE + (1 - SEATED_SURGE) * Math.max(0, 1 - Math.abs(vf) / 6)) * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
+    // Seated on the flat the rider cruises on a fraction of the seated surge; on a climb they dig in with all of it (Finn, 2026-12-21:
+    // "ride hard up hills if I want to ... and not have that just get in the way").
+    const dig = CLIMB_DIG + (1 - CLIMB_DIG) * Math.max(0, Math.min(1, Math.sin(pitchGoal) / 0.05));
+    const power = (POWER + SURGE * (b.stand ? 1 : SEATED_SURGE * dig + (1 - SEATED_SURGE * dig) * Math.max(0, 1 - Math.abs(vf) / 6)) * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
     const drive = !b.skid && !b.dropped && !T.snapped && !(b.nose > 0.08) && vf < b.ratio * SPIN * 1.5
       ? Math.min(power * spun(vf, b.ratio) / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - Math.abs(vf) / 3)) / b.ratio,   // off the line the rider throws their weight on the pedal
           grip * G * weight * (b.stand && !hard ? 0.75 : 1) * (pitchGoal > 0.04 ? T.bite ?? 1 : 1) / T.eff)   // out of the saddle the back tyre bites less on loose ground; short stays dig in climbing
@@ -588,13 +608,13 @@ export function stepBike(b, input, dt, world) {
     b.pumping = pumped;                                // m/s² the legs are adding, for the HUD and the rider's legs
     // Chatter: on a rigid bike every bump costs a little speed and shakes the rider. Standing lets the
     // legs soak most of it up, and so does the bike on its back wheel; fat soft tyres soak up some.
-    b.chatter = Math.abs(press) * (b.stand || up || b.suck > 0 ? 0.35 : 1) * T.soft;
+    b.chatter = (Math.abs(press) + floor * Math.min(3, 0.5 * vNow)) * (b.stand || up || b.suck > 0 ? 0.35 : 1) * T.soft;   // the woods' floor rattles too
     const before = vf;
     if (dab) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3.5 * dt);   // a dragged foot
     vf += (input.pedal * drive - G * Math.sin(pitchGoal) + pumped) * dt;
     const used = input.pedal * drive * Math.max(vf, 0) / (T.eff || 1);   // W/kg the legs are putting out
     const spend = POWER - used;
-    b.reserve = Math.max(0, Math.min(RESERVE * (b.lungs ?? 1), b.reserve + (spend < 0 && !b.stand ? spend * SEATED_DRAIN : spend) * dt));
+    b.reserve = Math.max(0, Math.min(RESERVE * (b.lungs ?? 1), b.reserve + (spend < 0 && !b.stand ? spend * SEATED_DRAIN * (1.2 - 0.45 * dig) : spend) * dt));
 
     const back = input.back || 0;                      // the stick pulled back, 0 to 1
     const fixedLegs = T.fixed && !b.skid && !b.dropped && !T.snapped;
@@ -616,7 +636,7 @@ export function stepBike(b, input, dt, world) {
       const air = AERO * T.aero * (1 + 0.25 * b.stand) * Math.hypot(airF, airL) * airF;   // m/s² back along the bike
       if (air < 0 && Math.abs(vf) > 0.3) vf -= air * dt;                                  // blown along
       const resist = (roll * (b.manual && b.wheelie > 0.1 ? 1.5 : 1) + pud * (0.3 + 0.04 * vf * vf) + CHATTER * b.chatter * Math.abs(vf) + Math.max(0, air) + braking * stopMax
-        + (b.skid ? (b.stand ? 0.29 : 0.47) * grip * G * weight * Math.max(0.75, Math.min(1.2, rearLoad)) : 0)   // a locked back wheel slides on the part of the weight it carries (about 0.35 g on dirt, less downhill); standing takes more off it, so it slides farther
+        + (b.skid ? skidBite(b, lean, drift, vf, hard) * grip * G * weight * Math.max(0.75, Math.min(1.2, rearLoad)) : 0)   // a locked back wheel slides on the part of the weight it carries (about 0.4 g on dirt, less downhill): see skidBite
         + (drift !== null && !b.skid ? 0.5 * grip * G * Math.abs(Math.sin(drift)) : 0)   // a crossed-up landing scrubs speed as it straightens
         // A fixed gear's legs: the rear brake input is the rider resisting the pedals (back-pressure, up to about a fifth of a g),
         // and past about 140 rpm the legs can't keep up and fight the cranks, so a fixed gear can't run away down a hill.

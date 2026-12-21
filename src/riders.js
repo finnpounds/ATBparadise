@@ -204,12 +204,12 @@ export function createRiders(rand = Math.random) {
   // Paths worth starting on: joined to others, long enough, and not right at the map's edge.
   const joined = new Set([...LINKS.keys()].map(k => Math.floor(k / 65536)));   // paths that meet another: none starts on an island
   const usable = PATHS.map((p, i) => i).filter(i => joined.has(i) && PATHS[i].pts.length >= 4 && Math.abs(PATHS[i].pts[0]) < HALF - 10 && Math.abs(PATHS[i].pts[1]) < HALF - 10);
-  const riders = ROSTER.map(who => {
+  const riders = ROSTER.map((who, ri) => {
     const liked = usable.filter(i => (who.likes[PATHS[i].surface] ?? 1) >= 1);
     const p = (liked.length ? liked : usable)[Math.floor(rand() * (liked.length || usable.length))];
     const k = 2 * Math.floor(rand() * (PATHS[p].pts.length / 2 - 1));
     const r = { ...who, wheel: resolve(PRESETS[who.rig]).frame.wheel, p, k, dir: 1, t: 0, v: who.pace * 0.6, x: 0, z: 0, y: 0, heading: 0, lean: 0, pitch: 0,
-      crank: rand() * 6, steer: 0, pedalling: true, broken: null, swerve: 0, goal: null, at: null, outing: 120 + rand() * 300, metres: 0, paths: new Set([p]), saidAt: -1e9, called: false };
+      crank: rand() * 6, steer: 0, pedalling: true, broken: null, swerve: 0, goal: null, at: null, outing: 120 + rand() * 300, metres: 0, paths: new Set([p]), saidAt: -1e9, called: false, i: ri };   // i: their place in ROSTER (sesh.js's profiles)
     place(r, 0);
     r.heading = dirOf(r.p, r.k, r.dir);
     return r;
@@ -252,7 +252,7 @@ export function createRiders(rand = Math.random) {
     const atStop = !g.stopped && g.s >= g.cum[g.stop] + 4 * (g.members.length - 1);
     if (atStop) { g.stopped = g.halt = true; events.push({ kind: 'group-stop' }); }
     const [lx, lz] = along(g.s), [nx, nz] = along(g.s + 6), grade = (height(nx, nz) - height(lx, lz)) / 6;
-    let want = g.pace * (grade > 0 ? Math.max(0.45, 1 - 5 * grade) : Math.min(1.35, 1 - 2.5 * grade));
+    let want = g.pace * (grade > 0 ? Math.max(0.6, 1 - 3.2 * grade) : Math.min(1.35, 1 - 2.5 * grade));   // up 10% about 13 km/h (it was 10, and you had to crawl)
     if (player) {
       if (g.ps < tail - 25) want *= 0.35;                // you've dropped back: they soft-pedal
       if (g.ps < tail - 60 || lost) want = 0;            // well back: they wait
