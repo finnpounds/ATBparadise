@@ -155,15 +155,17 @@ export const STORE = [
   { key: 'treats', group: 'For the cats', name: `${TREATS.name}, a bag`, note: `${TREATS.n} treats: one gets a cat into your basket, or up on your shoulders with no basket`, price: TREATS.price, give: s => { s.treats = (s.treats || 0) + TREATS.n; } },
 ];
 
-// The counter's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"): the store opens on these,
-// each a list of its own. Every `group` above is in one.
+// The counter's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"; then "have the aisles be
+// beverages, smokes, food, coffee, and cats, and then maybe also like a fishing section"): the store opens on these, each a list
+// of its own. Every `group` above is in one. Fishing's things (bait, lures and flies) come from fishing.js, which needs the map,
+// so activities.js puts them in (`tackle`).
 export const AISLES = [
-  { name: 'Beer and bubbly', groups: ['Beer', 'Bubbly'] },
-  { name: 'Cigarettes and vapes', groups: ['Cigarettes', 'Vapes'] },
-  { name: 'Roll your own', groups: ['Roll your own'] },
-  { name: 'Snacks and camp food', groups: ['Snacks', 'Camp food'] },
+  { name: 'Beverages', groups: ['Beer', 'Bubbly'] },
+  { name: 'Smokes', groups: ['Cigarettes', 'Vapes', 'Roll your own'] },
+  { name: 'Food', groups: ['Snacks', 'Camp food'] },
   { name: 'Coffee', groups: ['Coffee'] },
-  { name: 'For the cats', groups: ['For the cats'] },
+  { name: 'Cats', groups: ['For the cats'] },
+  { name: 'Fishing', groups: ['Bait', 'Lures', 'Flies'], tackle: true },
 ];
 
 export const pantry = state => {
