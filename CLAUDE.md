@@ -109,6 +109,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/awards.js` | Daily awards and trophies: the day's sheet (`state.day`: 21 things to do, the steps Good day, Great day, Best day ever, True Best Day Ever), the Matt Clifford Award and other daily ones, the trophy case (`state.trophies`), and `state.done`, everything done by map (`logDone`; the passport reads it). No rendering. |
 | `src/daybook.js`, `src/daypage.js` | The day book: a page for each day. daybook.js, no rendering: what `state.page` gathers (the line ridden by island, trails, climbing, photos, finds), the finished pages (`state.daybook`, rider save, 60 kept), the day's name and words. daypage.js draws a page as one 1600 x 1000 picture, the same on screen and saved, and keeps a small chart of each island visited (IndexedDB `altbike.charts`). |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
+| `src/localbook.js` | The locals as words, no imports: `LOCALS` (51 areas on eleven islands, each with a person, three leads and maybe a collection), `BACKROOMS` (19 kinds of back room), the passport's ink colours. Its header says how a lead is written. |
+| `src/locals.js` | Locals and the passport, no rendering: where each local, board and hidden thing goes (worked out on first asking, on the finished ground, no dice), what a lead's `at` names (`place`), talking, leads done (`tick`), the stamps (`state.passport`). |
+| `src/localMesh.js` | How the locals' things look: twelve hidden curios and the board a collection hangs on, with the real parts. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
@@ -284,12 +287,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`first` in maps.js, kept as `altbike.map`). Its story (`ISLAND_STORY` in story.js) is Hal's first four steps, two stashes, a
   summit and a parcel, then the rail pass (a step's `then`) and a ride to the station; the station card says "Rail pass needed"
   until then. The island's story since (Finn, 2026-12-21: "it should be like a story of sorts, and you complete something that sort of
-  introduces you to each task as you go around the island. Those missions should be prompted ... main quests, side quests"): 17 steps
+  introduces you to each task as you go around the island. Those missions should be prompted ... main quests, side quests"): 15 steps
   round the island, each showing one thing (a coffee from the corner store drunk off the bike, a cat, stashes and fitting what you find
-  on the parts screen, Lookout Hill and its hut, Walt the angler and a fish, a parcel, the hidden kiosk, hanging out with a rider), then
+  on the parts screen, Lookout Hill and its hut, a parcel, the hidden kiosk, hanging out with a rider), then
   the pass. Steps count what awards.js logs as done on the map (`act(id)` reads `state.done`), and the story keeps its step by id
   (`state.story.id`; saves from the first island list are moved by `ISLAND_WAS`). Side quests (`SIDE`, island only, `state.side`, map
-  save): 16, each from someone there (Mo, Dana, Dot, Walt, Dee, Hal), opening once the story or another side quest gets past its
+  save): 17 (landing a fish is one since 2026-12-21, Finn: fishing "should not be main story quest related ... at least on the Starling Island";
+  `story()` moves saves that were on it), each from someone there (Mo, Dana, Dot, Walt, Dee, Hal), opening once the story or another side quest gets past its
   `after`, one about every 12 s so each card is read, on the map's Missions tab (Side quests) and paid once. check.mjs plays both
   through on the island. Words name the controller's, the phone's or the keys' buttons (`B()`). Seen headless; not played by Finn.
   A save from before the islands gets the pass on load (`grantPass`: only while `pass` is unset), and so does loading any
@@ -298,7 +302,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   grow much; rough outer islands at its edges with far stations, the crossings as loading screens.
   Made small (Finn, 2026-12-21: "a little too big. Like, I wish everything was more compacted in ... just be able to do the quests and
   things quickly there and get on with it"): about 740 m across (it was 1.8 km), the main story 4.1 km of riding where it was 12.7, about
-  23 minutes with the stops where it was 52 (`tools/storytime.mjs`: a learner at an easy effort; the stops are a guess). `PLACES.snug` (0.5
+  21 minutes with the stops where it was 52 (`tools/storytime.mjs`: a learner at an easy effort; the stops are a guess). `PLACES.snug` (0.5
   here, `SNUG` in world.js, 1 on every other map) is a small map's share: gaps in metres between placed things times it, and counts through
   `many(n)`, in world.js, venues.js, camp.js, hangouts.js and riders.js's `groupRoute`; check.mjs's minimums follow. At 1 nothing changes
   (the other 11 maps hash the same). New placement code should use both. Stashes 79 (137), six plates, 30 pieces of litter, two campsites.
@@ -1143,8 +1147,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   bank in first person. Hold ✕/Space to load the rod and let go to cast (a gold ring shows where); a fly rod false-casts while held, one
   stroke a second, each adding 3.2 m of line, and let go on the back stroke it piles up and spooks the fish. Then fish it the lure's way
   (`how`): a worm sits under a bobber, spinners are reeled (hold), poppers and minnows twitched (□), streamers stripped (tap ✕), dry flies
-  and nymphs drift with a stream's current. A take: nibbles then the bobber under, a knock on the rod, or a rise; □ sets the hook in its
-  window (too soon on a dry fly pulls it away). The fight (`createFight`): reel while it rests, not on its runs; the drag gives at 0.7 of the
+  and nymphs drift with a stream's current. A take: nibbles then the bobber under, a knock on the rod, or a rise; then a big □
+  comes up in the middle and there are 2.5 s to press it (`HOOK_TIME`; Finn, 2026-12-21: "The timing on fishing is brutal ... Just have square
+  come up and you can press square"). Pressed early does nothing, and a missed bite never costs the worm. The fight (`createFight`): reel while it rests, not on its runs; the drag gives at 0.7 of the
   line, so a line parts only when you reel into a run or a jump; lean the stick against the run to tire it; two seconds slack and it falls
   off. Tenkara has no drag or reel and breaks on big fish. Six rods (Zebco 33 to start; Featherlight, Ugly Stik, Redington 4wt sold at
   odd-numbered workshops; Fenglass 7wt and Tenkara Hane lie by the water on each map), 13 lures and flies, nightcrawlers at every shop.
@@ -1709,7 +1714,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   a bungee over the pile) and puts a backpack on the rider.
 - On you or on the bike (Finn, 2026-12-21: "an option for just like on the person versus the bike. Like I should be able to look at my,
   camera and fishing rods and stuff like that"): the parts screen's Carried tab (after Kit; `carriedRows` in workshop.js) lists all that
-  `packed()` carries, On you (pockets, backpack) and On the bike (each rack and bag, with its room), and opens each thing out into tiles:
+  `packed()` carries, On you (pockets, backpack) and On the bike (each rack and bag, with its room), and lists under each thing what it holds (a plain list, Finn, 2026-12-21: "just go for like list format ... keep some emojis, keep some stats for the disks"; only two headings, each row saying which bag or pocket):
   every rod and every lure or fly with its count, every disc with its flight numbers, slingshots and BB guns, cameras, binoculars, the
   kendama, trail tools, found parts. A thing's button (or Cross) swaps it between you and the bike (`otherSide` in packing.js: onto you a
   pocket if it is small and there is room, else the backpack; onto the bike the bag with room, little bags first); picking a rod, lure,
@@ -1925,6 +1930,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   photos, finds, nights...). Most things are read off the save as it changes (`SIGNALS`); the games with no counter call `did(id, n,
   detail)`. A new activity: an entry in `ACTS` and a `did()` or a `SIGNALS` reader. Today's sheet and the case are on the Book tab, today's
   count on the pause menu. Not felt by Finn; the day's length and the steps' numbers are guesses.
+- The locals and the passport (Finn, 2026-12-21: "an exploration-focused story ... a structure that sends you kind of like around the map ...
+  if the people there had quests ... pointed you to nice things to do in that area, or cool things that are hidden ... an old workshop up on
+  a hill with this guy who sells crazy old parts, or this person has an awesome collection"; "I do like the passport idea"). Every island but
+  Starling has four to six areas, each with a local by the trail (51 in all, 153 leads). Within 130 m you are told they're about; talk to them
+  (Enter, or on foot) and they send you to three things one at a time, the next coming the moment one is done, no riding back: a sight, a shed, a fire,
+  something to do (`act`, counted by awards.js), or something hidden (a gnome, a television in the woods: the star stands 34 m short, "you're
+  close" at 22 m, found within 4). Then back to them for their stamp. Talking to one tracks them (the star follows the lead). A lead with `back` opens that
+  shop's back room (`backRoom` in economy.js: six parts of its one kind a restock, on its Shop tab, only for someone sent). Twelve locals show a collection on a board, real parts, looks only.
+  Pay: 2 caps a lead, 10 a stamp, 25 a page, 250 the book. Passport (pause menu, and counted on the Book tab): a page an island, a stamp for each local,
+  one for eight different things done on the island (`state.done`), and Starling's with the rail pass; 63 on 12 pages. `state.passport` is the rider's save; `state.areas` (not `state.locals`, which is whose trail you've followed), `backs`, `curios` the map's.
+  Story: on Four Winds three of Hal's steps now ask for one, two and four stamps; every other island's story is its own page (`VISIT_STORY`: meet
+  one, one stamp, two, all) instead of Hal's town story again. Story over, the objective line goes on to the nearest lead (`next`).
+  Nothing placed moved (hashed on all twelve). A new map needs its areas in `LOCALS` and an `INK`; check.mjs plays every lead. Seen headless on three islands; not played by Finn: pay, wording and how far apart leads are are guesses.
 - The day book, and day and night on by default (Finn, 2026-12-21: "I like a page for each day"; "definitely turn day and night on by
   default"). A day ends as in awards.js (asleep, or two hours of play with no sleep); its 'day' event carries the sheet and where you
   slept (`slept(place)` from camp.js), and main.js's `awardsNow` closes the page (`closePage`). After a sleep it opens by itself in the

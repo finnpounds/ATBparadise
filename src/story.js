@@ -19,6 +19,8 @@ import { ACTS } from './awards.js';
 import { anglers } from './fishing.js';
 import { launches } from './boats.js';
 import { CAMPSITES } from './camp.js';
+import { locals, next as nextLocal, stampsHere } from './locals.js';
+import { LOCALS } from './localbook.js';
 
 const SHOP = WORKSHOPS.findIndex(w => w.kind === 'shop');
 const coop = WORKSHOPS[0], shop = WORKSHOPS[SHOP], mo = person('mo');
@@ -46,6 +48,13 @@ const more = (key, need, total) => (s, base) => {
 // Done n more times on this map (awards.js ACTS ids).
 const act = (id, need = 1) => more(`d:${id}`, need);
 
+// The passport's steps (locals.js): stamps from the locals of this island, counted from none, so any already in it count. The
+// marker is the local, or the lead, nearest the co-op that is still open.
+const areas = LOCALS[MAP_ID]?.length ?? 0;
+const stamps = need => s => ({ got: Math.min(need, stampsHere(s)), need: Math.min(need, areas) });
+const toLocal = (s, at) => { const n = nextLocal(s, at?.x ?? coop.x, at?.z ?? coop.z); return n && { x: n.x, z: n.z }; };
+const localGoal = words => (s, at) => nextLocal(s, at?.x ?? coop.x, at?.z ?? coop.z)?.goal ?? words;
+
 // who says it, where they are (for the marker), what they say, the goal, and the test: done(s, base, at) is true when
 // the step is done, or count(s, base) gives { got, need }. at is the bike's position. pay is caps on finishing.
 const TOWN_STORY = [
@@ -59,6 +68,8 @@ const TOWN_STORY = [
     say: `Better. Now go and ride something. The ${short(first.name)} has a timed sprint: ride through the green gate and keep going to the red one. It's marked on your map.` },
   { id: 'back1', who: 'Hal', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 5,
     say: `Not bad for a first go. Come back by when you're done, I've got work for you.` },
+  { id: 'stamp1', who: 'Hal', chapter: 'The passport', goal: 'Get your first passport stamp', hint: localGoal(''), where: toLocal, count: stamps(1), pay: 5,
+    say: `Before the work, the world. Here: a passport. Every corner of these islands has somebody who knows it, and they'll send you to the good bits: what's hidden, who sells what, where to sit. See three things for one of them and they stamp it. Start with whoever's nearest, the star knows.` },
 
   { id: 'parcels', who: 'Hal', chapter: 'Odd jobs', goal: 'Deliver two parcels', count: more('jobs', 2),
     say: `Caps don't grow on trees. The notice board on the Shop tab has parcels that want taking to other workshops. Do two for me.` },
@@ -67,6 +78,8 @@ const TOWN_STORY = [
   { id: 'back2', who: 'Hal', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 8,
     say: `Good. That's the job, mostly: riding stuff about and knowing where things are. Come back, there's someone you should meet.` },
 
+  { id: 'stamp2', who: 'Hal', chapter: 'Further out', goal: 'Get two stamps in the passport', hint: localGoal(''), where: toLocal, count: stamps(2), pay: 6,
+    say: `You've one stamp, have you? One's a holiday. Go out to another corner and get talking. And listen when they tell you about a shed: some of those keepers have a room out the back, and they only open it if a friend sent you.` },
   { id: 'dana', who: 'Hal', chapter: 'Across the street', goal: `Meet Dana at ${shop.name}`, where: () => keeper(shop), near: () => keeper(shop),
     say: `You've seen the new place across the street? ${shop.name}. Dana's all right, but it's shiny stuff in boxes over there. Go and say hi. Don't let her sell you carbon.` },
   { id: 'modern', who: 'Dana', goal: 'Fit a part made in 2005 or later', pay: 4,
@@ -86,6 +99,8 @@ const TOWN_STORY = [
     say: `Every old rider in this valley hid parts in the woods once and forgot where. Go and find three.` },
   { id: 'summits', who: 'Hal', goal: 'Reach two summits', count: more('summits', 2, SUMMITS.length), pay: 6,
     say: `Now get up high. Two summits. There's a cairn on each.` },
+  { id: 'stamp4', who: 'Hal', chapter: 'All four winds', goal: 'Get four stamps in the passport', hint: localGoal(''), where: toLocal, count: stamps(4), pay: 10,
+    say: `From up there you can see how much you haven't been to. North, east, south, west: four stamps. Take the trains, take a boat, take your time.` },
   ...(mo ? [
     { id: 'mo', who: 'Hal', goal: `Find Mo at the ${short(mo.segment)}`, where: () => mo, near: () => mo,
       say: `Mo's been telling everyone nobody beats Mo's time on the ${short(mo.segment)}. Mo's down at the start of it most days. Go and introduce yourself.` },
@@ -101,12 +116,28 @@ const TOWN_STORY = [
   { id: 'end', who: 'Hal', goal: `Back to Hal at ${coop.name}`, where: () => keeper(coop), near: () => keeper(coop), pay: 25, kits: 3,
     say: `${mo ? 'You beat Mo! Mo is telling everyone it was a fluke.' : 'You did it!'} Come back to the co-op, I want to shake your hand.` },
 ];
+// The town story as it was before the passport (2026-12-21): a save from then with no step id is moved to the same step.
+const TOWN_WAS = TOWN_STORY.filter(q => !/^stamp/.test(q.id)).map(q => q.id);
+// Every other island (Finn, 2026-12-21: "if you made your way to an area, if the people there had quests"): Hal's story is told once,
+// at home on Four Winds. Out here the locals are the story: meet one, see their three things, and fill the island's page.
+const here = MAPS[MAP_ID].name;
+const VISIT_STORY = MAP_ID === 'fourwinds' || !areas ? null : [
+  { id: 'meet', who: '', chapter: `A page for ${here}`, goal: 'Meet one of the locals', hint: localGoal(''), where: toLocal,
+    done: s => locals().some(a => s.areas?.[a.id]?.met),
+    say: `A new island, and an empty page in the passport. There are ${areas} corners to ${here}, each with somebody who knows it: they'll send you to what's worth seeing, then stamp your book. The star is on the nearest.` },
+  { id: 'first', who: '', goal: `Get a stamp on ${here}`, hint: localGoal(''), where: toLocal, count: stamps(1), pay: 5,
+    say: `Three things to see, one at a time, then back for the stamp. Whatever else you do on the way counts too: eight different things done on an island earns its own stamp.` },
+  { id: 'half', who: '', goal: `Get two stamps on ${here}`, hint: localGoal(''), where: toLocal, count: stamps(2), pay: 5,
+    say: `That's one corner known. Try the next. Sheds that nobody's put on a map sometimes keep a room out the back, for people a friend has sent.` },
+  { id: 'all', who: '', chapter: 'The whole island', goal: `Every local's stamp on ${here}`, hint: localGoal(''), where: toLocal, count: stamps(99), pay: 10,
+    say: `Halfway round, or near it. ${areas} stamps and you can call yourself no stranger here.` },
+];
 // Starling Island, the starting island (Finn, 2026-12-21: "a little starting island with a tutorial ... once some little story
 // tutorial missions are complete, you can just like get a pass to take the train"). Then (same day: "the errands and the
 // challenges and the exploration on this island ... should be like a story of sorts, and you complete something that sort of
 // introduces you to each task as you go around the island. Those missions should be prompted ... main quests, side quests"):
 // the story goes round the island, each step showing one thing the game is made of (a light bought and fitted before the first night
-// comes, a coffee off the bike, a cat, stashes, a summit and a shed up there, fishing with Walt, a parcel, the hidden kiosk, a rider to hang out with),
+// comes, a coffee off the bike, a cat, stashes, a summit and a shed up there, a parcel, the hidden kiosk, a rider to hang out with),
 // and ends with the rail pass. Side quests (ISLAND_SIDE, below) open as it goes, each from someone on the island, each the
 // first go at one of the games and pastimes.
 const home = MAPS.fourwinds.name;
@@ -135,12 +166,6 @@ const ISLAND_STORY = !isle ? [] : [
     say: (pad, touch) => `Now get up high. Lookout Hill is the big one: there's a cairn on top. The map (${B(pad, touch, 'hold Create', 'Map, along the top', 'M')}) shows the way. Sit down for the long climb and save your legs; stand for the steep bits.` }] : []),
   ...(hut ? [{ id: 'hut', who: 'Hal', goal: `Look in at ${hut.name}`, where: () => keeper(hut), near: () => keeper(hut), pay: 2,
     say: (pad, touch) => `While you're up there, ${hut.name} is just off the top. Every shed out on the trails sells something different, and their Shop tab has the weather coming. ${B(pad, touch, 'Triangle', 'Act', 'Enter')} by the shopkeeper.` }] : []),
-  ...(anglers().length ? [
-    { id: 'walt', who: 'Hal', chapter: 'Down by the water', goal: `Find ${walt().name} fishing`, where: walt, near: walt,
-      say: `Walt's down by the water most days with a rod. Go and say hello: he'll show you how. You've got that old Zebco on the bike already.` },
-    { id: 'fish', who: () => walt().name, goal: 'Land a fish', where: walt, count: act('fishing'), pay: 3,
-      say: (pad, touch) => `Stop by the water and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')}: Go fishing. Hold ${B(pad, touch, 'Cross', 'the button', 'Space')} to load the rod and let go to cast. Wait for the bobber to go under, then ${B(pad, touch, 'Square', 'Set', 'R')} sets the hook. Reel while it rests, not while it runs. They all go back.` },
-  ] : []),
   { id: 'parcels', who: 'Hal', goal: 'Deliver a parcel', count: more('jobs', 1),
     say: `Caps don't grow on trees. The notice board on my Shop tab has parcels for the shacks round the island. Take one, and the star shows you where it goes.` },
   ...(kiosk ? [{ id: 'hidden', who: 'Hal', chapter: 'Off the map', goal: 'Find the hidden kiosk on Ledge Point', count: more('hidden', 1, 1), pay: 4,
@@ -184,13 +209,17 @@ const ISLAND_SIDE = !isle ? [] : [
     say: (pad, touch) => `There's a pump track by town. Don't pedal it: press ${B(pad, touch, 'Pump', 'Square', 'Shift')} into each dip and let go over each crest, and the bike goes faster on its own. One lap, through the gate and round to it again.` },
   PLATES.length && mo && { id: 'plate', who: 'Mo', after: 'summits', goal: 'Find a race plate', count: more('plates', 1, PLATES.length), pay: 2,
     say: `The old Starling Fat Tire Classic ran round here. They nailed the race plates to trees by the trails and never took them down. Ride slow through the woods and look. Find one.` },
-  KENDAMA && anglers().length && { id: 'kendama', who: () => walt().name, after: 'walt', goal: 'Land a kendama trick at the bench', where: () => KENDAMA, count: act('kendama'), pay: 2,
+  // Fishing was two steps of the story at first (Finn, 2026-12-21: it "should not be main story quest related ... at least on the
+  // Starling Island"); nothing else waits for it.
+  anglers().length && { id: 'fish', who: 'Hal', after: hut ? 'hut' : 'stashes', goal: `Land a fish: ${walt().name} knows where`, where: walt, count: act('fishing'), pay: 3,
+    say: (pad, touch) => `If you fancy it, Walt's down by the water most days with a rod, and you've got that old Zebco on the bike. Stop by the water and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')}: Go fishing. Hold ${B(pad, touch, 'Cross', 'Cast', 'Space')} to load the rod and let go to cast. When ${B(pad, touch, 'Square', 'Set', 'R')} comes up big in the middle, press it. Reel while it rests, not while it runs.` },
+  KENDAMA && anglers().length && { id: 'kendama', who: () => walt().name, after: 'parcels', goal: 'Land a kendama trick at the bench', where: () => KENDAMA, count: act('kendama'), pay: 2,
     say: (pad, touch) => `When they're not biting I play kendama on the bench up the bank. ${B(pad, touch, 'Triangle', 'Act', 'Enter')} there. One button tosses it, the stick turns the ken to catch: centred the big cup, back the spike.` },
-  fernLaunch() && { id: 'canoe', who: () => walt().name, after: 'fish', goal: 'Paddle a canoe 200 m', where: () => fernLaunch(), count: act('boat', 200), pay: 3,
-    say: (pad, touch) => `See the canoe upside down on the bank? Free to anyone. ${B(pad, touch, 'Triangle', 'Act', 'Enter')} by it and the bike goes across the thwarts. Paddle with the stick, a sweep turns you, and you can fish from it too.` },
-  anglers().length && { id: 'litter', who: () => walt().name, after: 'fish', goal: 'Pick up five bits of litter', count: more('litter', 5), pay: 3,
+  fernLaunch() && { id: 'canoe', who: () => walt().name, after: 'parcels', goal: 'Paddle a canoe 200 m', where: () => fernLaunch(), count: act('boat', 200), pay: 3,
+    say: (pad, touch) => `There's a canoe upside down on the bank of the pond. Free to anyone. ${B(pad, touch, 'Triangle', 'Act', 'Enter')} by it and the bike goes across the thwarts. Paddle with the stick, a sweep turns you, and you can fish from it too.` },
+  anglers().length && { id: 'litter', who: () => walt().name, after: kiosk ? 'hidden' : 'parcels', goal: 'Pick up five bits of litter', count: more('litter', 5), pay: 3,
     say: `People leave cans and wrappers by the trails and it breaks my heart. Ride or walk over them slow and they're yours. Pick up five: a beer can's an empty to shoot at, too.` },
-  dee() && { id: 'birds', who: () => walt().name, after: 'fish', goal: 'Name a bird', where: dee, count: act('birds'), pay: 2,
+  dee() && { id: 'birds', who: () => walt().name, after: 'hang', goal: 'Name a bird', where: dee, count: act('birds'), pay: 2,
     say: `My friend ${dee().name} fishes the other pond and knows every bird on the island. You've got binoculars in the bag: hop off, get them out and hold a bird in the middle till you know it. Or just stop and listen.` },
   dee() && { id: 'photo', who: () => dee().name, after: 'birds', goal: 'Take a photo', where: dee, count: act('photo'), pay: 2,
     say: `Nice! Now get a picture. The camera's in the bag on foot: a deer, a goose, a cat or the bike leant on a tree, whatever looks good. They go in your album, and on the garage wall if you like.` },
@@ -200,9 +229,10 @@ const ISLAND_SIDE = !isle ? [] : [
     say: (pad, touch) => `Ever slept out? I sell a tarp or a tent and a sleeping bag. Pack them, ride out to a camp with a fire ring and, stopped on the grass, ${B(pad, touch, 'Triangle', 'Act', 'Enter')}: Make camp. Sit by the fire, sleep till morning, ride out rested.` },
 ].filter(Boolean);
 export const SIDE = ISLAND_SIDE;
-export const STORY = MAP_ID === 'tutorial' ? ISLAND_STORY : TOWN_STORY;
+export const STORY = MAP_ID === 'tutorial' ? ISLAND_STORY : VISIT_STORY ?? TOWN_STORY;
 const ISLAND_LAST = { who: 'Hal', say: `Press Enter at the station for the train to ${home}. Come back and see us some time: anything you've not done here is on the map's Missions tab.` };
-export const LAST = MAP_ID === 'tutorial' ? ISLAND_LAST : { who: 'Hal', say: `That's the town won over. Three tune-up kits for you, on the house. There's always another alleycat, and people out there still want bikes.` };
+const VISIT_LAST = { who: '', say: `Every corner of ${here}, seen and stamped. Do eight different things here for the island's own stamp and the page is full. The next island is a ticket away at the station.` };
+export const LAST = MAP_ID === 'tutorial' ? ISLAND_LAST : VISIT_STORY ? VISIT_LAST : { who: 'Hal', say: `That's the town won over. Three tune-up kits for you, on the house. There's always another alleycat, people out there still want bikes, and that passport has a page for every island: the station's down the street.` };
 
 // Challenges: one-off goals with a cap prize, on the Book tab. rec is state.records (the longest manual and so on),
 // ride is this ride's journal entry.
@@ -259,24 +289,33 @@ const sayOf = (q, pad, touch) => typeof q.say === 'function' ? q.say(pad, touch)
 // was on; a save from before that is placed by the island's first list.
 function story(s) {
   const st = s.story ??= { step: 0, base: tally(s), said: -1 };
-  st.id ??= (isle ? ISLAND_WAS : STORY.map(q => q.id))[st.step] ?? null;
+  st.id ??= (isle ? ISLAND_WAS : TOWN_WAS)[st.step] ?? (st.step > 0 ? '#done' : null);
   if (isle && st.id === 'fit') st.id = 'summits';   // a step the light's took the place of (2026-12-21)
+  if (isle && (st.id === 'walt' || st.id === 'fish')) {   // on the fishing, a side quest since: on to the parcel
+    st.id = 'parcels'; st.step = STORY.findIndex(q => q.id === 'parcels'); st.said = -1; st.base = tally(s);
+  }
   if (st.id && STORY[st.step]?.id !== st.id) {
-    const k = STORY.findIndex(q => q.id === st.id);
+    const k = st.id === '#done' ? STORY.length : STORY.findIndex(q => q.id === st.id);
+    if (isle && k >= 0 && st.step > k) {                  // past the fishing when it was in the story: not asked for again
+      const sd = s.side ??= { on: {}, done: [] };
+      if (!sd.done.includes('fish')) sd.done.push('fish');
+    }
     if (k >= 0) { st.step = k; st.said = k; }
+    else { Object.assign(st, { step: 0, id: STORY[0].id, base: tally(s), said: -1 }); }   // a save in Hal's story on an island that now has its own
   }
   fill(s, st.base);
   return st;
 }
 
 // One step of the story, with its goal as words and its progress. null once the story is over.
-export function current(s) {
+export function current(s, at) {
   if (!lessonsDone(s)) { const l = LESSONS[s.learn]; return { ...l, who: '', chapter: 'First ride', n: -1, progress: ` (${s.learn + 1}/${LESSONS.length})`, target: null }; }
   const st = story(s);
   const step = STORY[st.step];
   if (!step) return null;
   const c = step.count?.(s, st.base);
-  return { ...step, who: whoOf(step), n: st.step, progress: c && c.need > 1 ? ` ${c.got}/${c.need}` : '', target: step.where?.(s) ?? null };
+  const hint = step.hint?.(s, at);            // a passport step's goal is the lead or the local it is on now
+  return { ...step, goal: hint || step.goal, who: whoOf(step), n: st.step, progress: !hint && c && c.need > 1 ? ` ${c.got}/${c.need}` : '', target: step.where?.(s, at) ?? null };
 }
 
 // Called a few times a second with the bike's position and this ride. Moves the story on and pays out, and returns

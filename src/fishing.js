@@ -221,20 +221,20 @@ export function pickFish(list, lure, rnd, bigger = 0) {
 }
 
 // ---- The take: what the hook-set button has to catch. Returns { nibbles: [times], window: [from, to] } in seconds
-// from the first sign. A worm: a few nibbles (setting on one pulls it away), then the bobber goes under for a second.
-// A lure being reeled: the hit, and a moment to set (or it hooks itself, sometimes). A dry fly: the rise, and the
-// trout has to turn down with it first: too quick a strike pulls it out of its mouth. ----
+// from the first sign. A worm: a few nibbles, then the bobber goes under. Anything else: the hit, or the rise, and it is on.
+// The prompt to set the hook (angling.js) is up for exactly the window, and a press before it does nothing (Finn,
+// 2026-12-21: "The timing on fishing is brutal ... Just have square come up and you can press square"). Let go by, a lure
+// being reeled hooks the fish by itself now and then (`self`). ----
+export const HOOK_TIME = 2.5;
 export function take(lure, id, rnd, ice = false) {
-  const L = LURES[lure], f = FISH[id];
-  if (ice && !L.bait) return { nibbles: [], under: 0, window: [0, 0.7], self: 0.15 };   // a jig: the rod tip knocks, or the line goes slack on the fall
+  const L = LURES[lure];
   if (L.how === 'still' && L.bait) {
     const n = Math.floor(rnd() * 3), nibbles = Array.from({ length: n }, (_, i) => 0.4 + i * (0.5 + rnd() * 0.6));
     const under = (nibbles.at(-1) ?? 0) + 0.7 + rnd() * 0.8;
-    return { nibbles, under, window: [under, under + 1.1], self: 0 };
+    return { nibbles, under, window: [under, under + HOOK_TIME], self: 0 };
   }
-  if (L.at === 'top') { const slow = /brook|brown|rainbow/.test(id) ? 0.18 : 0.05; return { nibbles: [], under: 0, window: [slow, slow + 0.8], self: 0.05, rise: true }; }
-  if (L.how === 'still') return { nibbles: [], under: 0, window: [0, 1.2], self: 0.1 };   // a soft plastic on the drop: the line twitches
-  return { nibbles: [], under: 0, window: [0, f.len[1] > 15 ? 0.6 : 0.75], self: L.how === 'drift' ? 0.05 : 0.35 };
+  const self = ice ? 0.15 : L.at === 'top' ? 0.05 : L.how === 'still' ? 0.1 : L.how === 'drift' ? 0.05 : 0.35;
+  return { nibbles: [], under: 0, window: [0, HOOK_TIME], self, rise: !ice && L.at === 'top' };
 }
 
 // ---- The fight. Tension is the line's pull as a part of what it holds: over 1 for a quarter second and it parts.
