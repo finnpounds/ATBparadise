@@ -1696,7 +1696,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   a bungee over the pile) and puts a backpack on the rider.
 - On you or on the bike (Finn, 2026-12-21: "an option for just like on the person versus the bike. Like I should be able to look at my,
   camera and fishing rods and stuff like that"): the parts screen's Carried tab (after Kit; `carriedRows` in workshop.js) lists all that
-  `packed()` carries, On you (pockets, backpack) and On the bike (each rack and bag, with its room), and opens each thing out into tiles:
+  `packed()` carries, On you (pockets, backpack) and On the bike (each rack and bag, with its room), and lists under each thing what it holds (a plain list, Finn, 2026-12-21: "just go for like list format ... keep some emojis, keep some stats for the disks"; only two headings, each row saying which bag or pocket):
   every rod and every lure or fly with its count, every disc with its flight numbers, slingshots and BB guns, cameras, binoculars, the
   kendama, trail tools, found parts. A thing's button (or Cross) swaps it between you and the bike (`otherSide` in packing.js: onto you a
   pocket if it is small and there is room, else the backpack; onto the bike the bag with room, little bags first); picking a rod, lure,
