@@ -15,6 +15,7 @@ export const ISLES = {
   paradise: { by: 'ferry', at: 'the west', port: 'Driftwood Halt' },
   bridges: { by: 'ferry', at: 'the east', port: 'Shiosai Halt' },
   tutorial: { by: 'train', at: 'the south', over: 'the causeway', port: 'Hoodoo Halt' },
+  driftless: { by: 'train', at: 'the north-west' },
   fellsisland: { by: 'ferry', at: 'the north-west' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
