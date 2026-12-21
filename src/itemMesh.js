@@ -327,8 +327,17 @@ const MAKE = {
       put(new THREE.BoxGeometry(0.3, 0.03, 0.36), m, [0, 0.015, 0]);
       const arm = c.sleeve > 0.6 ? 0.28 : c.sleeve > 0 ? 0.14 : 0;
       if (arm) for (const s of [-1, 1]) put(new THREE.BoxGeometry(arm, 0.025, 0.1), m, [s * (0.14 + arm / 2 * Math.cos(0.45)), 0.014, 0.12 - arm / 2 * Math.sin(0.45)], [0, s * 0.45, 0]);   // sleeves out and a little down, as a shirt lies
-      put(new THREE.TorusGeometry(0.05, 0.012, 6, 14), c.trim && c.kind !== 'pocket' ? t : m, [0, 0.03, 0.16], [Math.PI / 2, 0, 0]);
+      put(new THREE.TorusGeometry(0.05, 0.012, 6, 14), c.trim && c.kind !== 'pocket' && c.kind !== 'pile' ? t : m, [0, 0.03, 0.16], [Math.PI / 2, 0, 0]);
       if (c.kind === 'graphic') put(new THREE.BoxGeometry(0.12, 0.004, 0.1), t, [0, 0.032, 0.02]);
+      if (c.kind === 'pile') {                           // the Sköll jacket: shoulder panels, lower sleeves, zip, pockets and name
+        put(new THREE.BoxGeometry(0.302, 0.032, 0.06), t, [0, 0.016, 0.151]);
+        for (const s of [-1, 1]) {
+          put(new THREE.BoxGeometry(0.12, 0.028, 0.103), t, [s * (0.14 + 0.23 * Math.cos(0.45)), 0.0145, 0.12 - 0.23 * Math.sin(0.45)], [0, s * 0.45, 0]);
+          put(new THREE.BoxGeometry(0.008, 0.004, 0.09), t, [s * 0.1, 0.031, -0.09], [0, s * 0.25, 0]);
+        }
+        put(new THREE.BoxGeometry(0.008, 0.004, 0.26), t, [0.02, 0.031, -0.045]);
+        put(new THREE.BoxGeometry(0.035, 0.004, 0.012), new THREE.MeshLambertMaterial({ color: 0xe9edf5 }), [0.075, 0.031, 0.09]);
+      }
       if (c.kind === 'pocket') put(new THREE.BoxGeometry(0.06, 0.004, 0.07), t, [0.06, 0.032, 0.07]);
     } else if (c.slot === 'bottoms') {
       const leg = Math.min(2, c.len ?? 0.6) * 0.2 + 0.06;
