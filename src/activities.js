@@ -2575,7 +2575,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const s = mode.sleep, W = state.weather;
     dusk.style.display = 'none';
     mode.sleep = null; mode.morning = true;
-    const r = mode.room ? sleepRoom(state) : mode.home ? sleepHome(state) : sleepNight(state, { shelter: mode.shelter, fire: mode.fire, rain: s.rain, site: mode.site });
+    const r = mode.room ? sleepRoom(state, mode.room.name) : mode.home ? sleepHome(state) : sleepNight(state, { shelter: mode.shelter, fire: mode.fire, rain: s.rain, site: mode.site });
     bike.reserve = 1e9;                          // the legs are fresh (physics holds it to what the lungs allow)
     if (s.rain) { W.wet = 1; W.raining = false; W.next = 480; }
     let coffee = '';
