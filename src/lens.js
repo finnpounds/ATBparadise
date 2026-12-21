@@ -65,7 +65,7 @@ export function caption(seen) {
   if (!seen.length) return '';
   const counts = new Map();
   for (const s of [...seen.filter(q => q.kind !== 'bike'), ...seen.filter(q => q.kind === 'bike')]) {   // the bike last
-    const key = s.kind === 'cat' ? `${s.name} the cat` : s.kind === 'person' || s.kind === 'bird' ? s.name : s.kind === 'bike' ? `your ${s.name}` : s.kind;
+    const key = s.kind === 'cat' ? `${s.name} the cat` : s.kind === 'person' || s.kind === 'bird' || s.kind === 'legend' ? s.name : s.kind === 'bike' ? `your ${s.name}` : s.kind;
     counts.set(key, (counts.get(key) || 0) + 1);
   }
   const birds = new Set(seen.filter(q => q.kind === 'bird').map(q => q.name));   // birds by their kind's name: "a blue jay", "two blue jays"

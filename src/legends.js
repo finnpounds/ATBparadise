@@ -1,0 +1,149 @@
+// The legends (Finn, 2026-12-21: "a few special animals ... when you see the horse, you should know that horse has like aura. And if you
+// take a photograph ... it puts a secondary objective to take that photo back and put it up in your house ... some kind of bonus or a
+// trophy"). One to four on every island, each the only one of its kind: who they are, where each lives (searched for on the finished
+// ground after everything else is placed, no dice of the world's, so nothing moves), and the rules: seen, photographed, hung at home.
+// No rendering; legendMesh.js draws them, main.js runs them. A new island wants a line here (check.mjs says so).
+import { MAP_ID } from './maps.js';
+import { dice } from './herds.js';
+
+// kind: which body legendMesh.js gives it. want: the ground it keeps to ('open', 'high', 'shore', 'woods', 'town'); biome: the country,
+// where the map has it. h: how tall it stands (for the camera). aura: its glow's colour. rumour: what's said of it before you've met.
+export const LEGENDS = [
+  { id: 'crumb', map: 'tutorial', kind: 'tinycat', name: 'Crumb', what: 'the smallest cat on Starling Island', want: 'town', h: 0.3, aura: 0xffd27a,
+    rumour: 'Somebody saw a cat no bigger than a biscuit, sat on a stump near town.', say: 'A whole cat, and it would fit in a coffee mug. It looks at you as if it owns the island.' },
+  { id: 'ghost', map: 'fells', kind: 'whitestag', name: 'The Ghost of the Fells', what: 'a white stag', want: 'woods', h: 2.1, aura: 0xbfe4ff,
+    rumour: 'A white stag walks in the Fells. Most people who say so are not believed.', say: 'White from nose to tail, and not in any hurry. The woods go quiet round him.' },
+  { id: 'biscuit', map: 'fells', kind: 'tinycat', name: 'Biscuit', what: 'a very small ginger cat', want: 'town', h: 0.3, aura: 0xffc46b, coat: 'ginger',
+    rumour: 'There is a ginger cat about town you could lose in a cycling cap.', say: 'Very small. Very ginger. Extremely sure of itself.' },
+  { id: 'sundance', map: 'paradise', kind: 'mustang', name: 'Sundance', what: 'a golden mustang', want: 'open', h: 1.9, aura: 0xffc94d, coat: 'palomino',
+    rumour: 'A gold mustang runs loose in Paradise Valley. Nobody has ever got a rope near her.', say: 'She shines like a new chainring. No brand, no halter, never has had.' },
+  { id: 'button', map: 'paradise', kind: 'tinycat', name: 'Button', what: 'a tiny tuxedo cat', want: 'woods', h: 0.3, aura: 0xffd27a, coat: 'tuxedo',
+    rumour: 'A tiny cat in a dinner jacket has been seen in the woods, dressed for something.', say: 'Black tie, white gloves, about as tall as a bottle cage.' },
+  { id: 'moss', map: 'ridgegap', kind: 'moose', name: 'Old Moss', what: 'the biggest moose in the hills', want: 'shore', h: 2.6, aura: 0xd9ff9a,
+    rumour: 'Old Moss has been wading the ponds since before the mill shut. Give him room.', say: 'Antlers as wide as a pair of handlebars end to end, and then again. He has seen you. He does not mind.' },
+  { id: 'bigtom', map: 'ridgegap', kind: 'bigcat', name: 'Big Tom', what: 'an enormous tomcat', want: 'town', h: 1.25, aura: 0xffc46b, coat: 'tabby',
+    rumour: 'The mill cat got big. Then it kept going.', say: 'He is the size of a Labrador and he is purring. You can feel it in your bottom bracket.' },
+  { id: 'samson', map: 'bridges', kind: 'clydesdale', name: 'Samson', what: 'a Clydesdale', want: 'open', h: 2.4, aura: 0xffd27a, coat: 'bay',
+    rumour: 'They say one horse hauled every beam of the covered bridges, and that he never left.', say: 'Eighteen hands and feet like dinner plates, every feather of them clean. The ground knows when he moves.' },
+  { id: 'blizzard', map: 'bridges', kind: 'owl', name: 'Blizzard', what: 'a snowy owl', want: 'open', h: 1.5, aura: 0xcfeaff,
+    rumour: 'A snowy owl came down from the north one winter and liked it here.', say: 'Yellow eyes, first one way, then all the way round the other.' },
+  { id: 'zephyr', map: 'fourwinds', kind: 'mustang', name: 'Zephyr', what: 'a silver mustang stallion', want: 'open', biome: /Golden|Bluff/, h: 1.95, aura: 0xcfe6ff, coat: 'silver',
+    rumour: 'A silver stallion runs the hills over the Headlands. The wind comes up when he does.', say: 'Silver, with a mane that moves when there is no wind. He looks straight at you, and he does not look away first.' },
+  { id: 'kaiser', map: 'fourwinds', kind: 'ibex', name: 'Kaiser', what: 'a great old ibex', want: 'high', biome: /Hochalm|Krummholz|Lärchenwald/, h: 1.6, aura: 0xffe2a0,
+    rumour: 'High on the Nordkette there is an ibex with horns longer than your top tube.', say: 'The lifts were built round him. He was here first and he will tell you so.' },
+  { id: 'kumo', map: 'fourwinds', kind: 'crane', name: 'Kumo', what: 'a red-crowned crane', want: 'shore', biome: /Momiji|Birch|Tea|Sugi/, h: 1.6, aura: 0xffe0ea,
+    rumour: 'A crane dances by the water in the east. Seeing it is worth a thousand years, or at least a good weekend.', say: 'White as paper, a red crown, and every so often, for nobody in particular, it dances.' },
+  { id: 'colonel', map: 'fourwinds', kind: 'bigcat', name: 'The Colonel', what: 'the largest cat in Hollis', want: 'town', h: 1.3, aura: 0xffc46b, coat: 'ginger',
+    rumour: 'The college has a cat. The cat, it is said, has the college.', say: 'Traffic goes round him. It always has.' },
+  { id: 'bigole', map: 'driftless', kind: 'clydesdale', name: 'Big Ole', what: 'a Belgian draft horse', want: 'open', h: 2.4, aura: 0xffc94d, coat: 'belgian',
+    rumour: 'Big Ole has not lost a pulling contest since the county fair began. Uff da.', say: 'A ton of blond horse. He would pull your bike, your trailer and the hill.' },
+  { id: 'thunder', map: 'driftless', kind: 'bison', name: 'Thunder', what: 'the last bison of the coulees', want: 'open', h: 2.0, aura: 0xffb066,
+    rumour: 'One bison is left on the ridges. On a still day you hear him before you see him.', say: 'The prairie used to be full of these. He carries himself as if it still is.' },
+  { id: 'admiral', map: 'fellsisland', kind: 'bigcat', name: 'The Admiral', what: 'a very large harbour cat', want: 'town', h: 1.25, aura: 0xcfe6ff, coat: 'grey',
+    rumour: 'The Admiral inspects every boat into Fells Harbour, and has turned some back.', say: 'Grey, vast and unimpressed. You find you have stood up straighter.' },
+  { id: 'oldblue', map: 'fellsisland', kind: 'heron', name: 'Old Blue', what: 'a great blue heron', want: 'shore', h: 1.5, aura: 0x9fd0ff,
+    rumour: 'There is a heron by the reservoirs that has not moved since spring. Or so it wants the fish to think.', say: 'Perfectly still, and somehow it is still the most stylish thing on the island.' },
+  { id: 'morag', map: 'highland', kind: 'highlandcow', name: 'Morag', what: 'a golden Highland cow', want: 'open', h: 1.9, aura: 0xffc04d,
+    rumour: 'Morag has the finest fringe in the isles. There are postcards.', say: 'Under all that hair there is a cow, and she knows exactly how good it looks.' },
+  { id: 'donner', map: 'highland', kind: 'reindeer', name: 'Donner', what: 'a reindeer', want: 'high', h: 2.0, aura: 0xffd9d0,
+    rumour: 'A reindeer has been on the hill all year. Nobody asks what he does in December.', say: 'Snow-white ruff, and antlers like a candlestick. Is his nose red? It is a bit red.' },
+  { id: 'iolaire', map: 'highland', kind: 'eagle', name: 'Iolaire', what: 'a white-tailed eagle', want: 'shore', h: 1.6, aura: 0xffe2a0,
+    rumour: 'The sea eagles were gone for sixty years. One of them came home.', say: 'A barn door with a beak. She opens her wings and takes up most of the sky.' },
+  { id: 'oldking', map: 'redwood', kind: 'elk', name: 'The Old King', what: 'a Roosevelt elk', want: 'open', h: 2.5, aura: 0xffd27a,
+    rumour: 'The Old King holds the meadows below the big trees. The herd goes where he looks.', say: 'Seven points a side. The big trees are the only things here that do not look up to him.' },
+  { id: 'nell', map: 'redwood', kind: 'condor', name: 'Nine-Foot Nell', what: 'a California condor', want: 'high', h: 1.6, aura: 0xffb066,
+    rumour: 'Nine-Foot Nell sits up on the ridge in the fog, drying her wings.', say: 'Nine and a half feet, tip to tip. She would like you to know she was rounding down.' },
+  { id: 'obsidian', map: 'volcano', kind: 'mustang', name: 'Obsidian', what: 'a black stallion', want: 'open', h: 1.95, aura: 0xff7a3a, coat: 'black',
+    rumour: 'A black horse came down off Mount Ember one night, and there was no ash on him.', say: 'Black as the flows, and the edges of him look lit from inside.' },
+  { id: 'rosa', map: 'volcano', kind: 'flamingo', name: 'Rosa', what: 'a flamingo', want: 'shore', h: 1.5, aura: 0xff9fc0,
+    rumour: 'One flamingo, no flock. She says the sand suits her.', say: 'Pink against the black sand, on one leg, on purpose.' },
+  { id: 'conte', map: 'strade', kind: 'peacock', name: 'Il Conte', what: 'a white peacock', want: 'open', h: 1.7, aura: 0xf4ecff,
+    rumour: 'The Count wanders the vineyards in white. He has no title and no one has dared to ask.', say: 'He waits until you are looking. Then he opens the whole tail.' },
+  { id: 'briciola', map: 'strade', kind: 'tinycat', name: 'Briciola', what: 'a crumb of a cat', want: 'town', h: 0.3, aura: 0xffd27a, coat: 'calico',
+    rumour: 'A calico cat the size of an espresso cup runs Castelbianco.', say: 'Briciola means crumb. The crumb is washing one paw and will be with you shortly.' },
+];
+export const LEGEND = Object.fromEntries(LEGENDS.map(l => [l.id, l]));
+export const HERE = LEGENDS.filter(l => l.map === MAP_ID);
+const STILL = new Set(['tinycat', 'bigcat', 'owl', 'crane', 'heron', 'eagle', 'condor', 'flamingo', 'peacock']);
+export const roams = l => !STILL.has(l.kind);     // the rest graze about their patch, and keep a little way off
+
+// Where this map's legends live: [{ ...legend, x, z, yaw, near }], near the trail each is seen from. keep: [x, z, metres] to stay clear of.
+// Ground that is dry, open enough for the animal, fairly level, 6 to 34 m off a path so it is seen from the bike, and well apart.
+export function layLegends(world, biomeAt = () => [null, 0], keep = []) {
+  const { HALF } = world, snug = world.SNUG ?? 1, home = world.GARAGE, out = [];
+  const wet = (x, z) => /water|ice/.test(world.surfaceAt(x, z)), dry = (x, z) => !wet(x, z) && !['road', 'mud'].includes(world.surfaceAt(x, z)) && !world.blocked(x, z, 0);
+  const ring = (x, z, r, n, test) => { let k = 0; for (let i = 0; i < n; i++) if (test(x + r * Math.sin(i / n * 6.2832), z + r * Math.cos(i / n * 6.2832))) k++; return k; };
+  const lowest = Math.min(...world.SUMMITS.map(s => world.height(s.x, s.z)), 0), top = Math.max(...world.SUMMITS.map(s => world.height(s.x, s.z)));
+  const clear = new Map();                                     // what to keep clear of, by 64 m square
+  for (const [x, z, r] of keep) for (let i = Math.floor((x - r) / 64); i <= Math.floor((x + r) / 64); i++) for (let j = Math.floor((z - r) / 64); j <= Math.floor((z + r) / 64); j++) {
+    const k = `${i},${j}`; clear.has(k) ? clear.get(k).push([x, z, r]) : clear.set(k, [[x, z, r]]);
+  }
+  const free = (x, z, k = 1) => !(clear.get(`${Math.floor(x / 64)},${Math.floor(z / 64)}`) ?? []).some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] * k);
+  const look = (l, biome) => {
+    const small = !roams(l), town = l.want === 'town', step = town ? 6 : HALF > 1200 ? 30 : 22 * snug, reach = town ? 170 * Math.max(0.7, snug) : HALF - 40, cx = town ? home.x : 0, cz = town ? home.z : 0;
+    let best = null;
+    for (let gx = -reach; gx <= reach; gx += step) for (let gz = -reach; gz <= reach; gz += step) {
+      const x = Math.round((cx + gx + (dice(gx, gz + 31) - 0.5) * step * 0.6) * 10) / 10, z = Math.round((cz + gz + (dice(gz, gx + 57) - 0.5) * step * 0.6) * 10) / 10;
+      if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || !dry(x, z) || !free(x, z, town ? 0.4 : 1)) continue;
+      const away = Math.hypot(x - home.x, z - home.z);
+      if (town ? away < 45 : away < 420 * snug) continue;
+      if (out.some(o => Math.hypot(o.x - x, o.z - z) < 420 * snug)) continue;
+      const h = world.height(x, z);
+      if (l.want === 'high' && h < lowest + (top - lowest) * 0.5) continue;
+      if (biome) { const [b, k] = biomeAt(x, z, h); if (!b || k < 0.6 || !biome.test(b.n)) continue; }
+      if (ring(x, z, small ? 1.2 : 3, 8, dry) < 8) continue;
+      let tilt = 0;
+      for (let i = 0; i < 8; i++) tilt = Math.max(tilt, Math.abs(world.height(x + 3 * Math.sin(i * 0.7854), z + 3 * Math.cos(i * 0.7854)) - h));
+      if (tilt > (small ? 0.9 : 0.75)) continue;
+      const woods = world.woodsAt(x, z);
+      if (l.want === 'woods' ? !woods : woods && !town && !(small && l.want === 'high')) continue;
+      const water = l.want === 'shore' ? ring(x, z, 9, 12, wet) + ring(x, z, 16, 12, wet) : 0;
+      if (l.want === 'shore' && !water) continue;
+      const [d, p] = world.nearestPath(x, z), gap = d - p.half;
+      if (gap < (small ? 4 : 7) || gap > (l.kind === 'tinycat' ? 9 : small ? 16 : 34)) continue;
+      const open = ring(x, z, 8, 12, dry) + (woods ? 0 : ring(x, z, 16, 12, (a, b) => dry(a, b) && !world.woodsAt(a, b)));
+      const score = open + Math.min(water, 8) - tilt * 6 - gap / 12 + (town ? -away / 40 : Math.min(away / HALF, 1) * 5) + (l.want === 'high' ? (h - lowest) / (top - lowest || 1) * 10 : 0) + dice(Math.round(x * 3), Math.round(z * 3)) * 3;
+      if (!best || score > best.score) best = { x, z, score, near: p.name || world.nearestPath(x, z, q => !!q.name)[1]?.name };
+    }
+    return best;
+  };
+  for (const l of LEGENDS) if (l.map === MAP_ID) {
+    const at = (l.biome && look(l, l.biome)) || look(l) || look({ ...l, want: 'open' }) || look({ ...l, want: 'woods' });
+    if (at) out.push({ ...l, x: at.x, z: at.z, near: at.near, yaw: dice(l.id.length, out.length + 3) * 6.283 });
+  }
+  return out;
+}
+
+// ---- What you have done about them: state.legends[id] = { seen, shot, photo, thumb, hung } (times in ms; the rider's save) ----
+export const HANG_PAY = 25, SET_PAY = 250;
+export const book = state => state.legends ??= {};
+export const stage = (state, id) => { const b = state.legends?.[id]; return !b ? null : b.hung ? 'hung' : b.shot ? 'shot' : 'seen'; };
+// First sight of one: true once.
+export function see(state, id, now = Date.now()) { const b = book(state); if (b[id]) return false; b[id] = { seen: now }; return true; }
+// A picture: the legends in it big enough to hang ({ kind: 'legend', id, fill }), newly photographed. good: how much of the frame it must fill.
+export function snap(state, seen, thumb, photo, good, now = Date.now()) {
+  const b = book(state), out = [];
+  for (const s of seen) {
+    if (s.kind !== 'legend' || s.fill < good) continue;
+    const e = b[s.id] ??= { seen: now };
+    if (e.hung) continue;
+    const first = !e.shot;
+    Object.assign(e, { shot: now, thumb, photo });          // a later picture, before it is hung, is the one that goes up
+    if (first) out.push(LEGEND[s.id]);
+  }
+  return out;
+}
+export const toHang = state => LEGENDS.filter(l => stage(state, l.id) === 'shot');
+export const hungOnes = state => LEGENDS.filter(l => stage(state, l.id) === 'hung');
+// Hang every picture waiting. Returns { list, pay }: caps for each, and a lump for the whole set.
+export function hang(state, now = Date.now()) {
+  const list = toHang(state), before = hungOnes(state).length;
+  for (const l of list) state.legends[l.id].hung = now;
+  return { list, pay: list.length * HANG_PAY + (list.length && before + list.length === LEGENDS.length ? SET_PAY : 0) };
+}
+// The trophies (awards.js keeps them): one each, and four for how many hang at home.
+export const LEGEND_TROPHIES = [
+  ...LEGENDS.map(l => ({ id: `legend:${l.id}`, name: l.name, how: `Hang a photo of ${l.what} at home`, medal: '🏵️', pay: 0, test: (t, state) => stage(state, l.id) === 'hung' })),
+  ...[[1, 'Believer', '🥉'], [5, 'Legend has it', '🥈'], [13, 'Keeper of the wall', '🥇'], [LEGENDS.length, 'Living legend', '💎']].map(([n, name, medal]) =>
+    ({ id: `legends:${n}`, name, how: `${n === LEGENDS.length ? 'Every one of the' : n} legendary animal${n > 1 ? 's' : ''}${n === LEGENDS.length ? ` (${n})` : ''} hung at home`, medal, pay: 0, test: (t, state) => hungOnes(state).length >= n })),
+];

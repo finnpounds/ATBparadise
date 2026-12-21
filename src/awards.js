@@ -17,6 +17,7 @@
 // { [map id]: { [activity id, or id:detail such as 'discgolf:Hollis Course']: { n, first, last } } }), written only by
 // `logDone`. A new activity: an entry in ACTS, then either a did('id') where it happens or a reader in SIGNALS.
 import { MAP_ID } from './maps.js';
+import { LEGEND_TROPHIES } from './legends.js';
 
 export const DAY_CAP = 2 * 3600;          // seconds of play: a day with no sleep in it closes after two hours
 export const CLIFFORD = { mins: 20, km: 3, pay: 8 };   // the Matt Clifford Award: a whole day clean, and a real day of it
@@ -73,6 +74,7 @@ export const DAY_TROPHIES = [
 export const trophyList = () => [
   ...ACTS.flatMap(a => a.trophy.map(([n, name], k) => ({ id: `${a.id}:${k}`, act: a.id, name, how: `${a.name.replace(/^./, c => c.toLowerCase()).replace(/ (five tricks|200 m)$/, '')}: ${n.toLocaleString('en')} ${a.unit}`, medal: MEDAL[k], pay: TROPHY_PAY[k], need: n, test: t => (t.n[a.id] ?? 0) >= n }))),
   ...DAY_TROPHIES,
+  ...LEGEND_TROPHIES,
 ];
 const TROPHIES = trophyList();
 export const TROPHY_COUNT = TROPHIES.length;
@@ -202,7 +204,7 @@ export function tick(state, dt, can = {}) {
 // Trophies newly earned: paid and listed. quiet: the case opening on an old save, said as one line.
 function trophyCheck(state, quiet = false) {
   const T = trophies(state), got = [];
-  for (const t of TROPHIES) if (!T.got.includes(t.id) && t.test(T)) { T.got.push(t.id); state.caps += t.pay; got.push(t); }
+  for (const t of TROPHIES) if (!T.got.includes(t.id) && t.test(T, state)) { T.got.push(t.id); state.caps += t.pay; got.push(t); }
   if (!got.length) return [];
   if (quiet) return [{ kind: 'case', n: got.length, pay: got.reduce((a, t) => a + t.pay, 0) }];
   return got.map(t => ({ kind: 'trophy', trophy: t, pay: t.pay }));
