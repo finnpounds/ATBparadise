@@ -65,6 +65,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/quests.js` | Favours and errands (the bar's card, a bonked rider's text): rumours, parts, photos, lending a bike, the sunset ride, the party run, lost and found, Kai's hill climb. No rendering; main.js runs and draws them. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
+| `src/tricklist.js` | The trick list (every trick the riding pays for, how each is done) and lines of tricks. No rendering; main.js's `trick()` feeds it, the Book tab shows it. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/lens.js`, `src/photo.js` | Photos with no drawing (what a camera's frame holds, captions, the field guide, the replay's last 30 s), and photo mode, the replay, the camera on foot, the photo album (IndexedDB) and the pictures on the garage wall. |
 | `src/weather.js` | Rain spells (passing shower, shower, steady rain) planned ahead, and the forecast the workshops give. No rendering. |
@@ -229,7 +230,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   The glider is a point with an airspeed off the stick (forward 68 km/h, centred 40, back 29), a bank that turns it, sink off a polar
   (`sinkAt`: 1.0 m/s at trim, about 11 to 1; 3.7 flat out) and ridge lift where the real wind blows up a slope (`ridgeLift`, up to 3 m/s,
   gone by 90 m over the ground). It lands wherever it comes down (in water, you are put on the nearest path); it is turned back at the map's
-  edge; trees are flown through. Hands off in still air the Nordspitz gives 3.3 km and five minutes, the mesa a 17 s hop. First flight 3 caps,
+  edge; trees are flown through. Hands off in still air the Nordspitz gives 3.3 km and five minutes, the mesa a 17 s hop. Thermals (Finn,
+  2026-12-20: "a few thermals where you can catch an updraft"; `createThermals` in flight.js): six columns round the glider, born on sunny open
+  ground (rock and sand best, woods poor, never water), a 2-4.5 m/s core 60-100 m across with a ring of light sink, topping out 70-160 m over
+  the launch, 3-6 minutes each, drifting downwind; one starts a short way ahead of the launch. Circling a 3 m/s core at a 26 degree bank climbs
+  about 1.2 m/s. `thermalSun`: none before 9:00 or after 18:00, weak under grey or fog, none in rain. Each has a cumulus on top (fog-free,
+  drawn within the camera's reach at the size it looks) and a ☁ on the minimap; a vario beeps faster and higher climbing (`sound.vario`).
+  The bike rides strapped level under the harness, its pose the wing's (it used to dangle a metre lower, half banked). First flight 3 caps,
   landing within 25 m of the helipad 3 (`state.glides`, the map's save). Enter at the helipad lists the launches; the helicopter is a card
   and a jump (its rotor idles; it never flies). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
 - Porches, hens and pizza (Finn, 2026-12-20: "the downtown will be cooler with all the stuff going on, the porches ... maybe have some
@@ -552,7 +559,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   A new frame whose room comes out small has a wrong number: usually the head tube.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
-- Steering is left and right, not toward the camera. The camera follows the bike's path. How hard it swings back behind the bike is the
+- Steering is left and right, not toward the camera. The camera follows the bike's path. The right stick back looks up into the sky (Finn, 2026-12-20: looking up at night "blocks the moon"): the chase
+  camera drops and tips its gaze up to about 27 degrees, first person to about 45 (they stopped near level, and the moon is 24 degrees up). How hard it swings back behind the bike is the
   Camera follow setting (Finn, 2026-12-20: "a little strong. Maybe it should modulate with how fast you're going"; `FOLLOW` in main.js):
   Soft by default (2.4 a second at 29 km/h and over, 40% of that at a standstill), Loose (1.6, 35%), Firm (the old 3.5 at every speed).
 - Controller (PlayStation): L2 front brake, R2 rear brake, L1/R1 rear derailleur, d-pad up/down
@@ -661,6 +669,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings: Easy
   pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake, Cross, the stick back or a walk) and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
+- Controls that forgive and tell (Finn, 2026-12-20: "possible intuitive control updates ... cutting edge ... from ergonomics and control
+  intuitivity"; all in main.js, nothing in physics.js). Legs on the right stick (`settings.legStick`, off by default, Controller heading):
+  rolling over 1.5 m/s or in the air, the right stick down is Square held, let up is Square let go, and a flick from down to up inside
+  0.22 s is a Circle press, held while the stick stays up; left and right still swing the camera, whose tilt waits until stopped. It only
+  feeds `stand`, `hop` and `hopHeld` in `readPad`, so every move works from the stick or the buttons. A hop pressed in the last 0.12 s
+  of a flight is kept and goes as the wheels touch down (`hopKept`; it used to be lost). With rumble on, a locked back wheel buzzes
+  lightly and a sideways slide rumbles harder as it nears a washout (`b.slide` over its 0.45 s). Checked headless with a fake pad and
+  drawing off (60 frames a second); not felt on a real controller.
 - Brake levers you can feel (Finn, 2026-12-20: "make R2 and L2 have some kind of like resistance? Like they feel like brakes";
   `src/triggers.js`): the Brake lever feel setting (`settings.leverFeel`, off by default) drives the DualSense's adaptive triggers over
   WebHID, which only Chrome, Edge and Opera have; the box must be ticked with the mouse once so the browser can ask which controller
@@ -1195,6 +1211,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`COFFEES.stove`, `BREW_TIME`) or cook camp food (`MEALS` in snacks.js, `pantry.meal`: Top Ramen, oatmeal, Annie's, Hormel chili; the corner
   store sells them and a stove), eaten from the pot in bites (`cook`, `canCook`). On foot a smoke goes in the left hand while the right holds a
   beer, coffee or a bite (`second`, `inHand` in activities.js; `meDo.left`, `liftL` in poseMe), each lifted on its own key.
+- Drink and smoke anywhere (Finn, 2026-12-20: "do everything from the couch, like probably like roll spliffs and have beers"; "smoke and
+  drink on the hang gliders and in the boats"; "the stem bags, so you can put like a beer or something in that on the ride"). The couch in
+  the shed yard is now sitting on foot (`sitOnCouch` in activities.js, `mode.seat.couch`), so the whole bag works from it (two hands,
+  rolling, the stove, snacks); the bag adds Coffee from the kitchen (free) and Sleep in your own bed (camp's night, `startHome` then
+  `goToSleep`); △ held lets the evening go by; the camera stays out in the yard. Rolling now keeps you sat where you were (`resit`).
+  Flying and afloat, N V Y T or L3 work as riding: main.js's `flyFrame`/`boatFrame` call `activities.rideSmoke` and pass what it says as
+  `input.hand`; flying.js and boating.js bring the pilot's or paddler's hand up with the cigarette or can (`handItems`, `wear` in
+  riderMesh.js, shared with the bike). A beer or coffee open while riding sits in a stem bag between sips (`bike.bagCan` from
+  `activities.openDrink`, `userData.stemCan` in bikeMesh.js), and the hand goes down to the bag for it. Not felt by Finn yet.
 - In the hand, first person (same ask: "can should come up to the face ... like POV ... more smoke ... the direction of the wind"): a can
   or bottle tips right up into the view, the cigarette's lit end tips up into the bottom of it, an iced coffee's straw comes up; while it is
   close the camera's near end comes in to 2.5 cm (`nearFor`). Smoke rises off the lit end and each drag is breathed out in a stream that
@@ -1335,6 +1360,37 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the tyres pop as the bike leaves the ground, and wind buffets past about 25 km/h. Levels matched to the old mix by `tools/soundride.mjs`
   (pavement went from -43 to -37 dBFS, the rest within 2 dB); it makes fewer audio nodes than before (filters 11.5 a second to 2), and
   update() costs about 0.03 ms a frame more. Not heard by ear: Finn judges it.
+- Tricks from the riding controls (Finn, 2026-12-20: "an extension of the controls that already exist that could control little jibs and
+  tricks ... a bunny hop and leaning forward and stalling on something and then popping backwards and riding backwards and doing 180s and
+  360s ... a really natural extension of the controls right now"). The design (no new buttons: the stick is the rider's weight at the pop
+  and in the air, Circle held commits to a spin, landing backwards is riding fakie, stalls on logs and rocks) is a doc in the project;
+  built so far is its first step, weight in the air, all in physics.js. A hop with the front already up or the stick back (`BUNNY`) leaves
+  12% faster: 0.84 m against 0.67 m. In the air the stick back keeps the front up (`b.airTip`) and lands back wheel first, in a manual
+  while it is held; the stick forward lands front wheel first and, kept forward with the brake off, rolls a nose manual (`rolling` in the
+  stoppie's block; no drive while the back wheel is up; 8 m pays a cap), also out of a stoppie. Forward counts only once the stick has
+  been off forward since take-off (`b.airArmed`), so pedalling with the stick over a lip changes nothing. Rear pivot: the front up past
+  17 degrees under 8 km/h, steering swings the bike round its back wheel (`b.swung`, a cap for 80 degrees), the mirror of the nose-pivot.
+  A hop with the stick centred, and every other riding number in check.mjs, is unchanged. Keys have no weight forward (Z only leans
+  back). Step two, spins and fakie: in the air with the hop still held and the stick more than 80% over, the bike keeps turning at
+  `SPIN_RATE` (4.6 rad/s: a held hop's 0.75 s is a 180; a 360 needs about 1.4 s of air) and, let go, settles to whichever of straight
+  or backwards is nearer; a tapped hop with the same stick is still the whip. Landed within 28 degrees of backwards it rides fakie
+  (`b.fakie`): to the physics the heading is the way it rolls, so steering, grip, brakes and the camera carry on, and the bike is drawn
+  turned by `b.flip` (bikeMesh.js `face`; net.js sends the drawn facing). In fakie the pedals do nothing, the cranks wind backwards,
+  steering is 0.7 as strong and the front brake is capped short of a stoppie. It ends at a stop or a walk (the bike stays facing as it
+  was), with a half cab (another 180), or a turnout: the stick back and to one side swings the front round. Rollback: stopped in a
+  stoppie, the brake let go with the stick back rolls it away backwards at 9 km/h. Each pays a cap (180!, Half cab!, 360!, 540!, Fakie!
+  after 10 m, Fakie turnout!, Rollback!). Step three, stalls: landed from a hop on a log or rock of 15 cm or more (under the bike's middle
+  or either wheel) with both brakes held and under 25 km/h, the bike stops there (`b.stall`, its name: Stall!, Front wheel stall!, Rear
+  wheel stall!; with the weight thrown the other way in the air, Nose pick! or Back wheel stall!, the far wheel hanging) and balances
+  as a track stand does, the stick holding it up; a hop pops off forwards (stick back: Fakie drop!, away backwards; stick held over:
+  the spin), the brakes let go roll it off, past 17 degrees a foot goes down. Paid after 0.6 s held. Skinnies' decks are not stallable
+  yet (only what `rockUnder` sees). Step four: Triangle (F) in the air takes a foot off (`b.footOut`, drawn; Foot off! if it is back
+  on before the landing, a foot down if not). `src/tricklist.js`: the trick list (27, each with how it is done; Book tab, Tricks;
+  `state.trickList`, rider save; a first time pays 2 caps more) and lines (tricks within 3 s of each other with no foot down, the
+  clock stopped in the air, on one wheel, stalled, fakie or skidding; a cap more at 3, 5, 8 and 12 moves; `state.trickLine`); a new
+  paid trick must be added to `TRICKS` there (check.mjs reads physics.js's trick names and fails otherwise). Seen in a headless
+  browser: fakie, the foot off, the list. Not checked: a 360 (no test has the air), a stall entered with real buttons in a browser.
+  Not built: a lesson for any of it, stalls on skinnies. Not felt by anyone yet.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

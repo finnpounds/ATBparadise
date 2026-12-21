@@ -81,6 +81,8 @@ const fresh = () => ({
   challenges: [],  // challenges done, by id (story.js CHALLENGES)
   records: {},     // longest manual, wheelie and skid (m), longest air (s), top speed on the ground (km/h)
   tricks: 0,       // tricks landed, all told
+  trickList: {},   // how many times each trick on the list was landed, by id (tricklist.js)
+  trickLine: 0,    // the longest line of tricks
   garage: [],      // bikes kept in your garage: { name, build, parts: [[slot, id, condition]] } (garage.js)
   wheelsets: [],  // wheels kept whole off the bike, tyres on: { name, parts, lacing, wheel, true, tubeless } (garage.js)
   bin: {},        // the parts bin in your shed: spares put out of the way, { slot: { id: condition } } (garage.js)

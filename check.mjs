@@ -1690,6 +1690,84 @@ console.log('\nHandling:');
     console.log(`  hop from a standstill: pitched at most ${(still * 57.3).toFixed(0)}°, lands at ${(stillLand * 57.3).toFixed(0)}°; hop at 20 km/h lands at ${(runLand * 57.3).toFixed(0)}° (minus is nose down)`);
     expect(flew && still < 0.3 && Math.abs(stillLand) < 0.1 && runLand > -0.15, 'a hop should come down level, not nose first');
   }
+  // Weight at the pop and in the air (2026-12-20): the stick back makes it a bunny hop (higher) that lands in a manual, forward in
+  // the air lands on the front wheel and rolls a nose manual; pedalling with the stick forward over the hop changes nothing.
+  {
+    const hopWith = (lean0, leanAir, pedal = 0) => { const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 6; let top = 0, landed = null, nose = 0, trick = '';
+      run(b, { pedal: 0, brake: 0, steer: 0, lean: lean0 }, 0.3, w);
+      stepBike(b, { pedal, brake: 0, steer: 0, lean: lean0, hop: 1, hopHeld: 1 }, DT, w);
+      for (let t = 0; t < 4; t += DT) { const air = !b.grounded, mid = t < 0.1 && leanAir < 0 && !pedal ? 0 : leanAir;
+        stepBike(b, { pedal, brake: 0, steer: 0, lean: mid, hopHeld: 1 }, DT, w);
+        top = Math.max(top, b.y); if (air && b.grounded && !landed) landed = { wheelie: b.wheelie, nose: b.nose };
+        if (landed) nose = Math.max(nose, b.noseRun); if (b.trick) { trick = b.trick; b.trick = ''; } }
+      return { top, ...landed, run: nose, trick, down: b.looped }; };
+    const level = hopWith(0, 0), bunny = hopWith(1, 1), nosed = hopWith(0, -1), stickPedal = hopWith(-1, -1, 1);
+    console.log(`  hop ${level.top.toFixed(2)} m, bunny hop (stick back first) ${bunny.top.toFixed(2)} m, landing front up ${(bunny.wheelie * 57.3).toFixed(0)}°; stick forward in the air lands back wheel up ${(nosed.nose * 57.3).toFixed(0)}° and rolls ${nosed.run.toFixed(0)} m on the front wheel (${nosed.trick || 'no trick'}); pedalled with the stick over the same hop: back wheel up ${(stickPedal.nose * 57.3).toFixed(0)}°`);
+    expect(bunny.top > level.top * 1.15 && bunny.top < level.top * 1.4 && bunny.wheelie > 0.15 && !level.wheelie && !level.nose, 'a hop with the stick back should go higher and land front up; a level hop should not change');
+    expect(nosed.nose > 0.15 && nosed.run > 8 && nosed.trick === 'Nose manual!' && !nosed.down && !stickPedal.nose && !stickPedal.down, 'stick forward in the air should land and roll on the front wheel, but not for a rider pedalling with the stick');
+    // Rear pivot: front up at a walk, steering swings the bike round its back wheel.
+    const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 1.5; b.wheelie = 0.6; const h0 = b.heading; let got = '';
+    for (let t = 0; t < 1.2; t += DT) { b.wheelie = Math.max(b.wheelie, 0.6); stepBike(b, { pedal: 0, brake: 0, steer: 1, lean: 1 }, DT, w); }
+    for (let t = 0; t < 2; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, rear: 1 }, DT, w); if (b.trick) got = b.trick; }
+    console.log(`  rear pivot: front up at a walk, full steer for 1.2 s swings it ${(Math.abs(b.heading - h0) * 57.3).toFixed(0)}° (${got || 'no trick'})`);
+    expect(Math.abs(b.heading - h0) > 1.4 && got === 'Rear pivot!', 'steering with the front wheel up at a walk should pivot the bike on its back wheel');
+    // Spins and fakie (2026-12-20): the hop held with the stick hard over is a 180 that lands rolling backwards; a tapped hop with
+    // the same stick is still a whip; a second one (a half cab) lands forwards again; a turnout or running out of speed ends it.
+    const spin = (held, steer, secs = 3) => { const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 6; const tricks = [];
+      const one = input => { stepBike(b, { pedal: 0, brake: 0, steer: 0, ...input }, DT, w); if (b.trick) { tricks.push(b.trick); b.trick = ''; } };
+      const go = (input, t) => { for (let i = 0; i < t / DT; i++) one(input); };
+      const hop = () => { one({ steer, hop: 1, hopHeld: 1 }); let flew = false; for (let i = 0; i < 200 && !(flew && b.grounded); i++) { one({ steer, hopHeld: held }); flew ||= !b.grounded; } };
+      const face = () => { const a = b.heading + b.flip, v = Math.hypot(b.vx, b.vz); return (Math.sin(a) * b.vx + Math.cos(a) * b.vz) / v; };   // 1 pointing the way it rolls, -1 backwards
+      hop(); go({}, secs); return { b, tricks, go, hop, face }; };
+    const one = spin(1, 1), whip = spin(0, 1);
+    const faceOne = one.face(), rolling = Math.hypot(one.b.vx, one.b.vz), ran = one.b.fakieRun;
+    one.hop(); one.go({}, 1); const cab = one.tricks.join(' '), faceCab = one.face(), fakieCab = one.b.fakie;
+    const out = spin(1, 1, 1); out.go({ lean: 1, steer: 1 }, 0.1); out.go({}, 0.6); const outFace = out.face();
+    const stop = spin(1, 1, 1), drawn = stop.b.heading + stop.b.flip; stop.go({ rear: 0.8 }, 6); const stopTurn = Math.cos(stop.b.heading + stop.b.flip - drawn);
+    console.log(`  180: hop held, stick over at 22 km/h: ${cab}; rolled ${ran.toFixed(0)} m backwards, still doing ${(rolling * 3.6).toFixed(0)} km/h after 3 s; tapped hop with the same stick: ${whip.tricks.join(' ') || 'nothing'}, ${whip.b.fakie ? 'fakie' : 'forwards'}${whip.b.looped ? ', down' : ''}; turnout: ${out.tricks.join(' ')}; braked to a stop in fakie it ${stop.b.fakie ? 'is still fakie' : 'ends, facing as it was'}`);
+    expect(cab === '180! Fakie! Half cab!' && faceOne < -0.9 && faceCab > 0.9 && !fakieCab && rolling > 3 && !one.b.looped, 'a held hop with the stick over should land a 180 rolling backwards, and a second one should land forwards');
+    expect(!whip.b.fakie && !whip.tricks.includes('180!') && whip.face() > 0.9 && !whip.b.looped, 'a tapped hop with the stick over should stay a whip');
+    expect(out.tricks.includes('Fakie turnout!') && !out.b.fakie && outFace > 0.9 && !stop.b.fakie && stopTurn > 0.9 && Math.hypot(stop.b.vx, stop.b.vz) < 1, 'fakie should end with a turnout (facing forwards) or at a stop (still facing back)');
+    // Stalls (2026-12-20): hopped onto a log with both brakes held the bike stops on it and balances; a hop pops off, with the
+    // stick back into fakie; without the brakes the same hop rides on over.
+    const logAt = 10, logWorld = { ...flat('dirt'), rockUnder: (x, z) => { const d = Math.abs(z - logAt); return d < 0.3 ? [0.34, 0.34 * (1 - (d / 0.3) ** 2)] : [0, 0]; } };
+    const stallFrom = (z0, brakes, air = {}) => { const b = createBike(0, z0, 0, logWorld); b.vz = 4; let name = '';
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, logWorld);
+      for (let t = 0; t < 1.6; t += DT) { stepBike(b, { pedal: 0, steer: 0, hopHeld: 1, front: brakes, rear: brakes, ...air }, DT, logWorld); if (b.trick) { name = b.trick; b.trick = ''; } }
+      return { b, name }; };
+    const names = []; let first = null;
+    for (let z0 = 5.6; z0 < 8.05; z0 += 0.1) { const r = stallFrom(z0, 1); names.push(r.b.stall ? r.name : ''); if (r.b.stall) first ??= z0; }
+    const window = names.filter(Boolean).length / 10, kinds = [...new Set(names.filter(Boolean))];
+    const free = stallFrom(first, 0), sat = stallFrom(first, 1); let held = 0;
+    for (let t = 0; t < 12 && sat.b.stall; t += DT, held = t) stepBike(sat.b, { pedal: 0, steer: Math.max(-1, Math.min(1, -sat.b.stallLean * 4 - sat.b.stallRate)), front: 1, rear: 1 }, DT, logWorld);
+    const handsOff = stallFrom(first, 1); let fellAt = handsOff.b.stallT;
+    for (let t = 0; t < 12 && handsOff.b.stall; t += DT, fellAt += DT) stepBike(handsOff.b, { pedal: 0, steer: 0, front: 1, rear: 1 }, DT, logWorld);
+    const drop = stallFrom(first, 1); stepBike(drop.b, { pedal: 0, steer: 0, hop: 1, hopHeld: 1, lean: 1, front: 1, rear: 1 }, DT, logWorld); const dropTrick = drop.b.trick;
+    run(drop.b, { pedal: 0, brake: 0, steer: 0 }, 1.2, logWorld);
+    run(handsOff.b, { pedal: 0, brake: 0, steer: 0 }, 0.5, logWorld);
+    console.log(`  stall: a held hop at 14 km/h with both brakes lands a stall from ${window.toFixed(1)} m of take-off spots (${kinds.join(', ')}); without brakes it ${free.b.stall ? 'stalls' : 'rides on'}; balanced with the stick it holds ${held >= 11.9 ? 'for 12 s and more' : `${held.toFixed(1)} s`}, hands off a foot is down after ${fellAt.toFixed(1)} s; hop with the stick back: ${dropTrick}, ${drop.b.fakie ? 'rolling fakie' : 'not fakie'}`);
+    expect(window >= 0.8 && kinds.includes('Stall!') && kinds.includes('Front wheel stall!') && kinds.includes('Rear wheel stall!') && !free.b.stall && free.b.z > logAt + 0.5, 'a hop onto a log with both brakes held should stall on it, and ride on without them');
+    expect(held >= 11.9 && fellAt > 1 && fellAt < 11 && !handsOff.b.stall && handsOff.b.foot && dropTrick === 'Fakie drop!' && drop.b.fakie && Math.hypot(drop.b.vx, drop.b.vz) > 1.5, 'a stall should balance with the stick, tip over left alone, and pop off backwards into fakie');
+    // Foot off (2026-12-20): the walk button in the air takes a foot off; back on before the landing it is a trick, still off it is a foot down.
+    const footOff = keep => { const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 6; let name = '', t = 0, dabbed = false;
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, w);
+      for (; t < 2; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, hopHeld: 1, walk: !b.grounded && t > 0.1 && t < 0.4 || keep ? 1 : 0 }, DT, w); if (b.trick) { name = b.trick; b.trick = ''; } dabbed ||= b.dab; }
+      return { name, dabbed }; };
+    const offOn = footOff(false), offStill = footOff(true);
+    const { TRICKS: LIST, which, landed: listLanded, tick: listTick } = await import('./src/tricklist.js');
+    const paid = ['Wheelie, 30 m!', 'Manual, 20 m!', 'Skid, 12 m!', 'Big air, 1.0 s!', 'Tabletop!', 'Whip!', 'Nose-pivot!', 'Backwards, 12 m!', 'Skinny!', 'Log ride!',
+      ...[...(await import('node:fs')).readFileSync(new URL('./src/physics.js', import.meta.url), 'utf8').matchAll(/'([A-Z0-9][^']*!)'/g)].map(m => m[1])];
+    const unlisted = paid.filter(w => !which(w)), unpaid = LIST.filter(t => !paid.some(w => which(w) === t)).map(t => t[1]);
+    const save0 = {}, a1 = listLanded(save0, '180!'), a2 = listLanded(save0, 'Fakie!'), a3 = listLanded(save0, 'Half cab!'), a4 = (listTick(1, true, false), listTick(1, false, false), listLanded(save0, '180!')), ended = listTick(1, false, true);
+    console.log(`  foot off: off and back on in the air: ${offOn.name || 'nothing'}; still off at the landing: ${offStill.name || 'no trick'}, ${offStill.dabbed ? 'a foot down' : 'no foot down'}. Trick list: ${LIST.length} tricks, every paid trick on it${unlisted.length ? ' but ' + unlisted.join(', ') : ''}; a first 180 pays ${a1.extra} more, the third move of a line ${a3.extra} more, a repeat ${a4.extra}; the line ends at ${ended} with a foot down, best ${save0.trickLine}`);
+    expect(offOn.name === 'Foot off!' && !offStill.name && offStill.dabbed, 'a foot off in the air should pay when it is back on before the landing, and be a foot down when it is not');
+    expect(!unlisted.length && !unpaid.length && a1.extra === 2 && a2.extra === 2 && a3.extra === 3 && a4.extra === 0 && ended === 4 && save0.trickLine === 4 && which('Fakie turnout!')[0] === 'turnout', `the trick list should hold every paid trick${unpaid.length ? ' (never paid: ' + unpaid.join(', ') + ')' : ''}, pay a first time and count lines`);
+    // Rollback: a stoppie held to a stop, then the brake let go with the weight back, rolls away backwards.
+    const rw = flat('road'), rb = createBike(0, 0, 0, rw); rb.vz = 15 / 3.6; run(rb, { pedal: 0, brake: 0, steer: 0, front: 1, lean: -1 }, 0.9, rw); const noseAt = rb.nose;
+    run(rb, { pedal: 0, brake: 0, steer: 0, front: 0, lean: 1 }, 0.3, rw);
+    console.log(`  rollback: from a stoppie (back wheel up ${(noseAt * 57.3).toFixed(0)}°), brake off and weight back: ${rb.fakie ? `rolling backwards at ${(Math.hypot(rb.vx, rb.vz) * 3.6).toFixed(0)} km/h` : 'nothing'}`);
+    expect(rb.fakie && rb.trick === 'Rollback!' && Math.hypot(rb.vx, rb.vz) > 1.2, 'letting a stoppie go with the weight back should roll the bike backwards');
+  }
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);
   run(tap, { pedal: 1, brake: 0, steer: 1 }, 0.1, tapW); run(tap, { pedal: 1, brake: 0, steer: 0 }, 1, tapW);
@@ -2982,6 +3060,21 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(Math.abs(GLIDER.trim / sinkAt(GLIDER.trim) - 10.8) < 1 && sinkAt(GLIDER.fast) > 3 && sinkAt(GLIDER.slow) < 1.1, 'the glider polar: about 11 to 1 at trim, over 3 m/s down flat out');
     const hill = (x, z) => 100 - 0.2 * x;                               // a slope falling east at 20%: a west wind sinks on it, an east wind lifts
     expect(Math.abs(ridgeLift([-5, 0], 0, 0, 110, hill) - 1 * (1 - 10 / 90)) < 0.02 && ridgeLift([5, 0], 0, 0, 110, hill) < 0 && ridgeLift([-5, 0], 0, 0, 300, hill) === 0, 'ridge lift: 5 m/s up a 20% slope is 1 m/s near the ground, none high up, sink in the lee');
+    // Thermals: one starts a short way ahead of the launch; circled in the core at a 26 degree bank, a 3 m/s one climbs;
+    // none at night or in the rain.
+    const { createThermals, thermalSun } = await import('./src/flight.js');
+    let ts = 11; const tr = () => (ts = (ts * 16807) % 2147483647) / 2147483647;
+    const L0 = world.GLIDERS[0], T = createThermals((x, z) => ({ height: world.height(x, z), surface: world.surfaceAt(x, z), woods: world.woodsAt(x, z) }), HALF, tr);
+    T.start(L0.x, L0.z, L0.out, 1, world.height(L0.x, L0.z) + 2.2);
+    const t0 = T.list[0], ahead = t0 && Math.cos(Math.atan2(t0.x - L0.x, t0.z - L0.z) - L0.out);
+    expect(T.list.length >= 4 && t0 && Math.hypot(t0.x - L0.x, t0.z - L0.z) < 520 && ahead > 0.7, `thermals: ${T.list.length} round the ${L0.name}, the first should be a short way ahead`);
+    const nT = T.list.length;
+    Object.assign(t0, { s: 3, r: 80, age: 100, life: 1e9 }); T.list.length = 1;
+    const R = GLIDER.trim ** 2 / (9.81 * Math.tan(0.6 * GLIDER.bank)), circ = createGlide(t0.x + R, t0.z, t0.top - 120, 0);
+    for (let i = 0; i < 3600; i++) stepGlide(circ, 1 / 60, { roll: 0.6 }, [0, 0], () => t0.base, Infinity, T.lift);
+    console.log(`  thermals: ${nT} near the ${L0.name}; circling a 3 m/s core climbs ${Math.round(circ.y - t0.top + 120)} m a minute`);
+    expect(circ.y - t0.top + 120 > 40, 'circling in a thermal should climb');
+    expect(thermalSun(12.5) === 1 && thermalSun(3) === 0 && thermalSun(12.5, 'rain') === 0 && thermalSun(12.5, 'grey') < 0.5, 'thermals: strongest midday under fair skies, none at night or in rain');
     const P = world.HELIPAD;
     expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
   }
