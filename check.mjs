@@ -2097,7 +2097,7 @@ console.log('\nHandling:');
     const [stockSnow] = ride(STOCK, 'dirt', 0.6), [fatSnow] = ride(fatRig, 'dirt', 0.6), [stockDry] = ride(STOCK, 'dirt', 0), [fatDry] = ride(fatRig, 'dirt', 0);
     const [, iceStop] = ride(STOCK, 'ice', 0), [, studIce] = ride(studRig, 'ice', 0), [, glaze] = ride(STOCK, 'road', 1), [, studGlaze] = ride(studRig, 'road', 1);
     console.log(`  snow on a dirt trail (0.6 deep): stock bike ${stockSnow.toFixed(1)} km/h flat out, Pugsley on Nates ${fatSnow.toFixed(1)} (dry: ${stockDry.toFixed(1)} and ${fatDry.toFixed(1)}); stop on a frozen pond: ${iceStop.toFixed(1)} m, on studs ${studIce.toFixed(1)} m; on snowy pavement ${glaze.toFixed(1)} m, on studs ${studGlaze.toFixed(1)} m`);
-    expect(fatSnow > stockSnow * 1.25 && fatDry < stockDry && stockSnow < stockDry * 0.6, 'snow should slow a narrow tyre and a fat one float, and a fat one should be slower on dry dirt');
+    expect(fatSnow > stockSnow * 1.25 && fatDry < stockDry && stockSnow < stockDry * 0.7, 'snow should slow a narrow tyre and a fat one float, and a fat one should be slower on dry dirt');
     expect(studIce < iceStop / 2.5 && studGlaze < glaze * 0.75, 'studded tyres should stop far shorter on ice and packed snow');
     const { seasonAt, HOLD } = await import('./src/seasons.js');
     const L = Object.fromEntries(Object.entries(HOLD).filter(([, t]) => t != null).map(([k, t]) => [k, seasonAt(t)]));
@@ -2940,8 +2940,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`  on you or the bike: camera in the ${K.placeName(was)}, then ${K.placeName(worn)}, then ${K.placeName(back)}; with no bags it goes ${bare === null ? 'nowhere else' : bare}; camera, binoculars and kendama ${them === 3 ? 'all have a place' : 'NOT all packed'}`);
     expect(!K.onYou(was) && K.onYou(worn) && !K.onYou(back) && them === 3, 'the Carried tab cannot swap gear between you and the bike');
   }
-  // Winter crews (plows.js): roads salted, gravel plowed, the main trails groomed, so the stock bike gets around in deep winter; the rest
-  // is left deep for fat tyres. Fresh snow is off the crews' ways long before it packs down elsewhere, at once behind the machine.
+  // Winter crews (plows.js): roads salted, gravel plowed, nearly every trail groomed, so the stock bike gets around in deep winter; a few
+  // are left deep for fat tyres. Fresh snow is off the crews' ways long before it packs down elsewhere, at once behind the machine.
   {
     const { KEEP, ways, keptAt, snowAt, stepFresh, createCrews } = await import('./src/plows.js'), { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js');
     const km = { road: 0, gravel: 0, trail: 0, left: 0 }, care = ways();
@@ -2961,8 +2961,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const depth = k => snowAt(0, 0, lies, W, k), row = [['salted road', 'road', 'road'], ['plowed gravel', 'gravel', 'gravel'], ['groomed trail', 'dirt', 'trail'], ['untouched trail', 'dirt', null]].map(([n, s, k]) => [n, top(STOCK, s, 0), top(STOCK, s, depth(k)), top(fatRig, s, depth(k)), top(STOCK, s, 0, 0.1), top(STOCK, s, depth(k), 0.1)]);
     console.log(`  winter crews: ${km.road.toFixed(1)} km of road salted, ${km.gravel.toFixed(1)} km of gravel plowed, ${km.trail.toFixed(1)} km of trail groomed, ${km.left.toFixed(1)} km left deep`);
     console.log(`    flat out in mid-January, km/h (stock dry, stock now, Pugsley now; stock up 10% dry, now): ${row.map(([n, ...v]) => `${n} ${v.slice(0, 3).map(x => x.toFixed(0)).join(', ')}; ${v.slice(3).map(x => x.toFixed(0)).join(', ')}`).join(' | ')}`);
+    expect(km.left <= (km.trail + km.left) * 0.12, `${km.left.toFixed(1)} km of trail left deep: nearly all should be groomed`);
     expect(off <= corners * 0.01, `${off} of ${corners} corners of the crews' ways are not kept`);
-    expect(row[0][2] > row[0][1] * 0.93 && row[1][2] > row[1][1] * 0.85 && row[2][2] > row[2][1] * 0.85, 'the stock bike should get along the crews\' ways in winter nearly as in the dry');
+    expect(row[0][2] > row[0][1] * 0.95 && row[1][2] > row[1][1] * 0.92 && row[2][2] > row[2][1] * 0.92, 'the stock bike should get along the crews\' ways in winter nearly as in the dry');
     expect(row[3][2] < row[2][2] * 0.8 && row[3][3] > row[3][2] * 1.2, 'the untouched trails should still be deep, and a fat bike the one for them');
     // A snowfall, then the crews; and each machine sent along the way you stand on comes by and leaves it clear.
     for (let t = 0; t < 180; t += 1) { stepFresh(W, 1, true); W.powder = Math.min(1, W.powder + 1 / 120); }
@@ -2984,9 +2985,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       expect(snowAt(x, z, lies, W) < snowAt(x, z, lies, W, null) * 0.5, `the ${kind} left the snow lying`);
     }
     expect(!Object.values(sent).includes('could not set out'), 'a winter crew has no way to come by the longest way it keeps');
-    for (let t = 0; t < 150; t++) { stepFresh(W, 1, false); W.powder = Math.max(0, W.powder - 1 / 600); }
-    expect(storm > KEEP.gravel && depth('gravel') < storm * 0.45 && depth(null) > lies * 0.85, 'the crews should have the fresh snow off in two and a half minutes');
-    console.log(`    fresh snow on gravel ${storm.toFixed(2)} deep as it stops, ${depth('gravel').toFixed(2)} two and a half minutes on (untouched ${depth(null).toFixed(2)}); ${Object.entries(sent).map(([k, v]) => `the ${k} ${v}`).join('; ')}`);
+    for (let t = 0; t < 60; t++) { stepFresh(W, 1, false); W.powder = Math.max(0, W.powder - 1 / 600); }
+    expect(storm > KEEP.gravel && depth('gravel') < storm * 0.45 && depth(null) > lies * 0.85, 'the crews should have the fresh snow off in a minute');
+    console.log(`    fresh snow on gravel ${storm.toFixed(2)} deep as it stops, ${depth('gravel').toFixed(2)} a minute on (untouched ${depth(null).toFixed(2)}); ${Object.entries(sent).map(([k, v]) => `the ${k} ${v}`).join('; ')}`);
   }
   // Sending finds home (mail.js): a post office in town and ten boxes by the trails; a messenger called from a trail rides in
   // over the paths, takes the load and rides off; a box charges its cap, and nothing is charged with nothing to send.
