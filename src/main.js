@@ -22,7 +22,7 @@ import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word
 import { pose as poseHand, smokeAt } from './seshMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import * as tours from './tours.js';
-import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES } from './story.js';
+import { tick as storyTick, current as storyNow, learning, skipLessons, record, alleycatFrame, ALLEYCAT_PAY, CHECK, CHALLENGES, sideQuests } from './story.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
@@ -1769,6 +1769,7 @@ function missions(now = performance.now()) {
     out.push({ id: 'alleycat', group: 'Racing now', title: 'The alleycat', note: left.length ? `${left.length} checkpoint${left.length > 1 ? 's' : ''} to go` : 'Back to the co-op', at: { x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z } });
   }
   if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target });
+  out.push(...sideQuests(state));
   const pete = PEOPLE.find(p => p.role === 'lost');
   if (pete && BAG && state.pete !== 'returned')
     out.push(state.pete === 'carried' ? { id: 'pete', group: 'Errands', title: 'Take the saddlebag back to Pete', note: `By the start of the ${pete.segment} · ${BAG_PAY} caps`, at: { x: pete.x, z: pete.z } }
@@ -4203,7 +4204,8 @@ renderer.setAnimationLoop(now => {
     }
     for (const e of storyTick(state, bike, ride, learnEv, padSeen, touch.active)) {
       if (e.kind === 'say') speak(e.who || e.chapter || 'Story', e.chapter && e.who ? `${e.chapter}: ${e.goal}` : e.goal, e.who ? `“${e.text}”` : e.text);
-      else { toast(`${e.kind === 'challenge' ? 'Challenge' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
+      else { toast(`${e.kind === 'challenge' ? 'Challenge' : e.kind === 'side' ? 'Side quest done' : 'Done'}: ${e.goal}${e.pay ? ` +${e.pay} caps` : ''}`); if (e.pay) sound.coin(); }
+      missionsAt = -1;
       save();
     }
   }

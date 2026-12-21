@@ -269,7 +269,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   you can just like get a pass to take the train ... to the main Four Winds island"): a browser with no save at all starts there
   (`first` in maps.js, kept as `altbike.map`). Its story (`ISLAND_STORY` in story.js) is Hal's first four steps, two stashes, a
   summit and a parcel, then the rail pass (a step's `then`) and a ride to the station; the station card says "Rail pass needed"
-  until then. A save from before the islands gets the pass on load (`grantPass`: only while `pass` is unset), and so does loading any
+  until then. The island's story since (Finn, 2026-12-21: "it should be like a story of sorts, and you complete something that sort of
+  introduces you to each task as you go around the island. Those missions should be prompted ... main quests, side quests"): 17 steps
+  round the island, each showing one thing (a coffee from the corner store drunk off the bike, a cat, stashes and fitting what you find
+  on the parts screen, Lookout Hill and its hut, Walt the angler and a fish, a parcel, the hidden kiosk, hanging out with a rider), then
+  the pass. Steps count what awards.js logs as done on the map (`act(id)` reads `state.done`), and the story keeps its step by id
+  (`state.story.id`; saves from the first island list are moved by `ISLAND_WAS`). Side quests (`SIDE`, island only, `state.side`, map
+  save): 16, each from someone there (Mo, Dana, Dot, Walt, Dee, Hal), opening once the story or another side quest gets past its
+  `after`, one about every 12 s so each card is read, on the map's Missions tab (Side quests) and paid once. check.mjs plays both
+  through on the island. Words name the controller's, the phone's or the keys' buttons (`B()`). Seen headless; not played by Finn.
+  A save from before the islands gets the pass on load (`grantPass`: only while `pass` is unset), and so does loading any
   other island. The island: a harbour village, a gravel road round the shore, Lookout Hill, Fern and Heron Ponds, Ledge Point's
   slickrock, a practice jump line and pump track, 14 km of singletrack, four shacks. Finn (3:39 the same night): Four Winds is not to
   grow much; rough outer islands at its edges with far stations, the crossings as loading screens.
