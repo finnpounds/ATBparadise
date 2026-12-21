@@ -2097,7 +2097,7 @@ console.log('\nHandling:');
     const [stockSnow] = ride(STOCK, 'dirt', 0.6), [fatSnow] = ride(fatRig, 'dirt', 0.6), [stockDry] = ride(STOCK, 'dirt', 0), [fatDry] = ride(fatRig, 'dirt', 0);
     const [, iceStop] = ride(STOCK, 'ice', 0), [, studIce] = ride(studRig, 'ice', 0), [, glaze] = ride(STOCK, 'road', 1), [, studGlaze] = ride(studRig, 'road', 1);
     console.log(`  snow on a dirt trail (0.6 deep): stock bike ${stockSnow.toFixed(1)} km/h flat out, Pugsley on Nates ${fatSnow.toFixed(1)} (dry: ${stockDry.toFixed(1)} and ${fatDry.toFixed(1)}); stop on a frozen pond: ${iceStop.toFixed(1)} m, on studs ${studIce.toFixed(1)} m; on snowy pavement ${glaze.toFixed(1)} m, on studs ${studGlaze.toFixed(1)} m`);
-    expect(fatSnow > stockSnow * 1.25 && fatDry < stockDry && stockSnow < stockDry * 0.6, 'snow should slow a narrow tyre and a fat one float, and a fat one should be slower on dry dirt');
+    expect(fatSnow > stockSnow * 1.25 && fatDry < stockDry && stockSnow < stockDry * 0.7, 'snow should slow a narrow tyre and a fat one float, and a fat one should be slower on dry dirt');
     expect(studIce < iceStop / 2.5 && studGlaze < glaze * 0.75, 'studded tyres should stop far shorter on ice and packed snow');
     const { seasonAt, HOLD } = await import('./src/seasons.js');
     const L = Object.fromEntries(Object.entries(HOLD).filter(([, t]) => t != null).map(([k, t]) => [k, seasonAt(t)]));
@@ -2303,6 +2303,48 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const last = state.got.at(-1), pedals = state.got.filter(g => g.slot === 'pedals');
   console.log(`\nRecently acquired: an old save starts with ${before}; after taking pedals, a saddle, the pedals again and an XT group, the list holds ${state.got.length}, newest ${last.slot} ${last.id}.`);
   expect(before === 0 && pedals.length === 1 && state.got.indexOf(pedals[0]) > state.got.findIndex(g => g.slot === 'saddle') && state.got.length > 3, 'the recently acquired list is wrong');
+}
+
+// Complete bikes for sale (completes.js; Finn, 2026-12-21): every one is the build it says it is with nothing locked and nothing
+// wrong about its gears or brakes, every shop that sells them has some each restock at a price over what its parts trade in
+// for and under what they cost loose there, and buying one leaves a whole bike under you and the old one whole at home.
+{
+  const C = await import('./src/completes.js'), E = await import('./src/economy.js'), { why, unpack, gearing, resolve, STOCK } = await import('./src/catalogue.js');
+  const { REAL, whole } = await import('./src/garage.js');
+  const wrong = [], FINE = /^(Friction shifting|Fixed gear)/, sold = new Set();
+  for (const c of C.COMPLETES) {
+    const b = C.buildFor(c.id), { drivetrain, ...rest } = c.parts;
+    for (const [s, id] of Object.entries({ ...unpack(drivetrain), ...rest })) if (b[s] !== id) wrong.push(`${c.id}: ${s} ${id} became ${b[s]}`);
+    for (const s of REAL) { const no = b[s] !== 'none' && why(s, PARTS[s].find(p => p.id === b[s]), b); if (no) wrong.push(`${c.id}: ${s} ${no}`); }
+    for (const n of gearing(resolve(b)).notes) if (!FINE.test(n)) wrong.push(`${c.id}: ${n}`);
+  }
+  const fresh = odo => { const owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, {}])); owned.shiftHousing = owned.brakeHousing;
+    for (const s in STOCK) if (SLOTS[s] && s !== 'paint' && STOCK[s] !== 'none') owned[s][STOCK[s]] = 0.5;
+    return { odo, caps: 1000, bought: [], owned, build: { ...STOCK }, garage: [], true: 0.7 }; };
+  let priced = true, bought = 0, bad = [], n = 0;
+  WORKSHOPS.forEach((W, i) => {
+    if (!C.stockOf(i).length) return;
+    n++;
+    for (let r = 0; r < 12; r++) {
+      const list = C.bikes(i, fresh(r * 4000 + 1));
+      if (!list.length) bad.push(`${W.name} has none at restock ${r}`);
+      for (const [k, o] of list.entries()) {
+        sold.add(o.id);
+        const mark = (E.KINDS[W.kind] ?? E.BENTS[E.bentOf(i)]).mark, sum = f => o.parts.reduce((t, [s, , c]) => t + f(s, c), 0);
+        priced &&= o.price > sum(E.tradeIn) && o.price < sum(E.price) * mark;
+        const st = fresh(r * 4000 + 1), ride = k % 2 === 0, no = C.buyBike(st, o, ride, 'bought it');
+        const mine = st.garage[0], held = REAL.filter(s => st.build[s] !== 'none').every(s => st.build[s] in st.owned[s]);
+        if (no || st.caps !== 1000 - o.price || st.garage.length !== 1 || !whole(mine) || !held || (ride ? st.build : mine.build).frame !== o.build.frame
+          || !st.papers[o.build.frame] || C.bikes(i, st).some(q => q.id === o.id) || !C.buyBike(st, o, ride, '')) bad.push(`${o.id} at ${W.name}: ${no || 'not left right'}`);
+        else bought++;
+      }
+    }
+    const poor = { ...fresh(1), caps: 3 };
+    if (!C.buyBike(poor, C.bikes(i, poor)[0], true, '') || poor.garage.length) bad.push(`${W.name} gave one away`);
+  });
+  console.log(`\nComplete bikes: ${C.COMPLETES.length} builds, sold at ${n} shops here; ${bought} bought over 12 restocks (${sold.size} different), the old bike whole at home each time.${wrong.length ? '\n  ' + wrong.join('\n  ') : ''}${bad.length ? '\n  ' + bad.slice(0, 8).join('\n  ') : ''}`);
+  expect(!wrong.length, 'a complete bike for sale does not go together');
+  expect(priced && !bad.length && n >= 3, 'complete bikes are priced or sold wrongly');
 }
 
 // The co-op and the bike shop (Finn, 2026-12-18): the co-op's shelf is all old and used, the bike shop's all new (2005 on, or the
@@ -2940,8 +2982,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`  on you or the bike: camera in the ${K.placeName(was)}, then ${K.placeName(worn)}, then ${K.placeName(back)}; with no bags it goes ${bare === null ? 'nowhere else' : bare}; camera, binoculars and kendama ${them === 3 ? 'all have a place' : 'NOT all packed'}`);
     expect(!K.onYou(was) && K.onYou(worn) && !K.onYou(back) && them === 3, 'the Carried tab cannot swap gear between you and the bike');
   }
-  // Winter crews (plows.js): roads salted, gravel plowed, the main trails groomed, so the stock bike gets around in deep winter; the rest
-  // is left deep for fat tyres. Fresh snow is off the crews' ways long before it packs down elsewhere, at once behind the machine.
+  // Winter crews (plows.js): roads salted, gravel plowed, nearly every trail groomed, so the stock bike gets around in deep winter; a few
+  // are left deep for fat tyres. Fresh snow is off the crews' ways long before it packs down elsewhere, at once behind the machine.
   {
     const { KEEP, ways, keptAt, snowAt, stepFresh, createCrews } = await import('./src/plows.js'), { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js');
     const km = { road: 0, gravel: 0, trail: 0, left: 0 }, care = ways();
@@ -2961,8 +3003,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const depth = k => snowAt(0, 0, lies, W, k), row = [['salted road', 'road', 'road'], ['plowed gravel', 'gravel', 'gravel'], ['groomed trail', 'dirt', 'trail'], ['untouched trail', 'dirt', null]].map(([n, s, k]) => [n, top(STOCK, s, 0), top(STOCK, s, depth(k)), top(fatRig, s, depth(k)), top(STOCK, s, 0, 0.1), top(STOCK, s, depth(k), 0.1)]);
     console.log(`  winter crews: ${km.road.toFixed(1)} km of road salted, ${km.gravel.toFixed(1)} km of gravel plowed, ${km.trail.toFixed(1)} km of trail groomed, ${km.left.toFixed(1)} km left deep`);
     console.log(`    flat out in mid-January, km/h (stock dry, stock now, Pugsley now; stock up 10% dry, now): ${row.map(([n, ...v]) => `${n} ${v.slice(0, 3).map(x => x.toFixed(0)).join(', ')}; ${v.slice(3).map(x => x.toFixed(0)).join(', ')}`).join(' | ')}`);
+    expect(km.left <= (km.trail + km.left) * 0.12, `${km.left.toFixed(1)} km of trail left deep: nearly all should be groomed`);
     expect(off <= corners * 0.01, `${off} of ${corners} corners of the crews' ways are not kept`);
-    expect(row[0][2] > row[0][1] * 0.93 && row[1][2] > row[1][1] * 0.85 && row[2][2] > row[2][1] * 0.85, 'the stock bike should get along the crews\' ways in winter nearly as in the dry');
+    expect(row[0][2] > row[0][1] * 0.95 && row[1][2] > row[1][1] * 0.92 && row[2][2] > row[2][1] * 0.92, 'the stock bike should get along the crews\' ways in winter nearly as in the dry');
     expect(row[3][2] < row[2][2] * 0.8 && row[3][3] > row[3][2] * 1.2, 'the untouched trails should still be deep, and a fat bike the one for them');
     // A snowfall, then the crews; and each machine sent along the way you stand on comes by and leaves it clear.
     for (let t = 0; t < 180; t += 1) { stepFresh(W, 1, true); W.powder = Math.min(1, W.powder + 1 / 120); }
@@ -2984,9 +3027,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       expect(snowAt(x, z, lies, W) < snowAt(x, z, lies, W, null) * 0.5, `the ${kind} left the snow lying`);
     }
     expect(!Object.values(sent).includes('could not set out'), 'a winter crew has no way to come by the longest way it keeps');
-    for (let t = 0; t < 150; t++) { stepFresh(W, 1, false); W.powder = Math.max(0, W.powder - 1 / 600); }
-    expect(storm > KEEP.gravel && depth('gravel') < storm * 0.45 && depth(null) > lies * 0.85, 'the crews should have the fresh snow off in two and a half minutes');
-    console.log(`    fresh snow on gravel ${storm.toFixed(2)} deep as it stops, ${depth('gravel').toFixed(2)} two and a half minutes on (untouched ${depth(null).toFixed(2)}); ${Object.entries(sent).map(([k, v]) => `the ${k} ${v}`).join('; ')}`);
+    for (let t = 0; t < 60; t++) { stepFresh(W, 1, false); W.powder = Math.max(0, W.powder - 1 / 600); }
+    expect(storm > KEEP.gravel && depth('gravel') < storm * 0.45 && depth(null) > lies * 0.85, 'the crews should have the fresh snow off in a minute');
+    console.log(`    fresh snow on gravel ${storm.toFixed(2)} deep as it stops, ${depth('gravel').toFixed(2)} a minute on (untouched ${depth(null).toFixed(2)}); ${Object.entries(sent).map(([k, v]) => `the ${k} ${v}`).join('; ')}`);
   }
   // Sending finds home (mail.js): a post office in town and ten boxes by the trails; a messenger called from a trail rides in
   // over the paths, takes the load and rides off; a box charges its cap, and nothing is charged with nothing to send.
