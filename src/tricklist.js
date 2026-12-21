@@ -1,0 +1,76 @@
+// The trick list and lines (Finn, 2026-12-20: jibs and tricks as "a really natural extension of the controls"). No rendering.
+// Every trick the riding pays for is on the list with how it is done; the first of each pays FIRST caps more. Tricks strung
+// together without a foot down are a line, as in kendama: each move after the first within GAP seconds of the last one
+// (the clock stops while the bike is in the air, on one wheel, in a stall or rolling fakie) makes it longer, and a line
+// pays a cap more at each of LINE_PAYS moves. main.js calls landed() where a trick is paid and tick() every frame.
+export const FIRST = 2, GAP = 3, LINE_PAYS = [3, 5, 8, 12];
+
+// [id, name, how it is done with a controller, what its payout's words start with]
+export const TRICKS = [
+  ['wheelie', 'Wheelie', 'Stick back while pedalling, 25 m', 'Wheelie'],
+  ['manual', 'Manual', 'Stick back while coasting, 15 m', 'Manual'],
+  ['skid', 'Skid', 'Rear brake locked for 10 m', 'Skid'],
+  ['track', 'Track stand', 'Stopped, hold stand and balance with the stick for 5 s', 'Track stand'],
+  ['air', 'Big air', '0.9 s off the ground', 'Big air'],
+  ['whip', 'Whip', 'Steer in the air, let it come back before landing', 'Whip'],
+  ['table', 'Tabletop', 'Hold stand in the air and steer', 'Tabletop'],
+  ['footoff', 'Foot off', 'Triangle in the air, foot back on before landing', 'Foot off'],
+  ['nosepivot', 'Nose-pivot', 'Front brake alone, steer while the back wheel is up', 'Nose-pivot'],
+  ['rearpivot', 'Rear pivot', 'Front up at a crawl, steer round the back wheel', 'Rear pivot'],
+  ['nosemanual', 'Nose manual', 'Stick forward in the air, land on the front wheel and roll 8 m', 'Nose manual'],
+  ['180', '180', 'Hold hop with the stick right over: half a turn, landed backwards', '180'],
+  ['fakie', 'Fakie', 'Roll backwards for 10 m after a 180', 'Fakie!'],
+  ['halfcab', 'Half cab', 'Rolling fakie, a held hop with the stick over back to forwards', 'Half cab'],
+  ['turnout', 'Fakie turnout', 'Rolling fakie, stick back and to one side', 'Fakie turnout'],
+  ['rollback', 'Rollback', 'Stop in a stoppie, let the brake go with the stick back', 'Rollback'],
+  ['360', '360', 'A held hop with the stick over, off something with 1.4 s of air', '360'],
+  ['540', '540', 'One and a half turns, landed backwards', '540'],
+  ['stall', 'Stall', 'Hop onto a log or rock and land with both brakes held', 'Stall'],
+  ['frontstall', 'Front wheel stall', 'Land the front wheel on it, both brakes held', 'Front wheel stall'],
+  ['rearstall', 'Rear wheel stall', 'Land the back wheel on it, both brakes held', 'Rear wheel stall'],
+  ['nosepick', 'Nose pick', 'Front wheel on it with the stick forward: the back wheel hangs in the air', 'Nose pick'],
+  ['backstall', 'Back wheel stall', 'Back wheel on it with the stick back: the front hangs in the air', 'Back wheel stall'],
+  ['fakiedrop', 'Fakie drop', 'From a stall, hop with the stick back', 'Fakie drop'],
+  ['skinny', 'Skinny', 'Ride a ladder bridge end to end', 'Skinny'],
+  ['logride', 'Log ride', 'Ride a log skinny end to end', 'Log ride'],
+  ['backwards', 'Backwards', 'On a fixed gear, pedal backwards 10 m', 'Backwards'],
+];
+
+// Which trick a payout's words name (the longest start that fits, so "Fakie turnout!" is not "Fakie!").
+export function which(why) {
+  let best = null;
+  for (const t of TRICKS) if (why.startsWith(t[3]) && (!best || t[3].length > best[3].length)) best = t;
+  return best;
+}
+
+const line = { n: 0, idle: 0, ids: [] };
+export const lineNow = () => line.n;
+
+// A trick was landed. Returns what more it pays and what to say after its name.
+export function landed(state, why) {
+  const t = which(why);
+  let extra = 0, say = '';
+  if (t) {
+    const list = state.trickList ??= {};
+    if (!list[t[0]]) { extra += FIRST; say += ` New trick: ${t[1]}.`; }
+    list[t[0]] = (list[t[0]] || 0) + 1;
+  }
+  line.n++; line.idle = 0; if (t) line.ids.push(t[0]);
+  if (line.n >= 2) {
+    say += ` Line of ${line.n}.`;
+    if (LINE_PAYS.includes(line.n)) extra++;
+    if (line.n > (state.trickLine || 0)) state.trickLine = line.n;
+  }
+  return { extra, say };
+}
+
+// Every frame: `busy` while a move is going on (in the air, on one wheel, stalled, fakie, skidding), `broke` for a foot
+// down, walking or a crash. Returns the length of a line that just ended (2 or more), else 0.
+export function tick(dt, busy, broke) {
+  if (!line.n) return 0;
+  if (!busy) line.idle += dt;
+  if (!broke && line.idle < GAP) return 0;
+  const n = line.n;
+  line.n = 0; line.idle = 0; line.ids = [];
+  return n >= 2 ? n : 0;
+}

@@ -1226,10 +1226,11 @@ export function poseBike(bike, b, pedalling, dt) {
   // tips it forward about the front tyre's.
   const tip = b.wheelie - (b.nose || 0), pz = tip >= 0 ? L.rear[2] : L.front[2];
   const back = pz * (1 - Math.cos(tip));
-  bike.position.set(b.x + Math.sin(b.heading) * back, b.y - pz * Math.sin(tip), b.z + Math.cos(b.heading) * back);
+  const face = b.heading + (b.flip || 0);            // riding fakie the bike points back the way it came (physics.js)
+  bike.position.set(b.x + Math.sin(face) * back, b.y - pz * Math.sin(tip), b.z + Math.cos(face) * back);
   // Out of the saddle and pedalling, the bike rocks from side to side under the rider with each stroke.
   u.stand += (b.stand - u.stand) * Math.min(1, dt * 10);
-  const vf = b.vx * Math.sin(b.heading) + b.vz * Math.cos(b.heading);
+  const vf = b.vx * Math.sin(face) + b.vz * Math.cos(face);
   // Backing up, the rider slides off the saddle, puts both feet down and waddles: one full
   // left-right pair of steps every 0.7 m, the bike and body swaying with them.
   u.waddle = (u.waddle || 0) + ((b.backing ? 1 : 0) - (u.waddle || 0)) * Math.min(1, dt * 8);
@@ -1239,8 +1240,10 @@ export function poseBike(bike, b, pedalling, dt) {
   // and the rider slides forward off the saddle onto the top tube, the bike leaning a little towards that foot.
   u.footK = (u.footK || 0) + ((b.foot && !b.backing ? 1 : 0) - (u.footK || 0)) * Math.min(1, dt * 7);
   if (b.foot) u.footX = -b.foot;
+  u.offK = (u.offK || 0) + ((b.footOut ? 1 : 0) - (u.offK || 0)) * Math.min(1, dt * 12);   // a foot kicked out in the air
   const rock = (pedalling && !b.walking ? 0.075 * u.stand * Math.sin(b.crank) : 0) + 0.035 * sway;
-  bike.rotation.set(-b.pitch - tip, b.heading, b.lean + (b.table || 0) + rock, 'YXZ');   // table: laid over in a tabletop
+  const turned = b.flip ? Math.cos(b.flip) : 1;      // turned round, the slope and the lean are the other way about to the bike
+  bike.rotation.set(-b.pitch * turned - tip, face, (b.lean + (b.table || 0)) * turned + rock, 'YXZ');   // table: laid over in a tabletop
 
   u.carryK = (u.carryK || 0) + ((b.carry ? 1 : 0) - (u.carryK || 0)) * Math.min(1, dt * 6);   // up on the shoulder, 0 to 1
   const rolling = 1 - u.carryK;                 // a carried bike's wheels stop turning
@@ -1294,7 +1297,8 @@ export function poseBike(bike, b, pedalling, dt) {
       const p = u.step + (s > 0 ? Math.PI : 0);
       foot.lerp(v(s * 0.25, 0.04 + 0.08 * Math.max(0, Math.sin(p)), L.bb[2] + 0.12 + 0.17 * Math.cos(p)), u.waddle);
     }
-    if (u.footK > 0.001 && s === u.footX) foot.lerp(v(s * 0.34, 0.06, L.bb[2] + 0.14), u.footK);   // the foot planted beside the bike
+    if (u.footK > 0.001 && s === u.footX) foot.lerp(v(s * 0.34, 0.06, L.bb[2] + 0.14), u.footK);
+    if (u.offK > 0.001 && s === 1) foot.lerp(v(s * 0.55, L.bb[1] + 0.12, L.bb[2] + 0.22), u.offK);   // foot off: the leg out to the side   // the foot planted beside the bike
     // A saddle set higher than the legs reach: the hip rocks down towards the low pedal, as a rider's does.
     const over = hip.distanceTo(foot) - (TH + SH - 0.002);
     if (over > 0) hip.lerp(foot, over / hip.distanceTo(foot));
