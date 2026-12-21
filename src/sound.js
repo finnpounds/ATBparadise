@@ -6,8 +6,10 @@
 //    noise, rendered once into a few short variants and never played the same way twice;
 //  - textures (gravel crunch, splashes, footsteps) are grains: tiny bursts of filtered noise
 //    scheduled ahead on the audio clock, so their timing does not depend on the frame rate;
-//  - continuous things (wind, knobby tyres humming on tarmac, the chain running, brake rub, leaves,
-//    the lake) are filtered beds whose loudness and colour follow the ride.
+//  - continuous things (wind, knobby tyres humming on tarmac, the chain running, brake rub) are
+//    filtered beds whose loudness and colour follow the ride;
+//  - the world round you (leaves, pines, water, rain, crickets, peepers) is soundkit.js's ambient loops, mixed by
+//    ambience.js and played by ambient(), whatever you are doing.
 // One-shots and the world go through a short, dark reverb (woods, not a hall); the whole mix goes
 // through a gentle compressor so a big landing never clips.
 // Since 2026-12-20 the textures and hits are made in src/soundkit.js, the way the real thing makes its noise (many tiny
@@ -41,11 +43,17 @@ const ROUGH = { road: 0.05, rock: 0.5, gravel: 0.8, dirt: 0.55, grass: 0.35, mud
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
 const clamp01 = x => Math.max(0, Math.min(1, x));
 
+// How loud each ambient loop is when it is all there (ambience.js's mix at 1). Set by tools/soundride.mjs so the world sits well
+// under the bike and none of it is ever the loudest thing: about -36 to -42 dBFS.
+const AMB_VOL = { leaves: 0.11, pines: 0.085, lap: 0.18, brook: 0.085, surf: 0.17, rain: 0.13, rainwater: 0.08, crickets: 0.04, katydids: 0.032, peepers: 0.042 };
+const NEAR_KIT = { frog_green: (sr, i) => kit.frogCall('green', sr, 1600 + i), frog_bull: (sr, i) => kit.frogCall('bull', sr, 1610 + i), plip: (sr, i) => kit.splash(sr, 1620 + i, 0.05), splashBig: (sr, i) => kit.splash(sr, 1630 + i, 1) };
+
 export function createSound() {
   let ctx, out, master, probe, verb, hiss, tyre, wind, skid, scrub, squeal, squealGain, buzz, buzzTone, buzzGain;
-  let hum, humTone, humGain, whir, whirGain, leaves, lake, lastShift = -1, drift = 0, gust = 0, rolled = 0;
-  let fwNext = 0, gritNext = 0, snowNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0, squeakAt = 0;
-  let wasWading = false, lastSurface = '', hubPitch = 0, env = { water: 0, open: 0, lubed: true };
+  let hum, humTone, humGain, whir, whirGain, lastShift = -1, drift = 0, gust = 0, rolled = 0;
+  let fwNext = 0, gritNext = 0, snowNext = 0, slapNext = 0, slapCool = 0, splashNext = 0, stepNext = 0, birdNext = 0, ambNext = 0, lastVy = 0, lastCrank = 0, coastFor = 0, squeakAt = 0;
+  let wasWading = false, lastSurface = '', hubPitch = 0, env = { open: 0, lubed: true };
+  const amb = {};                     // the ambient loops made so far (ambience.js decides, ambient() below plays): { gain, pans, srcs } by name, or 'coming'
   const shifts = [], loops = {};      // decoded shift recordings; rolling loops by name: { src, filter, gain }
   const bank = {};                    // rendered one-shot variants by kind
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
@@ -174,6 +182,26 @@ export function createSound() {
     src.connect(filter).connect(gain).connect(out);
     src.start(0, Math.random() * buffer.duration);
     return { src, filter, gain };
+  }
+
+  // An ambient loop (soundkit.js ambientLoop) round your head: the same loop twice, half its length apart, left and right.
+  function around(kind) {
+    const sr = kit.AMBIENT[kind][1], x = kit.ambientLoop(kind), buffer = ctx.createBuffer(1, x.length, sr), gain = ctx.createGain();
+    buffer.getChannelData(0).set(x);
+    gain.gain.value = 0; gain.connect(out);
+    const pans = [-0.65, 0.65].map(v => { const p = ctx.createStereoPanner(); p.pan.value = v; p.connect(gain); return p; });
+    const l = { gain, pans, srcs: null, idle: ctx.currentTime, start() {
+      const at = Math.random() * buffer.duration;
+      l.srcs = pans.map((p, i) => { const s = ctx.createBufferSource(); s.buffer = buffer; s.loop = true; s.connect(p); s.start(0, (at + i * 0.47 * buffer.duration) % buffer.duration); return s; });
+    } };
+    return l;
+  }
+  // A one-shot from the bank out in the world: which side and how far (m), dulled and echoed with distance.
+  function nearSound(kind, pan, dist, vol) {
+    if (!ctx) return;
+    if (!has(kind)) { if (!bank[kind]) { bank[kind] = []; const make = NEAR_KIT[kind]; for (let i = 0; i < 3; i++) todo.push(() => bank[kind].push(toBuffer(make(ctx.sampleRate, i)))); } return; }   // made the first time it is wanted, a frame or two late
+    const v = vol * Math.min(1, 5 / (dist + 2)) * (0.4 + 0.6 * hushNow);
+    if (v > 0.001) play(pick(kind), ctx.currentTime, { rate: rnd(0.93, 1.07), vol: v, pan, wet: Math.min(0.7, 0.15 + dist / 60), filter: ['lowpass', Math.max(900, 9000 * 15 / (dist + 15))] });
   }
 
   // A short burst that fades out: a tone sliding from freq to `to`, or noise above freq.
@@ -368,8 +396,6 @@ export function createSound() {
       wind = bed(hiss, 'lowpass', 500, 0.5);
       skid = bed(hiss, 'bandpass', 1500, 2.5);
       scrub = bed(hiss, 'bandpass', 3200, 1.2);          // pads rubbing the rim
-      leaves = bed(hiss, 'bandpass', 4200, 0.6);         // the woods, moving in the wind
-      lake = bed(hiss, 'lowpass', 420, 0.7);             // water lapping, when the bike is near it
       squeal = [1, 1.012].map(detune => {                 // two slightly different tones beat against each other
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
@@ -408,7 +434,6 @@ export function createSound() {
     // Called every frame with the bike, the controls (pedal and brake run from 0 to 1) and the bike's tune.
     update(b, input, tune, dt) {
       if (!ctx) return;
-      if (todo.length) todo.shift()();          // one more of soundkit's sounds made, a frame at a time
       dt = Math.max(dt, 0.001);
       const now = ctx.currentTime, speed = Math.hypot(b.vx, b.vz), moving = b.grounded ? Math.min(1, speed / 7) : 0;
       const [pitch, loud] = TYRE[b.surface] || TYRE.dirt, [use, rate, bright, vol] = ROLL[b.surface] || [];
@@ -578,17 +603,50 @@ export function createSound() {
         }
       } else stepNext = 0;
 
-      // The world: leaves in the wind and birds in the woods, water lapping near the lakes. The bike's
-      // own noise covers them at speed, as it does on a real ride.
-      const hush = 1 - 0.6 * Math.min(1, speed / 9), woods = 1 - 0.7 * env.open;
-      leaves.gain.gain.setTargetAtTime(0.012 * woods * (0.6 + 0.4 * gust) * hush, now, 0.5);
-      lake.gain.gain.setTargetAtTime(0.05 * env.water * (0.6 + 0.4 * Math.sin(now * 1.3) * Math.sin(now * 0.47)) * hush, now, 0.25);
-      hushNow = hush;
-      if (now > birdNext) { if (birdNext && (env.birds?.length ?? 1)) bird(now + rnd(0, 0.5), woods * hush); birdNext = now + rnd(2, 9) / (0.4 + woods); }
     },
 
-    // What is around the bike, refreshed every half second by the game: water, 0 to 1, how much of
-    // the ground nearby is lake; open, 0 to 1, meadow rather than woods; lubed, whether the chain is.
+    // The world round you, called every frame whatever you are doing (riding, on foot, afloat, up a lift): the ambient loops
+    // eased to `mix` (ambience.js: each 0 to 1) and birds singing out of sight. side: which way the water is (-1 left to 1
+    // right); rate: how fast the crickets go; speed: your own noise covers it; paused: a menu is open. Each loop is made the
+    // first time it is wanted, and stopped once it has been silent a while.
+    ambient(dt, { mix, side = 0, rate = 1, speed = 0, paused = false }) {
+      if (!ctx) return;
+      if (todo.length) todo.shift()();          // one more of soundkit's sounds made, a frame at a time
+      const now = ctx.currentTime;
+      hushNow = (1 - 0.6 * Math.min(1, speed / 9)) * (paused ? 0.2 : 1);
+      if (now > birdNext) { if (birdNext && !paused && (env.birds?.length ?? 1)) bird(now + rnd(0, 0.5), (1 - 0.7 * env.open) * hushNow); birdNext = now + rnd(2, 9) / (1.4 - 0.7 * env.open); }
+      if (now < ambNext) return;
+      ambNext = now + 0.2;
+      for (const kind in AMB_VOL) {
+        const want = (mix[kind] ?? 0) * (paused ? 0.25 : 1);
+        let l = amb[kind];
+        if (!l && want > 0.02) { amb[kind] = 'coming'; todo.push(() => { amb[kind] = around(kind); }); }
+        if (!l || l === 'coming') continue;
+        if (want > 0.004) { l.idle = now; if (!l.srcs) l.start(); }
+        else if (l.srcs && now - l.idle > 8) { for (const s of l.srcs) s.stop(); l.srcs = null; }
+        l.gain.gain.setTargetAtTime(AMB_VOL[kind] * want, now, paused ? 0.3 : 0.9);
+        if (kind === 'lap' || kind === 'brook' || kind === 'surf') l.pans.forEach((p, i) => p.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, (i ? 0.35 : -0.35) + 0.55 * side)), now, 0.6));
+        if (kind === 'crickets' && l.srcs) for (const s of l.srcs) s.playbackRate.setTargetAtTime(rate, now, 1);
+      }
+    },
+    // Small things by the water and round the paths (pondlife.js, dog.js, activities.js): pan -1 to 1, dist in metres.
+    frog(kind, pan, dist) { nearSound('frog_' + kind, pan, dist, kind === 'bull' ? 0.16 : 0.1); },
+    dip(pan, dist, size = 0) { nearSound(size > 0.5 ? 'splashBig' : 'plip', pan, dist, size > 0.5 ? 0.5 : 0.1); },
+    // A dog: a woof or two, soft; and the tags on its collar.
+    woof(pan = 0, dist = 3) {
+      if (!ctx) return;
+      const v = voice(pan, dist, 0.2 * Math.min(1, 6 / (dist + 3)));
+      for (let k = 0, t = ctx.currentTime + 0.01, n = Math.random() < 0.4 ? 2 : 1; k < n; k++, t += 0.26) {
+        const f = rnd(230, 265);
+        note(v, t, [[0, f], [0.04, f * 1.5], [0.15, f * 0.75]], { type: 'sawtooth', v: 0.28, attack: 0.012 });
+        note(v, t, [[0, f * 0.5], [0.05, f * 0.8], [0.16, f * 0.45]], { type: 'triangle', v: 0.7, attack: 0.01 });
+        grain(t, 500, 900, 0.1, 0.05 * Math.min(1, 6 / (dist + 3)), { q: 0.8, pan, wet: 0.1 });
+      }
+    },
+    tags(pan = 0, dist = 3) { if (ctx && has('rattle')) play(pick('rattle'), ctx.currentTime, { rate: rnd(1.7, 2.1), vol: 0.02 * Math.min(1, 3 / (dist + 1)), pan, wet: 0.05 }); },
+
+    // What is around the bike, refreshed every half second by the game: open, 0 to 1, meadow rather than woods; lubed, whether
+    // the chain is; birds, the kinds singing about here.
     setEnv(e) { Object.assign(env, e); },
     setVolume(v) { volume = v; if (master) master.gain.value = v; },
     // A shift asked for while coasting: the lever moves and nothing happens.
@@ -635,12 +693,11 @@ export function createSound() {
       slap(ctx.currentTime + 0.01, 0.4 + 0.6 * hard);                                            // and everything loose on the bike
     },
     // Everything that plays continuously fades out: called while a menu is open and the world is paused.
-    // The woods keep going, quieter.
+    // The world round you (ambient, above) goes on by itself.
     quiet() {
       if (!ctx) return;
       const beds = [tyre, wind, skid, scrub, buffet, skidLoose, skidHard, padRim, padDisc, chainLoop, ...Object.values(loops)].filter(Boolean).map(l => l.gain);
       for (const g of [...beds, squealGain, buzzGain, humGain, whirGain, rotorGain]) g.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
-      for (const g of [leaves.gain, lake.gain]) g.gain.setTargetAtTime(g.gain.value * 0.5, ctx.currentTime, 0.3);
       if (hullBed && ctx.currentTime - hullAt > 0.15) hullBed.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.3);   // afloat, hull() keeps it going
       fwNext = gritNext = snowNext = slapNext = splashNext = stepNext = 0;
     },

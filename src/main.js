@@ -44,12 +44,13 @@ import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
 import { createChickens } from './chickens.js';
 import { createSongbirds } from './songbirds.js';
-import { kindsAt, monthOf } from './birds.js';
+import { kindsAt, monthOf, treesNear } from './birds.js';
+import { mix, cricketRate } from './ambience.js';
 import { createAnimals } from './animals.js';
 import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
-import { RODS, LURES, freshFishing, anglers, advice } from './fishing.js';
+import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
@@ -75,6 +76,7 @@ import { seen as padKindSeen, padKind } from './pad.js';
 import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
 import { createFlying, heliMesh } from './flying.js';
+import { createSwimHoles } from './swimMesh.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { layRail, RAIL } from './railway.js';
@@ -1997,7 +1999,10 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done) });
+const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
+window.swimHoles = swimHoles;   // for poking at from the browser console
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles });
+window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => !!state.settings.firstPerson, save: () => save(), landed: () => { firstFrame = true; } });
@@ -3600,11 +3605,40 @@ resize();
 
 // What the sound needs of the bike's surroundings: how much lake is near, and whether it is in the open.
 function surroundings() {
-  let water = 0;
-  for (let a = 0; a < 16; a++) water += world.surfaceAt(bike.x + (a < 8 ? 15 : 40) * Math.cos(a * 0.785), bike.z + (a < 8 ? 15 : 40) * Math.sin(a * 0.785)) === 'water' ? 1 : 0;
   const eye = camera.position;   // the birds singing out of sight: the kinds about here, now (birds.js)
-  return { water: Math.min(1, water / 5), open: world.openAt(bike.x, bike.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0,
+  return { open: world.openAt(eye.x, eye.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0,
     birds: kindsAt(eye.x, eye.z, monthOf(state.year), 1 - daylight().day) };
+}
+// What is within earshot of the camera (ambience.js mixes it): how much wood and how much of it pine, and the water by kind,
+// louder the nearer, with the side it is on. Looked at twice a second wherever you are; the mix itself follows each frame.
+const RINGS = [[4, 1], [12, 0.8], [26, 0.45], [50, 0.2]], isSea = b => b.area > 4e5 || /\b(bay|sea|sound|ocean)\b/i.test(b.name);
+const heard = { woods: 0, pine: 0, still: 0, stream: 0, sea: 0, side: 0, wind: 0 };
+let sinceEnv = 1;
+function listen() {
+  const { x, y, z } = camera.position, e = camera.matrixWorld.elements, up = Math.max(0, y - world.height(x, z) - 12), far = 1 / (1 + up / 25);   // from a glider it all falls away
+  let under = 0, side = 0, all = 0;
+  for (let a = 0; a < 8; a++) under += world.woodsAt(x + 14 * Math.cos(a * 0.785), z + 14 * Math.sin(a * 0.785)) ? 1 : 0;
+  const near = treesNear(x, z, 25), wet = { still: 0, stream: 0, sea: 0 };
+  for (const [r, loud] of RINGS) {
+    const here = { still: 0, stream: 0, sea: 0 };
+    for (let a = 0; a < 12; a++) {
+      const dx = Math.cos(a * 0.5236), dz = Math.sin(a * 0.5236), px = x + dx * r, pz = z + dz * r, on = world.surfaceAt(px, pz);
+      if (on !== 'water' && on !== 'ice') continue;
+      const body = pieceAt(px, pz)?.body;
+      const kind = !body ? 'stream' : isSea(body) ? 'sea' : body.kind === 'brook' || body.kind === 'river' ? 'stream' : 'still';
+      here[kind] = Math.min(1, here[kind] + 0.4);
+      side += loud * (dx * e[0] + dz * e[2]); all += loud;
+    }
+    for (const k in wet) wet[k] = Math.max(wet[k], loud * here[k]);
+  }
+  Object.assign(heard, { woods: under / 8 * far, pine: near.length ? near.filter(n => world.TREES[n][3] === 0).length / near.length : 0,
+    still: wet.still * far, stream: wet.stream * far, sea: wet.sea * far, side: all ? side / all : 0, wind: Math.hypot(...windAt(state.wind ?? freshWind(), x, z, shelter)) });
+}
+function hearWorld(dt) {
+  if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
+  const { h, day } = daylight(), off = activities.busy() || crash;
+  sound.ambient(dt, { mix: mix({ ...heard, leaves: look.leaves, rain: shower, snowing: year.snowing, frozen: look.frozen, t: state.year, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
+    side: heard.side, rate: cricketRate(state.year), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || photo.busy() });
 }
 
 const camGoal = new THREE.Vector3();
@@ -3668,7 +3702,7 @@ function crashFrame(dt, pad) {
   renderer.render(scene, camera);
 }
 let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
-let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let sinceTune = 0, sinceSave = 0, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
@@ -3919,6 +3953,7 @@ renderer.setAnimationLoop(now => {
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen()) sound.quiet();   // a paused world makes no noise
+  hearWorld(dt);                                      // but the woods, the water and the weather are heard whatever you are doing
   if (settings.isOpen()) return settings.frame(pad, dt);
   if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
   if (!bigmap.isOpen()) mapCursor = null;
@@ -3956,6 +3991,7 @@ renderer.setAnimationLoop(now => {
     return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
   }
   if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
+  swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   if (crash) return crashFrame(dt, pad);
@@ -4103,7 +4139,6 @@ renderer.setAnimationLoop(now => {
 
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
   sound.update(bike, input, bike.tune, dt);
-  if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; sound.setEnv(surroundings()); }
   if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
   if (bike.missed !== heardMissed) { heardMissed = bike.missed; sound.deadClick(); }
   if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round

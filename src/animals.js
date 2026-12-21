@@ -18,22 +18,22 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // ---- Looks. Each animal is a root on the ground (facing +z), a torso pivoting at the hind hips, a head,
 // a tail and four legs hanging from their hips. Each of those is baked to one mesh per colour. ----
 const mats = new Map();
-const mat = c => mats.get(c) || mats.set(c, new THREE.MeshLambertMaterial({ color: c, flatShading: true })).get(c);
+export const mat = c => mats.get(c) || mats.set(c, new THREE.MeshLambertMaterial({ color: c, flatShading: true })).get(c);
 const keep = g => { g.userData.keep = true; return g; };
-const blob = (r, sx, sy, sz, c, x = 0, y = 0, z = 0, detail = 0) => {
+export const blob = (r, sx, sy, sz, c, x = 0, y = 0, z = 0, detail = 0) => {
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, detail).scale(sx, sy, sz), mat(c));
   m.position.set(x, y, z);
   return m;
 };
-const box = (w, h, d, c, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); return m; };
-const stick = (r0, r1, len, c, x, y, z, rx = 0, rz = 0) => {
+export const box = (w, h, d, c, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); return m; };
+export const stick = (r0, r1, len, c, x, y, z, rx = 0, rz = 0) => {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, len, 5).translate(0, len / 2, 0), mat(c));
   m.position.set(x, y, z); m.rotation.set(rx, 0, rz);
   return m;
 };
 
 // The frame every animal shares. hip: hip height; len: hind hip to shoulder; w: half the gap between legs.
-function skeleton({ hip, len, w, legR, leg, foot, frontHip = hip }) {
+export function skeleton({ hip, len, w, legR, leg, foot, frontHip = hip }) {
   const root = new THREE.Group(), torso = keep(new THREE.Group()), head = keep(new THREE.Group()), tail = keep(new THREE.Group());
   torso.position.set(0, hip, -len / 2);
   root.add(torso);
@@ -49,7 +49,7 @@ function skeleton({ hip, len, w, legR, leg, foot, frontHip = hip }) {
   });
   return { root, torso, head, tail, legs, hip, len, frontHip };
 }
-function finish(a) {
+export function finish(a) {
   for (const g of [a.torso, a.head, a.tail, ...a.legs]) {
     g.userData.keep = false; bake(g); g.userData.keep = true;
     g.traverse(o => { if (o.isMesh) o.castShadow = g === a.torso; });
@@ -140,7 +140,7 @@ function make(key, build) {
 
 // Pose an animal. sit and lie run 0-1; swing is how far the legs reach (rad) at phase; bound moves the legs
 // in pairs (a leap or a hop) rather than diagonally (a walk); headYaw, headDown (rad); tail (rad, up is +).
-function pose(a, { sit = 0, lie = 0, swing = 0, phase = 0, bound = 0, pitch = 0, headYaw = 0, headDown = 0, tail = 0 }) {
+export function pose(a, { sit = 0, lie = 0, swing = 0, phase = 0, bound = 0, pitch = 0, headYaw = 0, headDown = 0, tail = 0 }) {
   const pivot = lerp(lerp(a.hip, a.hip * 0.42, sit), a.hip * 0.38, lie), tilt = -0.7 * sit + pitch;
   a.torso.position.y = pivot;
   a.torso.rotation.x = tilt;

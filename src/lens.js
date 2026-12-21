@@ -10,6 +10,7 @@ export const fovFor = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 export const GUIDE = {
   buck: { name: 'a buck', pay: 3 }, doe: { name: 'a doe', pay: 2 }, fawn: { name: 'a fawn', pay: 2 },
   rabbit: { name: 'a rabbit', pay: 2 }, goose: { name: 'a goose', pay: 2 }, squirrel: { name: 'a squirrel', pay: 3 },
+  frog: { name: 'a frog', pay: 2 }, turtle: { name: 'a painted turtle', pay: 2 }, boxturtle: { name: 'a box turtle', pay: 3 },
 };
 export const CAT_PAY = 1;
 // The smallest a subject may be in the frame and still count (its height over the frame's), and the size of a good one.
@@ -58,7 +59,7 @@ export const prose = name => /^American/.test(name) ? name : name[0].toLowerCase
 export const aBird = (name, n = 1) => n === 1 ? `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${prose(name)}` : `${n} ${prose(name)}${name.endsWith('s') ? '' : 's'}`;
 
 const WORDS = ['', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
-const PLURAL = { buck: 'bucks', doe: 'does', fawn: 'fawns', rabbit: 'rabbits', goose: 'geese', squirrel: 'squirrels' };
+const PLURAL = { buck: 'bucks', doe: 'does', fawn: 'fawns', rabbit: 'rabbits', goose: 'geese', squirrel: 'squirrels', frog: 'frogs', turtle: 'painted turtles', boxturtle: 'box turtles' };
 // A picture's caption from what is in it: "A buck, two does and Pepper the cat, 24 m." or '' for none.
 export function caption(seen) {
   if (!seen.length) return '';
