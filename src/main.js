@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import { rockShape, reflections, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
-import { createBike, stepBike, RESERVE } from './physics.js';
+import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
 import { lamp, still, bakeFlat } from './partMesh.js';
 import { packed, weight, laden, carryHome, dropOff, settle } from './packing.js';
@@ -2987,7 +2987,7 @@ function readPad() {
     if (!upNow) legHop = false;
     legUpWas = upNow;
   } else { legUpWas = legHop = false; legDownAt = 0; }
-  return { pedal: Math.max(B(0), cruise ? 1 : 0, Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle || legPress ? 1 : 0, hopHeld: B(1) > 0.5 || legHop ? 1 : 0,
+  return { cruise, pedal: Math.max(B(0), Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle || legPress ? 1 : 0, hopHeld: B(1) > 0.5 || legHop ? 1 : 0,
     stand: B(2) > 0.5 || legStand ? 1 : 0, walk, shift: r1 - l1, shiftFront: up - down, nav,
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
     lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, pad };
@@ -3793,6 +3793,8 @@ renderer.setAnimationLoop(now => {
   const fixingNow = now < fixingUntil;                // hands busy by the trail: the bike waits
   if (pad && !fixingNow) {                            // whichever of keyboard and controller asks for more wins
     for (const k of ['pedal', 'front', 'rear', 'stand', 'walk']) input[k] = Math.max(input[k], pad[k]);
+    if (pad.cruise) input.pedal = Math.max(input.pedal, cruisePedal(bike, dt));   // easy pedalling holds an easy pace (physics.js)
+    else bike.cruise = undefined;
     input.back = pad.back;
     input.steer = input.steer || pad.steer;
     input.lean = input.lean || pad.lean;
