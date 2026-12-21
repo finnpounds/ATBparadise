@@ -784,8 +784,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   per part by `src/thumbs.js` (frames side on, as the bike draws them) a few a frame, nearest the highlight first; a card
   under the grid gives the highlighted or hovered tile's whole name and notes. The d-pad moves round the grid, L1/R1 change
   tab, L2/R2 jump between a tab's subcategories (shown as a strip under the tabs; landing on the fitted part), left/right
-  move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 puts on the next
-  rig. Free build is a checkbox on the settings screen (and in the panel). With a controller
+  move along a row of choices (lacing) for Cross to pick, Triangle tunes up, Square plays the build, R3 looks closer (below; the next
+  rig is Triangle there). Free build is a checkbox on the settings screen (and in the panel). With a controller
   connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
   The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls the list smoothly and leaves the highlight where it is, and the next d-pad move starts from what shows (Finn, 2026-12-20: "one stick should just be to like clean scroll on the menus, and the other one should be to like move between items"; `glide` and `inView` in pad.js, also on the settings screen, the start card and the bag; the full map keeps the right stick for the missions, since its left stick is the cursor);
   the bar shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
@@ -1209,6 +1209,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   effort)` and `sound.hull(speed)`, from boating.js. tools/soundride.mjs ends with paddling as it was and as it is now
   (RMS -41 dBFS both, peak -20 to -23). Not heard by ear. Map marks 🛶 and ⛵. Frame rate: a boat is a handful of meshes,
   the sailboats are moved along their marks with no search, and the bank is looked for a few times a second.
+  Dry inside (Finn, 2026-12-21: "water in the bottom of the canoe"): the pond's sheet runs through a hull, so each hull afloat has an
+  unseen lid (`keepDry` in boating.js) that only sets the depth, drawn just before the water; a new boat's hull needs one too.
   The flow fix that came with it: a stream piece at the same level as its nearest neighbour took its current's direction from it and ran
   uphill (the top piece of Covered Bridge's Wild Branch); now the nearest piece at another level decides.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
@@ -1382,8 +1384,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   garage's Enter card or the workbench on foot) draws the inside of your garage instead of the studio backdrop (`room`, `setHome` in
   workshop.js): plank walls, a workbench and pegboard, shelves of tyres, wheels on the wall, a mat, the bike up in the repair stand
   (`buildStand`, raised `CLAMP.y`; on the Kit tab it stands on the floor for the rider) under a hanging work lamp (a shadowed SpotLight)
-  and two dim shop tubes. Drag walks round it, drag up and down raises the view, the wheel steps in and out (every parts screen has
-  these now; a pad's right stick still only turns it). On the Garage tab each pile frame has Bare
+  and two dim shop tubes. Looking closer (Finn, 2026-12-21: "zoom in in the home workbench setting ... look around at the bike more,
+  look at certain things a little closer"; `view`, `now`, `setLook`, `steerLook` in workshop.js, on every parts screen): the camera goes round a
+  point on the bike, down to 32 cm from it. Drag goes round and over, the wheel or a pinch zooms where it points, a right-drag or two
+  fingers move across, a click or tap on a part goes to it and names it (off the bike, the whole bike again). The Look closer button or
+  R3 puts the list and numbers away; then the right stick goes round, the left moves across, R2 L2 zoom, L1 R1 step from part to part
+  (`STOPS`), Triangle is the next rig, and R3, Circle, Options or Esc goes back to the list. On the Garage tab each pile frame has Bare
   (piece by piece, below) and Built up (all on at once, as before). A walk-in garage on foot was looked at and left out: the shoulder camera sits 2-3 m back with nothing keeping it out
   of walls, the building is solid in `blocked`, and the stand screen is that room already.
 - Piece by piece (Finn, 2026-12-21: "it starts with the blank frame and you put everything in it piece by piece? I'd like it to be that way.

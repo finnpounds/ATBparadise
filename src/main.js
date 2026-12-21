@@ -3217,7 +3217,7 @@ function readPad() {
     return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), r3: B(11) > 0.5, l3: B(10) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
-    if (busy || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
+    if (busy || settings.isOpen()) { if (workshop.isOpen()) workshop.back(); bigmap.close(); settings.close(); }
     else settings.open();
   }
   const toggleMap = () => { if (!workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike); };
@@ -3752,7 +3752,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(bike);
   if (e.code === 'Escape' && !settings.isOpen() && activities.quit()) return;   // off the bike: back on it (on foot, only by the bike)
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
-    if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { workshop.close(); bigmap.close(); settings.close(); }
+    if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { if (workshop.isOpen()) workshop.back(); bigmap.close(); settings.close(); }
     else settings.open();
   }
   if (e.repeat) return;                               // the rest act once per press

@@ -36,18 +36,35 @@ function hullGeo(len, beam, depth, sheer, { chine = 0, n = 14, m = 8 } = {}) {
   g.computeVertexNormals();
   return g;
 }
+// The pond is one flat sheet that runs straight through a hull (Finn, 2026-12-21: "there's water in the bottom of the canoe").
+// So a hull afloat has a lid from gunwale to gunwale that is never seen but sets the depth: drawn after everything solid (the
+// inside of the hull, the bike, you) and just before the water, it keeps the water out of whatever is looked at through it.
+const LID = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide });
+function keepDry(g, hull, m = 8) {
+  const p = hull.geometry.attributes.position, pos = [], idx = [], rows = p.count / (m + 1);
+  for (let i = 0; i < rows; i++) for (const j of [0, m]) { const k = i * (m + 1) + j; pos.push(p.getX(k), p.getY(k), p.getZ(k)); }
+  for (let i = 0; i < rows - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 2, a + 3, a + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  const lid = new THREE.Mesh(geo, LID);
+  lid.renderOrder = -0.2;             // after the sky's things (sky.js), before the water (0)
+  g.add(lid);
+}
 const add = (g, geo, c, at = [0, 0, 0], turn = [0, 0, 0], two = false) => { const o = new THREE.Mesh(geo, mat(c, two)); o.position.set(...at); o.rotation.set(...turn); o.castShadow = true; g.add(o); return o; };
 // A canoe: a 16 ft Old Town, forest green, with ash seats and thwarts.
-function canoeMesh(color = 0x2f6b3a) {
+// wet: it is going on the water (the ones on the banks need no lid).
+function canoeMesh(wet = false, color = 0x2f6b3a) {
   const g = new THREE.Group(), K = BOATS.canoe;
-  add(g, hullGeo(K.len, K.beam, 0.36, 0.2), color, [0, 0, 0], [0, 0, 0], true);
+  const hull = add(g, hullGeo(K.len, K.beam, 0.36, 0.2), color, [0, 0, 0], [0, 0, 0], true);
+  if (wet) keepDry(g, hull);
   for (const [z, w, y] of [[-1.75, 0.62, 0.12], [1.85, 0.5, 0.12], [0.1, 0.84, 0.2], [-0.9, 0.8, 0.19], [1.0, 0.78, 0.19]]) add(g, new THREE.BoxGeometry(w, 0.03, z === -1.75 || z === 1.85 ? 0.26 : 0.06), 0x9a7a52, [0, y, z]);
   return g;
 }
 // The Oru Inlet: white folded panels, a grey deck fore and aft round the cockpit.
 function oruMesh() {
   const g = new THREE.Group(), K = BOATS.oru;
-  add(g, hullGeo(K.len, K.beam, 0.3, 0.06, { chine: 0.6, n: 10, m: 6 }), 0xf1f1ec, [0, 0, 0], [0, 0, 0], true);
+  keepDry(g, add(g, hullGeo(K.len, K.beam, 0.3, 0.06, { chine: 0.6, n: 10, m: 6 }), 0xf1f1ec, [0, 0, 0], [0, 0, 0], true), 6);
   add(g, new THREE.BoxGeometry(0.5, 0.025, 0.95), 0x50565c, [0, 0.19, 0.95]);
   add(g, new THREE.BoxGeometry(0.46, 0.025, 0.55), 0x50565c, [0, 0.19, -1.05]);
   add(g, new THREE.BoxGeometry(0.6, 0.03, 0.04), 0xf08a24, [0, 0.2, 0.47]);          // the orange cockpit rim
@@ -57,7 +74,7 @@ function oruMesh() {
 // A daysailer: a white hull with a coloured stripe, mast, boom, a cream main and jib, and its skipper at the tiller.
 function sailMesh(S) {
   const g = new THREE.Group(), K = BOATS.sail;
-  add(g, hullGeo(K.len, K.beam, 0.62, 0.12, { n: 12 }), S.hull, [0, 0, 0], [0, 0, 0], true);
+  keepDry(g, add(g, hullGeo(K.len, K.beam, 0.62, 0.12, { n: 12 }), S.hull, [0, 0, 0], [0, 0, 0], true));
   add(g, new THREE.BoxGeometry(K.beam * 0.62, 0.04, K.len * 0.42), S.trim, [0, 0.36, 0.85]);   // the foredeck
   add(g, new THREE.BoxGeometry(0.3, 0.05, 0.9), 0x9a7a52, [0.45, 0.18, -1.2]); add(g, new THREE.BoxGeometry(0.3, 0.05, 0.9), 0x9a7a52, [-0.45, 0.18, -1.2]);
   add(g, new THREE.CylinderGeometry(0.035, 0.045, 6.2, 6), 0xc8ccd0, [0, 3.4, 0.6]);
@@ -188,7 +205,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   function start(kind, at, from = null) {
     const K = BOATS[kind], piece = pieceAt(at.x, at.z);
     b = { kind, x: at.x, z: at.z, y: piece?.y ?? at.y ?? world.height(at.x, at.z), heading: at.heading, u: 0, yawRate: 0, piece, sail: null, from };
-    b.g = kind === 'oru' ? oruMesh() : canoeMesh();
+    b.g = kind === 'oru' ? oruMesh() : canoeMesh(true);
     scene.add(b.g);
     if (kind === 'oru') boats$().afloat = true;
     dress(); scene.add(paddler);
