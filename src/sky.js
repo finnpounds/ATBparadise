@@ -26,6 +26,7 @@ export const LIGHT = {
   wlWind: { value: new THREE.Vector4(1, 0, 0, 0) },
   wlBow: { value: new THREE.Vector4(0, -1, 0, 0) },   // a rainbow: the point opposite the sun, and how strong
   wlFire: { value: [0, 1, 2].map(() => new THREE.Vector4()) },   // up to three fires: where, and how bright (0: none, and none after it)
+  wlMirror: { value: 0 },                             // while a pond's reflection is drawn (looks.js) with no far land in it, how far it reaches; else 0
 };
 // Firelight (Finn, 2026-12-21: "make the fire ... like a light source of its own in a nice way. You can see firelight through the
 // trees"): lit in the shader patch below, not by three's lights, so a fire coming into reach never recompiles a material, and with none
@@ -89,6 +90,7 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	uniform vec4 wlCloud;
 	uniform vec4 wlBow;
 	uniform vec4 wlFire[ 3 ];
+	uniform float wlMirror;
 	uniform vec4 wlFar;
 	${HAZE}
 	float wlHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
@@ -139,6 +141,9 @@ mvPosition = modelViewMatrix * mvPosition;`);
   // Neutral tone mapping takes up to 0.04 off all three channels, which leaves a dark colour with almost nothing in its weakest one:
   // shade under the trees went to near-black browns and one raw green. Out in the world it takes half that.
   swap('tonemapping_pars_fragment', 'float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;', '#ifdef USE_FOG\n\tfloat offset = x < 0.08 ? 0.5 * ( x - 6.25 * x * x ) : 0.02;\n\t#else\n\tfloat offset = x < 0.08 ? x - 6.25 * x * x : 0.04;\n\t#endif');
+  // In a pond's reflection with the far land closed in, the near land fades out before its reach ends, and carries how much of
+  // it there is (its colour already times that), so it blends into the water's own sky.
+  C.fog_fragment += '\n#ifdef USE_FOG\n\tif ( wlMirror > 0.0 ) gl_FragColor *= 1.0 - smoothstep( 0.75, 0.97, vFogDepth / wlMirror );\n#endif';
   // Every material gets the same uniforms (shared objects, so setting LIGHT sets them all).
   THREE.Material.prototype.onBeforeCompile = function (shader) { Object.assign(shader.uniforms, LIGHT); };
 }
@@ -534,7 +539,12 @@ void main() {
 	vec3 sky = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, r.y ), 0.55 ) ) + wlHaze( r ) + wlRainbow( r );
 	float see = polar * smoothstep( 32.0, 6.0, far ) * ( 1.0 - fres );   // polarized: the glare cut close by, looking down
 	#ifdef REFLECT
-	if ( reflOn > 0.5 ) { vec4 rp = reflMat * vec4( vW + vec3( n.x, 0.0, n.z ) * 0.8, 1.0 ); vec4 m = texture2D( reflTex, rp.xy / rp.w ); sky = mix( sky, m.rgb, m.a * ( 1.0 - 0.8 * see ) ); }   // looks.js: the shore mirrored
+	if ( reflOn > 0.0 ) {   // looks.js: the shore mirrored, seen 30 m along the way the reflection leaves the water, rippled gently
+		vec3 rm = reflect( v, normalize( vec3( n.x * 0.05, 1.0, n.z * 0.05 ) ) );
+		vec4 rp = reflMat * vec4( vW + vec3( rm.x, max( rm.y, 0.0 ), rm.z ) * 30.0, 1.0 );
+		vec4 m = texture2D( reflTex, rp.xy / rp.w ) * reflOn * ( 1.0 - 0.8 * see ) * ( 1.0 - smoothstep( 300.0, 600.0, far ) );   // far water would show what is near you
+		sky = sky * ( 1.0 - m.a ) + m.rgb;
+	}
 	#endif
 	vec3 c = mix( deep, sky, clamp( fres * 1.1 + 0.08, 0.0, 1.0 ) * ( 1.0 - 0.6 * see ) );
 	float g = max( dot( r, glintDir ), 0.0 );

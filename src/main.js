@@ -68,6 +68,7 @@ import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, W
 import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
 import { bikeName, missing } from './garage.js';
+import { bikes as bikesFor } from './completes.js';
 import { heal, hidden } from './stand.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createRiders, VENUES, groupRoute, ROSTER } from './riders.js';
@@ -599,7 +600,7 @@ function retile(x, z, r) {
     waterSheets.push(sheet);
     scene.add(sheet);
   }
-  reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false);   // ponds mirror their shores (looks.js)
+  reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand);   // ponds mirror their shores (looks.js)
   for (const light of [hemi, sun, headlamp, wornLamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
 
@@ -678,7 +679,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
         branches?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
-      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
+      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js), and bare branches once the leaves are down (below)
       sets.push({ kind, list, base, crowns, branches, bios, trunks });
     }
   }
@@ -721,12 +722,13 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       crowns.instanceMatrix.needsUpdate = true;
       crowns.instanceColor.needsUpdate = true;
       crowns.computeBoundingSphere();
-      if (branches) { branches.visible = L.leaves < 0.97; branches.computeBoundingSphere(); }
+      if (branches) { branches.visible = L.leaves < 0.97; branches.layers[L.leaves < 0.5 ? 'enable' : 'disable'](MIRROR); branches.computeBoundingSphere(); }
     }
   };
   dress(look);
   seasonals.push(dress);
   farLand = createFarLand(scene, { sets, landTint, water: skyThings.water, ice: palette.ice.clone().lerp(SNOW, 0.12) });
+  farLand.mesh.layers.enable(MIRROR);   // mountains in a lake (looks.js)
   farLand.dress(look);
   seasonals.push(farLand.dress);
   // Felling (Finn, 2026-12-21: "an axe where you could like get down a tree"): the standing tree's instances are scaled away (its
@@ -828,6 +830,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   }
   scene.add(bakeFlat(walls), bakeFlat(tops));
   walls.children.forEach(m => { m.receiveShadow = true; });
+  for (const g of [walls, tops]) g.traverse(o => o.layers.enable(MIRROR));   // in a pond's reflection (looks.js)
 }
 
 // Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.
@@ -838,11 +841,12 @@ const yards = world.WORKSHOPS.map(() => null);
 function* buildYard(i) {
   const w = world.WORKSHOPS[i], along = Math.atan2(w.face[1], -w.face[0]), g = new THREE.Group();   // along: the heading that runs along the wall
   const put = (thing, [x, z], turn) => { thing.position.set(x, world.height(x, z), z); thing.rotation.y = turn; g.add(thing); return thing; };
-  const stand = put(buildStand(), w.stand, along), hung = buildBike(RIGS[i % RIGS.length], { rider: false, lite: true });
+  const sale = bikesFor(i, state).map(o => o.build);   // the complete bikes it has for sale now, where it sells them
+  const stand = put(buildStand(), w.stand, along), hung = buildBike(sale[0] ?? RIGS[i % RIGS.length], { rider: false, lite: true });
   hung.position.y = CLAMP.y;
   stand.add(hung);
   yield;
-  const parked = put(buildBike(RIGS[(i + 3) % RIGS.length], { rider: false, lite: true }), w.parked, along);
+  const parked = put(buildBike(sale[1] ?? RIGS[(i + 3) % RIGS.length], { rider: false, lite: true }), w.parked, along);
   parked.rotation.order = 'YXZ';
   parked.rotation.z = -0.2;                             // leaning on the wall
   yield;
@@ -1280,6 +1284,7 @@ function ferryOf(l) {
 }
 // Covered bridges: board walls with a long window strip, a pitched roof, gable ends over the portals,
 // a plank floor on the deck the bike rides (world.height), and stone abutments. The walls are solid.
+const beforeBridges = scene.children.length;
 for (const br of world.BRIDGES) {
   const g = new THREE.Group(), W = br.w, L = br.len, WALL = 2.9, pitch = 0.6, half = W / 2 + 0.6, peak = half * Math.tan(pitch);
   const part = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
@@ -1401,6 +1406,7 @@ for (const br of world.BRIDGES) {
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
   scene.add(g);
 }
+for (const g of scene.children.slice(beforeBridges)) g.traverse(o => o.layers.enable(MIRROR));   // bridges in the water under them (looks.js)
 // The train station (venues.js STATION): a timber platform, a shelter with a bench, a sign with the station's name, and
 // a length of track with a buffer stop at each end and a coach waiting. Ridge and Gap's is its old depot on the rail
 // trail, so there it is only the sign and a bench. Looks only: Enter (d-pad left/right) beside the sign boards.
