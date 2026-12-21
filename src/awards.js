@@ -121,7 +121,7 @@ const freshDay = (state, k) => ({ k, t: 0, odo: state.odo ?? 0, did: {}, vice: f
 
 // ---- What the games call ----
 const queue = [];
-let sleeping = false;
+let sleeping = false, sleptAt = null;
 // Something done: did('discgolf'), did('boat', 35), did('discgolf', 1, 'Hollis Course'). Read on the next tick.
 export function did(id, n = 1, detail = null) { if (ACT[id] && queue.length < 200) queue.push([id, n, detail]); }
 // The record of things done by map (the passport reads it): n times, the first and last date. detail adds a second
@@ -135,7 +135,8 @@ export function logDone(state, id, n = 1, detail = null, map = MAP_ID) {
 }
 export const doneOn = (state, map, key) => state.done?.[map]?.[key] ?? null;
 // Gone to sleep: the day closes on the next tick.
-export function slept() { sleeping = true; }
+// place: where, for the day book's page (a campsite's name, 'home', or nothing).
+export function slept(place = null) { sleeping = true; sleptAt = place; }
 
 // ---- A tick: a couple of times a second, with the seconds of play since the last one ----
 // can: { lifts, gliders, jobs } true where the map has them (false leaves that thing out of the True Best Day Ever).
@@ -191,7 +192,7 @@ export function tick(state, dt, can = {}) {
     if (clean) { d.got.push('clifford'); T.clifford = (T.clifford ?? 0) + 1; state.caps += CLIFFORD.pay; }
     const step = [...STEPS].reverse().find(st => d.got.includes(st.id));
     T.past = [{ k: d.k, n, all, step: step?.id ?? null, clifford: clean, km: Math.round(((state.odo ?? 0) - d.odo) / 100) / 10, mins: Math.round(d.t / 60) }, ...(T.past ?? [])].slice(0, 7);
-    out.push({ kind: 'day', day: d.k, n, all, step, clifford: clean, pay: clean ? CLIFFORD.pay : 0, why });
+    out.push({ kind: 'day', sheet: d, place: why === 'sleep' ? sleptAt : null, day: d.k, n, all, step, clifford: clean, pay: clean ? CLIFFORD.pay : 0, why });
     d = state.day = freshDay(state, d.k + 1);
   }
   out.push(...trophyCheck(state));
@@ -219,4 +220,4 @@ export function summary(state, can = {}) {
 }
 
 // For check.mjs: forget the readings, as a page load does.
-export function reset() { last = null; coffeeGap = Infinity; queue.length = 0; sleeping = false; }
+export function reset() { last = null; coffeeGap = Infinity; queue.length = 0; sleeping = false; sleptAt = null; }
