@@ -41,7 +41,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer }) {
+export function createActivities({ scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, openShed = () => {}, phone, mail, boatOffer }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -740,15 +740,17 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
   document.body.append(panel, bar, cross, help);
 
+  // The bike set down by a game: beside the tee, the mat, the ball. On foot it stays where you left it (getting on puts it back there anyway).
+  const park = (x, z) => { if (!afoot) parkAt(x, z); };
   let mode = null;      // what is going on off the bike: { kind: 'disc' | 'shoot' | 'brew', ... }
   let afoot = false;    // walking about with the bike parked: a game or break started now begins where you stand, and ends on foot
   let run = null;       // a biathlon being ridden: { t, turned }
   let charge = 0, rising = true, wasHeld = false, swing = 0;
   const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
   const speed = () => Math.hypot(bike.vx, bike.vz);
-  const near = ([x, z], r) => Math.hypot(x - bike.x, z - bike.z) < r;
+  const near = ([x, z], r, P = bike) => Math.hypot(x - P.x, z - P.z) < r;   // P: where you are (the bike, or you on foot)
   // The tee the bike is at, on any course: [course, hole], or null.
-  const teeHere = () => { for (let c = 0; c < COURSES.length; c++) { const t = COURSES[c].holes.findIndex(h => near(h.tee, 4)); if (t >= 0) return [c, t]; } return null; };
+  const teeHere = (P = bike) => { for (let c = 0; c < COURSES.length; c++) { const t = COURSES[c].holes.findIndex(h => near(h.tee, 4, P)); if (t >= 0) return [c, t]; } return null; };
   // Best scores for the course being played: the first course's live on the save as they always have; others under their name.
   const rec = () => COURSE ? ((state.discCourses ??= {})[COURSES[COURSE].name] ??= {}) : state;
   const courseName = (c = COURSE) => COURSES[c].wild ? COURSES[c].name : COURSES[c].name ? `${COURSES[c].name} disc golf` : 'Disc golf';
@@ -762,12 +764,12 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     } else toast(`${said}.${made ? done[spot.key] ? ' You have had the part from here.' : '' : ` ${how} for the part left here.`}`, 6);
     save();
   }
-  const tableHere = () => TABLES.find(t => near([t.x, t.z], 5));
+  const tableHere = (P = bike) => TABLES.find(t => near([t.x, t.z], 5, P));
   // The mini golf tee nearest the bike, within 3 m of it, or -1.
-  const golfTeeHere = () => {
+  const golfTeeHere = (P = bike) => {
     if (!MINIGOLF) return -1;
     let best = -1, d = 3;
-    GOLF.forEach((h, i) => { const [x, z] = MINIGOLF.toWorld(i, ...h.tee), e = Math.hypot(x - bike.x, z - bike.z); if (e < d) { d = e; best = i; } });
+    GOLF.forEach((h, i) => { const [x, z] = MINIGOLF.toWorld(i, ...h.tee), e = Math.hypot(x - P.x, z - P.z); if (e < d) { d = e; best = i; } });
     return best;
   };
 
@@ -3022,7 +3024,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function bikeHere() {
     const p = me.position, yaw = me.rotation.y;
     if (world.surfaceAt(p.x, p.z) === 'water' || world.blocked(p.x, p.z, 0)) { toast('No room for the bike here: step out into the open.', 3); return false; }
-    mode.hang = null; firstStrap.visible = false;
+    if (mode) mode.hang = null;
+    firstStrap.visible = false;
     parkPose(null);                                 // off the tree or the stand, as it was left
     Object.assign(bike, { x: p.x, z: p.z, heading: yaw, vx: 0, vz: 0, vy: 0 });
     getOn();
@@ -3073,7 +3076,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     // Another rider here (main.js's nearby): ✕ calls them over to hang out where you stand; they chat while you're near.
     // A shop, a lift, the station and the like (main.js's placeOnFoot, `place`) come before the bike leant by them.
-    const spot = !versus && nearby?.(p.x, p.z), pal = spot && (spot.place || !near) ? spot : null;
+    const ven = !versus && venueAt(p), spot = !versus && (ven ? { ...ven, place: true } : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, ✕ works on your bikes; up to the
     // couch, the drum or the cooler, ✕ sits down by the fire.
     const S = world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
@@ -3501,6 +3504,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     menuEl.style.display = 'none';
     mode = null;
     o.go();
+    if (!mode && afoot) toFoot(me.position.x, me.position.z, me.rotation.y);   // on foot, a choice that started nothing leaves you standing there
   }
   let wasA = true, wasB = true, wasC = true;
 
@@ -3538,7 +3542,46 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
 
 
-  const standHere = () => WILD_RANGES.find(r => near(r.mat, 5));
+  const standHere = (P = bike) => WILD_RANGES.find(r => near(r.mat, 5, P));
+  // A place to play at P (the bike, or you on foot): a disc golf tee or a lone hole, a mini golf tee, the kendama bench, the
+  // range, a shooting stand in the woods, a dominoes table. { name, say (for the on-foot panel), go (its start card) }, or null.
+  // Walked up to on foot, the game starts where it is and ends with you on foot; the biathlon is ridden, so it brings the bike.
+  function venueAt(P) {
+    const here = teeHere(P);
+    if (here) {
+      const [c, t] = here;
+      return { name: COURSES[c].wild ? COURSES[c].name : `${courseName(c)}, hole ${t + 1}`, say: 'plays disc golf', go() {
+        useCourse(c);
+        if (COURSES[c].wild) {
+          const got = state.wild?.[COURSES[c].key];
+          return openGame(`${COURSES[c].name} · ${HOLES[0].length.toFixed(0)} m, par ${COURSE_PAR}`, [{ label: 'Play the hole', note: got ? `Made it already${rec().discBest ? `, best ${rec().discBest}` : ''}` : 'Make par and the part left here is yours', go: () => startRound(0) }]);
+        }
+        openGame(`${courseName(c)} · hole ${t + 1} of ${HOLES.length}`, [
+          { label: t ? `Play from hole ${t + 1}` : `Play the course (par ${COURSE_PAR})`, note: rec().discBest ? `Best round ${rec().discBest}` : 'Pull back, tip to curve, flick to throw', go: () => startRound(t) },
+          ...(t ? [{ label: 'Play the whole course from hole 1', note: 'Only a full round counts as a best', go: () => { const h = HOLES[0]; park(h.tee[0] + 1, h.tee[1]); startRound(0); } }] : [])]);
+      } };
+    }
+    const g = golfTeeHere(P);
+    if (g >= 0) return { name: `Mini golf, hole ${g + 1}`, say: 'plays mini golf', go: () => openGame(`Mini golf · hole ${g + 1} of ${GOLF.length}, ${GOLF[g].name}`, [
+      { label: g ? `Play from hole ${g + 1}` : `Play the course (par ${GOLF_PAR})`, note: state.golfBest ? `Best round ${state.golfBest}` : 'Aim, ✕ or Space starts the meter, again to hit', go: () => startGolf(g) },
+      ...(g ? [{ label: 'Play all nine from hole 1', note: 'Only a full round counts as a best', go: () => startGolf(0) }] : [])]) };
+    if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5, P)) return { name: 'The kendama bench', say: 'plays kendama', go: () =>
+      openMenu('Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama() }]) };
+    if (RANGE && near(RANGE.mat, 5, P)) return { name: 'The slingshot range', say: 'shoots', go: () => openGame('Slingshot range', [
+      { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
+      { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: () => { if (!afoot || bikeHere()) startRun(); } }]) };
+    const stand = standHere(P);
+    if (stand) return { name: stand.name, say: 'shoots', go() {
+      const got = state.wild?.[stand.key];
+      openGame(stand.name, [{ label: `Shoot the ${stand.cans.length} targets`, note: `${stand.dist.join(', ')} m · ${stand.stones} stones${got ? ' · made it already' : ' · all down and the part left here is yours'}`, go: () => startShooting(true, stand) }]);
+    } };
+    const table = tableHere(P);
+    if (table) return { name: `Dominoes at ${table.name}`, say: `sits down with ${table.rival}`, table: true, go() {
+      const r = state.dominoes;
+      openMenu(`Dominoes at ${table.name}`, [{ label: `Play ${table.rival}`, note: r ? `Won ${r.won}, lost ${r.lost}${r.drawn ? `, drawn ${r.drawn}` : ''}` : `Draw seven tiles each. First out wins, or close the line.`, go: () => startDominoes(table) }]);
+    } };
+    return null;
+  }
   // ---- Fishing (angling.js): from the bank, in first person. ----
   const fishing = window.fishing = createFishing({ scene, camera, state, save, earn, toast, sound, panel });
   function startFishing(spot) {
@@ -3604,51 +3647,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // The action button: a start card for the spot, saying what can be done and with which button.
     action() {
       if (mode || run || speed() > 6) return false;
-      const here = teeHere();
-      if (here) {
-        const [c, t] = here;
-        useCourse(c);
-        if (COURSES[c].wild) {
-          const got = state.wild?.[COURSES[c].key];
-          openGame(`${COURSES[c].name} · ${HOLES[0].length.toFixed(0)} m, par ${COURSE_PAR}`, [{ label: 'Play the hole', note: got ? `Made it already${rec().discBest ? `, best ${rec().discBest}` : ''}` : 'Make par and the part left here is yours', go: () => startRound(0) }]);
-          return true;
-        }
-        openGame(`${courseName(c)} · hole ${t + 1} of ${HOLES.length}`, [
-          { label: t ? `Play from hole ${t + 1}` : `Play the course (par ${COURSE_PAR})`, note: rec().discBest ? `Best round ${rec().discBest}` : 'Pull back, tip to curve, flick to throw', go: () => startRound(t) },
-          ...(t ? [{ label: 'Play the whole course from hole 1', note: 'Only a full round counts as a best', go: () => { const h = HOLES[0]; park(h.tee[0] + 1, h.tee[1]); startRound(0); } }] : [])]);
-        return true;
-      }
-      const g = golfTeeHere();
-      if (g >= 0) {
-        openGame(`Mini golf · hole ${g + 1} of ${GOLF.length}, ${GOLF[g].name}`, [
-          { label: g ? `Play from hole ${g + 1}` : `Play the course (par ${GOLF_PAR})`, note: state.golfBest ? `Best round ${state.golfBest}` : 'Aim, ✕ or Space starts the meter, again to hit', go: () => startGolf(g) },
-          ...(g ? [{ label: 'Play all nine from hole 1', note: 'Only a full round counts as a best', go: () => startGolf(0) }] : [])]);
-        return true;
-      }
-      if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5)) {
-        openMenu('Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: startKendama }]);
-        return true;
-      }
-      if (RANGE && near(RANGE.mat, 5)) {
-        openGame('Slingshot range', [
-          { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
-          { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: startRun }]);
-        return true;
-      }
-      const stand = standHere();
-      if (stand) {
-        const got = state.wild?.[stand.key];
-        openGame(stand.name, [{ label: `Shoot the ${stand.cans.length} targets`, note: `${stand.dist.join(', ')} m · ${stand.stones} stones${got ? ' · made it already' : ' · all down and the part left here is yours'}`, go: () => startShooting(true, stand) }]);
-        return true;
-      }
+      const v = venueAt(bike);
+      if (v && !v.table) { v.go(); return true; }
       if (atStore(bike.x, bike.z)) { openStore(); return true; }
       { const m = mail?.at(bike.x, bike.z); if (m) { mail.open(m); return true; } }
-      const table = tableHere();
-      if (table) {
-        const r = state.dominoes;
-        openMenu(`Dominoes at ${table.name}`, [{ label: `Play ${table.rival}`, note: r ? `Won ${r.won}, lost ${r.lost}${r.drawn ? `, drawn ${r.drawn}` : ''}` : `Draw seven tiles each. First out wins, or close the line.`, go: () => startDominoes(table) }]);
-        return true;
-      }
+      if (v) { v.go(); return true; }       // a dominoes table
       const fish = fishHere(), oru = speed() < 1.5 ? boatOffer?.(bike.x, bike.z) : null;   // by the water with a rod or the Oru: those first on the hop-off card
       if (fish || oru) {
         openMenu(`Off the bike: ${fish?.where ?? oru.where}`, [fish && { label: 'Go fishing', note: fish.note, go: () => startFishing(fish.spot) }, oru && { label: oru.label, note: oru.note, go: oru.go },
