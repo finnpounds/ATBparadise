@@ -116,6 +116,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/localMesh.js` | How the locals' things look: twelve hidden curios and the board a collection hangs on, with the real parts. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
+| `src/stand.js` | Building a bike piece by piece in the stand at home: which places are empty (`state.off`), what goes on now and why not, fitting, taking off, leaving a half-built bike. No rendering; workshop.js shows it. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
@@ -1402,7 +1403,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   default). The yard (`buildShed`): the newest kept bike in the stand, the seven before it in a row beside the building
   (`GARAGE.shed.park(k)`), five spare frames in a rack (`shed.frames`), a rug, spool table, camp chair, boombox, plants, dartboard,
   bunting, tyre stack, bird house, flamingo and embers in the drum after dark; all its boxes are baked into one mesh. The garage's map
-  mark is a house icon. Not done: parts on other kept bikes are not used by Build it up; a bare frame can't sit in the stand unbuilt.
+  mark is a house icon. Not done: parts on other kept bikes are not used by Build it up.
 - The stand at home (Finn, 2026-12-20: "instead of the menu view, it should be on your stand and you can look around it and it's like
   illuminated"; "go hit the menu, get a bike frame, put it in the stand, and then put it all in"): the parts screen opened at home (the
   garage's Enter card or the workbench on foot) draws the inside of your garage instead of the studio backdrop (`room`, `setHome` in
@@ -1413,12 +1414,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   point on the bike, down to 32 cm from it. Drag goes round and over, the wheel or a pinch zooms where it points, a right-drag or two
   fingers move across, a click or tap on a part goes to it and names it (off the bike, the whole bike again). The Look closer button or
   R3 puts the list and numbers away; then the right stick goes round, the left moves across, R2 L2 zoom, L1 R1 step from part to part
-  (`STOPS`), Triangle is the next rig, and R3, Circle, Options or Esc goes back to the list. On the Garage tab each pile frame has Bare (new) and Built up (as before): Bare
-  puts it in the stand with the parts `buildUp` picked laid out, not drawn (`bare` in workshop.js, every `userData.slots` but the frame
-  and headlamp); This bike lists them under In the stand, and picking one (or another part on its tab) flies it on; Fit the lot does the
-  rest. The build the rules see is whole all along, so nothing else changed; anything not fitted is bolted on as picked when the
-  screen closes. A walk-in garage on foot was looked at and left out: the shoulder camera sits 2-3 m back with nothing keeping it out
+  (`STOPS`), Triangle is the next rig, and R3, Circle, Options or Esc goes back to the list. On the Garage tab each pile frame has Bare
+  (piece by piece, below) and Built up (all on at once, as before). A walk-in garage on foot was looked at and left out: the shoulder camera sits 2-3 m back with nothing keeping it out
   of walls, the building is solid in `blocked`, and the stand screen is that room already.
+- Piece by piece (Finn, 2026-12-21: "it starts with the blank frame and you put everything in it piece by piece? I'd like it to be that way.
+  And have an option to like take parts off and put them in your parts bin or something"; `src/stand.js`, no rendering). Bare puts the empty
+  frame in the stand and keeps the bike you came on, whole (`rode: true` on it). `state.off` (rider save) lists the empty places; `state.build`
+  keeps stand-in parts there so every rule still reads a whole build, so anything that looks at `state.build` for what is really on the bike
+  must ask `onBike` (garage.js) or skip while `state.off` has entries (`checkBook` in main.js does). This bike lists the empty places (Pick one
+  opens that part's tab; derailleurs and shifters can be gone without) and, under them, what is on, each with Take off (into My parts) and To the
+  bin. Order matters only where a part hangs on another (`HANGS`: bars on the stem, tyres on the rims): taking one off takes what hangs on it
+  off too, into My parts. Parts in My parts, in the bin and on kept bikes are all in reach at home. Small hardware (housing, ring bolts, caps, clamp, skewers,
+  nipples, ferrules) comes and goes with its part. Any whole bike can be taken apart the same way at home. Only a whole bike is ridden: leaving
+  with one unfinished keeps it in the garage ("Into the stand" goes back to it; the yard draws it as far as it has got) and puts you on the bike
+  you came on; if that one gave up parts too, the screen says what is missing and stays. A page loaded mid-build does the same (`heal`). Fit the
+  rest for me fills what is left. Undo steps through all of it. Rigs, Play build, sharing and wheelset keeping wait until it is whole.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on

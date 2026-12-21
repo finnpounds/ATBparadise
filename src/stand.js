@@ -1,0 +1,271 @@
+// Building a bike piece by piece in the stand at home (Finn, 2026-12-21: "it starts with the blank frame and you put
+// everything in it piece by piece ... an option to like take parts off and put them in your parts bin or something, or
+// inventory"). No rendering; check.mjs runs it.
+// state.build is the bike in the stand, and state.off lists the slots with nothing on them yet. An empty slot's name in
+// state.build is only a stand-in, so that everything that reads a build still gets a whole one: it is never drawn, never
+// counts as yours, and changes to suit whatever you fit. A part goes on if it goes with the parts already on, and some
+// real part exists for every place still empty. A bike with an empty place can't be ridden: leave() sees to that. Between
+// visits home state.off is empty.
+import { SLOTS, PARTS, STOCK, BAGS, placeOf, normalise, why, resolve, gearing, title } from './catalogue.js';
+import { SHARED, REAL, LIGHTS, pile, onBike, strip, lightsOff, missing, whole, swap, takeOff, bikeName, framePile, bin, fromBin } from './garage.js';
+import { gain } from './spares.js';
+
+const partOf = (s, id) => PARTS[s].find(p => p.id === id);
+export const say = s => s === 'bars' ? 'bars' : SLOTS[s].toLowerCase();   // the bars' slot is called Cockpit on its tab
+// The places on a bike in the order they are usually filled, and what each part hangs on: that has to be on first, and
+// when it comes off they come off with it.
+export const ORDER = ['headset', 'stem', 'bars', 'grips', 'brakes', 'levers', 'hubs', 'spokes', 'rims', 'tyres', 'rotors', 'cranks', 'pedals', 'cassette', 'chain', 'frontMech', 'rearMech', 'shifters', 'saddle'];
+const HANGS = { stem: ['headset'], bars: ['stem'], grips: ['bars'], levers: ['bars'], shifters: ['bars'], bell: ['bars'], spokes: ['hubs'], rims: ['spokes'], tyres: ['rims'], rotors: ['hubs'], cassette: ['hubs'],
+  pedals: ['cranks'], rings: ['cranks'], chain: ['cranks', 'cassette'] };
+// Places you may leave empty for good, but are asked about: a single speed has no derailleurs or shifters.
+export const WITHOUT = ['frontMech', 'rearMech', 'shifters'];
+const OPTIONAL = REAL.filter(s => s !== 'frame' && !ORDER.includes(s));   // bags, lights, bell, kickstand, other chainrings
+// Small hardware comes with the part it holds, and is drawn only with it.
+const HARDWARE = { brakeHousing: ['brakes', 'levers'], shiftHousing: ['shifters', 'frontMech', 'rearMech'], ringBolts: ['cranks'], crankCaps: ['cranks'], collar: ['saddle'], skewers: ['hubs'], nipples: ['spokes'] };
+export function hidden(off) {
+  const out = new Set(off);
+  for (const s in HARDWARE) if (HARDWARE[s].some(h => out.has(h))) out.add(s);
+  if (out.has('brakeHousing') && out.has('shiftHousing')) out.add('ferrules');
+  return out;
+}
+
+export const offOf = state => state.off ?? [];
+// The places still to fill, in order. Rotors wait until there are brakes to say whether they are needed.
+export const toFit = state => { const off = offOf(state); return ORDER.filter(s => off.includes(s) && !(s === 'rotors' && off.includes('brakes'))); };
+export const isOn = (state, s, id) => state.build[s] === id && !offOf(state).includes(s);
+
+// ---- Which stand-ins go with the parts that are on ----
+// What catalogue.js's why() reads of each part, so that parts alike to the rules are tried once.
+const KEYS = { bars: p => [p.type === 'drop', p.type === 'bullmoose', p.clamp], brakes: p => [p.id === 'none', p.type, p.hydraulic, p.hose], rims: p => [p.sizes, p.holes, !!p.fat, p.inner, p.track],
+  hubs: p => [p.holes, p.disc, p.width, p.body], cassette: p => [p.fits, p.kind], rearMech: p => [p.id === 'none'], cranks: p => [p.bcd, p.arms, p.inner, p.direct, p.spindle] };
+const keyed = new Map(), keyOf = (s, p) => { if (!keyed.has(p)) keyed.set(p, JSON.stringify(KEYS[s](p))); return keyed.get(p); };
+// Three groups that have nothing to do with each other. In each, a slot comes after the ones why() reads for it.
+const GROUPS = [['cranks', 'crankCaps', 'rings'], ['headset'], ['bars', 'stem', 'shifters', 'brakes', 'levers', 'brakeHousing', 'rims', 'tyres', 'hubs', 'rotors', 'rearMech', 'cassette']];
+// The build with its loose slots filled by parts that go with the rest, the rest untouched, or null if there are none.
+// allowed(slot, id): only these; first(slot, id): try higher ones sooner.
+export function complete(build, loose, allowed = () => true, first = () => 0) {
+  const b = { ...build };
+  const fine = s => s === 'rearMech' || (s === 'brakes' && b.brakes === 'none') ? true   // both depend on the cassette, which comes later
+    : !why(s, partOf(s, b[s]), b) && (s !== 'cassette' || !why('brakes', partOf('brakes', b.brakes), b));
+  const tries = s => {
+    const seen = new Set(), rank = p => (p.id === build[s] ? 1e6 : p.id === 'none' ? -1e6 : first(s, p.id));
+    return PARTS[s].filter(p => allowed(s, p.id)).sort((x, y) => rank(y) - rank(x)).filter(p => { if (!KEYS[s]) return true; const k = keyOf(s, p); return !seen.has(k) && seen.add(k); }).map(p => p.id);
+  };
+  const solve = (list, i) => {
+    const s = list[i];
+    if (!s) return true;
+    for (const id of loose.has(s) ? tries(s) : [b[s]]) {
+      b[s] = id;
+      if (!fine(s)) continue;
+      if (solve(list, i + 1)) return true;
+      if (!KEYS[s]) return false;                  // nothing else depends on this one: another of its kind won't help
+    }
+    return false;
+  };
+  if (!GROUPS.every(list => solve(list, 0))) return null;
+  for (const s of loose) if (!GROUPS.some(l => l.includes(s)) && !allowed(s, b[s])) {
+    const p = PARTS[s].filter(q => q.id !== 'none' && allowed(s, q.id)).sort((x, y) => first(s, y.id) - first(s, x.id))[0];
+    if (!p) return null;
+    b[s] = p.id;
+  }
+  const out = normalise(b);
+  return Object.keys(SLOTS).every(s => out[s] === b[s]) ? out : null;
+}
+// Slots free to change: the empty ones, the small hardware, and levers or rotors that aren't there because the brakes had no use for them.
+const looseOf = state => new Set([...offOf(state), ...SHARED.filter(s => s !== 'headlamp'), ...['levers', 'rotors'].filter(s => state.build[s] === 'none')]);
+
+// Why a part can't go on the bike in the stand as it is, or ''. Kept until the bike changes: parts alike to the rules get one answer.
+let told = { bike: '', of: new Map() };
+export function stops(state, s, id) {
+  const bike = JSON.stringify([state.build, offOf(state)]), k = `${s}|${KEYS[s] ? keyOf(s, partOf(s, id)) : id}`;
+  if (told.bike !== bike) told = { bike, of: new Map() };
+  if (!told.of.has(k)) told.of.set(k, stopped(state, s, id));
+  return told.of.get(k);
+}
+function stopped(state, s, id) {
+  const off = offOf(state), part = partOf(s, id);
+  const on = id === 'none' ? null : (HANGS[s] ?? []).find(h => off.includes(h));
+  if (on) return `goes on the ${say(on)}: fit ${/s$/.test(on) && on !== 'chain' ? 'those' : 'that'} first`;
+  return complete({ ...state.build, [s]: id }, new Set([...looseOf(state)].filter(q => q !== s))) ? '' : clash(state, s, part);
+}
+// What it clashes with: the frame, or the first part on the bike that it can't be on a bike with.
+function clash(state, s, part) {
+  const build = { ...state.build, [s]: part.id }, all = Object.keys(SLOTS).filter(q => q !== 'paint' && q !== 'headlamp' && !BAGS.includes(q) && q !== s);
+  const alone = (...kept) => complete(build, new Set(all.filter(q => !kept.includes(q))));
+  // The rule it breaks: a bike it does go on, with the one part it can't be with put on that.
+  const rule = (bike, t) => { const b = { ...bike, [t]: build[t] }; return bike && (why(s, part, b) || why(t, partOf(t, build[t]), b)); };
+  const frames = s === 'frame' ? null : alone('frame');
+  if (s !== 'frame' && !frames) return rule(alone(), 'frame') || why(s, part, build) || `doesn't go on the ${partOf('frame', build.frame).name}`;
+  for (const t of REAL) if (all.includes(t) && t !== 'frame' && !offOf(state).includes(t) && !alone(t, 'frame')) {
+    const other = partOf(t, build[t]);
+    return `${rule(frames ?? alone(), t) || `doesn't go with the ${title(other)}`} (${other.id === 'none' ? `you chose no ${say(t)}` : `take the ${say(t)} off first`})`;
+  }
+  return why(s, part, build) || 'doesn\'t go with the parts that are on';
+}
+
+// Where a part you could fit is: { from: 'mine' | 'bin' | 'bike', i, slot }, or null. In the garage the parts bin and the
+// bikes kept there are in reach too.
+export function source(state, s, id) {
+  const p = pile(s);
+  if (id === 'none' || (id in state.owned[s] && !onBike(state).some(([t, u]) => t !== s && pile(t) === p && u === id))) return { from: 'mine' };
+  const b = Object.keys(bin(state)).find(t => pile(t) === p && id in state.bin[t]);
+  if (b) return { from: 'bin', slot: b };
+  for (const [i, bike] of (state.garage ?? []).entries()) { const q = bike.parts.find(([t, u]) => t !== 'frame' && pile(t) === p && u === id); if (q) return { from: 'bike', i, slot: q[0] }; }
+  return null;
+}
+export function fetch(state, s, id) {
+  const at = source(state, s, id);
+  if (at?.from === 'bin') fromBin(state, at.slot, id);
+  if (at?.from === 'bike') takeOff(state, at.i, at.slot);
+  return !!at;
+}
+
+// What the parts now on settle about the empty places: no brakes or rim brakes need no rotors, one cog needs no derailleur.
+function settle(state, next, off) {
+  const set = new Set(off);
+  for (const s of ['levers', 'rotors']) {
+    if (next[s] === 'none') set.has('brakes') ? set.add(s) : set.delete(s);
+    else if (state.build[s] === 'none') set.add(s);
+  }
+  const drop = s => { if (set.delete(s)) next[s] = 'none'; };
+  const cog = !set.has('cassette') && partOf('cassette', next.cassette).cogs.length === 1, ring = !set.has('cranks') && partOf('cranks', next.cranks).rings.length === 1;
+  if (cog) drop('rearMech');
+  if (ring) drop('frontMech');
+  if (cog && (ring || next.frontMech === 'none')) drop('shifters');
+  state.build = next;
+  state.off = [...set];
+}
+
+// Fit one part. '' or why not.
+export function fit(state, s, id) {
+  const no = stops(state, s, id);
+  if (no) return no;
+  if (!source(state, s, id)) return 'not found yet';
+  const has = (q, u) => u === 'none' || u in state.owned[q];
+  const loose = new Set([...looseOf(state)].filter(q => q !== s)), next = complete({ ...state.build, [s]: id }, loose, (q, u) => !SHARED.includes(q) || has(q, u));
+  if (!next) return `needs ${s === 'cranks' ? 'crank caps' : 'small hardware'} you haven't found`;
+  fetch(state, s, id);
+  settle(state, next, offOf(state).filter(q => q !== s));
+  return '';
+}
+
+// Take a part off, and whatever hangs on it. They are in My parts from then on. Returns the slots emptied.
+export function unfit(state, s) {
+  if (s === 'frame' || !REAL.includes(s) || state.build[s] === 'none' || offOf(state).includes(s)) return [];
+  const out = [s], next = { ...state.build }, off = new Set(offOf(state));
+  for (const q of out) for (const t in HANGS) if (HANGS[t].includes(q) && !out.includes(t) && next[t] !== 'none' && !off.has(t)) out.push(t);
+  for (const q of out) OPTIONAL.includes(q) ? next[q] = 'none' : off.add(q);
+  settle(state, next, off);
+  return out;
+}
+
+// The bike in the stand with 26" or 650b wheels, or null when the parts on it don't allow it.
+export const resize = (state, want) => complete({ ...state.build, wheel: want === '650b' ? '650b' : undefined }, looseOf(state));
+
+// A wheelset off the rack, onto a bike with no wheels in it yet. '' or why not.
+export function wheelsIn(state, i) {
+  const set = state.wheelsets?.[i], wheels = Object.fromEntries(set.parts.map(([s, id]) => [s, id])), four = Object.keys(wheels);
+  const on = four.filter(s => !offOf(state).includes(s));
+  if (on.length) return `Take the ${on.map(say).join(', ')} off first.`;
+  const next = complete({ ...state.build, ...wheels, lacing: set.lacing, wheel: set.wheel }, new Set([...looseOf(state)].filter(s => !four.includes(s))));
+  if (!next) return 'They don\'t go with the parts that are on.';
+  for (const [s, id, c] of set.parts) gain(state, s, id, c);
+  state.wheelsets.splice(i, 1);
+  settle(state, next, offOf(state).filter(s => !four.includes(s)));
+  state.true = set.true ?? 1;
+  state.tubeless = set.tubeless ?? null;
+  return '';
+}
+
+// Fill every empty place from My parts and the parts bin: the part that was there if you still have it, or else the best
+// kept ones that all go together. '' or why not.
+export function fitRest(state) {
+  const off = offOf(state), at = (s, id) => source(state, s, id), has = (s, id) => ['mine', 'bin'].includes(at(s, id)?.from);
+  const shape = (s, id) => state.owned[s][id] ?? bin(state)[at(s, id)?.slot]?.[id] ?? 0;
+  const allowed = (s, id) => SHARED.includes(s) ? id === 'none' || id in state.owned[s] : WITHOUT.includes(s) || !off.includes(s) || (s === 'brakes' && id === 'none' ? state.build.brakes === 'none' : has(s, id));
+  const loose = looseOf(state), next = complete(state.build, loose, allowed, shape);
+  if (!next) {
+    const none = toFit(state).filter(s => !WITHOUT.includes(s) && !PARTS[s].some(p => p.id !== 'none' && has(s, p.id)));
+    return none.length ? `You have no spare ${none.map(say).join(', ')}.` : 'The spares you have don\'t all go together on it. Swap a part that is on, or take one off a kept bike.';
+  }
+  for (const s of ORDER) if (off.includes(s) && !WITHOUT.includes(s) && next[s] !== 'none') fetch(state, s, next[s]);
+  settle(state, next, off.filter(s => WITHOUT.includes(s)));
+  // Derailleurs and shifters: the ones that leave the least to complain about with the rest.
+  const left = WITHOUT.filter(s => offOf(state).includes(s)), notes = b => gearing(resolve(b)).notes.length;
+  let best = { ...state.build };
+  for (const s of left) if (!has(s, best[s]) || why(s, partOf(s, best[s]), best)) best[s] = 'none';
+  for (let round = 0; round < 2; round++) for (const s of left) {
+    const list = PARTS[s].filter(p => p.id !== 'none' && has(s, p.id) && !why(s, p, best)).map(p => ({ id: p.id, n: notes({ ...best, [s]: p.id }) - (p.id === best[s] ? 0.5 : 0), c: shape(s, p.id) })).sort((x, y) => x.n - y.n || y.c - x.c);
+    if (list.length) best[s] = list[0].id;
+  }
+  for (const s of left) if (best[s] !== 'none') fetch(state, s, best[s]);
+  state.build = normalise(best);
+  state.off = [];
+  return '';
+}
+
+// ---- Bikes in and out of the stand ----
+// The bike you came on is marked (rode), so you can leave on it if the one in the stand isn't finished.
+function keep(state) {
+  const done = !toFit(state).length, bike = { name: bikeName(state.build), build: state.build, parts: strip(state, state.build) };
+  if (done && !(state.garage ?? []).some(b => b.rode)) bike.rode = true;
+  (state.garage ??= []).push(bike);
+}
+// A kept bike with nothing left on it is a frame again: back on the pile.
+function tidy(state) {
+  state.garage = (state.garage ?? []).filter(b => {
+    if (b.parts.length !== 1 || b.parts[0][0] !== 'frame') return true;
+    gain(state, ...b.parts[0]);
+    return false;
+  });
+}
+// A frame off the pile, bare, into the stand; the bike there goes into the garage as it is. '' or why not.
+export function startBare(state, frame) {
+  if (state.free) return 'Not in free build: every part is yours there, so there is nothing to keep apart.';
+  if (!framePile(state).includes(frame)) return 'That frame is not in your pile.';
+  const old = state.build, hardware = Object.fromEntries(SHARED.map(s => [s, old[s]]));
+  keep(state);
+  if (!(frame in state.owned.frame)) fromBin(state, 'frame', frame);
+  state.off = [...ORDER];
+  state.build = complete({ ...normalise({ ...STOCK, cold: old.cold, mods: old.mods }), ...hardware, frame }, new Set([...ORDER, 'brakeHousing', 'crankCaps']));
+  tidy(state);
+  return '';
+}
+// A kept bike with gaps, into the stand, its gaps still empty.
+export function toStand(state, i) {
+  if (state.free) return 'Not in free build.';
+  const [bike] = state.garage.splice(i, 1), gaps = missing(bike);
+  keep(state);
+  for (const [s, id, c] of bike.parts) gain(state, s, id, c);
+  const next = { ...bike.build };
+  for (const s of gaps) if (OPTIONAL.includes(s)) next[s] = 'none';
+  state.build = next;
+  settle(state, next, gaps.filter(s => !OPTIONAL.includes(s)));
+  tidy(state);
+  return '';
+}
+// Going out of the garage (or a save loaded that was left mid-build). { ok } to ride the bike in the stand; { ok, left }
+// when it isn't finished, is kept as it is, and you ride the bike you came on; { no } when there is no whole bike to go on.
+export function leave(state) {
+  const on = toFit(state);
+  let left = null;
+  if (on.length) {
+    const i = (state.garage ?? []).findIndex(b => b.rode && whole(b));
+    if (i < 0) return { no: `The ${bikeName(state.build)} has no ${on.map(say).join(', ')}.`, on };
+    left = bikeName(state.build);
+    swap(state, i);
+  }
+  state.off = [];
+  for (const b of state.garage ?? []) if (b.rode) { delete b.rode; state.build = lightsOff(state, b, state.build); }
+  tidy(state);
+  return { ok: true, left };
+}
+// A save loaded with a bike still in bits: out on the bike you came on, or put it together from what there is; as a last
+// resort a worn part turns up for each gap, as for any save that names parts you don't have.
+export function heal(state) {
+  if (!leave(state).no) return;
+  if (!fitRest(state)) return void leave(state);
+  for (const s of offOf(state)) if (!fetch(state, s, state.build[s])) gain(state, s, state.build[s], 0.5);
+  state.off = [];
+  leave(state);
+}
