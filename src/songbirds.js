@@ -4,6 +4,7 @@
 // foot puts the bird on the life list by ear; binoculars and photos (photo.js) put it on by sight (`spotted`).
 import * as THREE from 'three';
 import { createBirds, monthOf, logBird, listCount, aBird, SPECIES, IDS, HEAR } from './birds.js';
+import { lifeOf } from './climate.js';
 
 // The parts, for a bird 1 m long facing +z; each instance is scaled to its kind (1.5x life, so a chickadee reads at 20 m).
 const SHOW = 1.5;
@@ -56,7 +57,7 @@ export function createSongbirds({ scene, world, state, sound, camera, bike, earn
   }
 
   function draw() {
-    const month = monthOf(state.year), winter = month >= 8 || month === 0;
+    const month = monthOf(lifeOf(state.year)), winter = month >= 8 || month === 0;
     let i = 0, iMark = 0, iCrest = 0;
     for (const b of sim.birds) {
       if (!b.on || i >= 16) continue;
@@ -111,7 +112,7 @@ export function createSongbirds({ scene, world, state, sound, camera, bike, earn
         threats.push({ x: walker.position.x, z: walker.position.z, y: walker.position.y, v: wv });
         wasAt.copy(walker.position);
       }
-      for (const ev of sim.step(dt, { eye: { x: eye.x, z: eye.z, heading: Math.atan2(f.x, f.z) }, threats, month: monthOf(state.year), dark })) {
+      for (const ev of sim.step(dt, { eye: { x: eye.x, z: eye.z, heading: Math.atan2(f.x, f.z) }, threats, month: monthOf(lifeOf(state.year)), dark })) {
         if (ev.sing) sing(ev.sing);
         if (ev.flush && ev.flush.sp.len < 0.35) sound.flush?.(ev.flush.sp.len);
       }
