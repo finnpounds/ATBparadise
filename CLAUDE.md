@@ -745,8 +745,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   stick steer, back on it leans back (wheelie) or, when stopped, waddles the bike backwards (1 m/s),
   right stick camera, Options settings, touchpad map, Create parts. Xbox pads and the DualShock 4 use the same standard layout (Finn, 2026-12-20);
   an Xbox pad has no touchpad, so View tapped opens the parts and View held (0.4 s) the map (`readPad` in main.js), and the hints show its names (`src/pad.js`). Keyboard and controller both
-  work at once; the settings screen (`src/settings.js`) lists both. The help in the top corner shows the controller's buttons once one is
-  pressed and the keys again on a real key press (`helpFor` in main.js); it and the HUD are hidden under the full map. Every screen works from the controller
+  work at once; the settings screen (`src/settings.js`) lists both. There is no key help on screen (Finn, 2026-12-21: "get rid of the white text with the controls ... a little cleaner");
+  the settings screen's Controls heading lists them. The HUD is hidden under the full map. Every screen works from the controller
   (2026-12-17): Options closes whatever is open, and the settings screen has Map, Parts and "Back to a path"
   buttons (the touchpad is not seen by every browser). Menus move with the d-pad or left stick, repeating
   when held; Circle closes. The parts list is a grid of picture tiles (Finn, 2026-12-18: "little boxes of the items... like
@@ -778,7 +778,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   points from the minimap's rim when far, and the gold pin floats over it in the world. Other missions with a place are ◆ diamonds (gold
   for the story when you track something else, silver for the rest; on the minimap only within 140 m, `near`); stashes a bought map or a
   rider told you of are a ? in the stash's rarity colour. A rider's stash tip is a mission of its own (`state.tips`, Tips group) and is
-  tracked at once. The objective line sits top middle under the key help: ★, the goal, how far and which compass way, and an arrow
+  tracked at once. The objective line sits top middle: ★, the goal, how far and which compass way, and an arrow
   turned to point at it from the camera's view (gone within 25 m).
 - First ride (same batch): six lessons before the story (`LESSONS` in story.js: ride 100 m, stand 4 s, pump three times, hop twice, brake to a
   stop from 15 km/h, hop off and back on; 3 caps), on the objective line and the found card, counted by main.js (`learnEv`). Once per rider
