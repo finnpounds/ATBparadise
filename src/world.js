@@ -606,7 +606,20 @@ export function height(x, z, deck = true) {
   for (const j of DUG) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   if (BERMS.length || flowRaster.length) h += bermLift(x, z);
   if (PAD_TILES) { const pads = PAD_TILES.get(tile(x, z)); if (pads) h = padded(pads, x, z, h); }
-  if (HOLD_TILES) for (const [sx, sz, r, y] of HOLD_TILES.get(tile(x, z)) || NONE) { const d = Math.hypot(x - sx, z - sz); if (d < r + HOLD_BLEND) { const t = Math.min(1, (r + HOLD_BLEND - d) / HOLD_BLEND); h += (y - h) * t * t * (3 - 2 * t); } }
+  if (HOLD_TILES) {
+    let most = 0, sum = 0, weight = 0;                   // stands that share a point share it by weight, each one's own flat staying its own
+    for (const [sx, sz, r, y, treads] of HOLD_TILES.get(tile(x, z)) || NONE) {
+      const d = Math.hypot(x - sx, z - sz);
+      if (d >= r + HOLD_BLEND) continue;
+      let t = Math.min(1, (r + HOLD_BLEND - d) / HOLD_BLEND);
+      t = t * t * (3 - 2 * t);
+      if (treads) t *= offTread(treads, x, z);
+      if (t <= 0) continue;
+      const k = t / (1.0001 - t);
+      most = Math.max(most, t); sum += k * y; weight += k;
+    }
+    if (weight) h += (sum / weight - h) * most;
+  }
   return h;
 }
 
@@ -2896,6 +2909,58 @@ function addBerm(b) {
 //   60 m over dry open ground.
 export const LINKS = [];
 let footLaid = false;
+// Takes out what stands within r of each new line [ax, az, bx, bz, r] laid after the world was made (a footbridge, a link, a late
+// trail): trees, bushes, plants, rocks, logs and roots, from the lists that are drawn and from the bike's collision squares.
+function clearLines(lines) {
+  if (!lines.length) return;
+  const squares = new Set();                           // the collision squares within reach of a line: nothing else is looked at twice
+  for (const [ax, az, bx, bz, r] of lines) for (let x = Math.min(ax, bx) - r - 3; x <= Math.max(ax, bx) + r + 3 + BUCKET; x += BUCKET) for (let z = Math.min(az, bz) - r - 3; z <= Math.max(az, bz) + r + 3 + BUCKET; z += BUCKET) squares.add(bucket(x, z));
+  const near = (x, z, more = 0) => squares.has(bucket(x, z)) && lines.some(([ax, az, bx, bz, r]) => {
+    const by = r + more;
+    if (x < Math.min(ax, bx) - by || x > Math.max(ax, bx) + by || z < Math.min(az, bz) - by || z > Math.max(az, bz) + by) return false;
+    const len = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / len, uz = (bz - az) / len, t = Math.max(0, Math.min(len, (x - ax) * ux + (z - az) * uz));
+    return Math.hypot(x - ax - ux * t, z - az - uz * t) < by;
+  });
+  dropTrees((x, z) => near(x, z));
+  for (const list of [BUSHES, PLANTS, ROCKS, LOGS]) for (let i = list.length; i--;) if (near(list[i][0], list[i][1], list === ROCKS ? list[i][2] : 0)) list.splice(i, 1);
+  for (let i = ROOTS.length; i--;) if (near((ROOTS[i][0] + ROOTS[i][2]) / 2, (ROOTS[i][1] + ROOTS[i][3]) / 2)) ROOTS.splice(i, 1);
+  const out = s => s[3] !== Infinity && near(s[0], s[1], s[2]);
+  for (const map of [buckets, rideBuckets, bumps]) for (const k of squares) { const list = map.get(k); if (list && list.some(out)) map.set(k, list.filter(s => !out(s))); }
+  for (const k of squares) { const list = roots.get(k); if (list) roots.set(k, list.filter(q => !near((q[0] + q[2]) / 2, (q[1] + q[3]) / 2))); }
+}
+
+// Late trails (Finn, 2026-12-21, from the audit of Four Winds: the Kasumi Chair set you down 84 m up with only the gravel road to
+// come down by): trails routed offline by tools/latetrail.mjs and laid here at load, once every module has placed its things, so
+// nothing placed moved. main.js and check.mjs call this before benchTrails, so a late trail is benched like any other. The tool
+// keeps the line off water, buildings, stations, flow zones, the games and everything there is to find; where it crosses another
+// path that path's surface stays. Trees, plants, rocks and roots on the line go.
+const LATE_TRAILS = {
+  fourwinds: [{ name: 'Tanuki Trail', surface: 'dirt', half: 0.75, pts: [613.3, -708.4, 610.6, -707.1, 607.9, -705.7, 605.2, -704.6, 602.3, -703.7, 599.4, -702.8, 596.5, -702.1, 593.6, -701.5, 590.6, -700.9, 587.7, -700.3, 584.7, -699.8, 581.8, -699.4, 578.8, -699.1, 575.8, -698.8, 572.8, -698.6, 569.8, -698.4, 566.8, -698.4, 563.8, -698.4, 560.8, -698.4, 557.8, -698.4, 554.8, -698.4, 551.8, -698.4, 548.8, -698.4, 545.8, -698.1, 543.0, -697.3, 540.2, -696.0, 537.6, -694.6, 535.1, -692.9, 532.6, -691.3, 530.2, -689.5, 527.7, -687.8, 525.3, -686.1, 522.9, -684.3, 520.4, -682.5, 518.0, -680.7, 515.6, -678.9, 513.1, -677.3, 510.5, -675.8, 507.9, -674.4, 505.1, -673.2, 502.3, -672.1, 499.5, -671.2, 496.6, -670.5, 493.6, -670.0, 490.6, -669.7, 487.6, -669.7, 484.7, -670.0, 481.7, -670.6, 478.9, -671.5, 476.0, -672.5, 473.2, -673.4, 470.3, -674.4, 467.5, -675.3, 464.7, -676.3, 461.8, -677.2, 458.9, -678.0, 456.0, -678.9, 453.1, -679.7, 450.2, -680.4, 447.3, -681.1, 444.4, -681.9, 441.5, -682.7, 438.6, -683.5, 435.8, -684.3, 432.9, -685.2, 430.0, -686.2, 427.2, -687.1, 424.4, -688.0, 421.5, -689.0, 418.7, -689.9, 415.8, -690.9, 413.0, -691.8, 410.1, -692.7, 407.2, -693.5, 404.3, -694.3, 401.4, -695.1, 398.5, -695.8, 395.6, -696.6, 392.6, -697.1, 389.7, -697.6, 386.7, -697.9, 383.7, -698.1, 380.7, -698.3, 377.7, -698.4, 374.7, -698.4, 371.7, -698.4, 368.7, -698.4, 365.7, -698.4, 362.7, -698.4, 359.7, -698.4, 356.7, -698.4, 353.7, -698.4, 350.7, -698.4, 347.7, -698.4, 344.7, -698.4, 341.7, -698.4, 338.7, -698.4, 335.7, -698.4, 332.7, -698.4, 329.7, -698.4, 326.7, -698.4, 323.7, -698.4, 320.7, -698.3, 317.7, -698.1, 314.7, -697.9, 311.8, -697.5, 308.8, -697.1, 305.8, -696.5, 302.9, -695.8, 300.1, -695.0, 297.3, -693.9, 294.6, -692.5, 292.3, -690.6, 290.7, -688.1, 289.8, -685.3, 289.5, -682.3, 289.9, -679.3, 290.6, -676.4, 291.6, -673.6, 292.8, -670.8, 294.1, -668.1, 295.5, -665.5, 297.0, -662.9, 298.6, -660.4, 300.4, -658.0, 302.3, -655.7, 304.4, -653.5, 306.6, -651.4, 308.8, -649.5, 311.1, -647.5, 313.5, -645.7, 315.9, -643.9, 318.4, -642.3, 320.9, -640.6, 323.5, -639.2, 326.2, -637.8, 328.9, -636.5, 331.8, -635.6, 334.6, -634.6, 337.5, -633.7, 340.3, -632.7, 343.2, -631.8, 346.0, -630.8, 348.9, -629.9, 351.7, -628.9, 354.6, -628.0, 357.4, -627.0, 360.2, -626.1, 363.1, -625.1, 365.9, -624.2, 368.8, -623.2, 371.6, -622.3, 374.5, -621.3, 377.3, -620.4, 380.2, -619.4, 383.0, -618.5, 385.9, -617.5, 388.7, -616.6, 391.6, -615.6, 394.4, -614.7, 397.2, -613.8, 400.1, -612.8, 402.9, -611.9, 405.8, -610.9, 408.6, -610.0, 411.5, -609.0, 414.3, -608.1, 417.2, -607.1, 420.0, -606.2, 422.9, -605.2, 425.7, -604.2, 428.5, -603.1, 431.2, -601.9, 433.9, -600.6, 436.6, -599.3, 439.4, -598.2, 442.2, -597.1, 445.1, -596.1, 447.9, -595.2, 450.8, -594.4, 453.7, -593.6, 456.6, -592.9, 459.5, -592.2, 462.5, -591.6, 465.4, -591.0, 468.3, -590.4, 471.3, -589.9, 474.3, -589.4, 477.2, -589.0, 480.2, -588.7, 483.2, -588.5, 486.2, -588.4, 489.2, -588.3, 492.2, -588.1, 495.2, -587.7, 498.1, -587.3, 501.1, -586.8, 504.0, -586.3, 507.0, -585.7, 509.9, -585.1, 512.9, -584.7, 515.9, -584.3, 518.9, -584.0, 521.8, -583.7, 524.8, -583.5, 527.8, -583.4, 530.8, -583.4, 533.8, -583.4, 536.8, -583.4, 539.8, -583.4, 542.8, -583.4, 545.8, -583.4, 548.8, -583.4, 551.8, -583.4, 554.8, -583.4, 557.8, -583.4, 560.8, -583.4, 563.8, -583.4, 566.8, -583.4, 569.8, -583.4, 572.8, -583.4, 575.8, -583.4, 578.8, -583.4, 581.8, -583.4, 584.8, -583.4, 587.8, -583.4, 590.8, -583.4, 593.8, -583.5, 596.8, -583.7, 599.8, -584.1, 602.8, -584.5, 605.7, -585.0, 608.7, -585.5, 611.6, -586.1, 614.6, -586.6, 617.5, -587.1, 620.5, -587.5, 623.5, -587.8, 626.5, -588.1, 629.5, -588.2, 632.5, -588.4, 635.5, -588.4, 638.5, -588.4, 641.5, -588.4, 644.5, -588.4, 647.5, -588.4, 650.5, -588.4, 653.5, -588.4, 656.5, -588.4, 659.5, -588.4, 662.5, -588.4, 665.5, -588.4, 668.5, -588.4, 671.5, -588.4, 674.5, -588.4, 677.5, -588.4, 680.5, -588.4, 683.5, -588.4, 686.5, -588.4, 689.5, -588.4, 692.5, -588.4, 695.5, -588.4, 698.5, -588.4, 701.5, -588.4, 704.5, -588.4, 707.5, -588.4, 710.5, -588.3, 713.5, -588.2, 716.5, -588.0, 719.4, -587.7, 722.4, -587.3, 725.4, -586.9, 728.4, -586.4, 731.3, -585.8, 734.2, -585.2, 737.2, -584.6, 740.1, -583.9, 743.0, -583.2, 745.9, -582.4, 748.8, -581.6, 751.6, -580.6, 754.5, -579.7, 757.3, -578.7, 760.2, -577.8, 763.0, -576.8, 765.9, -575.9, 768.7, -574.9, 771.6, -574.0, 774.4, -573.0, 777.2, -572.1, 780.1, -571.1, 782.9, -570.2, 785.8, -569.2, 788.6, -568.3, 791.5, -567.3, 794.3, -566.4, 797.2, -565.4, 800.0, -564.5, 802.9, -563.5, 805.7, -562.6, 808.6, -561.6, 811.4, -560.7, 814.2, -559.7, 817.0, -558.7, 819.8, -557.5, 822.5, -556.3, 825.2, -554.9, 827.9, -553.6, 830.6, -552.3, 833.3, -550.9, 835.9, -549.5, 838.5, -547.9, 840.9, -546.2, 843.4, -544.5, 845.8, -542.7, 848.2, -540.9] }],
+};
+export const LATE = [];
+let lateLaid = false;
+export function layLateTrails() {
+  if (lateLaid) return LATE;
+  lateLaid = true;
+  const lines = [];
+  for (const t of LATE_TRAILS[MAP_ID] || []) {
+    const kind = NAMES.indexOf(t.surface);
+    const p = { name: t.name, surface: t.surface, half: t.half, pts: t.pts.slice(), late: true };
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < p.pts.length; i += 2) {
+      const x = p.pts[i], z = p.pts[i + 1];
+      x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z);
+      if (!i) continue;
+      const ax = p.pts[i - 2], az = p.pts[i - 1], len = Math.hypot(x - ax, z - az);
+      for (let u = 0; u <= len; u += 0.5) stamp(grid, ax + (x - ax) * u / len, az + (z - az) * u / len, t.half, kind, true);
+      lines.push([ax, az, x, z, t.half + 1.5]);
+    }
+    PATHS.push(p); BOXES.set(p, [x0, z0, x1, z1]); indexPath(p); LATE.push(p);
+  }
+  clearLines(lines);
+  return LATE;
+}
+
 export function layFootbridges() {
   if (footLaid) return FOOTBRIDGES;
   footLaid = true;
@@ -2910,23 +2975,7 @@ export function layFootbridges() {
   };
   const lines = [];                                      // [ax, az, bx, bz, r]: what stands within r of each new line goes, in one sweep at the end
   const clearLine = (ax, az, bx, bz, r) => lines.push([ax, az, bx, bz, r]);
-  const sweep = () => {
-    if (!lines.length) return;
-    const squares = new Set();                           // the collision squares within reach of a line: nothing else is looked at twice
-    for (const [ax, az, bx, bz, r] of lines) for (let x = Math.min(ax, bx) - r - 3; x <= Math.max(ax, bx) + r + 3 + BUCKET; x += BUCKET) for (let z = Math.min(az, bz) - r - 3; z <= Math.max(az, bz) + r + 3 + BUCKET; z += BUCKET) squares.add(bucket(x, z));
-    const near = (x, z, more = 0) => squares.has(bucket(x, z)) && lines.some(([ax, az, bx, bz, r]) => {
-      const by = r + more;
-      if (x < Math.min(ax, bx) - by || x > Math.max(ax, bx) + by || z < Math.min(az, bz) - by || z > Math.max(az, bz) + by) return false;
-      const len = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / len, uz = (bz - az) / len, t = Math.max(0, Math.min(len, (x - ax) * ux + (z - az) * uz));
-      return Math.hypot(x - ax - ux * t, z - az - uz * t) < by;
-    });
-    dropTrees((x, z) => near(x, z));
-    for (const list of [BUSHES, PLANTS, ROCKS, LOGS]) for (let i = list.length; i--;) if (near(list[i][0], list[i][1], list === ROCKS ? list[i][2] : 0)) list.splice(i, 1);
-    for (let i = ROOTS.length; i--;) if (near((ROOTS[i][0] + ROOTS[i][2]) / 2, (ROOTS[i][1] + ROOTS[i][3]) / 2)) ROOTS.splice(i, 1);
-    const out = s => s[3] !== Infinity && near(s[0], s[1], s[2]);
-    for (const map of [buckets, rideBuckets, bumps]) for (const k of squares) { const list = map.get(k); if (list && list.some(out)) map.set(k, list.filter(s => !out(s))); }
-    for (const k of squares) { const list = roots.get(k); if (list) roots.set(k, list.filter(q => !near((q[0] + q[2]) / 2, (q[1] + q[3]) / 2))); }
-  };
+  const sweep = () => clearLines(lines);
   const built = (x, z) => (housesAt(x, z) || NONE).some(h => Math.abs(x - h.x) < h.w / 2 + 1.5 && Math.abs(z - h.z) < h.d / 2 + 1.5);
   const path = sf => sf > 0 && sf < WATER0 && ['dirt', 'gravel', 'road', 'rock', 'mud', 'sparse'].includes(NAMES[sf]);
   // What a new line keeps off: trail work's deadfall, flagged spots and mud holes, things to find, skinnies.
@@ -3084,6 +3133,16 @@ export function trailInfo(name) {
 // check.mjs, after the footbridges), so nothing placed moved; a spot on or beside a path, a lift's pad, a bridge, a flow zone or
 // water is left as it is. Returns the ones made.
 export const STANDS = [];
+// How much of a stand a point takes, by the trail treads [ax, az, bx, bz, half, ...] beside it: none on a tread or its 0.6 m
+// shoulder (the benching's ground, left alone), all of it from 1.8 m off the tread's edge.
+function offTread(treads, x, z) {
+  let k = 1;
+  for (let i = 0; i < treads.length && k > 0; i += 5) {
+    const ax = treads[i], az = treads[i + 1], dx = treads[i + 2] - ax, dz = treads[i + 3] - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    k = Math.min(k, (Math.hypot(x - ax - dx * t, z - az - dz * t) - treads[i + 4] - 0.6) / 1.2);
+  }
+  return Math.max(0, k);
+}
 export function levelStands(list) {
   if (HOLD_TILES) return STANDS;
   for (const [x, z, r] of list) {
@@ -3092,11 +3151,21 @@ export function levelStands(list) {
     let tilt = 0;
     for (let i = 0; i < 8; i++) tilt = Math.max(tilt, Math.abs(height(x + r * Math.sin(i * 0.7854), z + r * Math.cos(i * 0.7854)) - y));
     if (tilt < r * 0.12 || tilt > r * 1.1) continue;   // level enough already, or a bank too steep to cut a stand into
-    const [d, p] = nearestPath(x, z);
-    if (d - p.half < r + 2.5 || (PAD_TILES && PAD_TILES.has(tile(x, z)) && Math.abs(padded(PAD_TILES.get(tile(x, z)), x, z, 1e6) - 1e6) > 1) || (BRIDGES.length && onBridge(x, z, r + HOLD_BLEND))) continue;
+    const reach = r + HOLD_BLEND, treads = [];
+    let gap = Infinity;                                  // to the nearest tread's edge, by its line (a real trail's corners can be 30 m apart)
+    for (const q of PATHS) {                             // beside a trail the stand stops short of every tread it would reach
+      if (boxGap(q, x, z) > reach + 3) continue;
+      for (let i = 0; i < q.pts.length - 2; i += 2) {
+        const ax = q.pts[i], az = q.pts[i + 1], dx = q.pts[i + 2] - ax, dz = q.pts[i + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+        const d = Math.hypot(x - ax - dx * t, z - az - dz * t) - q.half;
+        if (d < reach + 3) { treads.push(ax, az, ax + dx, az + dz, q.half); gap = Math.min(gap, d); }
+      }
+    }
+    if (gap < 0.6) continue;                             // on a tread: the benching's ground
+    if ((PAD_TILES && PAD_TILES.has(tile(x, z)) && Math.abs(padded(PAD_TILES.get(tile(x, z)), x, z, 1e6) - 1e6) > 1) || (BRIDGES.length && onBridge(x, z, r + HOLD_BLEND))) continue;
     if (flowRaster.length && Math.abs(flowGround(x, z, y) - y) > 0.01) continue;
-    if (STANDS.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2] + r + 2 * HOLD_BLEND)) continue;   // one at a time: two would fight over the ground between
-    STANDS.push([x, z, r, y]);
+    if (STANDS.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2] + r + 1)) continue;   // flats a metre apart at least; the ground between is shared (height)
+    STANDS.push(treads.length ? [x, z, r, y, treads] : [x, z, r, y]);
   }
   HOLD_TILES = tiles(STANDS, s => s[2] + HOLD_BLEND + 1);
   return STANDS;
