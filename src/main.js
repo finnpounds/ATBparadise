@@ -36,6 +36,7 @@ import * as drops from './drops.js';
 import { FED_POWER } from './snacks.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
+import { departures, ticket, readTicket, grantPass, mayLeave } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
@@ -1278,15 +1279,22 @@ const atStation = () => STATION && Math.hypot(STATION.x - bike.x, STATION.z - bi
 // The start card for the train: one line to each other map. Everything you carry comes along; this map keeps what you
 // found here (main.js reads the arrival back in on the next page load).
 function trainCard() {
-  activities.menu(`${STATION.name}: the train`, [...loopStops(-1), ...Object.keys(MAPS).filter(id => id !== MAP_ID).map(id => ({
-    label: `Take the train to ${MAPS[id].name}`, note: MAPS[id].blurb,
+  activities.menu(`${STATION.name}: trains and ferries`, [...loopStops(-1), ...crossings(null)]);
+}
+// The lines off this island (isles.js): every other island from the station, or from a harbour halt on Four Winds the ones
+// whose ferry docks there. Everything you carry comes along; this island keeps what you found here (main.js reads the
+// ticket back in on the next page load, and index.html draws the crossing while the next island is made).
+function crossings(port) {
+  if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
+  return departures(MAP_ID, port).map(d => ({
+    label: d.label, note: d.note,
     go() {
       save();
-      sessionStorage.setItem('altbike.train', MAP_ID);
-      document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#111;color:#eee;display:flex;align-items:center;justify-content:center;font:20px sans-serif;z-index:99">All aboard for ${MAPS[id].name}…</div>`);
-      setTimeout(() => chooseMap(id), 400);
+      sessionStorage.setItem('altbike.train', ticket(MAP_ID, d.id));
+      document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#f6e7c4;color:#7a5a3a;display:flex;align-items:center;justify-content:center;font:600 15px 'Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;z-index:99">${d.by === 'train' ? 'All aboard' : 'Casting off'} for ${MAPS[d.id].name}…</div>`);
+      setTimeout(() => chooseMap(d.id), 400);
     },
-  }))]);
+  }));
 }
 // ---- The Loop Line (world.LOOP): a railcar that goes round the edge of the map, calling at a halt in each country and at the
 // town's station. A halt is a short platform with a sign and a cream and red railcar waiting on a length of track, set back
@@ -1321,7 +1329,7 @@ for (const h of LOOP) {
   q.fillStyle = '#7a1f1a'; q.fillRect(0, 0, 512, 128);
   q.fillStyle = '#f4f1e6'; q.textAlign = 'center'; q.textBaseline = 'middle';
   q.font = 'bold 50px sans-serif'; q.fillText(h.name, 256, 46);
-  q.font = '26px sans-serif'; q.fillText('The Loop Line', 256, 100);
+  q.font = '26px sans-serif'; q.fillText(departures(MAP_ID, h.name).length ? 'The Loop Line · Ferries' : 'The Loop Line', 256, 100);
   const face = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }), [bx, bz] = at(-2.6, 1.6);
   for (const turn of [0, Math.PI]) {
     const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), face);
@@ -1337,12 +1345,12 @@ function loopStops(from) {
   const go = (x, z, heading, words) => () => { putBike(x, z, heading); save(); setTimeout(() => toast(words, 6), 300); };
   const out = LOOP.map((h, i) => i !== from && ({
     label: `The Loop Line to ${h.name}`, note: `Out in ${h.area}, with the bike in the luggage end`,
-    go: go(h.x, h.z, h.face, `Off the railcar at ${h.name}, in ${h.area}.`),
+    go: go(h.x, h.z, h.face + Math.PI / 2, `Off the railcar at ${h.name}, in ${h.area}.`),
   })).filter(Boolean);
   if (from >= 0 && STATION) out.unshift({ label: `The Loop Line to ${STATION.name}`, note: 'Back to town', go: go(...STATION.arrive, `Off the railcar at ${STATION.name}.`) });
   return out;
 }
-const loopCard = i => activities.menu(`${LOOP[i].name}: the Loop Line`, loopStops(i));
+const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the harbour' : ''}`, [...loopStops(i), ...sea]); };
 // ---- Sending finds home (mail.js): the post office in town, blue boxes by the trails, and the phone, which calls a bike
 // messenger out to wherever you are. ----
 {
@@ -2362,7 +2370,7 @@ function placeOnFoot(x, z) {
   if (job) return put(JOBS[job.kind].verb[0].toUpperCase() + JOBS[job.kind].verb.slice(1), 'gets to work', () => workHere(job));
   const near = liftNear(x, z);
   if (near) { const [li] = near, l = lifts[li]; return carried(`The ${l.name}`, l.boat ? `takes it to ${l.dest}, bike and all` : `rides it up${l.top ? ` to ${l.top}` : ''}, bike and all`, () => rideLift(li)); }
-  if (STATION && Math.hypot(STATION.x - x, STATION.z - z) < BOARD) return carried(STATION.name, 'takes the train', trainCard);
+  if (STATION && Math.hypot(STATION.x - x, STATION.z - z) < BOARD) return carried(STATION.name, 'takes a train or ferry', trainCard);
   const halt = LOOP.findIndex(h => Math.hypot(h.x - x, h.z - z) < 6);
   if (halt >= 0) return carried(`${LOOP[halt].name} halt`, 'takes the Loop Line', () => loopCard(halt));
   const pad = flying.pad(), launch = flying.launches().find(l => Math.hypot(l.x - x, l.z - z) < 6);
@@ -3121,11 +3129,11 @@ function mapMarks(full) {
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
   for (const l of world.LIFTS) for (const p of [l.from, l.mid]) if (p && (full || Math.hypot(p[0] - bike.x, p[1] - bike.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: LIFT_ICON[world.liftKind(l)], kind: 'places', label: full && `${l.name}${p === l.mid ? ', mid station' : ''}: up to ${l.top || 'the top'}` });
-  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps${LOOP.length ? ', and the Loop Line' : ''}` });
+  if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - bike.x, l.z - bike.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - bike.x, flying.pad().z - bike.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: the helicopter up to any glider launch` });
-  for (const h of LOOP) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map` });
+  for (const h of LOOP) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? ', and the ferry from its harbour' : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - bike.x, a.z - bike.z) < 150)
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
   // Hangouts: the bar always; the fires in the woods once you've been near (the fog), each saying who's there now.
@@ -3620,14 +3628,20 @@ function doAction() {
     ]), 1200);
   } else if (code) setTimeout(() => toast('That build link was cut short or is from another version: nothing to load.', 5), 1200);
 }
-// Off the train from another map: the bike is set down on this map's platform, facing away from the track.
+// Off the train or the ferry from another island: the bike is set down on this island's platform, facing away from the track,
+// or on Four Winds at the harbour halt the ferry comes in to. Whoever has ridden anywhere but the starting island has a pass.
 {
-  const from = sessionStorage.getItem('altbike.train');
+  const t = readTicket(sessionStorage.getItem('altbike.train'));
   sessionStorage.removeItem('altbike.train');
-  if (from && STATION) {
+  const halt = t?.port ? LOOP.find(h => h.name === t.port) : null, came = t && (MAPS[t.from]?.name ?? 'the other island');
+  if (halt) {
+    putBike(halt.x, halt.z, halt.face + Math.PI / 2);   // along the platform, so the camera isn't in the railcar behind
+    setTimeout(() => toast(`Off the ferry from ${came} at the harbour by ${halt.name}, with the bike and everything you carry.`, 6), 300);
+  } else if (t && STATION) {
     putBike(...STATION.arrive);
-    setTimeout(() => toast(`Off the train from ${MAPS[from]?.name ?? 'the other map'} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
+    setTimeout(() => toast(`Off the ${t.by === 'ferry' ? 'ferry' : 'train'} from ${came} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
   }
+  grantPass(state, MAP_ID);
 }
 
 await stage(0.9, 'First light');
@@ -3949,7 +3963,7 @@ renderer.setAnimationLoop(now => {
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
     : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
-    : sprint || activities.racing() ? 'give up the race' : train ? (LOOP.length ? 'take the train' : 'take the train to another map') : air ? air.label : job ? JOBS[job.kind].verb : activities.prompt();
+    : sprint || activities.racing() ? 'give up the race' : train ? (LOOP.length && !(haltHere() >= 0 && departures(MAP_ID, LOOP[haltHere()].name).length) && !atStation() ? 'take the train' : 'take a train or ferry') : air ? air.label : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);

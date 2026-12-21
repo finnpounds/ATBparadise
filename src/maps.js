@@ -7,6 +7,7 @@ export const MAPS = {
   ridgegap: { name: 'Ridge and Gap', file: './ridgegap.js', blurb: 'Made-up New England mill country: three ridges, a ski hill with a chairlift, a rail trail through the Water Gap, a flooded quarry.' },
   bridges: { name: 'Covered Bridge Country', file: './bridges.js', blurb: 'Made-up New England lake country: covered bridges over the Wild Branch, three lakes, two quarries, the Palisades cliffs, rolling singletrack and little hamlets.' },
   fourwinds: { name: 'Four Winds', file: './fourwinds.js', blurb: 'A made-up 3 km square: Hollis Square, a little college town, in the middle; mountains with a gondola, chairlifts and a bike park to the north, slickrock to the south, cherry trees and covered bridges to the east, coastal hills, beaches and two islands to the west.' },
+  tutorial: { name: 'Starling Island', file: './tutorial.js', blurb: 'A small island to start on: a harbour village, a road round the shore, a hill to climb and a trail down, a pond in the woods, a practice jump line.' },
 };
 
 const asked = globalThis.process?.env?.MAP
@@ -16,7 +17,10 @@ const asked = globalThis.process?.env?.MAP
 // open the thing"; 2026-12-21: "again make four winds the default map", so a browser holding an old Fells save opens on it too: the
 // Fells and its save are still there on the settings screen and by train). A map picked on the settings screen is kept. Node
 // (check.mjs, the tools) still starts with the Fells.
-const first = typeof location !== 'undefined' ? 'fourwinds' : 'fells';
+// A browser with no save at all is a new rider: they start on Starling Island, the starting island, and earn the rail
+// pass there (Finn, 2026-12-21; isles.js).
+const stored = typeof location !== 'undefined' && typeof localStorage !== 'undefined' ? k => localStorage.getItem(k) : null;
+const first = typeof location === 'undefined' ? 'fells' : stored && !stored('altbike.save') && !stored('altbike.rider') ? 'tutorial' : 'fourwinds';
 export const MAP_ID = asked in MAPS ? asked : first;
 
 // Which save this visit uses: anything after a ? in the address (say ?test) gives a separate one, so testing never
@@ -25,6 +29,8 @@ export const MAP_ID = asked in MAPS ? asked : first;
 const search = typeof location !== 'undefined' ? location.search ?? '' : '';
 const unmapped = search.replace(/([?&])map=[^&]*&?/, '$1').replace(/[?&]$/, '');
 export const SAVE_TAG = unmapped || (search ? '?map' : '');
+// A new rider's first island is kept as their pick, so their next visit comes back to it and not to Four Winds.
+if (MAP_ID === 'tutorial' && !(asked in MAPS) && stored && !SAVE_TAG) localStorage.setItem('altbike.map', 'tutorial');
 
 // Remembers the choice and starts the game again in that world. A test tab (one with a save of its own) says the map
 // in its address instead, so the real game's choice is left alone.
