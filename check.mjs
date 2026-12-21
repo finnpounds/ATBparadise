@@ -3373,6 +3373,95 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(!P || party.length >= 10, 'the party never fills');
 }
 
+// The weekend's meets (weekend.js; Finn, 2026-12-21: "Add the Sunday swap meet. More to do with people"): the days come round with
+// day and night on or off; the stalls' parts are real and a swap costs what it should and no caps; every theme can be won and lost;
+// a dig crew stands clear; the riders' alleycat is joined up, a sane length, and ridden in the time planned; the locals have trails.
+{
+  const W = await import('./src/weekend.js'), H = await import('./src/hangouts.js'), Rd = await import('./src/riders.js');
+  const { PARTS, PRESETS, STOCK, resolve } = await import('./src/catalogue.js');
+  let seed = 23; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const R = Rd.createRiders(rand), hang = H.createHangouts(R, rand), far = { x: 1e5, z: 1e5, v: 0, heading: 0 };
+  const fresh = more => ({ settings: { daynight: true }, clock: 9, known: [0], owned: Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])), build: { ...STOCK }, dupes: [], garage: [], mates: {}, caps: 7, ...more });
+  // The calendar: two weeks of days, then half a day's riding with day and night off.
+  for (const daynight of [true, false]) {
+    const s = fresh({ settings: { daynight } }), seen = {};
+    let was = null;
+    for (let t = 0; t < (daynight ? 6 * 24 : 6 * (W.EVERY + W.OPEN) / 20); t++) { if (daynight) s.clock = (s.clock + 1) % 24; W.tick(s, daynight ? 1 : 20); const e = W.onNow(s); if (e && e.n !== was) { seen[e.id] = (seen[e.id] ?? 0) + 1; was = e.n; } }
+    expect(W.EVENTS.every(e => seen[e.id] >= 1 && seen[e.id] <= 3), `the weekend's meets with day and night ${daynight ? 'on' : 'off'}: ${JSON.stringify(seen)}`);
+    expect(W.ahead(s).length === W.EVENTS.length, "the notice board doesn't have all the meets");
+  }
+  // The swap meet.
+  const s = fresh(), all = ['tyres', 'cranks', 'hubs', 'saddle', 'bars', 'brakes', 'pedals', 'stem'];
+  for (const slot of all) s.dupes.push([slot, PARTS[slot].find(p => p.id !== 'none' && p.id !== STOCK[slot]).id, 0.8]);
+  let offers = 0, made = 0;
+  for (const r of R.riders.slice(0, W.SELLERS)) for (const o of [...W.stallOf(s, 2, r, r === R.riders[0])]) {
+    expect(PARTS[o.slot].some(p => p.id === o.id && !p.bling && !p.custom), `${r.name} has a part at the swap meet that isn't one`);
+    offers++;
+    const d = W.deals(s, 2, r, o)[0], n = s.dupes.length;
+    if (!d) continue;
+    expect(d.give.reduce((v, g) => v + W.worth(g.slot, g.id, g.c) * W.WANT, 0) >= W.worth(o.slot, o.id, o.c) * 0.6, `a swap for ${W.named(o)} is a steal`);
+    if (made < 3) { expect(W.handOver(s, 2, r, o, d.give) && s.dupes.length === n - d.give.length && !W.stallOf(s, 2, r).includes(o), 'a swap did not take what was given'); made++; }
+  }
+  expect(offers >= 18 && made === 3 && s.caps === 7, `the swap meet: ${offers} parts out, ${made} swaps made`);
+  expect(!W.handOver(s, 2, R.riders[0], { slot: 'bars', id: 'none' }, []), 'a part not on the blanket was swapped for');
+  // The show: each theme sorts the bikes there are (nobody's rig is matchy, so one dressed in gold is among them).
+  const gold = { ...STOCK };
+  for (const slot of ['hubs', 'headset', 'ringBolts', 'crankCaps', 'ferrules', 'nipples']) gold[slot] = PARTS[slot].find(q => W.hue(q.color) === 'gold')?.id ?? gold[slot];
+  const rigs = [STOCK, gold, ...Object.values(PRESETS)];
+  for (const th of W.THEMES) {
+    const f = rigs.map(b => th.fit(resolve(b)));
+    expect(f.every(v => v >= 0 && v <= 1) && Math.max(...f) > 0.5 && Math.max(...f) - Math.min(...f) > 0.3, `the ${th.name} show can't tell bikes apart (${Math.min(...f).toFixed(2)} to ${Math.max(...f).toFixed(2)})`);
+    expect(W.judge(0, resolve(rigs[f.indexOf(Math.max(...f))]), th, 1).mark <= 10, 'a judge gave more than ten');
+  }
+  expect(new Set([...Array(W.THEMES.length).keys()].map(k => W.theme(1 + 3 * k).id)).size === W.THEMES.length, 'some themes never come up');
+  // Both meets fill the yard while on, and empty after.
+  const crowd = {};
+  if (world.BAR) for (const id of ['swap', 'show']) {
+    const h = H.hub(id);
+    for (const [x, z] of [...h.stands, ...h.bikes.slice(0, 5), ...(h.slot ? [h.slot] : [])]) expect(world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z, 0), `a place at ${h.name} is in the water or in something`);
+    H.MEET.on = id;
+    for (let t = 0; t < 60; t++) { R.step(0.5, far); hang.step(0.5, 13, false, far); }
+    crowd[id] = hang.members(h).length;
+    expect(hang.members(h).filter(r => r.at.standI < 8).length >= 8, `${h.name} has only ${crowd[id]} people at it`);
+    H.MEET.on = null;
+    for (let t = 0; t < 120; t++) { R.step(0.5, far); hang.step(0.5, 13, false, far); }
+    expect(!hang.members(h).length, `${h.name} never packs up`);
+  }
+  // The dig.
+  const dig = W.digSpot(s, 0), stands = dig ? W.crewStands(dig.at) : [];
+  expect(!dig || stands.length >= 2, `no room for a crew at the ${dig?.kind} on ${dig?.trail}`);
+  for (const [x, z] of stands) expect(!world.blocked(x, z) && world.surfaceAt(x, z) !== 'water', 'one of the dig crew stands in something');
+  // The alleycat against riders: planned, then the quickest one's way really ridden.
+  const times = [];
+  for (let k = 0; k < 3; k++) {
+    const p = W.planField(R.riders.slice(k * 5, k * 5 + W.FIELD), Rd.ways, W.places(s), rand);
+    expect(p, 'the riders have no alleycat to race');
+    if (!p) continue;
+    expect(p.stops.length === 3 && p.length < 7000, `an alleycat ${Math.round(p.length)} m round`);
+    for (const f of p.field) for (const [i, m] of f.marks.entries()) { const [x, z] = f.pts[m], to = i < 3 ? p.stops.map(q => Math.hypot(q.x - x, q.z - z)) : [Math.hypot(world.WORKSHOPS[0].x - x, world.WORKSHOPS[0].z - z)]; expect(Math.min(...to) < 45, `${f.r.name}'s way misses a checkpoint by ${Math.round(Math.min(...to))} m`); }
+    const f = [...p.field].sort((a, b) => a.time - b.time)[0];
+    times.push(f.time);
+    if (k) continue;
+    R.race(f.r, f.pts, f.wkg, 0); R.go(f.r);
+    let t = 0, done = false;
+    while (!done && t < 2 * f.time) { t += 0.1; done = R.step(0.1, far).some(e => e.kind === 'race-done' && e.r === f.r); }
+    expect(done && Math.abs(t - f.time) < 0.15 * f.time, `${f.r.name} was to ride the alleycat in ${Math.round(f.time)} s and took ${Math.round(t)}`);
+    // and you: every checkpoint and home, in any order
+    for (const at of [...p.stops].reverse()) expect(typeof W.raceFrame(p, at, 1) === 'number', 'a checkpoint did not count');
+    expect(W.raceFrame(p, world.WORKSHOPS[0], 1) === 'home', 'the alleycat does not end at the co-op');
+  }
+  // A local's favourite, ridden behind them: they stop at its top, go on when told to, and get to the end.
+  const from = [world.WORKSHOPS[0].x, world.WORKSHOPS[0].z], favs = R.riders.map(r => [r, W.favourite(r, ...from)]).filter(([, t]) => t), names = new Set(favs.map(([, t]) => t.name));
+  expect(favs.length >= R.riders.length * 0.8 && names.size >= 2, `only ${favs.length} riders have a favourite trail near town, ${names.size} trails between them`);
+  if (favs.length) {
+    const [r, t] = favs[0]; let stop = false, home = false;
+    R.startGroup({ pts: t.pts, stop: t.stop, length: t.away + t.length }, [r], 6);
+    for (let k = 0; k < 4 * 1800 && !home; k++) for (const e of R.step(0.25, { x: r.x, z: r.z, v: 5, heading: 0 })) { if (e.kind === 'group-stop') { stop = true; R.groupGo(); } if (e.kind === 'group-home') home = true; }
+    expect(stop && home, `${r.name} never got you down ${t.name}`);
+  }
+  console.log(`Weekend: ${crowd.swap ?? 0} at the swap meet, ${crowd.show ?? 0} at the show; dig ${dig ? `${dig.kind} on ${dig.trail}` : 'none'}, crew of ${stands.length}; alleycat's quickest rivals ${times.map(t => Math.round(t)).join(', ')} s; ${favs.length} locals' favourites on ${names.size} trails`);
+}
+
 // Songbirds (birds.js): birds turn up along the trails in every season, sit on a real branch or the ground (never inside it or
 // in the water), fly off from a bike coming at them, and the life list pays once a kind.
 {
