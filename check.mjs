@@ -805,6 +805,80 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(close && N.fromLink('#ride=' + code) === code && !N.fromLink('#ride=hello') && first?.slot === 'pedals' && !second && !g.list().length,
     'riding with friends: a state should come back the same, a room code from its link, a dropped part go to one rider only');
 }
+{ // Games with the friends on the ride (friendgames.js, Finn 2026-12-21: "play the games with friends"): the referee played through
+  // each game, and a kendama go watched from another device lands just what the player's did.
+  const F = await import('./src/friendgames.js'), KD = await import('./src/kendama.js');
+  const holes = [[0, 60], [100, 40], [200, 80]].map(([x, z]) => ({ tee: [x, 0], basket: [x, z], par: 3 }));
+  const table = names => { const said = []; let n = 0; const ref = F.createReferee({ tell: S => said.push(structuredClone(S)), name: id => names[id], riders: () => Object.keys(names).length, holes: () => holes, rand: F.seeded(++n) });
+    return { ref, said, last: () => said.at(-1), hear: (id, m) => ref.hear(id, { id: ref.S?.id, seq: ref.S?.seq, ...m }) }; };
+  const start = (t, m) => { t.hear('h', { a: 'open', ...m }); for (const id of ['b', 'c']) t.hear(id, { a: 'join' }); };
+  const three = { h: 'Ann', b: '<b>Bo', c: 'Cy' };
+
+  // Disc golf: out of turn is refused, farthest out goes next, honours, picked up, a player leaving in the middle.
+  const d = table(three); start(d, { game: 'disc', course: 0, count: 3 });
+  const S1 = d.last(), order = S1.phase === 'play' && S1.turn === 'h' && !d.hear('b', { a: 'in', n: 1 });
+  d.hear('h', { a: 'lie', x: 0, z: 40, n: 1 }); d.hear('b', { a: 'lie', x: 0, z: 10, n: 1 }); d.hear('c', { a: 'lie', x: 0, z: 30, n: 1 });
+  const far = d.last().turn === 'b';
+  d.hear('b', { a: 'in', n: 2 });
+  const then = d.last().turn === 'c';
+  d.hear('c', { a: 'in', n: 2 }); d.hear('h', { a: 'in', n: 2 });
+  const honours = d.last().hole === 1 && d.last().turn === 'h';
+  d.hear('h', { a: 'in', n: 3 }); d.hear('b', { a: 'in', n: 1 }); d.hear('c', { a: 'lie', x: 100, z: 20, n: 7 });
+  const upped = d.last().hole === 2 && d.last().turn === 'b' && d.last().score.c[1] === 7;
+  d.hear('b', { a: 'leave' });
+  const goesOn = d.last().turn === 'h' && d.last().players.length === 2;
+  d.hear('h', { a: 'in', n: 3 }); d.hear('c', { a: 'in', n: 3 });
+  expect(order && far && then && honours && upped && goesOn && d.last().phase === 'over' && d.last().winners.join() === 'h' && !d.ref.S && S1.players[1].name === 'bBo', 'disc golf with friends: turns, honours, pick-ups or the winner are wrong');
+  // Nobody at the controls: turns go by, then they are out, and the game ends by itself.
+  const z = table(three); start(z, { game: 'disc', course: 0, count: 3 });
+  for (let i = 0; i < 1500 && z.ref.S; i++) z.ref.tick(1);
+  expect(!z.ref.S && z.last().phase === 'over', 'a game with friends nobody plays never ends');
+  const alone = table(three); alone.hear('h', { a: 'open', game: 'dama', word: 'KEN', at: [0, 0, 0] });
+  for (let i = 0; i < 60; i++) alone.ref.tick(1);
+  expect(alone.last().why === 'nobody', 'a game nobody joined should be called off');
+
+  // Kendama, like HORSE: set, matched, missed, the last letter's second try, out, no line twice, the winner.
+  const k = table(three); start(k, { game: 'dama', word: 'KEN', at: [0, 0, 0] });
+  k.hear('h', { a: 'set', names: ['Big cup'] });
+  k.hear('b', { a: 'made' }); k.hear('c', { a: 'miss' });
+  const keeps = k.last().turn === 'h' && k.last().letters.c === 1 && !k.hear('h', { a: 'set', names: ['Big cup'] });
+  k.hear('h', { a: 'set', names: ['Big cup', 'Small cup'] }); k.hear('b', { a: 'made' }); k.hear('c', { a: 'made' });
+  const round = k.last().turn === 'b' && !k.last().set;
+  k.hear('b', { a: 'miss' });
+  const passed = k.last().turn === 'c';
+  k.hear('c', { a: 'set', names: ['Spike'] });
+  let turns = 0;
+  while (k.ref.S && turns++ < 60) { const S = k.ref.S, id = S.turn; k.hear(id, S.set ? { a: id === 'c' ? 'made' : 'miss' } : id === 'c' ? { a: 'set', names: [`Line ${turns}`] } : { a: 'miss' }); }
+  const twice = k.said.filter(S => S.did?.what === 'again').length === 2, outs = k.said.filter(S => S.did?.what === 'out').length;
+  expect(keeps && round && passed && twice && outs >= 1 && k.last().winners.join() === 'c', 'kendama with friends: letters, the set going round, the second try or the winner are wrong');
+
+  // Watched from another device: the player's frames, rounded and sent, with the same seed, land the same moves.
+  const play = (kd, f) => kd.step(f[0] / 1e4, { x: f[2] / 20, y: f[3] / 20, toss: !!(f[1] & 1), flip: !!(f[1] & 2), alt: !!(f[1] & 4) });
+  const mine = KD.createKendama({ rand: F.seeded(77) }), theirs = KD.createKendama({ rand: F.seeded(77) }), dice = F.seeded(5), frames = [], a = [], b = [];
+  for (let i = 0, x = 0, y = 0, on = 0; i < 24000; i++) {
+    if (i % 9 === 0) { on = (dice() < 0.3 ? 1 : 0) | (dice() < 0.06 ? 2 : 0) | (dice() < 0.05 ? 4 : 0); }
+    if (i % 25 === 0) { x = Math.round((dice() * 2 - 1) * 20); y = Math.round((dice() * 2 - 1) * 20); if (dice() < 0.4) x = y = 0; }
+    const f = [Math.round(140 + dice() * 60), on, x, y]; frames.push(f); a.push(...play(mine, f));
+  }
+  for (const f of JSON.parse(JSON.stringify(frames))) b.push(...play(theirs, f));
+  const landed = a.filter(e => e.type === 'land').length;
+  expect(landed > 20 && JSON.stringify(a) === JSON.stringify(b), 'a kendama go watched by a friend does not land what the player landed');
+  // What a go comes to: a line put down is a set, a match is made on its last move, a wrong move or a drop is a miss.
+  const J = (set, names, ev, used = []) => F.judgeLine({ set, used }, names, ev), land = { type: 'land' };
+  expect(J(null, [], [{ type: 'lineEnd', clean: true, names: ['A', 'B'] }]).a === 'set' && J(null, [], [{ type: 'lineEnd', clean: true, names: ['A'] }], ['A']).used
+    && J(['A', 'B'], ['A'], [land]).busy && J(['A', 'B'], ['A', 'B'], [land]).a === 'made' && J(['A', 'B'], ['A', 'C'], [land]).a === 'miss' && J(null, ['A'], [{ type: 'miss' }]).a === 'miss', 'a kendama line set or matched with friends is judged wrong');
+
+  // Cans: the first stone in takes the can, they stand back up when all are down, nothing counts before the count or after time.
+  const c = table(three), range = { cans: [[0, 1, 10], [1, 1, 14]] }; start(c, { game: 'cans', range, sling: 'fork' });
+  const early = !c.hear('h', { a: 'hit', i: 0, wave: 0 });
+  c.ref.tick(F.COUNT + 0.1);
+  const took = c.hear('h', { a: 'hit', i: 0, wave: 0 }) && !c.hear('b', { a: 'hit', i: 0, wave: 0 }) && c.hear('b', { a: 'hit', i: 1, wave: 0 });
+  c.ref.tick(F.RESTAND + 0.1);
+  const again = c.last().wave === 1 && !c.hear('c', { a: 'hit', i: 0, wave: 0 }) && c.hear('b', { a: 'hit', i: 0, wave: 1 });
+  c.ref.tick(F.ROUND + 1);
+  expect(early && took && again && c.last().phase === 'over' && c.last().winners.join() === 'b', 'shooting cans with friends: whose can, standing them back up or the winner is wrong');
+  console.log(`Games with friends: disc golf, kendama (${landed} landings watched the same, ${(JSON.stringify(frames).length / frames.length * 60 / 1024).toFixed(1)} KB a second) and cans played through by the referee`);
+}
 { // Shared builds (share.js): every preset goes into a link and comes back the same; a broken code loads nothing.
   const S = await import('./src/share.js');
   const back = Object.entries(PRESETS).map(([n, b]) => [n, S.decode(S.fromHash('#bike=' + S.encode(b, n)))]);

@@ -112,6 +112,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/loading.js` | The loading screen (Finn, 2026-12-20: "a nice little logo that says best day ever and a loading bar"): the badge and bar are drawn in index.html before any script; world.js, venues.js and main.js call `stage(at, words)` at their big steps, which moves the bar and waits a frame so it shows. The bar's numbers come from `LOADTIME=1 node ...` (prints each step's time). It fades once the game's second frame is drawn. In node it does nothing. |
 | `src/cloud.js`, `src/cloudboot.js` | Cloud saves: sign in with Google (Supabase Auth, PKCE, no library), the save kept in table `altbike_saves` (`tools/cloud_saves.sql`), synced every minute and on load. cloudboot.js runs before main.js (index.html) so a newer cloud save lands before game.js reads the save. `privacy.html` says what is kept. No rendering; settings.js has the buttons. |
 | `src/net.js`, `src/party.js` | Riding with friends: net.js connects up to four browsers (room introductions over Supabase Realtime, then WebRTC straight to the host; what a rider's state looks like on the wire, the host's ground of dropped parts), no rendering; party.js runs the ride in the game (the invite card, the others drawn on their own bikes with name tags and map marks, the host's world applied, parts dropped and picked up). |
+| `src/friendgames.js` | Games with the friends on your ride: the referee (`createReferee`, runs on the host), what each player may say to it, turns, scores, letters and time limits for disc golf, kendama and cans, and `judgeLine` (whether a line set or matched counts). No rendering; party.js carries the messages, activities.js plays them. |
 | `src/triggers.js` | The DualSense's adaptive triggers as brake levers, over WebHID (a setting): the effect bytes, the output report for USB and Bluetooth, finding and asking for the controller. No rendering; main.js calls `frame()`. |
 | `src/screen.js` | Full screen on its side: the pause menu's Full screen button and a phone's first touch (where the browser can), whether the page already fills the screen (home-screen app), and the iPhone note. `src/manifest.webmanifest` and `src/icons/` make AltBike a home-screen app. No rendering. |
 | `src/pad.js` | Which controller is in use: an Xbox pad (named by its id) gets its own button names in every hint (Ⓐ Ⓑ Ⓧ Ⓨ, LB RB LT RT, LS RS, View, Menu), rewritten as text lands on the page; place and part names are left alone. PlayStation pads (DualSense, DualShock 4) keep the written names. |
@@ -1707,6 +1708,22 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   card's "Drop a part here"); the host gives it to the first to ride over it (`createGround`). The relay project sleeps when idle; a join
   wakes it and retries for about half a minute. A host on an iPhone must keep the game open; their page leaving ends the ride, and
   guests try once more ten seconds later (the host rehosts the same code after a reload or the train).
+- Games with friends (Finn, 2026-12-21: "Definitely add number 3, play the games with friends"; `src/friendgames.js`). On a ride with
+  friends, Play a game together (the ride card, or "Play with your friends" on a tee's, the kendama bench's or the range's own card) asks
+  everyone; the action button joins, on the bike or on foot, and it starts once all have answered or after 45 s (`LOBBY`). Everyone is
+  brought to it and back on the bike beside each other after. A referee on the host keeps the whole small state `S` and sends it after
+  every change; players send only what they did (`{ a, id, seq, ... }`). What the others only watch goes player to player as
+  `{ show: { k, ... } }`. Never name a field of an action `show`: that is how party.js tells the two apart.
+  Disc golf: three holes or the course, a throw at a time, everyone tees off (best on the last hole first), then farthest out; a throw is
+  launched again on every screen and the thrower's own screen says where it lay; picked up at par + 4; 90 s a turn. Kendama, like HORSE:
+  KEN or KENDAMA; set a line of up to six moves and put it down, the others must land the same moves; a miss is a letter, the last letter
+  gets a second try, no line is set twice. The others watch it live: the go's dice are seeded (`seeded(S.seed)`) and the stick and buttons
+  go over every 0.1 s rounded the same at both ends, so their kendama does exactly what yours did (about 0.8 KB a second; check.mjs
+  plays 24,000 frames both ways). So anything new in kendama.js that rolls dice must use its `rand`. Cans: 60 s, all at once at the same
+  cans with the starter's slingshot or gun, a can to whoever the host hears first, stood back up when all are down.
+  Two turns in a row run out of time and you're out of the game; leaving (Esc twice) or dropping off the ride lets the rest go on. A win pays
+  3 caps and 1 for each player beaten. Your own goals, bests and today's sheet count on your own turns. Played headless through the real
+  relay with two and three browsers; not felt by Finn, nor on real phones or a bad connection. Not built: mini golf, dominoes and fishing together.
 - Sound overhaul (Finn, 2026-12-20: "a full kind of overhaul on the sound design ... search for really good bike riding, shifting sounds ...
   or generate sounds"): Freesound is reachable only from Finn's own browser, so the riding textures are made in `src/soundkit.js`
   instead; the dirt and gravel roll loops stay (the recorded shift click stayed too, until the shift below). New: crunch banks replace the live
