@@ -280,7 +280,7 @@ export function choose(title, text, options, foot = '') {
 // The start screen: until this browser has signed in or chosen to play as a guest, ask once.
 export async function welcome() {
   if (!usable() || session || localStorage.getItem(GUEST)) return;
-  const pick = await choose('Welcome to AltBike', 'Sign in with Google and your game is saved to your account, so you can pick it up on any computer or phone.', [
+  const pick = await choose('Welcome to AltBike', 'Ride a story across a chain of islands, each its own country to explore, with endless parts to find in the woods and bikes to build from them. Sign in with Google and your progress follows you to any computer or phone.', [
     ['Sign in with Google', 'Only your save and your Google sign-in are kept: no password, nothing else.'],
     ['Play as guest', 'Your game is kept in this browser only. You can sign in later under Settings, Map and save.']],
     `For players 13 and older. <a href="${PRIVACY}" target="_blank" rel="noopener">What is kept, and how to delete it</a>.`);
