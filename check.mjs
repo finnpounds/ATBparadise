@@ -3105,6 +3105,33 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(thermalSun(12.5) === 1 && thermalSun(3) === 0 && thermalSun(12.5, 'rain') === 0 && thermalSun(12.5, 'grey') < 0.5, 'thermals: strongest midday under fair skies, none at night or in rain');
     const P = world.HELIPAD;
     expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
+    // The glider banks into its turn: the stick right (roll +) banks it right (bank +, drawn as the right wing down in flying.js)
+    // and turns it right (heading falls). On touching down it has a ground speed along its nose for the bike to roll on with.
+    const bk = createGlide(0, 0, 500, 0);
+    for (let i = 0; i < 120; i++) stepGlide(bk, 1 / 60, { roll: 1 }, [0, 0], () => 0, Infinity);
+    expect(bk.bank > 0.5 && bk.heading < -0.3 && bk.x < 0, 'the glider with the stick right should bank right and turn right');
+    const lg = createGlide(0, 0, 3, 0);
+    while (!lg.landed) stepGlide(lg, 1 / 60, {}, [0, 0], () => 0, Infinity);
+    expect(lg.gz > 9, `the glider should touch down still going about 40 km/h (${Math.round(lg.gz * 3.6)})`);
+    // The helicopter flown by hand (Finn, 2026-12-21): climbs off the pad, flies forward fast, turns the way it is steered,
+    // hovers when let go, and comes down onto its skids and stops.
+    const { createHeli, stepHeli, HELI } = await import('./src/flight.js');
+    const hy = world.height(P.x, P.z), hc = createHeli(P.x, P.z, hy, 0), fly = (s, input) => { for (let i = 0; i < s * 60; i++) stepHeli(hc, 1 / 60, input, world.height, HALF); };
+    fly(0.5, { pitch: 1 });
+    expect(hc.onGround && Math.hypot(hc.x - P.x, hc.z - P.z) < 0.1, 'the helicopter should stay put on the pad until it climbs');
+    fly(8, { up: 1 });
+    const up8 = hc.y - hy;
+    fly(10, { pitch: 1 });
+    const fast = hc.v;
+    fly(2, { pitch: 1, roll: 1 });
+    const turned = hc.heading;
+    fly(12, {});
+    const hoverV = Math.abs(hc.v), hoverY = hc.y; fly(3, {});
+    expect(up8 > 35 && fast > 0.9 * HELI.fast && turned < -1.5 && hoverV < 1 && Math.abs(hc.y - hoverY) < 0.5, `the helicopter: ${Math.round(up8)} m up in 8 s, ${Math.round(fast * 3.6)} km/h, turned ${turned.toFixed(2)} rad, hovers at ${hoverV.toFixed(1)} m/s`);
+    for (let i = 0; i < 120 * 60 && !hc.onGround; i++) stepHeli(hc, 1 / 60, { up: -1 }, world.height, HALF);
+    fly(2, {});
+    expect(hc.onGround && Math.abs(hc.v) < 0.5, 'the helicopter should come down onto its skids and stop');
+    console.log(`  helicopter: ${Math.round(up8)} m up in 8 s, ${Math.round(fast * 3.6)} km/h flat out, down again in ${Math.round(hc.t)} s all told`);
   }
   if (world.TOURS.length) {
     console.log(`Tours: ${world.TOURS.map(t => `${t.name} (${t.steps.length})`).join(', ')}`);

@@ -334,7 +334,9 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     bar.quaternion.setFromUnitVectors(DOWN, A.normalize()).multiply(TURN.setFromAxisAngle(UP, h));
   }
   // Seated on the chair's left half, as the chair hangs at the cable point c.
-  function seatOnChair(c, h) { seat({ x: c[0] - Math.cos(h) * 0.32, y: c[1] - 1.94 - 0.46, z: c[2] + Math.sin(h) * 0.32, yaw: h, sit: true }); }
+  // Sat on the chair's left seat: the hips 7 cm over the cushion and back against the back rest (they sat in the cushion, Finn
+  // 2026-12-21: "the chairs also fit a little low").
+  function seatOnChair(c, h) { seat({ x: c[0] - Math.cos(h) * 0.32 - Math.sin(h) * 0.05, y: c[1] - 1.94 - 0.46 + 0.07, z: c[2] + Math.sin(h) * 0.32 - Math.cos(h) * 0.05, yaw: h, sit: true }); }
   // The bike on the hook behind the chair's right half (t 0 stood below it, 1 hung).
   function hookBike(c, h, t = 1) {
     const hx = c[0] + Math.cos(h) * 0.32 - Math.sin(h) * 0.82, hz = c[2] - Math.sin(h) * 0.32 - Math.cos(h) * 0.82;
