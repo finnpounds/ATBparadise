@@ -237,6 +237,7 @@ export function stepBike(b, input, dt, world) {
   // locking, is worth six tenths of the front.
   const bite = x => x * (1.5 - 0.5 * x), frontBite = bite(Math.min(1, front));
   const braking = Math.min(1, frontBite + (b.skid ? 0 : 0.6 * bite(Math.min(1, rear)) * rearLoad));
+  b.frontEdge = b.grounded ? clamp((frontBite * brakeMax / (grip * G * weight) - 0.85) / 0.15, 0, 1) : 0;   // how near the front tyre's limit the lever is: only reported (main.js pulses the lever)
   const asked = input.pedal;                           // what the rider wants, even if the wheel is locked
   if (locked) input = { ...input, pedal: 0 };          // a locked wheel can't be pedalled: the legs stop
   b.pedalling = input.pedal > 0.1;                     // for the animation and the sound

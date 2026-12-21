@@ -2877,7 +2877,7 @@ function helpFor(pad) { if (pad !== helpPad) { helpPad = pad; document.getElemen
 addEventListener('keydown', e => { if (e.isTrusted) helpFor(false); });
 let triWas = false, triAt = 0, triSlow = false, crossAt = 0, crossWas = false, cruise = false;   // the Triangle tap, and easy pedalling
 let legDownAt = 0, legUpWas = false, legHop = false;   // legs on the right stick: when it was last down, and a hop flicked from there
-let hopKept = 0, slideBuzz = 0;                          // a hop asked for just before landing; the slide rumble's clock
+let hopKept = 0, slideBuzz = 0, frontEdge = 0, edgeBuzz = 0;                          // a hop asked for just before landing; the slide rumble's clock
 // A controller that drops out (Finn, 2026-12-21: on an iPad over USB-C the DualSense "seems to be disconnecting ... and
 // like freezing"). The pad used last is kept by its id, so a second entry for the same controller (wired and Bluetooth
 // both listed while it hops over) or a slot that moved doesn't swap it for another. Gone for a third of a second, every
@@ -2916,7 +2916,9 @@ function readPad() {
   if (pad.buttons.some(b => b.pressed)) helpFor(true);
   const B = i => pad.buttons[i]?.value ?? 0;
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
-  const curve = v => Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88) ** 1.6;   // dead middle, gentle near it
+  // Dead middle, gentle near it: both are settings (Stick dead zone, Stick response; 12% and 1.6 as they came).
+  const dead = Math.max(0.02, Math.min(0.4, state.settings.stickDead ?? 0.12)), bend = Math.max(1, Math.min(3, state.settings.stickCurve ?? 1.6));
+  const curve = v => Math.abs(v) < dead ? 0 : Math.sign(v) * ((Math.abs(v) - dead) / (1 - dead)) ** bend;
   const repeat = (key, down) => {        // true on the press, then after 0.4 s every 0.09 s while held, quickening to 0.035 s
     const now = performance.now(), next = padRepeat[key];
     if (!down) { delete padRepeat[key]; delete padRepeat[key + 'Since']; return false; }
@@ -3744,7 +3746,7 @@ renderer.setAnimationLoop(now => {
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
   if (triggers.connected()) {            // brake levers you can feel: only while riding a bike with brakes; a locked back wheel buzzes its lever
     const riding = state.settings.leverFeel && !photo.busy() && !activities.busy() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !bike.tune?.brakeless;
-    const rearT = riding ? (bike.skid && bike.grounded && Math.hypot(bike.vx, bike.vz) > 1 ? 'buzz' : 'lever') : 'off', frontT = riding ? 'lever' : 'off';
+    const rearT = riding ? (bike.skid && bike.grounded && Math.hypot(bike.vx, bike.vz) > 1 ? 'buzz' : 'lever') : 'off', frontT = riding ? (frontEdge > 0.6 ? 'buzz' : 'lever') : 'off';   // and the front lever as its tyre reaches its limit
     state.settings.swapBrakes ? triggers.frame(frontT, rearT) : triggers.frame(rearT, frontT);
   }
   padSeen = !!pad;
@@ -3825,7 +3827,7 @@ renderer.setAnimationLoop(now => {
     pedal: held('KeyW', 'ArrowUp'),
     brake: held('KeyS', 'ArrowDown'),
     steer: keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt),
-    front: held('KeyC'), rear: held('KeyX'),          // each brake on its own; X pulled hard is the skid
+    front: Math.max(held('KeyC'), touch.brakes().front), rear: Math.max(held('KeyX'), touch.brakes().rear),          // each brake on its own; X pulled hard is the skid
     stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
   };
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
@@ -4147,6 +4149,17 @@ renderer.setAnimationLoop(now => {
   // A tyre letting go is felt: a light buzz while the back wheel is locked and sliding, and a rumble that builds as the
   // bike slides sideways toward a washout (b.slide runs up to 0.45 s), so the hands know before the eyes do.
   const sliding = bike.grounded && !bike.walking ? Math.min(1, (bike.slide || 0) / 0.45) : 0, loose = Math.max(sliding, bike.grounded && bike.skid ? 0.3 : 0);
+  // The front tyre at its limit (Finn picked it, 2026-12-21): the front brake asking for all the grip there is, or the back
+  // wheel coming up. The front lever pulses: through the adaptive trigger with Brake lever feel on (the triggers' frame,
+  // above), and on pads whose triggers have motors of their own (Xbox, in Chrome and Edge) as a trigger rumble.
+  frontEdge = bike.grounded && !bike.walking && Math.hypot(bike.vx, bike.vz) > 1.5 ? Math.max(bike.frontEdge || 0, bike.nose > 0.05 ? 1 : 0) : 0;
+  if (frontEdge > 0.6 && (edgeBuzz -= dt) <= 0 && state.settings.rumble) {
+    edgeBuzz = 0.09;
+    const act = pad?.pad?.vibrationActuator, m = 0.3 + 0.5 * frontEdge;
+    if (act?.effects?.includes('trigger-rumble')) try {
+      act.playEffect('trigger-rumble', { duration: 60, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: state.settings.swapBrakes ? 0 : m, rightTrigger: state.settings.swapBrakes ? m : 0 })?.catch?.(() => {});
+    } catch {}
+  }
   if (loose > 0.05 && (slideBuzz -= dt) <= 0) { slideBuzz = 0.07; rumble(pad?.pad, sliding * 0.7, 0.15 + loose * 0.35, 90); }
   camKick *= Math.exp(-9 * dt);
   // The right stick back drops the camera and tips the gaze up into the sky, to about 27 degrees (it used to stay level, so the
