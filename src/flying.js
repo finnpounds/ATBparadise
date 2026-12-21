@@ -7,6 +7,7 @@ import * as world from './world.js';
 import { GLIDER, createGlide, stepGlide } from './flight.js';
 import { windAt } from './wind.js';
 import { bakeFlat } from './partMesh.js';
+import { handItems, burnDown, wear } from './riderMesh.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -36,8 +37,12 @@ function pilotMesh([shirt, legs, skin, hair, cap]) {
   box(g, 0.3, 0.18, 0.85, legs, [0, -0.78, -0.75]);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), mat(skin)); head.position.set(0, -0.72, 0.68); g.add(head);
   const lid = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(cap ?? hair)); lid.position.set(0, -0.71, 0.67); g.add(lid);
-  for (const s of [-1, 1]) { const a = box(g, 0.08, 0.08, 0.6, shirt, [s * 0.3, -0.95, 0.4]); a.rotation.set(0.75, 0, -s * 0.35); }
+  let arm = null;
+  for (const s of [-1, 1]) { const a = box(g, 0.08, 0.08, 0.6, shirt, [s * 0.3, -0.95, 0.4]); a.rotation.set(0.75, 0, -s * 0.35); if (s > 0) arm = a; }
   box(g, 0.02, 0.75, 0.02, 0x111111, [0, -0.36, -0.05]);             // the hang strap
+  // That arm, shoulder to the hand on the base bar, for a sip or a drag (holdUp in createFlying).
+  const half = new THREE.Vector3(0, 0, 0.3).applyEuler(arm.rotation);
+  g.userData = { arm, shoulder: arm.position.clone().sub(half), rest: arm.position.clone().add(half), mouth: new THREE.Vector3(0, -0.8, 0.78) };
   return g;
 }
 
@@ -91,6 +96,32 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
 
   // ---- In the air ----
   let f = null, wing = null, pilot = null, camYaw = 0, swing = 0, tilt = 0, vario = 0;
+  // A smoke, a beer, a coffee or a snack in the air (Finn, 2026-12-20: "You should be able to smoke and drink on the hang
+  // gliders"; activities.js rideSmoke keeps the count and the smoke, main.js passes what it says as input.hand): one hand off
+  // the base bar and up to the mouth for each one. A lit cigarette stays between two fingers on the bar between drags.
+  const inHand = handItems(), Z = new THREE.Vector3(0, 0, 1), V = new THREE.Vector3();
+  let smokeAt = null;
+  function holdUp(h, vel) {
+    const P = pilot.userData, { cig, held } = inHand, lift = h?.lift ?? 0;
+    const to = P.rest.clone().lerp(P.mouth, lift);
+    V.copy(to).sub(P.shoulder);
+    P.arm.position.copy(P.shoulder).addScaledVector(V, 0.5);
+    P.arm.quaternion.setFromUnitVectors(Z, V.clone().normalize());
+    P.arm.scale.z = V.length() / 0.6;
+    cig.visible = held.visible = false; smokeAt = null;
+    if (!h) return;
+    if (cig.parent !== pilot) pilot.add(cig, held);
+    if (h.what === 'smoke') {
+      cig.visible = true; cig.position.copy(to); cig.rotation.set(0.6 * (1 - lift) - 0.3, 0, 0);
+      burnDown(cig, h.left);
+      pilot.updateMatrixWorld(true);
+      smokeAt = { tip: cig.localToWorld(new THREE.Vector3(0, 0, cig.userData.ember.position.z)), mouth: pilot.localToWorld(P.mouth.clone()), vel, dir: [Math.sin(f.heading), Math.cos(f.heading)] };
+    } else {
+      held.visible = true; wear(held, h);
+      held.position.copy(to);
+      held.rotation.set(h.what === 'can' ? -1.6 * lift : -0.3 - 0.8 * lift, 0, 0);
+    }
+  }
   const cue = document.createElement('div');
   cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
   document.body.appendChild(cue);
@@ -134,6 +165,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     wing.rotation.set(-nose, f.heading, -f.bank, 'YXZ');
     Object.assign(bike, { x: f.x - Math.sin(f.heading) * 0.2, z: f.z - Math.cos(f.heading) * 0.2, y: f.y - 1.25, heading: f.heading, lean: -f.bank * 0.6, pitch: 0, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, onStand: false, foot: 0 });
     poseBike(bikeMesh(), bike);
+    holdUp(input.hand, [Math.sin(f.heading) * f.v, Math.cos(f.heading) * f.v]);
     // The camera: behind and a little above, swung by the right stick.
     swing += ((input.lookX || 0) * 2.6 - swing) * Math.min(1, dt * 6);
     tilt += ((input.lookY || 0) - tilt) * Math.min(1, dt * 6);
@@ -144,7 +176,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     camera.lookAt(f.x + cx * 6, f.y - 0.4, f.z + cz * 6);
     vario += (f.vy - vario) * Math.min(1, dt * 3);
     const agl = Math.max(0, Math.round(f.y - GLIDER.clear - world.height(f.x, f.z))), W = Math.hypot(wind[0], wind[1]);
-    cue.textContent = `Hang glider · ${Math.round(f.v * 3.6)} km/h · ${agl} m up · ${vario >= 0.05 ? `climbing ${vario.toFixed(1)}` : `sinking ${(-vario).toFixed(1)}`} m/s${f.lift > 0.3 ? ' · ridge lift' : ''} · wind ${W.toFixed(1)} m/s\n${input.pad ? 'Left stick: lean to turn, forward faster, back slower' : 'A D turn · W faster · S slower'} · it lands where it comes down`;
+    cue.textContent = `Hang glider · ${Math.round(f.v * 3.6)} km/h · ${agl} m up · ${vario >= 0.05 ? `climbing ${vario.toFixed(1)}` : `sinking ${(-vario).toFixed(1)}`} m/s${f.lift > 0.3 ? ' · ridge lift' : ''} · wind ${W.toFixed(1)} m/s\n${input.pad ? 'Left stick: lean to turn, forward faster, back slower' : 'A D turn · W faster · S slower'} · it lands where it comes down\n${input.pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
     if (f.landed) finish();
   }
   // What is here to do: a launch or the helipad within reach of the stopped bike.
@@ -170,7 +202,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     }
   }
   return {
-    on: () => !!f, frame, here, world: step, abandon() { if (f) finish(true); },
+    on: () => !!f, frame, smokeAt: () => smokeAt, here, world: step, abandon() { if (f) finish(true); },
     hide() { cue.style.display = 'none'; }, show() { if (f) cue.style.display = 'block'; },
     launches: () => LAUNCHES, pad: () => PAD,
   };

@@ -9,7 +9,7 @@ import { BOATS, ORU, stepBoat, sailing, windSide, launches, fleet, landing, putI
 import { pieceAt, bankNear, WATER } from './fishing.js';
 import { windAt } from './wind.js';
 import { CLOTH } from './apparel.js';
-import { hat } from './riderMesh.js';
+import { hat, handItems, burnDown, wear } from './riderMesh.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -95,6 +95,7 @@ function reach(arm, from, to) {
   arm.position.copy(_a).addScaledVector(_b, 0.5);
   arm.scale.set(1, Math.max(0.05, l), 1);
   arm.quaternion.setFromUnitVectors(UP, _b.normalize());
+  (arm.userData.hand ??= new THREE.Vector3()).copy(to);   // where the hand is, for a sip or a drag (holdUp)
 }
 function paddleMesh(double) {
   const g = new THREE.Group(), L = double ? 2.2 : 1.45;
@@ -135,6 +136,32 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   function dress() {
     if (paddler) paddler.removeFromParent();
     paddler = person(look(), 1, CLOTH[state.kit?.head] ?? null);
+    paddler.add(inHand.cig, inHand.held);
+  }
+  // A smoke, a beer, a coffee or a snack afloat (Finn, 2026-12-20: "smoke and drink ... in the boats"; activities.js rideSmoke keeps
+  // the count and the smoke, main.js passes what it says as input.hand): in the left hand, which leaves the paddle or the sheet
+  // and comes up to the mouth for each one. A lit cigarette stays in that hand between drags.
+  const inHand = handItems();
+  let hand = null, smokeAt = null;
+  function holdUp(u) {
+    const { cig, held } = inHand, k = u.k, lift = hand?.lift ?? 0;
+    cig.visible = held.visible = false;
+    if (!hand) { smokeAt = null; return; }
+    const mouth = Q.set(0.02 * k, 0.6 * k, 0.11 * k), rest = u.arms[1].userData.hand ?? mouth;
+    const to = rest.clone().lerp(mouth, lift);
+    if (lift > 0) reach(u.arms[1], u.shoulder[1], to);
+    if (hand.what === 'smoke') {
+      cig.visible = true; cig.position.copy(to); cig.rotation.set(-0.3 * (1 - lift), 0.4 * (1 - lift), 0, 'YXZ');
+      burnDown(cig, hand.left);
+      paddler.updateMatrixWorld(true);
+      smokeAt = { tip: cig.localToWorld(new THREE.Vector3(0, 0, cig.userData.ember.position.z)), mouth: paddler.localToWorld(mouth.clone()), vel: [Math.sin((b.sail ?? b).heading) * (b.sail ?? b).u, Math.cos((b.sail ?? b).heading) * (b.sail ?? b).u], dir: [Math.sin((b.sail ?? b).heading), Math.cos((b.sail ?? b).heading)] };
+    } else {
+      held.visible = lift > 0.02;                    // put down in the boat between sips
+      wear(held, hand);
+      held.position.copy(to).add(Q.set(0, hand.what === 'can' ? -0.05 * lift : 0, 0));
+      held.rotation.set(hand.what === 'can' ? -1.3 * lift : -0.3 - 0.8 * lift, 0, 0);
+      smokeAt = null;
+    }
   }
   // The bike laid in the boat: where its middle is in its own frame, worked out once a bike (its mesh) is built.
   function fitBike() {
@@ -279,7 +306,9 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
       if (b.kind === 'canoe' && ++strokes % 8 === 0) stern = -stern;        // switch sides now and then
       else if (b.kind === 'oru') stern = -stern;
     }
+    hand = input.hand ?? null;
     draw(dt, now, wind);
+    holdUp(paddler.userData);
     camFrame(dt, input);
     // What the action button would do here: a few times a second.
     if ((shoreAt -= dt) <= 0) {
@@ -292,10 +321,10 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     if (input.fish && !b.sail) return 'fish';
     const W = Math.hypot(wind[0], wind[1]), kmh = Math.round(Math.hypot(b.sail?.u ?? b.u, 0) * 3.6 * 10) / 10;
     const flow = !b.sail && b.piece?.flow ? WATER[b.piece.body.kind].flow : 0;
-    const pad = input.pad, act = pad ? '△' : 'Enter';
+    const pad = input.pad, act = pad ? '△' : 'Enter', sip = `\n${pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
     cue.textContent = b.sail
-      ? `The ${b.sail.S.name}: ${b.sail.point}${b.sail.point === 'in irons' ? ' (head to wind: steer off it)' : ''} · ${kmh} km/h · wind ${W.toFixed(1)} m/s\n${pad ? 'Left stick' : 'A D'} steers · ${act}: back into your ${BOATS[b.kind].name}`
-      : `${BOATS[b.kind].name}${b.piece?.body?.name ? ` on ${b.piece.body.name}` : ''} · ${kmh} km/h${flow ? ' · with the current' : ''}\n${pad ? 'Stick or ✕ paddles' : 'W S paddle, A D turn'} · ${pad ? '□' : 'Shift'}: fish from the boat${near ? ` · ${act}: climb aboard the ${near.S.name}` : shore ? ` · ${act}: land here` : ' · paddle to a bank to land'}`;
+      ? `The ${b.sail.S.name}: ${b.sail.point}${b.sail.point === 'in irons' ? ' (head to wind: steer off it)' : ''} · ${kmh} km/h · wind ${W.toFixed(1)} m/s\n${pad ? 'Left stick' : 'A D'} steers · ${act}: back into your ${BOATS[b.kind].name}${sip}`
+      : `${BOATS[b.kind].name}${b.piece?.body?.name ? ` on ${b.piece.body.name}` : ''} · ${kmh} km/h${flow ? ' · with the current' : ''}\n${pad ? 'Stick or ✕ paddles' : 'W S paddle, A D turn'} · ${pad ? '□' : 'Shift'}: fish from the boat${near ? ` · ${act}: climb aboard the ${near.S.name}` : shore ? ` · ${act}: land here` : ' · paddle to a bank to land'}${sip}`;
     return null;
   }
   // Paddler, paddle, boats and the bike.
@@ -402,6 +431,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   }
 
   return {
+    smokeAt: () => smokeAt,
     on: () => !!b, frame, world: world$, action, abandon, fishSpot, launchHere, takeCanoe, offer, kind: () => b?.kind,
     sailing: () => !!b?.sail,
     hide() { cue.style.display = 'none'; }, show() { if (b) cue.style.display = 'block'; },

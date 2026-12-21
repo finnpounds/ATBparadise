@@ -323,27 +323,10 @@ export function dressRider(bike, L, who, pedal, k) {
     bike.add(L.shoe);
     return L;
   });
-  // A cigarette for the left hand (bikeMesh and activities.js hold it and bring it to the mouth): filter, paper and a
-  // glowing end, along +z with the filter at the origin. Its paper is scaled by what is left.
-  const cig = new THREE.Group();
-  mesh(cig, new THREE.CylinderGeometry(0.0045, 0.0045, 0.022, 6).rotateX(Math.PI / 2).translate(0, 0, 0.011), new THREE.MeshLambertMaterial({ color: 0xc98a4a }));
-  const paper = mesh(cig, new THREE.CylinderGeometry(0.0045, 0.0045, 0.06, 6).rotateX(Math.PI / 2).translate(0, 0, 0.03), new THREE.MeshLambertMaterial({ color: 0xf2efe6 }));
-  const ember = mesh(cig, new THREE.CylinderGeometry(0.0047, 0.0047, 0.005, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a1f }));
-  paper.position.z = 0.022; ember.position.z = 0.082;
-  cig.userData = { paper, ember };
-  cig.visible = false;
-  bike.add(cig);
+  // A cigarette and a can or snack for the left hand (bikeMesh and activities.js hold them and bring them to the mouth).
+  const { cig, held } = handItems();
+  bike.add(cig, held);
   limbs[1].cig = cig;
-  // And a can (beer or coffee) or a snack for the same hand, riding (activities.js rideSmoke): coloured as it comes out.
-  const held = new THREE.Group(), heldCan = new THREE.Group();
-  const canBody = mesh(heldCan, new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), new THREE.MeshLambertMaterial({ color: 0xf1f1ee }));
-  const canBand = mesh(heldCan, new THREE.CylinderGeometry(0.0335, 0.0335, 0.03, 10), new THREE.MeshLambertMaterial({ color: 0xc62828 }));
-  canBand.position.y = 0.01;
-  const bar = mesh(held, new THREE.BoxGeometry(0.035, 0.11, 0.016), new THREE.MeshLambertMaterial({ color: 0x1f5130 }));
-  held.add(heldCan);
-  held.userData = { can: heldCan, bar, body: canBody, band: canBand };
-  held.visible = false;
-  bike.add(held);
   limbs[1].held = held;
   // Iced out (bling.js): the grill glistens with the head; socks and watch with their own pieces, which stretch as the limbs move.
   glitter(face, 6000);
@@ -352,6 +335,35 @@ export function dressRider(bike, L, who, pedal, k) {
   // the rider is kind of in the way ... you should just see the knees and the hands"), so the view is of bars, hands, knees and legs.
   const torso = body.children.filter(m => !hide.includes(m) && m !== eye && m !== perch);
   return { body, limbs, dyed, hide, torso, sleeves, eye, perch, face, mouth: head.clone().add(v(0, -0.045 * k, headR * 0.95)), lampAt: head.clone().add(v(0, 0.05 * k + (hatItem?.kind === 'helmet' ? 0.03 : 0), 0.12 * k)) };
+}
+
+// What a hand holds, riding, flying or in a boat: a cigarette (filter, paper and a glowing end, along +z with the filter at
+// the origin, its paper scaled by what is left: burnDown) and a can (beer or coffee) or a snack bar, coloured as it comes out
+// (wear() below). Both start hidden.
+export function handItems() {
+  const lam = c => new THREE.MeshLambertMaterial({ color: c }), put = (g, geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; g.add(o); return o; };
+  const cig = new THREE.Group();
+  put(cig, new THREE.CylinderGeometry(0.0045, 0.0045, 0.022, 6).rotateX(Math.PI / 2).translate(0, 0, 0.011), lam(0xc98a4a));
+  const paper = put(cig, new THREE.CylinderGeometry(0.0045, 0.0045, 0.06, 6).rotateX(Math.PI / 2).translate(0, 0, 0.03), lam(0xf2efe6));
+  const ember = put(cig, new THREE.CylinderGeometry(0.0047, 0.0047, 0.005, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a1f }));
+  paper.position.z = 0.022; ember.position.z = 0.082;
+  cig.userData = { paper, ember };
+  cig.visible = false;
+  const held = new THREE.Group(), heldCan = new THREE.Group();
+  const canBody = put(heldCan, new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), lam(0xf1f1ee));
+  const canBand = put(heldCan, new THREE.CylinderGeometry(0.0335, 0.0335, 0.03, 10), lam(0xc62828));
+  canBand.position.y = 0.01;
+  const bar = put(held, new THREE.BoxGeometry(0.035, 0.11, 0.016), lam(0x1f5130));
+  held.add(heldCan);
+  held.userData = { can: heldCan, bar, body: canBody, band: canBand };
+  held.visible = false;
+  return { cig, held };
+}
+// The can or snack in `held` dressed as `look` ({ what: 'can' | 'snack', color, band }) says.
+export function wear(held, look) {
+  const H = held.userData, can = look.what === 'can';
+  H.can.visible = can; H.bar.visible = !can;
+  if (H.color !== look.color) { H.color = look.color; (can ? H.body : H.bar).material.color.setHex(look.color); H.band.material.color.setHex(look.band ?? 0xffffff); }
 }
 
 // Put a bone's pieces between a and b.
