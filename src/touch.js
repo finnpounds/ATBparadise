@@ -33,7 +33,6 @@ const STYLE = `
   #touch .pad button.out { visibility: hidden; }
   body.in-workshop #touch.on { display: none; }   /* the parts screen is tapped itself, and Ride it closes it: the buttons lay over its numbers */
   body:has(#bigmap:not([hidden])) #touch :is(.stick, .pad, .ride) { display: none; }   /* the map is tapped and dragged; Map, along the top, closes it */
-  body.touching #help, body.padTouch #help { display: none; }   /* a controller on a phone or tablet: no keyboard help */
   body.touching #minimap { top: 56px; bottom: auto; width: 120px; height: 120px; }
   body.touching #hud, body.touching #info { left: 190px; }
   body.touching #legs, body.touching #power, body.touching #shift { left: 190px; }

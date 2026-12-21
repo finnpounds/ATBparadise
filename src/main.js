@@ -3034,13 +3034,6 @@ function skidMark(x, z) {
 // names the buttons its way on screen).
 const padWas = [], padRepeat = {};
 let viewSince = 0, viewDone = false, padUndo = false;   // padUndo: the touchpad or Create held, pressed in the parts screen
-// The help in the corner is for whatever is in hand: the keyboard's keys, or the controller's buttons once one is pressed
-// (it used to stay three lines of keys a controller player has no use for). A real key brings the keys back.
-const HELP_KEYS = document.getElementById('help').innerHTML;
-const HELP_PAD = 'Cross or stick forward pedal · L2 R2 brakes · left stick steer, back leans back (wheelie, manual) · Options pause<br>Square stand, pump · Circle hop · Triangle foot down (held: walk) · L1 R1 rear gears · d-pad ↑ ↓ front gears · Create parts (held: map)';
-let helpPad = false;
-function helpFor(pad) { if (pad !== helpPad) { helpPad = pad; document.getElementById('help').innerHTML = pad ? HELP_PAD : HELP_KEYS; } }
-addEventListener('keydown', e => { if (e.isTrusted) helpFor(false); });
 let triWas = false, triAt = 0, triSlow = false, crossAt = 0, crossWas = false, cruise = false;   // the Triangle tap, and easy pedalling
 let legDownAt = 0, legUpWas = false, legHop = false;   // legs on the right stick: when it was last down, and a hop flicked from there
 let hopKept = 0, slideBuzz = 0, frontEdge = 0, edgeBuzz = 0;                          // a hop asked for just before landing; the slide rumble's clock
@@ -3079,7 +3072,6 @@ function readPad() {
   padKindSeen(pad);
   if (!pad) return null;
   if (pad.buttons.some(b => b.pressed)) touch.padUsed();   // the on-screen controls make way for a controller as it is used
-  if (pad.buttons.some(b => b.pressed)) helpFor(true);
   const B = i => pad.buttons[i]?.value ?? 0;
   const hit = i => { const down = B(i) > 0.5, was = padWas[i]; padWas[i] = down; return down && !was; };
   // Dead middle, gentle near it: both are settings (Stick dead zone, Stick response; 12% and 1.6 as they came).
@@ -3198,13 +3190,10 @@ function rumble(pad, strong, weak, ms) {
 const promptEl = document.getElementById('prompt');
 const legsEl = document.getElementById('legs'), legsFill = legsEl.querySelector('i'), legsGone = legsEl.querySelector('s');
 const powerEl = document.getElementById('power'), powerFill = powerEl.querySelector('i'), shiftEl = document.getElementById('shift');
-const helpEl = document.getElementById('help'), hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
+const hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
 let toastUntil = 0;
 // The card that says what was just picked up: its full name, big, with what it is underneath.
 const foundEl = document.getElementById('found'), goalEl = document.getElementById('goal');
-// The objective line sits under the key help however many lines that wraps to: in a window under about 1,100 px wide the
-// help is four lines or more and the line lay over the last of them.
-new ResizeObserver(() => { const h = helpEl.offsetHeight; goalEl.style.top = h ? `${Math.max(78, helpEl.offsetTop + h + 6)}px` : ''; }).observe(helpEl);
 goalEl.innerHTML = '<i class="arrow">➤</i><i class="star">★</i><b></b><span></span>';
 const goalArrow = goalEl.querySelector('.arrow'), goalText = goalEl.querySelector('b'), goalFar = goalEl.querySelector('span');
 const camAhead = new THREE.Vector3();
@@ -3741,7 +3730,7 @@ const canoeHere = () => Math.hypot(bike.vx, bike.vz) < 1.5 && !bike.walking ? bo
 // In the air under a hang glider (flying.js): the stick or A D banks it, forward or W is faster, back or S slower. In the
 // helicopter the same stick and keys fly it, and R2 or Space climbs, L2 or Shift comes down.
 function flyFrame(dt, pad, now) {
-  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
   flying.show();
   const pitch = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
@@ -3765,7 +3754,7 @@ function flyFrame(dt, pad, now) {
 // On a lift (lifts.js): the right stick, J L I K or a mouse drag looks round, ✕, Space or Enter held hurries it.
 // On the Loop Line's train (trains.js): look round as on a lift; ✕, Space or Enter held hurries it, ◯ or Q puts you there.
 function railFrame(dt, pad, now) {
-  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
@@ -3785,7 +3774,7 @@ function railFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 function liftFrame(dt, pad, now) {
-  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
@@ -3803,7 +3792,7 @@ function liftFrame(dt, pad, now) {
 }
 let boatFish = false;
 function boatFrame(dt, pad, now) {
-  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
   boating.show();
   const fwd = Math.max(held('KeyW', 'ArrowUp'), pad?.pedal || 0, touch.pedal() || 0) - Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
@@ -3974,7 +3963,7 @@ renderer.setAnimationLoop(now => {
   if (offBike) { boating.hide(); flying.hide(); }
   touch.layout(offBike ? activities.game() : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('in-game', offBike && !activities.onFoot());   // touch.js: on a phone a game's own lines want the objective line's room
-  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
+  hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim
     sound.quiet();
     bike.bagCan = null;                               // a drink open on foot is in the hand, not the stem bag
