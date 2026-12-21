@@ -4,7 +4,7 @@
 // and the map follow it). Frame rate: a ramp is one baked mesh and a wing, shown within 500 m; the flight is one group.
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { GLIDER, createGlide, stepGlide } from './flight.js';
+import { GLIDER, createGlide, stepGlide, createThermals } from './flight.js';
 import { windAt } from './wind.js';
 import { bakeFlat } from './partMesh.js';
 import { handItems, burnDown, wear } from './riderMesh.js';
@@ -46,7 +46,7 @@ function pilotMesh([shirt, legs, skin, hair, cap]) {
   return g;
 }
 
-export function createFlying({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, save, menu, putBike, landed = () => {} }) {
+export function createFlying({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, save, menu, putBike, sun = () => 1, landed = () => {} }) {
   const LAUNCHES = world.GLIDERS.map((l, i) => ({ ...l, i }));
   const PAD = world.HELIPAD;
   // ---- The launches: a plank ramp tipped down the hill, a windsock, and a glider standing on its base bar. ----
@@ -95,7 +95,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   }
 
   // ---- In the air ----
-  let f = null, wing = null, pilot = null, camYaw = 0, swing = 0, tilt = 0, vario = 0;
+  let f = null, wing = null, pilot = null, camYaw = 0, swing = 0, tilt = 0, vario = 0, beep = 0;
   // A smoke, a beer, a coffee or a snack in the air (Finn, 2026-12-20: "You should be able to smoke and drink on the hang
   // gliders"; activities.js rideSmoke keeps the count and the smoke, main.js passes what it says as input.hand): one hand off
   // the base bar and up to the mouth for each one. A lit cigarette stays between two fingers on the bar between drags.
@@ -126,20 +126,48 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
   document.body.appendChild(cue);
   const log = () => state.glides ??= { n: 0, far: 0, long: 0, spot: 0 };
-  const Q = new THREE.Vector3();
+  const Q = new THREE.Vector3(), M = new THREE.Matrix4(), S = new THREE.Vector3();
+  // The thermals round the glider (flight.js), and the cumulus capping each: a flat-bottomed heap of a few puffs, out of the
+  // fog, drawn no farther than the camera reaches but as big as it looks from here, so you can see where to go.
+  const thermals = createThermals((x, z) => ({ height: world.height(x, z), surface: world.surfaceAt(x, z), woods: world.woodsAt(x, z) }), world.HALF);
+  const puffMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8a8f99, fog: false });
+  const puffGeo = new THREE.IcosahedronGeometry(1, 1);
+  const heaps = Array.from({ length: 8 }, (_, k) => {
+    const g = new THREE.Group();
+    for (const [x, y, z, s] of [[0, 0.35, 0, 1], [0.85, 0.15, 0.2, 0.75], [-0.8, 0.2, -0.15, 0.8], [0.25, 0.75, -0.3, 0.7], [-0.3, 0.1, 0.7, 0.65], [0.4, 0.1, -0.75, 0.6]]) {
+      const o = new THREE.Mesh(puffGeo, puffMat); o.position.set(x, y, z); o.scale.set(s, s * 0.8, s); g.add(o);
+    }
+    g.rotation.y = k * 1.7; g.visible = false; scene.add(g); return g;
+  });
+  // Where the bike rides: hung level under the pilot's harness, lashed along the keel, so it banks and pitches with the
+  // wing (it used to dangle a metre lower, half as banked). Worked out from the bike's own size when you clip in.
+  const seat = new THREE.Matrix4(), straps = [];
+  function seatBike() {
+    const m = bikeMesh(), keep = [m.position.clone(), m.quaternion.clone()];
+    m.position.set(0, 0, 0); m.quaternion.identity(); m.updateMatrixWorld(true);
+    const box = new THREE.Box3(), part = new THREE.Box3();
+    m.traverseVisible(o => { if (o.geometry) { o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); box.union(part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } });
+    m.position.copy(keep[0]); m.quaternion.copy(keep[1]);
+    if (box.isEmpty()) box.set(new THREE.Vector3(-0.3, 0, -0.9), new THREE.Vector3(0.3, 1.05, 0.9));
+    seat.makeTranslation(-(box.min.x + box.max.x) / 2, -0.97 - box.max.y, -0.6 - (box.min.z + box.max.z) / 2);
+  }
 
   function start(l) {
     const y = world.height(l.x, l.z) + 2.2;
     f = createGlide(l.x + Math.sin(l.out) * 5, l.z + Math.cos(l.out) * 5, y, l.out);
     f.name = l.name;
     wing = gliderMesh(SAILS[l.i % SAILS.length]); pilot = pilotMesh(look()); wing.add(pilot); scene.add(wing);
-    setRider(false);
+    setRider(false); seatBike();
+    for (const z of [-0.15, -0.95]) box(wing, 0.05, 0.24, 0.07, 0x1a1a1a, [0, -0.95, z]);   // two straps round the harness and the top tube
+    thermals.start(f.x, f.z, l.out, sun(), f.y);
+    beep = 0;
     camYaw = f.heading; swing = tilt = 0;
     cue.style.display = 'block';
     toast(`Clipped in at the ${l.name}, the bike slung under the keel, and ran off the ramp.`, 5);
   }
   function finish(quiet) {
     wing.removeFromParent(); wing = pilot = null;
+    thermals.list.length = 0; for (const h of heaps) h.visible = false;
     cue.style.display = 'none';
     Object.assign(bike, { lean: 0, pitch: 0 });
     setRider(true);
@@ -157,14 +185,32 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     landed(); save();
   }
   function frame(dt, input, now) {
-    const wind = state.wind ? windAt(state.wind, f.x, f.z, 1) : [0, 0];
-    stepGlide(f, Math.min(dt, 0.05), input, wind, world.height, world.HALF);
-    // The wing: banked, nose down with speed; the bike hangs level under the keel behind the pilot's feet.
+    const wind = state.wind ? windAt(state.wind, f.x, f.z, 1) : [0, 0], warm = sun();
+    thermals.step(Math.min(dt, 0.05), wind, f.x, f.z, warm);
+    stepGlide(f, Math.min(dt, 0.05), input, wind, world.height, world.HALF, thermals.lift);
+    // The wing: banked, nose down with speed; the bike strapped level under the harness, moving with it.
     const nose = -0.08 - 0.022 * (f.v - GLIDER.trim) + Math.atan2(f.vy, f.v) * 0.5;
     wing.position.set(f.x, f.y + 1.2, f.z);
     wing.rotation.set(-nose, f.heading, -f.bank, 'YXZ');
-    Object.assign(bike, { x: f.x - Math.sin(f.heading) * 0.2, z: f.z - Math.cos(f.heading) * 0.2, y: f.y - 1.25, heading: f.heading, lean: -f.bank * 0.6, pitch: 0, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, onStand: false, foot: 0 });
-    poseBike(bikeMesh(), bike);
+    wing.updateMatrix();
+    M.multiplyMatrices(wing.matrix, seat);
+    Object.assign(bike, { x: M.elements[12], z: M.elements[14], y: M.elements[13], heading: f.heading, lean: -f.bank, pitch: nose, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, onStand: false, foot: 0 });
+    const m = bikeMesh();
+    poseBike(m, bike);
+    M.decompose(m.position, m.quaternion, S);
+    // The cumulus over each thermal, at its top, brought in to the camera's reach at the size it looks from here.
+    const reach = camera.far * 0.85;
+    heaps.forEach((h, k) => {
+      const t = thermals.list[k], grow = t ? thermals.grown(t) * Math.min(1, t.s / 2.5) : 0;
+      h.visible = grow > 0.08;
+      if (!h.visible) return;
+      Q.set(t.x, t.top + 15, t.z).sub(camera.position);
+      const d = Q.length(), k2 = Math.min(1, reach / d);
+      h.position.copy(camera.position).addScaledVector(Q, k2);
+      h.scale.setScalar(t.r * 0.75 * (0.4 + 0.6 * grow) * k2);
+    });
+    // The vario: a beep that quickens and rises the faster you climb, as a real one does.
+    if (f.vy > 0.25 && (beep -= dt) <= 0) { sound.vario?.(f.vy); beep = Math.max(0.12, 0.5 - 0.09 * f.vy); }
     holdUp(input.hand, [Math.sin(f.heading) * f.v, Math.cos(f.heading) * f.v]);
     // The camera: behind and a little above, swung by the right stick.
     swing += ((input.lookX || 0) * 2.6 - swing) * Math.min(1, dt * 6);
@@ -176,7 +222,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     camera.lookAt(f.x + cx * 6, f.y - 0.4, f.z + cz * 6);
     vario += (f.vy - vario) * Math.min(1, dt * 3);
     const agl = Math.max(0, Math.round(f.y - GLIDER.clear - world.height(f.x, f.z))), W = Math.hypot(wind[0], wind[1]);
-    cue.textContent = `Hang glider · ${Math.round(f.v * 3.6)} km/h · ${agl} m up · ${vario >= 0.05 ? `climbing ${vario.toFixed(1)}` : `sinking ${(-vario).toFixed(1)}`} m/s${f.lift > 0.3 ? ' · ridge lift' : ''} · wind ${W.toFixed(1)} m/s\n${input.pad ? 'Left stick: lean to turn, forward faster, back slower' : 'A D turn · W faster · S slower'} · it lands where it comes down\n${input.pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
+    cue.textContent = `Hang glider · ${Math.round(f.v * 3.6)} km/h · ${agl} m up · ${vario >= 0.05 ? `climbing ${vario.toFixed(1)}` : `sinking ${(-vario).toFixed(1)}`} m/s${f.warm > 0.3 ? ' · in a thermal: circle tight' : f.warm < -0.2 ? ' · sinking air' : ''}${f.lift > 0.3 ? ' · ridge lift' : ''} · wind ${W.toFixed(1)} m/s\n${input.pad ? 'Left stick: lean to turn, forward faster, back slower' : 'A D turn · W faster · S slower'} · ☁ a thermal: circle under its cloud\n${input.pad ? 'L3' : 'N V T Y'}: a drag, a drink, a bite`;
     if (f.landed) finish();
   }
   // What is here to do: a launch or the helipad within reach of the stopped bike.
@@ -205,5 +251,8 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     on: () => !!f, frame, smokeAt: () => smokeAt, here, world: step, abandon() { if (f) finish(true); },
     hide() { cue.style.display = 'none'; }, show() { if (f) cue.style.display = 'block'; },
     launches: () => LAUNCHES, pad: () => PAD,
+    // In the air, a cloud on the maps over each thermal that has grown.
+    marks: () => thermals.list.filter(t => thermals.grown(t) > 0.3).map(t => ({ x: t.x, z: t.z, color: '#8fb8de', icon: '☁️', kind: 'places', label: 'a thermal: circle under the cloud' })),
+    thermals: () => thermals.list,
   };
 }

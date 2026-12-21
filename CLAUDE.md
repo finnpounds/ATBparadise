@@ -230,7 +230,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   The glider is a point with an airspeed off the stick (forward 68 km/h, centred 40, back 29), a bank that turns it, sink off a polar
   (`sinkAt`: 1.0 m/s at trim, about 11 to 1; 3.7 flat out) and ridge lift where the real wind blows up a slope (`ridgeLift`, up to 3 m/s,
   gone by 90 m over the ground). It lands wherever it comes down (in water, you are put on the nearest path); it is turned back at the map's
-  edge; trees are flown through. Hands off in still air the Nordspitz gives 3.3 km and five minutes, the mesa a 17 s hop. First flight 3 caps,
+  edge; trees are flown through. Hands off in still air the Nordspitz gives 3.3 km and five minutes, the mesa a 17 s hop. Thermals (Finn,
+  2026-12-20: "a few thermals where you can catch an updraft"; `createThermals` in flight.js): six columns round the glider, born on sunny open
+  ground (rock and sand best, woods poor, never water), a 2-4.5 m/s core 60-100 m across with a ring of light sink, topping out 70-160 m over
+  the launch, 3-6 minutes each, drifting downwind; one starts a short way ahead of the launch. Circling a 3 m/s core at a 26 degree bank climbs
+  about 1.2 m/s. `thermalSun`: none before 9:00 or after 18:00, weak under grey or fog, none in rain. Each has a cumulus on top (fog-free,
+  drawn within the camera's reach at the size it looks) and a ☁ on the minimap; a vario beeps faster and higher climbing (`sound.vario`).
+  The bike rides strapped level under the harness, its pose the wing's (it used to dangle a metre lower, half banked). First flight 3 caps,
   landing within 25 m of the helipad 3 (`state.glides`, the map's save). Enter at the helipad lists the launches; the helicopter is a card
   and a jump (its rotor idles; it never flies). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
 - Porches, hens and pizza (Finn, 2026-12-20: "the downtown will be cooler with all the stuff going on, the porches ... maybe have some

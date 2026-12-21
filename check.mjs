@@ -3024,6 +3024,21 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(Math.abs(GLIDER.trim / sinkAt(GLIDER.trim) - 10.8) < 1 && sinkAt(GLIDER.fast) > 3 && sinkAt(GLIDER.slow) < 1.1, 'the glider polar: about 11 to 1 at trim, over 3 m/s down flat out');
     const hill = (x, z) => 100 - 0.2 * x;                               // a slope falling east at 20%: a west wind sinks on it, an east wind lifts
     expect(Math.abs(ridgeLift([-5, 0], 0, 0, 110, hill) - 1 * (1 - 10 / 90)) < 0.02 && ridgeLift([5, 0], 0, 0, 110, hill) < 0 && ridgeLift([-5, 0], 0, 0, 300, hill) === 0, 'ridge lift: 5 m/s up a 20% slope is 1 m/s near the ground, none high up, sink in the lee');
+    // Thermals: one starts a short way ahead of the launch; circled in the core at a 26 degree bank, a 3 m/s one climbs;
+    // none at night or in the rain.
+    const { createThermals, thermalSun } = await import('./src/flight.js');
+    let ts = 11; const tr = () => (ts = (ts * 16807) % 2147483647) / 2147483647;
+    const L0 = world.GLIDERS[0], T = createThermals((x, z) => ({ height: world.height(x, z), surface: world.surfaceAt(x, z), woods: world.woodsAt(x, z) }), HALF, tr);
+    T.start(L0.x, L0.z, L0.out, 1, world.height(L0.x, L0.z) + 2.2);
+    const t0 = T.list[0], ahead = t0 && Math.cos(Math.atan2(t0.x - L0.x, t0.z - L0.z) - L0.out);
+    expect(T.list.length >= 4 && t0 && Math.hypot(t0.x - L0.x, t0.z - L0.z) < 520 && ahead > 0.7, `thermals: ${T.list.length} round the ${L0.name}, the first should be a short way ahead`);
+    const nT = T.list.length;
+    Object.assign(t0, { s: 3, r: 80, age: 100, life: 1e9 }); T.list.length = 1;
+    const R = GLIDER.trim ** 2 / (9.81 * Math.tan(0.6 * GLIDER.bank)), circ = createGlide(t0.x + R, t0.z, t0.top - 120, 0);
+    for (let i = 0; i < 3600; i++) stepGlide(circ, 1 / 60, { roll: 0.6 }, [0, 0], () => t0.base, Infinity, T.lift);
+    console.log(`  thermals: ${nT} near the ${L0.name}; circling a 3 m/s core climbs ${Math.round(circ.y - t0.top + 120)} m a minute`);
+    expect(circ.y - t0.top + 120 > 40, 'circling in a thermal should climb');
+    expect(thermalSun(12.5) === 1 && thermalSun(3) === 0 && thermalSun(12.5, 'rain') === 0 && thermalSun(12.5, 'grey') < 0.5, 'thermals: strongest midday under fair skies, none at night or in rain');
     const P = world.HELIPAD;
     expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
   }

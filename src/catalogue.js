@@ -208,6 +208,16 @@ export const PARTS = {
     // glistening"): made up, a jeweller's one-off on a typical 90s frame (geometry below is the plain mtb). bling: never sold,
     // never in an ordinary stash; four are hidden on every map (world.js). Drawn in diamond pavé with gold lugs and fork (bling.js).
     { ...mtb, id: 'iced-out-bust-down', bling: true, brand: 'Custom', name: 'Bust Down, iced out', year: 2026, size: '19"', color: 0xd4af37, forkColor: 0xd4af37 },
+    // Two Rivendell hillibikes (Finn, 2026-12-20: "Add the Gus Boots Wilson and the Wolbis Slugstone"). late: the older stash
+    // pickers and prizes skip them, so no stash moved; shops, drops and the framebuilder's shelf have them. Geometry from Bike
+    // Insights' model pages (seat tubes are its centre-to-top less 15 mm; neither head tube is listed, so each is set, as the
+    // Appaloosa's is, so that with the site's stack the fork clears the widest tyre the site lists, with a little to spare: room()). Gus Boots Willsen (spelt so; 2019 on, numbers from the 2023 page): the 54, 650b, 2.8" tyres, lugged
+    // and fillet-brazed CrMo in fatter tubes than Rivendell's others, Dark Moss Green, rim brakes, 1 1/8" threadless steerer
+    // (Bikerumor's review). Wolbis Slugstone (2024, lugged): "Susie W. Longbolts" on the left of the frame, "Wolbis Slugstone" on the
+    // right; the 56, 700c, up to 2.5", bubble lugs and a cream head tube, Sergio Green (or Dark Gold), rim brakes, 1" threaded
+    // (Bikepacking.com's news and rivbike.com). Its fork rake isn't listed: the Gus's 63 mm is taken.
+    { ...mtb, id: 'rivendell-gus-boots-willsen', late: true, brand: 'Rivendell', name: 'Gus Boots Willsen', year: 2019, size: '54 cm', color: 0x4f5e3a, wheel: '650b', fat: 1.1, stack: 0.616, reach: 0.445, seatTube: 0.525, seatAngle: 71.5, headAngle: 69, headTube: 0.22, chainstay: 0.54, bbDrop: 0.053, rake: 0.063 },
+    { ...mtb, id: 'rivendell-wolbis-slugstone', late: true, brand: 'Rivendell', name: 'Wolbis Slugstone (Susie W. Longbolts)', year: 2024, size: '56 cm', color: 0x2f6b4f, wheel: '700c', stack: 0.672, reach: 0.434, seatTube: 0.545, seatAngle: 71.5, headAngle: 69, headTube: 0.244, chainstay: 0.545, bbDrop: 0.075, rake: 0.063 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -1062,7 +1072,8 @@ const NOT_STEEL = { 'cannondale-m800-92': 'aluminium', 'cannondale-beast-of-the-
 // By era, from memory: 1" threaded until 1990, 1⅛" threaded to 1995, 1⅛" threadless since; Rivendells
 // keep threaded steerers for quill stems, and Bridgestone kept 1" threaded ones.
 const STEERER = { 'rivendell-clem-smith-jr': [1.125, true], 'rivendell-atlantis': [1.125, true], 'rivendell-sam-hillborne': [1, true], 'bridgestone-xo1-92': [1, true],
-  'bridgestone-mb0-91': [1, true], 'bridgestone-mb2-91': [1, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false] };
+  'bridgestone-mb0-91': [1, true], 'bridgestone-mb2-91': [1, true], 'rivendell-appaloosa': [1.125, true], 'surly-long-haul-trucker': [1.125, false],
+  'rivendell-gus-boots-willsen': [1.125, false], 'rivendell-wolbis-slugstone': [1, true] };
 // routing: where the gear cables run (looks only). 'top': late-80s and 90s mountain bikes ran all three
 // cables along the top of the top tube, with a top-pull front derailleur and the rear cable down the
 // drive-side seat stay. 'down': earlier mountain bikes and today's tourers and monstercross frames run
