@@ -4,6 +4,7 @@
 // one InstancedMesh a string. Looks only: nothing here is solid. main.js calls frame() each frame.
 import * as THREE from '../vendor/three.module.js';
 import { bake } from './partMesh.js';
+import { setFires } from './sky.js';
 
 export function createHubLooks({ scene, world, HUBS, WOODS, ground }) {
   const B = world.BAR, mats = new Map();
@@ -22,13 +23,31 @@ export function createHubLooks({ scene, world, HUBS, WOODS, ground }) {
   // Flames: three additive cones a fire, flickering; shown while the hub has people (or the party is on).
   const flameMat = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
   const FLAME = [[0xff7a1c, 0.24, 0.8], [0xffa531, 0.17, 0.62], [0xffd36b, 0.1, 0.48]].map(([c, r, h]) => [new THREE.ConeGeometry(r, h, 6).translate(0, h / 2, 0), flameMat(c)]);
+  // The glow in the air round a fire: a soft additive sprite, cut off by whatever stands in front of it, so from the trail it is a
+  // light between the trunks. And embers going up from the nearest one (one draw call).
+  const halo = document.createElement('canvas'); halo.width = halo.height = 64;
+  { const c = halo.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,190,110,.9)'); g.addColorStop(0.25, 'rgba(255,130,50,.38)'); g.addColorStop(0.6, 'rgba(255,90,25,.1)'); g.addColorStop(1, 'rgba(255,80,20,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
+  const haloMap = new THREE.CanvasTexture(halo);
+  const glow = () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMap, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.visible = false; scene.add(s); return s; };
+  const ownGlow = glow(), sparkAt = new Float32Array(28 * 3);
+  const sparks = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(sparkAt, 3)), new THREE.PointsMaterial({ color: 0xffa04a, size: 0.045, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sparks.frustumCulled = false; sparks.visible = false; scene.add(sparks);
+  const flicker = (t, k) => 0.88 + 0.07 * Math.sin(t * 11 + k) + 0.05 * Math.sin(t * 23.7 + k * 2.1);
+  // A glow at f ([x, y, z]), d metres off: a little bigger far off, or it would be a dot between the trees.
+  const shine = (s, [x, y, z], d, k, dark) => {
+    s.visible = dark > 0.08 && d < 260;
+    if (!s.visible) return;
+    s.position.set(x, y + 0.25, z);
+    s.scale.setScalar((4.2 + d * 0.035) * (0.95 + 0.05 * k));
+    s.material.opacity = Math.min(1, dark * 1.1) * k * (d < 12 ? 0.35 + 0.045 * d : 0.9) * Math.min(1, (260 - d) / 60);   // close by, thin: the flames are the thing
+  };
   const fires = [];
   for (const h of HUBS) if (h.fire && !fires.some(f => f.x === h.fire[0] && f.z === h.fire[1])) {
     const g = new THREE.Group(), [x, z] = h.fire;
     g.position.set(x, ground(x, z) + 0.1, z);
     const cones = FLAME.map(([geo, m], i) => { const c = new THREE.Mesh(geo, m); c.position.set(i ? Math.sin(i * 2.4) * 0.1 : 0, 0, i ? Math.cos(i * 2.4) * 0.1 : 0); g.add(c); return c; });
     g.visible = false; scene.add(g);
-    fires.push({ x, z, g, cones, hubs: HUBS.filter(o => o.fire && o.fire[0] === x && o.fire[1] === z).map(o => o.id) });
+    fires.push({ x, z, y: g.position.y + 0.6, glow: glow(), g, cones, hubs: HUBS.filter(o => o.fire && o.fire[0] === x && o.fire[1] === z).map(o => o.id) });
   }
 
   // ---- The bar ----
@@ -116,12 +135,36 @@ export function createHubLooks({ scene, world, HUBS, WOODS, ground }) {
   return {
     // t: seconds; dark: 0 by day to 1 at night; on: the party is on; lit(id): that hub has people; beat: 0..1 through the beat;
     // near(x, z): the camera's place, so far fires aren't flickered.
-    frame(t, { dark, on, lit, beat, from }) {
+    // own: a fire of your own (activities.js fireAt: [x, y, z, how high it burns]) or null.
+    frame(t, { dark, on, lit, beat, from, own = null }) {
+      const light = [];
       for (const f of fires) {
         const show = (on && f.hubs.includes('party')) || f.hubs.some(lit);
-        f.g.visible = show && Math.hypot(f.x - from.x, f.z - from.z) < 260;
-        if (!f.g.visible) continue;
+        const d = Math.hypot(f.x - from.x, f.y - from.y, f.z - from.z);
+        f.g.visible = show && d < 260;
+        if (!f.g.visible) { f.glow.visible = false; continue; }
+        const k = flicker(t, f.x);
+        shine(f.glow, [f.x, f.y, f.z], d, k, dark);
+        light.push([d, f.x + 0.06 * Math.sin(t * 7.3 + f.z), f.y, f.z + 0.06 * Math.cos(t * 6.1 + f.x), k]);
         f.cones.forEach((c, i) => { c.scale.set(1, 0.8 + 0.35 * Math.abs(Math.sin(t * (7 + i * 2.3) + i)), 1); c.rotation.y = t * (1 + i); });
+      }
+      if (own) {
+        const [x, y, z, burn] = own, d = Math.hypot(x - from.x, y - from.y, z - from.z), k = burn * flicker(t, 1);
+        shine(ownGlow, [x, y, z], d, k, dark);
+        light.push([d, x, y, z, k]);
+      } else ownGlow.visible = false;
+      // The light itself: the three nearest, as far off as you'd see the trees round one; by day only close by, and faint.
+      light.sort((a, b) => a[0] - b[0]);
+      setFires(light.filter(([d]) => d < (dark > 0.08 ? 230 : 25)).slice(0, 3).map(([, x, y, z, k]) => [x, y, z, k * (0.25 + 2.35 * dark)]));
+      const n = light[0], near = n && n[0] < 45;
+      sparks.visible = !!near && dark > 0.05 && !(own && n[1] === own[0]);          // your own fire has its embers already
+      if (sparks.visible) {
+        for (let i = 0; i < 28; i++) {
+          const u = (t * (0.22 + (i % 5) * 0.05) + i * 0.618) % 1, s = 0.12 + 0.5 * u;
+          sparkAt[i * 3] = n[1] + Math.sin(i * 2.4 + t * 0.9) * s * 0.7; sparkAt[i * 3 + 1] = n[2] - 0.4 + u * u * 1.2 + u * 1.8; sparkAt[i * 3 + 2] = n[3] + Math.cos(i * 1.7 + t * 0.7) * s * 0.7;
+        }
+        sparks.geometry.attributes.position.needsUpdate = true;
+        sparks.material.opacity = 0.9 * dark;
       }
       if (bulbs) {
         // Warm and glowing after dusk; at a party they take turns in colours with the beat.

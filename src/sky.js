@@ -20,7 +20,14 @@ export const LIGHT = {
   wlGlow: { value: new THREE.Color(0, 0, 0) },
   wlCloud: { value: new THREE.Vector4(0, 0, 0.6, 0) },
   wlBow: { value: new THREE.Vector4(0, -1, 0, 0) },   // a rainbow: the point opposite the sun, and how strong
+  wlFire: { value: [0, 1, 2].map(() => new THREE.Vector4()) },   // up to three fires: where, and how bright (0: none, and none after it)
 };
+// Firelight (Finn, 2026-12-21: "make the fire ... like a light source of its own in a nice way. You can see firelight through the
+// trees"): lit in the shader patch below, not by three's lights, so a fire coming into reach never recompiles a material, and with none
+// about it costs one test. No shadows: the trunks go dark on their far side, which is most of the look. list: [x, y, z, power],
+// the nearest first. FIRE_REACH: metres.
+const FIRE_REACH = 30;
+export function setFires(list) { LIGHT.wlFire.value.forEach((v, i) => { const f = list[i]; if (f) v.set(...f); else v.w = 0; }); }
 // The rainbow is a ring of light round the point opposite the sun: the primary bow 40.4-42.6° from it, violet inside and red
 // outside, the sky inside it a little brighter, and a fainter secondary bow at 50.4-53.6° with its colours the other way
 // round. It is in the sky, in the haze over far land and mirrored in the ponds.
@@ -49,6 +56,7 @@ vec3 wlRainbow( vec3 d ) {
 	uniform vec3 wlGlow;
 	uniform vec4 wlCloud;
 	uniform vec4 wlBow;
+	uniform vec4 wlFire[ 3 ];
 	${HAZE}
 	float wlHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 	float wlNoise( vec2 p ) {
@@ -81,9 +89,19 @@ vec3 wlRainbow( vec3 d ) {
 	#pragma unroll_loop_end
 #endif
 #if ( NUM_RECT_AREA_LIGHTS`);
+  C.lights_fragment_begin += `
+#ifdef USE_FOG
+	for ( int i = 0; i < 3; i ++ ) {
+		if ( wlFire[ i ].w <= 0.0 ) break;
+		vec3 wlTo = wlFire[ i ].xyz - vWorldLight;
+		float wlD2 = dot( wlTo, wlTo ), wlFall = max( 0.0, 1.0 - wlD2 / ${(FIRE_REACH ** 2).toFixed(1)} );
+		float wlFace = 0.2 + 0.8 * max( dot( geometryNormal, mat3( viewMatrix ) * wlTo ) * inversesqrt( wlD2 + 0.01 ), 0.0 );
+		reflectedLight.directDiffuse += material.diffuseColor * vec3( 1.0, 0.4, 0.12 ) * ( wlFire[ i ].w * wlFall * wlFall * wlFace / ( 1.0 + 0.08 * wlD2 ) );
+	}
+#endif`;
   swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor )', 'mix( gl_FragColor.rgb, fogColor + wlHaze( wlD ) + wlRainbow( wlD ), fogFactor )');
   swap('fog_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 wlD = normalize( vWorldLight - cameraPosition );');
-  // Every material gets the same three uniforms (shared objects, so setting LIGHT sets them all).
+  // Every material gets the same uniforms (shared objects, so setting LIGHT sets them all).
   THREE.Material.prototype.onBeforeCompile = function (shader) { Object.assign(shader.uniforms, LIGHT); };
 }
 

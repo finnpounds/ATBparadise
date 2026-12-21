@@ -193,6 +193,21 @@ export function trade(state, r, deal, i = 0) {
   return bond(state, r.id, 1);
 }
 
+// What a rider says to you while you talk (a line at a time, shuffled): who they are the first time, what they've been up to, what's
+// about you both (now: { night, rain, fire }), your riding, and more of themselves once you're friends.
+const FIRE_SAYS = ['Best telly there is, a fire.', "Shift over, the smoke's following me.", "I could sit out here till the coffee's on.", "Somebody always says one more log. Tonight it's me."];
+export function talk(state, r, i = 0, now = {}) {
+  const P = profile(r, i), l = level(state, r.id), km = Math.round((state.odo ?? 0) / 1000), out = [...r.chat, `Lately it's all ${P.into} with me.`];
+  if (now.fire) out.push(...FIRE_SAYS);
+  if (now.night) out.push('Look up. You never see that many stars from the road.', 'I like the ride home in the dark. Just you and the lamp.');
+  if (now.rain) out.push("It's only water. That's what I keep telling myself.");
+  if (km >= 20) out.push(`${km} km on that bike of yours? It shows, in a good way.`);
+  if (l >= FRIEND) out.push(...(P.friend ?? []), 'Good to see you again. Pull in close.');
+  out.sort(() => Math.random() - 0.5);
+  if (!mate(state, r.id).met) out.unshift(`I'm ${r.name}. ${P.from}, originally. Mostly into ${P.into}.`);
+  return out;
+}
+
 // What a rider has going while you hang out: their own beer or smoke (or a joint, if they toke and you've weed going), else nothing
 // in hand. { hold: 'beer' | 'smoke' | 'joint' | 'snack' | 'coffee', id, left: 1 }.
 export function having(P, { beer = false, smoke = false, weed = false } = {}) {

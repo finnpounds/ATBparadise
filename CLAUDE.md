@@ -1525,7 +1525,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   sit down with them, or ask about them. Riders also hand theirs round unasked, now and then (`handRound`). How well you know them
   (`state.mates[id]`, rider save; `bond`): Met, Friend at 6, Good friend at 14, Best mates at 28; a best mate gives you their keepsake
   part once. Friends ride over to your campfire of an evening (`campVisit` in main.js) and sit with you, bringing their own. The hub card
-  has "Sit down by the fire with them". The Book tab lists Riders you know. Riders off the bike are now stepped and drawn while you are
+  has "Hang out by the fire" (Finn, 2026-12-21: "instead of sit down by the fire"; the tables where there is no fire): you stand in among them, off
+  the log benches and clear of every rider's place (`beside` in hangouts.js, `standSoon` in activities.js). The Book tab lists Riders you know. Riders off the bike are now stepped and drawn while you are
   on foot or in a game off the bike (they used to freeze). Played in a headless browser (hang, offer, pass, a whole can match); not felt.
 - Favours (Finn, 2026-12-20: "Brainstorm more NPC quests"; he picked nine of ten, all but walking a newbie round; `src/quests.js`, `state.quests` per map):
   Enter at the bar's door (`barMenu` in main.js; on foot too) lists what's going, things to hand in first and the crowd in the yard last. The bartender

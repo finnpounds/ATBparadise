@@ -3452,6 +3452,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(world.surfaceAt(...B.yard) !== 'water' && !world.blocked(...B.yard), "the bar's yard is wet or blocked");
   }
   for (const h of H.HUBS) for (const [x, z] of h.stands) expect(world.surfaceAt(x, z) !== 'water', `a place to stand at ${h.name} is in the water`);
+  for (const h of H.HUBS) if (h.kind !== 'party' && h.kind !== 'meet') {      // room for you to stand in among them, with every place taken
+    const at = H.beside(h, h.stands, [h.x + 6, h.z]);
+    expect(at && h.stands.every(([x, z]) => Math.hypot(at[0] - x, at[1] - z) > 0.8) && h.stands.some(([x, z]) => Math.hypot(at[0] - x, at[1] - z) < 2.5), `no room to stand with the others at ${h.name}`);
+  }
   for (const w of H.WOODS) expect(world.woodsAt(w.x, w.z) && world.nearestPath(w.x, w.z)[0] - world.nearestPath(w.x, w.z)[1].half > 4, `${w.name} is out of the woods or on a path`);
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const R = createRiders(rand), hang = H.createHangouts(R, rand), far = { x: 1e5, z: 1e5, v: 0, heading: 0 };
