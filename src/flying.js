@@ -7,7 +7,7 @@ import * as world from './world.js';
 import { GLIDER, HELI, createGlide, stepGlide, createThermals, createHeli, stepHeli } from './flight.js';
 import { windAt } from './wind.js';
 import { bakeFlat } from './partMesh.js';
-import { handItems, burnDown, wear } from './riderMesh.js';
+import { handItems, burnDown, smokeLook, wear } from './riderMesh.js';
 
 const mats = {};
 const mat = (c, two = false) => mats[c + (two ? 'd' : '')] ??= new THREE.MeshLambertMaterial({ color: c, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -125,6 +125,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (cig.parent !== pilot) pilot.add(cig, held);
     if (h.what === 'smoke') {
       cig.visible = true; cig.position.copy(to); cig.rotation.set(0.6 * (1 - lift) - 0.3, 0, 0);
+      if (h.kind) smokeLook(cig, h.kind);
       burnDown(cig, h.left);
       pilot.updateMatrixWorld(true);
       smokeAt = { tip: cig.localToWorld(new THREE.Vector3(0, 0, cig.userData.ember.position.z)), mouth: pilot.localToWorld(P.mouth.clone()), vel, dir: [Math.sin(f.heading), Math.cos(f.heading)] };

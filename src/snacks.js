@@ -20,7 +20,20 @@ export const BEERS = {
   samadams:  { name: 'Samuel Adams Boston Lager', short: 'Sam Adams', abv: 5.0, bottle: 'brown', body: 0x4a2a10, band: 0x1e3a8a, price: 9 },
   allagash:  { name: 'Allagash White', short: 'Allagash', abv: 5.2, bottle: 'brown', body: 0x4a2a10, band: 0xefe6cf, price: 10 },
   heady:     { name: 'Heady Topper', short: 'Heady', abv: 8.0, body: 0xb8bec6, band: 0x111111, price: 14 },
+  // More to drink (Finn, 2026-12-21: "add new beverages, like champagne etc"). A sparkling wine is a whole 750 ml bottle (pack 1,
+  // `sips` 12), popped not cracked; glass is its colour, foil the wrap on its neck, big draws it bigger. Seltzer, hard tea and
+  // cider come in six-packs of cans like the beers.
+  veuve:     { name: 'Veuve Clicquot Yellow Label', short: 'Veuve', abv: 12, bottle: 'sparkling', glass: 0x1f3d22, band: 0xf2a900, foil: 0xf2a900, sips: 12, pack: 1, price: 24, fizz: true },
+  andre:     { name: 'André Brut', short: 'André', abv: 10.5, bottle: 'sparkling', glass: 0x274d2c, band: 0xf3efe2, foil: 0xb91c1c, sips: 12, pack: 1, price: 5, fizz: true },
+  prosecco:  { name: 'La Marca Prosecco', short: 'La Marca', abv: 11, bottle: 'sparkling', glass: 0x5b7f3a, band: 0x8fd3e8, foil: 0x8fd3e8, sips: 12, pack: 1, price: 9, fizz: true },
+  whiteclaw: { name: 'White Claw Black Cherry', short: 'White Claw', abv: 5.0, body: 0xf4f4f5, band: 0x7f1d3a, price: 8 },
+  twisted:   { name: 'Twisted Tea Original', short: 'Twisted Tea', abv: 5.0, body: 0x1e3a8a, band: 0xd97706, price: 8 },
+  downeast:  { name: 'Downeast Original Blend cider', short: 'Downeast', abv: 5.1, body: 0xf5ecd7, band: 0x1f2937, price: 9 },
 };
+// A sparkling wine: the whole bottle in sips; anything else six sips a can (SIPS in economy.js).
+export const sipsOf = id => BEERS[id]?.sips ?? 6;
+// The colour of a bottle's glass: its own, else clear or brown.
+export const bottleGlass = B => B.glass ?? (B.bottle === 'clear' ? 0xd9a441 : 0x4a2a10);
 export const HOUSE_BEER = 'gansett';
 
 // Smokes: a cigarette's drags steady the aim and cost the legs; a joint or a bowl gets you high instead (HIGH_LASTS).
@@ -35,9 +48,20 @@ export const SMOKES = {
   spliff:    { name: 'Spliffs', one: 'a spliff', drags: 9, steady: 0.7, lungs: 0.7, high: 0.5, burn: 1.2, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true },
   joint:     { name: 'Joints', one: 'a joint', drags: 10, steady: 0.3, lungs: 0.4, high: 1, burn: 1.2, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true },
   bowl:      { name: 'Packed bowls', one: 'a bowl', drags: 3, steady: 0.2, lungs: 0.3, high: 1, burn: 0.5, pipe: true, weed: true },
+  // Vapes (Finn, 2026-12-21: "and vapes lol, like a geek bar and a crave and stuff"): disposables, so nothing is lit and nothing
+  // burns away held (burn 0); one in the bag is a session of `drags` hits, and a disposable bought is `pack` sessions. Nicotine
+  // steadies a little less than a cigarette and costs the legs less; a big sweet cloud and no wisp off the end. shape: 'box' (a
+  // Geek Bar or Elf Bar's flat body) or 'stick' (a Krave or a JUUL); paper is the body's colour, filter the mouthpiece's.
+  geekbar:   { name: 'Geek Bar Pulse, Blue Razz Ice', one: 'the Geek Bar', drags: 12, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'box', paper: 0x2563eb, filter: 0x111827, pack: 10, price: 8, flavour: 'blue razz' },
+  elfbar:    { name: 'Elf Bar BC5000, Watermelon Ice', one: 'the Elf Bar', drags: 12, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'box', paper: 0xec4899, filter: 0xf5f5f5, pack: 10, price: 7, flavour: 'watermelon' },
+  krave:     { name: 'Krave disposable, Mango', one: 'the Krave', drags: 10, steady: 0.7, lungs: 0.4, burn: 0, vape: true, shape: 'stick', paper: 0xf59e0b, filter: 0x1f2937, pack: 6, price: 4, flavour: 'mango' },
+  juul:      { name: 'JUUL, Mint pods', one: 'the JUUL', drags: 12, steady: 0.8, lungs: 0.5, burn: 0, vape: true, shape: 'stick', paper: 0x3f3f46, filter: 0x111111, pack: 8, price: 7, flavour: 'mint', unit: 'the pen and a pack of pods' },
 };
 export const HOUSE_SMOKE = 'marlboro';
 export const PACK = 10;                                   // cigarettes in a pack
+export const VAPES = Object.keys(SMOKES).filter(id => SMOKES[id].vape);
+// What you do to start one: a cigarette is lit, a vape just taken out.
+export const lightWord = K => K?.vape ? 'Took out' : 'Lit';
 
 // Snacks: eaten in bites. A whole one gives back `legs` of the sprint reserve (a share of it) and a little extra power for
 // `fed` seconds of riding. High, a snack counts double (the munchies).
@@ -114,8 +138,10 @@ export const TREATS = { name: 'Temptations cat treats', n: 10, price: 3 };
 
 // The corner store's counter, in order: { key, name, note, price, give(state) }.
 export const STORE = [
-  ...Object.entries(BEERS).map(([id, b]) => ({ key: `beer.${id}`, group: 'Beer', name: `${b.name}, a six-pack of ${b.bottle ? 'bottles' : 'cans'}`, note: `${b.abv}% · ${b.abv >= 7 ? 'a strong one: more buzz a can' : 'tricks pay double while buzzed'}`, price: b.price, give: s => addBeer(s, id, 6) })),
-  ...Object.entries(SMOKES).filter(([, k]) => !k.rolled && !k.pipe).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Cigarettes', name: `${k.name}, a pack of ${PACK}`, note: `${k.steady > 1 ? 'steadies more, burns slow' : k.steady < 1 ? 'lighter: steadies less, costs the legs less' : 'a steadier aim; costs a little sprint'}`, price: k.price, give: s => addSmoke(s, id, PACK) })),
+  ...Object.entries(BEERS).filter(([, b]) => !b.fizz).map(([id, b]) => ({ key: `beer.${id}`, group: 'Beer', name: `${b.name}, a six-pack of ${b.bottle ? 'bottles' : 'cans'}`, note: `${b.abv}% · ${b.abv >= 7 ? 'a strong one: more buzz a can' : 'tricks pay double while buzzed'}`, price: b.price, give: s => addBeer(s, id, 6) })),
+  ...Object.entries(BEERS).filter(([, b]) => b.fizz).map(([id, b]) => ({ key: `beer.${id}`, group: 'Bubbly', name: `${b.name}, a bottle`, note: `${b.abv}% · ${b.sips} sips, popped, not cracked · a bottle's buzz is two or three cans`, price: b.price, give: s => addBeer(s, id, 1) })),
+  ...Object.entries(SMOKES).filter(([, k]) => !k.rolled && !k.pipe && !k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Cigarettes', name: `${k.name}, a pack of ${PACK}`, note: `${k.steady > 1 ? 'steadies more, burns slow' : k.steady < 1 ? 'lighter: steadies less, costs the legs less' : 'a steadier aim; costs a little sprint'}`, price: k.price, give: s => addSmoke(s, id, PACK) })),
+  ...Object.entries(SMOKES).filter(([, k]) => k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Vapes', name: `${k.name}, ${k.unit ?? 'a disposable'}`, note: `${k.pack} sessions of ${k.drags} hits · steadies the aim a little, costs the legs less than a cigarette, a big ${k.flavour} cloud`, price: k.price, give: s => addSmoke(s, id, k.pack) })),
   { key: 'tobacco', group: 'Roll your own', name: 'Pouch of Drum rolling tobacco', note: `About ${TOBACCO_ROLLS} cigarettes, rolled in the bag with papers`, price: 6, give: s => { s.pantry.tobacco = (s.pantry.tobacco || 0) + TOBACCO_ROLLS; } },
   { key: 'papers', group: 'Roll your own', name: 'Zig-Zag papers, a booklet', note: '32 leaves', price: 2, give: s => { s.pantry.papers = (s.pantry.papers || 0) + 32; } },
   { key: 'tips', group: 'Roll your own', name: 'RAW filter tips', note: '50 tips: a rollie or a joint with a tip smokes cooler', price: 2, give: s => { s.pantry.tips = (s.pantry.tips || 0) + 50; } },
@@ -215,7 +241,7 @@ export const cookTime = what => what === 'coffee' ? BREW_TIME : SNACKS[what]?.co
 // weed in the pipe, a spliff from weed and tobacco in a paper (the tobacco from the pouch, or a cigarette of yours split
 // open). Returns what is missing, in words, or null when it can be done.
 // A cigarette that can be split for its tobacco: a bought one (not rolled), the house kind first.
-const splittable = state => kinds(state, 'smoke').find(([id]) => !SMOKES[id]?.rolled && !SMOKES[id]?.pipe)?.[0] ?? null;
+const splittable = state => kinds(state, 'smoke').find(([id]) => !SMOKES[id]?.rolled && !SMOKES[id]?.pipe && !SMOKES[id]?.vape)?.[0] ?? null;
 export const spliffTobacco = state => pantry(state).tobacco > 0 ? 'pouch' : splittable(state);
 export function canRoll(state, what) {
   const p = pantry(state);

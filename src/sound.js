@@ -755,6 +755,14 @@ export function createSound() {
       blip({ type: 'triangle', freq: 2700, to: 2100, len: 0.03, vol: 0.06 });
       blip({ noise: true, at: 0.02, freq: 2500, len: 0.45, vol: 0.05 });                         // and the fizz
     },
+    // A cork out of a sparkling wine: the pop, a hollow ring from the neck, then a long fizz. And a vape's button clicked.
+    pop() {
+      blip({ type: 'sine', freq: rnd(520, 600), to: 180, len: 0.06, vol: 0.3 });
+      blip({ noise: true, freq: 1800, len: 0.04, vol: 0.22 });
+      blip({ type: 'sine', at: 0.02, freq: rnd(880, 960), to: 760, len: 0.12, vol: 0.05, wet: 0.2 });
+      blip({ noise: true, at: 0.05, freq: 5200, len: 1.4, vol: 0.05 });
+    },
+    click() { blip({ type: 'square', freq: 2400, len: 0.012, vol: 0.04 }); },
     lighter() {
       blip({ noise: true, freq: 3200, len: 0.06, vol: 0.1 });                                     // the wheel on the flint
       if (ctx) grain(ctx.currentTime + 0.05, 300, 700, 0.3, 0.05, { q: 0.6 });                     // and the flame

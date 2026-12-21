@@ -1370,6 +1370,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   hidden shed has a strain of its own a restock, and `kick` scales how high a drag gets you (Mids 0.5, Couch Lock 3000 1.8). A joint gets you high
   (`state.high`): tricks pay 1.5x and snacks count double; less steady than tobacco. Snacks and coffee are had anywhere a beer is: Y bites,
   T sips (on a pad, L3 or R3 takes one of what's in hand). A sip, drag or bite pressed mid-take is kept for after.
+- Bubbly and vapes (Finn, 2026-12-21: "add new beverages, like champagne etc ... and vapes lol, like a geek bar and a crave and stuff").
+  More `BEERS` in snacks.js: three sparkling wines (Veuve Clicquot, André, La Marca; `fizz`, a whole bottle, `sips` 12, `pack` 1, sold
+  one at a time under Bubbly at the corner store; popped, `sound.pop`; drawn as a bigger dark green bottle with foil, `bottleGlass`) and
+  White Claw, Twisted Tea and Downeast cider in six-packs. A bottle's buzz is about two and a half cans'. Vapes are `SMOKES` kinds with
+  `vape: true` (Geek Bar Pulse, Elf Bar BC5000, Krave, JUUL; a disposable is `pack` sessions of `drags` hits, `burn` 0 so it never burns
+  away held, steadies a little less than a cigarette and costs the legs about two fifths as much); never split for a spliff. In the
+  hand they are a box or a stick (`smokeLook` in riderMesh.js, used by the walking, riding, flying, boat and other riders' hands), with no
+  lit end: no wisp, a bigger cloud breathed out. Seshing: anyone who drinks takes bubbly as their favourite, you can pass the bottle
+  (a couple of swigs) or the vape (a couple of hits) as you pass a joint (`passJoint(v, what)`), every fourth smoking crowd rider vapes
+  and every sixth drinker has a seltzer, hard tea or cider. Works sat down, in the hot tubs and on the couch like any drink. Not felt by Finn.
 - Sitting (Finn, 2026-12-20: "when you are walking around, you should be able to just like sit. There should be packable chairs ... hit the
   menu and like pull out a few things ... have the cig and have the beer ... at the same time. Put the camp stove out, cook food, make coffee"):
   on foot C or R3 sits you down where you stand (`mode.seat`, still the foot mode, so sips, drags, bites and the bag work), in your camp chair

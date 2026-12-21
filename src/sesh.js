@@ -10,7 +10,7 @@
 // the rider's save, since the riders are the same on every map): hanging out, things given and taken, joints passed and matches
 // shot all count, and each level opens more: they hand things round unasked, turn up at your fire, and the named seven each hand
 // over something of their own once you're best mates.
-import { BEERS, SMOKES, SNACKS, HOUSE_BEER, HOUSE_SMOKE, STRAINS, JOINT_G, SPLIFF_G, kinds, takeOne, addBeer, addSmoke, addTo, pantry, addWeed } from './snacks.js';
+import { BEERS, SMOKES, SNACKS, HOUSE_BEER, HOUSE_SMOKE, VAPES, STRAINS, JOINT_G, SPLIFF_G, kinds, takeOne, addBeer, addSmoke, addTo, pantry, addWeed } from './snacks.js';
 
 // beer, smoke, snack: their favourite of each (an id in snacks.js), or null for one who doesn't drink or smoke. weed: they smoke it;
 // carry: what they have on them to share ('beer', 'smoke', 'weed', 'snack'). strain: the one they carry (an index in STRAINS).
@@ -51,6 +51,9 @@ const FROM = ['Medford', 'Malden', 'Stoneham', 'Winchester', 'Melrose', 'Arlingt
 const INTO = ['fixing up old bikes', 'night rides', 'birding from the saddle', 'disc golf', 'fishing the ponds', 'trail work', 'photography', 'the café scene', 'kendama', 'camping out', 'mixtapes for the party', 'hunting race plates', 'free bins', 'cats'];
 const CROWD_BEERS = ['pbr', 'gansett', 'highlife', 'genny', 'samadams', 'allagash', 'heady'];
 const CROWD_SMOKES = ['marlboro', 'newport', 'parliament', 'spirit', 'camel', 'rollie'];
+// Some of the crowd have moved on (2026-12-21, with the new drinks and the vapes): every fourth smoker vapes, every sixth drinker has a
+// seltzer, a hard tea or a cider. Taken off the lists above after they pick, so the rest of the crowd still have what they had.
+const CROWD_CANS = ['whiteclaw', 'twisted', 'downeast'];
 const CROWD_SNACKS = ['snickers', 'chips', 'donut', 'slice', 'trailmix', 'jerky', 'banana'];
 const CROWD_FRIEND = [
   ["Next party night, I'm bringing the speaker.", 'You ride like you mean it. I like that.', 'Come find me at the fire sometime.'],
@@ -65,8 +68,8 @@ export function profile(r, i = 0) {
   const k = i * 7 + r.id.length, drinks = r.has.includes('beer'), smokes = r.has.includes('smoke'), tokes = (i % 3 === 0) || (smokes && i % 2 === 0);
   return (r.prof = {
     from: FROM[k % FROM.length], into: INTO[(i * 5 + 3) % INTO.length],
-    beer: drinks || i % 5 === 1 ? CROWD_BEERS[(i * 3) % CROWD_BEERS.length] : null,
-    smoke: smokes ? CROWD_SMOKES[(i * 5) % CROWD_SMOKES.length] : null,
+    beer: drinks || i % 5 === 1 ? (i % 6 === 5 ? CROWD_CANS[Math.floor(i / 6) % CROWD_CANS.length] : CROWD_BEERS[(i * 3) % CROWD_BEERS.length]) : null,
+    smoke: smokes ? (i % 4 === 2 ? VAPES[Math.floor(i / 4) % VAPES.length] : CROWD_SMOKES[(i * 5) % CROWD_SMOKES.length]) : null,
     weed: tokes, snack: CROWD_SNACKS[(i * 2 + 1) % CROWD_SNACKS.length], coffee: i % 2 === 0,
     carry: [...r.has, ...(tokes && i % 2 === 0 ? ['weed'] : []), ...(i % 4 === 3 ? ['snack'] : [])], strain: (i * 11 + 5) % STRAINS.length,
     shoot: 0.3 + ((i * 29) % 55) / 100, friend: CROWD_FRIEND[i % CROWD_FRIEND.length],
@@ -102,7 +105,8 @@ export function stock(state, r, restock, i = 0) {
 export function word(t) {
   if (t.what === 'weed') return `${t.n} g of ${STRAINS[t.id]?.name ?? 'weed'}`;
   const K = t.what === 'beer' ? BEERS[t.id] : t.what === 'smoke' ? SMOKES[t.id] : SNACKS[t.id];
-  if (t.what === 'beer') return t.n > 1 ? `${t.n} ${K.short}s` : `a ${K.short}`;
+  if (t.what === 'beer') return K.fizz ? `${t.n > 1 ? t.n : 'a'} bottle${t.n > 1 ? 's' : ''} of ${K.short}` : t.n > 1 ? `${t.n} ${K.short}s` : `a ${K.short}`;
+  if (t.what === 'smoke' && K.vape) return `a few hits' worth of ${K.one.replace(/^the /, '')}`;
   if (t.what === 'smoke') return K.weed || K.rolled ? K.one : t.n > 1 ? `${t.n} ${K.name}` : K.one;
   return t.n > 1 ? `${t.n} × ${K.name}` : `a ${K.name}`;
 }
@@ -110,7 +114,7 @@ export function word(t) {
 export const bare = t => word(t).replace(/^an? /, '');
 // How keen a rider is on t: 2 their favourite, 1 happy to, 0 no thanks.
 export function keen(P, t) {
-  if (t.what === 'beer') return !P.beer ? 0 : t.id === P.beer ? 2 : 1;
+  if (t.what === 'beer') return !P.beer ? 0 : t.id === P.beer || BEERS[t.id]?.fizz ? 2 : 1;   // nobody who drinks says no to bubbly
   if (t.what === 'snack') return t.id === P.snack ? 2 : 1;
   if (t.what === 'weed') return P.weed ? 2 : 0;
   const K = SMOKES[t.id];
@@ -145,7 +149,7 @@ export function offer(state, r, t, i = 0) {
   take(state, t);
   const m = mate(state, r.id);
   m.given++;
-  const line = k === 2 ? P.fave : t.what === 'weed' ? "Oh, nice. I'll roll this up later." : t.what === 'snack' ? 'Starving, actually. Thanks!' : ['Cheers!', 'Oh, legend. Thanks.', "Don't mind if I do."][m.given % 3];
+  const line = t.what === 'beer' && BEERS[t.id]?.fizz ? ["Champagne?! What are we celebrating?", 'Bubbles in the woods. Fancy.', 'Oh, we are popping bottles now. Love it.'][m.given % 3] : k === 2 ? P.fave : t.what === 'weed' ? "Oh, nice. I'll roll this up later." : t.what === 'snack' ? 'Starving, actually. Thanks!' : ['Cheers!', 'Oh, legend. Thanks.', "Don't mind if I do."][m.given % 3];
   return { ok: true, line, up: bond(state, r.id, k === 2 ? 2 : 1), k };
 }
 // You ask rider r for one of what they carry. A stranger hands one over only if you're out of that; mates always.
@@ -221,7 +225,7 @@ export function handRound(state, r, restock, i, { going = {}, hub = false } = {}
   const list = [];
   if (P.weed && s.weed > 0 && !going.smoke) list.push({ what: 'hit', label: `${r.name} holds out the joint`, say: 'Here, hit this.' });
   if (s.beer > 0 && !going.beer) list.push({ what: 'beer', label: `${r.name} holds out a ${BEERS[P.beer ?? HOUSE_BEER].short}`, say: 'Want one? Still cold.' });
-  if (s.smoke > 0 && !going.smoke) list.push({ what: 'smoke', label: `${r.name} offers you ${SMOKES[P.smoke ?? HOUSE_SMOKE].one}`, say: 'Smoke?' });
+  if (s.smoke > 0 && !going.smoke) { const K = SMOKES[P.smoke ?? HOUSE_SMOKE]; list.push({ what: 'smoke', label: K.vape ? `${r.name} holds out ${K.one}` : `${r.name} offers you ${K.one}`, say: K.vape ? `Want a hit? It's ${K.flavour}.` : 'Smoke?' }); }
   if (s.snack > 0) list.push({ what: 'snack', label: `${r.name} offers you some ${SNACKS[P.snack].name}`, say: 'Want some?' });
   return list.length ? list[Math.floor(Math.random() * list.length)] : null;
 }

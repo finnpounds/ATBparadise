@@ -1727,6 +1727,18 @@ console.log('\nHandling:');
     expect(list === '6 gansett, 2 heady, 6 highlife' && heady > plain.buzz * 1.4 && rolled && cantMore && why && SN.pantry(rl).papers === 0 && SN.pantry(rl).tips === 0
       && rl.high > 0 && rl.steady < E.STEADY_LASTS && legs > 0 && Math.abs(legsHigh - 2 * legs) < 1e-9 && bag.fed > 0 && cupSips === SN.COFFEES.dunkin.sips && cup.boost > 0,
       'beer, smoke, snack and coffee kinds, and rolling, should do what the store says');
+    // Bubbly and vapes (Finn, 2026-12-21: "add new beverages, like champagne etc ... and vapes lol, like a geek bar and a crave"):
+    // a sparkling wine is one bottle of 12 sips that buzzes more than a can; a vape is a smoke kind that never burns away held,
+    // steadies a little and costs the legs less than a cigarette; the store sells both, never splits a vape for a spliff.
+    const fz = { beers: 0, smokes: 0 }; SN.addBeer(fz, 'veuve', 1); E.open(fz, 'beer'); let fzSips = 0; while (E.sip(fz)) fzSips++;
+    const vp = { beers: 0, smokes: 0 }; SN.addSmoke(vp, 'geekbar', 10); E.open(vp, 'smoke'); E.burn(vp, 300); const vpHeld = vp.cig; let hits = 0; while (E.drag(vp)) hits++;
+    const cg = { smokes: 1 }; E.open(cg, 'smoke'); while (E.drag(cg));
+    const fzSold = SN.STORE.filter(o => o.group === 'Bubbly').length, vpSold = SN.STORE.filter(o => o.group === 'Vapes').length;
+    const noSplit = SN.spliffTobacco({ smokes: 10, pantry: { smoke: { geekbar: 10 } } });
+    console.log(`  bubbly and vapes: ${fzSold} sparkling wines and ${vpSold} vapes at the store; a bottle of Veuve is ${fzSips} sips, ${(fz.buzz / 60).toFixed(1)} min of buzz (a can of Gansett ${(plain.buzz / 60).toFixed(1)});`
+      + ` the Geek Bar held 5 min: ${vpHeld} left, ${hits} hits, legs down ${Math.round(vp.lungs * 100)}% (a Marlboro ${Math.round(cg.lungs * 100)}%); a vape split for a spliff: ${noSplit ?? 'no'}`);
+    expect(fzSips === 12 && fz.buzz > plain.buzz * 2 && fz.empties === 1 && vpHeld === 1 && hits === SN.SMOKES.geekbar.drags && vp.lungs < cg.lungs && vp.steady > 0
+      && fzSold >= 3 && vpSold >= 4 && !noSplit && Object.values(SN.SMOKES).filter(k => k.vape).every(k => k.burn === 0 && k.pack > 0 && k.shape), 'bubbly and vapes should do what the store says');
     // Sitting (Finn, 2026-12-20): packable chairs, and the camp stove sat down: a meal cooked and eaten in bites, a pot of coffee
     // into a mug and sipped. The corner store sells the food and the stove.
     const CA = await import('./src/camp.js'), PK = await import('./src/packing.js');
@@ -3582,6 +3594,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nSeshing: ${ROSTER.length} riders with profiles; Dez took his PBR ("${fave.line}"), Kai turned one down ("${no.line}"); Dez handed over a ${SN.SMOKES[asked.t?.id]?.name ?? '?'}, `
     + `then ${got} beers before he was out (carries ${full}), more after a restock: ${again}; a swap: your ${deals[0] ? S.word(deals[0].give) : 'nothing'} for his ${deals[0] ? S.word(deals[0].get) : 'nothing'}; `
     + `mates: ${S.levelName(st, 'dez')}; a beer of his own is lifted ${lifts} times and finished`);
+  // The crowd: some vape, some drink seltzer, hard tea or cider; anyone who drinks takes bubbly as their favourite.
+  const vapers = ROSTER.filter((r, i) => SN.SMOKES[S.profile(r, i)?.smoke]?.vape).length, bubbly = S.keen(S.profile(dez, idx('dez')), { what: 'beer', id: 'veuve', n: 1 });
+  console.log(`  ${vapers} of the crowd vape; Dez on a bottle of Veuve: ${bubbly === 2 ? 'his favourite' : 'meh'} ("${S.word({ what: 'beer', id: 'veuve', n: 1 })}")`);
+  expect(vapers > 0 && bubbly === 2, 'sesh: some riders should vape and everyone who drinks should love bubbly');
   expect(!bad.length, `sesh profiles: ${bad.join(', ')}`);
   expect(fave.ok && fave.k === 2 && !no.ok && beersLeft === 1 && asked.ok && asked.t.id === 'camel' && st.smokes === smoke0 + 1, 'sesh: offering or asking moved the wrong things');
   expect(got === full && again && deals.length > 0 && S.level(st, 'dez') === 4 && lifts >= 6 && h.left <= 0, 'sesh: stock, swaps, levels or a rider having theirs are wrong');

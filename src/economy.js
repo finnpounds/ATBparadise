@@ -1,7 +1,7 @@
 // Shops, jobs and wear: what each workshop sells, gives away and asks for, what things cost, and
 // how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
-import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
+import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
 import { PARTS, slotsIn, colourway, BAGS, STOCK, why } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { CLOTHES } from './apparel.js';
@@ -66,7 +66,7 @@ export function open(state, what) {
 // a joint or a bowl gets you high instead of steady.
 export function sip(state, n = 1) {
   if (!(state.can > 0)) return false;
-  const part = Math.min(state.can, n / SIPS), abv = (BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER]).abv;
+  const part = Math.min(state.can, n / sipsOf(state.now?.beer)), abv = (BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER]).abv;
   state.can = state.can - part < 1e-6 ? 0 : state.can - part;
   state.buzz = Math.min(BUZZ_MOST, (state.buzz || 0) + BUZZ_LASTS * part * abv / 5);
   if (!state.can) state.empties = (state.empties || 0) + 1;
