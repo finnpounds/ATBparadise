@@ -94,6 +94,7 @@ import { createSwimHoles } from './swimMesh.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { layRail, RAIL } from './railway.js';
+import { golfKeep } from './golfkeep.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts } from './hangouts.js';
@@ -112,7 +113,8 @@ world.levelStands([...venues.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.te
 layRail(STATION, true);   // and the Loop Line's railway, out from Hollis Central to each halt on viaducts and through tunnels (railway.js): solid piers, the trees under it gone
 const HERDS = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));   // where the horses and cows graze, found before the motels and the clubs so they stay where they were
 layMotels(HERDS);         // an inn by every town and motels out along the roads (motels.js), clear of everything there is
-layClubs(HERDS);          // last of all, the disc shop and the shooting club, clear of all of it (clubs.js)
+layClubs(HERDS);          // then the disc shop and the shooting club, clear of all of it (clubs.js)
+venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf courses, on level ground clear of everything (venues.js)
 
 await stage(0.72, 'Building the town');
 
@@ -3969,6 +3971,7 @@ function flyFrame(dt, pad, now) {
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
+  activities.golfTick(dt);
   renderer.render(scene, camera);
 }
 // On a lift (lifts.js): the right stick, J L I K or a mouse drag looks round, ✕, Space or Enter held hurries it.
@@ -3991,6 +3994,7 @@ function railFrame(dt, pad, now) {
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
+  activities.golfTick(dt);
   renderer.render(scene, camera);
 }
 function liftFrame(dt, pad, now) {
@@ -4008,6 +4012,7 @@ function liftFrame(dt, pad, now) {
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
+  activities.golfTick(dt);
   renderer.render(scene, camera);
 }
 let boatFish = false;
@@ -4036,6 +4041,7 @@ function boatFrame(dt, pad, now) {
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
+  activities.golfTick(dt);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
   renderer.render(scene, camera);
 }

@@ -68,7 +68,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 14 New England fish (where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
 | `src/boats.js`, `src/boating.js` | Boats. boats.js, no rendering: the canoe, the Oru and the daysailer, a boat's step on the water (paddled, a stream's current, the wind's drift, sailed on a polar), canoe launches and the sailboats' rounds (searched for on every map, no dice), landing and putting in. boating.js draws and runs it: main.js's `boatFrame` while afloat. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
-| `src/minigolf.js` | Mini golf's nine holes (rails, tyres, the crank, the pipe, water, sand, bumps) and the ball that rolls on them, after Finn's Tiki Golf. No rendering; venues.js gives it a plot, activities.js draws and plays it, check.mjs plays every hole. |
+| `src/minigolf.js` | The mini golf ball, after Finn's Tiki Golf: how it rolls on the felt and what the features do to it (rails, tyres, posts, movers, gates, windmills, lifts, pipes, kickers, loops, belts, water, sand). No rendering. |
+| `src/golfcourses.js` | The mini golf courses: sixteen, 116 holes, one course a map and four small ones out on Four Winds, each a list of plain hole shapes and features. No rendering. |
+| `src/golfMesh.js` | Draws every mini golf course on its plot (felt, rails, decks, posts and what moves, one style a course), and moves what moves. |
+| `src/golfkeep.js` | What a mini golf plot laid after everything else has to keep clear of. No rendering. |
+| `tools/golfplay.mjs`, `tools/golfpar.mjs`, `tools/golfspots.mjs`, `tools/golfland.mjs` | A computer mini golfer (check.mjs uses it too); `node tools/golfpar.mjs alm volcano:3` sets pars; `MAP=fourwinds node tools/golfspots.mjs` (about a minute) searches plots for the small courses and prints their `at`; the late land changes in main.js's order. |
 | `src/activities.js` | Off the bike: disc golf, the biathlon (ride round the flag, then five stones at five cans), coffee outside. Draws the venues, the rider on foot and the aim. |
 | `src/snacks.js` | Beer, cigarette, snack and coffee kinds (the house kind is whatever of `state.beers`/`smokes` isn't a named kind), the corner store's counter (`STORE`), in aisles (`AISLES`: Beverages, Smokes, Food, Coffee, Cats, and Fishing with the lures activities.js adds; the store opens on them, Esc backs out to them), weed, rolling (papers, tobacco, tips, grinder, pipe), being high and being fed. No rendering; economy.js sips and drags by kind, activities.js draws and runs it. |
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
@@ -1295,7 +1299,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   water a stroke, picked up at par + 3. None of its ripped art, sound, names or holes: they are another company's and must not go in
   this public repo. Stick aims (further is faster), L1 or Q fine, d-pad 1° steps, ◯/Esc cancels the shot while the meter runs (no stroke, a tag over the bar says so; Finn asked 2026-12-18), and otherwise gives up the round on a second press, △/2 looks over the hole,
   □/R the shot guide (the first two bounces at the meter's power). The camera pans round the ball (Finn, 2026-12-18): right stick
-  (R1 held: zoom), J L I K and U O, or a mouse drag and the wheel; R3 or C puts it back behind; it is kept until the next hole. A hole in one pays 3 caps, under par 1; `state.golfHoles`, `state.golfBest`.
+  (R1 held: zoom), J L I K and U O, or a mouse drag and the wheel; R3 or C puts it back behind; it is kept until the next hole. A hole in one pays 3 caps, under par 1; bests are in `state.golf[course id]` (the Fells' start from the older `state.golfHoles`, `golfBest`).
+  A course for every place (Finn, 2026-12-21: "some variety of courses from place to place ... holes that are a little bigger or
+  something. Cool little features, this and that"): the nine holes above stay on the Fells; every other map has its own course on the
+  same plot near town (`GOLF_COURSES`, 6 to 9 holes, felt and rails in its own colours, lava for water on Volcano Isle), and Four Winds
+  four more of five holes, one a country: Alm Minigolf by Grünsee, Hoodoo Putt in the Slickrock, Momiji Garden Golf, Point Hollis Putt.
+  Bigger holes: greens up to 5 m wide, switchback lanes that climb, a spiral up a tower, The Grand Tour (par 5). Features: the clock
+  tower's door, windmills, lifts that carry the ball (gondola, chair, ferry), a loop, jumps over water, conveyor belts, things that walk
+  across, gates, banked bends, bowls. A new hole goes in golfcourses.js; run golfpar.mjs on it. The course must be no larger than the
+  `CLASSIC` plot, which every map's plot was searched with. The small courses are laid by `venues.layGolf(golfKeep())`, called by
+  main.js and check.mjs last of all (after the railway, the motels and the clubs), at stored places (`at`), so nothing placed moved (hashed on all twelve maps);
+  only ferns and bushes on a plot are taken out. After a Four Winds rebuild run golfspots.mjs again. The camera lifts over a raised lane
+  between it and the ball. check.mjs plays the map's own courses. Bikes still ride through the decks. Not felt by Finn: how hard the
+  holes are for a person is a guess from a shaky computer player.
 - Bikepacking overnighters (Finn, 2026-12-19: "bike packing overnighters ... packing a tent and making fires at night"): a shelter
   (Big Agnes Copper Spur UL1 tent, 2 room; MLD Grace tarp or OR Helium bivy, 1) and a sleeping bag and pad (1) are sold under Camping at the
   co-op, the bike shop and the workshops with coffee (`state.camp`). The kit rides in the bags and takes their room like a parcel, or is left at
