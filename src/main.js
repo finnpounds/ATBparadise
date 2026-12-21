@@ -2848,11 +2848,13 @@ function readPad() {
   const rx = sx, ry = sy, big = Math.max(Math.abs(rx), Math.abs(ry));
   const stretch = big > 0.05 ? Math.hypot(rx, ry) / big : 1, ax = Math.max(-1, Math.min(1, rx * stretch)), ay = Math.max(-1, Math.min(1, ry * stretch));
   // Settings: swapped brake levers (front on the right, as bikes are set up outside North America), and easy pedalling:
-  // Cross tapped twice within 0.3 s keeps the pedals turning until a brake is touched at all (or a walk).
+  // Cross tapped twice within 0.3 s keeps the pedals turning until a brake is touched at all (or a walk), or Cross is
+  // pressed once more (Finn, 2026-12-21: "pressing X again cancels it"): held, that press pedals as Cross always does, and
+  // let go, the legs stop.
   const swap = state.settings.swapBrakes, front = B(swap ? 7 : 6), rear = B(swap ? 6 : 7), cross = B(0) > 0.5;
   if (cross && !crossWas) {
     const t = performance.now();
-    if (cruise) crossAt = 0;
+    if (cruise) { cruise = false; crossAt = 0; }
     else if (state.settings.easyPedal !== false && !busy && !settings.isOpen() && t - crossAt < 300) cruise = true;
     else crossAt = t;
   }
@@ -3109,6 +3111,23 @@ const nearWorkshop = (x = bike.x, z = bike.z) => {
   return far(world.WORKSHOPS[i]) < world.REACH ? i : -1;
 };
 
+// The parts screen's backdrop (Finn, 2026-12-21: "the background of all of the menus for bike building was just like a
+// still of where you paused, but like fuzzy"): this frame drawn once more and copied out small, which, stretched back up
+// to the screen, is the blur. Stepped down by halves so it is soft, not blocky; a blur filter too where the browser has one.
+function pausedStill() {
+  renderer.render(scene, camera);
+  let from = renderer.domElement, w = from.width, h = from.height;
+  while (w > 160) {
+    const c = document.createElement('canvas');
+    c.width = w = Math.max(1, Math.round(w / 2)); c.height = h = Math.max(1, Math.round(h / 2));
+    const g = c.getContext('2d');
+    if (w <= 160) g.filter = 'blur(1.5px)';
+    if (w <= 160) g.drawImage(from, -3, -3, w + 6, h + 6);   // a little past the edges, so the blur doesn't fade them out
+    else g.drawImage(from, 0, 0, w, h);
+    from = c;
+  }
+  return from;
+}
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
 function openParts(tab, atHome) {
   if (workshop.isOpen()) return workshop.close();
@@ -3121,7 +3140,7 @@ function openParts(tab, atHome) {
     earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
   }
   const home = atHome ?? nearGarage(8);                  // at your garage (or walked up to its workbench): its tab, and the wheel builder
-  workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? world.GARAGE.name : 'Trailside', at, tab, home);
+  workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? world.GARAGE.name : 'Trailside', at, tab, home, home ? null : pausedStill());
 }
 
 // Fast travel: every marker on the full map is somewhere you can jump to.
