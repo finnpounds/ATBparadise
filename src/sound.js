@@ -698,6 +698,8 @@ export function createSound() {
     // slingshot's band, a splash, and a camp stove lighting.
     saw(push) { blip({ noise: true, freq: push ? 2600 : 2000, len: 0.24, vol: 0.09 }); blip({ noise: true, at: 0.05, freq: push ? 4200 : 3600, len: 0.14, vol: 0.04 }); },   // a pruning saw's rasp, a bit brighter on the push
     chop() { blip({ type: 'sine', freq: 150, to: 70, len: 0.1, vol: 0.28 }); blip({ noise: true, freq: 900, len: 0.12, vol: 0.12 }); },   // a McLeod into dirt
+    axe() { blip({ type: 'triangle', freq: rnd(520, 620), to: 300, len: 0.07, vol: 0.22 }); blip({ type: 'sine', freq: 130, to: 75, len: 0.12, vol: 0.26 }); blip({ noise: true, freq: 1400, len: 0.08, vol: 0.1 }); },   // an axe biting into a trunk: a woody tock and the thud
+    timber() { for (let i = 0; i < 7; i++) blip({ noise: true, at: i * 0.11, freq: rnd(500, 1100), len: 0.18, vol: 0.05 + i * 0.012 }); blip({ type: 'sine', at: 0.95, freq: 90, to: 40, len: 0.5, vol: 0.4 }); blip({ noise: true, at: 0.95, freq: 300, len: 0.6, vol: 0.22 }); },   // a tree going over: cracking, then the crash
     stone() { blip({ type: 'triangle', freq: rnd(700, 900), to: 500, len: 0.06, vol: 0.16 }); blip({ type: 'sine', at: 0.02, freq: 160, to: 90, len: 0.1, vol: 0.2 }); },   // a flat stone set down on another
     whoosh() { blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
     chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },

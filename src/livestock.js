@@ -1,0 +1,139 @@
+// Horses and cows, drawn (herds.js says where they graze and which breeds). Each animal is two meshes, its body and its
+// head and neck, so the head can go down to the grass and come up to look at you. They graze, amble about their meadow and
+// lift their heads at a bike coming by; horses canter off from one ridden at them and wander back, cows step out of the way.
+// Looks only: nothing blocks the bike, and there is no sound. A herd is made when the bike first comes within 190 m of it.
+import * as THREE from '../vendor/three.module.js';
+import { bakeFlat } from './partMesh.js';
+import { findHerds, COWS, HORSES, dice } from './herds.js';
+
+const mats = {};
+const mat = c => mats[c] ??= new THREE.MeshLambertMaterial({ color: c });
+const box = (g, c, w, h, d, x, y, z, rx = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); };
+const done = g => { bakeFlat(g); g.traverse(o => { o.castShadow = true; }); return g; };
+
+// A cow: about 1.35 m at the shoulder. Body and legs in one mesh; the head and neck swing from the shoulder.
+function cow([, coat, second, look], k, seed) {
+  const body = new THREE.Group(), head = new THREE.Group(), dark = 0x2a2522, face = look === 'face' ? second : coat;
+  box(body, coat, 0.62, 0.68, 1.5, 0, 1.0, 0);
+  box(body, coat, 0.5, 0.2, 1.2, 0, 1.36, -0.05);                                       // the back's ridge
+  box(body, look === 'face' ? second : coat, 0.5, 0.12, 1.3, 0, 0.64, 0);               // the belly
+  for (const [sx, sz] of [[-1, 0.55], [1, 0.55], [-1, -0.58], [1, -0.58]]) {
+    box(body, coat, 0.15, 0.5, 0.17, sx * 0.21, 0.46, sz);
+    box(body, look === 'face' ? second : coat, 0.12, 0.22, 0.13, sx * 0.21, 0.13, sz);
+    box(body, dark, 0.13, 0.05, 0.15, sx * 0.21, 0.025, sz);                            // hooves
+  }
+  box(body, 0xe7b3a4, 0.26, 0.14, 0.3, 0, 0.6, -0.4);                                   // the udder
+  box(body, coat, 0.05, 0.7, 0.05, 0, 0.98, -0.78, 0.12);                               // the tail
+  box(body, look === 'patch' ? second : dark, 0.07, 0.16, 0.07, 0, 0.6, -0.84);
+  if (look === 'patch') for (let i = 0; i < 5; i++) {                                    // blotches, standing a hair proud of the hide
+    const z = -0.6 + dice(seed, i) * 1.1, y = 0.85 + dice(seed, i + 9) * 0.4, s = dice(seed, i + 20) < 0.5 ? -1 : 1, w = 0.3 + dice(seed, i + 30) * 0.4;
+    box(body, second, 0.03, 0.22 + dice(seed, i + 40) * 0.3, w, s * 0.31, y, z);
+    if (i < 2) box(body, second, 0.5, 0.03, w, 0, 1.47, z);
+  }
+  box(head, coat, 0.3, 0.34, 0.62, 0, 0.02, 0.28);                                      // neck
+  box(head, face, 0.27, 0.3, 0.44, 0, 0.0, 0.72);                                       // head
+  box(head, 0xd9a79a, 0.22, 0.2, 0.12, 0, -0.05, 0.98);                                 // muzzle
+  for (const s of [-1, 1]) {
+    box(head, coat, 0.16, 0.08, 0.05, s * 0.2, 0.1, 0.56);                              // ears
+    box(head, dark, 0.03, 0.04, 0.03, s * 0.14, 0.07, 0.86);                            // eyes
+    if (look === 'bell') box(head, 0xe8e0c8, 0.05, 0.05, 0.05, s * 0.19, 0.2, 0.6), box(head, 0xe8e0c8, 0.04, 0.12, 0.04, s * 0.23, 0.27, 0.6);   // horns
+  }
+  if (look === 'bell') { box(head, 0x5a3a22, 0.33, 0.05, 0.07, 0, -0.14, 0.38); box(head, 0xc9a23a, 0.12, 0.14, 0.1, 0, -0.26, 0.38); }   // a collar and a bell
+  head.position.set(0, 1.18, 0.62);
+  const g = new THREE.Group();
+  g.add(done(body), done(head)); g.scale.setScalar(k);
+  return { g, head, up: -0.35, down: 0.95 };
+}
+// A horse: about 1.55 m at the withers, longer in the leg and neck.
+function horse([, coat, second, look], k, seed) {
+  const body = new THREE.Group(), head = new THREE.Group(), dark = 0x1d1917, white = 0xf1efe8;
+  box(body, coat, 0.5, 0.58, 1.45, 0, 1.28, 0);
+  box(body, coat, 0.44, 0.14, 0.5, 0, 1.6, -0.4);                                       // the croup
+  for (const [sx, sz, i] of [[-1, 0.56, 0], [1, 0.56, 1], [-1, -0.6, 2], [1, -0.6, 3]]) {
+    box(body, coat, 0.14, 0.5, 0.17, sx * 0.17, 0.8, sz);
+    box(body, look !== 'plain' && dice(seed, i) < 0.6 ? white : coat, 0.1, 0.5, 0.11, sx * 0.17, 0.32, sz);
+    box(body, dark, 0.12, 0.07, 0.14, sx * 0.17, 0.035, sz);
+  }
+  box(body, second, 0.1, 0.85, 0.1, 0, 1.12, -0.8, 0.16);                               // the tail
+  if (look === 'paint') for (let i = 0; i < 4; i++) {
+    const z = -0.6 + dice(seed, i) * 1.1, s = dice(seed, i + 20) < 0.5 ? -1 : 1, w = 0.35 + dice(seed, i + 30) * 0.4;
+    box(body, second, 0.03, 0.3 + dice(seed, i + 40) * 0.25, w, s * 0.25, 1.2 + dice(seed, i + 9) * 0.2, z);
+    if (i < 2) box(body, second, 0.42, 0.03, w, 0, 1.58, z);
+  }
+  const mane = look === 'paint' ? dark : second;
+  box(head, coat, 0.22, 0.34, 0.8, 0, 0, 0.36);                                         // neck
+  box(head, mane, 0.06, 0.12, 0.74, 0, 0.21, 0.34);                                     // mane
+  box(head, coat, 0.2, 0.26, 0.5, 0, -0.06, 0.92, 0.5);                                 // head, nose down a little
+  box(head, dark, 0.17, 0.16, 0.12, 0, -0.2, 1.15, 0.5);                                // muzzle
+  if (look === 'blaze') box(head, white, 0.08, 0.03, 0.36, 0, 0.06, 0.98, 0.5);
+  for (const s of [-1, 1]) { box(head, coat, 0.05, 0.13, 0.05, s * 0.07, 0.2, 0.76); box(head, dark, 0.03, 0.04, 0.03, s * 0.105, 0.03, 0.9); }
+  head.position.set(0, 1.42, 0.6);
+  const g = new THREE.Group();
+  g.add(done(body), done(head)); g.scale.setScalar(k);
+  return { g, head, up: -0.75, down: 0.85 };
+}
+
+export function createLivestock({ scene, world, bike, biomeAt, avoid = [] }) {
+  const herds = findHerds(world, biomeAt, avoid).map((h, hi) => ({ ...h, hi, beasts: null }));
+  const dry = (x, z) => world.surfaceAt(x, z) === 'grass' && !world.blocked(x, z, 0);
+  function wake(h) {
+    const breed = (h.kind === 'cow' ? COWS : HORSES)[h.breed];
+    h.beasts = h.animals.map(([x, z], i) => {
+      const small = i > 1 && dice(h.hi * 50 + i, 5) < 0.25;                              // a calf or a foal now and then
+      const m = (h.kind === 'cow' ? cow : horse)(breed, (small ? 0.6 : 0.92 + dice(h.hi * 50 + i, 6) * 0.16), h.hi * 50 + i);
+      m.g.rotation.order = 'YXZ';
+      scene.add(m.g);
+      return { ...m, home: [x, z], x, z, yaw: dice(h.hi * 50 + i, 7) * 6.283, nod: 1, state: 'graze', t: dice(h.hi * 50 + i, 8) * 8, to: null, ph: i * 2.1 + h.hi };
+    });
+  }
+  function frame(dt, now, who = bike) {
+    const speed = Math.hypot(bike.vx || 0, bike.vz || 0);
+    for (const h of herds) {
+      const far = Math.hypot(h.x - who.x, h.z - who.z);
+      if (far > 190) { if (h.beasts && h.shown) { for (const c of h.beasts) c.g.visible = false; h.shown = false; } continue; }
+      if (!h.beasts) wake(h);
+      h.shown = true;
+      for (const c of h.beasts) {
+        c.g.visible = true;
+        const dx = c.x - who.x, dz = c.z - who.z, db = Math.hypot(dx, dz);
+        if (h.kind === 'horse' && c.state !== 'run' && db < 9 && speed > 3) { c.state = 'run'; c.t = 4 + Math.random() * 2; }
+        else if (c.state !== 'run' && c.state !== 'shift' && db < 3.2) { c.state = 'shift'; c.t = 2.5; }
+        else if (c.state === 'graze' && db < 26 && speed > 2 && c.t > 0.6) { c.state = 'look'; c.t = 3 + Math.random() * 3; }
+        c.t -= dt;
+        let v = 0, want = c.yaw, nod = 1, pitch = 0, hop = 0;
+        if (c.state === 'run') {                                                         // a canter, away
+          want = Math.atan2(dx, dz); v = 6.2; nod = 0.15; pitch = Math.sin(now / 95 + c.ph) * 0.09; hop = Math.abs(Math.sin(now / 95 + c.ph)) * 0.12;
+          if (c.t <= 0 || db > 45) { c.state = 'look'; c.t = 4; }
+        } else if (c.state === 'shift') {                                                // out of the way, at a walk
+          want = Math.atan2(dx, dz); v = 1.3; nod = 0.2;
+          if (c.t <= 0 || db > 7) { c.state = 'look'; c.t = 2; }
+        } else if (c.state === 'walk') {
+          const tx = c.to[0] - c.x, tz = c.to[1] - c.z;
+          want = Math.atan2(tx, tz); v = h.kind === 'horse' ? 0.8 : 0.55; nod = 0.45 + 0.08 * Math.sin(now / 260 + c.ph);
+          if (Math.hypot(tx, tz) < 0.5 || c.t <= 0) { c.state = 'graze'; c.t = 8 + Math.random() * 20; }
+        } else if (c.state === 'look') {
+          nod = 0; if (c.t <= 0) { c.state = 'graze'; c.t = 6 + Math.random() * 16; }
+        } else {                                                                         // grazing: the head down, tugging
+          nod = 1 + 0.06 * Math.sin(now / 210 + c.ph);
+          if (c.t <= 0) {
+            const far = Math.hypot(c.x - c.home[0], c.z - c.home[1]) > 14, a = Math.random() * 6.283, r = 2 + Math.random() * 5;
+            const x = far ? c.home[0] : c.x + Math.sin(a) * r, z = far ? c.home[1] : c.z + Math.cos(a) * r;
+            if (Math.random() < 0.25) { c.state = 'look'; c.t = 2 + Math.random() * 4; }
+            else if (dry(x, z) && Math.hypot(x - h.x, z - h.z) < 22) { c.state = 'walk'; c.to = [x, z]; c.t = 25; } else c.t = 1;
+          }
+        }
+        let turn = want - c.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+        c.yaw += turn * Math.min(1, dt * (c.state === 'run' ? 3 : 1.4));
+        if (v) {
+          const x = c.x + Math.sin(c.yaw) * v * dt, z = c.z + Math.cos(c.yaw) * v * dt;
+          if (dry(x, z)) { c.x = x; c.z = z; } else if (c.state !== 'walk') c.yaw += 1.2 * dt * 3; else c.t = 0;
+        }
+        c.nod += (nod - c.nod) * Math.min(1, dt * 2.5);
+        c.head.rotation.x = c.up + (c.down - c.up) * c.nod;
+        c.g.position.set(c.x, world.height(c.x, c.z) - 0.03 + hop, c.z);
+        c.g.rotation.set(pitch, c.yaw, 0);
+      }
+    }
+  }
+  return { frame, herds };
+}

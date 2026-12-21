@@ -562,6 +562,7 @@ function benchAt(x, z) {
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 export function height(x, z, deck = true) {
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
+  if (!deck && FOOTBRIDGES.length) { const b = onBridge(x, z, 0.5); if (b && b.bridge.wet && b.u >= b.bridge.wet[0] && b.u <= b.bridge.wet[1]) return b.bridge.bed; }   // the stream bed under a footbridge
   if (deck && SKINNIES.length) { const s = onSkinny(x, z); if (s) return s.y; }
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
   if (g >= WATER0) return WATERS[g - WATER0].y - (frozen ? 0.05 : 0.6);   // the water is wading depth, or ice
@@ -586,6 +587,7 @@ export function height(x, z, deck = true) {
 // Covered bridges (a made-up map's places.bridges): a straight deck from end a to end b, w wide between
 // its walls, sloping evenly from the ground at one end to the ground at the other. The bike rides the
 // deck; the river runs on under it. heading is the way from a to b; len its length.
+export const FOOTBRIDGES = [];   // the ones layFootbridges (at the end of this file) adds to BRIDGES
 export const BRIDGES = (PLACES.bridges || []).map(({ n, a, b, w, style }) => ({ name: n, a, b, w, style, len: Math.hypot(b[0] - a[0], b[1] - a[1]), heading: Math.atan2(b[0] - a[0], b[1] - a[1]) }));
 for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
 // The bridge at (x, z), if any, within `margin` metres of its walls, with the deck height there:
@@ -2369,11 +2371,18 @@ export function clearLiftLines() {
   });
   return dropTrees(under);
 }
+// A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
+export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);
 // Takes the trees standing where `where(x, z)` says out of TREES and out of the bike's collision buckets.
 function dropTrees(where) {
-  const gone = new Set();
-  for (let i = TREES.length; i--;) if (where(TREES[i][0], TREES[i][1])) { gone.add(`${TREES[i][0]},${TREES[i][1]}`); TREES.splice(i, 1); }
-  if (gone.size) for (const map of [buckets, rideBuckets]) for (const [k, list] of map) map.set(k, list.filter(s => !(s[3] === Infinity && gone.has(`${s[0]},${s[1]}`))));
+  const gone = new Set(), squares = new Set();
+  let keep = 0;                                          // closed up in place (a splice a tree is slow among 300,000), the order kept
+  for (let i = 0; i < TREES.length; i++) {
+    const t = TREES[i];
+    if (where(t[0], t[1])) { gone.add(`${t[0]},${t[1]}`); squares.add(bucket(t[0], t[1])); } else TREES[keep++] = t;
+  }
+  TREES.length = keep;
+  for (const map of [buckets, rideBuckets]) for (const k of squares) { const list = map.get(k); if (list) map.set(k, list.filter(s => !(s[3] === Infinity && gone.has(`${s[0]},${s[1]}`)))); }
   return gone.size;
 }
 
@@ -2815,4 +2824,198 @@ function addBerm(b) {
     const k = i * 8192 + j;
     bermTiles.has(k) ? bermTiles.get(k).push(b) : bermTiles.set(k, [b]);
   }
+}
+
+// ---- Footbridges and missing links (Finn, 2026-12-20: "audits of 4 winds just to make 4 winds like the best thing ever") ----
+// A made-up map's router cuts a trail where it meets a stream: only roads got bridges, so a singletrack ended on one bank and
+// began again on the other, and riding it meant wading 6 to 24 m of water at a walk (eleven places on Four Winds). And a trail
+// routed round a pond could join nothing at all (Lily Pond Loop). Called once everything is placed (main.js after layFlow,
+// check.mjs), so nothing placed moved:
+//   a footbridge (BRIDGES, style 'foot': a plank deck and rails, 2.6 m wide) wherever a named trail's end looks across water
+//   at another trail's end within 34 m, or at another trail within 36 m. Its ends step back along the trails a few metres
+//   when that makes the deck less steep. The trail carries on over it (a piece of path, dirt on the map).
+//   a link (a plain dirt trail, no grading) from a trail of 150 m or more that joins nothing to the nearest path within
+//   60 m over dry open ground.
+export const LINKS = [];
+let footLaid = false;
+export function layFootbridges() {
+  if (footLaid) return FOOTBRIDGES;
+  footLaid = true;
+  const dirt = NAMES.indexOf('dirt'), W = 2.6;
+  const waterOn = (ax, az, bx, bz) => {                  // the water under a straight line: how many metres, from where to where, which body
+    const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len * 2)), out = { wet: 0, u0: Infinity, u1: -Infinity, body: -1, len };
+    for (let s = 0; s <= n; s++) {
+      const x = ax + (bx - ax) * s / n, z = az + (bz - az) * s / n, g = inside(x, z) ? grid[cell(x, z)] : 0;
+      if (g >= WATER0) { out.wet += len / n; out.u0 = Math.min(out.u0, s * len / n); out.u1 = Math.max(out.u1, s * len / n); out.body = g - WATER0; }
+    }
+    return out;
+  };
+  const lines = [];                                      // [ax, az, bx, bz, r]: what stands within r of each new line goes, in one sweep at the end
+  const clearLine = (ax, az, bx, bz, r) => lines.push([ax, az, bx, bz, r]);
+  const sweep = () => {
+    if (!lines.length) return;
+    const squares = new Set();                           // the collision squares within reach of a line: nothing else is looked at twice
+    for (const [ax, az, bx, bz, r] of lines) for (let x = Math.min(ax, bx) - r - 3; x <= Math.max(ax, bx) + r + 3 + BUCKET; x += BUCKET) for (let z = Math.min(az, bz) - r - 3; z <= Math.max(az, bz) + r + 3 + BUCKET; z += BUCKET) squares.add(bucket(x, z));
+    const near = (x, z, more = 0) => squares.has(bucket(x, z)) && lines.some(([ax, az, bx, bz, r]) => {
+      const by = r + more;
+      if (x < Math.min(ax, bx) - by || x > Math.max(ax, bx) + by || z < Math.min(az, bz) - by || z > Math.max(az, bz) + by) return false;
+      const len = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / len, uz = (bz - az) / len, t = Math.max(0, Math.min(len, (x - ax) * ux + (z - az) * uz));
+      return Math.hypot(x - ax - ux * t, z - az - uz * t) < by;
+    });
+    dropTrees((x, z) => near(x, z));
+    for (const list of [BUSHES, PLANTS, ROCKS, LOGS]) for (let i = list.length; i--;) if (near(list[i][0], list[i][1], list === ROCKS ? list[i][2] : 0)) list.splice(i, 1);
+    for (let i = ROOTS.length; i--;) if (near((ROOTS[i][0] + ROOTS[i][2]) / 2, (ROOTS[i][1] + ROOTS[i][3]) / 2)) ROOTS.splice(i, 1);
+    const out = s => s[3] !== Infinity && near(s[0], s[1], s[2]);
+    for (const map of [buckets, rideBuckets, bumps]) for (const k of squares) { const list = map.get(k); if (list && list.some(out)) map.set(k, list.filter(s => !out(s))); }
+    for (const k of squares) { const list = roots.get(k); if (list) roots.set(k, list.filter(q => !near((q[0] + q[2]) / 2, (q[1] + q[3]) / 2))); }
+  };
+  const built = (x, z) => (housesAt(x, z) || NONE).some(h => Math.abs(x - h.x) < h.w / 2 + 1.5 && Math.abs(z - h.z) < h.d / 2 + 1.5);
+  const path = sf => sf > 0 && sf < WATER0 && ['dirt', 'gravel', 'road', 'rock', 'mud', 'sparse'].includes(NAMES[sf]);
+  // What a new line keeps off: trail work's deadfall, flagged spots and mud holes, things to find, skinnies.
+  const off = (list, by) => list.filter(o => typeof o.x === 'number').map(o => [o.x, o.z, by + (o.r || 0)]);
+  const kept = [...off(DEADFALL, 5), ...off([...DIGS, ...BERM_SPOTS, ...ROLL_SPOTS], 7), ...off(MUD, 2.5), ...off([...STASHES, ...PLATES, ...SIGHTS, ...WEEDS, ...DROP_SPOTS, ...MAILBOXES], 2.4),
+    ...SKINNIES.flatMap(k => [[...k.a, 5], [...k.b, 5]])];
+  const free = (a, b) => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+    return !kept.some(([x, z, by]) => { const t = Math.max(0, Math.min(len, (x - a[0]) * ux + (z - a[1]) * uz)); return Math.hypot(x - a[0] - ux * t, z - a[1] - uz * t) < by; });
+  };
+  const addPath = (name, half, a, b, more) => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 3)), pts = [];
+    for (let s = 0; s <= n; s++) pts.push(+(a[0] + (b[0] - a[0]) * s / n).toFixed(2), +(a[1] + (b[1] - a[1]) * s / n).toFixed(2));
+    const p = { name, surface: 'dirt', half, pts, ...more };
+    PATHS.push(p);
+    BOXES.set(p, [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]);
+    return p;
+  };
+  // The ends of the named trails, each with the points a few metres back along its trail.
+  const ends = [];
+  for (const p of PATHS) if (p.name && !p.flow && (p.surface === 'dirt' || p.surface === 'rock') && p.pts.length >= 8) {
+    for (const first of [true, false]) {
+      const back = [];
+      for (let k = 0; k < 6; k++) { const i = first ? 2 * k : p.pts.length - 2 - 2 * k; back.push([p.pts[i], p.pts[i + 1]]); }
+      if (inside(...back[0])) ends.push({ p, back, x: back[0][0], z: back[0][1], done: false });
+    }
+  }
+  for (const e of ends) {
+    if (e.done) continue;
+    let best = null;
+    for (const o of ends) {
+      const d = Math.hypot(o.x - e.x, o.z - e.z);
+      if (o === e || o.done || d < 4 || d > 34 || (best && d >= best.d)) continue;
+      if (waterOn(e.x, e.z, o.x, o.z).wet >= 1.5) best = { d, o, back: o.back };
+    }
+    if (!best) {
+      const [d, q, k] = nearestPath(e.x, e.z, q => q !== e.p && !q.bridge);
+      const w = q && d > 4 && d <= 36 && waterOn(e.x, e.z, q.pts[k], q.pts[k + 1]);
+      if (w && w.wet >= 1.5) {                           // the far bank may be a way off the trail: the bridge spans the water, a link goes the rest
+        const far = [q.pts[k], q.pts[k + 1]], t = Math.min(1, (w.u1 + 3) / d), land = d - w.u1 > 6 ? [e.x + (far[0] - e.x) * t, e.z + (far[1] - e.z) * t] : far;
+        best = { d, back: [land], on: land === far ? null : far };
+      }
+    }
+    if (!best) continue;
+    const mid = [(e.x + best.back[0][0]) / 2, (e.z + best.back[0][1]) / 2];
+    if (BRIDGES.some(b => Math.hypot(mid[0] - (b.a[0] + b.b[0]) / 2, mid[1] - (b.a[1] + b.b[1]) / 2) < b.len / 2 + 12)) continue;   // a bridge is here already
+    // Which pair of points to span: the least steep deck that clears the ground and stands on nothing but water, grass and trail.
+    let span = null;
+    for (const a of e.back) for (const b of best.back) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ya = height(...a, false), yb = height(...b, false), grade = Math.abs(yb - ya) / len;
+      if (len < 5 || len > 46 || !free(a, b)) continue;
+      let ok = true, low = Infinity;                   // (low: the least the deck stands over the water)
+      for (let u = 1; u < len - 0.5 && ok; u += 1) {
+        const x = a[0] + (b[0] - a[0]) * u / len, z = a[1] + (b[1] - a[1]) * u / len, sf = inside(x, z) ? grid[cell(x, z)] : -1;
+        if (sf >= WATER0) low = Math.min(low, ya + (yb - ya) * u / len - WATERS[sf - WATER0].y);
+        ok = sf >= WATER0 ? low > 0.05
+          : (sf === 0 || path(sf)) && height(x, z, false) < ya + (yb - ya) * u / len + 0.35 && !built(x, z);
+      }
+        const cost = grade + len / 400 + Math.max(0, 0.5 - low) * 0.3;
+      if (ok && (!span || cost < span.cost)) span = { a, b, len, ya, yb, grade, cost };
+    }
+    if (!span || span.grade > 0.3) continue;
+    const { a, b, len, ya, yb } = span, w = waterOn(...a, ...b);
+    if (w.body < 0) continue;
+    const br = { name: 'Footbridge', a, b, w: W, style: 'foot', len, heading: Math.atan2(b[0] - a[0], b[1] - a[1]), ya, yb, wet: [w.u0 - 0.6, w.u1 + 0.6], bed: WATERS[w.body].y - 0.6, trail: e.p.name, over: WATERS[w.body].name || '' };
+    BRIDGES.push(br); FOOTBRIDGES.push(br);
+    e.done = true; if (best.o) best.o.done = true;
+    for (let u = 0; u <= len; u += 0.5) stamp(grid, a[0] + (b[0] - a[0]) * u / len, a[1] + (b[1] - a[1]) * u / len, W / 2, dirt);
+    clearLine(...a, ...b, W / 2 + 0.9);
+    addPath(e.p.name, e.p.half, a, b, { bridge: true });
+    if (best.on) {
+      const d = Math.hypot(best.on[0] - b[0], best.on[1] - b[1]); if (d > 1) {
+      for (let u = 0; u <= d; u += 0.5) { const x = b[0] + (best.on[0] - b[0]) * u / d, z = b[1] + (best.on[1] - b[1]) * u / d; if (inside(x, z) && grid[cell(x, z)] < WATER0) stamp(grid, x, z, 0.75, dirt); }
+      clearLine(...b, ...best.on, 2.2);
+      addPath(e.p.name, e.p.half, b, best.on, { link: true });
+      LINKS.push({ a: b, b: best.on, len: d, trail: e.p.name, to: trailAt(...best.on, 3) });
+      }
+    }
+  }
+  // Trails that join nothing: paths that come within 4 m of each other are joined; a group apart from the biggest one, with
+  // 150 m or more of named trail in it, gets one link by its shortest dry way to another group.
+  const group = PATHS.map((_, i) => i), find = i => { while (group[i] !== i) i = group[i] = group[group[i]]; return i; };
+  const cells = new Map(), key = (x, z) => Math.floor(x / 4) * 8192 + Math.floor(z / 4);
+  PATHS.forEach((p, i) => {
+    for (let k = 0; k < p.pts.length - 2; k += 2) {
+      const dx = p.pts[k + 2] - p.pts[k], dz = p.pts[k + 3] - p.pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 2));
+      for (let s = 0; s <= n; s++) {
+        const x = p.pts[k] + dx * s / n, z = p.pts[k + 1] + dz * s / n;
+        for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) for (const [j, qx, qz] of cells.get(key(x + ox * 4, z + oz * 4)) || NONE) if (j !== i && Math.hypot(qx - x, qz - z) < 4) group[find(i)] = find(j);
+        const c = key(x, z); cells.has(c) ? cells.get(c).push([i, x, z]) : cells.set(c, [[i, x, z]]);
+      }
+    }
+  });
+  const size = new Map(), index = new Map(PATHS.map((p, i) => [p, i]));
+  PATHS.forEach((p, i) => { let m = 0; for (let k = 0; k < p.pts.length - 2; k += 2) m += Math.hypot(p.pts[k + 2] - p.pts[k], p.pts[k + 3] - p.pts[k + 1]); const g = find(i), t = size.get(g) || { all: 0, named: 0 }; t.all += m; if (p.name) t.named += m; size.set(g, t); });
+  const main = [...size].sort((a, b) => b[1].all - a[1].all)[0]?.[0];
+  for (const [g, t] of size) {
+    if (g === main || t.named < 150) continue;
+    let best = null;
+    PATHS.forEach((p, i) => {
+      if (find(i) !== g || !p.name) return;
+      for (let k = 0; k < p.pts.length; k += 2) {
+        const [d, q, m] = nearestPath(p.pts[k], p.pts[k + 1], q => find(index.get(q)) !== g);
+        if (!q || d > 60 || (best && d >= best.d)) continue;
+        const a = [p.pts[k], p.pts[k + 1]], b = [q.pts[m], q.pts[m + 1]];
+        let ok = waterOn(...a, ...b).wet === 0;
+        for (let u = 1; u < d - 1 && ok; u += 1) { const x = a[0] + (b[0] - a[0]) * u / d, z = a[1] + (b[1] - a[1]) * u / d, sf = grid[cell(x, z)]; ok = inside(x, z) && (sf === 0 || sf === dirt || NAMES[sf] === 'sparse') && !built(x, z) && Math.abs(height(x + (b[0] - a[0]) / d, z + (b[1] - a[1]) / d) - height(x, z)) < 0.4; }
+        if (ok && free(a, b)) best = { d, a, b, p, to: q };
+      }
+    });
+    if (!best) continue;
+    const { a, b, d, p } = best;
+    for (let u = 0; u <= d; u += 0.5) { const x = a[0] + (b[0] - a[0]) * u / d, z = a[1] + (b[1] - a[1]) * u / d; if (inside(x, z) && grid[cell(x, z)] < WATER0) stamp(grid, x, z, 0.75, dirt); }
+    clearLine(...a, ...b, 2.2);
+    addPath(p.name, p.half, a, b, { link: true });
+    LINKS.push({ a, b, len: d, trail: p.name, to: best.to.name || '' });
+    group.push(PATHS.length - 1); group[PATHS.length - 1] = group[find(g)] = find(index.get(best.to));
+  }
+  sweep();
+  return FOOTBRIDGES;
+}
+
+// ---- Trail signs (same audit: the map is the game, so say what you are rolling onto) ----
+// What a named path is like, worked out the first time it is asked for: { name, surface, length (m, every piece of that name),
+// steep (the share of it steeper than 12% along, measured over about 12 m), jumps (built jumps on it), mark, grade }. Graded as a bike park grades its
+// runs, by how much of it is steep: ● easy (roads, gravel, and trails under 10% steep), ■ intermediate, ◆ hard (over 30%), ◆◆ (over 50%).
+const trailInfos = new Map();
+export const TRAIL_GRADES = [['●', 'easy', '#4ade80'], ['■', 'intermediate', '#38bdf8'], ['◆', 'hard', '#e5e7eb'], ['◆◆', 'very hard', '#e5e7eb']];
+export function trailInfo(name) {
+  if (!name) return null;
+  if (trailInfos.has(name)) return trailInfos.get(name);
+  let length = 0, steep = 0, surface = '', jumps = 0;
+  const seen = new Set();
+  for (const p of PATHS) if (p.name === name) {
+    surface ||= p.surface;
+    for (let i = 0; i < p.pts.length - 2; i += 2) {
+      const ax = p.pts[i], az = p.pts[i + 1], bx = p.pts[i + 2], bz = p.pts[i + 3], l = Math.hypot(bx - ax, bz - az);
+      if (!l) continue;
+      length += l;
+      const k = Math.min(p.pts.length - 2, i + 8), far = Math.hypot(p.pts[k] - ax, p.pts[k + 1] - az);   // over 12 m or so, so a jump's face or a roller is not a climb
+      if (far > 0 && Math.abs(height(p.pts[k], p.pts[k + 1]) - height(ax, az)) / far > 0.12) steep += l;
+      for (const j of JUMP_TILES.get(tile(ax, az)) || NONE) if (!seen.has(j) && (j[5] === 'table' || j[5] === 'drop') && Math.hypot(j[0] - ax, j[1] - az) < 5) { seen.add(j); jumps++; }
+    }
+  }
+  if (!length) return null;
+  const share = steep / length, grade = surface === 'road' || surface === 'gravel' ? (share > 0.3 ? 1 : 0) : share > 0.5 ? 3 : share > 0.3 ? 2 : share > 0.1 ? 1 : 0;
+  const info = { name, surface, length, steep: share, jumps, grade, mark: TRAIL_GRADES[grade][0], colour: TRAIL_GRADES[grade][2] };
+  trailInfos.set(name, info);
+  return info;
 }
