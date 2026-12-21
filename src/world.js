@@ -324,6 +324,8 @@ const SITE_TILES = tiles(SITES, s => s[2] + 25), sitesAt = (x, z) => SITE_TILES.
 // Lift stations' level pads and their solid parts (huts, roof posts, walls, towers): none until layLifts() (end of this file)
 // is called, once everything on the map has been placed, so nothing placed moved.
 let PAD_TILES = null, SOLIDS = [], PAD_KEEP = [];
+let HOLD_TILES = null;   // small level stands under things that stood on a slope (levelStands, at the end of this file)
+const HOLD_BLEND = 3.5;
 const PAD_BLEND = 16;   // metres over which a pad's level ground eases back into the hillside
 // How much a pad holds (x, z) to its level: 1 on it, easing to 0 over PAD_BLEND round it.
 function padHold(p, x, z) {
@@ -581,6 +583,7 @@ export function height(x, z, deck = true) {
   for (const j of DUG) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   if (BERMS.length || flowRaster.length) h += bermLift(x, z);
   if (PAD_TILES) { const pads = PAD_TILES.get(tile(x, z)); if (pads) h = padded(pads, x, z, h); }
+  if (HOLD_TILES) for (const [sx, sz, r, y] of HOLD_TILES.get(tile(x, z)) || NONE) { const d = Math.hypot(x - sx, z - sz); if (d < r + HOLD_BLEND) { const t = Math.min(1, (r + HOLD_BLEND - d) / HOLD_BLEND); h += (y - h) * t * t * (3 - 2 * t); } }
   return h;
 }
 
@@ -2015,18 +2018,21 @@ for (let r = 0; r <= 400 && !RULER; r += 1.5) {
 // the map put it; the others move to the nearest spot within 16 m (a lighthouse 40) that is inside the map, on plain dry, fairly level ground
 // 1.5 m clear of every path, with no tree, rock or building in it. Looks only: nothing about a sight is solid. ----
 export const SIGHTS = (PLACES.sights || []).map(s => {
-  const out = { r: 7, ...s };
+  const out = { r: s.on ? 7 : 9, ...s };
   if (s.on) return out;
   const reach = s.k === 'lighthouse' ? 40 : 16;
-  const room = s.k === 'lighthouse' ? 3.2 : s.k === 'fountain' || s.k === 'hoodoo' || s.k === 'wreck' || s.k === 'beachbar' ? 2.4 : 1.2;
+  const room = s.k === 'lighthouse' ? 3.2 : s.k === 'fountain' || s.k === 'hoodoo' || s.k === 'wreck' || s.k === 'beachbar' || s.k === 'wagon' || s.k === 'windpump' || s.k === 'hayhut' ? 2.4 : 1.2;
   const ok = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 14 && [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].every(([ox, oz]) => dry(x + ox, z + oz) && !blocked(x + ox, z + oz))
-    && nearestPath(x, z)[0] - nearestPath(x, z)[1].half > 1.5 + room * 0.4
+    && nearestPath(x, z)[0] - nearestPath(x, z)[1].half > (strict ? 5.5 : 1.5 + room * 0.4)   // clear of the trail's cut bank (benchTrails), when there is room
     && !BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + room + 1.5 && Math.abs(b.z - z) < b.d / 2 + room + 1.5)
-    && level(x, z)
+    && level(x, z, strict)
     && !TREES.some(t => Math.abs(t[0] - x) < room + 0.8 && Math.abs(t[1] - z) < room + 0.8);
   // Not on a steep bank: the ground across it falls no more than a third of its width (a lighthouse wants a shelf).
-  const level = (x, z) => { const hs = [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].map(([ox, oz]) => height(x + ox, z + oz)); return Math.max(...hs) - Math.min(...hs) < 0.4 + room * 0.66; };
-  for (let r = 0; r <= reach; r += 1) for (let a = 0, n = Math.max(1, Math.round(r * 3)); a < n; a++) {
+  // First a spot that is nearly level (a fall of a fifth of its width), looking a little farther for it; failing that, the old rule.
+  // (Finn, 2026-12-21: "some things are just not in, you know, flat places": benches and cairns stood on banks of one in two.)
+  let strict = true;
+  const level = (x, z, strict) => { const hs = [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].map(([ox, oz]) => height(x + ox, z + oz)); return Math.max(...hs) - Math.min(...hs) < (strict ? 0.12 + room * 0.4 : 0.4 + room * 0.66); };
+  for (strict of [true, false]) for (let r = 0; r <= reach + (strict ? 8 : 0); r += 1) for (let a = 0, n = Math.max(1, Math.round(r * 3)); a < n; a++) {
     const x = s.x + r * Math.cos(a / n * 6.283), z = s.z + r * Math.sin(a / n * 6.283);
     if (ok(x, z)) return { ...out, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 };
   }
@@ -2407,7 +2413,11 @@ let liftsLaid = false;
 export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed before this whose ground a pad's easing must leave alone (campsites)
   if (liftsLaid) return;
   liftsLaid = true;
-  PAD_KEEP = keep;
+  // Besides what the caller names, what the map itself had already stood near a station keeps its ground too (Finn, 2026-12-21:
+  // after the lifts "some things are just not in, you know, flat places"): buildings, sights, halts, launches, the helipad,
+  // workshop yards, mailboxes. Only the easing round a pad gives way; a deck itself stays level.
+  PAD_KEEP = [...keep, ...BUILDINGS.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 2]), ...SIGHTS.map(s => [s.x, s.z, 4]), ...LOOP.map(h => [h.x, h.z, 7]), ...GLIDERS.map(g => [g.x, g.z, 6]),
+    ...(HELIPAD ? [[HELIPAD.x, HELIPAD.z, 9]] : []), ...WORKSHOPS.flatMap(w => [w.keeper, w.stand].filter(Boolean).map(o => [o.x ?? o[0], o.z ?? o[1], 3])), ...MAILBOXES.map(m => [m.x, m.z, 2])].filter(k => isFinite(k[0]));
   const pads = [], gap = (x, z) => { const [d, p] = nearestPath(x, z); return p ? d - p.half : Infinity; };
   for (const l of LIFTS) {
     const kind = liftKind(l), look = LIFT_LOOK[kind], [ax, az] = l.from, [bx, bz] = l.to;
@@ -2450,6 +2460,7 @@ export function layLifts(keep = []) {   // keep: [x, z, metres] spots placed bef
     }
   }
   PAD_TILES = tiles(pads, p => Math.max(p.a, -p.u0, p.u1) + PAD_BLEND + 1);
+  PAD_KEEP = PAD_KEEP.filter(([x, z]) => PAD_TILES.has(tile(x, z)));
   // No tree stands on a station's level ground (a meadow ribbon misses some, and late lifts have none).
   const onPad = (x, z) => pads.some(p => { const dx = x - p[0], dz = z - p[1], u = dx * p.ux + dz * p.uz, v = dx * p.uz - dz * p.ux; return u > p.u0 - 2 && u < p.u1 + 2 && Math.abs(v) < p.a + 2; });
   dropTrees(onPad);
@@ -3016,4 +3027,28 @@ export function trailInfo(name) {
   const info = { name, surface, length, steep: share, jumps, grade, mark: TRAIL_GRADES[grade][0], colour: TRAIL_GRADES[grade][2] };
   trailInfos.set(name, info);
   return info;
+}
+
+// Level stands (Finn, 2026-12-21: "some things are just not in, you know, flat places"): a small level spot cut into the slope under
+// each thing named, [x, z, metres], that stands on ground steeper than about one in eight: a disc golf tee, a basket, a bench.
+// The spot takes the height its middle had, and eases back into the hillside over HOLD_BLEND. Called once, late (main.js and
+// check.mjs, after the footbridges), so nothing placed moved; a spot on or beside a path, a lift's pad, a bridge, a flow zone or
+// water is left as it is. Returns the ones made.
+export const STANDS = [];
+export function levelStands(list) {
+  if (HOLD_TILES) return STANDS;
+  for (const [x, z, r] of list) {
+    if (!inside(x, z) || grid[cell(x, z)] >= WATER0) continue;
+    const y = height(x, z);
+    let tilt = 0;
+    for (let i = 0; i < 8; i++) tilt = Math.max(tilt, Math.abs(height(x + r * Math.sin(i * 0.7854), z + r * Math.cos(i * 0.7854)) - y));
+    if (tilt < r * 0.12 || tilt > r * 1.1) continue;   // level enough already, or a bank too steep to cut a stand into
+    const [d, p] = nearestPath(x, z);
+    if (d - p.half < r + 2.5 || (PAD_TILES && PAD_TILES.has(tile(x, z)) && Math.abs(padded(PAD_TILES.get(tile(x, z)), x, z, 1e6) - 1e6) > 1) || (BRIDGES.length && onBridge(x, z, r + HOLD_BLEND))) continue;
+    if (flowRaster.length && Math.abs(flowGround(x, z, y) - y) > 0.01) continue;
+    if (STANDS.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2] + r + 2 * HOLD_BLEND)) continue;   // one at a time: two would fight over the ground between
+    STANDS.push([x, z, r, y]);
+  }
+  HOLD_TILES = tiles(STANDS, s => s[2] + HOLD_BLEND + 1);
+  return STANDS;
 }

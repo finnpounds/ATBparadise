@@ -86,6 +86,7 @@ world.benchTrails();      // the trails are benched into the hillsides, now that
 world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
 world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing
+world.levelStands([...venues.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);   // and a level stand under each disc golf tee and basket, and each sight, left on a slope
 
 await stage(0.72, 'Building the town');
 
