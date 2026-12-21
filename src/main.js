@@ -1411,17 +1411,20 @@ for (const h of FAR) {
     const [x, z] = at(a, b), m = new THREE.Mesh(new THREE.BoxGeometry(w, ht, d), lam[color] ??= new THREE.MeshLambertMaterial({ color }));
     m.position.set(x, y + up, z); m.rotation.y = back; g.add(m);
   };
-  part(11, 0.5, 11, 0x6d7278, 0, 8, -0.2);                                        // the pad, its H and a ring of lights
-  for (const a of [-1.1, 1.1]) part(0.4, 0.04, 3, 0xf2efe6, a, 8, 0.07);
-  part(2.2, 0.04, 0.4, 0xf2efe6, 0, 8, 0.07);
-  for (let k = 0; k < 8; k++) part(0.25, 0.15, 0.25, 0xf0c040, 5.2 * Math.cos(k * Math.PI / 4), 8 + 5.2 * Math.sin(k * Math.PI / 4), 0.1);
-  for (const a of [-2.2]) { part(0.1, 2.4, 0.1, 0x3a3a3a, a, 1.2, 1.2); part(0.1, 2.4, 0.1, 0x3a3a3a, a + 1.4, 1.2, 1.2); }
-  part(0.08, 4, 0.08, 0xdddddd, 5.4, 3, 2); part(0.3, 0.3, 1.1, 0xf08a24, 5.4, 3.55, 3.8);   // a windsock
-  scene.add(bakeFlat(g));
-  g.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });
-  const { body } = heliMesh(), [px, pz] = at(0, 8);
-  body.position.set(px, y + 0.05, pz); body.rotation.y = back + 0.5; scene.add(body);
-  body.traverse(o => { o.castShadow = true; o.matrixAutoUpdate = false; o.updateMatrix(); });
+  const posts = () => { for (const a of [-2.2]) { part(0.1, 2.4, 0.1, 0x3a3a3a, a, 1.2, 1.2); part(0.1, 2.4, 0.1, 0x3a3a3a, a + 1.4, 1.2, 1.2); } };
+  if (h.kind === 'dock') { dock(h, world.height(h.x, h.z)); posts(); scene.add(bakeFlat(g)); } else {
+    part(11, 0.5, 11, 0x6d7278, 0, 8, -0.2);                                        // the pad, its H and a ring of lights
+    for (const a of [-1.1, 1.1]) part(0.4, 0.04, 3, 0xf2efe6, a, 8, 0.07);
+    part(2.2, 0.04, 0.4, 0xf2efe6, 0, 8, 0.07);
+    for (let k = 0; k < 8; k++) part(0.25, 0.15, 0.25, 0xf0c040, 5.2 * Math.cos(k * Math.PI / 4), 8 + 5.2 * Math.sin(k * Math.PI / 4), 0.1);
+    posts();
+    part(0.08, 4, 0.08, 0xdddddd, 5.4, 3, 2); part(0.3, 0.3, 1.1, 0xf08a24, 5.4, 3.55, 3.8);   // a windsock
+    scene.add(bakeFlat(g));
+    g.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });
+    const { body } = heliMesh(), [px, pz] = at(0, 8);
+    body.position.set(px, y + 0.05, pz); body.rotation.y = back + 0.5; scene.add(body);
+    body.traverse(o => { o.castShadow = true; o.matrixAutoUpdate = false; o.updateMatrix(); });
+  }
   const c = document.createElement('canvas');
   c.width = 512; c.height = 128;
   const q = c.getContext('2d');
@@ -1437,6 +1440,45 @@ for (const h of FAR) {
     board.matrixAutoUpdate = false; board.updateMatrix();
     scene.add(board);
   }
+}
+// A far station by the water (kind 'dock': the Steamboat Landing, the Driftless' way off Four Winds): a ticket booth and its sign
+// where you stand, a landing stage on piles out over the water the nearest way, and a white sternwheeler moored along its end,
+// two decks, a pilot house, twin stacks and a red paddle wheel. Looks only, like the helipad; Enter by the booth is its card.
+function dock(h, y) {
+  let dir = 0, run = Infinity;
+  for (let a = 0; a < 32; a++) {
+    const t = a * Math.PI / 16;
+    let d = 0;
+    while (d < 60 && world.surfaceAt(h.x + Math.sin(t) * d, h.z + Math.cos(t) * d) !== 'water') d += 1;
+    if (d < run) { run = d; dir = t; }
+  }
+  const g2 = new THREE.Group(), lam = {}, sx = Math.sin(dir), sz = Math.cos(dir);
+  const put = (w, ht, d, color, a, b, up, turn = 0) => {     // a across the stage, b out along it, from the booth
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, ht, d), lam[color] ??= new THREE.MeshLambertMaterial({ color }));
+    m.position.set(h.x + sx * b + sz * a, up, h.z + sz * b - sx * a); m.rotation.y = dir + turn; g2.add(m);
+  };
+  const yd = y + 0.15, end = run + 12;
+  put(2.2, 2.4, 1.6, 0x7a4b2a, -2.4, 0, yd + 1.2); put(2.6, 0.2, 2, 0x3b2a1e, -2.4, 0, yd + 2.5);   // the booth
+  put(3.2, 0.18, end - 6, 0x9c7a52, 0, 6 + (end - 6) / 2, yd);                                       // the stage
+  put(10, 0.18, 5, 0x9c7a52, 0, end + 2.5, yd);                                                       // its head
+  for (let b = 6; b <= end + 4; b += 3.5) for (const a of b > end ? [-4.8, -1.6, 1.6, 4.8] : [-1.5, 1.5]) {
+    const [px, pz] = [h.x + sx * b + sz * a, h.z + sz * b - sx * a], foot = Math.min(world.height(px, pz), yd) - 2;
+    put(0.3, yd - foot, 0.3, 0x5a4330, a, b, (yd + foot) / 2);
+    put(0.1, 1, 0.1, 0x5a4330, a, b, yd + 0.5);                                                       // rail posts
+  }
+  for (const a of [-1.55, 1.55]) put(0.08, 0.08, end - 6, 0xe8e2d4, a, 6 + (end - 6) / 2, yd + 1);
+  // The sternwheeler, moored along the head's far side, bow to the right.
+  const wy = world.height(h.x + sx * (end + 9), h.z + sz * (end + 9)), boat = (w, ht, d, color, a, b, up) => put(w, ht, d, color, a, end + 9 + b, wy + up, Math.PI / 2);
+  boat(22, 1.6, 7, 0xf4f1e6, 0, 0, 0.5);                // the hull, its rubbing strake and the main deck
+  boat(22.4, 0.25, 7.3, 0x7a2420, 0, 0, 0.1);
+  boat(16, 2.4, 5.6, 0xf4f1e6, 1, 0, 2.5); boat(16.2, 0.2, 5.9, 0x7a2420, 1, 0, 3.8);
+  boat(10, 2, 4.6, 0xf4f1e6, 2, 0, 4.9); boat(10.2, 0.2, 4.9, 0x2f5d7a, 2, 0, 6);
+  boat(3, 1.6, 3, 0xf4f1e6, 5, 0, 6.9); boat(3.4, 0.25, 3.4, 0x7a2420, 5, 0, 7.8);          // the pilot house
+  for (const b of [-1.4, 1.4]) { boat(0.9, 6, 0.9, 0x1c1c1c, 7.5, b, 9); boat(1.4, 0.5, 1.4, 0x1c1c1c, 7.5, b, 12.1); }   // twin stacks
+  for (let k = 0; k < 8; k++) boat(0.5, 0.3, 6.2, 0xa8322a, -12.2 + 2 * Math.cos(k * Math.PI / 4), 0, 2 + 2 * Math.sin(k * Math.PI / 4));   // the wheel's paddles
+  boat(0.4, 4.4, 6.4, 0x7a2420, -12.2, 0, 2);
+  for (let k = 0; k < 7; k++) boat(1.4, 0.9, 0.08, 0x1d2730, -5 + k * 2.2, 2.81, 2.6);     // windows down her side
+  scene.add(bakeFlat(g2));
 }
 const farAt = (x, z) => FAR.findIndex(h => Math.hypot(h.x - x, h.z - z) < 7);
 const farHere = () => Math.hypot(bike.vx, bike.vz) < 3 ? farAt(bike.x, bike.z) : -1;
@@ -2473,7 +2515,7 @@ function placeOnFoot(x, z) {
   const halt = LOOP.findIndex(h => Math.hypot(h.x - x, h.z - z) < 6);
   if (halt >= 0) return carried(`${LOOP[halt].name} halt`, 'takes the Loop Line', () => loopCard(halt));
   const far = farAt(x, z);
-  if (far >= 0) return carried(FAR[far].name, 'takes the helicopter off the island', () => farCard(far));
+  if (far >= 0) return carried(FAR[far].name, FAR[far].kind === 'dock' ? 'takes the sternwheeler off the island' : 'takes the helicopter off the island', () => farCard(far));
   const pad = flying.pad(), launch = flying.launches().find(l => Math.hypot(l.x - x, l.z - z) < 6);
   if (launch) return carried(`The ${launch.name} launch`, 'flies the hang glider', () => flying.here()?.go());
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
@@ -3236,7 +3278,7 @@ function mapMarks(full) {
   for (const l of flying.launches()) if (full || Math.hypot(l.x - bike.x, l.z - bike.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - bike.x, flying.pad().z - bike.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: the helicopter up to any glider launch` });
-  for (const h of FAR) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: '🚁', kind: 'places', label: full && `${h.name}: the far station, a helicopter to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` });
+  for (const h of FAR) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? 'a sternwheeler' : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` });
   for (const h of LOOP) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - bike.x, a.z - bike.z) < 150)
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
@@ -3762,7 +3804,7 @@ function doAction() {
   const halt = t?.port ? LOOP.find(h => h.name === t.port) ?? FAR.find(h => h.name === t.port) : null, came = t && (MAPS[t.from]?.name ?? 'the other island');
   if (halt) {
     putBike(halt.x, halt.z, halt.face + Math.PI / 2);   // along the platform, so the camera isn't in the railcar behind
-    setTimeout(() => toast(`${t.by === 'heli' ? 'Set down by the helicopter' : t.by === 'tunnel' ? 'Off the mountain railway' : `Off the ${t.by === 'train' ? 'train' : 'ferry'}`} from ${came} at ${halt.name}, with the bike and everything you carry.`, 6), 300);
+    setTimeout(() => toast(`${t.by === 'heli' ? 'Set down by the helicopter' : t.by === 'steamer' ? 'Off the sternwheeler' : t.by === 'tunnel' ? 'Off the mountain railway' : `Off the ${t.by === 'train' ? 'train' : 'ferry'}`} from ${came} at ${halt.name}, with the bike and everything you carry.`, 6), 300);
   } else if (t && STATION) {
     putBike(...STATION.arrive);
     setTimeout(() => toast(`Off the ${t.by === 'ferry' ? 'ferry' : 'train'} from ${came} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
@@ -4092,7 +4134,7 @@ renderer.setAnimationLoop(now => {
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
     : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
-    : sprint || activities.racing() ? 'give up the race' : train ? (farHere() >= 0 ? 'take the helicopter off the island' : LOOP.length && !(haltHere() >= 0 && departures(MAP_ID, LOOP[haltHere()].name).length) && !atStation() ? 'take the train' : 'take a train or ferry') : air ? air.label : job ? JOBS[job.kind].verb : activities.prompt();
+    : sprint || activities.racing() ? 'give up the race' : train ? (farHere() >= 0 ? `take the ${FAR[farHere()].kind === 'dock' ? 'sternwheeler' : 'helicopter'} off the island` : LOOP.length && !(haltHere() >= 0 && departures(MAP_ID, LOOP[haltHere()].name).length) && !atStation() ? 'take the train' : 'take a train or ferry') : air ? air.label : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
