@@ -3259,6 +3259,39 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   } else expect(zones.length === 0, 'flow zones on a map that has none');
 }
 
+// Seshing (sesh.js; Finn, 2026-12-21): every rider's profile names real kinds and their keepsake is a real part; offering, asking and
+// swapping move the right things and count towards being mates; what a rider carries runs out and comes back each restock; a rider
+// having theirs lifts it every few seconds and finishes it.
+{
+  const S = await import('./src/sesh.js'), SN = await import('./src/snacks.js'), { ROSTER } = await import('./src/riders.js'), { PARTS } = await import('./src/catalogue.js');
+  const bad = [];
+  ROSTER.forEach((r, i) => {
+    const P = S.profile(r, i);
+    if (P.beer && !SN.BEERS[P.beer]) bad.push(`${r.name}'s beer`);
+    if (P.smoke && !SN.SMOKES[P.smoke]) bad.push(`${r.name}'s smoke`);
+    if (!SN.SNACKS[P.snack]) bad.push(`${r.name}'s snack`);
+    if (P.keep && !PARTS[P.keep[0]]?.some(q => q.id === P.keep[1])) bad.push(`${r.name}'s keepsake`);
+    if ((P.carry.includes('weed') && !P.weed) || (P.carry.includes('beer') && !P.beer) || (P.carry.includes('smoke') && !P.smoke)) bad.push(`${r.name} carries what they don't have`);
+  });
+  const st = { beers: 0, smokes: 0, pantry: {}, mates: {} }, idx = id => ROSTER.findIndex(r => r.id === id), dez = ROSTER[idx('dez')], kai = ROSTER[idx('kai')];
+  SN.addBeer(st, 'pbr', 2); SN.addSmoke(st, 'joint', 1); SN.addWeed(st, 1, 3);
+  const fave = S.offer(st, dez, { what: 'beer', id: 'pbr', n: 1 }, idx('dez')), no = S.offer(st, kai, { what: 'beer', id: 'pbr', n: 1 }, idx('kai'));
+  const beersLeft = st.beers, smoke0 = st.smokes, asked = S.ask(st, dez, 'smoke', 0, idx('dez'));
+  let got = 0; while (S.ask(st, dez, 'beer', 0, idx('dez')).ok) got++;
+  const full = S.stock({ mates: {} }, dez, 0, idx('dez')).beer, again = S.ask(st, dez, 'beer', 1, idx('dez')).ok;
+  const deals = S.trades(st, dez, 1, idx('dez')), weedWas = SN.pantry(st).weed;
+  if (deals[0]) S.trade(st, dez, deals[0], idx('dez'));
+  for (let k = 0; k < 20; k++) S.bond(st, 'dez', 2);
+  const h = S.having(S.profile(dez, idx('dez')), { beer: true });
+  let lifts = 0, was = 0; for (let t = 0; t < 120 && h.left > 0; t += 0.05) { const u = S.sip(h, 0.05, () => 0.5); if (u > 0.9 && was <= 0.9) lifts++; was = u; }
+  console.log(`\nSeshing: ${ROSTER.length} riders with profiles; Dez took his PBR ("${fave.line}"), Kai turned one down ("${no.line}"); Dez handed over a ${SN.SMOKES[asked.t?.id]?.name ?? '?'}, `
+    + `then ${got} beers before he was out (carries ${full}), more after a restock: ${again}; a swap: your ${deals[0] ? S.word(deals[0].give) : 'nothing'} for his ${deals[0] ? S.word(deals[0].get) : 'nothing'}; `
+    + `mates: ${S.levelName(st, 'dez')}; a beer of his own is lifted ${lifts} times and finished`);
+  expect(!bad.length, `sesh profiles: ${bad.join(', ')}`);
+  expect(fave.ok && fave.k === 2 && !no.ok && beersLeft === 1 && asked.ok && asked.t.id === 'camel' && st.smokes === smoke0 + 1, 'sesh: offering or asking moved the wrong things');
+  expect(got === full && again && deals.length > 0 && S.level(st, 'dez') === 4 && lifts >= 6 && h.left <= 0, 'sesh: stock, swaps, levels or a rider having theirs are wrong');
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
