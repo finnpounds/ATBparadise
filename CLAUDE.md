@@ -541,7 +541,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   A new frame whose room comes out small has a wrong number: usually the head tube.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
-- Steering is left and right, not toward the camera. The camera follows the bike's path. How hard it swings back behind the bike is the
+- Steering is left and right, not toward the camera. The camera follows the bike's path. The right stick back looks up into the sky (Finn, 2026-12-20: looking up at night "blocks the moon"): the chase
+  camera drops and tips its gaze up to about 27 degrees, first person to about 45 (they stopped near level, and the moon is 24 degrees up). How hard it swings back behind the bike is the
   Camera follow setting (Finn, 2026-12-20: "a little strong. Maybe it should modulate with how fast you're going"; `FOLLOW` in main.js):
   Soft by default (2.4 a second at 29 km/h and over, 40% of that at a standstill), Loose (1.6, 35%), Firm (the old 3.5 at every speed).
 - Controller (PlayStation): L2 front brake, R2 rear brake, L1/R1 rear derailleur, d-pad up/down
