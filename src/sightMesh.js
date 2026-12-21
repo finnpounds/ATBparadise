@@ -128,6 +128,87 @@ export function buildSights(SIGHTS, ground) {
         add(new THREE.TorusGeometry(0.33, 0.025, 5, 14), INK, -1.55, 2.0, 1.2, [0, Math.PI / 2, 0]);        // a wheel hung on the corner post
         for (let i = 0; i < 7; i++) add(new THREE.SphereGeometry(0.05, 5, 4), [GLASS, 0xf2a65a, 0xe98a8a][i % 3], -1.5 + i * 0.5, 2.3 - 0.12 * Math.sin(i / 6 * Math.PI), 1.14);   // a string of lights
       },
+      // Map pass two (Finn, 2026-12-21: "variety should be kind of key"): eleven more kinds for the emptier stretches.
+      hives() {                                                    // painted bee hives on a plank stand
+        const n = 3 + Math.floor(dice() * 4), PAINT = [0xf1eee6, 0x8fb7d9, 0xe8c85a, 0x9fc59a, 0xd98a7a];
+        add(box(n * 0.62 + 0.2, 0.08, 0.6), WOOD, 0, 0.36, 0);
+        for (const x of [-n * 0.31, n * 0.31]) add(box(0.1, 0.36, 0.55), OLD, x, 0.18 + drop(x, 0) / 2, 0);
+        for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.62, c = PAINT[Math.floor(dice() * PAINT.length)], h = dice() < 0.4 ? 0.75 : 0.5;
+          add(box(0.48, h, 0.5), c, x, 0.4 + h / 2, 0); add(box(0.56, 0.06, 0.58), 0x9aa0a6, x, 0.43 + h, 0); add(box(0.2, 0.03, 0.03), INK, x, 0.44, 0.26); }
+      },
+      skull() {                                                    // a horned skull on a post, or on a rock
+        const ram = s.n.includes('Ram'), y = ram ? 0.75 : 1.55, BONE = 0xe6dfcc;
+        if (ram) add(lump(0.6), SAND2, 0, 0.3, 0, [1, 2, 0], [1.2, 0.9, 1]); else add(cyl(0.07, 0.09, 1.7, 6), OLD, 0, 0.85, 0, [0, 0, 0.05]);
+        add(box(0.24, 0.2, 0.3), BONE, 0, y, 0.1); add(box(0.14, 0.14, 0.3), BONE, 0, y - 0.1, 0.36, [0.3, 0, 0]);
+        for (const sx of [-1, 1]) { add(box(0.05, 0.06, 0.05), INK, sx * 0.07, y + 0.02, 0.26);
+          if (ram) add(new THREE.TorusGeometry(0.2, 0.06, 5, 10, 4.4), 0xb9a98a, sx * 0.22, y, 0, [0, sx * Math.PI / 2, 1.2]);
+          else { add(cyl(0.035, 0.05, 0.6, 5), BONE, sx * 0.4, y + 0.1, 0.05, [0, 0, sx * 1.35]); add(cyl(0.01, 0.035, 0.3, 5), BONE, sx * 0.76, y + 0.27, 0.05, [0, 0, sx * 0.6]); } }
+        if (!ram) add(box(0.05, 0.14, 0.1), 0x9aa0a6, 0.62, y + 0.08, 0.05);   // the derailleur hung from a horn
+      },
+      signpost() {                                                 // a post with pointing boards
+        const arms = s.n.includes('Five') ? 5 : s.n.includes("Land's") ? 4 : 1, YELLOW = 0xe9c53a;
+        add(cyl(0.06, 0.08, 2.5, 6), WOOD, 0, 1.25, 0); add(cyl(0.0, 0.09, 0.14, 6), OLD, 0, 2.57, 0);
+        for (let i = 0; i < arms; i++) { const t = arms === 4 ? (i - 1.5) * 0.35 : i * 1.27 + 0.3, y = 2.3 - i * 0.2;
+          add(box(0.95, 0.16, 0.04), arms === 1 ? WHITE : i % 2 ? YELLOW : WHITE, 0.45 * Math.cos(t), y, -0.45 * Math.sin(t), [0, t, 0]);
+          add(box(0.1, 0.1, 0.045), INK, 0.9 * Math.cos(t), y, -0.9 * Math.sin(t), [0, t, 0.785]); }
+        if (s.n.includes('Kehre')) add(box(0.5, 0.5, 0.05), 0x2f5fa8, 0, 1.55, 0.07);   // the hairpin's number plate
+      },
+      tub() {                                                      // a soaking tub with a pipe running into it
+        const cedar = s.n.includes('Cedar');
+        if (cedar) { add(box(1.7, 0.75, 1.1), 0xa9713f, 0, 0.42, 0); add(box(1.5, 0.05, 0.9), WATER, 0, 0.74, 0); add(cyl(0.035, 0.035, 1.3, 6), 0x8aa05a, -0.9, 1.05, 0, [0, 0, 1.2]); add(cyl(0.05, 0.05, 1.0, 6), 0x8aa05a, -1.45, 0.5, 0); add(box(0.6, 0.06, 0.3), WOOD, 1.3, 0.3, 0); }
+        else { add(cyl(1.05, 1.05, 0.62, 14), 0x9aa0a6, 0, 0.31, 0); add(cyl(0.98, 0.98, 0.05, 14), 0x7a6a4a, 0, 0.58, 0); add(cyl(0.03, 0.03, 1.6, 5), RUST, -1.3, 0.55, 0, [0, 0, 1.35]); add(lump(0.45), SAND2, -2.0, 0.2, 0.2, [1, 0, 2]); }
+      },
+      jizo() {                                                     // six small stone figures in red bibs
+        for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 0.42, g = drop(x, 0), h = 0.5 + dice() * 0.12;
+          add(cyl(0.11, 0.15, h, 7), i % 2 ? STONE : 0x9c9c94, x, g + h / 2, 0); add(lump(0.13), STONE, x, g + h + 0.1, 0); add(box(0.2, 0.14, 0.05), RED, x, g + h - 0.08, 0.13);
+          if (i === 3) add(cyl(0.14, 0.14, 0.05, 8), 0x2f5fa8, x, g + h + 0.2, 0.03); }
+        add(box(2.9, 0.1, 0.5), MOSS, 0, 0.02, 0);
+      },
+      wagon() {                                                    // a freight wagon on tall wheels, or a mine cart on a stub of rail
+        if (s.n.includes('Cart')) {
+          for (const sx of [-1, 1]) add(box(0.07, 0.07, 2.2), RUST, sx * 0.4, 0.06, 0);
+          for (const z of [-0.8, -0.3, 0.3, 0.8]) add(box(1.1, 0.06, 0.16), OLD, 0, 0.02, z);
+          add(box(0.95, 0.6, 1.25), RUST, 0, 0.72, 0.1, [0, 0, 0], [1, 1, 1]); add(box(0.8, 0.12, 1.1), 0x6a5a4a, 0, 0.98, 0.1);
+          for (const sx of [-1, 1]) for (const z of [-0.3, 0.5]) add(cyl(0.2, 0.2, 0.07, 10), INK, sx * 0.4, 0.26, z, [0, 0, Math.PI / 2]);
+        } else {
+          add(box(1.5, 0.9, 3.4), 0x8a6a45, 0, 1.75, 0); add(box(1.6, 0.1, 3.5), OLD, 0, 1.25, 0); add(box(0.1, 0.1, 2.2), OLD, 0, 1.0, 2.7, [0.25, 0, 0]);
+          for (const sx of [-1, 1]) for (const [z, r] of [[-1.05, 0.95], [1.2, 0.72]]) { add(new THREE.TorusGeometry(r, 0.06, 5, 16), OLD, sx * 0.95, r, z, [0, Math.PI / 2, 0]);
+            for (let k = 0; k < 4; k++) add(box(0.05, 2 * r, 0.05), WOOD, sx * 0.95, r, z, [k * 0.785, 0, 0]); }
+        }
+      },
+      trough() {                                                   // a hollowed log trough under a spout
+        add(cyl(0.3, 0.3, 2.2, 8), s.n.includes('Seeblick') ? STONE : WOOD, 0, 0.42, 0, [Math.PI / 2, 0, 0]); add(box(0.4, 0.05, 1.9), WATER, 0, 0.66, 0);
+        for (const z of [-0.8, 0.8]) add(box(0.7, 0.24, 0.24), OLD, 0, 0.12 + drop(0, z), z);
+        add(cyl(0.06, 0.07, 1.25, 6), WOOD, 0, 0.62, -1.25); add(cyl(0.025, 0.025, 0.45, 5), RUST, 0, 1.1, -1.05, [1.25, 0, 0]);
+      },
+      table() {                                                    // a picnic table with its two benches
+        add(box(1.9, 0.07, 0.8), WOOD, 0, 0.76, 0);
+        for (const sz of [-1, 1]) { add(box(1.9, 0.06, 0.28), WOOD, 0, 0.45, sz * 0.72); for (const x of [-0.75, 0.75]) add(box(0.08, 0.95, 0.08), OLD, x, 0.4, sz * 0.38, [sz * 0.5, 0, 0]); }
+        for (const x of [-0.75, 0.75]) add(box(0.08, 0.07, 1.6), OLD, x, 0.42, 0);
+      },
+      windpump() {                                                 // a lattice tower, a fan of blades and a tail, by a stock tank
+        const h = 7.5;
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(cyl(0.035, 0.045, h + 0.2, 4), RUST, sx * 0.45, h / 2 + drop(sx * 0.9, sz * 0.9) / 2, sz * 0.45, [sz * 0.12, 0, -sx * 0.12]);
+        for (const y of [1.8, 3.6, 5.4]) { const w = 1.8 * (1 - y / h) + 0.12; add(box(w, 0.04, 0.04), RUST, 0, y, w / 2); add(box(w, 0.04, 0.04), RUST, 0, y, -w / 2); add(box(0.04, 0.04, w), RUST, w / 2, y, 0); add(box(0.04, 0.04, w), RUST, -w / 2, y, 0); }
+        for (let k = 0; k < 12; k++) add(box(0.22, 1.0, 0.02), 0xb9bcc0, Math.sin(k * 0.5236) * 0.75, h + 0.2 + Math.cos(k * 0.5236) * 0.75, 0.35, [0, 0.35, -k * 0.5236]);
+        add(box(0.05, 0.05, 1.5), RUST, 0, h + 0.2, -0.5); add(box(0.03, 0.6, 0.8), 0xb9bcc0, 0, h + 0.2, -1.45);
+        add(cyl(1.3, 1.3, 0.7, 14), 0x9aa0a6, 2.4, 0.35 + drop(2.4, 0), 0);
+      },
+      hayhut() {                                                   // a log hay hut on stone feet under a shingle roof
+        for (const [x, z] of [[-1.3, -1.1], [1.3, -1.1], [-1.3, 1.1], [1.3, 1.1]]) add(lump(0.35), STONE, x, drop(x, z) + 0.12, z);
+        const base = Math.max(drop(-1.3, -1.1), drop(1.3, -1.1), drop(-1.3, 1.1), drop(1.3, 1.1)) + 0.4;
+        for (let i = 0; i < 7; i++) add(box(3.0 - (i % 2) * 0.16, 0.26, 2.6 - ((i + 1) % 2) * 0.16), i % 2 ? 0x7d6a55 : 0x6e5c4a, 0, base + 0.13 + i * 0.27, 0);
+        for (const sx of [-1, 1]) add(box(1.95, 0.08, 3.1), 0x4f463e, sx * 0.8, base + 2.38, 0, [0, 0, -sx * 0.55]);
+        add(box(0.7, 1.0, 0.06), INK, 0, base + 0.75, 1.31);
+      },
+      scarecrow() {                                                // a cross of poles in a shirt and a hat
+        const shirt = s.n.includes('Rice') ? 0xc8372d : 0x3f6fb5;
+        add(cyl(0.04, 0.05, 2.0, 5), WOOD, 0, 1.0, 0); add(cyl(0.035, 0.035, 1.7, 5), WOOD, 0, 1.5, 0, [0, 0, Math.PI / 2]);
+        add(box(0.55, 0.7, 0.22), shirt, 0, 1.3, 0); for (const sx of [-1, 1]) add(box(0.5, 0.2, 0.2), shirt, sx * 0.5, 1.5, 0);
+        add(lump(0.19), 0xd9c08a, 0, 1.92, 0);
+        if (s.n.includes('Rice')) add(cyl(0.02, 0.42, 0.2, 10), 0xc9a35a, 0, 2.1, 0); else { add(new THREE.SphereGeometry(0.22, 8, 5, 0, 6.283, 0, 1.6), 0xe9c53a, 0, 1.95, 0); add(box(0.3, 0.03, 0.16), 0xe9c53a, 0, 1.97, 0.24); }
+        for (const sx of [-1, 1]) add(box(0.16, 0.16, 0.03), 0xc9a35a, sx * 0.84, 1.5, 0);
+      },
       anchor() {
         const lean = [0.5, 0, 0.25];
         add(cyl(0.07, 0.09, 2.4, 6), RUST, 0, 1.0, 0, lean); add(box(1.5, 0.12, 0.12), RUST, 0.2, 1.85, 0.45, [0, 0.5, 0.2]);

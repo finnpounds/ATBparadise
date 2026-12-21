@@ -3382,6 +3382,27 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nFootbridges: ${rows.join('; ') || 'none'}. Links: ${world.LINKS.map(l => `${l.trail} to ${l.to || 'a path'} (${l.len.toFixed(0)} m)`).join('; ') || 'none'}`);
 }
 
+// Level ground under things (Finn, 2026-12-21: "some things are just not in, you know, flat places"): a lift station's easing
+// leaves the buildings, halts and launches near it on their own ground (within 0.3 m across each, as before the lifts); a disc
+// golf tee, a basket or a sight left on a slope stands on a small level stand (world.levelStands, as main.js calls it), which
+// touches no path's tread; and four sights in five now stand on ground no steeper than one in four.
+{
+  const V = await import('./src/venues.js');
+  const stands = world.levelStands([...V.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);
+  const tilt = (x, z, r) => { const hs = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, -r * 0.7]].map(([a, b]) => world.height(x + a, z + b)); return Math.max(...hs) - Math.min(...hs); };
+  for (const [x, z, r] of stands) {
+    expect(tilt(x, z, r * 0.95) < 0.05, `the stand at ${Math.round(x)}, ${Math.round(z)} is not level`);
+    const [d, p] = world.nearestPath(x, z);
+    expect(d - p.half > r + 2, `the stand at ${Math.round(x)}, ${Math.round(z)} cuts into ${p.name || 'a path'}`);
+  }
+  const off = world.SIGHTS.filter(s => !s.on && !s.afloat), flat = off.filter(s => tilt(s.x, s.z, 1.5) < 0.75).length;
+  expect(!off.length || flat >= off.length * 0.8, `only ${flat} of ${off.length} sights stand on fairly level ground`);
+  let worst = 0, which = '';
+  for (const b of world.BUILDINGS) if (world.LIFTS.some(l => [l.from, l.to, l.mid].filter(Boolean).some(p => Math.hypot(p[0] - b.x, p[1] - b.z) < 45))) { const t = tilt(b.x, b.z, Math.min(b.w, b.d) / 2); if (t > worst) { worst = t; which = b.name || `the building at ${Math.round(b.x)}, ${Math.round(b.z)}`; } }
+  expect(worst < 0.9, `${which} by a lift station stands on ground that falls ${worst.toFixed(1)} m across it`);
+  console.log(`Level stands: ${stands.length}; ${flat} of ${off.length} sights on fairly level ground; buildings by lift stations fall at most ${worst.toFixed(1)} m across`);
+}
+
 // Horses and cows (herds.js) and wildflowers (flowers.js): looks only, found last from the finished world with no dice of its own.
 // Every animal stands on open dry grass off the paths and clear of buildings; a made-up map has herds, Four Winds both kinds
 // in at least three of its quarters, the Fells none. Flowers grow only on grass, never in winter, and Four Winds' countries each

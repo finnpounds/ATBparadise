@@ -301,7 +301,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   seconds still ends it. In main.js; pars are unchanged.
 - Sights (Finn, 2026-12-20: "a little more just like density of cool stuff going on ... think about the areas of the map a little bit
   more"): a made-up map can give `places.sights`, named landmarks found once by riding or walking within reach (`world.SIGHTS`, placed
-  last with no dice so nothing moved; `state.sights`, per map, by name; a cap each, 15 for the set; Book tab). Four Winds has 31: the
+  last with no dice so nothing moved; `state.sights`, per map, by name; a cap each, 15 for the set; Book tab). Four Winds had 31 at first (69 since map pass two, below): the
   Founder on his high wheel and a fountain in town; summit crosses, cairns and a wayside shrine on the Nordkette; Senbon Torii (nine red
   gates over Fox Shrine Trail), the Fox Shrine, gates and stone lanterns in Momiji; Keyhole Arch and the Eye of the Whale over rock
   trails, hoodoos; Point Hollis Light, the wreck of the Driftwood Queen, anchors, benches. `src/sightMesh.js` draws each as one mesh
@@ -1590,6 +1590,24 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   on the Golden hills, lavender spires, red poppies and sunflowers in their fields, desert marigold, irises and lilies in Momiji;
   elsewhere violets, bluets, dandelions, then daisies, black-eyed Susans, clover, chicory. About 800 clumps a tile on Four Winds
   (some 12,000 triangles), hidden past 160 m with the plants. Frame cost not measured on a real GPU; not seen by Finn.
+- Map pass two: level ground and more to see (Finn, 2026-12-21: after the lifts "some things are just not in, you know, flat places or
+  logical little areas"; "almost just a little bit too much like empty space, but some areas have like the perfect amount of density
+  ... variety should be kind of key"). Three causes, three fixes, nothing placed moved but the sights (hashed against main: only
+  `SIGHTS`, and `TOURS`, whose steps follow them). 1. A lift station's easing (16 m round its pad) tilted what already stood there
+  (a lookout building 2.4 m across, the Alm Halt, a launch, a camp): `layLifts` now keeps the ground of every building, sight, halt,
+  launch, helipad, workshop yard and mailbox near a pad, as it did the campsites' (`PAD_KEEP`); only the easing gives way, a deck stays
+  level. 2. A sight's place only asked for a fall under a half of its width, 1.5 m off the path, so benches and cairns stood on banks
+  and, since the trails were benched, on the cut itself: `SIGHTS` now looks first, 8 m farther, for a spot falling under a fifth of
+  its width and 5.5 m off the path (found from 9 m, was 7), and takes the old rule only when there is none. 3. `world.levelStands(list)`
+  (the end of world.js; main.js and check.mjs call it last, after the footbridges) cuts a small level stand (`STANDS`, eased out over
+  3.5 m, applied last in `height()`) under each disc golf tee, basket and sight still on ground steeper than about one in eight,
+  unless it is by a path, on a lift's pad, a bridge or a flow zone, or the bank is too steep: 60 on Four Winds, 1 to 8 elsewhere.
+  Sights on fairly level ground: 54 of 59 (five have no level room: Whale Watch, the Queen's Anchor, Stadtblick, two summit marks).
+  More to see: the 28 emptiest stretches of named trail (190 to 280 m from any building, sight, game, lift, bridge or herd) each got a
+  sight of their country's (69 in all), in eleven new kinds drawn by sightMesh.js: bee hives, a horned skull on a post, a fingerpost,
+  a soaking tub, six jizo, a freight wagon and an ore cart, a log trough, a picnic table, a windpump, a hay hut, a scarecrow. They are
+  `put(...)` lines at the end of the generator's sights, so a rebuild changes only `places.sights`. Disc golf tees beside a trail are
+  still on the slope. Seen headless: the meshes draw with no errors; not looked at closely, and not seen by Finn.
 - Daily awards and trophies (Finn, 2026-12-21: "the Matt Clifford Award, where you don't drink or smoke for a whole day ... if you do every
   activity that's possible in the game in a day ... true best day ever ... steps for that. Also ... trophies for all the activities"; `src/awards.js`).
   A day is from waking to sleeping (a camp, the hammock, your own bed: `slept()` from camp.js) or two hours of play with no sleep, with day
