@@ -2587,6 +2587,32 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const right = school('mepps', 0.8), wrong = school('adams', 0.8);
   if (right) console.log(`  fish you can see, ${still.name}: a Mepps reeled in comes back with a fish ${right.took} casts in 60 (one a ${(right.secs / Math.max(1, right.took)).toFixed(0)} s of reeling); a dry fly dragged in, ${wrong.took}`);
   expect(!right || (right.took >= 8 && right.took >= 3 * Math.max(1, wrong.took) && right.secs / right.took < 120), 'fishing: fish in the school hardly come to the right lure, or come to the wrong one as well');
+  // Cover (2026-12-21): most banks have cover in front of them, on the water and clear of the bank, the same each visit;
+  // a lure by it gets more bites and the bigger fish; weeds snag a spinner but not a weedless worm or a frog on top.
+  const covered = banks.filter(Boolean).map(b => [b, Fi.coverFor(b, 24)]);
+  const coverOK = covered.every(([b, c]) => c.every(p => surfaceAt(p.x, p.z) === 'water') && JSON.stringify(Fi.coverFor(b, 24)) === JSON.stringify(c));
+  const withCover = covered.filter(([, c]) => c.length).length, pc = covered.flatMap(([, c]) => c);
+  console.log(`  cover: in front of ${withCover} of ${covered.length} banks (${['pads', 'weeds', 'log', 'rock'].map(k => `${pc.filter(p => p.kind === k).length} ${k}`).join(', ')}); a lure right by it gets ${Fi.coverBoost([{ kind: 'weeds', x: 0, z: 0, r: 2 }], 2, 0).toFixed(1)}x the bites`);
+  const weeds = [{ kind: 'weeds', x: 0, z: 0, r: 2 }];
+  expect(coverOK && withCover >= covered.length * 0.6 && Fi.coverBoost(weeds, 2, 0) > 1.6 && Fi.coverBoost(weeds, 9, 0) < 1.05
+    && Fi.coverSnag(weeds, 0, 0, 'mepps') > 0.3 && Fi.coverSnag(weeds, 0, 0, 'trickworm') === 0 && Fi.coverSnag(weeds, 0, 0, 'frog') === 0,
+    'fishing: cover lies on dry land, moves between visits, is rare, makes no difference, or snags weedless lures');
+  // The season: trout bite best in the cool months, bass in the warm (rates at noon in a river and a pond, May against July).
+  const per = (kind, lure, month, only) => Fi.biters({ kind, lure, depth: 2, month }).filter(([id]) => !only || id === only).reduce((s, [, r]) => s + r, 0);
+  const troutMay = per('brook', 'pheasant', 2.5, 'brook'), troutJul = per('brook', 'pheasant', 4.5, 'brook'), bassMar = per('pond', 'trickworm', 0.5), bassJul = per('pond', 'trickworm', 4.5);
+  console.log(`  seasons: a nymph in a brook, a brook trout in ${(1 / troutMay).toFixed(0)} s in May, ${(1 / troutJul).toFixed(0)} s in July; a trick worm in a pond, ${(1 / bassMar).toFixed(0)} s in March, ${(1 / bassJul).toFixed(0)} s in July`);
+  // Hatches: none in winter, likely on a brook in May's afternoon or a June evening; in one, a dry fly out-fishes a nymph.
+  const hatchMay = Fi.hatchOdds('brook', 2.2, 14), hatchJan = Fi.hatchOdds('brook', 10.5, 14);
+  const dryIn = Fi.biters({ kind: 'brook', lure: 'adams', depth: 1, hatch: 1 }).reduce((s, [, r]) => s + r, 0), nymphIn = Fi.biters({ kind: 'brook', lure: 'pheasant', depth: 1, hatch: 1 }).reduce((s, [, r]) => s + r, 0);
+  console.log(`  hatches: on a brook mid-May at 2 pm ${Math.round(hatchMay.odds * 100)}% (${hatchMay.hatch?.name}), January ${Math.round(hatchJan.odds * 100)}%; in a hatch a dry fly gets ${(dryIn / nymphIn).toFixed(1)}x a nymph's bites`);
+  expect(troutMay > 1.5 * troutJul && bassJul > 2 * bassMar && hatchMay.odds > 0.4 && !hatchJan.odds && dryIn > 1.5 * nymphIn, 'fishing: the seasons or hatches make no difference');
+  // The drag: tight turns a fish quicker but the head shakes can part the line; light is safe and slow.
+  const dragFight = drag => { let won = 0, snapped = 0, secs = 0; for (let i = 0; i < 30; i++) { const s = Fi.createFight({ id: 'largemouth', inches: 23, lb: Fi.weightOf('largemouth', 23) }, 'zebco33', 18, rnd, { drag });
+    for (let t = 0; t < 240; t += DT) { const ev = s.step(DT, { reel: s.run <= 0 && s.tension < 0.8 && s.jump <= 0, lean: -s.side }); if (ev.some(e => e.type === 'landed')) { won++; secs += t; break; } if (ev.some(e => e.type === 'snapped')) { snapped++; break; } if (s.end) break; } }
+    return [won, snapped, won ? secs / won : 0]; };
+  const [lw, ls, lt] = dragFight(0.5), [mw, , mt] = dragFight(0.7), [tw, ts, tt] = dragFight(0.9);
+  console.log(`  drag on a 23" largemouth, careful: light lands ${lw}/30 in ${lt.toFixed(0)} s (${ls} snapped), middling ${mw}/30 in ${mt.toFixed(0)} s, tight ${tw}/30 in ${tt.toFixed(0)} s (${ts} snapped)`);
+  expect(lw >= 25 && mw >= 25 && ts > ls + 3 && lt > mt, 'fishing: the drag setting makes no difference (tight should snap big fish more, light take longer), or a light drag loses fish');
   // Tackle where the town's riders shop, and someone on the bank of the water to say what to throw.
   expect(Fi.sellsTackle(0) && WORKSHOPS.some((w, i) => w.kind === 'shop' && Fi.sellsTackle(i)), 'fishing: the co-op or the bike shop sells no rods');
   const A = Fi.anglers();

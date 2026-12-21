@@ -953,6 +953,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Tackle is now sold at every other workshop and at the co-op, the bike shop and any shop with bait in its name (Finn couldn't buy fly rods:
   the town's shops and Four Winds' bait shop had none). Anglers (`anglers()`, up to three a map, rivers and brooks first; placed last, no dice)
   stand on banks with a rod; talking to one gives `advice()`: what's in that water and a spin lure and a fly for now, the next best each time.
+  Reading the water (Finn, 2026-12-21: "the fishing simulator, like just put some real work into that"; all in fishing.js and angling.js):
+  each bank has cover in front of it (`coverFor`: lily pads, weed beds, a fallen tree, boulders, by the kind of water), made from a hash of
+  the bank's place (the same every visit) and drawn only while fishing, so nothing on the map moved. Most of the school holds by it, a lure
+  fished by it gets up to 1.8x the bites and bigger fish (`coverBoost`), weeds and pads snag what isn't weedless or on top (`coverSnag`;
+  the trick worm is weedless, and a new lure, the Booyah frog, walks over pads), and a hooked fish near cover runs for it: let it run in
+  without leaning the rod against it and it wraps the line (`weeded`: □ pulls it out, more likely with a tired fish, or it breaks off).
+  The season counts in open water: each fish has a temperature band (`LIKES_TEMP`) against the month's water (`WATER_TEMP`, streams
+  cooler in summer), so trout are on in spring and autumn and bass in summer (`seasonFactor`, 0.35 to 1.25). Hatches (`HATCHES`,
+  `hatchOdds`): Hendricksons in spring afternoons, caddis and sulphurs on summer evenings, Tricos on August mornings, likeliest on
+  streams; rolled on arrival and every 90 s, lasting a few minutes; bugs dance over the water, trout and sunfish rise, a dry fly gets up
+  to 3x the bites and one put down within 2 m of a fresh rise draws that fish. The drag is set in a fight (W S, the d-pad or the stick
+  up and down; `DRAGS` 50-90%, `state.fishing.drag`, 70% as before): light takes longer, tight turns a fish but a big one's head shakes
+  can part the line. With a controller, the take, the runs, the head shakes, jumps and a parted line rumble. Your hands are drawn on
+  the rod (the left one cranks as you reel) and under a fish held up, and a fish let go swims off. Not felt by Finn yet.
 - Boats (Finn, 2026-12-20: "hop in a canoe with your bike and maybe fish from the canoe or take it downstream ... Should be some boats
   sailing around. And you should be able to get in them. Maybe even like a folding kayak, like the Oru kayak ... find some high alpine lake
   and pop that thing in and boat around and like fly fish ... and then camp"): `src/boats.js` (rules) and `src/boating.js` (drawing,
