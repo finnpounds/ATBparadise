@@ -957,6 +957,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Tackle is now sold at every other workshop and at the co-op, the bike shop and any shop with bait in its name (Finn couldn't buy fly rods:
   the town's shops and Four Winds' bait shop had none). Anglers (`anglers()`, up to three a map, rivers and brooks first; placed last, no dice)
   stand on banks with a rod; talking to one gives `advice()`: what's in that water and a spin lure and a fly for now, the next best each time.
+  Reading the water (Finn, 2026-12-21: "the fishing simulator, like just put some real work into that"; all in fishing.js and angling.js):
+  each bank has cover in front of it (`coverFor`: lily pads, weed beds, a fallen tree, boulders, by the kind of water), made from a hash of
+  the bank's place (the same every visit) and drawn only while fishing, so nothing on the map moved. Most of the school holds by it, a lure
+  fished by it gets up to 1.8x the bites and bigger fish (`coverBoost`), weeds and pads snag what isn't weedless or on top (`coverSnag`;
+  the trick worm is weedless, and a new lure, the Booyah frog, walks over pads), and a hooked fish near cover runs for it: let it run in
+  without leaning the rod against it and it wraps the line (`weeded`: □ pulls it out, more likely with a tired fish, or it breaks off).
+  The season counts in open water: each fish has a temperature band (`LIKES_TEMP`) against the month's water (`WATER_TEMP`, streams
+  cooler in summer), so trout are on in spring and autumn and bass in summer (`seasonFactor`, 0.35 to 1.25). Hatches (`HATCHES`,
+  `hatchOdds`): Hendricksons in spring afternoons, caddis and sulphurs on summer evenings, Tricos on August mornings, likeliest on
+  streams; rolled on arrival and every 90 s, lasting a few minutes; bugs dance over the water, trout and sunfish rise, a dry fly gets up
+  to 3x the bites and one put down within 2 m of a fresh rise draws that fish. The drag is set in a fight (W S, the d-pad or the stick
+  up and down; `DRAGS` 50-90%, `state.fishing.drag`, 70% as before): light takes longer, tight turns a fish but a big one's head shakes
+  can part the line. With a controller, the take, the runs, the head shakes, jumps and a parted line rumble. Your hands are drawn on
+  the rod (the left one cranks as you reel) and under a fish held up, and a fish let go swims off. Not felt by Finn yet.
 - Boats (Finn, 2026-12-20: "hop in a canoe with your bike and maybe fish from the canoe or take it downstream ... Should be some boats
   sailing around. And you should be able to get in them. Maybe even like a folding kayak, like the Oru kayak ... find some high alpine lake
   and pop that thing in and boat around and like fly fish ... and then camp"): `src/boats.js` (rules) and `src/boating.js` (drawing,
@@ -1322,6 +1336,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   toss from it to turn in onto the spike (Lunar, in). Freestyle: a line scores a point a move, two more each kenflip, one more for each
   move new to the line, kept as `kendamaBest.score` when put down clean (△/F). Goals added: Lunar, Lunar in, Double kenflip, five
   different moves in a line.
+- Kendama, seshable (Finn, 2026-12-21: small cup "keep the same grip on it, same as base cup, and turn the wrist around, kind of like
+  you're punching out a fist"; "incorporating juggles and lunars and swaps ... make it a little more seshable ... triangle for sara grip ...
+  a grip switch button"; facts from his kendama-trick-space GROUND_TRUTH.md). Small cup is the fist rolled half a turn about the forearm
+  (`FOREARM` in kendama.js), so the spike ends up pointing sideways, away from the arm, small cup up (it used to roll about the ken's own
+  barrel, spike still forward); the drawing rolls it that way, spike lifting over. △/F is the grip button: while it hangs, ken grip, sara
+  grip (the sarado held like a pen, spike down: centred base cup, forward big cup, back small cup; `sbase`, `sbig`, `ssmall` poses with
+  `hold`, the point in the hand), tama grip, round again; with something in the air it changes hands (a swap: let go of the ken and catch
+  the tama, the ken landing on it by the stick, or the other way); tapped on a cup, a toss onto the tama; tapped on a lighthouse, lunar or
+  airplane, a trade (stick back: Trade spike); held 0.45 s on a cup or stall it puts it down and banks the line. Toss again while a kenflip
+  turns is a juggle (the tama caught and thrown up again; □ after it flips again); a kenflip off the spike back onto it is a whirlwind;
+  in tama grip □ turns the ken a whole turn more (1 turn lighthouse, lighthouse flip, lunar flip, jumping stick). Lighthouses settle in
+  0.9 s (was 1.5). One trick at a time is called out on the panel with how it's done (`CALLS`), landing it pays 3 more points; points are a
+  move each, two a flip or turn, three a juggle, two a swap, one for a move new to the line. 24 goals (8 new). check.mjs lands each.
+  The hand eases to the part it catches in a swap (`handOff`). Not felt by Finn.
 - Sleeping till morning (Finn, 2026-12-20: "it pans up to the sky and then just fast forwards to the morning, like to the sunrise. And you
   should be able to look around"): by the fire or at home, the view comes down to where you lie (at home, out in the yard), tips up to the
   stars, the night runs on, slowly then fast, and the view turns east and down to the sunrise; the stick or W A S D looks round all along
