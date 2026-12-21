@@ -28,6 +28,7 @@ const benching = (() => {
     for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) for (let k = 0, m = Math.ceil(Math.hypot(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]) / 2); k < m; k++) hs.push(height(p.pts[i] + (p.pts[i + 2] - p.pts[i]) * k / m, p.pts[i + 1] + (p.pts[i + 3] - p.pts[i + 1]) * k / m));
     return hs;
   };
+  world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
   const before = slant(), was = line();
   world.benchTrails();
   const after = slant(), now = line();
@@ -3372,6 +3373,44 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nIslands: ${out.map(d => `${d.by} to ${MAPS[d.id].name}`).join(', ')}`);
 }
 
+// Late trails (world.layLateTrails, laid before the benching once everything was placed, so nothing placed moved): the way down
+// from the Kasumi Chair, which had only the gravel road. Each is dry dirt with nothing standing on it, clear of lift towers, joins
+// a path at both ends, never climbs much on the way down, is no steeper than 22% over any 12 m, and is ridden down and back up on
+// the physics at 29 km/h asked for, within 3.5 m of its line, with no crash.
+{
+  const { createBike: mk, stepBike: go } = await import('./src/physics.js'), rows = [];
+  for (const p of world.LATE) {
+    const L = []; for (let i = 0; i < p.pts.length; i += 2) L.push([p.pts[i], p.pts[i + 1]]);
+    let len = 0, up = 0, worst = 0, ok = true;
+    for (let i = 1; i < L.length; i++) {
+      const [ax, az] = L[i - 1], [x, z] = L[i]; len += Math.hypot(x - ax, z - az); up += Math.max(0, height(x, z) - height(ax, az));
+      if (i >= 4) worst = Math.max(worst, Math.abs(height(x, z) - height(...L[i - 4])) / Math.hypot(x - L[i - 4][0], z - L[i - 4][1]));
+      ok &&= !blocked(x, z) && surfaceAt(x, z) !== 'water' && !world.LIFTS.some(l => l.towers.some(t => Math.hypot(t.x - x, t.z - z) < 3));
+    }
+    const drop = height(...L[0]) - height(...L.at(-1)), joins = [L[0], L.at(-1)].every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3));
+    expect(ok && joins && up < 8 && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > 100, `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
+    const times = [];
+    for (const dir of [1, -1]) {
+      const P = dir > 0 ? L : L.slice().reverse(), hd = Math.atan2(P[2][0] - P[0][0], P[2][1] - P[0][1]), b = mk(P[0][0], P[0][1], hd, world);
+      b.vx = Math.sin(hd) * 3; b.vz = Math.cos(hd) * 3;
+      let at = 0, t = 0, off = 0, crash = null;
+      while (at < P.length - 3 && t < 600) {
+        let best = Infinity, k = at;
+        for (let d = 0; d < 12 && at + d < P.length; d++) { const e = Math.hypot(P[at + d][0] - b.x, P[at + d][1] - b.z); if (e < best) { best = e; k = at + d; } }
+        at = k; off = Math.max(off, best);
+        const a = P[Math.min(P.length - 1, at + 2)], err = Math.atan2(Math.sin(Math.atan2(a[0] - b.x, a[1] - b.z) - b.heading), Math.cos(Math.atan2(a[0] - b.x, a[1] - b.z) - b.heading)), v = Math.hypot(b.vx, b.vz);
+        go(b, { pedal: v < 8 ? 1 : 0, brake: v > 9 ? 0.6 : 0, frontBrake: v > 9 ? 0.5 : 0, steer: Math.max(-1, Math.min(1, -err * 2.5)) }, 1 / 60, world);
+        crash ||= b.crash; t += 1 / 60;
+      }
+      expect(at >= P.length - 3 && !crash && off < 3.5, `${p.name} ${dir > 0 ? 'down' : 'up'}: ${at >= P.length - 3 ? '' : `stopped ${Math.round(at * 3)} m along, `}${crash || ''} ${off.toFixed(1)} m off its line`);
+      times.push(t);
+    }
+    rows.push(`${p.name} ${Math.round(len)} m, ${Math.round(drop)} m down (${Math.round(worst * 100)}% at its steepest, ${up.toFixed(1)} m of climbing; down in ${times[0].toFixed(0)} s, up in ${times[1].toFixed(0)} s)`);
+  }
+  expect(MAP_ID !== 'fourwinds' || world.LATE.some(p => p.name === 'Tanuki Trail' && height(p.pts[0], p.pts[1]) - height(p.pts.at(-2), p.pts.at(-1)) > 60), 'Four Winds: no trail down from the Kasumi Chair');
+  if (rows.length) console.log(`\nLate trails: ${rows.join('; ')}`);
+}
+
 // Footbridges and links (world.layFootbridges, last of all so nothing placed moved): where a made-up map's trail stopped at a
 // stream and began again on the far bank, a footbridge now carries it over; a trail that joined nothing has a link. Each bridge is
 // ridden across both ways on the physics from a roll, dry all the way, its deck no steeper than 30% and clear of the water, with
@@ -3405,22 +3444,27 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 // Level ground under things (Finn, 2026-12-21: "some things are just not in, you know, flat places"): a lift station's easing
 // leaves the buildings, halts and launches near it on their own ground (within 0.3 m across each, as before the lifts); a disc
 // golf tee, a basket or a sight left on a slope stands on a small level stand (world.levelStands, as main.js calls it), which
-// touches no path's tread; and four sights in five now stand on ground no steeper than one in four.
+// touches no path's tread; and four sights in five now stand on ground no steeper than one in four. One beside a trail has a
+// stand that stops short of the tread, and a tee by the last hole's basket shares the ground between with it: the height along
+// every tread near a stand, centre and both edges, is to the millimetre what it was.
 {
   const V = await import('./src/venues.js');
+  const treadNear = list => { const hs = []; for (const p of PATHS) for (let i = 0; i < p.pts.length - 2; i += 2) { const ax = p.pts[i], az = p.pts[i + 1], bx = p.pts[i + 2], bz = p.pts[i + 3], l = Math.hypot(bx - ax, bz - az) || 1; if (!list.some(([x, z]) => Math.abs(x - ax) < 16 && Math.abs(z - az) < 16)) continue; for (let u = 0; u < l; u += 0.5) for (const o of [-p.half - 0.5, -p.half, 0, p.half, p.half + 0.5]) hs.push(world.height(ax + (bx - ax) * u / l - (bz - az) / l * o, az + (bz - az) * u / l + (bx - ax) / l * o)); } return hs; };
+  const things = [...V.COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z])], treadWas = treadNear(things);
   const stands = world.levelStands([...V.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);
   const tilt = (x, z, r) => { const hs = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, -r * 0.7]].map(([a, b]) => world.height(x + a, z + b)); return Math.max(...hs) - Math.min(...hs); };
-  for (const [x, z, r] of stands) {
-    expect(tilt(x, z, r * 0.95) < 0.05, `the stand at ${Math.round(x)}, ${Math.round(z)} is not level`);
-    const [d, p] = world.nearestPath(x, z);
-    expect(d - p.half > r + 2, `the stand at ${Math.round(x)}, ${Math.round(z)} cuts into ${p.name || 'a path'}`);
-  }
+  const lone = s => !s[4] && !stands.some(o => o !== s && Math.hypot(o[0] - s[0], o[1] - s[1]) < o[2] + s[2] + 7);
+  for (const s of stands) if (lone(s)) expect(tilt(s[0], s[1], s[2] * 0.95) < 0.05, `the stand at ${Math.round(s[0])}, ${Math.round(s[1])} is not level`);
+  else if (!s[4]) expect(tilt(s[0], s[1], 0.4) < 0.05, `the stand at ${Math.round(s[0])}, ${Math.round(s[1])} is not level at its middle`);
+  const treadNow = treadNear(things);
+  let moved = 0; for (let i = 0; i < treadWas.length; i++) moved = Math.max(moved, Math.abs(treadNow[i] - treadWas[i]));
+  expect(treadNow.length === treadWas.length && moved < 0.001, `level stands moved a trail's tread by ${moved.toFixed(3)} m`);
   const off = world.SIGHTS.filter(s => !s.on && !s.afloat), flat = off.filter(s => tilt(s.x, s.z, 1.5) < 0.75).length;
   expect(!off.length || flat >= off.length * 0.8, `only ${flat} of ${off.length} sights stand on fairly level ground`);
   let worst = 0, which = '';
   for (const b of world.BUILDINGS) if (world.LIFTS.some(l => [l.from, l.to, l.mid].filter(Boolean).some(p => Math.hypot(p[0] - b.x, p[1] - b.z) < 45))) { const t = tilt(b.x, b.z, Math.min(b.w, b.d) / 2); if (t > worst) { worst = t; which = b.name || `the building at ${Math.round(b.x)}, ${Math.round(b.z)}`; } }
   expect(worst < 0.9, `${which} by a lift station stands on ground that falls ${worst.toFixed(1)} m across it`);
-  console.log(`Level stands: ${stands.length}; ${flat} of ${off.length} sights on fairly level ground; buildings by lift stations fall at most ${worst.toFixed(1)} m across`);
+  console.log(`Level stands: ${stands.length} (${stands.filter(s => s[4]).length} beside a trail, stopping short of ${treadWas.length} points of tread that did not move); ${flat} of ${off.length} sights on fairly level ground; buildings by lift stations fall at most ${worst.toFixed(1)} m across`);
 }
 
 // Horses and cows (herds.js) and wildflowers (flowers.js): looks only, found last from the finished world with no dice of its own.
