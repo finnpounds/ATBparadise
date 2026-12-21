@@ -1,13 +1,15 @@
 // The worlds there are to ride, and which one this visit uses. The choice is kept in the browser
 // (the settings screen sets it and reloads), or given in the address as ?map=paradise. In node,
 // MAP=paradise picks it (check.mjs rides each map in turn).
+// land: which drawing of the map this is (1 if unsaid). Put it up by one when a map is redrawn so that its places move: a save from the
+// one before then lets go of what it kept by place (saves.js relaid).
 export const MAPS = {
   fells: { name: 'Middlesex Fells', file: './fells.js', blurb: 'A real 2 km square of the Fells: reservoirs, ledges and old carriage roads.' },
   paradise: { name: 'Paradise Valley', file: './paradise.js', blurb: 'A made-up valley built for riding: a mountain, a mesa, a lake with an island, a jump park.' },
   ridgegap: { name: 'Ridge and Gap', file: './ridgegap.js', blurb: 'Made-up New England mill country: three ridges, a ski hill with a chairlift, a rail trail through the Water Gap, a flooded quarry.' },
   bridges: { name: 'Covered Bridge Country', file: './bridges.js', blurb: 'Made-up New England lake country: covered bridges over the Wild Branch, three lakes, two quarries, the Palisades cliffs, rolling singletrack and little hamlets.' },
   fourwinds: { name: 'Four Winds', file: './fourwinds.js', blurb: 'A made-up 3 km square: Hollis Square, a little college town, in the middle; mountains with a gondola, chairlifts and a bike park to the north, slickrock to the south, cherry trees and covered bridges to the east, coastal hills, beaches and two islands to the west.' },
-  tutorial: { name: 'Starling Island', file: './tutorial.js', blurb: 'A small island to start on: a harbour village, a road round the shore, a hill to climb and a trail down, a pond in the woods, a practice jump line.' },
+  tutorial: { name: 'Starling Island', file: './tutorial.js', land: 2, blurb: 'A small island to start on: a harbour village, a road round the shore, a hill to climb and a trail down, a pond in the woods, a practice jump line.' },
   driftless: { name: 'Driftless', file: './driftless.js', blurb: 'Made-up Wisconsin coulee country: flat-topped ridges of farms, steep coulees with trout creeks, limestone bluffs, gravel roads everywhere, a rail trail through a tunnel, a cheese co-op and dairy cows.' },
   fellsisland: { name: 'Fells Island', file: './fellsisland.js', blurb: 'The Middlesex Fells made an island: its real trails, carriage roads and reservoirs, stood taller, with puddingstone ledges, the Rock Circuit, a fire tower on Bear Hill, sea bluffs all round and a harbour town with a quarry jump line.' },
   highland: { name: 'Highland Isle', file: './highland.js', blurb: 'A made-up Hebridean island: heather moors, a long ridge of crags with singletrack over its passes, bothies to sleep in, a distillery village at the head of a sea loch, stone bridges, a broch, standing stones and sheep on the roads.' },
