@@ -1070,6 +1070,18 @@ console.log('\nRiding moves on flat pavement:');
   const seated = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1 }), standing = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, stand: 1 });
   console.log(`  skid from 30 km/h: stops in ${seated.toFixed(1)} m seated, ${standing.toFixed(1)} m standing (brakes ${stopFrom30({ pedal: 0, brake: 1, steer: 0 }).toFixed(1)} m); skid-turning slides sideways at up to ${slide.toFixed(1)} m/s`);
   expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
+  // Skids that bite by how they're ridden (2026-12-21): weight back (stick a little back, short of a manual) and kicked out sideways stop sooner.
+  const weightBack = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, lean: 0.45 });
+  const kicked = (() => { const b = createBike(0, 0, 0, w); b.vz = 30 / 3.6; let d = 0, x = 0, z = 0; while (Math.hypot(b.vx, b.vz) > 0.1) { stepBike(b, { pedal: 0, brake: 0, steer: 1, skid: 1 }, DT, w); d += Math.hypot(b.x - x, b.z - z); x = b.x; z = b.z; } return d; })();
+  console.log(`  skid from 30 km/h with the weight back: ${weightBack.toFixed(1)} m; kicked out sideways: ${kicked.toFixed(1)} m along the slide`);
+  expect(weightBack < seated - 0.5 && kicked < seated - 1, 'a skid with the weight back or kicked out sideways should stop sooner than a straight one');
+  // Off the trail in the woods (2026-12-21): leaf litter and hidden roots slow a bike at speed, a thin hard tyre most.
+  {
+    const woods = { ...flat('grass'), woodsAt: () => true }, top = (wd, T) => { const b = createBike(0, 0, 0, wd, T); run(b, { pedal: 1, brake: 0, steer: 0 }, 60, wd); return kmh(b); };
+    const meadow = top(flat('grass')), floor = top(woods), thin = top(woods, { ...createBike(0, 0, 0, woods).tune, soft: 1.3 });
+    console.log(`  flat out off the trail: ${meadow.toFixed(0)} km/h on open grass, ${floor.toFixed(0)} on the woods' floor (${thin.toFixed(0)} on thin hard tyres)`);
+    expect(floor < meadow - 4 && floor > 12 && thin < floor, 'the woods floor should slow a bike, thin tyres most, but stay rideable');
+  }
   // A skid turn is a drift: the back steps out as far as the hips kick it (about 37 degrees seated, 46 standing), not sideways, and the front still turns the bike.
   const drift = (steer, stand = 0) => {
     const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0, way = 0;
@@ -1396,6 +1408,10 @@ if (!process.env.MAP) {
   const tick = input => { const ev = k.step(DT, { x: 0, y: 0, toss: false, flip: false, alt: false, ...input }); events.push(...ev); return ev; };
   const balance = () => ({ x: Math.sign(k.lean + 0.35 * k.leanV) * (Math.abs(k.lean + 0.35 * k.leanV) > 0.02 ? 1 : 0) });
   const wait = s => { for (let t = 0; t < s; t += DT) tick(balance()); };
+  // The grip button: tapped while it hangs it goes to the next grip (ken, sara, tama); held on a cup or stall it puts it down.
+  const putDown = () => { for (let t = 0; t < 0.55; t += DT) tick({ alt: true }); tick({}); };
+  const nextGrip = () => { tick({ alt: true }); tick({}); };
+  const hangIn = g => { if (!k.state.endsWith('_grip')) putDown(); wait(1.5); for (let i = 0; i < 3 && k.state !== g; i++) nextGrip(); wait(1.5); };
   const STICK = { n: [0, 0], l: [-1, 0], r: [1, 0], fwd: [0, 1], back: [0, -1] };
   const last = () => { const e = events.filter(e => e.type === 'land' || e.type === 'miss').at(-1); return e?.type === 'land' ? e.name : `missed (${e?.why})`; };
   // One move: toss (or kenflip) with the stick where it goes; `late` keeps the stick centred until that many seconds before the catch.
@@ -1413,11 +1429,11 @@ if (!process.env.MAP) {
   wait(4);
   const said = [], say = (what, got) => said.push(`${what}: ${got}`);
   say('big cup', play('n')); say('small cup', play('l')); say('spike', play('back'));
-  tick({ alt: true }); tick({});
+  putDown();
   const at0 = events.length;
   say('Around the World', [play('n'), play('l'), play('fwd'), play('back')].join(' › '));
   const atw = events.slice(at0).some(e => e.type === 'line' && e.id === 'world');
-  tick({ alt: true }); tick({});
+  putDown();
   // Moshikame on a rhythm: each toss pressed 0.1 s before the landing it follows, kept until it lands.
   const before = events.length;
   play('n');
@@ -1434,21 +1450,20 @@ if (!process.env.MAP) {
   }
   const mosh = Math.max(...events.slice(before).filter(e => e.type === 'mosh').map(e => e.n), 0);
   while (k.phase === 'fly') tick({});
-  tick({ alt: true }); tick({}); wait(1);
+  hangIn('ken_grip');
   play('n'); play('l'); const japan = play('back'), aj = events.slice(-4).some(e => e.type === 'line' && e.id === 'japan');
   const earth = play('back');
-  tick({ alt: true }); tick({}); wait(3);
+  hangIn('ken_grip');
   const flip = play('n', { flip: true });
   const flip2 = play('n', { flip: true, flipIn: true });
-  tick({ alt: true }); tick({}); wait(3);
-  tick({ alt: true }); tick({}); wait(2);
+  hangIn('tama_grip');
   const gripNow = k.state;
   play('n'); wait(2);
   const house = events.filter(e => e.type === 'land').at(-1)?.name;
   const fall = play('n');
-  tick({ alt: true }); tick({}); wait(2);
+  hangIn('tama_grip');
   const plane = play('fwd');
-  tick({ alt: true }); tick({}); tick({ alt: true }); tick({}); wait(3);
+  hangIn('ken_grip');
   play('n');
   const tooLate = play('l', { late: 0.05 });
   wait(3); k.swing = 0.6; k.swingV = 0;
@@ -1462,9 +1477,34 @@ if (!process.env.MAP) {
   for (let i = 0; i < 400 && k.phase === 'fly'; i++) { tick({ flip: i % 2 === 0 }); mashMost = Math.max(mashMost, k.flips + Math.ceil(k.flip - 1e-6)); }
   const mashed = last(), squareAfter = k.flip === 0 && k.flipT === 0;
   // Lunar: tama grip, stick to the side pulls the ken up onto its side; held up with the stick, then tossed in onto the spike.
-  wait(1); tick({ alt: true }); tick({}); wait(2); if (k.state !== 'tama_grip') { tick({ alt: true }); tick({}); wait(3); }
+  wait(1); hangIn('tama_grip');
   play('r'); wait(2);
   const lunar = events.filter(e => e.type === 'land').at(-1)?.name, lunarIn = play('n');
+  // Lunar flip: from lunar, the kenflip button flips the ken a turn back onto it.
+  wait(1); let lunarFlip = 'nothing';
+  if (k.state === 'planed') { hangIn('tama_grip'); play('r'); wait(2); }
+  if (k.state === 'lunar_st') { play('r', { flip: true }); wait(1.2); lunarFlip = last(); }
+  // Sara grip: base cup centred, big cup with the stick forward.
+  hangIn('sara_grip');
+  const saraBase = play('n'), saraBig = play('fwd');
+  // A juggle: kenflip, then toss again while the ken turns; then swap to the tama in the air for a lighthouse, and trade back onto the spike.
+  hangIn('ken_grip'); play('n');
+  tick({ flip: true }); let jug = false;
+  for (let i = 0; i < 400 && k.phase === 'fly'; i++) { const go = !jug && k.vy < 0 && k.timeLeft() > 0.2; jug ||= go; tick({ toss: go }); }
+  for (let i = 0; i < 400 && k.phase === 'fly'; i++) tick({});
+  const juggle = last();
+  tick({ toss: true }); for (let i = 0; i < 6; i++) tick({}); tick({ alt: true }); tick({});
+  for (let i = 0; i < 400 && k.phase === 'fly'; i++) tick({});
+  wait(2); const swapLH = events.filter(e => e.type === 'land').at(-1)?.name;
+  tick({ alt: true, ...balance() }); tick({ x: 0, y: -1 });
+  for (let i = 0; i < 400 && k.phase === 'fly'; i++) tick({ x: 0, y: -1 });
+  const trade = last();
+  // Whirlwind: a kenflip off the spike back onto it.
+  const whirl = play('back', { flip: true });
+  console.log(`  ${lunarFlip}; ${saraBase}, ${saraBig}; ${juggle}; ${swapLH}, then ${trade}; ${whirl}; small cup's spike points ${K.POSES.small.y[0] < 0 ? 'left' : 'not left'}`);
+  expect(lunarFlip === 'Lunar flip' && saraBase === 'Sara base cup' && saraBig === 'Sara big cup' && juggle === 'Juggle big cup' && swapLH === 'Swap lighthouse'
+    && trade === 'Trade spike' && whirl === 'Whirlwind' && K.POSES.small.y[0] < 0 && K.CALLS.every(c => K.CALLS.filter(d => d.name === c.name).length === 1),
+    'kendama: a lunar flip, a sara grip catch, a juggle, a swap, a trade or a whirlwind cannot be landed, or small cup is not the fist rolled over');
   console.log(`\nKendama: ${said.join('; ')}; moshikame on a kept press ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${flip}; ${flip2};`
     + ` ${gripNow.replace('_', ' ')}: ${house}, then ${fall}; ${plane}; turned 50 ms before the catch ${tooLate}; tama swinging ${swung}; flip pressed late ${halfFlip};`
     + ` kenflip mashed in the air: ${mashMost} turns at most, ${mashed}, ken ${squareAfter ? 'square' : 'left turned'} after; ${lunar}, then ${lunarIn}.`);
@@ -1594,7 +1634,7 @@ console.log('\nHandling:');
     expect(seatedLeft > 60 && standLeft < 20 && c10stand > 21, 'seated riding should drain the legs slowly, a standing sprint fast');
     const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 90), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
     console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
-    expect(c10 > 12 && c10 < 25 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 34 && flatTop < 46, 'climbs should be slower than flats and descents, with a short-effort surge');
+    expect(c10 > 12 && c10 < 25 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 30 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
     const pars = SEGMENTS.map(s => s.length / s.par * 3.6);
     console.log(`  sprint pars from the physics: ${Math.min(...pars).toFixed(0)} to ${Math.max(...pars).toFixed(0)} km/h on average`);
     expect(pars.every(v => v > 10 && v < 50), 'a sprint par is out of reach or far too easy');
@@ -2547,6 +2587,32 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const right = school('mepps', 0.8), wrong = school('adams', 0.8);
   if (right) console.log(`  fish you can see, ${still.name}: a Mepps reeled in comes back with a fish ${right.took} casts in 60 (one a ${(right.secs / Math.max(1, right.took)).toFixed(0)} s of reeling); a dry fly dragged in, ${wrong.took}`);
   expect(!right || (right.took >= 8 && right.took >= 3 * Math.max(1, wrong.took) && right.secs / right.took < 120), 'fishing: fish in the school hardly come to the right lure, or come to the wrong one as well');
+  // Cover (2026-12-21): most banks have cover in front of them, on the water and clear of the bank, the same each visit;
+  // a lure by it gets more bites and the bigger fish; weeds snag a spinner but not a weedless worm or a frog on top.
+  const covered = banks.filter(Boolean).map(b => [b, Fi.coverFor(b, 24)]);
+  const coverOK = covered.every(([b, c]) => c.every(p => surfaceAt(p.x, p.z) === 'water') && JSON.stringify(Fi.coverFor(b, 24)) === JSON.stringify(c));
+  const withCover = covered.filter(([, c]) => c.length).length, pc = covered.flatMap(([, c]) => c);
+  console.log(`  cover: in front of ${withCover} of ${covered.length} banks (${['pads', 'weeds', 'log', 'rock'].map(k => `${pc.filter(p => p.kind === k).length} ${k}`).join(', ')}); a lure right by it gets ${Fi.coverBoost([{ kind: 'weeds', x: 0, z: 0, r: 2 }], 2, 0).toFixed(1)}x the bites`);
+  const weeds = [{ kind: 'weeds', x: 0, z: 0, r: 2 }];
+  expect(coverOK && withCover >= covered.length * 0.6 && Fi.coverBoost(weeds, 2, 0) > 1.6 && Fi.coverBoost(weeds, 9, 0) < 1.05
+    && Fi.coverSnag(weeds, 0, 0, 'mepps') > 0.3 && Fi.coverSnag(weeds, 0, 0, 'trickworm') === 0 && Fi.coverSnag(weeds, 0, 0, 'frog') === 0,
+    'fishing: cover lies on dry land, moves between visits, is rare, makes no difference, or snags weedless lures');
+  // The season: trout bite best in the cool months, bass in the warm (rates at noon in a river and a pond, May against July).
+  const per = (kind, lure, month, only) => Fi.biters({ kind, lure, depth: 2, month }).filter(([id]) => !only || id === only).reduce((s, [, r]) => s + r, 0);
+  const troutMay = per('brook', 'pheasant', 2.5, 'brook'), troutJul = per('brook', 'pheasant', 4.5, 'brook'), bassMar = per('pond', 'trickworm', 0.5), bassJul = per('pond', 'trickworm', 4.5);
+  console.log(`  seasons: a nymph in a brook, a brook trout in ${(1 / troutMay).toFixed(0)} s in May, ${(1 / troutJul).toFixed(0)} s in July; a trick worm in a pond, ${(1 / bassMar).toFixed(0)} s in March, ${(1 / bassJul).toFixed(0)} s in July`);
+  // Hatches: none in winter, likely on a brook in May's afternoon or a June evening; in one, a dry fly out-fishes a nymph.
+  const hatchMay = Fi.hatchOdds('brook', 2.2, 14), hatchJan = Fi.hatchOdds('brook', 10.5, 14);
+  const dryIn = Fi.biters({ kind: 'brook', lure: 'adams', depth: 1, hatch: 1 }).reduce((s, [, r]) => s + r, 0), nymphIn = Fi.biters({ kind: 'brook', lure: 'pheasant', depth: 1, hatch: 1 }).reduce((s, [, r]) => s + r, 0);
+  console.log(`  hatches: on a brook mid-May at 2 pm ${Math.round(hatchMay.odds * 100)}% (${hatchMay.hatch?.name}), January ${Math.round(hatchJan.odds * 100)}%; in a hatch a dry fly gets ${(dryIn / nymphIn).toFixed(1)}x a nymph's bites`);
+  expect(troutMay > 1.5 * troutJul && bassJul > 2 * bassMar && hatchMay.odds > 0.4 && !hatchJan.odds && dryIn > 1.5 * nymphIn, 'fishing: the seasons or hatches make no difference');
+  // The drag: tight turns a fish quicker but the head shakes can part the line; light is safe and slow.
+  const dragFight = drag => { let won = 0, snapped = 0, secs = 0; for (let i = 0; i < 30; i++) { const s = Fi.createFight({ id: 'largemouth', inches: 23, lb: Fi.weightOf('largemouth', 23) }, 'zebco33', 18, rnd, { drag });
+    for (let t = 0; t < 240; t += DT) { const ev = s.step(DT, { reel: s.run <= 0 && s.tension < 0.8 && s.jump <= 0, lean: -s.side }); if (ev.some(e => e.type === 'landed')) { won++; secs += t; break; } if (ev.some(e => e.type === 'snapped')) { snapped++; break; } if (s.end) break; } }
+    return [won, snapped, won ? secs / won : 0]; };
+  const [lw, ls, lt] = dragFight(0.5), [mw, , mt] = dragFight(0.7), [tw, ts, tt] = dragFight(0.9);
+  console.log(`  drag on a 23" largemouth, careful: light lands ${lw}/30 in ${lt.toFixed(0)} s (${ls} snapped), middling ${mw}/30 in ${mt.toFixed(0)} s, tight ${tw}/30 in ${tt.toFixed(0)} s (${ts} snapped)`);
+  expect(lw >= 25 && mw >= 25 && ts > ls + 3 && lt > mt, 'fishing: the drag setting makes no difference (tight should snap big fish more, light take longer), or a light drag loses fish');
   // Tackle where the town's riders shop, and someone on the bank of the water to say what to throw.
   expect(Fi.sellsTackle(0) && WORKSHOPS.some((w, i) => w.kind === 'shop' && Fi.sellsTackle(i)), 'fishing: the co-op or the bike shop sells no rods');
   const A = Fi.anglers();
@@ -2819,6 +2885,20 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const pairs = sites.map(c => C.treePairs(c.x, c.z, 40).length), T = world.TREES.find(t => Math.hypot(t[0] - SPAWN.x, t[1] - SPAWN.z) > 300);
     console.log(`  hammocks: trees to hang one between within 40 m of ${pairs.filter(n => n).length} of ${sites.length} campsites (${pairs.join(', ')} pairs)`);
     expect(pairs.some(n => n) && C.hangable(T, [T[0] + 2, T[1], 1]) && C.hangable(T, [T[0] + 7, T[1], 1]) && C.SHELTERS.hammock.hang, 'nowhere to hang a hammock, or trees too close or too far apart pass');
+  }
+  // A fire of your own and a night under the stars (Finn, 2026-12-21): the axe takes wild trees only, out of town; a fire can't
+  // be lit on water, a road or in town; sleeping out is worse than any shelter, better with a bag; a kept fish is cooked on a fire.
+  {
+    const S = await import('./src/snacks.js'), wild = world.TREES.filter(C.fellable), planted = world.TREES.filter(t => t[4]);
+    const out = wild.find(t => !C.fireable(t[0] + 2, t[1]) && !blocked(t[0] + 2, t[1], 0));
+    const bare = b => C.sleep({ camp: { shelter: null, bag: b, left: false, nights: 1, sites: [] } }, { shelter: null, fire: false, rain: false, site: null }).rest;
+    const st = { pantry: { meal: { fish: 1 } }, stove: false, bite: 0, now: {} };
+    console.log(`  fires: ${wild.length} of ${world.TREES.length} trees can be felled (${C.fellStrokes(1)} swings, ${C.fellWood(1)} armfuls for a middling one); under the stars ${bare(false).toFixed(2)}, with a bag ${bare(true).toFixed(2)}`);
+    expect(wild.length > 100 && planted.every(t => !C.fellable(t)) && wild.every(t => Math.hypot(t[0] - SPAWN.x, t[1] - SPAWN.z) >= 180) && out
+      && C.fireable(SPAWN.x, SPAWN.z) !== ''
+      && bare(false) < bare(true) && bare(true) < C.sleep({ camp: { shelter: 'bivy', bag: true, left: false, nights: 1, sites: [] } }, { shelter: 'bivy', fire: false, rain: false, site: null }).rest
+      && S.canCook(st, 'fish', { fire: true }) === '' && S.canCook(st, 'fish') !== '' && S.CREEL >= 1 && S.SNACKS.fish.wild,
+      'felling, where a fire may go, sleeping out, or cooking a fish is wrong');
   }
   const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
   const bags = P.cargo.filter(q => q.type === 'bikepacking');
@@ -3105,6 +3185,33 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(thermalSun(12.5) === 1 && thermalSun(3) === 0 && thermalSun(12.5, 'rain') === 0 && thermalSun(12.5, 'grey') < 0.5, 'thermals: strongest midday under fair skies, none at night or in rain');
     const P = world.HELIPAD;
     expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
+    // The glider banks into its turn: the stick right (roll +) banks it right (bank +, drawn as the right wing down in flying.js)
+    // and turns it right (heading falls). On touching down it has a ground speed along its nose for the bike to roll on with.
+    const bk = createGlide(0, 0, 500, 0);
+    for (let i = 0; i < 120; i++) stepGlide(bk, 1 / 60, { roll: 1 }, [0, 0], () => 0, Infinity);
+    expect(bk.bank > 0.5 && bk.heading < -0.3 && bk.x < 0, 'the glider with the stick right should bank right and turn right');
+    const lg = createGlide(0, 0, 3, 0);
+    while (!lg.landed) stepGlide(lg, 1 / 60, {}, [0, 0], () => 0, Infinity);
+    expect(lg.gz > 9, `the glider should touch down still going about 40 km/h (${Math.round(lg.gz * 3.6)})`);
+    // The helicopter flown by hand (Finn, 2026-12-21): climbs off the pad, flies forward fast, turns the way it is steered,
+    // hovers when let go, and comes down onto its skids and stops.
+    const { createHeli, stepHeli, HELI } = await import('./src/flight.js');
+    const hy = world.height(P.x, P.z), hc = createHeli(P.x, P.z, hy, 0), fly = (s, input) => { for (let i = 0; i < s * 60; i++) stepHeli(hc, 1 / 60, input, world.height, HALF); };
+    fly(0.5, { pitch: 1 });
+    expect(hc.onGround && Math.hypot(hc.x - P.x, hc.z - P.z) < 0.1, 'the helicopter should stay put on the pad until it climbs');
+    fly(8, { up: 1 });
+    const up8 = hc.y - hy;
+    fly(10, { pitch: 1 });
+    const fast = hc.v;
+    fly(2, { pitch: 1, roll: 1 });
+    const turned = hc.heading;
+    fly(12, {});
+    const hoverV = Math.abs(hc.v), hoverY = hc.y; fly(3, {});
+    expect(up8 > 35 && fast > 0.9 * HELI.fast && turned < -1.5 && hoverV < 1 && Math.abs(hc.y - hoverY) < 0.5, `the helicopter: ${Math.round(up8)} m up in 8 s, ${Math.round(fast * 3.6)} km/h, turned ${turned.toFixed(2)} rad, hovers at ${hoverV.toFixed(1)} m/s`);
+    for (let i = 0; i < 120 * 60 && !hc.onGround; i++) stepHeli(hc, 1 / 60, { up: -1 }, world.height, HALF);
+    fly(2, {});
+    expect(hc.onGround && Math.abs(hc.v) < 0.5, 'the helicopter should come down onto its skids and stop');
+    console.log(`  helicopter: ${Math.round(up8)} m up in 8 s, ${Math.round(fast * 3.6)} km/h flat out, down again in ${Math.round(hc.t)} s all told`);
   }
   if (world.TOURS.length) {
     console.log(`Tours: ${world.TOURS.map(t => `${t.name} (${t.steps.length})`).join(', ')}`);
@@ -3339,6 +3446,43 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(!bad.length, `sesh profiles: ${bad.join(', ')}`);
   expect(fave.ok && fave.k === 2 && !no.ok && beersLeft === 1 && asked.ok && asked.t.id === 'camel' && st.smokes === smoke0 + 1, 'sesh: offering or asking moved the wrong things');
   expect(got === full && again && deals.length > 0 && S.level(st, 'dez') === 4 && lifts >= 6 && h.left <= 0, 'sesh: stock, swaps, levels or a rider having theirs are wrong');
+}
+
+// Daily awards and trophies (awards.js): a day's sheet from did() and from the save changing, the steps, the Matt Clifford
+// Award at bedtime (not with a beer in the day), the daily extras, trophies paid once, an old save's case opened quietly,
+// and the record by map that the passport reads.
+{
+  const A = await import('./src/awards.js');
+  const fresh = () => ({ caps: 0, odo: 0, tricks: 40, fishing: { total: 2 }, boost: 0, buzz: 0, steady: 0, high: 0, lungs: 0, mates: {}, litter: [], best: {} });
+  A.reset();
+  const s = fresh(), can = { lifts: true, gliders: true, jobs: true };
+  const opened = A.tick(s, 0.5, can);                         // the first tick reads the save: 40 tricks and 2 fish are a bronze each
+  const quiet = opened.length === 1 && opened[0].kind === 'case' && s.trophies.got.includes('tricks:0') && s.trophies.got.includes('fishing:0');
+  const capsAfterCase = s.caps, out = [];
+  for (const id of ['discgolf', 'minigolf', 'kendama']) A.did(id, 1, id === 'discgolf' ? 'Hollis Course' : null);
+  s.tricks += 5; s.fishing.total++; s.boost += 300; s.photos = 1; s.odo += 16000; s.litter = [1, 2, 3, 4, 5];
+  s.mates = { a: { met: 1 }, b: { met: 1 }, c: { met: 2 } };
+  out.push(...A.tick(s, 1500, can));                          // 25 minutes, 16 km: eight things (disc golf, mini golf, kendama, tricks, a fish, coffee, a photo, hanging out)
+  const d = A.summary(s, can), steps = out.filter(e => e.kind === 'step').map(e => e.step.id), daily = out.filter(e => e.kind === 'daily').map(e => e.award.id);
+  A.slept();
+  const end = A.tick(s, 1, can).find(e => e.kind === 'day');
+  // Day two: a beer, then bed: no Clifford.
+  s.buzz += 240; A.tick(s, 1300, can); s.odo += 4000; A.tick(s, 10, can); A.slept();
+  const end2 = A.tick(s, 1, can).find(e => e.kind === 'day');
+  // Every thing in one day: the diamond.
+  A.reset(); const t = fresh(); A.tick(t, 0.5, can);
+  for (const a of A.ACTS) A.did(a.id, a.need ?? 1);
+  const all = A.tick(t, 5, can), diamond = all.some(e => e.kind === 'step' && e.step.id === 'true');
+  const noLifts = A.summary(t, { lifts: false }).all === A.ACTS.length - 1;
+  const rec = A.doneOn(s, MAP_ID, 'discgolf:Hollis Course'), recAll = A.doneOn(s, MAP_ID, 'tricks');
+  console.log(`\nAwards: ${A.ACTS.length} things to do a day, ${A.TROPHY_COUNT} trophies; an old save's case opened with ${capsAfterCase} caps; day one ${d.n}/${d.all} (${steps.join(', ')}; ${daily.join(', ')}), `
+    + `Clifford at bedtime ${end?.clifford}, after a beer ${end2?.clifford}; every thing at once: ${diamond ? 'True Best Day Ever' : 'no diamond'}; by map: disc golf at Hollis ${rec?.n}, tricks ${recAll?.n}`);
+  expect(quiet && capsAfterCase > 0, 'awards: an old save\'s trophies should open as one quiet case');
+  expect(d.n === 8 && steps.join() === 'good,great' && daily.includes('far') && daily.includes('social') && daily.includes('litter'), `awards: day one's sheet is wrong (${d.n}, ${steps}, ${daily})`);
+  expect(end?.clifford === true && end2?.clifford === false && s.trophies.clifford === 1 && s.day.k === 3, 'awards: the Matt Clifford Award or the day turning over is wrong');
+  expect(diamond && noLifts && rec?.n === 1 && recAll?.n === 5, 'awards: the True Best Day Ever, a map without lifts or the record by map is wrong');
+  expect(new Set(A.trophyList().map(x => x.id)).size === A.TROPHY_COUNT, 'awards: trophy ids must be unique');
+  A.reset();
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);

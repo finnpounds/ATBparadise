@@ -40,10 +40,12 @@ export const LURES = {
     note: 'A spinning blade: trout, bass, perch and pickerel', likes: { brook: 0.9, brown: 0.8, rainbow: 0.9, smallmouth: 0.8, largemouth: 0.6, perch: 0.8, pickerel: 0.9, rockbass: 0.8, fallfish: 0.7, crappie: 0.5, bluegill: 0.25 } },
   rapala: { name: 'Rapala Original Floater F7', on: 'spin', how: 'twitch', at: 'top', speed: 0.7, big: 0.6, pack: 1, price: 6, look: 'minnow', color: 0x9aa6b4,
     note: 'Balsa minnow: twitch it on top for bass and pickerel', likes: { largemouth: 1, smallmouth: 0.8, pickerel: 1, brown: 0.6, rainbow: 0.4, perch: 0.3 } },
-  trickworm: { name: 'Zoom Trick Worm, wacky rigged', on: 'spin', how: 'still', at: 'deep', speed: 0.2, big: 0.55, pack: 5, price: 4, look: 'plastic', color: 0x3f2d6b,
-    note: 'Soft plastic: let it sink and wait. Bass can\'t leave it alone', likes: { largemouth: 1, smallmouth: 0.9, rockbass: 0.4, pickerel: 0.3 } },
+  trickworm: { name: 'Zoom Trick Worm, wacky rigged', on: 'spin', how: 'still', at: 'deep', speed: 0.2, big: 0.55, weedless: true, pack: 5, price: 4, look: 'plastic', color: 0x3f2d6b,
+    note: 'Soft plastic on a weedless hook: let it sink and wait, even in the weeds. Bass can\'t leave it alone', likes: { largemouth: 1, smallmouth: 0.9, rockbass: 0.4, pickerel: 0.3 } },
   dardevle: { name: 'Eppinger Dardevle spoon', on: 'spin', how: 'steady', at: 'deep', speed: 1.1, big: 0.75, pack: 1, price: 5, look: 'spoon', color: 0xd52b1e,
     note: 'Red and white wobbling spoon: big pickerel, lake trout water', likes: { pickerel: 1, smallmouth: 0.6, largemouth: 0.5, rainbow: 0.5, brown: 0.6, perch: 0.2 } },
+  frog: { name: 'Booyah Pad Crasher frog', on: 'spin', how: 'twitch', at: 'top', speed: 0.35, big: 0.65, weedless: true, pack: 1, price: 6, look: 'frog', color: 0x4f7a2c,
+    note: 'Hollow frog, weedless: walk it across the lily pads and wait for the blow-up', likes: { largemouth: 1, pickerel: 0.8, smallmouth: 0.35, bullhead: 0.1 } },
   hulapopper: { name: 'Arbogast Hula Popper', on: 'spin', how: 'twitch', at: 'top', speed: 0.3, big: 0.7, pack: 1, price: 5, look: 'popper', color: 0xf2d22e,
     note: 'Chugs on top. Best early and late, over weeds', likes: { largemouth: 1, smallmouth: 0.5, pickerel: 0.6, bluegill: 0.3 } },
   beetlespin: { name: 'Johnson Beetle Spin', on: 'spin', how: 'steady', at: 'mid', speed: 0.6, big: 0.3, pack: 3, price: 3, look: 'jig', color: 0xf4f4f4,
@@ -144,7 +146,56 @@ export const BASE = 0.015;                        // bites a second with everyth
 // Under the ice: how much each fish still feeds in the cold. Perch, pickerel, crappie and trout keep at it; the bass
 // and the sunfish slow right down; carp and bullhead sit on the bottom.
 export const WINTER = { perch: 1.3, pickerel: 1.2, crappie: 1.1, brook: 1, rainbow: 1, brown: 0.8, bluegill: 0.7, pumpkinseed: 0.5, fallfish: 0.4, rockbass: 0.3, largemouth: 0.3, smallmouth: 0.15, bullhead: 0.1, carp: 0.05 };
-export function biters({ kind, lure, depth, how = 1, hour = 12.5, rain = 0, spooked = 0, ice = false }) {
+// ---- The time of year: the water's temperature and what each fish makes of it. Surface temperatures for a New England pond
+// by month (from March), °C; a stream runs cooler in summer (springs and shade). Each fish feeds best in its own band
+// (the state guides' preferred temperatures): trout in cold water, so spring and autumn, and in high summer only at
+// the ends of the day; the bass, sunfish, bullhead and carp in warm water, so June to September. ----
+export const WATER_TEMP = [4, 9, 15, 20, 24, 23, 19, 13, 7, 3, 1, 1];
+export const tempOf = (kind, month) => { const t = WATER_TEMP[((Math.floor(month) % 12) + 12) % 12]; return WATER[kind]?.flow && t > 14 ? t - (t - 14) * 0.4 : t; };
+export const LIKES_TEMP = { bluegill: [20, 27], pumpkinseed: [19, 26], perch: [15, 22], crappie: [15, 23], rockbass: [18, 25], largemouth: [20, 28], smallmouth: [18, 24],
+  pickerel: [12, 24], bullhead: [18, 28], carp: [19, 28], fallfish: [13, 22], brook: [9, 16], brown: [11, 19], rainbow: [11, 18] };
+export function seasonFactor(id, kind, month) {
+  if (month == null) return 1;
+  const t = tempOf(kind, month), [lo, hi] = LIKES_TEMP[id], off = t < lo ? lo - t : t > hi ? t - hi : 0;
+  return 0.35 + 0.9 * Math.exp(-((off / 4) ** 2));   // 1.25 in its band, down to about a third far outside it
+}
+// What a fish of the water makes of the season, in words, for the start of a day out and the anglers' tips.
+export function seasonWord(kind, month) {
+  const t = tempOf(kind, month);
+  return t < 8 ? 'cold water: slow fishing, the trout and perch first' : t < 14 ? 'cool water: the trout are on' : t < 19 ? 'the water\'s warming: everything\'s feeding' : t < 23 ? 'warm water: bass and sunfish weather' : 'high summer: fish the ends of the day';
+}
+
+// ---- Hatches: on a warm enough day bugs come off the water (mayflies, caddis), the trout and sunfish come up to them, and a
+// dry fly is what they want. How likely one is, 0..1, by the water, the month (from March) and the hour; angling.js rolls for one
+// now and then and keeps it a few minutes. Spring's mayflies hatch in the early afternoon, summer's bugs at dusk. ----
+export const HATCHES = [
+  { name: 'Hendrickson mayflies', months: [1.3, 2.6], hours: [12.5, 16], look: 0x9a8a6a },
+  { name: 'caddis', months: [2, 5.5], hours: [18, 21.5], look: 0x8a6a3a },
+  { name: 'sulphur mayflies', months: [3, 4.6], hours: [19, 21], look: 0xe8d070 },
+  { name: 'tiny Trico spinners', months: [4.8, 6.8], hours: [7, 10.5], look: 0xe8e8e8 },
+];
+export function hatchOdds(kind, month, hour) {
+  if (month == null) return 0;
+  const water = { brook: 1, river: 1, pond: 0.7, lake: 0.5, marsh: 0.6, quarry: 0.25 }[kind] ?? 0.5;
+  let best = null, odds = 0;
+  for (const h of HATCHES) {
+    const inM = month >= h.months[0] && month <= h.months[1], inH = hour >= h.hours[0] - 0.75 && hour <= h.hours[1] + 0.75;
+    if (!inM || !inH) continue;
+    const mid = Math.min(1, Math.min(hour - h.hours[0] + 0.75, h.hours[1] + 0.75 - hour) / 1.2);
+    if (mid > odds) { odds = mid; best = h; }
+  }
+  return best ? { odds: odds * water, hatch: best } : { odds: 0, hatch: null };
+}
+// How a hatch changes what bites: a fly on top is what they want (the fish that look up), anything else less.
+export const isDry = lure => LURES[lure].on !== 'spin' && LURES[lure].at === 'top';
+export function hatchFactor(id, lure, hatch) {
+  if (!hatch) return 1;
+  const f = FISH[id];
+  if (f.top < 0.55) return 1;
+  return isDry(lure) ? 1 + 2.2 * hatch * f.top : LURES[lure].at === 'top' ? 1 + 0.6 * hatch : 1 - 0.45 * hatch;
+}
+
+export function biters({ kind, lure, depth, how = 1, hour = 12.5, rain = 0, spooked = 0, ice = false, month = null, hatch = 0 }) {
   const L = LURES[lure], W = WATER[kind];
   return Object.entries(FISH).map(([id, f]) => {
     const n = f.lives[kind] ?? 0;
@@ -156,15 +207,15 @@ export function biters({ kind, lure, depth, how = 1, hour = 12.5, rain = 0, spoo
     if (depth < 0.6 && (f.len[1] > 18)) like *= 0.5;      // big fish keep off the shallows
     // Big lures put the small fish off; tiny ones get past the big fish.
     like *= 1 - Math.max(0, L.big - 0.35) * (f.len[1] < 12 ? 1.4 : 0);
-    return [id, BASE * n * like * how * hourFactor(f.hours, hour) * (1 + 0.4 * rain) * (W.weedy ? 1.1 : 1) * (1 - spooked)];
+    return [id, BASE * n * like * how * hourFactor(f.hours, hour) * (1 + 0.4 * rain) * (W.weedy ? 1.1 : 1) * (1 - spooked) * (ice ? 1 : seasonFactor(id, kind, month)) * hatchFactor(id, lure, hatch)];
   }).filter(([, r]) => r > 0);
 }
 // Which fish and how long, from a roll. big: the lure's size, which tips it toward the bigger end.
-export function pickFish(list, lure, rnd) {
+export function pickFish(list, lure, rnd, bigger = 0) {
   const total = list.reduce((s, [, r]) => s + r, 0);
   let u = rnd() * total, id = list[0][0];
   for (const [f, r] of list) { if ((u -= r) <= 0) { id = f; break; } }
-  const f = FISH[id], big = LURES[lure].big, shape = 2.4 - 1.4 * big;
+  const f = FISH[id], big = Math.min(1, LURES[lure].big + bigger), shape = 2.4 - 1.4 * big;   // bigger: cover holds the bigger fish
   const inches = f.len[0] + (f.len[1] - f.len[0]) * rnd() ** shape;
   return { id, inches: Math.round(inches * 4) / 4, lb: weightOf(id, inches) };
 }
@@ -193,10 +244,11 @@ export function take(lure, id, rnd, ice = false) {
 // the soft rod saves it. Leaning the rod against the way the fish swims turns it and tires it twice as fast. With no
 // pull at all for two seconds, the hook falls out; reeling through a jump (instead of bowing to the fish) often throws
 // it. Landed when it is to hand (two metres out).
-export function createFight(fish, rod, out, rnd) {
+export const DRAGS = [0.5, 0.6, 0.7, 0.8, 0.9];          // the drag's settings, as a part of what the line holds (0.7 as it always was)
+export function createFight(fish, rod, out, rnd, { drag = 0.7 } = {}) {
   const f = FISH[fish.id], R = RODS[rod], max = R.kind === 'tenkara' ? R.reach + 0.5 : Infinity;
   const pull = Math.max(0.35, fish.lb * f.fight * 1.3) + 0.25;   // lb, flat out on a run, fresh
-  const s = { d: Math.min(out, max - 0.5), stamina: 1, run: 0, rest: 0.6 + rnd() * 0.8, side: 0, tension: 0.3, over: 0, slack: 0, jump: 0, jumped: 0, t: 0, shake: 0, giving: false, end: null };
+  const s = { d: Math.min(out, max - 0.5), stamina: 1, run: 0, rest: 0.6 + rnd() * 0.8, side: 0, tension: 0.3, over: 0, slack: 0, jump: 0, jumped: 0, t: 0, shake: 0, giving: false, end: null, dragAt: drag };
   const fishSpeed = () => f.speed * (0.35 + 0.65 * s.stamina) * Math.min(1.5, 0.3 + fish.lb * 0.5);
   s.step = (dt, { reel = false, lean = 0 } = {}) => {
     const ev = [];
@@ -224,10 +276,10 @@ export function createFight(fish, rod, out, rnd) {
     let T = fishPull + reelPull;
     const speed = fishSpeed() * (against ? 0.55 : 1);
     let dd = running ? speed * (reel ? 0.5 : 1) - (reel && fishPull < reelPull ? R.reel * (1 - fishPull / reelPull) : 0) : reel ? -R.reel : 0;
-    const drag = R.kind === 'tenkara' ? Infinity : R.line * 0.7;
+    const drag = R.kind === 'tenkara' ? Infinity : R.line * s.dragAt;
     s.giving = T > drag;
     if (s.giving) {                                   // the drag slips and gives line; reeling against it still loads the line
-      T = drag + Math.min((fishPull - drag) * 0.25, R.line * 0.22) + reelPull * 0.8;
+      T = drag + Math.min((fishPull - drag) * 0.5, R.line * 0.22) + reelPull * 0.8;
       dd = Math.max(dd, speed * 0.5);
     }
     if (s.d + dd * dt > max) { dd = 0; T += fishPull * (1 - 0.6 * R.soft); }             // tenkara: all the line is out
@@ -236,7 +288,7 @@ export function createFight(fish, rod, out, rnd) {
     // Tiring: the more the rod and line work on it, the faster; side pressure doubles it.
     s.stamina = Math.max(0, s.stamina - dt * (0.02 + 0.09 * Math.min(1.2, T / pull)) * (against ? 2 : 1) / Math.max(0.6, Math.sqrt(fish.lb)));
     // Endings.
-    if (s.tension > 1) { s.over += dt; if (s.over > 0.25) { s.end = 'snapped'; ev.push({ type: 'snapped' }); } } else s.over = Math.max(0, s.over - dt * 2);
+    if (s.tension > 1) { s.over += dt * (s.tension > 1.05 ? 1.6 : 1); if (s.over > 0.25) { s.end = 'snapped'; ev.push({ type: 'snapped' }); } } else s.over = Math.max(0, s.over - dt * 2);
     if (T < 0.12 && !running) {   // under two ounces of pull: slack
       s.slack += dt; if (s.slack > 2) { s.end = 'unhooked'; ev.push({ type: 'unhooked', why: 'slack' }); } } else s.slack = 0;
     if (s.jump > 0 && s.jump < 0.6 && reel && !s.jumpRoll) { s.jumpRoll = true; if (rnd() < 0.45) { s.end = 'unhooked'; ev.push({ type: 'unhooked', why: 'jump' }); } }
@@ -374,22 +426,25 @@ export function iceAt(x, z) {
 // glasses let you see them (angling.js); without, they still follow and take, unseen. No drawing here. ----
 export const NOTICE = 3.5;                         // m: how near a lure has to pass to be seen
 export const SCHOOL = { brook: 4, river: 6, pond: 7, lake: 8, marsh: 6, quarry: 6 };
-function newFish(kind, x0, z0, yaw, near, far, rnd) {
+function newFish(kind, x0, z0, yaw, near, far, rnd, cover = null) {
   const pool = Object.entries(FISH).filter(([, f]) => f.lives[kind]), total = pool.reduce((s, [, f]) => s + f.lives[kind], 0);
+  const home = cover?.length && rnd() < 0.6 ? cover[Math.floor(rnd() * cover.length)] : null;   // most of them hold by some cover
   for (let tries = 0; tries < 24; tries++) {
-    const a = yaw + (rnd() - 0.5) * 1.8, d = near + rnd() * (far - near), x = x0 + Math.sin(a) * d, z = z0 + Math.cos(a) * d;
+    const a = yaw + (rnd() - 0.5) * 1.8, d = near + rnd() * (far - near);
+    let x = x0 + Math.sin(a) * d, z = z0 + Math.cos(a) * d;
+    if (home && tries < 12) { const b = rnd() * Math.PI * 2, e = home.r + 0.5 + rnd() * 1.5; x = home.x + Math.sin(b) * e; z = home.z + Math.cos(b) * e; }
     if (!wet(x, z) || fromBank(x, z) < 1) continue;
     let u = rnd() * total, id = pool[0][0];
     for (const [k, f] of pool) if ((u -= f.lives[kind]) <= 0) { id = k; break; }
     const f = FISH[id], inches = Math.round((f.len[0] + (f.len[1] - f.len[0]) * rnd() ** 1.8) * 4) / 4;
-    return { id, inches, lb: weightOf(id, inches), x, z, h: rnd() * Math.PI * 2, mode: 'cruise', t: 0, cool: 0, want: 0, swim: 0.12 + rnd() * 0.12, down: 0.3 + rnd() * 0.6 };
+    return { id, inches, lb: weightOf(id, inches), x, z, h: rnd() * Math.PI * 2, mode: 'cruise', t: 0, cool: 0, want: 0, swim: 0.12 + rnd() * 0.12, down: 0.3 + rnd() * 0.6, home: home && tries < 12 ? home : null, rose: -9 };
   }
   return null;
 }
-export function createSchool(spot, reach, rnd) {
+export function createSchool(spot, reach, rnd, cover = null) {
   const kind = spot.body.kind, fish = [];
-  for (let k = 0; k < SCHOOL[kind]; k++) { const f = newFish(kind, spot.x, spot.z, spot.yaw, 3, reach + 4, rnd); if (f) fish.push(f); }
-  return { kind, x: spot.x, z: spot.z, yaw: spot.yaw, reach, fish };
+  for (let k = 0; k < SCHOOL[kind]; k++) { const f = newFish(kind, spot.x, spot.z, spot.yaw, 3, reach + 4, rnd, cover); if (f) fish.push(f); }
+  return { kind, x: spot.x, z: spot.z, yaw: spot.yaw, reach, fish, cover };
 }
 // keen: fish id -> how keen it is on the lure as fished just now (0 none, 1 everything right; from keenness()), or null
 // while the lure is still sinking (followers keep on, none new). lure: {x, z} of a lure in the water, or null. Returns
@@ -411,7 +466,10 @@ export function stepSchool(S, dt, lure, keen, rnd) {
       continue;
     }
     // Cruising: a slow wander that turns back from the bank and from too far off.
-    if ((f.t -= dt) <= 0) { f.t = 2 + rnd() * 3; f.h += (rnd() - 0.5) * 2; }
+    if ((f.t -= dt) <= 0) {
+      f.t = 2 + rnd() * 3; f.h += (rnd() - 0.5) * 2;
+      if (f.home && Math.hypot(f.home.x - f.x, f.home.z - f.z) > f.home.r + 3) f.h = Math.atan2(f.home.x - f.x, f.home.z - f.z) + (rnd() - 0.5) * 0.8;   // back to its cover
+    }
     const nx = f.x + Math.sin(f.h) * f.swim * dt, nz = f.z + Math.cos(f.h) * f.swim * dt;
     if (!wet(nx, nz) || Math.hypot(nx - S.x, nz - S.z) > S.reach + 8) { f.h += Math.PI * (0.6 + rnd() * 0.8); f.t = 1.5; }
     else { f.x = nx; f.z = nz; }
@@ -422,9 +480,57 @@ export function stepSchool(S, dt, lure, keen, rnd) {
 // A fish taken (or one that goes off spooked) is replaced by another coming in from farther out.
 export function restock(S, gone, rnd) {
   S.fish = S.fish.filter(f => f !== gone);
-  const f = newFish(S.kind, S.x, S.z, S.yaw, S.reach * 0.7, S.reach + 6, rnd);
+  const f = newFish(S.kind, S.x, S.z, S.yaw, S.reach * 0.7, S.reach + 6, rnd, S.cover);
   if (f) S.fish.push(f);
 }
+// ---- Cover (Finn, 2026-12-21: "put some real work into the fishing simulator"): what lies in the water in front of a bank,
+// and where the fish hold. Lily pads and weed beds in ponds and marshes, a tree fallen in (a laydown), boulders in a stream
+// or a quarry. Made from the bank's own place (a hash, no dice from the world's), so the same bank always has the same
+// cover, and drawn only while you fish (angling.js), so nothing on the map moved. Fish are drawn to it: the school holds
+// round it, a lure fished past it gets more bites and the bigger fish, and a hooked fish heads for it: let it get there and
+// it wraps the line round the stems or the branches. A lure dragged through weeds or pads snags unless it rides on top or is
+// weedless; a deep lure snags on a log's branches. patch: { kind, x, z, r } (a log also has yaw and len). ----
+export const COVER_KINDS = { pond: ['pads', 'weeds', 'log', 'pads'], marsh: ['pads', 'weeds', 'weeds', 'log'], lake: ['weeds', 'log', 'rock', 'weeds'],
+  quarry: ['rock', 'log', 'rock'], river: ['rock', 'log', 'rock', 'weeds'], brook: ['rock', 'log', 'rock'] };
+const hashRnd = (x, z) => { let k = (Math.floor(x * 3.1) * 73856093) ^ (Math.floor(z * 3.1) * 19349663); k = (k >>> 0) % 2147483646 + 1; return () => (k = (k * 16807) % 2147483647) / 2147483647; };
+export function coverFor(spot, reach) {
+  const kind = spot.body.kind, kinds = COVER_KINDS[kind] ?? ['weeds'], rnd = hashRnd(Math.round(spot.x / 4) * 4, Math.round(spot.z / 4) * 4), out = [];
+  const n = 2 + Math.floor(rnd() * 3);
+  for (let tries = 0; tries < 40 && out.length < n; tries++) {
+    const k = kinds[Math.floor(rnd() * kinds.length)], a = spot.yaw + (rnd() - 0.5) * 2.2, d = 4 + rnd() * Math.max(4, Math.min(reach, 26) - 3);
+    const x = spot.x + Math.sin(a) * d, z = spot.z + Math.cos(a) * d;
+    if (!wet(x, z)) continue;
+    const bank = fromBank(x, z), r = k === 'pads' ? 1.6 + rnd() * 1.8 : k === 'weeds' ? 1.4 + rnd() * 1.6 : k === 'log' ? 1.2 : 0.5 + rnd() * 0.5;
+    if (k === 'pads' && bank > 9) continue;                                   // pads grow in the shallows
+    if (k === 'log' && bank > 6) continue;                                    // a tree falls in from the bank
+    if (out.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 1)) continue;
+    const p = { kind: k, x, z, r };
+    if (k === 'log') { p.yaw = a + (rnd() - 0.5) * 1.2; p.len = 3 + rnd() * 3; }   // lying out from the bank, roughly toward you
+    out.push(p);
+  }
+  return out;
+}
+// The nearest cover to (x, z) and how far from its edge (0 inside). A log is its line.
+export function coverNear(cover, x, z) {
+  let best = null, d = Infinity;
+  for (const p of cover ?? []) {
+    let e;
+    if (p.kind === 'log') { const dx = Math.sin(p.yaw), dz = Math.cos(p.yaw), u = Math.max(0, Math.min(p.len, (x - p.x) * dx + (z - p.z) * dz)); e = Math.hypot(x - p.x - dx * u, z - p.z - dz * u) - 0.6; }
+    else e = Math.hypot(x - p.x, z - p.z) - p.r;
+    if (e < d) { d = e; best = p; }
+  }
+  return { patch: best, d: Math.max(0, d) };
+}
+// How much more a lure gets bitten fished here: up to 1.8x right against cover, fading out over 3 m.
+export const coverBoost = (cover, x, z) => { const { patch, d } = coverNear(cover, x, z); return patch ? 1 + 0.8 * Math.exp(-((d / 2.2) ** 2)) : 1; };
+// Snags a second, for a lure moving through cover: weeds and pads catch anything under the top that isn't weedless; a log's
+// branches catch what runs deep; a boulder only a deep lure dragged slow.
+export function coverSnag(cover, x, z, lure) {
+  const { patch, d } = coverNear(cover, x, z), L = LURES[lure];
+  if (!patch || d > 0.2 || L.at === 'top' || L.weedless) return 0;
+  return patch.kind === 'log' ? (L.at === 'deep' ? 0.9 : 0.35) : patch.kind === 'rock' ? (L.at === 'deep' ? 0.25 : 0) : L.bait ? 0.12 : 0.55;
+}
+
 // A splash near a fish (a piled-up cast) sends it off.
 export function spook(S, x, z, r = 2.5) { for (const f of S.fish) if (Math.hypot(f.x - x, f.z - z) < r) { f.mode = 'cruise'; f.cool = 8; f.h = Math.atan2(f.x - x, f.z - z); f.t = 2; f.swim = 0.6; } }
 
@@ -468,16 +574,20 @@ const HOW = { still: 'under a bobber, and leave it', steady: 'reeled in steady',
 // the next best the time after, and round again). polar: the glasses worn, so the tip about them is said only without.
 const called = name => /^the /i.test(name) || !/river|outlet|branch/i.test(name) ? name : `the ${name}`;
 const a = l => LURES[l].bait ? LURES[l].name.toLowerCase() : `a ${LURES[l].name}`;
-export function advice(body, { hour = 12.5, rain = 0, ice = false, n = 0, polar = 0 } = {}) {
-  const kind = body.kind, sum = lure => biters({ kind, lure, depth: 1.5, hour, rain, ice }).reduce((s, [, r]) => s + r, 0);
+export function advice(body, { hour = 12.5, rain = 0, ice = false, n = 0, polar = 0, month = null } = {}) {
+  const kind = body.kind, sum = lure => biters({ kind, lure, depth: 1.5, hour, rain, ice, month }).reduce((s, [, r]) => s + r, 0);
   const pick = on => { const l = Object.keys(LURES).filter(l => (LURES[l].on === 'spin') === (on === 'spin') && sum(l) > 0).sort((a, b) => sum(b) - sum(a)); return l[n % Math.min(3, l.length)]; };
   const spin = pick('spin'), fly = pick('fly');
   const fish = Object.entries(FISH).filter(([, f]) => f.lives[kind] >= 0.5).sort((a, b) => b[1].lives[kind] * hourFactor(b[1].hours, hour) - a[1].lives[kind] * hourFactor(a[1].hours, hour)).slice(0, 2).map(([, f]) => f.name.toLowerCase());
   const where = body.name ? called(body.name) : `this ${WATER[kind].name}`;
-  const top = spin && biters({ kind, lure: spin, depth: 1.5, hour, rain, ice }).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const top = spin && biters({ kind, lure: spin, depth: 1.5, hour, rain, ice, month }).sort((a, b) => b[1] - a[1])[0]?.[0];
   const lines = [`${fish.length ? `Mostly ${fish.join(' and ')} in ${where}.` : `${where}'s quiet.`} ${ice ? `Through the ice, try ${a(spin)}, ${HOW.jig}.` : `On a spinning rod, ${a(spin)}, ${HOW[LURES[spin].how]}${top ? `: the ${FISH[top].name.toLowerCase()} love it` : ''}.`}`];
   if (!ice && fly) lines.push(`Fly rod? ${a(fly).replace(/^a/, 'A')}, ${HOW[LURES[fly].how]}.`);
   const dusk = hour > 17 && hour < 21, dawn = hour > 5 && hour < 8;
+  if (!ice && month != null) lines.push(`${seasonWord(kind, month).replace(/^./, c => c.toUpperCase())}.`);
+  if (!ice && n % 2 === 1) lines.push(kind === 'pond' || kind === 'marsh' ? 'Fish the cover: the edge of the lily pads, the weed beds, any tree down in the water. A frog over the pads, if you\'ve got one.' : WATER[kind].flow ? 'They sit behind the boulders and under the logs, out of the current.' : 'Fish the cover: weed edges, logs, the rocks. That\'s where the big ones sit.');
+  const hatch = !ice && month != null && hatchOdds(kind, month, hour);
+  if (hatch?.odds > 0.3) lines.push(`Good chance of ${hatch.hatch.name} coming off about now: tie on a dry fly.`);
   lines.push(dusk || dawn ? 'Good time to be out: they feed at this end of the day.' : 'Come back at dusk or first light: that\'s when they really feed.');
   if (LUNKER && LUNKER.body === body.name) lines.push(`And there's one in here they call ${LUNKER.name}. A ${FISH[LUNKER.id].name.toLowerCase()} the size of your leg.`);
   lines.push('Get yourself polarized glasses and you can watch them come to the lure. Cross in front of one, don\'t drag it into its face.');

@@ -13,7 +13,8 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import * as F from './fishing.js';
 import { LUNKER, pieceAt, fromBank, bankNear } from './fishing.js';
-import { polarOf } from './apparel.js';
+import { polarOf, CLOTH, SKIN } from './apparel.js';
+import { CREEL } from './snacks.js';
 const wet = (x, z) => world.surfaceAt(x, z) === 'water';
 
 // ---- Fish as they look: a low-poly body shaded back to belly, a forked tail, fins, and the marks that tell them apart. ----
@@ -88,12 +89,68 @@ function lureMesh(id) {
   const add = (geo, c, at = [0, 0, 0]) => { const o = new THREE.Mesh(geo, m(c)); o.position.set(...at); g.add(o); return o; };
   if (L.look === 'bobber') { add(new THREE.SphereGeometry(0.035, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xd8261c); add(new THREE.SphereGeometry(0.035, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0xf4f4f4); add(new THREE.CylinderGeometry(0.004, 0.004, 0.05, 4), 0xf4f4f4, [0, 0.05, 0]); }
   else if (L.look === 'dry' || L.look === 'spider') { add(new THREE.BoxGeometry(0.02, 0.008, 0.04), L.color); add(new THREE.CylinderGeometry(0.003, 0.003, 0.04, 4), 0xffffff, [0, 0.02, 0.005]); if (L.look === 'spider') for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.002, 0.002), 0xf4f4f4, [s * 0.01, 0, 0]); }
+  else if (L.look === 'frog') { const b = add(new THREE.SphereGeometry(0.02, 8, 5), L.color); b.scale.set(1, 0.6, 1.3); for (const x of [-1, 1]) add(new THREE.BoxGeometry(0.003, 0.002, 0.04), 0xf2d22e, [x * 0.012, 0, -0.035]); add(new THREE.SphereGeometry(0.006, 5, 4), 0x111111, [0.008, 0.01, 0.018]); add(new THREE.SphereGeometry(0.006, 5, 4), 0x111111, [-0.008, 0.01, 0.018]); }
   else if (L.look === 'popper') { add(new THREE.CylinderGeometry(0.018, 0.012, 0.05, 8).rotateX(Math.PI / 2), L.color); add(new THREE.ConeGeometry(0.014, 0.04, 6).rotateX(-Math.PI / 2), 0x30c040, [0, 0, -0.045]); }
   else if (L.look === 'minnow') { const b = add(new THREE.SphereGeometry(0.02, 8, 5), L.color); b.scale.set(0.55, 0.7, 2); add(new THREE.BoxGeometry(0.014, 0.002, 0.014), 0xdddddd, [0, -0.008, 0.04]); }
   else if (L.look === 'spoon') { const b = add(new THREE.SphereGeometry(0.022, 8, 4), L.color); b.scale.set(1, 0.25, 1.8); }
   else if (L.look === 'spinner') { add(new THREE.CylinderGeometry(0.004, 0.004, 0.05, 4).rotateX(Math.PI / 2), 0xcccccc); const b = add(new THREE.SphereGeometry(0.014, 6, 3), 0xe8e8e8, [0, 0.008, 0.01]); b.scale.set(1, 0.2, 1.6); }
   else { const b = add(new THREE.SphereGeometry(0.012, 6, 4), L.color); b.scale.set(1, 1, 3.2); }
   g.scale.setScalar(2.2);
+  return g;
+}
+
+// ---- Cover in the water (fishing.js coverFor), drawn while you fish: lily pads (with the odd flower), weed beds (a dark bed
+// under the surface and blades poking out), a fallen tree with its branches, boulders breaking the surface. One group, made
+// at the start of a day out and thrown away at the end. y: the water's level. ----
+function coverMesh(cover, y) {
+  const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const pad = m(0x3f6b2a), padDark = m(0x2f5520), flower = m(0xf4f0f2), heart = m(0xf2c531), blade = m(0x4a7a30), bark = m(0x5a4632), stone = m(0x7d7a72);
+  const bed = new THREE.MeshBasicMaterial({ color: 0x1f3a1a, transparent: true, opacity: 0.45, depthWrite: false });
+  const padGeo = new THREE.CircleGeometry(0.22, 9, 0.35, Math.PI * 2 - 0.35).rotateX(-Math.PI / 2);   // a lily pad: a disc with its notch
+  const bladeGeo = new THREE.ConeGeometry(0.012, 0.35, 3).translate(0, 0.17, 0);
+  for (const p of cover) {
+    const rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(Math.round(Math.abs(p.x * 131 + p.z * 17)) % 2147483646 + 1);
+    if (p.kind === 'pads') {
+      const n = Math.round(p.r * p.r * 7);
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * p.r, s = 0.7 + rnd() * 0.8;
+        const o = new THREE.Mesh(padGeo, rnd() < 0.3 ? padDark : pad); o.position.set(p.x + Math.sin(a) * d, y + 0.012 + rnd() * 0.004, p.z + Math.cos(a) * d); o.rotation.y = rnd() * 6.3; o.scale.setScalar(s); g.add(o);
+        if (rnd() < 0.12) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.05, 6, 1, true), flower); f.rotation.x = Math.PI; f.position.copy(o.position).add(new THREE.Vector3(0.05, 0.035, 0)); g.add(f);
+          const c = new THREE.Mesh(new THREE.SphereGeometry(0.018, 5, 4), heart); c.position.copy(f.position).add(new THREE.Vector3(0, 0.01, 0)); g.add(c); }
+      }
+    } else if (p.kind === 'weeds') {
+      const under = new THREE.Mesh(new THREE.CircleGeometry(p.r, 14).rotateX(-Math.PI / 2), bed); under.position.set(p.x, y - 0.06, p.z); under.renderOrder = 1; g.add(under);
+      const n = Math.round(p.r * p.r * 9);
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * p.r;
+        const o = new THREE.Mesh(bladeGeo, blade); o.position.set(p.x + Math.sin(a) * d, y - 0.1, p.z + Math.cos(a) * d); o.rotation.set((rnd() - 0.5) * 0.6, 0, (rnd() - 0.5) * 0.6); o.scale.y = 0.6 + rnd() * 0.9; g.add(o);
+      }
+    } else if (p.kind === 'log') {
+      // The trunk, its root end up on the bank side and sloping under; a few dead branches sticking up out of the water.
+      const dx = Math.sin(p.yaw), dz = Math.cos(p.yaw), len = p.len + 1.5, r = 0.14 + rnd() * 0.06;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.75, r, len, 7).rotateX(Math.PI / 2), bark);
+      trunk.position.set(p.x + dx * (p.len / 2 - 0.75), y - 0.04, p.z + dz * (p.len / 2 - 0.75)); trunk.rotation.set(-0.06, p.yaw, 0, 'YXZ'); g.add(trunk);
+      for (let i = 0; i < 5; i++) {
+        const u = 0.8 + rnd() * (p.len - 0.5), side = rnd() < 0.5 ? -1 : 1, b = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.9 + rnd() * 0.8, 5).translate(0, 0.45, 0), bark);
+        b.position.set(p.x + dx * u + dz * side * 0.1, y - 0.15, p.z + dz * u - dx * side * 0.1); b.rotation.set(0.3 + rnd() * 0.5, p.yaw + side * (1 + rnd() * 0.6), 0, 'YXZ'); g.add(b);
+      }
+    } else {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(p.r, 0), stone); rock.position.set(p.x, y - p.r * 0.45, p.z); rock.scale.set(1, 0.75, 0.9); rock.rotation.set(rnd(), rnd() * 6, rnd()); g.add(rock);
+    }
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+  return g;
+}
+
+// ---- Your hands, in first person: a fist on the rod's grip, the other on the reel's handle (turning as you reel) or holding the
+// fly line, and both under a fish held up. Skin, or the gloves you wear. ----
+function handMesh(color) {
+  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color, flatShading: true });
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.05, 0.095), m); g.add(palm);
+  const fingers = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.035, 0.04), m); fingers.position.set(0, -0.03, 0.03); g.add(fingers);
+  const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.022, 0.06), m); thumb.position.set(-0.045, 0.012, 0.03); thumb.rotation.y = 0.3; g.add(thumb);
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.033, 0.07, 7).rotateX(Math.PI / 2), m); wrist.position.z = -0.08; g.add(wrist);
+  g.traverse(o => { o.castShadow = false; });
   return g;
 }
 
@@ -145,6 +202,22 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   tipUp.visible = false; scene.add(tipUp);
   const holes = [];             // holes drilled this time out, so going back to one needs no drilling
 
+  // The cover in front of you, your hands, the bugs of a hatch over the water, and a fish swimming off after it is let go.
+  let coverG = null, hands = null, handsColor = null, loose = null;
+  const bugGeo = new THREE.BufferGeometry(), BUGS = 70;
+  bugGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(BUGS * 3), 3));
+  const bugs = new THREE.Points(bugGeo, new THREE.PointsMaterial({ color: 0xe8dcb0, size: 0.07, transparent: true, opacity: 0.9, depthWrite: false }));
+  bugs.frustumCulled = false; bugs.visible = false; scene.add(bugs);
+  const bugAt = Array.from({ length: BUGS }, () => ({ x: 0, z: 0, y: 0, ph: Math.random() * 6.3 }));
+  // Rumble: the take knocking on the rod, the fish pulling and shaking its head, a jump, the line parting.
+  let rumbleOn = false;
+  const buzz = (strong, weak, ms) => {
+    if (!rumbleOn || state.settings?.rumble === false) return;
+    for (const p of navigator.getGamepads?.() ?? []) if (p?.vibrationActuator?.playEffect) { p.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) })?.catch?.(() => {}); break; }
+  };
+  const month = () => state.year ?? 7.5;
+  const dragOf = () => F.DRAGS.includes(fishing().drag) ? fishing().drag : 0.7;
+
   let m = null;                 // the outing: where, what is in hand, and what is happening (null when not fishing)
   const hour = () => state.settings?.daynight ? state.clock : 12.5;
   const eyeAt = () => new THREE.Vector3(m.x, m.seat ?? world.height(m.x, m.z) + 1.62, m.z);   // seat: the eye's height sitting in a boat
@@ -192,13 +265,22 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       return;
     }
     m.sy = spot.piece.y;
-    m.school = F.createSchool(spot, F.RODS[fs.rod].reach, rnd);
-    const polar = polarOf(state);
-    say(`${name}: a ${W.name}${m.kind === 'quarry' ? ', deep and clear' : m.kind === 'marsh' ? ', weedy' : W.flow ? ', running' : ''}${polar ? `\nThrough the polarized glasses: ${m.school.fish.length} fish in front of you` : ''}`, 3);
+    m.cover = F.coverFor(spot, F.RODS[fs.rod].reach);
+    coverG = coverMesh(m.cover, m.sy); scene.add(coverG);
+    m.school = F.createSchool(spot, F.RODS[fs.rod].reach, rnd, m.cover);
+    m.hatch = null; m.hatchRoll = 0; rollHatch(true);
+    const polar = polarOf(state), coverWords = { pads: 'lily pads', weeds: 'a weed bed', log: 'a fallen tree', rock: 'boulders' };
+    const covers = [...new Set(m.cover.map(p => coverWords[p.kind]))];
+    say(`${name}: a ${W.name}${m.kind === 'quarry' ? ', deep and clear' : m.kind === 'marsh' ? ', weedy' : W.flow ? ', running' : ''}. ${F.seasonWord(m.kind, month()).replace(/^./, c => c.toUpperCase())}.`
+      + `${covers.length ? `\n${covers.join(', ').replace(/^./, c => c.toUpperCase())} out there: fish hold by cover.` : ''}${m.hatch ? `\nA hatch is coming off: ${m.hatch.name}.` : ''}${polar ? `\nThrough the polarized glasses: ${m.school.fish.length} fish in front of you` : ''}`, 4.5);
     if (!lureId) say(F.RODS[fs.rod].kind === 'spin' ? 'Nothing to tie on: buy lures or worms at a tackle shop' : 'No flies for this rod: tackle shops sell them', 4, '#fca5a5');
   }
   function stop() {
     m = null;
+    if (coverG) { coverG.removeFromParent(); coverG.traverse(o => o.geometry?.dispose()); coverG = null; }
+    if (hands) { hands.removeFromParent(); hands = null; }
+    if (loose) { loose.g.removeFromParent(); loose = null; }
+    bugs.visible = false;
     if (rod) { rod.root.removeFromParent(); rod = null; }
     if (lure) { lure.removeFromParent(); lure = null; }
     if (fishShown) { fishShown.removeFromParent(); fishShown = null; }
@@ -213,7 +295,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     if (!m) return false;
     if (m.phase === 'ready' || m.phase === 'load' || m.phase === 'drill') return false;
     if (m.phase === 'fight') { say('You let it go: the line slack, the hook out.', 2.5); }
-    if (m.phase === 'snag') { lose(); say('Broke it off.', 2); }
+    if (m.phase === 'snag' || m.phase === 'weeded') { lose(); say(m.phase === 'weeded' ? 'Broke it off, fish and all.' : 'Broke it off.', 2); }
     if (m.phase === 'landed') release();
     toReady();
     return true;
@@ -254,29 +336,39 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     if (m.school) F.spook(m.school, x, z, m.piled ? 4 : 1.2);
     if (m.piled) { m.spooked = 0.6; say('Piled it up: the line slapped down. Let them settle.', 2.2, '#fca5a5'); }
     if (F.LURES[lureId].bait) say('Bobber\'s out. Watch it.', 1.6);
+    // A dry fly put down near a fish that has just risen: it comes up for it.
+    if (m.hatch && F.isDry(lureId) && m.school && !m.piled) {
+      const riser = m.school.fish.find(f => m.clock - f.rose < 6 && Math.hypot(f.x - x, f.z - z) < 2);
+      if (riser) { riser.mode = 'follow'; riser.want = 1.3; riser.cool = 0; }
+    }
   }
 
   // ---- A bite: what fish, and the take to watch for. ----
   function bite() {
     const fs = fishing(), L = F.LURES[lureId], flow = F.WATER[m.piece.body.kind].flow;
-    const list = F.biters({ kind: m.piece.body.kind, lure: lureId, depth: m.depth, how: F.presentation(lureId, m.v, { flow: m.ice ? 0 : flow, twitched: m.twitched, settled: m.settled, ice: m.ice }), hour: hour(), rain: state.weather?.raining ? 1 : 0, spooked: m.spooked, ice: m.ice });
-    return list;
+    const list = F.biters({ kind: m.piece.body.kind, lure: lureId, depth: m.depth, how: F.presentation(lureId, m.v, { flow: m.ice ? 0 : flow, twitched: m.twitched, settled: m.settled, ice: m.ice }), hour: hour(), rain: state.weather?.raining ? 1 : 0, spooked: m.spooked, ice: m.ice, month: month(), hatch: m.hatch?.h ?? 0 });
+    const boost = !m.ice && m.cover && m.lp ? F.coverBoost(m.cover, m.lp.x, m.lp.z) : 1;   // fish hold by cover
+    return boost === 1 ? list : list.map(([id, r]) => [id, r * boost]);
   }
   function startTake(list, given = null) {
     const fs = fishing();
-    let fish = given ? { id: given.id, inches: given.inches, lb: given.lb } : F.pickFish(list, lureId, rnd);
+    const bigger = !m.ice && m.cover && m.lp ? 0.35 * (F.coverBoost(m.cover, m.lp.x, m.lp.z) - 1) / 0.8 : 0;   // and the bigger ones hold tightest to it
+    let fish = given ? { id: given.id, inches: given.inches, lb: given.lb } : F.pickFish(list, lureId, rnd, bigger);
     if (LUNKER && m.piece.body.name === LUNKER.body && fish.id === LUNKER.id && !fs.lunkers.includes(LUNKER.name) && rnd() < F.LUNKER_ODDS)
       fish = { id: LUNKER.id, inches: Math.round(LUNKER.inches * 4) / 4, lb: F.weightOf(LUNKER.id, LUNKER.inches), lunker: LUNKER.name };
     m.fish = fish; m.take = F.take(lureId, fish.id, rnd, m.ice); m.phase = 'take'; m.t = 0; m.nib = 0;
     const L = F.LURES[lureId];
-    if (m.ice) { m.knock = L.bait ? 0 : 0.25; if (!L.bait) sound.tick?.(); }
-    else if (m.take.rise) { ring(m.lp.x, m.wy, m.lp.z, 0.15, 1.4); sound.rise?.(); if (lure) lure.visible = false; }
-    else if (!L.bait) { m.knock = 0.25; sound.tick?.(); }
+    if (m.ice) { m.knock = L.bait ? 0 : 0.25; if (!L.bait) { sound.tick?.(); buzz(0.5, 0.3, 90); } }
+    else if (m.take.rise) { ring(m.lp.x, m.wy, m.lp.z, 0.15, 1.4); sound.rise?.(); if (lure) lure.visible = false; buzz(0.1, 0.3, 60); }
+    else if (!L.bait) { m.knock = 0.25; sound.tick?.(); buzz(0.6, 0.35, 90); }
   }
   function hookUp(self) {
     const fs = fishing(), R = F.RODS[fs.rod];
     m.phase = 'fight'; m.t = 0; m.side = 0; m.jumpT = 0;
-    m.fight = F.createFight(m.fish, fs.rod, m.ice ? m.depth + 2.5 : Math.hypot(m.lp.x - m.x, m.lp.z - m.z), rnd);
+    m.forCover = null;
+    m.fight = F.createFight(m.fish, fs.rod, m.ice ? m.depth + 2.5 : Math.hypot(m.lp.x - m.x, m.lp.z - m.z), rnd, { drag: dragOf() });
+    m.bury = 0;
+    buzz(0.9, 0.5, 160);
     m.fishAng = Math.atan2(m.lp.x - m.x, m.lp.z - m.z);
     say(self ? 'It hooked itself. Fish on!' : 'Fish on!', 1.4, '#facc15');
     if (m.ice) tipUp.visible = false;
@@ -299,11 +391,39 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     sound.pickup?.();
     save();
   }
+  // Kept for the fire (Finn, 2026-12-21: "Maybe even like cook some fish that you find"): △ on a landed fish puts it in the bag
+  // as camp food (snacks.js SNACKS.fish), up to CREEL at once. A lunker always goes back.
+  function keep() {
+    if (!m.fish) return false;
+    const meal = (state.pantry ??= {}).meal ??= {};
+    if (m.fish.lunker) { toast(`${m.fish.lunker} goes back: a fish like that is for catching again.`, 3); return false; }
+    if ((meal.fish || 0) >= CREEL) { toast(`The bag holds ${CREEL} fish already: cook one over a fire first.`, 3); return false; }
+    meal.fish = (meal.fish || 0) + 1;
+    sound.pickup?.();
+    toast(`Kept: ${F.FISH[m.fish.id].name.toLowerCase()}, ${F.sayLen(m.fish.inches)}. ${meal.fish} in the bag for the fire (sit by a fire of your own, or at camp).`, 4);
+    save();
+    return true;
+  }
   function release() {
     if (!m.fish) return;
+    if (fishShown && !m.ice) {                       // out of your hands, back into the water, and away with a flick of the tail
+      loose?.g.removeFromParent();
+      loose = { g: fishShown, t: 0, from: fishShown.position.clone(), h: m.look + (rnd() - 0.5) * 0.8, wy: m.wy ?? m.sy ?? world.height(m.x, m.z) };
+      fishShown = null;
+    }
     if (!m.ice) ring(m.x + Math.sin(m.look) * 1.2, m.wy ?? (m.seat != null ? m.sy : world.height(m.x, m.z)), m.z + Math.cos(m.look) * 1.2, 0.3, 1.5);
     sound.plop?.(0.8);
     toast(`Back it goes. ${fishing().total} caught all told.`, 2);
+  }
+
+  // A hatch, maybe: how likely by the water, month and hour (fishing.js hatchOdds); the first roll when you get there.
+  function rollHatch(first = false) {
+    if (m.hatch || m.ice) return;
+    const { odds, hatch } = F.hatchOdds(m.kind, month(), hour());
+    if (!hatch || rnd() >= (first ? odds : odds * 0.5)) return;
+    m.hatch = { name: hatch.name, look: hatch.look, h: first ? 0.8 : 0, t: 150 + rnd() * 150 };
+    bugs.material.color.setHex(hatch.look);
+    if (!first) say(`A hatch is coming off: ${hatch.name}. Watch for rises, and cast a dry fly to them.`, 3.5, '#fde68a');
   }
 
   // ---- Every frame ----
@@ -313,7 +433,27 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     const edge = k => { const on = !!aim[k], was = m.was[k]; m.was[k] = on; return on && !was; };
     const pressA = edge('a'), pressStyle = edge('style'), pressB = edge('b');
     const tiltNow = aim.tilt || 0, tilt = tiltNow && tiltNow !== m.was.tilt ? tiltNow : 0; m.was.tilt = tiltNow;
-    m.t += dt; m.saidT -= dt; m.spooked = Math.max(0, m.spooked - dt / 8);
+    m.t += dt; m.saidT -= dt; m.spooked = Math.max(0, m.spooked - dt / 8); m.clock = (m.clock ?? 0) + dt;
+    rumbleOn = !!aim.pad;
+    // A hatch: rolled for now and then, building over twenty seconds, fading at the end.
+    if (!m.ice) {
+      if ((m.hatchRoll += dt) > 90) { m.hatchRoll = 0; rollHatch(); }
+      if (m.hatch) {
+        m.hatch.t -= dt;
+        m.hatch.h = Math.max(0, Math.min(1, m.hatch.h + dt / 20, m.hatch.t / 20));
+        if (m.hatch.t <= 0) { m.hatch = null; if (m.phase !== 'fight') say('The hatch is over.', 2); }
+      }
+    }
+    // The drag, in a fight: ▲ tighter, ▼ lighter (the stick, the d-pad, W S).
+    const yNow = Math.abs(aim.y || 0) > 0.6 ? Math.sign(aim.y) : 0, yEdge = yNow && yNow !== m.was.y ? yNow : 0; m.was.y = yNow;
+    if (yEdge && (m.phase === 'fight' || m.phase === 'weeded')) {
+      if (R.kind === 'tenkara') say('A tenkara rod has no reel, and no drag: only the rod\'s bend.', 2);
+      else {
+        const i = Math.max(0, Math.min(F.DRAGS.length - 1, F.DRAGS.indexOf(dragOf()) + yEdge));
+        fs.drag = F.DRAGS[i]; if (m.fight) m.fight.dragAt = fs.drag;
+        say(`Drag ${Math.round(fs.drag * 100)}%: ${fs.drag >= 0.8 ? 'tight. It turns them, but a head shake can part the line' : fs.drag <= 0.5 ? 'light. Safe, but it takes line, and they reach the weeds' : 'middling'}`, 2.2, '#93c5fd');
+      }
+    }
     const held = !!aim.held, heldEdge = held && !m.was.held; m.was.held = held;
     let tension = 0, bendTo = 0, raise = 0.5, lean = 0;
 
@@ -432,8 +572,12 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
         // Back to the bank: reeled in.
         if (dist < 2.2 || !wet(m.lp.x, m.lp.z)) { toReady(); return draw(dt, aim, 0, 0, 0.5, 0); }
         // Snags: a deep lure dragged through shallow water, anything but a top lure through the weeds.
-        const snag = (L.at === 'deep' && m.depth < 0.9 && m.v > 0.1 ? 0.06 : 0) + (F.WATER[m.piece.body.kind].weedy && L.at !== 'top' && m.v > 0.1 ? 0.03 : 0);
-        if (rnd() < snag * dt) { m.phase = 'snag'; m.snagTries = 0; m.tree = false; say(`Snagged${m.depth < 0.9 ? ' on the bottom' : ' in the weeds'}. □ tugs, ◯ breaks off.`, 3, '#fca5a5'); }
+        const inCover = m.cover && m.v > 0.05 ? F.coverSnag(m.cover, m.lp.x, m.lp.z, lureId) : 0;
+        const snag = (L.at === 'deep' && m.depth < 0.9 && m.v > 0.1 ? 0.06 : 0) + (F.WATER[m.piece.body.kind].weedy && L.at !== 'top' && !L.weedless && m.v > 0.1 ? 0.03 : 0) + inCover;
+        if (rnd() < snag * dt) {
+          const where = inCover ? { pads: ' in the lily pads', weeds: ' in the weeds', log: ' in the branches of that log', rock: ' on a boulder' }[F.coverNear(m.cover, m.lp.x, m.lp.z).patch.kind] : m.depth < 0.9 ? ' on the bottom' : ' in the weeds';
+          m.phase = 'snag'; m.snagTries = 0; m.tree = false; buzz(0.4, 0.2, 120); say(`Snagged${where}. □ tugs, ◯ breaks off.`, 3, '#fca5a5');
+        }
         else {
           // The fish in front of you come to it (fishing.js stepSchool); ones farther off still take now and then, a third
           // as often. Until it has sunk to where it swims, a lure draws nothing (and a fish already following waits).
@@ -480,12 +624,33 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       const s = m.fight;
       lean = aim.x;
       for (const e of s.step(dt, { reel: held, lean })) {
-        if (e.type === 'run' && m.fish.lb > 0.75) { sound.drag?.(); if (s.t < 2) say('It\'s running!', 1); }
+        if (e.type === 'run' && !m.ice && m.cover?.length) {   // a fish hooked near cover heads back into it
+          const [fx, , fz] = fishAt(0), { patch, d } = F.coverNear(m.cover, fx, fz);
+          if (patch && patch.kind !== 'rock' && d < 7 && rnd() < 0.65) { const ca = Math.atan2(patch.x - m.x, patch.z - m.z); s.side = ca < m.fishAng ? 1 : -1; m.forCover = patch; }
+          else m.forCover = null;
+        }
+        if (e.type === 'run' && m.fish.lb > 0.75) { sound.drag?.(); if (s.t < 2) say(m.forCover ? { pads: 'It\'s heading for the pads!', weeds: 'It\'s heading for the weeds!', log: 'It\'s heading for the log!' }[m.forCover.kind] : 'It\'s running!', 1.2); }
+        if (e.type === 'run') buzz(0.35 + 0.1 * Math.min(4, m.fish.lb), 0.4, 220);
+        if (e.type === 'jump') buzz(1, 0.6, 220);
+        if (e.type === 'snapped') buzz(1, 1, 260);
         if (e.type === 'jump' && m.ice) say('Head shakes under the ice. Ease off.', 1.2, '#facc15');
         else if (e.type === 'jump') { m.jumpT = 0.8; ring(...fishAt(0), 0.3, 1.6); sound.splash?.(); say('It jumped! Ease off.', 1.2, '#facc15'); }
         if (e.type === 'snapped') { lose(); say('Snap! The line parted.', 2.5, '#fca5a5'); toReady(); return draw(dt, aim, 0, 0, 0.5, 0); }
         if (e.type === 'unhooked') { say(e.why === 'jump' ? 'It threw the hook on the jump.' : 'Slack line: it shook free.', 2.5, '#fca5a5'); toReady(); return draw(dt, aim, 0, 0, 0.5, 0); }
         if (e.type === 'landed') { land(); }
+      }
+      if (m.phase === 'fight') {
+        if ((m.felt = (m.felt ?? 0) - dt) <= 0) { m.felt = 0.12; buzz(s.run > 0 ? s.tension * 0.55 : 0.05, Math.min(0.7, s.tension * 0.35 + (s.giving ? 0.25 : 0)), 140); }
+        // Into the cover: a fish that gets into the pads, the weeds or a log's branches while you let it run (no rod leaned
+        // against it) wraps the line round them.
+        if (!m.ice && m.cover?.length) {
+          const [fx, , fz] = fishAt(0), { patch, d } = F.coverNear(m.cover, fx, fz), against = lean * s.side < -0.3;
+          if (patch && patch.kind !== 'rock' && d < 0.3 && s.run > 0 && !against) m.bury += dt; else m.bury = Math.max(0, m.bury - dt * 0.5);
+          if (m.bury > 0.9) {
+            m.phase = 'weeded'; m.bury = 0; m.weedTries = 0; m.weedT = 0; m.weedPatch = patch; buzz(0.8, 0.5, 250);
+            say(`${{ pads: 'It\'s buried in the lily pads', weeds: 'It\'s wrapped you in the weeds', log: 'It\'s wrapped round the log' }[patch.kind]}! □ pulls it out, ◯ breaks off.`, 3, '#fca5a5');
+          }
+        }
       }
       if (m.phase === 'fight') {
         if (m.ice) {
@@ -509,10 +674,28 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
         if (m.jumpT > 0) m.jumpT -= dt;
         const close = s.d < 4.5, [fx, fy, fz] = fishAt(m.jumpT > 0 ? Math.sin((0.8 - m.jumpT) / 0.8 * Math.PI) * (0.4 + m.fish.lb * 0.05) : close ? 0.0 : -0.15);
         m.lp = new THREE.Vector3(fx, fy, fz);
-        fishShown.visible = m.jumpT > 0 || close;   // it shows when it jumps, and thrashing on top once it is close
+        const under = !close && m.jumpT <= 0 && polarOf(state) > 0;   // through polarized glasses you watch it fight, down in the water
+        if (under) { m.lp.y = (m.wy ?? 0) - 0.35; }
+        fishShown.visible = m.jumpT > 0 || close || under;   // it shows when it jumps, and thrashing on top once it is close
         fishShown.position.copy(m.lp); fishShown.rotation.set(-0.6 * Math.cos((0.8 - m.jumpT) / 0.8 * Math.PI), m.fishAng + Math.PI / 2 * s.side, s.side * 0.4, 'YXZ');
         if (rnd() < dt * 3) ring(fx, m.wy, fz, 0.1 + m.fish.lb * 0.03, 0.9);
       }
+    } else if (m.phase === 'weeded') {
+      // In the cover: the line's stuck fast and the fish is somewhere in there. Tug it out (better with a tired fish), or it
+      // breaks you off, or after a while works the hook loose by itself.
+      const s = m.fight;
+      tension = 0.75; bendTo = 0.8 + 0.1 * Math.sin(m.t * 17); raise = 1;
+      m.weedT += dt; if (fishShown) fishShown.visible = false;
+      if ((m.felt = (m.felt ?? 0) - dt) <= 0) { m.felt = 0.25; buzz(0.15, 0.3, 120); }
+      if (rnd() < dt * 2) ring(m.weedPatch.x + (rnd() - 0.5) * 1.5, m.wy, m.weedPatch.z + (rnd() - 0.5) * 1.5, 0.1, 0.8);
+      if (pressStyle) {
+        if (rnd() < 0.4 + 0.3 * (1 - s.stamina)) {
+          m.phase = 'fight'; s.run = 0; s.rest = 1.2; s.stamina = Math.max(0, s.stamina - 0.1); m.fishAng += (m.fishAng - Math.atan2(m.weedPatch.x - m.x, m.weedPatch.z - m.z)) > 0 ? 0.15 : -0.15;
+          buzz(0.6, 0.4, 150); say('Out of there! Keep it coming.', 1.6, '#86efac');
+        } else if (++m.weedTries >= 3 && rnd() < 0.5) { buzz(1, 1, 250); lose(); say('It broke you off in there.', 2.5, '#fca5a5'); toReady(); }
+        else { m.knock = 0.3; buzz(0.5, 0.3, 120); say('Still stuck in there.', 1.2); }
+      } else if (m.weedT > 9) { say('Gone: it worked the hook loose in there.', 2.5, '#fca5a5'); if (rnd() < 0.5) lose(); toReady(); }
+      if (m.knock > 0) { m.knock -= dt; bendTo = 0.5 * Math.sin(m.knock * 50); }
     } else if (m.phase === 'landed') {
       // Held up in front of you, turning a little in the hand.
       const eye = eyeAt(), f = dirOf(m.look), r = rightOf(m.look);
@@ -521,11 +704,74 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       fishShown.rotation.set(0.1 * Math.sin(m.t * 1.4), m.look + Math.PI / 2 + 0.25 * Math.sin(m.t * 0.7), 0.15, 'YXZ');
       m.lp = at.clone();
       raise = -0.2;
-      if (m.t > 0.6 && (pressA || pressStyle)) { release(); toReady(); }
+      if (m.t > 0.6 && pressB && keep()) toReady();
+      else if (m.t > 0.6 && (pressA || pressStyle)) { release(); toReady(); }
     }
     return draw(dt, aim, tension, bendTo, raise, lean);
   }
   const fishAt = (up) => { const d = m.fight.d; return [m.x + Math.sin(m.fishAng) * d, (m.wy ?? 0) + up, m.z + Math.cos(m.fishAng) * d]; };
+
+  // Your hands: on the rod, or holding up the fish you landed (the rod tucked away then).
+  function drawHands(dt, aim) {
+    const color = CLOTH[state.kit?.hands]?.color ?? SKIN[state.look?.skin ?? 2] ?? SKIN[2];
+    if (!hands || handsColor !== color) {
+      if (hands) hands.removeFromParent();
+      hands = new THREE.Group(); hands.add(handMesh(color), handMesh(color)); handsColor = color; scene.add(hands);
+    }
+    const [rh, lh] = hands.children, R = F.RODS[fishing().rod], look = ROD_LOOK[fishing().rod][2];
+    rod.root.visible = m.phase !== 'landed';
+    if (m.phase === 'landed' && fishShown) {
+      // One hand under the belly behind the head, the other round the tail: held out flat to look at.
+      const L = m.fish.inches * 0.0254;
+      fishShown.updateMatrixWorld(true);
+      rh.position.copy(fishShown.localToWorld(new THREE.Vector3(0, -L * 0.1, L * 0.12)));
+      lh.position.copy(fishShown.localToWorld(new THREE.Vector3(0, -L * 0.02, -L * 0.3)));
+      for (const h of [rh, lh]) h.rotation.set(-0.5, m.look, 0, 'YXZ');
+      return;
+    }
+    // Right hand round the grip; the left on the reel's handle, turning while you reel, or holding the fly line (back on a strip),
+    // or a tenkara rod's grip lower down.
+    rh.position.copy(rod.root.localToWorld(new THREE.Vector3(0, -0.012, 0.02)));
+    rh.quaternion.copy(rod.root.quaternion);
+    const reeling = !!aim.held && ['fish', 'take', 'fight'].includes(m.phase) && R.kind !== 'tenkara' && !(R.kind === 'fly' && m.phase !== 'fight');
+    m.crankA = (m.crankA ?? 0) + (reeling ? dt * 9 : 0);
+    let at;
+    if (R.kind === 'tenkara') at = new THREE.Vector3(0, -0.012, -0.12);
+    else if (R.kind === 'fly' && m.phase !== 'fight') at = new THREE.Vector3(0.06, -0.2, -0.08 - (m.pull > 0 ? 0.18 : 0));
+    else if (look === 'spincast') at = new THREE.Vector3(0.07 + 0.025 * Math.cos(m.crankA), 0.03 + 0.025 * Math.sin(m.crankA), 0.12);
+    else if (look === 'fly') at = new THREE.Vector3(0.05, -0.045 + 0.03 * Math.sin(m.crankA), -0.12 + 0.03 * Math.cos(m.crankA));
+    else at = new THREE.Vector3(0.06, -0.07 + 0.03 * Math.sin(m.crankA), 0.07 + 0.03 * Math.cos(m.crankA));
+    lh.position.copy(rod.root.localToWorld(at));
+    lh.quaternion.copy(rod.root.quaternion);
+  }
+  // The water's life: a hatch's bugs dancing over it and fish rising to them, and a fish let go swimming off.
+  function drawWater(dt) {
+    const wy = m.wy ?? m.sy;
+    const h = m.hatch?.h ?? 0;
+    bugs.visible = h > 0.02 && wy != null;
+    if (bugs.visible) {
+      const pos = bugGeo.attributes.position.array;
+      for (let i = 0; i < BUGS; i++) {
+        const b = bugAt[i];
+        if (!b.on || Math.hypot(b.x - m.x, b.z - m.z) > 22) {      // a new bug over the water somewhere in front of you
+          const a = m.yaw + (rnd() - 0.5) * 1.6, d = 2.5 + rnd() * 16; b.x = m.x + Math.sin(a) * d; b.z = m.z + Math.cos(a) * d; b.y = 0.15 + rnd() * 1.4; b.on = wet(b.x, b.z);
+        }
+        b.ph += dt * (3 + (i % 5)); b.x += Math.sin(b.ph * 0.7 + i) * dt * 0.4; b.z += Math.cos(b.ph * 0.5 + i) * dt * 0.4;
+        pos[i * 3] = b.x; pos[i * 3 + 1] = wy + b.y + Math.sin(b.ph) * 0.15 * (i < BUGS * h ? 1 : 0) + (i < BUGS * h ? 0 : -9); pos[i * 3 + 2] = b.z;
+      }
+      bugGeo.attributes.position.needsUpdate = true;
+      // Rises: the fish that look up come up for the bugs.
+      if (m.school) for (const f of m.school.fish) if (F.FISH[f.id].top >= 0.55 && f.mode !== 'follow' && rnd() < dt * 0.22 * h) {
+        f.rose = m.clock; ring(f.x, wy, f.z, 0.06, 0.9); if (Math.hypot(f.x - m.x, f.z - m.z) < 14) sound.plop?.(0.06);
+      }
+    }
+    if (loose) {
+      const L = loose, t = (L.t += dt), g = L.g;
+      if (t < 0.35) { const k = t / 0.35; g.position.lerpVectors(L.from, new THREE.Vector3(L.from.x + Math.sin(L.h) * 0.4, L.wy - 0.05, L.from.z + Math.cos(L.h) * 0.4), k); g.rotation.set(0.6 * k, L.h + Math.PI / 2 * (1 - k), 0, 'YXZ'); }
+      else { const sp = 1.2 + t; g.position.x += Math.sin(L.h) * sp * dt; g.position.z += Math.cos(L.h) * sp * dt; g.position.y = Math.max(L.wy - 0.6, g.position.y - dt * 0.35); g.rotation.set(0.1, L.h + Math.sin(t * 18) * 0.25, 0, 'YXZ'); }
+      if (t > 2.2) { g.removeFromParent(); g.traverse(o => o.geometry?.dispose()); loose = null; }
+    }
+  }
 
   // ---- Drawing: the camera at your eyes, the rod in your hands, the line from its tip, rings, HUD. ----
   function draw(dt, aim, tension, bendTo, raise, lean) {
@@ -561,6 +807,8 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     for (const j of rod.joints) j.rotation.x = m.bend * 0.09 + (m.raise > 1 ? 0.02 : 0);
     rod.root.updateMatrixWorld(true);
     const tip = rod.end.getWorldPosition(new THREE.Vector3());
+    drawHands(dt, aim);
+    drawWater(dt);
     // The lure: in the air, on the water (a bobber, a dry fly, a popper sit on top; the rest are under), or out of sight.
     const Lr = lureId && F.LURES[lureId];
     if (lure) {
@@ -574,7 +822,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     }
     // The line: from the tip to the lure (or fish), sagging when slack. In the load, a fly line rolls out behind and in front.
     const pos = lineGeo.attributes.position.array;
-    let end = m.lp && ['fly', 'fish', 'take', 'snag', 'fight', 'bank'].includes(m.phase) ? m.lp.clone() : null;
+    let end = m.lp && ['fly', 'fish', 'take', 'snag', 'fight', 'bank', 'weeded'].includes(m.phase) ? m.lp.clone() : null;
     if (m.ice && end && m.tip && m.phase !== 'fight') end = null;   // the bait's line is on the tip-up, not the rod
     if (end && !m.ice && ['fish', 'take', 'fight'].includes(m.phase) && !(Lr?.at === 'top' || Lr?.bait) && m.phase !== 'fight') end.y = (m.wy ?? end.y) - 0.15 * (m.sink ?? 1);
     if (!end) {
@@ -610,7 +858,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       if (p) ring(x, p.y, z, 0.05, 0.7);
     }
     // The meter: cast power while loading, line tension while fishing or fighting.
-    const showMeter = m.phase === 'load' || m.phase === 'fight' || m.phase === 'drill';
+    const showMeter = m.phase === 'load' || m.phase === 'fight' || m.phase === 'drill' || m.phase === 'weeded';
     meter.style.display = showMeter ? 'block' : 'none';
     if (m.phase === 'drill') {
       meterFill.style.height = `${Math.round(Math.min(1, m.drill) * 100)}%`; meterFill.style.background = '#93c5fd'; meterMark.style.display = 'none';
@@ -619,12 +867,12 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       const d = castReach();
       meterFill.style.height = `${Math.round(m.charge * 100)}%`; meterFill.style.background = '#facc15'; meterMark.style.display = 'none';
       meterLabel.textContent = R.kind === 'fly' ? `${d.toFixed(0)} m of line${(m.stroke % 1) >= 0.5 ? ' · forward: let go' : ' · back cast'}` : `${d.toFixed(0)} m`;
-    } else if (m.phase === 'fight') {
+    } else if (m.phase === 'fight' || m.phase === 'weeded') {
       const t = Math.min(1.1, tension);
       meterFill.style.height = `${Math.round(t / 1.1 * 100)}%`;
       meterFill.style.background = t > 0.92 ? '#ef4444' : t > 0.7 ? '#f59e0b' : '#22c55e';
-      meterMark.style.display = R.kind === 'tenkara' ? 'none' : 'block'; meterMark.style.bottom = `${0.7 / 1.1 * 100}%`;
-      meterLabel.textContent = `${m.fight.giving ? 'drag singing · ' : ''}${m.fight.d.toFixed(0)} m out`;
+      meterMark.style.display = R.kind === 'tenkara' ? 'none' : 'block'; meterMark.style.bottom = `${m.fight.dragAt / 1.1 * 100}%`;
+      meterLabel.textContent = `${m.fight.giving ? 'drag singing · ' : ''}${m.fight.d.toFixed(0)} m out${R.kind === 'tenkara' ? '' : ` · drag ${Math.round(m.fight.dragAt * 100)}%`}`;
     }
     // Words: the cue in the middle, and the panel with what is in hand, where, and how it is going.
     const pad = aim.pad, A = pad ? '✕' : 'Space', S = pad ? '□' : 'R';
@@ -654,9 +902,10 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       : Lr.how === 'drift' ? `Let it drift · tap ${k.a} to strip line · ${k.s} sets the hook when it's taken · ${k.o} reel in`
       : Lr.bait ? `Watch the bobber: when it goes under, ${k.s} · hold ${k.a} to reel in`
       : `Hold ${k.a} to reel${Lr.how === 'twitch' ? `, ${k.s} to twitch it` : ''} · ${k.s} sets the hook on a hit · ${k.o} reel in`;
-    if (m.phase === 'fight') return `Hold ${k.a} to reel while it rests · let go when it runs · ${k.st} leans the rod against the run · let go of ${k.a} on a jump`;
+    if (m.phase === 'fight') return `Hold ${k.a} to reel while it rests · let go when it runs · ${k.st} leans the rod against the run, away from cover · let go of ${k.a} on a jump${R.kind === 'tenkara' ? '' : ` · ${pad ? 'D-pad ▲ ▼' : 'W S'} drag`}`;
+    if (m.phase === 'weeded') return `${k.s} pulls it out of the cover · ${k.o} breaks off`;
     if (m.phase === 'snag') return `${k.s} tugs · ${k.o} breaks it off`;
-    if (m.phase === 'landed') return `${k.a} lets it go`;
+    if (m.phase === 'landed') return `${k.a} lets it go · ${k.t} keeps it to cook over a fire`;
     return '';
   }
 
