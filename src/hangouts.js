@@ -14,7 +14,7 @@ import { MAPS, MAP_ID } from './maps.js';
 
 const { PATHS, HALF, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, woodsAt } = world;
 
-// A hub: { id, name, kind: 'bar' | 'barfire' | 'party' | 'camp' | 'porch' | 'woods' | 'leanto', x, z, fire: [x, z] | null,
+// A hub: { id, name, kind: 'bar' | 'barfire' | 'party' | 'meet' | 'camp' | 'porch' | 'woods' | 'leanto', x, z, fire: [x, z] | null,
 //   stands: [[x, z, facing]], bikes: [[x, z, heading]], night: how much more it draws after dark, day: by day, dance: stands that dance }
 export const HUBS = [];
 const ring = (cx, cz, r, n, start = 0) => [...Array(n).keys()].map(i => { const a = start + i / n * Math.PI * 2, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; return [x, z, Math.atan2(cx - x, cz - z)]; });
@@ -30,6 +30,9 @@ function bikeSpots(cx, cz, r0, r1, n, seed) {
   return out;
 }
 
+// The swap meet's stalls in the bar's yard: [u, v] of the seller (world.BAR.at), and what they face; the blanket lies between.
+export const STALLS = [[-7.4, 5.6, 0, 6.6], [-7.4, 9.4, 0, 8.6], [-5, 13.4, -4, 8], [-1.6, 13.8, -1.6, 8], [1.8, 13.8, 1.4, 8], [1.2, 3.2, 0.4, 9]];
+export const MEET = { on: null };     // the meet in the bar's yard now: 'swap', 'show' or null (meetups.js sets it)
 const B = world.BAR;
 if (B) {
   const at = B.at, face = B.yaw;
@@ -46,6 +49,15 @@ if (B) {
   }
   const party = [...bikes, ...bikeSpots(B.yard[0], B.yard[1], 10, 18, 18, 0.3)];
   HUBS.push({ id: 'party', name: `the party at ${B.name}`, kind: 'party', x: B.floor[0], z: B.floor[1], fire: B.fire, stands: [...floor, ...ring(...B.fire, 1.8, 5, 0.6), ...tables.slice(0, 4)], dance: floor.length, bikes: party, day: 0, night: 0 });
+  // The weekend's meets (weekend.js), in the same yard: the swap meet, six sellers behind their blankets (stands 0 to 5) and people
+  // looking; and the bike show, five bikes in a row with a gap for yours, their owners behind them, and three judges (stands 5 to 7).
+  const stand = (u, v, tu, tv) => { const [x, z] = at(u, v), [tx, tz] = at(tu, tv); return [x, z, Math.atan2(tx - x, tz - z)]; };
+  HUBS.push({ id: 'swap', name: `the swap meet at ${B.name}`, kind: 'meet', x: B.floor[0], z: B.floor[1], fire: null, bikes, day: 0, night: 0,
+    stands: [...STALLS.map(([u, v, tu, tv]) => stand(u, v, tu, tv)), stand(-3.2, 6.6, -6.4, 6), stand(-2.6, 10.4, -3.6, 13.4), stand(1.2, 10.6, 0.4, 13.4), stand(-0.6, 7.2, -2, 9)] });
+  const line = [...Array(6).keys()].map(k => [-6.4 + k * 1.75, 11]);
+  HUBS.push({ id: 'show', name: `the bike show at ${B.name}`, kind: 'meet', x: B.floor[0], z: B.floor[1], fire: null, day: 0, night: 0, slot: [...at(...line[5]), face], show: true,
+    bikes: [...line.slice(0, 5).map(([u, v]) => [...at(u, v), face]), ...bikes], stands: [...line.slice(0, 5).map(([u, v]) => stand(u + 0.55, v + 1.7, u, v)),
+      stand(-4.6, 7.8, -4.6, 11), stand(-3.1, 7.4, -2.9, 11), stand(-1.6, 7.8, -1.1, 11), stand(3.4, 7.2, 1, 11), stand(-6.6, 6.4, -6.4, 11)] });
 }
 CAMPSITES.forEach((c, i) => {
   // Round the fire ring, on the benches' side and the view's.
@@ -108,7 +120,8 @@ export const beat = seconds => (seconds * BPM / 60) % 1;
 // How many people want to be at a hub at this hour. hour: 0 to 24 (12.5 with day and night off). party: a party is on.
 export function wanted(h, hour, party) {
   if (h.kind === 'party') return party ? h.stands.length : 0;
-  if (party && (h.kind === 'bar' || h.kind === 'barfire')) return 0;     // everyone's in the yard
+  if (h.kind === 'meet') return !party && MEET.on === h.id ? h.stands.length : 0;
+  if ((party || MEET.on) && (h.kind === 'bar' || h.kind === 'barfire')) return 0;     // everyone's in the yard
   const dark = hour >= 19 || hour < 5, late = hour >= 1.5 && hour < 6;
   if (h.kind === 'bar' && (hour >= 2 && hour < 11)) return 0;              // shut
   if (late) return h.kind === 'camp' || h.kind === 'woods' || h.kind === 'leanto' ? Math.round(h.night * 0.6) : 0;
@@ -121,6 +134,7 @@ export function createHangouts(riders, rand = Math.random) {
   const folk = riders.riders.filter(r => r.crowd);
   let clock = 0, tick = 0;
   const members = h => riders.riders.filter(r => r.at?.hub === h.id && !r.at.leaving);
+  const big = h => h.kind === 'party' || h.kind === 'meet';     // everyone comes, and stays till it ends
   const free = r => !r.at && !r.broken && !r.group && !r.goal && !r.race && !r.quest;
   // A stand and a bike spot not taken at hub h.
   function room(h) {
@@ -129,12 +143,12 @@ export function createHangouts(riders, rand = Math.random) {
     return si < 0 ? null : { si, bi };
   }
   // Put r at hub h at once (out of sight: they were already there when you came by).
-  function seat(r, h, then = h.kind === 'party' ? Infinity : 240 + rand() * 360) {   // at a party, till it ends
+  function seat(r, h, then = big(h) ? Infinity : 240 + rand() * 360) {   // at a party, till it ends
     const spot = room(h);
     if (!spot) return false;
     const s = h.stands[spot.si], b = h.bikes[spot.bi] ?? [s[0] + 2.5, s[1] + 2.5, 0];
     riders.settle(r, { hub: h.id, standI: spot.si, bikeI: spot.bi, stand: [s[0], s[1]], facing: s[2], bike: [b[0], b[1]], heading: b[2],
-      lie: (spot.bi * 7 + r.name.length) % 3 === 0, dance: !!h.dance && spot.si < h.dance });
+      lie: !h.show && (spot.bi * 7 + r.name.length) % 3 === 0, dance: !!h.dance && spot.si < h.dance });
     r.at.stay = then;
     return true;
   }
@@ -154,10 +168,10 @@ export function createHangouts(riders, rand = Math.random) {
       for (const r of folk) {
         if (need <= 0) break;
         // The party takes people from the other hubs and from on their way to one too: everyone goes.
-        const ok = free(r) || (h.kind === 'party' && ((r.at?.hub && r.at.hub !== 'party' && !r.at.leaving) || (!r.at && !r.broken && !r.group && !r.race && VENUES[r.goal]?.hub)));
-        if (!ok || Math.hypot(r.x - player.x, r.z - player.z) < 150 || (h.kind !== 'party' && Math.hypot(h.x - player.x, h.z - player.z) < 150)) continue;   // a party fills in front of you: a day goes by in minutes
+        const ok = free(r) || (big(h) && ((r.at?.hub && hub(r.at.hub) && !big(hub(r.at.hub)) && !r.at.leaving) || (!r.at && !r.broken && !r.group && !r.race && VENUES[r.goal]?.hub)));
+        if (!ok || Math.hypot(r.x - player.x, r.z - player.z) < 150 || (!big(h) && Math.hypot(h.x - player.x, h.z - player.z) < 150)) continue;   // a party fills in front of you: a day goes by in minutes
         const was = r.at;
-        if (h.kind === 'party') { r.at = null; r.goal = null; }
+        if (big(h)) { r.at = null; r.goal = null; }
         if (seat(r, h)) need--; else r.at = was;
       }
     }
@@ -169,7 +183,7 @@ export function createHangouts(riders, rand = Math.random) {
     if (!started) { started = true; fill(hour, party, player); }
     if ((tick -= dt) > 0) return;
     tick = 1;
-    if (party) fill(hour, party, player);           // a party fills up from out of sight too
+    if (party || MEET.on) fill(hour, party, player);           // a party or a meet fills up from out of sight too
     for (const h of HUBS) {
       const here = members(h), want = wanted(h, hour, party);
       // Too many: the one who has been longest goes (by party's end, all of them, a few at a time).
