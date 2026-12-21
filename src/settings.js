@@ -17,11 +17,12 @@ const PAD = [['Cross', 'Pedal, full power (or push the left stick forward: furth
   ['Triangle', 'Going: a foot down, to catch a slide. Stopped or slow: tap to talk to a shopkeeper, open a start card at a minigame (Cross · Triangle · Circle) or hop off; hold to walk the bike'], ['Square while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'The same as a Triangle tap; in a race: give it up'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['L3', 'Riding: light a cigarette and take a drag (the left hand comes up off the bar)'], ['Create · Options', 'Create tapped: parts; held: the map (the touchpad opens the map too, in Chrome) · Options: pause and settings (it also closes them)'],
   ['In the parts', 'D-pad or left stick to move round the grid (left and right also go along a row of choices, like lacing), L1 R1 to change tab, L2 R2 to jump between subcategories, Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, R3 next rig, L3 owned parts only, right stick left/right to turn the bike and up/down to scroll fast, Circle to close. Free build is on this screen'],
-  ['On foot', 'Triangle tapped, stopped: hop off · left stick walk, L1 runs, L3 a sip or a drag, right stick looks round · Square opens the bag (the camera is in it) · Cross or Circle by the bike gets on · Options, then Back to the bike, from anywhere'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options ends the game'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
+  ['On foot', 'Triangle tapped, stopped: hop off · left stick walk, L1 runs, L3 a sip or a drag, right stick looks round · Square opens the bag (the camera is in it) · d-pad left and right pick what is in hand, R2 uses it · Cross or Circle by the bike gets on; away from it Circle brings the bike (Skate style, a setting) · Options, then Back to the bike, from anywhere'], ['Off the bike', 'Left stick or d-pad aim, up and down · hold Cross to throw · Circle or Options ends the game'], ['Slingshot', 'Hold Cross or R2, or pull the right stick down, to draw'],
   ['Disc golf', 'Right stick: pull down for power, tip to curve, flick back to throw · L1 R1 release angle · Square backhand or forehand · Triangle changes disc'],
   ['On the map', 'Left stick or d-pad moves the cursor, L1 R1 jump between places, Cross travels or sets a waypoint, Circle closes']];
 const VIEWS = { near: 'Near', normal: 'Normal', far: 'Far' };
 const SHARPS = { full: 'Full', balanced: 'Balanced', fast: 'Fast' };
+const CALLS = { skate: 'Skate style (Circle anywhere)', hold: 'Held (L2 or B)', walk: 'Walk back to it' };   // activities.js callMode
 const FOLLOWS = { loose: 'Loose', soft: 'Soft', firm: 'Firm' };   // how hard the chase camera swings back behind the bike (main.js FOLLOW)
 const SEASONS = { turn: 'The year turns as you ride', spring: 'Always spring (mud season)', summer: 'Always summer', autumn: 'Always autumn', winter: 'Always winter (snow and ice)' };
 const table = (title, rows) => `<table><caption>${title}</caption>${rows.map(([k, what]) => `<tr><th>${k}</th><td>${what}</td></tr>`).join('')}</table>`;
@@ -66,6 +67,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>Hit a tree, a rock or a wall hard, go over the bars or wash out, and the rider is thrown off and tumbles. Space or Circle gets up.</small></label>
     <label><input type="checkbox" data-opt="breakdowns"> Breakdowns
       <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
+    <label>Bike comes to you <select data-opt="bikeCall">${Object.entries(CALLS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
+      <small>On foot, away from the bike. Skate style: Circle (or B on the keys) puts you on it right where you stand, and you can walk as far as you like. Held: L2 or B held half a second does it. Walk back: you go back to it, and it waits within 150 m.</small></label>
     <h3>Controller</h3>
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
     <label><input type="checkbox" data-opt="leverFeel"> Brake lever feel (DualSense)
@@ -167,6 +170,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('view').value = state.settings.view ?? 'normal';
     opt('sharp').value = state.settings.sharp ?? 'full';
     opt('follow').value = state.settings.follow ?? 'soft';
+    opt('bikeCall').value = state.settings.bikeCall ?? 'skate';
     opt('seasons').value = state.settings.seasons ?? 'turn';
     opt('month').value = String(Math.floor((((state.year ?? 7.5) % 12) + 12) % 12));
     opt('clock').value = state.clock ?? 9;
@@ -196,7 +200,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.addEventListener('input', e => {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
-    else if (name === 'view' || name === 'sharp' || name === 'follow' || name === 'seasons' || name === 'month') set(name, e.target.value);
+    else if (name === 'view' || name === 'sharp' || name === 'follow' || name === 'bikeCall' || name === 'seasons' || name === 'month') set(name, e.target.value);
     else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' ? Number(e.target.value) : e.target.checked);
   });
 
@@ -246,6 +250,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
       else if ((n.cross || n.left || n.right) && name === 'follow') {
         const ids = Object.keys(FOLLOWS), at = ids.indexOf(state.settings.follow ?? 'soft');
         set('follow', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
+      }
+      else if ((n.cross || n.left || n.right) && name === 'bikeCall') {
+        const ids = Object.keys(CALLS), at = ids.indexOf(state.settings.bikeCall ?? 'skate');
+        set('bikeCall', ids[(at + (n.left ? -1 : 1) + ids.length) % ids.length]);
       }
       else if ((n.cross || n.left || n.right) && name === 'seasons') {
         const ids = Object.keys(SEASONS), at = ids.indexOf(state.settings.seasons ?? 'turn');

@@ -508,6 +508,7 @@ function retile(x, z, r) {
 // Through the year (seasons.js) the crowns change: pale new green in May, deep green in summer, gold, rust
 // and some green still in October, shrinking away to bare branches in November and back in May. Each tree
 // turns and drops its leaves at its own time. Snow dusts the pines and buries the bushes.
+let fellTreeMesh = () => false;   // set in the block below: a tree felled with the axe (activities.js)
 {
   const BLOCK = 250, blocks = new Map();
   const blockOf = (x, z) => {
@@ -576,7 +577,7 @@ function retile(x, z, r) {
         return m.matrix.clone();
       });
       for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
-      sets.push({ kind, list, base, crowns, branches, bios });
+      sets.push({ kind, list, base, crowns, branches, bios, trunks });
     }
   }
   const lift = new THREE.Matrix4(), shrink = new THREE.Matrix4(), drop = new THREE.Matrix4(), mat = new THREE.Matrix4();
@@ -620,6 +621,38 @@ function retile(x, z, r) {
   };
   dress(look);
   seasonals.push(dress);
+  // Felling (Finn, 2026-12-21: "an axe where you could like get down a tree"): the standing tree's instances are scaled away (its
+  // crown's base too, so the seasons keep it gone), and a copy of it, crown coloured as it was, goes over away from you, slowly
+  // and then fast, and lies there until the next load. Out of the collision buckets too (world.fellTree). away: the way it falls.
+  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+  fellTreeMesh = (t, away, done) => {
+    const set = sets.find(s => s.list.includes(t));
+    if (!set || set.kind === 'palms' || set.kind === 'cacti') return false;
+    const i = set.list.indexOf(t), [trunkShape, crownShape] = shapes[set.kind];
+    const crownColor = new THREE.Color(), crownM = new THREE.Matrix4(), baseInv = set.base[i].clone().invert();
+    set.crowns.getColorAt(i, crownColor); set.crowns.getMatrixAt(i, crownM);
+    const crownLocal = baseInv.multiply(crownM), crownSize = new THREE.Vector3().setFromMatrixScale(crownLocal).x;   // a bare broadleaf's crown is scaled away
+    set.base[i].decompose(ps, q, sc);
+    set.base[i] = ZERO.clone();
+    for (const m of [set.trunks, set.branches, set.crowns]) if (m) { m.setMatrixAt(i, ZERO); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
+    world.fellTree(t);
+    const pivot = new THREE.Group(), tree = new THREE.Group();
+    pivot.position.copy(ps);
+    tree.scale.copy(sc); tree.rotation.y = new THREE.Euler().setFromQuaternion(q).y - away;
+    const piece = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; tree.add(m); return m; };
+    if (trunkShape) piece(trunkShape, bark);
+    if (set.branches?.visible) piece(branchShape, bark);
+    if (crownSize > 0.01) { const c = piece(crownShape, new THREE.MeshLambertMaterial({ color: crownColor, flatShading: true })); c.matrixAutoUpdate = false; c.matrix.copy(crownLocal); }
+    pivot.add(tree); scene.add(pivot);
+    const t0 = performance.now(), FALL = 1.9, LIE = Math.PI / 2 - 0.06;
+    const tick = () => {
+      const u = Math.min(1, (performance.now() - t0) / 1000 / FALL);
+      pivot.rotation.set(0, away, 0); pivot.rotateX(LIE * u * u * u);     // slow at first, then all at once
+      if (u < 1) requestAnimationFrame(tick); else done?.();
+    };
+    tick();
+    return true;
+  };
 }
 
 // Buildings: a box with a pyramid roof. Workshops fly an orange flag.
@@ -1688,7 +1721,7 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z) });
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done) });
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => !!state.settings.firstPerson, save: () => save(), landed: () => { firstFrame = true; } });
@@ -2637,7 +2670,7 @@ function readPad() {
     // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
     triWas = B(3) > 0.5; triSlow = false; cruise = false;   // a Triangle held in a game is not a tap on the bike afterwards
     if (hit(9) && activities.onFoot()) { settings.open(); return null; }   // on foot, Options is the settings (Back to the bike is there)
-    if (hit(1) | hit(9)) { activities.quit(); return null; }
+    if (hit(1) | hit(9)) { activities.quit({ call: true }); return null; }   // Circle on foot, away from the bike, can bring it (a setting)
     return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), r3: B(11) > 0.5, l3: B(10) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings

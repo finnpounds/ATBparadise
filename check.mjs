@@ -2820,6 +2820,20 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`  hammocks: trees to hang one between within 40 m of ${pairs.filter(n => n).length} of ${sites.length} campsites (${pairs.join(', ')} pairs)`);
     expect(pairs.some(n => n) && C.hangable(T, [T[0] + 2, T[1], 1]) && C.hangable(T, [T[0] + 7, T[1], 1]) && C.SHELTERS.hammock.hang, 'nowhere to hang a hammock, or trees too close or too far apart pass');
   }
+  // A fire of your own and a night under the stars (Finn, 2026-12-21): the axe takes wild trees only, out of town; a fire can't
+  // be lit on water, a road or in town; sleeping out is worse than any shelter, better with a bag; a kept fish is cooked on a fire.
+  {
+    const S = await import('./src/snacks.js'), wild = world.TREES.filter(C.fellable), planted = world.TREES.filter(t => t[4]);
+    const out = wild.find(t => !C.fireable(t[0] + 2, t[1]) && !blocked(t[0] + 2, t[1], 0));
+    const bare = b => C.sleep({ camp: { shelter: null, bag: b, left: false, nights: 1, sites: [] } }, { shelter: null, fire: false, rain: false, site: null }).rest;
+    const st = { pantry: { meal: { fish: 1 } }, stove: false, bite: 0, now: {} };
+    console.log(`  fires: ${wild.length} of ${world.TREES.length} trees can be felled (${C.fellStrokes(1)} swings, ${C.fellWood(1)} armfuls for a middling one); under the stars ${bare(false).toFixed(2)}, with a bag ${bare(true).toFixed(2)}`);
+    expect(wild.length > 100 && planted.every(t => !C.fellable(t)) && wild.every(t => Math.hypot(t[0] - SPAWN.x, t[1] - SPAWN.z) >= 180) && out
+      && C.fireable(SPAWN.x, SPAWN.z) !== ''
+      && bare(false) < bare(true) && bare(true) < C.sleep({ camp: { shelter: 'bivy', bag: true, left: false, nights: 1, sites: [] } }, { shelter: 'bivy', fire: false, rain: false, site: null }).rest
+      && S.canCook(st, 'fish', { fire: true }) === '' && S.canCook(st, 'fish') !== '' && S.CREEL >= 1 && S.SNACKS.fish.wild,
+      'felling, where a fire may go, sleeping out, or cooking a fish is wrong');
+  }
   const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
   const bags = P.cargo.filter(q => q.type === 'bikepacking');
   expect(C.packed(s, 1) !== '' && C.packed(s, 3) === '' && bags.every(b => C.packed(s, b.carry) === '') && C.packed({ ...s, camp: { ...s.camp, left: true } }, 6) !== '', 'the camp kit does not take the bags\' room');
