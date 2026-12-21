@@ -16,6 +16,7 @@ import * as FB from './framebuild.js';
 import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin, missing, whole, takeOff, putOn, fitsGap, onBike, REAL,
   WHEELSET, WHEELSETS, keepWheels, spareWheels, wheelsOn, wheelsApart, partIn, framePile, buildPlan, buildUp } from './garage.js';
 import * as S from './stand.js';
+import { bikes as bikesFor, buyBike } from './completes.js';
 import { dupes, lose } from './spares.js';
 import { papers } from './provenance.js';
 import { PEOPLE } from './people.js';
@@ -299,17 +300,20 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
 
   // Trying a part on in the shop: picking a part for sale (or in the free bin) puts it on the bike on
   // screen, and the ride numbers, without buying it. Picking it again, or its Buy button, buys it.
-  // peek is { key, slot, id } of the part being tried, or null.
+  // peek is { key, slot, id } of the part being tried, or null; a complete bike's (completes.js) has its whole build.
   let peek = null;
   // The paint booth: a workshop charges for a paint job once a visit (booth is the workshop paid at), so you can try
   // colours and schemes while you are in it. design: the frame on the framebuilder's drawing board.
   let booth = -1, design = { ...FB.DRAFT };
   // A boxed groupset (at the bike shop) is tried on as its six parts.
   const tryOn = () => {
+    if (peek.build) return { ...peek.build, fit: fitFor(peek.build) };
     if (peek.slot !== 'drivetrain') return withPart(getBuild(), peek.slot, peek.id, (of, id) => owns(of, id) || (of === peek.slot && id === peek.id));
     const box = unpack(peek.id);
     return normalise({ ...getBuild(), ...box }, (of, id) => owns(of, id) || box[of] === id);
   };
+  // A complete bike is set up for whoever is trying it: the seatpost at the height your legs want.
+  const fitFor = b => ({ ...fitOf(b), post: Math.max(lowestPost(resolve(b).frame), FIT.post[0], Math.min(FIT.post[1], postFor(state.look.height))) });
   const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...backRoom(shop, state)];
   const shown = () => peek ? tryOn() : getBuild();
   function unpeek() {
@@ -657,6 +661,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           : `The ${p.rims.name} and ${p.tyres.name} aren't ${p.rims.tubeless ? 'both ' : ''}tubeless-ready: a split 20" tube as rim strip (its own valve) and your sealant. It works, but it burps air on hard hits more readily`)
         + (miss.length ? ` · you need ${miss.join(' and ')}: ${where}` : ` · uses ${kind === 'ready' ? 'a bottle of sealant and a pair of valves' : 'a bottle of sealant'}`) + ' · goes if you change rims or tyres');
     };
+    // Complete bikes (completes.js): each a tile of the whole bike. Picking it tries it on; its buttons ride it out or send it home.
+    const completeRows = () => {
+      const list = bikesFor(shop, state);
+      if (!list.length) return '';
+      return head('Complete bikes, ready to ride') + list.map(o => {
+        photoOf(`complete|${o.id}`, o.build);
+        const can = !state.free && state.caps >= o.price, q = resolve(o.build), off = can ? '' : 'disabled';
+        return `<li data-complete="${o.key}" class="tile ${can ? '' : 'locked'}">${pic('complete', o.id)}`
+          + `<b>${esc(o.name)}</b><small>${o.full ? 'Full build · ' : ''}${esc(bikeName(o.build))} · ${o.condition === 1 ? 'new' : pct(o.condition)} · ${esc(o.blurb)} ${[q.drivetrain.speeds, title(q.brakes), title(q.tyres)].map(esc).join(', ')}</small><button data-ride="1" ${off}>Ride it out · ${o.price}</button><button ${off}>Send it home</button></li>`;
+      }).join('');
+    };
     const shopList = () => {
       const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !st.bling && !state.found.includes(i) && !state.revealed.includes(i));
       // The shelf by department (economy.js DEPTS), each under a small heading where there is more than one.
@@ -679,6 +694,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + item('data-alleycat="field"', 'Start', true, `Alleycat against other riders${state.alleycat?.raced ? ` · ${state.alleycat.first ?? 0} won of ${state.alleycat.raced}` : ''}`,
           'Three checkpoints close by, any order, then back here before five of the riders you see about. Pays the first three home.')
           + (meetups?.board().length ? head("What's on") + none(meetups.board().join('<br>')) : '') : '')
+        + completeRows()
         + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')} · ${BENTS[bentOf(shop)].blurb}`) + (sale.join('') || none('Sold out until the next delivery.'))
         + (state.backs?.includes(shop) && backOf(shop) ? head(`The back room: ${BACKROOMS[backOf(shop)].name.toLowerCase()}`) + (backRoom(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
           `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id)).join('') || none('Nothing out the back until the next delivery.')) : '')
@@ -1031,7 +1047,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const current = Object.keys(rigs).find(n => same(rigs[n], build));
     el.rigs.innerHTML = `<option value="">${current ? '' : 'Unsaved build'}</option>` + Object.keys(rigs).map(n =>
       `<option ${n === current ? 'selected' : ''} value="${n.replace(/"/g, '&quot;')}">${n in mine ? '' : '★ '}${n.replace(/</g, '&lt;')}</option>`).join('');
-    if (peek) { el.parts.querySelector(`[data-buy="${peek.key}"], [data-bin="${peek.key}"]`)?.classList.add('peek'); showStats(tryOn()); }
+    if (peek) { el.parts.querySelector(`[data-buy="${peek.key}"], [data-complete="${peek.key}"], [data-bin="${peek.key}"]`)?.classList.add('peek'); showStats(tryOn()); }
     showFocus(false);
     wantPictures();
   }
@@ -1128,6 +1144,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (slider) cross = '';
     else if (many.length > 1 && sub >= 0) cross = many[sub].textContent.trim();
     else if (d.buy || 'bin' in d) cross = peek?.key === (d.buy ?? d.bin) ? (button?.textContent.trim() ?? 'Buy') : 'Try it on';
+    else if (d.complete) cross = peek?.key === d.complete ? '' : 'Try it on';
     else if (button) cross = button.textContent.trim();
     else if (d.part) cross = row.classList.contains('on') ? '' : row.classList.contains('locked') ? 'Why not?' : 'Fit it';
     else if (d.lace) cross = 'Next lacing';
@@ -1554,6 +1571,26 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
     if (e.target.closest('[data-alleycat="field"]')) { api.close(); meetups?.race(); return; }
     if (e.target.closest('[data-alleycat]')) { api.close(); onAlleycat?.(planAlleycat(state)); return; }
+    // A complete bike: its row tries it on; its buttons buy it, to ride out on or to be sent home to the garage.
+    const bikeRow = e.target.closest('[data-complete]');
+    if (bikeRow) {
+      const o = bikesFor(shop, state).find(q => q.key === bikeRow.dataset.complete), b = e.target.closest('button');
+      if (!o) return;
+      if (!b) {
+        if (peek?.key !== o.key) { peek = { key: o.key, build: o.build }; rebuild(); refresh(); }
+        return say(`Trying it on · ${o.name}`, state.free ? 'Not for sale in free build' : state.caps < o.price ? `${o.price} caps: you have ${state.caps}` : `${o.price} caps · Ride it out, or Send it home`);
+      }
+      const W = WORKSHOPS[shop], ride = 'ride' in b.dataset, before = bikeName(state.build);
+      const no = buyBike(state, o, ride, `bought it whole${W.kind === 'shop' ? ', new,' : ''} at ${W.name}`, fitFor(o.build));
+      if (no) return say(o.name, no);
+      peek = null;
+      if (ride) putBuild(state.build);
+      rebuild();
+      sound.coin();
+      changed();
+      refresh();
+      return say(`Yours · ${o.name}`, ride ? `Riding out on it. The ${before} is on its way to your garage` : 'It will be waiting in your garage');
+    }
     // The shop counter: buying, the free bin, supplies, jobs and selling.
     const deal = e.target.closest('[data-buy], [data-bin], [data-supply], [data-job], [data-sell], [data-selldupe], [data-service], [data-gear], [data-tackle], [data-camera], [data-glass], [data-camp]');
     // A part for sale, picked on its row rather than its button, is tried on first.

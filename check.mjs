@@ -2305,6 +2305,48 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(before === 0 && pedals.length === 1 && state.got.indexOf(pedals[0]) > state.got.findIndex(g => g.slot === 'saddle') && state.got.length > 3, 'the recently acquired list is wrong');
 }
 
+// Complete bikes for sale (completes.js; Finn, 2026-12-21): every one is the build it says it is with nothing locked and nothing
+// wrong about its gears or brakes, every shop that sells them has some each restock at a price over what its parts trade in
+// for and under what they cost loose there, and buying one leaves a whole bike under you and the old one whole at home.
+{
+  const C = await import('./src/completes.js'), E = await import('./src/economy.js'), { why, unpack, gearing, resolve, STOCK } = await import('./src/catalogue.js');
+  const { REAL, whole } = await import('./src/garage.js');
+  const wrong = [], FINE = /^(Friction shifting|Fixed gear)/, sold = new Set();
+  for (const c of C.COMPLETES) {
+    const b = C.buildFor(c.id), { drivetrain, ...rest } = c.parts;
+    for (const [s, id] of Object.entries({ ...unpack(drivetrain), ...rest })) if (b[s] !== id) wrong.push(`${c.id}: ${s} ${id} became ${b[s]}`);
+    for (const s of REAL) { const no = b[s] !== 'none' && why(s, PARTS[s].find(p => p.id === b[s]), b); if (no) wrong.push(`${c.id}: ${s} ${no}`); }
+    for (const n of gearing(resolve(b)).notes) if (!FINE.test(n)) wrong.push(`${c.id}: ${n}`);
+  }
+  const fresh = odo => { const owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, {}])); owned.shiftHousing = owned.brakeHousing;
+    for (const s in STOCK) if (SLOTS[s] && s !== 'paint' && STOCK[s] !== 'none') owned[s][STOCK[s]] = 0.5;
+    return { odo, caps: 1000, bought: [], owned, build: { ...STOCK }, garage: [], true: 0.7 }; };
+  let priced = true, bought = 0, bad = [], n = 0;
+  WORKSHOPS.forEach((W, i) => {
+    if (!C.stockOf(i).length) return;
+    n++;
+    for (let r = 0; r < 12; r++) {
+      const list = C.bikes(i, fresh(r * 4000 + 1));
+      if (!list.length) bad.push(`${W.name} has none at restock ${r}`);
+      for (const [k, o] of list.entries()) {
+        sold.add(o.id);
+        const mark = (E.KINDS[W.kind] ?? E.BENTS[E.bentOf(i)]).mark, sum = f => o.parts.reduce((t, [s, , c]) => t + f(s, c), 0);
+        priced &&= o.price > sum(E.tradeIn) && o.price < sum(E.price) * mark;
+        const st = fresh(r * 4000 + 1), ride = k % 2 === 0, no = C.buyBike(st, o, ride, 'bought it');
+        const mine = st.garage[0], held = REAL.filter(s => st.build[s] !== 'none').every(s => st.build[s] in st.owned[s]);
+        if (no || st.caps !== 1000 - o.price || st.garage.length !== 1 || !whole(mine) || !held || (ride ? st.build : mine.build).frame !== o.build.frame
+          || !st.papers[o.build.frame] || C.bikes(i, st).some(q => q.id === o.id) || !C.buyBike(st, o, ride, '')) bad.push(`${o.id} at ${W.name}: ${no || 'not left right'}`);
+        else bought++;
+      }
+    }
+    const poor = { ...fresh(1), caps: 3 };
+    if (!C.buyBike(poor, C.bikes(i, poor)[0], true, '') || poor.garage.length) bad.push(`${W.name} gave one away`);
+  });
+  console.log(`\nComplete bikes: ${C.COMPLETES.length} builds, sold at ${n} shops here; ${bought} bought over 12 restocks (${sold.size} different), the old bike whole at home each time.${wrong.length ? '\n  ' + wrong.join('\n  ') : ''}${bad.length ? '\n  ' + bad.slice(0, 8).join('\n  ') : ''}`);
+  expect(!wrong.length, 'a complete bike for sale does not go together');
+  expect(priced && !bad.length && n >= 3, 'complete bikes are priced or sold wrongly');
+}
+
 // The co-op and the bike shop (Finn, 2026-12-18): the co-op's shelf is all old and used, the bike shop's all new (2005 on, or the
 // undated classics still made), with boxed
 // groupsets that unpack into their parts.

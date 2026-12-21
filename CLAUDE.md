@@ -61,6 +61,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
+| `src/completes.js` | Complete bikes for sale: the list (28 named builds), which shop can have which, how many and for how much, and buying one. A new bike is a line in `COMPLETES`; check.mjs puts each together. No rendering; workshop.js shows them, main.js stands two in the shop's yard. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
 | `src/clubs.js`, `src/clubgames.js` | The disc shop and the shooting club on every map but the tutorial. clubs.js, no rendering: where they go (`layClubs`, called last of all; stored spots in `SPOTS`, searched for again if one no longer fits), the rounds, the scoring, the clays and the shot after them. clubgames.js draws the shops, ranges and skeet field and runs the long range, archery, pop-ups and skeet; activities.js has their cards and counters. |
@@ -150,11 +151,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - 3D low-poly in the browser; no physics engine; no build step.
 - Real brand and part names, as text only, no logos.
 - The world is real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
-  The OpenStreetMap credit must stay on screen.
+  The OpenStreetMap credit must stay on screen, on the Fells and Fells Island: one small line in the bottom right corner, under the
+  minimap. The other maps show no text there (Finn, 2026-12-21: "tuck that away in the corner ... otherwise, I don't need that text").
 - Four Winds is the map the game opens on (Finn, 2026-12-20: "make Four Winds the default map ... It's the flagship after all"):
   `MAP_ID` in maps.js, when no map was picked or asked for, in every browser (Finn, 2026-12-20: "again make four winds the default
   map"; a browser holding an old Fells save used to stay on the Fells). A map picked on the settings screen is kept; node (check.mjs,
-  the tools) still starts with the Fells. The made-up maps' credit is just their name and "made up".
+  the tools) still starts with the Fells. The made-up maps show no credit.
 - Paradise Valley (Finn, 2026-12-17: "how would you make the most fun possible map for this game?") is a
   second, made-up map beside the Fells, picked on the settings screen. Each map has its own save of what was found and done there
   (`altbike.save` stays the Fells'; others are `altbike.save.<map>`); the rider's part is shared (below). A made-up map brings its own
@@ -577,6 +579,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   saddles or pedals at all). A shed stocks seven (hidden eight) round each of its specialties in turn, small hardware less, four in
   five in its bent (`BENTS`, `bentOf`, from its name: vintage, nineties, classic, modern or mixed, each with its own wear and mark-up;
   the bent must have three parts in each specialty), said on its For sale heading. Brake and shift housing are stocked by their kind.
+- Complete bikes (Finn, 2026-12-21: "there should probably also be stores that sell like complete bikes too. Some like full builds";
+  `src/completes.js`): top of the Shop tab's sales. A restock, the co-op has three (old, used; about 85 to 130 caps), the bike shop four (new;
+  about 195 to 285), the framebuilder two full builds, and a shed that sells frames one in its bent. Priced as a share of the parts' price
+  (`FLOOR_BIKES`; a full build 1.1x), always under what the parts cost loose there and over their trade-in; never one on a frame you have. Picking
+  one tries it on; Ride it out leaves on it and the bike you came on goes home to your garage whole (its lights come along if the new one has none), Send
+  it home puts the new one there. The seatpost is set for your height and the frame gets papers. The first two for sale stand in the shop's yard,
+  as they were when you rode up. Racks and bags in the four newer places had no price (NaN), which also broke what a buyer paid for a racked
+  bike: they now cost as cargo. Nothing placed moved. Prices not felt by Finn.
 - Each workshop has a yard on its trail side: a bearded shopkeeper holding a tyre, a bike in a repair
   stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I still opens parts anywhere.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
@@ -959,7 +969,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   iPadOS Safari read a Bluetooth DualShock 4 or DualSense through the Gamepad API, so the first button press (`gamepadconnected`, or
   `touch.padUsed()` from `readPad`) puts the controller UI up, and on a touch screen `body.padTouch` keeps the keyboard help hidden.
   On touch the first-ride lessons and the action prompt name the on-screen buttons (`say(pad, touch)` in story.js; "Act: hop off"); most
-  other hints still name keys. A phone on its side (under 480 px tall): the map credit goes top left, where it can be read, and the yellow
+  other hints still name keys. A phone on its side (under 480 px tall): the yellow
   card is narrower and higher. The buttons are hidden under the parts screen (Ride it closes it), the stick and grid under the map, and
   all of the top row but Menu under the pause card, and the stick and grid under the pause and settings cards too. On foot a finger dragged across the view looks round (and aims a slingshot): activities.js feeds it to the mouse look, and `body.touching` has `touch-action: none` (lists scroll all the same, being scrollers of their own); the on-foot and sitting hints name the on-screen buttons (a third entry in `CONTROLS`, `fingers()`; the grid on foot is Sit, Can, Use, Run, Hop). A start card's rows can be tapped or clicked (`tapped` in activities.js; on touch they say Tap, since there is no 2 or 3), the card is written only when its words change and lies over the found card; in a game off the bike the objective line is hidden on touch (`body.in-game`). The bag's tiles can be tapped or clicked too: once picks a tile, again uses it (`bagTap`), and Close, top right, shuts it (on a phone the bag lies over the Bag button). In a game off the bike the grid is that game's own buttons (`GAMES` in touch.js, `touch.layout(activities.game())` from main.js: disc golf Tilt ◀ ▶, Fore / back, Disc, Throw; mini golf Fine, Look, Guide, Behind, Hit; kendama Grip, Kenflip, Toss; the range Change, Fire; Sip and Drag, which are V and N; also dominoes, trail work, a break and camp; on foot Sip, Drag, Bite, Sit, Can, Use, Run, Hop, with the top row kept), the top row is only Menu, the games' hints name those buttons (`CONTROLS[kind][2]`) and go after twelve seconds, a disc's pull-back and mini golf's look-round follow their own finger (the other thumb may be on the stick), and a tap never locks the mouse. Headless touch only. The parts screen on a phone on its side (`max-height: 480px` in index.html): no rig row, the tabs in one row that scrolls sideways, smaller ride numbers, Play build beside Ride it.
 - A phone on its side with a controller (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun. So make it,
