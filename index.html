@@ -333,6 +333,7 @@ window.loading = (() => {
 <div id="workshop" hidden></div>
 <div id="bigmap" hidden></div>
 <div id="settings" hidden></div>
-<script type="module" src="./src/main.js"></script>
+<!-- cloudboot.js first, and wholly (it may bring a newer cloud save down), before the game reads the save. -->
+<script type="module">await import('./src/cloudboot.js'); await import('./src/main.js');</script>
 </body>
 </html>

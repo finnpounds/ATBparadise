@@ -3,6 +3,7 @@
 import { state, save, freeze } from './game.js';
 import { glide, inView } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
+import * as cloud from './cloud.js';
 import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
@@ -120,6 +121,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button></div>
     <small class="saves">Progress is kept in this browser. Export writes every map's progress and your saved rigs to a file, to back up or to load on another computer or browser.</small>
     <input type="file" accept=".json,application/json" hidden>
+    <div class="do"><button data-do="cloudIn">Sign in with Google</button><button data-do="cloudSync">Save to the cloud now</button><button data-do="cloudOut">Sign out</button><button data-do="cloudDelete">Delete my account</button></div>
+    <small class="cloudNote"></small>
     <h3>Controls</h3>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation or Xbox)', PAD)}</div>
     <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
@@ -130,6 +133,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
   const opt = name => el.querySelector(`[data-opt=${name}]`);
   let open = false, focus = 0, view = 'pause', rows = all.pause;
   const showView = v => {
+    cloudShow();
+    all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
     view = v; rows = all[v]; pauseEl.hidden = v !== 'pause'; fullEl.hidden = v !== 'full';
     const skip = pauseEl.querySelector('[data-do="skip"]');
     skip.hidden = !actions.learning?.();
@@ -284,8 +289,38 @@ export function createSettings({ bike, sound, actions, triggers }) {
   });
   const importFile = () => { note.textContent = 'Pick the save file. (If no window opens, click Import save with the mouse.)'; picker.click(); };
 
+  // Cloud saves (cloud.js): the buttons that fit, and a line saying where things stand.
+  function cloudShow() {
+    const st = cloud.status(), btn = what => el.querySelector(`[data-do="${what}"]`);
+    btn('cloudIn').hidden = st.signedIn || !cloud.usable();
+    for (const what of ['cloudSync', 'cloudOut', 'cloudDelete']) btn(what).hidden = !st.signedIn || !cloud.usable();
+    const ago = st.at ? Math.round((Date.now() - st.at) / 60e3) : null;
+    const privacy = `<a href="${cloud.PRIVACY}" target="_blank" rel="noopener">What is kept, and how to delete it</a>`;
+    el.querySelector('.cloudNote').innerHTML = !cloud.usable()
+      ? 'Cloud saves are for your real save: this tab has a test save of its own.'
+      : (st.signedIn
+        ? `Signed in as ${st.email.replace(/[&<>"']/g, '')}. ${ago === null ? 'Not saved to the cloud yet.' : `Saved to the cloud ${ago < 1 ? 'just now' : `${ago} min ago`}.`} It saves every minute while you play, and a newer save from another device is loaded when the game starts. ${privacy}.`
+        : `Sign in with Google and your progress is kept online too, so it follows you to another computer or phone. Only your save and your Google sign-in are kept: no password, nothing else. For players 13 and older. ${privacy}.`)
+      + (st.problem ? ` <b>${st.problem.replace(/[&<>"']/g, '')}</b>` : '');
+  }
+  const cloudAct = async what => {
+    const noteEl = el.querySelector('.cloudNote');
+    try {
+      if (what === 'cloudIn') { noteEl.textContent = 'Off to Google to sign in…'; return await cloud.signIn(); }
+      if (what === 'cloudSync') { save(); noteEl.textContent = 'Saving…'; await cloud.push(true); }
+      if (what === 'cloudOut') await cloud.signOut();
+      if (what === 'cloudDelete') {
+        if (!confirm('Delete your account and your cloud save for good? Your progress in this browser stays.')) return;
+        await cloud.deleteAccount();
+      }
+      showView(view); focus = Math.min(focus, rows.length - 1); show();
+      if (what === 'cloudDelete') noteEl.textContent = 'Your account and cloud save are deleted. Your progress in this browser is still here.';
+    } catch (e) { noteEl.textContent = `That didn't work: ${e.message}`; }
+  };
+
   // The buttons at the top: back to riding, the map, the parts, and out of a pond or a thicket.
   const act = what => {
+    if (what.startsWith('cloud')) return cloudAct(what);
     if (what === 'export') return exportFile();
     if (what === 'import') return importFile();
     if (what === 'settings') { showView('full'); focus = 0; return show(); }
