@@ -101,6 +101,7 @@ import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { layRail, RAIL } from './railway.js';
 import { golfKeep } from './golfkeep.js';
+import { openViews } from './viewpoints.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
@@ -121,6 +122,7 @@ const HERDS = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));   // w
 layMotels(HERDS);         // an inn by every town and motels out along the roads (motels.js), clear of everything there is
 layClubs(HERDS);          // then the disc shop and the shooting club, clear of all of it (clubs.js)
 venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf courses, on level ground clear of everything (venues.js)
+openViews(golfKeep());    // and each summit's best view is opened: the trees in its way thinned and a bench set facing it (viewpoints.js)
 
 await stage(0.72, 'Building the town');
 
@@ -170,9 +172,20 @@ const SKY_RAIN = new THREE.Color(0x8c979e), SKY_CLEAR = new THREE.Color(SKY);
 // The sky of each kind of weather (weather.js SKIES; 2026-12-20, Finn: "different cloud types and fog ... just better weather"):
 // [cover (a grey deck over everything), heaps (how many of the cumulus are up), high (cirrus; past 1 a veil and a halo), fog].
 // Fair is the sky as it always was. Each eases into the next over a minute or so, and clouds build as rain comes in.
-const SKY_LOOKS = { clear: [0, 0.18, 0.3, 0], fair: [0, 1, 1, 0], high: [0, 0.3, 1.6, 0], grey: [0.9, 0.45, 0, 0.18], fog: [0.2, 0, 0, 1], rain: [1, 0.55, 0, 0] };
-const OVERCAST = new THREE.Color(0xa7acb0), FOG_DAY = new THREE.Color(0xc6cbcf), skyLook = [0, 1, 1, 0], skyGoal = [0, 0, 0, 0];
+const SKY_LOOKS = { clear: [0, 0.18, 0.3, 0], fair: [0, 1, 1, 0], high: [0, 0.3, 1.6, 0], grey: [0.9, 0.45, 0, 0.18], fog: [0.1, 0.25, 0.6, 0], rain: [1, 0.55, 0, 0] };
+const OVERCAST = new THREE.Color(0xa7acb0), FOG_DAY = new THREE.Color(0xc6cbcf), SEA_DAY = new THREE.Color(0xe9eef4), SEA_NIGHT = new THREE.Color(0x18202e), skyLook = [0, 1, 1, 0, 0, 0.5], skyGoal = [0, 0, 0, 0, 0, 0.5];
 let skyFresh = true;
+// Fog lies in the valleys as a sea of cloud with a top (Finn, 2026-12-21: "having some fog sometimes ... maybe even be able to pop
+// above the clouds"): in a foggy spell, and on the mornings that have mist. Down in it the view closes in as fog always did; climb out
+// of the top and the sky is clear, the hills standing out of the cloud (sky.js wlSeaAt). SEA: the low land's height and how far it
+// is from there to the highest top, so there is always somewhere to get above it.
+const SEA = (() => {
+  const low = [];
+  for (let x = -world.HALF + 30; x < world.HALF; x += 60) for (let z = -world.HALF + 30; z < world.HALF; z += 60) if (world.surfaceAt(x, z) !== 'water') low.push(world.height(x, z));
+  low.sort((a, b) => a - b);
+  const from = low[low.length >> 2], top = Math.max(...world.SUMMITS.map(s => world.height(s.x, s.z)));
+  return { from, rise: Math.max(20, top - from) };
+})();
 window.weatherSky = k => { if (SKIES[k]) { state.weather.sky = k; skyFresh = true; } return state.weather.sky; };   // for testing
 let shower = 0;     // how much of the rain is showing, 0 to 1, eased in and out
 sun.castShadow = true;
@@ -250,11 +263,17 @@ function skyNow(dt, going) {
     const W = state.weather, kind = W.raining ? 'rain' : SKIES[W.sky] ? W.sky : 'fair', pre = W.raining ? 0 : smooth(150, 20, W.next ?? 999);
     skyGoal.splice(0, 4, ...SKY_LOOKS[kind]);
     skyGoal[0] = Math.max(skyGoal[0], 0.85 * pre); skyGoal[1] = Math.max(skyGoal[1], 0.8 * pre); skyGoal[2] *= 1 - pre; skyGoal[3] *= 1 - pre;
-    if (state.settings.daynight) skyGoal[3] = Math.max(skyGoal[3], smooth(4, 5.5, sunHour(h, state.year)) * (1 - smooth(7.5, 9.5, sunHour(h, state.year))) * (0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
-    for (let i = 0; i < 4; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
+    // Mornings: a thin mist, thicker after rain, and about two in five a proper sea of cloud that burns off by ten.
+    const n = Math.abs(Math.sin((state.week?.n ?? 0) * 12.99 + 4.1) * 43758.5) % 1, thick = n < 0.4;
+    skyGoal[4] = kind === 'fog' ? 1 - pre : 0;
+    if (state.settings.daynight) skyGoal[4] = Math.max(skyGoal[4], smooth(4, 5.5, sunHour(h, state.year)) * (1 - smooth(thick ? 8.5 : 7.5, thick ? 10.5 : 9.5, sunHour(h, state.year))) * (thick ? 1 : 0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
+    skyGoal[5] = W.see ?? 0.5;
+    for (let i = 0; i < 6; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
     skyFresh = false;
   }
-  const [cover, , , fogAmt] = skyLook;
+  // The sea of cloud: its top a third to a bit over half of the way up the island, lower as it thins. Under the top the fog closes in.
+  const seaAmt = skyLook[4] * (1 - shower), seaTop = SEA.from + SEA.rise * (0.18 + 0.27 * seaAmt), lump = Math.min(12, SEA.rise * 0.1);
+  const cover = skyLook[0], fogAmt = Math.max(skyLook[3], seaAmt * smooth(seaTop + 3, seaTop - 14, camera.position.y));
   scene.background.lerp(OVERCAST.clone().lerp(SKY_NIGHT, night * 0.9), cover * 0.85 * (1 - shower));
   scene.background.lerp(FOG_DAY.clone().lerp(SKY_NIGHT, night * 0.85), 0.85 * fogAmt);
   scene.fog.color.copy(scene.background);
@@ -270,7 +289,8 @@ function skyNow(dt, going) {
   const reach = 320 * view() * (1 - 0.4 * deep) * scene.fog.far / fogFar, open = state.settings.farViews === false ? 0 : (1 - smooth(0.02, 0.35, fogAmt)) * (1 - smooth(0, 0.7, shower)) * (1 - smooth(0.1, 0.9, deep));
   const far = open > 0.02 ? HORIZON : reach;
   CULL.far = open > 0.02 ? HORIZON : 0; CULL.reach = reach;
-  LIGHT.wlFar.value.set(open > 0.02 ? open : 0, 1 / (2600 - 1300 * cover), reach, 0);
+  LIGHT.wlFar.value.set(open > 0.02 ? open : 0, 1 / ((1100 + 3400 * skyLook[5] ** 1.3) * (1 - 0.5 * cover)), reach, 0);   // some days hazy, some crisp to the horizon
+  LIGHT.wlSea.value.set(seaTop, lump, seaAmt > 0.01 ? 0.035 * seaAmt : 0);
   if (state.wind) LIGHT.wlWind.value.set(...blowing(state.wind), state.wind.speed, state.wind.t % 36000);
   farLand?.show(open);
   if (Math.abs(far - camera.far) > 0.01) { camera.far = far; camera.updateProjectionMatrix(); }
@@ -294,6 +314,12 @@ function skyNow(dt, going) {
     sun.intensity = 0.3 * night * (1 - 0.6 * shower) * (1 - 0.7 * cover);
   }
   sun.target.position.set(bike.x, bike.y, bike.z);
+  // The sea of cloud's colour: white in the sun, pink and gold low, deep blue by the moon, and the fog's own once you are down in it.
+  // (The fog's colours reach the shader as the screen shows them, so this one is turned the same way.)
+  if (seaAmt > 0.01) {
+    const c = LIGHT.wlSeaCol.value.copy(SEA_DAY).lerp(SUN_LOW, dusk * 0.35).lerp(OVERCAST, cover * 0.5).lerp(SEA_NIGHT, night * 0.95).lerp(scene.fog.color, smooth(seaTop + 3, seaTop - 14, camera.position.y));
+    c.convertLinearToSRGB();
+  }
   // Wonders (Finn, 2026-12-20: "Aurora Borealis in the winter time, shooting stars in the sky in the summertime ... rainbows ...
   // lightning, all that thunder"): the northern lights from mid-November to February, shooting stars on every clear night (one a
   // minute or so in summer, five a minute round mid-August, the Perseids; one in five minutes otherwise), a rainbow as a shower
@@ -305,7 +331,7 @@ function skyNow(dt, going) {
     aurora: auroraAt(t),
     stars: 0.2 + 0.8 * smooth(2.8, 3.3, t) * (1 - smooth(5.8, 6.3, t)) + 4 * Math.exp(-(((t - 5.4) / 0.12) ** 2)),
     storm: W.raining && !year.snowing ? shower * (W.kind === 'steady' ? 1 : W.kind === 'shower' && t > 2.5 && t < 6.5 ? 0.5 : 0) : 0,
-    snowing: year.snowing, cover, heaps: skyLook[1], high: skyLook[2], fog: fogAmt });
+    snowing: year.snowing, cover, heaps: skyLook[1] * (1 - Math.min(1, fogAmt)), high: skyLook[2], fog: fogAmt });
   if (flash > 0.001) {
     scene.background.lerp(FLASH, Math.min(0.8, flash * 0.7));
     scene.fog.color.copy(scene.background);
