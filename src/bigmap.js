@@ -51,6 +51,8 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   let keyWas = '', pointer = null;                    // the key as last written; the pointer's place on the canvas, in its pixels
   const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), help = el.querySelector('small'), ctx = canvas.getContext('2d');
   let open = false, size = 0, hover = '';
+  // A trail's name as its sign has it: its grade mark first, its length after (world.trailInfo).
+  const signed = name => { const t = name && world.trailInfo(name); return t ? `${t.mark} ${name}, ${t.length < 950 ? `${Math.round(t.length / 10) * 10} m` : `${(t.length / 1000).toFixed(1)} km`}${t.jumps ? `, ${t.jumps} jumps` : ''}` : name; };
   // What is in view: its middle in world metres, and the zoom (1 is the whole world, up to 8 times closer).
   const view = { x: 0, z: 0, zoom: 1 }, MOST = 8;
   let seen = view;                                    // the bike, as last drawn: + and - zoom about it
@@ -275,7 +277,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
           ctx.stroke();
         }
       }
-      caption.textContent = [cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover, cursor?.label, summary].filter(Boolean).join(' · ');
+      caption.textContent = [signed(cursor ? world.trailAt(cursor.x, cursor.z, 25) : hover), cursor?.label, summary].filter(Boolean).join(' · ');
       help.textContent = (cursor ? 'Left stick or d-pad moves the cursor · R2 L2 zoom · L1 R1 jump between places · right stick up and down goes through the missions, Square tracks one · Triangle: missions or key · Cross travels or sets a waypoint · Circle closes'
         : 'Click a marker to travel there · click anywhere else to set a waypoint, and again to clear it · wheel or + − zooms, drag pans · ↑ ↓ go through the missions, Enter tracks one · M or Esc to close')
         + (view.zoom > 1.01 ? ` · ${view.zoom.toFixed(1)}×` : '');
