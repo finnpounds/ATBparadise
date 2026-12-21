@@ -620,6 +620,20 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
 }
 expect(JSON.stringify(normalise({ frame: 'nope', tyres: 'rene-herse-barlow-pass' })) === JSON.stringify(normalise(STOCK)), 'normalise does not repair a bad build');
 
+// Drillium: parts drilled out for lightness. Each stays out of the old stashes, says what it saves, borrows its looks only
+// from a part there is, and makes the bike lighter by just that much.
+{
+  const drilled = Object.entries(PARTS).flatMap(([slot, list]) => list.filter(p => p.drilled).map(p => [slot, p]));
+  for (const [slot, p] of drilled) {
+    expect(p.late && p.saves > 0 && p.saves <= 100, `${p.id}: a drilled part must be late and save up to 100 g`);
+    expect(!p.looks || PARTS[slot].some(q => q.id === p.looks), `${p.id} looks like ${p.looks}, which is not a part`);
+  }
+  const cranks = PARTS.cranks.find(p => p.id === 'shimano-xt-m730-drilled-cranks'), light = tuneFor({ ...STOCK, cranks: cranks.id });
+  const plain = tuneFor({ ...STOCK, cranks: cranks.looks });
+  console.log(`Drillium: ${drilled.length} drilled parts in ${new Set(drilled.map(d => d[0])).size} slots; drilled XT cranks take ${((plain.mass - light.mass) * 90000).toFixed(0)} g off the bike.`);
+  expect(drilled.length >= 18 && Math.abs((plain.mass - light.mass) * 90000 - cranks.saves) < 1e-6, 'drilled cranks should be lighter by what they save');
+}
+
 const row = (name, build) => {
   const r = rideStats(build), t = tuneFor(build);
   console.log(name.padEnd(34), r.road.toFixed(1).padStart(6), r.dirt.toFixed(1).padStart(6), r.mud.toFixed(1).padStart(6),

@@ -81,6 +81,13 @@
 //   cassette: kind ('cassette' | 'freewheel' | 'cog'), cogs.  shifters: type ('thumb' | 'rapidfire' |
 //   'grip' | 'trigger' | 'barend'), ratchet (a ratcheted friction lever: how it sounds).  levers: type ('mtb' | 'road').  Every metal part has a color.
 //   An id of 'none' means the slot is empty.
+//
+// DRILLIUM. drilled: holes are drawn through it (partMesh.js). saves: grams lighter than the part left alone, which come off
+// the bike's mass (tune.js). looks: the id of the part it was made from, for partMesh.js's look tables. Looked up 2026-12-21:
+// Sugino sold the 144 mm Mighty Competition ring drilled, 49 teeth among others, and Rino a drilled red 52/42 pair (Nelo's
+// Cycles, eBay); later Huret Jubilees had drilled cages (Classic Rendezvous); Campagnolo's four-hole front cage came in 1978
+// and the Super Record levers about 1974 (Bike Forums); Dia-Compe sells the Gran Compe 202 drilled (Velo Orange). Everything
+// called "drilled out" is a real part somebody took a drill press to. Grams saved, hole counts and the other years are guesses.
 
 import { room } from './geometry.js';   // the widest tyre a frame takes (why)
 
@@ -510,6 +517,10 @@ export const PARTS = {
     { id: 'hope-evo-cranks', late: true, brand: 'Hope', name: 'EVO crankset, 32', year: 2014, rings: [32], arms: 4, color: 0x1e1e21 },
     { id: 'cane-creek-eewings', late: true, brand: 'Cane Creek', name: 'eeWings titanium crankset, 32', year: 2018, rings: [32], arms: 4, color: 0x9a9da3 },
     { id: 'sugino-xd600-triple', late: true, brand: 'Sugino', name: 'XD600 triple, 46/34/24', year: 2010, rings: [46, 34, 24], arms: 5, bcd: 110, inner: 74, color: 0xc9cdd3 },
+    // Drillium (Finn, 2026-12-21: "add some drillium components"): 1970s racers drilled every part that would take a hole. See DRILLIUM below.
+    { id: 'campagnolo-super-record-drilled-cranks', late: true, drilled: true, brand: 'Campagnolo', name: 'Super Record crankset, drilled out, 52/42', year: 1974, rings: [52, 42], arms: 5, bcd: 144, saves: 70, color: 0xd8dbe0 },
+    { id: 'shimano-xt-m730-drilled-cranks', late: true, drilled: true, looks: 'shimano-xt-m730-cranks', brand: 'Shimano', name: 'Deore XT M730 crankset, drilled out', year: 1986, rings: [48, 38, 28], arms: 5, saves: 75, color: 0xc9cdd3 },
+    { id: 'sugino-75-track-drilled', late: true, drilled: true, brand: 'Sugino', name: '75 track crankset, drilled out', year: 1975, rings: [48], arms: 5, bcd: 144, saves: 60, color: 0xd8dbe0 },
   ],
 
   // Chainrings (Finn, 2026-12-20: "the ability to change out the chain rings if there's the proper bolt circle diameter"). The
@@ -531,6 +542,10 @@ export const PARTS = {
     { id: 'shimano-104-64-42-32-24', brand: 'Shimano', name: 'chainrings, 104/64, 42/32/24', year: 2003, teeth: [42, 32, 24], bcd: 104, inner: 64, arms: 4, color: 0x55585e },
     { id: 'white-industries-vbc-44-28', brand: 'White Industries', name: 'VBC chainrings, 44/28', year: 2014, teeth: [44, 28], bcd: 'vbc', arms: 5, color: 0xd8dbe0 },
     { id: 'sugino-track-144-46', brand: 'Sugino', name: 'track chainring, 144 BCD, 46', teeth: [46], bcd: 144, arms: 5, color: 0xd8dbe0 },
+    { id: 'sugino-mighty-competition-49', late: true, drilled: true, brand: 'Sugino', name: 'Mighty Competition drilled chainring, 144 BCD, 49', year: 1976, teeth: [49], bcd: 144, arms: 5, saves: 20, color: 0xd8dbe0 },
+    { id: 'rino-drilled-52-42', late: true, drilled: true, brand: 'Rino', name: 'drilled chainrings, red, 144 BCD, 52/42', year: 1980, teeth: [52, 42], bcd: 144, arms: 5, saves: 35, color: 0xb3261e },
+    { id: 'stronglight-dural-drilled-44-34', late: true, drilled: true, brand: 'Stronglight', name: 'Dural chainrings, drilled out, 110 BCD, 44/34', year: 1982, teeth: [44, 34], bcd: 110, arms: 5, saves: 25, color: 0xc9cdd3 },
+    { id: 'sugino-drilled-110-74-46-36-26', late: true, drilled: true, brand: 'Sugino', name: 'chainrings, drilled out, 110/74, 46/36/26', year: 1985, teeth: [46, 36, 26], bcd: 110, inner: 74, arms: 5, saves: 35, color: 0xc9cdd3 },
   ],
 
   // top: the biggest chainrings the cage is shaped for; capacity: the most teeth between the
@@ -554,6 +569,7 @@ export const PARTS = {
     { id: 'shimano-xt-m8025-fd', brand: 'Shimano', name: 'Deore XT M8025 double front derailleur', year: 2015, top: [34, 38], capacity: 10, color: 0x55585e },
     { id: 'shimano-grx-rx810-fd', brand: 'Shimano', name: 'GRX RX810 front derailleur', year: 2019, top: [46, 50], capacity: 17, color: 0x26262a },
     { id: 'shimano-105-r7000-fd', brand: 'Shimano', name: '105 R7000 front derailleur', year: 2018, top: [46, 53], capacity: 16, color: 0x26262a },
+    { id: 'campagnolo-record-4-hole-fd', late: true, drilled: true, brand: 'Campagnolo', name: 'Record front derailleur, four-hole cage', year: 1978, top: [50, 54], capacity: 14, saves: 6, color: 0xd8dbe0 },
   ],
 
   // pull: which shifters index it (they must share a pull). maxCog: the biggest cog it reaches
@@ -582,6 +598,8 @@ export const PARTS = {
     { id: 'shimano-deore-m6000-rd', brand: 'Shimano', name: 'Deore M6000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 41, cage: 'shadow', shift: 0.9, color: 0x26262a },
     { id: 'shimano-xt-m8000-rd', brand: 'Shimano', name: 'Deore XT M8000 Shadow Plus rear derailleur', year: 2015, pull: 'dynasys', maxCog: 42, capacity: 47, cage: 'shadow', shift: 0.95, color: 0x55585e },
     { id: 'shimano-grx-rx810-rd', brand: 'Shimano', name: 'GRX RX810 rear derailleur', year: 2019, pull: 'road11', maxCog: 34, capacity: 40, cage: 'shadow', shift: 0.93, color: 0x26262a },
+    { id: 'huret-jubilee-drilled-rd', late: true, drilled: true, brand: 'Huret', name: 'Jubilee rear derailleur, drilled cage', year: 1976, pull: 'friction', maxCog: 28, capacity: 28, cage: 'short', shift: 0.55, saves: 60, color: 0xd8dbe0 },
+    { id: 'campagnolo-super-record-drilled-rd', late: true, drilled: true, brand: 'Campagnolo', name: 'Super Record rear derailleur, drilled out', year: 1978, pull: 'friction', maxCog: 26, capacity: 28, cage: 'short', shift: 0.6, saves: 20, color: 0xc9cdd3 },
     // Chain tensioners (kind 'tensioner', from memory): one sprung pulley on the derailleur hanger, to take up a single
     // speed's slack in vertical dropouts. They don't shift.
     { id: 'surly-singleator', brand: 'Surly', name: 'Singleator chain tensioner', year: 1999, kind: 'tensioner', shift: 1, color: 0x26262a },
@@ -614,6 +632,7 @@ export const PARTS = {
     { id: 'surly-track-cog-17', brand: 'Surly', name: 'track cog, 17', kind: 'fixed', cogs: [17], fits: ['fixed'], color: 0xc9cdd3 },
     { id: 'shimano-dura-ace-track-cog-15', brand: 'Shimano', name: 'Dura-Ace track cog, 15', kind: 'fixed', cogs: [15], fits: ['fixed'], color: 0xd8dbe0 },
     { id: 'phil-wood-track-cog-18', brand: 'Phil Wood', name: 'track cog, 18', kind: 'fixed', cogs: [18], fits: ['fixed'], color: 0xd8dbe0 },
+    { id: 'surly-track-cog-17-drilled', late: true, drilled: true, brand: 'Surly', name: 'track cog, drilled out, 17', kind: 'fixed', cogs: [17], fits: ['fixed'], saves: 15, color: 0xc9cdd3 },
     { id: 'white-industries-eno-freewheel-18', brand: 'White Industries', name: 'ENO single-speed freewheel, 18', kind: 'freewheel', cogs: [18], fits: ['freewheel'], points: 36, pitch: 4600, loud: 1.1, color: 0xd8dbe0 },
     { id: 'dicta-freewheel-16', brand: 'Dicta', name: 'single-speed freewheel, 16', kind: 'freewheel', cogs: [16], fits: ['freewheel'], points: 18, pitch: 3400, loud: 1.2, color: 0x8d9096 },
     { id: 'acs-crossfire-18', brand: 'ACS', name: 'Crossfire freewheel, 18', kind: 'freewheel', cogs: [18], fits: ['freewheel'], points: 24, pitch: 3900, loud: 1, color: 0x26262a },
@@ -708,6 +727,8 @@ export const PARTS = {
     { id: 'hayes-dominion-a4', late: true, brand: 'Hayes', name: 'Dominion A4 hydraulic disc', year: 2019, type: 'disc', hydraulic: true, hose: 'hayes', caliper: 'post', pistons: 4, power: 10.3, color: 0x26262a },
     { id: 'hope-tech-4-v4', late: true, brand: 'Hope', name: 'Tech 4 V4 hydraulic disc', year: 2020, type: 'disc', hydraulic: true, hose: 'hope', caliper: 'post', pistons: 4, power: 10.5, color: 0xc4c8cf },
     { id: 'paul-touring-canti', late: true, brand: 'Paul Component', name: 'Touring Canti', type: 'canti', power: 6.6, color: 0xd8dbe0 },
+    { id: 'mafac-cantilever-drilled', late: true, drilled: true, looks: 'mafac-cantilever', brand: 'Mafac', name: 'Cantilever, drilled out', year: 1975, type: 'canti', power: 5.2, saves: 25, color: 0xc4c8cf },
+    { id: 'dia-compe-986-drilled', late: true, drilled: true, looks: 'dia-compe-986', brand: 'Dia-Compe', name: '986 cantilever, drilled out', year: 1988, type: 'canti', power: 5.8, saves: 25, color: 0xc9cdd3 },
   ],
 
   // pull: 'short' for cantilevers and mini V-brakes, 'long' for V-brakes. bar: 'flat' or 'drop'.
@@ -738,6 +759,10 @@ export const PARTS = {
     { id: 'trp-trail-evo-levers', late: true, brand: 'TRP', name: 'Trail EVO levers', year: 2021, type: 'mtb', bar: 'flat', hose: 'trp', color: 0x26262a },
     { id: 'hayes-dominion-levers', late: true, brand: 'Hayes', name: 'Dominion levers', year: 2019, type: 'mtb', bar: 'flat', hose: 'hayes', color: 0x26262a },
     { id: 'hope-tech-4-levers', late: true, brand: 'Hope', name: 'Tech 4 levers', year: 2020, type: 'mtb', bar: 'flat', hose: 'hope', color: 0xc4c8cf },
+    { id: 'campagnolo-super-record-levers', late: true, drilled: true, brand: 'Campagnolo', name: 'Super Record drilled brake levers', year: 1974, type: 'road', bar: 'drop', pull: 'short', saves: 20, color: 0xd8dbe0 },
+    { id: 'gran-compe-202-drilled', late: true, drilled: true, brand: 'Dia-Compe', name: 'Gran Compe 202 drilled brake levers', type: 'road', bar: 'drop', pull: 'short', saves: 20, color: 0xc4c8cf },
+    { id: 'dia-compe-ss5-drilled', late: true, drilled: true, looks: 'dia-compe-ss5', brand: 'Dia-Compe', name: 'SS-5 brake levers, drilled out', year: 1984, type: 'mtb', bar: 'flat', pull: 'short', saves: 20, color: 0xc4c8cf },
+    { id: 'shimano-lx-m570-drilled', late: true, drilled: true, looks: 'shimano-lx-m570-levers', brand: 'Shimano', name: 'Deore LX M570 brake levers, drilled out', year: 1999, type: 'mtb', bar: 'flat', pull: 'long', saves: 20, color: 0xaeb2b8 },
   ],
 
   // w is the width in metres; comfort is a game score out of 10.
@@ -1028,6 +1053,7 @@ export const PARTS = {
     { id: 'ritchey-4-axis', brand: 'Ritchey', name: '4-Axis', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 80, rise: 6, color: 0x1c1c1e },
     { id: 'salsa-guide', brand: 'Salsa', name: 'Guide', kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, color: 0x1c1c1e },
     { id: 'velo-orange-threadless-1', brand: 'Velo Orange', name: 'threadless, 1"', kind: 'threadless', steerer: 1, clamp: 25.4, length: 90, rise: 12, color: 0xd8dbe0 },
+    { id: 'cinelli-1a-drilled', late: true, drilled: true, brand: 'Cinelli', name: '1A quill, drilled out', year: 1975, kind: 'quill', steerer: 1, clamp: 26, length: 100, rise: -17, saves: 30, color: 0xd8dbe0 },
   ],
 
   // Cable housing (with its inner cables), shared by two slots: brake housing and shift housing.
@@ -1347,7 +1373,7 @@ export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hype
   microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel', fixed: 'track (fixed-cog)' };
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
-  dynasys: 'Shimano 10/11-speed mountain', road11: 'Shimano 11-speed road' };
+  dynasys: 'Shimano 10/11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era' };
 
 const find = (slot, id) => PARTS[slot].find(p => p.id === id);
 // The parts in a groupset, by slot ({} for anything else).
@@ -1657,7 +1683,7 @@ export function resolve(build) {
   p.tyres = { ...p.tyres, size, width };
   p.holes = holesOf(p.rims, p.hubs);
   // Swapped chainrings take the place of the crankset's own (drawn in their own colour).
-  if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, nw: p.rings.nw, guard: false, swapped: true };
+  if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, ringDrilled: !!p.rings.drilled, nw: p.rings.nw, guard: false, swapped: true };
   const cogs = p.cassette.cogs;
   p.drivetrain = { rings: p.cranks.rings, cogs: [cogs[0], cogs[cogs.length - 1]], color: p.cranks.color, speeds: `${p.cranks.rings.length} × ${cogs.length}` };
   return p;
@@ -1811,7 +1837,7 @@ export function detail(slot, p, build) {
     nipples: () => [p.year, 'a wheel build to change'],
     paint: () => [],
   }[TWIN[slot] ?? slot];
-  return bits().filter(Boolean).join(' · ');
+  return [...bits(), p.drilled ? `drilled${p.saves ? `, ${p.saves} g lighter` : ''}` : null].filter(Boolean).join(' · ');
 }
 
 // How well a build's wheels hold true, a game number (1 for a sound 36-spoke, 3-cross 90s wheel):

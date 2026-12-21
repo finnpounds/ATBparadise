@@ -84,7 +84,7 @@ export function tuneFor(build, condition = {}) {
       * (0.9 + 0.45 * (1 - flex)),                                                // and so does a springy steel frame; stiff aluminium passes it on
     flex,                                                    // 1 thin steel, about 0.1 a fat aluminium tube
     frameKg,
-    mass: (87.7 + frameKg) / 90,                             // rider and bike against a 90 kg reference with a 2.3 kg steel frame
+    mass: (87.7 + frameKg - Object.values(p).reduce((g, q) => g + (q?.saves ?? 0), 0) / 1000) / 90,   // less what was drilled out;                            // rider and bike against a 90 kg reference with a 2.3 kg steel frame
     nervous: clampTo((raw - 0.92) / 0.4, 0, 1),            // how darty the front is at speed over rough ground
     wander: clampTo(2.5 * (lift - 1) + 0.15 * (73 - p.frame.seatAngle), 0, 1),   // how light the front gets on a steep seated climb
     bite: 1 + 0.3 * (lift - 1),                              // the back tyre's hold climbing, from the weight on it

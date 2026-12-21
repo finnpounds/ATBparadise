@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
-import { rockShape, reflections, MIRROR } from './looks.js';
+import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
@@ -53,6 +53,7 @@ import { kindsAt, monthOf, treesNear } from './birds.js';
 import { mix, cricketRate } from './ambience.js';
 import { createAnimals } from './animals.js';
 import { createPondlife } from './pondlife.js';
+import { createMeadow } from './meadow.js';
 import { createMovingWater, roarAt } from './waterMesh.js';
 import { isSea } from './shore.js';
 import { createDog, DOG } from './dog.js';
@@ -210,7 +211,7 @@ const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a
 const HEMI_DAY = new THREE.Color(0xd3e1ff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x7d7a62), GROUND_NIGHT = new THREE.Color(0x1d2530);
 const SUN_DAY = new THREE.Color(0xffedc8), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
 const FLASH = new THREE.Color(0xd8d4ff), NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80), sunLight = new THREE.Color();
-let movingWater = null;                       // made with the water, below
+let movingWater = null, meadow = null;        // made below, the one with the water, the other with the ground
 const skyThings = createSky(scene, { thunder: (delay, near) => sound.thunder(delay, near) }), sunDir = new THREE.Vector3(), moonDir = MOON_AT.clone().normalize();
 // The bike's light: a spot from the lamp's lens (bikeMesh's userData.beam), aimed to meet the ground about
 // a dozen metres ahead (further from a headlamp, which sits higher). Its strength grows with the lamp's
@@ -344,6 +345,7 @@ function skyNow(dt, going) {
   // minute or so in summer, five a minute round mid-August, the Perseids; one in five minutes otherwise), a rainbow as a shower
   // clears with the sun out, and lightning in steady rain and in summer showers. Drawn by sky.js; the flash lights the world here.
   const t = year.t, W = state.weather;
+  meadow?.frame(camera.position, look, lookKey);          // grass round the camera (meadow.js)
   movingWater?.frame(dt, look.frozen);                      // falls, foam and shallows (waterMesh.js)
   skyThings.water.uniforms.polar.value = polarOf(state);   // polarized glasses: see into the water near you
   const flash = skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon: scene.background, light: sunLight.copy(sun.color).multiplyScalar(sun.intensity),
@@ -582,6 +584,7 @@ function makeTile(tx, tz, cell) {
     if (steep > 0.42 && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
   tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
@@ -633,6 +636,16 @@ function retile(x, z, r) {
   updateTiles(bike.x, bike.z);
 }
 
+// Meadow grass near the camera (meadow.js), clear of everything built, played or lying about to be found.
+{
+  const wide = (cx, cz, w, d, m) => [cx, cz, Math.hypot(w, d) / 2 + m], keep = golfKeep().map(([x, z, r]) => [x, z, r === 16 ? 8 : r]);
+  for (const b of world.BUILDINGS) keep.push(wide(b.x, b.z, b.w, b.d, 2.5));
+  keep.push([world.GARAGE.x, world.GARAGE.z, 14], [world.RULER.x, world.RULER.z, 2]);
+  const golf = venues.MINIGOLF;
+  if (golf) golf.holes.forEach((h, i) => { for (let v = 0; v <= golf.length; v += 2) keep.push([...golf.toWorld(i, 0, v), 5]); });
+  meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
+}
+
 // Water: each pond and reservoir is a flat sheet in the shape of its real shoreline.
 {
   const mat = skyThings.water;   // mirrors the sky, ripples in the wind, glitters under the sun (sky.js)
@@ -647,7 +660,7 @@ function retile(x, z, r) {
     scene.add(sheet);
   }
   movingWater = createMovingWater(scene);
-  reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand);   // ponds mirror their shores (looks.js)
+  reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand, [hemi, sun, headlamp, wornLamp]);   // ponds mirror their shores (looks.js)
   for (const light of [hemi, sun, headlamp, wornLamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
 
@@ -699,6 +712,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     // A cypress (planted tree kind 4, Strade Bianche): a short trunk and a tall, narrow flame of a crown, fattest a third of the way up.
     cypress: [new THREE.CylinderGeometry(0.1, 0.18, 1.6, 5).translate(0, 0.8, 0), new THREE.LatheGeometry([[0, 0.9], [0.62, 1.6], [0.82, 3.6], [0.7, 6.4], [0.38, 8.8], [0, 10.2]].map(([r, y]) => new THREE.Vector2(r, y)), 7)],
   };
+  for (const [trunk] of Object.values(shapes)) if (trunk) plainer(trunk, new THREE.BufferAttribute(trunk.index.array.slice(0, trunk.groups[0].count), 1));   // a trunk's sides alone, for a pond's reflection
   const bark = Object.assign(flat(0x5f4630), { defines: { WL_SWAY: '', WL_TREE: '' } }), white = Object.assign(flat(0xffffff), { defines: { LEAFY: '', WL_SWAY: '', WL_TREE: '' } });   // LEAFY: crowns let the sun through from behind (sky.js)
   const m = new THREE.Object3D(), tint = new THREE.Color(), other = new THREE.Color();
   const needles = [0x2f6b3c, 0x285c36, 0x386f3a], bush = [0x4f7a3a, 0x6b7a35, 0x8a6a35];
