@@ -15,6 +15,7 @@ export const ISLES = {
   paradise: { by: 'ferry', at: 'the west', port: 'Driftwood Halt' },
   bridges: { by: 'ferry', at: 'the east', port: 'Shiosai Halt' },
   tutorial: { by: 'train', at: 'the south', over: 'the causeway', port: 'Hoodoo Halt' },
+  fellsisland: { by: 'ferry', at: 'the north-west' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,

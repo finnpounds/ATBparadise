@@ -88,7 +88,7 @@ import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snack
 import { lose as loseSpare } from './spares.js';
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
-world.benchTrails();      // the trails are benched into the hillsides, now that everything stands where it stood on the land as it was
+world.benchTrails(venues.rangeGround());   // the trails are benched into the hillsides, now that everything stands where it stood on the land as it was
 world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
 world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing

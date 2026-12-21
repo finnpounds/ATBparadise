@@ -136,6 +136,8 @@ export const RANGE = (() => {
   }
   return null;
 })();
+// The ranges' lines of fire, mat to each target, as world.benchTrails' keep: their ground stays as it was when they were placed.
+export const rangeGround = () => [RANGE, ...WILD_RANGES].filter(Boolean).flatMap(R => R.cans.map(c => [R.mat[0], R.mat[1], c[0], c[2], 2]));
 // ---- Cans set up anywhere: off the bike, with nothing to shoot at, you stake a few cans out in front of you.
 // The first that fits of these layouts, tried straight ahead (heading) first, then swinging out either way:
 // every target on dry, open ground, in plain sight of your eye and no more than 3 m above or below it.
@@ -482,7 +484,7 @@ export const WILD_RANGES = [];
 // x, z is where you stand to take the train; facing points from there across the platform to the track. ----
 // The track's length, the platform's, and how near you must be to board.
 export const TRACK = 40, PLATFORM = 20, BOARD = 5;
-const STATION_NAMES = { fells: 'Sheepfold Halt', paradise: 'Paradise Valley Depot', bridges: 'Hartwell Station' };
+const STATION_NAMES = { fells: 'Sheepfold Halt', paradise: 'Paradise Valley Depot', bridges: 'Hartwell Station', fellsisland: 'Fells Harbour Station' };
 // arrive is where the train sets you down: [x, z, heading], a few steps off the platform toward the start of the map,
 // facing that way, or at a depot (the town is behind it), a step out toward the line.
 const arriving = st => {

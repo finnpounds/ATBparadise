@@ -299,9 +299,9 @@ for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
 // The bike shop (Finn, 2026-12-18: "a bike shop where you can buy newer parts and groupsets"): new parts from 2005 on,
 // and boxed groupsets. It is the town's third building on every map (the one across the street from the co-op), its door
 // on the street side. It goes after the sheds, as saves count workshops by position.
-const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery', fourwinds: 'Hollis Square Cycles' };
+const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery', fourwinds: 'Hollis Square Cycles', fellsisland: 'Pine Hill Cycles' };
 // The framebuilder's shed on each map (placed at the very end of this file).
-const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame', fourwinds: 'Four Winds Frameworks' };
+const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame', fourwinds: 'Four Winds Frameworks', fellsisland: 'Quarry Frameworks' };
 const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
 (() => {
   const b = BUILDINGS[2], { door, face } = streetSide(b);
@@ -496,8 +496,12 @@ export function bermLift(x, z) {
 const OUTSLOPE = { road: 0.02, gravel: 0.03, dirt: 0.045, rock: 0.045 }, KEEP = 0.2, FADE = 10, BENCH_TILE = 32, BENCH_REACH = 9;
 let benched = false;
 const benchSegs = new Map(), benchTiles = new Map(), benchKey = (i, j) => (i + 512) * 4096 + j + 512;
-export function benchTrails() {
+// keep: [ax, az, bx, bz, r] lanes whose ground is left as it was (the shooting ranges' lines of fire, placed on the land
+// before the benching: a cut bank between the mat and a target would stop every stone). Full within r, gone 3 m beyond.
+let benchKeep = [];
+export function benchTrails(keep = []) {
   if (benched) return;
+  benchKeep = keep;
   for (const p of PATHS) {
     const pts = [];                                             // the line in steps of 3 m or less (the Fells' real trails have corners far apart)
     for (let i = 0; i < p.pts.length; i += 2) {
@@ -567,6 +571,11 @@ function benchTile(k, ti, tj) {
       const share = w / (Math.max(0, d - B.F) + 0.3) ** 2;   // by nearness to the tread's edge: on a tread the ground is that tread's own
       top = Math.max(top, w); sum += share;
       sumY += share * (B.y[i] + (B.y[i + 1] - B.y[i]) * t + side * (B.tip[i] + (B.tip[i + 1] - B.tip[i]) * t));
+    }
+    if (!top) continue;
+    for (const [ax, az, bx, bz, r] of benchKeep) {
+      const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      top *= 1 - ease(Math.max(0, Math.min(1, (r + 3 - Math.hypot(x - ax - dx * t, z - az - dz * t)) / 3)));
     }
     if (!top) continue;
     out[cj * M + ci] = Math.max(-32000, Math.min(32000, Math.round(top * (sumY / sum - ground(x, z) - lumps(x, z)) * 1000)));
@@ -1595,6 +1604,8 @@ function rideAt(x, z, heading, back, speed, upTo = speed) {
         posts.push([x + Math.cos(angle) * v, z - Math.sin(angle) * v, 0.45, 1.5]);
       }
       if ([...posts, tip(lo), tip(0), tip(hi)].some(([x, z]) => surfaceAt(x, z) === 'water' || !inside(x, z))) continue;
+      // Not on a climb too steep to ride on up once it's sawn out (the bike comes at it along `heading`).
+      if (height(s.x + Math.sin(s.heading) * 8, s.z + Math.cos(s.heading) * 8) - height(s.x - Math.sin(s.heading) * 8, s.z - Math.cos(s.heading) * 8) > 16 * 0.25) continue;
       const d = { x: s.x, z: s.z, angle, lo, hi, cut: [Math.max(lo + 0.5, -w), Math.min(hi - 0.5, w)], along: s.heading, posts, trail: p.name || '' };
       DEADFALL.push(d);
       if (rideAt(s.x, s.z, s.heading, 8, 7).crossed) { DEADFALL.pop(); continue; }   // only where a bike can't go flying over it, or round it
@@ -1966,7 +1977,7 @@ export const DROP_SPOTS = [];   // { x, z, spot }
 // (activities.js). Placed last of all, as the framebuilder was, so nothing before it moved: the nearest spot 14-80 m from the
 // town where it stands 3.5 m clear of every path, clear of trees, rocks, logs, water, buildings, stashes, plates, litter and
 // caps, with a path within 12 m of its door and ground that falls under 0.5 m across it. ----
-const STORES = { fells: 'Spot Pond Variety', paradise: 'Valley Mart', ridgegap: 'Gap General Store', bridges: 'Hartwell Country Store', fourwinds: 'Hollis Variety' };
+const STORES = { fells: 'Spot Pond Variety', paradise: 'Valley Mart', ridgegap: 'Gap General Store', bridges: 'Hartwell Country Store', fourwinds: 'Hollis Variety', fellsisland: 'Harbour Variety' };
 export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z], face: [x, z], box: the building }
 (() => {
   const W = 7, D = 5.5, cx = (BUILDINGS[0].x + BUILDINGS[2].x) / 2, cz = (BUILDINGS[0].z + BUILDINGS[2].z) / 2;
@@ -2057,7 +2068,7 @@ export const SIGHTS = (PLACES.sights || []).map(s => {
   const out = { r: s.on ? 7 : 9, ...s };
   if (s.on) return out;
   const reach = s.k === 'lighthouse' ? 40 : 16;
-  const room = s.k === 'lighthouse' ? 3.2 : s.k === 'fountain' || s.k === 'hoodoo' || s.k === 'wreck' || s.k === 'beachbar' || s.k === 'wagon' || s.k === 'windpump' || s.k === 'hayhut' ? 2.4 : 1.2;
+  const room = s.k === 'lighthouse' ? 3.2 : s.k === 'fountain' || s.k === 'hoodoo' || s.k === 'wreck' || s.k === 'beachbar' || s.k === 'wagon' || s.k === 'windpump' || s.k === 'hayhut' || s.k === 'firetower' || s.k === 'stonetower' || s.k === 'gatehouse' ? 2.4 : 1.2;
   const ok = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 14 && [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].every(([ox, oz]) => dry(x + ox, z + oz) && !blocked(x + ox, z + oz))
     && nearestPath(x, z)[0] - nearestPath(x, z)[1].half > (strict ? 5.5 : 1.5 + room * 0.4)   // clear of the trail's cut bank (benchTrails), when there is room
     && !BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + room + 1.5 && Math.abs(b.z - z) < b.d / 2 + room + 1.5)
@@ -2079,7 +2090,7 @@ export const SIGHTS = (PLACES.sights || []).map(s => {
 // should just be throughout the map also"). A little post office at the edge of town, searched for as the corner store was
 // (and after it, the ruler and everything else, so nothing placed before moved), and blue collection boxes by the trails
 // out in the country. At either one, the found parts riding along are sent home (mail.js). ----
-const POSTS = { fells: 'Sheepfold Post Office', paradise: 'Paradise Valley Post Office', ridgegap: 'Gap Post Office', bridges: 'Hartwell Post Office', fourwinds: 'Hollis Post Office' };
+const POSTS = { fells: 'Sheepfold Post Office', paradise: 'Paradise Valley Post Office', ridgegap: 'Gap Post Office', bridges: 'Hartwell Post Office', fourwinds: 'Hollis Post Office', fellsisland: 'Fells Harbour Post Office' };
 export let POST = null;   // { name, x, z: where you stand at the counter window, door, face, box }
 (() => {
   const W = 6, D = 5, cx = (BUILDINGS[1].x + BUILDINGS[3].x) / 2, cz = (BUILDINGS[1].z + BUILDINGS[3].z) / 2;
@@ -2157,7 +2168,7 @@ export const MAILBOXES = [];
 // nearest spot to the town's middle where the building and its 15 m yard are on dry, level ground clear of paths, trees, rocks
 // and everything placed, with a path within 30 m of the door. The search runs at the very end of venues.js (findBar), clear of
 // every place to play too, so no venue, cat or station moved. hangouts.js runs what happens there; main.js draws it. ----
-const BARS = { fells: 'The Sheepfold Tap', paradise: 'The Lucky Spoke', ridgegap: 'The Gap Tavern', bridges: 'The Kingpost', fourwinds: 'The Four Winds Tap' };
+const BARS = { fells: 'The Sheepfold Tap', paradise: 'The Lucky Spoke', ridgegap: 'The Gap Tavern', bridges: 'The Kingpost', fourwinds: 'The Four Winds Tap', fellsisland: 'The Puddingstone' };
 export let BAR = null;   // { name, x, z: at the door, door, face, side, box, at(u, v): a point u along the wall and v out from it, yard: [x, z],
                          //   fire, floor, dj, tables: [[x, z, yaw]], poles: [[x, z]] }
 // avoid: [[x, z, r]] the places to play (venues.js), kept r metres out of the building and its yard.
