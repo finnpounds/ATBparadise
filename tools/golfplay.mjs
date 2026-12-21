@@ -33,10 +33,10 @@ const worth = (r, left, here) => r.ball.state === 'holed' ? 0 : r.ball.state ===
 const RAD = Math.PI / 180;
 // The best of about n shots from a lie: every few degrees and powers, then closer round the best few.
 export function bestShot(h, lie, t, left, { da = 6, dp = 0.06, sure = 0, rnd } = {}) {
-  const here = 1 + left(lie) / 8, all = [];
+  const here = 1 + left(lie) / 8, all = [];                // (with no `sure`, the first shot found that goes in will do: none is better)
   const take = (yaw, p) => { const r = G.play(h, lie, yaw, p, t), e = { yaw, p, r, s: worth(r, left, here) }; all.push(e); return e; };
-  for (let a = 0; a < 360; a += da) for (let p = 0.08; p <= 1.001; p += dp) take(a * RAD, p);
-  for (const b of all.sort((a, b) => a.s - b.s).slice(0, 4)) for (let y = -2; y <= 2; y++) for (let q = -2; q <= 2; q++) if (b.s > 0) take(b.yaw + y * da / 5 * RAD, Math.min(1, b.p + q * dp / 5));
+  for (let a = 0; a < 360; a += da) for (let p = 0.08; p <= 1.001; p += dp) { const e = take(a * RAD, p); if (!sure && !e.s) return e; }
+  for (const b of all.sort((a, b) => a.s - b.s).slice(0, 4)) for (let y = -2; y <= 2; y++) for (let q = -2; q <= 2; q++) if (b.s > 0) { const e = take(b.yaw + y * da / 5 * RAD, Math.min(1, b.p + q * dp / 5)); if (!sure && !e.s) return e; }
   all.sort((a, b) => a.s - b.s);
   if (!sure) return all[0];
   // A careful player takes the shot that still works when it is a little off.
