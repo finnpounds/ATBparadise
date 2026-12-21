@@ -65,6 +65,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/quests.js` | Favours and errands (the bar's card, a bonked rider's text): rumours, parts, photos, lending a bike, the sunset ride, the party run, lost and found, Kai's hill climb. No rendering; main.js runs and draws them. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
+| `src/tricklist.js` | The trick list (every trick the riding pays for, how each is done) and lines of tricks. No rendering; main.js's `trick()` feeds it, the Book tab shows it. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/lens.js`, `src/photo.js` | Photos with no drawing (what a camera's frame holds, captions, the field guide, the replay's last 30 s), and photo mode, the replay, the camera on foot, the photo album (IndexedDB) and the pictures on the garage wall. |
 | `src/weather.js` | Rain spells (passing shower, shower, steady rain) planned ahead, and the forecast the workshops give. No rendering. |
@@ -1337,8 +1338,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   steering is 0.7 as strong and the front brake is capped short of a stoppie. It ends at a stop or a walk (the bike stays facing as it
   was), with a half cab (another 180), or a turnout: the stick back and to one side swings the front round. Rollback: stopped in a
   stoppie, the brake let go with the stick back rolls it away backwards at 9 km/h. Each pays a cap (180!, Half cab!, 360!, 540!, Fakie!
-  after 10 m, Fakie turnout!, Rollback!). Not checked: a 360 (no test has the air), how fakie looks on screen. Not built: stalls,
-  lines, a trick list. Not felt by anyone yet.
+  after 10 m, Fakie turnout!, Rollback!). Step three, stalls: landed from a hop on a log or rock of 15 cm or more (under the bike's middle
+  or either wheel) with both brakes held and under 25 km/h, the bike stops there (`b.stall`, its name: Stall!, Front wheel stall!, Rear
+  wheel stall!; with the weight thrown the other way in the air, Nose pick! or Back wheel stall!, the far wheel hanging) and balances
+  as a track stand does, the stick holding it up; a hop pops off forwards (stick back: Fakie drop!, away backwards; stick held over:
+  the spin), the brakes let go roll it off, past 17 degrees a foot goes down. Paid after 0.6 s held. Skinnies' decks are not stallable
+  yet (only what `rockUnder` sees). Step four: Triangle (F) in the air takes a foot off (`b.footOut`, drawn; Foot off! if it is back
+  on before the landing, a foot down if not). `src/tricklist.js`: the trick list (27, each with how it is done; Book tab, Tricks;
+  `state.trickList`, rider save; a first time pays 2 caps more) and lines (tricks within 3 s of each other with no foot down, the
+  clock stopped in the air, on one wheel, stalled, fakie or skidding; a cap more at 3, 5, 8 and 12 moves; `state.trickLine`); a new
+  paid trick must be added to `TRICKS` there (check.mjs reads physics.js's trick names and fails otherwise). Seen in a headless
+  browser: fakie, the foot off, the list. Not checked: a 360 (no test has the air), a stall entered with real buttons in a browser.
+  Not built: a lesson for any of it, stalls on skinnies. Not felt by anyone yet.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

@@ -1692,6 +1692,40 @@ console.log('\nHandling:');
     expect(cab === '180! Fakie! Half cab!' && faceOne < -0.9 && faceCab > 0.9 && !fakieCab && rolling > 3 && !one.b.looped, 'a held hop with the stick over should land a 180 rolling backwards, and a second one should land forwards');
     expect(!whip.b.fakie && !whip.tricks.includes('180!') && whip.face() > 0.9 && !whip.b.looped, 'a tapped hop with the stick over should stay a whip');
     expect(out.tricks.includes('Fakie turnout!') && !out.b.fakie && outFace > 0.9 && !stop.b.fakie && stopTurn > 0.9 && Math.hypot(stop.b.vx, stop.b.vz) < 1, 'fakie should end with a turnout (facing forwards) or at a stop (still facing back)');
+    // Stalls (2026-12-20): hopped onto a log with both brakes held the bike stops on it and balances; a hop pops off, with the
+    // stick back into fakie; without the brakes the same hop rides on over.
+    const logAt = 10, logWorld = { ...flat('dirt'), rockUnder: (x, z) => { const d = Math.abs(z - logAt); return d < 0.3 ? [0.34, 0.34 * (1 - (d / 0.3) ** 2)] : [0, 0]; } };
+    const stallFrom = (z0, brakes, air = {}) => { const b = createBike(0, z0, 0, logWorld); b.vz = 4; let name = '';
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, logWorld);
+      for (let t = 0; t < 1.6; t += DT) { stepBike(b, { pedal: 0, steer: 0, hopHeld: 1, front: brakes, rear: brakes, ...air }, DT, logWorld); if (b.trick) { name = b.trick; b.trick = ''; } }
+      return { b, name }; };
+    const names = []; let first = null;
+    for (let z0 = 5.6; z0 < 8.05; z0 += 0.1) { const r = stallFrom(z0, 1); names.push(r.b.stall ? r.name : ''); if (r.b.stall) first ??= z0; }
+    const window = names.filter(Boolean).length / 10, kinds = [...new Set(names.filter(Boolean))];
+    const free = stallFrom(first, 0), sat = stallFrom(first, 1); let held = 0;
+    for (let t = 0; t < 12 && sat.b.stall; t += DT, held = t) stepBike(sat.b, { pedal: 0, steer: Math.max(-1, Math.min(1, -sat.b.stallLean * 4 - sat.b.stallRate)), front: 1, rear: 1 }, DT, logWorld);
+    const handsOff = stallFrom(first, 1); let fellAt = handsOff.b.stallT;
+    for (let t = 0; t < 12 && handsOff.b.stall; t += DT, fellAt += DT) stepBike(handsOff.b, { pedal: 0, steer: 0, front: 1, rear: 1 }, DT, logWorld);
+    const drop = stallFrom(first, 1); stepBike(drop.b, { pedal: 0, steer: 0, hop: 1, hopHeld: 1, lean: 1, front: 1, rear: 1 }, DT, logWorld); const dropTrick = drop.b.trick;
+    run(drop.b, { pedal: 0, brake: 0, steer: 0 }, 1.2, logWorld);
+    run(handsOff.b, { pedal: 0, brake: 0, steer: 0 }, 0.5, logWorld);
+    console.log(`  stall: a held hop at 14 km/h with both brakes lands a stall from ${window.toFixed(1)} m of take-off spots (${kinds.join(', ')}); without brakes it ${free.b.stall ? 'stalls' : 'rides on'}; balanced with the stick it holds ${held >= 11.9 ? 'for 12 s and more' : `${held.toFixed(1)} s`}, hands off a foot is down after ${fellAt.toFixed(1)} s; hop with the stick back: ${dropTrick}, ${drop.b.fakie ? 'rolling fakie' : 'not fakie'}`);
+    expect(window >= 0.8 && kinds.includes('Stall!') && kinds.includes('Front wheel stall!') && kinds.includes('Rear wheel stall!') && !free.b.stall && free.b.z > logAt + 0.5, 'a hop onto a log with both brakes held should stall on it, and ride on without them');
+    expect(held >= 11.9 && fellAt > 1 && fellAt < 11 && !handsOff.b.stall && handsOff.b.foot && dropTrick === 'Fakie drop!' && drop.b.fakie && Math.hypot(drop.b.vx, drop.b.vz) > 1.5, 'a stall should balance with the stick, tip over left alone, and pop off backwards into fakie');
+    // Foot off (2026-12-20): the walk button in the air takes a foot off; back on before the landing it is a trick, still off it is a foot down.
+    const footOff = keep => { const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 6; let name = '', t = 0, dabbed = false;
+      stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: 1, hopHeld: 1 }, DT, w);
+      for (; t < 2; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, hopHeld: 1, walk: !b.grounded && t > 0.1 && t < 0.4 || keep ? 1 : 0 }, DT, w); if (b.trick) { name = b.trick; b.trick = ''; } dabbed ||= b.dab; }
+      return { name, dabbed }; };
+    const offOn = footOff(false), offStill = footOff(true);
+    const { TRICKS: LIST, which, landed: listLanded, tick: listTick } = await import('./src/tricklist.js');
+    const paid = ['Wheelie, 30 m!', 'Manual, 20 m!', 'Skid, 12 m!', 'Big air, 1.0 s!', 'Tabletop!', 'Whip!', 'Nose-pivot!', 'Backwards, 12 m!', 'Skinny!', 'Log ride!',
+      ...[...(await import('node:fs')).readFileSync(new URL('./src/physics.js', import.meta.url), 'utf8').matchAll(/'([A-Z0-9][^']*!)'/g)].map(m => m[1])];
+    const unlisted = paid.filter(w => !which(w)), unpaid = LIST.filter(t => !paid.some(w => which(w) === t)).map(t => t[1]);
+    const save0 = {}, a1 = listLanded(save0, '180!'), a2 = listLanded(save0, 'Fakie!'), a3 = listLanded(save0, 'Half cab!'), a4 = (listTick(1, true, false), listTick(1, false, false), listLanded(save0, '180!')), ended = listTick(1, false, true);
+    console.log(`  foot off: off and back on in the air: ${offOn.name || 'nothing'}; still off at the landing: ${offStill.name || 'no trick'}, ${offStill.dabbed ? 'a foot down' : 'no foot down'}. Trick list: ${LIST.length} tricks, every paid trick on it${unlisted.length ? ' but ' + unlisted.join(', ') : ''}; a first 180 pays ${a1.extra} more, the third move of a line ${a3.extra} more, a repeat ${a4.extra}; the line ends at ${ended} with a foot down, best ${save0.trickLine}`);
+    expect(offOn.name === 'Foot off!' && !offStill.name && offStill.dabbed, 'a foot off in the air should pay when it is back on before the landing, and be a foot down when it is not');
+    expect(!unlisted.length && !unpaid.length && a1.extra === 2 && a2.extra === 2 && a3.extra === 3 && a4.extra === 0 && ended === 4 && save0.trickLine === 4 && which('Fakie turnout!')[0] === 'turnout', `the trick list should hold every paid trick${unpaid.length ? ' (never paid: ' + unpaid.join(', ') + ')' : ''}, pay a first time and count lines`);
     // Rollback: a stoppie held to a stop, then the brake let go with the weight back, rolls away backwards.
     const rw = flat('road'), rb = createBike(0, 0, 0, rw); rb.vz = 15 / 3.6; run(rb, { pedal: 0, brake: 0, steer: 0, front: 1, lean: -1 }, 0.9, rw); const noseAt = rb.nose;
     run(rb, { pedal: 0, brake: 0, steer: 0, front: 0, lean: 1 }, 0.3, rw);
