@@ -515,6 +515,19 @@ const GOND_MID = [66, -560];
 const LATE_LIFTS = [
   { name: 'Coast Gondola', from: [-1081, -567], to: [-815, -1201], kind: 'gondola', top: 'Obergrat', late: true },   // the Coastal Trail up to the Obergrat Trail
   { name: 'Mesa Chair', from: [-1098, 849], to: [-712, 1175], top: 'the mesas', late: true },                       // the Bluff Trail up to Mesa Road
+  // T-bars and bike lifts (Finn, 2026-12-20: "make more of them around hills, and things like them. bike elevators and stuff ...
+  // short T-bars"). Found by a search for a path at the foot of a slope of 12 to 32% and a path 25 m or more above it, 110 to
+  // 330 m off in a straight line over dry, steadily rising ground, the way round by the paths at least twice as long, away from
+  // the other lifts, the bridges, halts, launches and sights. A T-bar pulls you up on the bike; a bike lift (after Trondheim's
+  // Trampe) is a rail in a steep road with a foot plate that pushes you up it, found the same way on straight, steep roads.
+  { name: 'Headlands T-bar', from: [-987, -327], to: [-956, -643], kind: 'tbar', top: 'the Coastal Trail', late: true },     // Headlands Road up to the Coastal Trail
+  { name: 'Wasserfall T-bar', from: [1351, -448], to: [1319, -772], kind: 'tbar', top: 'the East Ridge Trail', late: true },  // the Wasserfall up to the East Ridge
+  { name: 'Juniper T-bar', from: [-468, 605], to: [-784, 688], kind: 'tbar', top: 'the Knob Trail', late: true },             // Juniper Flow up to the Knob Trail
+  { name: 'Tea Garden T-bar', from: [1429, 616], to: [1340, 829], kind: 'tbar', top: 'the Tea Garden Trail', late: true },    // Pine Beach up to the tea gardens
+  { name: 'Sea Lion T-bar', from: [-1086, 1148], to: [-962, 1014], kind: 'tbar', top: 'the Bluff Trail', late: true },        // Sea Lion Point up to the Bluff Trail
+  { name: 'Föhn T-bar', from: [-404, -202], to: [-698, -326], kind: 'tbar', top: 'Poppy Ridge', late: true },                 // the Föhn Trail up to Poppy Ridge
+  { name: 'Bald Knob Bike Lift', from: [-919, 474], to: [-809, 472], kind: 'cable', top: 'the top of the steep bit', late: true },   // the steepest of the Bald Knob Fire Road, 18%
+  { name: 'Headlands Bike Lift', from: [-1049, -144], to: [-1016, -73], kind: 'cable', top: 'the top of the hill', late: true },     // Headlands Road's steep pitch, 14%
 ];
 // The Headlands Bridge: from the headland out to Mango Cay. The ferry: Driftwood harbour to Driftwood Cay.
 const SPAN_A = [-1140, -336], SPAN_B = [-1272, -336];

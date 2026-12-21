@@ -167,6 +167,8 @@ export const CAMPSITES = [];
   for (const f of found) {
     if (CAMPSITES.length >= 4) break;
     if (CAMPSITES.some(c => Math.hypot(c.x - f.x, c.z - f.z) < 400)) continue;
+    // Not on a lift station's doorstep: its level ground and the way across to its trail would run through camp.
+    if (world.LIFTS.some(l => [l.from, l.to, l.mid].some(e => e && Math.hypot(e[0] - f.x, e[1] - f.z) < 18))) continue;
     // The fire ring faces the best of the view: the water if there is some, otherwise downhill.
     let face = 0, most = -Infinity;
     for (let k = 0; k < 16; k++) {
