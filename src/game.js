@@ -85,6 +85,7 @@ const fresh = () => ({
   trickLine: 0,    // the longest line of tricks
   garage: [],      // bikes kept in your garage: { name, build, parts: [[slot, id, condition]] } (garage.js)
   wheelsets: [],  // wheels kept whole off the bike, tyres on: { name, parts, lacing, wheel, true, tubeless } (garage.js)
+  off: [],        // places still empty on the bike in the stand at home, only while the parts screen is open there (stand.js)
   bin: {},        // the parts bin in your shed: spares put out of the way, { slot: { id: condition } } (garage.js)
   sold: {},        // bikes sold to people by the trails, by person id: { name, build }
   pete: null,      // Pete's saddlebag: null on the trail, 'carried', then 'returned'
@@ -161,7 +162,8 @@ export function take(slot, id, condition, remember = true, how) {
   const groups = state.owned.drivetrain;
   delete state.owned.drivetrain;
   for (const id in groups ?? {}) take('drivetrain', id, groups[id], false);
-  for (const slot in SLOTS) if (!Object.keys(state.owned[slot]).length) state.owned[slot][STOCK[slot]] = 1;
+  // (Left mid-build at home, state.off: the empty places are main.js's to sort out with stand.js heal(), not filled here.)
+  for (const slot in SLOTS) if (!state.off?.length && !Object.keys(state.owned[slot]).length) state.owned[slot][STOCK[slot]] = 1;
   // Cable housing is one pile for both cable slots: a length found or bought can go on the brakes or
   // the gears. The two slots share one object (saved twice, joined again here).
   state.owned.brakeHousing = { ...state.owned.shiftHousing, ...state.owned.brakeHousing };
@@ -181,7 +183,7 @@ export function take(slot, id, condition, remember = true, how) {
     state.build.hubs = hub.id;
   }
   state.build = normalise(state.build, owns);
-  for (const slot in SLOTS) if (!owns(slot, state.build[slot])) state.owned[slot][state.build[slot]] = 0.5;
+  for (const slot in SLOTS) if (!state.off?.includes(slot) && !owns(slot, state.build[slot])) state.owned[slot][state.build[slot]] = 0.5;
   // Papers for frames that came before papers did (and for the first bike, in a new save).
   for (const id of [...Object.keys(state.owned.frame), ...(state.garage ?? []).map(b => b.build.frame)])
     note(state, id, id === STOCK.frame ? 'your old bike, the one you learned on. It has seen some winters' : undefined);

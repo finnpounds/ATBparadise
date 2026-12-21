@@ -228,6 +228,12 @@
   #workshop li.lace b { flex: 1; }
   #workshop li.lace button { float: none; }
   #workshop li.lace button.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+  #workshop li.gap { border-style: dashed; }   /* an empty place on the bike in the stand */
+  #workshop li.gap small { flex: 0 0 100%; }
+  #workshop li.fitted img { width: 40px; height: 40px; border-radius: 6px; background: #ecece8; }
+  #workshop li.fitted b small { display: block; font-weight: 400; }
+  #workshop li.fitted { flex-wrap: wrap; }
+  #workshop li.fitted b { flex: 1 1 70%; }
   #workshop li.lace.look { flex-wrap: wrap; }
   #workshop li.lace.look b { flex: 0 0 100%; }
   #workshop li.lace button.swatch { width: 24px; height: 24px; padding: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px #c9ccc7; }
@@ -255,6 +261,7 @@
   #workshop li.tile b { font-size: 12px; line-height: 1.2; -webkit-line-clamp: 2; }
   #workshop li.tile small { font-size: 11px; line-height: 1.25; -webkit-line-clamp: 2; }
   #workshop li.tile button { position: absolute; top: 8px; right: 8px; float: none; font-size: 11px; padding: 2px 6px; }
+  #workshop li.tile button + button { top: 36px; }   /* a second button under the first, not over it */
   #workshop li.tile.on { background: #fff4ec; }
   #workshop .card { padding: 8px 10px; border-radius: 8px; background: #2b2b2e; color: #fff; font-size: 12px; }   /* the whole of the highlighted tile */
   #workshop .card[hidden] { display: none; }

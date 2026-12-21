@@ -2511,6 +2511,48 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(!kNo && kept1 && !oNo && on1 && sameW && apart, 'wheelsets are wrong');
   }
 
+  // Piece by piece (stand.js, 2026-12-21): a frame off the pile stands bare; every other place is filled one part at a time,
+  // nothing already on changing; left half built it waits and you ride the bike you came on; parts come off into My parts or
+  // the bin; never ridden unfinished; and every part is somewhere, once, all the way.
+  {
+    const S = await import('./src/stand.js');
+    const mine = () => { const s = { free: false, off: [], build: normalise(STOCK), garage: [], owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])) };
+      s.owned.shiftHousing = s.owned.brakeHousing = { ...s.owned.brakeHousing, ...s.owned.shiftHousing }; return s; };
+    const count = s => { const n = {}, add = (q, id) => { const k = `${G.pile(q)}|${id}`; n[k] = (n[k] ?? 0) + 1; };
+      for (const q in s.owned) if (!G.SHARED.includes(q) && q !== 'paint' && G.pile(q) === q) for (const id in s.owned[q]) if (id !== 'none') add(q, id);
+      for (const b of s.garage) for (const [q, id] of b.parts) add(q, id);
+      for (const q in s.bin ?? {}) for (const id in s.bin[q]) add(q, id);
+      return JSON.stringify(Object.entries(n).sort()); };
+    let built = 0, halves = 0, wrong = [];
+    for (const [name, raw] of Object.entries(PRESETS)) {
+      const rig = normalise(raw), s = mine();
+      if (rig.frame === STOCK.frame) continue;
+      for (const q of Object.keys(SLOTS)) if (rig[q] !== 'none' && q !== 'paint') s.owned[q][rig[q]] ??= 0.7;
+      const n0 = count(s), no = S.startBare(s, rig.frame), all = S.toFit(s).length;
+      if (no || G.onBike(s).filter(([q]) => S.ORDER.includes(q)).length) wrong.push(`${name}: not bare ${no}`);
+      while (S.toFit(s).length) {
+        const q = S.toFit(s).find(q => !S.stops(s, q, rig[q])), on = G.onBike(s);
+        const bad = q ? S.fit(s, q, rig[q]) : `nothing goes on of ${S.toFit(s)}`;
+        if (bad || on.some(([o, id]) => s.build[o] !== id)) { wrong.push(`${name}: ${q} ${bad}`); break; }
+        if (S.toFit(s).length === all - 4 && G.whole(s.garage[0])) {   // stopped part way, and back to it (unless the bike you came on gave up a part)
+          halves++;
+          const r = S.leave(s), i = s.garage.findIndex(b => b.parts.some(([o, id]) => o === 'frame' && id === rig.frame));
+          if (!r.ok || s.build.frame !== STOCK.frame || s.off.length || i < 0 || G.whole(s.garage[i]) || S.toStand(s, i) || S.toFit(s).length !== all - 4) wrong.push(`${name}: half built not kept`);
+        }
+      }
+      if (S.ORDER.some(q => s.build[q] !== rig[q]) || count(s) !== n0 || !S.leave(s).ok || s.build.frame !== rig.frame) wrong.push(`${name}: not the rig, or parts lost`);
+      built++;
+    }
+    const s = mine(), n0 = count(s), early = (S.unfit(s, 'stem'), S.stops(s, 'grips', STOCK.grips)), gone = [...s.off];
+    G.toBin(s, 'stem', STOCK.stem);
+    const stuck = S.leave(s).no, fetched = !S.fit(s, 'stem', STOCK.stem) && !s.bin.stem?.[STOCK.stem], rest = !S.fitRest(s) && !s.off.length;
+    const frameStays = !S.unfit(s, 'frame').length;
+    S.unfit(s, 'cranks'); S.heal(s);
+    const healed = !s.off.length && G.onBike(s).every(([q, id]) => id in s.owned[q]);
+    console.log(`Piece by piece: ${built} rigs built from the bare frame, ${halves} of them left half built and gone back to: ${wrong.length ? wrong.join('; ') : 'yes'}. Stem off takes ${gone.join(', ')} with it; grips first: "${early}"; not ridden like that: "${stuck}"`);
+    expect(!wrong.length && built > 5 && halves > 2 && early && gone.includes('bars') && gone.includes('grips') && stuck && fetched && rest && frameStays && healed && count(s) === n0, `building piece by piece is wrong ${[fetched, rest, frameStays, healed]}`);
+  }
+
   // People: eight on every map, clear of the trees and the water, every buyer's kind in the build book.
   const { PEOPLE, BAG } = P;
   console.log(`People: ${PEOPLE.map(p => `${p.name}${p.kind ? ` (${p.kind.name})` : ''} by the ${p.segment}`).join('; ')}. Pete's bag ${BAG ? Math.round(Math.hypot(BAG.x - P.person('pete').x, BAG.z - P.person('pete').z)) + ' m from him' : 'nowhere'}.`);

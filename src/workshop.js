@@ -13,8 +13,9 @@ import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
 import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, SPACER_COLOURS, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, CLEAR_26, LIFT_650, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
 import * as FB from './framebuild.js';
-import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin, missing, whole, takeOff, putOn, fitsGap,
+import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin, missing, whole, takeOff, putOn, fitsGap, onBike, REAL,
   WHEELSET, WHEELSETS, keepWheels, spareWheels, wheelsOn, wheelsApart, partIn, framePile, buildPlan, buildUp } from './garage.js';
+import * as S from './stand.js';
 import { dupes, lose } from './spares.js';
 import { papers } from './provenance.js';
 import { PEOPLE } from './people.js';
@@ -65,13 +66,13 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // onJob(job) is called when a delivery is taken, so the game can point the way.
 // meetups: { race(), board() }: an alleycat against other riders, and what's on at the weekend (meetups.js).
 // onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
-export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed, sound, onJob, onAlleycat, meetups = null, friends = null }) {
+export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, sound, onJob, onAlleycat, meetups = null, friends = null }) {
   useRenderer(renderer);   // the tiles' pictures are drawn by the game's renderer (thumbs.js)
   // Undo (Finn, 2026-12-20: "an option to like undo ... undo step"): each change to the bike, the garage, the wheel rack
   // or the parts bin keeps how things were just before, while the parts screen is open. Undo puts the bike, the garage,
   // the wheelsets and the bin back, and where each part was; how worn each part is stays as it is now. Buying, selling or
   // finding a part can't be undone, so steps from before one are dropped. Fit sliders dragged count as one step.
-  const MOVED = ['build', 'garage', 'wheelsets', 'bin', 'dupes', 'true', 'tubeless'];
+  const MOVED = ['build', 'off', 'garage', 'wheelsets', 'bin', 'dupes', 'true', 'tubeless'];
   const undos = [];
   let plans = { key: '', of: {} };   // what building up each pile frame would take (garage.js buildPlan), until the parts change
   let lastStep = { what: '', at: 0 };
@@ -112,7 +113,6 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     for (const b of [...(state.garage ?? []), ...(state.wheelsets ?? [])]) for (const q of b.parts) q[2] = wear(q[0], q[1]) ?? q[2];
     for (const s in state.bin ?? {}) for (const id in state.bin[s]) state.bin[s][id] = wear(s, id) ?? state.bin[s][id];
     peek = null;
-    bare.clear();
     if (fly) { place(movers(fly.name), fly.name, 0); fly = null; }
     putBuild(state.build);
     changed();
@@ -310,23 +310,55 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     el.parts.querySelector('.peek')?.classList.remove('peek');
   }
 
-  // A bare frame in the stand (Finn, 2026-12-20: "go hit the menu, get a bike frame, put it in the stand, and then put it all
-  // in"): the frame goes up bare, the parts picked for it (garage.js buildUp) wait off the bike, and each slot is drawn only
-  // once it is fitted: its tile on a tab (or the This bike list) fits the part picked, or any other that goes on. The bike
-  // as the rules see it is whole all along, so nothing else changes; whatever is not fitted is bolted on when you ride.
-  const bare = new Set();
-  const NOT_BARE = ['frame', 'headlamp'];   // the headlamp is worn, not fitted
-  function hideBare() { for (const s of bare) for (const g of bike?.userData.slots[s] ?? []) g.visible = false; }
-  function fitBare(of) {
-    bare.delete(of);
+  // Piece by piece (Finn, 2026-12-21; the rules are stand.js): a bike in the stand at home may have empty places
+  // (state.off), which are not drawn. standing(): whether the one here is unfinished.
+  const standing = () => S.offOf(state).length > 0;
+  function hideBare() { if (standing()) for (const s of S.hidden(S.offOf(state))) for (const g of bike?.userData.slots[s] ?? []) g.visible = false; }
+  const list = of => of.map(S.say).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  // The bike in the stand changed: draw it, keep it, and fly the part in that was just fitted.
+  function stood(name) {
     if (fly) { place(movers(fly.name), fly.name, 0); fly = null; }
-    for (const g of movers(of)) g.visible = true;
-    place(movers(of), of, 1);
-    fly = { name: of, t: 0 };                  // it flies in from where it was laid out
-    sound.clank?.();
+    putBuild(state.build);
+    rebuild();
+    save();
+    if (name && movers(name).length) { place(movers(name), name, 1); fly = { name, t: 0 }; }
     refresh();
-    showChip(of);
-    if (!bare.size) say('Built', `The ${bikeName(getBuild())} is together. Ride it, or keep changing parts.`);
+  }
+  function fitPart(of, id) {
+    const at = S.source(state, of, id), part = PARTS[of].find(q => q.id === id), from = at?.from === 'bike' && state.garage[at.i].name;
+    const no = step(id === 'none' ? `Left the ${S.say(of)} off` : `Fitted the ${title(part)}`, () => S.fit(state, of, id));
+    if (no) return say('Does not fit', no);
+    if (WHEEL.includes(of)) state.true = 1;   // built on your own bench
+    sound.clank?.();
+    stood(id === 'none' ? null : of);
+    const left = S.toFit(state).length;
+    if (!left) say('Finished', `The ${bikeName(state.build)} is whole. Ride it, or keep changing parts.`);
+    else say(from ? `Off the ${from}` : SLOTS[of], `${title(part)} · ${left} to go`);
+  }
+  function takeOffPart(of, binIt) {
+    const id = getBuild()[of], part = PARTS[of].find(q => q.id === id);
+    let gone = [];
+    const done = step(`Took the ${title(part)} off`, () => { gone = S.unfit(state, of); if (gone.length && binIt) toBin(state, of, id); return gone.length > 0; });
+    if (!done) return;
+    stood();
+    say(binIt ? 'In the parts bin' : 'Into My parts', title(part) + (gone.length > 1 ? `, and off with it into My parts: ${list(gone.slice(1))}` : ''));
+  }
+  // Out of the garage: only on a whole bike. False (and the list of what is missing) when there is none to go on.
+  function leaveStand() {
+    if (!home) return true;
+    const r = S.leave(state);
+    if (r.no) {
+      slot = 'bike'; focus = 0; peek = null;
+      rebuild();
+      refresh();
+      el.parts.scrollTop = 0;
+      say('Not finished', `${r.no} Fit them, or ride another bike from the Garage tab.`);
+      return false;
+    }
+    putBuild(state.build);
+    save();
+    if (r.left) told(`The ${r.left} waits in your garage, unfinished. You're on the ${bikeName(state.build)}.`);
+    return true;
   }
 
   // The groups that move when a slot changes, each with where it flies to.
@@ -344,6 +376,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
 
   // The ride numbers under the bike, measured on the build as it stands.
   function showStats(build) {
+    if (standing()) {
+      const on = onBike(state).length, left = S.toFit(state);
+      el.stats.innerHTML = `<div><dt>In the stand</dt><dd>${on} part${on === 1 ? '' : 's'} on, ${left.length} place${left.length === 1 ? '' : 's'} to fill</dd></div>`
+        + (left.length ? `<div><dt>Still to fit</dt><dd>${left.length > 4 ? `${list(left.slice(0, 3))} and ${left.length - 3} more`.replace(' and ', ', ') : list(left)}</dd></div>` : '');
+      return;
+    }
     const s = rideStats(build, conditions()), gear = gearing(resolve(build));
     el.stats.innerHTML = [
       ['Road', `${s.road.toFixed(0)} km/h`], ['Dirt', `${s.dirt.toFixed(0)} km/h`], ['Mud', `${s.mud.toFixed(0)} km/h`],
@@ -467,6 +505,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     el.status.textContent = `${where} · ${state.kits} kit${state.kits === 1 ? '' : 's'} · ${state.caps} caps`;
     el.free.checked = state.free;
     el.wearPct.checked = !!state.settings?.showWear;
+    ui.querySelector('.ride').textContent = standing() ? 'Leave it' : 'Ride it';
     undoButton();
     if (slot === 'shop' && shop < 0) slot = 'mine';
     if (slot === 'garage' && !garage) slot = 'mine';
@@ -478,17 +517,18 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     // row says why. Owned parts show their condition and can be tuned up with a kit. In "My parts"
     // each row also says which slot it goes in.
     const row = (of, part, when) => {
-      const have = owns(of, part.id), wear = state.free || of === 'paint' ? 1 : state.owned[of][part.id] ?? 1;
-      const misfit = why(of, part, build), lacking = have && !misfit && build[of] !== part.id ? needs(build, of, part.id, owns) : [];
+      const near = home && !state.free && of !== 'paint' && !owns(of, part.id) ? S.source(state, of, part.id) : null;   // at home the parts bin and the kept bikes are in reach
+      const have = owns(of, part.id) || !!near, on = build[of] === part.id && !S.offOf(state).includes(of), stand = standing() && REAL.includes(of), wear = state.free || of === 'paint' ? 1 : state.owned[of][part.id] ?? (near ? (near.from === 'bin' ? state.bin[near.slot][part.id] : state.garage[near.i].parts.find(([q]) => q === near.slot)[2]) : 1);
+      const misfit = stand && have && !on ? S.stops(state, of, part.id) : on ? null : why(of, part, build), lacking = !stand && have && !misfit && build[of] !== part.id ? needs(build, of, part.id, owns) : [];
       const stop = misfit || (lacking.length ? `needs ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found` : '');
       const pp = of === 'frame' && have && paperOf(part.id);
-      const notes = [slot === 'mine' && SLOTS[of], when, detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
-        : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition` : ''), pp && pp.short, bare.has(of) && build[of] === part.id && 'picked for it: not on yet'];
+      const notes = [slot === 'mine' && SLOTS[of], when, near && (near.from === 'bin' ? 'in the parts bin' : `on the ${esc(state.garage[near.i].name)}: comes off that bike`), detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
+        : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition` : ''), pp && pp.short];
       return `
-      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}"${pp ? ` data-papers="${esc(paperLines(pp).map(esc).join('<br>'))}"` : ''} class="tile ${build[of] === part.id && !bare.has(of) ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
+      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}"${pp ? ` data-papers="${esc(paperLines(pp).map(esc).join('<br>'))}"` : ''} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
         ${have && of !== 'paint' && !state.free ? badge(wear) : ''}
-        ${have && wear < 1 ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
+        ${have && !near && wear < 1 ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
         <b>${title(part)}</b><small>${notes.filter(Boolean).join(' · ')}</small>
       </li>`;
     };
@@ -500,7 +540,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       `<li ${attrs} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id) : ''}${badge(cond)}${button ? `<button ${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
     const head = text => `<li class="head">${text}</li>`, none = text => `<li class="none"><small>${text}</small></li>`;
     // Parts that go on but don't work well together, shown on the tabs they concern.
-    const warnings = () => gear.notes.length ? head('Fits, but') + gear.notes.map(none).join('') : '';
+    const warnings = () => gear.notes.length && !standing() ? head('Fits, but') + gear.notes.map(none).join('') : '';
     const trueNow = state.free ? 1 : state.true ?? 1;
     const toolNote = () => {
       const k = kitOf(state), tl = tubeless(state);
@@ -796,13 +836,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     const hex = c => '#' + c.toString(16).padStart(6, '0'), WALLS = { tan: 0xb98a55, grey: 0x5c5f63, black: 0x1c1c1e };
     // A swatch: the part's colour, or a tyre's tread over its wall.
     const swatch = q => q.color != null ? hex(q.color) : `linear-gradient(${hex(q.tread ?? 0x1c1c1e)} 50%, ${hex(WALLS[q.wall] ?? 0x1c1c1e)} 50%)`;
+    const isOn = (of, id) => S.isOn(state, of, id), reach = (of, id) => owns(of, id) || (home && !!S.source(state, of, id));
     const slotRows = of => {
-      const mine = q => build[of] === q.id || (!state.free && q.id in state.owned[of]);
+      const mine = q => isOn(of, q.id) || (!state.free && q.id in state.owned[of]);
       const shown = part => !part.finish || (coloursOf(of, part).some(mine) ? mine(part) : !part.base);
-      const fitted = PARTS[of].find(q => q.id === build[of]), all = fitted ? coloursOf(of, fitted) : [];
+      const fitted = PARTS[of].find(q => isOn(of, q.id)), all = fitted ? coloursOf(of, fitted) : [];
       const colours = all.length < 2 ? '' : `<li class="lace colours"><b>Colour</b> ${all.map(q =>
         `<button data-part="${q.id}" data-in="${of}" class="${q.id === build[of] ? 'on' : ''} ${owns(of, q.id) ? '' : 'locked'}"><i style="background:${swatch(q)}"></i>${q.finish}</button>`).join(' ')}</li>`;
-      return colours + (PARTS[of].filter(part => part.id !== FB.DRAFT_ID && shown(part) && (!BAGS.includes(of) || part.id === 'none' || placeOf(part) === of) && (!(mineOnly || (of === 'frame' && state.settings.hideFrames !== false)) || owns(of, part.id) || build[of] === part.id)).map(part => row(of, part)).join('')
+      return colours + (PARTS[of].filter(part => part.id !== FB.DRAFT_ID && shown(part) && (!BAGS.includes(of) || part.id === 'none' || placeOf(part) === of) && (!(mineOnly || (of === 'frame' && state.settings.hideFrames !== false)) || reach(of, part.id) || isOn(of, part.id))).map(part => row(of, part)).join('')
         + (of === 'frame' && !mineOnly && state.settings.hideFrames !== false && !state.free ? none('Frames you have not found yet are hidden: Settings › Hide frames not found yet. Frames off the bike are in the pile at your garage.') : '') || none('None found yet'));
     };
     // The paint job: how a second colour goes on, the lugs, the decals and their colour, over the base colour below.
@@ -831,7 +872,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         const had = partOf(of, b.build[of]), others = Object.keys(state.owned[of]).filter(id => id !== b.build[of] && fitsGap(state, b, of, id));
         const back = fitsGap(state, b, of, had.id);
         return [item(`data-gput="${i}|${of}|${had.id}"`, 'Put back', back, title(had), `${SLOTS[of]} · taken off${back ? ': it is in My parts'
-          : state.build[of] === had.id ? ': it is on the bike you ride' : ': you no longer have it'}${others.length ? '' : ' · riding it out fills the gap from your spares'}`, of, had.id),
+          : isOn(of, had.id) ? ': it is on the bike you ride' : ': you no longer have it'}${others.length ? '' : ' · or put it in the stand and fit another'}`, of, had.id),
           ...others.map(id => item(`data-gput="${i}|${of}|${id}"`, 'Put on', true, title(partOf(of, id)), `${SLOTS[of]} · a spare, into the gap · ${pct(state.owned[of][id])}`, of, id, state.owned[of][id]))];
       });
       return head(`On the ${esc(b.name)} · ${b.parts.length} parts${missing(b).length ? ` · ${missing(b).length} taken off` : ''}`)
@@ -860,9 +901,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       return head(`Frame pile · ${pile.length}`)
         + (pile.map(id => {
           const plan = planFor(id), f = partOf('frame', id), names = q => q.map(of => SLOTS[of].toLowerCase()).join(', ');
-          const name = [f.year, title(f)].filter(Boolean).join(' '), note = plan.no ?? `Into the stand: the ${esc(bikeName(build))} is kept here, and your spare parts${plan.binned.length ? ' and the parts bin' : ''}`
-              + (plan.borrowed.length ? `, with the ${names(plan.borrowed)} off the ${esc(bikeName(build))},` : '') + ' are picked for it. Bare: fit each one yourself. Built up: all on at once.';
-          if (plan.no || !home) return item(`data-garage="build|${id}"`, 'Build it up', !plan.no, name, note, 'frame', id);
+          const name = [f.year, title(f)].filter(Boolean).join(' '), note = plan.no ?? `Into the stand, and the ${esc(bikeName(build))} is kept here. Your spare parts${plan.binned.length ? ' and the parts bin' : ''}`
+              + (plan.borrowed.length ? `, with the ${names(plan.borrowed)} off the ${esc(bikeName(build))},` : '') + ' are picked for it. Built up: all on at once. Bare: an empty frame, and you fit each part.';
+          if (!home || state.free) return item(`data-garage="build|${id}"`, 'Build it up', !plan.no, name, note, 'frame', id);
+          if (plan.no) return item(`data-garage="bare|${id}"`, 'Bare', true, name, `Into the stand, empty: fit it piece by piece, and stop when you like. ${plan.no}`, 'frame', id);
           return `<li data-garage="bare|${id}" class="tile">${pic('frame', id)}<b>${name}</b><small>${note}</small><button data-garage="bare|${id}">Bare</button> <button data-garage="build|${id}">Built up</button></li>`;
         }).join('') || none('Every frame you find, buy or have built that is not on the bike lies here. Pick one to put it in the stand and build it up from your parts.'));
     };
@@ -873,8 +915,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         + item('data-garage="store"', 'Store it', !state.free && kept.length < ROOM && !spare.lacking, `Leave the ${bikeName(build)} here`,
           state.free ? 'Not in free build.' : kept.length >= ROOM ? 'The garage is full.' : spare.lacking ? `Then ride out on your spare parts: you have no spare ${spare.lacking.map(q => SLOTS[q].toLowerCase()).join(', ')}.`
             : `And ride out on a bike made of your spare parts: the ${bikeName(spare.build)}. Its parts come out of My parts while it's stored.`)
-        + kept.map((b, i) => item(`data-garage="swap|${i}"`, 'Ride it', !state.free, b.name, `${b.parts.length} parts · worth ${worth(b)} caps`
-          + (missing(b).length ? ` · missing its ${missing(b).map(q => SLOTS[q].toLowerCase()).join(', ')}` : '')
+        + kept.map((b, i) => item(`data-garage="${home && !whole(b) ? 'stand' : 'swap'}|${i}"`, home && !whole(b) ? 'Into the stand' : 'Ride it', !state.free, b.name, `${b.parts.length} parts · worth ${worth(b)} caps`
+          + (missing(b).length ? ` · unfinished: no ${list(missing(b))}` : '')
           + (() => { const fits = whole(b) ? PEOPLE.filter(q => q.kind && !state.sold?.[q.id] && q.kind.test(resolve(b.build))) : []; return fits.length ? ` · ${fits.map(q => q.name).join(' and ')} would buy it` : ''; })(), 'frame', resolve(b.build).frame.id)
           + item(`data-glook="${i}"`, looking === i ? 'Hide' : 'Parts', true, `The ${esc(b.name)}'s parts`, looking === i ? 'Take a part off into My parts, or put one back' : 'See everything on it, take a part off, or put one on')
           + (looking === i ? lookRows(b, i) : '')).join('')
@@ -919,7 +961,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
           || none('No spares: everything you own is on the bike.'))
         + dupeRows(false)
         + head(`The wall · ${(state.wall ?? []).length}/${WALL} photos`)
-        + item('data-wall="hang"', 'Hang it', true, `Hang a photo of the ${bikeName(build)}`, (state.wall ?? []).length >= WALL ? 'The wall is full: the oldest photo comes down.'
+        + item('data-wall="hang"', 'Hang it', !standing(), `Hang a photo of the ${bikeName(build)}`, (state.wall ?? []).length >= WALL ? 'The wall is full: the oldest photo comes down.'
           : 'Pinned up over the workbench. Builds that go in the build book, and bikes you sell, go up by themselves.')
         + [...(state.wall ?? [])].reverse().map(ph => { if (ph.build) photoOf(`wall|${ph.id}`, ph.build);
           return item(`data-wall="down|${ph.id}"`, 'Take down', true, esc(ph.name), `${esc(ph.caption)} · ${ph.date} · ${(ph.at / 1000).toFixed(1)} km on the clock`, ph.thumb ? 'snap' : 'wall', ph.id); }).join('');
@@ -927,27 +969,39 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     // This bike (Finn, 2026-12-20: "a this bike tab where you can just see everything that's on a bike"): every part on
     // the bike being ridden, in slot order, with how worn it is.
     const bikeRows = () => {
-      const on = Object.keys(SLOTS).filter(of => of !== 'paint' && build[of] && build[of] !== 'none' && partOf(of, build[of]));
+      const away = S.hidden(S.offOf(state)), left = S.toFit(state);
+      const on = Object.keys(SLOTS).filter(of => of !== 'paint' && build[of] && build[of] !== 'none' && !away.has(of) && partOf(of, build[of]));
       const worn = state.free ? [] : on.filter(of => (state.owned[of][build[of]] ?? 1) < 0.7);
       // Saving it as a rig from here needs no typing (the name box by the rigs needs a keyboard): it takes the bike's own name.
       const all = { ...PRESETS, ...savedRigs() }, is = Object.keys(all).find(n => same(all[n], build));
-      const toFit = [...bare].filter(of => SLOTS[of] && build[of] && build[of] !== 'none' && partOf(of, build[of]));
-      return (bare.size ? head(`In the stand · ${toFit.length} to fit`) + none('Pick each part to put it on, or another of its kind on its tab.')
-        + `<li class="lace" data-do="fitall"><b>Fit the lot</b><small>Everything picked, at once</small><button data-do="fitall">Fit the lot</button></li>`
-        + toFit.map(of => row(of, partOf(of, build[of]), SLOTS[of])).join('') : '')
-        + head(`This bike · the ${esc(bikeName(build))}`)
-        + (bare.size ? '' : item('data-saverig', is ? '' : 'Save', !is, is ? `Saved as a rig: ${esc(is)}` : 'Save this build as a rig', is ? 'Any change to it makes a new build to save.' : `As "${esc(rigName(build))}", in the rigs at the top. To pick the name, type it in the box there.`))
+      // An empty place: a press opens its parts, on its tab.
+      const gap = of => {
+        const have = PARTS[of].filter(q => q.id !== 'none' && S.source(state, of, q.id)), go = have.filter(q => !S.stops(state, of, q.id)).length;
+        const wait = !go && have.length ? S.stops(state, of, have[0].id) : '';
+        return `<li class="lace gap" data-gap="${of}"><b>${SLOTS[of] === 'Cockpit' ? 'Bars' : SLOTS[of]}</b><button data-gap="${of}">Pick one</button>${S.WITHOUT.includes(of) ? `<button data-without="${of}">Go without</button>` : ''}`
+          + `<small>${go ? `${go} of yours go${go === 1 ? 'es' : ''} on` : !have.length ? 'You have none: find or buy one, or take one off a kept bike' : /^goes on/.test(wait) ? wait[0].toUpperCase() + wait.slice(1) : `None of your ${have.length} go on it as it is`}</small></li>`;
+      };
+      const fittedRow = of => {
+        const id = build[of], c = state.owned[of][id] ?? 1;
+        if (!home || state.free || of === 'frame' || !REAL.includes(of)) return row(of, partOf(of, id), SLOTS[of]);
+        return `<li class="lace fitted">${pic(of, id)}<b>${title(partOf(of, id))}<small>${SLOTS[of]} · ${pct(c)}</small></b>${c < 1 ? `<button data-tune="${id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}<button data-off="${of}">Take off</button><button data-off="${of}|bin">To the bin</button></li>`;
+      };
+      return (left.length ? head(`In the stand · ${left.length} to fit`) + none(`Fit them in any order that works. ${(state.garage ?? []).some(b => b.rode && whole(b)) ? 'Stop whenever you like: it waits here unfinished, and you leave on the bike you came on.' : 'You can only ride it once it is whole.'}`)
+        + left.map(gap).join('') + `<li class="lace" data-do="fitall"><b>Fit the rest for me</b><small>From My parts and the parts bin</small><button data-do="fitall">Fit the rest</button></li>` : '')
+        + head(`${left.length ? 'On it so far' : 'This bike'} · the ${esc(bikeName(build))}`)
+        + (standing() ? '' : item('data-saverig', is ? '' : 'Save', !is, is ? `Saved as a rig: ${esc(is)}` : 'Save this build as a rig', is ? 'Any change to it makes a new build to save.' : `As "${esc(rigName(build))}", in the rigs at the top. To pick the name, type it in the box there.`))
         + none(`${on.length} parts on it · ${state.free ? 'free build: all as new' : worn.length ? `worn under 70%: ${worn.map(of => `${SLOTS[of].toLowerCase()} ${Math.round(state.owned[of][build[of]] * 100)}%`).join(', ')}` : 'nothing worn under 70%'}`
           + ` · wheels ${Math.round(trueNow * 100)}% true${state.lubed > 0 ? ` · chain lubed for ${(state.lubed / 1000).toFixed(1)} km` : ''}. What wear does to each part: Settings › How parts wear.`)
-        + on.filter(of => !bare.has(of)).map(of => row(of, partOf(of, build[of]), SLOTS[of])).join('');
+        + (home && !state.free ? none('Take off puts a part in My parts, To the bin in the parts bin. What hangs on it comes off too, into My parts.') : '')
+        + on.map(fittedRow).join('');
     };
     // Wheelsets: the wheels on the bike kept whole, tyres on, and put back on later, anywhere (garage.js).
     const wheelsetRows = () => {
       const kept = state.wheelsets ?? [], spare = spareWheels(state), bench = shop >= 0 || garage;
-      const can = !state.free && bench && kept.length < WHEELSETS && !spare.no;
+      const can = !state.free && !standing() && bench && kept.length < WHEELSETS && !spare.no;
       const worst = w => Math.min(...w.parts.map(([, , c]) => c));
       return head(`Wheelsets · ${kept.length} kept`)
-        + item('data-wset="keep"', 'Keep them', can, 'Keep these wheels as a set', state.free ? 'Not in free build.'
+        + item('data-wset="keep"', 'Keep them', can, 'Keep these wheels as a set', state.free ? 'Not in free build.' : standing() ? 'Finish the bike in the stand first.'
           : !bench ? 'Spare wheels are built at a workshop or in your garage. Kept wheels go on anywhere.' : kept.length >= WHEELSETS ? 'The wheel rack is full.' : spare.no ? spare.no
           : `Tyres on, lacing and all. The bike gets wheels built from your spares: ${title(partOf('rims', spare.build.rims))} on ${title(partOf('hubs', spare.build.hubs))}, ${title(partOf('tyres', spare.build.tyres))} · ${garage && shop < 0 ? 'free on your own bench' : `${BUILD_PRICE} caps`}.`, 'rims', build.rims)
         + kept.map((w, i) => `<li class="lace wset"><b>${esc(w.name)}</b><small>${title(partIn(w, 'tyres'))} · ${title(partIn(w, 'spokes'))}${w.wheel === '650b' ? ' · 650b' : ''} · ${Math.round((w.true ?? 1) * 100)}% true${w.tubeless ? ' · tubeless' : ''}${w.parts.some(([, , c]) => c < 1) ? ` · most worn ${Math.round(worst(w) * 100)}%` : ''}</small>`
@@ -1209,6 +1263,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     refresh();
     say('Paint booth', what);
   }
+  const isOnNow = (of, id) => S.isOn(state, of, id);
   function apply(next, name) {
     setBuild(next);
     rebuild();
@@ -1231,6 +1286,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   // Play build: the bike comes apart, then its parts arrive one at a time with the camera side-on,
   // on a clean screen so it can be recorded and shared.
   function startPlay() {
+    if (standing()) return say('Play build', 'Once the bike is whole');
     change('frame', build => build);        // finish any swap that is mid-flight
     play = { t: 0, shown: 0 };
     ui.classList.add('playing');
@@ -1275,7 +1331,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     if (ws && !ws.classList.contains('locked')) {
       const [what, i] = ws.dataset.wset.split('|'), set = state.wheelsets?.[+i];
       if (what === 'keep' && shop >= 0 && !garage && !state.free && state.caps < BUILD_PRICE) return say('Wheel builder', `Building the spare wheels costs ${BUILD_PRICE} caps`);
-      const no = what === 'keep' ? step('Kept the wheels', () => keepWheels(state)) : what === 'on' ? step(`Put on the ${set.name}`, () => wheelsOn(state, +i))
+      const no = what === 'keep' ? step('Kept the wheels', () => keepWheels(state)) : what === 'on' ? step(`Put on the ${set.name}`, () => standing() ? S.wheelsIn(state, +i) : wheelsOn(state, +i))
         : step(`Took apart the ${set.name}`, () => wheelsApart(state, +i) ? '' : 'No such wheels.');
       if (no) return say('Wheelsets', no);
       if (what === 'keep' && shop >= 0 && !garage && !state.free) { state.caps -= BUILD_PRICE; sound.coin(); }
@@ -1290,26 +1346,24 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     const keep = e.target.closest('[data-garage]');
     if (keep && !keep.classList.contains('locked')) {
       const [what, i] = keep.dataset.garage.split('|'), before = bikeName(getBuild());
-      const no = what === 'build' || what === 'bare' ? step(`Put the ${title(PARTS.frame.find(q => q.id === i))} in the stand`, () => buildUp(state, i))
+      const no = what === 'build' || what === 'bare' ? step(`Put the ${title(PARTS.frame.find(q => q.id === i))} in the stand`, () => what === 'bare' ? S.startBare(state, i) : buildUp(state, i))
+        : what === 'stand' ? step(`Put the ${state.garage[+i].name} in the stand`, () => S.toStand(state, +i))
         : what === 'store' ? step(`Left the ${before} in the garage`, () => store(state)) : step(`Rode out the ${state.garage[+i].name}`, () => swap(state, +i));
       looking = -1;
       if (no) return say('Garage', no);
       setBuild(state.build);
       rebuild();
       save();
-      bare.clear();
-      if (what === 'bare') for (const s of Object.keys(bike.userData.slots)) if (!NOT_BARE.includes(s)) bare.add(s);
-      hideBare();
-      if (what === 'build' || what === 'bare') { slot = 'bike'; focus = 0; }
+      if (what === 'build' || what === 'bare' || what === 'stand') { slot = 'bike'; focus = 0; }
       refresh();
-      if (what === 'bare') { el.parts.scrollTop = 0; return say(`In the stand: a bare ${bikeName(state.build)}`, `Your parts are laid out. Pick each one to fit it. The ${before} is kept in the garage.`); }
+      if (what === 'bare' || what === 'stand') { el.parts.scrollTop = 0; return say(`In the stand: ${what === 'bare' ? 'a bare' : 'the'} ${bikeName(state.build)}`, `${S.toFit(state).length} parts to fit, one at a time. The ${before} is kept in the garage.`); }
       if (what === 'build') { el.parts.scrollTop = 0; return say(`In the stand: the ${bikeName(state.build)}`, `Built up from your parts. The ${before} is kept in the garage. Change anything on the tabs.`); }
       return say(`Left the ${before} in the garage`, `Riding the ${bikeName(state.build)}`);
     }
     // The shed: the workbench (truing, lube, a fix, all free) and the parts bin.
-    const home = e.target.closest('[data-home]');
-    if (home && !home.classList.contains('locked')) {
-      const [what, of, id] = home.dataset.home.split('|');
+    const chore = e.target.closest('[data-home]');
+    if (chore && !chore.classList.contains('locked')) {
+      const [what, of, id] = chore.dataset.home.split('|');
       if (what === 'true') { state.true = 1; say('Workbench', 'Wheels trued on your own stand'); }
       if (what === 'lube') { state.lubed = LUBE_LASTS; say('Workbench', 'Chain lubed'); }
       if (what === 'tubeless') { const kind = setUp(state, resolve(getBuild()).rims, resolve(getBuild()).tyres); if (kind) say('Workbench', kind === 'ready' ? 'Set up tubeless' : 'Set up tubeless on a split tube'); }
@@ -1541,6 +1595,18 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     }
     const sec = e.target.closest('[data-sec]');
     if (sec) { focus = +sec.dataset.sec; sub = -1; showFocus(false); rows()[focus]?.scrollIntoView({ block: 'start' }); return; }
+    // In the stand: a part off, an empty place's tab, a derailleur or shifters gone without.
+    const offed = e.target.closest('[data-off]'), without = e.target.closest('[data-without]'), gapped = e.target.closest('[data-gap]');
+    if (offed) { const [s, to] = offed.dataset.off.split('|'); return takeOffPart(s, to === 'bin'); }
+    if (without) return fitPart(without.dataset.without, 'none');
+    if (gapped) {
+      const s = gapped.dataset.gap;
+      slot = Object.keys(TABS).find(q => slotsIn(q).includes(s));
+      refresh();
+      const at = rows().findIndex(li => li.dataset.in === s && !li.classList.contains('locked')), first = at >= 0 ? at : rows().findIndex(li => li.dataset.in === s);
+      if (first >= 0) { focus = first; sub = -1; showFocus(false); rows()[focus].scrollIntoView({ block: 'center' }); }
+      return;
+    }
     const t = e.target.closest('[data-tune], [data-slot], [data-part], [data-do], [data-lace], [data-wheel]');
     if (!t) return;
     const of = t.dataset.in || slot;      // the slot the clicked part belongs to
@@ -1549,6 +1615,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     if (t.dataset.wheel) {               // a new pair of wheels in the other size: rims and tyres for it, and brakes that reach
       const b = getBuild(), want = t.dataset.wheel;
       if ((b.wheel === '650b' ? '650b' : '26') === want) return;
+      if (standing()) {
+        const next = S.resize(state, want);
+        if (!next) return say('Does not fit', `The parts that are on don't go with ${want === '650b' ? '650b' : '26"'} wheels: take the tyres, rims or brakes off first`);
+        remember('Changed the wheel size');
+        state.build = next;
+        return stood();
+      }
       const next = normalise({ ...b, wheel: want === '650b' ? '650b' : undefined }, owns);
       const swapped = Object.keys(SLOTS).filter(s => next[s] !== b[s]), lacking = swapped.filter(s => !owns(s, next[s]));
       if (lacking.length) return say('Wheel builder', `${want === '650b' ? '650b' : '26"'} wheels need ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found${lacking.includes('tyres') && want === '650b' ? ` (a tyre no wider than ${Math.floor(CLEAR_26 - LIFT_650)} mm)` : ''}`);
@@ -1568,7 +1641,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     }
     const lace = t.dataset.lace?.split('|');
     const rebuilding = lace ? lacingOf(getBuild())[lace[0]] !== lace[1]
-      : t.dataset.part && WHEEL.includes(of) && getBuild()[of] !== t.dataset.part && owns(of, t.dataset.part) && !t.classList.contains('locked');
+      : !standing() && t.dataset.part && WHEEL.includes(of) && getBuild()[of] !== t.dataset.part && owns(of, t.dataset.part) && !t.classList.contains('locked');
     if (rebuilding && !state.free && shop < 0 && garage) state.true = 1;   // built on your own bench at home: free
     else if (rebuilding && !state.free) {
       if (shop < 0 && !garage) return say('Wheel builder', 'Wheels are built at a workshop or in your garage');
@@ -1600,12 +1673,24 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     if (t.dataset.part && of === 'paint' && !state.free && getBuild().paint !== t.dataset.part) {   // the paint booth
       if (!payBooth(PAINT_PRICE)) return;
     }
-    if (t.dataset.part && !owns(of, t.dataset.part)) say('Not found yet', 'Look for it in the woods or the shops');
+    const near = home && !state.free && t.dataset.part && of !== 'paint' ? S.source(state, of, t.dataset.part) : null;
+    if (t.dataset.part && t.classList.contains('locked') && (near || owns(of, t.dataset.part))) say('Does not fit', t.dataset.why || S.stops(state, of, t.dataset.part));
+    else if (standing() && t.dataset.part && REAL.includes(of) && near) { if (!isOnNow(of, t.dataset.part)) fitPart(of, t.dataset.part); }
+    else if (near && !owns(of, t.dataset.part)) {   // from the parts bin or a kept bike, onto a whole bike
+      step(`Fetched the ${title(PARTS[of].find(q => q.id === t.dataset.part))}`, () => S.fetch(state, of, t.dataset.part));
+      change(of, build => withPart(build, of, t.dataset.part, owns));
+    } else if (t.dataset.part && !owns(of, t.dataset.part)) say('Not found yet', 'Look for it in the woods or the shops');
     else if (t.dataset.part && t.classList.contains('locked')) say('Does not fit', t.dataset.why);
-    else if (t.dataset.part && bare.has(of) && getBuild()[of] === t.dataset.part) fitBare(of);
-    else if (t.dataset.part) { bare.delete(of); change(of, build => withPart(build, of, t.dataset.part, owns)); }
-    if (t.dataset.do === 'fitall') { bare.clear(); rebuild(); refresh(); say('Built', `Every part on the ${bikeName(getBuild())}`); }
+    else if (t.dataset.part) change(of, build => withPart(build, of, t.dataset.part, owns));
+    if (t.dataset.do === 'fitall') {
+      const no = step('Fitted the rest', () => S.fitRest(state));
+      if (no) return say('Not enough parts', no);
+      state.true = 1;
+      stood();
+      say('Finished', `The ${bikeName(getBuild())} is whole. Ride it, or keep changing parts.`);
+    }
     if (t.dataset.do === 'ride') api.close();
+    if ((t.dataset.do === 'save' || t.dataset.do === 'share') && standing()) return say('Not finished', 'Once the bike is whole');
     if (t.dataset.do === 'save' && el.name.value.trim()) {
       localStorage.setItem(RIGS_KEY, JSON.stringify({ ...savedRigs(), [el.name.value.trim()]: getBuild() }));
       el.name.value = '';
@@ -1622,6 +1707,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   el.rigs.addEventListener('change', () => {
     let rig = { ...PRESETS, ...savedRigs() }[el.rigs.value];
     if (!rig) return;
+    if (standing()) { refresh(); return say('Rigs', 'Finish the bike in the stand first'); }
     const now = getBuild();
     rig = { ...rig, cold: now.cold, mods: now.mods };   // a cold-set or brazed frame stays that way
     if (!state.free && shop < 0 && WHEEL.some(of => normalise(rig, owns)[of] !== now[of])) {   // away from a workshop the wheels stay as they are
@@ -1643,6 +1729,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   el.wearPct.addEventListener('change', () => { (state.settings ??= {}).showWear = el.wearPct.checked; save(); refresh(); });
   el.mine.addEventListener('change', () => { mineOnly = state.settings.hideUnfound = el.mine.checked; save(); focus = 0; refresh(); el.parts.scrollTop = 0; });
   el.free.addEventListener('change', () => {
+    if (standing()) { el.free.checked = false; return say('Free build', 'Finish the bike in the stand first'); }
     undos.length = 0;
     state.free = el.free.checked;
     if (!state.free) keepToOwned();
@@ -1684,8 +1771,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       peek = null;
       if (fly?.next) setBuild(fly.next);   // don't lose a swap that was mid-flight
       fly = null;
-      if (bare.size) say('Bolted the rest on', `${[...bare].map(s => SLOTS[s]?.toLowerCase() ?? s).join(', ')}: as picked`);
-      bare.clear();                          // whatever wasn't fitted goes on as picked
+      if (open && !leaveStand()) return;     // only on a whole bike
       open = false;
       ui.hidden = true;
       document.body.classList.remove('in-workshop');
@@ -1713,7 +1799,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       let view = yaw;
       if (play) {
         play.t += dt;
-        const order = Object.keys(FLY).filter(name => name !== 'frame' && !bare.has(name) && movers(name).length);
+        const order = Object.keys(FLY).filter(name => name !== 'frame' && movers(name).length);
         order.forEach((name, i) => {
           const lands = 1.6 + i * 0.8;        // seconds in: when this part starts flying on
           const away = play.t < lands ? ease((play.t - 0.6) / 0.5) : 1 - ease((play.t - lands) / 0.5);

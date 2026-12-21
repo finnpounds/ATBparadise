@@ -63,7 +63,8 @@ import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { createPhoto, album } from './photo.js';
-import { bikeName } from './garage.js';
+import { bikeName, missing } from './garage.js';
+import { heal, hidden } from './stand.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createRiders, VENUES, groupRoute, ROSTER } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -853,11 +854,11 @@ function buildShed() {
   const stand = place(S.stand, along), bikes = (state.garage ?? []).slice(-SHOWN).reverse(), kept = bikes[0];
   stand.add(buildStand());
   // Each bike is tens of milliseconds to make, so they are wheeled out one a frame after the yard is up (updateShed), newest first.
-  const todo = [], wheelOut = (build, parent, set) => todo.push(() => { const b = still(buildBike(build, { rider: false, lite: true })); set(b); b.updateMatrix(); if (!parent.parent) g.add(parent); parent.add(b); });   // (a spot left empty by the baking was taken out of the yard)
-  if (kept) wheelOut(kept.build, stand, b => { b.position.y = CLAMP.y; });
+  const todo = [], wheelOut = (q, parent, set) => todo.push(() => { const b = buildBike(q.build, { rider: false, lite: true }); for (const s of hidden(missing(q))) for (const p of b.userData.slots[s] ?? []) p.removeFromParent(); still(b); set(b); b.updateMatrix(); if (!parent.parent) g.add(parent); parent.add(b); });   // (a spot left empty by the baking was taken out of the yard)
+  if (kept) wheelOut(kept, stand, b => { b.position.y = CLAMP.y; });
   bikes.slice(1).forEach((q, k) => {
     const spot = place(S.park(k), out);
-    wheelOut(q.build, spot, b => { b.rotation.z = 0.1; });
+    wheelOut(q, spot, b => { b.rotation.z = 0.1; });
     box(0.5, 0.04, 0.06, 0x6b4f33, 0, 0.02, 0.62, spot);          // a wheel stop under the front tyre
   });
   for (let r = 0; r * 4 < bikes.length - 1; r++) { const n = Math.min(4, bikes.length - 1 - r * 4), [x0, z0] = S.park(r * 4), [x1, z1] = S.park(r * 4 + n - 1), rail = place([(x0 + x1) / 2, (z0 + z1) / 2], out);   // a rail along each row's front wheels
@@ -1927,6 +1928,7 @@ function stackLoad(force) {
 world.WORKSHOPS.forEach((w, i) => { if (!w.hidden && !state.known.includes(i)) state.known.push(i); });   // shops that are on the map from the start
 const bike = createBike(world.SPAWN.x, world.SPAWN.z, world.SPAWN.heading, world, tuneNow());
 const who = () => ({ kit: state.kit, look: state.look });   // the rider's clothes and looks (apparel.js)
+heal(state);   // a save left with a bike in bits in the stand (stand.js): out on a whole one
 let bikeMesh = fuse(buildBike(state.build, { who: who() }));
 scene.add(bikeMesh);
 updateTiles(bike.x, bike.z);
@@ -1990,7 +1992,7 @@ function refit() {
 }
 // The build book: the first time the bike fits an entry (with parts you own, not in free build), it goes in.
 function checkBook() {
-  if (state.free) return;
+  if (state.free || state.off?.length) return;   // not a bike still in bits in the stand
   const p = resolve(state.build);
   for (const e of BOOK) if (!state.book.includes(e.id) && e.test(p)) { state.book.push(e.id); hang(state, `Build book: ${e.name}`); earn(4, `Build book: ${e.name}. ${state.book.length}/${BOOK.length} built.`); }
 }
@@ -2029,6 +2031,7 @@ const workshop = createWorkshop(renderer, {
   getBuild: () => state.build,
   setBuild(next) { state.build = next; refit(); },
   changed: refit,
+  told: text => toast(text, 6),
   sound,
   // A delivery taken: it is tracked at once (the ★ on the minimap, the objective line and the pin over the workshop) and the
   // waypoint goes there (Finn, 2026-12-20: "Parcel delivery missions should actually send you somewhere").

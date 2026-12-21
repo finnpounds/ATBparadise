@@ -12,16 +12,18 @@ export const ROOM = Infinity;        // bikes the garage holds, besides the one 
 export const SHARED = ['brakeHousing', 'shiftHousing', 'ringBolts', 'crankCaps', 'collar', 'skewers', 'ferrules', 'nipples', 'headlamp'];
 // A duplicate of a part at home (spares.js) is a spare too: it takes your copy's place the moment that goes onto a kept bike.
 const dupe = (state, s, id) => (state.dupes ?? []).some(([t, u]) => t === (TWIN[s] ?? s) && u === id);
-const REAL = Object.keys(SLOTS).filter(s => s !== 'paint' && !SHARED.includes(s));
+export const REAL = Object.keys(SLOTS).filter(s => s !== 'paint' && !SHARED.includes(s));
 const partsOf = build => REAL.filter(s => build[s] && build[s] !== 'none').map(s => [s, build[s]]);
+// The parts on the bike you ride, or in the stand: not the places still empty on one being built (state.off, stand.js).
+export const onBike = state => partsOf(state.build).filter(([s]) => !state.off?.includes(s));
 export const bikeName = build => { const f = resolve(build).frame; return [f.year, title(f)].filter(Boolean).join(' '); };
 
 // What a bike is worth to someone who wants it: its parts at their shape, new price.
 export const worth = bike => bike.parts.reduce((n, [s, , c]) => n + price(s, c), 0);
 
 // The parts off the bike being ridden, taken out of your parts: [[slot, id, condition]].
-function strip(state, build) {
-  const out = partsOf(build).map(([s, id]) => [s, id, state.owned[s][id] ?? 1]);
+export function strip(state, build) {
+  const out = (build === state.build ? onBike(state) : partsOf(build)).map(([s, id]) => [s, id, state.owned[s][id] ?? 1]);
   for (const [s, id] of out) lose(state, s, id);   // a duplicate of it at home becomes the spare
   return out;
 }
@@ -29,7 +31,7 @@ function strip(state, build) {
 // and the front light"): the kept bike's light and tail light go back into My parts (it is kept without, not with a gap),
 // and onto the bike ridden out where that has none and they go on.
 export const LIGHTS = ['light', 'tail'];
-function lightsOff(state, kept, next) {
+export function lightsOff(state, kept, next) {
   const out = { ...next };
   for (const s of LIGHTS) {
     const k = kept.parts.findIndex(([t]) => t === s);
@@ -49,7 +51,7 @@ function putBack(state, bike) {
 // where nothing is a choice), put together as the rules allow. { build } or { lacking: [slots with no spare that fits] }.
 export function spareBike(state) {
   const pile = s => TWIN[s] ?? s;   // the bags' places share one pile: a rack on the back is not a spare for the front
-  const using = partsOf(state.build), spare = (s, id) => id === 'none' || (id in state.owned[s] && (SHARED.includes(s) || dupe(state, s, id) || !using.some(([t, u]) => pile(t) === pile(s) && u === id)));
+  const using = onBike(state), spare = (s, id) => id === 'none' || (id in state.owned[s] && (SHARED.includes(s) || dupe(state, s, id) || !using.some(([t, u]) => pile(t) === pile(s) && u === id)));
   const pick = {};
   for (const s of REAL) {
     const ids = PARTS[s].filter(p => !BAGS.includes(s) || placeOf(p) === s).map(p => p.id).filter(id => id !== 'none' && spare(s, id)).sort((a, b) => state.owned[s][b] - state.owned[s][a]);
@@ -69,6 +71,7 @@ export function store(state, name) {
   if (next.lacking) return `Your spare parts don't make a whole bike: no spare ${next.lacking.map(s => SLOTS[s].toLowerCase()).join(', ')}.`;
   const kept = { name: name || bikeName(state.build), build: state.build, parts: strip(state, state.build) };
   state.garage.push(kept);
+  state.off = [];
   state.build = lightsOff(state, kept, next.build);
   return '';
 }
@@ -82,6 +85,7 @@ export function swap(state, i) {
   const plan = gaps.length && fillGaps(state, out);
   if (plan?.lacking) return `The ${out.name} is missing its ${plan.lacking.map(s => SLOTS[s].toLowerCase()).join(', ')}, and you have no spare that goes on.`;
   const kept = state.garage[i] = { name: bikeName(state.build), build: state.build, parts: strip(state, state.build) };
+  state.off = [];
   putBack(state, out);
   if (plan) for (const s of gaps) {               // a gap made up with a part off the bike going in: that one has the gap now
     const id = plan.build[s], k = id in state.owned[s] ? -1 : kept.parts.findIndex(([t, u]) => pile(t) === pile(s) && u === id);
@@ -107,8 +111,8 @@ export function takeOff(state, i, s) {
   return true;
 }
 // Put a spare from My parts into a stored bike's gap: the part it had, or another spare that goes on it as it is.
-const pile = s => TWIN[s] ?? s;   // slots that share one pile of parts (the bags' places, the housings)
-const riding = (state, s, id) => Object.keys(state.build).some(t => pile(t) === pile(s) && state.build[t] === id);
+export const pile = s => TWIN[s] ?? s;   // slots that share one pile of parts (the bags' places, the housings)
+const riding = (state, s, id) => Object.keys(state.build).some(t => !state.off?.includes(t) && pile(t) === pile(s) && state.build[t] === id);
 export const fitsGap = (state, bike, s, id) => missing(bike).includes(s) && id !== 'none' && id in state.owned[s] && !riding(state, s, id)
   && !why(s, PARTS[s].find(p => p.id === id), { ...bike.build, [s]: id });
 export function putOn(state, i, s, id) {
@@ -122,7 +126,7 @@ export function putOn(state, i, s, id) {
 // The stored bike with its gaps made up from spares (not the bike being ridden, which goes into the garage in its place):
 // { build } or { lacking }.
 function fillGaps(state, bike, mine = false) {
-  const using = partsOf(state.build), has = (s, id) => (mine && s !== 'frame' && id in state.owned[s]) || id === 'none' || bike.parts.some(([t, u]) => t === s && u === id)
+  const using = onBike(state), has = (s, id) => (mine && s !== 'frame' && id in state.owned[s]) || id === 'none' || bike.parts.some(([t, u]) => t === s && u === id)
     || (id in state.owned[s] && (dupe(state, s, id) || !using.some(([t, u]) => pile(t) === pile(s) && u === id)));
   const build = { ...bike.build }, lacking = [];
   for (const s of missing(bike)) {
@@ -224,7 +228,7 @@ export const takeDown = (state, id) => { state.wall = (state.wall ?? []).filter(
 // A binned part is out of your parts (it stops cluttering the lists and can't be fitted out on the trail) until it is
 // taken out again, at home. state.bin[slot][id] = condition. Hardware that is shared and the parts on the bike stay out.
 export const bin = state => state.bin ??= {};
-export const binnable = (state, s, id) => REAL.includes(s) && id !== 'none' && id in state.owned[s] && state.build[s] !== id;
+export const binnable = (state, s, id) => REAL.includes(s) && id !== 'none' && id in state.owned[s] && (state.build[s] !== id || !!state.off?.includes(s));
 export function toBin(state, s, id) {
   if (!binnable(state, s, id)) return false;
   const there = (bin(state)[s] ??= {})[id], mine = state.owned[s][id];
@@ -256,7 +260,7 @@ export const framePile = state => [...new Set([...Object.keys(state.owned.frame)
 export function buildPlan(state, frame) {
   if (state.free) return { no: 'Not in free build: every part is yours there, so there is nothing to keep apart.' };
   if (!framePile(state).includes(frame)) return { no: 'That frame is not in your pile.' };
-  const old = state.build, using = partsOf(old), onOld = (s, id) => using.some(([t, u]) => pile(t) === pile(s) && u === id);
+  const old = state.build, using = onBike(state), onOld = (s, id) => using.some(([t, u]) => pile(t) === pile(s) && u === id);
   const inBin = (s, id) => bin(state)[s]?.[id] !== undefined, shape = (s, id) => Math.max(state.owned[s][id] ?? 0, bin(state)[s]?.[id] ?? 0);
   const spare = (s, id) => id === 'none' || inBin(s, id) || (id in state.owned[s] && (SHARED.includes(s) || dupe(state, s, id) || !onOld(s, id)));
   const pick = { frame };
@@ -290,6 +294,7 @@ export function buildUp(state, frame) {
   }
   for (const [s, id] of plan.binned) fromBin(state, s, id);
   (state.garage ??= []).push(kept);
+  state.off = [];
   state.build = lightsOff(state, kept, plan.build);
   return '';
 }
