@@ -209,6 +209,61 @@ export function buildSights(SIGHTS, ground) {
         if (s.n.includes('Rice')) add(cyl(0.02, 0.42, 0.2, 10), 0xc9a35a, 0, 2.1, 0); else { add(new THREE.SphereGeometry(0.22, 8, 5, 0, 6.283, 0, 1.6), 0xe9c53a, 0, 1.95, 0); add(box(0.3, 0.03, 0.16), 0xe9c53a, 0, 1.97, 0.24); }
         for (const sx of [-1, 1]) add(box(0.16, 0.16, 0.03), 0xc9a35a, sx * 0.84, 1.5, 0);
       },
+      // Driftless's own. A railway tunnel's two stone portals and its vault, lying in the bottom of the cut (an `on` sight: z along
+      // the trail, len long, w the bore): the land can't arch over it, so the cut stays open above and the portals fill its ends.
+      tunnel() {
+        const L = s.len || 40, R = (s.w || 6) / 2 + 0.4, LIME = 0xb9b09a, SOOT = 0x4a4640, N = 9;
+        for (let k = 0; k < N; k++) {                              // the vault: staves round a half circle, the whole length
+          const t = (k + 0.5) / N * Math.PI, cx = Math.cos(t) * R, cy = Math.sin(t) * R;
+          add(box(0.5, R * Math.PI / N + 0.08, L), k % 3 ? SOOT : 0x55504a, cx, cy, 0, [0, 0, t]);
+        }
+        for (const sd of [-1, 1]) {                                // the portals: a stone face round the arch, a keystone and a date stone
+          const z = sd * L / 2, g = drop(0, z);
+          for (const sx of [-1, 1]) add(box(5.5, 9, 1.4), LIME, sx * (R + 2.75), g + 4.5, z);
+          for (let k = 0; k < N; k++) { const t = (k + 0.5) / N * Math.PI; add(box(1.0, R * Math.PI / N + 0.1, 1.5), k === 4 ? 0xd8d0b8 : 0xa8a088, Math.cos(t) * (R + 0.5), g + Math.sin(t) * (R + 0.5), z, [0, 0, t]); }
+          add(box(2 * R + 1.2, 9 - R - 0.6, 1.4), LIME, 0, g + R + 0.6 + (9 - R - 0.6) / 2, z);
+          add(box(1.6, 0.6, 0.1), 0xe0d8c0, 0, g + 7.6, z + sd * 0.75);
+        }
+      },
+      skijump() {                                                  // a ski jump's timber scaffold: the in-run down the face on trestles, a tower at the top
+        const LEN = 34, pitch = 0.6, top = 16, WOOD2 = 0x7a5c3c;
+        for (let u = 0; u <= LEN; u += 3.4) {
+          const z = -LEN / 2 + u, y = top - u * Math.sin(pitch), g = drop(0, z), h = Math.max(0.5, y - g);
+          for (const sx of [-1, 1]) add(box(0.25, h, 0.25), WOOD2, sx * 1.3, g + h / 2, z);
+          if (h > 3) add(box(2.9, 0.18, 0.18), WOOD2, 0, g + h * 0.5, z);
+        }
+        add(box(3.0, 0.25, LEN / Math.cos(pitch) * 0.98), 0xe8e4dc, 0, top - LEN * Math.sin(pitch) / 2 + 0.2, 0, [-pitch, 0, 0]);   // the in-run, white
+        for (const sx of [-1, 1]) add(box(0.12, 0.8, LEN / Math.cos(pitch) * 0.98), 0xc8372d, sx * 1.5, top - LEN * Math.sin(pitch) / 2 + 0.6, 0, [-pitch, 0, 0]);
+        const g0 = drop(0, -LEN / 2);
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(box(0.3, top - g0 + 3, 0.3), WOOD2, sx * 1.4, (top + g0 + 3) / 2, -LEN / 2 + sz * 1.4);
+        add(box(3.6, 0.2, 3.6), WOOD2, 0, top + 0.1, -LEN / 2); add(box(4, 0.15, 4), 0xc8372d, 0, top + 3.1, -LEN / 2);
+      },
+      bigcow() {                                                   // a fibreglass Holstein the size of a pickup, on a plinth, her udder gold
+        const B = 0x1c1c1c, W = 0xf2f0ea, g = Math.max(drop(-2, -1), drop(2, 1), drop(-2, 1), drop(2, -1));
+        add(box(5.4, 0.6, 2.6), 0x9a958c, 0, g + 0.3, 0);
+        const y = g + 0.6;
+        add(box(2.0, 1.7, 4.2), W, 0, y + 2.6, 0); add(lump(0.9), W, 0, y + 2.6, 1.6, [0, 0, 0], [1.1, 0.9, 1.1]); add(lump(0.9), W, 0, y + 2.7, -1.6, [0, 0, 0], [1.1, 0.95, 1.1]);
+        for (const [x, yy, z, r] of [[1.02, 2.8, 0.6, 0.6], [-1.02, 2.4, -0.9, 0.7], [0.4, 3.45, -0.2, 0.55], [-0.9, 2.9, 1.3, 0.45], [1.0, 2.2, -1.5, 0.4]]) add(box(0.06, r * 1.4, r * 1.8), B, x, y + yy, z);
+        add(box(0.06, 0.7, 0.9), B, 0, y + 3.48, -0.6, [0, 0, Math.PI / 2]);
+        for (const [x, z] of [[-0.7, -1.5], [0.7, -1.5], [-0.7, 1.5], [0.7, 1.5]]) { add(cyl(0.22, 0.2, 1.8, 6), W, x, y + 0.9, z); add(cyl(0.24, 0.24, 0.25, 6), B, x, y + 0.12, z); }
+        add(box(0.9, 1.0, 1.4), W, 0, y + 3.3, 2.7, [-0.35, 0, 0]); add(box(0.95, 0.5, 0.6), 0xd89a9a, 0, y + 2.85, 3.3, [-0.35, 0, 0]);
+        add(box(0.7, 0.5, 0.6), B, 0, y + 3.7, 2.5);
+        for (const sx of [-1, 1]) { add(box(0.5, 0.18, 0.25), B, sx * 0.65, y + 3.7, 2.6); add(cyl(0.05, 0.08, 0.35, 5), 0xe8dcc0, sx * 0.35, y + 4.0, 2.5, [0, 0, sx * 0.5]); }
+        add(lump(0.45), 0xe0b030, 0, y + 1.65, -0.9, [0, 0, 0], [1, 0.7, 1.1]);
+        add(cyl(0.05, 0.03, 1.6, 4), W, 0, y + 2.4, -2.2, [0.25, 0, 0]); add(lump(0.15), B, 0, y + 1.6, -2.4);
+      },
+      effigy() {                                                   // an effigy mound: a bear (or a bird with its wings out) raised a knee high in the grass
+        const GR = 0x6f9a45, mound = (x, z, w, l, h, turn = 0) => add(lump(1), GR, x, drop(x, z) - 0.15, z, [0, turn, 0], [w / 2, h, l / 2]);
+        if (s.bird) {
+          mound(0, 0, 3, 7, 0.55); mound(0, 4.5, 2, 2.4, 0.45);
+          for (const sx of [-1, 1]) { mound(sx * 4, -0.6, 8, 2.6, 0.45, sx * 0.25); mound(sx * 9, -1.8, 6, 1.8, 0.35, sx * 0.4); }
+          mound(0, -5, 2.2, 3.2, 0.35);
+        } else {
+          mound(0, 0, 4, 10, 0.65); mound(0, 6, 2.6, 3, 0.5);
+          for (const [x, z] of [[-2.4, -3.2], [2.4, -3.2], [-2.4, 2.6], [2.4, 2.6]]) mound(x, z, 1.6, 2.2, 0.4);
+        }
+        add(box(0.05, 0.7, 0.05), WOOD, 0, drop(0, 9) + 0.35, 9); add(box(0.5, 0.35, 0.04), 0x5a4a32, 0, drop(0, 9) + 0.8, 9);
+      },
       anchor() {
         const lean = [0.5, 0, 0.25];
         add(cyl(0.07, 0.09, 2.4, 6), RUST, 0, 1.0, 0, lean); add(box(1.5, 0.12, 0.12), RUST, 0.2, 1.85, 0.45, [0, 0.5, 0.2]);

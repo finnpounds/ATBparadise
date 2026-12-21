@@ -692,8 +692,24 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const walls = new THREE.Group(), tops = new THREE.Group();
   for (const b of world.BUILDINGS) {
     const y = world.height(b.x, b.z);
-    walls.add(box(b.w, b.h, b.d, b.color, b.x, y + b.h / 2, b.z));
     let roof;
+    if (b.round) {                 // round (Driftless): a silo with a domed cap, or a round barn with a cone roof and a cupola
+      const r = b.w / 2, sides = b.round === 'silo' ? 12 : 16, wall = new THREE.Mesh(new THREE.CylinderGeometry(r, r, b.h, sides), flat(b.color));
+      wall.position.set(b.x, y + b.h / 2, b.z);
+      walls.add(wall);
+      if (b.round === 'silo') {
+        roof = new THREE.Mesh(new THREE.SphereGeometry(r * 1.02, sides, 4, 0, Math.PI * 2, 0, Math.PI / 2), flat(b.color === 0x2f4f7a ? 0x2f4f7a : 0x9aa0a6));
+        roof.position.set(b.x, y + b.h, b.z);
+        for (let k = 0; k * 2.2 < b.h - 1; k++) walls.add(box(0.5, 0.06, 0.06, 0x6a6a66, b.x, y + 1 + k * 2.2, b.z + r + 0.02));   // the hoops up the chute side
+      } else {
+        roof = new THREE.Mesh(new THREE.ConeGeometry(r + 0.8, b.h * 0.8, sides), flat(0x5a4a40));
+        roof.position.set(b.x, y + b.h + b.h * 0.4, b.z);
+        tops.add(box(1.6, 1.6, 1.6, 0xf2efe6, b.x, y + b.h * 1.8 + 0.6, b.z));
+      }
+      tops.add(roof);
+      continue;
+    }
+    walls.add(box(b.w, b.h, b.d, b.color, b.x, y + b.h / 2, b.z));
     if (b.roof === 'gable') {      // a pitched roof with its ridge along the long side, gable ends on the short ones
       const span = Math.min(b.w, b.d) + 1.2, long = Math.max(b.w, b.d) + 1.2;
       const tri = new THREE.Shape([new THREE.Vector2(-span / 2, 0), new THREE.Vector2(span / 2, 0), new THREE.Vector2(0, b.h * 0.55)]);
@@ -1180,6 +1196,25 @@ for (const br of world.BRIDGES) {
     g.position.set(br.a[0], br.ya, br.a[1]);
     g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
     g.traverse(o => { if (o.isMesh && o.geometry.parameters.width * o.geometry.parameters.height * o.geometry.parameters.depth < 0.004) o.castShadow = false; });
+    scene.add(bakeFlat(g));
+    continue;
+  }
+  if (br.style === 'truss') {        // an iron pony truss (Driftless's town roads): a plank deck, a steel truss down each side, stone abutments
+    const IRON = 0x4f6a5a, H = 2.6, bay = Math.max(3, L / Math.max(2, Math.round(L / 4)));
+    part(W + 0.4, 0.3, L, 0x6b5a48, 0, -0.14, L / 2);
+    for (const sd of [-1, 1]) {
+      const x = sd * (W / 2 + 0.15);
+      part(0.22, 0.35, L, IRON, x, 0.1, L / 2);                    // bottom chord
+      part(0.22, 0.25, L - 2 * bay * 0.5, IRON, x, H, L / 2);      // top chord, short of the ends
+      for (const u of [0.1, L - 0.1]) { const m = part(0.2, Math.hypot(bay * 0.5, H), 0.2, IRON, x, H / 2, u < L / 2 ? bay * 0.25 : L - bay * 0.25); m.rotation.x = (u < L / 2 ? 1 : -1) * Math.atan2(bay * 0.5, H); }   // end posts, leaning in
+      for (let u = bay * 0.5; u < L - bay * 0.49; u += bay) {
+        part(0.14, H, 0.14, IRON, x, H / 2, u);                    // verticals
+        if (u + bay < L - bay * 0.49) { const m = part(0.08, Math.hypot(bay, H), 0.08, IRON, x, H / 2, u + bay / 2); m.rotation.x = (u + bay / 2 < L / 2 ? -1 : 1) * Math.atan2(bay, H); }   // diagonals, down toward the middle
+      }
+    }
+    for (const z of [0.9, L - 0.9]) part(W + 1.2, 4, 1.8, 0x8c8e89, 0, -2.3, z);
+    g.position.set(br.a[0], br.ya, br.a[1]);
+    g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
     scene.add(bakeFlat(g));
     continue;
   }
