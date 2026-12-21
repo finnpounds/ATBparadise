@@ -8,6 +8,8 @@ import * as world from './world.js';
 export const TOOLS = {
   saw: { name: 'Silky Pocketboy folding saw', price: 8, note: 'Saws out deadfall lying across a trail' },
   mcleod: { name: 'McLeod', price: 12, note: 'A trail crew’s rake and hoe in one: armours mud holes with stone and digs jumps' },
+  // Not for a trail job: carried on foot (the bag's Axe tile, or the hotbar), it fells a tree for firewood (camp.js, activities.js).
+  axe: { name: 'Gränsfors Bruk Small Forest Axe', price: 10, note: 'Carried on foot: walk up to a tree, R2 or a click, and fell it for firewood' },
 };
 // Each kind of job: the tool it takes, how many strokes, what it pays, and the words for it.
 export const JOBS = {

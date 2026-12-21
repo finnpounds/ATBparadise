@@ -244,8 +244,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   about 1.2 m/s. `thermalSun`: none before 9:00 or after 18:00, weak under grey or fog, none in rain. Each has a cumulus on top (fog-free,
   drawn within the camera's reach at the size it looks) and a ☁ on the minimap; a vario beeps faster and higher climbing (`sound.vario`).
   The bike rides strapped level under the harness, its pose the wing's (it used to dangle a metre lower, half banked). First flight 3 caps,
-  landing within 25 m of the helipad 3 (`state.glides`, the map's save). Enter at the helipad lists the launches; the helicopter is a card
-  and a jump (its rotor idles; it never flies). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
+  landing within 25 m of the helipad 3 (`state.glides`, the map's save). Enter at the helipad lists the launches (a card and a jump) and, first, Fly it yourself
+  (Finn, 2026-12-21: "fly the helicopter in very basic terms"; `HELI`, `createHeli`, `stepHeli` in flight.js, an arcade machine):
+  the stick forward or back asks for a speed along the nose (162 km/h flat out), left and right turn it, R2 or Space climbs and L2 or
+  Shift comes down, let go and it hovers; it sits on its skids on the ground and never crashes; the bike rides on a carrier outboard of
+  the right skid. Set down, stopped, on dry land, the action button gets you out with the bike beside it (2 caps the first time); it
+  stays parked there (🚁, `flying.parked()`, Enter by it flies again) until you are 700 m off, then it is back on the pad. No rotor
+  sound. The glider was drawn banked out of its turns (Finn, 2026-12-21): a right bank now dips the right wing (`rotation.z = bank`),
+  and touching down on land puts you on the bike at once at the glider's ground speed along its nose (`g.gx`, `g.gz`; about 40 km/h),
+  set through the bike's state (`vx`, `vz`), not physics.js. On a chairlift the rider sits 7 cm higher and back against the rest
+  (they sat in the cushion), and sits down and gets up over about half a second (`liftSeat` in activities.js, `meDo.sitK` in `poseMe`). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
 - Porches, hens and pizza (Finn, 2026-12-20: "the downtown will be cooler with all the stuff going on, the porches ... maybe have some
   chickens here and there ... there should probably be pizza"). A building can have `porch` (Four Winds' generator gives it to houses and
   shops, not halls, towers or sheds: 35): main.js draws a deck with a step, posts, a lean-to roof and a bench on the side toward the
@@ -656,6 +664,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   From a standstill the first shove is 60% harder, fading by 11 km/h (`SHOVE`), and a seated rider uses the whole surge, easing to the
   seated half by 22 km/h: 0-25 km/h seated 3.1 s (3.3). Stopped in top gear with the gears by hand: 10 km/h in 1.0 s after one shift (1.4 s
   after several). Full lean and the stoppie are as they were.
+- Less power, skids that bite, the woods' floor (Finn, 2026-12-21: on a group ride "much stronger than all the other group riders ...
+  a touch overpowered ... on flats", but "ride hard up hills if I want to"; skids "skid a little too far ... make some certain things
+  conditional or more intuitive"; trails with "clearer boundaries ... but some bikes should be able to ride out"). `POWER` 6.6 to 4.9
+  W/kg; seated, the surge is only `CLIMB_DIG` (a fifth) of its seated share on the flat and all of it from a 5% climb, which also drains
+  the reserve a little slower. Stock bike on dirt: flat out 35 km/h (was 39.5), road 37 (42), 30% stick 20 (25); up 10% 20 seated
+  then 17 after two minutes (22.6 / 20), standing 25 (28); 15% 12. A locked back wheel drags by `skidBite`: 0.5 seated, 0.32 standing,
+  more with the stick a little back (weight on it), and on loose ground more again kicked out sideways and as it slows (it digs in);
+  on pavement and rock it just slides. Dirt from 30 km/h: 8.9 m seated (10), 12.9 standing (14.9), 7.9 weight back, a skid turn 5.8.
+  Off a trail under the trees (`world.woodsAt`, grass there) the floor drags by speed (`FLOOR`, times `T.soft`²) and rattles
+  (`b.chatter`), with a little less grip: stock 19 km/h flat out (open grass 27), thin hard tyres 15.5; `b.offTrail`. main.js draws the
+  first metre beside a dirt, rock or mud trail as a darker trodden lip (`trailGap`, `TRODDEN`; near tiles, looks only). The group ride
+  climbs at `1 - 3.2 x grade` of its pace (13 km/h up 10%, was 10). Not felt by Finn.
 - Flow zones by the lifts (Finn, 2026-12-20: "little fun lappable jib sections ... flowy, chill ... some berms, some little jumps and
   rollers, things that are predictable, nothing too spammy ... a nice kind of variety"): six on Four Winds' north side (`FLOW`, `layFlow`
   at the end of world.js; other maps have none). Each is a groomed dirt loop of about 190 m by a lift (Westgrat, Nordspitz, Sakura, Coast,
@@ -1303,6 +1323,23 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   should be able to look around"): by the fire or at home, the view comes down to where you lie (at home, out in the yard), tips up to the
   stars, the night runs on, slowly then fast, and the view turns east and down to the sunrise; the stick or W A S D looks round all along
   (`sleepView`). With day and night off it is still a fade to black.
+- On foot, fleshed out, and nights anywhere (Finn, 2026-12-21: "a full comb over the first person interface ... like Minecraft ... you
+  logically would get off your bike and be able to do something"; "teleport your bike back to you, like Skate 3 style ... turn on and off
+  in settings"; "anytime it's the night ... the tent ... make a fire ... an axe ... firewood ... cook some fish"). On foot a hotbar sits
+  at the bottom (`hotEl` in activities.js: hands free, each disc, slingshot or gun, the kendama, the axe, camera, binoculars, rod; d-pad
+  left/right or the mouse wheel moves it, a click or tap picks), a chip under the middle says what ✕ and R2 do here, and first person has
+  a dot in the middle. The bike comes to you (`settings.bikeCall`, Riding heading, "Bike comes to you"): Skate style (the default: Circle,
+  or B tapped, anywhere on foot, no distance limit), Held (L2 or B held, as before) or Walk back to it (150 m leash, no call). The axe
+  (Gränsfors Bruk Small Forest Axe, a trail tool, 10 caps) is carried from the hotbar: R2 or a click by a wild tree (`fellable` in camp.js:
+  pine or broadleaf, not planted, not in town) swings it (`fellStrokes`), the tree falls away from you and leaves `state.wood` armfuls
+  (`fellWood`, at most `WOOD_MAX` 12, rider save). Felling is for this visit only: `world.fellTree` takes it out of the collision buckets and
+  main.js's `fellTreeMesh` zeroes its instances, so nothing placed moves and it stands again next load. Pick up sticks (bag, under the
+  trees) gives 2. Make a fire (bag, `FIRE_WOOD` 3, `fireable`: not water, road or town) lights your own (`ownFire`, a ring and flames),
+  `BURN` 80 s an armful, stoked with Put wood on, out when you ride off or walk 60 m away. At night (day and night on) the bag opens with
+  Make camp (shelter pitched by your fire), Sleep under the stars (`STARS` in camp.js: rest 0.6, 0.75 with a sleeping bag; no shelter
+  needed) and the fire tiles. Fishing: △/2 on a landed fish keeps it (`SNACKS.fish`, `pantry.meal.fish`, `CREEL` 4; a lunker always goes
+  back); sat by your fire or at camp, the fish tile roasts it on a stick (no stove needed, `canCook(..., { fire })`), six bites.
+  Headless only; not felt by Finn: swing count, fire length, hotbar size, the call's whoosh.
 - Songbirds and birding (Finn, 2026-12-20: "various nice little birds flying around the game, chirping in various ways. Add that to the
   sound design. You could put a little birding in the game as well"): birds.js and songbirds.js. Twelve birds at a time live within 75 m of
   the camera, each a kind that suits the spot and the month (`kindsAt`: woods, edges, meadows, town, water, big water, high ground, rock;

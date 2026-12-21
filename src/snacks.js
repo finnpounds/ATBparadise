@@ -59,7 +59,11 @@ export const SNACKS = {
   oats:     { name: 'Quaker instant oatmeal', bites: 5, legs: 0.45, fed: 540, color: 0xcaa472, wrap: 0x9aa0a6, shape: 'pot', price: 1, meal: true, cook: 6 },
   mac:      { name: "Annie's mac and cheese", bites: 7, legs: 0.5, fed: 660, color: 0xf2a541, wrap: 0x9aa0a6, shape: 'pot', price: 2, meal: true, cook: 12 },
   chili:    { name: 'Hormel chili, a can', bites: 7, legs: 0.55, fed: 720, color: 0x7a2e1a, wrap: 0x9aa0a6, shape: 'pot', price: 3, meal: true, cook: 8 },
+  // A fish you kept (angling.js: △ on a landed fish), cooked on a stick over a fire of your own (fire: true) or in the stove's pot.
+  // Not sold anywhere (wild).
+  fish:     { name: 'A fish you caught', bites: 6, legs: 0.55, fed: 720, color: 0xd9a066, wrap: 0x9aa0a6, shape: 'pot', meal: true, wild: true, fire: true, cook: 12 },
 };
+export const CREEL = 4;                                   // fish kept at once (pantry.meal.fish)
 export const MEALS = Object.fromEntries(Object.entries(SNACKS).filter(([, k]) => k.meal));
 export const FED_POWER = 1.04;                            // a fed rider's power, against hungry
 
@@ -118,7 +122,7 @@ export const STORE = [
   { key: 'grinder', group: 'Roll your own', name: 'Four-piece grinder', note: 'Rolls a joint in half the time', price: 10, once: s => s.pantry.grinder, give: s => { s.pantry.grinder = true; } },
   { key: 'pipe', group: 'Roll your own', name: 'Glass spoon pipe', note: `Packs a bowl from ${BOWL_G} g`, price: 12, once: s => s.pantry.pipe, give: s => { s.pantry.pipe = true; } },
   ...Object.entries(SNACKS).filter(([, k]) => !k.meal).map(([id, k]) => ({ key: `snack.${id}`, group: 'Snacks', name: k.name, note: `${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, a little more power for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'snack', id, 1) })),
-  ...Object.entries(MEALS).map(([id, k]) => ({ key: `meal.${id}`, group: 'Camp food', name: k.name, note: `Cooked on the camp stove, sat down · ${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, fed for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'meal', id, 1) })),
+  ...Object.entries(MEALS).filter(([, k]) => !k.wild).map(([id, k]) => ({ key: `meal.${id}`, group: 'Camp food', name: k.name, note: `Cooked on the camp stove, sat down · ${k.bites} bites · back ${Math.round(k.legs * 100)}% of the sprint legs, fed for ${Math.round(k.fed / 60)} min`, price: k.price, give: s => addTo(s, 'meal', id, 1) })),
   { key: 'stove', group: 'Camp food', name: 'Camp stove and pot', note: 'Coffee and camp food wherever you sit down', price: 18, once: s => s.stove, give: s => { s.stove = true; } },
   ...Object.entries(COFFEES).filter(([, k]) => !k.brewed).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
   { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
@@ -194,13 +198,13 @@ export function sipCoffee(state, lasts, n = 1) {
 // The camp stove, sat down: a meal from the bag cooked in the pot, or a pot of beans brewed into a mug. Each is then had in
 // bites or sips like a snack or a coffee to go. '' if it can be done, or why not.
 export const meals = state => Object.entries(pantry(state).meal).filter(([, n]) => n > 0);
-export function canCook(state, what) {
-  if (!state.stove) return 'No camp stove: the corner store and the workshops with coffee sell one';
+export function canCook(state, what, { fire = false } = {}) {
+  if (!state.stove && !(fire && SNACKS[what]?.fire)) return 'No camp stove: the corner store and the workshops with coffee sell one';
   if (what === 'coffee') return state.cup > 0 ? 'Finish the coffee you have first' : !(state.beans > 0) ? 'Out of coffee beans' : '';
   return state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : !(pantry(state).meal[what] > 0) ? 'None of that in the bag' : '';
 }
-export function cook(state, what) {
-  if (canCook(state, what)) return false;
+export function cook(state, what, opts) {
+  if (canCook(state, what, opts)) return false;
   if (what === 'coffee') { state.beans--; state.now.coffee = 'stove'; state.cup = 1; }
   else { pantry(state).meal[what]--; state.now.snack = what; state.bite = 1; }
   return true;

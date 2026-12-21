@@ -379,10 +379,10 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road (negative on it; Infinity when none is within a few metres).
 // Their segments are kept by 8 m square, so a look-up reads nine squares.
-const DITCH = new THREE.Color(0x4f3d2b);
-const roadGap = (() => {
+const DITCH = new THREE.Color(0x4f3d2b), TRODDEN = new THREE.Color(0x30251a);
+const gapTo = kinds => {
   const B = 8, squares = new Map();
-  for (const p of world.PATHS) if (p.surface === 'road' || p.surface === 'gravel') for (let i = 0; i + 3 < p.pts.length; i += 2) {
+  for (const p of world.PATHS) if (kinds.includes(p.surface)) for (let i = 0; i + 3 < p.pts.length; i += 2) {
     const key = `${Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B)},${Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B)}`;
     if (!squares.has(key)) squares.set(key, []);
     squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
@@ -396,7 +396,11 @@ const roadGap = (() => {
     }
     return best;
   };
-})();
+};
+const roadGap = gapTo(['road', 'gravel']);
+// A trail's edge (Finn, 2026-12-21: "the trails just like have like nicer, kind of clearer boundaries"): the grass or leaf litter
+// in the first metre beside a dirt or rock trail is drawn as a darker, trodden lip, the line real singletrack wears at its sides.
+const trailGap = gapTo(['dirt', 'rock', 'mud']);
 function makeTile(tx, tz, cell) {
   const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
@@ -436,6 +440,7 @@ function makeTile(tx, tz, cell) {
     if (verge) pos.setY(i, pos.getY(i) - 0.2);
     sum.multiplyScalar(0.25);
     if (verge) sum.lerp(DITCH, 0.75);                        // cut earth
+    else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') { const t = trailGap(x, z); if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7)); }
     sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 3);
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
@@ -517,6 +522,7 @@ function retile(x, z, r) {
 // Through the year (seasons.js) the crowns change: pale new green in May, deep green in summer, gold, rust
 // and some green still in October, shrinking away to bare branches in November and back in May. Each tree
 // turns and drops its leaves at its own time. Snow dusts the pines and buries the bushes.
+let fellTreeMesh = () => false;   // set in the block below: a tree felled with the axe (activities.js)
 {
   const BLOCK = 250, blocks = new Map();
   const blockOf = (x, z) => {
@@ -585,7 +591,7 @@ function retile(x, z, r) {
         return m.matrix.clone();
       });
       for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
-      sets.push({ kind, list, base, crowns, branches, bios });
+      sets.push({ kind, list, base, crowns, branches, bios, trunks });
     }
   }
   const lift = new THREE.Matrix4(), shrink = new THREE.Matrix4(), drop = new THREE.Matrix4(), mat = new THREE.Matrix4();
@@ -629,6 +635,38 @@ function retile(x, z, r) {
   };
   dress(look);
   seasonals.push(dress);
+  // Felling (Finn, 2026-12-21: "an axe where you could like get down a tree"): the standing tree's instances are scaled away (its
+  // crown's base too, so the seasons keep it gone), and a copy of it, crown coloured as it was, goes over away from you, slowly
+  // and then fast, and lies there until the next load. Out of the collision buckets too (world.fellTree). away: the way it falls.
+  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+  fellTreeMesh = (t, away, done) => {
+    const set = sets.find(s => s.list.includes(t));
+    if (!set || set.kind === 'palms' || set.kind === 'cacti') return false;
+    const i = set.list.indexOf(t), [trunkShape, crownShape] = shapes[set.kind];
+    const crownColor = new THREE.Color(), crownM = new THREE.Matrix4(), baseInv = set.base[i].clone().invert();
+    set.crowns.getColorAt(i, crownColor); set.crowns.getMatrixAt(i, crownM);
+    const crownLocal = baseInv.multiply(crownM), crownSize = new THREE.Vector3().setFromMatrixScale(crownLocal).x;   // a bare broadleaf's crown is scaled away
+    set.base[i].decompose(ps, q, sc);
+    set.base[i] = ZERO.clone();
+    for (const m of [set.trunks, set.branches, set.crowns]) if (m) { m.setMatrixAt(i, ZERO); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
+    world.fellTree(t);
+    const pivot = new THREE.Group(), tree = new THREE.Group();
+    pivot.position.copy(ps);
+    tree.scale.copy(sc); tree.rotation.y = new THREE.Euler().setFromQuaternion(q).y - away;
+    const piece = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; tree.add(m); return m; };
+    if (trunkShape) piece(trunkShape, bark);
+    if (set.branches?.visible) piece(branchShape, bark);
+    if (crownSize > 0.01) { const c = piece(crownShape, new THREE.MeshLambertMaterial({ color: crownColor, flatShading: true })); c.matrixAutoUpdate = false; c.matrix.copy(crownLocal); }
+    pivot.add(tree); scene.add(pivot);
+    const t0 = performance.now(), FALL = 1.9, LIE = Math.PI / 2 - 0.06;
+    const tick = () => {
+      const u = Math.min(1, (performance.now() - t0) / 1000 / FALL);
+      pivot.rotation.set(0, away, 0); pivot.rotateX(LIE * u * u * u);     // slow at first, then all at once
+      if (u < 1) requestAnimationFrame(tick); else done?.();
+    };
+    tick();
+    return true;
+  };
 }
 
 // Buildings: a box with a pyramid roof. Workshops fly an orange flag.
@@ -1720,7 +1758,7 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z) });
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done) });
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => !!state.settings.firstPerson, save: () => save(), landed: () => { firstFrame = true; } });
@@ -2319,6 +2357,8 @@ function placeOnFoot(x, z) {
   const pad = flying.pad(), launch = flying.launches().find(l => Math.hypot(l.x - x, l.z - z) < 6);
   if (launch) return carried(`The ${launch.name} launch`, 'flies the hang glider', () => flying.here()?.go());
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
+  const parked = flying.parked();
+  if (parked && Math.hypot(parked.x - x, parked.z - z) < 8) return carried('The helicopter', 'flies it', () => flying.here()?.go());
   const canoe = boating.launchHere(x, z);
   if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
   return null;
@@ -2763,7 +2803,7 @@ function readPad() {
     // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
     triWas = B(3) > 0.5; triSlow = false; cruise = false;   // a Triangle held in a game is not a tap on the bike afterwards
     if (hit(9) && activities.onFoot()) { settings.open(); return null; }   // on foot, Options is the settings (Back to the bike is there)
-    if (hit(1) | hit(9)) { activities.quit(); return null; }
+    if (hit(1) | hit(9)) { activities.quit({ call: true }); return null; }   // Circle on foot, away from the bike, can bring it (a setting)
     return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), r3: B(11) > 0.5, l3: B(10) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
@@ -3011,6 +3051,7 @@ function mapMarks(full) {
   for (const l of world.LIFTS) for (const p of [l.from, l.mid]) if (p && (full || Math.hypot(p[0] - bike.x, p[1] - bike.z) < 200)) marks.push({ x: p[0], z: p[1], color: '#1f3b5a', icon: LIFT_ICON[world.liftKind(l)], kind: 'places', label: full && `${l.name}${p === l.mid ? ', mid station' : ''}: up to ${l.top || 'the top'}` });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && `${STATION.name}: trains to the other maps${LOOP.length ? ', and the Loop Line' : ''}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - bike.x, l.z - bike.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
+  if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - bike.x, flying.pad().z - bike.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: the helicopter up to any glider launch` });
   for (const h of LOOP) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - bike.x, a.z - bike.z) < 150)
@@ -3363,7 +3404,8 @@ function talk(p) {
 const canoeHere = () => Math.hypot(bike.vx, bike.vz) < 1.5 && !bike.walking ? boating.launchHere(bike.x, bike.z) : null;
 // Afloat (boating.js): the stick or W S paddles, A D or the stick turns, Shift or Square fishes from the boat; the world
 // goes on round you as when riding (the ground near the boat, the sky, the weather, the map).
-// In the air under a hang glider (flying.js): the stick or A D banks it, forward or W is faster, back or S slower.
+// In the air under a hang glider (flying.js): the stick or A D banks it, forward or W is faster, back or S slower. In the
+// helicopter the same stick and keys fly it, and R2 or Space climbs, L2 or Shift comes down.
 function flyFrame(dt, pad, now) {
   helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
@@ -3373,7 +3415,8 @@ function flyFrame(dt, pad, now) {
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, flying.smokeAt(), held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);   // a drag, a sip or a bite in the air
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   weatherNow(dt);
-  flying.frame(dt, { pitch, roll, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
+  const up = Math.max(held('Space'), pad?.rear || 0) - Math.max(held('ShiftLeft', 'ShiftRight'), pad?.front || 0);   // the helicopter's climb and descent
+  flying.frame(dt, { pitch, roll, up, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, pad: !!pad, hand }, now);
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
@@ -3433,7 +3476,8 @@ function boatFrame(dt, pad, now) {
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 function doAction() {
-  if (flying.on() || liftRide.on()) return;          // in the air, or on a lift, there is nothing to press
+  if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
+  if (liftRide.on()) return;                          // on a lift there is nothing to press
   if (boating.on()) return boating.action();          // afloat: land, climb aboard a sailboat, or back into your boat
   if (groupHere()) return groupMenu();
   if (groupStopHere()) return groupStop();
