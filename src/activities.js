@@ -13,7 +13,8 @@ import { GOLF, GOLF_PAR, BALL_R, CUP_R, METER_SWEEP, heightAt, surface, inside, 
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, freshGear, glassOf } from './gear.js';
 import { listCount, IDS as BIRD_IDS } from './birds.js';
 import { launch, step, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
-import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind } from './economy.js';
+import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
+import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, MATCH_SHOTS, hitChance } from './sesh.js';
 import { roomOf } from './unlimited.js';
 import { glide } from './pad.js';
 import * as KD from './kendama.js';
@@ -792,36 +793,167 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // Kendama: how many moshikame in a row they have, to beat. settle() says who won when your game ends.
   let versus = null;                 // { name, skill, kind, holes | time | mosh, done(result) }
   const rivalHoles = (pars, skill) => pars.map(par => { const u = Math.random(); return Math.max(1, par + (u < 0.08 + 0.22 * skill ? -1 : u < 0.55 + 0.25 * skill ? 0 : u < 0.9 + 0.08 * skill ? 1 : 2)); });
-  const VS_KIND = { disc: 'disc', golf: 'golf', range: 'shoot', kendama: 'kendama' };
+  const VS_KIND = { disc: 'disc', golf: 'golf', range: 'shoot', kendama: 'kendama', cans: 'shoot' };
   // A rider stopped beside you on the trail (riders.js hang), after Finn (2026-12-19: "It's fun when you find someone in the
   // woods ... just chill and smoke a cig with them, have a beer"): share a smoke or a beer (they hand you one if you've none and
   // they have some), or just talk. While you have it they chat; ◯ or Esc and they ride on. done('left' | 'chat').
   const has = what => what === 'beer' ? state.can > 0 || state.beers > 0 : state.cig > 0 || state.smokes > 0;
   function hangWith(rival, done, { coffee = false } = {}) {
-    versus = { name: rival.name, kind: 'hang', done, chat: [...rival.chat].sort(() => Math.random() - 0.5), next: 3 };
+    const P = prof(rival);
+    versus = { name: rival.name, kind: 'hang', done, chat: chatFor(rival), next: 3, r: rival };
+    meet(rival);
+    rival.sesh = having(P);
     const share = what => {
       const gift = !has(what);
-      if (gift) { if (what === 'beer') state.beers = (state.beers || 0) + 1; else state.smokes = (state.smokes || 0) + 1; }
+      if (gift) { const a = askFor(state, rival, what, RS(), rival.i); if (!a.ok) { toast(`${rival.name}: “${a.line}”`, 4); return; } }
       startBreak(what);
+      rival.sesh = having(P, { [what]: true });
       toast(gift ? `${rival.name} hands you ${what === 'beer' ? 'a cold one' : 'a cigarette'}. ✕ or Space for a ${what === 'beer' ? 'sip' : 'drag'}.`
-        : `${rival.name} ${what === 'beer' ? 'cracks one too' : rival.has.includes('smoke') ? 'lights one too' : "doesn't smoke, but stands with you"}.`, 4);
+        : `${rival.name} ${what === 'beer' ? (P.beer ? 'cracks one too' : "doesn't drink, but stands with you") : P.smoke ? 'lights one too' : "doesn't smoke, but stands with you"}.`, 4);
     };
-    const opts = ['smoke', 'beer'].filter(w => rival.has.includes(w) || has(w)).map(what => ({
+    const opts = ['smoke', 'beer'].filter(w => P.carry.includes(w) || has(w)).map(what => ({
       label: what === 'smoke' ? `Share a smoke with ${rival.name}` : `Have a beer with ${rival.name}`,
-      note: rival.has.includes(what) ? (has(what) ? `${rival.name} has one too` : `${rival.name} has one for you`) : `${rival.name} passes, but they'll stand with you`,
+      note: P.carry.includes(what) ? (has(what) ? `${rival.name} has one too` : `${rival.name} has one for you`) : `${rival.name} passes, but they'll stand with you`,
       go: () => share(what) }));
-    if (coffee) opts.unshift({ label: `Coffee from ${rival.name}'s stove`, note: 'A pot brewed by the trail for everyone, on them', go: () => { const v = versus; versus = null; state.beans = (state.beans || 0) + 1; startBrew(); v.done?.('coffee'); } });
-    opts.push({ label: 'Just chat', note: `See what ${rival.name}'s been up to`, go: () => { const v = versus; versus = null; v.done?.('chat'); } });
-    openMenu(`${rival.name} stops to hang out`, opts);
+    if (coffee) opts.unshift({ label: `Coffee from ${rival.name}'s stove`, note: 'A pot brewed by the trail for everyone, on them', go: () => { const v = versus; versus = null; closeHang(v); state.beans = (state.beans || 0) + 1; startBrew(); v.done?.('coffee'); } });
+    // Off the bike, the whole sesh: offer and trade, pass one round, shoot cans (sesh.js).
+    if (!coffee) opts.unshift({ label: `Hop off and hang out with ${rival.name}`, note: 'On foot: offer, ask for and swap beers, smokes and spliffs, pass one round, shoot cans', go: () => {
+      versus = null; hopDown(); hangOnFoot(rival, done, me.position.x, me.position.z, true); } });
+    opts.push({ label: 'Just chat', note: `See what ${rival.name}'s been up to`, go: () => { const v = versus; versus = null; closeHang(v); v.done?.('chat'); } });
+    openMenu(`${rival.name} stops to hang out · ${levelName(state, rival.id)}`, opts);
   }
-  // On foot, walking up to a rider: no card. They stop where you stand and chat; if they carry a smoke or a beer you're out
-  // of, they hand you one (the bag opens it). Walk off, or get back on, and they ride on.
+  // On foot, walking up to a rider: no card. They stop where you stand, get theirs going (a beer, a smoke, a joint if you have one lit)
+  // and chat; if they carry a smoke or a beer you're out of, they hand you one. ✕ by them opens the sesh card (seshCard). Walk off, or
+  // get back on, and they ride on.
   let nearby = null;                 // main.js: (x, z) => { name, go(x, z, yaw) } for a rider you could hang out with here
-  function hangOnFoot(rival, done, x, z) {
-    versus = { name: rival.name, kind: 'hang', foot: true, done, chat: [...rival.chat].sort(() => Math.random() - 0.5), t: 0, next: 2, at: [x, z] };
-    const gift = rival.has.find(w => !has(w));
-    if (gift === 'beer') state.beers = (state.beers || 0) + 1; else if (gift === 'smoke') state.smokes = (state.smokes || 0) + 1;
-    toast(gift ? `${rival.name} stops and hands you ${gift === 'beer' ? 'a cold one' : 'a cigarette'}. It's in the bag.` : `${rival.name} stops for a chat.`, 4);
+  let crowd = null;                  // main.js: (x, z) => the riders at a hangout within a few metres, who hand things round
+  const round = { t: 15, o: null };
+  let sitPending = false;     // something held out to you by someone at a hangout
+  function hangOnFoot(rival, done, x, z, quiet = false) {
+    const P = prof(rival);
+    versus = { name: rival.name, kind: 'hang', foot: true, done, chat: chatFor(rival), t: 0, next: 2, at: [x, z], r: rival, offerT: 15 + Math.random() * 15, pending: null, pass: null, lastDo: 0 };
+    if (!quiet) meet(rival);
+    rival.sesh = having(P, goingNow());
+    const gift = ['beer', 'smoke'].find(w => P.carry.includes(w) && !has(w)), a = gift && askFor(state, rival, gift, RS(), rival.i);
+    toast(a?.ok ? `${rival.name} stops and hands you ${said(a.t)}. It's in the bag. Walk up to them and press ✕ or Space for the sesh.`
+      : `${rival.name} stops to hang out. Walk up to them and press ✕ or Space to offer, swap or pass one round.`, 5);
+  }
+
+  // ---- Seshing (sesh.js; Finn, 2026-12-21: "smoking and drinking with npc's should have them smoking and drinking as well, and option
+  // to pass and trade brews smokes spliffs etc ... offer spliff, offer cigarette, offer beer, etc. You know, compete at can shooting") ----
+  const RS = () => restock(state);
+  const prof = r => profile(r, r.i ?? 0);
+  const goingNow = () => ({ beer: going('beer'), smoke: going('smoke') && !smokeKind(state).weed, weed: going('smoke') && !!smokeKind(state).weed });
+  const PERKS = { Met: "They'll share what they carry when asked.", Friend: 'They hand things round unasked now, and may turn up at your fire.',
+    'Good friend': "They'll bring you something now and then.", 'Best mates': '' };
+  function chatFor(r) {
+    const P = prof(r), m = mate(state, r.id);
+    const lines = [...r.chat, ...(level(state, r.id) >= FRIEND ? P.friend ?? [] : [])].sort(() => Math.random() - 0.5);
+    if (!m.met) lines.unshift(`I'm ${r.name}. ${P.from}, originally. Mostly into ${P.into}.`);
+    return lines;
+  }
+  function meet(r) { mate(state, r.id).met++; levelUp(r, bond(state, r.id, 1)); }
+  // A level gone up: said, and at best mates one of the seven hands over something of their own (once).
+  function levelUp(r, up) {
+    if (!up) return;
+    const m = mate(state, r.id), keep = prof(r).keep;
+    setTimeout(() => toast(`${r.name} and you: ${up.toLowerCase()}. ${PERKS[up] ?? ''}`, 5), 1800);
+    if (up === LEVELS[BEST][1] && keep && !m.kept && PARTS[keep[0]]?.some(q => q.id === keep[1])) {
+      m.kept = true;
+      setTimeout(() => award({ slot: keep[0], id: keep[1], condition: 0.85 }, `${r.name} wants you to have it`), 4000);
+    }
+    save();
+  }
+  function closeHang(v) {
+    if (!v || v.kind !== 'hang') return;
+    if (v.pass) passBack(v, true);
+    if (v.r) v.r.sesh = null;
+  }
+  // Puff, puff, pass: the joint (or spliff) you have going goes to them for a couple of hits, then comes back.
+  function passJoint(v) {
+    const r = v.r;
+    v.pass = { left: state.cig, id: state.now.smoke, was: r.sesh, until: v.t + 16 };
+    r.sesh = { hold: 'joint', id: state.now.smoke, left: state.cig, t: 0, next: 1.2, takes: 0 };
+    state.cig = 0;
+    mate(state, r.id).passed++;
+    toast(`You pass it to ${r.name}.`, 3);
+    levelUp(r, bond(state, r.id, 1));
+  }
+  function passBack(v, quiet = false) {
+    const r = v.r, p = v.pass, left = r.sesh?.hold === 'joint' ? r.sesh.left : p.left - 0.2;
+    v.pass = null; r.sesh = p.was;
+    if (going('smoke')) { if (!quiet) toast(`${r.name} finishes it off for you.`, 3); return; }
+    state.now.smoke = p.id; state.cig = Math.max(0, left);
+    if (state.cig > 0.02) { inHand('smoke'); if (!quiet) toast(`${r.name} passes it back. “${['Good stuff.', 'Oh, that is nice.', 'Whew. Thanks.'][Math.floor(Math.random() * 3)]}”`, 4); }
+    else if (!quiet) toast(`${r.name} cashed it. “Oops. My bad.”`, 4);
+  }
+  // Something handed round to you (sesh.js handRound), taken with ✕.
+  function takeRound(r, o, v) {
+    if (v) v.lastDo = v.t;
+    if (o.what === 'hit') {
+      if (going('smoke')) { toast('You already have one going.', 2); return; }
+      stock(state, r, RS(), r.i); const m = mate(state, r.id); m.out.weed = (m.out.weed || 0) + 0.15;
+      state.now.smoke = 'joint'; state.cig = 0.35; inHand('smoke');
+      toast(`${r.name} passes you the joint. ${HAND_KEY.smoke} or L3 for a hit, hold for a long one.`, 4);
+    } else {
+      const a = askFor(state, r, o.what, RS(), r.i);
+      if (!a.ok) { toast(`${r.name}: “${a.line}”`, 3); return; }
+      if (o.what === 'beer' || o.what === 'smoke' || o.what === 'snack') startBreak(o.what);
+      toast(`${r.name} hands you ${said(a.t)}.`, 3);
+    }
+    levelUp(r, bond(state, r.id, 1));
+  }
+  // The sesh card, walked up to a rider you're hanging out with: pass what you have going, offer them anything you have (they say
+  // whether it's their thing), ask for what they carry, swap, shoot cans against them, sit down, or hear about them.
+  function seshCard(v, seated) {
+    const r = v.r, P = prof(r), rs = RS(), s = stock(state, r, rs, r.i), l = level(state, r.id), opts = [];
+    const done = () => { v.lastDo = v.t; };
+    if (going('smoke') && smokeKind(state).weed && P.weed && !v.pass)
+      opts.push({ label: `Pass the ${smokeKind(state).one.replace(/^an? /, '')} to ${r.name}`, note: 'Puff, puff, pass: they take a couple of hits and hand it back', go: () => { done(); passJoint(v); } });
+    for (const t of yours(state).slice(0, 9)) {
+      const k = keen(P, t);
+      opts.push({ label: `Offer ${r.name} ${said(t)}`, note: k === 2 ? 'Just their thing' : k ? "They'd have one" : `${r.name} doesn't ${t.what === 'beer' ? 'drink' : 'smoke that'}`, go: () => {
+        done();
+        const res = offerTo(state, r, t, r.i);
+        toast(`${r.name}: “${res.line}”`, 4);
+        if (!res.ok) return;
+        if (t.what === 'beer') { r.sesh = { hold: 'beer', id: t.id, left: 1 }; sound.crack?.(); }
+        else if (t.what === 'smoke') r.sesh = { hold: SMOKES[t.id]?.weed ? 'joint' : 'smoke', id: t.id, left: 1 };
+        else if (t.what === 'snack') r.sesh = { hold: 'snack', id: t.id, left: 1 };
+        levelUp(r, res.up);
+      } });
+    }
+    const ASK = { beer: 'a beer', smoke: 'a smoke', weed: 'a bit of their weed', snack: 'a snack' };
+    for (const w of ['beer', 'smoke', 'weed', 'snack']) if (P.carry.includes(w))
+      opts.push({ label: `Ask ${r.name} for ${ASK[w]}`, note: !(s[w] > 0) ? "They're out" : l < 1 && has(w === 'weed' ? 'smoke' : w) ? 'Get to know them a little first' : `${w === 'weed' ? `${s.weed} g of ${STRAINS_NAME(P, r)}` : `${s[w]}`} on them`, go: () => {
+        done();
+        if (l < 1 && has(w === 'weed' ? 'smoke' : w)) { toast(`${r.name}: “Ha, you've got your own.”`, 3); return; }
+        const a = askFor(state, r, w, rs, r.i);
+        toast(a.ok ? `${r.name} hands you ${said(a.t)}. “${a.line}”` : `${r.name}: “${a.line}”`, 4);
+      } });
+    for (const d of trades(state, r, rs, r.i))
+      opts.push({ label: `Swap your ${bare(d.give)} for ${r.name}'s ${bare(d.get)}`, note: 'A fair trade, they reckon', go: () => { done(); levelUp(r, doTrade(state, r, d, r.i)); toast(`Swapped. ${r.name}: “Pleasure doing business.”`, 3); if (d.give.what === 'beer') r.sesh = { hold: 'beer', id: d.give.id, left: 1 }; } });
+    opts.push({ label: `Shoot cans with ${r.name}`, note: `${MATCH_SHOTS} shots each, ${r.name} first, most cans down wins · your ${sling().name}`, go: () => { done(); canMatch(v); } });
+    if (!seated) opts.push({ label: 'Sit down', note: `${r.name} stays and keeps you company`, go: () => { done(); v.sitNow = true; } });
+    const m = mate(state, r.id);
+    opts.push({ label: `About ${r.name}`, note: `${levelName(state, r.id)} · ${m.met} hangs`, go: () => { done(); toast(`${r.name}, from ${P.from}. Into ${P.into}. ${P.about ?? `Rides ${r.rig.replace(/^My /, 'a ')}.`} ${P.beer ? `Drinks ${BEERS[P.beer].short}` : "Doesn't drink"}, ${P.smoke ? `smokes ${SMOKES[P.smoke].name}` : "doesn't smoke"}${P.weed ? ', tokes' : ''}. You two: ${levelName(state, r.id).toLowerCase()}.`, 9); } });
+    openMenu(`Hanging out with ${r.name} · ${levelName(state, r.id)}`, opts, { back: 'Just hang' });
+  }
+  const STRAINS_NAME = (P, r) => said({ what: 'weed', id: P.strain ?? (r.i % 34), n: 1 }).replace(/^1 g of /, '');
+  // A can shooting match (Finn: "compete at can shooting"): cans set up where you stand, MATCH_SHOTS each, they shoot first (sesh.js
+  // hitChance from their aim), then you; most down wins. After it you're still hanging out.
+  function canMatch(v) {
+    const r = v.r, P = prof(r), hang = v;
+    versus = { name: r.name, kind: 'cans', skill: P.shoot ?? 0.5, r, done: res => {
+      versus = hang; hang.at = [me.position.x, me.position.z]; hang.lastDo = hang.t;
+      const m = mate(state, r.id); m.shot++; if (res === 'won') m.won++;
+      setTimeout(() => toast(`${r.name}: “${res === 'won' ? 'Rematch. Later. Definitely later.' : res === 'lost' ? 'Ha! Practice, my friend.' : res === 'tie' ? "A tie! Nobody's buying then." : 'Fair enough, another time.'}”`, 4), 2500);
+      levelUp(r, bond(state, r.id, 1));
+    } };
+    startCans();
+    if (mode?.kind !== 'shoot') { versus = hang; return; }       // no room for cans here
+    Object.assign(mode, { left: MATCH_SHOTS, hits: 0, theirs: { left: MATCH_SHOTS, hit: 0, t: 2.2, p: hitChance(P) } });
+    toast(`${r.name} shoots first: ${MATCH_SHOTS} shots each, most cans down wins.`, 5);
   }
   // from: the hole they're on, so you play the rest of the round together.
   function playWith(rival, kind, done, from = 0) {
@@ -851,7 +983,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     v.done?.(win ? 'won' : tie ? 'tie' : 'lost');
   }
   // Left before the end: they shrug and head off.
-  function forfeit() { if (!versus) return; const v = versus; versus = null; v.done?.('left'); }
+  function forfeit() { if (!versus) return; const v = versus; versus = null; closeHang(v); v.done?.('left'); }
 
   function getOff(kind, extra) {
     Object.assign(bike, { vx: 0, vz: 0, vy: 0 });  // off the bike, it stays where it is left
@@ -877,7 +1009,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     if (versus && mode?.kind === 'kendama' && versus.kind === 'kendama') settle(mode.moshMost ?? 0, versus.mosh, true, 'moshikame');
     if (versus && VS_KIND[versus.kind] === mode?.kind) forfeit();      // left the game before the end
-    if (versus?.kind === 'hang' && (mode?.kind === 'menu' || mode?.kind === 'break' || mode?.kind === 'foot')) forfeit();   // done hanging out: they ride on
+    if (versus?.kind === 'hang' && (mode?.kind === 'foot' || (!versus.foot && (mode?.kind === 'menu' || mode?.kind === 'break')))) forfeit();   // done hanging out: they ride on (on foot, a card closed keeps the hang)
+    const seatWas = afoot && mode?.kind === 'menu' ? mode.seat : null;
     if (mode?.kind === 'shoot') endShooting();
     if (mode?.kind === 'kendama') { camera.fov = 58; camera.updateProjectionMatrix(); }
     if (mode?.kind === 'fish') fishing.stop();
@@ -896,7 +1029,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const boat = mode?.boat;
     mode = null;
     if (boat) { save(); return; }                // fished from the boat: still sitting in it
-    if (afoot) { toFoot(me.position.x, me.position.z, me.rotation.y); save(); return; }   // a game played on foot ends standing
+    if (afoot) { toFoot(me.position.x, me.position.z, me.rotation.y); if (seatWas) resit(seatWas); save(); return; }   // a game played on foot ends standing (a card opened sat down, sat)
     setRider(true);
     save();
   }
@@ -1531,6 +1664,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         cans.forEach((c, i) => {
           if (s.done || c.userData.down || passBy(a, [s.x, s.y, s.z], R.cans[i]) > TARGETS[R.kind[i]].hit) return;
           knock(i, s);
+          if (mode.hits != null) mode.hits++;      // a match against a rider (canMatch)
           s.done = 'can';
           const standing = cans.filter(q => !q.userData.down).length;
           if (!standing) { mode.slow = 1.2; mode.lastCan = c; }   // the last one goes in slow motion
@@ -1554,6 +1688,18 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     if (missPuff.material.opacity > 0) { missPuff.material.opacity = Math.max(0, missPuff.material.opacity - dt * 1.2); missPuff.scale.multiplyScalar(1 + dt * 2); }
     tumble(dt);
+    // A match (canMatch): their shots first, one every 1.7 s from beside you, each a can down or not by their aim.
+    const th = mode.theirs;
+    if (th?.left > 0 && (th.t -= realDt) <= 0) {
+      th.left--; th.t = 1.7;
+      const up = cans.map((c, i) => i).filter(i => !cans[i].userData.down);
+      if (up.length && Math.random() < th.p) {
+        const i = up[Math.floor(Math.random() * up.length)];
+        knock(i, { vx: Math.sin(mode.yaw) * 30, vz: Math.cos(mode.yaw) * 30 });
+        th.hit++; note(`${versus?.name}: the ${R.dist[i]} m can, down! (${th.hit})`, '#93c5fd');
+      } else note(`${versus?.name} misses.`, '#cbd5e1');
+      if (!th.left) setTimeout(() => { if (mode?.theirs === th) { setCans(true); toast(`${versus?.name ?? 'They'} knocked down ${th.hit} of ${MATCH_SHOTS}. Your go: ${MATCH_SHOTS} shots.`, 5); } }, 1400);
+    }
     const live = mode.stones.find(s => !s.done);
     stoneMesh.visible = stoneTrail.visible = !!live;
     if (live) {
@@ -1589,7 +1735,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Shooting. A slingshot: a fresh press of Space, ✕, R2 or a mouse button draws; let go to shoot. A pump gun:
     // held, it pumps; let go to fire. A lever gun: a press works the lever, the next fires. A pistol: a press fires.
     const type = g.type, pull = !!(aim.held || aim.r2 || mouseHeld || (!mode.quick && (aim.ry || 0) > 0.5));   // as in disc golf, pulling the right stick down draws
-    const press = pull && !wasHeld, ready = mode.left > 0 && !live;
+    const press = pull && !wasHeld, ready = mode.left > 0 && !live && !(mode.theirs?.left > 0);   // in a match, not while they shoot
     if (mode.cockT > 0 && (mode.cockT -= realDt) <= 0) mode.cocked = true;
     let fire = null, drawn = 1;
     if (type === 'sling' || type === 'pump') {
@@ -1643,6 +1789,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       setTimeout(() => toast(`Five for five! The range keeper hands you a ${SLINGS[PRIZE_SLING].name}: faster stones, straighter shots.`, 7), 3000);
     }
     const allDown = cans.every(c => c.userData.down);
+    if (versus?.kind === 'cans' && th && !th.left && mode.left === 0 && !live && (mode.wait += realDt) > (settled ? 1.2 : 3)) {
+      const mine = mode.hits, theirs = th.hit;
+      endShooting();
+      settle(mine, theirs, true, 'cans');
+      getOn();
+      return;
+    }
     if (R.free && !R.loose && cans.length && allDown && !live && (mode.wait += realDt) > (settled ? 1 : 3)) {   // cans you set up yourself: stood back up, as many times as you like
       mode.wait = 0; mode.cleared++;
       setCans(true);
@@ -1705,7 +1858,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     pouch.visible = mode.left > 0 && !live;
     const marks = cans.map((c, i) => `${R.dist[i]} ${c.userData.down ? '●' : '○'}`).join('  ');
     const state_ = type === 'lever' ? (mode.cocked ? ' · cocked' : mode.cockT > 0 ? '' : ' · uncocked') : type === 'pump' && mode.armed ? ` · ${Math.round(drawn * g.pumps)} pump${Math.round(drawn * g.pumps) === 1 ? "" : "s"}` : '';
-    panel.textContent = `${run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.loose ? `Your cans (${cans.filter(c => c.userData.down).length}/${cans.length} down)` : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.loose ? 'shoot what you like' : R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : fingers() ? ' · drag a finger on the view to aim' : ' · click the view to aim with the mouse'}`;
+    panel.textContent = `${mode.theirs ? (mode.theirs.left ? `${versus?.name} shooting: ${mode.theirs.hit} down, ${mode.theirs.left} to go` : `Match: you ${mode.hits}, ${versus?.name} ${mode.theirs.hit} · ${mode.left} shots left`) : run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.loose ? `Your cans (${cans.filter(c => c.userData.down).length}/${cans.length} down)` : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.loose ? 'shoot what you like' : R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : fingers() ? ' · drag a finger on the view to aim' : ' · click the view to aim with the mouse'}`;
   }
 
   // The mini golf meter runs a quarter slower after a cigarette, and a little faster after a beer.
@@ -3069,12 +3222,53 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     return true;
   }
 
+  // One frame of hanging out on foot (sesh.js): they chat, have theirs, hand things round, take their hits of what you passed; or by a
+  // hangout's fire, someone there holds something out now and then. Says who is near enough for the sesh card, and what's held out.
+  function seshTick(dt, aim) {
+    const p = me.position;
+    let mateBy = null, offered = null;
+    // Hanging out on foot (sesh.js): they chat, have theirs, hand things round, take their hits of what you passed; ✕ by them is the sesh card.
+    if (versus?.kind === 'hang' && versus.foot) {
+      const v = versus, r = v.r, rw = r?.at?.walk ?? v.at;
+      v.t += dt;
+      if (v.sitNow) { v.sitNow = false; sitHere(); }
+      if (v.t > v.next && v.chat.length) { toast(`${v.name}: “${v.chat.shift()}”`, 6); v.next = v.t + 12; }
+      if (v.pass && ((r.sesh?.takes ?? 0) >= 2 || v.t > v.pass.until)) passBack(v);
+      if (r && !r.sesh && !v.pass && v.t - (v.emptyAt ??= v.t) > 25) { r.sesh = having(prof(r), goingNow()); v.emptyAt = null; }   // another one
+      if (r?.sesh) v.emptyAt = null;
+      if (r && !v.pending && !v.pass && (v.offerT -= dt) <= 0) {
+        v.offerT = 35 + Math.random() * 30;
+        const o = handRound(state, r, RS(), r.i, { going: { beer: going('beer'), smoke: going('smoke') } });
+        if (o) { v.pending = { ...o, until: v.t + 9 }; toast(`${o.label}: “${o.say}” · ${aim.pad ? '✕' : 'Space'} takes it`, 7); }
+      }
+      if (v.pending && v.t > v.pending.until) v.pending = null;
+      offered = v.pending && { r, o: v.pending, v };
+      mateBy = r && Math.hypot(p.x - rw[0], p.z - rw[1]) < 3.2 ? v : null;
+      if (Math.hypot(p.x - v.at[0], p.z - v.at[1]) > 12 || (!v.chat.length && v.t > Math.max(v.next, v.lastDo) + 45)) forfeit();   // walked off, or talked out and nothing doing
+    } else if (!versus && crowd) {
+      // By a hangout's fire or the bar's yard (hangouts.js): now and then someone there holds something out.
+      const folk = crowd(p.x, p.z);
+      if (folk?.length) {
+        round.t -= dt;
+        if (!round.o && round.t <= 0) {
+          round.t = 40 + Math.random() * 40;
+          const r = folk[Math.floor(Math.random() * folk.length)], o = handRound(state, r, RS(), r.i ?? 0, { going: { beer: going('beer'), smoke: going('smoke') }, hub: true });
+          if (o) { round.o = { r, o, until: performance.now() + 9000 }; toast(`${o.label}: “${o.say}” · ${aim.pad ? '✕' : 'Space'} takes it`, 7); }
+        }
+      } else round.t = Math.max(round.t, 12);
+      if (round.o && performance.now() > round.o.until) round.o = null;
+      if (round.o) offered = { r: round.o.r, o: round.o.o };
+    }
+    return { mateBy, offered };
+  }
   let wasBag = true;
   function footFrame(dt, aim) {
     const bagKey = aim.style || aim.bag;
     if (mode.bag) { bagFrame(dt, aim, bagKey); return; }
     bagEl.style.display = 'none';
-    if (mode.seat) { seatFrame(dt, aim, bagKey); return; }
+    if (sitPending) { sitPending = false; sitHere(); }
+    const { mateBy, offered } = seshTick(dt, aim);
+    if (mode.seat) { seatFrame(dt, aim, bagKey, mateBy, offered); return; }
     const p = me.position, near = toBike() < 2.2;
     // Looking round: the right stick, J L I K, or the mouse once the view is clicked (Minecraft's way).
     const look = (Math.abs(aim.rx) > 0.15 ? aim.rx : 0) + (aim.cam?.[0] || 0);
@@ -3119,11 +3313,6 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
     const store = !pal && !shed && atStore(p.x, p.z, 3.2);
     const post = !pal && !shed && !store && !near && mail?.at(p.x, p.z, 2.4);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
-    if (versus?.kind === 'hang' && versus.foot) {
-      versus.t += dt;
-      if (versus.t > versus.next && versus.chat.length) { toast(`${versus.name}: “${versus.chat.shift()}”`, 6); versus.next = versus.t + 10; }
-      if (Math.hypot(p.x - versus.at[0], p.z - versus.at[1]) > 10 || (!versus.chat.length && versus.t > versus.next + 6)) forfeit();   // walked off, or talked out
-    }
     const X = aim.pad ? '✕' : fingers() ? 'Hop' : 'Space', USE = aim.pad ? 'R2' : fingers() ? 'Use' : 'F or a click', CAN = aim.pad ? 'R1' : fingers() ? 'Can' : 'X';
     // Hanging the hammock: the tree in reach, its strap tied with ✕; the second tree has to be HANG apart from the first.
     const hang = mode.hang, tree = hang && treeInReach(p.x, p.z);
@@ -3136,7 +3325,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.callT = callKey && !near ? (mode.callT || 0) + dt : 0;
     if (mode.callT > 0.5) { mode.callT = 0; bikeHere(); return; }
     const inHand = going(holding) ? `${{ beer: 'A beer', smoke: smokeKind(state).weed ? `${smokeKind(state).one.replace(/^a/, 'A')} going` : 'A smoke going', snack: 'A snack', coffee: 'A coffee' }[holding]} in hand (${aim.pad ? 'L3' : HAND_KEY[holding]}) · ` : '';
-    if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = hangSay + (pal ? (pal.place ? `${pal.name} · ${X} ${pal.say} · ` : `${pal.name} is here · ${X} hangs out · `) : '')
+    if (!walked || !panel.textContent.startsWith('Better')) panel.textContent = hangSay + (offered ? `${offered.o.label} · ${X} takes it · ` : mateBy ? `${mateBy.name} · ${X} for the sesh (offer, ask, swap, pass, shoot cans) · ` : '') + (pal ? (pal.place ? `${pal.name} · ${X} ${pal.say} · ` : `${pal.name} is here · ${X} hangs out · `) : '')
       + (shed === 'work' ? `Your workbench · ${X} works on your bikes · ` : shed === 'couch' ? `The couch · ${X} sits down by the fire · ` : '')
       + (store ? `${SHOP.name} · ${X} goes in · ` : '') + (post ? `${post.kind === 'post' ? post.name : 'A mailbox'} · ${X} mails your finds home · ` : '') + inHand + (near ? `By the bike · ${store || pal ? (aim.pad ? '◯' : fingers() ? 'Menu' : 'Esc') : X} gets on` : `On foot · ${Math.round(toBike())} m from the bike (${fingers() && !aim.pad ? 'Menu, then Back to the bike' : `${CALL} held`} brings it here)`)
       + (handName() ? ` · in hand: ${handName()} (${USE})` : '') + (loose.length ? ` · ${loose.length} can${loose.length > 1 ? 's' : ''} out (${CAN})` : '');
@@ -3147,7 +3336,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
     if (sitPress) sitHere();
     else if (aim.a && !wasA) {
-      if (tree && tree !== hang.a) tieStrap(tree);
+      if (offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
+      else if (mateBy) seshCard(mateBy, !!mode.seat);
+      else if (tree && tree !== hang.a) tieStrap(tree);
       else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (near) getOn(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch();
       else if (!(mode.jumpY > 0)) { mode.jumpV = 3.4; mode.jumpY = 0.001; }   // nothing here: a hop
     }
@@ -3283,7 +3474,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       state.stove && !food.length && { icon: '🍜', name: 'Camp food', note: 'None in the bag: ramen, oatmeal, chili and mac and cheese at the corner store', go: null },
     ].filter(Boolean);
   }
-  function seatFrame(dt, aim, bagKey) {
+  function seatFrame(dt, aim, bagKey, mateBy = null, offered = null) {
     const s = mode.seat, p = me.position, k = dressed?.k ?? 1;
     s.t += dt;
     // Looking round: either stick, J L I K or the mouse; the body stays facing where you sat.
@@ -3335,11 +3526,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
     panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${s.cook.what === 'coffee' ? 'coffee brewing' : `${SNACKS[s.cook.what].name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
-      + (both ? ` · ${both} in hand` : '') + ` · ${BAG} the bag · ${X} gets up`;
+      + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${mateBy.name} here: ${X} for the sesh, ${aim.pad ? 'R3' : 'C'} gets up` : ` · ${BAG} the bag · ${X} gets up`);
     const up = (aim.a && !wasA) || (aim.r3 && !mode.wasR3);
     mode.wasR3 = aim.r3;
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasBag = bagKey; return; }
-    if (up) { if (s.cook) toast('Something is on the stove: it is done in a moment.', 2); else { standUp(); toast('Up again.', 1.5); } }
+    if (aim.a && !wasA && offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
+    else if (aim.a && !wasA && mateBy) seshCard(mateBy, true);
+    else if (up) { if (s.cook) toast('Something is on the stove: it is done in a moment.', 2); else { standUp(); toast('Up again.', 1.5); } }
     else if (bagKey && !wasBag) openBag();
     wasA = aim.a; wasB = aim.b; wasBag = bagKey;
   }
@@ -3504,8 +3697,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // Up to three options: one button each (✕ △ □, or Space/1, 2, 3). More than three: a list, moved through with the
   // d-pad, the stick or W S, and the highlighted one picked with ✕ or Space.
   function openMenu(title, options, { sel = 0, back } = {}) {
-    const foot = afoot;
-    getOff('menu', { options, wait: 0.25, sel, wasY: 0, back });
+    const foot = afoot, seat = mode?.kind === 'foot' ? mode.seat : null;
+    getOff('menu', { options, wait: 0.25, sel, wasY: 0, back, foot, seat });
     if (!foot) { me.visible = false; setRider(true); }   // still on the bike while choosing (on foot, still standing there)
     panel.style.display = 'none';
     menuEl.style.display = 'block';
@@ -3538,9 +3731,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const o = mode.options[pick];
     if (!o) return;
     menuEl.style.display = 'none';
+    const foot = mode.foot, seat = mode.seat;
     mode = null;
     o.go();
-    if (!mode && afoot) toFoot(me.position.x, me.position.z, me.rotation.y);   // on foot, a choice that started nothing leaves you standing there
+    if (!mode && afoot) { toFoot(me.position.x, me.position.z, me.rotation.y); if (foot && seat) resit(seat); }   // on foot, a choice that started nothing leaves you there (sat, if you were)
   }
   let wasA = true, wasB = true, wasC = true;
 
@@ -3652,9 +3846,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Dance where you stand (the party at the bar, hangouts.js): off the bike first if on it; walking off stops it.
     dance() { if (!(mode?.kind === 'foot') && !(this.hopOff())) return false; meDo.dance = true; return true; },
     dancing: () => !!meDo.dance && mode?.kind === 'foot',
+    // Sat down where you stand (a hangout's fire, main.js): off the bike first if on it; from a card picked on foot, once back on foot.
+    sitSoon() { if (!mode && !afoot && !this.hopOff()) return false; sitPending = true; return true; },
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
-    hangOnFoot, setNearby: f => { nearby = f; },
+    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; },
+    // Your camp's fire, for friends who turn up at it (main.js): { x, z, sleep } or null.
+    campFire: () => mode?.kind === 'camp' && !mode.home ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
     bring: () => mode?.kind === 'foot' ? bikeHere() : true,   // on foot: the bike brought to where you stand and you on it (false if there's no room)
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
@@ -3754,6 +3952,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Every frame while riding: the biathlon clock and the flag. Returns words for the HUD, or ''.
     ride(dt) {
       golfClock += dt;
+      if (versus?.kind === 'hang' && versus.foot && !afoot) forfeit();   // back on the bike some other way: they ride on
       nearWeed(bike.x, bike.z, dt);
       nearRuler(bike.x, bike.z);
       nearSight(bike.x, bike.z);

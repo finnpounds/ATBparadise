@@ -3,6 +3,7 @@
 // Every group's origin is on the ground; +z is its front.
 import * as THREE from 'three';
 import { hat, glasses, shoe, clothMaterial, grill } from './riderMesh.js';
+import { personHand } from './seshMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { bake, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, housingMat, housingTube, cableEnd } from './partMesh.js';
 
@@ -402,7 +403,8 @@ export function buildKeeper(apron = 0x3f6b4f) {
 
 // Someone standing about by the trail (people.js): shirt, trousers, skin, hair and a cap (or none), arms loose, the
 // right hand on the hip. About 1.72 m tall; faces +z.
-export function buildPerson([shirt, legs, skin, hair, cap]) {
+// hand: the right arm left out of the bake and drawn as seshMesh.js's rig (userData.hand), to hold and lift a beer or a smoke.
+export function buildPerson([shirt, legs, skin, hair, cap], { hand = false } = {}) {
   const g = new THREE.Group();
   for (const s of [-1, 1]) {
     tube(g, v(s * 0.1, 0.08, 0), v(s * 0.11, 0.84, 0), 0.07, legs);
@@ -416,9 +418,12 @@ export function buildPerson([shirt, legs, skin, hair, cap]) {
   for (const s of [-1, 1]) add(g, new THREE.SphereGeometry(0.015, 6, 5), 0x1c1c1e, [s * 0.045, 1.6, 0.11]);   // eyes
   tube(g, v(0.2, 1.36, 0), v(0.26, 1.08, -0.02), 0.048, shirt);                          // left arm hangs
   tube(g, v(0.26, 1.08, -0.02), v(0.27, 0.86, 0.04), 0.04, skin);
-  tube(g, v(-0.2, 1.36, 0), v(-0.32, 1.12, 0), 0.048, shirt);                            // right hand on the hip
-  tube(g, v(-0.32, 1.12, 0), v(-0.18, 0.95, 0.06), 0.04, skin);
+  if (!hand) {
+    tube(g, v(-0.2, 1.36, 0), v(-0.32, 1.12, 0), 0.048, shirt);                          // right hand on the hip
+    tube(g, v(-0.32, 1.12, 0), v(-0.18, 0.95, 0.06), 0.04, skin);
+  }
   bake(g, true);     // stood there in one piece: one mesh
+  if (hand) g.userData.hand = personHand(g, shirt, skin);
   return g;
 }
 
