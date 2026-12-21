@@ -4,6 +4,7 @@
 // Aiming is the same everywhere: left/right (A D, or the left stick) turns, up/down (W S, or the stick)
 // raises and lowers the aim, and holding Space or Cross draws up the power, which rises to full and
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
+import { ROUND, clean, seeded, judgeLine } from './friendgames.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
@@ -347,7 +348,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   const gear = state.gear, disc = () => DISCS[gear.disc] ?? DISCS.aviar;
   // The slingshot or BB gun in hand: the one picked with △ or 2 at the range, else the best slingshot you own.
   const owned = () => Object.keys(SLINGS).filter(k => gear.slings.includes(k));
-  const slingId = () => gear.slings.includes(gear.sling) ? gear.sling : owned().filter(k => SLINGS[k].type === 'sling').pop() ?? 'fork';
+  let fg = null, club = null;        // a game with the friends on your ride (friendGame, at the end), and the line to them (party.js)
+  const slingId = () => fg?.S.game === 'cans' && SLINGS[fg.S.sling] ? fg.S.sling : gear.slings.includes(gear.sling) ? gear.sling : owned().filter(k => SLINGS[k].type === 'sling').pop() ?? 'fork';
   const sling = () => SLINGS[slingId()];
   // Lost discs lying in the rough by the course, each a different colour from the stock yellow.
   const lostMesh = LOST.map((l, i) => {
@@ -1053,6 +1055,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // The camera's near end (main.js makes it 0.1 m).
   function nearFor(n) { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } }
   function getOn() {
+    if (fg && mode?.friends) { const id = fg.S.id; friendsDone(); club.send({ a: 'leave', id }); }   // walked out of a game with friends
     nearFor(0.1);
     footUI(false);
     firstStrap.visible = false;
@@ -1262,26 +1265,29 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     toast(`${how === 'tap' ? 'Tapped in. ' : how ? `${how} ` : ''}Hole ${mode.hole + 1}: ${n} throw${n > 1 ? 's' : ''}. ${word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
     if (diff < 0) earn(n === 1 ? 10 : 1 - diff, n === 1 ? 'An ace!' : 'Under par.');
     mode.wait = 2.6;
+    if (mode.friends) return friendSend('in', { n });
     mode.next = mode.hole + 1 < HOLES.length ? 'hole' : 'done';
     showCard(false);
   }
   function showCard(final) {
     const golf = mode.kind === 'golf', HOLES_ = golf ? GOLF : HOLES, bests = golf ? state.golfHoles : rec().discHoles, bestRound = golf ? state.golfBest : rec().discBest;
-    const holes = HOLES_.map((h, i) => i).slice(mode.first), cell = 'padding:3px 7px;text-align:center;min-width:18px;';
+    const pals = mode.friends ? fg.S : null, holes = HOLES_.map((h, i) => i).slice(mode.first, pals ? pals.count : undefined), cell = 'padding:3px 7px;text-align:center;min-width:18px;';
     const colour = (n, par) => n == null ? '' : n === 1 ? 'background:#ca8a04;' : n < par ? 'background:#15803d;border-radius:50%;' : n === par ? '' : n === par + 1 ? 'background:#c2410c;' : 'background:#991b1b;';
     const row = (name, f, total) => `<tr><td style="${cell}text-align:left;opacity:.8">${name}</td>${holes.map(i => f(i)).join('')}<td style="${cell}border-left:1px solid #666">${total}</td></tr>`;
     const mine = mode.strokes, total = mine.reduce((a, b) => a + b, 0), par = holes.slice(0, mine.length).reduce((n, i) => n + HOLES_[i].par, 0), vs = total - par;
     card.innerHTML = `<table style="border-collapse:collapse">`
       + row('Hole', i => `<td style="${cell}opacity:.8">${i + 1}</td>`, 'Tot')
       + row('Par', i => `<td style="${cell}opacity:.8">${HOLES_[i].par}</td>`, holes.reduce((n, i) => n + HOLES_[i].par, 0))
-      + row('You', i => { const n = mine[i - mode.first]; return `<td style="${cell}${colour(n, HOLES_[i].par)}">${n ?? '·'}</td>`; }, `${total} <span style="opacity:.75">(${vs === 0 ? 'E' : vs > 0 ? '+' + vs : vs})</span>`)
+      + (pals ? pals.players.map(p => { const got = pals.score[p.id] ?? [], sum = got.reduce((a, b) => a + b, 0);
+          return row(p.id === club.me() ? 'You' : esc(p.name), i => `<td style="${cell}${colour(got[i], HOLES_[i].par)}">${got[i] ?? '·'}</td>`, sum); }).join('') : '')
+      + (pals ? '' : row('You', i => { const n = mine[i - mode.first]; return `<td style="${cell}${colour(n, HOLES_[i].par)}">${n ?? '·'}</td>`; }, `${total} <span style="opacity:.75">(${vs === 0 ? 'E' : vs > 0 ? '+' + vs : vs})</span>`))
       + (versus?.holes && versus.kind === (golf ? 'golf' : 'disc') ? row(versus.name, i => { const k = i - mode.first, n = k < mine.length ? versus.holes[i] : null;
           return `<td style="${cell}${colour(n, HOLES_[i].par)}">${n ?? '·'}</td>`; }, versus.holes.slice(mode.first, mode.first + mine.length).reduce((a, b) => a + b, 0)) : '')
       + row('Best', i => `<td style="${cell}opacity:.6">${bests?.[i] ?? '·'}</td>`, bestRound ?? '·')
       + `</table>${final ? `<div style="text-align:center;margin-top:6px">${final}</div>` : ''}`;
     card.style.display = 'block';
     clearTimeout(cardTimer);
-    cardTimer = final ? setTimeout(() => { card.style.display = 'none'; cardTimer = 0; }, 7000) : 0;
+    cardTimer = final || pals ? setTimeout(() => { card.style.display = 'none'; cardTimer = 0; }, final ? 7000 : 5000) : 0;
   }
   function finishRound() {
     const total = mode.strokes.reduce((a, b) => a + b, 0), par = HOLES.slice(mode.first).reduce((n, h) => n + h.par, 0), vs = total - par;
@@ -1326,8 +1332,16 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     go(mode.pull ? Math.max(0.02, mode.pullPower) : need ?? 1, pts);
     return { pts, need, lands: landed && Math.hypot(landed[0] - p.x, landed[1] - p.z), at: landed, passes };
   }
+  function drawDisc(d, dt) {                        // the disc in the air, and the line it leaves
+    discMesh.position.set(d.x, d.y + 0.02, d.z);
+    discMesh.rotation.set(0, Math.atan2(d.vx, d.vz), d.slide ? 0 : -d.bank * d.hand, 'YXZ');
+    discMesh.userData.spin.rotation.y -= d.hand * Math.min(40, 3 + Math.hypot(d.vx, d.vz) * 1.6) * dt;   // clockwise from above on a backhand; slower as it slows
+    const n = trail.userData.n, pos = trail.geometry.attributes.position;
+    if (!d.slide && n < pos.count) { pos.setXYZ(n, d.x, d.y, d.z); pos.needsUpdate = true; trail.geometry.setDrawRange(0, n + 1); trail.userData.n = n + 1; }
+  }
   function discFrame(dt, aim) {
     const h = mode.field ? null : HOLES[mode.hole], by = h ? ground(...h.basket) : 0;   // in the field there is no basket
+    if (mode.friends && friendDisc(dt)) return;     // somebody else's throw, or a moment after yours
     if (aim.b && !mode.wasB && !mode.disc && gear.discs.length > 1) {   // △ or 2: the next disc in the bag
       gear.disc = gear.discs[(gear.discs.indexOf(gear.disc) + 1) % gear.discs.length];
       toast(`${disc().name}: ${disc().kind} (${disc().flight}). ${flies(disc(), mode.hand)}`, 4);
@@ -1366,11 +1380,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
           toast({ spit: 'Spit out of the chains!', through: 'Straight through the chains!', band: 'Off the top band.', cage: 'Off the cage.', pole: 'Off the pole.' }[hit], 2);
         }
       }
-      discMesh.position.set(d.x, d.y + 0.02, d.z);
-      discMesh.rotation.set(0, Math.atan2(d.vx, d.vz), d.slide ? 0 : -d.bank * d.hand, 'YXZ');
-      discMesh.userData.spin.rotation.y -= d.hand * Math.min(40, 3 + Math.hypot(d.vx, d.vz) * 1.6) * dt;   // clockwise from above on a backhand; slower as it slows
-      const n = trail.userData.n, pos = trail.geometry.attributes.position;
-      if (!d.slide && n < pos.count) { pos.setXYZ(n, d.x, d.y, d.z); pos.needsUpdate = true; trail.geometry.setDrawRange(0, n + 1); trail.userData.n = n + 1; }
+      drawDisc(d, dt);
       if (d.done) {
         mode.disc = null;
         const far = Math.hypot(d.x - mode.from[0], d.z - mode.from[1]);
@@ -1386,6 +1396,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
           if (Math.hypot(d.x - h.basket[0], d.z - h.basket[1]) < TAP_IN) return holed(1, 'tap');
         }
         mode.wait = 1.3;
+        if (mode.friends) friendSend('lie', { x: mode.lie[0], z: mode.lie[1], n: mode.throws });
       }
     } else if (discThrow(dt, aim, putt)) {
       const { power: pull, tip } = mode.threw, p = me.position, bank = mode.bank - tip * TIP * mode.hand;
@@ -1398,6 +1409,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       const off = (Math.random() + Math.random() - 1) * SCATTER * pull * (putt ? 0.5 : 1) * shake(state);   // steadier after a cigarette, wilder after a beer
       mode.disc = launch('disc', p.x, p.y + 1.25, p.z, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), disc(),
         { bank, hand: mode.hand, wind: mode.wind });
+      if (mode.friends) club.send({ show: { k: 'disc', disc: gear.disc, p: [p.x, p.y + 1.25, p.z, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), bank, mode.hand] } });
       discMesh.visible = trail.visible = true;
       tint(discMesh, disc().color);
       setLine(trail, [[p.x, p.y + 1.25, p.z]]);
@@ -1446,9 +1458,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const windWords = ws < 0.5 ? 'calm' : `wind ${ws.toFixed(1)} m/s ${arrow}`, best = state.fieldBest?.[gear.disc];
     const sofar = h && mode.strokes.reduce((a, b) => a + b, 0) - HOLES.slice(mode.first, mode.first + mode.strokes.length).reduce((n, q) => n + q.par, 0);
     panel.textContent = !h ? `Throwing in the field · ${windWords} · throw ${mode.throws + 1}${best ? ` · longest with this disc ${best} m` : ''}`
-      : `Hole ${mode.hole + 1} of ${HOLES.length} · par ${h.par} · ${left.toFixed(0)} m to the basket · ${windWords}`
+      : `Hole ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length} · par ${h.par} · ${left.toFixed(0)} m to the basket · ${windWords}`
       + `\n${mode.next ? 'Holed' : `Throw ${mode.throws + 1}`} · round ${sofar === 0 ? 'level' : sofar > 0 ? '+' + sofar : sofar}`
-      + `\n${disc().name} (${disc().kind}, ${disc().flight})${gear.discs.length > 1 ? ` · ${aim.pad ? '△' : '2'} changes` : ''}${mode.said ? ` · last: ${mode.said}` : ''}`;
+      + `\n${disc().name} (${disc().kind}, ${disc().flight})${gear.discs.length > 1 ? ` · ${aim.pad ? '△' : '2'} changes` : ''}${mode.said ? ` · last: ${mode.said}` : ''}${mode.friends ? `\nYour throw · ${scores()}` : ''}`;
   }
   // A disc's flight in words, as its flight chart would say it, for the hand you throw with (a forehand is the mirror).
   function flies(g, hand) {
@@ -1476,7 +1488,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     follow(...cam, at, dt * 4);
     me.visible = true; path.visible = landRing.visible = false; discBar(false);
     cue.style.display = 'block'; cue.style.color = '#fff'; cue.style.transform = 'translate(-50%, -50%) scale(1)';
-    cue.innerHTML = `Hole ${mode.hole + 1}<div style="font:600 18px system-ui,sans-serif;margin-top:4px">${h.length.toFixed(0)} m · par ${h.par}${HOLES.length > 1 ? ` · ${mode.hole + 1} of ${HOLES.length}` : ''}</div>`;
+    cue.innerHTML = `Hole ${mode.hole + 1}<div style="font:600 18px system-ui,sans-serif;margin-top:4px">${h.length.toFixed(0)} m · par ${h.par}${HOLES.length > 1 ? ` · ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length}` : ''}</div>`;
     panel.textContent = `${courseName()} · hole ${mode.hole + 1}\n${aim.pad ? 'any button' : 'any key'} to skip`;
     if (u >= 1 || skip) {
       mode.fly = null; cue.style.display = 'none'; snap = true;
@@ -1714,6 +1726,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     });
   }
   function shootFrame(realDt, aim) {
+    if (mode.friends && friendCans(realDt)) return;
     if (run) run.t += realDt;                      // the race clock never slows
     const dt = mode.slow > 0 ? realDt * 0.25 : realDt;
     mode.slow -= realDt;
@@ -1730,7 +1743,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
           if (mode.hits != null) mode.hits++;      // a match against a rider (canMatch)
           s.done = 'can';
           const standing = cans.filter(q => !q.userData.down).length;
-          if (!standing) { mode.slow = 1.2; mode.lastCan = c; }   // the last one goes in slow motion
+          if (mode.friends) club.send({ a: 'hit', id: fg.S.id, i, wave: fg.wave });
+          else if (!standing) { mode.slow = 1.2; mode.lastCan = c; }   // the last one goes in slow motion
           note(standing ? `Hit the ${R.dist[i]} m ${R.kind[i]}!` : `All ${cans.length}!`, '#4ade80');
         });
         // Passing each standing target's distance: how far off it the stone went there.
@@ -1788,7 +1802,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     mouseDX = mouseDY = 0;
     // △ or 2: the next slingshot or gun you own, between shots.
-    if (aim.b && !mode.wasB && !live && !mode.armed && !(mode.cockT > 0) && owned().length > 1) {
+    if (aim.b && !mode.wasB && !live && !mode.armed && !(mode.cockT > 0) && owned().length > 1 && !mode.friends) {
       const list = owned();
       gear.sling = list[(list.indexOf(slingId()) + 1) % list.length];
       inHand();
@@ -1798,7 +1812,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Shooting. A slingshot: a fresh press of Space, ✕, R2 or a mouse button draws; let go to shoot. A pump gun:
     // held, it pumps; let go to fire. A lever gun: a press works the lever, the next fires. A pistol: a press fires.
     const type = g.type, pull = !!(aim.held || aim.r2 || mouseHeld || (!mode.quick && (aim.ry || 0) > 0.5));   // as in disc golf, pulling the right stick down draws
-    const press = pull && !wasHeld, ready = mode.left > 0 && !live && !(mode.theirs?.left > 0);   // in a match, not while they shoot
+    const press = pull && !wasHeld, ready = mode.left > 0 && !live && !(mode.theirs?.left > 0) && !(mode.friends && !fg.open);   // in a match, not while they shoot
     if (mode.cockT > 0 && (mode.cockT -= realDt) <= 0) mode.cocked = true;
     let fire = null, drawn = 1;
     if (type === 'sling' || type === 'pump') {
@@ -1835,7 +1849,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       // A BB gun throws each BB a little off the aim, anywhere within its scatter.
       const r = (g.scatter ?? 0) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
       const e = [me.position.x, me.position.y + EYE, me.position.z];
-      mode.stones.push(Object.assign(launch('stone', ...e, yaw + r * Math.cos(a), zero(pitch + r * Math.sin(a), g), fire, g), { drawn: fire }));
+      const shot = [...e, yaw + r * Math.cos(a), zero(pitch + r * Math.sin(a), g), fire];
+      mode.stones.push(Object.assign(launch('stone', ...shot, g), { drawn: fire }));
+      if (mode.friends) club.send({ show: { k: 'cans', p: shot } });
       if (type !== 'sling') { mode.cocked = false; if (type === 'pistol') mode.cockT = g.cock; }
     }
     wasHeld = pull;
@@ -1859,7 +1875,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       getOn();
       return;
     }
-    if (R.free && !R.loose && cans.length && allDown && !live && (mode.wait += realDt) > (settled ? 1 : 3)) {   // cans you set up yourself: stood back up, as many times as you like
+    if (R.free && !R.loose && !mode.friends && cans.length && allDown && !live && (mode.wait += realDt) > (settled ? 1 : 3)) {   // cans you set up yourself: stood back up, as many times as you like
       mode.wait = 0; mode.cleared++;
       setCans(true);
       note(`All down. Set up again (${mode.cleared} cleared)`, '#facc15');
@@ -1923,6 +1939,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const marks = cans.map((c, i) => `${R.dist[i]} ${c.userData.down ? '●' : '○'}`).join('  ');
     const state_ = type === 'lever' ? (mode.cocked ? ' · cocked' : mode.cockT > 0 ? '' : ' · uncocked') : type === 'pump' && mode.armed ? ` · ${Math.round(drawn * g.pumps)} pump${Math.round(drawn * g.pumps) === 1 ? "" : "s"}` : '';
     panel.textContent = `${mode.theirs ? (mode.theirs.left ? `${versus?.name} shooting: ${mode.theirs.hit} down, ${mode.theirs.left} to go` : `Match: you ${mode.hits}, ${versus?.name} ${mode.theirs.hit} · ${mode.left} shots left`) : run ? `Biathlon ${clock(run.t)}` : R.wild ? R.name : R.loose ? `Your cans (${cans.filter(c => c.userData.down).length}/${cans.length} down)` : R.free ? 'Cans by the trail' : 'Practice'} · ${marks} · ${R.loose ? 'shoot what you like' : R.free ? `cleared ${mode.cleared}` : `${type === 'sling' ? 'stones' : 'BBs'} left ${mode.left}`}\n${g.name}${state_}${document.pointerLockElement ? '' : aim.pad ? '' : fingers() ? ' · drag a finger on the view to aim' : ' · click the view to aim with the mouse'}`;
+    if (mode.friends) panel.textContent = `${fg.open ? `${Math.ceil(fg.left)} s left` : 'Cans'} · ${scores()}\n${marks} · ${g.name}, the same for everyone${state_}`;
   }
 
   // The mini golf meter runs a quarter slower after a cigarette, and a little faster after a beer.
@@ -2699,6 +2716,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   const kSay = (what, long = 1.6) => { mode.said = what; mode.saidT = long; };
   function goal(id, name) {
+    if (mode.watch) return;                         // a friend's catch, not yours
     const done = kendamaDone(state);
     if (done.includes(id) || !KD.GOALS.some(g => g[0] === id)) return;
     done.push(id);
@@ -2708,12 +2726,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   const pop = (text, long, color = '#fff') => { mode.pop = text; mode.popT = long; cue.style.color = color; cue.style.transform = 'translate(-50%, -50%) scale(1.25)'; };
   function kendamaFrame(dt, aim) {
+    if (mode.friends && friendNext(dt, !mode.watch || !fg.q.length)) return;
     const k = kdm, best = state.kendamaBest;
     let puff = false;
     // A catch holds everything still for a moment (the input is still read, so a press is not lost).
     const stepDt = mode.pause > 0 ? 0 : dt;
     mode.pause -= dt;
-    for (const e of k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b })) {
+    for (const e of mode.friends ? friendDama(dt, stepDt, aim) : k.step(stepDt, { x: aim.x, y: aim.y, toss: !!aim.held, flip: !!aim.style, alt: !!aim.b })) {
       if (e.type === 'land') {
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
         if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1 }[spot] ?? 1);
@@ -2721,10 +2740,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
         else if (e.flips || e.juggles || e.swap || /flip|turn|whirlwind|jumping/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
         else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
-        if (k.line.length > 1) state.kendamaFP = (state.kendamaFP ?? 0) + 1;
+        if (k.line.length > 1 && !mode.watch) state.kendamaFP = (state.kendamaFP ?? 0) + 1;
         kSay(e.name);
         goal(e.goal, e.name);
-        did('kendama');                             // awards.js
+        if (!mode.watch) did('kendama');                             // awards.js
         for (const g of e.goals ?? []) goal(g, KD.GOALS.find(x => x[0] === g)?.[1] ?? g);
         if (e.kinds >= 5) goal('free5', 'Five different moves in one line');
       } else if (e.type === 'pop') { mode.lift = 1; mode.dy = mode.tamaY != null ? mode.tamaY - k.y : 0; }
@@ -2742,8 +2761,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         mode.moshMost = Math.max(mode.moshMost ?? 0, e.n);
         if (versus?.kind === 'kendama' && e.n === versus.mosh + 1) kSay(`${e.n}! That beats ${versus.name}`);
         if (e.n >= 10) goal('mosh10', 'Moshikame ×10');
-        if (e.n > best.mosh) { best.mosh = e.n; if (e.n % 10 === 0) kSay(`Moshikame ${e.n}, a new best`); }
-      } else if (e.type === 'lineEnd') {
+        if (e.n > best.mosh && !mode.watch) { best.mosh = e.n; if (e.n % 10 === 0) kSay(`Moshikame ${e.n}, a new best`); }
+      } else if (e.type === 'lineEnd' && !mode.watch) {
         // Freestyle: any line scores (a point a move, two a kenflip, one more for each move new to the line); a clean
         // end (put down, not dropped) keeps it, and the best is kept.
         if (e.clean && e.moves > best.line) { if (e.moves >= 3) toast(`Kendama: a ${e.moves}-move line, your longest.`); best.line = e.moves; }
@@ -2882,10 +2901,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     mode.camUp += (up - mode.camUp) * Math.min(1, 6 * dt);
     const eye = hf(me.position, [0, 1.62, 0]), focus = hf(H0, [-0.04, 0.1 + mode.camUp, 0.05]);
     if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.012).addScaledVector(U, (Math.random() - 0.5) * 0.012); }
-    follow(eye.x, eye.y, eye.z, focus, dt);
+    if (mode.watch) { const c = hf(me.position, [-0.75, 1.62, 1.75]); follow(c.x, c.y, c.z, hf(H0, [0, 0.1 + mode.camUp, 0]), dt); }   // a friend's go, from beside them
+    else follow(eye.x, eye.y, eye.z, focus, dt);
 
     // The big cue: on the first visits, what to do now; after that, combo counts and called lines.
-    const tut = (state.kendamaFP ?? 0) < 4 && !tamaHeld;
+    const tut = (state.kendamaFP ?? 0) < 4 && !tamaHeld && !mode.watch;
     const tch = fingers() && !aim.pad, btn = aim.pad ? '✕' : tch ? 'Toss' : 'Space', stick = (pad, key) => tch ? (pad === '△' ? 'Grip' : pad) : aim.pad ? pad : key;   // on-screen: its stick, and Toss and Grip
     mode.popT -= dt;
     cue.style.transform = 'translate(-50%, -50%) scale(1)';
@@ -2919,6 +2939,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       k.call ? `Try: ${k.call.name} (${how(k.call.how)}) +3` : '',
       lineNames.length ? `Line: ${lineNames.slice(-4).join(' › ')}${lineNames.length > 4 ? ` (${lineNames.length})` : ''}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts (hold ${gripKey}: bank them)` : ''}` : `Best line ${best.line} · best score ${best.score ?? 0} · best moshikame ${best.mosh}`,
       next ? `Next to learn: ${next[1]} (${done.length}/${KD.GOALS.length})` : `All ${KD.GOALS.length} learned`].filter(Boolean).join('\n');
+    if (mode.friends) panel.textContent = damaSays(mode.saidT > 0 ? mode.said : doing, gripKey);
   }
 
   // ---- Dominoes: sat at the café table across from Dot. The game itself (dominoTable.js) loads when you sit. ----
@@ -4229,7 +4250,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         }
         openGame(`${courseName(c)} · hole ${t + 1} of ${HOLES.length}`, [
           { label: t ? `Play from hole ${t + 1}` : `Play the course (par ${COURSE_PAR})`, note: rec().discBest ? `Best round ${rec().discBest}` : 'Pull back, tip to curve, flick to throw', go: () => startRound(t) },
-          ...(t ? [{ label: 'Play the whole course from hole 1', note: 'Only a full round counts as a best', go: () => { const h = HOLES[0]; park(h.tee[0] + 1, h.tee[1]); startRound(0); } }] : [])]);
+          ...(t ? [{ label: 'Play the whole course from hole 1', note: 'Only a full round counts as a best', go: () => { const h = HOLES[0]; park(h.tee[0] + 1, h.tee[1]); startRound(0); } }] : []),
+          ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('disc') }] : [])]);
       } };
     }
     const g = golfTeeHere(P);
@@ -4237,10 +4259,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       { label: g ? `Play from hole ${g + 1}` : `Play the course (par ${GOLF_PAR})`, note: state.golfBest ? `Best round ${state.golfBest}` : 'Aim, ✕ or Space starts the meter, again to hit', go: () => startGolf(g) },
       ...(g ? [{ label: 'Play all nine from hole 1', note: 'Only a full round counts as a best', go: () => startGolf(0) }] : [])]) };
     if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5, P)) return { name: 'The kendama bench', say: 'plays kendama', go: () =>
-      openMenu('Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama() }]) };
+      openMenu('Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama() }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('dama') }] : [])]) };
     if (RANGE && near(RANGE.mat, 5, P)) return { name: 'The slingshot range', say: 'shoots', go: () => openGame('Slingshot range', [
       { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
-      { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: () => { if (!afoot || bikeHere()) startRun(); } }]) };
+      { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: () => { if (!afoot || bikeHere()) startRun(); } }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('cans') }] : [])]) };
     const stand = standHere(P);
     if (stand) return { name: stand.name, say: 'shoots', go() {
       const got = state.wild?.[stand.key];
@@ -4262,6 +4284,249 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   // The start card's fishing option, when stopped within reach of water with a rod.
   const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z, bike.heading) : null;
+  // ---- With the friends on your ride (Finn, 2026-12-21: "play the games with friends"). friendgames.js has the rules, and its
+  // referee runs on the host's device; what it last said is fg.S, and fg.next is the next thing it said, waiting until what is
+  // in the air here has come down. A throw, a shot, or the kendama in a friend's hand comes straight from them (friendSaw) and
+  // is drawn here as it happened; what came of it is theirs to say. ----
+  const esc = s => clean(s, 14);
+  const palName = id => id === club.me() ? 'You' : fg.S.players.find(p => p.id === id)?.name ?? 'Someone';
+  const scores = () => fg.S.players.map(p => `${palName(p.id)} ${fg.S.game === 'dama' ? fg.S.word.slice(0, fg.S.letters[p.id]).split('').join('-') || '–' : fg.S.game === 'cans' ? fg.S.hits[p.id] : fg.S.score[p.id].reduce((a, b) => a + b, 0)}`).join(' · ');
+  function friendSend(a, more) { fg.sent = fg.S.seq; club.send({ a, id: fg.S.id, seq: fg.S.seq, ...more }); }
+  function friendsDone() { for (const f of fg.stones) scene.remove(f.mesh); fg = null; cue.style.display = 'none'; }
+  // From party.js, each time the referee speaks of a game you are in. False if you can't be brought to it.
+  function friendGame(S, start, free) {
+    const here = fg?.S.id === S.id;
+    if (!here) {
+      if (!start || !free || S.phase !== 'play') return S.phase === 'over';
+      if (fg) { friendsDone(); if (mode?.friends) getOn(); }   // the last one, never shown its end (paused)
+      startFriends(S);
+      return true;
+    }
+    if (!mode?.friends) { friendsDone(); return false; }
+    if (!S.players.some(p => p.id === club.me())) { friendsDone(); toast('Two of your turns went by, so they played on without you.', 5); getOn(); return true; }
+    if (S.phase === 'over' || S.seq !== fg.S.seq) { fg.next = S; fg.hold = 1.2; return true; }
+    const was = fg.S;
+    fg.S = S;
+    if (S.game === 'cans') syncCans(S, was);
+    return true;
+  }
+  function startFriends(S) {
+    if (mode?.kind === 'menu') { menuEl.style.display = 'none'; mode = null; if (afoot) toFoot(me.position.x, me.position.z, me.rotation.y); }
+    if (mode) getOn();                             // walking about: the bike comes too
+    const ids = S.players.map(p => p.id), i = ids.indexOf(club.me()), n = ids.length;
+    fg = { S, next: null, hold: 0, sent: -1, ids, stones: [], streams: {}, q: [], out: [], outT: 0, play: 0, spot: null, spots: null };
+    clearTimeout(cardTimer); cardTimer = 0;
+    if (S.game === 'disc') {
+      useCourse(S.course);
+      const h = HOLES[0], a = Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), side = (i - (n - 1) / 2) * 1.6;
+      park(h.tee[0] - Math.sin(a) * 5 + Math.cos(a) * side, h.tee[1] - Math.cos(a) * 5 - Math.sin(a) * side);
+      getOff('disc', { friends: true, first: 0, hole: -1, strokes: [], throws: 0, lie: [...h.tee], disc: null, wait: 0, hand: 1, bank: 0, wind: [0, 0], said: '', pull: null, tip: 0, pullPower: 0 });
+      discTurn(S);
+    } else if (S.game === 'dama') {
+      // Stood in a ring round where whoever asked was, facing in, the bikes behind.
+      const [x, z, yaw] = S.at;
+      fg.spots = Object.fromEntries(ids.map((id, k) => { const a = yaw + k / n * Math.PI * 2; return [id, { x: x + Math.sin(a) * 1.6, z: z + Math.cos(a) * 1.6, yaw: a + Math.PI }]; }));
+      fg.spot = fg.spots[club.me()];
+      park(x + (fg.spot.x - x) * 2.3, z + (fg.spot.z - z) * 2.3);
+      startKendama({ x: fg.spot.x, z: fg.spot.z, facing: fg.spot.yaw });
+      mode.friends = true;
+      damaTurn(S);
+    } else {
+      const r = S.range, fx = Math.sin(r.facing), fz = Math.cos(r.facing), side = [-0.9, 0.9, -1.8, 1.8][i];   // one mat for everyone's aim; stood side by side to each other's eyes
+      park(r.mat[0] - fx * 3 + fz * side * 1.4, r.mat[1] - fz * 3 - fx * side * 1.4);
+      buildTargets(r, freeCans);
+      scene.add(freeCans);
+      startShooting(true, r);
+      mode.friends = true;
+      Object.assign(fg, { wave: 0, end: performance.now() + S.t * 1000, left: S.t, open: false, spot: { x: r.mat[0] + fz * side, z: r.mat[1] - fx * side, yaw: r.facing } });
+      toast(`Most cans down in ${ROUND} seconds. Everyone has the ${sling().name}, at the same cans.`, 4);
+    }
+  }
+  // The next thing the referee said, once what is going on here is done with: a turn, or the end. True if the game is over.
+  function friendNext(dt, ready) {
+    if (!fg.next || !ready || (fg.hold -= dt) > 0) return false;
+    const S = fg.next;
+    fg.next = null;
+    if (S.phase === 'over') { friendsOver(S); return true; }
+    if (S.game === 'disc') discTurn(S); else damaTurn(S);
+    return false;
+  }
+  function friendsOver(S) {
+    fg.S = S;
+    const id = club.me(), won = S.winners.includes(id), beat = S.players.length - S.winners.length, names = S.winners.filter(w => w !== id).map(palName).join(' and ');
+    const said = S.why ? 'Everyone else has left the game.' : !beat ? 'A tie!' : won ? `You win${names ? `, level with ${names}` : ''}!` : `${names} win${S.winners.length > 1 ? '' : 's'}.`;
+    const all = scores();
+    if (S.game === 'disc') {
+      showCard(said);
+      // The whole course, every hole of it holed: a round like any other.
+      if (!S.why && S.count === HOLES.length && !fg.up) rec().discBest = Math.min(rec().discBest ?? Infinity, S.score[id].reduce((a, b) => a + b, 0));
+      park(mode.lie[0] + 1.5 + fg.ids.indexOf(id), mode.lie[1]);
+    }
+    friendsDone();
+    if (won && beat) { sound.go(); earn(3 + beat, `${said} ${all}.`); } else if (S.game !== 'disc') toast(`${said} ${all}`, 7);   // disc golf's card says it
+    getOn();
+  }
+  // Straight from another player: x.k is the game it belongs to.
+  function friendSaw(from, x) {
+    if (!fg || !mode?.friends || x?.k !== fg.S.game || !fg.S.players.some(p => p.id === from)) return;
+    const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
+    if (x.k === 'disc' && nums(x.p, 8)) {
+      if (from !== (fg.next ?? fg.S).turn) return;
+      if (fg.next?.phase === 'play') { fg.hold = 0; friendNext(0, true); }       // still looking at the last throw: on to this one
+      if (mode.fly) { mode.fly = null; cue.style.display = 'none'; }
+      const [px, py, pz, yaw, pitch, power, bank, hand] = x.p, g = DISCS[x.disc] ?? DISCS.aviar;
+      mode.disc = launch('disc', px, py, pz, yaw, pitch, Math.max(0, Math.min(1.2, power)), g, { bank, hand: hand < 0 ? -1 : 1, wind: fg.S.wind });
+      mode.theirYaw = yaw; mode.wait = 0;
+      tint(discMesh, g.color);
+      discMesh.visible = trail.visible = true;
+      setLine(trail, [[px, py, pz]]);
+      sound.whoosh();
+    } else if (x.k === 'cans' && nums(x.p, 6)) {
+      if (fg.stones.length > 12) return;
+      const mesh = stoneMesh.clone(); mesh.visible = true; mesh.scale.setScalar(1.6); scene.add(mesh);
+      fg.stones.push({ mesh, s: launch('stone', ...x.p.slice(0, 5), Math.max(0, Math.min(1, x.p[5])), sling()) });
+    } else if (x.k === 'dama' && Array.isArray(x.f) && Number.isInteger(x.seq) && x.seq >= fg.S.seq && x.seq < fg.S.seq + 20) {
+      const q = x.seq === fg.S.seq ? fg.q : (fg.streams[x.seq] ??= []);
+      if (q.length < 20000) q.push(...x.f.filter(f => nums(f, 4)));
+    }
+  }
+
+  // Disc golf. A new turn: the lies, the scores and the wind are the referee's; on a new hole the flyover, and the card.
+  function discTurn(S) {
+    const id = club.me(), fresh = S.hole !== mode.hole, first = mode.hole < 0, mine = S.turn === id, h = HOLES[S.hole], D = S.did;
+    fg.S = S;
+    Object.assign(mode, { hole: S.hole, strokes: [...S.score[id]], throws: S.throws[id], lie: [...S.lie[id]], disc: null, wait: 0, pull: null });
+    if (D?.id === id && D.what === 'up') fg.up = true;
+    if (fresh && !first) showCard(false);
+    if (fresh) mode.said = '';
+    discMesh.visible = false;
+    toHole(fresh);
+    mode.wind = S.wind;
+    wasHeld = true;                                // a button held from watching does not throw
+    if (!mine) {                                   // out of the way: back from the lie, side by side
+      const a = mode.yaw, side = -1.7 - fg.ids.filter(p => p !== S.turn).indexOf(id) * 0.9;   // the watching camera is on the other side
+      stand(mode.lie[0] - Math.sin(a) * 2.2 + Math.cos(a) * side, mode.lie[1] - Math.cos(a) * 2.2 - Math.sin(a) * side, a);
+    }
+    const par = D && HOLES[D.hole]?.par, about = !D || D.id === id && D.what !== 'up' ? '' : D.what === 'in' ? `${palName(D.id)}: in the basket in ${D.n}. ${word(D.n, par)}. `
+      : D.what === 'up' ? `${palName(D.id)}: picked up at ${D.n}. ` : '';
+    if (first) toast(`${courseName()}, ${S.count} hole${S.count > 1 ? 's' : ''}, a throw at a time: farthest out goes next. ${mine ? 'You throw first' : `${palName(S.turn)} throws first`}.`, 6);
+    else if (about || mine) toast(about + (mine ? 'Your throw.' : ''), 3.5);
+    if (h) circle.visible = true;
+  }
+  // Every frame of the round that is not your own aim or your own disc in the air. True if it took the frame.
+  function friendDisc(dt) {
+    const S = fg.S, own = S.turn === club.me() && fg.sent !== S.seq;
+    if (mode.fly) return false;
+    if (own && (mode.disc || !fg.next)) return false;
+    const h = HOLES[mode.hole], by = ground(...h.basket);
+    discBar(false); path.visible = false;
+    if (mode.disc) {                               // theirs, thrown again here
+      const d = mode.disc;
+      for (let k = 0; k < 4 && !d.done && mode.disc; k++) {
+        const was = [d.x, d.y, d.z];
+        step(d, dt / 4, world);
+        const hit = d.done || d.slide ? null : basket(d, was, h.basket[0], by, h.basket[1]);
+        if (hit === 'chains') { sound.chains(); d.x = h.basket[0]; d.z = h.basket[1]; d.y = by + BASKET.tray + 0.05; mode.disc = null; mode.wait = 2; }
+        else if (hit) sound.clank();
+      }
+      drawDisc(d, dt);
+      if (d.done) { if (d.done === 'water') sound.splash(); mode.disc = null; mode.wait = 1.6; }
+    } else if ((mode.wait -= dt) <= 0) {
+      fg.hold = 0;
+      if (friendNext(dt, true)) return true;
+      if (fg.S !== S) return true;                 // the next turn: drawn from the next frame
+    }
+    // Behind whoever is up, looking where they look, then after the disc, then at where it lies.
+    const lie = S.lie[S.turn] ?? h.tee, yaw = club.at(S.turn)?.yaw ?? Math.atan2(h.basket[0] - lie[0], h.basket[1] - lie[1]), fx = Math.sin(yaw), fz = Math.cos(yaw), y = ground(...lie);
+    me.visible = true; held.visible = true; me.rotation.y = yaw;
+    if (camera.fov !== 58) { camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (mode.disc) { const d = mode.disc; follow(d.x - Math.sin(mode.theirYaw) * 6, d.y + 3, d.z - Math.cos(mode.theirYaw) * 6, discMesh.position, dt); }
+    else if (mode.wait > 0) follow(camera.position.x, camera.position.y, camera.position.z, discMesh.position, dt);
+    else follow(lie[0] - fx * 4.2 + fz * 1.5, y + 2.4, lie[1] - fz * 4.2 - fx * 1.5, new THREE.Vector3(lie[0] + fx * 10, y + 1.2, lie[1] + fz * 10), dt);
+    panel.textContent = `Hole ${mode.hole + 1} of ${S.count} · par ${h.par}\n${S.turn === club.me() ? 'Your disc is down' : `${palName(S.turn)} to throw, ${Math.hypot(lie[0] - h.basket[0], lie[1] - h.basket[1]).toFixed(0)} m out (throw ${S.throws[S.turn] + 1})`}\n${scores()}`;
+    return true;
+  }
+
+  // Kendama. Each go has a kendama of its own from the referee's seed. The player's stick and buttons go to the others frame
+  // by frame, rounded the same at both ends, so theirs does just what this one did.
+  const DAMA_BATCH = 0.1, DAMA_DELAY = 0.15;       // seconds of frames sent at a time; how far behind the others watch, so it runs smoothly
+  function damaTurn(S) {
+    const id = club.me(), mine = S.turn === id, at = fg.spots[S.turn], D = S.did, line = S.set?.join(' › ');
+    fg.S = S;
+    kdm = window.kendama = KD.createKendama({ rand: seeded(S.seed) });
+    fg.q = fg.streams[S.seq] ?? []; fg.streams = Object.fromEntries(Object.entries(fg.streams).filter(([q]) => q > S.seq));
+    Object.assign(fg, { out: [], outT: 0, play: -DAMA_DELAY });
+    Object.assign(mode, { watch: !mine, facing: at.yaw, said: '', saidT: 0, pause: 0, popT: 0, pop: '', rope: false, q: null, hx: 0, hz: 0, dy: 0, swapT: 0, lastTama: null, lastKenHold: null, lastH: null });
+    mode.handOff.set(0, 0, 0);
+    me.position.set(at.x, ground(at.x, at.z), at.z);
+    snap = true;
+    camera.fov = mine ? 55 : 42; camera.updateProjectionMatrix();
+    const you = D?.id === id, n = D && palName(D.id);
+    const was = !D ? '' : { set: `${n} set ${line}. `, made: `${n} matched it. `, miss: `${n} missed: ${S.word.slice(0, S.letters[D.id])}. `, out: `${n} spelled ${S.word}: out. `,
+      again: `${n} missed on the last letter: one more try. `, pass: `${n} missed the set. `, left: '' }[D.what] ?? '';
+    toast(was + (mine ? S.set ? `Your try: ${line}.` : 'Your set: land a line the others will have to match, then hold the grip button to put it down.'
+      : you || !D ? `${palName(S.turn)} ${S.set ? 'tries it' : 'sets'}.` : ''), mine ? 6 : 3.5);
+  }
+  function friendDama(dt, stepDt, aim) {
+    const S = fg.S, k = kdm, ev = [];
+    if (mode.watch) {
+      const q = fg.q, late = q.length > 400 ? 9 : q.reduce((n, f) => n + f[0], 0) / 1e4;
+      if (!q.length) { fg.play = -DAMA_DELAY; return ev; }
+      fg.play += dt * (late > 2 ? 4 : late > 0.5 ? 1.5 : 1);                   // behind: caught up without skipping any
+      while (q.length && fg.play >= q[0][0] / 1e4) {
+        const [ms, on, x, y] = q.shift();
+        fg.play -= ms / 1e4;
+        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4) }));
+      }
+      return ev;
+    }
+    if (fg.sent === S.seq) return k.step(fg.dropped ? stepDt : 0, { x: 0, y: 0, toss: false, flip: false, alt: false });   // done: only a drop finishes falling
+    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(aim.x * 20), y = Math.round(aim.y * 20), on = !!aim.held | !!aim.style << 1 | !!aim.b << 2 | (stepDt === 0) << 3;
+    fg.out.push([ms, on, x, y]);
+    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4) }));
+    if ((fg.outT += dt) >= DAMA_BATCH) flushDama();
+    const say = judgeLine(S, k.names, ev);
+    if (say.busy) club.send({ a: 'busy', id: S.id, seq: S.seq });
+    if (say.used) toast('That line has been set already this game: a different one.', 3);
+    if (say.a) { fg.dropped = say.a === 'miss' && !say.wrong; flushDama(); friendSend(say.a, { names: say.names }); if (say.wrong) toast(say.wrong, 3); }
+    return ev;
+  }
+  function flushDama() { if (fg.out.length) club.send({ show: { k: 'dama', seq: fg.S.seq, f: fg.out } }); fg.out = []; fg.outT = 0; }
+  function damaSays(doing, gripKey) {
+    const S = fg.S, got = kdm.names, mine = !mode.watch;
+    const top = S.set ? `${mine ? 'Match' : `${palName(S.turn)} to match`}: ${S.set.map((s, i) => i < got.length ? `✓ ${s}` : s).join(' › ')}`
+      : `${mine ? 'Your set' : `${palName(S.turn)} is setting`}${got.length ? `: ${got.join(' › ')}${mine ? ` (hold ${gripKey} to set it)` : ''}` : mine ? ': land a line, then put it down' : ''}`;
+    return [top, scores(), mine ? doing : ''].filter(Boolean).join('\n');
+  }
+
+  // Cans. Every frame: the count, the friends' stones. True once it is over.
+  function friendCans(dt) {
+    if (fg.next) { friendsOver(fg.next); return true; }
+    fg.left = Math.max(0, (fg.end - performance.now()) / 1000);
+    const before = fg.left > ROUND;
+    if (!before && !fg.open && fg.left > 0) sound.go();
+    fg.open = !before && fg.left > 0;
+    cue.style.display = before || !fg.left ? 'block' : 'none';
+    cue.style.color = '#fff';
+    cue.textContent = before ? `${Math.ceil(fg.left - ROUND)}` : 'Time!';
+    fg.stones = fg.stones.filter(({ s, mesh }) => {
+      for (let k = 0; k < 4 && !s.done; k++) step(s, dt / 4, world);
+      mesh.position.set(s.x, s.y, s.z);
+      if (s.done) scene.remove(mesh);
+      return !s.done;
+    });
+    return false;
+  }
+  function syncCans(S, was) {
+    fg.end = performance.now() + S.t * 1000;
+    if (S.wave !== fg.wave) { fg.wave = S.wave; setCans(true); note('All down. Stood back up!', '#facc15'); }
+    for (const [i, id] of Object.entries(S.down)) {
+      if (was.wave === S.wave && was.down[i]) continue;
+      if (id !== club.me()) note(cans[i].userData.down ? `${palName(id)} got that one first` : `${palName(id)}: the ${R.dist[i]} m ${R.kind[i]}`, '#93c5fd');
+      if (!cans[i].userData.down) knock(+i, { vx: Math.sin(R.facing) * 30, vz: Math.cos(R.facing) * 30 });
+    }
+  }
+
   return {
     busy: () => !!mode,
     fishFrom: spot => startFishing(spot),   // from a boat (boating.js)
@@ -4290,6 +4555,15 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       meDo.sit = e > 0; meDo.sitK = e; meDo.seatY = 0.46; meDo.moving = 0; meDo.what = null; meDo.lift = 0;
       poseMe();
       if (!p.sit && !lifted.k) meDo.sitK = undefined;
+    },
+    // Games with the friends on your ride (party.js, friendgames.js).
+    setClub: c => { club = c; }, friendGame, friendSaw, slingId, slingName: () => sling().name,
+    friendsOn: id => !!fg && (!id || fg.S.id === id),
+    friendsGone() { if (!fg) return; friendsDone(); if (mode?.friends) { toast('The ride is over, and the game with it.', 4); getOn(); } },
+    ready: () => !fg && (!mode || mode.kind === 'foot' || mode.kind === 'menu') && !run,      // free to be brought to a game
+    shownAt() {                                    // where your friends see you: walking about, or in a game with them
+      if (fg && mode?.friends) return mode.kind === 'disc' ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : fg.spot;
+      return this.standing();
     },
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
     // Where the worn headlamp shines from off the bike (main.js): you, drawn (on foot, or seen from behind in a game), with the
@@ -4364,6 +4638,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     quit({ call = false } = {}) {
       if (!mode) return false;
       if (mode.kind === 'brew') state.beans++;     // the beans were not used
+      if (mode.friends) {                          // others are playing: only on a second press
+        if (performance.now() - (mode.giveUpAt ?? -1e9) > 2500) { mode.giveUpAt = performance.now(); toast('Press ◯ or Esc again to leave the game.', 2.5); return true; }
+        if (performance.now() - mode.giveUpAt < 250) return true;
+        toast('Left the game.'); getOn(); return true;
+      }
       if (mode.kind === 'camp') { if (!mode.sleep) packUp(); return true; }   // asleep, you sleep on
       if (mode.kind === 'menu') { menuUp(); return true; }
       if (mode.kind === 'foot' && mode.bag) { mode.bag = false; bagEl.style.display = 'none'; return true; }
