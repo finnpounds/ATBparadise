@@ -1,7 +1,7 @@
 // Things thrown or shot on foot: a golf disc and a slingshot stone or BB (a stone with a BB gun's g). Plain maths, no rendering, so
 // check.mjs can throw them. A throw is { x, y, z, vx, vy, vz, kind, t, done } in world metres; step()
 // moves it and says when it stops: 'ground', 'tree' (dropped out of a tree), 'water' or 'gone'.
-const G = 9.81;
+const G = 9.81, CALM = [0, 0];
 export const STONE = { speed: 44, min: 16, drag: 0.0011 };
 
 // ---- A golf disc. It flies on its four flight numbers, as printed on it (gear.js: speed / glide / turn / fade).
@@ -36,6 +36,7 @@ const STOCK_DISC = { flight: '2 / 3 / 0 / 1' };              // the stock putter
 // give bank (release angle, hyzer positive, radians), hand (1 backhand, -1 forehand) and wind ([x, z] m/s).
 export function launch(kind, x, y, z, yaw, pitch, power, g, o = {}) {
   const speed = kind === 'disc' ? armFor(flight(g)[0]) * Math.sqrt(power)
+    : g?.type === 'bow' ? g.muzzle * power                     // an arrow: as fast as the bow is drawn
     : g?.muzzle ? g.muzzle * power ** 0.4                    // a BB gun: a pump gun's speed with the pumps (3 of 10 make about 60%)
     : (STONE.min + (STONE.speed - STONE.min) * power) * (g?.speed ?? 1);
   const c = Math.cos(pitch);
@@ -67,9 +68,10 @@ export function step(p, dt, world) {
     p.vz += (-drag * air * az - side * ax / h) * dt;
     p.vy += (lift * Math.cos(p.bank) - G - drag * air * p.vy) * dt;
   } else {
+    const [wx, wz] = p.g?.blown ? p.wind : CALM;             // bullets and arrows go far enough for the wind to move them
     const drag = (p.g?.drag ?? STONE.drag) * v;
-    p.vx -= drag * p.vx * dt;
-    p.vz -= drag * p.vz * dt;
+    p.vx -= drag * (p.vx - wx) * dt;
+    p.vz -= drag * (p.vz - wz) * dt;
     p.vy -= (G + drag * p.vy) * dt;
   }
   p.x += p.vx * dt;
@@ -200,3 +202,14 @@ export function holdover(g, zero, dist) {
   }
   return (lo + hi) / 2;
 }
+
+// The skeet clay's flight (clubs.js SKEET): from a trap `up` metres over the field, through the crossing point (`cross` up, `d` metres away),
+// down at `far`: a parabola, since a spinning clay glides, at a steady 20 m/s (45 mph) over the ground. Its height at s metres along.
+export const CLAY = { speed: 20, r: 0.055 };
+export function clayPath(up, { cross, far }, d) {
+  // up + a s - b s²: cross at d, 0 at far
+  const b = ((up - 0) / far + (cross - up) / d) / (far - d), a = b * far - up / far;
+  return { a, b, at: s => up + a * s - b * s * s };
+}
+// How wide a skeet load's pattern is at d metres (its radius): a touch kinder than a real one, whose 30 inches at 21 yards is 0.38 m.
+export const patternAt = (g, d) => 0.07 + g.open * d;

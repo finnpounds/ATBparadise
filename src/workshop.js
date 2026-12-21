@@ -33,7 +33,7 @@ import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACT, CLIFFORD } from './awards.js';
-import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
+import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
 import { ORU, hasOru } from './boats.js';
@@ -424,7 +424,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
       + li('Disc bag', state.gear.discs.map(id => DISCS[id].name).join(', ') + ` · ${Object.keys(DISCS).length - state.gear.discs.length} more to find or buy`, state.gear.discs.length > 1)
-      + li('Slingshots and BB guns', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
+      + li('Slingshots, BB guns and bows', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
+      + li('Shooting club', state.club ? [Object.keys(state.club.long).length && `long range ${Math.max(...Object.values(state.club.long))} points${state.club.farthest ? `, farthest steel ${state.club.farthest} m` : ''}`, state.club.archery && `archery ${state.club.archery}`, state.club.pops && `pop-ups ${state.club.pops}`, ...Object.entries(state.club.skeet).map(([n, v]) => `skeet ${v}/${n}`), state.club.run && `${state.club.run} clays in a row`].filter(Boolean).join(' · ') || 'Nothing hit yet' : 'Rifles, bows and skeet, out in the country on every map (🏹)', !!state.club)
       + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
         + ` · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, state.kendama >= TRICKS.length)
       + (() => {                              // fishing: what has been caught, the biggest of each
@@ -532,12 +533,15 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       const cam = camerasOf(state), glass = glassesOf(state);
       const camNow = cam.includes(g.cam) ? g.cam : cam.at(-1), glassNow = glass.includes(g.bino) ? g.bino : glass.at(-1);
       const slingNow = (g.slings ?? []).includes(g.sling) ? g.sling : (g.slings ?? []).at(-1);
+      const L = locker(state), gun = L.rifles.length + L.shotguns.length === 1 ? RIFLES[L.rifles[0]] ?? SHOTGUNS[L.shotguns[0]] : null;   // a lone rifle or shotgun goes by its name
       const inside = t => {
         if (t.key === 'rod') return fs.rods.filter(id => RODS[id]).map(id => row(`data-carry="rod|${id}"`, '🎣', RODS[id].name, `${RODS[id].kind === 'spin' ? 'Spinning' : RODS[id].kind === 'fly' ? 'Fly rod' : 'Tenkara'}, ${RODS[id].line} lb line`, id === fs.rod)).join('')
           + Object.entries(fs.lures ?? {}).filter(([id, n]) => n > 0 && LURES[id]).map(([id, n]) => row(`data-carry="lure|${id}"`, LURES[id].bait ? '🪱' : LURES[id].on === 'spin' ? '🪝' : '🪰', `${LURES[id].name} ×${n}`,
             rodTakes(fs.rod, id) ? 'Fits the rod in hand' : `For a ${LURES[id].on === 'spin' ? 'spinning' : 'fly'} rod`, id === fs.lure)).join('');
         if (t.key === 'discs') return (g.discs ?? []).filter(id => DISCS[id]).map(id => row(`data-carry="disc|${id}"`, '🥏', DISCS[id].name, `${cap(DISCS[id].kind)} · flight ${DISCS[id].flight}`, id === g.disc)).join('');
-        if (t.key === 'slings' && (g.slings ?? []).length > 1) return (g.slings ?? []).filter(id => SLINGS[id]).map(id => row(`data-carry="sling|${id}"`, SLINGS[id].type === 'sling' ? '🪨' : '🔫', SLINGS[id].name, slingNote(SLINGS[id]), id === slingNow)).join('');
+        if (t.key === 'slings' && (g.slings ?? []).length > 1) return (g.slings ?? []).filter(id => SLINGS[id]).map(id => row(`data-carry="sling|${id}"`, slingIcon(SLINGS[id]), SLINGS[id].name, slingNote(SLINGS[id]), id === slingNow)).join('');
+        if (t.key === 'longguns' && L.rifles.length + L.shotguns.length > 1) return L.rifles.map(id => row(`data-carry="rifle|${id}"`, '🎯', RIFLES[id].name, rifleNote(RIFLES[id]), id === inUse(L.rifles, L.rifle))).join('')
+          + L.shotguns.map(id => row(`data-carry="shotgun|${id}"`, '🟠', SHOTGUNS[id].name, shotgunNote(SHOTGUNS[id]), id === inUse(L.shotguns, L.shotgun))).join('');
         if (t.key === 'camera' && cam.length > 1) return cam.map(id => row(`data-carry="cam|${id}"`, '📷', CAMERAS[id].name, cap(CAMERAS[id].kind), id === camNow)).join('');
         if (t.key === 'glass' && glass.length > 1) return glass.map(id => row(`data-carry="glass|${id}"`, '🔭', BINOCULARS[id].name, cap(BINOCULARS[id].kind), id === glassNow)).join('');
         return '';
@@ -545,8 +549,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       // What a thing is called on its own row: a lone camera or pair of binoculars by its name.
       const label = t => t.key === 'camera' && cam.length === 1 ? CAMERAS[cam[0]].name : t.key === 'glass' && glass.length === 1 ? BINOCULARS[glass[0]].name
         : t.key === 'slings' && g.slings?.length === 1 && SLINGS[g.slings[0]] ? SLINGS[g.slings[0]].name
+        : t.key === 'longguns' && gun ? gun.name
         : t.key === 'trailtools' ? [['saw', 'Pocketboy saw'], ['mcleod', 'McLeod'], ['axe', 'Small Forest Axe']].filter(([id]) => state.tools?.[id]).map(([, n]) => n).join(', ') : t.name;
-      const emoji = t => t.part ? '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', camera: '📷', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
+      const emoji = t => t.part ? '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', longguns: '🎯', camera: '📷', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
       const thing = t => {
         const to = otherSide(state, p, t.key), here = t.at === 'back' ? 'Backpack' : t.at === 'pocket' ? 'Pocket' : cap(placeName(t.at));
         return item(`data-hold="${esc(t.key)}"`, to ? onYou(t.at) ? 'Onto the bike' : 'Carry it' : '', true, `${emoji(t)} ${esc(label(t))}`,
@@ -656,7 +661,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         + (W.hidden ? item('data-supply="weed"', `Buy · ${EIGHTH.price}`, state.caps >= EIGHTH.price, `An eighth of ${STRAINS[(shop * 5 + restock(state) * 2 + 13) % STRAINS.length].name}`, `${EIGHTH.g} g, under the counter. Roll it with papers, or pack a pipe (the corner store has both) · ${grams(pantry(state).weed || 0)} carried`) : '')
         + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
           ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, slingNote(g), state.gear.slings.includes(id)])]
-          .filter(([, , g, , owned]) => g.price && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
+          .filter(([, , g, , owned]) => g.price && !g.shop && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
         + (() => {                            // tackle: nightcrawlers everywhere; rods, lures and flies at every other workshop
           const fs = state.fishing ??= freshFishing(), n = id => fs.lures[id] ?? 0;
           return item('data-tackle="lure|worm"', `Buy · ${LURES.worm.price}`, state.caps >= LURES.worm.price, `${LURES.worm.name}, a dozen`, `${LURES.worm.note} · ${n('worm')} in the can`)
@@ -1365,7 +1370,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       const [what, id] = use.dataset.carry.split('|'), g = state.gear, fs = state.fishing ??= freshFishing();
       if (what === 'lure' && !rodTakes(fs.rod, id)) { const rod = fs.rods.find(r => rodTakes(r, id)); if (!rod) return say(LURES[id].name, `None of your rods take it: it's for a ${LURES[id].on === 'spin' ? 'spinning' : 'fly'} rod`); fs.rod = rod; }
       const set = { cam: () => { g.cam = id; return CAMERAS[id].name; }, glass: () => { g.bino = id; return BINOCULARS[id].name; }, disc: () => { g.disc = id; return DISCS[id].name; },
-        sling: () => { g.sling = id; return SLINGS[id].name; }, rod: () => { fs.rod = id; if (!rodTakes(id, fs.lure) || !(fs.lures[fs.lure] > 0)) fs.lure = Object.keys(fs.lures).find(l => fs.lures[l] > 0 && LURES[l] && rodTakes(id, l)) ?? null; return RODS[id].name; },
+        sling: () => { g.sling = id; return SLINGS[id].name; }, rifle: () => { locker(state).rifle = id; return RIFLES[id].name; }, shotgun: () => { locker(state).shotgun = id; return SHOTGUNS[id].name; }, rod: () => { fs.rod = id; if (!rodTakes(id, fs.lure) || !(fs.lures[fs.lure] > 0)) fs.lure = Object.keys(fs.lures).find(l => fs.lures[l] > 0 && LURES[l] && rodTakes(id, l)) ?? null; return RODS[id].name; },
         lure: () => { fs.lure = id; return LURES[id].name; } }[what];
       if (!set) return;
       const name = set();

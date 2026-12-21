@@ -13,7 +13,7 @@ import { PARTS, BAGS, placeOf, bagRoom, title } from './catalogue.js';
 import { kitOf } from './breakdowns.js';
 import { camp, kitRoom, SHELTERS, CHAIRS } from './camp.js';
 import { unlimited } from './unlimited.js';
-import { DISCS, SLINGS } from './gear.js';
+import { DISCS, SLINGS, RIFLES, SHOTGUNS } from './gear.js';
 
 // Places, in the order things are packed when they have no place of their own, and what to call each.
 export const PLACES = ['rack', 'cargo', 'seatbag', 'framebag', 'stembag', 'pocket', 'back'];
@@ -58,6 +58,8 @@ export function things(state) {
   if (g.discs?.length) add({ key: 'discs', name: `${g.discs.length} disc${g.discs.length > 1 ? 's' : ''}`, kind: 'discs', size: g.discs.length > 2 ? 0.5 : 0.25, kg: 0.17 * g.discs.length });
   if (g.slings?.length) add({ key: 'slings', name: g.slings.map(id => SLINGS[id]?.name).filter(Boolean).slice(0, 2).join(', ') + (g.slings.length > 2 ? ` and ${g.slings.length - 2} more` : ''),
     kind: 'small', size: g.slings.some(id => SLINGS[id]?.type && SLINGS[id].type !== 'sling') ? 1 : 0.25, kg: g.slings.reduce((s, id) => s + (SLINGS[id]?.type === 'sling' || !SLINGS[id]?.type ? 0.2 : 1.1), 0), big: g.slings.some(id => ['lever', 'pump'].includes(SLINGS[id]?.type)) });
+  const long = [...(g.locker?.rifles ?? []).map(id => RIFLES[id]), ...(g.locker?.shotguns ?? []).map(id => SHOTGUNS[id])].filter(Boolean);
+  if (long.length) add({ key: 'longguns', name: long.map(q => q.name).slice(0, 2).join(', ') + (long.length > 2 ? ` and ${long.length - 2} more` : ''), kind: 'small', size: 1, kg: long.reduce((s, q) => s + q.kg, 0), big: true });
   const cams = g.cams ?? ['funsaver'];   // everyone starts with the disposable (gear.js camerasOf)
   add({ key: 'camera', name: cams.length > 1 ? `${cams.length} cameras` : 'Camera', kind: 'small', size: cams.length > 1 ? 0.5 : 0.25, kg: 0.4 * cams.length });
   // Binoculars and the kendama everyone has (gear.js, activities.js); trail tools once bought (trailwork.js). Light, but they have a place too.
