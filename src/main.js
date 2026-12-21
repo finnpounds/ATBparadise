@@ -1203,7 +1203,7 @@ for (const br of world.BRIDGES) {
     scene.add(bakeFlat(g));
     continue;
   }
-  if (br.style === 'stone') {        // a stone arch (Strade Bianche's roads): a deck between low parapets, spandrel walls round one arch, abutments
+  if (br.style === 'arch') {        // a stone arch (Strade Bianche's roads): a deck between low parapets, spandrel walls round one arch, abutments
     const STONE = 0xb9a888, CAP = 0xd6cab0, n = Math.max(6, Math.round(L / 1.5)), RISE = 3.2;
     part(W + 0.3, 0.4, L, 0xcfc3a4, 0, -0.2, L / 2);
     for (const sd of [-1, 1]) { part(0.45, 0.85, L, STONE, sd * (W / 2 + 0.08), 0.42, L / 2); part(0.56, 0.12, L, CAP, sd * (W / 2 + 0.08), 0.9, L / 2); }
@@ -1232,6 +1232,25 @@ for (const br of world.BRIDGES) {
       }
     }
     for (const z of [0.9, L - 0.9]) part(W + 1.2, 4, 1.8, 0x8c8e89, 0, -2.3, z);
+    g.position.set(br.a[0], br.ya, br.a[1]);
+    g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
+    scene.add(bakeFlat(g));
+    continue;
+  }
+  if (br.style === 'stone') {        // a Highland stone bridge (Highland Isle): one rubble arch, the deck between low parapets, abutments
+    const STONE = 0x8a8780, DARK = 0x6f6c66, CAP = 0x9d9a92, n = Math.max(6, Math.round(L / 1.2));
+    const mx = br.a[0] + Math.sin(br.heading) * L / 2, mz = br.a[1] + Math.cos(br.heading) * L / 2;
+    const rise = Math.max(1.2, (br.ya + br.yb) / 2 - world.height(mx, mz, false) - 0.4);   // deck to the burn's bed
+    part(W, 0.12, L, 0x77736b, 0, -0.06, L / 2);                    // the road over it, gravelled
+    for (let i = 0; i < n; i++) {                                    // the spandrels: deck down to the arch's curve, in slices
+      const u = (i + 0.5) / n, under = 0.5 + rise * (2 * u - 1) ** 2 * 1.1, d = L / n + 0.02;
+      part(W + 0.9, under, d, i % 2 ? STONE : DARK, 0, -under / 2 - 0.1, u * L);
+    }
+    for (const sd of [-1, 1]) {
+      part(0.45, 0.85, L + 0.6, STONE, sd * (W / 2 + 0.22), 0.42, L / 2);   // parapets
+      part(0.55, 0.12, L + 0.6, CAP, sd * (W / 2 + 0.22), 0.9, L / 2);      // cope stones
+    }
+    for (const z of [0.8, L - 0.8]) part(W + 1.4, rise + 2.5, 2, DARK, 0, -(rise + 2.5) / 2, z);   // abutments, down into the banks
     g.position.set(br.a[0], br.ya, br.a[1]);
     g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
     scene.add(bakeFlat(g));
@@ -2526,6 +2545,8 @@ function collect(px, pz, v, marks = []) {
 // the trail, a rider broken down, a lift's bottom or mid station, the station, a Loop Line halt, a glider launch, the helipad or a
 // canoe, ✕ does what Enter does there on the bike. What carries the bike (a lift, a train, the helicopter, a glider, a canoe)
 // brings the bike to you first and puts you on it, as L2 held does, and then goes. `place` puts it ahead of getting on the bike.
+// A bothy's door (Highland Isle): within 5 m of the spot just outside it.
+const bothyAt = (x, z) => world.BOTHIES.find(b => Math.hypot(b.x - x, b.z - z) < 5);
 function placeOnFoot(x, z) {
   const put = (name, say, go) => ({ name, say, place: true, go });
   const carried = (name, say, go) => put(name, say, () => { if (activities.bring()) go(); });   // the bike under you first, then off you go
@@ -2558,6 +2579,8 @@ function placeOnFoot(x, z) {
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
   const parked = flying.parked();
   if (parked && Math.hypot(parked.x - x, parked.z - z) < 8) return carried('The helicopter', 'flies it', () => flying.here()?.go());
+  const bothy = bothyAt(x, z);
+  if (bothy) return put(bothy.n, 'stays the night', () => activities.bothy(bothy));
   const canoe = boating.launchHere(x, z);
   if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
   return null;
@@ -3803,6 +3826,11 @@ function doAction() {
   if (nearGarage()) return activities.menu('Your shed', [
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
     { label: 'Sit on the couch', note: 'By the fire drum, with the whole bag: a beer and a smoke, rolling one, the stove, coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
+    { label: 'Off the bike', note: 'Throw a disc, shoot some cans, kendama, a smoke', go: () => activities.action() },
+  ]);
+  const bothy = Math.hypot(bike.vx, bike.vz) < 1.5 && bothyAt(bike.x, bike.z);
+  if (bothy) return activities.menu(bothy.n, [
+    { label: 'Stay the night', note: `${bothy.say} A fire by the door; inside, a full night's sleep whatever the weather, no kit needed`, go: () => activities.bothy(bothy) },
     { label: 'Off the bike', note: 'Throw a disc, shoot some cans, kendama, a smoke', go: () => activities.action() },
   ]);
   if (canoeHere()) return boating.takeCanoe(canoeHere());

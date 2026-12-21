@@ -307,6 +307,30 @@ export function buildSights(SIGHTS, ground) {
         }
         add(box(0.05, 0.7, 0.05), WOOD, 0, drop(0, 9) + 0.35, 9); add(box(0.5, 0.35, 0.04), 0x5a4a32, 0, drop(0, 9) + 0.8, 9);
       },
+      stones() {                                                   // a ring of standing stones, tall and thin, leaning a little
+        const n = 11, R = 6.5;
+        for (let i = 0; i < n; i++) {
+          const a = i / n * 6.283 + (dice() - 0.5) * 0.2, x = Math.cos(a) * R, z = Math.sin(a) * R, g = drop(x, z), h = i === 0 ? 3.6 : 1.4 + dice() * 1.6;
+          add(box(0.55 + dice() * 0.3, h + 0.4, 0.28 + dice() * 0.12), dice() > 0.5 ? 0x8f8c84 : 0x7c7a73, x, g + h / 2 - 0.2, z, [(dice() - 0.5) * 0.12, -a + Math.PI / 2, (dice() - 0.5) * 0.14]);
+        }
+        add(box(1.8, 0.5, 0.7), 0x7c7a73, 0, drop(0, 0) + 0.15, 0, [0, 0.4, 0]);                      // the fallen one in the middle
+      },
+      broch() {                                                    // a round dry-stone tower, its top half fallen
+        const g = Math.min(drop(-4, 0), drop(4, 0), drop(0, -4), drop(0, 4)), segs = 16;
+        for (let i = 0; i < segs; i++) {                           // the wall in slices, tall on one side, broken down on the other
+          const a = i / segs * 6.283, h = 3 + 6 * (0.5 + 0.5 * Math.cos(a)) + dice() * 0.8;
+          add(box(2.1, h - g, 1.3), i % 2 ? STONE : 0x7f7a70, Math.cos(a) * 4.2, g + (h - g) / 2, Math.sin(a) * 4.2, [0, -a + Math.PI / 2, 0]);
+        }
+        for (let i = 0; i < 26; i++) { const a = Math.PI + (dice() - 0.5) * 2.4, r = 4 + dice() * 3; add(lump(0.35 + dice() * 0.3), STONE, Math.cos(a) * r, drop(Math.cos(a) * r, Math.sin(a) * r) + 0.15, Math.sin(a) * r, [dice() * 3, dice() * 3, 0], [1, 0.6, 1]); }
+        add(box(0.9, 1.7, 0.6), INK, 4.6, g + 0.85, 0, [0, Math.PI / 2, 0]);   // the low door
+      },
+      phonebox() {                                                 // a red phone box: crown on top, glazed sides
+        add(box(1.05, 0.12, 1.05), 0x6a6a66, 0, 0.06, 0);
+        add(box(0.92, 2.3, 0.92), RED, 0, 1.27, 0);
+        for (const [x, z, r] of [[0, 0.47, 0], [0, -0.47, 0], [0.47, 0, Math.PI / 2], [-0.47, 0, Math.PI / 2]]) add(box(0.62, 1.45, 0.03), 0xd9e4e6, x, 1.25, z, [0, r, 0]);
+        add(box(1.0, 0.22, 1.0), RED, 0, 2.5, 0);
+        add(box(0.7, 0.14, 0.04), INK, 0, 2.27, 0.48);           // TELEPHONE
+        add(cyl(0.02, 0.5, 0.22, 4), RED, 0, 2.72, 0, [0, Math.PI / 4, 0]);
       chapel() {                                                   // a wayside chapel: plastered walls, a tiled gable, a bell in its little arch, a cypress either side
         const TUF = 0xe2d6bc, TILE = 0xb5553a, g = Math.min(drop(-2.2, -3), drop(2.2, -3), drop(-2.2, 3), drop(2.2, 3), 0) - 0.2;
         add(box(4.4, 4.2 - g, 6.2), TUF, 0, (4.2 + g) / 2, 0);

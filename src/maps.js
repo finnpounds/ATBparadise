@@ -10,6 +10,7 @@ export const MAPS = {
   tutorial: { name: 'Starling Island', file: './tutorial.js', blurb: 'A small island to start on: a harbour village, a road round the shore, a hill to climb and a trail down, a pond in the woods, a practice jump line.' },
   driftless: { name: 'Driftless', file: './driftless.js', blurb: 'Made-up Wisconsin coulee country: flat-topped ridges of farms, steep coulees with trout creeks, limestone bluffs, gravel roads everywhere, a rail trail through a tunnel, a cheese co-op and dairy cows.' },
   fellsisland: { name: 'Fells Island', file: './fellsisland.js', blurb: 'The Middlesex Fells made an island: its real trails, carriage roads and reservoirs, stood taller, with puddingstone ledges, the Rock Circuit, a fire tower on Bear Hill, sea bluffs all round and a harbour town with a quarry jump line.' },
+  highland: { name: 'Highland Isle', file: './highland.js', blurb: 'A made-up Hebridean island: heather moors, a long ridge of crags with singletrack over its passes, bothies to sleep in, a distillery village at the head of a sea loch, stone bridges, a broch, standing stones and sheep on the roads.' },
   strade: { name: 'Strade Bianche', file: './strade.js', blurb: 'Made-up Tuscan hill country on the sea: white gravel roads with race sectors, cypress lanes to the farmhouses, a hill town with espresso stops, vineyards, olive groves, sunflowers, stone bridges, travertine and a beach.' },
 };
 

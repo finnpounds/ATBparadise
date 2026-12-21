@@ -577,7 +577,7 @@ for (const p of PATHS) if (p.k === 'road' || p.k === 'gravel') {
     for (const end of [A, B]) raiseTo(end, level + 3, [A, B]);
     out.splice(out.length - (i - s));                // back to the start of the bridge, then straight over
     out.push(...resample([A, B], 3));
-    BRIDGES.push({ n: bridgeName(p, w), a: A, b: B, w: +(2 * p.w + 0.8).toFixed(1), path: p.n, style: 'stone' });
+    BRIDGES.push({ n: bridgeName(p, w), a: A, b: B, w: +(2 * p.w + 0.8).toFixed(1), path: p.n, style: 'arch' });
     i = e;
   }
   p.line = out;

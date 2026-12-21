@@ -16,7 +16,11 @@ export const COWS = {
 };
 export const HORSES = {
   bay: ['bay', 0x6e3b1f, 0x16120f, 'blaze'], chestnut: ['chestnut', 0x9a5226, 0xb0703a, 'plain'], grey: ['grey', 0xb9b6ae, 0x8a8780, 'plain'],
-  black: ['black', 0x1c1a19, 0x100f0e, 'plain'], palomino: ['palomino', 0xd0a45a, 0xf0e6cc, 'blaze'], paint: ['paint', 0x7a4424, 0xf1efe8, 'paint'], haflinger: ['Haflinger', 0xb5743a, 0xefe2c4, 'blaze'],
+  black: ['black', 0x1c1a19, 0x100f0e, 'plain'], garron: ['Highland pony', 0x8d8676, 0x3a332c, 'plain'], palomino: ['palomino', 0xd0a45a, 0xf0e6cc, 'blaze'], paint: ['paint', 0x7a4424, 0xf1efe8, 'paint'], haflinger: ['Haflinger', 0xb5743a, 0xefe2c4, 'blaze'],
+};
+// Sheep (Highland Isle only): [name, fleece, face and legs, look]. 'horns': curled horns.
+export const SHEEP = {
+  blackface: ['Scottish Blackface', 0xe2dbc9, 0x1b1816, 'horns'], cheviot: ['Cheviot', 0xefebe1, 0xf3f0ea, 'plain'], hebridean: ['Hebridean', 0x23201d, 0x161412, 'horns'],
 };
 // Which breeds a country keeps, by its biome's name (Four Winds); anywhere else, New England's dairy cows and farm horses.
 const COUNTRY = [
@@ -29,7 +33,11 @@ const COUNTRY = [
   [/Cay/, ['jersey'], ['palomino', 'paint']],
   // Driftless: dairy country, Holsteins mostly, a few Jerseys and the odd draft-horse team.
   [/Ridgetop|River bottoms|Maple slopes|Hemlock|Coon Prairie/, ['holstein', 'holstein', 'holstein', 'jersey'], ['chestnut', 'black']],
+  // Highland Isle: shaggy Highland cattle and garrons (Highland ponies); the sheep are chosen below.
+  [/Heather moor|Hill grass|pinewood|Birch burn|Machair/, ['highland'], ['garron', 'garron', 'grey']],
 ];
+const SHEEP_MIX = ['blackface', 'blackface', 'blackface', 'cheviot', 'hebridean'];
+export const BREEDS = { cow: COWS, horse: HORSES, sheep: SHEEP };
 const ELSEWHERE = [null, ['holstein', 'hereford', 'jersey', 'holstein'], ['bay', 'chestnut', 'grey', 'black']];
 
 // The herds: [{ x, z, kind: 'cow' | 'horse', breed, name, animals: [[x, z], ...] }]. `avoid`: [x, z, r] to keep off.
@@ -60,20 +68,55 @@ export function findHerds(world, biomeAt = () => [null, 0], avoid = []) {
   }
   for (const q of quarters) q.sort((a, b) => b.score - a.score);
   // Driftless is dairy country (Finn, 2026-12-21: "dairy cows everywhere"): about twice the herds, closer together, nearly all cows.
-  const dairy = MAP_ID === 'driftless', want = Math.round(14 * (HALF / 1500) ** 2 * (dairy ? 2.2 : 1)), apart = dairy ? 150 : 230, herds = [];
+  // Highland Isle is sheep country (Finn, 2026-12-21: "sheep on the road"): as many herds again as Driftless, most of them sheep.
+  const dairy = MAP_ID === 'driftless', hill = MAP_ID === 'highland', want = Math.round(14 * (HALF / 1500) ** 2 * (dairy || hill ? 2.2 : 1)), apart = dairy || hill ? 150 : 230, herds = [];
   for (let turn = 0, idle = 0; herds.length < want && idle < 4; turn++) {
     const q = quarters[turn % 4], c = q.find(c => !c.used && herds.every(h => Math.hypot(h.x - c.x, h.z - c.z) > apart));
     if (!c) { idle++; continue; }
     idle = 0; c.used = true;
     const n = herds.length, [b] = biomeAt(c.x, c.z, c.h), [, cows, horses] = COUNTRY.find(([re]) => b && re.test(b.n)) || ELSEWHERE;
-    const kind = dice(n, 11) < (dairy ? 0.12 : b && /Juniper|Cottonwood|Oasis/.test(b.n) ? 0.8 : 0.42) ? 'horse' : 'cow', list = kind === 'cow' ? cows : horses;
-    const breed = list[Math.floor(dice(n, 12) * list.length)], many = kind === 'cow' ? 4 + Math.floor(dice(n, 13) * 4) : 2 + Math.floor(dice(n, 13) * 3);
+    const r = dice(n, 11), kind = hill ? (r < 0.7 ? 'sheep' : r < 0.9 ? 'cow' : 'horse') : r < (dairy ? 0.12 : b && /Juniper|Cottonwood|Oasis/.test(b.n) ? 0.8 : 0.42) ? 'horse' : 'cow';
+    const list = kind === 'sheep' ? SHEEP_MIX : kind === 'cow' ? cows : horses;
+    const breed = list[Math.floor(dice(n, 12) * list.length)], many = kind === 'sheep' ? 6 + Math.floor(dice(n, 13) * 6) : kind === 'cow' ? 4 + Math.floor(dice(n, 13) * 4) : 2 + Math.floor(dice(n, 13) * 3);
     const animals = [];
     for (let t = 0; t < 80 && animals.length < many; t++) {
       const a = dice(n * 100 + t, 1) * 6.2832, r = 2 + dice(n * 100 + t, 2) * 13, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r;
       if (ok(x, z) && gap(x, z) > 3 && animals.every(p => Math.hypot(p[0] - x, p[1] - z) > 2.8)) animals.push([x, z]);
     }
-    if (animals.length >= 2) herds.push({ x: c.x, z: c.z, kind, breed, name: (kind === 'cow' ? COWS : HORSES)[breed][0], animals });
+    if (animals.length >= 2) herds.push({ x: c.x, z: c.z, kind, breed, name: BREEDS[kind][breed][0], animals });
   }
+  if (hill) herds.push(...roadFlocks(world, keep, herds));
   return herds;
+}
+
+// Sheep on the road (Highland Isle): flocks standing about on the single-track roads and tracks out of town, as they do on
+// every Hebridean road. A point every 30 m along each road and gravel track, the best one in each 220 m stretch that is
+// open ground either side, well off town and the other herds; the sheep stand on the tread and the verges.
+function roadFlocks(world, keep, herds) {
+  const out = [], ok = (x, z) => ['grass', 'road', 'gravel'].includes(world.surfaceAt(x, z)) && !world.woodsAt(x, z) && !world.blocked(x, z, 0);
+  for (const p of world.PATHS) {
+    if (p.surface !== 'road' && p.surface !== 'gravel') continue;
+    const q = p.pts;
+    let run = 0;
+    for (let i = 2; i < q.length - 2; i += 2) {
+      run += Math.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1]);
+      if (run < 30) continue;
+      run = 0;
+      const x = q[i], z = q[i + 1];
+      if (out.length >= 9 || !ok(x, z) || world.surfaceAt(x, z) === 'grass') continue;
+      if (keep.some(k => Math.hypot(k[0] - x, k[1] - z) < k[2]) || [...herds, ...out].some(h => Math.hypot(h.x - x, h.z - z) < 220)) continue;
+      let open = 0;
+      for (let k = 0; k < 12; k++) if (ok(x + 14 * Math.sin(k * 0.5236), z + 14 * Math.cos(k * 0.5236))) open++;
+      if (open < 11) continue;
+      const n = 100 + out.length, animals = [];
+      for (let t = 0; t < 60 && animals.length < 3 + Math.floor(dice(n, 13) * 4); t++) {
+        const a = dice(n * 100 + t, 1) * 6.2832, r = dice(n * 100 + t, 2) * 9, ax = x + Math.sin(a) * r, az = z + Math.cos(a) * r;
+        const [d, q] = world.nearestPath(ax, az);                      // on the road or its verge, not on a trail beside it
+        if (ok(ax, az) && (q.surface === 'road' || q.surface === 'gravel' || d - q.half > 2.5) && animals.every(p => Math.hypot(p[0] - ax, p[1] - az) > 1.6)) animals.push([ax, az]);
+      }
+      const breed = SHEEP_MIX[Math.floor(dice(n, 12) * SHEEP_MIX.length)];
+      if (animals.length >= 2) out.push({ x, z, kind: 'sheep', breed, name: SHEEP[breed][0], animals, road: true });
+    }
+  }
+  return out;
 }

@@ -3541,11 +3541,14 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 {
   const { findHerds, dice: rnd } = await import('./src/herds.js'), { CAMPSITES } = await import('./src/camp.js'), { flowersAt, flowering } = await import('./src/flowers.js'), { biomeAt } = await import('./src/biomes.js');
   const herds = findHerds(world, biomeAt, CAMPSITES.map(c => [c.x, c.z, 30]));
+  // Highland Isle's road flocks (h.road) stand on the single-track roads and tracks and their verges, as sheep there do.
   for (const h of herds) for (const [x, z] of h.animals) {
-    expect(world.surfaceAt(x, z) === 'grass' && !world.woodsAt(x, z) && !world.blocked(x, z, 0), `a ${h.name} ${h.kind} of the herd at ${Math.round(h.x)}, ${Math.round(h.z)} is not on open grass`);
+    const ground = h.road ? ['grass', 'road', 'gravel'] : ['grass'];
+    expect(ground.includes(world.surfaceAt(x, z)) && !world.woodsAt(x, z) && !world.blocked(x, z, 0), `a ${h.name} ${h.kind} of the herd at ${Math.round(h.x)}, ${Math.round(h.z)} is not on open grass`);
     const [d, p] = world.nearestPath(x, z);
-    expect(d - p.half > 2.5, `a ${h.name} ${h.kind} stands on ${p.name || 'a path'}`);
+    expect(h.road ? ['road', 'gravel'].includes(p.surface) || d - p.half > 2.5 : d - p.half > 2.5, `a ${h.name} ${h.kind} stands on ${p.name || 'a path'}`);
   }
+  if (MAP_ID === 'highland') expect(herds.filter(h => h.kind === 'sheep').length >= 8 && herds.some(h => h.road), `Highland Isle wants sheep on the hill and on the road (${herds.filter(h => h.kind === 'sheep').length} flocks)`);
   if (MAP_ID === 'fells') expect(herds.length === 0, 'herds on the Fells');
   else expect(herds.length >= 3 && herds.every(h => h.animals.length >= 2), `only ${herds.length} herds`);
   if (MAP_ID === 'fourwinds') {
@@ -3564,7 +3567,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(flowersAt(tx, tz, 100, 10.5, biomeAt).length === 0, 'flowers in January');
   }
   if (MAP_ID === 'fourwinds') expect(kinds[0].size >= 8 && kinds[1].size >= 8, `Four Winds flowers in only ${kinds[0].size} spring and ${kinds[1].size} summer kinds`);
-  console.log(`Herds: ${herds.length} (${herds.filter(h => h.kind === 'cow').length} of cows, ${herds.filter(h => h.kind === 'horse').length} of horses, ${herds.reduce((s, h) => s + h.animals.length, 0)} animals: ${[...new Set(herds.map(h => h.name))].join(', ') || 'none'}). Flowers in 40 tiles: ${n} clumps, ${kinds[0].size} kinds in spring, ${kinds[1].size} in summer`);
+  console.log(`Herds: ${herds.length} (${herds.filter(h => h.kind === 'cow').length} of cows, ${herds.filter(h => h.kind === 'horse').length} of horses${herds.some(h => h.kind === 'sheep') ? `, ${herds.filter(h => h.kind === 'sheep').length} of sheep (${herds.filter(h => h.road).length} on the road)` : ''}, ${herds.reduce((s, h) => s + h.animals.length, 0)} animals: ${[...new Set(herds.map(h => h.name))].join(', ') || 'none'}). Flowers in 40 tiles: ${n} clumps, ${kinds[0].size} kinds in spring, ${kinds[1].size} in summer`);
 }
 
 // Seshing (sesh.js; Finn, 2026-12-21): every rider's profile names real kinds and their keepsake is a real part; offering, asking and
