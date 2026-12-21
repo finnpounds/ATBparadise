@@ -553,7 +553,7 @@ const PLACES = {
     off('bench', 'Cauldron Overlook', 'Caldera Rim Trail', 0.12, 1, 4, 'A bench on the rim, looking down into the Cauldron: the crater lake, the breach in the far wall, and steam lifting off the floor.'),
     off('lighthouse', 'Ember Point Light', 'Coast Road', 0.28, -1, 22, 'A black and white light on the island\'s east point, standing on a ledge of old lava. It has warned ships off the flows since 1902.'),
     off('wreck', 'The Wreck of the Kestrel', 'Coast Road', 0.62, -1, 28, 'A copra schooner thrown up on the black sand in a storm in 1931. The ribs have gone silver, and a palm grows out of the hold.'),
-    off('arch', 'Sea Arch', 'Westside Flow', 0.97, -1, 20, 'An arch of lava standing in the surf where the Westside Flow met the sea. The waves go through it with a boom.'),
+    off('arch', 'Sea Arch', 'Westside Flow', 0.97, -1, 20, 'An arch of lava standing in the surf where the Westside Flow met the sea. The waves go through it with a boom.', { w: 5 }),
     off('beachbar', 'The Lava Lounge', 'Strand Line', 0.3, -1, 18, 'A thatched bar on the black sand, made of driftwood and an old ferry\'s benches. Coconuts with straws, and the sunset straight out over the water.'),
     off('anchor', 'The Harbour Anchor', 'Harbour Street', 0.85, 1, 8, 'An old fisherman\'s anchor, set in a block of basalt on the quay. Port Ember\'s boats are painted every colour there is.'),
     off('signpost', 'Lava Field Corner', 'Coast Road', 0.4, 1, 5, 'A fingerpost: Port Ember 3, the Cauldron 1 (up), the Kestrel 2. A fourth arm just says LAVA, with an arrow, and has been bent to point at the ground.'),
