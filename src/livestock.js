@@ -99,8 +99,8 @@ function sheep([, fleece, face, look], k, seed) {
   return { g, head, up: -0.3, down: 1.0 };
 }
 
-export function createLivestock({ scene, world, bike, biomeAt, avoid = [] }) {
-  const herds = findHerds(world, biomeAt, avoid).map((h, hi) => ({ ...h, hi, beasts: null }));
+export function createLivestock({ scene, world, bike, biomeAt, avoid = [], found = findHerds(world, biomeAt, avoid) }) {
+  const herds = found.map((h, hi) => ({ ...h, hi, beasts: null }));
   const dry = (x, z, kind) => { const s = world.surfaceAt(x, z); return (s === 'grass' || kind === 'sheep' && (s === 'road' || s === 'gravel')) && !world.blocked(x, z, 0); };
   const MAKE = { cow, horse, sheep };
   function wake(h) {
