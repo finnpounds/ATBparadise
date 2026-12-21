@@ -123,7 +123,7 @@ const TOWN_WAS = TOWN_STORY.filter(q => !/^stamp/.test(q.id)).map(q => q.id);
 const here = MAPS[MAP_ID].name;
 const VISIT_STORY = MAP_ID === 'fourwinds' || !areas ? null : [
   { id: 'meet', who: '', chapter: `A page for ${here}`, goal: 'Meet one of the locals', hint: localGoal(''), where: toLocal,
-    done: s => locals().some(a => s.locals?.[a.id]?.met),
+    done: s => locals().some(a => s.areas?.[a.id]?.met),
     say: `A new island, and an empty page in the passport. There are ${areas} corners to ${here}, each with somebody who knows it: they'll send you to what's worth seeing, then stamp your book. The star is on the nearest.` },
   { id: 'first', who: '', goal: `Get a stamp on ${here}`, hint: localGoal(''), where: toLocal, count: stamps(1), pay: 5,
     say: `Three things to see, one at a time, then back for the stamp. Whatever else you do on the way counts too: eight different things done on an island earns its own stamp.` },

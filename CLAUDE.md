@@ -1910,7 +1910,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   close" at 22 m, found within 4). Then back to them for their stamp. Talking to one tracks them (the star follows the lead). A lead with `back` opens that
   shop's back room (`backRoom` in economy.js: six parts of its one kind a restock, on its Shop tab, only for someone sent). Twelve locals show a collection on a board, real parts, looks only.
   Pay: 2 caps a lead, 10 a stamp, 25 a page, 250 the book. Passport (pause menu, and counted on the Book tab): a page an island, a stamp for each local,
-  one for eight different things done on the island (`state.done`), and Starling's with the rail pass; 63 on 12 pages. `state.passport` is the rider's save; `state.locals`, `backs`, `curios` the map's.
+  one for eight different things done on the island (`state.done`), and Starling's with the rail pass; 63 on 12 pages. `state.passport` is the rider's save; `state.areas` (not `state.locals`, which is whose trail you've followed), `backs`, `curios` the map's.
   Story: on Four Winds three of Hal's steps now ask for one, two and four stamps; every other island's story is its own page (`VISIT_STORY`: meet
   one, one stamp, two, all) instead of Hal's town story again. Story over, the objective line goes on to the nearest lead (`next`).
   Nothing placed moved (hashed on all twelve). A new map needs its areas in `LOCALS` and an `INK`; check.mjs plays every lead. Seen headless on three islands; not played by Finn: pay, wording and how far apart leads are are guesses.

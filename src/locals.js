@@ -8,7 +8,7 @@
 // island's own, for doing LOCAL_ACTS different things there (read off awards.js's state.done). Starling Island's one stamp comes
 // with the rail pass. A full page pays, and a full book is the point of the whole game.
 //
-// state.locals (the map's save): { [area id]: { n: leads done, base: the count an act lead started from, seen: told of them } },
+// state.areas (the map's save): { [area id]: { n: leads done, base: the count an act lead started from, seen: told of them } },
 // state.backs (the map's save): the workshops whose back rooms are open. state.passport (the rider's): { [map]: { [stamp]: when } }.
 //
 // Where they stand is worked out on first asking, not as this loads, so it is on the finished ground (benched trails, lift pads,
@@ -142,7 +142,7 @@ export const localBy = id => locals().find(a => a.id === id) ?? null;
 export const nearLocal = (x, z) => locals().find(a => Math.hypot(a.x - x, a.z - z) < TALK) ?? null;
 
 // ---- Leads ----
-const book = s => s.locals ??= {};
+const book = s => s.areas ??= {};
 export const met = (s, a) => !!book(s)[a.id]?.met;
 export const stamped = (s, a) => !!s.passport?.[MAP_ID]?.[a.id];
 // The lead a local has you on now, or null (not met, or all three done).

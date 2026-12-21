@@ -3779,7 +3779,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   let leads = 0, warm = 0, rooms = 0;
   for (const a of all) {
     const was = s.caps;
-    expect(L.tick(s, a.x + 20, a.z).some(e => e.kind === 'hello' && e.area === a) || s.locals?.[a.id]?.seen, `nobody says ${a.who} is near`);
+    expect(L.tick(s, a.x + 20, a.z).some(e => e.kind === 'hello' && e.area === a) || s.areas?.[a.id]?.seen, `nobody says ${a.who} is near`);
     expect(!L.talk(s, a).stamp, `${a.who} stamps a stranger's passport`);
     for (const l of a.leads) {
       const w = L.want(s, a), id = l.spot?.shop, shut = l.back && !(s.backs ?? []).includes(id);
