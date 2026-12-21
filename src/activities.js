@@ -710,8 +710,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     sit: ['The mouse, J L I K or A D look round · Tab or I opens the bag: the stove, coffee, camp food, a beer or a smoke · C or Space gets up',
       'Either stick looks round · □ opens the bag: the stove, coffee, camp food, a beer or a smoke · R3 or ✕ gets up',
       'Drag the view to look round · Bag opens the bag: the stove, coffee, camp food, a beer or a smoke · Sit or Hop gets up'],
-    break: ['Space takes a sip (a drag), held for as long as you like · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · △ another when it is done · ◯ back on the bike, keeping what is left',
-      'Sip takes a sip (a drag), held for as long as you like · Another when it is done · Menu back on the bike, keeping what is left'],
+    break: ['Space takes a sip (a drag), held for as long as you like · J L I K or the mouse looks round · 2 another when it is done · Esc back on the bike, keeping what is left', '✕ takes a sip (a drag), held for as long as you like · either stick looks round · △ another when it is done · ◯ back on the bike, keeping what is left',
+      'Sip takes a sip (a drag), held for as long as you like · drag to look round · Another when it is done · Menu back on the bike, keeping what is left'],
     work: ['Tap Space for each stroke, or hold it · Esc stops (the work so far is lost)', 'Tap ✕ for each stroke, or hold it · ◯ stops (the work so far is lost)',
       'Tap Work for each stroke, or hold it · Menu stops (the work so far is lost)'],
     dominoes: ['A D pick a tile · Space lays it (then A D picks the end) · Esc gets up from the table', 'Left stick or d-pad picks a tile · ✕ lays it (then pick the end) · ◯ gets up from the table',
@@ -2217,7 +2217,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     sound.stove();
     toast(view ? `Coffee outside, at ${view.name}.` : 'Brewing a pot by the trail.');
   }
-  function brewFrame(dt) {
+  function brewFrame(dt, aim) {
     mode.t += dt;
     steam.forEach((s, i) => {
       const k = (mode.t * 0.6 + i / steam.length) % 1;
@@ -3678,7 +3678,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     bagEl.style.display = 'none';
     if (standPending) { standUp(); stand(...standPending.slice(0, 3)); footCam = standPending[3] ?? standPending[2]; snap = true; footPitch = 0; standPending = null; }
     const { mateBy, offered, at: hangout } = seshTick(dt, aim);
-    mode.hangout = !!hangout;
+    mode.hangout = !!hangout || versus?.kind === 'hang';
     if (mode.seat) { footUI(false); seatFrame(dt, aim, bagKey, mateBy, offered); return; }
     if (mode.swing) { swingFrame(dt, aim); return; }
     footUI(true, aim);
@@ -4689,7 +4689,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
     hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setRides: f => { askRides = f; }, setHang: f => { hangEnds = f; },
-    hanging: () => mode?.kind === 'foot' && !!mode.hangout,
+    hanging: () => (mode?.kind === 'foot' && !!mode.hangout) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     talkWith,                      // the card for talking to a rider stood by you, off the bike first if on it
     endHang(r) { if (versus?.kind === 'hang' && versus.r === r) dropHang(); },   // they're off on a ride with you
     // Whether you and r have to do with each other just now, so they turn to you (at a fire the rest go on looking at it).
@@ -4831,7 +4831,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (mode.kind === 'work') workFrame(dt, aim);
       else if (mode.kind === 'camp') campFrame(dt, aim);
       else if (mode.kind === 'roll') rollFrame(dt);
-      else brewFrame(dt);
+      else brewFrame(dt, aim);
       if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, aim);   // L3 sips or drags everywhere; on foot L1 runs
       else if (mode?.kind !== 'break') meter.style.display = 'none';
       fireNow(dt);
@@ -4865,7 +4865,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       return out;
     },
     cancelRun() { run = null; },
-    poking: () => ({ me, meDo, dressed, mode, ownFire, lightFire, gatherWood, chopTree, startCamp, sitHere, startCook, hotbar, bikeHere, openBag }),     // for poking at from the browser console
+    poking: () => ({ me, meDo, dressed, mode, startBreak, ownFire, lightFire, gatherWood, chopTree, startCamp, sitHere, startCook, hotbar, bikeHere, openBag }),     // for poking at from the browser console
     // Smoking while riding (main.js, every riding frame): press is N or L3. The first lights one (the rest of the
     // last one if there is any), each press takes a drag: the left hand comes off the bar to the mouth and back (bikeMesh,
     // from what this returns: { lift, left } or null). It burns down as you ride; the meter shows what is left. at is
