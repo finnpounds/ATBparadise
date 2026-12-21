@@ -769,6 +769,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   of a flight is kept and goes as the wheels touch down (`hopKept`; it used to be lost). With rumble on, a locked back wheel buzzes
   lightly and a sideways slide rumbles harder as it nears a washout (`b.slide` over its 0.45 s). Checked headless with a fake pad and
   drawing off (60 frames a second); not felt on a real controller.
+- Stick sliders, the front tyre's limit, phone brake strips (Finn picked proposals 2, 3 and 7 of the control updates, 2026-12-21).
+  Settings › Controller: Stick dead zone (`settings.stickDead`, 4 to 30%, 12% as it came) and Stick response (`settings.stickCurve`, the
+  power of the curve, 1 linear to 2.4, 1.6 as it came), read by `curve` in `readPad`; d-pad left and right move them. physics.js reports
+  `b.frontEdge` (the front brake's force over the grip the front tyre has, 0 below 85% to 1 at all of it; nothing reads it there);
+  main.js's `frontEdge` is that or the back wheel coming up (`b.nose`), and past 0.6 the front lever pulses: the adaptive trigger's buzz
+  with Brake lever feel on, and a `trigger-rumble` on pads whose triggers have motors (Xbox pads in Chrome and Edge; a DualSense has
+  none of that without Brake lever feel). On touch, riding has its own layout (`.ride` in touch.js; the nine-button grid is now only for
+  the games off the bike): Front and Rear are strips, the finger's height the pull (8% at the bottom, all of it four fifths up;
+  `touch.brakes()`), Pump held is Shift and slid up 26 px is Space as well (a hop), with Lean, Gear + and −, Walk and Act beside them.
+  Checked headless: sliders and the pulse with a fake pad, the strips and the hop with made-up pointer events. Not felt on a real pad or phone.
 - Brake levers you can feel (Finn, 2026-12-20: "make R2 and L2 have some kind of like resistance? Like they feel like brakes";
   `src/triggers.js`): the Brake lever feel setting (`settings.leverFeel`, off by default) drives the DualSense's adaptive triggers over
   WebHID, which only Chrome, Edge and Opera have; the box must be ticked with the mouse once so the browser can ask which controller

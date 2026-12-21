@@ -150,9 +150,9 @@ export const LESSONS = [
   { id: 'pump', goal: 'Pump three times', test: (s, ev) => ev.pumps >= 3,
     say: (pad, touch) => `Each tap of ${touch ? 'Pump' : pad ? 'Square' : 'Shift'} is one push of the legs into the bike. Tap it as you roll down into a dip and you gain speed for free; over a crest it costs you.` },
   { id: 'hop', goal: 'Hop twice', test: (s, ev) => ev.hops >= 2,
-    say: (pad, touch) => `${touch ? 'The Hop button' : pad ? 'Circle' : 'Space'} hops: a tap for a small one, held for a big one. Hop over logs, roots and the smaller rocks.` },
+    say: (pad, touch) => `${touch ? 'Pump slid upward' : pad ? 'Circle' : 'Space'} hops: a tap for a small one, held for a big one. Hop over logs, roots and the smaller rocks.` },
   { id: 'stop', goal: 'Get up to 15 km/h, then brake to a stop', test: (s, ev) => ev.stops >= 1,
-    say: (pad, touch) => `${touch ? 'Front and Rear are the brakes' : pad ? 'L2 is the front brake, R2 the rear' : 'S pulls both brakes; C is the front alone, X the rear'}. Pull the rear hard and it locks into a skid. Stopped, a foot goes down.` },
+    say: (pad, touch) => `${touch ? 'Front and Rear are the brake levers: the higher your finger on one, the harder it pulls' : pad ? 'L2 is the front brake, R2 the rear' : 'S pulls both brakes; C is the front alone, X the rear'}. Pull the rear hard and it locks into a skid. Stopped, a foot goes down.` },
   { id: 'off', goal: 'Hop off the bike, then get back on', test: (s, ev) => ev.off && ev.on, pay: 3,
     say: (pad, touch) => `Stopped, ${touch ? 'Act' : pad ? 'a tap of Triangle' : 'Enter'} gets you off to walk about: your bag, the camera, a beer, a game. Walk back to the bike and ${touch ? 'Hop' : pad ? 'Cross' : 'Space'} gets you on.` },
 ];

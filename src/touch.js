@@ -1,6 +1,7 @@
 // Touch and phone play (2026-12-19, from the list of next adds: "On-screen controls, so people without a controller can try
 // it"). Shown from the first touch on the screen, hidden again by a key on a real keyboard. A thumb stick on the left steers
-// (and pushed up pedals, pulled down brakes); buttons on the right are the keyboard's keys, sent as key presses, so every
+// (and pushed up pedals, pulled down brakes); riding, two strips are the brake levers (how high the finger, how hard the pull) and
+// Pump slid up is a hop (Finn picked these, 2026-12-21); the other buttons, and the grid in a game off the bike, are the keyboard's keys, sent as key presses, so every
 // screen that reads the keys (riding, on foot, the start cards, the games) works the same: Hop is Space, Pump is Shift, and so
 // on. The stick also sets W A S D past a third of the way, for walking and aiming. main.js reads steer() for a smooth steer.
 const STYLE = `
@@ -10,20 +11,28 @@ const STYLE = `
     border: 2px solid rgba(255,255,255,.35); pointer-events: auto; touch-action: none; }
   #touch .knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; background: rgba(255,255,255,.45); }
   #touch .pad { position: absolute; right: 14px; bottom: 14px; display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; pointer-events: auto; }
+  /* Riding: two brake strips (how high the finger is, is how hard the lever is pulled), Pump (slid up: a hop), and the rest. */
+  #touch .ride { position: absolute; right: 14px; bottom: 14px; display: grid; grid-template-columns: repeat(4, 64px); grid-template-rows: repeat(6, 28px); gap: 8px; pointer-events: auto; }
+  body[data-pad] #touch .ride, body:not([data-pad]) #touch .pad { display: none; }
+  #touch .ride button { height: auto; }
+  #touch .strip { position: relative; grid-row: 1 / 7; border-radius: 14px; border: 2px solid rgba(255,255,255,.4); background: rgba(20,20,22,.55); color: #fff;
+    font: 700 13px system-ui, sans-serif; touch-action: none; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; box-sizing: border-box; }
+  #touch .strip i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--pull, 0) * 100%); background: rgba(250,204,21,.7); }
+  #touch .strip span { position: relative; }
   #touch .top { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
   #touch button { height: 64px; border-radius: 14px; border: 2px solid rgba(255,255,255,.4); background: rgba(20,20,22,.55); color: #fff;
     font: 700 13px system-ui, sans-serif; touch-action: none; padding: 0; }
   #touch .top button { height: 40px; padding: 0 12px; border-radius: 10px; font-size: 12px; }
   #touch button.held { background: rgba(250,204,21,.7); color: #111; }
   body:has(#settings:not([hidden])) #touch .top button:not(:last-child) { visibility: hidden; }   /* they lay over the pause card's title; Menu stays, to close it */
-  body:has(#settings:not([hidden])) #touch :is(.stick, .pad) { display: none; }   /* the pause and settings cards are tapped themselves: the stick and buttons lay over them */
+  body:has(#settings:not([hidden])) #touch :is(.stick, .pad, .ride) { display: none; }   /* the pause and settings cards are tapped themselves: the stick and buttons lay over them */
   body.touching { touch-action: none; }   /* a finger dragged over the view looks round on foot (activities.js); lists still scroll, being scrollers of their own */
   body.touching #offpanel { top: 56px !important; }   /* the line for what is going on off the bike, under the top row */
   body.touching.in-game #goal { display: none !important; }   /* in a game off the bike that line, two or three rows deep, lies where the objective was */
   body[data-pad]:not([data-pad="foot"]) #touch .top button:not(:last-child) { visibility: hidden; }   /* a game off the bike: Menu (Esc) is the way out, the rest do nothing there */
   #touch .pad button.out { visibility: hidden; }
   body.in-workshop #touch.on { display: none; }   /* the parts screen is tapped itself, and Ride it closes it: the buttons lay over its numbers */
-  body:has(#bigmap:not([hidden])) #touch :is(.stick, .pad) { display: none; }   /* the map is tapped and dragged; Map, along the top, closes it */
+  body:has(#bigmap:not([hidden])) #touch :is(.stick, .pad, .ride) { display: none; }   /* the map is tapped and dragged; Map, along the top, closes it */
   body.touching #help, body.padTouch #help { display: none; }   /* a controller on a phone or tablet: no keyboard help */
   body.touching #minimap { top: 56px; bottom: auto; width: 120px; height: 120px; }
   body.touching #hud, body.touching #info { left: 190px; }
@@ -36,11 +45,11 @@ const STYLE = `
      has to stay readable), and the yellow card ran under the grid's left column. */
   @media (max-height: 480px) {
     body.touching #credit { top: 6px; left: 8px; right: auto; max-width: 190px; text-align: left; }
-    body.touching #found { top: 140px; max-width: calc(100vw - 480px); padding: 9px 16px 11px; }
+    body.touching #found { top: 140px; max-width: calc(100vw - 552px); padding: 9px 16px 11px; }
     body.touching #found b { font-size: 19px; }
     body.touching #found span { font-size: 13px; }
   }
-  @media (max-width: 700px) { #touch .pad { grid-template-columns: repeat(3, 54px); } #touch button { height: 54px; } #touch .stick { width: 124px; height: 124px; } }`;
+  @media (max-width: 700px) { #touch .pad { grid-template-columns: repeat(3, 54px); } #touch .ride { grid-template-columns: repeat(4, 54px); grid-template-rows: repeat(6, 23px); } #touch button { height: 54px; } #touch .stick { width: 124px; height: 124px; } }`;
 // [label, key code, key] for the buttons, in rows of three, bottom right; and along the top.
 const PAD = [['Gear −', 'KeyQ', 'q'], ['Gear +', 'KeyE', 'e'], ['Act', 'Enter', 'Enter'], ['Front', 'KeyC', 'c'], ['Rear', 'KeyX', 'x'], ['Lean', 'KeyZ', 'z'],
   ['Walk', 'KeyF', 'f'], ['Pump', 'ShiftLeft', 'Shift'], ['Hop', 'Space', ' ']];
@@ -68,14 +77,54 @@ export function createTouch() {
   root.id = 'touch';
   root.innerHTML = `<div class="top">${TOP.map(([l, c, k]) => `<button data-code="${c}" data-key="${k}">${l}</button>`).join('')}</div>
     <div class="stick"><div class="knob"></div></div>
+    <div class="ride">
+      <button data-code="KeyZ" data-key="z" style="grid-area: 1 / 1 / 3 / 2">Lean</button>
+      <button data-code="KeyE" data-key="e" style="grid-area: 3 / 1 / 4 / 2">Gear +</button>
+      <button data-code="KeyQ" data-key="q" style="grid-area: 4 / 1 / 5 / 2">Gear −</button>
+      <button data-code="KeyF" data-key="f" style="grid-area: 5 / 1 / 7 / 2">Walk</button>
+      <div class="strip" data-brake="front" style="grid-column: 2"><i></i><span>Front</span></div>
+      <div class="strip" data-brake="rear" style="grid-column: 3"><i></i><span>Rear</span></div>
+      <button data-code="Enter" data-key="Enter" style="grid-area: 1 / 4 / 3 / 5">Act</button>
+      <button class="pump" style="grid-area: 3 / 4 / 7 / 5">Hop ↑<br><br>Pump</button>
+    </div>
     <div class="pad">${PAD.map(([l, c, k]) => `<button data-code="${c}" data-key="${k}">${l}</button>`).join('')}</div>`;
   document.body.append(root);
   const send = (type, code, key) => dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true }));
-  for (const b of root.querySelectorAll('button')) {
+  for (const b of root.querySelectorAll('button[data-code]')) {
     const up = e => { e.preventDefault(); if (!b.classList.contains('held')) return; b.classList.remove('held'); send('keyup', b.dataset.code, b.dataset.key); };
     b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture?.(e.pointerId); } catch {}   /* refused while the mouse is locked to the view (the range) */
       b.classList.add('held'); send('keydown', b.dataset.code, b.dataset.key); });
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  }
+  // The brake strips: a finger on one pulls that lever, a light squeeze at the bottom and all of it by four fifths of the way
+  // up, and sliding changes it. main.js reads brakes().
+  const pull = { front: 0, rear: 0 };
+  for (const el of root.querySelectorAll('.strip')) {
+    const which = el.dataset.brake;
+    let id = null;
+    const set = e => {
+      const r = el.getBoundingClientRect();
+      pull[which] = Math.max(0.08, Math.min(1, (r.bottom - e.clientY) / (r.height * 0.8)));
+      el.style.setProperty('--pull', pull[which]);
+    };
+    const off = e => { if (e.pointerId !== id) return; id = null; pull[which] = 0; el.style.setProperty('--pull', 0); };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { el.setPointerCapture?.(e.pointerId); } catch {} set(e); });
+    el.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); });
+    el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off);
+  }
+  // Pump: held it is Shift (stand, a push of the legs); slid up 26 px or more it is Space as well (a hop, bigger while held).
+  {
+    const b = root.querySelector('.pump');
+    let id = null, y0 = 0, hopped = false;
+    const off = e => {
+      if (e.pointerId !== id) return;
+      id = null; b.classList.remove('held'); send('keyup', 'ShiftLeft', 'Shift');
+      if (hopped) { hopped = false; send('keyup', 'Space', ' '); }
+    };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; y0 = e.clientY; try { b.setPointerCapture?.(e.pointerId); } catch {}
+      b.classList.add('held'); send('keydown', 'ShiftLeft', 'Shift'); });
+    b.addEventListener('pointermove', e => { if (e.pointerId === id && !hopped && y0 - e.clientY > 26) { hopped = true; send('keydown', 'Space', ' '); } });
+    b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
   }
   // The stick: x and y from -1 to 1 (y up positive), and W A S D held past a third of the way.
   const stick = root.querySelector('.stick'), knob = root.querySelector('.knob'), at = { x: 0, y: 0 }, down = {};
@@ -129,6 +178,7 @@ export function createTouch() {
     padUsed() { if (!padSeen || root.classList.contains('on')) pad(); },   // main.js: a controller button pressed
     // A smooth steer from the stick, or null when it isn't being used (the keys' steer then stands).
     steer: () => finger != null && Math.abs(at.x) > 0.08 ? Math.sign(at.x) * ((Math.abs(at.x) - 0.08) / 0.92) ** 1.4 : null,
+    brakes: () => pull,   // { front, rear }, 0 to 1
     pedal: () => finger != null ? Math.max(0, Math.min(1, (at.y - 0.15) / 0.5)) : null,
   };
 }
