@@ -6,6 +6,7 @@ import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
+import { canFull, isFull, iPhone, fullscreen } from './screen.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off and walk (W A S D, J L look round); Tab, I or R opens the bag; Space by the bike gets back on'],
   ['Shift', 'Stand; tap it as you drop into a dip to pump; held in the air, steer lays the bike over (tabletop). Steer in the air alone to whip it sideways; let go to land straight. Held when stopped: a track stand (A D to balance; let go and a foot goes down)'], ['Z', 'Lean back: a wheelie pedalling, a manual coasting'],
@@ -52,8 +53,9 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="map">Map</button><button data-do="missions">Missions</button>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="fullscreen">Full screen</button><button data-do="map">Map</button><button data-do="missions">Missions</button>
       <button data-do="parts">Parts</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <small class="fulltip" hidden></small>
     <small class="tally"></small>
   </div><div class="full" hidden>
     <h2>Settings</h2>
@@ -136,6 +138,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
     view = v; rows = all[v]; pauseEl.hidden = v !== 'pause'; fullEl.hidden = v !== 'full';
     const skip = pauseEl.querySelector('[data-do="skip"]');
     skip.hidden = !actions.learning?.();
+    pauseEl.querySelector('[data-do="fullscreen"]').hidden = isFull() || !canFull() && !iPhone();   // nothing to offer a page already filling the screen
+    pauseEl.querySelector('.fulltip').hidden = true;
     all.pause = [...pauseEl.querySelectorAll('button')].filter(b => !b.hidden);
     if (v === 'pause') rows = all.pause;
     if (v === 'pause') {
@@ -298,6 +302,12 @@ export function createSettings({ bike, sound, actions, triggers }) {
     if (what === 'import') return importFile();
     if (what === 'settings') { showView('full'); focus = 0; return show(); }
     if (what === 'wear') { const faq = el.querySelector('.wearfaq'); faq.hidden = !faq.hidden; if (!faq.hidden) faq.scrollIntoView({ block: 'nearest' }); return; }
+    if (what === 'fullscreen') {
+      const tip = el.querySelector('.fulltip');
+      if (!canFull()) { tip.hidden = false; tip.textContent = 'On an iPhone, Safari can\'t fill the screen for a page. Tap Share, then Add to Home Screen, and open AltBike from there: no browser round it, sideways. It keeps a save of its own, so Export save here (Settings) and Import it there.'; return; }
+      fullscreen().then(ok => { if (ok) return api.close(); tip.hidden = false; tip.textContent = 'Tap Full screen on the screen itself: the browser only allows it from a tap or a click, not a controller.'; });
+      return;
+    }
     if (what === 'unstick' && actions.onFoot?.()) what = 'bike';
     api.close(); if (what !== 'close') actions[what]();
   };

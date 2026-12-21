@@ -1,0 +1,15 @@
+{
+  "name": "AltBike",
+  "short_name": "AltBike",
+  "description": "Ride 90s mountain bikes round the woods, find parts, build bikes. Best day ever.",
+  "start_url": "../",
+  "scope": "../",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#f6e7c4",
+  "theme_color": "#0e0f10",
+  "icons": [
+    { "src": "icons/altbike-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/altbike-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
