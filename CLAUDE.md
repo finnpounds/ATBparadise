@@ -1204,6 +1204,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   effort)` and `sound.hull(speed)`, from boating.js. tools/soundride.mjs ends with paddling as it was and as it is now
   (RMS -41 dBFS both, peak -20 to -23). Not heard by ear. Map marks 🛶 and ⛵. Frame rate: a boat is a handful of meshes,
   the sailboats are moved along their marks with no search, and the bank is looked for a few times a second.
+  Dry inside (Finn, 2026-12-21: "water in the bottom of the canoe"): the pond's sheet runs through a hull, so each hull afloat has an
+  unseen lid (`keepDry` in boating.js) that only sets the depth, drawn just before the water; a new boat's hull needs one too.
   The flow fix that came with it: a stream piece at the same level as its nearest neighbour took its current's direction from it and ran
   uphill (the top piece of Covered Bridge's Wild Branch); now the nearest piece at another level decides.
 - Dominoes (Finn, 2026-12-17: "you play dominoes, like based on the domino simulator that I made"): a table outside the café
