@@ -13,7 +13,7 @@ const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped,
   ['C held hard', 'Stoppie; steer while up on the front wheel to nose-pivot'],
   ['Q E · 1 2', 'Rear gears · front gears'], ['G', 'Automatic gears'], ['N', 'Riding: light a cigarette and take a drag (the left hand comes up off the bar)'], ['I · M · Esc', 'Parts · map · settings'], ['R', 'Stuck? Back to the nearest path'], ['P (on foot)', 'Photo mode: the world stops; Y in it replays the last 30 s. The camera is in the bag'], ['Esc (on foot)', 'Gets back on by the bike; away from it, the settings, where Back to the bike is'], ['Off the bike', 'A D aim · W S aim up and down · hold Space to throw · Esc back on the bike'], ['Disc golf', 'Drag the mouse down to pull back, sideways to curve, let go to throw · Q E release angle · R backhand or forehand · 2 changes disc'], ['Slingshot', 'Click the view to aim with the mouse · hold Space or a mouse button to draw all the way · Esc frees the mouse']];
 const PAD = [['Cross', 'Pedal, full power (or push the left stick forward: further is harder)'], ['L2 · R2', 'Front brake · rear brake (all the way: skid)'], ['Left stick', 'Steer; forward to pedal, harder the further it goes; back to lean back (wheelie, or a manual when coasting; held with Cross it lifts the front over a log or rock), or to back up when stopped'],
-  ['Right stick', 'Camera'], ['Square', 'Stand; tap it into a dip to pump, or as the back wheel meets a big rock; held in the air, steer for a tabletop (steer alone: a whip); held when stopped, a track stand: balance with the stick'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
+  ['Right stick', 'Camera (with Legs on the right stick on: down pushes, up lets go, down then up hops)'], ['Square', 'Stand; tap it into a dip to pump, or as the back wheel meets a big rock; held in the air, steer for a tabletop (steer alone: a whip); held when stopped, a track stand: balance with the stick'], ['Circle', 'Hop (hold for a full one, tap for a small one)'],
   ['Triangle', 'Going: a foot down, to catch a slide. Stopped or slow: tap to talk to a shopkeeper, open a start card at a minigame (Cross · Triangle · Circle) or hop off; hold to walk the bike'], ['Square while walking', 'Shoulder the bike (quicker up steep banks, through mud and water, over boulders); again to put it down'], ['L2 squeezed hard', 'Stoppie (stick forward tips it further); steer to nose-pivot'], ['D-pad left · right', 'The same as a Triangle tap; in a race: give it up'],
   ['L1 R1 · D-pad ↑ ↓', 'Rear gears · front gears'], ['R3', 'Automatic gears'], ['L3', 'Riding: light a cigarette and take a drag (the left hand comes up off the bar)'], ['Create · Options', 'Create tapped: parts; held: the map (the touchpad opens the map too, in Chrome) · Options: pause and settings (it also closes them)'],
   ['In the parts', 'D-pad or left stick to move round the grid (left and right also go along a row of choices, like lacing), L1 R1 to change tab, L2 R2 to jump between subcategories, Cross to pick (in the shop: once to try on, again to buy), Triangle to tune up, Square to play the build, R3 next rig, L3 owned parts only, right stick left/right to turn the bike and up/down to scroll fast, Circle to close. Free build is on this screen'],
@@ -70,6 +70,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <label><input type="checkbox" data-opt="rumble"> Controller rumble</label>
     <label><input type="checkbox" data-opt="leverFeel"> Brake lever feel (DualSense)
       <small class="leverNow"></small></label>
+    <label><input type="checkbox" data-opt="legStick"> Legs on the right stick
+      <small>While rolling, the right stick is your legs: down pushes into a dip (as Square held), letting it up sucks them up over a crest, and a flick from down to up is a hop (hold it up for a full one). Square and Circle still work. Left and right still turn the camera.</small></label>
     <label><input type="checkbox" data-opt="swapBrakes"> Swap brake levers
       <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
     <h3>View and sound</h3>
@@ -144,6 +146,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('rumble').checked = state.settings.rumble;
     opt('easyPedal').checked = state.settings.easyPedal !== false;
     opt('swapBrakes').checked = !!state.settings.swapBrakes;
+    opt('legStick').checked = !!state.settings.legStick;
     opt('leverFeel').checked = !!state.settings.leverFeel;
     opt('leverFeel').disabled = !triggers?.supported;
     el.querySelector('.leverNow').textContent = !triggers?.supported ? 'L2 and R2 push back like brake levers: free play, then the pads bite and it firms up; a locked back wheel buzzes. This browser can\'t do it: it needs Chrome or Edge.'

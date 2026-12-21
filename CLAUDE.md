@@ -651,6 +651,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run. Two settings: Easy
   pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake, Cross, the stick back or a walk) and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
+- Controls that forgive and tell (Finn, 2026-12-20: "possible intuitive control updates ... cutting edge ... from ergonomics and control
+  intuitivity"; all in main.js, nothing in physics.js). Legs on the right stick (`settings.legStick`, off by default, Controller heading):
+  rolling over 1.5 m/s or in the air, the right stick down is Square held, let up is Square let go, and a flick from down to up inside
+  0.22 s is a Circle press, held while the stick stays up; left and right still swing the camera, whose tilt waits until stopped. It only
+  feeds `stand`, `hop` and `hopHeld` in `readPad`, so every move works from the stick or the buttons. A hop pressed in the last 0.12 s
+  of a flight is kept and goes as the wheels touch down (`hopKept`; it used to be lost). With rumble on, a locked back wheel buzzes
+  lightly and a sideways slide rumbles harder as it nears a washout (`b.slide` over its 0.45 s). Checked headless with a fake pad and
+  drawing off (60 frames a second); not felt on a real controller.
 - Brake levers you can feel (Finn, 2026-12-20: "make R2 and L2 have some kind of like resistance? Like they feel like brakes";
   `src/triggers.js`): the Brake lever feel setting (`settings.leverFeel`, off by default) drives the DualSense's adaptive triggers over
   WebHID, which only Chrome, Edge and Opera have; the box must be ticked with the mouse once so the browser can ask which controller
