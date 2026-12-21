@@ -127,6 +127,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
 | `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |
+| `src/meadow.js` | Looks only: the meadow grass round the camera. |
 | `src/viewpoints.js` | Viewpoints: each top's best way to look (`seen`, `bestSeat`), the trees in the way thinned and a bench facing it. Opened last of all (main.js, check.mjs), no dice. No rendering; activities.js draws the benches and sits you on them. |
 | `src/farland.js` | Far views: the whole map as one coarse mesh past the near tiles, the open sea and the other islands on the horizon, and the rule that keeps everything else culled where it always was (`CULL`). Looks only. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
@@ -1023,6 +1024,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the way, streaks that stretch as they speed up, foam on the pool (no spray: soft curtains of it cost 3 to 6 ms up close on the M3; falls and shores without it under 1 ms), frozen white in winter, and the brook's sound heard from 30 to 125 m. Lakes and the sea have
   pale shallows, and the sea waves that run in with a wash up the sand. One mesh a fall and one a 250 m square of shore, two materials. Two things to know for any see-through two-sided
   material of our own: set `forceSinglePass` (three draws the back faces apart and turns their normals over), and a `customProgramCacheKey` when two materials share one `onBeforeCompile` function.
+  Meadow grass (same ask, idea 7; `src/meadow.js`): open grass within 42 m of the camera stands up in thick patches with short turf between, tufts of three wide blades in
+  the ground's own colour with some straw at the tips, swaying with the gusts. Squares of 12 m are made one a frame (2 to 5 ms each); blades sink into the ground as they get far, so none pop. It keeps
+  off trails, buildings, games and everything there is to find (`golfKeep`), and goes under the snow. 63,000 triangles at most; 0.2 to 0.8 ms a frame on the M3 at 2048 x 1536. No dice, nothing placed moves.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
