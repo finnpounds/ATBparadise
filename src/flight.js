@@ -35,10 +35,44 @@ export function stepGlide(g, dt, input, wind, height, half = Infinity, air = nul
   const vx = Math.sin(g.heading) * g.v + wind[0], vz = Math.cos(g.heading) * g.v + wind[1];
   g.x = Math.max(-half + 5, Math.min(half - 5, g.x + vx * dt)); g.z = Math.max(-half + 5, Math.min(half - 5, g.z + vz * dt));
   g.y += g.vy * dt;
-  g.t += dt; g.dist += Math.hypot(vx, vz) * dt; g.ground = Math.hypot(vx, vz);
+  g.t += dt; g.dist += Math.hypot(vx, vz) * dt; g.ground = Math.hypot(vx, vz); g.gx = vx; g.gz = vz;
   const floor = height(g.x, g.z) + G.clear;
   if (g.y <= floor) { g.y = floor; g.landed = true; }
   return g;
+}
+
+// The helicopter, flown by you (Finn, 2026-12-21: "make it so you can just like fly the helicopter in very basic terms"): an
+// arcade machine, not rotor maths. The stick forward or back asks for a speed along the nose (up to `fast` forward, `back`
+// backwards), left and right turn it on the spot or in the air, climb and descend (R2 and L2, Space and Shift) set how fast
+// it goes up or down; let go of everything and it slows to a hover where it is. It noses down and banks as it goes (`pitch`,
+// `bank`, for looks). It sits on its skids on the ground and slides to a stop there; it never crashes. `ceiling` is how high
+// over the ground it will go. Trees are flown through, as the glider's are.
+export const HELI = { fast: 45, back: 8, accel: 0.7, turn: 1.1, climb: 7, sink: 6, ceiling: 400 };
+export const createHeli = (x, z, y, heading) => ({ x, z, y, heading, v: 0, vy: 0, yawRate: 0, pitch: 0, bank: 0, onGround: true, t: 0, dist: 0, top: y });
+// input: { pitch: -1 back to 1 forward, roll: -1 to 1 (right positive), up: -1 down to 1 up }.
+export function stepHeli(h, dt, input, height, half = Infinity) {
+  const H = HELI, c = v => Math.max(-1, Math.min(1, v || 0)), p = c(input.pitch), r = c(input.roll), up = c(input.up);
+  const parked = h.onGround && up <= 0;                 // sat on its skids: it turns on the spot but goes nowhere
+  const want = parked ? 0 : p >= 0 ? H.fast * p : H.back * p;
+  h.v += (want - h.v) * Math.min(1, dt * (parked ? 3 : H.accel));
+  h.yawRate += (r * H.turn * (parked ? 0.5 : 1) - h.yawRate) * Math.min(1, dt * 3);
+  h.heading -= h.yawRate * dt;
+  const edge = Math.max(Math.abs(h.x), Math.abs(h.z)) - (half - 60);
+  if (edge > 0) {                                       // out by the edge of the map: eased round toward the middle
+    const home = Math.atan2(-h.x, -h.z), off = Math.atan2(Math.sin(home - h.heading), Math.cos(home - h.heading));
+    h.heading += Math.sign(off) * Math.min(Math.abs(off), dt * Math.min(1.5, edge / 30));
+  }
+  h.vy += ((up > 0 ? H.climb * up : H.sink * up) - h.vy) * Math.min(1, dt * 2);
+  const vx = Math.sin(h.heading) * h.v, vz = Math.cos(h.heading) * h.v;
+  h.x = Math.max(-half + 5, Math.min(half - 5, h.x + vx * dt)); h.z = Math.max(-half + 5, Math.min(half - 5, h.z + vz * dt));
+  const floor = height(h.x, h.z);
+  h.y = Math.min(h.y + h.vy * dt, floor + H.ceiling);
+  if (h.y <= floor) { h.y = floor; h.vy = Math.max(0, h.vy); h.onGround = true; }
+  else if (h.y > floor + 0.05) h.onGround = false;
+  h.pitch += (-0.22 * h.v / H.fast - h.pitch) * Math.min(1, dt * 2);
+  h.bank += (h.onGround ? 0 : Math.max(-0.4, Math.min(0.4, h.yawRate * h.v * 0.012)) - h.bank) * Math.min(1, dt * 3);
+  h.t += dt; h.dist += Math.abs(h.v) * dt; h.top = Math.max(h.top, h.y);
+  return h;
 }
 
 // Thermals (Finn, 2026-12-20: "a few thermals where you can catch an updraft of air to have some slightly more dynamic

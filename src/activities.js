@@ -275,6 +275,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // What the figure is doing, set by each frame's mode: the stride (step, moving 0 to 1), sat down, and the right hand
   // (what it holds, lift 0 at rest to 1 at the mouth). The games swing `arm` themselves.
   let meDo = { step: 0, moving: 0, sit: false, what: null, lift: 0 };
+  const lifted = { t: null, k: 0, seat: null, stand: null };   // sitting down on a chairlift and getting up (liftSeat)
   const meIdle = () => { meDo = { step: 0, moving: 0, sit: false, what: null, lift: 0, full: null }; };
   // A putter for mini golf, from the hand down to the ball 35 cm in front of the feet.
   const putter = new THREE.Group();
@@ -593,7 +594,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   function poseMe() {
     const d = dressMe(), k = d.k, o = meDo, body = d.body;
     const seatY = o.seatY ?? 0.46;                // a log or bench; a camp chair or the ground when sat down on foot
-    if (o.sit) { body.position.set(0, seatY - HIP * k, -0.03); body.rotation.set(seatY < 0.2 ? -0.22 : -0.12, 0, 0); }
+    const sat = o.sit ? o.sitK ?? 1 : 0;           // how far down onto the seat (a chairlift's eases from standing, liftSeat)
+    if (o.sit) { body.position.set(0, (seatY - HIP * k) * sat, -0.03 * sat); body.rotation.set((seatY < 0.2 ? -0.22 : -0.12) * sat, 0, 0); }
     else { body.position.set(0, -0.015 * o.moving * Math.abs(Math.sin(o.step)), 0); body.rotation.set(fp() ? 0 : 0.05 * o.moving, 0, 0); }   // in first person no lean: the shoulders would come up into the view
     // Dancing at the party (hangouts.js): the knees give on every beat, the hips sway and the shoulders turn with the bar.
     const beatNow = (performance.now() / 1000 * 116 / 60) % 1, dancing = o.dance && !o.sit;
@@ -607,8 +609,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     [1, -1].forEach(s => {                          // the left first, so the smoke can be put in it below
       const i = s > 0 ? 1 : 0, L = d.limbs[i], hip = on(s * 0.09 * k, HIP * k, 0), p = o.step + (s > 0 ? Math.PI : 0);
       // Legs: standing, a stride (each foot pushes back, then lifts and swings through), or sat with the feet out in front.
-      const foot = o.sit ? V(s * 0.15 * k, 0.07, (0.5 + Math.max(0, 0.46 - seatY) * 0.6) * k) : V(s * 0.1 * k, 0.07 + 0.09 * Math.max(0, Math.cos(p)) * o.moving, 0.24 * k * Math.sin(p) * o.moving);
-      const knee = joint(hip, foot, 0.44 * k, 0.47 * k, V(s * 0.1, o.sit ? 1 : 0, 1));
+      const foot = o.sit ? V(s * (0.1 + 0.05 * sat) * k, 0.07, (0.5 + Math.max(0, 0.46 - seatY) * 0.6) * k * sat) : V(s * 0.1 * k, 0.07 + 0.09 * Math.max(0, Math.cos(p)) * o.moving, 0.24 * k * Math.sin(p) * o.moving);
+      const knee = joint(hip, foot, 0.44 * k, 0.47 * k, V(s * 0.1, sat, 1));
       bone(L.thigh, hip, knee); bone(L.shin, knee, foot);
       L.knee.position.copy(knee);
       L.shoe.position.set(foot.x, foot.y - 0.05, foot.z + 0.04);
@@ -4042,11 +4044,20 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : null,
     // You off the bike for a lift (lifts.js): stood at (x, y, z) facing yaw, or sat (a chair's seat 0.46 m up), or put away (null).
+    // On a lift (lifts.js): where you are, sat on the chair (p.sit) or stood at the load line. Sitting down and getting up
+    // take a moment (Finn, 2026-12-21: "a slight animation for sitting down"): the knees bend and the hips go back and down
+    // onto the seat over about half a second, and the other way at the top.
     liftSeat(p) {
-      if (!p) { if (!mode && me.visible) { me.visible = false; meIdle(); } return; }
-      me.position.set(p.x, p.y, p.z); me.rotation.set(0, p.yaw, 0); me.visible = true; held.visible = false;
-      meDo.sit = !!p.sit; meDo.seatY = p.sit ? 0.46 : undefined; meDo.moving = 0; meDo.what = null; meDo.lift = 0;
+      if (!p) { Object.assign(lifted, { t: null, k: 0, seat: null, stand: null }); meDo.sitK = undefined; if (!mode && me.visible) { me.visible = false; meIdle(); } return; }
+      const now = performance.now(), dt = lifted.t == null ? 1 : Math.min(0.1, (now - lifted.t) / 1000);
+      lifted.t = now;
+      lifted.k = p.sit ? Math.min(1, lifted.k + dt / 0.55) : Math.max(0, lifted.k - dt / 0.4);
+      if (p.sit) lifted.seat = p; else lifted.stand = p;
+      const e = lifted.k * lifted.k * (3 - 2 * lifted.k), a = lifted.stand ?? p, b = lifted.seat ?? p;
+      me.position.set(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e, a.z + (b.z - a.z) * e); me.rotation.set(0, p.yaw, 0); me.visible = true; held.visible = false;
+      meDo.sit = e > 0; meDo.sitK = e; meDo.seatY = 0.46; meDo.moving = 0; meDo.what = null; meDo.lift = 0;
       poseMe();
+      if (!p.sit && !lifted.k) meDo.sitK = undefined;
     },
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
     // Settings › Back to the bike: on it from wherever you walked to.

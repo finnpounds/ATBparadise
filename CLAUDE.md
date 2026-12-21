@@ -243,8 +243,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   about 1.2 m/s. `thermalSun`: none before 9:00 or after 18:00, weak under grey or fog, none in rain. Each has a cumulus on top (fog-free,
   drawn within the camera's reach at the size it looks) and a ☁ on the minimap; a vario beeps faster and higher climbing (`sound.vario`).
   The bike rides strapped level under the harness, its pose the wing's (it used to dangle a metre lower, half banked). First flight 3 caps,
-  landing within 25 m of the helipad 3 (`state.glides`, the map's save). Enter at the helipad lists the launches; the helicopter is a card
-  and a jump (its rotor idles; it never flies). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
+  landing within 25 m of the helipad 3 (`state.glides`, the map's save). Enter at the helipad lists the launches (a card and a jump) and, first, Fly it yourself
+  (Finn, 2026-12-21: "fly the helicopter in very basic terms"; `HELI`, `createHeli`, `stepHeli` in flight.js, an arcade machine):
+  the stick forward or back asks for a speed along the nose (162 km/h flat out), left and right turn it, R2 or Space climbs and L2 or
+  Shift comes down, let go and it hovers; it sits on its skids on the ground and never crashes; the bike rides on a carrier outboard of
+  the right skid. Set down, stopped, on dry land, the action button gets you out with the bike beside it (2 caps the first time); it
+  stays parked there (🚁, `flying.parked()`, Enter by it flies again) until you are 700 m off, then it is back on the pad. No rotor
+  sound. The glider was drawn banked out of its turns (Finn, 2026-12-21): a right bank now dips the right wing (`rotation.z = bank`),
+  and touching down on land puts you on the bike at once at the glider's ground speed along its nose (`g.gx`, `g.gz`; about 40 km/h),
+  set through the bike's state (`vx`, `vz`), not physics.js. On a chairlift the rider sits 7 cm higher and back against the rest
+  (they sat in the cushion), and sits down and gets up over about half a second (`liftSeat` in activities.js, `meDo.sitK` in `poseMe`). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
 - Porches, hens and pizza (Finn, 2026-12-20: "the downtown will be cooler with all the stuff going on, the porches ... maybe have some
   chickens here and there ... there should probably be pizza"). A building can have `porch` (Four Winds' generator gives it to houses and
   shops, not halls, towers or sheds: 35): main.js draws a deck with a step, posts, a lean-to roof and a bench on the side toward the
