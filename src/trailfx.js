@@ -93,8 +93,11 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     puddleMat.userData.mesh = puddleMesh;
   }
 
-  function frame(dt) {
-    const speed = Math.hypot(bike.vx, bike.vz), fx = Math.sin(bike.heading), fz = Math.cos(bike.heading);
+  // at: off the bike (a game, on foot, a lift, a flight, a boat, photo mode) the place to keep the leaves falling round,
+  // usually the camera; the bike is parked then, so it throws nothing up and blows no leaves about.
+  function frame(dt, at = null) {
+    const riding = !at, speed = riding ? Math.hypot(bike.vx, bike.vz) : 0, fx = riding ? Math.sin(bike.heading) : 0, fz = riding ? Math.cos(bike.heading) : 0;
+    const cx = riding ? bike.x : at.x, cz = riding ? bike.z : at.z;
     if (puddleMat) {
       const fill = bike.puddles || 0, ice = !!bike.puddleIce;   // frozen over: pale, milky ice
       if (puddleMat.userData.ice !== ice) { puddleMat.userData.ice = ice; puddleMat.color.setHex(ice ? 0xc4d6df : 0x5d7884); puddleMat.shininess = ice ? 160 : 110; }
@@ -102,7 +105,7 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
       puddleMat.userData.mesh.visible = fill > 0.02;
     }
     // Riding through a puddle throws water up off both wheels and out to both sides, more the faster and deeper.
-    if ((bike.inPuddle || 0) > 0.05 && speed > 1.2) {
+    if (riding && (bike.inPuddle || 0) > 0.05 && speed > 1.2) {
       splashOwed += dt * Math.min(220, speed * speed * 7 * bike.inPuddle);
       for (; splashOwed >= 1; splashOwed--) {
         const k = Math.random() < 0.5 ? 0.53 : -0.53, wx = bike.x + fx * k, wz = bike.z + fz * k, out = (Math.random() < 0.5 ? 1 : -1) * (0.6 + Math.random() * 1.4) * Math.min(1, speed / 6);
@@ -111,13 +114,13 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
       }
     }
     const soft = ['dirt', 'gravel', 'grass', 'mud'].includes(bike.surface), half = (bike.tune?.wheelbase || 1.07) / 2;
-    if (bike.grounded && soft && speed > 0.5 && !bike.walking) {
+    if (riding && bike.grounded && soft && speed > 0.5 && !bike.walking) {
       if (bike.wheelie > 0.1) wheels[0] = null; else press(0, bike.x + fx * half, bike.z + fz * half);   // front up in a wheelie: no line from it
       if (bike.nose > 0.1) wheels[1] = null; else press(1, bike.x - fx * half, bike.z - fz * half);     // back up on a stoppie
     } else wheels[0] = wheels[1] = null;
     // Spray: a locked or sliding back wheel, or one spinning on loose ground, throws the ground up behind
     // it, more the faster it is going. Pavement gives a little grey grit, water a splash.
-    const sliding = bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05 || bike.dab);
+    const sliding = riding && bike.grounded && speed > 1.5 && (bike.skid || bike.landDrift > 0 || bike.slide > 0.05 || bike.dab);
     if (sliding) {
       const surf = bike.surface, color = surf === 'water' || surf === 'ice' || (bike.snow > 0.3 && surf !== 'road') ? 0xdfeef0 : surf === 'road' ? 0x6a6a6e : world.SURFACES[surf]?.color ?? 0x8a6a4a;
       owed += dt * Math.min(90, speed * (surf === 'road' ? 2 : 9));
@@ -148,9 +151,9 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     if ((sinceWoods += dt) > 0.5) {
       sinceWoods = 0;
       let n = 0;
-      for (let a = 0; a < 8; a++) n += world.woodsAt(bike.x + 9 * Math.sin(a * 0.785), bike.z + 9 * Math.cos(a * 0.785)) ? 1 : 0;
+      for (let a = 0; a < 8; a++) n += world.woodsAt(cx + 9 * Math.sin(a * 0.785), cz + 9 * Math.cos(a * 0.785)) ? 1 : 0;
       woods = n / 8;
-      near = cherries.filter(([x, z]) => Math.abs(x - bike.x) < 30 && Math.abs(z - bike.z) < 30);
+      near = cherries.filter(([x, z]) => Math.abs(x - cx) < 30 && Math.abs(z - cz) < 30);
     }
     const L = season(), litter = L.snow > 0.4 ? 0 : Math.min(1, L.fall + 0.5 * (1 - L.leaves) * L.turn + 0.15);   // leaves lying about: none under snow
     fallOwed += dt * 7 * woods * (L.fall + 0.5 * (L.bloom ?? 0));   // in blossom time the wild cherries and shadbush shed petals
@@ -166,24 +169,24 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     for (; fallOwed >= 1; fallOwed--) {
       const l = free();
       if (!l) break;
-      const a = Math.random() * 6.28, r = 2 + Math.random() * 20, x = bike.x + Math.sin(a) * r + fx * 5, z = bike.z + Math.cos(a) * r + fz * 5;
+      const a = Math.random() * 6.28, r = 2 + Math.random() * 20, x = cx + Math.sin(a) * r + fx * 5, z = cz + Math.cos(a) * r + fz * 5;
       if (!world.woodsAt(x, z) && !world.woodsAt(x + 4, z) && !world.woodsAt(x - 4, z)) continue;
       place(l, x, z);
       l.state = 1; l.y = world.height(x, z) + 5 + Math.random() * 6; l.vx = 0; l.vz = 0; l.vy = -0.7;
     }
     if (woods > 0 && Math.random() < dt * 40 * woods * litter) {    // lying about, mostly ahead
       const l = free();
-      const a = (Math.random() - 0.5) * 2.4, r = 5 + Math.random() * 22, x = bike.x + Math.sin(bike.heading + a) * r, z = bike.z + Math.cos(bike.heading + a) * r;
+      const a = (Math.random() - 0.5) * 2.4, r = 5 + Math.random() * 22, x = cx + Math.sin(bike.heading + a) * r, z = cz + Math.cos(bike.heading + a) * r;
       if (l) { place(l, x, z); l.state = 2; l.y = world.height(x, z) + 0.015; }
     }
     leaves.forEach((l, i) => {
       if (!l.state) return;
-      const dx = l.x - bike.x, dz = l.z - bike.z, d = Math.hypot(dx, dz);
+      const dx = l.x - cx, dz = l.z - cz, d = Math.hypot(dx, dz);
       if (d > 32) { l.state = 0; leafMesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
       const ground = world.height(l.x, l.z);
       if (l.state === 2) {
         l.age += dt;
-        if (d < 1.3 && speed > 3 && bike.y - ground < 0.5) {   // blown up by the bike going through
+        if (riding && d < 1.3 && speed > 3 && bike.y - ground < 0.5) {   // blown up by the bike going through
           l.state = 1; l.vy = 0.8 + Math.random() * speed * 0.18;
           l.vx = bike.vx * 0.35 + (dx / (d || 1)) * 1.2; l.vz = bike.vz * 0.35 + (dz / (d || 1)) * 1.2;
         } else if (l.age > 40) { l.state = 0; leafMesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }

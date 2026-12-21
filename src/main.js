@@ -2466,7 +2466,6 @@ function footWorld(dt, now) {
   riderEvents(riders.step(dt, { x: w.x, z: w.z, v: 0, heading: w.yaw }));
   drawRiders(dt);
   messengerFrame(dt);
-  trailFx.frame(dt);
   buildNear(w.x, w.z);
   collect(w.x, w.z, 0);
 }
@@ -2996,7 +2995,7 @@ function lightAt(x, y, z) {
 const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), spotted: id => songbirds.spotted(id),
   toast: (...a) => toast(...a), earn: (...a) => earn(...a), credit: () => document.getElementById('credit').textContent,
   live: {                              // the world going on while you walk about with the camera
-    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); livestock.frame(dt, now, { x, z }); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
+    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); livestock.frame(dt, now, { x, z }); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt, { x, z }); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
 window.renderer = renderer; window.songbirds = songbirds; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
@@ -3673,6 +3672,7 @@ function crashFrame(dt, pad) {
   promptEl.textContent = crash.t > 1 ? `${pad ? 'Circle' : 'Space'}: get up` : '';
   promptEl.classList.toggle('show', crash.t > 1);
   if (up) endCrash(true);
+  trailFx.frame(dt, { x: px, z: pz });
   minimap.draw(bike, mapMarks(false), []);
   renderer.render(scene, camera);
 }
@@ -3754,6 +3754,7 @@ function flyFrame(dt, pad, now) {
   fog.step(bike.x, bike.z);
   minimap.draw(bike, [...mapMarks(false), ...flying.marks()], []);
   fallNow(dt);
+  trailFx.frame(dt, camera.position);
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
@@ -3775,6 +3776,7 @@ function railFrame(dt, pad, now) {
   fog.step(bike.x, bike.z);
   minimap.draw(bike, mapMarks(false), []);
   fallNow(dt);
+  trailFx.frame(dt, camera.position);
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
@@ -3791,6 +3793,7 @@ function liftFrame(dt, pad, now) {
   fog.step(bike.x, bike.z);
   minimap.draw(bike, mapMarks(false), []);
   fallNow(dt);
+  trailFx.frame(dt, camera.position);
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
@@ -3818,6 +3821,7 @@ function boatFrame(dt, pad, now) {
   fog.step(bike.x, bike.z);                           // the full map's fog clears round the water you paddle too
   minimap.draw(bike, mapMarks(false), []);
   fallNow(dt);
+  trailFx.frame(dt, camera.position);
   skyNow(dt, 0);
   seasonNow(dt);
   moveChairs(now);
@@ -3986,6 +3990,7 @@ renderer.setAnimationLoop(now => {
     minimap.draw(bike, mapMarks(false), [activities.route()].filter(Boolean));
     weatherNow(dt);
     fallNow(dt);
+    trailFx.frame(dt, camera.position);                // leaves go on falling round you in every game off the bike
     skyNow(dt, 0);
     seasonNow(dt);
     return renderer.render(scene, camera);
