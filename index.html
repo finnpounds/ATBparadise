@@ -343,6 +343,8 @@
   @keyframes rock { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-2.5px) rotate(1.5deg); } }
   #loading .waves { animation: drift 3.2s linear infinite; }
   #loading .waves.far { animation-duration: 6s; }
+  #loading .rotor { animation: spin .18s linear infinite alternate; transform-box: fill-box; transform-origin: 50% 50%; }
+  @keyframes spin { from { transform: scaleX(1); } to { transform: scaleX(.15); } }
   @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-40px); } }
   #loading h2 { margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase; color: #3a2a1c; }
 </style>
@@ -421,26 +423,33 @@ window.loading = (() => {
     fourwinds: 'M216 126 C228 118 238 116 248 110 L270 76 L284 92 L298 66 L318 98 C330 104 346 108 360 110 L360 128 L216 128 Z',
     tutorial: 'M252 126 C266 116 280 106 300 106 C318 106 330 116 346 126 Z',
   };
-  const land = LAND[t.to] || LAND.fourwinds, train = t.by === 'train';
+  const land = LAND[t.to] || LAND.fourwinds, heli = t.by === 'heli', tunnel = t.by === 'tunnel', train = t.by === 'train' || tunnel;
   const wave = y => { let d = `M-40 ${y}`; for (let x = -40; x < 400; x += 20) d += ` q5 -3 10 0 t10 0`; return d; };
-  const vessel = train
+  // The helicopter (one way off Four Winds' north-east) flies over the sea; the mountain railway (off its north) comes out of a
+  // tunnel in the Nordkette onto the trestle, or goes into it coming home.
+  const vessel = heli
+    ? '<g class="bobbing"><rect x="-20" y="-14" width="26" height="12" rx="5" fill="#d7263d"/><path d="M6 -12 L18 -10 L18 -5 L6 -3 Z" fill="#1d2730"/><rect x="-44" y="-11" width="26" height="3" fill="#d7263d"/><rect x="-46" y="-17" width="3" height="9" fill="#f2efe6"/><rect x="-6" y="-19" width="4" height="5" fill="#3a3f46"/><g class="rotor"><rect x="-30" y="-21" width="56" height="1.6" fill="#2b2f33"/></g><path d="M-16 1 L12 1 M-12 -2 L-12 1 M8 -2 L8 1" stroke="#3a3f46" stroke-width="1.4"/></g>'
+    : train
     ? '<g class="bobbing"><rect x="-26" y="-17" width="52" height="8" fill="#a8322a"/><rect x="-26" y="-25" width="52" height="8" fill="#f1e7cf"/><rect x="-27" y="-27" width="54" height="3" fill="#4b4f54"/><rect x="-21" y="-23" width="12" height="4" fill="#1d2730"/><rect x="-5" y="-23" width="12" height="4" fill="#1d2730"/><rect x="11" y="-23" width="10" height="4" fill="#1d2730"/><circle cx="-16" cy="-8" r="2.4" fill="#222"/><circle cx="16" cy="-8" r="2.4" fill="#222"/></g>'
     : '<g class="bobbing"><path d="M-30 -10 L30 -10 L24 0 L-24 0 Z" fill="#f4f1e6" stroke="#3a2a1c" stroke-width="1.5"/><rect x="-12" y="-20" width="22" height="10" fill="#2f5d7a"/><rect x="-8" y="-18" width="5" height="4" fill="#cde"/><rect x="0" y="-18" width="5" height="4" fill="#cde"/><rect x="4" y="-27" width="3" height="7" fill="#a8322a"/><g fill="none" stroke="#3a2a1c" stroke-width="1.2"><circle cx="-23" cy="-13" r="3"/><circle cx="-15" cy="-13" r="3"/><path d="M-23 -13 L-19 -13 L-20 -17 L-16 -17 L-15 -13"/></g></g>';
+  const mountain = tunnel ? '<path d="M0 200 L0 40 L24 22 L46 46 L62 34 L96 88 L112 143 L112 200 Z" fill="#59705e"/><path d="M24 22 L32 30 L28 32 L20 28 Z M62 34 L70 44 L64 44 Z" fill="#f4f1ea"/><path d="M78 151 L78 128 A16 16 0 0 1 110 128 L110 151 Z" fill="#8a8173"/><path d="M82 151 L82 130 A12 12 0 0 1 106 130 L106 151 Z" fill="#141414"/>' : '';
+  const into = tunnel && t.to === 'fourwinds', startX = into ? 270 : tunnel ? 94 : 40, endX = into ? 94 : 270, y = heli ? 92 : train ? 148.5 : 156;
   badge.outerHTML = `<svg class="crossing" viewBox="0 0 360 200" role="img" aria-label="Crossing to ${t.name}">
     <defs><linearGradient id="cr-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc3d8"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient>
     <linearGradient id="cr-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f97ad"/><stop offset="1" stop-color="#23596e"/></linearGradient></defs>
     <rect width="360" height="200" fill="url(#cr-sky)"/><circle cx="292" cy="48" r="20" fill="#fff0b8"/>
     <path d="${land}" fill="#6f9a84"/><path d="M0 128 L0 108 C18 102 34 110 52 104 C64 100 76 110 90 128 Z" fill="#3c6b45"/>
     <rect y="126" width="360" height="74" fill="url(#cr-sea)"/>
-    ${train ? '<g fill="#5b4636"><rect x="0" y="146" width="360" height="5"/>' + Array.from({ length: 19 }, (_, i) => `<rect x="${i * 20 + 6}" y="151" width="4" height="49"/>`).join('') + '</g><rect x="0" y="143" width="360" height="3" fill="#7c7f84"/>' : ''}
+    ${train ? `<g fill="#5b4636"><rect x="${tunnel ? 100 : 0}" y="146" width="360" height="5"/>` + Array.from({ length: 19 }, (_, i) => i * 20 + 6).filter(x => !tunnel || x > 108).map(x => `<rect x="${x}" y="151" width="4" height="49"/>`).join('') + `</g><rect x="${tunnel ? 100 : 0}" y="143" width="360" height="3" fill="#7c7f84"/>` : ''}
     <g class="waves far"><path d="${wave(134)}" fill="none" stroke="#bfe0ea" stroke-opacity=".5" stroke-width="1.2"/></g>
-    <g class="vessel" style="transform: translate(40px, ${train ? 143 : 156}px)"><g>${vessel}</g></g>
+    <g class="vessel" style="transform: translate(${startX}px, ${y}px)"><g>${vessel}</g></g>
     <g class="waves"><path d="${wave(170)}" fill="none" stroke="#d8eef4" stroke-opacity=".7" stroke-width="1.5"/><path d="${wave(186)}" fill="none" stroke="#d8eef4" stroke-opacity=".5" stroke-width="1.5"/></g>
+    ${mountain}
   </svg>`;
-  el.querySelector('.track').insertAdjacentHTML('beforebegin', `<h2>${train ? 'By train' : 'By ferry'} to ${t.name}</h2>`);
+  el.querySelector('.track').insertAdjacentHTML('beforebegin', `<h2>${heli ? 'By helicopter' : tunnel ? 'By mountain railway' : train ? 'By train' : 'By ferry'} to ${t.name}</h2>`);
   el.querySelector('.rider').style.display = 'none';
-  const v = el.querySelector('.vessel'), y = train ? 143 : 156, set = window.loading.set;
-  window.loading.set = (at, text) => { set(at, text); v.style.transform = `translate(${40 + at * 230}px, ${y}px)`; };
+  const v = el.querySelector('.vessel'), set = window.loading.set;
+  window.loading.set = (at, text) => { set(at, text); v.style.transform = `translate(${startX + at * (endX - startX)}px, ${y}px)`; };
 })();
 </script>
 <div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc pause<br>C front brake · X rear brake (skid) · Shift stand, pump · Z lean back (wheelie, manual) · Space hop · F walk, foot down<br>Q E rear gears · 1 2 front gears · G auto gears · R stuck? back to a path</div>

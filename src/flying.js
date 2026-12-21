@@ -48,7 +48,7 @@ function pilotMesh([shirt, legs, skin, hair, cap]) {
 
 // The helicopter (nose along +z, skids on y = 0): the red cabin, the bubble, the tail boom and fin, skids, the main and tail
 // rotors (turned by whoever flies or idles it), and a carrier for the bike on the right-hand side, outboard of the skid.
-function heliMesh() {
+export function heliMesh() {
   const body = new THREE.Group();
   box(body, 1.7, 1.5, 2.6, 0xd7263d, [0, 1.45, 0.3]);
   box(body, 1.5, 0.9, 1.0, 0x1d2730, [0, 1.6, 1.75]);               // the bubble

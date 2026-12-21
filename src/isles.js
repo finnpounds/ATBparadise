@@ -10,13 +10,20 @@ import { MAPS } from './maps.js';
 // or ferry to this island leaves from, and where it comes back in. at: where the island lies on the world map, as a compass word.
 export const ISLES = {
   fourwinds: { by: 'ferry', at: 'the middle', home: true },
-  fells: { by: 'train', at: 'the north-west', over: 'the causeway', port: 'Alm Halt' },
-  ridgegap: { by: 'train', at: 'the north-east', over: 'the long trestle', port: 'Shiosai Halt' },
-  paradise: { by: 'ferry', at: 'the south-west', port: 'Driftwood Halt' },
-  bridges: { by: 'ferry', at: 'the south-east', port: 'Shiosai Halt' },
-  tutorial: { by: 'train', at: 'the far south-west', over: 'the causeway', port: 'Hoodoo Halt' },
+  fells: { by: 'train', at: 'the north-east', over: 'the causeway', port: 'Murmelsee Helipad', via: 'heli' },
+  ridgegap: { by: 'train', at: 'the north', over: 'the long trestle', port: 'Alm Halt', via: 'tunnel' },
+  paradise: { by: 'ferry', at: 'the west', port: 'Driftwood Halt' },
+  bridges: { by: 'ferry', at: 'the east', port: 'Shiosai Halt' },
+  tutorial: { by: 'train', at: 'the south', over: 'the causeway', port: 'Hoodoo Halt' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
+// One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,
+// east, west areas in 4 winds ... a ferry or a helicopter or a train across the water"). via: how that far station's crossing goes
+// when it isn't the island's own train or ferry: 'tunnel' (the mountain railway, through the Nordkette and out over a trestle) or
+// 'heli' (a helicopter off a pad of its own). FAR_PADS: far stations that are not Loop Line halts, found by world.js like the
+// helipad (clear, fairly level ground by a path near `near`, no dice, after everything else).
+export const FAR_PADS = { fourwinds: [{ name: 'Murmelsee Helipad', area: 'the high hollow over Momiji', x: 1225, z: -1000 }] };
+const VIA = { tunnel: 'The mountain railway', heli: 'The helicopter' };
 
 // How a crossing between two islands goes: by train only when both ends have a line, else by boat.
 export const crossingBy = (from, to) => (isle(from).by === 'train' || from === 'fourwinds') && (isle(to).by === 'train' || to === 'fourwinds') ? 'train' : 'ferry';
@@ -34,25 +41,37 @@ export const mayLeave = (s, here) => !PASS_NEEDED.has(here) || !!s.pass;
 
 // The lines on a departure card at a place: the station (port null) or, on Four Winds, a harbour halt by its name.
 // Each is { id, by, label, note }.
-export function departures(here, port = null) {
+// back: as for ticket, so the line home says how it goes.
+export function departures(here, port = null, back = null) {
   const order = Object.keys(MAPS).sort((a, b) => !!ISLES[b]?.home - !!ISLES[a]?.home);   // the home island first
   return order.filter(id => id !== here && id in ISLES).filter(id => {
     if (here !== 'fourwinds' || !port) return true;
     return ISLES[id].port === port;
   }).map(id => {
-    const by = crossingBy(here, id), i = isle(id), m = MAPS[id];
-    const from = here === 'fourwinds' && i.port && !port ? `, also from the far station at ${i.port.replace(' Halt', '')}` : '';
+    const i = isle(id), m = MAPS[id], h = isle(here);
+    const home = id === 'fourwinds' && h.port && (back?.isle === here ? back.port === h.port : true);
+    const via = (here === 'fourwinds' && port && i.via) || (home && h.via), by = via || crossingBy(here, id);
+    const from = here === 'fourwinds' && i.port && !port ? `, also ${i.via === 'heli' ? `by helicopter from the ${i.port}` : `from the far station at ${i.port.replace(' Halt', '')}`}` : '';
     return {
       id, by,
-      label: by === 'train' ? `The train to ${m.name}` : `The ferry to ${m.name}`,
-      note: `${by === 'train' && i.over ? `Over ${i.over}` : by === 'ferry' ? 'Across the sea' : 'Along the line'} to ${i.home ? 'the home island' : `the island off ${i.at}`}${from}. ${m.blurb}`,
+      label: via ? `${VIA[via]} to ${m.name}` : by === 'train' ? `The train to ${m.name}` : `The ferry to ${m.name}`,
+      note: `${via === 'tunnel' ? (here === 'fourwinds' ? 'Through the Nordkette and out over the water' : 'Over the water and in through the Nordkette') : via === 'heli' ? 'Over the sea, the bike on the skid rack,' : by === 'train' && i.over ? `Over ${i.over}` : by === 'ferry' ? 'Across the sea' : 'Along the line'} to ${i.home ? `the home island${home ? `, in at ${h.port}` : ''}` : `the island off ${i.at}`}${from}. ${m.blurb}`,
     };
   });
 }
 
 // What a page load after a crossing says to the next one (sessionStorage 'altbike.train'): where from, how, and the port to
 // come in at. Old saves wrote just the map id.
-export const ticket = (from, to, port) => JSON.stringify({ from, to, name: MAPS[to]?.name, by: crossingBy(from, to), port: port ?? (to === 'fourwinds' ? ISLES[from]?.port : null) ?? null });
+// back: where on Four Winds this trip off it began ({ isle, port }, sessionStorage 'altbike.back'), so coming back lands you there.
+export function ticket(from, to, port = null, back = null) {
+  let by = crossingBy(from, to), at = null;
+  if (from === 'fourwinds' && port && ISLES[to]?.port === port) by = ISLES[to].via ?? by;
+  if (to === 'fourwinds') {
+    at = back && back.isle === from ? back.port ?? null : ISLES[from]?.port ?? null;
+    if (at && at === ISLES[from]?.port) by = ISLES[from].via ?? by;
+  }
+  return JSON.stringify({ from, to, name: MAPS[to]?.name, by, port: at });
+}
 export function readTicket(raw) {
   if (!raw) return null;
   try { const t = JSON.parse(raw); if (t && typeof t === 'object') return t; } catch {}
