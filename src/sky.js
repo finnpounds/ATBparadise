@@ -154,7 +154,6 @@ mvPosition = modelViewMatrix * mvPosition;`);
 		reflectedLight.directDiffuse += material.diffuseColor * vec3( 1.0, 0.4, 0.12 ) * ( wlFire[ i ].w * wlFall * wlFall * wlFace / ( 1.0 + 0.08 * wlD2 ) );
 	}
 #endif`;
-  swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor )', 'mix( gl_FragColor.rgb, fogColor + wlHaze( wlD ) + wlRainbow( wlD ), fogFactor )');
   swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor );', 'mix( gl_FragColor.rgb, fogColor + wlHaze( wlD ) + wlRainbow( wlD ), fogFactor );\n\tif ( wlSea.z > 0.0 ) { vec4 wlS = wlSeaAt( wlD, wlR, fogColor + wlHaze( wlD ) ); gl_FragColor.rgb = mix( gl_FragColor.rgb, wlS.rgb, wlS.a ); }');
   swap('fog_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 wlD = vWorldLight - cameraPosition;\n\tfloat wlR = length( wlD );\n\twlD /= wlR;');
   // The blue of distance on a clear day, or the haze closing in as it did before far views, whichever there is more of.
