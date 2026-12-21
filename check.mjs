@@ -1741,10 +1741,10 @@ console.log('\nHandling:');
     expect(fzSips === 12 && fz.buzz > plain.buzz * 2 && fz.empties === 1 && vpHeld === 1 && hits === SN.SMOKES.geekbar.drags && vp.lungs < cg.lungs && vp.steady > 0
       && fzSold >= 3 && vpSold >= 4 && !noSplit && Object.values(SN.SMOKES).filter(k => k.vape).every(k => k.burn === 0 && k.pack > 0 && k.shape), 'bubbly and vapes should do what the store says');
     // The store's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"): every thing on the counter
-    // is in exactly one aisle, and no aisle is empty.
+    // is in exactly one aisle, and no aisle is empty (but Fishing, whose lures activities.js adds).
     const inAisles = SN.STORE.map(o => SN.AISLES.filter(a => a.groups.includes(o.group)).length);
     console.log(`  store aisles: ${SN.AISLES.map(a => `${a.name} ${SN.STORE.filter(o => a.groups.includes(o.group)).length}`).join(', ')}`);
-    expect(inAisles.every(n => n === 1) && SN.AISLES.every(a => SN.STORE.some(o => a.groups.includes(o.group))), 'every store item should be in one aisle');
+    expect(inAisles.every(n => n === 1) && SN.AISLES.every(a => a.tackle || SN.STORE.some(o => a.groups.includes(o.group))), 'every store item should be in one aisle');
     // Sitting (Finn, 2026-12-20): packable chairs, and the camp stove sat down: a meal cooked and eaten in bites, a pot of coffee
     // into a mug and sipped. The corner store sells the food and the stove.
     const CA = await import('./src/camp.js'), PK = await import('./src/packing.js');
