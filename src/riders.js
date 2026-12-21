@@ -252,7 +252,7 @@ export function createRiders(rand = Math.random) {
     const atStop = !g.stopped && g.s >= g.cum[g.stop] + 4 * (g.members.length - 1);
     if (atStop) { g.stopped = g.halt = true; events.push({ kind: 'group-stop' }); }
     const [lx, lz] = along(g.s), [nx, nz] = along(g.s + 6), grade = (height(nx, nz) - height(lx, lz)) / 6;
-    let want = g.pace * (grade > 0 ? Math.max(0.45, 1 - 5 * grade) : Math.min(1.35, 1 - 2.5 * grade));
+    let want = g.pace * (grade > 0 ? Math.max(0.6, 1 - 3.2 * grade) : Math.min(1.35, 1 - 2.5 * grade));   // up 10% about 13 km/h (it was 10, and you had to crawl)
     if (player) {
       if (g.ps < tail - 25) want *= 0.35;                // you've dropped back: they soft-pedal
       if (g.ps < tail - 60 || lost) want = 0;            // well back: they wait

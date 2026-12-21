@@ -1070,6 +1070,18 @@ console.log('\nRiding moves on flat pavement:');
   const seated = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1 }), standing = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, stand: 1 });
   console.log(`  skid from 30 km/h: stops in ${seated.toFixed(1)} m seated, ${standing.toFixed(1)} m standing (brakes ${stopFrom30({ pedal: 0, brake: 1, steer: 0 }).toFixed(1)} m); skid-turning slides sideways at up to ${slide.toFixed(1)} m/s`);
   expect(slide > 1 && standing > seated * 1.3, 'a skid turn does not slide, or a standing skid is not longer');
+  // Skids that bite by how they're ridden (2026-12-21): weight back (stick a little back, short of a manual) and kicked out sideways stop sooner.
+  const weightBack = stopFrom30({ pedal: 0, brake: 0, steer: 0, skid: 1, lean: 0.45 });
+  const kicked = (() => { const b = createBike(0, 0, 0, w); b.vz = 30 / 3.6; let d = 0, x = 0, z = 0; while (Math.hypot(b.vx, b.vz) > 0.1) { stepBike(b, { pedal: 0, brake: 0, steer: 1, skid: 1 }, DT, w); d += Math.hypot(b.x - x, b.z - z); x = b.x; z = b.z; } return d; })();
+  console.log(`  skid from 30 km/h with the weight back: ${weightBack.toFixed(1)} m; kicked out sideways: ${kicked.toFixed(1)} m along the slide`);
+  expect(weightBack < seated - 0.5 && kicked < seated - 1, 'a skid with the weight back or kicked out sideways should stop sooner than a straight one');
+  // Off the trail in the woods (2026-12-21): leaf litter and hidden roots slow a bike at speed, a thin hard tyre most.
+  {
+    const woods = { ...flat('grass'), woodsAt: () => true }, top = (wd, T) => { const b = createBike(0, 0, 0, wd, T); run(b, { pedal: 1, brake: 0, steer: 0 }, 60, wd); return kmh(b); };
+    const meadow = top(flat('grass')), floor = top(woods), thin = top(woods, { ...createBike(0, 0, 0, woods).tune, soft: 1.3 });
+    console.log(`  flat out off the trail: ${meadow.toFixed(0)} km/h on open grass, ${floor.toFixed(0)} on the woods' floor (${thin.toFixed(0)} on thin hard tyres)`);
+    expect(floor < meadow - 4 && floor > 12 && thin < floor, 'the woods floor should slow a bike, thin tyres most, but stay rideable');
+  }
   // A skid turn is a drift: the back steps out as far as the hips kick it (about 37 degrees seated, 46 standing), not sideways, and the front still turns the bike.
   const drift = (steer, stand = 0) => {
     const d = createBike(0, 0, 0, w); d.vz = 25 / 3.6; let most = 0, way = 0;
@@ -1594,7 +1606,7 @@ console.log('\nHandling:');
     expect(seatedLeft > 60 && standLeft < 20 && c10stand > 21, 'seated riding should drain the legs slowly, a standing sprint fast');
     const [c10short] = ride(0.1, 1, 15), [c10, left] = ride(0.1, 1, 90), [c5] = ride(0.05, 1, 90), [d10] = ride(-0.1, 0, 60), [flatTop] = ride(0, 1, 90);
     console.log(`  on dirt: flat out ${flatTop.toFixed(0)} km/h; up 5% ${c5.toFixed(0)}, up 10% ${c10short.toFixed(0)} for the first 15 s then ${c10.toFixed(0)} (reserve ${left.toFixed(0)} J/kg left); coasting down 10% ${d10.toFixed(0)}`);
-    expect(c10 > 12 && c10 < 25 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 34 && flatTop < 46, 'climbs should be slower than flats and descents, with a short-effort surge');
+    expect(c10 > 12 && c10 < 25 && d10 > c10 * 2 && c10stand > c10 + 3 && c10short > c10 && flatTop > 30 && flatTop < 40, 'climbs should be slower than flats and descents, with a short-effort surge');
     const pars = SEGMENTS.map(s => s.length / s.par * 3.6);
     console.log(`  sprint pars from the physics: ${Math.min(...pars).toFixed(0)} to ${Math.max(...pars).toFixed(0)} km/h on average`);
     expect(pars.every(v => v > 10 && v < 50), 'a sprint par is out of reach or far too easy');

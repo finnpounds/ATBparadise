@@ -651,6 +651,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   From a standstill the first shove is 60% harder, fading by 11 km/h (`SHOVE`), and a seated rider uses the whole surge, easing to the
   seated half by 22 km/h: 0-25 km/h seated 3.1 s (3.3). Stopped in top gear with the gears by hand: 10 km/h in 1.0 s after one shift (1.4 s
   after several). Full lean and the stoppie are as they were.
+- Less power, skids that bite, the woods' floor (Finn, 2026-12-21: on a group ride "much stronger than all the other group riders ...
+  a touch overpowered ... on flats", but "ride hard up hills if I want to"; skids "skid a little too far ... make some certain things
+  conditional or more intuitive"; trails with "clearer boundaries ... but some bikes should be able to ride out"). `POWER` 6.6 to 4.9
+  W/kg; seated, the surge is only `CLIMB_DIG` (a fifth) of its seated share on the flat and all of it from a 5% climb, which also drains
+  the reserve a little slower. Stock bike on dirt: flat out 35 km/h (was 39.5), road 37 (42), 30% stick 20 (25); up 10% 20 seated
+  then 17 after two minutes (22.6 / 20), standing 25 (28); 15% 12. A locked back wheel drags by `skidBite`: 0.5 seated, 0.32 standing,
+  more with the stick a little back (weight on it), and on loose ground more again kicked out sideways and as it slows (it digs in);
+  on pavement and rock it just slides. Dirt from 30 km/h: 8.9 m seated (10), 12.9 standing (14.9), 7.9 weight back, a skid turn 5.8.
+  Off a trail under the trees (`world.woodsAt`, grass there) the floor drags by speed (`FLOOR`, times `T.soft`²) and rattles
+  (`b.chatter`), with a little less grip: stock 19 km/h flat out (open grass 27), thin hard tyres 15.5; `b.offTrail`. main.js draws the
+  first metre beside a dirt, rock or mud trail as a darker trodden lip (`trailGap`, `TRODDEN`; near tiles, looks only). The group ride
+  climbs at `1 - 3.2 x grade` of its pace (13 km/h up 10%, was 10). Not felt by Finn.
 - Flow zones by the lifts (Finn, 2026-12-20: "little fun lappable jib sections ... flowy, chill ... some berms, some little jumps and
   rollers, things that are predictable, nothing too spammy ... a nice kind of variety"): six on Four Winds' north side (`FLOW`, `layFlow`
   at the end of world.js; other maps have none). Each is a groomed dirt loop of about 190 m by a lift (Westgrat, Nordspitz, Sakura, Coast,
