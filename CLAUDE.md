@@ -289,10 +289,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
   drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`roadGap`, `DITCH` in main.js's `makeTile`). Looks only: the bike
   rides `world.height`. It reads clearly across open grass and faintly on the woods' brown floor. Far tiles (4 m cells) have none.
-- Sprints forgive the corners (Finn, 2026-12-20: "Alpine Road Sprint needs way more like cushy tolerance for the corners"): your place on
-  the course is the nearest of the next 160 m of it, so a hairpin cut or swung wide still counts; "left the course" is 45 m from it for
-  four seconds (it was 25 m from one point, at once); the finish gate takes you within 9 m (was 6). A lap (the pump track) keeps the old
-  point-by-point rule, since it ends where it starts. In main.js; pars are unchanged.
+- Sprints are won at the gate (Finn, 2026-12-21: "you should be able to just ride straight up the mountain and like not do the
+  switchbacks and not have it take you out of the race ... the objective is get through the gate, not stay on the course"; it was
+  2026-12-20's "cushy tolerance for the corners" before): a sprint ends only at its red gate (within 9 m, once you have been 20 m from
+  it) or when given up; leaving the course never ends it. Your place on the course (the minimap's line) is the nearest point of what is
+  left of it within 45 m. A shortcut still sets a time and a best, but par's gold needs the course: a run that got along it more than an
+  eighth of its length (60 m at least) farther than you rode is "cutting the course" and gets no under par (straight lines beat most
+  pars: Westgratweg's 651 m are 98 m as the crow flies). A lap (the pump track) keeps the point-by-point rule and 45 m off for four
+  seconds still ends it. In main.js; pars are unchanged.
 - Sights (Finn, 2026-12-20: "a little more just like density of cool stuff going on ... think about the areas of the map a little bit
   more"): a made-up map can give `places.sights`, named landmarks found once by riding or walking within reach (`world.SIGHTS`, placed
   last with no dice so nothing moved; `state.sights`, per map, by name; a cap each, 15 for the set; Book tab). Four Winds has 31: the
