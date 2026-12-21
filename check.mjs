@@ -2475,7 +2475,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       book: () => save.book.push('x'), garage: () => save.garage.push({}), sell: () => { save.sold.x = {}; }, stashes: () => save.found.push(1, 2, 3), summits: () => save.summits.push(0, 1),
       gold: () => save.golds.push(P.person('mo').segment), tricks: () => { save.tricks += 10; }, alleycat: () => { save.alleycat = { won: 1 }; },
       ...Object.fromEntries([['coffee', 'coffee'], ['cat', 'cat'], ['fish', 'fishing'], ['hang', 'hangout']].map(([step, id]) => [step, () => { const d = ((save.done ??= {})[MAP_ID] ??= {})[id] ??= { n: 0 }; d.n++; }])),
-      fit: () => { const l = PARTS.light.find(q => q.id !== save.build.light); save.build.light = l.id; save.owned.light[l.id] = 1; save.got = [{ slot: 'light', id: l.id, at: 0 }]; } })[g.id]?.();
+      light: () => { const l = PARTS.light.find(q => q.id !== 'none'); save.build.light = l.id; save.owned.light[l.id] = 1; } })[g.id]?.();
   }
   const challenges = S.CHALLENGES.filter(c => { try { c.test(save, {}, ride); return false; } catch { return true; } });
   console.log(`Story: ${S.STORY.length} steps in ${S.STORY.filter(q => q.chapter).length} chapters, ${said.length} lines said, played through to the end: ${!S.current(save) ? 'yes' : 'no, stuck at ' + S.current(save).id}, paying ${save.caps} caps and ${save.kits} kits. ${S.CHALLENGES.length} challenges.`);
@@ -3416,6 +3416,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     pass?.then(st);
     expect(st.pass && STORY.at(-1).id === 'station' && STORY.at(-1).where().x != null, 'the starting island story does not give the rail pass');
     console.log(`Starting island story: ${STORY.map(q => q.id).join(', ')}`);
+    // The first morning waits for a light, then the day goes round; a light is always there to buy with what the story has paid by then.
+    const bare = { build: { light: 'none', headlamp: 'none' }, clock: 6.5 };
+    for (let c = 0; c < 100; c++) bare.clock = I.clockOn(bare, MAP_ID, bare.clock + 0.1);
+    const lit = I.clockOn({ ...bare, build: { ...bare.build, headlamp: 'petzl-tikka' } }, MAP_ID, bare.clock + 0.1), dark = I.clockOn({ ...bare, clock: 23.95 }, MAP_ID, 24.05);
+    expect(bare.clock === I.MORNING && lit > I.MORNING && dark < 1 && I.clockOn(bare, 'fourwinds', 9) === 9, 'the first morning on the starting island does not wait for a light, or never ends');
+    const { lightRack } = await import('./src/economy.js'), { LESSONS } = await import('./src/story.js'), cost = [0, 1, 2].map(n => Math.min(...lightRack(0, { odo: n * 4000, bought: [], owned: {} }).map(o => o.price)));
+    const purse = [...LESSONS, ...STORY.slice(0, STORY.findIndex(q => q.id === 'light'))].reduce((n, q) => n + (q.pay ?? 0), 0);
+    console.log(`The first light: ${cost.join(', ')} caps at the co-op, with ${purse} paid by then`);
+    expect(Math.max(...cost) <= purse && STORY.findIndex(q => q.id === 'light') === 4, 'a new rider can not buy the first light');
     // Its side quests: each opens once the story has got past the step it waits on, and each is done by doing its thing.
     const S2 = await import('./src/story.js'), sv = { learn: 99, free: false, caps: 0, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCK[k]]: 1 }])),
       jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, tricks: 0, litter: [], done: { [MAP_ID]: {} },

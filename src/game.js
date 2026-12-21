@@ -36,7 +36,7 @@ const fresh = () => ({
   empties: 0,      // empty beer cans in the bag: from beers drunk and cans picked up; set up as targets off the bike
   waypoint: null,  // { x, z } set on the full map
   settings: { rumble: true, volume: 0.6, view: 'normal', ragdoll: false, daynight: true, dayAsked: true, discLine: false, seasons: 'turn' },   // seasons: 'turn' or a season to hold at (seasons.js HOLD); view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle (dayAsked: on by default since 2026-12-21, below); discLine: disc golf's far view with the flight line, instead of the close view with a target
-  clock: 9,        // the time of day, in hours, when day and night is on (main.js)
+  clock: 6.5,      // the time of day, in hours, when day and night is on (main.js); a new game starts a little after sunrise
   year: 7.5,       // the time of year, in months from 1 March (seasons.js); a new save starts in mid-October
   odo: 0,          // metres ridden; shops restock as it grows
   lube: 0,         // bottles of chain lube carried

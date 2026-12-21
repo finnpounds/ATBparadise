@@ -292,6 +292,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (the other 11 maps hash the same). New placement code should use both. Stashes 79 (137), six plates, 30 pieces of litter, two campsites.
   `land` in maps.js says which drawing of a map this is: a save from an earlier one lets go of what it kept by place and keeps
   the story, side quests and the rider (`relaid` in saves.js); put it up by one whenever a map is redrawn. Seen headless; not ridden by Finn.
+  The first morning (Finn, 2026-12-21: "the day should start in the morning ... a little after sunrise ... one of the first ones you should do
+  should be like purchase a bike light or a headlamp ... then day night can be turned on"): a new game starts at 6:30, and on the island the
+  clock waits at 7:45 (`MORNING`, `clockOn` in isles.js) until a light is on the bike or a headlamp on your head. The story's fifth step
+  (`light`, after Hal's first four) is to buy one at the co-op and fit it; Hal then says night will come: sleep on your couch, camp, or
+  ride on. It took the place of the step that had you fit a found part.
 - Driftless (Finn, 2026-12-21, picking two of six pitched island maps: "build first 2 maps but they all sound awesome"): made-up
   Wisconsin coulee country, a 2 km island off Four Winds' north-west (`ISLES`: by train). Flat-topped ridges of farm fields, steep wooded
   coulees with trout creeks, limestone bluffs (small slickrock patches on the faces), gravel farm roads everywhere (20 km gravel, 6.6 road,
@@ -1864,7 +1869,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   on it). A day under 300 m with nothing done leaves no page. A new thing to do needs a word in daybook.js's `LABELS` (or its unit is used).
   The Fells and Fells Island pages carry the OpenStreetMap credit. Day and night: on in new saves, and turned on once in old ones
   (`settings.dayAsked`; they had it off only as the default), said in a toast; turned off again it stays off. The stock bike has no light,
-  so on the starting island the clock holds at 16:30 until the rail pass (`LATE` in main.js; camping still brings the night).
+  so on the starting island the first morning waits for a light (Starling Island, above; `clockOn` in isles.js).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
