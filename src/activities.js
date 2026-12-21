@@ -1608,7 +1608,11 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     cross.style.display = 'block';
     bar.style.display = 'block';
     mouseDX = mouseDY = 0;
+    if (inTheDark() > 1.2) toast('Dark out: hard to hold on a can you can barely see. A headlamp lights them up (Parts › Cockpit › Headlamp).', 5);
   }
+  // Shooting after dark (Finn, 2026-12-21: "the headlamp should factor into that somewhat"): with no headlamp the aim wanders
+  // more, up to 1.6x at full night; a worn headlamp lights the cans (main.js shines it along the aim) and takes that away.
+  const inTheDark = () => (PARTS.headlamp.find(p => p.id === state.build.headlamp)?.lumens ?? 0) > 0 ? 1 : 1 + 0.6 * nightNow();
   // Whatever is in hand: its holdover marks (each sights in differently), its model, and a fresh start: a lever gun
   // comes up uncocked, a pistol ready.
   function inHand() {
@@ -1762,7 +1766,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // The drift: always a little, less with a better slingshot, least just after full draw; it grows as the arm tires.
     // A gun is shouldered (or held out): its drift is steady.
     mode.t += realDt;
-    const amp = (type === 'sling' ? g.spread * (mode.armed ? (drawn < 1 ? 1.4 : 0.8) : 1.2) + Math.max(0, mode.full - HOLD) * 0.007 : g.spread) * shake(state);   // a cigarette halves it, a beer adds to it
+    const amp = (type === 'sling' ? g.spread * (mode.armed ? (drawn < 1 ? 1.4 : 0.8) : 1.2) + Math.max(0, mode.full - HOLD) * 0.007 : g.spread) * shake(state) * inTheDark();   // a cigarette halves it, a beer adds to it
     const swayY = amp * (Math.sin(mode.t * 2.3) * 0.7 + Math.sin(mode.t * 3.7 + 1.3) * 0.3);
     const swayP = amp * (Math.sin(mode.t * 1.9 + 0.7) * 0.7 + Math.sin(mode.t * 4.1) * 0.3);
     const yaw = mode.yaw + swayY, pitch = mode.pitch + swayP;
@@ -3804,6 +3808,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       poseMe();
     },
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
+    // Where the worn headlamp shines from off the bike (main.js): you, drawn (on foot, or seen from behind in a game), with the
+    // lamp on your head; 'eye' in first person (shooting, kendama, fishing, a break), from the camera along the look; 'off'
+    // asleep; null on the bike (a start card picked from the saddle too).
+    lampFrom: () => (!mode && !afoot || mode?.kind === 'menu' && !mode.foot ? null : me.visible ? me : mode?.sleep ? 'off' : 'eye'),
     // Settings › Back to the bike: on it from wherever you walked to.
     backToBike() { if (mode?.kind !== 'foot') return false; getOn(); return true; },
     hopOff() { if (mode || run || (speed() > 1 && !afootOk())) return false; hopDown(); return true; },

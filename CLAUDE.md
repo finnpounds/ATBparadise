@@ -1457,6 +1457,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   paid trick must be added to `TRICKS` there (check.mjs reads physics.js's trick names and fails otherwise). Seen in a headless
   browser: fakie, the foot off, the list. Not checked: a 360 (no test has the air), a stall entered with real buttons in a browser.
   Not built: a lesson for any of it, stalls on skinnies. Not felt by anyone yet.
+- Headlamp in the games, and a sky and weather pass (Finn, 2026-12-21: "The headlamp should be on your character when you're doing
+  all mini games and activities ... shooting also, the headlamp should factor into that"; "a second pass on glitchiness with like weather
+  and camera and looking to the sky"). `activities.lampFrom()` says where the worn headlamp shines from off the bike: you as drawn (the
+  lamp on your head, now in every game seen from behind too), 'eye' in first person (the camera, along the aim), 'off' asleep, null on
+  the bike; off the bike the bike's own light is off. Shooting after dark with no headlamp, the aim wanders up to 1.6x (`inTheDark`),
+  and a toast says so. Fixed: `skyNow` now updates the camera's matrix when it moves the far end (only the riding frame did, so in the
+  games, on foot, lifts, flights, boats and waking at sunrise the dome, sun and stars were cut off and the sky went flat); rain and snow
+  stay put in the world as you move (they rode along with the camera), blow with `bike.wind`, and a drop's streak leans with the wind
+  and back as you ride into it; a lightning flash lights the dome's, clouds' and water's horizon as main.js lights the fog's (a dark band
+  showed between). Not felt or seen on a real GPU by Finn.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
