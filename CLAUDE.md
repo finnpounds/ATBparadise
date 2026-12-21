@@ -52,7 +52,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/framebuild.js` | Frame building at the framebuilder: the kinds (trail 26", 650b hillibike, 29er, all-road 700c), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
 | `src/bikeMesh.js` | Draws bike and rider from a build, and animates them. |
-| `src/apparel.js` | What the rider wears (85 real pieces in ten places: head, eyes, top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
+| `src/apparel.js` | What the rider wears (91 real pieces in eleven places: head, eyes, mouth, top, hands, wrist, bottoms, socks, flat shoes, clipless shoes, carried) and looks like (skin, hair, beard, height), the start kit, mud, the seatpost a height wants, and `someone(n)` for other riders' outfits. No rendering. |
 | `src/riderMesh.js` | Draws the rider and the clothes: limbs are bones of pieces (sleeve, bare arm, glove cuff), so short sleeves and shorts show skin; hats, glasses and shoes are shared with found clothes. `tint()` muddies and wets them. |
 | `src/partMesh.js` | How each kind of part looks: one builder per part type (crankset, cassette, derailleurs, chain, pedals by style, saddles by style, brakes, levers, shifters, grips, hubs, tyre tread), shared by the bike, the stashes and the gallery. Looks that the catalogue's fields don't decide are in small tables there, keyed by part id. Meshes are merged per material (`bake`). |
 | `parts.html` | A gallery of every part as the game draws it. `?slot=pedals`, `?bikes`, `?stash`, `?colours` (every colourway), `?still`, `?size=400`, `?view=front|side|left|top`, `?zoom=4&at=x,y,z`. |
@@ -61,6 +61,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/main.js` | The game loop: drawing the world, input (keys and controller), camera, HUD, pickups, sprints. |
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
+| `src/completes.js` | Complete bikes for sale: the list (28 named builds), which shop can have which, how many and for how much, and buying one. A new bike is a line in `COMPLETES`; check.mjs puts each together. No rendering; workshop.js shows them, main.js stands two in the shop's yard. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
 | `src/clubs.js`, `src/clubgames.js` | The disc shop and the shooting club on every map but the tutorial. clubs.js, no rendering: where they go (`layClubs`, called last of all; stored spots in `SPOTS`, searched for again if one no longer fits), the rounds, the scoring, the clays and the shot after them. clubgames.js draws the shops, ranges and skeet field and runs the long range, archery, pop-ups and skeet; activities.js has their cards and counters. |
@@ -125,6 +126,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
+| `src/falls.js`, `src/waterMesh.js` | Waterfalls: falls.js finds them (no rendering, no dice); waterMesh.js draws them, their foam, and the shallows and surf along the shores. Looks and sound only. |
+| `src/viewpoints.js` | Viewpoints: each top's best way to look (`seen`, `bestSeat`), the trees in the way thinned and a bench facing it. Opened last of all (main.js, check.mjs), no dice. No rendering; activities.js draws the benches and sits you on them. |
 | `src/farland.js` | Far views: the whole map as one coarse mesh past the near tiles, the open sea and the other islands on the horizon, and the rule that keeps everything else culled where it always was (`CULL`). Looks only. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout (frames a second, milliseconds, draw calls and triangles). |
@@ -578,6 +581,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   saddles or pedals at all). A shed stocks seven (hidden eight) round each of its specialties in turn, small hardware less, four in
   five in its bent (`BENTS`, `bentOf`, from its name: vintage, nineties, classic, modern or mixed, each with its own wear and mark-up;
   the bent must have three parts in each specialty), said on its For sale heading. Brake and shift housing are stocked by their kind.
+- Complete bikes (Finn, 2026-12-21: "there should probably also be stores that sell like complete bikes too. Some like full builds";
+  `src/completes.js`): top of the Shop tab's sales. A restock, the co-op has three (old, used; about 85 to 130 caps), the bike shop four (new;
+  about 195 to 285), the framebuilder two full builds, and a shed that sells frames one in its bent. Priced as a share of the parts' price
+  (`FLOOR_BIKES`; a full build 1.1x), always under what the parts cost loose there and over their trade-in; never one on a frame you have. Picking
+  one tries it on; Ride it out leaves on it and the bike you came on goes home to your garage whole (its lights come along if the new one has none), Send
+  it home puts the new one there. The seatpost is set for your height and the frame gets papers. The first two for sale stand in the shop's yard,
+  as they were when you rode up. Racks and bags in the four newer places had no price (NaN), which also broke what a buyer paid for a racked
+  bike: they now cost as cargo. Nothing placed moved. Prices not felt by Finn.
 - Each workshop has a yard on its trail side: a bearded shopkeeper holding a tyre, a bike in a repair
   stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I still opens parts anywhere.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
@@ -722,10 +733,14 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   colours out); rocks are a dodecahedron pushed about by noise (36 triangles; looks only, same size); plants
   are Poisson-disc spaced (`crowded` in world.js: none within 0.45 of the two sizes of another, cattails 0.25; about 5% fewer, the dice
   unchanged so nothing else moved); ponds mirror their shores (`reflections`, the Pond reflections setting, on by default): only a pond
-  within 160 m and in view, drawn at a third size, out to 220 m (the water's own sky shows past that), the same frame's shadows, and only
-  what is on layer `MIRROR` (ground tiles, trunks, crowns; lights must be on it too). On Finn's M3 at 2048x1536 (render only, synced):
+  within 160 m and in view, drawn at a third size, out to 340 m on a clear day (then the far land), 220 m in fog or rain (then the water's own sky), the same frame's shadows, and only
+  what is on layer `MIRROR` (ground tiles, trees, buildings, bridges, the far land, so mountains show in the lakes; lights must be on it too). On Finn's M3 at 2048x1536 (render only, synced):
   ground detail and tone mapping under 0.5 ms; the reflection about 3.3 ms by a pond (11.6 to 14.9 ms), drawn every other frame
-  since (`EVERY`; a frame-old picture still lines up, read through the mirror camera it was drawn from). Procedural ground detail
+  for a while, every frame again since 2026-12-21 (Finn: reflections "still a little strange sometimes"): the old one slid back and forth as
+  you rode, used the nearest water's level for all the water in view (a lake by its outlet, a river's pools, showed smeared or missing
+  shores), and drew all that lay past `REACH` unseen. Now the picture is made for the water that fills most of the view, the shader looks it up
+  by the reflection's direction, far things are left out by hand (a mirror's triangles down 70-90% by lakes and rivers), its edges are smooth, it
+  fades in and out, and buildings and bridges are in it (layer `MIRROR`; bare branches too once the leaves are down). Procedural ground detail
   was tried and taken out (Finn, 2026-12-20: "they just look a little weird"). Tried and left out for frame
   rate: branching (fractal) trees, alpha-masked leaf cards, VSM soft shadows, height mist; Finn still says no light shafts.
 - Plants (Finn, 2026-12-18: "research local shrubs and plants and add more detail to the landscape"): `PLANTS` in world.js, appended
@@ -993,6 +1008,21 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   vertex shader with wind.js's own gusts (`LIGHT.wlWind`); shadows don't. Shade: out in the world (`USE_FOG`) the tone mapping's toe is
   half as deep and the sky fill brighter and bluer, since shade under trees went to near-black; every tree's colour differs a little; the
   four older made-up maps have colours of their own (`HOMES` in biomes.js, asked by main.js only, through `groundAt` and `HOME`).
+  Viewpoints (same ask; `src/viewpoints.js`): at each `SUMMITS` top with something worth seeing, the seat within 40 m that sees most land and
+  sea past 200 m gets a bench facing it, and the trees standing up into a 50 degree fan of that view are taken out as far as 200 m, but for
+  one in nine and any with a race plate. In the browser only and after everything is placed (`clearTrees`), so nothing moves. On foot, ✕/Space
+  by any bench (these and the `bench` sights) sits you on it looking its way (`sitOnBench` in activities.js, `mode.seat.bench`; sitting on foot, so the bag works).
+  A sea of cloud (Finn, 2026-12-21: "having some fog sometimes ... maybe even be able to pop above the clouds"): fog now has a top. In a foggy
+  spell, and on misty mornings (two in five of them thick, gone by half past ten), cloud lies in the valleys: under its top the view closes in as fog always did
+  (`fogAmt` from the camera's height), out of it the sky is clear and the hills stand out of the cloud. `wlSeaAt` in sky.js adds it to the fog
+  of everything drawn, worked out rather than marched, and only while there is some (`LIGHT.wlSea`: top, lumps, thickness); `SEA` in main.js puts the top 18
+  to 45% of the way from the low land to the highest top, so every island has somewhere above it. Dry spells also differ in how far you see
+  (`W.see` in weather.js: the blue of distance 1.1 to 4.5 km thick).
+  Waterfalls and shores (same ask, idea 5; `src/falls.js`, `src/waterMesh.js`): where one piece of a stream meets the next with 1.2 m or more between them, water
+  falls (found from the finished world, no dice; about 140 over the maps, 61 m the tallest, on Four Winds): a sheet from the lip thrown out as falling water goes, or down the rock where that is in
+  the way, streaks that stretch as they speed up, foam on the pool (no spray: soft curtains of it cost 3 to 6 ms up close on the M3; falls and shores without it under 1 ms), frozen white in winter, and the brook's sound heard from 30 to 125 m. Lakes and the sea have
+  pale shallows, and the sea waves that run in with a wash up the sand. One mesh a fall and one a 250 m square of shore, two materials. Two things to know for any see-through two-sided
+  material of our own: set `forceSinglePass` (three draws the back faces apart and turns their normals over), and a `customProgramCacheKey` when two materials share one `onBeforeCompile` function.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
@@ -1503,7 +1533,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   party in the bar's yard from 21:00 to 1:30: everyone not near you comes (the party takes people from the other hubs too), 12 dance on the
   floor, bikes lie all round, the bulbs change colour on the beat, four coloured beams sweep from the far poles, a DJ table with speakers,
   and a little house beat made in sound.js (`party(vol)`, 116 a minute, heard from about 140 m; not heard by ear here). `?party` starts one.
-  Stopped (or on foot) by a hub with people at it, Enter opens its card (`hubMenu`): Dance at the party (on foot; knees on the beat, an arm
+  Stopped (or on foot) by the party, Enter opens its card (`hubMenu`; at other hubs you stand straight in with them, below): Dance at the party (on foot; knees on the beat, an arm
   up; walking off stops it, `activities.dance`), hang out with the nearest one (a smoke or beer, as with a rider called over; they stay
   at the hub after), or ride with two of them to the disc golf course, mini golf, the kendama bench or the range: they ride there, the place
   is tracked (an Errands mission, `outing`) and Enter by them there plays them as at any game. The bar and the woods' fires you've been near
@@ -1537,9 +1567,22 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (once you've met), swap, shoot cans (`MATCH_SHOTS` 8 each, they go first, their stones knock cans down at `hitChance`; most down wins),
   sit down with them, or ask about them. Riders also hand theirs round unasked, now and then (`handRound`). How well you know them
   (`state.mates[id]`, rider save; `bond`): Met, Friend at 6, Good friend at 14, Best mates at 28; a best mate gives you their keepsake
-  part once. Friends ride over to your campfire of an evening (`campVisit` in main.js) and sit with you, bringing their own. The hub card
-  has "Sit down by the fire with them". The Book tab lists Riders you know. Riders off the bike are now stepped and drawn while you are
+  part once. Friends ride over to your campfire of an evening (`campVisit` in main.js) and sit with you, bringing their own. The Book tab lists Riders you know. Riders off the bike are now stepped and drawn while you are
   on foot or in a game off the bike (they used to freeze). Played in a headless browser (hang, offer, pass, a whole can match); not felt.
+  At the fires (Finn, 2026-12-21: "instead of sit down by the fire, just do hang out by the fire ... stand near where the other people are
+  standing"; "camera control instead of it panning 360"; "maybe they just like offer you stuff when you're there ... going on rides ... talk to the
+  people"): Enter by a hangout with people (not a party or a meet, which keep their cards) stands you in among them with no card (`joinHub` in
+  main.js, `beside` in hangouts.js, `standSoon` in activities.js). Someone holds something out 3 to 5 s after you come (20 s if you were just
+  there), then every 25 to 45 s; they talk among themselves between; ✕ takes it (`seshTick`). ✕ looking at anyone near talks to them
+  (`talkWith`, `seshCard`): a card down the left, the view turned to them, with what they just said (`talk` in sesh.js), Keep talking, Go for a
+  ride (`rideOptions` in main.js: their favourite trail, or a game with them and one more), Shoot cans, and Offer and Ask as cards of their own.
+  Only who you're talking to or looking at turns to you (`eyeing`). A rider called over from the bike is the same, on foot. On a break, brewing
+  and by the camp fire the view stays where you leave it (`lookRound`: either stick, J L I K, the mouse, a finger). Not felt by Finn: the pacing.
+- Firelight (Finn, same message: "make the fire ... like a light source of its own in a nice way. You can see firelight through the trees"): up to
+  three fires (hubs', your own, the camp's, the drum at home) light the ground, trees and people within 30 m, in sky.js's shader patch (`setFires`,
+  `LIGHT.wlFire`), not by three's lights, so none recompiles a material and with none near it costs one test a pixel. It casts no shadows. hubMesh.js
+  gives each a glow that trunks cut off (seen from 230 m at night), sparks and a flicker, from `firesNow` in main.js, in every mode; by day only a
+  little close by. Not measured on a real GPU.
 - Favours (Finn, 2026-12-20: "Brainstorm more NPC quests"; he picked nine of ten, all but walking a newbie round; `src/quests.js`, `state.quests` per map):
   Enter at the bar's door (`barMenu` in main.js; on foot too) lists what's going, things to hand in first and the crowd in the yard last. The bartender
   (`BARKEEP`: Sal, Dottie, Hal, Mags, Lefty) sells a rumour for a beer (or 2 caps): the best stash not found or marked, a grail first, as a tip. A
@@ -1748,7 +1791,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the drawn rider (`riderScale`, `layout(parts, k)`); the ride numbers always use 178 cm. The Fit tab says what seatpost your legs
   want and whether the frame is big or small for you, with a button to set the post. Clothes come from the co-op's thrift rack (used,
   before 2000), the bike shop's rack (the dearer pieces), and 8 per map in the woods (appended stashes, seed 5900, after the BB guns).
-  Mud and water dirty them (`state.dirt`), rain rinses them down to 30% and darkens them while it falls; a wash at any workshop is 1 cap.
+  The Klättermusen Sköll jacket (Finn, 2026-12-21; `stock: 'shop'`)
+  is always on the bike shop's clothes rack until you own it, and in no other picker, so nothing in the woods or on other riders moved. Mud and water dirty them (`state.dirt`), rain rinses them down to 30% and darkens them while it falls; a wash at any workshop is 1 cap.
 - Photo mode, replay and a camera (Finn, 2026-12-19: "photo mode and replay is great. You should be able to have a camera also and like set
   your bike up and take pictures ... of animals", and "put up the pictures that you take with the camera in the garage"). P on foot, or Photo mode in the bag (Finn, 2026-12-19: photos only from walking; not while riding),
   stops the world for a free camera on a 25 m lead from the bike: fly, look, zoom, a film look (Portra, disposable with an orange

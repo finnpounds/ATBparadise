@@ -1362,7 +1362,7 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none' };
 
 // Wide bikes (Finn, 2026-12-21, Fat Tire Island: "all the shops pretty much sell like super plus size tire builds ... not all fat
-// bikes, but like stuff up to like, 2.8, 3"): whole bikes the island's shops sell (economy.js bikes) and its riders ride. The first
+// bikes, but like stuff up to like, 2.8, 3"): whole bikes the island's shops sell (completes.js) and its riders ride. The first
 // of each kind of wheel: a 29+, a 27.5+, a fat bike; then dearer ones.
 const WIDE_KIT = { drivetrain: 'shimano-deore-m6100', brakes: 'avid-bb7-mtb', levers: 'avid-speed-dial-7', rotors: 'avid-g2-cleansweep-160', headset: 'cane-creek-40',
   stem: 'velo-orange-threadless', spokes: 'dt-swiss-champion-black', brakeHousing: 'yokozuna-reaction', shiftHousing: 'shimano-sis-sp', crankCaps: 'shimano-preload-cap',

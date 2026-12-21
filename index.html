@@ -75,6 +75,7 @@
   #prompt { bottom: 96px; padding: 9px 18px; font-weight: 600; font-size: 15px; }
   #found.show, #prompt.show { opacity: 1; }
   body.in-workshop #found, body.in-workshop #prompt { display: none; }
+  body.hanging-out #goal { opacity: 0; }
   body.in-workshop #goal, body:has(#bigmap:not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
   body:has(#bigmap:not([hidden])) #prompt, body:has(#settings:not([hidden])) #prompt { display: none; }   /* the hop-off hint is not for the map or the pause menu */
   body:has(#bigmap:not([hidden])) #found { display: none; }
@@ -262,6 +263,7 @@
   #workshop li.tile small { font-size: 11px; line-height: 1.25; -webkit-line-clamp: 2; }
   #workshop li.tile button { position: absolute; top: 8px; right: 8px; float: none; font-size: 11px; padding: 2px 6px; }
   #workshop li.tile button + button { top: 36px; }   /* a second button under the first, not over it */
+  #workshop li.tile[data-complete] button { position: static; width: 100%; margin-top: 3px; }   /* a complete bike's two buttons stand under its words, clear of the picture */
   #workshop li.tile.on { background: #fff4ec; }
   #workshop .card { padding: 8px 10px; border-radius: 8px; background: #2b2b2e; color: #fff; font-size: 12px; }   /* the whole of the highlighted tile */
   #workshop .card[hidden] { display: none; }

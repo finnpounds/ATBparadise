@@ -2,7 +2,7 @@
 // how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
 import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
-import { PARTS, SLOTS, slotsIn, colourway, BAGS, STOCK, why, WIDE, WIDE_PART, normalise } from './catalogue.js';
+import { PARTS, slotsIn, colourway, BAGS, TWIN, STOCK, why, WIDE_PART } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { CLOTHES } from './apparel.js';
 import { MAP_ID } from './maps.js';
@@ -97,7 +97,7 @@ export const shake = state => (state.steady > 0 ? 0.5 : 1) * (state.buzz > 0 ? 1
 export const trickPay = (state, caps) => Math.round(caps * (state.buzz > 0 ? 2 : 1) * (state.high > 0 ? 1.5 : 1));   // high, half as much again
 
 // A repeatable run of "random" numbers from a seed, so a shelf is the same every time you look at it.
-function dice(seed) {
+export function dice(seed) {
   return () => {
     let t = seed += 0x6D2B79F5;
     t = Math.imul(t ^ t >>> 15, t | 1);
@@ -110,7 +110,8 @@ const from = (list, roll) => list[Math.floor(roll() * list.length)];
 export const restock = state => Math.floor(state.odo / RESTOCK);   // how many restocks there have been
 // What a workshop sells: its specialties, with Drivetrain and Brakes meaning all of their parts.
 export const sells = shop => WORKSHOPS[shop].sells.flatMap(slotsIn).filter(s => !BAGS.slice(1).includes(s));   // racks and bags are all one list, sold as cargo
-export const price = (slot, condition) => Math.max(1, Math.round(BASE[slot] * (0.4 + 0.6 * condition)));
+// (racks and bags in the other places cost as cargo does)
+export const price = (slot, condition) => Math.max(1, Math.round((BASE[slot] ?? BASE[TWIN[slot]]) * (0.4 + 0.6 * condition)));
 export const tradeIn = (slot, condition) => Math.max(1, Math.round(price(slot, condition) * 0.4));
 
 // The co-op and the bike shop (Finn, 2026-12-18): the co-op in town sells used parts from before 2000 (and the undated
@@ -122,7 +123,7 @@ export const tradeIn = (slot, condition) => Math.max(1, Math.round(price(slot, c
 export const OLD_BEFORE = 2000, NEW_FROM = 2005;
 // Fat Tire Island (Finn, 2026-12-21: "all the shops pretty much sell like super plus size tire builds ... the stores in the town ...
 // sell relevant bikes and parts"): every shop there stocks only plus and fat frames, tyres, rims and hubs, and disc brakes (WIDE_PART);
-// its co-op sells them used, of any year; and the town's two shops have whole bikes on the floor (bikes()).
+// its co-op sells them used, of any year; and the complete bikes there are the wide ones (completes.js).
 export const WIDE_SHOPS = MAP_ID === 'fattire';
 const here = (slot, p) => !WIDE_SHOPS || !WIDE_PART[slot] || WIDE_PART[slot](p);
 export const KINDS = {
@@ -237,21 +238,6 @@ export function shelf(shop, state) {
   return out.sort((a, b) => deptRank(a.slot) - deptRank(b.slot));
 }
 
-// Whole bikes on the floor in town on Fat Tire Island (catalogue.js WIDE): three new ones at the bike shop, one used at the co-op,
-// other ones each restock. A bike costs a good deal less than its parts would. [{ key, name, build, condition, price }]
-export function bikes(shop, state) {
-  const kind = WORKSHOPS[shop].kind, n = { shop: 3, coop: 1 }[kind];
-  if (!WIDE_SHOPS || !n) return [];
-  const names = Object.keys(WIDE), first = restock(state) * 2 + (kind === 'coop' ? 4 : 0), out = [];
-  for (let i = 0; i < n; i++) {
-    const name = names[(first + i) % names.length], key = `${restock(state)}-${shop}-bike-${name}`, build = normalise(WIDE[name]), condition = kind === 'shop' ? 1 : 0.6;
-    if (state.bought.includes(key)) continue;
-    const parts = Object.keys(SLOTS).filter(s => s in BASE && build[s] && build[s] !== 'none');
-    out.push({ key, name, build, condition, price: Math.round(0.45 * parts.reduce((sum, s) => sum + price(s, condition), 0)) });
-  }
-  return out;
-}
-
 // Boxed groupsets at the bike shop: two new ones a restock, of those you don't already have every part of. A box
 // costs what its six parts would, new, less a fifth. [{ key, slot: 'drivetrain', id, condition: 1, price }]
 export function groupsets(shop, state) {
@@ -276,8 +262,10 @@ export const RACKS = {
 export function rack(shop, state) {
   const R = RACKS[WORKSHOPS[shop].kind];
   if (!R) return [];
-  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && !c.tackle && R.fits(c));
-  for (let tries = 0; out.length < 4 && tries < 60; tries++) {
+  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && R.fits(c));
+  for (const c of CLOTHES) if (c.stock === WORKSHOPS[shop].kind && !state.closet?.includes(c.id)) out.push({ key: `${restock(state)}-${shop}-cloth-${c.id}`, id: c.id, price: R.price(c) });   // always in, besides the four
+  const full = out.length + 4;
+  for (let tries = 0; out.length < full && tries < 60; tries++) {
     const c = from(stock, roll), key = `${restock(state)}-${shop}-cloth-${c.id}`;
     if (state.closet?.includes(c.id) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
     out.push({ key, id: c.id, price: R.price(c) });

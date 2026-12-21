@@ -2305,6 +2305,48 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(before === 0 && pedals.length === 1 && state.got.indexOf(pedals[0]) > state.got.findIndex(g => g.slot === 'saddle') && state.got.length > 3, 'the recently acquired list is wrong');
 }
 
+// Complete bikes for sale (completes.js; Finn, 2026-12-21): every one is the build it says it is with nothing locked and nothing
+// wrong about its gears or brakes, every shop that sells them has some each restock at a price over what its parts trade in
+// for and under what they cost loose there, and buying one leaves a whole bike under you and the old one whole at home.
+{
+  const C = await import('./src/completes.js'), E = await import('./src/economy.js'), { why, unpack, gearing, resolve, STOCK } = await import('./src/catalogue.js');
+  const { REAL, whole } = await import('./src/garage.js');
+  const wrong = [], FINE = /^(Friction shifting|Fixed gear)/, sold = new Set();
+  for (const c of C.COMPLETES) {
+    const b = C.buildFor(c.id), { drivetrain, ...rest } = c.parts;
+    for (const [s, id] of Object.entries({ ...unpack(drivetrain), ...rest })) if (b[s] !== id) wrong.push(`${c.id}: ${s} ${id} became ${b[s]}`);
+    for (const s of REAL) { const no = b[s] !== 'none' && why(s, PARTS[s].find(p => p.id === b[s]), b); if (no) wrong.push(`${c.id}: ${s} ${no}`); }
+    for (const n of gearing(resolve(b)).notes) if (!FINE.test(n)) wrong.push(`${c.id}: ${n}`);
+  }
+  const fresh = odo => { const owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, {}])); owned.shiftHousing = owned.brakeHousing;
+    for (const s in STOCK) if (SLOTS[s] && s !== 'paint' && STOCK[s] !== 'none') owned[s][STOCK[s]] = 0.5;
+    return { odo, caps: 1000, bought: [], owned, build: { ...STOCK }, garage: [], true: 0.7 }; };
+  let priced = true, bought = 0, bad = [], n = 0;
+  WORKSHOPS.forEach((W, i) => {
+    if (!C.stockOf(i).length) return;
+    n++;
+    for (let r = 0; r < 12; r++) {
+      const list = C.bikes(i, fresh(r * 4000 + 1));
+      if (!list.length) bad.push(`${W.name} has none at restock ${r}`);
+      for (const [k, o] of list.entries()) {
+        sold.add(o.id);
+        const mark = (E.KINDS[W.kind] ?? E.BENTS[E.bentOf(i)]).mark, sum = f => o.parts.reduce((t, [s, , c]) => t + f(s, c), 0);
+        priced &&= o.price > sum(E.tradeIn) && o.price < sum(E.price) * mark;
+        const st = fresh(r * 4000 + 1), ride = k % 2 === 0, no = C.buyBike(st, o, ride, 'bought it');
+        const mine = st.garage[0], held = REAL.filter(s => st.build[s] !== 'none').every(s => st.build[s] in st.owned[s]);
+        if (no || st.caps !== 1000 - o.price || st.garage.length !== 1 || !whole(mine) || !held || (ride ? st.build : mine.build).frame !== o.build.frame
+          || !st.papers[o.build.frame] || C.bikes(i, st).some(q => q.id === o.id) || !C.buyBike(st, o, ride, '')) bad.push(`${o.id} at ${W.name}: ${no || 'not left right'}`);
+        else bought++;
+      }
+    }
+    const poor = { ...fresh(1), caps: 3 };
+    if (!C.buyBike(poor, C.bikes(i, poor)[0], true, '') || poor.garage.length) bad.push(`${W.name} gave one away`);
+  });
+  console.log(`\nComplete bikes: ${C.COMPLETES.length} builds, sold at ${n} shops here; ${bought} bought over 12 restocks (${sold.size} different), the old bike whole at home each time.${wrong.length ? '\n  ' + wrong.join('\n  ') : ''}${bad.length ? '\n  ' + bad.slice(0, 8).join('\n  ') : ''}`);
+  expect(!wrong.length, 'a complete bike for sale does not go together');
+  expect(priced && !bad.length && n >= 3, 'complete bikes are priced or sold wrongly');
+}
+
 // The co-op and the bike shop (Finn, 2026-12-18): the co-op's shelf is all old and used, the bike shop's all new (2005 on, or the
 // undated classics still made), with boxed
 // groupsets that unpack into their parts.
@@ -2380,7 +2422,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   let racksOk = true;
   for (let r = 0; r < 8; r++) {
     const st = { odo: r * 4000 + 1, bought: [], closet: [...Object.values(A.START)] }, c = rack(coop, st), n = rack(shopNo, st);
-    racksOk &&= c.length === 4 && c.every(o => !(A.CLOTH[o.id].year >= 2000) && !st.closet.includes(o.id)) && n.length === 4 && n.every(o => A.CLOTH[o.id].price >= 6 && o.price > A.CLOTH[o.id].price);
+    racksOk &&= c.length === 4 && c.every(o => !(A.CLOTH[o.id].year >= 2000) && !st.closet.includes(o.id)) && n.length === 5 && n[0].id === 'skoll' && n.every(o => A.CLOTH[o.id].price >= 6 && o.price > A.CLOTH[o.id].price);
+    racksOk &&= !rack(shopNo, { ...st, closet: [...st.closet, 'skoll'] }).some(o => o.id === 'skoll');   // the Sköll jacket hangs there until you own it
     racksOk &&= rack(1, st).length === 0 || WORKSHOPS[1].kind != null;
   }
   expect(racksOk, 'a clothes rack stocks the wrong things, or a shed sells clothes');
@@ -3467,6 +3510,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(world.surfaceAt(...B.yard) !== 'water' && !world.blocked(...B.yard), "the bar's yard is wet or blocked");
   }
   for (const h of H.HUBS) for (const [x, z] of h.stands) expect(world.surfaceAt(x, z) !== 'water', `a place to stand at ${h.name} is in the water`);
+  for (const h of H.HUBS) if (h.kind !== 'party' && h.kind !== 'meet') {      // room for you to stand in among them, with every place taken
+    const at = H.beside(h, h.stands, [h.x + 6, h.z]);
+    expect(at && h.stands.every(([x, z]) => Math.hypot(at[0] - x, at[1] - z) > 0.8) && h.stands.some(([x, z]) => Math.hypot(at[0] - x, at[1] - z) < 2.5), `no room to stand with the others at ${h.name}`);
+  }
   for (const w of H.WOODS) expect(world.woodsAt(w.x, w.z) && world.nearestPath(w.x, w.z)[0] - world.nearestPath(w.x, w.z)[1].half > 4, `${w.name} is out of the woods or on a path`);
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const R = createRiders(rand), hang = H.createHangouts(R, rand), far = { x: 1e5, z: 1e5, v: 0, heading: 0 };
@@ -4125,6 +4172,11 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     if ((P.carry.includes('weed') && !P.weed) || (P.carry.includes('beer') && !P.beer) || (P.carry.includes('smoke') && !P.smoke)) bad.push(`${r.name} carries what they don't have`);
   });
   const st = { beers: 0, smokes: 0, pantry: {}, mates: {} }, idx = id => ROSTER.findIndex(r => r.id === id), dez = ROSTER[idx('dez')], kai = ROSTER[idx('kai')];
+  // Talking: a stranger says who they are first, everyone has plenty to say, and more by a fire at night.
+  for (const [i, r] of ROSTER.entries()) {
+    const day = S.talk(st, r, i), night = S.talk(st, r, i, { fire: true, night: true });
+    expect(day[0].startsWith(`I'm ${r.name}.`) && day.length >= 4 && night.length > day.length && night.every(l => typeof l === 'string' && !/undefined/.test(l)), `sesh: ${r.name} has nothing to say`);
+  }
   SN.addBeer(st, 'pbr', 2); SN.addSmoke(st, 'joint', 1); SN.addWeed(st, 1, 3);
   const fave = S.offer(st, dez, { what: 'beer', id: 'pbr', n: 1 }, idx('dez')), no = S.offer(st, kai, { what: 'beer', id: 'pbr', n: 1 }, idx('kai'));
   const beersLeft = st.beers, smoke0 = st.smokes, asked = S.ask(st, dez, 'smoke', 0, idx('dez'));
@@ -4231,9 +4283,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // Fat Tire Island: plus and fat bikes float on loose sand where a 2.1" tyre sinks; the tide goes out from round the keys and leaves
 // firm sand to ride, over to the two keys with no bridge; the glacier keeps its snow all summer; the town's shops sell whole bikes
-// that fit together; and there is a canoe on every key. On the older maps there is no tide, no ice cap and no whole bike for sale.
+// that fit together; and there is a canoe on every key. On the older maps there is no tide, no ice cap and none of its bikes for sale.
 {
-  const { WIDE, STOCK, PARTS, SLOTS, normalise, why } = await import('./src/catalogue.js'), { tuneFor } = await import('./src/tune.js'), E = await import('./src/economy.js');
+  const { WIDE, STOCK, PARTS, SLOTS, normalise, why } = await import('./src/catalogue.js'), { tuneFor } = await import('./src/tune.js'), E = await import('./src/economy.js'), C = await import('./src/completes.js');
   const { snowAt } = await import('./src/plows.js'), sands = {};
   for (const [name, build] of [['stock', STOCK], ...Object.entries(WIDE)]) {
     const whole = normalise(build);
@@ -4244,10 +4296,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nPlus and fat, flat out in km/h on loose sand, tide flats, deep snow: ${Object.entries(sands).map(([n, v]) => `${n} ${v.map(x => x.toFixed(0)).join(', ')}`).join(' | ')}`);
   for (const n in WIDE) expect(sands[n][0] > sands.stock[0] + 4 && sands[n][2] > sands.stock[2] + 3, `the ${n} floats no better than the stock bike on sand or snow`);
   const fresh = r => ({ odo: r * 4000 + 1, bought: [], owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])) });
-  const forSale = Array.from({ length: 12 }, (_, r) => WORKSHOPS.flatMap((w, i) => E.bikes(i, fresh(r))));
-  if (MAP_ID !== 'fattire') expect(!world.TIDE && !world.CANOES.length && forSale.every(l => !l.length) && world.capAt(0, 0) === 0, 'an older map has a tide, an ice cap or whole bikes for sale');
+  const wides = new Set(C.COMPLETES.filter(c => c.wide).map(c => c.id)), forSale = Array.from({ length: 12 }, (_, r) => WORKSHOPS.flatMap((w, i) => C.bikes(i, fresh(r))));
+  if (MAP_ID !== 'fattire') expect(!world.TIDE && !world.CANOES.length && forSale.every(l => l.every(o => !wides.has(o.id))) && world.capAt(0, 0) === 0, 'an older map has a tide, an ice cap or the island\'s wide bikes for sale');
   else {
-    expect(forSale.every(l => l.length >= 4 && l.every(o => o.price > 0)), 'the town should always have four whole bikes for sale');
+    expect(forSale.every(l => l.length >= 4 && l.every(o => wides.has(o.id))), 'the island should always have four wide bikes for sale');
     const wide = WORKSHOPS.flatMap((w, i) => E.shelf(i, fresh(0))).filter(o => o.slot === 'tyres').map(o => PARTS.tyres.find(p => p.id === o.id));
     expect(wide.length >= 4 && wide.every(t => Object.values(t.fit).some(([, w]) => w > 65)), 'a shop here sells a narrow tyre');
     // everywhere a bike can roll to from the town, on a 4 m grid, dry-tyred: at high water, then at low
@@ -4284,6 +4336,38 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`Glacier: ${(ice * 256 / 10000).toFixed(0)} ha of ice cap, deep in snow in summer on ${(100 * snow / ice).toFixed(0)}% of it`);
     expect(ice > 300 && snow > ice * 0.8 && green < ice * 0.02, 'the glacier is small, bare in summer or has trees on it');
   }
+}
+
+// Viewpoints (viewpoints.js), opened last of all as the game does: a bench at most tops, dry, level and off the trail, its way of
+// looking open, and no tree taken that a race plate is nailed to. Only trees, bushes and plants change.
+{
+  const { openViews, seen } = await import('./src/viewpoints.js'), { golfKeep } = await import('./src/golfkeep.js');
+  const plated = () => world.PLATES.filter(p => world.TREES.some(t => Math.hypot(t[0] - p.x, t[1] - p.z) < 1.5)).length;
+  const trees = world.TREES.length, had = plated(), views = openViews(golfKeep());
+  expect(views.length >= Math.min(2, world.SUMMITS.length), `only ${views.length} viewpoints`);
+  expect(plated() === had, 'a viewpoint felled a race plate\'s tree');
+  for (const v of views) {
+    const at = `the viewpoint bench at ${Math.round(v.x)}, ${Math.round(v.z)}`, y = world.height(v.x, v.z), [d, path] = world.nearestPath(v.x, v.z);
+    expect(['grass', 'rock'].includes(world.surfaceAt(v.x, v.z)) && !world.blocked(v.x, v.z, 0), `${at} is in water or in the way of something`);
+    expect(d > path.half + 1.5, `${at} is on ${path.name || 'a path'}`);
+    expect([[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => Math.abs(world.height(v.x + i, v.z + j) - y) < 0.25), `${at} is on a slope`);
+    expect(seen(v.x, v.z, v.a) > 10, `${at} looks at nothing`);
+  }
+  console.log(`Viewpoints: ${views.length} of ${world.SUMMITS.length} tops have one; ${trees - world.TREES.length} trees thinned (${views.map(v => v.cut).join(', ')})`);
+}
+
+// Waterfalls (falls.js): found on the finished world, each from its upper water down into its lower one, never climbing.
+{
+  const { falls } = await import('./src/falls.js'), F = falls(), wet = (x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z));
+  if (['fourwinds', 'paradise', 'bridges', 'driftless', 'highland'].includes(MAP_ID)) expect(F.length >= 5, `only ${F.length} waterfalls`);
+  for (const f of F) {
+    const at = `the fall on ${f.name || 'a stream'} at ${Math.round(f.x)}, ${Math.round(f.z)}`;
+    expect(f.drop >= 1.2 && f.threads.length > 1, `${at} hardly falls`);
+    expect(f.threads.every(([, p]) => p.every((q, i) => q.every(Number.isFinite) && (!i || q[1] <= p[i - 1][1] + 1e-6))), `${at} runs uphill`);
+    expect(f.threads.every(([, p]) => Math.abs(p.at(-1)[1] - f.foot) < 0.01), `${at} stops short of its pool`);
+    expect([0, 0.4].some(s => wet(f.x + f.dx * s, f.z + f.dz * s)) && [0, 0.35, 0.7, 1, 1.35, 2].some(s => wet(f.end[0] + f.dx * s, f.end[2] + f.dz * s)), `${at} does not go from water to water`);
+  }
+  console.log(`Waterfalls: ${F.length}${F.length ? `, the tallest ${Math.max(...F.map(f => f.drop)).toFixed(1)} m` : ''}`);
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
