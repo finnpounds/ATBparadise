@@ -121,6 +121,20 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
 // hop (1 on the frame the button goes down: the bike jumps at once) with hopHeld (still held: letting
 // go on the way up cuts the hop short), and shift / shiftFront (-1 or +1 on that frame) for the
 // rear and front derailleurs.
+// Easy pedalling's pace (Finn, 2026-12-21: on a group ride it was "honestly hard to even continue going slow enough with
+// everyone"; it used to be full power). The legs hold an easy cruise: the group ride's own pace, 5.4 m/s (19 km/h) on the
+// flat, easing up hills as the group does (1 - 3.2 x grade, down to 0.6 of it) and letting the bike roll on downhill.
+// How hard they push is kept on the bike (`b.cruise`, a proportional-integral hold, so it settles without hunting).
+export const CRUISE = 5.4;
+export function cruisePedal(b, dt, pace = CRUISE) {
+  const grade = Math.tan(b.pitch || 0), want = pace * (grade > 0 ? Math.max(0.6, 1 - 3.2 * grade) : 1);
+  const short = want - Math.hypot(b.vx, b.vz);
+  const held = b.cruise ?? 0.35, push = held + 0.35 * short;
+  if (push > 0 && push < 1) b.cruise = Math.max(0, Math.min(1, held + 0.25 * short * dt));   // no wind-up while flat out or coasting
+  else b.cruise = held;
+  return Math.max(0, Math.min(1, push));
+}
+
 export function stepBike(b, input, dt, world) {
   // A stall: hopped onto a log or a rock with both brakes held, the bike stops there, a wheel (or its middle) on it, and
   // balances like a track stand: the stick holds it up. A hop pops off it (forwards; with the stick back, backwards into
