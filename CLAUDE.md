@@ -1355,7 +1355,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   and team deathmatch (three on three, first to 20, 5 minutes) against five riders; not built: capture the flag, domination, more courses, friends,
   bikes on the course. A 26 x 40 m field on every map but Starling Island (🎨 on the maps), the same course each time: a bus in the middle, bales,
   crates, barrels and plywood, the same from both ends. `layField(paintKeep(herds))` runs after `openViews` in main.js and check.mjs, at a
-  stored spot, no dice: nothing placed moved (hashed on all eleven; only plants and a few trees and rocks inside it went). After any map rebuild
+  stored spot, no dice: nothing placed moved (hashed on the eleven there were; only plants and a few trees and rocks inside it went). After any map rebuild
   run `tools/paintspots.mjs`. One hit and you're out for 2.2 s. The rental marker (Tippmann 98) is always there; every slingshot, BB gun, bow, rifle and
   shotgun you own can be used (balloons, single balls, paint-tipped arrows, a cloud of paint). Run, sprint (five seconds of legs), hop, duck, slide. The riders
   run a loop: pick cover, run there, duck, look out and shoot; five styles; they get sharper as you win (`skillFor`). Beer, cigarettes and
