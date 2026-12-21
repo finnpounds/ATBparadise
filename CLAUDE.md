@@ -72,6 +72,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/breakdowns.js` | Breakdowns (flat, snapped chain, loose stem, broken spoke): when they happen, how they ride, the tool roll and its fixes, tubeless setups, and what a broken-down rider needs. No rendering. |
 | `src/hangouts.js`, `src/hubMesh.js` | Hangouts: the bar in each town (`world.BAR`, placed by `findBar` at the end of venues.js), the hubs riders chill at (its patio and fire pit, campsites, porches, five fires and lean-tos in the woods, `WOODS`), who goes where, and party nights. No rendering; hubMesh.js draws the bar's yard, the party and the fires, main.js the people. |
+| `src/motels.js`, `src/motelMesh.js` | Inns and motels: where they go (`layMotels`, put up last of all, a search with no dice), their names, paint and prices; no rendering. motelMesh.js draws their doors, windows, walkway and signs, main.js the card at the door, activities.js the night. |
 | `src/weekend.js`, `src/meetups.js`, `src/weekendMesh.js` | What the riders do together: the weekend's crew dig, bike show and swap meet, the alleycat against other riders, a local's favourite trail. weekend.js is the rules (calendar, stalls and what a swap is worth, show themes and judges, the dig's job, the race planned), no rendering; meetups.js runs them in the game (cards, prompts, missions, marks), weekendMesh.js draws the blankets, boards and the crew's tools. |
 | `src/quests.js` | Favours and errands (the bar's card, a bonked rider's text): rumours, parts, photos, lending a bike, the sunset ride, the party run, lost and found, Kai's hill climb. No rendering; main.js runs and draws them. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
@@ -1272,6 +1273,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`hangHammock` in activities.js), a fire goes beside it, and asleep you lie in it. A night: rested (6% more power for up to 15 min of riding, less in rain under a tarp or bivy), buzz and calm gone, coffee
   if you carry beans; it rains in the night a quarter of the time. Four campsites per map (`CAMPSITES`: far out, flat, off a trail, by water
   or up high; a ring, benches and a woodpile) pay 5 caps the first night, the first night out 3 more. The Book tab counts nights.
+- Inns and motels (Finn, 2026-12-21: "little like motels or hotels or something where you can go to them and like sleep through the night
+  for, you know, some caps, and it also like washes you off and makes you not muddy"; `src/motels.js`): an inn by every town (6 caps) and
+  three motels out along the roads (4 caps; four on Four Winds, one to each country; none on Starling Island). Enter at the office door, or
+  ✕ on foot, opens the card: a room till morning (any hour: checked into by day you sleep on to 6:30), or just the shower (1 cap). A room is a
+  full night's rest as at home, cleans the kit (`sleepRoom` in camp.js, `state.dirt`) and gives a coffee in the lobby; you wake at the door, on
+  the bike or on foot as you came. It ends the day for the awards, but is not Make camp. `layMotels(herds)` is called after
+  `layRail` in main.js and check.mjs, and keeps clear of everything placed and of the herds, which are now found just before it; the plot
+  is a level stand (`world.putUp`), and only on Fells Island, too wooded for any other spot, are the trees on two plots felled. Nothing placed
+  moved on any map (exports, treads and herds compared before and after). 🛏️ on the maps. Only the building is solid. A new map wants a
+  line in `NAMES`. Seen headless; prices and the night's length not felt by Finn.
 - Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
   a checkbox on the settings screen, off by default (`state.settings.ragdoll`). On, the rider is thrown off when the bike goes into a
   trunk, rock or wall at over 5 m/s square to it (about 18 km/h head-on; `b.hit` from physics.js), lands at over 9 m/s into the ground,
