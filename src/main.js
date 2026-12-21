@@ -26,6 +26,7 @@ import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { state, save, conditions, take } from './game.js';
+import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
@@ -2721,7 +2722,8 @@ const compass = (dx, dz) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.ro
 // A trick's caps: double with a beer in you.
 function trick(caps, why) {
   state.tricks = (state.tricks || 0) + 1;            // counted for the story
-  earn(trickPay(state, caps), state.buzz > 0 ? `${why} Double, with the beer.` : why);
+  const more = trickLanded(state, why);              // the trick list (first time pays more) and the line it joins
+  earn(trickPay(state, caps + more.extra), (state.buzz > 0 ? `${why} Double, with the beer.` : why) + more.say);
 }
 // Something broke on your bike: say what, and how it rides now.
 function broke() {
@@ -3749,6 +3751,12 @@ renderer.setAnimationLoop(now => {
     if (wheelieRun >= each && !bike.looped) trick(Math.min(3, Math.floor(wheelieRun / each)), `${kind}, ${wheelieRun.toFixed(0)} m!`);
     wheelieRun = 0; pedalledUp = false;
   }
+  // A line of tricks ends with a foot down, a walk, a crash, or three seconds of plain riding.
+  {
+    const done = lineTick(dt, !bike.grounded || bike.wheelie > 0.15 || bike.nose > 0.1 || !!bike.stall || bike.fakie || bike.skid,
+      !!(bike.dab || bike.foot || bike.walking || bike.looped || bike.crashed));
+    if (done >= 3) toast(`Line of ${done} tricks.`);
+  }
   // A skid (straight, or thrown out sideways) pays a cap for every 10 m it lasts, up to three.
   if (bike.skid && bike.grounded && speed > 1) skidRun += speed * dt;
   else if (!bike.skid) {
@@ -3764,7 +3772,7 @@ renderer.setAnimationLoop(now => {
     backRun = 0;
   }
   const doing = bike.looped ? bike.crash : airTime > 0.15 ? (Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${wheelieRun.toFixed(0)} m`
-    : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
+    : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.stall ? bike.stall.replace('!', '').toLowerCase() : bike.fakie ? 'fakie' : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${backRun.toFixed(0)} m` : bike.skid ? (skidRun >= 3 ? `skid ${skidRun.toFixed(0)} m` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;
   // the dark end is what the cigarettes have taken.

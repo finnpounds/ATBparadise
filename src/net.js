@@ -24,7 +24,7 @@ const r2 = v => Math.round((v || 0) * 100) / 100, r3 = v => Math.round((v || 0) 
 export function pack(b, foot = null) {
   let f = 0;
   FLAGS.forEach((k, i) => { if (b[k]) f |= 1 << i; });
-  const p = [r2(b.x), r2(b.y), r2(b.z), r3(b.heading), r3(b.pitch), r3(b.lean), r3(b.steer), r3(b.crank), r3(b.wheelie), r3(b.nose), r2(b.stand),
+  const p = [r2(b.x), r2(b.y), r2(b.z), r3(b.heading + (b.flip || 0)), r3(b.pitch), r3(b.lean), r3(b.steer), r3(b.crank), r3(b.wheelie), r3(b.nose), r2(b.stand),
     f, r2(b.vx), r2(b.vz), b.foot ? (b.foot > 0 ? 1 : -1) : 0, b.ring | 0, b.cog | 0, r3(b.drift), r3(b.table)];
   if (foot) p.push(r2(foot.x), r2(foot.z), r3(foot.yaw));
   return p;
