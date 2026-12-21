@@ -24,6 +24,7 @@ import { JOBS, TOOLS } from './trailwork.js';
 import { resolve, bagRoom } from './catalogue.js';
 import { dressRider, bone, bone2, joint, burnDown, smokeLook } from './riderMesh.js';
 import { riderScale } from './apparel.js';
+import { LURES, freshFishing } from './fishing.js';
 import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, HANG, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
 import { buildSights } from './sightMesh.js';
@@ -3375,15 +3376,20 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   const atStore = (x, z, r = 3.5) => SHOP && Math.hypot(SHOP.x - x, SHOP.z - z) < r;
   // The counter opens on its aisles (snacks.js AISLES); each aisle is a list of its own, and backing out of one is the aisles again.
+  // The store's tackle (the Fishing aisle): bait, lures and flies, as the workshops sell them, into the tackle box.
+  const TACKLE = ['Bait', 'Lures', 'Flies'].flatMap(g => Object.entries(LURES).filter(([, l]) => (l.bait ? 'Bait' : l.on === 'fly' ? 'Flies' : 'Lures') === g).map(([id, l]) => ({
+    key: `lure.${id}`, group: g, name: `${l.name}${l.pack > 1 ? ` ×${l.pack}` : ''}`, note: `${l.bait ? '' : l.on === 'fly' ? 'For a fly rod: ' : 'For a spinning rod: '}${l.note}`, price: l.price,
+    give: s => { const fs = s.fishing ??= freshFishing(); fs.lures[id] = (fs.lures[id] ?? 0) + l.pack; } })));
+  const stock = a => [...COUNTER, ...TACKLE].filter(o => a.groups.includes(o.group) && !o.once?.(state));
   function openStore(sel = 0) {
-    const aisles = AISLES.map(a => ({ a, items: COUNTER.filter(o => a.groups.includes(o.group) && !o.once?.(state)) })).filter(x => x.items.length);
+    const aisles = AISLES.map(a => ({ a, items: stock(a) })).filter(x => x.items.length);
     openMenu(`${SHOP.name} · ${state.caps} caps`, aisles.map(({ a, items }, k) => {
       const prices = items.map(o => o.price), lo = Math.min(...prices), hi = Math.max(...prices);
       return { label: a.name, note: `${items.length} ${items.length === 1 ? 'thing' : 'things'} · ${lo === hi ? lo : `${lo} to ${hi}`} caps`, go: () => openAisle(a, 0, k) };
     }), { sel: Math.min(sel, aisles.length - 1), back: afoot ? 'Back outside' : 'Back on the bike' });
   }
   function openAisle(a, sel, k) {
-    const items = COUNTER.filter(o => a.groups.includes(o.group) && !o.once?.(state));
+    const items = stock(a);
     if (!items.length) { openStore(k); return; }
     const mixed = a.groups.length > 1;
     openMenu(`${SHOP.name} · ${a.name} · ${state.caps} caps`, items.map(o => ({ label: `${mixed ? `${o.group}: ` : ''}${o.name} · ${o.price} caps`, note: o.note, go: () => {
