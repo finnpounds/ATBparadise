@@ -262,6 +262,16 @@
   @keyframes bob { to { transform: translateY(-2px); } }
   #loading p { margin: 0; min-height: 1.3em; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #7a5a3a; }
   #loading p.oops { max-width: 70vw; text-transform: none; letter-spacing: 0; color: #a3261b; text-align: center; }
+  /* A crossing to another island (isles.js): the same screen, with the badge swapped for the sea, the island ahead and the boat
+     or train going across as the bar fills. The waves and the bob run on the compositor, so they move while the island is made. */
+  #loading svg.crossing { width: min(420px, 86vmin); height: auto; border-radius: 18px; box-shadow: 0 8px 22px rgba(90, 50, 20, .25); }
+  #loading .vessel { transition: transform .45s ease-out; }
+  #loading .bobbing { animation: rock 1.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes rock { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-2.5px) rotate(1.5deg); } }
+  #loading .waves { animation: drift 3.2s linear infinite; }
+  #loading .waves.far { animation-duration: 6s; }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-40px); } }
+  #loading h2 { margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase; color: #3a2a1c; }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
@@ -318,6 +328,45 @@ window.loading = (() => {
   addEventListener('unhandledrejection', e => el.isConnected && oops(e.reason?.message || String(e.reason)));
   requestAnimationFrame(() => set(0.02));
   return { set, done() { el.classList.add('gone'); setTimeout(() => el.remove(), 800); } };
+})();
+</script>
+<script>
+// Crossing to another island (isles.js wrote the ticket before the page went): show the sea and the island ahead instead of
+// the badge. The ticket is read again (and cleared) by main.js once the island is made.
+(() => {
+  let t = null;
+  try { t = JSON.parse(sessionStorage.getItem('altbike.train')); } catch {}
+  if (!t || typeof t !== 'object' || !t.name) return;
+  const el = document.getElementById('loading'), badge = el.querySelector('svg.badge');
+  // The island ahead, by its map: a few hills in the haze.
+  const LAND = {
+    fells: 'M230 120 C250 104 262 108 276 98 C292 90 304 100 318 96 C334 92 344 104 360 108 L360 128 L230 128 Z',
+    ridgegap: 'M222 124 L252 102 L272 112 L294 92 L314 108 L336 96 L360 110 L360 128 L222 128 Z',
+    paradise: 'M226 124 C246 112 262 110 280 96 L304 62 L322 92 C334 104 348 108 360 112 L360 128 L226 128 Z',
+    bridges: 'M224 126 L240 112 L270 112 L274 94 L310 94 C326 96 340 102 360 104 L360 128 L224 128 Z',
+    fourwinds: 'M216 126 C228 118 238 116 248 110 L270 76 L284 92 L298 66 L318 98 C330 104 346 108 360 110 L360 128 L216 128 Z',
+    tutorial: 'M252 126 C266 116 280 106 300 106 C318 106 330 116 346 126 Z',
+  };
+  const land = LAND[t.to] || LAND.fourwinds, train = t.by === 'train';
+  const wave = y => { let d = `M-40 ${y}`; for (let x = -40; x < 400; x += 20) d += ` q5 -3 10 0 t10 0`; return d; };
+  const vessel = train
+    ? '<g class="bobbing"><rect x="-26" y="-17" width="52" height="8" fill="#a8322a"/><rect x="-26" y="-25" width="52" height="8" fill="#f1e7cf"/><rect x="-27" y="-27" width="54" height="3" fill="#4b4f54"/><rect x="-21" y="-23" width="12" height="4" fill="#1d2730"/><rect x="-5" y="-23" width="12" height="4" fill="#1d2730"/><rect x="11" y="-23" width="10" height="4" fill="#1d2730"/><circle cx="-16" cy="-8" r="2.4" fill="#222"/><circle cx="16" cy="-8" r="2.4" fill="#222"/></g>'
+    : '<g class="bobbing"><path d="M-30 -10 L30 -10 L24 0 L-24 0 Z" fill="#f4f1e6" stroke="#3a2a1c" stroke-width="1.5"/><rect x="-12" y="-20" width="22" height="10" fill="#2f5d7a"/><rect x="-8" y="-18" width="5" height="4" fill="#cde"/><rect x="0" y="-18" width="5" height="4" fill="#cde"/><rect x="4" y="-27" width="3" height="7" fill="#a8322a"/><g fill="none" stroke="#3a2a1c" stroke-width="1.2"><circle cx="-23" cy="-13" r="3"/><circle cx="-15" cy="-13" r="3"/><path d="M-23 -13 L-19 -13 L-20 -17 L-16 -17 L-15 -13"/></g></g>';
+  badge.outerHTML = `<svg class="crossing" viewBox="0 0 360 200" role="img" aria-label="Crossing to ${t.name}">
+    <defs><linearGradient id="cr-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc3d8"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient>
+    <linearGradient id="cr-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f97ad"/><stop offset="1" stop-color="#23596e"/></linearGradient></defs>
+    <rect width="360" height="200" fill="url(#cr-sky)"/><circle cx="292" cy="48" r="20" fill="#fff0b8"/>
+    <path d="${land}" fill="#6f9a84"/><path d="M0 128 L0 108 C18 102 34 110 52 104 C64 100 76 110 90 128 Z" fill="#3c6b45"/>
+    <rect y="126" width="360" height="74" fill="url(#cr-sea)"/>
+    ${train ? '<g fill="#5b4636"><rect x="0" y="146" width="360" height="5"/>' + Array.from({ length: 19 }, (_, i) => `<rect x="${i * 20 + 6}" y="151" width="4" height="49"/>`).join('') + '</g><rect x="0" y="143" width="360" height="3" fill="#7c7f84"/>' : ''}
+    <g class="waves far"><path d="${wave(134)}" fill="none" stroke="#bfe0ea" stroke-opacity=".5" stroke-width="1.2"/></g>
+    <g class="vessel" style="transform: translate(40px, ${train ? 143 : 156}px)"><g>${vessel}</g></g>
+    <g class="waves"><path d="${wave(170)}" fill="none" stroke="#d8eef4" stroke-opacity=".7" stroke-width="1.5"/><path d="${wave(186)}" fill="none" stroke="#d8eef4" stroke-opacity=".5" stroke-width="1.5"/></g>
+  </svg>`;
+  el.querySelector('.track').insertAdjacentHTML('beforebegin', `<h2>${train ? 'By train' : 'By ferry'} to ${t.name}</h2>`);
+  el.querySelector('.rider').style.display = 'none';
+  const v = el.querySelector('.vessel'), y = train ? 143 : 156, set = window.loading.set;
+  window.loading.set = (at, text) => { set(at, text); v.style.transform = `translate(${40 + at * 230}px, ${y}px)`; };
 })();
 </script>
 <div id="help" class="hud">W / ↑ pedal · S / ↓ brake · A D / ← → steer · I parts · M map · Esc pause<br>C front brake · X rear brake (skid) · Shift stand, pump · Z lean back (wheelie, manual) · Space hop · F walk, foot down<br>Q E rear gears · 1 2 front gears · G auto gears · R stuck? back to a path</div>

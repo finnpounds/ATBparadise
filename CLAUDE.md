@@ -80,6 +80,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js draws them and hands them over like stashes. |
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
 | `src/lifts.js` | Lifts drawn (towers, stations, cables, chairs with bike hooks, gondola cabins with a bike rack, T-bars, a bike lift's rail) from what `layLifts` in world.js laid out, and a ride up one: getting on, the line sped up with the camera free, getting off at the top. main.js's `liftFrame` while riding. |
+| `src/isles.js` | The archipelago: every map an island, Four Winds the home one; how each is reached (ferry or train), the harbour halts on Four Winds, departure lines, the ticket a crossing leaves for the next page load, the rail pass. No rendering; index.html draws the crossing as the loading screen. |
 | `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
@@ -223,6 +224,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   stop at once; 🚃 on the maps. No track is drawn round the map and the railcar doesn't move: it is a card and a jump, like the lifts.
   Tours (`src/tours.js`, `state.tours`, the map's save): four, one to each country, three steps each, one step open at a time in the Missions
   tab's Round the map group; coming within a step's reach on the bike pays 2 caps, the last 6, all four 15 more. On the bike only, not on foot.
+- The archipelago (Finn, 2026-12-21: Four Winds "should ultimately just like be an island", the other maps islands round it, "the train
+  is good ... public transport", a starting island where a rail pass is earned; plan in the project's scope doc). `src/isles.js`: each map
+  is an island (`ISLES`), reached by ferry or by train over a causeway (`crossingBy`: train only when both ends have a line). The
+  station's card is "trains and ferries" to every other island; on Four Winds the ferries to Paradise and Covered Bridge also sail
+  from the harbours at Driftwood and Shiosai Halts (`port`), and come back in there. Leaving writes a ticket (`sessionStorage
+  'altbike.train'`, JSON; an old bare map id still reads), and index.html draws the crossing as the loading screen: the sea, the
+  island ahead, the boat or railcar moving with the bar (waves and bob on the compositor). The rail pass (`state.pass`, rider save) is
+  asked for only on the starting island (`PASS_NEEDED`); anyone loading another island, or with 300 m ridden, has it. Still one island
+  in memory at a time; nothing placed moved. Not built yet: the starting island, the world map, a sea round the older maps, a moving train.
 - Hang gliders and the helicopter (Finn, 2026-12-20: "maybe even like a helicopter ... a hang glider kind of option would be really, really
   cool"; `src/flight.js` rules, `src/flying.js` drawing and running). A made-up map can give `places.gliders` (launches) and `places.helipad`;
   world.js, after the halts and with no dice, moves each launch to the clear spot within 75 m on the best brink (`brink`: the ground falling
