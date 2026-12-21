@@ -119,6 +119,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/stand.js` | Building a bike piece by piece in the stand at home: which places are empty (`state.off`), what goes on now and why not, fitting, taking off, leaving a half-built bike. No rendering; workshop.js shows it. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
+| `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom. Maps with none have New England's year. No rendering. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/plows.js`, `src/crewMesh.js` | Winter crews: which ways are salted, plowed or groomed (`ways`, `keptAt`), the snow left on them (`snowAt`), and the plow truck and trail groomer that come by. plows.js has no rendering; crewMesh.js draws the two machines. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
@@ -1798,6 +1799,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `settings.stockWas`; off puts it back.
 - The parts screen has a Book tab: the build book (paid once per entry, not in free build), best scores off the bike,
   and the ride journal (each page load is one ride, last 20 kept).
+- Climates (Finn, 2026-12-21: "different climates and day-night cycles ... different intensities of seasons"; `src/climate.js`): one calendar and one
+  clock for every island (rider save), read through the island's own climate, so a crossing in January goes from snow to summer. Driftless: more
+  snow for longer. Highland Isle: a dusting of snow, no ice, cool summers, the northern lights oftener. Redwood Coast, Strade Bianche: no snow or ice, mild wet
+  winters. Volcano Isle: green all year, no northern lights. Every other map: New England's year as it was. `seasonAt(t, CLIMATE)`; `life` in it is the
+  month frogs, fireflies, birds and flowers go by. Pond temperatures (`water`) set how fish feed. Looks and riding only: nothing placed reads
+  the season on load. A new map with other weather wants an entry in `CLIMATES`. Not felt by Finn.
 - Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month every 48 minutes by default (`state.year`,
   `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); Day length (6-96 min, `settings.dayMinutes`, default 24) and Month length (a third of a day, a season a day, up to 30 days; `settings.monthDays`, default 2, Finn's pick) set the speeds (`dayMinutes`, `monthMinutes` in seasons.js); `?season=winter` or `?month=10.5`
   hold it for testing. A new save starts in mid-October, which looks exactly as the game always did. The land is redrawn a quarter

@@ -2103,6 +2103,20 @@ console.log('\nHandling:');
     const L = Object.fromEntries(Object.entries(HOLD).filter(([, t]) => t != null).map(([k, t]) => [k, seasonAt(t)]));
     console.log(`  the year: ${Object.entries(L).map(([k, y]) => `${k} snow ${y.snow.toFixed(2)}, mud ${y.mud.toFixed(2)}, leaves ${y.leaves.toFixed(2)}${y.frozen ? ', ponds frozen' : ''}`).join('; ')}`);
     expect(L.winter.frozen && L.winter.snow > 0.8 && L.spring.mud > 0.6 && !L.summer.frozen && L.summer.leaves === 1 && L.autumn.turn === 1 && L.autumn.leaves === 1 && L.autumn.snow === 0, 'the year should hold snow and ice in winter, mud in spring, and autumn should look as it always did');
+    // Climates (climate.js): each island reads the same calendar its own way.
+    const { CLIMATES, climateOf, auroraAt } = await import('./src/climate.js'), { MAPS } = await import('./src/maps.js'), { SKIES } = await import('./src/weather.js');
+    const days = C => { const o = { snow: 0, ice: 0, mud: 0 }; for (let t = 0; t < 12; t += 0.02) { const y = seasonAt(t, C); if (y.snow > 0.3) o.snow += 0.02; if (y.frozen) o.ice += 0.02; if (y.mud > 0.6) o.mud += 0.02; } return o; };
+    const NE = days(null), by = Object.fromEntries(Object.entries(CLIMATES).map(([id, C]) => [id, days(C)]));
+    console.log(`  months of lying snow, ice and mud: New England ${NE.snow.toFixed(1)}, ${NE.ice.toFixed(1)}, ${NE.mud.toFixed(1)}; ${Object.entries(by).map(([id, o]) => `${id} ${o.snow.toFixed(1)}, ${o.ice.toFixed(1)}, ${o.mud.toFixed(1)}`).join('; ')}`);
+    for (const [id, C] of Object.entries(CLIMATES)) {
+      const K = C.keys, first = seasonAt(0, C), last = seasonAt(11.9999, C);
+      expect(id in MAPS && K[0].t === 0 && K.at(-1).t === 12 && K.every((k, i) => !i || k.t > K[i - 1].t), `${id}'s climate: its months run 0 to 12 in order, on a real map`);
+      expect(['snow', 'mud', 'leaves', 'turn', 'fresh', 'fall', 'showers'].every(k => K.every(q => q[k] >= 0 && (k === 'showers' ? q[k] < 2 : q[k] <= 1)) && (k === 'turn' || k === 'fresh' || Math.abs(first[k] - last[k]) < 0.01)), `${id}'s climate: numbers in range, and the year joins up`);
+      expect(C.water.length === 12 && (!C.odds || Math.abs(Object.keys(SKIES).reduce((n, k) => n + C.odds[k], 0) - 1) < 1e-9), `${id}'s climate: twelve water temperatures and skies that add up to one`);
+    }
+    expect(by.driftless.snow > NE.snow && by.driftless.ice > NE.ice && by.highland.snow > 0.5 && by.highland.snow < NE.snow && !by.highland.ice && !by.redwood.snow && !by.strade.snow && !by.volcano.snow && !by.volcano.ice && !by.strade.ice,
+      'climates: the Driftless should have more winter than New England, Highland Isle less and no ice, and the warm islands none');
+    expect(seasonAt(4, CLIMATES.volcano).leaves === 1 && seasonAt(10.5, CLIMATES.volcano).leaves === 1 && auroraAt(10, climateOf('fells')) === 1 && auroraAt(0.2, climateOf('highland')) > 0.1 && !auroraAt(10, CLIMATES.volcano), 'climates: the tropics are green all year, and the northern lights keep to the north');
     const pond = WATERS[0], [px, pz] = [pond.p[0], pond.p[1]];
     let wx = null, wz = null;
     for (let r = 1; r < 200 && wx === null; r++) for (let a = 0; a < 16; a++) { const x = px + r * Math.cos(a * 0.39), z = pz + r * Math.sin(a * 0.39); if (surfaceAt(x, z) === 'water') { wx = x; wz = z; break; } }
@@ -2723,9 +2737,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     && Fi.coverSnag(weeds, 0, 0, 'mepps') > 0.3 && Fi.coverSnag(weeds, 0, 0, 'trickworm') === 0 && Fi.coverSnag(weeds, 0, 0, 'frog') === 0,
     'fishing: cover lies on dry land, moves between visits, is rare, makes no difference, or snags weedless lures');
   // The season: trout bite best in the cool months, bass in the warm (rates at noon in a river and a pond, May against July).
-  const per = (kind, lure, month, only) => Fi.biters({ kind, lure, depth: 2, month }).filter(([id]) => !only || id === only).reduce((s, [, r]) => s + r, 0);
-  const troutMay = per('brook', 'pheasant', 2.5, 'brook'), troutJul = per('brook', 'pheasant', 4.5, 'brook'), bassMar = per('pond', 'trickworm', 0.5), bassJul = per('pond', 'trickworm', 4.5);
-  console.log(`  seasons: a nymph in a brook, a brook trout in ${(1 / troutMay).toFixed(0)} s in May, ${(1 / troutJul).toFixed(0)} s in July; a trick worm in a pond, ${(1 / bassMar).toFixed(0)} s in March, ${(1 / bassJul).toFixed(0)} s in July`);
+  // In New England's water, whatever island this is: a cold loch keeps its trout biting all summer (climate.js).
+  const per = (kind, lure, month, id) => Fi.biters({ kind, lure, depth: 2, month }).filter(([f]) => f === id).reduce((s, [, r]) => s + r, 0) / Fi.seasonFactor(id, kind, month) * Fi.seasonFactor(id, kind, month, Fi.WATER_TEMP);
+  const troutMay = per('brook', 'pheasant', 2.5, 'brook'), troutJul = per('brook', 'pheasant', 4.5, 'brook'), bassMar = per('pond', 'trickworm', 0.5, 'largemouth'), bassJul = per('pond', 'trickworm', 4.5, 'largemouth');
+  console.log(`  seasons in New England's water: a nymph in a brook, a brook trout in ${(1 / troutMay).toFixed(0)} s in May, ${(1 / troutJul).toFixed(0)} s in July; a trick worm in a pond, a largemouth in ${(1 / bassMar).toFixed(0)} s in March, ${(1 / bassJul).toFixed(0)} s in July`);
   // Hatches: none in winter, likely on a brook in May's afternoon or a June evening; in one, a dry fly out-fishes a nymph.
   const hatchMay = Fi.hatchOdds('brook', 2.2, 14), hatchJan = Fi.hatchOdds('brook', 10.5, 14);
   const dryIn = Fi.biters({ kind: 'brook', lure: 'adams', depth: 1, hatch: 1 }).reduce((s, [, r]) => s + r, 0), nymphIn = Fi.biters({ kind: 'brook', lure: 'pheasant', depth: 1, hatch: 1 }).reduce((s, [, r]) => s + r, 0);

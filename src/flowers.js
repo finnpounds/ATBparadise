@@ -40,6 +40,7 @@ const COUNTRY = [
   [/Coastal prairie|Bald Hills/, ['poppy', 'iris', 'lupine'], ['lupine', 'poppy', 'seathrift', 'daisy'], 1.3],   // Redwood Coast: California poppies, Douglas iris, lupine
   [/Coon Prairie|Ridgetop/, ['violet', 'dandelion', 'lupine'], ['susan', 'chicory', 'mustard', 'daisy'], 1.2],   // Driftless's prairie and field edges
   [/Tuscan/, ['redpoppy', 'daisy', 'mustard'], ['redpoppy', 'chicory', 'cornflower', 'lavender'], 1.1],   // Strade Bianche's macchia and verges (its fields match above)
+  [/Lowland|Rainforest|Dry lee|Black sand/, ['plumeria', 'hibiscus'], ['hibiscus', 'plumeria', 'lily'], 0.9],   // Volcano Isle, in flower all year
 ];
 const ANYWHERE = [null, ['violet', 'bluet', 'dandelion'], ['daisy', 'susan', 'clover', 'chicory'], 1];
 const WOODS = ['trillium', 'violet', 'bluet'];
@@ -82,7 +83,7 @@ const STEM = new THREE.Color(0x4f7d35), c = new THREE.Color();
 // One mesh of the tile's flowers, or null. season: seasons.js's look (its t, and no flowers under snow).
 export function flowersFor(tx, tz, size, season, biomeAt) {
   if (!season || season.snow > 0.2) return null;
-  const list = flowersAt(tx, tz, size, season.t, biomeAt);
+  const list = flowersAt(tx, tz, size, season.life ?? season.t, biomeAt);
   if (!list.length) return null;
   const pos = [], col = [];
   const tri = (a, b, d, colour, k = 1) => { pos.push(...a, ...b, ...d); for (let i = 0; i < 3; i++) col.push(colour.r * k, colour.g * k, colour.b * k); };

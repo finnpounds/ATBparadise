@@ -9,7 +9,7 @@
 //   steady rain, 6-12 minutes (about 15%): properly wet, with the wind up.
 // Dry gaps are 4 to 22 minutes (240 + 1080 x^1.3 s, mean about 12). Rain is about a fifth of the time, as before.
 
-import { MAP_ID } from './maps.js';
+import { CLIMATE } from './climate.js';
 
 export const KINDS = {
   passing: { name: 'a passing shower', lo: 30, hi: 90 },
@@ -31,13 +31,12 @@ export const SKIES = {
   clear: { name: 'clear skies', p: 0.2 }, fair: { name: 'fair-weather clouds', p: 0.4 }, high: { name: 'high thin cloud', p: 0.15 },
   grey: { name: 'grey and overcast', p: 0.15 }, fog: { name: 'foggy', p: 0.1 },
 };
-// Redwood Coast is the fog belt (2026-12-21): there a dry spell is fog about a third of the time, and grey or high cloud more
-// often than clear. The same spell's length picks it, so the forecast there still matches.
-const SKY_ODDS = { redwood: { clear: 0.1, fair: 0.22, high: 0.13, grey: 0.2, fog: 0.35 } };
+// An island's climate can deal them its own odds (climate.js: Redwood Coast is the fog belt, Highland Isle is often grey, Strade
+// Bianche and Volcano Isle mostly blue). The same spell's length picks it, so the forecast there still matches.
 export function skyFor(s) {
   if (s.rain) return 'rain';
   let x = (Math.sin(s.len * 12.9898) * 43758.5453) % 1; x = x < 0 ? x + 1 : x;
-  const odds = SKY_ODDS[MAP_ID];
+  const odds = CLIMATE.odds;
   for (const [k, { p }] of Object.entries(SKIES)) if ((x -= odds?.[k] ?? p) < 0) return k;
   return 'fair';
 }

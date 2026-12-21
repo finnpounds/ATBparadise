@@ -63,6 +63,7 @@ import { resolve } from './catalogue.js';
 import { createSky, LIGHT } from './sky.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
+import { CLIMATE, auroraAt } from './climate.js';
 import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
 import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
@@ -298,7 +299,7 @@ function skyNow(dt, going) {
   skyThings.water.uniforms.polar.value = polarOf(state);   // polarized glasses: see into the water near you
   const flash = skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon: scene.background, light: sunLight.copy(sun.color).multiplyScalar(sun.intensity),
     wind: state.wind?.speed, blowing: state.wind ? blowing(state.wind) : undefined,
-    aurora: t >= 8.4 ? smooth(8.4, 9, t) * (1 - smooth(11.6, 12, t)) : 0,
+    aurora: auroraAt(t),
     stars: 0.2 + 0.8 * smooth(2.8, 3.3, t) * (1 - smooth(5.8, 6.3, t)) + 4 * Math.exp(-(((t - 5.4) / 0.12) ** 2)),
     storm: W.raining && !year.snowing ? shower * (W.kind === 'steady' ? 1 : W.kind === 'shower' && t > 2.5 && t < 6.5 ? 0.5 : 0) : 0,
     snowing: year.snowing, cover, heaps: skyLook[1], high: skyLook[2], fog: fogAmt });
@@ -371,7 +372,7 @@ const heldYear = () => {
   return m ? +m : name in HOLD ? HOLD[name] : HOLD[state.settings.seasons ?? 'turn'] ?? null;
 };
 state.year = heldYear() ?? state.year ?? 7.5;
-let year = seasonAt(state.year), lookKey = Math.round(state.year * 4) / 4, look = seasonAt(lookKey);
+let year = seasonAt(state.year, CLIMATE), lookKey = Math.round(state.year * 4) / 4, look = seasonAt(lookKey, CLIMATE);   // as this island has it (climate.js)
 window.setMonth = t => { state.year = t; };   // for poking at from the browser console (months from 1 March)
 let farLand = null;   // the whole island seen from afar (farland.js), once the trees are made
 const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redraw when the look changes (fn(look))
@@ -380,12 +381,12 @@ world.setFrozen(look.frozen);   // with the look, so the ponds freeze as the gro
 function seasonNow(dt) {
   const held = heldYear();
   state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12;
-  year = seasonAt(state.year);
+  year = seasonAt(state.year, CLIMATE);
   const key = Math.round(state.year * 4) / 4;
   if (key !== lookKey) {
-    const said = news(look, seasonAt(key));
+    const said = news(look, seasonAt(key, CLIMATE), CLIMATE);
     if (said) toast(said, 8);
-    lookKey = key; look = seasonAt(key);
+    lookKey = key; look = seasonAt(key, CLIMATE);
     world.setFrozen(look.frozen); setLying(look.snow > 0.3);
     for (const w of waterSheets) w.visible = !look.frozen;
     for (const f of seasonals) f(look);
@@ -2006,7 +2007,7 @@ const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, ()
     if (SNOW_ON[name]) c.lerp(SNOW_ON[name][0], L.snow * SNOW_ON[name][1] * 0.9);
     return c.getHex();
   }, c.copy(WOODS).lerp(BARE_WOODS, 1 - L.leaves).lerp(SNOW, 0.35 * L.snow).getHex());
-  if (look.snow || look.frozen || Math.abs(lookKey - 7.5) > 0.01) mapLook(look);
+  if (look.snow || look.frozen || look.turn < 1 || Math.abs(lookKey - 7.5) > 0.01) mapLook(look);
   seasonals.push(mapLook);
 }
 setWaypoint(state.waypoint);
@@ -2171,7 +2172,7 @@ const shopDog = createDog({ scene, world, bike, state, sound, camera, earn: (...
 window.pondlife = pondlife; window.shopDog = shopDog;
 function smallLife(dt, now) {
   const { h, day } = daylight();
-  pondlife.frame(dt, { t: state.year, h, dark: 1 - day, rain: shower, frozen: look.frozen });
+  pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: shower, frozen: look.frozen });
   shopDog.frame(dt, now);
 }
 const trailFx = createTrailFx({ scene, world, bike, season: () => look, cherries: world.TREES.filter(isCherry) });
@@ -3853,7 +3854,7 @@ resize();
 function surroundings() {
   const eye = camera.position;   // the birds singing out of sight: the kinds about here, now (birds.js)
   return { open: world.openAt(eye.x, eye.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0,
-    birds: kindsAt(eye.x, eye.z, monthOf(state.year), 1 - daylight().day) };
+    birds: kindsAt(eye.x, eye.z, monthOf(year.life), 1 - daylight().day) };
 }
 // What is within earshot of the camera (ambience.js mixes it): how much wood and how much of it pine, and the water by kind,
 // louder the nearer, with the side it is on. Looked at twice a second wherever you are; the mix itself follows each frame.
@@ -3883,8 +3884,8 @@ function listen() {
 function hearWorld(dt) {
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
   const { h, day } = daylight(), off = activities.busy() || crash;
-  sound.ambient(dt, { mix: mix({ ...heard, leaves: look.leaves, rain: shower, snowing: year.snowing, frozen: look.frozen, t: state.year, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
-    side: heard.side, rate: cricketRate(state.year), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || photo.busy() });
+  sound.ambient(dt, { mix: mix({ ...heard, leaves: look.leaves, rain: shower, snowing: year.snowing, frozen: look.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
+    side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || photo.busy() });
 }
 
 const camGoal = new THREE.Vector3();
