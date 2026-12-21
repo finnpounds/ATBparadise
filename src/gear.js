@@ -52,21 +52,25 @@ export const SLINGS = {
   sage: { name: 'Samick Sage', type: 'bow', muzzle: 53, drag: 0.001, blown: true, spread: 0.0032, draw: 0.9, hold: 1.8, price: 18, shop: true },
   legit: { name: 'Bear Legit', type: 'bow', muzzle: 82, drag: 0.001, blown: true, spread: 0.0013, draw: 1.1, hold: 7, compound: true, price: 38, shop: true },
 };
-// Rifles and shotguns (same ask: "a long distance rifle or two ... skeet shooting"). They are for the shooting clubs' own ranges and live in
-// a locker there: never on the bike, in the bag or in a stash. The first of each is the club's loaner. muzzle in m/s; drag per metre, from
+// Rifles and shotguns (same ask: "a long distance rifle or two ... skeet shooting"; then "absolutely have the rifles travel with you too"),
+// sold only at the shooting shops. One you own rides along and is used anywhere on foot: a rifle on steel plates set up out in front of you,
+// a shotgun on clays off a small trap. The first of each is also the clubs' loaner (loan), for their own ranges only. muzzle in m/s; drag per metre, from
 // the round's ballistic coefficient (a .22 standard velocity load loses 12% in 100 yards, a .308 match 7%); zero: metres it is sighted in
 // at; bolt: seconds to work it; sway: how far the crosshair wanders (radians); scatter: what the rifle itself groups to.
 export const RIFLES = {
-  cz457: { name: 'CZ 457', round: '.22 LR', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.9, sway: 0.0011, scatter: 0.0003 },
-  t3x: { name: 'Tikka T3x', round: '.308', muzzle: 808, drag: 0.00081, blown: true, zero: 100, bolt: 1.2, sway: 0.0009, scatter: 0.00015, kick: 3, price: 60 },
+  cz457: { name: 'CZ 457', round: '.22 LR', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.9, sway: 0.0011, scatter: 0.0003, kg: 2.8, loan: true, price: 26 },
+  t3x: { name: 'Tikka T3x', round: '.308', muzzle: 808, drag: 0.00081, blown: true, zero: 100, bolt: 1.2, sway: 0.0009, scatter: 0.00015, kick: 3, kg: 3, price: 60 },
 };
 // Shotguns: second: seconds between the two shots; open: how fast the pattern spreads (its radius, metres a metre).
 export const SHOTGUNS = {
-  r870: { name: 'Remington 870', kind: 'pump', second: 0.55, open: 0.021 },
-  citori: { name: 'Browning Citori CX', kind: 'over-under', second: 0.12, open: 0.024, price: 55 },
+  r870: { name: 'Remington 870', kind: 'pump', second: 0.55, open: 0.021, kg: 3.2, loan: true, price: 24 },
+  citori: { name: 'Browning Citori CX', kind: 'over-under', second: 0.12, open: 0.024, kg: 3.6, price: 55 },
 };
 export const PELLETS = { muzzle: 365, drag: 0.012 };         // a skeet load of nines: 1200 fps, and it slows fast
-export const locker = state => (state.gear.locker ??= { rifles: ['cz457'], shotguns: ['r870'] });
+// What you own (and, as rifle and shotgun, which of each is in use), and what there is to shoot with: at a club its loaners too.
+export const locker = state => (state.gear.locker ??= { rifles: [], shotguns: [] });
+export const longGuns = (state, all, club) => { const own = locker(state)[all === RIFLES ? 'rifles' : 'shotguns']; return Object.keys(all).filter(k => own.includes(k) || (club && all[k].loan)); };
+export const inUse = (list, id) => list.includes(id) ? id : list.at(-1);
 export const rifleNote = g => `Bolt-action rifle, ${g.round}: ${Math.round(g.muzzle * 3.281)} fps, sighted in at ${g.zero} m`;
 export const shotgunNote = g => g.kind === 'pump' ? 'Pump shotgun: a slide of the hand between shots' : 'Over-under shotgun: the second barrel is there at once, and a skeet choke throws a wider pattern';
 export const isGun = g => g.type !== 'sling' && g.type !== 'bow';

@@ -3751,6 +3751,35 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`\nClubs (laid in ${ms.toFixed(0)} ms, ${trees - world.TREES.length} trees out of the lanes): ${disc.name} by ${disc.course || 'the first course'}; ${shop.name}, steel at ${long.gongs.map(g => g.dist).join(', ')} m, butts at 18, 30 and 45 m, ${near.pops.length} pop-ups; `
       + `skeet: ${led}/${all} led clays broken, ${dead}/${all} shot at dead on`);
   }
+  // Your own rifle and shotgun at trail corners all over: steel each plate of which both rifles hit (setUpSteel shoots them), a trap with open
+  // sky, whose clays, led right, break.
+  {
+    const spots = [], t1 = performance.now();
+    for (const p of world.PATHS) for (let i = 0; i < p.pts.length - 1; i += 2) spots.push([p.pts[i], p.pts[i + 1]]);
+    const some = [...Array(40)].map((_, i) => spots[Math.floor((i + 0.5) * spots.length / 40)]), gun = Object.values(SHOTGUNS)[0];
+    let steel = 0, plates = 0, traps = 0, flown = 0, broke = 0, worst = 0;
+    some.forEach(([x, z], i) => {
+      const t = performance.now(), s = C.setUpSteel(x, z, i), trap = C.setUpTrap(x, z, i);
+      worst = Math.max(worst, performance.now() - t);
+      if (s.gongs.length) steel++;
+      plates += s.gongs.length;
+      expect(s.gongs.every(g => !world.blocked(g.x, g.z) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
+      if (!trap) return;
+      traps++;
+      for (const w of [-0.35, 0, 0.35]) {
+        const c = C.fieldClay(trap, w, 4.6), e = [x, world.height(x, z) + C.EYE, z];
+        for (let k = 0; k < 48; k++) C.stepSkeet([c], [], gun, 1 / 60);
+        let p = C.clayAt(c);
+        for (let k = 0; k < 4; k++) { const d = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]); p = C.clayAt({ ...c, s: c.s + 20 * (Math.exp(0.012 * d) - 1) / (0.012 * 365) }); }
+        const q = C.shell(x, z, Math.atan2(p[0] - e[0], p[2] - e[2]), Math.atan2(p[1] - e[1], Math.hypot(p[0] - e[0], p[2] - e[2])));
+        for (let k = 0; k < 60 && !q.done; k++) C.stepSkeet([c], [q], gun, 1 / 60);
+        flown++; broke += c.out === 'hit';
+      }
+    });
+    console.log(`  your own guns at ${some.length} trail corners: steel at ${steel} (${(plates / Math.max(1, steel)).toFixed(1)} plates each), room for clays at ${traps}, ${broke}/${flown} led clays broken; at most ${worst.toFixed(0)} ms to set up`);
+    expect(steel >= 10 && traps >= 8, `too few places to shoot your own rifle or shotgun (${steel}, ${traps} of ${some.length})`);
+    expect(broke === flown, `${flown - broke} of ${flown} clays off your own trap are missed when led right`);
+  }
   // Scoring: ten rings, a plate by its distance and half when rung again, both kinds of trigger.
   expect(C.ringScore(0, 0.3) === 10 && C.ringScore(0.29, 0.3) === 1 && C.ringScore(0.31, 0.3) === 0 && C.plateScore(200) === 80 && C.plateScore(200, 1) === 40, 'the club keeps the wrong score');
   function expect2(ok, msg) { expect(ok, msg); return !ok; }
