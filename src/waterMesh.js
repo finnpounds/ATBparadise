@@ -1,5 +1,5 @@
 // Moving water drawn (Finn, 2026-12-21, of the pitched "waterfalls and shorelines"): each fall's sheet of water, the foam where it lands
-// and its spray (falls.js says where), and the edges of the lakes and the sea: pale shallows and, on the sea, foam running in and
+// (falls.js says where), and the edges of the lakes and the sea: pale shallows and, on the sea, foam running in and
 // drawing back. One mesh for each fall and for each 250 m square of shore, two materials for all of them. Looks only.
 import * as THREE from 'three';
 import * as world from './world.js';
@@ -22,22 +22,18 @@ function watery(code, more = {}) {
   m.customProgramCacheKey = () => code;                // or three takes the two for one shader: it tells them apart by the function above
   return m;
 }
-// wat of a fall: x (metres across), seconds fallen, 0 at an edge to 1 in the middle, and what it is (0 the sheet, 1 foam on the pool,
-// 2 spray). Falling water stretches as it speeds up, which reading the streaks by time and not by distance gives by itself.
+// wat of a fall: x (metres across), seconds fallen, 0 at an edge to 1 in the middle, and what it is (0 the sheet, 1 foam on the
+// pool). Falling water stretches as it speeds up, which reading the streaks by time and not by distance gives by itself.
 const FALL = `	{
 		float t = wlClock * ( 1.0 - wlIce );
 		if ( vWat.w < 0.5 ) {
 			float n = 0.4 * wlNoise( vec2( vWat.x * 1.7, ( vWat.y - t ) * 5.0 ) ) + 0.35 * wlNoise( vec2( vWat.x * 5.0 + 7.0, ( vWat.y - t ) * 10.0 ) ) + 0.25 * wlNoise( vec2( vWat.x * 12.0 + 3.0, ( vWat.y - t ) * 16.0 ) );
 			diffuseColor.rgb = mix( vec3( 0.36, 0.55, 0.62 ), vec3( 0.97, 0.99, 1.0 ), max( smoothstep( 0.36, 0.62, n + 0.1 * min( 1.0, vWat.y ) ), 0.75 * wlIce ) );
 			diffuseColor.a = smoothstep( 0.0, 0.45, vWat.z + 0.35 * ( n - 0.5 ) ) * min( 1.0, 0.72 + 0.5 * n ) * smoothstep( -0.65, -0.25, vWat.y );
-		} else if ( vWat.w < 1.5 ) {
+		} else {
 			float n = 0.6 * wlNoise( vWorldLight.xz * 1.6 + vWat.xy * t * -0.9 ) + 0.4 * wlNoise( vWorldLight.xz * 3.9 + vWat.xy * t * -1.6 );
 			diffuseColor.rgb = vec3( 0.95, 0.98, 1.0 );
 			diffuseColor.a = ( 1.0 - wlIce ) * ( 1.0 - smoothstep( 0.2, 0.75, 1.0 - 2.1 * vWat.z + 1.8 * ( 0.5 - n ) ) ) * 0.9;
-		} else {
-			float n = wlNoise( vec2( vWat.x * 0.7 + 3.0, vWat.y * 0.8 - t * 0.7 ) ) * wlNoise( vec2( vWat.x * 0.35 - t * 0.25, vWat.y * 0.4 - t * 0.35 ) );
-			diffuseColor.rgb = vec3( 1.0 );
-			diffuseColor.a = ( 1.0 - wlIce ) * min( 0.45, vWat.z * n * 2.0 ) * smoothstep( 1.5, 5.0, length( vWorldLight - cameraPosition ) );
 		}
 	}`;
 // wat of a shore: metres out from the water's edge, metres along it, 1 for the sea, 1 on the edge to 0 where the band ends.
@@ -82,21 +78,14 @@ function fallMesh(f, mat) {
       if (i && r) { const w = rows; quad(v - w - 1, v - 1, v - w, v); }
     }
   });
-  // Foam where it lands, thinning out down the pool, and spray standing over it: one soft curtain (three
-  // crossed cost 5 ms a frame up close on Finn's Mac at 2048 x 1536; the falling sheet itself costs next to nothing).
+  // Foam where it lands, thinning out down the pool. (No spray: soft curtains of it cost 3 to 6 ms a frame
+  // up close on Finn's Mac at 2048 x 1536, for little to see. The falling sheet itself costs next to nothing.)
   const feet = f.threads.map(t => t[1].at(-1)), fx = feet.reduce((s, p) => s + p[0], 0) / feet.length, fz = feet.reduce((s, p) => s + p[2], 0) / feet.length;
   const wide = half + 0.8, out = 2 + Math.min(5, f.drop * 0.35), c = put(fx + f.dx * out * 0.25, f.foot + 0.05, fz + f.dz * out * 0.25, f.dx, f.dz, 1, 1);
   for (let k = 0; k <= 18; k++) {
     const a = k / 18 * Math.PI * 2, w = Math.sin(a) * wide, l = Math.cos(a) * out * (Math.cos(a) > 0 ? 1 : 0.35);
     const v = put(fx + px * w + f.dx * (l + out * 0.25), f.foot + 0.05, fz + pz * w + f.dz * (l + out * 0.25), f.dx, f.dz, 0, 1);
     if (k) index.push(c, v - 1, v);
-  }
-  if (f.drop > 2.5) {
-    const w = half + 0.8, off = 0.9, h = Math.min(6, 0.8 + f.drop * 0.3), base = pos.length / 3;
-    for (let j = 0; j <= 3; j++) for (let i = 0; i <= 4; i++) {
-      const s = i / 2 - 1, y = j / 3, v = put(fx + f.dx * off + px * s * w, f.foot + y * h, fz + f.dz * off + pz * s * w, s * w, y * h, (1 - s * s) * (1 - y) * (j ? 1 : 0.7), 2);
-      if (i && j) quad(v - 6, v - 5, v - 1, v);
-    }
   }
   const mesh = new THREE.Mesh(build(pos, wat, index, [f.dx * 0.35, 0.94, f.dz * 0.35]), mat);
   mesh.renderOrder = 2; mesh.matrixAutoUpdate = false;
