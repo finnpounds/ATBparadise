@@ -424,9 +424,9 @@ const GRASS = { summer: new THREE.Color(0x5f9a42), autumn: new THREE.Color(world
 const OLD_LITTER = new THREE.Color(0x5e4630), SHADE_LITTER = new THREE.Color(0x6a5a38);
 const SNOW = new THREE.Color(0xe2e8ef), PACKED = new THREE.Color(0xc9d0d8), SLUSH = new THREE.Color(0x9a9ea4);
 const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8], mud: [PACKED, 0.85], rock: [SNOW, 0.7], road: [SLUSH, 0.2], ice: [SNOW, 0.12], water: [SNOW, 0] };
-// Where the winter crews have been (plows.js): gravel shows through on a plowed road, a groomed trail is packed smooth and bluer
-// than the snow beside it.
-const KEPT_ON = { gravel: [PACKED, 0.4], trail: [new THREE.Color(0xaebccb), 0.92] };
+// Where the winter crews have been (plows.js): gravel shows through on a plowed road, and the ground through what is left on a
+// groomed trail, cut out between low banks.
+const KEPT_ON = { gravel: [PACKED, 0.25], trail: [PACKED, 0.4] };
 const grassNow = new THREE.Color(), litterNow = new THREE.Color(), cellColor = new THREE.Color(), bioGrass = new THREE.Color(), bioFloor = new THREE.Color(), bioGround = new THREE.Color();
 function groundLook(L) {
   grassNow.copy(GRASS.summer).lerp(GRASS.autumn, L.turn).lerp(GRASS.dormant, 1 - L.leaves).lerp(GRASS.spring, L.fresh * L.leaves);
@@ -508,7 +508,7 @@ function makeTile(tx, tz, cell) {
       cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grass : floor) : palette[name]);
       if (bio && name !== 'grass' && bio[name] != null) cellColor.lerp(bioGround.setHex(bio[name]), much);   // a biome's own sand, lava or cinder (Volcano Isle)
       if ((name === 'dirt' || name === 'mud') && look.mud > 0) cellColor.multiplyScalar(1 - 0.25 * look.mud);
-      if (drift > 0) { const [white, k] = (name === 'gravel' || name === 'dirt' || name === 'mud') && KEPT_ON[keptAt(x + ox, z + oz)] || SNOW_ON[name]; cellColor.lerp(white, drift * k); }
+      if (drift > 0) { const [white, k] = (name === 'gravel' || name === 'dirt' || name === 'mud' || name === 'rock') && KEPT_ON[keptAt(x + ox, z + oz)] || SNOW_ON[name]; cellColor.lerp(white, drift * k); }
       sum.add(cellColor);
     }
     // A road's edge (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a
@@ -520,7 +520,11 @@ function makeTile(tx, tz, cell) {
     if (verge) pos.setY(i, pos.getY(i) - 0.2 + 0.5 * bank);
     sum.multiplyScalar(0.25);
     if (verge) sum.lerp(DITCH, 0.75).lerp(SNOW, bank);                        // cut earth
-    else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') { const t = trailGap(x, z); if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7)); }
+    else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') {
+      const t = trailGap(x, z), cut = drift > 0 && t > 0.2 && t < 1.4 && keptAt(x, z, 1) === 'trail' ? drift : 0;
+      if (cut) pos.setY(i, pos.getY(i) + 0.16 * cut);   // the snow the groomer has thrown to the side, looks only
+      if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7) * (1 - 0.8 * cut));
+    }
     sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 3);
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
@@ -1764,7 +1768,7 @@ function crewFrame(dt, now) {
   if (met && !crewMet.has(met.kind)) {
     crewMet.add(met.kind);
     const M = MACHINES[met.kind];
-    speak(M.who, M.what, met.kind === 'plow' ? '“Roads are salted and the gravel\'s plowed. Tuck in behind me if it\'s coming down.”' : '“The main trails are groomed, any tyre will do. The rest we leave deep, for the fat bikes.”', 6);
+    speak(M.who, M.what, met.kind === 'plow' ? '“Roads are salted and the gravel\'s plowed. Tuck in behind me if it\'s coming down.”' : '“The trails are groomed, any tyre will do. A few we leave deep, for the fat bikes.”', 6);
   }
   for (const m of crews.out) {
     if (!machines.has(m)) { const mesh = buildMachine(m.kind); scene.add(mesh.g); machines.set(m, mesh); }
@@ -3099,7 +3103,7 @@ function weatherNow(dt) {
   if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
   W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
   bike.wet = Math.max(W.wet, year.mud);
-  // The crews' ways (plows.js) carry a fraction of it: roads salted, gravel plowed, the main trails groomed. On foot, where you stand.
+  // The crews' ways (plows.js) carry a fraction of it: roads salted, gravel plowed, nearly every trail groomed. On foot, where you stand.
   stepFresh(W, dt, snowing);
   const here = activities.standing() ?? bike;
   bike.kept = keptAt(here.x, here.z);

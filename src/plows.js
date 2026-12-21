@@ -4,31 +4,33 @@
 // Once snow lies (seasons.js), three kinds of way are looked after, and everything else keeps its snow:
 //   road    every road: plowed to the tarmac and salted
 //   gravel  every gravel road: plowed to a thin packed layer and sanded
-//   trail   the longest named dirt trails, up to half of a map's dirt, and the bike park and flow lines: packed by a groomer
+//   trail   nearly every dirt and rock trail: cut out and packed by a groomer. A few short named ones, about a tenth of a map's dirt,
+//           are left deep for the fat bikes (it was half of the dirt until Finn, the same day: "the snow kind of makes everything
+//           almost unrideably slow. It would be nice if the trails were more cut out and regularly salted")
 // What that leaves of the season's snow is KEEP, a share of the depth physics.js drags by. Fresh snow lies on them too until the
-// crews are out: it builds up as on any trail (W.fresh, half as fast on salt) and is gone two and a half minutes after it stops,
+// crews are out: it builds up thinly (W.fresh, half as deep on salt) and is gone a minute after it stops,
 // where an untouched trail takes ten to pack down. Now and then the machine itself comes along the way you are on; what it has
 // passed over is clear at once, so in a storm you can ride behind the plow.
 import { PATHS, surfaceAt, height } from './world.js';
 
-export const KEEP = { road: 0.08, gravel: 0.15, trail: 0.2 };
+export const KEEP = { road: 0.04, gravel: 0.08, trail: 0.1 };
 export const WORDS = { road: 'plowed and salted', gravel: 'plowed', trail: 'groomed' };
-const RANK = { road: 3, gravel: 2, trail: 1 }, CLEARS = 150;   // seconds for the crews to get round after a snowfall
-const SQ = 8, EDGE = 0.4, LEAST = 260;
+const RANK = { road: 3, gravel: 2, trail: 1 }, CLEARS = 60, FRESH = 0.2;   // seconds for the crews to get round after a snowfall
+const SQ = 8, EDGE = 0.4, LEAST = 260, DEEP = 0.1, DEEP_LEAST = 300;
 const lengthOf = p => { let l = 0; for (let i = 2; i < p.pts.length; i += 2) l += Math.hypot(p.pts[i] - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]); return l; };
 
 // Which paths are looked after, worked out on first asking: main.js lays the last trails and footbridges after every module has loaded.
-let squares = null, care = null, long = null, groomedNames = null;
+let squares = null, care = null, long = null;
 function lay() {
   const by = new Map();
   let dirt = 0;
-  for (const p of PATHS) if (p.surface === 'dirt') { const l = lengthOf(p); dirt += l; if (p.name) by.set(p.name, (by.get(p.name) || 0) + l); }
-  groomedNames = new Set();
-  let done = 0;
-  for (const [name, l] of [...by].sort((a, b) => b[1] - a[1])) { if (done >= dirt / 2) break; groomedNames.add(name); done += l; }
+  for (const p of PATHS) if (p.surface === 'dirt') { const l = lengthOf(p); dirt += l; if (p.name && !p.groomed) by.set(p.name, (by.get(p.name) || 0) + l); }
+  const deep = new Set();   // the trails left for the fat bikes, by name
+  let left = 0;
+  for (const [name, l] of [...by].sort((a, b) => a[1] - b[1])) if (l >= DEEP_LEAST && left + l <= dirt * DEEP) { deep.add(name); left += l; }
   care = new Map(); squares = new Map(); long = [];
   for (const p of PATHS) {
-    const kind = p.surface === 'road' || p.surface === 'gravel' ? p.surface : p.surface === 'dirt' && (p.groomed || p.bridge || p.link || groomedNames.has(p.name)) ? 'trail' : null;
+    const kind = p.surface === 'road' || p.surface === 'gravel' ? p.surface : (p.surface === 'dirt' || p.surface === 'rock') && (p.groomed || p.bridge || p.link || !deep.has(p.name)) ? 'trail' : null;
     if (!kind) continue;
     care.set(p, kind);
     if (lengthOf(p) >= LEAST) long.push([p, kind]);   // long enough to send a machine along
@@ -43,8 +45,9 @@ function lay() {
 const key = (x, z) => Math.floor(x / SQ) * 65536 + Math.floor(z / SQ);
 export function ways() { if (!care) lay(); return care; }
 
-// How the ground at (x, z) is looked after: 'road', 'gravel', 'trail', or null where the snow is left lying.
-export function keptAt(x, z) {
+// How the ground at (x, z) is looked after: 'road', 'gravel', 'trail', or null where the snow is left lying. `out`: up to a
+// metre beyond the way's edge counts too (main.js draws the bank thrown up there).
+export function keptAt(x, z, out = 0) {
   const s = surfaceAt(x, z);
   if (s === 'road') return 'road';
   if (s === 'water' || s === 'ice') return null;
@@ -53,7 +56,7 @@ export function keptAt(x, z) {
   for (const [ax, az, bx, bz, r, kind] of squares.get(key(x, z)) || []) {
     if (best && RANK[kind] <= RANK[best]) continue;
     const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-    if (Math.hypot(x - ax - dx * u, z - az - dz * u) <= r) best = kind;
+    if (Math.hypot(x - ax - dx * u, z - az - dz * u) <= r + out) best = kind;
   }
   return best;
 }
@@ -72,7 +75,7 @@ const fallen = { sum: 0 }, passed = new Map();   // snow that has come down this
 export function snowAt(x, z, lies, W, kept = keptAt(x, z)) {
   if (!kept) return lies * (0.6 + 0.4 * (W.powder || 0));
   const since = passed.has(key(x, z)) ? fallen.sum - passed.get(key(x, z)) : Infinity;
-  return lies * (0.6 * KEEP[kept] + 0.4 * Math.min(W.fresh || 0, since) * (kept === 'road' ? 0.5 : 1));
+  return lies * (0.6 * KEEP[kept] + FRESH * Math.min(W.fresh || 0, since) * (kept === 'road' ? 0.5 : 1));
 }
 export function stepFresh(W, dt, snowing) {
   if (snowing) fallen.sum += dt / 120;
