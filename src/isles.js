@@ -17,6 +17,7 @@ export const ISLES = {
   tutorial: { by: 'train', at: 'the south', over: 'the causeway', port: 'Hoodoo Halt' },
   driftless: { by: 'train', at: 'the north-west' },
   fellsisland: { by: 'ferry', at: 'the north-west' },
+  strade: { by: 'train', at: 'the south-west' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,
