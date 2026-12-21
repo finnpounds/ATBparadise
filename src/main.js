@@ -36,7 +36,7 @@ import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
-import { departures, ticket, readTicket, grantPass, mayLeave, PASS_NEEDED } from './isles.js';
+import { departures, ticket, readTicket, grantPass, mayLeave, clockOn } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
@@ -44,12 +44,16 @@ import { createGhost } from './ghost.js';
 import { createCritters } from './critters.js';
 import { createChickens } from './chickens.js';
 import { createSongbirds } from './songbirds.js';
-import { kindsAt, monthOf } from './birds.js';
+import { kindsAt, monthOf, treesNear } from './birds.js';
+import { mix, cricketRate } from './ambience.js';
 import { createAnimals } from './animals.js';
+import { createPondlife } from './pondlife.js';
+import { isSea } from './shore.js';
+import { createDog, DOG } from './dog.js';
 import { createTrailFx } from './trailfx.js';
 import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
-import { RODS, LURES, freshFishing, anglers, advice } from './fishing.js';
+import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.js';
 import { resolve } from './catalogue.js';
 import { createSky } from './sky.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
@@ -77,6 +81,7 @@ import { seen as padKindSeen, padKind } from './pad.js';
 import { createTriggers } from './triggers.js';
 import { createBoating } from './boating.js';
 import { createFlying, heliMesh } from './flying.js';
+import { createSwimHoles } from './swimMesh.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { layRail, RAIL } from './railway.js';
@@ -196,7 +201,6 @@ window.wornLamp = wornLamp;
 const lookDir = new THREE.Vector3(), lampPos = new THREE.Vector3();
 window.sky = skyThings;   // sky.wonder('aurora' | 'bow' | 'strike' | 'meteor') from the console   // for poking at from the browser console
 let darkSaid = false;
-const LATE = 16.5;                         // half past four, the hour the starting island holds at
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // How dark it is now, 0 (day) to 1 (night), and the sun's height (-1 midnight, 1 noon).
 function daylight() {
@@ -208,8 +212,7 @@ function skyNow(dt, going) {
   awardsNow(dt);
   if (state.settings.daynight) {
     const c = state.clock + dt * 24 / (dayMinutes(state.settings) * 60);   // a day of the settings' length
-    // A new rider still on the starting island has no light: the afternoon holds there until the rail pass (camping still brings the night).
-    state.clock = !state.pass && PASS_NEEDED.has(MAP_ID) && state.clock <= LATE && c > LATE ? LATE : c % 24;
+    state.clock = clockOn(state, MAP_ID, c);     // a new rider's first morning waits until they have a light (isles.js)
   }
   const { h, elev, day, dusk } = daylight(), night = 1 - day;
   // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
@@ -2006,7 +2009,10 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done) });
+const swimHoles = createSwimHoles({ scene });   // the rope swings by the water, and the splashes (swimMesh.js)
+window.swimHoles = swimHoles;   // for poking at from the browser console
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles });
+window.activities = activities;   // the same
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => !!state.settings.firstPerson, save: () => save(), landed: () => { firstFrame = true; } });
@@ -2027,7 +2033,9 @@ railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translate
 document.body.appendChild(railCue);
 window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
-const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), personLook, standing: () => activities.standing() });
+const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), personLook, standing: () => activities.shownAt(), activities,
+  // Free to be brought to a game together: riding or walking about, not on the way somewhere or in the middle of something.
+  free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !crash && !photo.busy() && !liftRide.on() && !trains.on() && !flying.on() && !boating.on() });
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
@@ -2056,6 +2064,15 @@ const basketSeat = () => {
 const shoulders = () => activities.busy() ? activities.perch() : bikeMesh.userData.perch ?? null;
 const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound, seat: basketSeat, shoulder: shoulders,
   unseen: () => firstPerson() && !activities.busy(), toast: (...a) => toast(...a) });   // in first person on the bike it sits behind the eye: not drawn
+// Frogs, turtles and fireflies (pondlife.js), and the bike shop's dog (dog.js).
+const pondlife = createPondlife({ scene, bike, state, sound, camera, earn: (...a) => earn(...a), ripple: swimHoles.ripple, walker: () => activities.walker() });
+const shopDog = createDog({ scene, world, bike, state, sound, camera, earn: (...a) => earn(...a), toast: (...a) => toast(...a), walker: () => activities.walker() });
+window.pondlife = pondlife; window.shopDog = shopDog;
+function smallLife(dt, now) {
+  const { h, day } = daylight();
+  pondlife.frame(dt, { t: state.year, h, dark: 1 - day, rain: shower, frozen: look.frozen });
+  shopDog.frame(dt, now);
+}
 const trailFx = createTrailFx({ scene, world, bike, season: () => look, cherries: world.TREES.filter(isCherry) });
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
@@ -2588,6 +2605,8 @@ const bothyAt = (x, z) => world.BOTHIES.find(b => Math.hypot(b.x - x, b.z - z) <
 function placeOnFoot(x, z) {
   const put = (name, say, go) => ({ name, say, place: true, go });
   const carried = (name, say, go) => put(name, say, () => { if (activities.bring()) go(); });   // the bike under you first, then off you go
+  const pals = party.invite();
+  if (pals) return put('Your friends', pals.label, pals.go);
   const w = talkTo(x, z);
   if (w >= 0) return put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : 'talks to the shopkeeper', () => openParts('shop'));
   const folk = nearFolk(x, z);
@@ -2601,6 +2620,8 @@ function placeOnFoot(x, z) {
   const qh = questHere(x, z);
   if (qh && qh.ride) return carried("Kai's hill climb", qh.label, qh.go);
   if (qh) return put('A favour', qh.label, qh.go);
+  if (pondlife.turtleHere(x, z)) return put('Box turtle', 'carries it over the trail, the way it was headed', () => pondlife.carry());
+  if (shopDog.here(x, z)) return put(`${DOG.name}, the shop dog`, 'gives a pat', () => shopDog.pat());
   const kitty = animals.catHere(x, z);
   if (kitty) return put(kitty.c.name, state.treats > 0 ? 'gives a treat (up on your shoulders)' : 'says hello', () => toast(animals.toBasket(kitty), 3));
   const job = trailJob(x, z, true);
@@ -2990,7 +3011,7 @@ function photoSubjects() {
   for (const r of animals.rabbits) if (r.on) out.push({ kind: 'rabbit', at: at(r.a.root, 0.12), h: 0.3 });
   for (const f of critters.flocks) for (const b of f.birds) out.push({ kind: 'goose', at: at(b.g, 0.4), h: 0.8 });
   if (critters.squirrel.visible) out.push({ kind: 'squirrel', at: at(critters.squirrel, 0.1), h: 0.22 });
-  out.push(...songbirds.subjects());
+  out.push(...songbirds.subjects(), ...pondlife.subjects(), ...shopDog.subjects());
   for (const p of PEOPLE) out.push({ kind: 'person', name: p.name, at: [p.x, world.height(p.x, p.z) + 0.9, p.z], h: 1.75 });
   for (const r of riders.riders) out.push({ kind: 'person', name: r.name, at: r.at ? [r.at.walk[0], world.height(...r.at.walk) + 0.9, r.at.walk[1]] : [r.x, r.y + 1, r.z], h: 1.75 });   // riders out on the trails, or at a game
   out.push({ kind: 'bike', name: bikeName(state.build), at: [bike.x, bike.y + 0.5, bike.z], h: 1.1 });
@@ -3636,11 +3657,40 @@ resize();
 
 // What the sound needs of the bike's surroundings: how much lake is near, and whether it is in the open.
 function surroundings() {
-  let water = 0;
-  for (let a = 0; a < 16; a++) water += world.surfaceAt(bike.x + (a < 8 ? 15 : 40) * Math.cos(a * 0.785), bike.z + (a < 8 ? 15 : 40) * Math.sin(a * 0.785)) === 'water' ? 1 : 0;
   const eye = camera.position;   // the birds singing out of sight: the kinds about here, now (birds.js)
-  return { water: Math.min(1, water / 5), open: world.openAt(bike.x, bike.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0,
+  return { open: world.openAt(eye.x, eye.z) || bike.surface === 'road' ? 1 : 0, lubed: state.lubed > 0,
     birds: kindsAt(eye.x, eye.z, monthOf(state.year), 1 - daylight().day) };
+}
+// What is within earshot of the camera (ambience.js mixes it): how much wood and how much of it pine, and the water by kind,
+// louder the nearer, with the side it is on. Looked at twice a second wherever you are; the mix itself follows each frame.
+const RINGS = [[4, 1], [12, 0.8], [26, 0.45], [50, 0.2]];
+const heard = { woods: 0, pine: 0, still: 0, stream: 0, sea: 0, side: 0, wind: 0 };
+let sinceEnv = 1;
+function listen() {
+  const { x, y, z } = camera.position, e = camera.matrixWorld.elements, up = Math.max(0, y - world.height(x, z) - 12), far = 1 / (1 + up / 25);   // from a glider it all falls away
+  let under = 0, side = 0, all = 0;
+  for (let a = 0; a < 8; a++) under += world.woodsAt(x + 14 * Math.cos(a * 0.785), z + 14 * Math.sin(a * 0.785)) ? 1 : 0;
+  const near = treesNear(x, z, 25), wet = { still: 0, stream: 0, sea: 0 };
+  for (const [r, loud] of RINGS) {
+    const here = { still: 0, stream: 0, sea: 0 };
+    for (let a = 0; a < 12; a++) {
+      const dx = Math.cos(a * 0.5236), dz = Math.sin(a * 0.5236), px = x + dx * r, pz = z + dz * r, on = world.surfaceAt(px, pz);
+      if (on !== 'water' && on !== 'ice') continue;
+      const body = pieceAt(px, pz)?.body;
+      const kind = !body ? 'stream' : isSea(body) ? 'sea' : body.kind === 'brook' || body.kind === 'river' ? 'stream' : 'still';
+      here[kind] = Math.min(1, here[kind] + 0.4);
+      side += loud * (dx * e[0] + dz * e[2]); all += loud;
+    }
+    for (const k in wet) wet[k] = Math.max(wet[k], loud * here[k]);
+  }
+  Object.assign(heard, { woods: under / 8 * far, pine: near.length ? near.filter(n => world.TREES[n][3] === 0).length / near.length : 0,
+    still: wet.still * far, stream: wet.stream * far, sea: wet.sea * far, side: all ? side / all : 0, wind: Math.hypot(...windAt(state.wind ?? freshWind(), x, z, shelter)) });
+}
+function hearWorld(dt) {
+  if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
+  const { h, day } = daylight(), off = activities.busy() || crash;
+  sound.ambient(dt, { mix: mix({ ...heard, leaves: look.leaves, rain: shower, snowing: year.snowing, frozen: look.frozen, t: state.year, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
+    side: heard.side, rate: cricketRate(state.year), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || photo.busy() });
 }
 
 const camGoal = new THREE.Vector3();
@@ -3704,7 +3754,7 @@ function crashFrame(dt, pad) {
   renderer.render(scene, camera);
 }
 let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
-let sinceTune = 0, sinceSave = 0, sinceEnv = 1, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let sinceTune = 0, sinceSave = 0, camKick = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
 let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
@@ -3866,6 +3916,7 @@ function doAction() {
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (liftRide.on()) return;                          // on a lift there is nothing to press
   if (boating.on()) return boating.action();          // afloat: land, climb aboard a sailboat, or back into your boat
+  if (party.invite()) return party.invite().go();      // friends getting a game together: in
   if (groupHere()) return groupMenu();
   if (groupStopHere()) return groupStop();
   if (talkTo() >= 0) return openParts('shop');
@@ -3882,6 +3933,7 @@ function doAction() {
   if (barHere()) return barMenu();
   const crowd = !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
   if (crowd) return hubMenu(crowd);
+  if (Math.hypot(bike.vx, bike.vz) < 1 && pondlife.turtleHere()) return pondlife.carry();
   const kitty = animals.catHere();
   if (kitty) return toast(animals.toBasket(kitty), 3);
   if (animals.inBasket() && Math.hypot(bike.vx, bike.vz) < 1) return toast(animals.letOut(), 3);
@@ -3959,6 +4011,7 @@ renderer.setAnimationLoop(now => {
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
   if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen()) sound.quiet();   // a paused world makes no noise
+  hearWorld(dt);                                      // but the woods, the water and the weather are heard whatever you are doing
   if (settings.isOpen()) return settings.frame(pad, dt);
   if (dayPage.isOpen()) return dayPage.frame(pad?.page ?? null);   // the world waits while you read
   if (workshop.isOpen()) return workshop.frame(dt, pad);   // the world waits while you build
@@ -3997,6 +4050,8 @@ renderer.setAnimationLoop(now => {
     return bigmap.draw(bike, mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
   }
   if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
+  swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
+  smallLife(dt, now);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   if (crash) return crashFrame(dt, pad);
@@ -4144,7 +4199,6 @@ renderer.setAnimationLoop(now => {
 
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
   sound.update(bike, input, bike.tune, dt);
-  if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; sound.setEnv(surroundings()); }
   if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
   if (bike.missed !== heardMissed) { heardMissed = bike.missed; sound.deadClick(); }
   if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
@@ -4265,9 +4319,10 @@ renderer.setAnimationLoop(now => {
   const qh = talk < 0 && !folk && !downRider && !pal && !by && questHere(), bar = talk < 0 && !folk && !downRider && !pal && !by && !qh && barHere();
   const crowd = talk < 0 && !folk && !downRider && !pal && !by && !qh && !bar && !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && hangouts.near(bike.x, bike.z, 9);
   const kitty = talk < 0 && !folk && !downRider && !pal && !by && !crowd && (animals.catHere() || (Math.hypot(bike.vx, bike.vz) < 1 && animals.inBasket()));
+  const shell = talk < 0 && !folk && !downRider && !pal && !by && !crowd && Math.hypot(bike.vx, bike.vz) < 1 && pondlife.turtleHere();
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
-  const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
-    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
+  const offer = party.invite() ? party.invite().label : groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
+    : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : shell ? 'carry the box turtle over the trail' : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
     : sprint || activities.racing() ? 'give up the race' : train ? (farHere() >= 0 ? `take the ${FAR[farHere()].kind === 'dock' ? farBoat(FAR[farHere()]) : 'helicopter'} off the island` : LOOP.length && !(haltHere() >= 0 && departures(MAP_ID, LOOP[haltHere()].name).length) && !atStation() ? 'take the train' : 'take a train or ferry') : air ? air.label : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';

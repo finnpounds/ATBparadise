@@ -8,6 +8,7 @@ import { PEOPLE } from './people.js';
 import { RAIL } from './railway.js';
 import { launches } from './boats.js';
 import { anglers } from './fishing.js';
+import { holes as swimHoles } from './swim.js';
 
 export function golfKeep() {
   const spot = r => p => Array.isArray(p) ? [p[0], p[1], r] : [p.x, p.z, r];
@@ -15,7 +16,7 @@ export function golfKeep() {
   return [
     ...COURSES.flatMap(c => c.holes.flatMap(h => along(h.tee, h.basket, 6, 14))),
     ...(RANGE ? [[...RANGE.mat, 40], [...RANGE.turn, 15]] : []), ...WILD_RANGES.map(r => [...r.mat, 35]),
-    ...[KENDAMA, STATION, world.HELIPAD, world.BAR, world.STORE, world.POST, ...TABLES, ...DEER, ...HUBS, ...WOODS, ...CAMPSITES, ...PEOPLE, ...launches(), ...anglers(),
+    ...[KENDAMA, STATION, world.HELIPAD, world.BAR, world.STORE, world.POST, ...TABLES, ...DEER, ...HUBS, ...WOODS, ...CAMPSITES, ...PEOPLE, ...launches(), ...anglers(), ...swimHoles(),
       ...world.SIGHTS, ...world.GLIDERS, ...world.LOOP, ...world.FAR, ...world.WORKSHOPS].filter(Boolean).map(spot(16)),
     ...[...LOST, ...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.LITTER, ...world.DROP_SPOTS, ...world.WEEDS, ...world.MAILBOXES, ...world.DEADFALL].map(spot(2)),
     ...world.LIFTS.flatMap(l => [...along(l.from, l.to, 30, 7), [...l.from, 24], [...l.to, 24]]), ...world.FLOW.map(f => [f.x, f.z, 45]),

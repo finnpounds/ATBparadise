@@ -4,7 +4,7 @@
 // paths, choosing at each junction by the kind of trail they like. They say hello going by. Now and then one of them
 // (never one you can see) breaks down and waits by the trail for a while: stop, and the action button offers what you
 // can give (breakdowns.js NEEDS and helps). No rendering: main.js draws them.
-import { PATHS, height, HALF } from './world.js';
+import { PATHS, height, HALF, SNUG } from './world.js';
 import { PRESETS, resolve } from './catalogue.js';
 import { NEED_KINDS, NEEDS } from './breakdowns.js';
 import { COURSES, RANGE, KENDAMA, CAFE, GOLF_SITES } from './venues.js';
@@ -121,6 +121,7 @@ const walkBack = (from, a, b) => { const out = [b]; while (out[out.length - 1] !
 // a loop where the paths make one. seed picks among the spots that fit. Returns { pts: [[x, z]...], stop: index of the
 // stop in pts, length } or null.
 export function groupRoute(x, z, len, seed = 0, likes = { dirt: 2, gravel: 2, road: 1, rock: 1 }) {
+  len *= SNUG;                           // a small map has no room for a long one
   const [a, off] = nearestNode(x, z);
   if (a == null || off > 60) return null;
   const pref = (n, m) => 1 / Math.max(0.3, likes[PATHS[Math.floor(m / 65536)].surface] ?? 1) ** 0.5;

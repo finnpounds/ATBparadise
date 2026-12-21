@@ -51,6 +51,12 @@ export function grantPass(s, here) {
   else if (!s.pass && !PASS_NEEDED.has(here)) s.pass = true;
   return !!s.pass;
 }
+// A new rider's first morning (Finn, 2026-12-21: "the day should start in the morning ... one of the first ones you should do should
+// be like purchase a bike light ... and then day night can be turned on"): on the starting island the clock waits at MORNING until
+// there is a light on the bike or on their head, or the pass in their pocket. s: the save; c: what the clock would say next.
+export const MORNING = 7.75;
+export const clockOn = (s, here, c) => PASS_NEEDED.has(here) && !s.pass && !s.free && ['light', 'headlamp'].every(k => (s.build[k] ?? 'none') === 'none')
+  && s.clock <= MORNING && c > MORNING ? MORNING : c % 24;
 export const mayLeave = (s, here) => !PASS_NEEDED.has(here) || !!s.pass;
 
 // The lines on a departure card at a place: the station (port null) or, on Four Winds, a harbour halt by its name.

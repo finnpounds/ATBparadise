@@ -8,6 +8,7 @@ import { stepWeather, forecast } from './src/weather.js';
 import { rangeGround } from './src/venues.js'; import './src/hangouts.js'; import './src/camp.js'; import './src/people.js';   // the modules that place things as they load, as main.js has them all loaded
 
 const { SURFACES, PATHS, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, roller, treeRadius } = world;
+const { SNUG, many } = world;         // a small map carries fewer things, nearer together: what is expected of it is scaled the same (1 on the rest)
 const DT = 1 / 60;
 // Benched trails (Finn, 2026-12-20: "if a trail (like a fire road) is along a semi steep hill, level it somewhat so it's not at a
 // crazy slant"): how far the tread tips across, on the land as it was and once world.benchTrails() has cut every trail into its
@@ -135,7 +136,7 @@ for (const s of STASHES) {
   expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z), `stash at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} is not on open ground`);
   if (s.slot) expect(ALL[s.slot]?.some(p => p.id === s.id), `stash holds an unknown part: ${s.slot} ${s.id}`);
 }
-expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
+expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be placed`);
 // Stashes can be found from the trails: riding them brings every scattered one within minimap range
 // (the placed ones in deep woods and at giant trees are meant to be hunted for) (Finn, 2026-12-17: "I don't see parts and
 // frames lying around anywhere").
@@ -163,7 +164,7 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   for (let odo = 0; odo <= 60000; odo += 50) {
     const now = D.live(odo);
     expect(now.length === D.DROPS, `${now.length} drops lying out at ${odo} m`);
-    for (const a of now) for (const b of now) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z) > 40, `two drops together at ${odo} m`);
+    for (const a of now) for (const b of now) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z) > 40 * SNUG, `two drops together at ${odo} m`);
     for (const d of now) {
       const prev = D.drop(d.k, d.g - 1);
       expect(!prev || prev.x !== d.x || prev.z !== d.z, `drop ${d.key} lies where it lay before`);
@@ -192,19 +193,19 @@ expect(STASHES.length >= 60, `only ${STASHES.length} stashes could be placed`);
   for (const s of STASHES) tiers[rarity(s)] = (tiers[rarity(s)] ?? 0) + 1;
   const gear = STASHES.filter(s => s.gear && s.gear !== 'rod'), ids = STASHES.filter(s => s.slot).map(s => s.id);
   console.log(`Finds: ${STASHES.length} stashes (${fresh.length} new): ${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}; gear ${gear.map(s => s.id).join(', ')}; farthest new one ${Math.max(...fresh.map(s => toTrail(s.x, s.z))).toFixed(0)} m from a trail.`);
-  expect(fresh.length >= 35, `only ${fresh.length} new finds could be placed`);
+  expect(fresh.length >= 35 * SNUG, `only ${fresh.length} new finds could be placed`);
   expect(fresh.every(s => toTrail(s.x, s.z) < STASH_SEEN), 'a new find is out of minimap range of every trail');
-  expect(tiers.legendary >= 4 && tiers.rare >= 15 && STASHES.filter(s => s.grail).length === 3, 'a rarity tier is thin, or the grails are missing');
+  expect(tiers.legendary >= 4 * SNUG && tiers.rare >= 15 * SNUG && STASHES.filter(s => s.grail).length === 3, 'a rarity tier is thin, or the grails are missing');
   expect(STASHES.filter(s => s.grail).every(s => GRAILS.includes(s.id)), 'a grail stash holds a frame that is not a grail');
   expect(gear.length === 6 && ['buck', 'xt15'].every(id => gear.some(s => s.id === id)) && gear.every(s => (s.gear === 'disc' ? DISCS : SLINGS)[s.id]?.found), 'lost gear is missing or unknown');
   expect(new Set(ids).size === ids.length, 'a part is in two stashes');
   const near = PLATES.map(p => toTrail(p.x, p.z)), open = p => [0, 1, 2, 3, 4, 5, 6, 7].some(a => { const x = p.x + 1.8 * Math.sin(p.facing + a * 0.3 - 1), z = p.z + 1.8 * Math.cos(p.facing + a * 0.3 - 1); return !blocked(x, z) && surfaceAt(x, z) !== 'water'; });
   console.log(`Race plates: ${PLATES.length}, ${Math.min(...near).toFixed(1)} to ${Math.max(...near).toFixed(1)} m from a trail. ${PLATES.slice(0, 2).map(p => `#${p.n} ${p.race}`).join('; ')}`);
-  expect(PLATES.length === 12 && Math.max(...near) < 10 && PLATES.every(open), 'race plates are missing, far from the trails, or boxed in');
+  expect(PLATES.length === many(12) && Math.max(...near) < 10 && PLATES.every(open), 'race plates are missing, far from the trails, or boxed in');
   // Litter: 60 pieces just off the trails, on dry open ground, each reachable from the trail (picked up within 1.6 m).
   const { LITTER } = world, allPts = PATHS.flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]])), offTrail = LITTER.map(l => Math.min(...allPts.map(([a, b]) => Math.hypot(a - l.x, b - l.z))));
   console.log(`Litter: ${LITTER.length} pieces (${['can', 'soda', 'bottle', 'gel', 'bar'].map(k => `${LITTER.filter(l => l.kind === k).length} ${k}`).join(', ')}), ${Math.min(...offTrail).toFixed(1)} to ${Math.max(...offTrail).toFixed(1)} m from a trail's middle`);
-  expect(LITTER.length === 60 && Math.max(...offTrail) < 8 && LITTER.every(l => !blocked(l.x, l.z) && surfaceAt(l.x, l.z) !== 'water'), 'litter is missing, far from the trails, or in a tree or the water');
+  expect(LITTER.length === many(60) && Math.max(...offTrail) < 8 && LITTER.every(l => !blocked(l.x, l.z) && surfaceAt(l.x, l.z) !== 'water'), 'litter is missing, far from the trails, or in a tree or the water');
 }
 expect(!blocked(SPAWN.x, SPAWN.z) && surfaceAt(SPAWN.x, SPAWN.z) !== 'water', 'spawn is blocked or wet');
 // Rocks and logs: a log stops a bike that rides into it, and a bunny hop clears it.
@@ -256,7 +257,7 @@ const { ROCKS, LOGS } = world;
   };
   const [, seated] = over(0.18, 15), [, timed] = over(0.18, 15, {}, 9.1), [, standing] = over(0.18, 15, { stand: 1 }), [crawl] = over(0.22, 5, {}, -1, 9.2), [crawlLight] = over(0.22, 5, {}, 9.3, 9.2), [, none] = over(0, 15), [big] = over(0.4, 15);
   console.log(`  ${small} rocks low enough to roll over (up to ${Math.round(ROLLABLE * 100)} cm); an 18 cm rock at 15 km/h (coasting, no rock: ${none.toFixed(1)} km/h): seated leaves ${seated.toFixed(1)} km/h, standing ${standing.toFixed(1)}, front lifted on time ${timed.toFixed(1)}; a 22 cm rock at walking pace ${crawl ? 'rolls over' : 'stops the front wheel'}, ${crawlLight ? 'unless the front is lifted' : 'even lifted'}; a 40 cm one ${big ? 'is ridden over' : 'stops the bike'}`);
-  expect(small > 30 && seated < standing && standing < timed && timed < 15 && !crawl && crawlLight && !big, 'small rocks should roll over (cheaper unweighted), and big ones block');
+  expect(small > 30 * SNUG && seated < standing && standing < timed && timed < 15 && !crawl && crawlLight && !big, 'small rocks should roll over (cheaper unweighted), and big ones block');
   // Big rocks (28-50 cm): ride up them front wheel first (Finn, 2026-12-19: "monster truck up over rocks"), pedalling at 15 km/h
   // towards one 10 m ahead; the front lifted with a manual from 7 m, and stand pressed (or a hop) as the back wheel meets it.
   {
@@ -280,7 +281,7 @@ const { ROCKS, LOGS } = world;
     const b = createBike(0, 0, 0, w); b.vz = 20 / 3.6; let hits = 0; for (let t = 0; t < 3 && b.z < 14; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, ...input }, DT, w); if (b.rockHit) { hits++; b.rockHit = 0; } } return [kmh(b), hits]; };
   const [rootSeat, rootHits] = rootsRun({}), [rootStand] = rootsRun({ stand: 1 }), [rootNone] = rootsRun({}, 0), clusters = new Set(world.ROOTS.map(r => Math.round(r[0] / 6) + ',' + Math.round(r[1] / 6))).size;
   console.log(`  ${world.ROOTS.length} roots in about ${clusters} clusters by the wooded trails; four 8 cm roots at 20 km/h: ${rootHits} knocks, ${rootSeat.toFixed(1)} km/h seated, ${rootStand.toFixed(1)} standing (${rootNone.toFixed(1)} with no roots)`);
-  expect(world.ROOTS.length > 40 && rootHits === 4 && rootSeat < rootStand && rootStand < rootNone && rootSeat > rootNone * 0.8, 'roots should knock the bike a little, less standing');
+  expect(world.ROOTS.length > 40 * SNUG && rootHits === 4 && rootSeat < rootStand && rootStand < rootNone && rootSeat > rootNone * 0.8, 'roots should knock the bike a little, less standing');
   // Weaving: beside a low rock only the tyre needs room; beside a boulder, the whole bike.
   const lowRock = ROCKS.find(r => r[3] > ROLLABLE && r[3] < 0.5), boulder = ROCKS.find(r => r[3] > 0.8);
   expect(!bikeBlocked(lowRock[0] + lowRock[2] + 0.3, lowRock[1]) && blocked(lowRock[0] + lowRock[2] + 0.3, lowRock[1]) !== undefined
@@ -346,7 +347,7 @@ for (const { name, a: fa, b: fb } of world.FERRIES) {
   expect(surfaceAt((fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2) === 'water', `${name} does not cross water`);
   console.log(`Ferry: ${name}, ${Math.hypot(fb[0] - fa[0], fb[1] - fa[1]).toFixed(0)} m across the water`);
 }
-expect(CAPS.length > 200 && SEGMENTS.length >= 6 && SUMMITS.length >= 4, 'too few caps, sprints or summits');
+expect(CAPS.length > 200 * SNUG && SEGMENTS.length >= 6 && SUMMITS.length >= 4 * SNUG, 'too few caps, sprints or summits');
 // Riding out of a reservoir: the bank is a sudden step up, and must not launch the bike.
 {
   const w0 = WATERS[0];
@@ -471,7 +472,7 @@ if (world.LIFTS.length) {
     if (Math.abs((w.x - mid[0]) * cz - (w.z - mid[1]) * sx) > s.w / 2) side++;
   }
   console.log(`${SKINNIES.length} skinnies (${SKINNIES.filter(s => s.kind === 'log').length} logs, ${SKINNIES.filter(s => s.kind === 'ladder').length} ladders), ${Math.min(...SKINNIES.map(s => s.len)).toFixed(0)}-${Math.max(...SKINNIES.map(s => s.len)).toFixed(0)} m long, decks ${Math.min(...SKINNIES.map(s => s.H))}-${Math.max(...SKINNIES.map(s => s.H))} m up; ridden straight end to end: ${clean}; side ridden into and stopped: ${side}`);
-  expect(SKINNIES.length >= 6 && clean === SKINNIES.length && side === SKINNIES.length, 'skinnies missing, or one cannot be ridden along, or can be ridden onto from the side');
+  expect(SKINNIES.length >= 6 * SNUG && clean === SKINNIES.length && side === SKINNIES.length, 'skinnies missing, or one cannot be ridden along, or can be ridden onto from the side');
 }
 console.log(`${TREES.length} trees, ${BUILDINGS.length} buildings, ${WORKSHOPS.length} workshops (${WORKSHOPS.filter(w => w.hidden).map(w => `${w.name} near ${trailAt(w.x, w.z) || 'an unnamed trail'}`).join('; ')}), ${STASHES.length} stashes`);
 
@@ -805,6 +806,80 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(close && N.fromLink('#ride=' + code) === code && !N.fromLink('#ride=hello') && first?.slot === 'pedals' && !second && !g.list().length,
     'riding with friends: a state should come back the same, a room code from its link, a dropped part go to one rider only');
 }
+{ // Games with the friends on the ride (friendgames.js, Finn 2026-12-21: "play the games with friends"): the referee played through
+  // each game, and a kendama go watched from another device lands just what the player's did.
+  const F = await import('./src/friendgames.js'), KD = await import('./src/kendama.js');
+  const holes = [[0, 60], [100, 40], [200, 80]].map(([x, z]) => ({ tee: [x, 0], basket: [x, z], par: 3 }));
+  const table = names => { const said = []; let n = 0; const ref = F.createReferee({ tell: S => said.push(structuredClone(S)), name: id => names[id], riders: () => Object.keys(names).length, holes: () => holes, rand: F.seeded(++n) });
+    return { ref, said, last: () => said.at(-1), hear: (id, m) => ref.hear(id, { id: ref.S?.id, seq: ref.S?.seq, ...m }) }; };
+  const start = (t, m) => { t.hear('h', { a: 'open', ...m }); for (const id of ['b', 'c']) t.hear(id, { a: 'join' }); };
+  const three = { h: 'Ann', b: '<b>Bo', c: 'Cy' };
+
+  // Disc golf: out of turn is refused, farthest out goes next, honours, picked up, a player leaving in the middle.
+  const d = table(three); start(d, { game: 'disc', course: 0, count: 3 });
+  const S1 = d.last(), order = S1.phase === 'play' && S1.turn === 'h' && !d.hear('b', { a: 'in', n: 1 });
+  d.hear('h', { a: 'lie', x: 0, z: 40, n: 1 }); d.hear('b', { a: 'lie', x: 0, z: 10, n: 1 }); d.hear('c', { a: 'lie', x: 0, z: 30, n: 1 });
+  const far = d.last().turn === 'b';
+  d.hear('b', { a: 'in', n: 2 });
+  const then = d.last().turn === 'c';
+  d.hear('c', { a: 'in', n: 2 }); d.hear('h', { a: 'in', n: 2 });
+  const honours = d.last().hole === 1 && d.last().turn === 'h';
+  d.hear('h', { a: 'in', n: 3 }); d.hear('b', { a: 'in', n: 1 }); d.hear('c', { a: 'lie', x: 100, z: 20, n: 7 });
+  const upped = d.last().hole === 2 && d.last().turn === 'b' && d.last().score.c[1] === 7;
+  d.hear('b', { a: 'leave' });
+  const goesOn = d.last().turn === 'h' && d.last().players.length === 2;
+  d.hear('h', { a: 'in', n: 3 }); d.hear('c', { a: 'in', n: 3 });
+  expect(order && far && then && honours && upped && goesOn && d.last().phase === 'over' && d.last().winners.join() === 'h' && !d.ref.S && S1.players[1].name === 'bBo', 'disc golf with friends: turns, honours, pick-ups or the winner are wrong');
+  // Nobody at the controls: turns go by, then they are out, and the game ends by itself.
+  const z = table(three); start(z, { game: 'disc', course: 0, count: 3 });
+  for (let i = 0; i < 1500 && z.ref.S; i++) z.ref.tick(1);
+  expect(!z.ref.S && z.last().phase === 'over', 'a game with friends nobody plays never ends');
+  const alone = table(three); alone.hear('h', { a: 'open', game: 'dama', word: 'KEN', at: [0, 0, 0] });
+  for (let i = 0; i < 60; i++) alone.ref.tick(1);
+  expect(alone.last().why === 'nobody', 'a game nobody joined should be called off');
+
+  // Kendama, like HORSE: set, matched, missed, the last letter's second try, out, no line twice, the winner.
+  const k = table(three); start(k, { game: 'dama', word: 'KEN', at: [0, 0, 0] });
+  k.hear('h', { a: 'set', names: ['Big cup'] });
+  k.hear('b', { a: 'made' }); k.hear('c', { a: 'miss' });
+  const keeps = k.last().turn === 'h' && k.last().letters.c === 1 && !k.hear('h', { a: 'set', names: ['Big cup'] });
+  k.hear('h', { a: 'set', names: ['Big cup', 'Small cup'] }); k.hear('b', { a: 'made' }); k.hear('c', { a: 'made' });
+  const round = k.last().turn === 'b' && !k.last().set;
+  k.hear('b', { a: 'miss' });
+  const passed = k.last().turn === 'c';
+  k.hear('c', { a: 'set', names: ['Spike'] });
+  let turns = 0;
+  while (k.ref.S && turns++ < 60) { const S = k.ref.S, id = S.turn; k.hear(id, S.set ? { a: id === 'c' ? 'made' : 'miss' } : id === 'c' ? { a: 'set', names: [`Line ${turns}`] } : { a: 'miss' }); }
+  const twice = k.said.filter(S => S.did?.what === 'again').length === 2, outs = k.said.filter(S => S.did?.what === 'out').length;
+  expect(keeps && round && passed && twice && outs >= 1 && k.last().winners.join() === 'c', 'kendama with friends: letters, the set going round, the second try or the winner are wrong');
+
+  // Watched from another device: the player's frames, rounded and sent, with the same seed, land the same moves.
+  const play = (kd, f) => kd.step(f[0] / 1e4, { x: f[2] / 20, y: f[3] / 20, toss: !!(f[1] & 1), flip: !!(f[1] & 2), alt: !!(f[1] & 4) });
+  const mine = KD.createKendama({ rand: F.seeded(77) }), theirs = KD.createKendama({ rand: F.seeded(77) }), dice = F.seeded(5), frames = [], a = [], b = [];
+  for (let i = 0, x = 0, y = 0, on = 0; i < 24000; i++) {
+    if (i % 9 === 0) { on = (dice() < 0.3 ? 1 : 0) | (dice() < 0.06 ? 2 : 0) | (dice() < 0.05 ? 4 : 0); }
+    if (i % 25 === 0) { x = Math.round((dice() * 2 - 1) * 20); y = Math.round((dice() * 2 - 1) * 20); if (dice() < 0.4) x = y = 0; }
+    const f = [Math.round(140 + dice() * 60), on, x, y]; frames.push(f); a.push(...play(mine, f));
+  }
+  for (const f of JSON.parse(JSON.stringify(frames))) b.push(...play(theirs, f));
+  const landed = a.filter(e => e.type === 'land').length;
+  expect(landed > 20 && JSON.stringify(a) === JSON.stringify(b), 'a kendama go watched by a friend does not land what the player landed');
+  // What a go comes to: a line put down is a set, a match is made on its last move, a wrong move or a drop is a miss.
+  const J = (set, names, ev, used = []) => F.judgeLine({ set, used }, names, ev), land = { type: 'land' };
+  expect(J(null, [], [{ type: 'lineEnd', clean: true, names: ['A', 'B'] }]).a === 'set' && J(null, [], [{ type: 'lineEnd', clean: true, names: ['A'] }], ['A']).used
+    && J(['A', 'B'], ['A'], [land]).busy && J(['A', 'B'], ['A', 'B'], [land]).a === 'made' && J(['A', 'B'], ['A', 'C'], [land]).a === 'miss' && J(null, ['A'], [{ type: 'miss' }]).a === 'miss', 'a kendama line set or matched with friends is judged wrong');
+
+  // Cans: the first stone in takes the can, they stand back up when all are down, nothing counts before the count or after time.
+  const c = table(three), range = { cans: [[0, 1, 10], [1, 1, 14]] }; start(c, { game: 'cans', range, sling: 'fork' });
+  const early = !c.hear('h', { a: 'hit', i: 0, wave: 0 });
+  c.ref.tick(F.COUNT + 0.1);
+  const took = c.hear('h', { a: 'hit', i: 0, wave: 0 }) && !c.hear('b', { a: 'hit', i: 0, wave: 0 }) && c.hear('b', { a: 'hit', i: 1, wave: 0 });
+  c.ref.tick(F.RESTAND + 0.1);
+  const again = c.last().wave === 1 && !c.hear('c', { a: 'hit', i: 0, wave: 0 }) && c.hear('b', { a: 'hit', i: 0, wave: 1 });
+  c.ref.tick(F.ROUND + 1);
+  expect(early && took && again && c.last().phase === 'over' && c.last().winners.join() === 'b', 'shooting cans with friends: whose can, standing them back up or the winner is wrong');
+  console.log(`Games with friends: disc golf, kendama (${landed} landings watched the same, ${(JSON.stringify(frames).length / frames.length * 60 / 1024).toFixed(1)} KB a second) and cans played through by the referee`);
+}
 { // Shared builds (share.js): every preset goes into a link and comes back the same; a broken code loads nothing.
   const S = await import('./src/share.js');
   const back = Object.entries(PRESETS).map(([n, b]) => [n, S.decode(S.fromHash('#bike=' + S.encode(b, n)))]);
@@ -981,7 +1056,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     console.log(`Light racks (brightest over 12 restocks): ${Object.entries(brightest).map(([n, lm]) => `${n} ${lm}`).join(', ')}.`);
     expect(lights.every(p => p.lumens > 0 && p.beam > 0 && p.tint != null && ['bar', 'head', 'crown'].includes(p.mount) && ['battery', 'dynamo'].includes(p.power)), 'a light is missing its beam numbers');
     expect(shops.length > 0, 'no workshop sells lights');
-    expect(lost.length === 5, `only ${lost.length} lights could be hidden`);
+    expect(lost.length === many(5), `only ${lost.length} lights could be hidden`);
     // Headlamps are worn, a slot of their own (Finn, 2026-12-20): a bike light and a headlamp at once, and an old build with a headlamp
     // as its light moves it over.
     const both = normalise({ ...STOCK, light: 'cateye-hl-500', headlamp: 'petzl-tikka' }), old = normalise({ ...STOCK, light: 'petzl-tikka' });
@@ -1193,13 +1268,13 @@ console.log('\nRiding moves on flat pavement:');
   // Deer herds on dry meadow edges, and a cat by each building but the little sheds (outside it, on dry ground).
   const { DEER, CATS } = await import('./src/venues.js');
   console.log(`  ${DEER.length} herds of deer (${DEER.reduce((n, d) => n + d.size, 0)} deer), nearest ${Math.round(Math.min(...DEER.map(d => Math.hypot(d.x - SPAWN.x, d.z - SPAWN.z))))} m from the start; ${CATS.length} cats for ${BUILDINGS.length} buildings`);
-  expect(DEER.length >= 4 && DEER.every(d => cleanAt([d.x, d.z])), 'too few deer herds, or one in water or a tree');
+  expect(DEER.length >= 4 * SNUG && DEER.every(d => cleanAt([d.x, d.z])), 'too few deer herds, or one in water or a tree');
   const homes = BUILDINGS.filter(b => !(b.h <= 3.2 && b.w * b.d < 30)).length;   // the little trailside sheds have none
   expect(CATS.length >= homes - 2 && CATS.every(c => cleanAt([c.x, c.z])), 'a building with no cat, or a cat inside something');
   // Out in the woods: lone holes (played above with the courses) and shooting stands, each with a part left at it.
   const { WILD_RANGES } = await import('./src/venues.js'), wildHoles = COURSES.filter(c => c.wild);
   console.log(`  in the woods: ${wildHoles.length} lone holes, ${WILD_RANGES.length} shooting stands, prizes ${[...wildHoles, ...WILD_RANGES].filter(w => w.prize).length}`);
-  expect(wildHoles.length >= 4 && WILD_RANGES.length >= 4 && [...wildHoles, ...WILD_RANGES].every(w => w.prize && PARTS[w.prize.slot].some(q => q.id === w.prize.id)),
+  expect(wildHoles.length >= 4 * SNUG && WILD_RANGES.length >= 4 * SNUG && [...wildHoles, ...WILD_RANGES].every(w => w.prize && PARTS[w.prize.slot].some(q => q.id === w.prize.id)),
     'too few lone holes or shooting stands in the woods, or one with no part left at it');
   expect(new Set([...wildHoles, ...WILD_RANGES].map(w => w.key)).size === wildHoles.length + WILD_RANGES.length, 'two wild spots share a save key');
   // Cans set up anywhere off the bike (setUpCans): from most trail corners a layout fits, and a sample of them must be
@@ -2106,7 +2181,7 @@ console.log('\nPuddles (world.PUDDLES, filled by the rain):');
   const [dryK] = through(0, 25), [fullK, deepest] = through(1, 25), [slowDry] = through(0, 15), [slowFull] = through(1, 15);
   console.log(`  ${PUDDLES.length} puddles in the trails' low spots (${offTrail} off a trail); a passing shower fills them to ${(afterPassing * 100).toFixed(0)}%, a 3-minute shower to ${(afterShower * 100).toFixed(0)}%, and they dry in ${(dries / 60).toFixed(0)} minutes`);
   console.log(`  coasting through a full 4 m puddle: from 25 km/h it comes out at ${fullK.toFixed(1)} (${dryK.toFixed(1)} when dry), from 15 km/h at ${slowFull.toFixed(1)} (${slowDry.toFixed(1)})`);
-  expect(PUDDLES.length > 40 && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
+  expect(PUDDLES.length > 40 * SNUG && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
     'puddles should sit on the trails, fill in the rain, dry slowly and slow a bike riding through');
   // Frozen over in deep winter (seasons.js): no drag and no splash, but braking on one is braking on ice.
   const { tuneFor: tuneIce } = await import('./src/tune.js'), { STOCK: STOCK_ICE } = await import('./src/catalogue.js');
@@ -2272,7 +2347,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     'the rider wears the wrong shoes for the pedals');
   const clip = PARTS.pedals.filter(A.clipless).map(p => p.name);
   const lost = STASHES.filter(s => s.cloth && !s.bling);
-  expect(lost.length === 8 && lost.every(s => A.CLOTH[s.cloth] && !Object.values(A.START).includes(s.cloth)) && new Set(lost.map(s => s.cloth)).size === 8, `${lost.length} pieces of clothing lie in the woods, not 8 different ones`);
+  expect(lost.length === many(8) && lost.every(s => A.CLOTH[s.cloth] && !Object.values(A.START).includes(s.cloth)) && new Set(lost.map(s => s.cloth)).size === many(8), `${lost.length} pieces of clothing lie in the woods, not ${many(8)} different ones`);
   const coop = WORKSHOPS.findIndex(w => w.kind === 'coop'), shopNo = WORKSHOPS.findIndex(w => w.kind === 'shop');
   let racksOk = true;
   for (let r = 0; r < 8; r++) {
@@ -2307,7 +2382,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const later = STASHES.length - STASHES.findIndex(s => s.supply);
   expect(at === STASHES.length - 4 - later && STASHES.slice(-later).every(s => s.supply), 'the iced-out pieces are not the last stashes before the tubeless supplies, so stash numbers would move');
   expect(iced.every(s => !blocked(s.x, s.z) && surfaceAt(s.x, s.z) !== 'water' && world.rarity(s) === 'iced'), 'an iced-out piece sits in water, in a trunk or rock, or is not iced');
-  expect(iced.every((s, i) => iced.every((t, j) => i === j || Math.hypot(s.x - t.x, s.z - t.z) > 120)), 'two iced-out pieces are within 120 m of each other');
+  expect(iced.every((s, i) => iced.every((t, j) => i === j || Math.hypot(s.x - t.x, s.z - t.z) > 120 * SNUG)), 'two iced-out pieces are too near each other');
   expect(STASHES.filter(s => !s.bling).every(s => !(s.slot && PARTS[s.slot].find(q => q.id === s.id)?.bling) && !A.CLOTH[s.cloth]?.bling), 'an ordinary stash holds an iced-out piece');
   let sold = false;
   for (let r = 0; r < 12; r++) for (let w = 0; w < WORKSHOPS.length; w++) {
@@ -2452,7 +2527,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       book: () => save.book.push('x'), garage: () => save.garage.push({}), sell: () => { save.sold.x = {}; }, stashes: () => save.found.push(1, 2, 3), summits: () => save.summits.push(0, 1),
       gold: () => save.golds.push(P.person('mo').segment), tricks: () => { save.tricks += 10; }, alleycat: () => { save.alleycat = { won: 1 }; },
       ...Object.fromEntries([['coffee', 'coffee'], ['cat', 'cat'], ['fish', 'fishing'], ['hang', 'hangout']].map(([step, id]) => [step, () => { const d = ((save.done ??= {})[MAP_ID] ??= {})[id] ??= { n: 0 }; d.n++; }])),
-      fit: () => { const l = PARTS.light.find(q => q.id !== save.build.light); save.build.light = l.id; save.owned.light[l.id] = 1; save.got = [{ slot: 'light', id: l.id, at: 0 }]; } })[g.id]?.();
+      light: () => { const l = PARTS.light.find(q => q.id !== 'none'); save.build.light = l.id; save.owned.light[l.id] = 1; } })[g.id]?.();
   }
   const challenges = S.CHALLENGES.filter(c => { try { c.test(save, {}, ride); return false; } catch { return true; } });
   console.log(`Story: ${S.STORY.length} steps in ${S.STORY.filter(q => q.chapter).length} chapters, ${said.length} lines said, played through to the end: ${!S.current(save) ? 'yes' : 'no, stuck at ' + S.current(save).id}, paying ${save.caps} caps and ${save.kits} kits. ${S.CHALLENGES.length} challenges.`);
@@ -2805,7 +2880,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       if (!Number.isFinite(m.x + m.z + m.y + m.heading)) break;
     }
     console.log(`  mail home: ${P ? P.name : 'NO post office'}${offPath ? '' : ' (BLOCKED)'}, ${boxes} mailboxes; nothing to send costs nothing ${nothing ? 'yes' : 'NO'}; a box sent ${posted} for 1 cap ${paidBox ? 'yes' : 'NO'}; the messenger rode ${m ? Math.round(m.total) : 0} m in ${came.toFixed(0)} s, took ${took}, ${gone ? 'rode off' : 'STAYED'} (${st.caps} caps left)`);
-    expect(P && offPath && near && boxes >= 6 && nothing && posted === 2 && paidBox && m && came > 5 && came < 90 && took === 3 && gone && st.caps === 6 && !st.load.length,
+    expect(P && offPath && near && boxes >= 6 * SNUG && nothing && posted === 2 && paidBox && m && came > 5 && came < 90 && took === 3 && gone && st.caps === 6 && !st.load.length,
       'the post office, mailboxes or the messenger do not send found parts home, or charge wrong');
   }
   // Other riders: fifteen minutes of them riding about, with you standing in the middle of the map.
@@ -2836,7 +2911,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       return { ride, route, t, seen };
     });
     console.log(`Group rides from ${W0.name}: ` + rides.map(r => r.route ? `${r.ride.name} ${(r.route.length / 1000).toFixed(1)} km, ridden in ${(r.t / 60).toFixed(0)} min (${r.seen.join(', ')})` : `${r.ride.name}: no route`).join('; '));
-    expect(rides.every(r => r.route && r.route.length > 1500 && r.seen.join() === 'group-stop,group-home'), 'a group ride has no loop from the co-op, or does not stop halfway and get home');
+    expect(rides.every(r => r.route && r.route.length > 1500 * SNUG && r.seen.join() === 'group-stop,group-home'), 'a group ride has no loop from the co-op, or does not stop halfway and get home');
     const st = { settings: {}, groupIn: 1 };
     GR.tick(st, 2); const open = GR.gathering(st); GR.tick(st, GR.OPEN + 1);
     expect(open && !GR.gathering(st) && st.groupN === 1 && GR.finish(st) === GR.PAY + GR.FIRST && GR.finish(st) === GR.PAY, 'group rides are not called, or not paid, as they should be');
@@ -2887,9 +2962,9 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`Tubeless supplies by the trails: ${kinds[0]} sealant, ${kinds[1]} valve pairs, ${kinds[2]} tubes, ${Math.max(...kept.map(q => world.nearestPath(q.x, q.z)[0])).toFixed(0)} m from a path at most`);
   expect(kinds.every(n => n >= 2) && kept.every(q => world.nearestPath(q.x, q.z)[0] < 20 && sites.every(c => Math.hypot(c.x - q.x, c.z - q.z) > 15)), 'tubeless supplies are missing, far from the trails or in a campsite');
   console.log(`\nCampsites: ${sites.map(c => `${c.name} (${Math.round(Math.hypot(c.x - SPAWN.x, c.z - SPAWN.z))} m out)`).join('; ')}`);
-  expect(sites.length >= 3, 'fewer than three campsites');
+  expect(sites.length >= 3 * SNUG, 'too few campsites');
   expect(sites.every(c => !C.campable(c.x, c.z) && !C.campable(...C.tentSpot(c)) && !blocked(c.x, c.z, 0) && !blocked(...C.tentSpot(c), 0)), 'a campsite or its tent spot is not flat, clear, dry ground');
-  expect(sites.every((c, i) => sites.every((d, j) => i === j || Math.hypot(c.x - d.x, c.z - d.z) >= 400)) && new Set(sites.map(c => c.key)).size === sites.length, 'two campsites are too close, or share a key');
+  expect(sites.every((c, i) => sites.every((d, j) => i === j || Math.hypot(c.x - d.x, c.z - d.z) >= 400 * SNUG)) && new Set(sites.map(c => c.key)).size === sites.length, 'two campsites are too close, or share a key');
   expect(sites.every(c => PATHS.some(p => { for (let j = 0; j < p.pts.length; j += 2) if (Math.hypot(p.pts[j] - c.x, p.pts[j + 1] - c.z) < 60) return true; return false; })), 'a campsite is not within 60 m of a path');
   expect(C.campable(SPAWN.x, SPAWN.z) !== '', 'you can camp in town');
   // Hammocks: somewhere in the woods by each campsite there are two trees to hang one between, and the rules hold.
@@ -2906,7 +2981,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const bare = b => C.sleep({ camp: { shelter: null, bag: b, left: false, nights: 1, sites: [] } }, { shelter: null, fire: false, rain: false, site: null }).rest;
     const st = { pantry: { meal: { fish: 1 } }, stove: false, bite: 0, now: {} };
     console.log(`  fires: ${wild.length} of ${world.TREES.length} trees can be felled (${C.fellStrokes(1)} swings, ${C.fellWood(1)} armfuls for a middling one); under the stars ${bare(false).toFixed(2)}, with a bag ${bare(true).toFixed(2)}`);
-    expect(wild.length > 100 && planted.every(t => !C.fellable(t)) && wild.every(t => Math.hypot(t[0] - SPAWN.x, t[1] - SPAWN.z) >= 180) && out
+    expect(wild.length > 100 && planted.every(t => !C.fellable(t)) && wild.every(t => Math.hypot(t[0] - SPAWN.x, t[1] - SPAWN.z) >= 180 * SNUG) && out
       && C.fireable(SPAWN.x, SPAWN.z) !== ''
       && bare(false) < bare(true) && bare(true) < C.sleep({ camp: { shelter: 'bivy', bag: true, left: false, nights: 1, sites: [] } }, { shelter: 'bivy', fire: false, rain: false, site: null }).rest
       && S.canCook(st, 'fish', { fire: true }) === '' && S.canCook(st, 'fish') !== '' && S.CREEL >= 1 && S.SNACKS.fish.wild,
@@ -3015,6 +3090,13 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   importSaves(two, readSaveFile(JSON.stringify(exportSaves(st, '?t'))), '');
   importSaves(one, readSaveFile(JSON.stringify({ game: 'altbike', version: 1, saves: { fells: { build: {}, owned: {}, caps: 4 } } })), '');
   expect(JSON.parse(two.m['altbike.rider']).caps === 11 && !one.m['altbike.rider'] && loadSaves(one, 'fells').caps === 4, 'a save file loses the rider, or an old one keeps the bike it replaced');
+  // A save from before an island was redrawn (maps.js land) lets go of what it kept by place, and keeps the story and the rider.
+  const old = store({ 'altbike.save.tutorial': JSON.stringify({ found: [130], plates: [11], best: { 'Kettle sprint': 40 }, story: { step: 5, id: 'cat', base: { stashes: 9 }, said: 5 }, side: { on: { a: {} }, done: ['b'] } }), 'altbike.rider': '{"build":{},"owned":{},"caps":12}' });
+  const now = loadSaves(old, 'tutorial');
+  writeSaves(old, 'tutorial', { ...now, found: [3] });
+  const again = loadSaves(old, 'tutorial');
+  expect(!now.found && !now.plates && !now.best && now.story.id === 'cat' && !('stashes' in now.story.base) && now.side.done[0] === 'b' && !Object.keys(now.side.on).length && now.caps === 12
+    && String(again.found) === '3', 'a save from before Starling Island was redrawn keeps places that have moved, or loses the story');
   const { STATION } = await import('./src/venues.js');
   const back = STATION?.arrive;
   const far = STATION ? Math.hypot(STATION.x - SPAWN.x, STATION.z - SPAWN.z) : Infinity, path = STATION ? world.nearestPath(STATION.x, STATION.z)[0] : Infinity;
@@ -3030,7 +3112,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const tw = await import('./src/trailwork.js');
   const { DEADFALL, MUD, DIGS, clearDeadfall, armourMud, digJump } = world;
   const nearSprint = (x, z, r) => SEGMENTS.some(s => { for (let i = 0; i < s.pts.length; i += 2) if (Math.hypot(s.pts[i] - x, s.pts[i + 1] - z) < r) return true; return false; });
-  expect(DEADFALL.length >= 6 && MUD.length >= 8 && DIGS.length >= 3, `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
+  expect(DEADFALL.length >= 6 * SNUG && MUD.length >= 8 * SNUG && DIGS.length >= 3 * SNUG, `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
   for (const j of [...DEADFALL, ...MUD, ...DIGS]) expect(!nearSprint(j.x, j.z, 8), `trail work on a sprint at ${j.x.toFixed(0)}, ${j.z.toFixed(0)}`);
   // From `back` metres back along the trail: how far past the trunk's line the bike ends (negative: still in front of it).
   const across = (d, speed, input, seconds, back = 8) => {
@@ -3075,7 +3157,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   // More digging: bends flagged for a berm and straights flagged for rollers. A built berm stands up on the outside of
   // its bend and leaves the inside alone; dug rollers pumped (press into each dip, let go over the top) keep more speed than coasted.
   const { BERM_SPOTS, ROLL_SPOTS, buildBerm, digRollers, bermLift, BERMS } = world;
-  expect(BERM_SPOTS.length >= 3 && ROLL_SPOTS.length >= 2, `too little to dig: ${BERM_SPOTS.length} berm spots, ${ROLL_SPOTS.length} roller spots`);
+  expect(BERM_SPOTS.length >= 3 * SNUG && ROLL_SPOTS.length >= 2 * SNUG, `too little to dig: ${BERM_SPOTS.length} berm spots, ${ROLL_SPOTS.length} roller spots`);
   const out = (d, k, far) => { const [x, z] = d.pts[k], [ax, az] = d.pts[k - 1], [bx, bz] = d.pts[k + 1], L = Math.hypot(bx - ax, bz - az) || 1; return [x - (bz - az) / L * d.side * far, z + (bx - ax) / L * d.side * far]; };
   const banks = BERM_SPOTS.map((d, i) => {
     const before = bermLift(...out(d, 3, 1.8));
@@ -3132,7 +3214,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const town = world.BUILDINGS[0];
   console.log(`\nCorner store: ${S ? `${S.name}, ${Math.round(Math.hypot(S.box.x - town.x, S.box.z - town.z))} m from the town's first building` : 'none'}; weed: ${W.length} plants, nearest town ${Math.round(Math.min(...W.map(([x, z]) => Math.hypot(x - town.x, z - town.z))))} m`);
   expect(S && clear && door, 'the corner store is missing, crowds another building, or its door is blocked');
-  expect(W.length === 6 && W.every(([x, z]) => world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z)), 'weed should grow in six dry, open spots');
+  expect(W.length === many(6) && W.every(([x, z]) => world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z)), 'weed should grow in dry, open spots');
 }
 
 // The mysterious ruler (Finn, 2026-12-20): stood at the middle of every map, on dry, open ground off the paths.
@@ -3386,6 +3468,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     pass?.then(st);
     expect(st.pass && STORY.at(-1).id === 'station' && STORY.at(-1).where().x != null, 'the starting island story does not give the rail pass');
     console.log(`Starting island story: ${STORY.map(q => q.id).join(', ')}`);
+    // The first morning waits for a light, then the day goes round; a light is always there to buy with what the story has paid by then.
+    const bare = { build: { light: 'none', headlamp: 'none' }, clock: 6.5 };
+    for (let c = 0; c < 100; c++) bare.clock = I.clockOn(bare, MAP_ID, bare.clock + 0.1);
+    const lit = I.clockOn({ ...bare, build: { ...bare.build, headlamp: 'petzl-tikka' } }, MAP_ID, bare.clock + 0.1), dark = I.clockOn({ ...bare, clock: 23.95 }, MAP_ID, 24.05);
+    expect(bare.clock === I.MORNING && lit > I.MORNING && dark < 1 && I.clockOn(bare, 'fourwinds', 9) === 9, 'the first morning on the starting island does not wait for a light, or never ends');
+    const { lightRack } = await import('./src/economy.js'), { LESSONS } = await import('./src/story.js'), cost = [0, 1, 2].map(n => Math.min(...lightRack(0, { odo: n * 4000, bought: [], owned: {} }).map(o => o.price)));
+    const purse = [...LESSONS, ...STORY.slice(0, STORY.findIndex(q => q.id === 'light'))].reduce((n, q) => n + (q.pay ?? 0), 0);
+    console.log(`The first light: ${cost.join(', ')} caps at the co-op, with ${purse} paid by then`);
+    expect(Math.max(...cost) <= purse && STORY.findIndex(q => q.id === 'light') === 4, 'a new rider can not buy the first light');
     // Its side quests: each opens once the story has got past the step it waits on, and each is done by doing its thing.
     const S2 = await import('./src/story.js'), sv = { learn: 99, free: false, caps: 0, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCK[k]]: 1 }])),
       jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, tricks: 0, litter: [], done: { [MAP_ID]: {} },
@@ -3572,7 +3663,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   }
   if (MAP_ID === 'highland') expect(herds.filter(h => h.kind === 'sheep').length >= 8 && herds.some(h => h.road), `Highland Isle wants sheep on the hill and on the road (${herds.filter(h => h.kind === 'sheep').length} flocks)`);
   if (MAP_ID === 'fells') expect(herds.length === 0, 'herds on the Fells');
-  else expect(herds.length >= 3 && herds.every(h => h.animals.length >= 2), `only ${herds.length} herds`);
+  else expect(herds.length >= 3 * SNUG && herds.every(h => h.animals.length >= 2), `only ${herds.length} herds`);
   if (MAP_ID === 'fourwinds') {
     const quarter = h => Math.abs(h.x) > Math.abs(h.z) ? (h.x > 0 ? 'E' : 'W') : (h.z < 0 ? 'N' : 'S');
     expect(herds.length >= 10 && new Set(herds.map(quarter)).size >= 3 && herds.some(h => h.kind === 'cow') && herds.some(h => h.kind === 'horse'), 'Four Winds wants ten herds, cows and horses, in three quarters');
@@ -3689,6 +3780,26 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(page?.km === 12 && page.finds.length === 1 && page.photos.length === 1 && page.with[0] === 'Kai' && page.rain && /Kai/.test(said) && /own bed/.test(said), 'day book: the page has lost something of the day');
   expect(none === null && s.daybook.length === B.PAGES && s.daybook.at(-1).k === 4 + B.PAGES + 5, 'day book: an empty day should leave no page, and the oldest go first');
   expect(A.ACTS.every(a => B.deeds({ did: { [a.id]: 2 } })[0]?.[1]), 'day book: a thing to do has no words');
+}
+
+// More life in the world (Finn, 2026-12-21): a swing off every rope lands you in deep water, further out from higher up, with time
+// for a flip; let go too soon and you are back on the bank; every turtle's log lies in the water clear of the trails; and what is
+// heard and seen keeps to its month and hour.
+{
+  const S = await import('./src/swim.js'), Sh = await import('./src/shore.js'), Am = await import('./src/ambience.js'), H = S.holes(), L = Sh.logs();
+  const off = (h, at, turn) => { const s = S.grab(h); let low = 9, air = 0; for (let i = 0; i < 1500; i++) { const e = S.swing(s, { y: s.phase === 'air' ? turn : 1, go: s.phase === 'rope' && s.th > at }, 1 / 60); if (s.phase === 'rope') low = Math.min(low, s.y - h.wy); else air += 1 / 60; if (e === 'splash' || e === 'bank') return { e, air, low, flip: Math.abs(s.flip) / (2 * Math.PI), out: Math.hypot(s.x - h.x, s.z - h.z), deep: S.deep(s.x, s.z) }; } return { e: 'never' }; };
+  for (const h of H) {
+    const a = off(h, 0, 0), b = off(h, 0.6, 1);
+    expect(a.e === 'splash' && a.deep && a.low > 0, `swim: the ${h.name} does not swing out over deep water (${JSON.stringify(a)})`);
+    expect(b.e === 'splash' && b.deep && b.out > a.out - 1 && b.flip > 0.75, `swim: no room for a flip off the ${h.name} (${JSON.stringify(b)})`);
+    expect(!blocked(h.x, h.z), `swim: the bank at the ${h.name} is in a tree or a wall`);
+  }
+  for (const l of L) expect(['water', 'ice'].includes(surfaceAt(l.x + l.dx * l.len * 0.7, l.z + l.dz * l.len * 0.7)) && world.nearestPath(l.x, l.z)[0] >= 5, 'pond life: a turtle log is out of the water or on a trail');
+  const quiet = { woods: 1, pine: 0.3, leaves: 0, wind: 0, still: 1, stream: 0, sea: 0, rain: 0, snowing: false, frozen: true, speed: 0 };
+  const jan = Am.mix({ ...quiet, t: 10.5, h: 22, dark: 1 }), jul = Am.mix({ ...quiet, leaves: 1, frozen: false, t: 5.4, h: 22, dark: 1 }), apr = Am.mix({ ...quiet, frozen: false, t: 1.5, h: 21, dark: 1 });
+  expect(jan.crickets + jan.katydids + jan.peepers + jan.lap === 0 && jul.crickets > 0.5 && jul.katydids > 0.2 && jul.peepers === 0 && apr.peepers > 0.8 && apr.crickets === 0, 'ambience: crickets, katydids or peepers out of season');
+  expect(Am.fireflies(3.8, 21.5, 1) > 0.8 && !Am.fireflies(3.8, 12, 0) && !Am.fireflies(7, 21, 1) && !Am.fireflies(3.8, 21.5, 1, 1) && Am.turtlesOut(4, 0) > 0.9 && !Am.turtlesOut(4, 1) && !Am.frogsOut(10), 'ambience: fireflies, turtles or frogs out at the wrong time');
+  console.log(`\nBy the water: ${H.length} rope swings (${H.map(h => h.name).join(', ') || 'none'}), ${L.length} logs for turtles`);
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);

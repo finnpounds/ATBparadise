@@ -10,7 +10,7 @@ import { SLINGS } from './gear.js';
 import { stage } from './loading.js';
 await stage(0.54, 'Pacing out the disc golf course');
 
-const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, height, surfaceAt, blocked, openAt } = world;
+const { HALF, SPAWN, SNUG, many, PATHS, BUILDINGS, SUMMITS, height, surfaceAt, blocked, openAt } = world;
 const plain = (x, z) => ['grass', 'rock'].includes(surfaceAt(x, z));     // not water, not a path
 const clear = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && plain(x, z)
   && BUILDINGS.every(b => { const r = Math.max(b.w, b.d) / 2 + 12, dx = b.x - x, dz = b.z - z; return dx > r || -dx > r || dz > r || -dz > r || Math.hypot(dx, dz) > r; }) && !blocked(x, z, 0);
@@ -231,7 +231,7 @@ export const GEESE = [];
     if (wet >= 0.15 && wet <= 0.5) spots.push([Math.hypot(x - SPAWN.x, z - SPAWN.z), x, z]);
   }
   spots.sort((a, b) => a[0] - b[0]);
-  for (const [, x, z] of spots) if (GEESE.length < 5 && GEESE.every(([gx, gz]) => Math.hypot(gx - x, gz - z) > 220) && (!KENDAMA || Math.hypot(KENDAMA.x - x, KENDAMA.z - z) > 25)) GEESE.push([x, z]);
+  for (const [, x, z] of spots) if (GEESE.length < many(5) && GEESE.every(([gx, gz]) => Math.hypot(gx - x, gz - z) > 220 * SNUG) && (!KENDAMA || Math.hypot(KENDAMA.x - x, KENDAMA.z - z) > 25)) GEESE.push([x, z]);
 })();
 
 // ---- Dominoes: a table outside the café (the town's second building), on the street side, with a chair
@@ -326,14 +326,14 @@ export const DEER = [];
   const spots = [];
   for (let x = -HALF + 60; x < HALF - 60; x += 16) for (let z = -HALF + 60; z < HALF - 60; z += 16) {
     const far = Math.hypot(x - SPAWN.x, z - SPAWN.z);
-    if (far < 150 || !clear(x, z) || !openAt(x, z)) continue;
+    if (far < 150 * SNUG || !clear(x, z) || !openAt(x, z)) continue;
     let woods = 0;
     for (let a = 0; a < 8; a++) if (!openAt(x + Math.sin(a * 0.785) * 22, z + Math.cos(a * 0.785) * 22)) woods++;
     if (woods >= 2 && woods <= 6) spots.push([far, x, z]);
   }
   spots.sort((a, b) => a[0] - b[0]);
   for (const [, x, z] of spots) {
-    if (DEER.length >= 10 || DEER.some(d => Math.hypot(d.x - x, d.z - z) < 200)) continue;
+    if (DEER.length >= many(10) || DEER.some(d => Math.hypot(d.x - x, d.z - z) < 200 * SNUG)) continue;
     const i = DEER.length;
     DEER.push({ x, z, size: [3, 2, 4, 3, 2][i % 5], buck: i % 3 === 1 });
   }
@@ -396,7 +396,7 @@ export const WILD_RANGES = [];
   const used = [...COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), ...(RANGE ? [RANGE.mat, RANGE.turn, ...RANGE.cans.map(c => [c[0], c[2]])] : []),
     ...(KENDAMA ? [[KENDAMA.x, KENDAMA.z]] : []), ...TABLES.map(t => [t.x, t.z]), ...(MINIGOLF ? [[MINIGOLF.x, MINIGOLF.z]] : []), ...LOST.map(l => [l.x, l.z])];
   const spots = [];                                  // the wild ones placed so far, [x, z]
-  const apart = ([x, z]) => used.every(u => Math.hypot(u[0] - x, u[1] - z) > 90) && spots.every(s => Math.hypot(s[0] - x, s[1] - z) > 260);
+  const apart = ([x, z]) => used.every(u => Math.hypot(u[0] - x, u[1] - z) > 90 * SNUG) && spots.every(s => Math.hypot(s[0] - x, s[1] - z) > 260 * SNUG);
   const trails = PATHS.filter(p => (p.surface === 'dirt' || p.surface === 'gravel') && p.pts.length >= 6);
   // Woods: how many of eight points 20 m round a spot are not open meadow.
   const woods = (x, z) => [...Array(8).keys()].filter(a => !openAt(x + Math.sin(a * 0.785) * 20, z + Math.cos(a * 0.785) * 20)).length;
@@ -414,7 +414,7 @@ export const WILD_RANGES = [];
   const beside = [];
   for (const p of trails) for (let i = 0; i < p.pts.length - 2; i += 8) {
     const x = p.pts[i], z = p.pts[i + 1];
-    if (Math.hypot(x - SPAWN.x, z - SPAWN.z) > 220) beside.push([dice(), p, i]);
+    if (Math.hypot(x - SPAWN.x, z - SPAWN.z) > 220 * SNUG) beside.push([dice(), p, i]);
   }
   beside.sort((a, b) => a[0] - b[0]);
   const side = (p, i, s, off) => {
@@ -426,7 +426,7 @@ export const WILD_RANGES = [];
   // no rise of the ground into it: a disc thrown low along a hidden hump never gets there).
   let holes = 0;
   for (const [, p, i] of beside) {
-    if (holes >= 5) break;
+    if (holes >= many(5)) break;
     for (const s of [1, -1]) {
       const { at: tee, ox, oz } = side(p, i, s, 4);
       if (!clear(...tee) || !apart(tee) || woods(...tee) < 3) continue;
@@ -452,7 +452,7 @@ export const WILD_RANGES = [];
     [[10, -0.6, 'tin'], [18, 1, 'can'], [26, -1, 'plate']],
   ];
   for (const [, p, i] of beside) {
-    if (WILD_RANGES.length >= 5) break;
+    if (WILD_RANGES.length >= many(5)) break;
     const layout = STANDS[WILD_RANGES.length % STANDS.length];
     for (const s of [1, -1]) {
       const { at: mat, ox, oz } = side(p, i, s, 3);

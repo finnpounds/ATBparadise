@@ -7,9 +7,11 @@
 // each step of the island's story has a place on it.
 import { writeFileSync } from 'fs';
 
-const SIZE = 2000, HALF = SIZE / 2, CELL = 2, COLS = SIZE / CELL + 1, BASE = 0;
-// The island was drawn on a 1 km square and is laid out twice as big: S scales a drawn place.
-const S = 2, P = ([x, z]) => [x * S, z * S], V = a => a.map(P), LP = ([x, z, rx, rz]) => [x * S, z * S, rx, rz];
+const SIZE = 1000, HALF = SIZE / 2, CELL = 2, COLS = SIZE / CELL + 1, BASE = 0;
+// S scales a drawn place. The island was first laid out twice as big as it was drawn, 1.8 km across, so that everything world.js places
+// had room; Finn found that "just a little too big" to get round (2026-12-21), so now it is under half that and carries fewer things
+// (PLACES.snug, world.js SNUG).
+const S = 0.84, P = ([x, z]) => [x * S, z * S], V = a => a.map(P), LP = ([x, z, rx, rz]) => [x * S, z * S, rx, rz];
 // ---------- noise ----------
 const lattice = (i, j, seed) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed, 1442695041); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const sstep = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
@@ -95,10 +97,10 @@ function chaikin(line, rounds) {
 }
 
 // ---------- the land ----------
-const ISLE = blob(0, 20 * S, 455 * S, 425 * S, 0.12, 5, 200);       // the shore
+const ISLE = blob(0, 14 * S, 450 * S, 400 * S, 0.12, 5, 200);       // the shore
 const HILL = P([180, -170]);                                // Lookout Hill
 const TOWN = P([-215, 228]);
-const KNOLLS = [[...P([-200, -170]), 110 * S, 26], [...P([90, 230]), 85 * S, 15], [...P([-20, -10]), 80 * S, 10]];   // Sentinel Knoll, Heath Knoll, the Hump
+const KNOLLS = [[...P([-200, -170]), 110 * S, 16], [...P([90, 230]), 85 * S, 9], [...P([-20, -10]), 80 * S, 6]];   // Sentinel Knoll, Heath Knoll, the Hump
 const POND = blob(-40 * S, -60 * S, 64, 48, 0.2, 9, 40), POND_LEVEL = 14.5;
 const POND2 = blob(0, -230 * S, 50, 38, 0.2, 13, 40);
 const POINT = blob(368 * S, 72 * S, 80, 64, 0.25, 11, 48);      // Ledge Point: bare rock on the east shore
@@ -108,8 +110,8 @@ function land(x, z) {
   if (!inside) return SEA - 1.5 - 6 * sstep(e / 70);
   const rise = sstep(e / 140);                           // a beach all round, then the ground comes up
   let h = 1.0 + e * 0.035 * (1 - rise) + rise * (6 + 8 * fbm(x, z, 260, 1) + 3 * (fbm(x, z, 70, 2) - 0.5));
-  const rH = Math.hypot(x - HILL[0], z - HILL[1]), fH = Math.pow((Math.cos(Math.PI * clamp(rH / (280 * S))) + 1) / 2, 1.3);
-  h += 60 * fH * rise;
+  const rH = Math.hypot(x - HILL[0], z - HILL[1]), fH = Math.pow((Math.cos(Math.PI * clamp(rH / (265 * S))) + 1) / 2, 1.2);
+  h += 32 * fH * rise;
   for (const [kx, kz, kr, kh] of KNOLLS) { const r = Math.hypot(x - kx, z - kz); if (r < kr) h += kh * Math.pow((Math.cos(Math.PI * r / kr) + 1) / 2, 1.2) * rise; }
   const t = Math.hypot(x - TOWN[0], z - TOWN[1]), flat = 1 - sstep((t - 50) / 60);   // the village sits on easy ground
   h = h * (1 - flat) + (4.5 + 0.004 * (x - TOWN[0])) * flat;
@@ -237,35 +239,27 @@ function pull(line, { g, ford, water }) {
 // The paths, in the order they are laid. k: road, gravel, dirt or rock; w: half width; g: the
 const PATHS_SPEC = [
   { n: 'Harbour Street', k: 'road', w: 3.0, g: 0.06, via: V([[-305, 230], [-215, 228], [-135, 224]]), straight: true },
-  { n: 'Shore Road', k: 'gravel', w: 2.0, g: 0.07, via: V([[-135, 224], [90, 330], [283, 224], [340, 32], [283, -190], [68, -305], [-181, -269], [-328, -90], [-350, 88], [-305, 230]]), pace: 8.5 },
-  { n: 'Lookout Road', k: 'gravel', w: 2.0, g: 0.085, via: V([[-135, 224], [-10, 80], [100, -60], [178, -166]]), pace: 5 },
-  { n: 'Lookout Descent', k: 'dirt', w: 1.2, g: 0.14, groomed: true, via: V([[182, -172], [250, -110], [290, -30], [340, 32]]), wiggle: 2, pace: 8 },
-  { n: 'Fern Gully', k: 'dirt', w: 1.1, g: 0.13, via: V([[-328, -90], [-180, -100], [-104, -66]]), wiggle: 2.5, pace: 7 },
+  { n: 'Shore Road', k: 'gravel', w: 2.0, g: 0.07, via: V([[-135, 224], [90, 350], [300, 250], [385, 40], [330, -210], [80, -335], [-210, -300], [-370, -100], [-385, 60], [-305, 230]]) },
+  { n: 'Lookout Road', k: 'gravel', w: 2.0, g: 0.1, via: V([[-135, 224], [-10, 80], [178, -166]]), pace: 5 },
+  { n: 'Lookout Descent', k: 'dirt', w: 1.2, g: 0.14, groomed: true, via: V([[182, -172], [250, -110], [290, -30], [385, 40]]), wiggle: 2, pace: 8 },
+  { n: 'Fern Gully', k: 'dirt', w: 1.1, g: 0.13, via: V([[-370, -100], [-200, -100], [-145, -60]]), wiggle: 2.5, pace: 7 },
   { n: 'Pond Loop', k: 'dirt', w: 1.0, g: 0.14, loop: LP([-40, -60, 88, 70]) },
-  { n: 'Ledge Point', k: 'rock', w: 1.4, g: 0.2, via: V([[340, 32], [388, 52], [418, 92], [368, 122], [328, 102]]) },
-  { n: 'Practice Line', k: 'dirt', w: 1.6, g: 0.2, groomed: true, via: V([[-287, 188], [-287, 68]]), straight: true },
-  { n: 'Pump Track', k: 'dirt', w: 1.5, g: 0.2, groomed: true, loop: LP([-262, 195, 24, 15]) },
-  { n: 'Pump Track', k: 'dirt', w: 1.2, g: 0.2, groomed: true, via: V([[-262, 202], [-262, 224]]), straight: true },
+  { n: 'Pond Loop', k: 'dirt', w: 1.0, g: 0.14, via: V([[-40, 23], [-10, 80]]) },
+  { n: 'Ledge Point', k: 'rock', w: 1.4, g: 0.2, via: V([[385, 40], [388, 52], [418, 92], [368, 122], [328, 102]]) },
+  { n: 'Practice Line', k: 'dirt', w: 1.6, g: 0.2, groomed: true, via: V([[-287, 229], [-287, 54]]), straight: true },
+  { n: 'Pump Track', k: 'dirt', w: 1.5, g: 0.2, groomed: true, loop: LP([-275, 275, 24, 15]) },
+  { n: 'Pump Track', k: 'dirt', w: 1.2, g: 0.2, groomed: true, via: V([[-275, 257], [-275, 229]]), straight: true },
   // Singletrack through the woods between the roads, each a sprint of its own.
-  { n: 'Hilltop Loop', k: 'dirt', w: 1.0, g: 0.14, loop: LP([180, -170, 120, 95]) },
+  { n: 'Hilltop Loop', k: 'dirt', w: 1.0, g: 0.14, loop: LP([180, -170, 75, 60]) },
   { n: 'Ridgeback', k: 'dirt', w: 1.0, g: 0.13, via: V([[178, -166], [60, -180], [-60, -150], [-150, -170]]), wiggle: 2.5, pace: 7 },
-  { n: 'Back Woods', k: 'dirt', w: 1.0, g: 0.13, via: V([[-328, -90], [-200, -190], [-60, -230], [68, -305]]), wiggle: 2.5, pace: 7 },
-  { n: 'Gully Run', k: 'dirt', w: 1.0, g: 0.13, via: V([[100, -60], [60, 0], [-20, 40], [-110, 60], [-200, 40]]), wiggle: 2.5, pace: 7 },
-  { n: 'Heath Line', k: 'dirt', w: 1.1, g: 0.13, via: V([[-60, 250], [60, 230], [200, 240]]), wiggle: 2, pace: 7.5 },
-  { n: 'Cove Trail', k: 'dirt', w: 1.0, g: 0.13, via: V([[283, 224], [150, 140], [40, 170], [-10, 80]]), wiggle: 2.5, pace: 7 },
-  { n: 'Fox Run', k: 'dirt', w: 1.0, g: 0.13, via: V([[-350, 88], [-220, 40], [-160, 110], [-135, 224]]), wiggle: 2.5 },
-  { n: 'Switchback', k: 'dirt', w: 1.0, g: 0.14, via: V([[283, -190], [200, -90], [140, -20], [100, -60]]), wiggle: 2 },
-  { n: 'Northern Lights', k: 'dirt', w: 1.0, g: 0.13, via: V([[-181, -269], [-80, -340], [60, -360], [180, -300], [283, -190]]), wiggle: 2.5, pace: 7 },
-  { n: 'Spruce Traverse', k: 'dirt', w: 1.0, g: 0.13, via: V([[-328, -90], [-380, -200], [-260, -320], [-181, -269]]), wiggle: 2.5, pace: 7 },
-  { n: 'Osprey Trail', k: 'dirt', w: 1.0, g: 0.13, via: V([[340, 32], [400, -80], [360, -200], [283, -190]]), wiggle: 2.5, pace: 7 },
-  { n: 'Dune Line', k: 'dirt', w: 1.1, g: 0.13, via: V([[90, 330], [200, 370], [330, 300], [283, 224]]), wiggle: 2, pace: 7.5 },
-  { n: 'Driftwood Run', k: 'dirt', w: 1.0, g: 0.13, via: V([[-135, 224], [-60, 330], [90, 330]]), wiggle: 2.5 },
-  { n: 'Kettle Trail', k: 'dirt', w: 1.0, g: 0.13, via: V([[-60, -150], [40, -120], [100, -60]]), wiggle: 2.5 },
-  { n: 'Hollow Trail', k: 'dirt', w: 1.0, g: 0.13, via: V([[-200, 40], [-260, -20], [-328, -90]]), wiggle: 2.5 },
-  { n: 'Brook Line', k: 'dirt', w: 1.0, g: 0.13, via: V([[40, 170], [120, 60], [200, -20], [340, 32]]), wiggle: 2.5, pace: 7 },
-  { n: 'Cliff Path', k: 'dirt', w: 1.0, g: 0.13, via: V([[-350, 88], [-420, 0], [-410, -130], [-328, -90]]), wiggle: 2, pace: 7 },
-  { n: 'Sentinel Loop', k: 'dirt', w: 1.0, g: 0.14, loop: LP([-200, -170, 60, 50]) },
-  { n: 'Heath Loop', k: 'dirt', w: 1.0, g: 0.14, loop: LP([90, 230, 60, 48]) },
+  { n: 'Back Woods', k: 'dirt', w: 1.0, g: 0.13, via: V([[-370, -100], [-250, -205], [-60, -230], [80, -335]]), wiggle: 2.5, pace: 7 },
+  { n: 'Fox Run', k: 'dirt', w: 1.0, g: 0.13, via: V([[-188, 226], [-160, 110], [-220, 40], [-385, 60]]), wiggle: 2.5, pace: 7 },
+  { n: 'Gully Run', k: 'dirt', w: 1.0, g: 0.13, via: V([[100, -60], [60, 0], [-20, 40], [-110, 60], [-220, 40]]), wiggle: 2.5, pace: 7 },
+  { n: 'Heath Line', k: 'dirt', w: 1.1, g: 0.13, via: V([[-60, 250], [60, 230], [200, 240], [300, 250]]), wiggle: 1 },
+  { n: 'Cove Trail', k: 'dirt', w: 1.0, g: 0.13, via: V([[300, 250], [150, 140], [40, 170], [-10, 80]]), wiggle: 2.5, pace: 7 },
+  { n: 'Brook Line', k: 'dirt', w: 1.0, g: 0.13, via: V([[40, 170], [120, 60], [200, -20], [385, 40]]), wiggle: 2.5, pace: 7 },
+  { n: 'Dune Line', k: 'dirt', w: 1.1, g: 0.13, via: V([[130, 235], [90, 350]]), wiggle: 1 },
+  { n: 'Osprey Trail', k: 'dirt', w: 1.0, g: 0.14, via: V([[256, -134], [330, -210]]), wiggle: 1 },
 ];
 const PATHS = [];
 const allPts = () => PATHS.flatMap(p => p.line);
@@ -380,8 +374,8 @@ for (let n = 0; n < 300; n++) {                        // boulders on Ledge Poin
 const poly = pts => pts.flatMap(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]);
 const OPEN = [
   { t: 'beach', n: 'Starling Strand', p: ribbon([...ISLE, ISLE[0]], 22, 0) },
-  { t: 'meadow', n: 'Starling Harbour', p: blob(...TOWN, 130, 95, 0.2, 40) },
-  { t: 'meadow', n: 'Lookout Hill', p: blob(...HILL, 90, 75, 0.25, 41) },
+  { t: 'meadow', n: 'Starling Harbour', p: blob(...TOWN, 110, 80, 0.2, 40) },
+  { t: 'meadow', n: 'Lookout Hill', p: blob(...HILL, 60, 50, 0.25, 41) },
   { t: 'meadow', n: 'The Practice Field', p: blob(-275 * S, 128 * S, 60 * S, 80 * S, 0.2, 42) },
   { t: 'slickrock', n: 'Ledge Point', p: POINT },
   { t: 'sparse', n: 'The Heath', p: blob(60 * S, 220 * S, 150 * S, 70 * S, 0.25, 43) },
@@ -390,7 +384,7 @@ const TREES = [];
 
 // ---------- the game's places ----------
 const PLACES = {
-  town: TOWN, townFlat: 40,
+  town: TOWN, townFlat: 40, snug: 0.5,
   buildings: [
     { x: TOWN[0] - 24, z: TOWN[1] - 16, w: 14, d: 10, h: 5, color: 0x4f7fa8, roof: 'gable' },    // the co-op
     { x: TOWN[0] + 4, z: TOWN[1] - 15, w: 10, d: 9, h: 4.5, color: 0xe8c86a, roof: 'gable' },    // the café
