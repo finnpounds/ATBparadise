@@ -16,19 +16,21 @@ export const ISLES = {
   bridges: { by: 'ferry', at: 'the east', port: 'Shiosai Halt' },
   tutorial: { by: 'train', at: 'the south', over: 'the causeway', port: 'Hoodoo Halt' },
   driftless: { by: 'train', at: 'the north-west', port: 'Steamboat Landing', via: 'steamer' },
-  fellsisland: { by: 'ferry', at: 'the north-west' },
+  fellsisland: { by: 'ferry', at: 'the far west', port: 'Long Wharf', via: 'harbour' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,
 // east, west areas in 4 winds ... a ferry or a helicopter or a train across the water"). via: how that far station's crossing goes
 // when it isn't the island's own train or ferry: 'tunnel' (the mountain railway, through the Nordkette and out over a trestle) or
-// 'heli' (a helicopter off a pad of its own) or 'steamer' (a sternwheeler off a landing stage, up the river to the Driftless). FAR_PADS: far stations that are not Loop Line halts, found by world.js like the
+// 'heli' (a helicopter off a pad of its own), 'steamer' (a sternwheeler off a landing stage, up the river to the Driftless) or
+// 'harbour' (a harbour commuter ferry off a wharf, out to Fells Island). FAR_PADS: far stations that are not Loop Line halts, found by world.js like the
 // helipad (clear, fairly level ground by a path near `near`, no dice, after everything else).
 export const FAR_PADS = { fourwinds: [
   { name: 'Murmelsee Helipad', area: 'the high hollow over Momiji', x: 1225, z: -1000 },
   { name: 'Steamboat Landing', area: 'the north shore of Mango Cay', x: -1330, z: -425, kind: 'dock' },
+  { name: 'Long Wharf', area: 'the far shore of Driftwood Cay', x: -1385, z: 545, kind: 'dock', boat: 'ferry' },
 ] };
-const VIA = { tunnel: 'The mountain railway', heli: 'The helicopter', steamer: 'The sternwheeler' };
+const VIA = { tunnel: 'The mountain railway', heli: 'The helicopter', steamer: 'The sternwheeler', harbour: 'The harbour ferry' };
 
 // How a crossing between two islands goes: by train only when both ends have a line, else by boat.
 export const crossingBy = (from, to) => (isle(from).by === 'train' || from === 'fourwinds') && (isle(to).by === 'train' || to === 'fourwinds') ? 'train' : 'ferry';
@@ -56,11 +58,11 @@ export function departures(here, port = null, back = null) {
     const i = isle(id), m = MAPS[id], h = isle(here);
     const home = id === 'fourwinds' && h.port && (back?.isle === here ? back.port === h.port : true);
     const via = (here === 'fourwinds' && port && i.via) || (home && h.via), by = via || crossingBy(here, id);
-    const from = here === 'fourwinds' && i.port && !port ? `, also ${i.via === 'heli' ? `by helicopter from the ${i.port}` : i.via === 'steamer' ? `by sternwheeler from the ${i.port} on Mango Cay` : `from the far station at ${i.port.replace(' Halt', '')}`}` : '';
+    const from = here === 'fourwinds' && i.port && !port ? `, also ${i.via === 'heli' ? `by helicopter from the ${i.port}` : i.via === 'steamer' ? `by sternwheeler from the ${i.port} on Mango Cay` : i.via === 'harbour' ? `by the harbour ferry from ${i.port} on Driftwood Cay` : `from the far station at ${i.port.replace(' Halt', '')}`}` : '';
     return {
       id, by,
       label: via ? `${VIA[via]} to ${m.name}` : by === 'train' ? `The train to ${m.name}` : `The ferry to ${m.name}`,
-      note: `${via === 'tunnel' ? (here === 'fourwinds' ? 'Through the Nordkette and out over the water' : 'Over the water and in through the Nordkette') : via === 'heli' ? 'Over the sea, the bike on the skid rack,' : via === 'steamer' ? (here === 'fourwinds' ? 'Up the river on the paddle steamer, the bike on the foredeck,' : 'Down the river on the paddle steamer, the bike on the foredeck,') : by === 'train' && i.over ? `Over ${i.over}` : by === 'ferry' ? 'Across the sea' : 'Along the line'} to ${i.home ? `the home island${home ? `, in at ${h.port}` : ''}` : `the island off ${i.at}`}${from}. ${m.blurb}`,
+      note: `${via === 'tunnel' ? (here === 'fourwinds' ? 'Through the Nordkette and out over the water' : 'Over the water and in through the Nordkette') : via === 'heli' ? 'Over the sea, the bike on the skid rack,' : via === 'steamer' ? (here === 'fourwinds' ? 'Up the river on the paddle steamer, the bike on the foredeck,' : 'Down the river on the paddle steamer, the bike on the foredeck,') : via === 'harbour' ? 'Out past the lighthouse on the commuter ferry, the bike in the rack astern,' : by === 'train' && i.over ? `Over ${i.over}` : by === 'ferry' ? 'Across the sea' : 'Along the line'} to ${i.home ? `the home island${home ? `, in at ${h.port}` : ''}` : `the island off ${i.at}`}${from}. ${m.blurb}`,
     };
   });
 }

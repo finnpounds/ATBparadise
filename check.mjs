@@ -3377,7 +3377,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 {
   const I = await import('./src/isles.js');
   const out = I.departures(MAP_ID);
-  expect(out.length === Object.keys(MAPS).filter(id => id !== MAP_ID && id in I.ISLES).length && out.every(d => d.label && d.note && ['train', 'ferry', 'tunnel', 'heli', 'steamer'].includes(d.by)), `${MAPS[MAP_ID].name}: a missing crossing`);
+  expect(out.length === Object.keys(MAPS).filter(id => id !== MAP_ID && id in I.ISLES).length && out.every(d => d.label && d.note && ['train', 'ferry', 'tunnel', 'heli', 'steamer', 'harbour'].includes(d.by)), `${MAPS[MAP_ID].name}: a missing crossing`);
   for (const d of out) { const t = I.readTicket(I.ticket(MAP_ID, d.id)); expect(t.from === MAP_ID && t.to === d.id && t.by === d.by && t.name === MAPS[d.id].name, `ticket to ${d.id}`); }
   if (MAP_ID === 'fourwinds') for (const id in I.ISLES) if (I.ISLES[id].port) expect([...world.LOOP, ...world.FAR].some(h => h.name === I.ISLES[id].port) && I.departures(MAP_ID, I.ISLES[id].port).some(d => d.id === id), `no far station at ${I.ISLES[id].port} for ${id}`);
   expect(I.readTicket('paradise').from === 'paradise', 'an old ticket');

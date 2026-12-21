@@ -424,13 +424,16 @@ window.loading = (() => {
     bridges: 'M224 126 L240 112 L270 112 L274 94 L310 94 C326 96 340 102 360 104 L360 128 L224 128 Z',
     fourwinds: 'M216 126 C228 118 238 116 248 110 L270 76 L284 92 L298 66 L318 98 C330 104 346 108 360 110 L360 128 L216 128 Z',
     tutorial: 'M252 126 C266 116 280 106 300 106 C318 106 330 116 346 126 Z',
+    fellsisland: 'M226 126 C236 116 244 112 254 104 L264 92 L272 100 L286 86 L298 98 L312 96 C326 102 344 110 360 112 L360 128 L226 128 Z',
     driftless: 'M222 126 L232 104 L262 102 L270 114 L278 100 L310 98 L318 112 L326 102 L360 100 L360 128 L222 128 Z',
   };
-  const land = LAND[t.to] || LAND.fourwinds, heli = t.by === 'heli', tunnel = t.by === 'tunnel', steamer = t.by === 'steamer', train = t.by === 'train' || tunnel;
+  const land = LAND[t.to] || LAND.fourwinds, heli = t.by === 'heli', tunnel = t.by === 'tunnel', steamer = t.by === 'steamer', harbour = t.by === 'harbour', train = t.by === 'train' || tunnel;
   const wave = y => { let d = `M-40 ${y}`; for (let x = -40; x < 400; x += 20) d += ` q5 -3 10 0 t10 0`; return d; };
   // The helicopter (one way off Four Winds' north-east) flies over the sea; the mountain railway (off its north) comes out of a
   // tunnel in the Nordkette onto the trestle, or goes into it coming home.
-  const vessel = steamer
+  const vessel = harbour
+    ? '<g class="bobbing"><path d="M-30 -6 L28 -6 L24 0 L-26 0 Z" fill="#f4f1e6"/><rect x="-29" y="-4" width="55" height="2" fill="#1f4f8f"/><rect x="-20" y="-15" width="34" height="9" fill="#f4f1e6"/><rect x="-20" y="-16" width="34" height="1.5" fill="#1f4f8f"/>' + Array.from({ length: 6 }, (_, i) => `<rect x="${-18 + i * 5.2}" y="-13" width="3.6" height="3.4" fill="#1d2730"/>`).join('') + '<rect x="4" y="-23" width="11" height="7" fill="#f4f1e6"/><rect x="10" y="-22" width="4.5" height="3" fill="#1d2730"/><rect x="4" y="-24" width="11" height="1.5" fill="#1f4f8f"/><rect x="8" y="-31" width="1.2" height="8" fill="#d1d5db"/><circle cx="8.6" cy="-31.5" r="1.3" fill="#f0c040"/><path d="M-26 -11 L-22 -11 M-24 -11 L-24 -6" stroke="#3a3a3a" stroke-width="1"/></g>'
+    : steamer
     ? '<g class="bobbing"><path d="M-30 -6 L28 -6 L22 2 L-26 2 Z" fill="#f4f1e6" stroke="#7a2420" stroke-width="1.2"/><rect x="-22" y="-13" width="40" height="7" fill="#f4f1e6"/><rect x="-22" y="-14" width="40" height="1.5" fill="#7a2420"/><rect x="-14" y="-20" width="26" height="6" fill="#f4f1e6"/><rect x="-14" y="-21" width="26" height="1.5" fill="#2f5d7a"/><rect x="6" y="-26" width="7" height="5" fill="#f4f1e6"/>' + Array.from({ length: 6 }, (_, i) => `<rect x="${-19 + i * 6}" y="-11" width="3" height="3" fill="#1d2730"/>`).join('') + '<rect x="14" y="-38" width="3" height="17" fill="#1c1c1c"/><rect x="19" y="-38" width="3" height="17" fill="#1c1c1c"/><circle cx="-33" cy="-5" r="8" fill="#7a2420"/><g class="paddle"><circle cx="-33" cy="-5" r="7.5" fill="none" stroke="#a8322a" stroke-width="1.5"/><path d="M-41 -5 L-25 -5 M-33 -13 L-33 3 M-38.7 -10.7 L-27.3 0.7 M-38.7 0.7 L-27.3 -10.7" stroke="#f1e7cf" stroke-width="1.4"/></g><g class="waves far"><circle cx="15" cy="-44" r="3" fill="#d8d8d8" opacity=".6"/><circle cx="9" cy="-50" r="4" fill="#e4e4e4" opacity=".4"/></g></g>'
     : heli
     ? '<g class="bobbing"><rect x="-20" y="-14" width="26" height="12" rx="5" fill="#d7263d"/><path d="M6 -12 L18 -10 L18 -5 L6 -3 Z" fill="#1d2730"/><rect x="-44" y="-11" width="26" height="3" fill="#d7263d"/><rect x="-46" y="-17" width="3" height="9" fill="#f2efe6"/><rect x="-6" y="-19" width="4" height="5" fill="#3a3f46"/><g class="rotor"><rect x="-30" y="-21" width="56" height="1.6" fill="#2b2f33"/></g><path d="M-16 1 L12 1 M-12 -2 L-12 1 M8 -2 L8 1" stroke="#3a3f46" stroke-width="1.4"/></g>'
@@ -449,9 +452,9 @@ window.loading = (() => {
     <g class="waves far"><path d="${wave(134)}" fill="none" stroke="#bfe0ea" stroke-opacity=".5" stroke-width="1.2"/></g>
     <g class="vessel" style="transform: translate(${startX}px, ${y}px)"><g>${vessel}</g></g>
     <g class="waves"><path d="${wave(170)}" fill="none" stroke="#d8eef4" stroke-opacity=".7" stroke-width="1.5"/><path d="${wave(186)}" fill="none" stroke="#d8eef4" stroke-opacity=".5" stroke-width="1.5"/></g>
-    ${mountain}
+    ${mountain}${harbour ? '<rect x="56" y="86" width="7" height="22" fill="#f4f1e6"/><rect x="56" y="94" width="7" height="4" fill="#a8322a"/><rect x="55" y="82" width="9" height="4" fill="#1d2730"/><path d="M55 82 L59.5 77 L64 82 Z" fill="#a8322a"/><circle cx="59.5" cy="84" r="1.6" fill="#fff0b8"/>' : ''}
   </svg>`;
-  el.querySelector('.track').insertAdjacentHTML('beforebegin', `<h2>${steamer ? 'By sternwheeler' : heli ? 'By helicopter' : tunnel ? 'By mountain railway' : train ? 'By train' : 'By ferry'} to ${t.name}</h2>`);
+  el.querySelector('.track').insertAdjacentHTML('beforebegin', `<h2>${harbour ? 'By harbour ferry' : steamer ? 'By sternwheeler' : heli ? 'By helicopter' : tunnel ? 'By mountain railway' : train ? 'By train' : 'By ferry'} to ${t.name}</h2>`);
   el.querySelector('.rider').style.display = 'none';
   const v = el.querySelector('.vessel'), set = window.loading.set;
   window.loading.set = (at, text) => { set(at, text); v.style.transform = `translate(${startX + at * (endX - startX)}px, ${y}px)`; };

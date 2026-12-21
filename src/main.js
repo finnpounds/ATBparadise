@@ -1403,6 +1403,7 @@ const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID,
 // ---- Far stations that are not halts (world.FAR, isles.js FAR_PADS): the Murmelsee Helipad, a pad with a white H, a parked
 // helicopter and a sign, whose helicopter flies to the Fells. Looks only, like the town's helipad; Enter there is its card. ----
 const FAR = world.FAR;
+const farBoat = h => h.boat === 'ferry' ? 'harbour ferry' : 'sternwheeler';   // a dock's boat, as the prompts say it
 for (const h of FAR) {
   const g = new THREE.Group(), back = h.face + Math.PI;
   const at = (a, b) => [h.x + Math.sin(back) * b + Math.cos(back) * a, h.z + Math.cos(back) * b - Math.sin(back) * a];
@@ -1441,9 +1442,10 @@ for (const h of FAR) {
     scene.add(board);
   }
 }
-// A far station by the water (kind 'dock': the Steamboat Landing, the Driftless' way off Four Winds): a ticket booth and its sign
-// where you stand, a landing stage on piles out over the water the nearest way, and a white sternwheeler moored along its end,
-// two decks, a pilot house, twin stacks and a red paddle wheel. Looks only, like the helipad; Enter by the booth is its card.
+// A far station by the water (kind 'dock': the Steamboat Landing, the Driftless' way off Four Winds, and Long Wharf, Fells
+// Island's): a ticket booth and its sign where you stand, a landing stage on piles out over the water the nearest way, and the
+// boat moored along its end: a white sternwheeler (two decks, a pilot house, twin stacks, a red paddle wheel) or, with
+// `boat: 'ferry'`, a harbour commuter ferry. Looks only, like the helipad; Enter by the booth is its card.
 function dock(h, y) {
   let dir = 0, run = Infinity;
   for (let a = 0; a < 32; a++) {
@@ -1467,17 +1469,33 @@ function dock(h, y) {
     put(0.1, 1, 0.1, 0x5a4330, a, b, yd + 0.5);                                                       // rail posts
   }
   for (const a of [-1.55, 1.55]) put(0.08, 0.08, end - 6, 0xe8e2d4, a, 6 + (end - 6) / 2, yd + 1);
-  // The sternwheeler, moored along the head's far side, bow to the right.
+  // The boat, moored along the head's far side, bow to the right.
   const wy = world.height(h.x + sx * (end + 9), h.z + sz * (end + 9)), boat = (w, ht, d, color, a, b, up) => put(w, ht, d, color, a, end + 9 + b, wy + up, Math.PI / 2);
-  boat(22, 1.6, 7, 0xf4f1e6, 0, 0, 0.5);                // the hull, its rubbing strake and the main deck
-  boat(22.4, 0.25, 7.3, 0x7a2420, 0, 0, 0.1);
-  boat(16, 2.4, 5.6, 0xf4f1e6, 1, 0, 2.5); boat(16.2, 0.2, 5.9, 0x7a2420, 1, 0, 3.8);
-  boat(10, 2, 4.6, 0xf4f1e6, 2, 0, 4.9); boat(10.2, 0.2, 4.9, 0x2f5d7a, 2, 0, 6);
-  boat(3, 1.6, 3, 0xf4f1e6, 5, 0, 6.9); boat(3.4, 0.25, 3.4, 0x7a2420, 5, 0, 7.8);          // the pilot house
-  for (const b of [-1.4, 1.4]) { boat(0.9, 6, 0.9, 0x1c1c1c, 7.5, b, 9); boat(1.4, 0.5, 1.4, 0x1c1c1c, 7.5, b, 12.1); }   // twin stacks
-  for (let k = 0; k < 8; k++) boat(0.5, 0.3, 6.2, 0xa8322a, -12.2 + 2 * Math.cos(k * Math.PI / 4), 0, 2 + 2 * Math.sin(k * Math.PI / 4));   // the wheel's paddles
-  boat(0.4, 4.4, 6.4, 0x7a2420, -12.2, 0, 2);
-  for (let k = 0; k < 7; k++) boat(1.4, 0.9, 0.08, 0x1d2730, -5 + k * 2.2, 2.81, 2.6);     // windows down her side
+  if (h.boat === 'ferry') {
+    // A harbour commuter ferry (Long Wharf, Fells Island's way): a catamaran's two hulls, a blue band, an enclosed main cabin with
+    // a row of windows, an open upper deck with rails, the wheelhouse forward on it, a short mast, and a bike rack astern.
+    for (const b of [-2.6, 2.6]) { boat(20, 1.4, 2.2, 0xf4f1e6, 0, b, 0.4); boat(20.2, 0.3, 2.3, 0x1f4f8f, 0, b, 1.15); }
+    boat(19, 0.3, 7.2, 0xe8e2d4, 0, 0, 1.45);                                                          // the main deck
+    boat(13, 2.2, 6.6, 0xf4f1e6, 1, 0, 2.7); boat(13.2, 0.2, 6.8, 0x1f4f8f, 1, 0, 3.9);
+    for (const side of [-3.31, 3.31]) for (let k = 0; k < 6; k++) boat(1.6, 1, 0.08, 0x1d2730, -4 + k * 2.1, side, 2.9);
+    for (const side of [-3.3, 3.3]) boat(13, 0.08, 0.08, 0xe8e2d4, 1, side, 4.9);                     // the upper deck's rails
+    for (const a of [-5.4, 7.4]) boat(0.08, 0.08, 6.6, 0xe8e2d4, a, 0, 4.9);
+    boat(3.4, 1.7, 4.4, 0xf4f1e6, 5.6, 0, 4.85); boat(3.6, 0.2, 4.6, 0x1f4f8f, 5.6, 0, 5.8);         // the wheelhouse
+    boat(0.4, 0.9, 4.2, 0x1d2730, 7.32, 0, 5.1);
+    boat(0.12, 3, 0.12, 0xd1d5db, 4.6, 0, 7.4);                                                         // the mast and its light
+    boat(0.25, 0.25, 0.25, 0xf0c040, 4.6, 0, 8.9);
+    for (const b of [-2, -0.7, 0.7, 2]) boat(0.06, 1, 1.6, 0x3a3a3a, -7.8, b, 2.1);                  // the bike rack astern
+  } else {
+    boat(22, 1.6, 7, 0xf4f1e6, 0, 0, 0.5);                // the hull, its rubbing strake and the main deck
+    boat(22.4, 0.25, 7.3, 0x7a2420, 0, 0, 0.1);
+    boat(16, 2.4, 5.6, 0xf4f1e6, 1, 0, 2.5); boat(16.2, 0.2, 5.9, 0x7a2420, 1, 0, 3.8);
+    boat(10, 2, 4.6, 0xf4f1e6, 2, 0, 4.9); boat(10.2, 0.2, 4.9, 0x2f5d7a, 2, 0, 6);
+    boat(3, 1.6, 3, 0xf4f1e6, 5, 0, 6.9); boat(3.4, 0.25, 3.4, 0x7a2420, 5, 0, 7.8);          // the pilot house
+    for (const b of [-1.4, 1.4]) { boat(0.9, 6, 0.9, 0x1c1c1c, 7.5, b, 9); boat(1.4, 0.5, 1.4, 0x1c1c1c, 7.5, b, 12.1); }   // twin stacks
+    for (let k = 0; k < 8; k++) boat(0.5, 0.3, 6.2, 0xa8322a, -12.2 + 2 * Math.cos(k * Math.PI / 4), 0, 2 + 2 * Math.sin(k * Math.PI / 4));   // the wheel's paddles
+    boat(0.4, 4.4, 6.4, 0x7a2420, -12.2, 0, 2);
+    for (let k = 0; k < 7; k++) boat(1.4, 0.9, 0.08, 0x1d2730, -5 + k * 2.2, 2.81, 2.6);     // windows down her side
+  }
   scene.add(bakeFlat(g2));
 }
 const farAt = (x, z) => FAR.findIndex(h => Math.hypot(h.x - x, h.z - z) < 7);
@@ -2515,7 +2533,7 @@ function placeOnFoot(x, z) {
   const halt = LOOP.findIndex(h => Math.hypot(h.x - x, h.z - z) < 6);
   if (halt >= 0) return carried(`${LOOP[halt].name} halt`, 'takes the Loop Line', () => loopCard(halt));
   const far = farAt(x, z);
-  if (far >= 0) return carried(FAR[far].name, FAR[far].kind === 'dock' ? 'takes the sternwheeler off the island' : 'takes the helicopter off the island', () => farCard(far));
+  if (far >= 0) return carried(FAR[far].name, FAR[far].kind === 'dock' ? `takes the ${farBoat(FAR[far])} off the island` : 'takes the helicopter off the island', () => farCard(far));
   const pad = flying.pad(), launch = flying.launches().find(l => Math.hypot(l.x - x, l.z - z) < 6);
   if (launch) return carried(`The ${launch.name} launch`, 'flies the hang glider', () => flying.here()?.go());
   if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
@@ -3278,7 +3296,7 @@ function mapMarks(full) {
   for (const l of flying.launches()) if (full || Math.hypot(l.x - bike.x, l.z - bike.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - bike.x, flying.pad().z - bike.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: the helicopter up to any glider launch` });
-  for (const h of FAR) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? 'a sternwheeler' : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` });
+  for (const h of FAR) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#1f3b5a', icon: h.kind === 'dock' ? '⛴' : '🚁', kind: 'places', label: full && `${h.name}: the far station, ${h.kind === 'dock' ? `the ${farBoat(h)}` : 'a helicopter'} to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` });
   for (const h of LOOP) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - bike.x, a.z - bike.z) < 150)
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
@@ -3801,13 +3819,14 @@ function doAction() {
 {
   const t = readTicket(sessionStorage.getItem('altbike.train'));
   sessionStorage.removeItem('altbike.train');
+  const offBy = by => ({ heli: 'Set down by the helicopter', steamer: 'Off the sternwheeler', harbour: 'Off the harbour ferry', tunnel: 'Off the mountain railway', ferry: 'Off the ferry' })[by] ?? 'Off the train';
   const halt = t?.port ? LOOP.find(h => h.name === t.port) ?? FAR.find(h => h.name === t.port) : null, came = t && (MAPS[t.from]?.name ?? 'the other island');
   if (halt) {
     putBike(halt.x, halt.z, halt.face + Math.PI / 2);   // along the platform, so the camera isn't in the railcar behind
-    setTimeout(() => toast(`${t.by === 'heli' ? 'Set down by the helicopter' : t.by === 'steamer' ? 'Off the sternwheeler' : t.by === 'tunnel' ? 'Off the mountain railway' : `Off the ${t.by === 'train' ? 'train' : 'ferry'}`} from ${came} at ${halt.name}, with the bike and everything you carry.`, 6), 300);
+    setTimeout(() => toast(`${offBy(t.by)} from ${came} at ${halt.name}, with the bike and everything you carry.`, 6), 300);
   } else if (t && STATION) {
     putBike(...STATION.arrive);
-    setTimeout(() => toast(`Off the ${t.by === 'ferry' ? 'ferry' : 'train'} from ${came} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
+    setTimeout(() => toast(`${offBy(t.by)} from ${came} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
   }
   grantPass(state, MAP_ID);
 }
@@ -4134,7 +4153,7 @@ renderer.setAnimationLoop(now => {
   const job = talk < 0 && !folk && !home && !downRider && !mine && lift < 0 && !sprint && !activities.racing() && trailJob();
   const offer = groupHere() ? `join the ${gang.ride.name}` : groupStopHere() ? `stop with ${gang.members[0].name} and the others` : talk >= 0 ? (state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper') : alleycat ? 'give up the alleycat' : folk ? `talk to ${folk.name}`
     : downRider ? `help ${downRider.name}` : pal ? `${PLAY[pal.at.venue]} ${pal.name}` : by ? `hang out with ${by.name}` : qh ? qh.label : bar ? `${world.BAR.name}: ask round the bar` : crowd ? (crowd.kind === 'party' ? `join the party at ${world.BAR.name}` : `hang out at ${crowd.name}`) : kitty ? (kitty === animals.inBasket() ? `let ${kitty.c.name} ${kitty.on === 'basket' ? 'out' : 'down'}` : state.treats > 0 ? `give ${kitty.c.name} a treat (${animals.where() === 'basket' ? 'into the basket' : 'up on your shoulders'})` : `${kitty.c.name} wants a treat`) : mine ? `fix the ${mine}` : home ? 'your shed' : canoe ? `take a canoe out on ${canoe.name}` : lift >= 0 ? (lifts[lift].boat ? `take the ${lifts[lift].name} to ${lifts[lift].dest}` : `ride the ${lifts[lift].name} up${lifts[lift].top ? ` to ${lifts[lift].top}` : ''}`)
-    : sprint || activities.racing() ? 'give up the race' : train ? (farHere() >= 0 ? `take the ${FAR[farHere()].kind === 'dock' ? 'sternwheeler' : 'helicopter'} off the island` : LOOP.length && !(haltHere() >= 0 && departures(MAP_ID, LOOP[haltHere()].name).length) && !atStation() ? 'take the train' : 'take a train or ferry') : air ? air.label : job ? JOBS[job.kind].verb : activities.prompt();
+    : sprint || activities.racing() ? 'give up the race' : train ? (farHere() >= 0 ? `take the ${FAR[farHere()].kind === 'dock' ? farBoat(FAR[farHere()]) : 'helicopter'} off the island` : LOOP.length && !(haltHere() >= 0 && departures(MAP_ID, LOOP[haltHere()].name).length) && !atStation() ? 'take the train' : 'take a train or ferry') : air ? air.label : job ? JOBS[job.kind].verb : activities.prompt();
   promptEl.textContent = offer ? `${pad ? (sprint || alleycat || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
