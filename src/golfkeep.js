@@ -1,5 +1,5 @@
 // What a mini golf course laid after everything else (layGolf in venues.js) has to keep clear of: [x, z, metres] for everything there is
-// to find, play, ride or stop at on the map. Read once the railway and the motels are laid. No rendering.
+// to find, play, ride or stop at on the map. Read once the railway, the motels and the clubs are laid. No rendering.
 import * as world from './world.js';
 import { COURSES, RANGE, WILD_RANGES, KENDAMA, TABLES, LOST, DEER, STATION } from './venues.js';
 import { CAMPSITES } from './camp.js';
@@ -8,6 +8,7 @@ import { PEOPLE } from './people.js';
 import { RAIL } from './railway.js';
 import { launches } from './boats.js';
 import { MOTELS } from './motels.js';
+import { clubGround } from './clubs.js';
 import { locals } from './locals.js';
 import { anglers } from './fishing.js';
 import { holes as swimHoles } from './swim.js';
@@ -16,6 +17,7 @@ export function golfKeep() {
   const spot = r => p => Array.isArray(p) ? [p[0], p[1], r] : [p.x, p.z, r];
   const along = (a, b, n, r) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, r]);
   return [
+    ...clubGround().map(([x, z, r]) => [x, z, r + 8]),
     ...COURSES.flatMap(c => c.holes.flatMap(h => along(h.tee, h.basket, 6, 14))),
     ...(RANGE ? [[...RANGE.mat, 40], [...RANGE.turn, 15]] : []), ...WILD_RANGES.map(r => [...r.mat, 35]),
     ...[KENDAMA, STATION, world.HELIPAD, world.BAR, world.STORE, world.POST, ...TABLES, ...DEER, ...HUBS, ...WOODS, ...CAMPSITES, ...PEOPLE, ...launches(), ...anglers(), ...swimHoles(), ...MOTELS, ...locals(), ...locals().flatMap(a => [a.board, ...a.leads.map(l => l.curio)]),

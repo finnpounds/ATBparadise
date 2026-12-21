@@ -122,3 +122,13 @@ function roadFlocks(world, keep, herds) {
   }
   return out;
 }
+
+// What a herd keeps off besides the world's own places: the games, the deer and the campsites, [x, z, metres].
+export function herdsKeepOff(venues, CAMPSITES) {
+  const off = [[venues.KENDAMA.x, venues.KENDAMA.z, 25], [venues.MINIGOLF.x, venues.MINIGOLF.z, 45], [...venues.RANGE.mat, 60], [venues.STATION.x, venues.STATION.z, 40]];
+  for (const c of venues.COURSES) for (const h of c.holes) off.push([(h.tee[0] + h.basket[0]) / 2, (h.tee[1] + h.basket[1]) / 2, h.length / 2 + 25]);
+  for (const r of venues.WILD_RANGES) off.push([...r.mat, 45]);
+  for (const d of venues.DEER) off.push([d.x, d.z, 60]);
+  for (const c of CAMPSITES) off.push([c.x, c.z, 30]);
+  return off;
+}

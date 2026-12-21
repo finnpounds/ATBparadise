@@ -22,6 +22,7 @@ import { anglers } from './fishing.js';
 import { launches } from './boats.js';
 import { PEOPLE } from './people.js';
 import { MOTELS } from './motels.js';
+import { clubGround } from './clubs.js';
 import { ACTS, doneOn } from './awards.js';
 import { LOCALS, START_ISLE } from './localbook.js';
 
@@ -80,7 +81,7 @@ function crowded(x, z, r) {
     ...world.LIFTS.flatMap(l => [l.from, l.to, l.mid].filter(Boolean).map(p => [...p, 14])), ...world.LOOP.map(h => [h.x, h.z, 9]), ...world.FAR.map(h => [h.x, h.z, 9]),
     ...world.GLIDERS.map(h => [h.x, h.z, 8]), ...(world.HELIPAD ? [[world.HELIPAD.x, world.HELIPAD.z, 12]] : []), ...world.MAILBOXES.map(m => [m.x, m.z, 3]),
     ...[world.STORE, world.POST, world.BAR, STATION, MINIGOLF, KENDAMA].filter(Boolean).map(p => [p.x, p.z, 7]), ...(RANGE ? [[...RANGE.mat, 6]] : []), ...world.BOTHIES.map(b => [b.x, b.z, 6]),
-    ...world.PLATES.map(p => [p.x, p.z, 3]), ...MOTELS.map(m => [m.x, m.z, 7]),
+    ...world.PLATES.map(p => [p.x, p.z, 3]), ...MOTELS.map(m => [m.x, m.z, 7]), ...clubGround(),
   ].filter(b => Number.isFinite(b[0]) && Number.isFinite(b[1]));
   return busy.some(([bx, bz, br]) => Math.hypot(bx - x, bz - z) < br + r);
 }

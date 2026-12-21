@@ -78,7 +78,8 @@ import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { flowersFor } from './flowers.js';
 import { createLivestock } from './livestock.js';
-import { findHerds } from './herds.js';
+import { findHerds, herdsKeepOff } from './herds.js';
+import { layClubs } from './clubs.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
 import { biomeAt, biomeOf } from './biomes.js';
@@ -110,17 +111,9 @@ await world.layFlow();     // and the flow zones by the lifts are laid where not
 world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing
 world.levelStands([...venues.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);   // and a level stand under each disc golf tee and basket, and each sight, left on a slope
 layRail(STATION, true);   // and the Loop Line's railway, out from Hollis Central to each halt on viaducts and through tunnels (railway.js): solid piers, the trees under it gone
-// What the herds keep off: the games' ground, the deer's, the campsites'.
-function herdsKeepOff() {
-  const off = [[venues.KENDAMA.x, venues.KENDAMA.z, 25], [venues.MINIGOLF.x, venues.MINIGOLF.z, 45], [...venues.RANGE.mat, 60], [venues.STATION.x, venues.STATION.z, 40]];
-  for (const c of venues.COURSES) for (const h of c.holes) off.push([(h.tee[0] + h.basket[0]) / 2, (h.tee[1] + h.basket[1]) / 2, h.length / 2 + 25]);
-  for (const r of venues.WILD_RANGES) off.push([...r.mat, 45]);
-  for (const d of venues.DEER) off.push([d.x, d.z, 60]);
-  for (const c of CAMPSITES) off.push([c.x, c.z, 30]);
-  return off;
-}
-const herdsAt = findHerds(world, biomeAt, herdsKeepOff());
-layMotels(herdsAt);       // then an inn by every town and motels out along the roads (motels.js), clear of everything there is
+const HERDS = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));   // where the horses and cows graze, found before the motels and the clubs so they stay where they were
+layMotels(HERDS);         // an inn by every town and motels out along the roads (motels.js), clear of everything there is
+layClubs(HERDS);          // then the disc shop and the shooting club, clear of all of it (clubs.js)
 venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf courses, on level ground clear of everything (venues.js)
 
 await stage(0.72, 'Building the town');
@@ -2095,7 +2088,7 @@ const party = createParty({ scene, bike, state, world, take, save, toast: (...a)
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
-const livestock = createLivestock({ scene, world, bike, biomeAt, found: herdsAt });
+const livestock = createLivestock({ scene, world, bike, herds: HERDS });
 window.livestock = livestock;   // horses and cows out on the open grass (herds.js)
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
 const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID,
@@ -4214,7 +4207,7 @@ renderer.setAnimationLoop(now => {
     bike.bagCan = null;                               // a drink open on foot is in the hand, not the stem bag
     if (activities.onFoot()) learnEv.off = 1;
     const aim = pad?.aim || { x: 0, y: 0, held: 0 };
-    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'menu' || activities.game() === 'break';
+    const nearYou = activities.campFire() || activities.game() === 'shoot' || activities.game() === 'club' || activities.game() === 'menu' || activities.game() === 'break';
     if (activities.onFoot()) footWorld(dt, now);   // walking about, the world goes on round you
     else { animals.ride(); if (nearYou) stepRiders(dt); }   // the riders round you go on: a can match, a friend at your fire
     if (activities.onFoot() || nearYou) campVisit(dt);

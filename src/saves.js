@@ -29,6 +29,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'load', 'pack',   // what rides on the bike and where it is packed (packing.js)
   'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'fed',
   'mates',
+  'club',   // best rounds at the shooting clubs (clubgames.js)
   'week', 'ribbons', 'swaps', 'digs',   // weekend.js: which weekend it is, bike show ribbons, parts swapped, crew digs
   'page', 'daybook',   // daybook.js: today's page as it is gathered, and the pages of days gone
   'day', 'trophies', 'done', 'passport'];   // awards.js: today's sheet, the trophy case, and everything done by map (the passport reads it)   // sesh.js: how well you know each rider, and what they've handed over this restock   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
