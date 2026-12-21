@@ -29,9 +29,11 @@ export function rockShape() {
 // drawn for (a river's next pool, a lake by its outlet). (Finn, 2026-12-21: "still a little strange sometimes": it used
 // to be drawn every other frame, sliding back and forth as you rode, and to be wrong on all but the nearest water. What
 // is past the reach used to be drawn as well, unseen: leaving it out pays for a picture every frame.)
+// What makes it beautiful is the shore's outline, its colours, the sky and the ripples, so those are kept whole, and the
+// mirror saves on what ripples hide: near ground in 2 m squares instead of 1 m, tree trunks without their end caps (`plainer`).
 export const MIRROR = 3;
 const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color();
-export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand) {
+export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand, lights) {
   const gl = renderer.extensions, fine = gl.has('EXT_color_buffer_float') || gl.has('EXT_color_buffer_half_float');   // 8 bits band in the dark woods
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: fine ? THREE.HalfFloatType : THREE.UnsignedByteType });
   const mirror = new THREE.PerspectiveCamera(), normal = new THREE.Vector3(0, 1, 0), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4();
@@ -107,16 +109,23 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     renderer.shadowMap.autoUpdate = false;
     s.background = null; renderer.setClearColor(0x000000, 0);   // clear where nothing is drawn: the water's own sky shows there
     F.z = reach; if (!open) LIGHT.wlMirror.value = reach;
-    // The slanted near plane pushes the far one out, so the near land past the reach is left out by hand.
-    const far = farLand()?.mesh, out = s.children.filter(o => {
-      if (!o.visible || !o.geometry || o === far || !o.layers.test(mirror.layers)) return false;
+    // The mirror is handed only what it shows (and what holds a light), not the whole scene to look through. The slanted near
+    // plane pushes the far one out, so the near land past the reach is left out here too.
+    const far = farLand()?.mesh, all = s.children, lit = new Set(lights.map(l => { while (l.parent && l.parent !== s) l = l.parent; return l; }));
+    const cast = all.filter(o => {
+      if (lit.has(o)) return true;
+      if (!o.visible || !o.layers.test(mirror.layers)) return false;
+      if (!o.geometry || o === far) return true;
       if (o.boundingSphere === null) o.computeBoundingSphere(); else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const b = o.boundingSphere ?? o.geometry.boundingSphere;
-      return at.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - b.radius > reach;
+      return at.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - b.radius <= reach;
     });
-    for (const o of out) o.visible = false;
+    const full = cast.map(o => o.geometry);
+    for (const o of cast) if (o.geometry?.userData.mirror) o.geometry = o.geometry.userData.mirror;   // its plainer shape (plainer, below)
+    s.children = cast;
     renderer.setRenderTarget(target); render(s, mirror); renderer.setRenderTarget(was);
-    for (const o of out) o.visible = true;
+    s.children = all;
+    cast.forEach((o, i) => { if (full[i]) o.geometry = full[i]; });
     F.z = near0; LIGHT.wlMirror.value = 0;
     s.background = bg; renderer.setClearColor(CLEAR, alpha);
     renderer.shadowMap.autoUpdate = auto;
@@ -124,6 +133,28 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     render(s, cam);
     s.matrixWorldAutoUpdate = true;
   };
+}
+
+// A shape's plainer stand-in for the mirror: the same corners (shared, so no more memory for them), fewer triangles.
+export function plainer(geo, index) {
+  const g = geo.userData.mirror = new THREE.BufferGeometry();
+  for (const name in geo.attributes) g.setAttribute(name, geo.attributes[name]);
+  g.setIndex(index);
+  geo.addEventListener('dispose', () => g.dispose());
+  return geo;
+}
+// The ground in 2 m squares where the view has 1 m ones (n of them along a side): the same shoreline to the eye under the ripples.
+const COARSE = new Map();
+export function coarseIndex(n) {
+  if (!COARSE.has(n)) {
+    const at = [], w = n + 1;
+    for (let j = 0; j < n; j += 2) for (let i = 0; i < n; i += 2) {
+      const a = j * w + i, b = a + 2 * w, c = b + 2, d = a + 2;
+      at.push(a, b, d, b, c, d);
+    }
+    COARSE.set(n, new THREE.BufferAttribute(new Uint16Array(at), 1));
+  }
+  return COARSE.get(n);
 }
 
 // ?fps: frames a second and milliseconds a frame, averaged over the last second, and the last frame's draw calls and
