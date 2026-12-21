@@ -126,6 +126,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
+| `src/farland.js` | Far views: the whole map as one coarse mesh past the near tiles, the open sea and the other islands on the horizon, and the rule that keeps everything else culled where it always was (`CULL`). Looks only. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout (frames a second, milliseconds, draw calls and triangles). |
 | `src/mail.js` | Sending found parts home: the post office in each town (`world.POST`) and blue boxes by the trails (`world.MAILBOXES`), and the bike messenger called on the phone, who rides in over the paths, takes the load and rides off. No rendering; main.js draws them. |
@@ -989,6 +990,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   from a free bin, newest first, with how many km ago (`state.got`, written by `take()` in game.js).
 - The minimap (ahead is up) has N E S W round its rim, turning with it; the full map (north up) has them
   on its edges. North is red.
+- Scenery (Finn, 2026-12-21: "increase natural beauty and compelling landscape"; of seven pitched ideas "Go for all of it"). Looks only,
+  nothing placed moves. Far views (`src/farland.js`, the Far views setting, on by default): the haze used to be solid at 392 m, which hid
+  85 to 99% of the land in sight of a summit. On a clear day the camera's far end is now `FAR` (8 km) and the fog is the blue of distance
+  (`LIGHT.wlFar` in sky.js), but three still draws only what is within `CULL.reach` (the old far end) unless its `userData.far` is set (the far
+  land, waters over 2500 m²), so code that asked `camera.far` how far things are drawn asks `CULL.reach`. The far land is 20 m cells, 22 m
+  down near the camera, its woods rising as the real trees shrink away over the last fifth. A map with dry edges goes on past them and comes
+  down to a shore; the other islands (`FACES`) stand where isles.js says. Fog, rain and deep night close in as before, and then it isn't drawn.
+  Sway: materials with the `WL_SWAY` define (tree crowns and trunks with `WL_TREE` too, plants by their `swayUp`) lean and rock in the
+  vertex shader with wind.js's own gusts (`LIGHT.wlWind`); shadows don't. Shade: out in the world (`USE_FOG`) the tone mapping's toe is
+  half as deep and the sky fill brighter and bluer, since shade under trees went to near-black; every tree's colour differs a little; the
+  four older made-up maps have colours of their own (`HOMES` in biomes.js, asked by main.js only, through `groundAt` and `HOME`).
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.

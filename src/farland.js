@@ -1,0 +1,184 @@
+// Far views (Finn, 2026-12-21: "increase natural beauty and compelling landscape"). The haze used to go solid at about 390 m
+// and nothing past it was drawn, so from a summit nine tenths of the land in view was missing. Now the whole map is also one
+// coarse mesh (20 m cells, one draw call), seen past where the near ground tiles and trees stop, fading into blue with distance;
+// the sea goes on to the horizon and the other islands stand on it. Looks only: nothing here is asked by the world.
+//
+// How it fits together: the camera's far end is FAR, but three only draws what is within CULL.reach (what the far end used to
+// be), except things marked userData.far (this mesh, the big waters). The haze is a clear day's (sky.js wlFar), and closes in as
+// it always did in rain, fog and deep night, when this mesh is not drawn at all.
+import * as THREE from 'three';
+import * as world from './world.js';
+import { ISLES } from './isles.js';
+import { MAP_ID } from './maps.js';
+import { LIGHT } from './sky.js';
+
+export const FAR = 8000;
+export const CULL = { far: 0, reach: 448 };   // far: the world camera's far end while far views are on, else 0
+{
+  const P = THREE.Frustum.prototype, set = P.setFromProjectionMatrix, hits = P.intersectsObject;
+  P.setFromProjectionMatrix = function (...a) {
+    set.apply(this, a);
+    this.back = 0;
+    // The world's camera is known by its depth (the two planes face each other, so their constants add up to it).
+    if (CULL.far && Math.abs(this.planes[4].constant + this.planes[5].constant - CULL.far) < 1) this.planes[4].constant -= this.back = CULL.far - CULL.reach;
+    return this;
+  };
+  P.intersectsObject = function (o) {
+    if (!this.back || !o.userData.far) return hits.call(this, o);
+    this.planes[4].constant += this.back;
+    const seen = hits.call(this, o);
+    this.planes[4].constant -= this.back;
+    return seen;
+  };
+}
+
+const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
+const ramp = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
+const areaOf = p => { let a = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; a += p[i] * p[j + 1] - p[j] * p[i + 1]; } return Math.abs(a / 2); };
+export const bigWater = w => areaOf(w.p) > 2500;   // seen from afar; a stream's pools are not
+
+// Where each island lies round Four Winds, from its compass words (isles.js): [east, south], 1 = as far as most.
+function place(id) {
+  const at = ISLES[id].at, e = /east/.test(at) - /west/.test(at), s = /south/.test(at) - /north/.test(at), l = Math.hypot(e, s);
+  if (!l) return [0, 0];
+  const r = /far|past/.test(at) ? 1.35 : 1, a = Math.atan2(s, e) + (/past/.test(at) ? 0.3 : /far/.test(at) ? -0.3 : 0);
+  return [Math.cos(a) * r, Math.sin(a) * r];
+}
+// Each island's look from the sea: radius m, height m, colour, and its outline (r 0 at the middle to 1 at the shore, a the bearing).
+const dome = r => (1 - r * r) ** 1.5;
+const FACES = {
+  fourwinds: [1150, 520, 0x5d7f55, (r, a) => dome(r) * (0.25 + 0.75 * Math.max(0, -Math.sin(a)) ** 0.6)],         // the Nordkette along its north
+  volcano: [800, 420, 0x4a4640, r => r < 0.16 ? 0.72 : Math.max(0, 1.1 - 1.25 * r) ** 1.6],                         // a cone with its top gone
+  redwood: [950, 260, 0x41603f, (r, a) => dome(r) * (0.45 + 0.55 * Math.abs(Math.sin(a)))],
+  highland: [850, 340, 0x75705a, (r, a) => dome(r) * (0.3 + 0.7 * Math.max(0, Math.cos(a - 0.4)))],
+  driftless: [900, 150, 0x66854f, r => Math.min(0.8, dome(r) * 1.6)],                                             // flat-topped ridges
+  strade: [900, 170, 0x9a9360, (r, a) => dome(r) * (0.6 + 0.4 * Math.cos(a * 3))],
+  tutorial: [450, 90, 0x6f8f52, dome],
+};
+const FACE = [850, 170, 0x557a4c, (r, a) => dome(r) * (0.65 + 0.35 * Math.sin(a * 2 + 1))];
+
+// sets: main.js's trees ({ kind, list, crowns }: a list of trees and the instanced mesh whose colours they wear), landTint(x, z,
+// y, out): the ground's colour now. palette: the ice's colour. water: the pond's material.
+export function createFarLand(scene, { sets, landTint, water, ice }) {
+  const H = world.HALF, wet = (x, z) => { const s = world.surfaceAt(x, z); return s === 'water' || s === 'ice'; };
+  // The sea's level: the big water that reaches the map's edge, or just under the lowest edge of a map with none.
+  let sea = null, low = Infinity, dry = 0;
+  for (let t = -H + 5; t < H; t += 20) for (const [x, z] of [[t, 5 - H], [t, H - 5], [5 - H, t], [H - 5, t]]) { if (!wet(x, z)) { dry++; low = Math.min(low, world.height(x, z, false)); } }
+  for (const w of world.WATERS) if (areaOf(w.p) > 4e5 && w.p.some(v => Math.abs(v) > H - 20)) sea = Math.min(sea ?? Infinity, w.y);
+  sea ??= low - 2;
+
+  // The grid's lines: every 20 m over the map, and where the map ends on land, wider and wider past its edge, where the land
+  // goes on (the map's own, mirrored) and comes down to a shore.
+  const lines = [], beyond = [];
+  for (let t = -H; t <= H + 1; t += 20) lines.push(t);
+  if (dry) for (let t = 0, d = 25; t < 1300; d = Math.min(110, d * 1.15)) beyond.push(t += d);
+  const L = [...beyond.map(d => -H - d).reverse(), ...lines, ...beyond.map(d => H + d)], N = L.length;
+  const fold = v => v > H ? 2 * H - v - 1 : v < -H ? -2 * H - v + 1 : Math.max(1 - H, Math.min(H - 1, v));
+  const pos = [], raise = [], inn = [], src = [], big = world.WATERS.filter(bigWater);
+  const bed = [];                                      // the vertices under big water: they lie well down, so a far water's sheet never fights them
+  const trees = new Float32Array(N * N), size = new Float32Array(N * N), one = new Array(N * N);
+  const O = beyond.length;
+  for (const set of sets) {
+    if (!['pines', 'leafy', 'cypress', 'palms'].includes(set.kind)) continue;
+    set.list.forEach((t, i) => {
+      const v = (Math.round((t[1] + H) / 20) + O) * N + Math.round((t[0] + H) / 20) + O;
+      trees[v]++; size[v] += t[2];
+      if (!one[v] || hash(t[0], t[1]) < 0.4) one[v] = [set, i];
+    });
+  }
+  const within = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
+  const at = (i, j) => j * N + i, mirrored = i => i < O ? 2 * O - i : i > N - 1 - O ? 2 * (N - 1 - O) - i : i;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = L[i], z = L[j], mx = fold(x), mz = fold(z), v = at(i, j), out = Math.max(0, Math.abs(x) - H, Math.abs(z) - H);
+    let y = world.height(mx, mz, false), up = 0;
+    const pool = wet(mx, mz) && big.find(w => within(mx, mz, w.p));
+    // Past the edge the trees are the mirrored cell's as well.
+    const from = out ? at(Math.max(O, Math.min(N - 1 - O, mirrored(i))), Math.max(O, Math.min(N - 1 - O, mirrored(j)))) : v;
+    if (trees[from] && !pool) up = Math.min(1, trees[from] / 2.5) * (3 + 6.5 * hash(x, z)) * size[from] / trees[from];
+    if (pool) { if (!out) bed.push([v, y, pool.y]); y = Math.min(y, pool.y) - 25; }
+    if (out) {
+      const k = ramp((out - 120 - 260 * hash(Math.floor(x / 300), Math.floor(z / 300))) / 800);
+      y = y * (1 - k) + (sea - 30) * k; up *= 1 - k;
+      if (y < sea) up = 0;
+    }
+    pos.push(x, y, z); raise.push(up); inn.push(out ? 0 : 1); src.push([mx, mz, one[from], pool || y < sea ? 0 : Math.min(1, trees[from] / 3) ** 1.5]);
+  }
+  const index = [];
+  for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
+    const a = at(i, j), b = a + 1, c = a + N, d = c + 1;
+    if (!inn[a] && !inn[b] && !inn[c] && !inn[d] && [a, b, c, d].every(v => pos[v * 3 + 1] < sea - 1)) continue;   // sea floor off the map
+    (i + j) % 2 ? index.push(a, c, b, b, c, d) : index.push(a, c, d, a, d, b);
+  }
+  const land = pos.length / 3;
+
+  // The other islands, out on the horizon: about where they lie from here.
+  const [hx, hz] = place(MAP_ID), tints = [];
+  for (const id of Object.keys(ISLES)) {
+    if (id === MAP_ID) continue;
+    const [px, pz] = place(id), dx = px - hx, dz = pz - hz, l = Math.hypot(dx, dz) || 1, d = H + 2500 + 900 * Math.min(1.6, l) + 300 * hash(l, px);
+    const [R, tall, colour, face] = FACES[id] ?? FACE, cx = dx / l * d, cz = dz / l * d, base = pos.length / 3, RINGS = 9, SPOKES = 30, seed = d % 7;
+    for (let r = 0; r <= RINGS; r++) for (let s = 0; s < SPOKES; s++) {
+      const a = s / SPOKES * Math.PI * 2, u = r / RINGS, wob = 1 + 0.16 * Math.sin(a * 3 + seed) + 0.09 * Math.sin(a * 5 + seed * 2);
+      pos.push(cx + Math.cos(a) * u * R * wob, sea - 6 + (r === RINGS ? -12 : 10 + tall * face(u, a) * (0.8 + 0.4 * hash(r + seed, r && s))), cz + Math.sin(a) * u * R * wob);
+      raise.push(0); inn.push(0); tints.push([colour, 0.88 + 0.24 * hash(s, r + seed)]);
+      if (r < RINGS) { const p = base + r * SPOKES + s, q = base + r * SPOKES + (s + 1) % SPOKES; index.push(p, q, p + SPOKES, q, q + SPOKES, p + SPOKES); }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry(), P = new THREE.Float32BufferAttribute(pos, 3), C = new THREE.BufferAttribute(new Float32Array(pos.length), 3);
+  geo.setAttribute('position', P); geo.setAttribute('color', C);
+  geo.setAttribute('far', new THREE.Float32BufferAttribute(raise.flatMap((r, i) => [r, inn[i]]), 2));
+  geo.setIndex(index);
+  // Near the camera the mesh lies 22 m down, out of the way of the near tiles; it comes up to the land's height where they stop,
+  // and the woods on it rise as the real trees shrink away (sky.js WL_TREE).
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const leaf = { value: 1 };
+  mat.onBeforeCompile = function (shader) {
+    Object.assign(shader.uniforms, LIGHT, { leafed: leaf });
+    shader.vertexShader = 'attribute vec2 far;\nuniform float leafed;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+	float wlOff = distance( position.xz, cameraPosition.xz ) / wlFar.z;
+	transformed.y += far.x * leafed * smoothstep( 0.72, 0.95, wlOff ) - 22.0 * far.y * ( 1.0 - smoothstep( 0.85, 1.0, wlOff ) );`);
+  };
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 5;   // after the near land, before the sky, so hidden parts are never shaded
+  scene.add(mesh);
+
+  // The open sea past the map's edge, a square ring out to the horizon; ice in winter, as the map's own water is.
+  const ring = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => new THREE.Vector2(x * FAR, z * FAR)));
+  ring.holes.push(new THREE.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, z]) => new THREE.Vector2(x * H, z * H))));
+  const ocean = new THREE.Mesh(new THREE.ShapeGeometry(ring).rotateX(Math.PI / 2), water), frozenMat = new THREE.MeshLambertMaterial({ color: ice, side: THREE.DoubleSide });
+  ocean.position.y = sea - 0.1; ocean.frustumCulled = false;
+  scene.add(ocean);
+
+  const c = new THREE.Color(), t = new THREE.Color(), TWIGS = new THREE.Color(0x6e5d4b), ROCK = new THREE.Color(0x8c8e89), WHITE = new THREE.Color(0xe2e8ef);
+  let was = null;
+  // The colours for a time of year: the land's own, and where there are woods, a tree's that stands there.
+  function dress(look) {
+    if (look.frozen !== was) {
+      was = look.frozen;
+      for (const [v, y, top] of bed) P.setY(v, look.frozen ? top - 0.1 : Math.min(y, top) - 25);
+      P.needsUpdate = true;
+      ocean.material = look.frozen ? frozenMat : water;
+    }
+    const bare = 1 - look.leaves;
+    for (let v = 0; v < land; v++) {
+      const [x, z, tree, wood] = src[v], y = pos[v * 3 + 1];
+      landTint(x, z, y, c);
+      const i = v % N, down = v + N < land ? Math.abs(pos[(v + N) * 3 + 1] - y) : 0, side = i < N - 1 ? Math.abs(pos[v * 3 + 4] - y) : 0;
+      const steep = Math.max(down, side) / 20;
+      if (inn[v] && steep > 0.5 && steep < 1.6) c.lerp(ROCK, Math.min(0.8, (steep - 0.5) * 3));
+      if (wood && tree) {
+        const [set, k] = tree;
+        t.fromArray(set.crowns.instanceColor.array, k * 3);
+        if (set.kind === 'leafy' && !set.bios[k]?.evergreen) t.lerp(TWIGS, bare);
+        c.lerp(t, 0.88 * wood);
+      }
+      const rough = 0.12 + 0.16 * wood;   // the woods are lumpier than the grass
+      c.multiplyScalar(1 - rough + 2 * rough * hash(z, x)).toArray(C.array, v * 3);
+    }
+    tints.forEach(([hex, k], i) => c.setHex(hex).lerp(WHITE, 0.6 * look.snow).multiplyScalar(k).toArray(C.array, (land + i) * 3));
+    C.needsUpdate = true;
+  }
+  // clear: 0 when the haze has closed in (then none of this is drawn) to 1 on a clear day.
+  return { mesh, ocean, sea, dress, show(clear) { mesh.visible = ocean.visible = clear > 0.02; } };
+}
