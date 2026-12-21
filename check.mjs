@@ -4299,6 +4299,20 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`Viewpoints: ${views.length} of ${world.SUMMITS.length} tops have one; ${trees - world.TREES.length} trees thinned (${views.map(v => v.cut).join(', ')})`);
 }
 
+// Waterfalls (falls.js): found on the finished world, each from its upper water down into its lower one, never climbing.
+{
+  const { falls } = await import('./src/falls.js'), F = falls(), wet = (x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z));
+  if (['fourwinds', 'paradise', 'bridges', 'driftless', 'highland'].includes(MAP_ID)) expect(F.length >= 5, `only ${F.length} waterfalls`);
+  for (const f of F) {
+    const at = `the fall on ${f.name || 'a stream'} at ${Math.round(f.x)}, ${Math.round(f.z)}`;
+    expect(f.drop >= 1.2 && f.threads.length > 1, `${at} hardly falls`);
+    expect(f.threads.every(([, p]) => p.every((q, i) => q.every(Number.isFinite) && (!i || q[1] <= p[i - 1][1] + 1e-6))), `${at} runs uphill`);
+    expect(f.threads.every(([, p]) => Math.abs(p.at(-1)[1] - f.foot) < 0.01), `${at} stops short of its pool`);
+    expect([0, 0.4].some(s => wet(f.x + f.dx * s, f.z + f.dz * s)) && [0, 0.35, 0.7, 1, 1.35, 2].some(s => wet(f.end[0] + f.dx * s, f.end[2] + f.dz * s)), `${at} does not go from water to water`);
+  }
+  console.log(`Waterfalls: ${F.length}${F.length ? `, the tallest ${Math.max(...F.map(f => f.drop)).toFixed(1)} m` : ''}`);
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
 let failed = fail.length > 0;
