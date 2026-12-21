@@ -1642,6 +1642,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (Finn, 2026-12-20, loaded: "a little too slow climbing up the gravel"; 40 kg up 10% gravel went from 15.5 to 20.3 km/h, unloaded 21.2); none
   with unlimited inventory or free build. bikeMesh.js `packLoad` stacks it on open racks and baskets (frames and wheels flat on top,
   a bungee over the pile) and puts a backpack on the rider.
+- On you or on the bike (Finn, 2026-12-21: "an option for just like on the person versus the bike. Like I should be able to look at my,
+  camera and fishing rods and stuff like that"): the parts screen's Carried tab (after Kit; `carriedRows` in workshop.js) lists all that
+  `packed()` carries, On you (pockets, backpack) and On the bike (each rack and bag, with its room), and opens each thing out into tiles:
+  every rod and every lure or fly with its count, every disc with its flight numbers, slingshots and BB guns, cameras, binoculars, the
+  kendama, trail tools, found parts. A thing's button (or Cross) swaps it between you and the bike (`otherSide` in packing.js: onto you a
+  pocket if it is small and there is room, else the backpack; onto the bike the bag with room, little bags first); picking a rod, lure,
+  disc, slingshot, camera or binoculars makes it the one you use (a lure for the other kind of rod picks a rod that throws it). Binoculars,
+  the kendama and trail tools (saw, McLeod, axe) are now packed things with a weight (`things()`), and the camera counts before it has
+  been taken out. Where a thing rides is still only its weight and look: nothing on the bike is out of reach on foot.
 - Mail home (Finn, 2026-12-20: "bring up a little cell phone and have a bike messenger come and pick up your stuff ... a post office in
   every town where you can like mail your stuff back to your house. They should just be throughout the map also"; `src/mail.js`): the found
   parts riding along (`state.load`) can go home three more ways, besides stopping at a workshop or the garage. The post office (`world.POST`,
