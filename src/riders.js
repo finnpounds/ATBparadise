@@ -341,6 +341,7 @@ export function createRiders(rand = Math.random) {
   // At the venue's path point: off the bike, and walk over to the first spot.
   function arrive(r) {
     const v = VENUES[r.goal];
+    if (r.k + 2 * r.dir < 0 || r.k + 2 * r.dir > pts(r).length - 2) r.dir = -r.dir;   // the venue's point is a path's end: ride off back along it after
     if (v.hub) { const id = r.goal; r.goal = null; if (!onHub?.(r, id)) r.outing = 60; return; }   // hangouts.js finds them a spot
     r.at = { venue: r.goal, spot: 0, t: 0, left: v.each * v.spots.length * (0.8 + 0.4 * rand()), walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading };
     r.goal = null; r.v = 0;

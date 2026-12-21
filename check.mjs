@@ -5,7 +5,7 @@ import { MAPS, MAP_ID } from './src/maps.js';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
-import './src/venues.js'; import './src/hangouts.js'; import './src/camp.js'; import './src/people.js';   // the modules that place things as they load, as main.js has them all loaded
+import { rangeGround } from './src/venues.js'; import './src/hangouts.js'; import './src/camp.js'; import './src/people.js';   // the modules that place things as they load, as main.js has them all loaded
 
 const { SURFACES, PATHS, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, roller, treeRadius } = world;
 const DT = 1 / 60;
@@ -30,7 +30,7 @@ const benching = (() => {
   };
   world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
   const before = slant(), was = line();
-  world.benchTrails();
+  world.benchTrails(rangeGround());   // as main.js: the ranges' lines of fire keep their ground
   const after = slant(), now = line();
   let moved = 0, far = 0;                                // a trail's own line stays put, but for a trail that runs on a road's bench
   for (let i = 0; i < was.length; i++) { moved = Math.max(moved, Math.abs(now[i] - was[i])); if (Math.abs(now[i] - was[i]) > 0.35) far++; }
