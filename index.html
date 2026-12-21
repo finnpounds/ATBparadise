@@ -282,6 +282,19 @@
   #workshop .ride, #workshop .play { position: absolute; right: 16px; bottom: 16px; background: #2b2b2e; color: #fff; border-color: #2b2b2e;
     padding: 10px 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   #workshop .play { bottom: 66px; background: #fff; color: #2b2b2e; }
+  #workshop .closer { position: absolute; right: 16px; bottom: 116px; padding: 10px 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  /* Looking closer: only the bike and a line saying how to look round it. */
+  #workshop .lookbar { display: none; position: absolute; left: 0; right: 0; bottom: 16px; justify-content: center; align-items: center; gap: 12px; pointer-events: none; font-size: 12px; }
+  #workshop.look .lookbar { display: flex; }
+  #workshop .lookbar button { pointer-events: auto; font-weight: 700; padding: 8px 14px; }
+  #workshop .lookbar > span { padding: 6px 12px; border-radius: 8px; background: rgba(20, 20, 22, .72); color: #fff; }
+  #workshop .lookbar .finger, #workshop .lookbar .keys, #workshop.pad .lookbar > .mouse, #workshop.pad .lookbar > .finger, body.touching #workshop .lookbar .mouse { display: none; }
+  body.touching #workshop:not(.pad) .lookbar .finger { display: inline; }
+  #workshop.pad .lookbar .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
+  #workshop .lookbar kbd { margin-right: 4px; padding: 1px 5px; border-radius: 5px; background: #fff; color: #1d1d1f; font: 700 11px/16px inherit; }
+  #workshop.look aside, #workshop.look dl, #workshop.look .ride, #workshop.look .play, #workshop.look .closer, #workshop.look header { display: none; }
+  #workshop.look .chip { left: 0; }
+  #workshop.playing .lookbar { display: none; }
   #workshop.playing aside, #workshop.playing dl, #workshop.playing button { display: none; }
   #workshop.playing header, #workshop.playing .chip { left: 0; }
   @media (max-width: 720px) and (min-height: 481px) {   /* a phone held upright: the list under the bike */
@@ -291,6 +304,8 @@
     #workshop dl { top: 80px; font-size: 12px; }
     #workshop .ride { bottom: calc(42% + 12px); }
     #workshop .play { bottom: calc(42% + 62px); }
+    #workshop .closer { bottom: calc(42% + 112px); }
+    #workshop.look .chip { bottom: 96px; }
   }
   /* A phone on its side, whatever its width (an iPhone in Safari is about 750 × 340; an SE 667 × 375), and with a controller
      (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun"): the list beside the bike gets the room. The
@@ -325,6 +340,8 @@
     #workshop .ride, #workshop .play { bottom: 8px; padding: 7px 14px; font-size: 12px; }
     #workshop .ride { right: 8px; }
     #workshop .play { right: 112px; }
+    #workshop .closer { right: 8px; bottom: 48px; padding: 7px 14px; font-size: 12px; }
+    #workshop .lookbar { bottom: 8px; font-size: 11px; }
   }
 
   /* The loading screen (src/loading.js moves the bar): drawn before any script, gone once the game is on screen. */
