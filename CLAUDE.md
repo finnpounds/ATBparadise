@@ -10,7 +10,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   use `/opt/homebrew/bin/python3.13`; macOS blocks the Xcode python from reading Documents.
   There is no build step and no `node_modules`: Three.js is two files in `vendor/`.
 - **Online:** `https://finnpounds.github.io/ATBparadise/` (the path is case-sensitive). `.github/workflows/pages.yml` publishes it on every push to
-  `main`, after `node check.mjs` passes. Only `index.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
+  `main`, after `node check.mjs` passes. Only `index.html`, `privacy.html`, `src/`, `vendor/` and `sounds/` go up, so keep every path
   the game loads relative and inside those.
 - **Check:** `node check.mjs` in this folder. It rides the physics without a browser and checks
   the map, collisions, every part on every frame, and each riding move, on every map (the Fells, then
@@ -100,6 +100,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/packing.js` | Racks and bags (five places, `BAGS` in catalogue.js), what is packed where (`packed`, `state.pack`), found parts riding along until dropped at a workshop or home (`state.load`), and what it all weighs (`laden`). No rendering; bikeMesh.js `packLoad` draws the pile. |
 | `src/unlimited.js` | Unlimited inventory (a setting): no carry limit, and beers, smokes, beans, kits, lube, tool roll spares and worms kept topped up. No rendering. |
 | `src/loading.js` | The loading screen (Finn, 2026-12-20: "a nice little logo that says best day ever and a loading bar"): the badge and bar are drawn in index.html before any script; world.js, venues.js and main.js call `stage(at, words)` at their big steps, which moves the bar and waits a frame so it shows. The bar's numbers come from `LOADTIME=1 node ...` (prints each step's time). It fades once the game's second frame is drawn. In node it does nothing. |
+| `src/cloud.js`, `src/cloudboot.js` | Cloud saves: sign in with Google (Supabase Auth, PKCE, no library), the save kept in table `altbike_saves` (`tools/cloud_saves.sql`), synced every minute and on load. cloudboot.js runs before main.js (index.html) so a newer cloud save lands before game.js reads the save. `privacy.html` says what is kept. No rendering; settings.js has the buttons. |
 | `src/net.js`, `src/party.js` | Riding with friends: net.js connects up to four browsers (room introductions over Supabase Realtime, then WebRTC straight to the host; what a rider's state looks like on the wire, the host's ground of dropped parts), no rendering; party.js runs the ride in the game (the invite card, the others drawn on their own bikes with name tags and map marks, the host's world applied, parts dropped and picked up). |
 | `src/triggers.js` | The DualSense's adaptive triggers as brake levers, over WebHID (a setting): the effect bytes, the output report for USB and Bluetooth, finding and asking for the controller. No rendering; main.js calls `frame()`. |
 | `src/screen.js` | Full screen on its side: the pause menu's Full screen button and a phone's first touch (where the browser can), whether the page already fills the screen (home-screen app), and the iPhone note. `src/manifest.webmanifest` and `src/icons/` make AltBike a home-screen app. No rendering. |
@@ -1489,6 +1490,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   which studs bite into. Frozen, the trails' puddles are ice too (`b.puddleIce`: no drag or splash, slick unless studded), and snow doesn't fill them. The minimap and full map are repainted with the season (`minimap.paint`). Winter showers fall as snow and leave powder; April is mud season (a floor under `b.wet`); summer showers are
   rarer. Winter parts (`winter: true`, kept out of the older stash pickers): five studded tyres, three fat tyres, two fat rims and the
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
+- Cloud saves (Finn, 2026-12-21: "safely do game saves for people. Like just a little login screen ... simple, safe, easy";
+  he picked the lowest-risk plan): optional, under Settings › Map and save. Sign in with Google only (no passwords kept anywhere;
+  Apple needs a paid developer account). The game talks to Supabase Auth and PostgREST with fetch (cloud.js, PKCE), in its own
+  project (`altbike`, icmfbewyruajaujpacqy; Finn, 2026-12-21: not cksim). One row per player, `altbike_saves` (user id, the Export save object, server
+  time); row level security keeps each row to its owner; `altbike_delete_me()` deletes the sign-in and, by cascade, the save.
+  Nothing else is kept. Only the real save syncs (`SAVE_TAG === ''`): a test tab never touches the cloud. On load, before the
+  game reads the save (`cloudboot.js`, imported by index.html ahead of main.js), a cloud row newer than this browser's last
+  sync is loaded (newest wins; the browser's own progress goes to `altbike.cloud.backup`, and its own settings are kept);
+  the first sign-in on a browser with progress of its own asks which to keep. While playing it sends the save every minute
+  and when the page is hidden, only if it changed. `privacy.html`: what is kept, Supabase in the US, delete, 13 and older.
+  Supabase setup needed by hand (Finn's accounts): the Google provider (a Google Cloud OAuth client) and the redirect URLs
+  (the Pages address and `http://localhost:5183/`). Tested headless against a mocked Supabase only.
 - Riding with friends (Finn, 2026-12-20: "a simple version of this. I want 4 players ... drop items and other people pick them up"):
   Pause menu › Ride with friends › Invite friends hosts a ride on this device and copies a link (`…/#ride=CODE`); friends anywhere open
   it and join (no accounts). The relay (Supabase Realtime broadcast on Finn's `cksim-rooms` project, channel `altbike-CODE`, the
@@ -1611,5 +1624,4 @@ is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came
 and choosable: lugged frames, cantilever hangers, front hubs. Not now.
 Falling off without the ragdoll setting (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
-more of the Fells, a trick list (the moves exist; a list to work through does not), menus that work from the controller, and
-putting it online.
+more of the Fells, a trick list (the moves exist; a list to work through does not), menus that work from the controller.
