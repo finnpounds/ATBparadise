@@ -33,7 +33,7 @@ import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACT, CLIFFORD } from './awards.js';
-import { DISCS, SLINGS, sellsGear, slingNote } from './gear.js';
+import { DISCS, SLINGS, sellsGear, slingIcon, slingNote } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
 import { ORU, hasOru } from './boats.js';
@@ -416,7 +416,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
       + li('Disc bag', state.gear.discs.map(id => DISCS[id].name).join(', ') + ` · ${Object.keys(DISCS).length - state.gear.discs.length} more to find or buy`, state.gear.discs.length > 1)
-      + li('Slingshots and BB guns', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
+      + li('Slingshots, BB guns and bows', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
+      + li('Shooting club', state.club ? [Object.keys(state.club.long).length && `long range ${Math.max(...Object.values(state.club.long))} points${state.club.farthest ? `, farthest steel ${state.club.farthest} m` : ''}`, state.club.archery && `archery ${state.club.archery}`, state.club.pops && `pop-ups ${state.club.pops}`, ...Object.entries(state.club.skeet).map(([n, v]) => `skeet ${v}/${n}`)].filter(Boolean).join(' · ') || 'Nothing hit yet' : 'Rifles, bows and skeet, out in the country on every map (🏹)', !!state.club)
       + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
         + ` · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, state.kendama >= TRICKS.length)
       + (() => {                              // fishing: what has been caught, the biggest of each
@@ -527,7 +528,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
           + Object.entries(fs.lures ?? {}).filter(([id, n]) => n > 0 && LURES[id]).map(([id, n]) => tile(`data-carry="lure|${id}"`, LURES[id].bait ? '🪱' : LURES[id].on === 'spin' ? '🪝' : '🪰', `${LURES[id].name} ×${n}`,
             `${rodTakes(fs.rod, id) ? 'Fits the rod in hand' : `For a ${LURES[id].on === 'spin' ? 'spinning' : 'fly'} rod`} · ${LURES[id].note}`, id === fs.lure, LURES[id].color)).join('');
         if (t.key === 'discs') return (g.discs ?? []).filter(id => DISCS[id]).map(id => tile(`data-carry="disc|${id}"`, '🥏', DISCS[id].name, `${DISCS[id].kind[0].toUpperCase() + DISCS[id].kind.slice(1)} · flight ${DISCS[id].flight}`, id === g.disc, DISCS[id].color)).join('');
-        if (t.key === 'slings') return (g.slings ?? []).filter(id => SLINGS[id]).map(id => tile(`data-carry="sling|${id}"`, SLINGS[id].type === 'sling' ? '🪨' : '🔫', SLINGS[id].name, slingNote(SLINGS[id]), id === slingNow)).join('');
+        if (t.key === 'slings') return (g.slings ?? []).filter(id => SLINGS[id]).map(id => tile(`data-carry="sling|${id}"`, slingIcon(SLINGS[id]), SLINGS[id].name, slingNote(SLINGS[id]), id === slingNow)).join('');
         if (t.key === 'camera') return cam.map(id => tile(`data-carry="cam|${id}"`, '📷', CAMERAS[id].name, `${CAMERAS[id].kind[0].toUpperCase() + CAMERAS[id].kind.slice(1)}`, id === camNow)).join('');
         if (t.key === 'glass') return glass.map(id => tile(`data-carry="glass|${id}"`, '🔭', BINOCULARS[id].name, BINOCULARS[id].kind[0].toUpperCase() + BINOCULARS[id].kind.slice(1), id === glassNow)).join('');
         if (t.key === 'kendama') return tile('', '🪀', 'Kendama', 'Play it anywhere off the bike, from the bag or the hotbar', false);
@@ -643,7 +644,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         + (W.hidden ? item('data-supply="weed"', `Buy · ${EIGHTH.price}`, state.caps >= EIGHTH.price, `An eighth of ${STRAINS[(shop * 5 + restock(state) * 2 + 13) % STRAINS.length].name}`, `${EIGHTH.g} g, under the counter. Roll it with papers, or pack a pipe (the corner store has both) · ${grams(pantry(state).weed || 0)} carried`) : '')
         + (sellsGear(shop) ? [...Object.entries(DISCS).map(([id, g]) => ['disc', id, g, `Golf disc: ${g.kind}, flight ${g.flight}`, state.gear.discs.includes(id)]),
           ...Object.entries(SLINGS).map(([id, g]) => ['sling', id, g, slingNote(g), state.gear.slings.includes(id)])]
-          .filter(([, , g, , owned]) => g.price && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
+          .filter(([, , g, , owned]) => g.price && !g.shop && !owned).map(([kind, id, g, note]) => item(`data-gear="${kind}|${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, note)).join('') : '')
         + (() => {                            // tackle: nightcrawlers everywhere; rods, lures and flies at every other workshop
           const fs = state.fishing ??= freshFishing(), n = id => fs.lures[id] ?? 0;
           return item('data-tackle="lure|worm"', `Buy · ${LURES.worm.price}`, state.caps >= LURES.worm.price, `${LURES.worm.name}, a dozen`, `${LURES.worm.note} · ${n('worm')} in the can`)

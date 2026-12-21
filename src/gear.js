@@ -12,6 +12,15 @@ export const DISCS = {
   zone: { name: 'Discraft Zone', kind: 'putter', flight: '4 / 3 / 0 / 3', found: true, color: 0xeeeeea },
   roc3: { name: 'Innova Roc3', kind: 'midrange', flight: '5 / 4 / 0 / 3', found: true, color: 0x8b5cf6 },
   river: { name: 'Latitude 64 River', kind: 'fairway driver', flight: '7 / 7 / -1 / 1', found: true, color: 0x84cc16 },
+  // Sold only at the disc shops (clubs.js), which have the rest too. Flight numbers as the makers rate them (infinitediscs.com, 2026-12-21).
+  pig: { name: 'Innova Pig', kind: 'putter', flight: '3 / 1 / 0 / 3', price: 9, shop: true, color: 0xf4a6b8 },
+  envy: { name: 'Axiom Envy', kind: 'putter', flight: '3 / 3 / 0 / 2', price: 10, shop: true, color: 0x14b8a6 },
+  mako3: { name: 'Innova Mako3', kind: 'midrange', flight: '5 / 5 / 0 / 0', price: 11, shop: true, color: 0x3b82f6 },
+  fox: { name: 'Innova Fox', kind: 'midrange', flight: '5 / 6 / -2 / 1', price: 11, shop: true, color: 0xea7317 },
+  eagle: { name: 'Innova Eagle', kind: 'fairway driver', flight: '7 / 4 / -1 / 3', price: 13, shop: true, color: 0xdc2626 },
+  thunderbird: { name: 'Innova Thunderbird', kind: 'fairway driver', flight: '9 / 5 / 0 / 2', price: 16, shop: true, color: 0x6366f1 },
+  saint: { name: 'Latitude 64 Saint', kind: 'fairway driver', flight: '9 / 7 / -1 / 2', price: 18, shop: true, color: 0xf5f5f0 },
+  wraith: { name: 'Innova Wraith', kind: 'distance driver', flight: '11 / 5 / -1 / 3', price: 22, shop: true, color: 0xa21caf },
 };
 // Slingshots and BB guns ("slings" in the save, since slingshots came first). Each has a type, which says how it
 // shoots on the range:
@@ -37,10 +46,34 @@ export const SLINGS = {
   ryder: { name: 'Daisy Red Ryder', type: 'lever', muzzle: 107, drag: BB, spread: 0.0018, scatter: 0.003, cock: 0.45, price: 20 },
   xt15: { name: 'Daisy Powerline 15XT', type: 'pistol', muzzle: 146, drag: BB, spread: 0.005, scatter: 0.0035, cock: 0.25, found: true },
   pump760: { name: 'Crosman 760 Pumpmaster', type: 'pump', muzzle: 190, drag: BB, spread: 0.0015, scatter: 0.0015, pump: 0.3, pumps: 10, price: 32 },
+  // Bows (2026-12-21, Finn: "maybe a bow and arrow"), sold only at the shooting shops (clubs.js). Hold to draw, let go to loose. muzzle is a
+  // hunting-weight arrow's speed at full draw (the Legit is rated 315 fps with a light one at 70 lb); hold: seconds at full draw before the
+  // arm shakes, long on a compound, whose cams let off most of the weight; draw: seconds to full draw.
+  sage: { name: 'Samick Sage', type: 'bow', muzzle: 53, drag: 0.001, blown: true, spread: 0.0032, draw: 0.9, hold: 1.8, price: 18, shop: true },
+  legit: { name: 'Bear Legit', type: 'bow', muzzle: 82, drag: 0.001, blown: true, spread: 0.0013, draw: 1.1, hold: 7, compound: true, price: 38, shop: true },
 };
-export const isGun = g => g.type !== 'sling';
+// Rifles and shotguns (same ask: "a long distance rifle or two ... skeet shooting"). They are for the shooting clubs' own ranges and live in
+// a locker there: never on the bike, in the bag or in a stash. The first of each is the club's loaner. muzzle in m/s; drag per metre, from
+// the round's ballistic coefficient (a .22 standard velocity load loses 12% in 100 yards, a .308 match 7%); zero: metres it is sighted in
+// at; bolt: seconds to work it; sway: how far the crosshair wanders (radians); scatter: what the rifle itself groups to.
+export const RIFLES = {
+  cz457: { name: 'CZ 457', round: '.22 LR', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.9, sway: 0.0011, scatter: 0.0003 },
+  t3x: { name: 'Tikka T3x', round: '.308', muzzle: 808, drag: 0.00081, blown: true, zero: 100, bolt: 1.2, sway: 0.0009, scatter: 0.00015, kick: 3, price: 60 },
+};
+// Shotguns: second: seconds between the two shots; open: how fast the pattern spreads (its radius, metres a metre).
+export const SHOTGUNS = {
+  r870: { name: 'Remington 870', kind: 'pump', second: 0.55, open: 0.021 },
+  citori: { name: 'Browning Citori CX', kind: 'over-under', second: 0.12, open: 0.024, price: 55 },
+};
+export const PELLETS = { muzzle: 365, drag: 0.012 };         // a skeet load of nines: 1200 fps, and it slows fast
+export const locker = state => (state.gear.locker ??= { rifles: ['cz457'], shotguns: ['r870'] });
+export const rifleNote = g => `Bolt-action rifle, ${g.round}: ${Math.round(g.muzzle * 3.281)} fps, sighted in at ${g.zero} m`;
+export const shotgunNote = g => g.kind === 'pump' ? 'Pump shotgun: a slide of the hand between shots' : 'Over-under shotgun: the second barrel is there at once, and a skeet choke throws a wider pattern';
+export const isGun = g => g.type !== 'sling' && g.type !== 'bow';
+export const slingIcon = g => g?.type === 'sling' ? '🪨' : g?.type === 'bow' ? '🏹' : '🔫';
 // What it says on a shop shelf or a found card.
-export const slingNote = g => g.type === 'sling' ? `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very steady' : g.spread < 0.005 ? 'steadier' : 'a wobbly'} aim`
+export const slingNote = g => g.type === 'bow' ? `${g.compound ? 'Compound' : 'Recurve'} bow: arrows at ${Math.round(g.muzzle * 3.281)} fps${g.compound ? ', and the cams hold the weight for you at full draw' : '; it wants letting go soon after full draw'}`
+  : g.type === 'sling' ? `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very steady' : g.spread < 0.005 ? 'steadier' : 'a wobbly'} aim`
   : `${{ lever: 'Lever-action BB gun', pump: 'Pump BB gun', pistol: 'CO2 BB pistol' }[g.type]}: ${Math.round(g.muzzle * 3.281)} fps, `
     + { lever: 'work the lever between shots', pump: `pump it up to ${g.pumps} times, more for a flatter shot`, pistol: 'a shot each press, but it sways' }[g.type];
 // How you get each one that you don't start with. Lost discs lie in the rough by the course (LOST in
@@ -74,3 +107,39 @@ export const BINOCULARS = {
 };
 export const glassesOf = state => (state.gear.glass ??= ['tasco']);
 export const glassOf = state => { const own = glassesOf(state); return BINOCULARS[own.includes(state.gear.bino) ? state.gear.bino : own.at(-1)]; };
+
+// ---- Shooting one ----
+// What pulling the trigger does, by the kind of thing in hand (gear.js types), for the range and the club alike. m keeps draw, full,
+// armed, cocked and cockT; pull: the trigger is held; press: it just went down; loose: it was just let go; ready: there is a shot to take.
+// Returns { fire (0..1, or null), drawn }.
+export const DRAW = 0.7;                        // seconds to draw a slingshot
+export function trigger(g, m, { pull, press, loose, ready }, dt, sound) {
+  if (m.cockT > 0 && (m.cockT -= dt) <= 0) m.cocked = true;
+  let fire = null, drawn = 1;
+  if (g.type === 'sling' || g.type === 'bow' || g.type === 'pump') {
+    const pump = g.type === 'pump', T = pump ? g.pump * g.pumps : g.draw ?? DRAW;
+    if (press && ready) m.armed = true;
+    if (pull && m.armed) {
+      const was = m.draw;
+      m.draw = Math.min(T, m.draw + dt);
+      if (m.draw >= T) m.full += dt;
+      if (pump && Math.floor(m.draw / g.pump + 1e-6) > Math.floor(was / g.pump + 1e-6)) sound.pumpStroke();
+    }
+    drawn = pump ? Math.floor(m.draw / g.pump + 1e-6) / g.pumps : m.draw / T;
+    if (loose && m.armed) {
+      if (drawn > (pump ? 0 : g.type === 'bow' ? 0.4 : 0.15)) fire = drawn;   // a bow barely drawn is eased back down
+      m.armed = false; m.draw = 0; m.full = 0;
+    }
+  } else {
+    if (press && ready) {
+      if (m.cocked) fire = 1;
+      else if (g.type === 'lever' && !(m.cockT > 0)) { m.cockT = g.cock; sound.lever(); }
+    }
+    drawn = m.cocked ? 1 : m.cockT > 0 ? 1 - m.cockT / (g.cock ?? g.bolt) : 0;
+  }
+  return { fire, drawn };
+}
+// How far the aim drifts with g in hand (radians), before a beer, a cigarette or the dark: a drawn arm tires.
+export const drift = (g, m, drawn, hold = 1.5) => g.type === 'sling' || g.type === 'bow'
+  ? g.spread * (m.armed ? (drawn < 1 ? 1.4 : 0.8) : 1.2) + Math.max(0, m.full - (g.hold ?? hold)) * 0.007 : g.spread;
+export const shotSound = (g, sound) => g.type === 'sling' ? sound.snap() : g.type === 'bow' ? sound.twang() : sound.pop(g.type === 'pistol');

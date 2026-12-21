@@ -1251,7 +1251,7 @@ console.log('\nRiding moves on flat pavement:');
   const flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e4 };
   // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
   // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.
-  const far = Object.values(DISCS).filter(g => !g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return Math.hypot(p.x, p.z); });
+  const far = Object.values(DISCS).filter(g => !g.found && !g.shop).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return Math.hypot(p.x, p.z); });
   const drop = Object.values(SLINGS).filter(g => g.type === 'sling').map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
   const side = Object.values(DISCS).filter(g => g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return `${g.name} ${Math.hypot(p.x, p.z).toFixed(0)}`; });
   console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m (found ones: ${side.join(', ')} m); slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
@@ -1260,7 +1260,7 @@ console.log('\nRiding moves on flat pavement:');
   // BB guns: every one drops less over 18 m than the best slingshot, and a pump gun pumped three times drops more
   // than at ten (it is sighted in at ten, so a short-pumped shot hits low).
   const dropAt = (g, power = 1) => { const p = launch('stone', 0, 1.5, 0, 0, 0, power, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; };
-  const guns = Object.entries(SLINGS).filter(([, g]) => g.type !== 'sling'), pump = guns.find(([, g]) => g.type === 'pump')[1];
+  const guns = Object.entries(SLINGS).filter(([, g]) => g.type !== 'sling' && g.type !== 'bow'), pump = guns.find(([, g]) => g.type === 'pump')[1];
   console.log(`  BB guns drop ${guns.map(([id, g]) => `${id} ${(dropAt(g) * 100).toFixed(0)}`).join(', ')} cm at 18 m; the pump gun at 3 pumps ${(dropAt(pump, 0.3) * 100).toFixed(0)} cm`);
   expect(guns.length >= 4 && guns.every(([, g]) => dropAt(g) < Math.min(...drop) && g.scatter > 0) && dropAt(pump, 0.3) > dropAt(pump) * 1.5, 'BB guns do not shoot flatter than a stone, or pumping does nothing');
   // Flight: the disc's numbers shape the flight. On flat calm ground at full power, hyzer finishes left of
@@ -3672,6 +3672,70 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(diamond && noLifts && rec?.n === 1 && recAll?.n === 5, 'awards: the True Best Day Ever, a map without lifts or the record by map is wrong');
   expect(new Set(A.trophyList().map(x => x.id)).size === A.TROPHY_COUNT, 'awards: trophy ids must be unique');
   A.reset();
+}
+
+// The disc shop and the shooting club (clubs.js), laid last of all: every map but the starting island has both. Level ground clear of
+// paths and water, nothing of the map's under them, nothing in the lanes; with every rifle the scope's mark dead on a plate rings it,
+// with every bow each butt, with everything you can own each pop-up; and at every skeet station a clay led right breaks, one aimed at dead on
+// mostly doesn't (the lead is real), whichever shotgun.
+{
+  const C = await import('./src/clubs.js'), { findHerds, herdsKeepOff } = await import('./src/herds.js'), { biomeAt } = await import('./src/biomes.js'), { CAMPSITES } = await import('./src/camp.js');
+  const { SLINGS, RIFLES, SHOTGUNS } = await import('./src/gear.js'), { launch, step, sightIn, holdover, passBy } = await import('./src/throws.js'), venues = await import('./src/venues.js');
+  const built = world.BUILDINGS.length, trees = world.TREES.length, herds = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES)), t0 = performance.now();
+  const { disc, shop, long, near, skeet } = C.layClubs(herds), ms = performance.now() - t0;
+  if (MAP_ID === 'tutorial') expect(!disc && !shop, 'the starting island has a club');
+  else if (!expect2(disc && shop && long && near && skeet, 'no room found for the disc shop or the shooting club')) {
+    expect(world.BUILDINGS.length === built + 2, 'the two shops are not in BUILDINGS');
+    const off = (x, z) => { const [d, p] = world.nearestPath(x, z); return d - p.half; };
+    for (const s of [disc, shop]) {
+      const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [s.box.x + i * s.box.w / 2, s.box.z + j * s.box.d / 2]), ys = c.map(q => world.height(...q));
+      expect(Math.max(...ys) - Math.min(...ys) < 1 && c.every(q => off(...q) > 2 && world.surfaceAt(...q) !== 'water'), `${s.name} is on a slope, a path or water`);
+      expect(!world.blocked(s.x, s.z) && off(s.x, s.z) < 16, `${s.name}'s door can't be reached`);
+    }
+    // Things to find keep clear of the shops, the mats and the skeet field.
+    const spots = [[disc.box.x, disc.box.z, 5], [shop.box.x, shop.box.z, 5], [...long.mat, 2], [...near.mat, 2], ...skeet.stations.map(s => [...s, 2])];
+    for (const o of [...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.SIGHTS, ...world.DROP_SPOTS, ...world.WEEDS, ...world.MAILBOXES]) {
+      const [x, z] = Array.isArray(o) ? o : [o.x, o.z];
+      expect(!spots.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2]), `something to find lies in the way of a club at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    }
+    for (const [x, z] of [long.mat, near.mat, ...skeet.stations]) expect(!world.blocked(x, z) && world.surfaceAt(x, z) !== 'water', 'a place to shoot from is in something');
+    // A shot from the mat, aimed with the mark for the distance: how near its middle it goes.
+    const shoot = (mat, g, zero, o) => {
+      const ey = world.height(...mat) + C.EYE, flat = Math.hypot(o.x - mat[0], o.z - mat[1]), up = Math.atan2(o.y - ey, flat) + (o.dist === zero ? 0 : holdover(g, zero, o.dist));
+      const s = launch('stone', mat[0], ey, mat[1], Math.atan2(o.x - mat[0], o.z - mat[1]), sightIn(up, g, zero), 1, g);
+      let best = 9;
+      for (let k = 0; k < 9000 && !s.done; k++) { const a = [s.x, s.y, s.z]; step(s, 0.4 / Math.hypot(s.vx, s.vy, s.vz), world); best = Math.min(best, passBy(a, [s.x, s.y, s.z], [o.x, o.y, o.z])); }
+      return best;
+    };
+    const missed = [];
+    for (const [id, g] of Object.entries(RIFLES)) for (const o of long.gongs) if (shoot(long.mat, g, g.zero, o) > o.r * 0.6) missed.push(`${id} at the ${o.dist} m plate`);
+    for (const [id, g] of Object.entries(SLINGS)) {
+      if (g.type === 'bow') for (const o of near.butts) if (shoot(near.mat, g, 18, o) > C.BUTT[o.dist] * 0.3) missed.push(`${id} at the ${o.dist} m butt`);
+      for (const o of near.pops) if (shoot(near.mat, g, 15, o) > C.POP_R[0] * 0.8) missed.push(`${id} at the ${o.dist} m pop-up`);
+    }
+    expect(!missed.length, `the club's sights are off: ${missed.join(', ')}`);
+    expect(long.gongs.length >= 5 && long.gongs.at(-1).dist >= 190, `the long range is short (${long.gongs.map(g => g.dist).join(', ')} m)`);
+    expect([12, 25].every(n => C.ROUNDS[n].reduce((s, [, o]) => s + o.length, 0) === n), 'a skeet round has the wrong number of clays');
+    // Skeet: called, tracked for a while, then shot at where the clay will be when the shot gets there, or at where it is.
+    const clay = (st, house, gun, wait, lead) => {
+      const [x, z] = skeet.stations[st - 1], c = C.throwClay(house, 0, skeet), e = [x, world.height(x, z) + C.EYE, z];
+      for (let t = 0; t < wait; t += 1 / 60) C.stepSkeet([c], [], gun, 1 / 60);
+      let p = C.clayAt(c);
+      for (let k = 0; k < 4 && lead; k++) { const d = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]), t = (Math.exp(0.012 * d) - 1) / (0.012 * 365); p = C.clayAt({ ...c, s: c.s + 20 * t }); }
+      const s = C.shell(x, z, Math.atan2(p[0] - e[0], p[2] - e[2]), Math.atan2(p[1] - e[1], Math.hypot(p[0] - e[0], p[2] - e[2])));
+      for (let k = 0; k < 60 && !s.done; k++) C.stepSkeet([c], [s], gun, 1 / 60);
+      return c.out === 'hit';
+    };
+    let led = 0, dead = 0, all = 0;
+    for (const gun of Object.values(SHOTGUNS)) for (let st = 1; st <= 8; st++) for (const h of 'HL') { const wait = st === 8 ? 0.35 : 0.75; all++; led += clay(st, h, gun, wait, true); dead += clay(st, h, gun, wait, false); }
+    expect(led === all, `skeet: ${all - led} of ${all} clays led right are missed`);
+    expect(dead < all * 0.6, `skeet: ${dead} of ${all} clays break with no lead`);
+    console.log(`\nClubs (laid in ${ms.toFixed(0)} ms, ${trees - world.TREES.length} trees out of the lanes): ${disc.name} by ${disc.course || 'the first course'}; ${shop.name}, steel at ${long.gongs.map(g => g.dist).join(', ')} m, butts at 18, 30 and 45 m, ${near.pops.length} pop-ups; `
+      + `skeet: ${led}/${all} led clays broken, ${dead}/${all} shot at dead on`);
+  }
+  // Scoring: ten rings, a plate by its distance and half when rung again, both kinds of trigger.
+  expect(C.ringScore(0, 0.3) === 10 && C.ringScore(0.29, 0.3) === 1 && C.ringScore(0.31, 0.3) === 0 && C.plateScore(200) === 80 && C.plateScore(200, 1) === 40, 'the club keeps the wrong score');
+  function expect2(ok, msg) { expect(ok, msg); return !ok; }
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
