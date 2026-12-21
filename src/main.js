@@ -1440,9 +1440,9 @@ function loopStops(from) {
 }
 const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the far station' : ''}`, [...loopStops(i), ...sea]); };
 // ---- Far stations that are not halts (world.FAR, isles.js FAR_PADS): the Murmelsee Helipad, a pad with a white H, a parked
-// helicopter and a sign, whose helicopter flies to the Fells. Looks only, like the town's helipad; Enter there is its card. ----
+// helicopter and a sign, whose helicopter flies to the Fells and Highland Isle. Looks only, like the town's helipad; Enter there is its card. ----
 const FAR = world.FAR;
-const farBoat = h => h.boat === 'ferry' ? 'harbour ferry' : 'sternwheeler';   // a dock's boat, as the prompts say it
+const farBoat = h => ({ ferry: 'harbour ferry', trawler: 'fishing boat' })[h.boat] ?? 'sternwheeler';   // a dock's boat, as the prompts say it
 for (const h of FAR) {
   const g = new THREE.Group(), back = h.face + Math.PI;
   const at = (a, b) => [h.x + Math.sin(back) * b + Math.cos(back) * a, h.z + Math.cos(back) * b - Math.sin(back) * a];
@@ -1484,7 +1484,7 @@ for (const h of FAR) {
 // A far station by the water (kind 'dock': the Steamboat Landing, the Driftless' way off Four Winds, and Long Wharf, Fells
 // Island's): a ticket booth and its sign where you stand, a landing stage on piles out over the water the nearest way, and the
 // boat moored along its end: a white sternwheeler (two decks, a pilot house, twin stacks, a red paddle wheel) or, with
-// `boat: 'ferry'`, a harbour commuter ferry. Looks only, like the helipad; Enter by the booth is its card.
+// `boat: 'ferry'`, a harbour commuter ferry, or with `boat: 'trawler'` (Fog Cove Landing, the Redwood Coast's) a crab boat. Looks only, like the helipad; Enter by the booth is its card.
 function dock(h, y) {
   let dir = 0, run = Infinity;
   for (let a = 0; a < 32; a++) {
@@ -1524,6 +1524,20 @@ function dock(h, y) {
     boat(0.12, 3, 0.12, 0xd1d5db, 4.6, 0, 7.4);                                                         // the mast and its light
     boat(0.25, 0.25, 0.25, 0xf0c040, 4.6, 0, 8.9);
     for (const b of [-2, -0.7, 0.7, 2]) boat(0.06, 1, 1.6, 0x3a3a3a, -7.8, b, 2.1);                  // the bike rack astern
+  } else if (h.boat === 'trawler') {
+    // A North Coast crab boat: a dark green hull with a red bottom stripe, a white wheelhouse forward, a mast and boom aft of it,
+    // crab pots stacked on the open deck astern, orange buoys, and the bike lashed among them.
+    boat(14, 1.8, 4.6, 0x24483a, 0, 0, 0.5); boat(14.2, 0.3, 4.7, 0x9a2a22, 0, 0, -0.25);
+    boat(14.3, 0.2, 4.8, 0xe8e2d4, 0, 0, 1.45);                                                          // the gunwale
+    boat(2.2, 1.2, 3, 0x24483a, 6.4, 0, 1.6);                                                            // the raised bow
+    boat(4, 2.2, 3.6, 0xf4f1e6, 3.2, 0, 2.6); boat(4.3, 0.2, 3.9, 0x24483a, 3.2, 0, 3.8);              // the wheelhouse
+    for (const side of [-1.81, 1.81]) for (let k = 0; k < 2; k++) boat(1.3, 0.8, 0.08, 0x1d2730, 2.4 + k * 1.6, side, 3);
+    boat(0.08, 0.8, 3.2, 0x1d2730, 5.21, 0, 3);
+    boat(0.18, 6, 0.18, 0xd1d5db, 0.8, 0, 4.8); boat(6, 0.12, 0.12, 0xd1d5db, -1.8, 0, 4.4);            // the mast and boom
+    boat(0.25, 0.25, 0.25, 0xf0c040, 0.8, 0, 7.9);
+    for (let k = 0; k < 6; k++) for (const lay of [0, 1]) boat(1.1, 0.7, 1.1, 0x4a4a3e, -6 + (k % 3) * 1.25, (k < 3 ? -1 : 1) * 0.8, 1.95 + lay * 0.72);   // crab pots
+    for (const b of [-1.9, 1.9]) for (let k = 0; k < 3; k++) boat(0.45, 0.45, 0.45, 0xf07a20, -4 + k * 2, b * 1.18, 1.3);   // buoys over the side
+    boat(1.8, 0.9, 0.06, 0x3a3a3a, -2.2, 0, 2);                                                        // the bike, lashed
   } else {
     boat(22, 1.6, 7, 0xf4f1e6, 0, 0, 0.5);                // the hull, its rubbing strake and the main deck
     boat(22.4, 0.25, 7.3, 0x7a2420, 0, 0, 0.1);
@@ -3867,7 +3881,7 @@ function doAction() {
 {
   const t = readTicket(sessionStorage.getItem('altbike.train'));
   sessionStorage.removeItem('altbike.train');
-  const offBy = by => ({ heli: 'Set down by the helicopter', steamer: 'Off the sternwheeler', harbour: 'Off the harbour ferry', tunnel: 'Off the mountain railway', ferry: 'Off the ferry' })[by] ?? 'Off the train';
+  const offBy = by => ({ heli: 'Set down by the helicopter', steamer: 'Off the sternwheeler', harbour: 'Off the harbour ferry', trawler: 'Off the fishing boat', tunnel: 'Off the mountain railway', ferry: 'Off the ferry' })[by] ?? 'Off the train';
   const halt = t?.port ? LOOP.find(h => h.name === t.port) ?? FAR.find(h => h.name === t.port) : null, came = t && (MAPS[t.from]?.name ?? 'the other island');
   if (halt) {
     putBike(halt.x, halt.z, halt.face + Math.PI / 2);   // along the platform, so the camera isn't in the railcar behind
