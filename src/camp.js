@@ -8,7 +8,7 @@ import { COURSES, RANGE, KENDAMA, TABLES, MINIGOLF, WILD_RANGES, LOST } from './
 import { MAPS, MAP_ID } from './maps.js';
 import { slept } from './awards.js';
 
-const { HALF, SPAWN, PATHS, BUILDINGS, SUMMITS, WORKSHOPS, height, surfaceAt, blocked, woodsAt } = world;
+const { HALF, SPAWN, SNUG, many, PATHS, BUILDINGS, SUMMITS, WORKSHOPS, height, surfaceAt, blocked, woodsAt } = world;
 
 // Shelters, by id: room is how much of the bags it fills (a parcel's size is counted the same way); rest is how well you
 // sleep in it on a dry night, wet how much of that a night of rain leaves you.
@@ -65,7 +65,7 @@ export const nightLength = clock => ((WAKE - clock) % 24 + 24) % 24;
 
 // A night's sleep: how well it went (0 to 1) and what it did. fire: there was one; rain: it rained in the night.
 export function sleep(state, { shelter, fire, rain, site }) {
-  slept();                                           // the day's awards close (awards.js)
+  slept(shelter === 'bothy' ? 'the bothy' : site?.name ?? null);   // the day's awards close (awards.js), and its page (daybook.js)
   const s = shelterOf(shelter), c = camp(state);
   const rest = Math.min(1, (SHELTERS[shelter] || shelter === 'bothy' ? s.rest : c.bag ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0));
   const firstEver = c.nights === 0, firstHere = site && !c.sites.includes(site.key);
@@ -81,7 +81,7 @@ export function sleep(state, { shelter, fire, rain, site }) {
 
 // A night at home, in your own bed: always a full night, rain or not, and no campsite or night out counted.
 export function sleepHome(state) {
-  slept();
+  slept('home');
   state.rested = RESTED;
   state.buzz = 0;
   state.steady = 0;
@@ -96,7 +96,7 @@ export function campable(x, z) {
   const s = surfaceAt(x, z);
   if (s === 'water') return 'Not in the water.';
   if (s === 'road' || s === 'gravel' || s === 'dirt' || s === 'boardwalk') return 'Get off the trail first: camp on the grass beside it.';
-  if (Math.hypot(x - SPAWN.x, z - SPAWN.z) < 180 || BUILDINGS.some(b => Math.hypot(b.x - x, b.z - z) < Math.max(b.w, b.d) / 2 + 25)) return 'Not in town: ride out a way.';
+  if (Math.hypot(x - SPAWN.x, z - SPAWN.z) < 180 * SNUG || BUILDINGS.some(b => Math.hypot(b.x - x, b.z - z) < Math.max(b.w, b.d) / 2 + 25)) return 'Not in town: ride out a way.';
   if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 15) return 'Too near the edge of the map.';
   const hs = [];
   for (let a = 0; a < 8; a++) for (const r of [2, 4]) {
@@ -118,7 +118,7 @@ export function hangable(a, b) {
   const s = surfaceAt(mx, mz);
   if (s === 'water') return 'Not over the water.';
   if (s === 'road' || s === 'gravel' || s === 'dirt' || s === 'boardwalk') return 'Not across the trail: pick two trees off it.';
-  if (Math.hypot(mx - SPAWN.x, mz - SPAWN.z) < 180 || BUILDINGS.some(b => Math.hypot(b.x - mx, b.z - mz) < Math.max(b.w, b.d) / 2 + 25)) return 'Not in town: ride out a way.';
+  if (Math.hypot(mx - SPAWN.x, mz - SPAWN.z) < 180 * SNUG || BUILDINGS.some(b => Math.hypot(b.x - mx, b.z - mz) < Math.max(b.w, b.d) / 2 + 25)) return 'Not in town: ride out a way.';
   return '';
 }
 // Pairs of trees within r of (x, z) a hammock could hang between, nearest first.
@@ -141,7 +141,7 @@ export const fellStrokes = size => Math.round(5 + 7 * size);
 export const fellWood = size => Math.round(3 + 4 * size);
 // A tree the axe may take: a pine or a broadleaf, not a planted one (an orchard, the cherries), not in town.
 export const fellable = t => t && (t[3] === 0 || t[3] === 1) && !t[4] && !inTown(t[0], t[1]);
-const inTown = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) < 180 || BUILDINGS.some(b => Math.hypot(b.x - x, b.z - z) < Math.max(b.w, b.d) / 2 + 25);
+const inTown = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z) < 180 * SNUG || BUILDINGS.some(b => Math.hypot(b.x - x, b.z - z) < Math.max(b.w, b.d) / 2 + 25);
 // Can a fire be lit here? '' if so, or why not: not in the water, on a road, in town, or in a trunk or a rock.
 export function fireable(x, z) {
   const s = surfaceAt(x, z);
@@ -186,7 +186,7 @@ export const CAMPSITES = [];
       for (const s of [1, -1]) for (const off of [20, 30, 45]) {
         const x = x0 + s * dz / len * off, z = z0 - s * dx / len * off;
         // Nearer than 12 m to any path, the trail runs through camp.
-        if (used.some(([ux, uz]) => Math.hypot(ux - x, uz - z) < 60) || nearPath(x, z) || campable(x, z) || !roomy(x, z)) continue;
+        if (used.some(([ux, uz]) => Math.hypot(ux - x, uz - z) < 60 * SNUG) || nearPath(x, z) || campable(x, z) || !roomy(x, z)) continue;
         const wet = wetAround(x, z, 30), top = SUMMITS.some(t => Math.hypot(t.x - x, t.z - z) < 120);
         const score = (wet > 0.05 && wet < 0.6 ? 3 : 0) + (top ? 2 : 0) + height(x, z) / 60 + dice() * 1.5;
         found.push({ x, z, score, wet: wet > 0.05, top, trail: p.name });
@@ -197,8 +197,8 @@ export const CAMPSITES = [];
   found.sort((a, b) => b.score - a.score);
   const names = new Set();
   for (const f of found) {
-    if (CAMPSITES.length >= 4) break;
-    if (CAMPSITES.some(c => Math.hypot(c.x - f.x, c.z - f.z) < 400)) continue;
+    if (CAMPSITES.length >= many(4)) break;
+    if (CAMPSITES.some(c => Math.hypot(c.x - f.x, c.z - f.z) < 400 * SNUG)) continue;
     // Not on a lift station's doorstep: its level ground and the way across to its trail would run through camp.
     if (world.LIFTS.some(l => [l.from, l.to, l.mid].some(e => e && Math.hypot(e[0] - f.x, e[1] - f.z) < 18))) continue;
     // The fire ring faces the best of the view: the water if there is some, otherwise downhill.

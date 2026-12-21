@@ -30,6 +30,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'fed',
   'mates',
   'club',   // best rounds at the shooting clubs (clubgames.js)
+  'page', 'daybook',   // daybook.js: today's page as it is gathered, and the pages of days gone
   'day', 'trophies', 'done'];   // awards.js: today's sheet, the trophy case, and everything done by map (the passport reads it)   // sesh.js: how well you know each rider, and what they've handed over this restock   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
@@ -85,6 +86,18 @@ export function mergeRiders(saves, here) {
 }
 const union2 = lists => [...new Set(lists.flatMap(l => l ?? []))];
 
+// A map's save from before the map was redrawn (maps.js land): what was kept by place, or by its number on the old drawing, is let go,
+// since it would point at something else now. The story and side quests stay where they were and count from now; parts, caps
+// and everything the rider has done are the rider's, and are not touched.
+const PLACED = ['found', 'seen', 'capsGot', 'summits', 'plates', 'litter', 'revealed', 'trail', 'weedPicked', 'brewedAt', 'drops', 'sights', 'glides',
+  'best', 'golds', 'ghosts', 'waypoint', 'tracked', 'tips', 'anglerTips', 'quests', 'wild', 'groupRiding', 'parcels', 'gear'];
+function relaid(map, land) {
+  const kept = Object.fromEntries(Object.entries(map).filter(([k]) => !PLACED.includes(k)));
+  if (kept.story) kept.story = { ...kept.story, base: {} };
+  if (kept.side) kept.side = { ...kept.side, on: {} };
+  return { ...kept, land };
+}
+
 // The save this visit plays: the rider (merged from the old saves the first time) joined to this map's own.
 export function loadSaves(storage, here, suffix = '') {
   const mine = JSON.parse(storage.getItem(keyFor(here, suffix)) || '{}');
@@ -94,7 +107,8 @@ export function loadSaves(storage, here, suffix = '') {
     for (const id in MAPS) { const raw = storage.getItem(keyFor(id, suffix)); if (raw) saves[id] = JSON.parse(raw); }
     rider = mergeRiders(saves, here) ?? {};
   }
-  return joinState(splitState(mine).map, rider);
+  const { map } = splitState(mine), land = MAPS[here].land ?? 1;
+  return joinState((map.land ?? 1) === land ? map : relaid(map, land), rider);
 }
 // Writes the save back: the rider's part once, the map's part under this map.
 export function writeSaves(storage, here, state, suffix = '') {

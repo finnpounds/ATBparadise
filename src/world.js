@@ -319,6 +319,11 @@ GARAGE.x = GARAGE.door[0] + GARAGE.face[0] * 2; GARAGE.z = GARAGE.door[1] + GARA
   GARAGE.shed = { at, bench: at(2.4, 0.4), crates: at(4.1, 0.45), stand: at(2.4, 2.1), couch: at(-2.7, 0.55), drum: at(-2.7, 3), cooler: at(-4.3, 0.5), frames: at(4.6, 1.7), park: k => at(-5.7 - (k % 4) * 0.75, 1 + Math.floor(k / 4) * 2.3) };   // two rows of four: a neighbour stands close on Four Winds   // frames: the rack of spare frames, out in the yard past the crates and park(k), where the k-th kept bike stands in a row beside the building (looks only; check.mjs keeps eight of them clear)
 })();
 export const SPAWN = PLACES.spawn;
+// How a small map carries less (Starling Island; Finn, 2026-12-21: "it's fine if that island is nice and small"). `snug` in a map's
+// places is its size next to the 2 km maps the counts below were set for, 0 to 1. Things to find and to do are then fewer (`many`)
+// and may lie nearer each other and the town (a gap in metres x SNUG). 1, every other map, changes nothing.
+export const SNUG = PLACES.snug ?? 1;
+export const many = n => Math.max(1, Math.round(n * SNUG));
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
@@ -793,11 +798,11 @@ export const ROOTS = [];
   const clear = (x, z, sprints = false) => Math.hypot(x - SPAWN.x, z - SPAWN.z) > 80 && !WORKSHOPS.some(w => Math.hypot(x - w.x, z - w.z) < 40)
     && !JUMPS.some(j => Math.hypot(x - j[0], z - j[1]) < j[3] / 2 + 12) && !ROLLERS.some(([rx, rz]) => Math.hypot(x - rx, z - rz) < 12)
     && !BRIDGES.some(b => Math.hypot(x - (b.a[0] + b.b[0]) / 2, z - (b.a[1] + b.b[1]) / 2) < b.len / 2 + 15)
-    && !SKINNIES.some(s => Math.hypot(x - s.a[0], z - s.a[1]) < 150)
+    && !SKINNIES.some(s => Math.hypot(x - s.a[0], z - s.a[1]) < 150 * SNUG)
     && !ROCKS.some(r => Math.abs(x - r[0]) < 3 && Math.abs(z - r[1]) < 3) && !LOGS.some(l => Math.hypot(x - l[0], z - l[1]) < 3.5)
     && !ROOTS.some(r => Math.hypot(x - (r[0] + r[2]) / 2, z - (r[1] + r[3]) / 2) < 3);   // nothing on it or in its run-in
   const trails = PATHS.filter(p => p.surface === 'dirt' && !p.groomed && p.name && p.pts.length > 30);
-  for (let tries = 0; tries < 4000 && SKINNIES.length < 10; tries++) {
+  for (let tries = 0; tries < 4000 && SKINNIES.length < many(10); tries++) {
     const p = trails[Math.floor(roll() * trails.length)], kind = roll() < 0.45 ? 'log' : 'ladder', len = kind === 'log' ? 9 + roll() * 5 : 12 + roll() * 8;
     const i = 2 * Math.floor(roll() * (p.pts.length / 2 - 2)), A = [p.pts[i], p.pts[i + 1]];
     let k = i, run = 0;                                // the point len metres on along the trail
@@ -1017,11 +1022,11 @@ export const STASHES = [];   // { x, z, slot, id, condition } or { x, z, kits }
 export const STASH_SEEN = 150;
 (() => {
   const trails = PATHS.filter(p => p.surface !== 'road');
-  for (const [slot, id, condition] of LOOT) {
+  for (const [slot, id, condition] of LOOT.slice(0, many(LOOT.length))) {
     for (let tries = 0; tries < 400; tries++) {
       const p = trails[Math.floor(rand() * trails.length)], k = 2 * Math.floor(rand() * p.pts.length / 2);
       const a = rand() * 6.283, off = 7 + rand() * 14, x = p.pts[k] + Math.cos(a) * off, z = p.pts[k + 1] + Math.sin(a) * off;
-      const lonely = STASHES.every(s => Math.hypot(s.x - x, s.z - z) > 140) && Math.hypot(x - SPAWN.x, z - SPAWN.z) > 150;
+      const lonely = STASHES.every(s => Math.hypot(s.x - x, s.z - z) > 140 * SNUG) && Math.hypot(x - SPAWN.x, z - SPAWN.z) > 150 * SNUG;
       if (dry(x, z) && !blocked(x, z) && lonely && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30) {
         STASHES.push(slot === 'kit' ? { x, z, kits: id } : { x, z, slot, id, condition });
         break;
@@ -1039,7 +1044,7 @@ for (const p of PATHS) if (p.surface !== 'road') {
     since -= Math.hypot(p.pts[i + 2] - x, p.pts[i + 3] - z);
     if (since > 0 || Math.max(Math.abs(x), Math.abs(z)) > HALF - 5 || blocked(x, z) || ['grass', 'water', 'road'].includes(surfaceAt(x, z))) continue;
     CAPS.push([x, z]);
-    since = 70 + rand() * 60;
+    since = (70 + rand() * 60) * SNUG;
   }
 }
 
@@ -1118,7 +1123,7 @@ export const SUMMITS = [];
     if (top) tops.push({ x, z, asl: Math.round(BASE + h / STEEPER) });   // the real height, not the game's
   }
   tops.sort((a, b) => b.asl - a.asl);
-  for (const t of tops) if (SUMMITS.length < 6 && SUMMITS.every(s => Math.hypot(s.x - t.x, s.z - t.z) > 250)) SUMMITS.push(t);
+  for (const t of tops) if (SUMMITS.length < many(6) && SUMMITS.every(s => Math.hypot(s.x - t.x, s.z - t.z) > 250 * SNUG)) SUMMITS.push(t);
 })();
 
 // ---- More stashes, hidden in particular places rather than scattered: on the summits, on spits
@@ -1159,9 +1164,9 @@ export const SUMMITS = [];
   const best = (list, count, spot, gap) => { let got = 0; for (const [, x, z] of list) if (got < count && hide(x, z, spot, gap)) got++; };
 
   for (const t of SUMMITS) hide(t.x + 2, t.z + 2, 'summit');
-  best(scan(20, (x, z) => { const v = wet(x, z, 14); return v >= 0.6 ? v : 0; }), 6, 'spit of land', 150);
-  best(scan(50, (x, z) => keepClear[cell(x, z)] === 0 ? nearestPath(x, z)[0] - 60 : 0), 5, 'deep woods', 200);
-  best([...TREES].sort((a, b) => b[2] - a[2]).slice(0, 300).map(([x, z, size]) => [size, x + treeRadius(size) + 1, z]), 4, 'giant tree', 200);
+  best(scan(20, (x, z) => { const v = wet(x, z, 14); return v >= 0.6 ? v : 0; }), many(6), 'spit of land', 150 * SNUG);
+  best(scan(50, (x, z) => keepClear[cell(x, z)] === 0 ? nearestPath(x, z)[0] - 60 : 0), many(5), 'deep woods', 200 * SNUG);
+  best([...TREES].sort((a, b) => b[2] - a[2]).slice(0, 300).map(([x, z, size]) => [size, x + treeRadius(size) + 1, z]), many(4), 'giant tree', 200 * SNUG);
   for (const [x, z, spot] of PLACES.hides) hide(x, z, spot, 30);
 })();
 
@@ -1218,7 +1223,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
     n++;
   };
   const open = (x, z, gap) => dry(x, z) && !blocked(x, z) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30
-    && STASHES.every(t => Math.hypot(t.x - x, t.z - z) > gap) && Math.hypot(x - SPAWN.x, z - SPAWN.z) > 120;
+    && STASHES.every(t => Math.hypot(t.x - x, t.z - z) > gap * SNUG) && Math.hypot(x - SPAWN.x, z - SPAWN.z) > 120 * SNUG;
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
 
   // At the dead ends of trails: a few metres on past where the trail gives out.
@@ -1229,19 +1234,19 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
     if (alone) ends.push([x + dx / len * 6, z + dz / len * 6]);
   }
   let got = 0;
-  for (const [x, z] of ends) if (got < 6 && open(x, z, 80)) { fill(x, z, 'trail end'); got++; }
+  for (const [x, z] of ends) if (got < many(6) && open(x, z, 80)) { fill(x, z, 'trail end'); got++; }
   // By the water: just off a trail that runs along a pond, lake or stream, on the bank.
   got = 0;
   const wetBy = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(x + 5 * Math.cos(a * 0.785), z + 5 * Math.sin(a * 0.785)) === 'water');
-  for (const p of trails) for (let i = 0; i < p.pts.length && got < 5; i += 6) {
+  for (const p of trails) for (let i = 0; i < p.pts.length && got < many(5); i += 6) {
     const x = p.pts[i], z = p.pts[i + 1];
     for (let a = 0; a < 8; a++) {
       const sx = x + 6 * Math.cos(a * 0.785), sz = z + 6 * Math.sin(a * 0.785);
-      if (wetBy(sx, sz) && open(sx, sz, 70) && STASHES.slice(first).every(t => t.spot !== 'by the water' || Math.hypot(t.x - sx, t.z - sz) > 250)) { fill(sx, sz, 'by the water'); got++; break; }
+      if (wetBy(sx, sz) && open(sx, sz, 70) && STASHES.slice(first).every(t => t.spot !== 'by the water' || Math.hypot(t.x - sx, t.z - sz) > 250 * SNUG)) { fill(sx, sz, 'by the water'); got++; break; }
     }
   }
   // Scattered in the woods, 6 to 16 m off a trail, well apart from every other stash.
-  for (let k = 0; k < 34; k++) {
+  for (let k = 0; k < many(34); k++) {
     for (let tries = 0; tries < 300; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 6 + dice() * 10;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
@@ -1262,7 +1267,7 @@ const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sli
   got = 0;
   for (const [, x, z] of far) {
     if (got >= 3 || got >= grails.length) break;
-    if (STASHES.slice(first).some(t => t.grail && Math.hypot(t.x - x, t.z - z) < 500)) continue;
+    if (STASHES.slice(first).some(t => t.grail && Math.hypot(t.x - x, t.z - z) < 500 * SNUG)) continue;
     for (let a = 0; a < 8; a++) {
       const sx = x + 9 * Math.cos(a * 0.785), sz = z + 9 * Math.sin(a * 0.785);
       if (open(sx, sz, 50)) {
@@ -1294,11 +1299,11 @@ export const PLATES = [];
   const where = MAPS[MAP_ID].name.split(' ')[MAP_ID === 'fells' ? 1 : 0];
   const order = [...TREES.keys()].map(i => [dice(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
   for (const i of order) {
-    if (PLATES.length >= RACES.length) break;
+    if (PLATES.length >= many(RACES.length)) break;
     const [tx, tz, size] = TREES[i];
     if (Math.max(Math.abs(tx), Math.abs(tz)) > HALF - 40) continue;
     const [d, p, k] = nearestPath(tx, tz, p => p.surface !== 'road');
-    if (d < 3 || d > 8 || PLATES.some(q => Math.hypot(q.x - tx, q.z - tz) < 200)) continue;
+    if (d < 3 || d > 8 || PLATES.some(q => Math.hypot(q.x - tx, q.z - tz) < 200 * SNUG)) continue;
     const dx = p.pts[k] - tx, dz = p.pts[k + 1] - tz, len = Math.hypot(dx, dz), r = treeRadius(size) + 0.05;
     const n = PLATES.length, year = 1988 + (n * 7 + Object.keys(MAPS).indexOf(MAP_ID) * 3) % 12;
     PLATES.push({ x: tx + dx / len * r, z: tz + dz / len * r, facing: Math.atan2(dx, dz), n: 100 + Math.floor(dice() * 800), race: `${year} ${where} ${RACES[n]}` });
@@ -1319,12 +1324,12 @@ export const PLATES = [];
   const lights = ['soubitez-dynamo', 'cateye-hl-500', 'petzl-tikka', 'niterider-digital-pro-12', 'light-and-motion-arc', 'exposure-joystick',
     'lezyne-macro-drive-1100xl', 'lupine-betty-r'].map(id => PARTS.light.find(p => p.id === id) ?? PARTS.headlamp.find(p => p.id === id)), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < many(5); k++) {
     for (let tries = 0; tries < 1500; tries++) {   // 300 was enough on the older maps, which stop at the same try as before
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 6 + dice() * 8;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
-      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120
-        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120 * SNUG
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90 * SNUG)) continue;
       const lit = lights[(k * 3 + mapNo * 2) % lights.length];
       STASHES.push({ x, z, slot: PARTS.headlamp.includes(lit) ? 'headlamp' : 'light', id: lit.id, condition: Math.round((0.5 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
       break;
@@ -1347,8 +1352,8 @@ export const PLATES = [];
     for (let tries = 0; tries < 400; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 8 + dice() * 8;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
-      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 200
-        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 200 * SNUG
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90 * SNUG)) continue;
       STASHES.push({ x, z, gear: 'sling', id, spot: 'in the woods' });
       break;
     }
@@ -1367,12 +1372,12 @@ export const PLATES = [];
   };
   const lost = CLOTHES.filter(c => !c.bling && !c.tackle && !Object.values(START_KIT).includes(c.id)), mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
-  for (let k = 0; k < 8; k++) {
+  for (let k = 0; k < many(8); k++) {
     for (let tries = 0; tries < 300; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 4 + dice() * 8;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
-      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 100
-        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 80)) continue;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 100 * SNUG
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 80 * SNUG)) continue;
       STASHES.push({ x, z, cloth: lost[(k * 11 + mapNo * 8) % lost.length].id, spot: 'in the woods' });
       break;
     }
@@ -1395,11 +1400,11 @@ export const LITTER = [];
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const trails = PATHS.filter(p => p.pts.length >= 4), kinds = ['can', 'can', 'can', 'soda', 'bottle', 'gel', 'bar'];
-  for (let tries = 0; tries < 4000 && LITTER.length < 60; tries++) {
+  for (let tries = 0; tries < 4000 && LITTER.length < many(60); tries++) {
     const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * (p.pts.length / 2 - 1));
     const dx = p.pts[i + 2] - p.pts[i], dz = p.pts[i + 3] - p.pts[i + 1], len = Math.hypot(dx, dz) || 1, side = dice() < 0.5 ? 1 : -1, off = p.half + 0.2 + dice() * 0.9;
     const x = p.pts[i] + dz / len * off * side, z = p.pts[i + 1] - dx / len * off * side;
-    if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || LITTER.some(l => Math.hypot(l.x - x, l.z - z) < 40)) continue;
+    if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || LITTER.some(l => Math.hypot(l.x - x, l.z - z) < 40 * SNUG)) continue;
     LITTER.push({ x, z, kind: kinds[Math.floor(dice() * kinds.length)], yaw: dice() * 6.283 });
   }
 })();
@@ -1588,11 +1593,11 @@ function rideAt(x, z, heading, back, speed, upTo = speed) {
     return { x: p.pts[i], z: p.pts[i + 1], heading: Math.atan2(b[0] - a[0], b[1] - a[1]) };
   };
   // Deadfall: a tree down across the trail, 7.5 m of trunk at about the height of a hop, its roots one side, its crown the other.
-  for (let k = 0; k < 8; k++) {
+  for (let k = 0; k < many(8); k++) {
     for (let tries = 0; tries < 400; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * (2 + Math.floor(dice() * (p.pts.length / 2 - 4))), s = straight(p, i, 8);
       if (!s || surfaceAt(s.x, s.z) !== 'dirt' || !quiet(s.x, s.z, 12) || blocked(s.x, s.z)
-        || DEADFALL.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 250) || LOGS.some(([lx, lz]) => Math.hypot(lx - s.x, lz - s.z) < 25)
+        || DEADFALL.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 250 * SNUG) || LOGS.some(([lx, lz]) => Math.hypot(lx - s.x, lz - s.z) < 25)
         || ROCKS.some(([rx, rz]) => Math.hypot(rx - s.x, rz - s.z) < 8)) continue;
       // The trunk runs from lo to hi metres along `angle` from the trail's middle; the stretch from cut[0] to cut[1] is over the trail.
       const angle = s.heading + Math.PI / 2 + (dice() - 0.5) * 0.3, shift = (dice() - 0.5) * 2, len = 7.5, posts = [];
@@ -1618,10 +1623,10 @@ function rideAt(x, z, heading, back, speed, upTo = speed) {
   }
   // Places to dig a jump: a straight 30 m of trail, level or a little downhill, with room either side and nothing in the way.
   const LEN = 12, H = 1, WIDE = 0.8;
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < many(5); k++) {
     for (let tries = 0; tries < 1500; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * (2 + Math.floor(dice() * (p.pts.length / 2 - 4))), s = straight(p, i, 15);
-      if (!s || !quiet(s.x, s.z, 16) || DIGS.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 150) || DEADFALL.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 40)
+      if (!s || !quiet(s.x, s.z, 16) || DIGS.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 150 * SNUG) || DEADFALL.some(d => Math.hypot(d.x - s.x, d.z - s.z) < 40)
         || MUD.some(m => Math.hypot(m.x - s.x, m.z - s.z) < m.r + 15)) continue;
       let fx = Math.sin(s.heading), fz = Math.cos(s.heading), heading = s.heading;
       const grade = (height(s.x + fx * 10, s.z + fz * 10) - height(s.x - fx * 10, s.z - fz * 10)) / 20;
@@ -1675,12 +1680,12 @@ export function digJump(i) {
   const hidden = [['frame', 'surly-pugsley'], ['rims', winter('rims')[mapNo % 2].id], ['tyres', fatTyres[mapNo % fatTyres.length].id],
     ['tyres', studded[mapNo % studded.length].id], ['tyres', studded[(mapNo + 2) % studded.length].id]];
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
-  for (const [slot, id] of hidden) {
+  for (const [slot, id] of hidden.slice(0, many(hidden.length))) {
     for (let tries = 0; tries < 300; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 6 + dice() * 8;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
-      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120
-        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120 * SNUG
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90 * SNUG)) continue;
       STASHES.push({ x, z, slot, id, condition: Math.round((0.55 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
       break;
     }
@@ -1753,8 +1758,8 @@ export function puddleAt(x, z) {
     for (let tries = 0; tries < 4000; tries++) {
       const w = WATERS[Math.floor(dice() * WATERS.length)], k = 2 * Math.floor(dice() * w.p.length / 2), a = dice() * 6.283, off = 3 + dice() * 5;
       const x = w.p[k] + Math.cos(a) * off, z = w.p[k + 1] + Math.sin(a) * off;
-      if (!dry(x, z) || blocked(x, z) || !bank(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150
-        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 60)) continue;
+      if (!dry(x, z) || blocked(x, z) || !bank(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150 * SNUG
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 60 * SNUG)) continue;
       STASHES.push({ x, z, gear: 'rod', id, spot: 'by the water' });
       break;
     }
@@ -1825,12 +1830,12 @@ await stage(0.43, 'Lighting the framebuilder\'s torch');
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4), stands = PARTS.kickstand.filter(p => p.id !== 'none');
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < many(3); k++) {
     for (let tries = 0; tries < 400; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 5 + dice() * 6;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
-      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150
-        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90)) continue;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 150 * SNUG
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 90 * SNUG)) continue;
       STASHES.push({ x, z, slot: 'kickstand', id: stands[(k + Object.keys(MAPS).indexOf(MAP_ID)) % stands.length].id, condition: Math.round((0.5 + dice() * 0.4) * 100) / 100, spot: 'in the woods' });
       break;
     }
@@ -1846,7 +1851,7 @@ await stage(0.43, 'Lighting the framebuilder\'s torch');
 export const ICED = [['frame', 'iced-out-bust-down'], ['cloth', 'rolex'], ['cloth', 'grill'], ['cloth', 'diamond-socks']];
 export const ICED_SEEN = 50;
 await (async () => {
-  const spaced = (x, z, gap = 25) => STASHES.every(t => Math.hypot(t.x - x, t.z - z) > (t.bling ? 120 : gap));
+  const spaced = (x, z, gap = 25) => STASHES.every(t => Math.hypot(t.x - x, t.z - z) > (t.bling ? 120 * SNUG : gap));
   const open = (x, z, gap) => dry(x, z) && !blocked(x, z) && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && spaced(x, z, gap);
   const home = (x, z) => Math.hypot(x - SPAWN.x, z - SPAWN.z);
   const put = (what, x, z, spot) => {
@@ -1935,12 +1940,12 @@ export const SUPPLIES = { sealant: 'Bottle of tubeless sealant', valves: 'Pair o
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
-  for (const [supply, count, n] of [['sealant', 4, 1], ['valves', 3, 1], ['tubes', 3, 1]]) for (let k = 0; k < count; k++) {
+  for (const [supply, count, n] of [['sealant', 4, 1], ['valves', 3, 1], ['tubes', 3, 1]]) for (let k = 0; k < many(count); k++) {
     for (let tries = 0; tries < 400; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 4 + dice() * 5;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
-      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120
-        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < (t.supply ? 150 : 60))) continue;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 120 * SNUG
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < (t.supply ? 150 : 60) * SNUG)) continue;
       STASHES.push({ x, z, supply, n, spot: 'by the trail' });
       break;
     }
@@ -1964,12 +1969,12 @@ export const DROP_SPOTS = [];   // { x, z, spot }
   };
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4);
   const wet = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some(a => surfaceAt(x + 6 * Math.cos(a * 0.785), z + 6 * Math.sin(a * 0.785)) === 'water');
-  for (let k = 0; k < 96; k++) {
+  for (let k = 0; k < many(96); k++) {
     for (let tries = 0; tries < 300; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 5 + dice() * 9;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
-      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 80
-        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 20) || DROP_SPOTS.some(t => Math.hypot(t.x - x, t.z - z) < 45)) continue;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 80 * SNUG
+        || STASHES.some(t => Math.hypot(t.x - x, t.z - z) < 20) || DROP_SPOTS.some(t => Math.hypot(t.x - x, t.z - z) < 45 * SNUG)) continue;
       DROP_SPOTS.push({ x, z, spot: wet(x, z) ? 'by the water' : woodsAt(x, z) ? 'in the woods' : 'by the trail' });
       break;
     }
@@ -2038,12 +2043,12 @@ export const WEEDS = [];
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4), town = BUILDINGS[0];
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < many(6); k++) {
     for (let tries = 0; tries < 600; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 12 + dice() * 20;
       const x = p.pts[i] + Math.cos(a) * off, z = p.pts[i + 1] + Math.sin(a) * off;
-      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - town.x, z - town.z) < 250
-        || TREES.some(t => Math.abs(t[0] - x) < 3 && Math.abs(t[1] - z) < 3) || WEEDS.some(([wx, wz]) => Math.hypot(wx - x, wz - z) < 200)) continue;
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - town.x, z - town.z) < 250 * SNUG
+        || TREES.some(t => Math.abs(t[0] - x) < 3 && Math.abs(t[1] - z) < 3) || WEEDS.some(([wx, wz]) => Math.hypot(wx - x, wz - z) < 200 * SNUG)) continue;
       WEEDS.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
       break;
     }
@@ -2151,14 +2156,14 @@ export const MAILBOXES = [];
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const ways = PATHS.filter(p => p.pts.length >= 4 && p.half >= 0.8), town = BUILDINGS[0];
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < many(10); k++) {
     for (let tries = 0; tries < 800; tries++) {
       const p = ways[Math.floor(dice() * ways.length)], i = 2 * Math.floor(dice() * (p.pts.length / 2 - 1));
       const [ax, az, bx, bz] = p.pts.slice(i, i + 4), len = Math.hypot(bx - ax, bz - az) || 1, nx = (bz - az) / len, nz = -(bx - ax) / len, side = dice() < 0.5 ? 1 : -1;
       const x = ax + nx * side * (p.half + 1.2), z = az + nz * side * (p.half + 1.2);
-      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - town.x, z - town.z) < 150
+      if (!dry(x, z) || blocked(x, z) || Math.max(Math.abs(x), Math.abs(z)) > HALF - 30 || Math.hypot(x - town.x, z - town.z) < 150 * SNUG
         || BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 3 && Math.abs(b.z - z) < b.d / 2 + 3) || TREES.some(t => Math.abs(t[0] - x) < 1.2 && Math.abs(t[1] - z) < 1.2)
-        || MAILBOXES.some(m => Math.hypot(m.x - x, m.z - z) < 220) || SIGHTS.some(g => Math.hypot(g.x - x, g.z - z) < 6)) continue;
+        || MAILBOXES.some(m => Math.hypot(m.x - x, m.z - z) < 220 * SNUG) || SIGHTS.some(g => Math.hypot(g.x - x, g.z - z) < 6)) continue;
       MAILBOXES.push({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, yaw: Math.atan2(-nx * side, -nz * side) });
       break;
     }
@@ -2309,7 +2314,7 @@ export const BERM_SPOTS = [], ROLL_SPOTS = [];
     && Math.max(Math.abs(x), Math.abs(z)) < HALF - 30 && (sprints || !onSprint(x, z))
     && SKINNIES.every(k => Math.hypot(x - k.a[0], z - k.a[1]) > k.len + 25) && BERMS.every(b => x < b.x0 - 15 || x > b.x1 + 15 || z < b.z0 - 15 || z > b.z1 + 15)
     && DIGS.every(d => Math.hypot(d.x - x, d.z - z) > 60) && DEADFALL.every(d => Math.hypot(d.x - x, d.z - z) > 40) && MUD.every(m => Math.hypot(m.x - x, m.z - z) > m.r + 15)
-    && BERM_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110) && ROLL_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110);
+    && BERM_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110 * SNUG) && ROLL_SPOTS.every(d => Math.hypot(d.x - x, d.z - z) > 110 * SNUG);
   const free = (x, z) => !blocked(x, z) && !['water', 'road', 'mud'].includes(surfaceAt(x, z));
   // Every bend on the workable trails, in an order shuffled by the dice; the first five that have the room.
   const bends = [];
@@ -2321,7 +2326,7 @@ export const BERM_SPOTS = [], ROLL_SPOTS = [];
   }
   for (let k = bends.length - 1; k > 0; k--) { const m = Math.floor(dice() * (k + 1)); [bends[k], bends[m]] = [bends[m], bends[k]]; }
   for (const [p, i, turn] of bends) {
-    if (BERM_SPOTS.length >= 5) break;
+    if (BERM_SPOTS.length >= many(5)) break;
     const x = p.pts[i], z = p.pts[i + 1], a = along(p, i, -10), far = along(p, i, -24);
     if (!far || !clear(x, z, true)) continue;   // a berm may go on a sprint: it only holds the bike in, and the par is from the trail as it was
     const side = turn > 0 ? 1 : -1, pts = [];
@@ -2339,7 +2344,7 @@ export const BERM_SPOTS = [], ROLL_SPOTS = [];
     }
     if (ok) BERM_SPOTS.push({ x, z, side, h: 1.1, pts, from: [...far, Math.atan2(a[0] - far[0], a[1] - far[1])], trail: p.name || '' });
   }
-  for (let k = 0; k < 4 && trails.length; k++) {
+  for (let k = 0; k < many(4) && trails.length; k++) {
     for (let tries = 0; tries < 9000; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * (2 + Math.floor(dice() * (p.pts.length / 2 - 4)));
       const x = p.pts[i], z = p.pts[i + 1], a = along(p, i, -13), c = along(p, i, 13);
