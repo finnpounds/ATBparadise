@@ -12,7 +12,7 @@ import { CAMPSITES } from './camp.js';
 import { VENUES } from './riders.js';
 import { MAPS, MAP_ID } from './maps.js';
 
-const { PATHS, HALF, BUILDINGS, TREES, SPAWN, height, surfaceAt, blocked, woodsAt } = world;
+const { PATHS, HALF, BUILDINGS, TREES, SPAWN, SNUG, many, height, surfaceAt, blocked, woodsAt } = world;
 
 // A hub: { id, name, kind: 'bar' | 'barfire' | 'party' | 'meet' | 'camp' | 'porch' | 'woods' | 'leanto', x, z, fire: [x, z] | null,
 //   stands: [[x, z, facing]], bikes: [[x, z, heading]], night: how much more it draws after dark, day: by day, dance: stands that dance }
@@ -83,13 +83,13 @@ export const WOODS = [];
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const trails = PATHS.filter(p => p.surface === 'dirt' && p.pts.length >= 6), town = BUILDINGS[0];
-  const taken = [...CAMPSITES.map(c => [c.x, c.z, 250]), [town.x, town.z, 220], ...TABLES.map(t => [t.x, t.z, 120])];
-  for (let k = 0; k < 5 && trails.length; k++) {
+  const taken = [...CAMPSITES.map(c => [c.x, c.z, 250 * SNUG]), [town.x, town.z, 220 * SNUG], ...TABLES.map(t => [t.x, t.z, 120 * SNUG])];
+  for (let k = 0; k < many(5) && trails.length; k++) {
     for (let tries = 0; tries < 900; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * (p.pts.length / 2 - 1));
       const [ax, az, bx, bz] = p.pts.slice(i, i + 4), len = Math.hypot(bx - ax, bz - az) || 1, side = dice() < 0.5 ? 1 : -1, off = p.half + 7 + dice() * 6;
       const x = ax + (bz - az) / len * side * off, z = az - (bx - ax) / len * side * off;
-      if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 40 || !woodsAt(x, z) || [...taken, ...WOODS.map(w => [w.x, w.z, 300])].some(([tx, tz, r]) => Math.hypot(tx - x, tz - z) < r)) continue;
+      if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 40 || !woodsAt(x, z) || [...taken, ...WOODS.map(w => [w.x, w.z, 300 * SNUG])].some(([tx, tz, r]) => Math.hypot(tx - x, tz - z) < r)) continue;
       // Room for the fire and people round it: 3.5 m clear all round, nothing in the middle, no path through it.
       const pts = [[0, 0], ...ring(x, z, 3.5, 10).map(([px, pz]) => [px - x, pz - z])];
       if (!pts.every(([ox, oz]) => open(x + ox, z + oz) && surfaceAt(x + ox, z + oz) !== 'road')) continue;
