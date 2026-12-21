@@ -2792,6 +2792,13 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`  racks and bags: all five places at once ${five ? 'yes' : 'NO'}; an old rear rack as cargo moves to the back ${moved ? 'yes' : 'no'}; a bikepacking set's own frame bag ${own ? 'yes' : 'no'}; tool roll packed in the ${K.placeName(toolsAt)}, then kept in the ${K.placeName(kept)}; a frame and two cranksets add ${(heavy.kg - light).toFixed(1)} kg (mass ${m0.toFixed(3)} to ${tune.mass.toFixed(3)}), the frame in the ${K.placeName(frameAt)}; ${n} left at a workshop`);
     expect(five && moved && own && toolsAt === 'stembag' && kept === 'framebag' && heavy.kg - light > 3.5 && tune.mass > m0 + 0.015 && K.laden(tuneFor(all), { kg: 60, front: 30, back: 0 }).mass < m0 + 0.09 && ['rack', 'cargo', 'back'].includes(frameAt) && n === 3 && !st.load.length,
       'racks and bags do not go on together, or packing, the weight of found parts or dropping them off is wrong');
+    // On you or on the bike (the Carried tab): the camera swaps from a bag onto you and back, and with no bags it can't go on the bike.
+    const camAt = () => K.packed(st, p).find(t => t.key === 'camera').at, was = camAt();
+    K.packAt(st, 'camera', K.otherSide(st, p, 'camera')); const worn = camAt();
+    K.packAt(st, 'camera', K.otherSide(st, p, 'camera')); const back = camAt();
+    const bare = K.otherSide(st, resolve(STOCK), 'camera'), them = K.packed(st, p).filter(t => ['camera', 'glass', 'kendama'].includes(t.key)).length;
+    console.log(`  on you or the bike: camera in the ${K.placeName(was)}, then ${K.placeName(worn)}, then ${K.placeName(back)}; with no bags it goes ${bare === null ? 'nowhere else' : bare}; camera, binoculars and kendama ${them === 3 ? 'all have a place' : 'NOT all packed'}`);
+    expect(!K.onYou(was) && K.onYou(worn) && !K.onYou(back) && them === 3, 'the Carried tab cannot swap gear between you and the bike');
   }
   // Sending finds home (mail.js): a post office in town and ten boxes by the trails; a messenger called from a trail rides in
   // over the paths, takes the load and rides off; a box charges its cap, and nothing is charged with nothing to send.

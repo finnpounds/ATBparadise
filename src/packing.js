@@ -58,7 +58,14 @@ export function things(state) {
   if (g.discs?.length) add({ key: 'discs', name: `${g.discs.length} disc${g.discs.length > 1 ? 's' : ''}`, kind: 'discs', size: g.discs.length > 2 ? 0.5 : 0.25, kg: 0.17 * g.discs.length });
   if (g.slings?.length) add({ key: 'slings', name: g.slings.map(id => SLINGS[id]?.name).filter(Boolean).slice(0, 2).join(', ') + (g.slings.length > 2 ? ` and ${g.slings.length - 2} more` : ''),
     kind: 'small', size: g.slings.some(id => SLINGS[id]?.type && SLINGS[id].type !== 'sling') ? 1 : 0.25, kg: g.slings.reduce((s, id) => s + (SLINGS[id]?.type === 'sling' || !SLINGS[id]?.type ? 0.2 : 1.1), 0), big: g.slings.some(id => ['lever', 'pump'].includes(SLINGS[id]?.type)) });
-  if (g.cams?.length) add({ key: 'camera', name: 'Camera', kind: 'small', size: 0.25, kg: 0.4 });
+  const cams = g.cams ?? ['funsaver'];   // everyone starts with the disposable (gear.js camerasOf)
+  add({ key: 'camera', name: cams.length > 1 ? `${cams.length} cameras` : 'Camera', kind: 'small', size: cams.length > 1 ? 0.5 : 0.25, kg: 0.4 * cams.length });
+  // Binoculars and the kendama everyone has (gear.js, activities.js); trail tools once bought (trailwork.js). Light, but they have a place too.
+  add({ key: 'glass', name: (g.glass?.length ?? 1) > 1 ? `${g.glass.length} pairs of binoculars` : 'Binoculars', kind: 'small', size: 0.25, kg: 0.6 * (g.glass?.length ?? 1) });
+  add({ key: 'kendama', name: 'Kendama', kind: 'small', size: 0.25, kg: 0.15 });
+  const tools = Object.entries({ saw: 'Saw', mcleod: 'McLeod', axe: 'Axe' }).filter(([id]) => state.tools?.[id]);
+  if (tools.length) add({ key: 'trailtools', name: tools.map(([, n]) => n).join(', '), kind: 'small',
+    size: state.tools.mcleod ? 1 : 0.5, kg: (state.tools.saw ? 0.3 : 0) + (state.tools.axe ? 0.9 : 0) + (state.tools.mcleod ? 2.3 : 0), big: !!state.tools.mcleod });
   (state.load ?? []).forEach((f, i) => {
     const [size, kg, big] = sizeOf(f.slot), part = PARTS[f.slot]?.find(q => q.id === f.id);
     add({ key: `find:${i}:${f.slot}:${f.id}`, name: part ? title(part) : f.slot === 'drivetrain' ? 'A boxed groupset' : 'A part', kind: 'part', size, kg, big: !!big, part: f });
@@ -86,17 +93,35 @@ export function packed(state, p) {
   return list;
 }
 
-// Where else a thing could go, after where it is now: the next place along that takes it (for the Move button).
-export function nextPlace(state, p, key) {
+// Every place that takes a thing as things are packed now (the others where they are), in PLACES order.
+export function placesFor(state, p, key) {
   const list = packed(state, p), t = list.find(q => q.key === key);
-  if (!t) return null;
+  if (!t) return [];
   const bags = bagsOn(p), used = {};
   for (const q of list) if (q !== t) used[q.at] = (used[q.at] ?? 0) + q.size;
   const fits = at => at === 'back' || (at === 'pocket' ? t.small && !t.must && (used.pocket ?? 0) + t.size <= POCKETS + 1e-9
     : bags.some(b => b.slot === at && (!t.big || b.open) && (used[at] ?? 0) + t.size <= b.room + 1e-9));
-  const from = PLACES.indexOf(t.at);
-  for (let i = 1; i <= PLACES.length; i++) { const at = PLACES[(from + i) % PLACES.length]; if (fits(at)) return at; }
+  return PLACES.filter(fits);
+}
+// Where else a thing could go, after where it is now: the next place along that takes it (for the Move button).
+export function nextPlace(state, p, key) {
+  const t = packed(state, p).find(q => q.key === key);
+  if (!t) return null;
+  const ok = placesFor(state, p, key), from = PLACES.indexOf(t.at);
+  for (let i = 1; i <= PLACES.length; i++) { const at = PLACES[(from + i) % PLACES.length]; if (ok.includes(at)) return at; }
   return t.at;
+}
+// On you (pockets, backpack) or on the bike (a rack or bag).
+export const onYou = at => at === 'pocket' || at === 'back';
+// The other side: a thing on the bike comes onto you (a pocket if it is little and there is room, else the backpack); a thing on you
+// goes into the bag on the bike with most room for it (little things into the little bags first). null if no bag on the bike takes it.
+export function otherSide(state, p, key) {
+  const t = packed(state, p).find(q => q.key === key);
+  if (!t) return null;
+  const ok = placesFor(state, p, key);
+  if (!onYou(t.at)) return ok.includes('pocket') ? 'pocket' : 'back';
+  const bike = (t.small && !t.part ? SMALL_FIRST : PLACES).filter(at => !onYou(at) && ok.includes(at));
+  return bike[0] ?? null;
 }
 // Keep a thing in a place from now on. Finds and parcels are chosen for as a group: the next one goes there too.
 export function packAt(state, key, at) {
