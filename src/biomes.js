@@ -6,6 +6,7 @@
 //   grass, floor: meadow and forest-floor colours.    needles: conifer colours.    larch: conifers turn gold in autumn.
 //   summer, autumn: broadleaf colours.    evergreen: broadleaves keep their leaves and colour all year.
 //   tall, wide: how the trees are drawn against their usual shape (collisions keep the trunk as it was).
+//   gravel, rock, dirt, road, mud: that surface's colour here (Volcano Isle's black sand, lava and red cinder).
 import { MAPS, MAP_ID } from './maps.js';
 
 const { default: MAP } = await import(MAPS[MAP_ID].file);

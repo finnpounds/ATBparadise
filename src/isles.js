@@ -19,6 +19,7 @@ export const ISLES = {
   fellsisland: { by: 'ferry', at: 'the far west', port: 'Long Wharf', via: 'harbour' },
   highland: { by: 'ferry', at: 'the far north', port: 'Murmelsee Helipad', via: 'heli' },   // shares the helipad with the Fells
   redwood: { by: 'ferry', at: 'the west, past Fog Ridge', port: 'Fog Cove Landing', via: 'trawler' },
+  volcano: { by: 'ferry', at: 'the far east' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,
