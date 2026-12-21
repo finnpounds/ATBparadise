@@ -17,7 +17,7 @@ export const ISLES = {
   tutorial: { by: 'train', at: 'the south', over: 'the causeway', port: 'Hoodoo Halt' },
   driftless: { by: 'train', at: 'the north-west', port: 'Steamboat Landing', via: 'steamer' },
   fellsisland: { by: 'ferry', at: 'the far west', port: 'Long Wharf', via: 'harbour' },
-  highland: { by: 'helicopter', at: 'the far north' },   // crossingBy reads anything but 'train' as a boat until the archipelago gives it its helicopter (via 'heli')
+  highland: { by: 'ferry', at: 'the far north', port: 'Murmelsee Helipad', via: 'heli' },   // shares the helipad with the Fells
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,

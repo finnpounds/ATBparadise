@@ -1420,7 +1420,7 @@ function loopStops(from) {
 }
 const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the far station' : ''}`, [...loopStops(i), ...sea]); };
 // ---- Far stations that are not halts (world.FAR, isles.js FAR_PADS): the Murmelsee Helipad, a pad with a white H, a parked
-// helicopter and a sign, whose helicopter flies to the Fells. Looks only, like the town's helipad; Enter there is its card. ----
+// helicopter and a sign, whose helicopter flies to the Fells and Highland Isle. Looks only, like the town's helipad; Enter there is its card. ----
 const FAR = world.FAR;
 const farBoat = h => h.boat === 'ferry' ? 'harbour ferry' : 'sternwheeler';   // a dock's boat, as the prompts say it
 for (const h of FAR) {
