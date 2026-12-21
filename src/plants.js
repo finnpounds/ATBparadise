@@ -66,7 +66,7 @@ const SHAPES = world.PLANT_KINDS.map(name => {
   return { pos: new Float32Array(pos), role, main: k.main.map(h => new THREE.Color(h)), second: new THREE.Color(k.second ?? 0x000000) };
 });
 
-const material = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { defines: { LEAFY: '' } });   // LEAFY: lit through from behind (sky.js)
+const material = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { defines: { LEAFY: '', WL_SWAY: '' } });   // LEAFY: lit through from behind (sky.js)
 
 // The plants by 100 m tile, filled the first time they are asked for.
 let byTile = null;
@@ -91,7 +91,7 @@ export function plantsFor(tx, tz, size, season = null) {
   if (!list) return null;
   let count = 0;
   for (const p of list) count += SHAPES[p[3]].pos.length;
-  const pos = new Float32Array(count), col = new Float32Array(count), c = new THREE.Color();
+  const pos = new Float32Array(count), col = new Float32Array(count), up = new Float32Array(count / 3), c = new THREE.Color();
   let o = 0;
   for (const [x, z, size, kind] of list) {
     const s = SHAPES[kind], h = hash(x, z), turn = h * TAU, cos = Math.cos(turn), sin = Math.sin(turn);
@@ -105,6 +105,7 @@ export function plantsFor(tx, tz, size, season = null) {
       const px = s.pos[i] * sx, py = s.pos[i + 1] * sy, pz = s.pos[i + 2] * sx;
       pos[o] = x + px * cos + pz * sin;
       pos[o + 1] = y + py;
+      up[o / 3] = Math.min(1.6, py * py);         // how far it sways in the wind (sky.js)
       pos[o + 2] = z - px * sin + pz * cos;
       c.copy(s.role[v] ? s.second : main);
       if (!s.role[v]) c.multiplyScalar(0.85 + 0.3 * (py / (sy * 1.6 + 0.01)));   // darker low down, lit on top
@@ -115,6 +116,7 @@ export function plantsFor(tx, tz, size, season = null) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('swayUp', new THREE.BufferAttribute(up, 1));
   geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true;

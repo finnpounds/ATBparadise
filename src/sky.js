@@ -19,8 +19,13 @@ export const LIGHT = {
   wlSun: { value: new THREE.Vector3(0, 1, 0) },
   wlGlow: { value: new THREE.Color(0, 0, 0) },
   wlCloud: { value: new THREE.Vector4(0, 0, 0.6, 0) },
+  // Far views (farland.js): how clear it is (0: the haze closes in as the fog says, 1: only the blue of distance), that blue's
+  // thickness per metre, and how far off the near land and its trees stop.
+  wlFar: { value: new THREE.Vector4(0, 1 / 2600, 448, 0) },
+  // The wind in the leaves: [x, z] the way it blows, its strength (m/s, over open ground), the wind's own clock (wind.js W.t).
+  wlWind: { value: new THREE.Vector4(1, 0, 0, 0) },
   wlBow: { value: new THREE.Vector4(0, -1, 0, 0) },   // a rainbow: the point opposite the sun, and how strong
-  wlMirror: { value: 0 },                             // while a pond's reflection is drawn (looks.js), how far it reaches; else 0
+  wlMirror: { value: 0 },                             // while a pond's reflection is drawn (looks.js) with no far land in it, how far it reaches; else 0
 };
 // The rainbow is a ring of light round the point opposite the sun: the primary bow 40.4-42.6° from it, violet inside and red
 // outside, the sky inside it a little brighter, and a fainter secondary bow at 50.4-53.6° with its colours the other way
@@ -40,7 +45,34 @@ vec3 wlRainbow( vec3 d ) {
     if (!C[name].includes(from)) throw new Error(`sky.js: three's ${name} chunk has changed`);
     C[name] = C[name].replace(from, to);
   };
-  C.fog_pars_vertex += '\n#ifdef USE_FOG\n\tvarying vec3 vWorldLight;\n#endif';
+  C.fog_pars_vertex += '\n#ifdef USE_FOG\n\tvarying vec3 vWorldLight;\n\tuniform vec4 wlFar;\n\tuniform vec4 wlWind;\n\t#if defined( WL_SWAY ) && ! defined( WL_TREE )\n\t\tattribute float swayUp;\n\t#endif\n#endif';
+  // Leaves in the wind (materials with the WL_SWAY define): a crown or a plant leans downwind and rocks, more the higher up it is,
+  // with the same gusts rolling over the land that the rider feels (wind.js gust), and flutters a little on top. A tree
+  // (WL_TREE, instanced) also shrinks away over the last quarter of the way to where the near land stops, as the far
+  // land's woods come up (farland.js). Instances and plants are placed in the world, so mvPosition here is a world place.
+  swap('project_vertex', 'mvPosition = modelViewMatrix * mvPosition;', `#if defined( WL_SWAY ) && ( defined( USE_INSTANCING ) || ! defined( WL_TREE ) )
+	{
+		#ifdef WL_TREE
+			float wlUp = position.y * length( instanceMatrix[ 1 ].xyz );
+			vec2 wlAt = instanceMatrix[ 3 ].xz;
+			float wlLean = 0.0045 * wlUp * wlUp;
+		#else
+			vec2 wlAt = mvPosition.xz;
+			float wlLean = 0.16 * swayUp;
+		#endif
+		float wlAlong = dot( wlAt, wlWind.xy ), wlAcross = dot( wlAt, vec2( - wlWind.y, wlWind.x ) );
+		float wlS = wlWind.w - wlAlong / max( 2.0, wlWind.z * 1.4 );
+		float wlGust = 1.0 + 0.22 * sin( wlS * 0.31 + wlAcross * 0.004 ) + 0.14 * sin( wlS * 0.83 + 1.7 ) + 0.08 * sin( wlS * 2.1 + wlAcross * 0.02 );
+		float wlBlow = min( 1.0, wlWind.z / 7.0 ) * wlGust, wlOwn = wlAt.x * 1.7 + wlAt.y * 2.3;
+		wlLean *= wlBlow;
+		mvPosition.xz += wlWind.xy * wlLean * ( 0.6 + 0.5 * sin( wlWind.w * 1.5 + wlOwn ) ) + vec2( - wlWind.y, wlWind.x ) * wlLean * 0.35 * sin( wlWind.w * 2.3 + wlOwn * 1.3 );
+		#ifdef WL_TREE
+			float wlGone = wlFar.x * smoothstep( 0.8, 0.97, distance( wlAt, cameraPosition.xz ) / wlFar.z );
+			mvPosition.xyz = mix( mvPosition.xyz, instanceMatrix[ 3 ].xyz, wlGone );
+		#endif
+	}
+#endif
+mvPosition = modelViewMatrix * mvPosition;`);
   // Where the point is in the world: the camera's place plus the view-space offset turned back into the world.
   C.fog_vertex += '\n#ifdef USE_FOG\n\tvWorldLight = cameraPosition + transpose( mat3( viewMatrix ) ) * mvPosition.xyz;\n#endif';
   C.fog_pars_fragment += `
@@ -51,6 +83,7 @@ vec3 wlRainbow( vec3 d ) {
 	uniform vec4 wlCloud;
 	uniform vec4 wlBow;
 	uniform float wlMirror;
+	uniform vec4 wlFar;
 	${HAZE}
 	float wlHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 	float wlNoise( vec2 p ) {
@@ -84,9 +117,14 @@ vec3 wlRainbow( vec3 d ) {
 #endif
 #if ( NUM_RECT_AREA_LIGHTS`);
   swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor )', 'mix( gl_FragColor.rgb, fogColor + wlHaze( wlD ) + wlRainbow( wlD ), fogFactor )');
-  swap('fog_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 wlD = normalize( vWorldLight - cameraPosition );');
-  // In a pond's reflection the land fades out before its reach ends, and carries how much of it there is (its colour
-  // already times that), so tree edges blend into the water's own sky.
+  swap('fog_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 wlD = vWorldLight - cameraPosition;\n\tfloat wlR = length( wlD );\n\twlD /= wlR;');
+  // The blue of distance on a clear day, or the haze closing in as it did before far views, whichever there is more of.
+  swap('fog_fragment', 'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );', 'float fogFactor = max( smoothstep( fogNear, fogFar, vFogDepth ) * ( 1.0 - wlFar.x ), wlFar.x * ( 1.0 - exp( - wlR * wlFar.y ) ) );');
+  // Neutral tone mapping takes up to 0.04 off all three channels, which leaves a dark colour with almost nothing in its weakest one:
+  // shade under the trees went to near-black browns and one raw green. Out in the world it takes half that.
+  swap('tonemapping_pars_fragment', 'float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;', '#ifdef USE_FOG\n\tfloat offset = x < 0.08 ? 0.5 * ( x - 6.25 * x * x ) : 0.02;\n\t#else\n\tfloat offset = x < 0.08 ? x - 6.25 * x * x : 0.04;\n\t#endif');
+  // In a pond's reflection with the far land closed in, the near land fades out before its reach ends, and carries how much of
+  // it there is (its colour already times that), so it blends into the water's own sky.
   C.fog_fragment += '\n#ifdef USE_FOG\n\tif ( wlMirror > 0.0 ) gl_FragColor *= 1.0 - smoothstep( 0.75, 0.97, vFogDepth / wlMirror );\n#endif';
   // Every material gets the same uniforms (shared objects, so setting LIGHT sets them all).
   THREE.Material.prototype.onBeforeCompile = function (shader) { Object.assign(shader.uniforms, LIGHT); };
@@ -486,7 +524,7 @@ void main() {
 	if ( reflOn > 0.0 ) {   // looks.js: the shore mirrored, seen 30 m along the way the reflection leaves the water, rippled gently
 		vec3 rm = reflect( v, normalize( vec3( n.x * 0.05, 1.0, n.z * 0.05 ) ) );
 		vec4 rp = reflMat * vec4( vW + vec3( rm.x, max( rm.y, 0.0 ), rm.z ) * 30.0, 1.0 );
-		vec4 m = texture2D( reflTex, rp.xy / rp.w ) * reflOn * ( 1.0 - 0.8 * see );
+		vec4 m = texture2D( reflTex, rp.xy / rp.w ) * reflOn * ( 1.0 - 0.8 * see ) * ( 1.0 - smoothstep( 300.0, 600.0, far ) );   // far water would show what is near you
 		sky = sky * ( 1.0 - m.a ) + m.rgb;
 	}
 	#endif

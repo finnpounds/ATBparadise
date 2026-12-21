@@ -7,6 +7,7 @@ import * as world from './world.js';
 import { COURSES, RANGE, KENDAMA, TABLES, MINIGOLF, WILD_RANGES, LOST } from './venues.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { slept } from './awards.js';
+import { nightHours } from './climate.js';
 
 const { HALF, SPAWN, SNUG, many, PATHS, BUILDINGS, SUMMITS, WORKSHOPS, height, surfaceAt, blocked, woodsAt } = world;
 
@@ -40,7 +41,6 @@ export const SIT_GROUND = 0.1;                      // where the hips are sat on
 export const SITE_PAY = 5, FIRST_NIGHT_PAY = 3;     // caps: the first night at each campsite; the first night out of all
 export const RESTED = 900;                          // seconds of riding the morning after a full night's sleep...
 export const RESTED_POWER = 1.06;                   // ...with this much more power
-export const BED = 19, UP = 4, WAKE = 6.5;          // hours: sleep is from seven at night to four in the morning; you wake at half six
 export const RAIN_CHANCE = 0.25;                    // a dry evening still rains in the night this often
 
 // The camp kit rides in the bags and takes their room, like a parcel, unless it has been left at a workshop (left: true)
@@ -58,10 +58,10 @@ export function packed(state, carry) {
   if (room + parcels > carry) return `The camp kit takes ${room} of the bags' room and they hold ${carry}${parcels ? ` with ${parcels} taken by parcels` : ''}. Fit bikepacking bags or a rack.`;
   return '';
 }
-// Bed time? With day and night off it is always just after noon, and you can sleep whenever.
-export const sleepy = (clock, daynight) => !daynight || clock >= BED || clock < UP;
+// Bed time? It goes by the sun: t is the time of year (climate.js nightHours). With day and night off it is always just after noon, and you can sleep whenever.
+export const sleepy = (clock, daynight, t) => !daynight || clock >= nightHours(t).bed || clock < nightHours(t).up;
 // Hours from now until you wake.
-export const nightLength = clock => ((WAKE - clock) % 24 + 24) % 24;
+export const nightLength = (clock, t) => ((nightHours(t).wake - clock) % 24 + 24) % 24;
 
 // A night's sleep: how well it went (0 to 1) and what it did. fire: there was one; rain: it rained in the night.
 export function sleep(state, { shelter, fire, rain, site }) {
