@@ -369,7 +369,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   tree kind 4, the cypress (main.js draws its flame-shaped crown, no biome, not felled, no birds perch), a building's `tiles` (its roof's
   own colour) and `roof: 'low'` (a tower's shallow pyramid), bridge `style: 'arch'` (a tall stone arch with parapets, lighter stone than Highland's `'stone'`; only where the span is 12 m
   or more: the game smooths the ground near a trail, which closes a narrower slot under the deck), sight kinds `chapel`, `tomb`, `ape`.
-  Nothing on the other maps moved (world and venues exports and a 7 m grid hashed against main on all eight). Seen headless; not felt by Finn.
+  Hidden frames never pick a frame added later (`late`, world.js `frame()`): Strade, last in `MAPS`, landed on one; no other map moved.
+  Nothing on the other maps moved (world and venues exports and a 7 m grid hashed against main on all eleven). Seen headless; not felt by Finn.
 - Hang gliders and the helicopter (Finn, 2026-12-20: "maybe even like a helicopter ... a hang glider kind of option would be really, really
   cool"; `src/flight.js` rules, `src/flying.js` drawing and running). A made-up map can give `places.gliders` (launches) and `places.helipad`;
   world.js, after the halts and with no dice, moves each launch to the clear spot within 75 m on the best brink (`brink`: the ground falling
