@@ -40,13 +40,14 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
     }
     questsWere = '';
   });
-  keyEl.addEventListener('click', e => {
-    const k = e.target.closest('[data-kind]')?.dataset.kind, p = prefs();
+  const toggleKind = k => {
+    const p = prefs(), h = hidden();
     if (!k || k === 'goal') return;
-    const h = hidden();
     if (h.has(k)) h.delete(k); else h.add(k);
     p.mapHide = [...h];
-  });
+  };
+  keyEl.addEventListener('click', e => toggleKind(e.target.closest('[data-kind]')?.dataset.kind));
+  let ksel = null;                                    // the kind highlighted in the key from the controller or the arrow keys
   let keyWas = '', pointer = null;                    // the key as last written; the pointer's place on the canvas, in its pixels
   const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), help = el.querySelector('small'), ctx = canvas.getContext('2d');
   let open = false, size = 0, hover = '';
@@ -99,6 +100,14 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
     // Through the missions from the controller or keys: step(1) or step(-1) moves the highlight (scrolling the list to it),
     // choose() tracks the highlighted one, as a click would.
     step(dir) {
+      if (tab === 'key') {                           // the key open: through its kinds instead
+        const kinds = [...keyEl.querySelectorAll('[data-kind]:not(.fixed)')].map(li => li.dataset.kind), i = kinds.indexOf(ksel);
+        if (!kinds.length) return;
+        ksel = kinds[i < 0 ? (dir > 0 ? 0 : kinds.length - 1) : Math.max(0, Math.min(kinds.length - 1, i + dir))];
+        keyWas = '';
+        requestAnimationFrame(() => keyEl.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }));
+        return;
+      }
       const list = quests.list();
       if (!list.length) return;
       if (tab !== 'missions') showTab('missions');
@@ -107,11 +116,13 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       requestAnimationFrame(() => questEl.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }));
     },
     choose() {
+      if (tab === 'key') { if (ksel) toggleKind(ksel); else this.step(1); return true; }   // hide or show the highlighted kind
       const m = quests.list()[sel];
       if (!m) return false;
       questEl.querySelector('.sel')?.click();
       return true;
     },
+    side: () => tab,                               // which side tab shows: 'missions' or 'key'
     show(t) { showTab(t ?? (tab === 'missions' ? 'key' : 'missions')); },   // a side tab, or the other one
     zoom(step, about = seen) { zoomBy(step > 0 ? 1.5 : 1 / 1.5, about); },   // a step in (1) or out (-1), about a world point, or the bike
     close() { open = false; el.hidden = true; },
@@ -144,7 +155,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       // The key: each kind there is, its count, and whether it is shown. Rewritten only when something in it changes.
       const off = hidden(), count = {};
       for (const m of marks) count[m.kind ?? 'goal'] = (count[m.kind ?? 'goal'] ?? 0) + 1;
-      const keyNow = KINDS.filter(([kd]) => count[kd]).map(([kd]) => `${kd}${count[kd]}${off.has(kd)}`).join() + innerWidth;
+      const keyNow = KINDS.filter(([kd]) => count[kd]).map(([kd]) => `${kd}${count[kd]}${off.has(kd)}`).join() + innerWidth + ksel;
       sideEl.hidden = innerWidth <= 900;
       // The missions: grouped, each with how far off it is; the one tracked lit. Rewritten when any of that changes.
       const list = quests.list(), on = quests.tracked(), far = m => m.at ? Math.hypot(m.at.x - bike.x, m.at.z - bike.z) : null;
@@ -160,8 +171,8 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       if (keyNow !== keyWas) {
         keyWas = keyNow;
         keyEl.innerHTML = KINDS.filter(([kd]) => count[kd]).map(([kd, name, color, icon, shape]) =>
-          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}"><i style="${shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('')
-          + '<li class="note">Click a kind to hide or show it</li>';
+          `<li data-kind="${kd}" class="${off.has(kd) ? 'off' : ''}${kd === 'goal' ? ' fixed' : ''}${kd === ksel ? ' sel' : ''}"><i style="${shape ? `background:none;box-shadow:none;border:0;color:${shape === 'tip' ? '#1d1d1f' : color};-webkit-text-stroke:.6px #333;font-size:15px` : icon ? `border-color:${color}` : `background:${color}`}">${shape ? SHAPES[shape] : icon ?? ''}</i>${name}<b>${count[kd]}</b></li>`).join('')
+          + '<li class="note">Click a kind to hide or show it (↑ ↓ and Enter, or the right stick and □)</li>';
       }
       // Most important first: each mark is drawn whole unless it would sit on one already placed, when it is a small dot
       // under them until a closer zoom parts them. Then names, again most important first, none on top of another.

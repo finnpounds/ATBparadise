@@ -73,6 +73,7 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
   PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, SUNSET, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
+world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 
 await stage(0.72, 'Building the town');
 
@@ -804,7 +805,7 @@ function updateShed() {
 }
 
 // The workshop whose shopkeeper is within talking distance, or -1.
-const talkTo = () => world.WORKSHOPS.findIndex(w => Math.hypot(w.keeper[0] - bike.x, w.keeper[1] - bike.z) < 4.5);
+const talkTo = (x = bike.x, z = bike.z) => world.WORKSHOPS.findIndex(w => Math.hypot(w.keeper[0] - x, w.keeper[1] - z) < 4.5);
 // People by the trails (people.js), each beside a parked bike, built as the rider nears, as the yards are. Someone you
 // sold a bike to stands by that bike from then on.
 const folks = [];
@@ -836,7 +837,7 @@ function buildAngler(k) {
   scene.add(me);
   return anglerMesh[k] = me;
 }
-const nearFolk = () => PEOPLE.find(p => Math.hypot(p.x - bike.x, p.z - bike.z) < TALK) ?? ANGLERS.find(a => Math.hypot(a.x - bike.x, a.z - bike.z) < TALK + 1);
+const nearFolk = (x = bike.x, z = bike.z) => PEOPLE.find(p => Math.hypot(p.x - x, p.z - z) < TALK) ?? ANGLERS.find(a => Math.hypot(a.x - x, a.z - z) < TALK + 1);
 const nearGarage = (r = 4.5) => Math.hypot(world.GARAGE.x - bike.x, world.GARAGE.z - bike.z) < r;
 // Pete's saddlebag, lying by the trail until it is picked up.
 const bagMesh = BAG && !state.pete ? buildItem('kit') : null;
@@ -1081,18 +1082,46 @@ function boxes(list) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return g;
 }
+// A station at each end of a lift (Finn, 2026-12-20: "little loading/unloading stations"), boxes in the lift's one mesh, looks only:
+// a plank deck round the bull wheel with a yellow line where you load, a roof on four posts over the wheel and the operator's hut
+// beside it with a window. A gondola's terminal is bigger: a shed open at both ends, walls each side of the cabins' way, the
+// wheel inside under its roof, and a concrete apron.
+function station(x, z, y, tall, heading, gondola) {
+  const ux = Math.sin(heading), uz = Math.cos(heading), ax = uz, az = -ux;        // along the line, and across it
+  const at = (a, b) => [x + ax * a + ux * b, z + az * a + uz * b];
+  const out = [], put = (w, h, d, colour, a, b, up) => { const [px, pz] = at(a, b); out.push([w, h, d, colour, px, y + up, pz, heading]); };
+  if (gondola) {
+    put(9, 1.8, 14, 0xa8a49a, 0, 0, -0.65);                                        // the apron, deep enough to stand on a slope
+    for (const a of [-4.2, 4.2]) put(0.4, tall + 0.6, 12, 0xd9d2c3, a, 0, (tall + 0.6) / 2);   // the walls, each side of the cabins
+    for (const a of [-4.2, 4.2]) put(0.42, 1.2, 12.02, 0xb43a2c, a, 0, 1.6);       // a red band along them
+    put(10, 0.4, 13, 0x4b4f54, 0, 0, tall + 1.1);                                  // the roof over the wheel
+    put(9.4, 1.1, 12.6, 0x7a7d80, 0, 0, tall + 0.4);                               // the wheel house under it
+    put(0.4, 1.4, 4, 0x2a3440, 4.42, 2.5, 2.4);                                    // windows in the walls
+    put(0.4, 1.4, 4, 0x2a3440, -4.42, -2.5, 2.4);
+    return out;
+  }
+  put(7, 1.6, 10, 0x8a6a45, 0, 0, -0.65);                                          // the deck, deep enough to stand on a slope
+  for (const b of [-2.4, 2.4]) put(6.8, 0.02, 0.18, 0xe8c547, 0, b, 0.16);       // where you load and get off
+  for (const a of [-3.1, 3.1]) for (const b of [-3.6, 3.6]) put(0.25, tall + 0.9, 0.25, 0x5f646b, a, b, (tall + 0.9) / 2);   // the roof's posts
+  put(7.6, 0.3, 8.6, 0x3f4a45, 0, 0, tall + 1.05);                                 // the roof
+  put(2.2, 2.4, 2.4, 0x6d4a34, 4.9, 0, 1.2);                                       // the operator's hut, a window, its own roof
+  put(2.24, 0.7, 1.4, 0x2a3440, 4.9, 0, 1.6);
+  put(2.8, 0.2, 3, 0x3f4a45, 4.9, 0, 2.5);
+  return out;
+}
 const lifts = [...world.LIFTS, ...FERRY_LIFTS].map(l => {
   if (l.kind === 'boat') return ferryOf(l);
   const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), heading = Math.atan2(bx - ax, bz - az);
   const sx = Math.cos(heading) * 1.7, sz = -Math.sin(heading) * 1.7;              // from the middle of the line out to each cable
   const n = Math.max(2, Math.round(len / 40)), tops = [], steel = [];
   for (let k = 0; k <= n; k++) {
-    const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, y = world.height(x, z), tall = (k === 0 || k === n ? 6 : 9) + (l.kind === 'gondola' ? 4 : 0);
+    const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, y = world.height(x, z), tall = k === 0 || k === n ? (l.kind === 'gondola' ? 4.2 : 2.9) : 9 + (l.kind === 'gondola' ? 4 : 0);   // low at the stations, so a chair comes in at seat height
     steel.push([0.45, tall, 0.45, 0x5f646b, x, y + tall / 2, z], [4.2, 0.3, 0.3, 0x5f646b, x, y + tall, z, heading]);
     if (k === 0 || k === n) {                                                      // the bull wheel at each end
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.25, 16), flat(0x8b8d88));
       wheel.position.set(x, y + tall + 0.2, z);
       scene.add(wheel);
+      steel.push(...station(x, z, y, tall, heading, l.kind === 'gondola'));
     }
     tops.push(y + tall - 0.1);
   }
@@ -2059,7 +2088,9 @@ function hubMenu(h) {
   activities.menu(h.kind === 'party' ? `The party at ${world.BAR.name}` : h.name, opts);
 }
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
-  if (world.BAR && Math.hypot(world.BAR.x - x, world.BAR.z - z) < 5) return { name: world.BAR.name, go() { barMenu(); } };   // the bar's door: its card
+  const at = placeOnFoot(x, z);
+  if (at) return at;
+  if (world.BAR && Math.hypot(world.BAR.x - x, world.BAR.z - z) < 5) return { name: world.BAR.name, say: 'asks round the bar', place: true, go() { barMenu(); } };   // the bar's door: its card
   const h = hangouts.near(x, z, 7);           // or a hangout with people at it: its card
   if (h) return { name: h.kind === 'party' ? 'The party' : `The crowd at ${h.name}`, go() { hubMenu(h); } };
   const r = riders.passing(x, z, 6, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
@@ -2069,6 +2100,31 @@ activities.setNearby((x, z) => {               // on foot: a rider going by with
     activities.hangOnFoot(r, result => hangDone(r, result), x, z);
   } };
 });
+// On foot (Finn, 2026-12-20: "you gotta be able to interact with shops etc from on foot"): walked up to a shopkeeper, someone by
+// the trail, a rider broken down, a lift's bottom or mid station, the station, a Loop Line halt, a glider launch, the helipad or a
+// canoe, ✕ does what Enter does there on the bike. What carries the bike (a lift, a train, the helicopter, a glider, a canoe)
+// brings the bike to you first and puts you on it, as L2 held does, and then goes. `place` puts it ahead of getting on the bike.
+function placeOnFoot(x, z) {
+  const put = (name, say, go) => ({ name, say, place: true, go });
+  const carried = (name, say, go) => put(name, say, () => { if (activities.bring()) go(); });   // the bike under you first, then off you go
+  const w = talkTo(x, z);
+  if (w >= 0) return put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : 'talks to the shopkeeper', () => openParts('shop'));
+  const folk = nearFolk(x, z);
+  if (folk) return put(folk.name, 'talks', () => talk(folk));
+  const down = riders.near(x, z, TALK + 1);
+  if (down) return put(`${down.name}, broken down`, 'helps', () => helpMenu(down));
+  const li = lifts.findIndex(l => [l.from, l.mid].some(p => p && Math.hypot(p[0] - x, p[1] - z) < 7));
+  if (li >= 0) { const l = lifts[li]; return carried(`The ${l.name}`, l.boat ? `takes it to ${l.dest}, bike and all` : `rides it up${l.top ? ` to ${l.top}` : ''}, bike and all`, () => rideLift(li)); }
+  if (STATION && Math.hypot(STATION.x - x, STATION.z - z) < BOARD) return carried(STATION.name, 'takes the train', trainCard);
+  const halt = LOOP.findIndex(h => Math.hypot(h.x - x, h.z - z) < 6);
+  if (halt >= 0) return carried(`${LOOP[halt].name} halt`, 'takes the Loop Line', () => loopCard(halt));
+  const pad = flying.pad(), launch = flying.launches().find(l => Math.hypot(l.x - x, l.z - z) < 6);
+  if (launch) return carried(`The ${launch.name} launch`, 'flies the hang glider', () => flying.here()?.go());
+  if (pad && Math.hypot(pad.x - x, pad.z - z) < 6) return carried(pad.name, 'takes the helicopter up', () => flying.here()?.go());
+  const canoe = boating.launchHere(x, z);
+  if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
+  return null;
+}
 function hangDone(r, result) {
     if (!r.at?.hub) riders.join(r, false);   // one at a hub stays there
     hungAt.set(r.id, performance.now());
@@ -2776,15 +2832,15 @@ function handOver(s, more = '') {
 
 // The workshop within reach, if any.
 // The nearest, since the co-op and the bike shop face each other across the street.
-const nearWorkshop = () => {
-  const far = w => Math.hypot(w.x - bike.x, w.z - bike.z), i = world.WORKSHOPS.reduce((b, w, k) => b < 0 || far(w) < far(world.WORKSHOPS[b]) ? k : b, -1);
+const nearWorkshop = (x = bike.x, z = bike.z) => {
+  const far = w => Math.hypot(w.x - x, w.z - z), i = world.WORKSHOPS.reduce((b, w, k) => b < 0 || far(w) < far(world.WORKSHOPS[b]) ? k : b, -1);
   return far(world.WORKSHOPS[i]) < world.REACH ? i : -1;
 };
 
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
 function openParts(tab, atHome) {
   if (workshop.isOpen()) return workshop.close();
-  const at = nearWorkshop();
+  const me = activities.standing(), at = me ? nearWorkshop(me.x, me.z) : nearWorkshop();   // on foot, the workshop you walked up to
   const here = state.parcels.filter(q => q.to === at);      // parcels for this workshop are handed over at the door
   if (here.length) {
     const pay = here.reduce((n, q) => n + q.pay, 0);
@@ -3203,7 +3259,7 @@ renderer.setAnimationLoop(now => {
         const list = missions().filter(m => m.at), i = list.findIndex(m => m.id === state.tracked), m = list[(i + 1) % list.length];
         if (m) { if (state.tracked !== m.id) pickMission(m); bigmap.show('missions'); }
       }
-      if (pad.nav.square) { const m = missions().find(q => q.id === state.tracked); if (m?.at) mapCursor = { x: m.at.x, z: m.at.z }; }
+      if (pad.nav.square && bigmap.side() !== 'key') { const m = missions().find(q => q.id === state.tracked); if (m?.at) mapCursor = { x: m.at.x, z: m.at.z }; }
       if (pad.nav.triangle) bigmap.show();            // Triangle swaps the side panel between the missions and the key
       if (pad.nav.cross) mapClick({ ...mapCursor });
       if (pad.nav.circle) bigmap.close();

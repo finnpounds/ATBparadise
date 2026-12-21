@@ -553,6 +553,14 @@ for (let n = 0; n < 900; n++) {
 const poly = pts => pts.flatMap(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]);
 // The Baldy Express: a chairlift from Baldy Road, north of town, to Old Baldy's summit.
 const LIFT_BOTTOM = [-297, 102], LIFT_TOP = [...BALDY];
+// More lifts (Finn, 2026-12-20: "more chairlifts for hills, maybe chairlifts, gondolas, etc."), each from a path at the foot of a
+// big climb to a path at its top. `late`: nothing else on the map is laid round them (no meadow ribbon here), so no stash, sprint
+// or tree moved; world.js clears the trees under their lines once everything is placed (clearLiftLines).
+const MORE_LIFTS = [
+  { name: 'Westside Chair', from: [-652, 111], to: [-505, -540], top: 'Old Baldy', late: true },                  // Westside Road up Baldy's west face
+  { name: 'Skyline Gondola', from: [209, -69], to: [128, -769], kind: 'gondola', top: 'the Skyline', late: true },   // Bear Gully up to the Skyline Trail
+  { name: 'Cathedral Chair', from: [602, -388], to: [547, -756], top: 'the Skyline', late: true },               // Cathedral Path up to the Skyline's east end
+];
 const OPEN = [
   { t: 'meadow', n: 'Paradise', p: blob(...TOWN, 150, 120, 0.2, 40) },
   { t: 'meadow', n: 'The Dirt Lab', p: blob(-130, 380, 110, 120, 0.15, 41) },
@@ -622,7 +630,7 @@ const PLACES = {
   ],
   spawn: { x: -66, z: 199, heading: Math.PI / 2 },    // outside the Cyclery, facing east down Main Street
   sprints: PATHS.filter(p => p.pace).map(p => [p.n, p.pace]),
-  lifts: [{ name: 'Baldy Express', from: LIFT_BOTTOM, to: LIFT_TOP }],
+  lifts: [{ name: 'Baldy Express', from: LIFT_BOTTOM, to: LIFT_TOP }, ...MORE_LIFTS],
   hides: [[-84, 177.5, 'behind the Cyclery'], [-80, 221.5, 'behind the general store'], [-28, 178.5, 'under the water tower']],
 };
 

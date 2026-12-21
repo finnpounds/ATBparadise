@@ -1,4 +1,4 @@
-// Your parts and your bike: the bike on a plain studio floor, everything you own, a list of real
+// Your parts and your bike: the bike on a plain studio floor (up in the repair stand in your garage, at home), everything you own, a list of real
 // parts for each slot, and saved rigs. It opens anywhere; picking a part flies the old one off and
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
@@ -6,6 +6,7 @@ import { MAPS } from './maps.js';
 import { glide, inView } from './pad.js';
 import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS } from './snacks.js';
 import * as THREE from 'three';
+import { buildStand, CLAMP } from './itemMesh.js';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
 import { SLOTS, TABS, GROUPS, WHEEL, LACING, lacingOf, slotsIn, PARTS, PRESETS, FIT, fitOf, SPACER_COLOURS, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, CLEAR_26, LIFT_650, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
@@ -38,7 +39,7 @@ import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
 import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
-import { shelf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { shelf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
@@ -103,6 +104,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     for (const b of [...(state.garage ?? []), ...(state.wheelsets ?? [])]) for (const q of b.parts) q[2] = wear(q[0], q[1]) ?? q[2];
     for (const s in state.bin ?? {}) for (const id in state.bin[s]) state.bin[s][id] = wear(s, id) ?? state.bin[s][id];
     peek = null;
+    bare.clear();
     if (fly) { place(movers(fly.name), fly.name, 0); fly = null; }
     putBuild(state.build);
     changed();
@@ -123,7 +125,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     scene.background = new THREE.CanvasTexture(c);
     scene.background.colorSpace = THREE.SRGBColorSpace;
   }
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9bdb6, 2.2));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xb9bdb6, 2.2);
+  scene.add(hemi);
   const lamp = new THREE.DirectionalLight(0xffffff, 2.2);
   lamp.position.set(-2.5, 5, 3);
   lamp.castShadow = true;
@@ -135,6 +138,72 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   floor.receiveShadow = true;
   scene.add(floor);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
+  // At home (Finn, 2026-12-20: "instead of the menu view, it should be on your stand and you can look around it and it's like
+  // illuminated"): the inside of your garage, the bike up in the repair stand under a work lamp, the rest of the room dim.
+  // Drag (or the right stick) walks round it, drag up and down looks from higher or lower, the wheel steps in and out.
+  // Looks only. The room is 11 m across, so the camera, at most 5.5 m out, stays inside it.
+  let stand = null, home = false, pitch = 0, zoom = 1;   // stand: the repair stand at home; pitch: how far the view is raised (m); zoom: how far out (x)
+  const room = new THREE.Group(), homeBg = new THREE.Color(0x15120f);
+  room.visible = false;
+  scene.add(room);
+  {
+    const box = (w, h, d, c, x, y, z, glow) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glow ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); m.receiveShadow = !glow; room.add(m); return m; };
+    box(11, 0.02, 11, 0x6d6862, 0, -0.01, 0);                              // concrete floor
+    box(2.6, 0.012, 1.6, 0x7a3434, 0.2, 0.004, 0.1);                         // a rubber mat under the stand
+    box(11, 3.4, 0.1, 0x8a7458, 0, 1.7, -5.5); box(11, 3.4, 0.1, 0x8a7458, 0, 1.7, 5.5);   // plank walls
+    box(0.1, 3.4, 11, 0x7f6b51, -5.5, 1.7, 0); box(0.1, 3.4, 11, 0x7f6b51, 5.5, 1.7, 0);
+    box(11, 0.08, 11, 0x3a3029, 0, 3.4, 0);                                  // ceiling, and its joists
+    for (let k = -4; k <= 4; k += 2) box(0.12, 0.2, 11, 0x5a4632, k, 3.28, 0);
+    // The workbench along the back wall, the pegboard over it, its tools, a vise, a toolbox, a boombox.
+    box(3.2, 0.07, 0.75, 0x9b7448, 0, 0.92, -5.05);
+    for (const x of [-1.5, 1.5]) for (const z of [-5.35, -4.75]) box(0.08, 0.92, 0.08, 0x6b4f33, x, 0.46, z);
+    box(3, 0.04, 0.65, 0x8a6a40, 0, 0.28, -5.05);
+    box(3, 1.1, 0.03, 0xb58d5a, 0, 1.75, -5.43);
+    for (let k = 0; k < 11; k++) box(0.04, 0.16 + (k % 3) * 0.08, 0.03, [0xd23b2a, 0x9ca3af, 0x2f5d8a, 0xe8b53a][k % 4], -1.25 + k * 0.25, 1.75, -5.38);
+    box(0.2, 0.14, 0.18, 0x2f5d8a, 1.3, 1.02, -4.85); box(0.45, 0.16, 0.25, 0xd23b2a, -1.1, 1.03, -5.0); box(0.5, 0.22, 0.15, 0x26262b, 0.3, 1.06, -5.2);
+    // Shelves of tyres and boxes on the left wall, wheels hung on the right, a fridge in the corner, a window.
+    for (const y of [0.5, 1.2, 1.9]) box(0.5, 0.04, 2.4, 0x6b4f33, -5.2, y, -1.5);
+    for (let k = 0; k < 5; k++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 6, 16), new THREE.MeshLambertMaterial({ color: 0x1c1c1e })); t.position.set(-5.2, 1.55, -2.5 + k * 0.45); t.rotation.y = Math.PI / 2; room.add(t); }
+    for (let k = 0; k < 4; k++) box(0.4, 0.3, 0.4, [0xc8a46a, 0xb08a52, 0xd23b2a, 0xc8a46a][k], -5.2, 0.68, -2.4 + k * 0.6);
+    for (let k = 0; k < 3; k++) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.025, 6, 24), new THREE.MeshLambertMaterial({ color: 0x9ca3af })); w.position.set(5.35, 2.2, -1.2 + k * 0.9); w.rotation.y = Math.PI / 2; room.add(w); }
+    box(0.7, 1.6, 0.7, 0xe8e2d0, 4.9, 0.8, -4.9);
+    box(0.06, 1, 1.6, 0x9fc4e0, 5.46, 1.8, 2.2, true);                       // the window: the day outside
+    box(1.6, 0.08, 0.6, 0x2f6fa8, -2.5, 0.38, 4.6); box(1.6, 0.5, 0.15, 0x2f6fa8, -2.5, 0.65, 4.85);   // a beat-up couch, for after
+    for (const [x, z] of [[-4.6, 4.6], [4.4, 4.4]]) { const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.35, 10), new THREE.MeshLambertMaterial({ color: 0xa8553a })); pot.position.set(x, 0.17, z); room.add(pot); box(0.4, 0.4, 0.4, 0x4f8a3c, x, 0.5, z).rotation.set(0.5, 0.6, 0.2); }
+    // The work lamp: a shade on a cord over the stand, its bulb, and the light itself, which casts the bike's shadow.
+    const cord = box(0.015, 0.9, 0.015, 0x1c1c1e, 0.6, 2.95, 0.9);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.2, 14, 1, true), new THREE.MeshLambertMaterial({ color: 0x2f6b4a, side: THREE.DoubleSide }));
+    shade.position.set(0.6, 2.4, 0.9); room.add(shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff1d0 }));
+    bulb.position.set(0.6, 2.32, 0.9); room.add(bulb);
+    const spot = new THREE.SpotLight(0xffe2b8, 60, 9, 0.7, 0.55, 1.6);
+    spot.position.set(0.6, 2.3, 0.9);
+    spot.target.position.set(0, 0.9, 0);
+    spot.castShadow = true;
+    spot.shadow.mapSize.set(1024, 1024);
+    Object.assign(spot.shadow.camera, { near: 0.5, far: 6 });
+    room.add(spot, spot.target);
+    for (const x of [-3.2, 3.2]) box(1.4, 0.05, 0.12, 0xf4f6f0, x, 3.3, 0, true);   // two shop tubes on the joists, dimmer: the room's own light
+    const fill = new THREE.PointLight(0xdfe6ee, 14, 12, 1.2);
+    fill.position.set(0, 3, 0);
+    room.add(fill);
+    room.add(stand = buildStand());
+    stand.scale.z = -1;                         // its post on the far side from the drive side, where the work is
+    room.traverse(o => { if (o.isMesh && o !== stand) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+  }
+  function setHome(on) {
+    home = on;
+    ui.classList.toggle('home', on);
+    room.visible = on;
+    floor.visible = !on;
+    scene.background = on ? homeBg : studio;
+    hemi.intensity = on ? 1.1 : 2.2;
+    hemi.color.set(on ? 0xffe9cc : 0xffffff);
+    hemi.groundColor.set(on ? 0x3a3029 : 0xb9bdb6);
+    lamp.intensity = on ? 0.35 : 2.2;
+    lamp.castShadow = !on;
+  }
+  const studio = scene.background;
 
   const ui = document.getElementById('workshop');
   ui.innerHTML = `
@@ -185,11 +254,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   }
 
   const savedRigs = () => JSON.parse(localStorage.getItem(RIGS_KEY) || '{}');
+  // A name for a rig saved without typing one: the bike's, numbered when that name is taken.
+  const rigName = build => { const all = { ...PRESETS, ...savedRigs() }, base = bikeName(build); let name = base; for (let n = 2; name in all; n++) name = `${base} ${n}`; return name; };
   const same = (a, b) => JSON.stringify(normalise(a)) === JSON.stringify(normalise(b));
 
   function rebuild() {
     if (bike) { scene.remove(bike); disposeBike(bike); }
     bike = buildBike(shown(), { rider: slot === 'kit', who: { kit: state.kit, look: state.look } });
+    const up = home && slot !== 'kit';          // at home the bike hangs in the stand by its seat tube; the rider sits on it on the floor
+    bike.position.y = up ? CLAMP.y : 0;
+    stand.visible = up;
+    hideBare();
     if (slot === 'kit') {                       // the rider sits on the bike, cranks level, feet on the pedals
       const still = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, lean: 0, wheelie: 0, nose: 0, stand: 0, vx: 0, vz: 0, steer: 0, crank: 0, grounded: true, table: 0, drift: 0 };
       for (let i = 0; i < 3; i++) poseBike(bike, still, false, 1);
@@ -220,13 +295,32 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     el.parts.querySelector('.peek')?.classList.remove('peek');
   }
 
+  // A bare frame in the stand (Finn, 2026-12-20: "go hit the menu, get a bike frame, put it in the stand, and then put it all
+  // in"): the frame goes up bare, the parts picked for it (garage.js buildUp) wait off the bike, and each slot is drawn only
+  // once it is fitted: its tile on a tab (or the This bike list) fits the part picked, or any other that goes on. The bike
+  // as the rules see it is whole all along, so nothing else changes; whatever is not fitted is bolted on when you ride.
+  const bare = new Set();
+  const NOT_BARE = ['frame', 'headlamp'];   // the headlamp is worn, not fitted
+  function hideBare() { for (const s of bare) for (const g of bike?.userData.slots[s] ?? []) g.visible = false; }
+  function fitBare(of) {
+    bare.delete(of);
+    if (fly) { place(movers(fly.name), fly.name, 0); fly = null; }
+    for (const g of movers(of)) g.visible = true;
+    place(movers(of), of, 1);
+    fly = { name: of, t: 0 };                  // it flies in from where it was laid out
+    sound.clank?.();
+    refresh();
+    showChip(of);
+    if (!bare.size) say('Built', `The ${bikeName(getBuild())} is together. Ride it, or keep changing parts.`);
+  }
+
   // The groups that move when a slot changes, each with where it flies to.
   function movers(name) {
     if (name === 'frame') return [bike];
     return bike.userData.slots[name] || [];
   }
   function place(groups, name, amount) {
-    const [x, y, z] = FLY[name];
+    const [x, y, z] = FLY[name] ?? [0, 0.8, 0.6];   // small hardware with no way of its own comes in from above
     for (const g of groups) {
       g.position.set(x * amount, y * amount, z * amount);
       g.rotation.set(amount * 0.5, amount * 1.1, 0);
@@ -343,9 +437,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       const stop = misfit || (lacking.length ? `needs ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found` : '');
       const pp = of === 'frame' && have && paperOf(part.id);
       const notes = [slot === 'mine' && SLOTS[of], when, detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
-        : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition` : ''), pp && pp.short];
+        : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition` : ''), pp && pp.short, bare.has(of) && build[of] === part.id && 'picked for it: not on yet'];
       return `
-      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}"${pp ? ` data-papers="${esc(paperLines(pp).map(esc).join('<br>'))}"` : ''} class="tile ${build[of] === part.id ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
+      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}"${pp ? ` data-papers="${esc(paperLines(pp).map(esc).join('<br>'))}"` : ''} class="tile ${build[of] === part.id && !bare.has(of) ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
         ${have && of !== 'paint' && !state.free ? badge(wear) : ''}
         ${have && wear < 1 ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
@@ -422,7 +516,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     };
     const shopList = () => {
       const W = WORKSHOPS[shop], bin = freeBin(shop, state), left = STASHES.some((st, i) => !st.bling && !state.found.includes(i) && !state.revealed.includes(i));
-      const sale = shelf(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id));
+      // The shelf by department (economy.js DEPTS), each under a small heading where there is more than one.
+      const shelved = shelf(shop, state), many = new Set(shelved.map(o => o.dept)).size > 1;
+      const sale = shelved.map((o, k) => (many && o.dept !== shelved[k - 1]?.dept ? `<li class="head sub">${o.dept}</li>` : '') + item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id));
       const lamps = lightRack(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
         `Light · ${partOf(o.slot, o.id).lumens} lumens · ${partOf(o.slot, o.id).year} · ${pct(o.condition)}`, o.slot, o.id));
       const discs = brakeRack(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
@@ -437,7 +533,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       const outlook = head(`Forecast at ${W.name}`) + none(forecast(state.weather, state.wind, fromWord).join('<br>'));
       return outlook + (shop === 0 ? head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
           'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : '')) : '')
-        + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')}`) + (sale.join('') || none('Sold out until the next delivery.'))
+        + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')} · ${BENTS[bentOf(shop)].blurb}`) + (sale.join('') || none('Sold out until the next delivery.'))
         + head('Lights') + (lamps.join('') || none('No lights in until the next delivery.'))
         + (W.kind === 'shop' ? head('Hydraulic disc brakes') + (discs.join('') || none('No brakes in until the next delivery.')) : '')
         + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')
@@ -529,7 +625,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     // Fit: three sliders that set the bike up for the rider. They move the bike as they are dragged (see the input listener).
     // The seatpost goes down only as far as this frame lets it: a tall frame stops it sooner.
     const low = k => k === 'post' ? Math.max(FIT.post[0], lowestPost(p.frame)) : FIT[k][0], at = k => Math.max(low(k), fitOf(build)[k]);
-    const fitRows = () => head('Set the bike up') + FITS.map(([k, label, unit, step]) =>
+    const fitRows = () => head('Set the bike up') + FITS.filter(([k]) => k !== 'straddle' || p.brakes?.type === 'canti').map(([k, label, unit, step]) =>
       `<li class="none"><b>${k === 'stem' && spaced(p) ? 'Headset spacers (10 mm)' : label} <i>${fitText(at(k), unit, build, k)}</i></b><input type="range" data-fit="${k}" min="${low(k)}" max="${FIT[k][1]}" step="${step}" value="${at(k)}"></li>`).join('')
       + spacerRow()
       + none('Seatpost and stem move from the standard position. The seatpost goes down until it meets the frame. The bars roll in the stem clamp: up and back, or down and forward. The saddle tilts in the post\'s clamp, and the brake levers turn round the bar, up or down.')
@@ -671,9 +767,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       return head(`Frame pile · ${pile.length}`)
         + (pile.map(id => {
           const plan = planFor(id), f = partOf('frame', id), names = q => q.map(of => SLOTS[of].toLowerCase()).join(', ');
-          return item(`data-garage="build|${id}"`, 'Build it up', !plan.no, [f.year, title(f)].filter(Boolean).join(' '),
-            plan.no ?? `Into the stand: the ${esc(bikeName(build))} is kept here and this is built up from your spare parts${plan.binned.length ? ' and the parts bin' : ''}`
-              + (plan.borrowed.length ? `, with the ${names(plan.borrowed)} off the ${esc(bikeName(build))}` : '') + '. Then change anything on the tabs.', 'frame', id);
+          const name = [f.year, title(f)].filter(Boolean).join(' '), note = plan.no ?? `Into the stand: the ${esc(bikeName(build))} is kept here, and your spare parts${plan.binned.length ? ' and the parts bin' : ''}`
+              + (plan.borrowed.length ? `, with the ${names(plan.borrowed)} off the ${esc(bikeName(build))},` : '') + ' are picked for it. Bare: fit each one yourself. Built up: all on at once.';
+          if (plan.no || !home) return item(`data-garage="build|${id}"`, 'Build it up', !plan.no, name, note, 'frame', id);
+          return `<li data-garage="bare|${id}" class="tile">${pic('frame', id)}<b>${name}</b><small>${note}</small><button data-garage="bare|${id}">Bare</button> <button data-garage="build|${id}">Built up</button></li>`;
         }).join('') || none('Every frame you find, buy or have built that is not on the bike lies here. Pick one to put it in the stand and build it up from your parts.'));
     };
     // The garage: the bikes kept here, each with its parts; leave this one and ride out on another, or on your spares.
@@ -739,10 +836,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     const bikeRows = () => {
       const on = Object.keys(SLOTS).filter(of => of !== 'paint' && build[of] && build[of] !== 'none' && partOf(of, build[of]));
       const worn = state.free ? [] : on.filter(of => (state.owned[of][build[of]] ?? 1) < 0.7);
-      return head(`This bike · the ${esc(bikeName(build))}`)
+      // Saving it as a rig from here needs no typing (the name box by the rigs needs a keyboard): it takes the bike's own name.
+      const all = { ...PRESETS, ...savedRigs() }, is = Object.keys(all).find(n => same(all[n], build));
+      const toFit = [...bare].filter(of => SLOTS[of] && build[of] && build[of] !== 'none' && partOf(of, build[of]));
+      return (bare.size ? head(`In the stand · ${toFit.length} to fit`) + none('Pick each part to put it on, or another of its kind on its tab.')
+        + `<li class="lace" data-do="fitall"><b>Fit the lot</b><small>Everything picked, at once</small><button data-do="fitall">Fit the lot</button></li>`
+        + toFit.map(of => row(of, partOf(of, build[of]), SLOTS[of])).join('') : '')
+        + head(`This bike · the ${esc(bikeName(build))}`)
+        + (bare.size ? '' : item('data-saverig', is ? '' : 'Save', !is, is ? `Saved as a rig: ${esc(is)}` : 'Save this build as a rig', is ? 'Any change to it makes a new build to save.' : `As "${esc(rigName(build))}", in the rigs at the top. To pick the name, type it in the box there.`))
         + none(`${on.length} parts on it · ${state.free ? 'free build: all as new' : worn.length ? `worn under 70%: ${worn.map(of => `${SLOTS[of].toLowerCase()} ${Math.round(state.owned[of][build[of]] * 100)}%`).join(', ')}` : 'nothing worn under 70%'}`
           + ` · wheels ${Math.round(trueNow * 100)}% true${state.lubed > 0 ? ` · chain lubed for ${(state.lubed / 1000).toFixed(1)} km` : ''}. What wear does to each part: Settings › How parts wear.`)
-        + on.map(of => row(of, partOf(of, build[of]), SLOTS[of])).join('');
+        + on.filter(of => !bare.has(of)).map(of => row(of, partOf(of, build[of]), SLOTS[of])).join('');
     };
     // Wheelsets: the wheels on the bike kept whole, tyres on, and put back on later, anywhere (garage.js).
     const wheelsetRows = () => {
@@ -960,7 +1064,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     el.chip.classList.add('show');
   }
   // Dragging a fit slider re-builds the bike straight away, without redrawing the list under the pointer.
-  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tyre pressure', 'psi', 1], ['slack', 'Cable slack', 'slack', 1]];
+  const FITS = [['post', 'Seatpost', 'mm', 5], ['stem', 'Stem height', 'mm', 5], ['bars', 'Bar angle', '°', 2], ['tilt', 'Saddle tilt', 'tilt', 1], ['lever', 'Brake lever angle', 'lever', 5], ['psi', 'Tyre pressure', 'psi', 1], ['slack', 'Cable slack', 'slack', 1], ['straddle', 'Straddle height', 'mm', 5]];
   // A threadless stem on a threadless fork stands on spacers, so its height is a stack of them (10 mm, and a 5 when it needs one).
   const spaced = p => p.stem?.kind === 'threadless' && !p.frame.threaded && p.bars.type !== 'bullmoose';
   const stack = mm => { const tens = Math.floor(mm / 10), five = mm % 10 >= 5; return mm < 5 ? 'none' : `${tens || ''}${five ? '½' : ''}`; };   // tens of mm: a ½ is a 5 mm spacer
@@ -1043,12 +1147,19 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       place(movers(name), name, 0);
       for (const g of movers(name)) g.visible = true;
     }
+    hideBare();
     play = null;
     ui.classList.remove('playing');
   }
 
   ui.addEventListener('click', e => {
     if (play) return stopPlay();
+    if (e.target.closest('[data-saverig]:not(.locked)')) {
+      const name = rigName(getBuild());
+      localStorage.setItem(RIGS_KEY, JSON.stringify({ ...savedRigs(), [name]: getBuild() }));
+      say('Rig saved', name);
+      return refresh();
+    }
     // The garage: leave this bike and ride out on the spares, or on a bike kept here. The alleycat, from the co-op.
     const cmp = e.target.closest('[data-compare]');
     if (cmp) { compare = compare === +cmp.dataset.compare ? -1 : +cmp.dataset.compare; return refresh(); }
@@ -1086,15 +1197,19 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     const keep = e.target.closest('[data-garage]');
     if (keep && !keep.classList.contains('locked')) {
       const [what, i] = keep.dataset.garage.split('|'), before = bikeName(getBuild());
-      const no = what === 'build' ? step(`Put the ${title(PARTS.frame.find(q => q.id === i))} in the stand`, () => buildUp(state, i))
+      const no = what === 'build' || what === 'bare' ? step(`Put the ${title(PARTS.frame.find(q => q.id === i))} in the stand`, () => buildUp(state, i))
         : what === 'store' ? step(`Left the ${before} in the garage`, () => store(state)) : step(`Rode out the ${state.garage[+i].name}`, () => swap(state, +i));
       looking = -1;
       if (no) return say('Garage', no);
       setBuild(state.build);
       rebuild();
       save();
-      if (what === 'build') { slot = 'bike'; focus = 0; }
+      bare.clear();
+      if (what === 'bare') for (const s of Object.keys(bike.userData.slots)) if (!NOT_BARE.includes(s)) bare.add(s);
+      hideBare();
+      if (what === 'build' || what === 'bare') { slot = 'bike'; focus = 0; }
       refresh();
+      if (what === 'bare') { el.parts.scrollTop = 0; return say(`In the stand: a bare ${bikeName(state.build)}`, `Your parts are laid out. Pick each one to fit it. The ${before} is kept in the garage.`); }
       if (what === 'build') { el.parts.scrollTop = 0; return say(`In the stand: the ${bikeName(state.build)}`, `Built up from your parts. The ${before} is kept in the garage. Change anything on the tabs.`); }
       return say(`Left the ${before} in the garage`, `Riding the ${bikeName(state.build)}`);
     }
@@ -1372,7 +1487,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     }
     if (t.dataset.part && !owns(of, t.dataset.part)) say('Not found yet', 'Look for it in the woods or the shops');
     else if (t.dataset.part && t.classList.contains('locked')) say('Does not fit', t.dataset.why);
-    else if (t.dataset.part) change(of, build => withPart(build, of, t.dataset.part, owns));
+    else if (t.dataset.part && bare.has(of) && getBuild()[of] === t.dataset.part) fitBare(of);
+    else if (t.dataset.part) { bare.delete(of); change(of, build => withPart(build, of, t.dataset.part, owns)); }
+    if (t.dataset.do === 'fitall') { bare.clear(); rebuild(); refresh(); say('Built', `Every part on the ${bikeName(getBuild())}`); }
     if (t.dataset.do === 'ride') api.close();
     if (t.dataset.do === 'save' && el.name.value.trim()) {
       localStorage.setItem(RIGS_KEY, JSON.stringify({ ...savedRigs(), [el.name.value.trim()]: getBuild() }));
@@ -1420,9 +1537,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
   });
 
   // Drag on the empty part of the screen to walk round the bike.
-  ui.addEventListener('pointerdown', e => { if (e.target === ui) { drag = e.clientX; ui.setPointerCapture(e.pointerId); } });
-  ui.addEventListener('pointermove', e => { if (drag !== null) { yaw -= (e.clientX - drag) * 0.008; drag = e.clientX; } });
+  // Up and down raises and lowers the view, and the wheel steps in and out (2026-12-20, for the stand at home).
+  let dragY = 0;
+  ui.addEventListener('pointerdown', e => { if (e.target === ui) { drag = e.clientX; dragY = e.clientY; ui.setPointerCapture(e.pointerId); } });
+  ui.addEventListener('pointermove', e => { if (drag !== null) { yaw -= (e.clientX - drag) * 0.008; pitch = Math.max(-1, Math.min(2.2, pitch + (e.clientY - dragY) * 0.006)); drag = e.clientX; dragY = e.clientY; } });
   ui.addEventListener('pointerup', () => { drag = null; });
+  ui.addEventListener('wheel', e => { if (e.target === ui) { zoom = Math.max(0.5, Math.min(1.25, zoom * Math.exp(e.deltaY * 0.001))); e.preventDefault(); } }, { passive: false });
 
   const api = {
     isOpen: () => open,
@@ -1433,6 +1553,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       booth = -1;   // a new visit: a new paint job is paid for again
       shop = atWorkshop;
       garage = inGarage;
+      if (garage && atWorkshop < 0) { pitch = 0.15; zoom = 0.85; } else { pitch = 0; zoom = 1; }
+      setHome(garage && atWorkshop < 0);
       if (tab) slot = tab;
       open = true;
       ui.hidden = false;
@@ -1446,6 +1568,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       peek = null;
       if (fly?.next) setBuild(fly.next);   // don't lose a swap that was mid-flight
       fly = null;
+      if (bare.size) say('Bolted the rest on', `${[...bare].map(s => SLOTS[s]?.toLowerCase() ?? s).join(', ')}: as picked`);
+      bare.clear();                          // whatever wasn't fitted goes on as picked
       open = false;
       ui.hidden = true;
       document.body.classList.remove('in-workshop');
@@ -1473,7 +1597,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       let view = yaw;
       if (play) {
         play.t += dt;
-        const order = Object.keys(FLY).filter(name => name !== 'frame' && movers(name).length);
+        const order = Object.keys(FLY).filter(name => name !== 'frame' && !bare.has(name) && movers(name).length);
         order.forEach((name, i) => {
           const lands = 1.6 + i * 0.8;        // seconds in: when this part starts flying on
           const away = play.t < lands ? ease((play.t - 0.6) / 0.5) : 1 - ease((play.t - lands) / 0.5);
@@ -1489,9 +1613,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       const w = innerWidth, h = innerHeight, panel = w > 720 && !play ? ui.querySelector('aside').offsetWidth : 0;
       camera.aspect = w / h;
       camera.setViewOffset(w, h, -panel / 2, -h * 0.03, w, h);   // centre the bike in the space beside the panel
-      const rider = slot === 'kit' && !play, far = (rider ? 4.9 : 4.3) * Math.max(1, 1.15 / camera.aspect);   // step back on narrow screens, and for the rider
-      camera.position.set(-Math.cos(view) * far, rider ? 1.5 : 1.25, Math.sin(view) * far);
-      camera.lookAt(0, rider ? 0.85 : 0.52, 0.05);
+      const rider = slot === 'kit' && !play, far = (rider ? 4.9 : 4.3) * Math.max(1, 1.15 / camera.aspect) * zoom;   // step back on narrow screens, and for the rider
+      const lift = bike.position.y, up = Math.max(-0.6 - lift, Math.min(2.2, pitch));   // never under the floor
+      camera.position.set(-Math.cos(view) * far, (rider ? 1.5 : 1.25) + lift + up, Math.sin(view) * far);
+      camera.lookAt(0, (rider ? 0.85 : 0.52) + lift, 0.05);
       renderer.render(scene, camera);
     },
   };

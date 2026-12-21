@@ -126,7 +126,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   d-pad left/right at the bottom station sets you down at the top; towers and chairs are looks only), a flooded
   quarry, beaver ponds, stone walls (rows of low rocks to hop). Paradise Valley (the Baldy Express, Baldy Road to Old Baldy's top, 145 m up) and Covered
   Bridge Country (the Palisades Double, Talus Traverse over the cliff to the upland's top, 63 m up) got lifts too (Finn,
-  2026-12-18: "a ski lift where you can get up the big mountain"); a meadow ribbon keeps trees off each line. The Fells has none:
+  2026-12-18: "a ski lift where you can get up the big mountain"); a meadow ribbon keeps trees off each line (the later ones: see More lifts, below). The Fells has none:
   its highest ground is 85 m and it is real land. A made-up map's buildings outside the town's flat
   ground get their own level plot in world.js.
 - Covered Bridge Country (Finn, 2026-12-18: "another New England paradise ... covered bridges, lakes, quarries, cliffs,
@@ -329,6 +329,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Fog of war (same message: "a slight fog of war on the map"): `src/fog.js`. The full map is cut into 40 m squares, each cleared once
   the bike has been within 130 m (`state.seen`, the map's save, a hex bitset); the rest wears a soft grey haze under the marks.
   A save from before it starts with the town, the workshops on the map, found stashes and reached summits cleared. Not on the minimap.
+- Fuller shops (Finn, 2026-12-20: the town's bike shops "should have like pretty much everything you need there to build a bike in
+  different various categories ... more fleshed out inventory" at the others; `shelf` in economy.js). The co-op and the bike shop lay
+  their shelf out by department (`DEPTS`: Frames, Wheels and tyres, Drivetrain, Brakes, Cockpit, Saddles and pedals, Bags and racks;
+  sub-headings on the Shop tab, which L2/R2 jump between) and stock by `FLOOR` (bike shop about 57 parts, co-op 38): a slot's first
+  part is picked to go on a house bike built from the ones before it (`why`), its second on a second house bike round the second
+  frame, each drivetrain from one groupset where it can, so one of everything on the floor builds a bike (check.mjs builds it). The
+  bike shop sells new parts (2005 on) and the undated classics still made (Nitto, Brooks, MKS: it used to have no bars, grips,
+  saddles or pedals at all). A shed stocks seven (hidden eight) round each of its specialties in turn, small hardware less, four in
+  five in its bent (`BENTS`, `bentOf`, from its name: vintage, nineties, classic, modern or mixed, each with its own wear and mark-up;
+  the bent must have three parts in each specialty), said on its For sale heading. Brake and shift housing are stocked by their kind.
 - Each workshop has a yard on its trail side: a bearded shopkeeper holding a tyre, a bike in a repair
   stand, a bike on the wall. Within 4.5 m, Enter or d-pad left/right opens the Shop tab; I still opens parts anywhere.
 - Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
@@ -352,6 +362,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   long, 0.55x to 1.45x the loop; Finn, 2026-12-20: "how much slack the cables have and make them just sort of naturally overlap well").
   Runs that cross lie against each other, never through (`lay()`: points closer than the two radii pushed apart, ends kept in their
   stops, eased smooth; within the noise of a bike's build time).
+  A cantilever's straddle yoke moves up or down with the Straddle height row on the Fit tab (`fit.straddle`, -20 to +40 mm, never below
+  the arms' tips; shown only with cantis; Finn, 2026-12-20: "adjust the cantilever triangle height"). Looks only.
   The split-tube tubeless setup is `kind: 'split'` (saves' old name is carried over in game.js).
 - Handling (2026-12-17, "improve the riding dynamics"): steering is leaning. The input asks for a lean, the rider tips the bike at up to
   `ROLL` rad/s (scaled by the frame's `quick`, from trail and wheelbase), and the lean sets the turn. Braking and cornering share one
@@ -511,6 +523,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Frame sizes (Finn, 2026-12-18: "make them all large or medium"): every frame is its maker's medium or large; the catalogue header says
   where each upsized frame's numbers came from.
 - Frame geometry (stack, reach, seat tube, angles, head tube, chainstay, BB drop, fork rake) comes from Bike Insights where it has the frame (Finn, 2026-12-17); the catalogue header lists which. Drawn wheelbases match the site's within a few mm.
+- Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube, "make some rules that make it
+  so that this will always work on all bikes"): the fork is as long as the frame's numbers make it, so `room(frame, wheel)` in geometry.js
+  is the widest tyre a frame takes: 6 mm under the crown's underside (`CROWN`, 37 mm down the steering axis from the head tube, which
+  bikeMesh.js draws to) and off the down tube, 3 mm off the seat tube, and in horizontal or track dropouts the axle slides back up to
+  20 mm (`SLOT`; layout() does it for a big tyre, as a real one would). `why()` locks a wider tyre (at its width on that rim) and a rim
+  every tyre of which is too wide; check.mjs builds every frame (and the framebuilder's kinds, sizes and head angles) with every tyre
+  on every rim width it allows and checks the gaps on the drawn layout. Most rooms match the makers' (Pista 25, Steamroller 33, Lightning
+  Bolt 52, Hillborne 57, Cross-Check 58). The Appaloosa's head tube (not on the site) was 203 mm, which left its fork 40 mm short of any
+  tyre: it is 160 mm, so it takes the site's 55 mm tyres. The Pugsley has rear-entry horizontal ends (from memory) so its Nates clear.
+  A new frame whose room comes out small has a wrong number: usually the head tube.
 - The bike stays "on the ground" until it has floated 6 cm clear (`HUG` in physics.js). Without that
   every crease in the 2 m height grid launched it: 15 take-offs per 100 m, now about 1. Real crests still launch.
 - Steering is left and right, not toward the camera. The camera follows the bike's path. How hard it swings back behind the bike is the
@@ -535,7 +557,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   connected a button bar at the foot of the list says what each button does for the highlighted row (2026-12-17).
   The list glides to keep the highlight centred; held d-pad repeats quicken; the right stick scrolls the list smoothly and leaves the highlight where it is, and the next d-pad move starts from what shows (Finn, 2026-12-20: "one stick should just be to like clean scroll on the menus, and the other one should be to like move between items"; `glide` and `inView` in pad.js, also on the settings screen, the start card and the bag; the full map keeps the right stick for the missions, since its left stick is the cursor);
   the bar shows the row's place (12 / 149); L3 or the Owned only box hides parts not found yet.
-  Naming and saving a rig still needs the keyboard.
+  Naming a rig still needs the keyboard; the This bike tab has a Save this build as a rig row that names it after the bike (`rigName` in workshop.js).
   The map: a cursor on the left stick, L1/R1 jump between places, Cross travels or sets a waypoint.
   The full map zooms (Finn, 2026-12-19), 1x to 8x: mouse wheel about the pointer, + and - about the bike, drag to pan, R2/L2 about
   the cursor on a controller (the view follows the cursor to its edges). A key down its side (Finn, 2026-12-19: "a lot of things are overlapping ... make like a
@@ -546,7 +568,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   you can view missions and highlight them and get map waypoints"; `missions()` in main.js): the story's step, Pete, Mo's sprint,
   the buyers, broken-down riders and open challenges, grouped, with distances. Clicking one tracks it (`state.tracked`, per map):
   it becomes the waypoint, the map goes to it, and the goal line and gold pin follow it instead of the story; clicking it again lets
-  go. The list scrolls (Finn, 2026-12-20: "scroll through missions"): the mouse wheel over it, ↑ ↓ (PageUp/PageDown by five) or the right stick move a highlight through it and Enter or Square tracks the highlighted one; on a controller, Square with nothing highlighted tracks the next mission with a place, and Triangle swaps Missions and Key. The story's next place has a gold map pin over it in the
+  go. The list scrolls (Finn, 2026-12-20: "scroll through missions"): the mouse wheel over it, ↑ ↓ (PageUp/PageDown by five) or the right stick move a highlight through it and Enter or Square tracks the highlighted one; on a controller, Square with nothing highlighted tracks the next mission with a place, and Triangle swaps Missions and Key. With the Key showing, the same keys and stick move a highlight through its kinds and Enter or Square hides or shows the one highlighted (`ksel`, `toggleKind` in bigmap.js). The story's next place has a gold map pin over it in the
   world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
 - Objectives (Finn, 2026-12-20: "kind of hard to see what your objective is ... a little star on the map or a special symbol for your story
   objective, different symbols for the secondary objectives. Like make it not cluttered"): marks can have a `shape` (`drawShape` in
@@ -692,6 +714,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   colour, `finish`, `base`), identical but for `color`, so saves, rules and wear need nothing new; partMesh.js keys its look tables by
   `base`. Stashes, shelves and free bins pick a part by its first colour, then a colour (`colourway`). The parts screen shows one
   tile a part (the colour fitted or owned) and a Colour row of the fitted part's colours over the slot, greyed where not found.
+  More colours (Finn, 2026-12-20: "more colors of parts, like blue chainring bolts ... Greens and golds and oranges"): a COLOURWAYS
+  entry's third field lists colours added later; they are `late`, and the stashes' pickers call `colourway(..., old = true)`, which
+  skips them, so every stash holds what it held (check.mjs checks). Shops, free bins and drops offer them all. 584 colour variants
+  (was 354): Wolf Tooth ring bolts, Jagwire LEX and KEB, Nokon, Velocity rims, Oury grips, King, Hope, White Industries, Paul, Salsa,
+  anodised caps, rings, ferrules and nipples in more colours (`MORE`: olive, teal, copper, bronze, lime, sky blue, yellow), 14 more
+  paints, King's 1" GripNut and Cane Creek's 110 in colours. Housing has a `skin` (partMesh.js `housingMat`, `housingTube`): SimWorks
+  by Nissen's Clear colours show the coil (brake) or strands (shift) through a tinted jacket, and Braided stainless housing a
+  cross-hatch, from a canvas texture laid a few mm a repeat. Cable end caps (same ask): every bare wire's tail past its clamp bolt
+  (front and rear derailleurs, a canti's straddle yoke, a V-brake's arm, a cable disc's arm) gets a crimped cap (`cableEnd`,
+  `wireTail`) in the ferrules part's `end` colour; ferrules have a shoulder and a nose. New ferrule sets: SimWorks brass, Nissen chrome,
+  and silver ferrules with anodised end caps in every colour.
 - Framebuilder and 650b (Finn, 2026-12-19: "a metalworking shop that ... does the frame bending ... adding disc brake mount posts to old
   90s mountain bikes ... run like 650B wheels ... depending on ... brake situation and clearance"): one framebuilder per map (`kind: 'frames'`,
   the last of `WORKSHOPS`, a grey shed placed by a search at the very end of world.js so nothing else moved; no parcels go to it, it is
@@ -999,6 +1032,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   (`GARAGE.shed.park(k)`), five spare frames in a rack (`shed.frames`), a rug, spool table, camp chair, boombox, plants, dartboard,
   bunting, tyre stack, bird house, flamingo and embers in the drum after dark; all its boxes are baked into one mesh. The garage's map
   mark is a house icon. Not done: parts on other kept bikes are not used by Build it up; a bare frame can't sit in the stand unbuilt.
+- The stand at home (Finn, 2026-12-20: "instead of the menu view, it should be on your stand and you can look around it and it's like
+  illuminated"; "go hit the menu, get a bike frame, put it in the stand, and then put it all in"): the parts screen opened at home (the
+  garage's Enter card or the workbench on foot) draws the inside of your garage instead of the studio backdrop (`room`, `setHome` in
+  workshop.js): plank walls, a workbench and pegboard, shelves of tyres, wheels on the wall, a mat, the bike up in the repair stand
+  (`buildStand`, raised `CLAMP.y`; on the Kit tab it stands on the floor for the rider) under a hanging work lamp (a shadowed SpotLight)
+  and two dim shop tubes. Drag walks round it, drag up and down raises the view, the wheel steps in and out (every parts screen has
+  these now; a pad's right stick still only turns it). On the Garage tab each pile frame has Bare (new) and Built up (as before): Bare
+  puts it in the stand with the parts `buildUp` picked laid out, not drawn (`bare` in workshop.js, every `userData.slots` but the frame
+  and headlamp); This bike lists them under In the stand, and picking one (or another part on its tab) flies it on; Fit the lot does the
+  rest. The build the rules see is whole all along, so nothing else changed; anything not fitted is bolted on as picked when the
+  screen closes. A walk-in garage on foot was looked at and left out: the shoulder camera sits 2-3 m back with nothing keeping it out
+  of walls, the building is solid in `blocked`, and the stand screen is that room already.
 - Home shed (Finn, 2026-12-19: "a little home shed where you can dump parts ... a place you can chill"): the garage's front wall has a
   yard (`GARAGE.shed` in world.js, drawn by `buildShed` in main.js): workbench and pegboard, milk crates holding the parts bin, a repair
   stand with the bike stored last, a couch, cooler, fire drum and string lights that glow from dusk. Enter there opens a card: work on
@@ -1092,6 +1137,22 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   comes first and Esc/◯ gets on). Whatever is in hand is used with R2, a click or △/F, without a card: a disc throws from where you stand
   (power held, the real wind), a slingshot or BB gun comes up to aim while you can still walk (left stick), and back down after. R1 or X
   puts one of your empties (or a can from the store) down where you stand, or picks it up; they stay put till you ride off.
+- Places on foot (Finn, 2026-12-20: "you gotta be able to interact with shops etc from on foot"): walked up to a shopkeeper, someone by
+  the trail, a broken-down rider, the bar's door, a lift's bottom or mid station, the station, a Loop Line halt, a glider launch, the
+  helipad or a canoe, ✕/Space does what Enter does there on the bike, ahead of getting on a bike leant close by (`placeOnFoot` in main.js,
+  fed through activities.js's `nearby` with `place: true`; the panel says what). What carries the bike (lift, ferry, train, railcar,
+  helicopter, glider, canoe) first brings it to you and puts you on it (`activities.bring`, as L2 held does), then goes. The parts
+  screen opened on foot is the shop of the workshop you walked up to (`openParts` reads `activities.standing()`).
+- More lifts and their stations (same day: "more chairlifts for hills, maybe chairlifts, gondolas, etc.. there should be little
+  loading/unloading stations for the gondolas"). Eleven more, `late: true` in the generators, from a path at the foot of a big climb to
+  a path at its top: Paradise (Westside Chair up Baldy's west face, Skyline Gondola, Cathedral Chair), Ridge and Gap (Gap Gondola to
+  Hogback Ridge, Long Mountain Chair, Ledge Ridge Chair), Covered Bridge (Ledge Gondola, Pinnacle Chair, East Upland Chair), Four Winds
+  (Coast Gondola up to Obergrat, Mesa Chair). A late lift has no meadow ribbon (that moved every tree, and so every stash, sprint and
+  venue): `world.clearLiftLines()`, called by main.js once every module has placed its things, takes the trees within 6.5 m of a chair's
+  line (8 m of a gondola's) out of `TREES` and the collision buckets; in node they stay. Hashed: only `LIFTS` changed on any map. Every
+  lift end has a station (`station()` in main.js, boxes in the lift's one mesh, looks only): a chair's plank deck with yellow load lines,
+  a roof on posts over the bull wheel and the operator's hut; a gondola's terminal shed open at both ends with the wheel house under its
+  roof. End towers are low (chairs 2.9 m, gondolas 4.2 m) so chairs and cabins come in at the deck. check.mjs keeps stations off buildings.
 - Kinds of beer, smokes, snacks and coffee (same ask: "different kinds of beer ... cigarettes ... a convenience store ... snacks and
   coffee ... weed ... roll your own"; `src/snacks.js`): Narragansett and Marlboro Reds are the house kinds (what the workshops sell),
   six more beers (bottles and cans, a stronger one buzzes more), four more cigarette brands, eight snacks (bites give back the sprint legs
