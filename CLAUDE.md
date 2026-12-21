@@ -1173,6 +1173,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   fed through activities.js's `nearby` with `place: true`; the panel says what). What carries the bike (lift, ferry, train, railcar,
   helicopter, glider, canoe) first brings it to you and puts you on it (`activities.bring`, as L2 held does), then goes. The parts
   screen opened on foot is the shop of the workshop you walked up to (`openParts` reads `activities.standing()`).
+  Everything else too (Finn, 2026-12-21: "can you interact with everything that you can interact with on the bike, just on foot"):
+  a disc golf tee or lone hole, a mini golf tee, the kendama bench, the range, a shooting stand, a dominoes table (`venueAt` in
+  activities.js, shared with the bike's `action()`), the group ride gathering or its halfway stop, a rider playing a game, a favour
+  (a bonked rider's snack; Kai's climb brings the bike), a cat saying hello, and a trail job. A game walked up to starts there and ends
+  with you on foot, and leaves the bike where you left it (`park` is skipped while afoot); the biathlon brings the bike. While you walk,
+  the world goes on as when riding (`footWorld` in main.js: riders, hangouts, the group ride, favours, the messenger, animals, birds,
+  yards built as you near them), and stashes, drops, caps, litter, plates, summits, Pete's bag, hidden workshops and the map's fog
+  are picked up or cleared where you walk (`collect`, shared with riding). A start card on foot whose choice starts nothing leaves you
+  standing.
 - More lifts and their stations (same day: "more chairlifts for hills, maybe chairlifts, gondolas, etc.. there should be little
   loading/unloading stations for the gondolas"). Eleven more, `late: true` in the generators, from a path at the foot of a big climb to
   a path at its top: Paradise (Westside Chair up Baldy's west face, Skyline Gondola, Cathedral Chair), Ridge and Gap (Gap Gondola to
