@@ -2444,6 +2444,26 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     snap = true;
     toast(`Feet up on the couch, the fire drum going.${state.settings.daynight ? '' : ' Day and night is off in settings, so it stays just after noon.'}`, 4);
   }
+  // ---- A bothy (Highland Isle; world.BOTHIES): camp's evening at an old stone cottage left open for anyone. A fire in the ring by
+  // the door, sat on the doorstep's bench; you sleep inside, a full night whatever the weather, no kit needed; the first night at
+  // each pays as a campsite does. ----
+  function startBothy(b) {
+    const [fx, fz] = [b.x + b.face[0] * 2.4, b.z + b.face[1] * 2.4];
+    did('camp', 1, b.n);   // awards.js
+    ownFire = null;
+    chairG.visible = stove.visible = spit.visible = false;
+    getOff('camp', { t: 0, site: { key: `${MAP_ID}:bothy:${b.n}`, name: b.n }, bothy: b, fire: true, yaw: Math.atan2(b.face[0], b.face[1]) + 0.6, sleep: null, morning: false, shelter: 'bothy', keys: { a: true, style: true } });
+    me.visible = false;
+    fireG.position.set(fx, ground(fx, fz), fz);
+    fireG.visible = true; ownRing.visible = true;
+    flames.forEach(f => { f.visible = true; });
+    const sx = b.x + b.face[1] * 1.6, sz = b.z - b.face[0] * 1.6;
+    sitter.position.set(sx, ground(sx, sz), sz); sitter.rotation.y = Math.atan2(fx - sx, fz - sz); seat.visible = true; sitter.visible = true;
+    sitDown();
+    snap = true;
+    sound.stove?.();
+    toast(`${b.n}. A fire going by the door; the sleeping platform inside.${state.settings.daynight ? '' : ' Day and night is off in settings, so it stays just after noon.'}`, 5);
+  }
   // Off to bed: the view comes in and up to the sky, and the night goes by (campFrame, sleepView).
   function goToSleep() {
     const hours = state.settings.daynight ? nightLength(state.clock) : 0;
@@ -2548,7 +2568,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     let coffee = '';
     if (state.stove && state.beans > 0) { state.beans--; state.boost = COFFEE_LASTS * 2; coffee = ` Coffee on the stove: ${Math.round(state.boost / 60)} minutes of it.`; }
     const said = mode.home ? `${state.settings.daynight ? 'Morning' : 'Up again'}, in your own bed. ${s.rain ? 'It rained in the night; the trails are wet.' : 'A clear night.'} Slept 100%: ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
-      : `${state.settings.daynight ? 'Morning' : 'Up again'}${mode.site ? ` at ${mode.site.name}` : ''}. ${s.rain ? `It rained in the night${shelterOf(mode.shelter).wet >= 1 ? ', but the tent kept you dry' : mode.shelter ? ', and it got in' : ', and you got soaked'}; the trails are wet.` : mode.hammock ? 'A clear night, swinging in the trees.' : mode.shelter ? 'A clear night.' : 'A clear night under the stars.'}`
+      : `${state.settings.daynight ? 'Morning' : 'Up again'}${mode.site ? ` at ${mode.site.name}` : ''}. ${s.rain ? `It rained in the night${mode.bothy ? ', drumming on the bothy\'s roof' : shelterOf(mode.shelter).wet >= 1 ? ', but the tent kept you dry' : mode.shelter ? ', and it got in' : ', and you got soaked'}; the trails are wet.` : mode.hammock ? 'A clear night, swinging in the trees.' : mode.shelter ? 'A clear night.' : 'A clear night under the stars.'}`
       + ` Slept ${Math.round(r.rest * 100)}%: ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
       + (r.firstHere ? ` First night here: ${SITE_PAY} caps.` : '') + (r.firstEver ? ` Your first night out: ${FIRST_NIGHT_PAY} caps.` : '');
     if (r.pay) earn(r.pay, said); else toast(said, 8);
@@ -4167,6 +4187,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     sitSoon() { if (!mode && !afoot && !this.hopOff()) return false; sitPending = true; return true; },
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
+    bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; },
     // Your camp's fire, for friends who turn up at it (main.js): { x, z, sleep } or null.
     campFire: () => mode?.kind === 'camp' && !mode.home ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,

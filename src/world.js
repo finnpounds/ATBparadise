@@ -299,9 +299,9 @@ for (const [name, x, z, hidden, sells, coffee, maps] of PLACES.sheds) {
 // The bike shop (Finn, 2026-12-18: "a bike shop where you can buy newer parts and groupsets"): new parts from 2005 on,
 // and boxed groupsets. It is the town's third building on every map (the one across the street from the co-op), its door
 // on the street side. It goes after the sheds, as saves count workshops by position.
-const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery', fourwinds: 'Hollis Square Cycles', driftless: 'Norskedal Bicycle Works', fellsisland: 'Pine Hill Cycles' };
+const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery', fourwinds: 'Hollis Square Cycles', driftless: 'Norskedal Bicycle Works', fellsisland: 'Pine Hill Cycles', highland: 'Brae Cycles' };
 // The framebuilder's shed on each map (placed at the very end of this file).
-const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame', fourwinds: 'Four Winds Frameworks', driftless: 'Coulee Frame & Weld', fellsisland: 'Quarry Frameworks' };
+const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame', fourwinds: 'Four Winds Frameworks', driftless: 'Coulee Frame & Weld', fellsisland: 'Quarry Frameworks', highland: 'Kilbrae Forge' };
 const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
 (() => {
   const b = BUILDINGS[2], { door, face } = streetSide(b);
@@ -324,6 +324,7 @@ export const SPAWN = PLACES.spawn;
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
 export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
 export const LIFTS = PLACES.lifts || [];             // chairlifts: { name, from: [x, z], to: [x, z], kind? ('gondola') }, ridden from the bottom
+export const BOTHIES = PLACES.bothies || [];        // bothies (Highland Isle): { n, x, z (by the door), door, face, say, house }, slept in (activities.js)
 export const FERRIES = PLACES.ferries || [];         // boats: { name, a: [x, z], b: [x, z], to, back }, taken either way from a dock
 export const REACH = 16;                                // metres from a workshop at which it can be used
 
@@ -1977,7 +1978,7 @@ export const DROP_SPOTS = [];   // { x, z, spot }
 // (activities.js). Placed last of all, as the framebuilder was, so nothing before it moved: the nearest spot 14-80 m from the
 // town where it stands 3.5 m clear of every path, clear of trees, rocks, logs, water, buildings, stashes, plates, litter and
 // caps, with a path within 12 m of its door and ground that falls under 0.5 m across it. ----
-const STORES = { fells: 'Spot Pond Variety', paradise: 'Valley Mart', ridgegap: 'Gap General Store', bridges: 'Hartwell Country Store', fourwinds: 'Hollis Variety', driftless: 'Norskedal Mercantile', fellsisland: 'Harbour Variety' };
+const STORES = { fells: 'Spot Pond Variety', paradise: 'Valley Mart', ridgegap: 'Gap General Store', bridges: 'Hartwell Country Store', fourwinds: 'Hollis Variety', driftless: 'Norskedal Mercantile', fellsisland: 'Harbour Variety', highland: 'Kilbrae Stores' };
 export let STORE = null;   // { name, x, z: where you stand to shop, door: [x, z], face: [x, z], box: the building }
 (() => {
   const W = 7, D = 5.5, cx = (BUILDINGS[0].x + BUILDINGS[2].x) / 2, cz = (BUILDINGS[0].z + BUILDINGS[2].z) / 2;
@@ -2090,7 +2091,7 @@ export const SIGHTS = (PLACES.sights || []).map(s => {
 // should just be throughout the map also"). A little post office at the edge of town, searched for as the corner store was
 // (and after it, the ruler and everything else, so nothing placed before moved), and blue collection boxes by the trails
 // out in the country. At either one, the found parts riding along are sent home (mail.js). ----
-const POSTS = { fells: 'Sheepfold Post Office', paradise: 'Paradise Valley Post Office', ridgegap: 'Gap Post Office', bridges: 'Hartwell Post Office', fourwinds: 'Hollis Post Office', driftless: 'Norskedal Post Office', fellsisland: 'Fells Harbour Post Office' };
+const POSTS = { fells: 'Sheepfold Post Office', paradise: 'Paradise Valley Post Office', ridgegap: 'Gap Post Office', bridges: 'Hartwell Post Office', fourwinds: 'Hollis Post Office', driftless: 'Norskedal Post Office', fellsisland: 'Fells Harbour Post Office', highland: 'Kilbrae Post Office' };
 export let POST = null;   // { name, x, z: where you stand at the counter window, door, face, box }
 (() => {
   const W = 6, D = 5, cx = (BUILDINGS[1].x + BUILDINGS[3].x) / 2, cz = (BUILDINGS[1].z + BUILDINGS[3].z) / 2;
@@ -2168,7 +2169,7 @@ export const MAILBOXES = [];
 // nearest spot to the town's middle where the building and its 15 m yard are on dry, level ground clear of paths, trees, rocks
 // and everything placed, with a path within 30 m of the door. The search runs at the very end of venues.js (findBar), clear of
 // every place to play too, so no venue, cat or station moved. hangouts.js runs what happens there; main.js draws it. ----
-const BARS = { fells: 'The Sheepfold Tap', paradise: 'The Lucky Spoke', ridgegap: 'The Gap Tavern', bridges: 'The Kingpost', fourwinds: 'The Four Winds Tap', driftless: 'The Uff Da Tap', fellsisland: 'The Puddingstone' };
+const BARS = { fells: 'The Sheepfold Tap', paradise: 'The Lucky Spoke', ridgegap: 'The Gap Tavern', bridges: 'The Kingpost', fourwinds: 'The Four Winds Tap', driftless: 'The Uff Da Tap', fellsisland: 'The Puddingstone', highland: 'The Stag' };
 export let BAR = null;   // { name, x, z: at the door, door, face, side, box, at(u, v): a point u along the wall and v out from it, yard: [x, z],
                          //   fire, floor, dj, tables: [[x, z, yaw]], poles: [[x, z]] }
 // avoid: [[x, z, r]] the places to play (venues.js), kept r metres out of the building and its yard.

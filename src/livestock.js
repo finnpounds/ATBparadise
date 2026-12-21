@@ -1,10 +1,10 @@
-// Horses and cows, drawn (herds.js says where they graze and which breeds). Each animal is two meshes, its body and its
+// Horses, cows and (on Highland Isle) sheep, drawn (herds.js says where they graze and which breeds). Each animal is two meshes, its body and its
 // head and neck, so the head can go down to the grass and come up to look at you. They graze, amble about their meadow and
 // lift their heads at a bike coming by; horses canter off from one ridden at them and wander back, cows step out of the way.
 // Looks only: nothing blocks the bike, and there is no sound. A herd is made when the bike first comes within 190 m of it.
 import * as THREE from '../vendor/three.module.js';
 import { bakeFlat } from './partMesh.js';
-import { findHerds, COWS, HORSES, dice } from './herds.js';
+import { findHerds, BREEDS, dice } from './herds.js';
 
 const mats = {};
 const mat = c => mats[c] ??= new THREE.MeshLambertMaterial({ color: c });
@@ -73,14 +73,41 @@ function horse([, coat, second, look], k, seed) {
   return { g, head, up: -0.75, down: 0.85 };
 }
 
+// A sheep (Highland Isle): about 0.7 m at the shoulder, a fat fleece on thin dark legs, a dark face, curled horns on some.
+function sheep([, fleece, face, look], k, seed) {
+  const body = new THREE.Group(), head = new THREE.Group(), w = 0.52 + dice(seed, 1) * 0.08;
+  box(body, fleece, w, 0.5, 0.92, 0, 0.62, 0);
+  box(body, fleece, w - 0.08, 0.12, 0.8, 0, 0.9, -0.02);                               // the fleece's top, rounder
+  box(body, fleece, w - 0.06, 0.4, 0.12, 0, 0.6, -0.5);                                // the rump
+  for (const [sx, sz] of [[-1, 0.3], [1, 0.3], [-1, -0.32], [1, -0.32]]) {
+    box(body, face, 0.07, 0.4, 0.07, sx * 0.15, 0.2, sz);
+    box(body, 0x141210, 0.08, 0.04, 0.09, sx * 0.15, 0.02, sz);
+  }
+  box(body, fleece, 0.1, 0.22, 0.06, 0, 0.62, -0.58, 0.3);                              // a stub of a tail
+  if (dice(seed, 2) < 0.5) box(body, dice(seed, 3) < 0.5 ? 0x2d5fa8 : 0xb8322c, 0.03, 0.16, 0.18, -w / 2 - 0.005, 0.74, -0.2);   // the crofter's paint mark
+  box(head, fleece, 0.22, 0.24, 0.2, 0, 0.02, 0.06);                                    // the neck's wool
+  box(head, face, 0.17, 0.2, 0.3, 0, -0.02, 0.26);                                      // the face
+  box(head, 0x2a2522, 0.12, 0.1, 0.06, 0, -0.07, 0.42);                                 // the nose
+  for (const s of [-1, 1]) {
+    box(head, face, 0.13, 0.05, 0.05, s * 0.14, 0.05, 0.16);                            // ears out to the side
+    box(head, 0xd8c37a, 0.03, 0.03, 0.03, s * 0.085, 0.04, 0.32);                       // pale eyes
+    if (look === 'horns') { box(head, 0x9a8a6c, 0.06, 0.06, 0.16, s * 0.12, 0.12, 0.12, -0.6); box(head, 0x9a8a6c, 0.05, 0.14, 0.05, s * 0.17, 0.04, 0.03, 0.4); }
+  }
+  head.position.set(0, 0.8, 0.44);
+  const g = new THREE.Group();
+  g.add(done(body), done(head)); g.scale.setScalar(k);
+  return { g, head, up: -0.3, down: 1.0 };
+}
+
 export function createLivestock({ scene, world, bike, biomeAt, avoid = [] }) {
   const herds = findHerds(world, biomeAt, avoid).map((h, hi) => ({ ...h, hi, beasts: null }));
-  const dry = (x, z) => world.surfaceAt(x, z) === 'grass' && !world.blocked(x, z, 0);
+  const dry = (x, z, kind) => { const s = world.surfaceAt(x, z); return (s === 'grass' || kind === 'sheep' && (s === 'road' || s === 'gravel')) && !world.blocked(x, z, 0); };
+  const MAKE = { cow, horse, sheep };
   function wake(h) {
-    const breed = (h.kind === 'cow' ? COWS : HORSES)[h.breed];
+    const breed = BREEDS[h.kind][h.breed];
     h.beasts = h.animals.map(([x, z], i) => {
       const small = i > 1 && dice(h.hi * 50 + i, 5) < 0.25;                              // a calf or a foal now and then
-      const m = (h.kind === 'cow' ? cow : horse)(breed, (small ? 0.6 : 0.92 + dice(h.hi * 50 + i, 6) * 0.16), h.hi * 50 + i);
+      const m = MAKE[h.kind](breed, (small ? 0.6 : 0.92 + dice(h.hi * 50 + i, 6) * 0.16), h.hi * 50 + i);
       m.g.rotation.order = 'YXZ';
       scene.add(m.g);
       return { ...m, home: [x, z], x, z, yaw: dice(h.hi * 50 + i, 7) * 6.283, nod: 1, state: 'graze', t: dice(h.hi * 50 + i, 8) * 8, to: null, ph: i * 2.1 + h.hi };
@@ -97,36 +124,38 @@ export function createLivestock({ scene, world, bike, biomeAt, avoid = [] }) {
         c.g.visible = true;
         const dx = c.x - who.x, dz = c.z - who.z, db = Math.hypot(dx, dz);
         if (h.kind === 'horse' && c.state !== 'run' && db < 9 && speed > 3) { c.state = 'run'; c.t = 4 + Math.random() * 2; }
+        else if (h.kind === 'sheep' && c.state !== 'run' && db < 7 && speed > 2.5) { c.state = 'run'; c.t = 1.5 + Math.random(); }   // a trot off the road, then stares
         else if (c.state !== 'run' && c.state !== 'shift' && db < 3.2) { c.state = 'shift'; c.t = 2.5; }
         else if (c.state === 'graze' && db < 26 && speed > 2 && c.t > 0.6) { c.state = 'look'; c.t = 3 + Math.random() * 3; }
         c.t -= dt;
         let v = 0, want = c.yaw, nod = 1, pitch = 0, hop = 0;
         if (c.state === 'run') {                                                         // a canter, away
-          want = Math.atan2(dx, dz); v = 6.2; nod = 0.15; pitch = Math.sin(now / 95 + c.ph) * 0.09; hop = Math.abs(Math.sin(now / 95 + c.ph)) * 0.12;
-          if (c.t <= 0 || db > 45) { c.state = 'look'; c.t = 4; }
+          const sh = h.kind === 'sheep';
+          want = Math.atan2(dx, dz); v = sh ? 3.4 : 6.2; nod = 0.15; pitch = Math.sin(now / (sh ? 70 : 95) + c.ph) * 0.09; hop = Math.abs(Math.sin(now / (sh ? 70 : 95) + c.ph)) * (sh ? 0.08 : 0.12);
+          if (c.t <= 0 || db > (sh ? 14 : 45)) { c.state = 'look'; c.t = 4; }
         } else if (c.state === 'shift') {                                                // out of the way, at a walk
           want = Math.atan2(dx, dz); v = 1.3; nod = 0.2;
           if (c.t <= 0 || db > 7) { c.state = 'look'; c.t = 2; }
         } else if (c.state === 'walk') {
           const tx = c.to[0] - c.x, tz = c.to[1] - c.z;
-          want = Math.atan2(tx, tz); v = h.kind === 'horse' ? 0.8 : 0.55; nod = 0.45 + 0.08 * Math.sin(now / 260 + c.ph);
+          want = Math.atan2(tx, tz); v = h.kind === 'horse' ? 0.8 : h.kind === 'sheep' ? 0.4 : 0.55; nod = 0.45 + 0.08 * Math.sin(now / 260 + c.ph);
           if (Math.hypot(tx, tz) < 0.5 || c.t <= 0) { c.state = 'graze'; c.t = 8 + Math.random() * 20; }
         } else if (c.state === 'look') {
           nod = 0; if (c.t <= 0) { c.state = 'graze'; c.t = 6 + Math.random() * 16; }
         } else {                                                                         // grazing: the head down, tugging
           nod = 1 + 0.06 * Math.sin(now / 210 + c.ph);
           if (c.t <= 0) {
-            const far = Math.hypot(c.x - c.home[0], c.z - c.home[1]) > 14, a = Math.random() * 6.283, r = 2 + Math.random() * 5;
+            const far = Math.hypot(c.x - c.home[0], c.z - c.home[1]) > (h.road ? 8 : 14), a = Math.random() * 6.283, r = 2 + Math.random() * 5;
             const x = far ? c.home[0] : c.x + Math.sin(a) * r, z = far ? c.home[1] : c.z + Math.cos(a) * r;
             if (Math.random() < 0.25) { c.state = 'look'; c.t = 2 + Math.random() * 4; }
-            else if (dry(x, z) && Math.hypot(x - h.x, z - h.z) < 22) { c.state = 'walk'; c.to = [x, z]; c.t = 25; } else c.t = 1;
+            else if (dry(x, z, h.kind) && Math.hypot(x - h.x, z - h.z) < 22) { c.state = 'walk'; c.to = [x, z]; c.t = 25; } else c.t = 1;
           }
         }
         let turn = want - c.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
         c.yaw += turn * Math.min(1, dt * (c.state === 'run' ? 3 : 1.4));
         if (v) {
           const x = c.x + Math.sin(c.yaw) * v * dt, z = c.z + Math.cos(c.yaw) * v * dt;
-          if (dry(x, z)) { c.x = x; c.z = z; } else if (c.state !== 'walk') c.yaw += 1.2 * dt * 3; else c.t = 0;
+          if (dry(x, z, h.kind)) { c.x = x; c.z = z; } else if (c.state !== 'walk') c.yaw += 1.2 * dt * 3; else c.t = 0;
         }
         c.nod += (nod - c.nod) * Math.min(1, dt * 2.5);
         c.head.rotation.x = c.up + (c.down - c.up) * c.nod;
