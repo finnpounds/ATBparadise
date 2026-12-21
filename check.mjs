@@ -3364,10 +3364,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 {
   const I = await import('./src/isles.js');
   const out = I.departures(MAP_ID);
-  expect(out.length === Object.keys(MAPS).filter(id => id !== MAP_ID && id in I.ISLES).length && out.every(d => d.label && d.note && (d.by === 'train' || d.by === 'ferry')), `${MAPS[MAP_ID].name}: a missing crossing`);
+  expect(out.length === Object.keys(MAPS).filter(id => id !== MAP_ID && id in I.ISLES).length && out.every(d => d.label && d.note && ['train', 'ferry', 'tunnel', 'heli'].includes(d.by)), `${MAPS[MAP_ID].name}: a missing crossing`);
   for (const d of out) { const t = I.readTicket(I.ticket(MAP_ID, d.id)); expect(t.from === MAP_ID && t.to === d.id && t.by === d.by && t.name === MAPS[d.id].name, `ticket to ${d.id}`); }
-  if (MAP_ID === 'fourwinds') for (const id in I.ISLES) if (I.ISLES[id].port) expect(world.LOOP.some(h => h.name === I.ISLES[id].port) && I.departures(MAP_ID, I.ISLES[id].port).some(d => d.id === id), `no harbour at ${I.ISLES[id].port} for ${id}`);
+  if (MAP_ID === 'fourwinds') for (const id in I.ISLES) if (I.ISLES[id].port) expect([...world.LOOP, ...world.FAR].some(h => h.name === I.ISLES[id].port) && I.departures(MAP_ID, I.ISLES[id].port).some(d => d.id === id), `no far station at ${I.ISLES[id].port} for ${id}`);
   expect(I.readTicket('paradise').from === 'paradise', 'an old ticket');
+  // One way out per side (Finn, 2026-12-21): the way home lands you where you left Four Winds from, the far station by default.
+  const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
+  expect(home('fells').port === 'Murmelsee Helipad' && home('fells').by === 'heli' && home('fells', { isle: 'fells', port: null }).port === null
+    && home('fells', { isle: 'fells', port: null }).by === 'train' && home('ridgegap').by === 'tunnel' && home('paradise', { isle: 'fells', port: null }).port === 'Driftwood Halt', 'the way home');
+  if (MAP_ID === 'fourwinds') for (const h of world.FAR) expect(world.surfaceAt(h.x, h.z) !== 'water' && !world.blocked(h.x, h.z), `${h.name} is in the way of something`);
   expect(I.grantPass({ odo: 0 }, MAP_ID) === !I.PASS_NEEDED.has(MAP_ID) && I.grantPass({ odo: 400 }, 'tutorial') && !I.grantPass({ odo: 0 }, 'tutorial')
     && !I.grantPass({ pass: false, odo: 900 }, 'tutorial') && I.grantPass({ pass: false }, 'paradise'), 'the rail pass');
   if (MAP_ID === 'tutorial') {   // the starting island's story ends in the rail pass and a ride to the station
