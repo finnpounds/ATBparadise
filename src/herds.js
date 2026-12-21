@@ -25,6 +25,8 @@ const COUNTRY = [
   [/Momiji|Birch|Tea|Sugi|Pine/, ['angus', 'jersey'], ['chestnut', 'grey', 'black']],
   [/Vineyards|Lavender|Olive|Sunflowers|Orchards/, ['jersey', 'holstein'], ['grey', 'bay', 'chestnut']],
   [/Cay/, ['jersey'], ['palomino', 'paint']],
+  // Driftless: dairy country, Holsteins mostly, a few Jerseys and the odd draft-horse team.
+  [/Ridgetop|River bottoms|Maple slopes|Hemlock|Coon Prairie/, ['holstein', 'holstein', 'holstein', 'jersey'], ['chestnut', 'black']],
 ];
 const ELSEWHERE = [null, ['holstein', 'hereford', 'jersey', 'holstein'], ['bay', 'chestnut', 'grey', 'black']];
 
@@ -55,13 +57,14 @@ export function findHerds(world, biomeAt = () => [null, 0], avoid = []) {
     quarters[Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : (z < 0 ? 0 : 2)].push({ x, z, h, score });
   }
   for (const q of quarters) q.sort((a, b) => b.score - a.score);
-  const want = Math.round(14 * (HALF / 1500) ** 2), herds = [];
+  // Driftless is dairy country (Finn, 2026-12-21: "dairy cows everywhere"): about twice the herds, closer together, nearly all cows.
+  const dairy = MAP_ID === 'driftless', want = Math.round(14 * (HALF / 1500) ** 2 * (dairy ? 2.2 : 1)), apart = dairy ? 150 : 230, herds = [];
   for (let turn = 0, idle = 0; herds.length < want && idle < 4; turn++) {
-    const q = quarters[turn % 4], c = q.find(c => !c.used && herds.every(h => Math.hypot(h.x - c.x, h.z - c.z) > 230));
+    const q = quarters[turn % 4], c = q.find(c => !c.used && herds.every(h => Math.hypot(h.x - c.x, h.z - c.z) > apart));
     if (!c) { idle++; continue; }
     idle = 0; c.used = true;
     const n = herds.length, [b] = biomeAt(c.x, c.z, c.h), [, cows, horses] = COUNTRY.find(([re]) => b && re.test(b.n)) || ELSEWHERE;
-    const kind = dice(n, 11) < (b && /Juniper|Cottonwood|Oasis/.test(b.n) ? 0.8 : 0.42) ? 'horse' : 'cow', list = kind === 'cow' ? cows : horses;
+    const kind = dice(n, 11) < (dairy ? 0.12 : b && /Juniper|Cottonwood|Oasis/.test(b.n) ? 0.8 : 0.42) ? 'horse' : 'cow', list = kind === 'cow' ? cows : horses;
     const breed = list[Math.floor(dice(n, 12) * list.length)], many = kind === 'cow' ? 4 + Math.floor(dice(n, 13) * 4) : 2 + Math.floor(dice(n, 13) * 3);
     const animals = [];
     for (let t = 0; t < 80 && animals.length < many; t++) {
