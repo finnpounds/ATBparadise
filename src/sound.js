@@ -50,7 +50,7 @@ export function createSound() {
   const bank = {};                    // rendered one-shot variants by kind
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
   let skidLoose, skidHard, padRim, padDisc, chainLoop, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
-  let volume = 0.6, partyAt = 0, partyStep = 0;
+  let volume = 0.6, partyAt = 0, partyStep = 0, hullBed, hullAt = 0;
 
   // ---- Rendering small metal sounds once, into buffers ----
   // partials: [[Hz, decay seconds, loudness]]; tick: [decay seconds, loudness] of a noise click at the start.
@@ -134,6 +134,9 @@ export function createSound() {
     many('pedalStrike', 3, i => kit.pedalStrike(sr, 1200 + i));
     for (const [key, climb, front, seed] of [['chainUp', true, false, 1300], ['chainDown', false, false, 1310], ['ringUp', true, true, 1320], ['ringDown', false, true, 1330]])
       many(key, 4, i => kit.chainOn(sr, seed + i, climb, front));
+    many('paddleCatch', 4, i => kit.paddleCatch(sr, 1500 + i, 0.36));
+    many('paddleLift', 4, i => kit.paddleLift(sr, 1510 + i));
+    todo.push(() => { hullBed = bed(toBuffer(kit.hullLoop(sr)), 'lowpass', 900, 0.5); });
   }
   // The shifter's own clicks (soundkit.js shifter), made when the bike's shifter changes: three of each way, each hand,
   // one a frame (the queue), so a new shifter never stalls a frame; until they are made the recorded click stands in.
@@ -411,6 +414,7 @@ export function createSound() {
       const [pitch, loud] = TYRE[b.surface] || TYRE.dirt, [use, rate, bright, vol] = ROLL[b.surface] || [];
       const hub = tune.hub || { points: 18, pitch: 4200, loud: 1 }, coasting = !input.pedal && speed > 1;
       const ahead = now + 0.08;                // grains and clicks are scheduled this far ahead on the audio clock
+      if (hullBed) hullBed.gain.gain.setTargetAtTime(0, now, 0.3);    // ashore: no water along a hull
       tyre.filter.frequency.setTargetAtTime(pitch, now, 0.1);
       tyre.gain.gain.setTargetAtTime(loops[use] ? 0 : loud * moving, now, 0.05);
       for (const name in loops) {             // the surface's own loop fades up, the others fade away
@@ -637,6 +641,7 @@ export function createSound() {
       const beds = [tyre, wind, skid, scrub, buffet, skidLoose, skidHard, padRim, padDisc, chainLoop, ...Object.values(loops)].filter(Boolean).map(l => l.gain);
       for (const g of [...beds, squealGain, buzzGain, humGain, whirGain, rotorGain]) g.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
       for (const g of [leaves.gain, lake.gain]) g.gain.setTargetAtTime(g.gain.value * 0.5, ctx.currentTime, 0.3);
+      if (hullBed && ctx.currentTime - hullAt > 0.15) hullBed.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.3);   // afloat, hull() keeps it going
       fwNext = gritNext = snowNext = slapNext = splashNext = stepNext = 0;
     },
     // The rim bottoming on a rock under a soft tyre: a ringing tink over a thud.
@@ -724,6 +729,22 @@ export function createSound() {
     cup() { [0, 0.07, 0.12].forEach((at, i) => blip({ type: 'triangle', at, freq: rnd(900, 1100) - i * 120, to: 500, len: 0.06, vol: 0.14 })); blip({ type: 'sine', at: 0.16, freq: 140, to: 90, len: 0.14, vol: 0.3 }); },
     splash() { blip({ noise: true, freq: 400, len: 0.4, vol: 0.18 }); },
     // Fishing: a lure landing (bigger, louder), a fish rising, a knock on the rod tip, the drag paying out, a turn of the reel.
+    // Paddling (boating.js): the blade going in ('catch') or coming out ('lift'), on the side it is paddled (-1 left, 1
+    // right), effort 0 to 1. Until soundkit's are made, a soft low splash stands in.
+    paddle(part, side = 0, effort = 0.5) {
+      if (!ctx) return;
+      const t = ctx.currentTime, k = part === 'catch' ? 'paddleCatch' : 'paddleLift', pan = 0.35 * side;
+      if (has(k)) play(pick(k), t, { rate: rnd(0.9, 1.1), vol: (part === 'catch' ? 0.1 : 0.045) * (0.6 + 0.4 * effort), pan, wet: 0.1 });
+      else grain(t, 250, 700, part === 'catch' ? 0.2 : 0.12, 0.03 * (0.6 + 0.4 * effort), { q: 0.7, pan, wet: 0.1 });
+    },
+    // Water along the hull while afloat, called every frame there: speed through the water, m/s. Still, a faint lapping.
+    hull(speed) {
+      if (!ctx || !hullBed) return;
+      hullAt = ctx.currentTime;
+      const k = Math.min(1, Math.abs(speed) / 2);
+      hullBed.gain.gain.setTargetAtTime(0.012 + 0.05 * k ** 1.3, hullAt, 0.25);
+      hullBed.src.playbackRate.setTargetAtTime(0.8 + 0.35 * k, hullAt, 0.3);
+    },
     plop(big = 0.5) { blip({ type: 'sine', freq: rnd(500, 700) - big * 200, to: rnd(1100, 1500), len: 0.05 + big * 0.05, vol: 0.06 + big * 0.1, wet: 0.2 }); blip({ noise: true, freq: 900, len: 0.08 + big * 0.2, vol: 0.04 + big * 0.1 }); },
     rise() { blip({ type: 'sine', freq: rnd(260, 340), to: rnd(700, 900), len: 0.07, vol: 0.12, wet: 0.25 }); blip({ noise: true, at: 0.02, freq: 1400, len: 0.12, vol: 0.05 }); },
     tick() { blip({ type: 'triangle', freq: 1800, to: 1200, len: 0.025, vol: 0.1 }); },

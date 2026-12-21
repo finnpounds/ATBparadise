@@ -302,8 +302,11 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     const was = phase;
     stroke += ((effort > 0.05 ? 1 : 0) - stroke) * Math.min(1, dt * 4);
     phase += dt * (effort > 0.05 ? (1.2 + 0.7 * effort) : 0.4 * stroke) * Math.PI * 2 * ((input.fwd || 0) < -0.05 ? -1 : 1);
+    // The blade going into the water and coming out (the same either way round, so back-paddling sounds right too).
+    const wet = p => ((p % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) < Math.PI, wasWet = wet(was), isWet = wet(phase);
+    if (wasWet !== isWet && stroke > 0.5 && !b.sail) sound.paddle?.(isWet ? 'catch' : 'lift', stern, effort);
+    sound.hull?.(b.sail ? b.sail.u : b.u);
     if (Math.floor(was / Math.PI) !== Math.floor(phase / Math.PI) && stroke > 0.5 && !b.sail) {
-      sound.plop?.(0.15 + 0.1 * effort);
       if (b.kind === 'canoe' && ++strokes % 8 === 0) stern = -stern;        // switch sides now and then
       else if (b.kind === 'oru') stern = -stern;
     }

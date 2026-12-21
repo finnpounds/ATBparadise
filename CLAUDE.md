@@ -1171,7 +1171,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   reach, a little slower running; 0.8 + 0.6 x wind m/s at best), Enter again and you're back in your boat. Shift or □ afloat fishes from the
   boat (angling.js with `spot.seat`, the eye at the water's level; done fishing you're still afloat). Enter by a dry bank lands: the bike is
   set down ashore, a canoe left pulled up on the bank (gone once you're 300 m off), the Oru folded back onto the bike; then camp as anywhere.
-  Fast travel, the train or back to a path puts the boat away (`abandon`). Map marks 🛶 and ⛵. Frame rate: a boat is a handful of meshes,
+  Fast travel, the train or back to a path puts the boat away (`abandon`). The paddle's sound (Finn, 2026-12-21: it "seems kind of annoying and not good"; it was a sine sliding up an octave
+  twice a stroke) is made in soundkit.js as water makes it, bubbles ringing at their size's pitch over low churning noise:
+  `paddleCatch` (the blade going in, then the pull's swirl), `paddleLift` (the blade coming out and its drips), and
+  `hullLoop` (water along the hull, up with the boat's speed, a faint lapping when still); `sound.paddle(part, side,
+  effort)` and `sound.hull(speed)`, from boating.js. tools/soundride.mjs ends with paddling as it was and as it is now
+  (RMS -41 dBFS both, peak -20 to -23). Not heard by ear. Map marks 🛶 and ⛵. Frame rate: a boat is a handful of meshes,
   the sailboats are moved along their marks with no search, and the bank is looked for a few times a second.
   The flow fix that came with it: a stream piece at the same level as its nearest neighbour took its current's direction from it and ran
   uphill (the top piece of Covered Bridge's Wild Branch); now the nearest piece at another level decides.
