@@ -5,6 +5,7 @@
 // the moon, then the heaps, so clouds pass in front of the sun and moon.
 import * as THREE from 'three';
 
+const FLASH_SKY = new THREE.Color(0xd8d4ff);   // main.js's FLASH: the fog's colour in a lightning flash
 const BASE = 320;                      // the camera's far end that the sizes below are made for
 
 // Light from the sky, added to three's own shaders for everything drawn with fog (the world; the parts screen,
@@ -637,6 +638,9 @@ void main() {
         if (strike.t > 0.8) { strike = null; bolt.visible = false; }
       } else if (storm <= 0.05) stormWait = Math.max(stormWait, 3);
       domeU.zenith.value.lerp(WHITE, 0.25 * flash);
+      // main.js lights the fog (the land's horizon) with the flash; the dome, clouds and water take the same colour, or a dark
+      // band showed between the lit land and the sky for each flicker.
+      if (flash > 0.001) for (const u of [domeU.horizon, cloudU.horizon, deckU.horizon, waterU.horizon]) u.value.lerp(FLASH_SKY, Math.min(0.8, flash * 0.7));
       cloudU.albedo.value += 1.5 * flash;
       return flash;
     },

@@ -224,7 +224,11 @@ function skyNow(dt, going) {
   // setting), and the camera's far end comes in with it, so a foggy day draws less.
   const fogNear = (90 - 40 * shower) * view() * closeIn, fogFar = (280 - 90 * shower) * view() * closeIn;
   scene.fog.near = fogNear * (6 / fogNear) ** fogAmt; scene.fog.far = fogFar * (100 / fogFar) ** fogAmt;
-  camera.far = 320 * view() * (1 - 0.4 * deep) * scene.fog.far / fogFar;
+  // Every frame that draws the world comes through here (riding, on foot, the games, lifts, flights, boats, sleeping), and
+  // the sky is scaled to the far end: if the camera's matrix kept an older, nearer far end, the dome, sun and stars were cut
+  // off and the sky went flat (waking at sunrise, or fog lifting in a game, after the far end had come in).
+  const far = 320 * view() * (1 - 0.4 * deep) * scene.fog.far / fogFar;
+  if (Math.abs(far - camera.far) > 0.01) { camera.far = far; camera.updateProjectionMatrix(); }
   hemi.intensity = 1.7 * (0.06 + 0.94 * day) * (1 + 0.2 * skyLook[0]);   // a little blue: shade (and cloud shadow) is cool, sunlight warm Under a grey deck more of the light is from the sky.
   hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
@@ -265,7 +269,7 @@ function skyNow(dt, going) {
   // The bike's light (on the bike), on once it is getting dark.
   const light = PARTS.light.find(p => p.id === state.build.light) ?? PARTS.light[0];
   const beam = bikeMesh.userData.beam;
-  const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent && !window.activities?.walker?.();
+  const on = !!beam && light.lumens > 0 && night > 0.35 && !!bikeMesh.parent && !window.activities?.lampFrom?.();   // off the bike, it's off
   if (beam && headlamp.parent !== beam) beam.add(headlamp, headlamp.target);
   const output = light.power === 'dynamo' ? Math.min(1, going / 4) : 1;
   headlamp.visible = headlamp.castShadow = on;
@@ -282,8 +286,11 @@ function skyNow(dt, going) {
     headlamp.target.position.set(0, -0.25, 9);
   }
   for (const o of bikeMesh.userData.lenses) o.material.color.setHex(on && output > 0.2 ? light.tint : 0xdfe3e8);
-  // The worn headlamp: from your head on the bike, or from your head on foot (the walker), shining along the camera's look.
-  const worn = PARTS.headlamp.find(p => p.id === state.build.headlamp) ?? PARTS.headlamp[0], walker = window.activities?.walker?.();
+  // The worn headlamp: from your head on the bike, or off it (on foot and in every game and break, Finn 2026-12-21: "the headlamp
+  // should be on your character when you're doing all mini games and activities") from your head as drawn, or from the eye in
+  // first person, shining along the camera's look.
+  const worn = PARTS.headlamp.find(p => p.id === state.build.headlamp) ?? PARTS.headlamp[0], offBike = window.activities?.lampFrom?.() ?? null;
+  const walker = offBike && typeof offBike === 'object' ? offBike : null, eye = offBike === 'eye';
   // The lamp drawn on your head on foot: on the head itself (activities.js dressMe), so it sits, crouches and nods with it;
   // put on again when the lamp changes or you are dressed anew (a new head).
   if (walker && (walker.userData.lampId !== worn.id || walker.userData.lampMesh && walker.userData.lampMesh.parent !== walker.userData.head)) {
@@ -293,13 +300,14 @@ function skyNow(dt, going) {
     walker.userData.lampId = worn.id;
   }
   if (walker?.userData.lampMesh) walker.userData.lampMesh.visible = !state.settings.firstPerson;
-  const from = walker ? walker.userData.lampMesh : bikeMesh.parent ? bikeMesh.userData.headBeam : null;
+  const from = eye ? camera : walker ? walker.userData.lampMesh : offBike ? null : bikeMesh.parent ? bikeMesh.userData.headBeam : null;
   const wornOn = !!from && worn.lumens > 0 && night > 0.35 && (!walker || walker.visible);
   wornLamp.visible = wornOn;
   if (wornOn) {
     spot(wornLamp, worn.lumens, worn);
     from.getWorldPosition(lampPos);
     camera.getWorldDirection(lookDir);
+    if (eye) lampPos.y += 0.08;   // a little over the eyes
     wornLamp.position.copy(lampPos).addScaledVector(lookDir, 0.05);
     wornLamp.target.position.copy(lampPos).addScaledVector(lookDir, 10);
   }
@@ -2686,27 +2694,42 @@ function weatherNow(dt) {
   stepWind(state.wind, dt, W.raining && W.kind !== 'passing');
 }
 // Rain and snow falling round the camera, eased in and out with the shower, and the rider's clothes wet by it.
+// The drops and flakes stay put in the world as the camera moves (they used to ride along with it, so riding through the
+// rain it never went past you) and go round again in a 40 m box about it; they blow with the wind, and a drop's streak
+// leans the way it moves past you: with the wind, and back toward you as you ride into it.
+const fallAt = new THREE.Vector3(), fallVel = new THREE.Vector3(), wrap = (v, half) => v - Math.floor((v + half) / (2 * half)) * 2 * half;
 function fallNow(dt) {
   shower += (rainHeavy(state.weather) - shower) * Math.min(1, dt / 8);
   tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : shower);   // mud and rain on the clothes
   rain.visible = shower > 0.02 && !year.snowing;
   snowfall.visible = shower > 0.02 && year.snowing;
+  const c = camera.position, jump = c.distanceTo(fallAt) > 30;   // a jump (fast travel, the train) starts the box afresh
+  const dx = jump ? 0 : c.x - fallAt.x, dy = jump ? 0 : c.y - fallAt.y, dz = jump ? 0 : c.z - fallAt.z;
+  fallAt.copy(c);
+  if (dt > 0) fallVel.lerp(new THREE.Vector3(dx / dt, 0, dz / dt), Math.min(1, dt * 8));
+  const [wx, wz] = bike.wind ?? [0, 0];
   if (snowfall.visible) {                    // flakes drift down at a metre a second, swaying, and go round again
     const P = snowGeo.attributes.position.array;
     for (let i = 0, j = 0; i < P.length; i += 3, j++) {
       snowSway[j] += dt * 1.3;
-      P[i] += Math.sin(snowSway[j]) * 0.4 * dt; P[i + 2] += Math.cos(snowSway[j] * 0.7) * 0.3 * dt; P[i + 1] -= dt * 1.1;
-      if (P[i + 1] < 0) P[i + 1] += 20;
+      P[i] = wrap(P[i] + (Math.sin(snowSway[j]) * 0.4 + 0.6 * wx) * dt - dx, 20);
+      P[i + 2] = wrap(P[i + 2] + (Math.cos(snowSway[j] * 0.7) * 0.3 + 0.6 * wz) * dt - dz, 20);
+      P[i + 1] = wrap(P[i + 1] - dt * 1.1 - dy - 10, 10) + 10;
     }
     snowGeo.attributes.position.needsUpdate = true;
-    snowfall.position.set(camera.position.x, camera.position.y - 8, camera.position.z);
+    snowfall.position.set(c.x, c.y - 8, c.z);
     snowfall.material.opacity = 0.9 * shower;
   }
   if (rain.visible) {
     const P = rainGeo.attributes.position.array, fall = dt * 14;
-    for (let i = 0; i < P.length; i += 6) { P[i + 1] -= fall; P[i + 4] -= fall; if (P[i + 1] < 0) { P[i + 1] += 20; P[i + 4] += 20; } }
+    const sx = (wx * 0.8 - fallVel.x) * 0.5 / 14, sz = (wz * 0.8 - fallVel.z) * 0.5 / 14;   // the streak: half a metre of fall, and what goes across meanwhile
+    for (let i = 0; i < P.length; i += 6) {
+      P[i] = wrap(P[i] + wx * 0.8 * dt - dx, 20); P[i + 2] = wrap(P[i + 2] + wz * 0.8 * dt - dz, 20);
+      P[i + 1] = wrap(P[i + 1] - fall - dy - 10, 10) + 10;
+      P[i + 3] = P[i] + sx; P[i + 4] = P[i + 1] - 0.5; P[i + 5] = P[i + 2] + sz;
+    }
     rainGeo.attributes.position.needsUpdate = true;
-    rain.position.set(camera.position.x, camera.position.y - 8, camera.position.z);
+    rain.position.set(c.x, c.y - 8, c.z);
     rain.material.opacity = 0.55 * shower;
   }
 }
