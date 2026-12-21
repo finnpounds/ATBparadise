@@ -151,11 +151,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - 3D low-poly in the browser; no physics engine; no build step.
 - Real brand and part names, as text only, no logos.
 - The world is real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
-  The OpenStreetMap credit must stay on screen.
+  The OpenStreetMap credit must stay on screen, on the Fells and Fells Island: one small line in the bottom right corner, under the
+  minimap. The other maps show no text there (Finn, 2026-12-21: "tuck that away in the corner ... otherwise, I don't need that text").
 - Four Winds is the map the game opens on (Finn, 2026-12-20: "make Four Winds the default map ... It's the flagship after all"):
   `MAP_ID` in maps.js, when no map was picked or asked for, in every browser (Finn, 2026-12-20: "again make four winds the default
   map"; a browser holding an old Fells save used to stay on the Fells). A map picked on the settings screen is kept; node (check.mjs,
-  the tools) still starts with the Fells. The made-up maps' credit is just their name and "made up".
+  the tools) still starts with the Fells. The made-up maps show no credit.
 - Paradise Valley (Finn, 2026-12-17: "how would you make the most fun possible map for this game?") is a
   second, made-up map beside the Fells, picked on the settings screen. Each map has its own save of what was found and done there
   (`altbike.save` stays the Fells'; others are `altbike.save.<map>`); the rider's part is shared (below). A made-up map brings its own
@@ -964,7 +965,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   iPadOS Safari read a Bluetooth DualShock 4 or DualSense through the Gamepad API, so the first button press (`gamepadconnected`, or
   `touch.padUsed()` from `readPad`) puts the controller UI up, and on a touch screen `body.padTouch` keeps the keyboard help hidden.
   On touch the first-ride lessons and the action prompt name the on-screen buttons (`say(pad, touch)` in story.js; "Act: hop off"); most
-  other hints still name keys. A phone on its side (under 480 px tall): the map credit goes top left, where it can be read, and the yellow
+  other hints still name keys. A phone on its side (under 480 px tall): the yellow
   card is narrower and higher. The buttons are hidden under the parts screen (Ride it closes it), the stick and grid under the map, and
   all of the top row but Menu under the pause card, and the stick and grid under the pause and settings cards too. On foot a finger dragged across the view looks round (and aims a slingshot): activities.js feeds it to the mouse look, and `body.touching` has `touch-action: none` (lists scroll all the same, being scrollers of their own); the on-foot and sitting hints name the on-screen buttons (a third entry in `CONTROLS`, `fingers()`; the grid on foot is Sit, Can, Use, Run, Hop). A start card's rows can be tapped or clicked (`tapped` in activities.js; on touch they say Tap, since there is no 2 or 3), the card is written only when its words change and lies over the found card; in a game off the bike the objective line is hidden on touch (`body.in-game`). The bag's tiles can be tapped or clicked too: once picks a tile, again uses it (`bagTap`), and Close, top right, shuts it (on a phone the bag lies over the Bag button). In a game off the bike the grid is that game's own buttons (`GAMES` in touch.js, `touch.layout(activities.game())` from main.js: disc golf Tilt ◀ ▶, Fore / back, Disc, Throw; mini golf Fine, Look, Guide, Behind, Hit; kendama Grip, Kenflip, Toss; the range Change, Fire; Sip and Drag, which are V and N; also dominoes, trail work, a break and camp; on foot Sip, Drag, Bite, Sit, Can, Use, Run, Hop, with the top row kept), the top row is only Menu, the games' hints name those buttons (`CONTROLS[kind][2]`) and go after twelve seconds, a disc's pull-back and mini golf's look-round follow their own finger (the other thumb may be on the stick), and a tap never locks the mouse. Headless touch only. The parts screen on a phone on its side (`max-height: 480px` in index.html): no rig row, the tabs in one row that scrolls sideways, smaller ride numbers, Play build beside Ride it.
 - A phone on its side with a controller (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun. So make it,
@@ -1834,13 +1835,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
 - Winter crews (Finn, 2026-12-21: "have like some trail crews or plows ... some roads that are salted ... easier to still get around.
   You don't have to make a build with snow tires"; he likes the snow on the trails and wants the snow builds to matter): while snow lies, every
-  road is salted, every gravel road plowed, and the longest named dirt trails (up to half a map's dirt), bike park and flow lines are
-  groomed; they keep `KEEP` (8, 15, 20%) of the season's snow. All other trails are as deep as before. In mid-January, flat out, stock bike: salted
-  road 39 km/h (dry 40), plowed gravel 31 (35), groomed trail 33 (38), untouched trail 19 (38; the Pugsley 25). Fresh snow lies on the kept ways
-  too (half on salt) and is gone 2.5 minutes after it stops (untouched: 10). Now and then (oftener with fresh snow) a plow truck (Bev) or a
+  road is salted, every gravel road plowed and nearly every dirt and rock trail groomed; they keep `KEEP` (4, 8, 10%) of the season's snow.
+  It was only the longest half of the dirt, and more snow left, until later that day (Finn: "the snow kind of makes everything almost unrideably
+  slow. It would be nice if the trails were more cut out and regularly salted"). A tenth of a map's dirt at most (its shortest named trails of
+  300 m or more, `DEEP`) is left deep for the fat bikes, and snow anywhere drags a stock tyre about four tenths less than it did (`sink` in physics.js), a fat one more still. In
+  mid-January, flat out, stock bike: salted road 40 km/h (dry 40), plowed gravel 34 (35), groomed trail 36 (38), untouched trail 24 (it was 19; the Pugsley 31). Fresh
+  snow lies thinly on the kept ways (`FRESH`) and is gone a minute after it stops (untouched: 10). Now and then (oftener with fresh snow) a plow truck (Bev) or a
   snowmobile with a drag (Lars) comes along the way you are on; behind it the fresh snow is off at once. It slows and pulls over for you; the
-  bike passes through it, and it has no sound. Drawn: near-bare roads with a low snowbank in place of the ditch, gravel showing through, groomed
-  trails bluer. The trail sign, the full map's caption and the info line say plowed, groomed or not groomed. Nothing placed moved. Not felt by Finn.
+  bike passes through it, and it has no sound. Drawn: near-bare roads with a low snowbank in place of the ditch, the ground showing
+  through on gravel and groomed trails, which are cut out between low banks (looks only). The trail sign, the full map's caption and the info line say plowed, groomed or not groomed. Nothing placed moved. Not felt by Finn.
 - Cloud saves (Finn, 2026-12-21: "safely do game saves for people. Like just a little login screen ... simple, safe, easy";
   he picked the lowest-risk plan): optional, under Settings › Map and save. Sign in with Google only (no passwords kept anywhere;
   Apple needs a paid developer account). The game talks to Supabase Auth and PostgREST with fetch (cloud.js, PKCE), in its own
