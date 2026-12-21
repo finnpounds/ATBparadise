@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as world from './world.js';
-import { rockShape, reflections, MIRROR } from './looks.js';
+import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
 import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
@@ -565,6 +565,7 @@ function makeTile(tx, tz, cell) {
     if (steep > 0.42 && i % row < n && !(world.BERMS.length && world.bermLift(pos.getX(i), pos.getZ(i)) > 0.05)) sum.fromArray(colors, i * 3).lerp(LEDGE, Math.min(1, (steep - 0.42) * 6)).toArray(colors, i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
   tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
@@ -630,7 +631,7 @@ function retile(x, z, r) {
     scene.add(sheet);
   }
   movingWater = createMovingWater(scene);
-  reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand);   // ponds mirror their shores (looks.js)
+  reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand, [hemi, sun, headlamp, wornLamp]);   // ponds mirror their shores (looks.js)
   for (const light of [hemi, sun, headlamp, wornLamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
 
@@ -682,6 +683,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     // A cypress (planted tree kind 4, Strade Bianche): a short trunk and a tall, narrow flame of a crown, fattest a third of the way up.
     cypress: [new THREE.CylinderGeometry(0.1, 0.18, 1.6, 5).translate(0, 0.8, 0), new THREE.LatheGeometry([[0, 0.9], [0.62, 1.6], [0.82, 3.6], [0.7, 6.4], [0.38, 8.8], [0, 10.2]].map(([r, y]) => new THREE.Vector2(r, y)), 7)],
   };
+  for (const [trunk] of Object.values(shapes)) if (trunk) plainer(trunk, new THREE.BufferAttribute(trunk.index.array.slice(0, trunk.groups[0].count), 1));   // a trunk's sides alone, for a pond's reflection
   const bark = Object.assign(flat(0x5f4630), { defines: { WL_SWAY: '', WL_TREE: '' } }), white = Object.assign(flat(0xffffff), { defines: { LEAFY: '', WL_SWAY: '', WL_TREE: '' } });   // LEAFY: crowns let the sun through from behind (sky.js)
   const m = new THREE.Object3D(), tint = new THREE.Color(), other = new THREE.Color();
   const needles = [0x2f6b3c, 0x285c36, 0x386f3a], bush = [0x4f7a3a, 0x6b7a35, 0x8a6a35];
