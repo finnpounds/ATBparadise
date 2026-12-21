@@ -35,6 +35,7 @@ import * as drops from './drops.js';
 import { FED_POWER } from './snacks.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
+import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
 import { createGhost } from './ghost.js';
@@ -61,6 +62,8 @@ import { gathering, nextRide, tick as groupTick, finish as groupFinish, RIDERS a
 import { applyTrailWork, jobHere, hasTool, finishJob, JOBS } from './trailwork.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
+import { flowersFor } from './flowers.js';
+import { createLivestock } from './livestock.js';
 import { biomeAt, biomeOf } from './biomes.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
 import { stepWeather, rainHeavy, KINDS, SKIES } from './weather.js';
@@ -82,6 +85,7 @@ world.clearLiftLines();   // every module has placed its things round the trees:
 world.benchTrails();      // the trails are benched into the hillsides, now that everything stands where it stood on the land as it was
 world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get their level pads (which leave the campsites' ground alone) and solid huts, posts and towers
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
+world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing
 
 await stage(0.72, 'Building the town');
 
@@ -373,10 +377,10 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road (negative on it; Infinity when none is within a few metres).
 // Their segments are kept by 8 m square, so a look-up reads nine squares.
-const DITCH = new THREE.Color(0x4f3d2b);
-const roadGap = (() => {
+const DITCH = new THREE.Color(0x4f3d2b), TRODDEN = new THREE.Color(0x30251a);
+const gapTo = kinds => {
   const B = 8, squares = new Map();
-  for (const p of world.PATHS) if (p.surface === 'road' || p.surface === 'gravel') for (let i = 0; i + 3 < p.pts.length; i += 2) {
+  for (const p of world.PATHS) if (kinds.includes(p.surface)) for (let i = 0; i + 3 < p.pts.length; i += 2) {
     const key = `${Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B)},${Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B)}`;
     if (!squares.has(key)) squares.set(key, []);
     squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
@@ -390,7 +394,11 @@ const roadGap = (() => {
     }
     return best;
   };
-})();
+};
+const roadGap = gapTo(['road', 'gravel']);
+// A trail's edge (Finn, 2026-12-21: "the trails just like have like nicer, kind of clearer boundaries"): the grass or leaf litter
+// in the first metre beside a dirt or rock trail is drawn as a darker, trodden lip, the line real singletrack wears at its sides.
+const trailGap = gapTo(['dirt', 'rock', 'mud']);
 function makeTile(tx, tz, cell) {
   const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
@@ -430,6 +438,7 @@ function makeTile(tx, tz, cell) {
     if (verge) pos.setY(i, pos.getY(i) - 0.2);
     sum.multiplyScalar(0.25);
     if (verge) sum.lerp(DITCH, 0.75);                        // cut earth
+    else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') { const t = trailGap(x, z); if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7)); }
     sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 3);
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
@@ -446,6 +455,8 @@ function makeTile(tx, tz, cell) {
   tile.look = lookKey;
   const plants = cell === 1 && plantsFor(tx, tz, TILE, look);   // ferns, blueberry, laurel and the rest, on near tiles only, in the season's colours
   if (plants) tile.add(plants);
+  const flowers = cell === 1 && flowersFor(tx, tz, TILE, look, biomeAt);   // and the season's wildflowers, by the country they grow in (flowers.js)
+  if (flowers) tile.add(flowers);
   scene.add(tile);
   return tile;
 }
@@ -458,7 +469,7 @@ function updateTiles(x, z) {
   const reach = 330 * view(), todo = [];
   const build = (key, tx, tz, cell) => {
     const old = tiles.get(key);
-    if (old) { scene.remove(old); old.geometry.dispose(); old.children[0]?.geometry.dispose(); }
+    if (old) { scene.remove(old); old.geometry.dispose(); for (const c of old.children) c.geometry.dispose(); }
     tiles.set(key, makeTile(tx, tz, cell));
   };
   for (let tz = Math.floor((z - reach) / TILE) * TILE; tz <= z + reach; tz += TILE) {
@@ -466,8 +477,7 @@ function updateTiles(x, z) {
       if (tx < -world.HALF || tx >= world.HALF || tz < -world.HALF || tz >= world.HALF) continue;
       const key = `${tx},${tz}`, have = tiles.get(key)?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z);
       const cell = far < FINE || (have === 1 && far < FINE + 40) ? 1 : 4;
-      const plants = tiles.get(key)?.children[0];
-      if (plants) plants.visible = far < 160;   // the plants are small: past this the fog has them anyway
+      for (const c of tiles.get(key)?.children || []) c.visible = far < 160;   // the plants are small: past this the fog has them anyway
       if (have !== cell || tiles.get(key).look !== lookKey) todo.push([far, key, tx, tz, cell, have]);   // or drawn for another time of year
     }
   }
@@ -510,6 +520,7 @@ function retile(x, z, r) {
 // Through the year (seasons.js) the crowns change: pale new green in May, deep green in summer, gold, rust
 // and some green still in October, shrinking away to bare branches in November and back in May. Each tree
 // turns and drops its leaves at its own time. Snow dusts the pines and buries the bushes.
+let fellTreeMesh = () => false;   // set in the block below: a tree felled with the axe (activities.js)
 {
   const BLOCK = 250, blocks = new Map();
   const blockOf = (x, z) => {
@@ -578,7 +589,7 @@ function retile(x, z, r) {
         return m.matrix.clone();
       });
       for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
-      sets.push({ kind, list, base, crowns, branches, bios });
+      sets.push({ kind, list, base, crowns, branches, bios, trunks });
     }
   }
   const lift = new THREE.Matrix4(), shrink = new THREE.Matrix4(), drop = new THREE.Matrix4(), mat = new THREE.Matrix4();
@@ -622,6 +633,38 @@ function retile(x, z, r) {
   };
   dress(look);
   seasonals.push(dress);
+  // Felling (Finn, 2026-12-21: "an axe where you could like get down a tree"): the standing tree's instances are scaled away (its
+  // crown's base too, so the seasons keep it gone), and a copy of it, crown coloured as it was, goes over away from you, slowly
+  // and then fast, and lies there until the next load. Out of the collision buckets too (world.fellTree). away: the way it falls.
+  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+  fellTreeMesh = (t, away, done) => {
+    const set = sets.find(s => s.list.includes(t));
+    if (!set || set.kind === 'palms' || set.kind === 'cacti') return false;
+    const i = set.list.indexOf(t), [trunkShape, crownShape] = shapes[set.kind];
+    const crownColor = new THREE.Color(), crownM = new THREE.Matrix4(), baseInv = set.base[i].clone().invert();
+    set.crowns.getColorAt(i, crownColor); set.crowns.getMatrixAt(i, crownM);
+    const crownLocal = baseInv.multiply(crownM), crownSize = new THREE.Vector3().setFromMatrixScale(crownLocal).x;   // a bare broadleaf's crown is scaled away
+    set.base[i].decompose(ps, q, sc);
+    set.base[i] = ZERO.clone();
+    for (const m of [set.trunks, set.branches, set.crowns]) if (m) { m.setMatrixAt(i, ZERO); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
+    world.fellTree(t);
+    const pivot = new THREE.Group(), tree = new THREE.Group();
+    pivot.position.copy(ps);
+    tree.scale.copy(sc); tree.rotation.y = new THREE.Euler().setFromQuaternion(q).y - away;
+    const piece = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; tree.add(m); return m; };
+    if (trunkShape) piece(trunkShape, bark);
+    if (set.branches?.visible) piece(branchShape, bark);
+    if (crownSize > 0.01) { const c = piece(crownShape, new THREE.MeshLambertMaterial({ color: crownColor, flatShading: true })); c.matrixAutoUpdate = false; c.matrix.copy(crownLocal); }
+    pivot.add(tree); scene.add(pivot);
+    const t0 = performance.now(), FALL = 1.9, LIE = Math.PI / 2 - 0.06;
+    const tick = () => {
+      const u = Math.min(1, (performance.now() - t0) / 1000 / FALL);
+      pivot.rotation.set(0, away, 0); pivot.rotateX(LIE * u * u * u);     // slow at first, then all at once
+      if (u < 1) requestAnimationFrame(tick); else done?.();
+    };
+    tick();
+    return true;
+  };
 }
 
 // Buildings: a box with a pyramid roof. Workshops fly an orange flag.
@@ -1101,6 +1144,28 @@ function ferryOf(l) {
 for (const br of world.BRIDGES) {
   const g = new THREE.Group(), W = br.w, L = br.len, WALL = 2.9, pitch = 0.6, half = W / 2 + 0.6, peak = half * Math.tan(pitch);
   const part = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  if (br.style === 'foot') {         // a footbridge (world.js layFootbridges): planks on two stringers, post and rail sides, trestle legs to the stream bed
+    const red = MAP_ID === 'fourwinds' && br.a[0] > 550, TIMBER = 0x8b6b46, DARK = red ? 0xb7382a : 0x5e4631, RAIL = 1.05;   // vermilion rails in Momiji
+    for (let u = 0.11; u < L; u += 0.22) part(W, 0.06, 0.19, (Math.round(u / 0.22) * 7) % 3 ? TIMBER : 0x7d5f3e, 0, -0.03, u);
+    for (const sd of [-1, 1]) {
+      part(0.16, 0.3, L, 0x4a3828, sd * (W / 2 - 0.3), -0.21, L / 2);
+      part(0.09, 0.09, L, DARK, sd * (W / 2 - 0.05), RAIL, L / 2);
+      part(0.05, 0.07, L, DARK, sd * (W / 2 - 0.05), RAIL * 0.52, L / 2);
+      const n = Math.max(1, Math.round(L / 2.2));
+      for (let i = 0; i <= n; i++) part(0.11, RAIL + 0.3, 0.11, DARK, sd * (W / 2 - 0.05), RAIL / 2 - 0.12, Math.min(L - 0.06, Math.max(0.06, L * i / n)));
+    }
+    const legs = Math.max(0, Math.round((br.wet[1] - br.wet[0]) / 6));   // a bent of two legs and a cross beam every 6 m or so of water
+    for (let i = 0; i < legs; i++) {
+      const u = br.wet[0] + (br.wet[1] - br.wet[0]) * (i + 0.5) / legs, down = br.ya + (br.yb - br.ya) * u / L - br.bed + 0.3;
+      for (const sd of [-1, 1]) part(0.18, down, 0.18, 0x4a3828, sd * (W / 2 - 0.3), -down / 2 - 0.3, u);
+      part(W - 0.3, 0.14, 0.14, 0x4a3828, 0, -0.45, u);
+    }
+    g.position.set(br.a[0], br.ya, br.a[1]);
+    g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
+    g.traverse(o => { if (o.isMesh && o.geometry.parameters.width * o.geometry.parameters.height * o.geometry.parameters.depth < 0.004) o.castShadow = false; });
+    scene.add(bakeFlat(g));
+    continue;
+  }
   if (br.style === 'span') {         // an open span (Four Winds' Headlands Bridge): a red deck and rails, two towers, the cables between
     const RED = 0xc0452f;
     part(W + 0.4, 0.5, L, 0x4b4f54, 0, -0.25, L / 2);
@@ -1690,7 +1755,7 @@ function parkPose(p) {
   bike.y = world.height(bike.x, bike.z);
   poseBike(bikeMesh, bike, false, 0.02);
 }
-const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z) });
+const activities = createActivities({ scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), openShed: () => openParts('garage', true), phone: () => phone(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done) });
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => !!state.settings.firstPerson, save: () => save(), landed: () => { firstFrame = true; } });
@@ -1709,6 +1774,17 @@ const party = createParty({ scene, bike, state, world, take, save, toast: (...a)
 const ghost = createGhost(scene, world, state);
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
+// What the herds keep off: the games' ground, the deer's, the campsites'.
+function herdsKeepOff() {
+  const off = [[venues.KENDAMA.x, venues.KENDAMA.z, 25], [venues.MINIGOLF.x, venues.MINIGOLF.z, 45], [...venues.RANGE.mat, 60], [venues.STATION.x, venues.STATION.z, 40]];
+  for (const c of venues.COURSES) for (const h of c.holes) off.push([(h.tee[0] + h.basket[0]) / 2, (h.tee[1] + h.basket[1]) / 2, h.length / 2 + 25]);
+  for (const r of venues.WILD_RANGES) off.push([...r.mat, 45]);
+  for (const d of venues.DEER) off.push([d.x, d.z, 60]);
+  for (const c of CAMPSITES) off.push([c.x, c.z, 30]);
+  return off;
+}
+const livestock = createLivestock({ scene, world, bike, biomeAt, avoid: herdsKeepOff() });
+window.livestock = livestock;   // horses and cows out on the open grass (herds.js)
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
 const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID,
   still: () => !!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8 });
@@ -2134,7 +2210,7 @@ function footWorld(dt, now) {
   const w = activities.standing();
   if (!w) return animals.ride();
   critters.frame(dt, now);
-  chickens.frame(dt, now);
+  chickens.frame(dt, now); livestock.frame(dt, now);
   birdFrame(dt, activities.walker());
   animals.frame(dt, now);
   groupFrame(dt);
@@ -2650,7 +2726,7 @@ function lightAt(x, y, z) {
 const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), spotted: id => songbirds.spotted(id),
   toast: (...a) => toast(...a), earn: (...a) => earn(...a), credit: () => document.getElementById('credit').textContent,
   live: {                              // the world going on while you walk about with the camera
-    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
+    tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); livestock.frame(dt, now, { x, z }); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
     sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
 window.renderer = renderer; window.songbirds = songbirds; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
@@ -2722,7 +2798,7 @@ function readPad() {
     // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
     triWas = B(3) > 0.5; triSlow = false; cruise = false;   // a Triangle held in a game is not a tap on the bike afterwards
     if (hit(9) && activities.onFoot()) { settings.open(); return null; }   // on foot, Options is the settings (Back to the bike is there)
-    if (hit(1) | hit(9)) { activities.quit(); return null; }
+    if (hit(1) | hit(9)) { activities.quit({ call: true }); return null; }   // Circle on foot, away from the bike, can bring it (a setting)
     return { aim: { x: curve(pad.axes[0] || 0) || (B(15) > 0.5) - (B(14) > 0.5), y: -curve(pad.axes[1] || 0) || (B(12) > 0.5) - (B(13) > 0.5), held: B(0) > 0.5, a: B(0) > 0.5, b: B(3) > 0.5, tilt: (B(4) > 0.5) - (B(5) > 0.5), style: B(2) > 0.5, rx: pad.axes[2] || 0, ry: pad.axes[3] || 0, r2: B(7) > 0.5, l2: B(6) > 0.5, r1: B(5) > 0.5, dpx: (B(15) > 0.5) - (B(14) > 0.5), r3: B(11) > 0.5, l3: B(10) > 0.5 }, pad };
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
@@ -2870,6 +2946,26 @@ function toast(text, seconds = 4) {
   toastUntil = performance.now() + seconds * 1000;
 }
 
+// The trail sign (Finn, 2026-12-21: "the map is the thing you ride on"): rolling onto a trail with a name, and still on it a second
+// later, its sign shows low in the middle for four seconds: its grade as a bike park marks its runs (world.trailInfo), its name,
+// how long it is and how many jumps it has. Not again for the same trail within a minute and a half, and not during a sprint.
+const signEl = document.getElementById('trailsign'), signSeen = new Map();
+let signOn = '', signFor = 0, signUntil = 0;
+function trailSign(name, dt, speed, racing) {
+  const now = performance.now();
+  if (now > signUntil) signEl.classList.remove('show');
+  if (name !== signOn) { signOn = name; signFor = 0; return; }
+  if (!name || racing || speed < 1.5 || signFor < 0) return;
+  if ((signFor += dt) < 1) return;
+  signFor = -1;                                        // shown (or passed over) for this visit to the trail
+  if (now - (signSeen.get(name) ?? -Infinity) < 90000) return;
+  const t = world.trailInfo(name);
+  if (!t) return;
+  signSeen.set(name, now);
+  signEl.innerHTML = `<b style="color:${t.colour}">${t.mark}</b>${name}<span>${t.length < 950 ? `${Math.round(t.length / 10) * 10} m` : `${(t.length / 1000).toFixed(1)} km`}${t.jumps ? ` · ${t.jumps} jump${t.jumps === 1 ? '' : 's'}` : ''}</span>`;
+  signEl.classList.add('show');
+  signUntil = now + 4000;
+}
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 // Which way (dx, dz) points, as a compass word: north is -z, east +x (as the maps have it).
 const compass = (dx, dz) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8];
@@ -3627,7 +3723,7 @@ renderer.setAnimationLoop(now => {
   airTime = bike.grounded ? 0 : airTime + dt;
 
   critters.frame(dt, now);
-  chickens.frame(dt, now);
+  chickens.frame(dt, now); livestock.frame(dt, now);
   birdFrame(dt, activities.walker());
   animals.frame(dt, now);
   const hole = activities.hole();                       // a rider playing along walks to the hole you're on
@@ -3874,6 +3970,7 @@ renderer.setAnimationLoop(now => {
   shiftEl.style.color = shiftUp ? '#38bdf8' : '#f59e0b';
   hud.textContent = `${Math.round(speed * 3.6)} km/h · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
+  trailSign(trail, dt, speed, !!sprint);
   {
     const g = followed(), far = g?.target && Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z));
     objectiveLine(g, far);
