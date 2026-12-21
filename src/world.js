@@ -3189,3 +3189,18 @@ export function levelStands(list) {
   HOLD_TILES = tiles(STANDS, s => s[2] + HOLD_BLEND + 1);
   return STANDS;
 }
+// A building put up last of all, after everything on the map has been placed and laid (motels.js): the building itself, a level
+// plot of [x, z, metres] under it at the height its middle had (eased back into the land over HOLD_BLEND, stopping short of any
+// tread, as a level stand's is), and the trees, bushes and plants where `clear(x, z)` says taken out of what is drawn.
+export function putUp(box, [x, z, r], clear) {
+  const y = height(x, z), treads = [];
+  for (const q of PATHS) {
+    if (boxGap(q, x, z) > r + HOLD_BLEND + 3) continue;
+    for (let i = 0; i < q.pts.length - 2; i += 2) treads.push(q.pts[i], q.pts[i + 1], q.pts[i + 2], q.pts[i + 3], q.half);
+  }
+  STANDS.push([x, z, r, y, treads]);
+  HOLD_TILES = tiles(STANDS, s => s[2] + HOLD_BLEND + 1);
+  BUILDINGS.push(box);
+  dropTrees((px, pz) => Math.abs(px - x) < r + 2 && Math.abs(pz - z) < r + 2 && clear(px, pz));
+  for (const list of [BUSHES, PLANTS]) for (let i = list.length; i--;) if (Math.abs(list[i][0] - x) < r + 2 && Math.abs(list[i][1] - z) < r + 2 && clear(list[i][0], list[i][1])) list.splice(i, 1);
+}

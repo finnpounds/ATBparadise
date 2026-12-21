@@ -3564,6 +3564,36 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   function step0(l) { return l.len / (l.pts.length - 1); }
 }
 
+// Inns and motels (motels.js; Finn, 2026-12-21: "little like motels ... sleep through the night for ... some caps, and it also like
+// washes you off"): put up last of all, so nothing found, no tread of a trail and no herd moves. An inn by every town and motels
+// out along the roads (none but the inn on the little starting island), each on level ground off the paths and out of the water,
+// with a clear way from its door to the lot; a room rests you in full and leaves you clean.
+{
+  const { layMotels, motelAt, ROOM_PRICE } = await import('./src/motels.js'), { findHerds } = await import('./src/herds.js'), { biomeAt } = await import('./src/biomes.js'), { CAMPSITES, sleepRoom, RESTED } = await import('./src/camp.js');
+  const off = CAMPSITES.map(c => [c.x, c.z, 30]), herds = findHerds(world, biomeAt, off);
+  const tread = () => world.PATHS.flatMap(p => Array.from({ length: p.pts.length / 2 }, (_, i) => world.height(p.pts[i * 2], p.pts[i * 2 + 1])));
+  const things = [...world.STASHES, ...world.CAPS, ...world.SIGHTS, ...world.PLATES, ...world.DROP_SPOTS, ...world.WEEDS].map(t => [t.x ?? t[0], t.z ?? t[1]]).filter(t => isFinite(t[0]));
+  const was = tread(), stood = things.map(t => world.height(...t)), M = layMotels(herds);
+  expect(tread().every((y, i) => Math.abs(y - was[i]) < 1e-6), 'a motel moved a trail');
+  expect(things.every((t, i) => Math.abs(world.height(...t) - stood[i]) < 0.05), 'a motel moved the ground under something to find');
+  expect(JSON.stringify(findHerds(world, biomeAt, off)) === JSON.stringify(herds), 'a motel moved a herd');
+  expect(M.filter(m => m.kind === 'inn').length === 1, 'no inn by the town');
+  expect(M.length >= (MAP_ID === 'tutorial' ? 1 : 4), `only ${M.length} places to stay`);
+  for (const m of M) {
+    const lot = [];
+    for (let v = 0.8; v <= m.lot; v += 0.9) for (let u = -m.w / 2 + 0.5; u < m.w / 2; u += 1) lot.push(m.at(u, v));
+    const hs = lot.map(p => world.height(...p));
+    expect(Math.max(...hs) - Math.min(...hs) < 0.35, `${m.name}'s lot falls ${(Math.max(...hs) - Math.min(...hs)).toFixed(2)} m`);
+    expect(lot.every(p => world.surfaceAt(...p) !== 'water' && !world.blocked(...p, 0)), `something stands in ${m.name}'s lot`);
+    expect(world.blocked(m.box.x, m.box.z, 0) && motelAt(m.x, m.z) === m && m.price === ROOM_PRICE[m.kind], `${m.name} is not there to walk up to`);
+    expect(things.every(t => Math.abs(t[0] - m.box.x) > m.box.w / 2 + 0.3 || Math.abs(t[1] - m.box.z) > m.box.d / 2 + 0.3), `${m.name} stands on something to find`);
+  }
+  const s = { dirt: 0.8, buzz: 60, steady: 60, lungs: 0.4 };
+  sleepRoom(s);
+  expect(s.dirt === 0 && s.rested === RESTED && s.buzz === 0, 'a night in a room leaves you tired or muddy');
+  console.log(`Places to stay: ${M.map(m => `${m.name} (${m.price} caps)`).join(', ')}`);
+}
+
 // Horses and cows (herds.js) and wildflowers (flowers.js): looks only, found last from the finished world with no dice of its own.
 // Every animal stands on open dry grass off the paths and clear of buildings; a made-up map has herds, Four Winds both kinds
 // in at least three of its quarters, the Fells none. Flowers grow only on grass, never in winter, and Four Winds' countries each
