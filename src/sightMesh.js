@@ -153,6 +153,49 @@ export function buildSights(SIGHTS, ground) {
           add(box(0.1, 0.1, 0.045), INK, 0.9 * Math.cos(t), y, -0.9 * Math.sin(t), [0, t, 0.785]); }
         if (s.n.includes('Kehre')) add(box(0.5, 0.5, 0.05), 0x2f5fa8, 0, 1.55, 0.07);   // the hairpin's number plate
       },
+      // Fells Island (2026-12-21): a steel fire tower, a round stone tower, a dam's gatehouse and the Fells' numbered trail posts.
+      firetower() {                                                // four splayed legs braced in five flights, a cab on top
+        const top = 13.5, cab = 2.6, STEEL = 0x8a9096;
+        for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          const g = drop(sx * 2.4, sz * 2.4), len = top - g + 0.2;
+          add(box(0.16, len, 0.16), STEEL, sx * 1.85, g + len / 2, sz * 1.85, [-sz * 0.05, 0, sx * 0.05]);
+        }
+        for (let f = 1; f <= 5; f++) {                             // each flight's ring of girts and a cross brace on two faces
+          const y = f * top / 5.4, w = 4.6 - y * 0.06;
+          for (const [rx, rz, ry] of [[0, -w / 2, 0], [0, w / 2, 0], [-w / 2, 0, 1.571], [w / 2, 0, 1.571]]) add(box(w, 0.08, 0.08), STEEL, rx, y, rz, [0, ry, 0]);
+          add(box(w * 1.25, 0.06, 0.06), STEEL, 0, y - top / 10.8, -w / 2, [0, 0, f % 2 ? 0.6 : -0.6]);
+          add(box(w * 1.25, 0.06, 0.06), STEEL, -w / 2, y - top / 10.8, 0, [f % 2 ? 0.6 : -0.6, 1.571, 0]);
+          add(box(1.1, 0.06, 0.5), WOOD, 0.2, y - 0.9, 0.2, [0, 0, f % 2 ? 0.5 : -0.5]);   // the stair flight
+        }
+        add(box(cab + 0.3, 0.14, cab + 0.3), WOOD, 0, top, 0);
+        add(box(cab, 0.9, cab), 0x6f4a2f, 0, top + 0.5, 0);
+        for (const [rx, rz, ry] of [[0, -cab / 2, 0], [0, cab / 2, 0], [-cab / 2, 0, 1.571], [cab / 2, 0, 1.571]]) add(box(cab - 0.3, 0.9, 0.05), GLASS, rx * 1.01, top + 1.4, rz * 1.01, [0, ry, 0]);
+        for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add(box(0.1, 1.0, 0.1), 0x6f4a2f, sx * cab / 2, top + 1.4, sz * cab / 2);
+        add(cyl(0.02, cab * 0.85, 1.0, 4), RED, 0, top + 2.4, 0, [0, 0.785, 0]);
+      },
+      stonetower() {                                               // a round fieldstone tower with a parapet
+        const g = Math.min(drop(-2, 0), drop(2, 0), drop(0, -2), drop(0, 2));
+        add(cyl(2.3, 2.6, 9.5 - g, 12), GRANITE, 0, g + (9.5 - g) / 2, 0);
+        for (let i = 0; i < 40; i++) { const a = dice() * 6.283, y = g + 0.6 + dice() * 8.4; add(lump(0.32), dice() > 0.5 ? STONE : 0x7f7a70, Math.cos(a) * 2.35, y, Math.sin(a) * 2.35); }
+        add(cyl(2.7, 2.7, 0.35, 12), STONE, 0, 9.6, 0);
+        for (let i = 0; i < 12; i++) if (i % 2) add(box(0.7, 0.7, 0.5), GRANITE, Math.cos(i * 0.5236) * 2.5, 10.1, Math.sin(i * 0.5236) * 2.5, [0, -i * 0.5236, 0]);
+        add(box(0.9, 1.9, 0.3), INK, 0, g + 0.95, 2.42); add(box(0.4, 0.7, 0.2), INK, 0, 5.5, 2.35, [0, 0, 0]); add(box(0.4, 0.7, 0.2), INK, 1.7, 7.6, 1.65, [0, 0.8, 0]);
+      },
+      gatehouse() {                                                // granite blocks, a hipped copper roof gone green
+        const g = Math.min(drop(-2.4, -2), drop(2.4, -2), drop(-2.4, 2), drop(2.4, 2));
+        add(box(4.6, 3.6 - g, 4), GRANITE, 0, g + (3.6 - g) / 2, 0);
+        for (let y = 0.6; y < 3.4; y += 0.6) add(box(4.66, 0.05, 4.06), 0x7f7a70, 0, y, 0);
+        add(cyl(0.01, 3.6, 2.0, 4), COPPER, 0, 4.6, 0, [0, 0.785, 0], [1, 1, 0.9]);
+        add(box(4.9, 0.25, 4.3), STONE, 0, 3.65, 0);
+        add(box(1.0, 2.0, 0.12), 0x3a3f46, 0, 1.0, 2.02); add(box(0.7, 0.7, 0.1), GLASS, -1.4, 2.2, 2.02); add(box(0.7, 0.7, 0.1), GLASS, 1.4, 2.2, 2.02);
+        add(cyl(0.45, 0.45, 0.06, 10), RUST, 2.45, 1.6, 0, [0, 0, 1.571]); add(box(0.06, 0.9, 0.06), RUST, 2.48, 1.6, 0); add(box(0.06, 0.06, 0.9), RUST, 2.48, 1.6, 0);
+      },
+      trailpost() {                                                // a cedar post, a number plate, painted blazes
+        const n = +(s.n.match(/\d+/) || [0])[0], BLAZE = [WHITE, 0xe07a2a, 0x2f6fb8][n % 3];
+        add(box(0.16, 1.25, 0.16), 0x8a6a4a, 0, 0.62, 0); add(cyl(0.0, 0.13, 0.12, 4), 0x6b4a2f, 0, 1.3, 0, [0, 0.785, 0]);
+        add(box(0.13, 0.22, 0.012), 0x2a4a35, 0, 1.0, 0.085); add(box(0.08, 0.04, 0.014), WHITE, 0, 1.03, 0.09);
+        add(box(0.08, 0.16, 0.012), BLAZE, 0, 0.7, 0.085); add(box(0.012, 0.16, 0.08), BLAZE, 0.085, 0.7, 0);
+      },
       tub() {                                                      // a soaking tub with a pipe running into it
         const cedar = s.n.includes('Cedar');
         if (cedar) { add(box(1.7, 0.75, 1.1), 0xa9713f, 0, 0.42, 0); add(box(1.5, 0.05, 0.9), WATER, 0, 0.74, 0); add(cyl(0.035, 0.035, 1.3, 6), 0x8aa05a, -0.9, 1.05, 0, [0, 0, 1.2]); add(cyl(0.05, 0.05, 1.0, 6), 0x8aa05a, -1.45, 0.5, 0); add(box(0.6, 0.06, 0.3), WOOD, 1.3, 0.3, 0); }
