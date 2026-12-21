@@ -3479,6 +3479,48 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`Level stands: ${stands.length} (${stands.filter(s => s[4]).length} beside a trail, stopping short of ${treadWas.length} points of tread that did not move); ${flat} of ${off.length} sights on fairly level ground; buildings by lift stations fall at most ${worst.toFixed(1)} m across`);
 }
 
+// The Loop Line's railway (railway.js; Finn, 2026-12-21: "trains all going into the center ... stops here and there"): laid last,
+// as main.js lays it, from Hollis Central over the town's station out to each halt. Its profile keeps a line's ruling grade (8% for
+// a train, up to 48% for a rack railway), clears every roof by 3.5 m and the ground by 6 m on its viaducts, crosses a trail only
+// over it or under it in a tunnel, and keeps off the water but on a viaduct; the piers stand off the trails and are solid; nothing
+// found lies under a low stretch; and the ride from any stop to any other has its legs.
+{
+  const { STATION } = await import('./src/venues.js'), { layRail, legs } = await import('./src/railway.js');
+  const R = layRail(STATION);
+  expect(R.lines.length === world.LOOP.length, `the railway reaches ${R.lines.length} of ${world.LOOP.length} halts`);
+  const roof = (x, z) => world.BUILDINGS.filter(b => Math.abs(b.x - x) < b.w / 2 + 1 && Math.abs(b.z - z) < b.d / 2 + 1).reduce((t, b) => Math.max(t, world.height(b.x, b.z) + (b.h || 5)), -Infinity);
+  const things = [...world.STASHES, ...world.SIGHTS, ...world.DROP_SPOTS];
+  for (const l of R.lines) {
+    const step = l.len / (l.pts.length - 1);
+    for (let k = 0; k < l.pts.length; k++) {
+      const p = l.pts[k], at = `${l.name} ${Math.round(p.s)} m out`;
+      if (k) expect(Math.abs(p.y - l.pts[k - 1].y) / step <= (l.rack ? 0.481 : 0.0801), `${at} is steeper than its ruling grade`);
+      expect(p.y >= roof(p.x, p.z) + 3, `${at} goes through a roof`);
+      const [d, path] = world.nearestPath(p.x, p.z);
+      if (path && d - path.half < 2) expect(p.c >= 5 || p.c <= -4.5, `${at} crosses ${path.name || 'a path'} ${p.c.toFixed(1)} m over it`);
+      if (world.surfaceAt(p.x, p.z) === 'water') expect(p.c >= 6, `${at} is under the water`);
+      if (p.kind === 'low') for (const t of things) expect(Math.hypot(t.x - p.x, t.z - p.z) > 4, `${at} runs low over something found`);
+    }
+    for (const q of l.piers) {
+      const [d, path] = world.nearestPath(q.x, q.z);
+      expect(!path || d - path.half > 1.3, `a pier of the ${l.name} stands on ${path?.name || 'a path'}`);
+      if (world.surfaceAt(q.x, q.z) !== 'water') expect(world.blocked(q.x, q.z, 0), `a pier of the ${l.name} is not solid`);
+    }
+    expect(legs(-1, l.i).length === 1 && R.lines.every(o => o === l || legs(o.i, l.i).length === 2), `no ride to ${l.halt}`);
+  }
+  // Where a lift's cable crosses a line, how far apart the two are (looks only: reported, not a failure).
+  const near = [];
+  for (const lift of world.LIFTS) for (const l of R.lines) {
+    const [ax, az] = lift.from, [bx, bz] = lift.to, ex = l.pts[l.pts.length - 1];
+    const den = (bx - ax) * (ex.z - R.hub.z) - (bz - az) * (ex.x - R.hub.x); if (!den) continue;
+    const t = ((R.hub.x - ax) * (ex.z - R.hub.z) - (R.hub.z - az) * (ex.x - R.hub.x)) / den, u = ((R.hub.x - ax) * (bz - az) - (R.hub.z - az) * (bx - ax)) / den;
+    if (t > 0 && t < 1 && u > 0 && u < 1) near.push(`${lift.name} over the ${l.name}`);
+  }
+  if (R.lines.length) console.log(`The railway: ${R.lines.map(l => `${l.name} to ${l.halt}, ${Math.round(l.len)} m, ${l.rack ? 'rack ' : ''}${(l.grade * 100).toFixed(0)}% at most, ${l.pts.filter(p => p.kind === 'tun').length * Math.round(step0(l))} m in tunnel, ${l.piers.length} piers up to ${Math.round(Math.max(0, ...l.piers.map(p => p.y - p.g)))} m`).join('; ')}${near.length ? `; lift lines crossing: ${near.join(', ')}` : ''}`);
+  else console.log('The railway: none (no Loop Line here)');
+  function step0(l) { return l.len / (l.pts.length - 1); }
+}
+
 // Horses and cows (herds.js) and wildflowers (flowers.js): looks only, found last from the finished world with no dice of its own.
 // Every animal stands on open dry grass off the paths and clear of buildings; a made-up map has herds, Four Winds both kinds
 // in at least three of its quarters, the Fells none. Flowers grow only on grass, never in winter, and Four Winds' countries each

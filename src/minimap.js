@@ -1,5 +1,6 @@
 // Round minimap in the corner: the land around the bike, turned so "ahead" is up, with N E S W round the rim.
 import * as world from './world.js';
+import { RAIL } from './railway.js';
 
 const SIZE = 170, RANGE = 140;   // CSS pixels across; metres from the centre to the rim
 const css = hex => '#' + hex.toString(16).padStart(6, '0');
@@ -32,6 +33,14 @@ export function createMinimap() {
     for (const b of world.BUILDINGS) {
       g.fillStyle = css(b.color);
       g.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
+    }
+    // The Loop Line's railway (railway.js): a dark red line on its viaducts, dashed where it runs in a tunnel.
+    g.strokeStyle = '#7a1f1a'; g.lineCap = 'round';
+    for (const l of RAIL.lines) for (let k = 1; k < l.pts.length; k++) {
+      const a = l.pts[k - 1], b = l.pts[k], under = a.kind === 'tun' && b.kind === 'tun';
+      if (under && k % 3) continue;
+      g.lineWidth = under ? 2 : 3.5;
+      g.beginPath(); g.moveTo(a.x, a.z); g.lineTo(b.x, b.z); g.stroke();
     }
   };
   paint();

@@ -2436,6 +2436,10 @@ export function clearLiftLines() {
   });
   return dropTrees(under);
 }
+// Trees taken out for something laid after everything was placed (railway.js: under the Loop Line's viaducts), as with the lifts.
+export const clearTrees = where => dropTrees(where);
+// A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
+export const addSolid = (x, z, ux, uz, hw, hd) => SOLIDS.push({ x, z, ux, uz, hw, hd, r: Math.hypot(hw, hd) + BIKE + 0.1 });
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
 export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);
 // Takes the trees standing where `where(x, z)` says out of TREES and out of the bike's collision buckets.

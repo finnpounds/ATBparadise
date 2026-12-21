@@ -77,6 +77,8 @@ import { createBoating } from './boating.js';
 import { createFlying, heliMesh } from './flying.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
+import { layRail, RAIL } from './railway.js';
+import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
@@ -91,6 +93,7 @@ world.layLifts(CAMPSITES.map(c => [c.x, c.z, 9]));   // the lifts' stations get 
 await world.layFlow();     // and the flow zones by the lifts are laid where nothing is, clear of the stations and towers
 world.layFootbridges();   // last, a footbridge wherever a trail stopped at a stream, and a link for a trail that joined nothing
 world.levelStands([...venues.COURSES.flatMap(c => c.holes.flatMap(h => [[...h.tee, 2.2], [...h.basket, 1.6]])), ...world.SIGHTS.filter(s => !s.on && !s.afloat).map(s => [s.x, s.z, 2])]);   // and a level stand under each disc golf tee and basket, and each sight, left on a slope
+layRail(STATION, true);   // and the Loop Line's railway, out from Hollis Central to each halt on viaducts and through tunnels (railway.js): solid piers, the trees under it gone
 
 await stage(0.72, 'Building the town');
 
@@ -1317,14 +1320,16 @@ for (const h of LOOP) {
   const y = Math.max(...[[-4, 2], [4, 2], [-4, 6.5], [4, 6.5]].map(q => world.height(...at(...q))));
   part(9, 0.6, 2.4, 0x8d8577, 0, 2.6, -0.1, y);                                  // the platform and its yellow edge
   part(9, 0.03, 0.2, 0xe8c547, 0, 3.65, 0.21, y);
-  part(13, 0.5, 2.6, 0x6b6257, 0, 5.4, -0.2, y);                                 // ballast, two rails, buffer stops
-  for (const b of [4.68, 6.12]) part(13, 0.1, 0.08, 0x7c7f84, 0, b, 0.1, y);
-  for (const a of [-6.7, 6.7]) part(0.35, 0.8, 2, 0xb83a2e, a, 5.4, 0.45, y);
-  part(8, 1.1, 2.5, 0xa8322a, 0, 5.4, 1.0, y);                                   // the railcar: red below, cream above, a grey roof
-  part(8, 1.2, 2.5, 0xf1e7cf, 0, 5.4, 2.15, y);
-  part(8.3, 0.18, 2.7, 0x4b4f54, 0, 5.4, 2.84, y);
-  for (const b of [5.4 - 1.26, 5.4 + 1.26]) part(6.6, 0.7, 0.02, 0x1d2730, 0, b, 2.2, y);
-  for (const a of [-2.6, 2.6]) part(1.6, 0.5, 1.8, 0x222222, a, 5.4, 0.3, y);
+  if (!RAIL.lines.some(l => l.halt === h.name)) {                              // a railcar waiting on its track, where no railway runs over the halt (trains.js)
+    part(13, 0.5, 2.6, 0x6b6257, 0, 5.4, -0.2, y);                               // ballast, two rails, buffer stops
+    for (const b of [4.68, 6.12]) part(13, 0.1, 0.08, 0x7c7f84, 0, b, 0.1, y);
+    for (const a of [-6.7, 6.7]) part(0.35, 0.8, 2, 0xb83a2e, a, 5.4, 0.45, y);
+    part(8, 1.1, 2.5, 0xa8322a, 0, 5.4, 1.0, y);                                 // the railcar: red below, cream above, a grey roof
+    part(8, 1.2, 2.5, 0xf1e7cf, 0, 5.4, 2.15, y);
+    part(8.3, 0.18, 2.7, 0x4b4f54, 0, 5.4, 2.84, y);
+    for (const b of [5.4 - 1.26, 5.4 + 1.26]) part(6.6, 0.7, 0.02, 0x1d2730, 0, b, 2.2, y);
+    for (const a of [-2.6, 2.6]) part(1.6, 0.5, 1.8, 0x222222, a, 5.4, 0.3, y);
+  }
   for (const a of [-3.6, -1.6]) part(0.1, 2.5, 0.1, 0x3a3a3a, a, 1.6, 1.45, y);  // the sign's posts
   scene.add(bakeFlat(g));
   g.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });
@@ -1347,12 +1352,16 @@ for (const h of LOOP) {
 const haltHere = () => Math.hypot(bike.vx, bike.vz) < 3 ? LOOP.findIndex(h => Math.hypot(h.x - bike.x, h.z - bike.z) < 6) : -1;
 // The stops but the one you are at (-1 is the town's station), as lines for a start card.
 function loopStops(from) {
-  const go = (x, z, heading, words) => () => { putBike(x, z, heading); save(); setTimeout(() => toast(words, 6), 300); };
+  // Ridden on the railway where there is one (trains.js: in to Hollis Central and out, sped up), else a jump as before.
+  const go = (to, x, z, heading, words) => () => {
+    const off = () => { putBike(x, z, heading); save(); setTimeout(() => toast(words, 6), 300); };
+    if (!trains.start(from, to, off)) off();
+  };
   const out = LOOP.map((h, i) => i !== from && ({
-    label: `The Loop Line to ${h.name}`, note: `Out in ${h.area}, with the bike in the luggage end`,
-    go: go(h.x, h.z, h.face + Math.PI / 2, `Off the railcar at ${h.name}, in ${h.area}.`),
+    label: `The Loop Line to ${h.name}`, note: `Out in ${h.area}, with the bike in the luggage end${RAIL.lines.length ? `, by ${from >= 0 ? 'Hollis Central and ' : ''}the ${RAIL.lines.find(l => l.i === i)?.name ?? 'railway'}` : ''}`,
+    go: go(i, h.x, h.z, h.face + Math.PI / 2, `Off the train at ${h.name}, in ${h.area}.`),
   })).filter(Boolean);
-  if (from >= 0 && STATION) out.unshift({ label: `The Loop Line to ${STATION.name}`, note: 'Back to town', go: go(...STATION.arrive, `Off the railcar at ${STATION.name}.`) });
+  if (from >= 0 && STATION) out.unshift({ label: `The Loop Line to ${STATION.name}`, note: RAIL.lines.length ? 'Back to town, in to Hollis Central over the station' : 'Back to town', go: go(-1, ...STATION.arrive, `Off the train at ${STATION.name}.`) });
   return out;
 }
 const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the far station' : ''}`, [...loopStops(i), ...sea]); };
@@ -1532,7 +1541,9 @@ function messengerFrame(dt) {
 }
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
 const chairAt = new THREE.Object3D();
-const moveChairs = now => lifts.forEach(l => {
+// Every frame: the trains along their lines (trains.js) and each lift's chairs, cabins or boat.
+const moveChairs = now => { trains.step(now); for (const l of lifts) moveLift(l, now); };
+function moveLift(l, now) {
   for (let i = 0; i < (l.count || 0); i++) {
     const s = (now / 1000 * LIFT_SPEED + i * l.gap) % (2 * l.len), up = s < l.len;
     chairAt.position.set(...l.at(up ? s / l.len : 2 - s / l.len, up ? 1 : -1));
@@ -1547,7 +1558,7 @@ const moveChairs = now => lifts.forEach(l => {
     c.position.set(x, y + 0.05 * Math.sin(now / 700), z);
     c.rotation.set(0.02 * Math.sin(now / 900), l.heading + (u < 0.5 ? 0 : Math.PI), 0.03 * Math.sin(now / 800));
   });
-});
+}
 // The lift whose bottom (or mid station) you are standing at, if any.
 // Where a lift can be got on: a chair's load line at the bottom or a mid station, a ferry's dock. [lift, which one] or null.
 const boardsOf = l => l.boat ? [{ x: l.from[0], z: l.from[1] }] : l.boards;
@@ -1837,6 +1848,12 @@ window.flying = flying;
 const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   seat: p => activities.liftSeat(p), save: () => save(), done: () => { sprint = null; ghost.cancel(); photo.cut(); firstFrame = true; } });
 window.liftRide = liftRide; window.lifts = lifts;
+// The Loop Line's trains (trains.js, railway.js): one going out and back on each line, and a ride on one, sped up, the camera free.
+const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a) });
+const railCue = document.createElement('div');
+railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+document.body.appendChild(railCue);
+window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
 const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), personLook, standing: () => activities.standing() });
 const ghost = createGhost(scene, world, state);
@@ -3336,6 +3353,7 @@ function putBike(x0, z0, heading) {
   if (boating.on()) boating.abandon();                // afloat and taken somewhere else: the boat is put away
   flying.abandon();
   liftRide.abandon();
+  trains.abandon();
   let x = x0, z = z0;
   for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = x0 + r; z = z0 + r; }
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading, steer: 0, wheelie: 0, wheelieRate: 0, grounded: true, walking: false });
@@ -3574,6 +3592,26 @@ function flyFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 // On a lift (lifts.js): the right stick, J L I K or a mouse drag looks round, ✕, Space or Enter held hurries it.
+// On the Loop Line's train (trains.js): look round as on a lift; ✕, Space or Enter held hurries it, ◯ or Q puts you there.
+function railFrame(dt, pad, now) {
+  helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  promptEl.classList.remove('show');
+  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  weatherNow(dt);
+  railCue.style.display = 'block';
+  trains.frame(dt, { lookX: (pad?.lookX || 0) + held('KeyL') - held('KeyJ'), lookY: (pad?.lookY || 0) + held('KeyK') - held('KeyI'), hurry: held('Space', 'Enter', 'NumpadEnter') || (pad?.pedal || 0) > 0.5,
+    skip: held('KeyQ') || !!pad?.hopHeld, cue: words => { railCue.textContent = `${words}\n${pad ? 'Right stick: look round · hold ✕ to hurry · ◯: be there' : 'J L I K: look round · hold Space to hurry · Q: be there'}`; } });
+  if (!trains.on()) { railCue.style.display = 'none'; firstFrame = true; }
+  sound.quiet();
+  updateTiles(bike.x, bike.z);
+  fog.step(bike.x, bike.z);
+  minimap.draw(bike, mapMarks(false), []);
+  fallNow(dt);
+  skyNow(dt, 0);
+  seasonNow(dt);
+  moveChairs(now);
+  renderer.render(scene, camera);
+}
 function liftFrame(dt, pad, now) {
   helpEl.style.visibility = hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
@@ -3779,6 +3817,7 @@ renderer.setAnimationLoop(now => {
     return renderer.render(scene, camera);
   }
   if (liftRide.on()) return liftFrame(dt, pad, now);
+  if (trains.on()) return railFrame(dt, pad, now);
   if (flying.on()) return flyFrame(dt, pad, now);
   if (boating.on()) return boatFrame(dt, pad, now);
   const input = {
