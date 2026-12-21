@@ -86,7 +86,7 @@ export function dateName(t) {
 export function news(before, now, C = null) {
   if (!before.frozen && now.frozen) return 'The ponds have frozen over: you can ride on the ice. Studded tyres bite into it; without them it is like glass.';
   if (before.frozen && !now.frozen) return 'The ice has gone out on the ponds.';
-  if (before.snow < 0.3 && now.snow >= 0.3) return 'Snow is lying in the woods. Wide tyres float on it; narrow ones sink and wallow. Pavement and rock are icy: studded tyres grip.';
+  if (before.snow < 0.3 && now.snow >= 0.3) return 'Snow is lying in the woods. The crews keep the roads salted, the gravel plowed and the main trails groomed, so any bike gets around. The rest lies deep: wide tyres float, narrow ones wallow. Bare rock is icy: studded tyres grip.';
   if (before.mud < 0.6 && now.mud >= 0.6) return 'Mud season: the frost is coming out of the ground and the trails are soft. Knobby tyres help.';
   if (before.leaves < 0.5 && now.leaves >= 0.5) return 'The leaves are out.';
   if (before.turn < 0.3 && now.turn >= 0.3) return C?.turning ?? 'The maples are starting to turn.';

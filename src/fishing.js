@@ -153,12 +153,12 @@ export const WINTER = { perch: 1.3, pickerel: 1.2, crappie: 1.1, brook: 1, rainb
 // the ends of the day; the bass, sunfish, bullhead and carp in warm water, so June to September. ----
 // (Another island's climate can have its own: climate.js.)
 export const WATER_TEMP = [4, 9, 15, 20, 24, 23, 19, 13, 7, 3, 1, 1];
-export const tempOf = (kind, month) => { const t = (CLIMATE.water ?? WATER_TEMP)[((Math.floor(month) % 12) + 12) % 12]; return WATER[kind]?.flow && t > 14 ? t - (t - 14) * 0.4 : t; };
+export const tempOf = (kind, month, water = CLIMATE.water ?? WATER_TEMP) => { const t = water[((Math.floor(month) % 12) + 12) % 12]; return WATER[kind]?.flow && t > 14 ? t - (t - 14) * 0.4 : t; };
 export const LIKES_TEMP = { bluegill: [20, 27], pumpkinseed: [19, 26], perch: [15, 22], crappie: [15, 23], rockbass: [18, 25], largemouth: [20, 28], smallmouth: [18, 24],
   pickerel: [12, 24], bullhead: [18, 28], carp: [19, 28], fallfish: [13, 22], brook: [9, 16], brown: [11, 19], rainbow: [11, 18] };
-export function seasonFactor(id, kind, month) {
+export function seasonFactor(id, kind, month, water) {
   if (month == null) return 1;
-  const t = tempOf(kind, month), [lo, hi] = LIKES_TEMP[id], off = t < lo ? lo - t : t > hi ? t - hi : 0;
+  const t = tempOf(kind, month, water), [lo, hi] = LIKES_TEMP[id], off = t < lo ? lo - t : t > hi ? t - hi : 0;
   return 0.35 + 0.9 * Math.exp(-((off / 4) ** 2));   // 1.25 in its band, down to about a third far outside it
 }
 // What a fish of the water makes of the season, in words, for the start of a day out and the anglers' tips.

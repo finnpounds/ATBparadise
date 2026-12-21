@@ -2737,9 +2737,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     && Fi.coverSnag(weeds, 0, 0, 'mepps') > 0.3 && Fi.coverSnag(weeds, 0, 0, 'trickworm') === 0 && Fi.coverSnag(weeds, 0, 0, 'frog') === 0,
     'fishing: cover lies on dry land, moves between visits, is rare, makes no difference, or snags weedless lures');
   // The season: trout bite best in the cool months, bass in the warm (rates at noon in a river and a pond, May against July).
-  const per = (kind, lure, month, only) => Fi.biters({ kind, lure, depth: 2, month }).filter(([id]) => !only || id === only).reduce((s, [, r]) => s + r, 0);
-  const troutMay = per('brook', 'pheasant', 2.5, 'brook'), troutJul = per('brook', 'pheasant', 4.5, 'brook'), bassMar = per('pond', 'trickworm', 0.5), bassJul = per('pond', 'trickworm', 4.5);
-  console.log(`  seasons: a nymph in a brook, a brook trout in ${(1 / troutMay).toFixed(0)} s in May, ${(1 / troutJul).toFixed(0)} s in July; a trick worm in a pond, ${(1 / bassMar).toFixed(0)} s in March, ${(1 / bassJul).toFixed(0)} s in July`);
+  // In New England's water, whatever island this is: a cold loch keeps its trout biting all summer (climate.js).
+  const per = (kind, lure, month, id) => Fi.biters({ kind, lure, depth: 2, month }).filter(([f]) => f === id).reduce((s, [, r]) => s + r, 0) / Fi.seasonFactor(id, kind, month) * Fi.seasonFactor(id, kind, month, Fi.WATER_TEMP);
+  const troutMay = per('brook', 'pheasant', 2.5, 'brook'), troutJul = per('brook', 'pheasant', 4.5, 'brook'), bassMar = per('pond', 'trickworm', 0.5, 'largemouth'), bassJul = per('pond', 'trickworm', 4.5, 'largemouth');
+  console.log(`  seasons in New England's water: a nymph in a brook, a brook trout in ${(1 / troutMay).toFixed(0)} s in May, ${(1 / troutJul).toFixed(0)} s in July; a trick worm in a pond, a largemouth in ${(1 / bassMar).toFixed(0)} s in March, ${(1 / bassJul).toFixed(0)} s in July`);
   // Hatches: none in winter, likely on a brook in May's afternoon or a June evening; in one, a dry fly out-fishes a nymph.
   const hatchMay = Fi.hatchOdds('brook', 2.2, 14), hatchJan = Fi.hatchOdds('brook', 10.5, 14);
   const dryIn = Fi.biters({ kind: 'brook', lure: 'adams', depth: 1, hatch: 1 }).reduce((s, [, r]) => s + r, 0), nymphIn = Fi.biters({ kind: 'brook', lure: 'pheasant', depth: 1, hatch: 1 }).reduce((s, [, r]) => s + r, 0);
@@ -2924,6 +2925,54 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const bare = K.otherSide(st, resolve(STOCK), 'camera'), them = K.packed(st, p).filter(t => ['camera', 'glass', 'kendama'].includes(t.key)).length;
     console.log(`  on you or the bike: camera in the ${K.placeName(was)}, then ${K.placeName(worn)}, then ${K.placeName(back)}; with no bags it goes ${bare === null ? 'nowhere else' : bare}; camera, binoculars and kendama ${them === 3 ? 'all have a place' : 'NOT all packed'}`);
     expect(!K.onYou(was) && K.onYou(worn) && !K.onYou(back) && them === 3, 'the Carried tab cannot swap gear between you and the bike');
+  }
+  // Winter crews (plows.js): roads salted, gravel plowed, the main trails groomed, so the stock bike gets around in deep winter; the rest
+  // is left deep for fat tyres. Fresh snow is off the crews' ways long before it packs down elsewhere, at once behind the machine.
+  {
+    const { KEEP, ways, keptAt, snowAt, stepFresh, createCrews } = await import('./src/plows.js'), { tuneFor } = await import('./src/tune.js'), { STOCK } = await import('./src/catalogue.js');
+    const km = { road: 0, gravel: 0, trail: 0, left: 0 }, care = ways();
+    let off = 0, corners = 0;
+    for (const p of PATHS) {
+      const k = care.get(p) ?? 'left';
+      for (let i = 2; i < p.pts.length; i += 2) km[k] += Math.hypot(p.pts[i] - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]) / 1000;
+      if (k !== 'left') for (let i = 0; i < p.pts.length; i += 2) if (!['water', 'ice'].includes(surfaceAt(p.pts[i], p.pts[i + 1]))) { corners++; if (!keptAt(p.pts[i], p.pts[i + 1])) off++; }
+    }
+    const W = { powder: 0, fresh: 0 }, lies = 0.93, fatRig = { ...STOCK, frame: 'surly-pugsley', brakes: 'hope-tech-3-e4', rims: 'surly-marge-lite', tyres: 'surly-nate' };
+    const top = (build, surface, snow, grade = 0) => {
+      const w = { ...flat(surface), height: (x, z) => z * grade }, b = createBike(0, 0, 0, w, tuneFor(build));
+      b.snow = snow;
+      for (let t = 0; t < 60; t += DT) stepBike(b, { pedal: 1, brake: 0, steer: 0 }, DT, w);
+      return Math.hypot(b.vx, b.vz) * 3.6;
+    };
+    const depth = k => snowAt(0, 0, lies, W, k), row = [['salted road', 'road', 'road'], ['plowed gravel', 'gravel', 'gravel'], ['groomed trail', 'dirt', 'trail'], ['untouched trail', 'dirt', null]].map(([n, s, k]) => [n, top(STOCK, s, 0), top(STOCK, s, depth(k)), top(fatRig, s, depth(k)), top(STOCK, s, 0, 0.1), top(STOCK, s, depth(k), 0.1)]);
+    console.log(`  winter crews: ${km.road.toFixed(1)} km of road salted, ${km.gravel.toFixed(1)} km of gravel plowed, ${km.trail.toFixed(1)} km of trail groomed, ${km.left.toFixed(1)} km left deep`);
+    console.log(`    flat out in mid-January, km/h (stock dry, stock now, Pugsley now; stock up 10% dry, now): ${row.map(([n, ...v]) => `${n} ${v.slice(0, 3).map(x => x.toFixed(0)).join(', ')}; ${v.slice(3).map(x => x.toFixed(0)).join(', ')}`).join(' | ')}`);
+    expect(off <= corners * 0.01, `${off} of ${corners} corners of the crews' ways are not kept`);
+    expect(row[0][2] > row[0][1] * 0.93 && row[1][2] > row[1][1] * 0.85 && row[2][2] > row[2][1] * 0.85, 'the stock bike should get along the crews\' ways in winter nearly as in the dry');
+    expect(row[3][2] < row[2][2] * 0.8 && row[3][3] > row[3][2] * 1.2, 'the untouched trails should still be deep, and a fat bike the one for them');
+    // A snowfall, then the crews; and each machine sent along the way you stand on comes by and leaves it clear.
+    for (let t = 0; t < 180; t += 1) { stepFresh(W, 1, true); W.powder = Math.min(1, W.powder + 1 / 120); }
+    const storm = depth('gravel');
+    const sent = {};
+    for (const [kind, on] of [['plow', ['road', 'gravel']], ['groomer', ['trail']]]) {
+      const you = [...care].filter(([p, k]) => on.includes(k)).map(([p]) => ({ p, l: p.pts.reduce((s, v, i) => i < 2 || i % 2 ? s : s + Math.hypot(v - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]), 0) })).sort((a, b) => b.l - a.l)[0]?.p;
+      if (!you) continue;
+      const crews = createCrews(() => 0.3);
+      let x, z, m = null;                                    // a spot or two on it (about one in a hundred, at a tangle of ways, has nowhere out of sight to come from)
+      for (const k of [0.5, 0.35, 0.65]) if (!m) { const i = Math.floor(you.pts.length / 2 * k) * 2; x = you.pts[i]; z = you.pts[i + 1]; m = crews.send(kind, x, z); }
+      if (!m) { sent[kind] = 'could not set out'; continue; }
+      const from = Math.hypot(m.x - x, m.z - z);
+      let met = 0, t = 0, bad = false;
+      const at = { x: x + 400, z };                         // stood off the way first, so it drives on through
+      while (crews.out.includes(m) && t < 400) { t += DT; if (crews.step(DT, t < 120 ? { x, z } : at, lies, W) === m) met = t; bad ||= !Number.isFinite(m.x + m.y + m.z + m.heading); }
+      sent[kind] = `from ${from.toFixed(0)} m, by in ${met.toFixed(0)} s, gone at ${t.toFixed(0)} s`;
+      expect(met && !bad && t < 400 && from > 100, `the ${kind} did not come by and go: ${sent[kind]}`);
+      expect(snowAt(x, z, lies, W) < snowAt(x, z, lies, W, null) * 0.5, `the ${kind} left the snow lying`);
+    }
+    expect(!Object.values(sent).includes('could not set out'), 'a winter crew has no way to come by the longest way it keeps');
+    for (let t = 0; t < 150; t++) { stepFresh(W, 1, false); W.powder = Math.max(0, W.powder - 1 / 600); }
+    expect(storm > KEEP.gravel && depth('gravel') < storm * 0.45 && depth(null) > lies * 0.85, 'the crews should have the fresh snow off in two and a half minutes');
+    console.log(`    fresh snow on gravel ${storm.toFixed(2)} deep as it stops, ${depth('gravel').toFixed(2)} two and a half minutes on (untouched ${depth(null).toFixed(2)}); ${Object.entries(sent).map(([k, v]) => `the ${k} ${v}`).join('; ')}`);
   }
   // Sending finds home (mail.js): a post office in town and ten boxes by the trails; a messenger called from a trail rides in
   // over the paths, takes the load and rides off; a box charges its cap, and nothing is charged with nothing to send.
