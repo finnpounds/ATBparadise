@@ -15,7 +15,8 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # A publish always finishes; the newest merge waits for it (merges used to cancel each other).
+  cancel-in-progress: false
 
 jobs:
   build:
