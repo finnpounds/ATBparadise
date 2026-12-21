@@ -1654,6 +1654,28 @@ console.log('\nHandling:');
     console.log(`  hop from a standstill: pitched at most ${(still * 57.3).toFixed(0)}°, lands at ${(stillLand * 57.3).toFixed(0)}°; hop at 20 km/h lands at ${(runLand * 57.3).toFixed(0)}° (minus is nose down)`);
     expect(flew && still < 0.3 && Math.abs(stillLand) < 0.1 && runLand > -0.15, 'a hop should come down level, not nose first');
   }
+  // Weight at the pop and in the air (2026-12-20): the stick back makes it a bunny hop (higher) that lands in a manual, forward in
+  // the air lands on the front wheel and rolls a nose manual; pedalling with the stick forward over the hop changes nothing.
+  {
+    const hopWith = (lean0, leanAir, pedal = 0) => { const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 6; let top = 0, landed = null, nose = 0, trick = '';
+      run(b, { pedal: 0, brake: 0, steer: 0, lean: lean0 }, 0.3, w);
+      stepBike(b, { pedal, brake: 0, steer: 0, lean: lean0, hop: 1, hopHeld: 1 }, DT, w);
+      for (let t = 0; t < 4; t += DT) { const air = !b.grounded, mid = t < 0.1 && leanAir < 0 && !pedal ? 0 : leanAir;
+        stepBike(b, { pedal, brake: 0, steer: 0, lean: mid, hopHeld: 1 }, DT, w);
+        top = Math.max(top, b.y); if (air && b.grounded && !landed) landed = { wheelie: b.wheelie, nose: b.nose };
+        if (landed) nose = Math.max(nose, b.noseRun); if (b.trick) { trick = b.trick; b.trick = ''; } }
+      return { top, ...landed, run: nose, trick, down: b.looped }; };
+    const level = hopWith(0, 0), bunny = hopWith(1, 1), nosed = hopWith(0, -1), stickPedal = hopWith(-1, -1, 1);
+    console.log(`  hop ${level.top.toFixed(2)} m, bunny hop (stick back first) ${bunny.top.toFixed(2)} m, landing front up ${(bunny.wheelie * 57.3).toFixed(0)}°; stick forward in the air lands back wheel up ${(nosed.nose * 57.3).toFixed(0)}° and rolls ${nosed.run.toFixed(0)} m on the front wheel (${nosed.trick || 'no trick'}); pedalled with the stick over the same hop: back wheel up ${(stickPedal.nose * 57.3).toFixed(0)}°`);
+    expect(bunny.top > level.top * 1.15 && bunny.top < level.top * 1.4 && bunny.wheelie > 0.15 && !level.wheelie && !level.nose, 'a hop with the stick back should go higher and land front up; a level hop should not change');
+    expect(nosed.nose > 0.15 && nosed.run > 8 && nosed.trick === 'Nose manual!' && !nosed.down && !stickPedal.nose && !stickPedal.down, 'stick forward in the air should land and roll on the front wheel, but not for a rider pedalling with the stick');
+    // Rear pivot: front up at a walk, steering swings the bike round its back wheel.
+    const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 1.5; b.wheelie = 0.6; const h0 = b.heading; let got = '';
+    for (let t = 0; t < 1.2; t += DT) { b.wheelie = Math.max(b.wheelie, 0.6); stepBike(b, { pedal: 0, brake: 0, steer: 1, lean: 1 }, DT, w); }
+    for (let t = 0; t < 2; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, rear: 1 }, DT, w); if (b.trick) got = b.trick; }
+    console.log(`  rear pivot: front up at a walk, full steer for 1.2 s swings it ${(Math.abs(b.heading - h0) * 57.3).toFixed(0)}° (${got || 'no trick'})`);
+    expect(Math.abs(b.heading - h0) > 1.4 && got === 'Rear pivot!', 'steering with the front wheel up at a walk should pivot the bike on its back wheel');
+  }
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);
   run(tap, { pedal: 1, brake: 0, steer: 1 }, 0.1, tapW); run(tap, { pedal: 1, brake: 0, steer: 0 }, 1, tapW);

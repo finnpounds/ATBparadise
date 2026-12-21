@@ -1318,6 +1318,18 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   the tyres pop as the bike leaves the ground, and wind buffets past about 25 km/h. Levels matched to the old mix by `tools/soundride.mjs`
   (pavement went from -43 to -37 dBFS, the rest within 2 dB); it makes fewer audio nodes than before (filters 11.5 a second to 2), and
   update() costs about 0.03 ms a frame more. Not heard by ear: Finn judges it.
+- Tricks from the riding controls (Finn, 2026-12-20: "an extension of the controls that already exist that could control little jibs and
+  tricks ... a bunny hop and leaning forward and stalling on something and then popping backwards and riding backwards and doing 180s and
+  360s ... a really natural extension of the controls right now"). The design (no new buttons: the stick is the rider's weight at the pop
+  and in the air, Circle held commits to a spin, landing backwards is riding fakie, stalls on logs and rocks) is a doc in the project;
+  built so far is its first step, weight in the air, all in physics.js. A hop with the front already up or the stick back (`BUNNY`) leaves
+  12% faster: 0.84 m against 0.67 m. In the air the stick back keeps the front up (`b.airTip`) and lands back wheel first, in a manual
+  while it is held; the stick forward lands front wheel first and, kept forward with the brake off, rolls a nose manual (`rolling` in the
+  stoppie's block; no drive while the back wheel is up; 8 m pays a cap), also out of a stoppie. Forward counts only once the stick has
+  been off forward since take-off (`b.airArmed`), so pedalling with the stick over a lip changes nothing. Rear pivot: the front up past
+  17 degrees under 8 km/h, steering swings the bike round its back wheel (`b.swung`, a cap for 80 degrees), the mirror of the nose-pivot.
+  A hop with the stick centred, and every other riding number in check.mjs, is unchanged. Keys have no weight forward (Z only leans
+  back). Not built: spins, fakie, stalls, lines, a trick list. Not felt by anyone yet.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

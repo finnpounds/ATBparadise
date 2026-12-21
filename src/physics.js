@@ -17,6 +17,7 @@ const SPIN = 3.3;       // m/s per unit of gear ratio at the cadence where the l
 // Legs spinning faster than SPIN make less power: 96% at 105 rpm, 90% at 110, 73% at 120, 0 at 141 (1.5 SPIN).
 const spun = (v, ratio) => { const c = v / (ratio * SPIN); return c <= 1 ? 1 : Math.max(0, 1 - ((c - 1) / 0.5) ** 2); };
 const HOP = 3.7;        // m/s upward from a bunny hop
+const BUNNY = 1.12;     // a hop with the front pulled up first leaves this much faster (a quarter higher)
 const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too deep), the rider pushes it
 const HUG = 0.06;       // m: how far the ground can drop away from a rolling bike before it counts as airborne
 const WADDLE = 1.0;     // m/s: backing up astride the bike, feet on the ground
@@ -72,6 +73,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     pump: 0, suck: 0, pumping: 0, standWas: false,   // seconds left in a push of the legs (pumping), and whether stand was held last step
     drift: 0,           // in a skid, how far the bike points across its path, rad (the back wheel stepped out)
     chatter: 0,         // how hard the ground is shaking the bike, m/s² (for the camera and rumble)
+    airTip: 0, airArmed: false, noseRun: 0, swung: 0,   // weight thrown back (+) or forward (-) in the air (rad of tip); the stick has been off forward since take-off; metres rolled on the front wheel; how far the bike has pivoted on its back wheel
     nose: 0, noseRate: 0, pivoted: 0,   // a stoppie: how far the back wheel is up (rad), and how far the bike has pivoted on its front wheel
     table: 0, tableMost: 0,
     whipMost: 0, landDrift: 0,
@@ -289,7 +291,13 @@ export function stepBike(b, input, dt, world) {
     const decel = frontBite * stopMax, tip = G * 0.62 * T.wheelbase / 1.1 * (1 + 2 * Math.min(0, b.pitch));
     const holding = front > 0.6 && (vf > 0.5 || b.nose > 0.08);
     const forward = Math.max(0, -lean, front > 0.9 && rear < 0.1 ? 0.7 : 0);   // the front brake alone, pulled hard, is the rider asking for it
-    const target = holding ? Math.min(0.75, Math.max(0, (decel - tip) / 6) + (vf < 0.5 ? b.nose * (1 - 0.8 * dt) : 0) + forward * 0.4) : 0;
+    // A nose manual: the back wheel already up (out of a stoppie, or landed front wheel first) and the weight kept forward
+    // with the brake let go, the bike rolls on on its front wheel until the rider eases back or the speed runs out.
+    const rolling = !holding && b.nose > 0.08 && lean < -0.3 && vf > 1.5;
+    b.noseRun = rolling ? b.noseRun + vf * dt : 0;
+    if (rolling && b.noseRun >= 8 && b.noseRun - vf * dt < 8) b.trick = 'Nose manual!';
+    const target = holding ? Math.min(0.75, Math.max(0, (decel - tip) / 6) + (vf < 0.5 ? b.nose * (1 - 0.8 * dt) : 0) + forward * 0.4)
+      : rolling ? 0.3 * Math.min(1, -lean) * Math.min(1, (vf - 1) / 2) : 0;
     b.noseRate += (40 * (target - b.nose) - 9 * b.noseRate) * dt;
     b.nose = Math.max(0, b.nose + b.noseRate * dt);
     if (b.nose === 0) b.noseRate = Math.max(0, b.noseRate);
@@ -419,6 +427,17 @@ export function stepBike(b, input, dt, world) {
     b.pivoted += Math.abs(pivot);
   }
   if (b.nose < 0.05) { if (b.pivoted > 1.4) b.trick = 'nose-pivot'; b.pivoted = 0; }
+  // The mirror of it: with the front wheel well up at a walk, steering swings the front round the back tyre's contact
+  // patch, which sits half a wheelbase behind the bike's middle.
+  if (b.wheelie > 0.3 && v < 2.2 && b.grounded && input.steer) {
+    const swing = input.steer * 2.4 * dt * Math.min(1, (b.wheelie - 0.3) / 0.2);
+    const half = WB / 2, cx = b.x - fx * half, cz = b.z - fz * half;
+    b.heading -= swing;
+    b.x = cx + Math.sin(b.heading) * half; b.z = cz + Math.cos(b.heading) * half;
+    fx = Math.sin(b.heading); fz = Math.cos(b.heading);
+    b.swung += Math.abs(swing);
+  }
+  if (b.wheelie < 0.05) { if (b.swung > 1.4) b.trick = 'Rear pivot!'; b.swung = 0; }
 
   const rise = world.height(b.x + fx * 0.5, b.z + fz * 0.5) - world.height(b.x - fx * 0.5, b.z - fz * 0.5);
   let pitchGoal = Math.atan(rise);
@@ -503,7 +522,7 @@ export function stepBike(b, input, dt, world) {
     // standing up it's pretty solid"). Seated flat out empties it in about 100 s, standing in about 20 s.
     // Getting going (2026-12-20): from a standstill a seated rider gives it the whole surge too, easing back to the seated half by 6 m/s (22 km/h).
     const power = (POWER + SURGE * (b.stand ? 1 : SEATED_SURGE + (1 - SEATED_SURGE) * Math.max(0, 1 - Math.abs(vf) / 6)) * Math.min(1, b.reserve / (RESERVE * 0.3))) * (1 + 0.15 * b.stand);
-    const drive = !b.skid && !b.dropped && !T.snapped && vf < b.ratio * SPIN * 1.5
+    const drive = !b.skid && !b.dropped && !T.snapped && !(b.nose > 0.08) && vf < b.ratio * SPIN * 1.5
       ? Math.min(power * spun(vf, b.ratio) / Math.max(vf, 1), PUSH * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - Math.abs(vf) / 3)) / b.ratio,   // off the line the rider throws their weight on the pedal
           grip * G * weight * (b.stand && !hard ? 0.75 : 1) * (pitchGoal > 0.04 ? T.bite ?? 1 : 1) / T.eff)   // out of the saddle the back tyre bites less on loose ground; short stays dig in climbing
         * T.eff * (b.shifting ? 0.3 : 1)
@@ -579,7 +598,14 @@ export function stepBike(b, input, dt, world) {
     const follow = Math.max(0, Math.min(1, (fly - 2) / 6)) * (b.hopped ? 0.3 : 1);
     const ux = fly > 0.1 ? b.vx / fly : fx, uz = fly > 0.1 ? b.vz / fly : fz, ahead = fly * 0.25;
     const below = Math.atan(world.height(b.x + ux * (ahead + 0.5), b.z + uz * (ahead + 0.5)) - world.height(b.x + ux * (ahead - 0.5), b.z + uz * (ahead - 0.5)));
-    pitchGoal = (b.vy > 0 ? arc * follow : below + (arc - below) * follow * 0.35) + b.hopTip;
+    // Weight in the air: the stick back hangs the hips back and keeps the front up, to land back wheel first into a
+    // manual; forward pushes the bars down, to land front wheel first into a nose manual. Forward counts only once the
+    // stick has been off forward since take-off, so pedalling with the stick over a lip changes nothing.
+    const weight = Math.max(-1, Math.min(1, input.lean ?? 0));
+    if (weight > -0.3) b.airArmed = true;
+    const tipGoal = weight > 0.3 ? weight * 0.32 : weight < -0.3 && b.airArmed ? weight * 0.3 : 0;
+    b.airTip += (tipGoal - b.airTip) * Math.min(1, dt * 7);
+    pitchGoal = (b.vy > 0 ? arc * follow : below + (arc - below) * follow * 0.35) + b.hopTip + b.airTip;
     // In the air the rider can twist the bike to line up the landing, but not change where it is
     // going: land crossed up and the tyres have to scrub the difference off.
     // Holding stand in the air turns the steer into a tabletop instead: the bike laid flat sideways.
@@ -708,18 +734,26 @@ export function stepBike(b, input, dt, world) {
       if (b.whipMost > 0.6 && !b.trick) b.trick = 'whip';
     }
     b.table = 0; b.tableMost = 0; b.whipMost = 0;
+    // Landed with the weight back, the back wheel touches first and the front stays up (a manual if it is held there);
+    // weight forward, the front wheel takes it with the back still in the air.
+    if (!b.looped && b.airTip > 0.15) b.wheelie = Math.max(b.wheelie, b.airTip);
+    else if (!b.looped && b.airTip < -0.15) { b.nose = -b.airTip; b.wheelie = b.wheelieRate = 0; }
+    b.airTip = 0; b.airArmed = false;
     if (vh > 0.1) { const k = Math.max(0, along) / vh * (b.rimStrike ? 0.8 : b.impact > 5.5 ? 0.88 : 1); b.vx *= k; b.vz *= k; }   // a heavy landing scrubs speed too
   }
+  // A bunny hop: with the front already coming up (a manual or wheelie, or the stick back) the pop is the pull-then-push
+  // of a real one, front first and about a quarter higher than a level hop.
+  const pop = hop && (b.wheelie > 0.1 || (input.lean ?? 0) > 0.5) ? BUNNY : 1;
   if (contact) {
     b.y = ground;
     // The ground's rise rate, but never steeper than 45 degrees' worth: a sudden step (a kerb, the
     // bank of a reservoir) lifts the bike onto it instead of firing it into the sky.
     const speed = Math.hypot(b.vx, b.vz), px = b.x - b.vx * dt, pz = b.z - b.vz * dt, rise = (ground - lift - world.height(px, pz)) / dt;   // the land's own rise: a rock or root's is soaked up by tyres and legs, not a launch
-    b.vy = Math.max(-speed, Math.min(speed, rise)) + hop;
+    b.vy = Math.max(-speed, Math.min(speed, rise)) + hop * pop;
     b.hopping = hop > 0;
-    if (hop) { b.hopped = true; b.hopTip = 0.22; } else b.hopped = false;
+    if (hop) { b.hopped = true; b.hopTip = pop > 1 ? 0.34 : 0.22; } else b.hopped = false;
   } else if (b.grounded && hop) {                      // a hop from that light contact
-    b.vy = Math.max(b.vy, 0) + hop;
-    b.hopping = true; b.hopped = true; b.hopTip = 0.22;
+    b.vy = Math.max(b.vy, 0) + hop * pop;
+    b.hopping = true; b.hopped = true; b.hopTip = pop > 1 ? 0.34 : 0.22;
   }
 }
