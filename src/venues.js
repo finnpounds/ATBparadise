@@ -2,7 +2,7 @@
 // loaded. Plain data and maths, no rendering, so check.mjs can check them. They are found by
 // searching the map, the same on every load.
 import * as world from './world.js';
-import { GOLF } from './minigolf.js';
+import { GOLF_COURSES, CLASSIC } from './golfcourses.js';
 import { PARTS, STOCK, baseOf } from './catalogue.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { launch, step, passBy, sightIn, holdover } from './throws.js';
@@ -244,16 +244,18 @@ export const CAFE = (() => {
 // Every dominoes table: the café's first, then any the map sets on porches round its hamlets, each with its own regular.
 export const TABLES = [{ ...CAFE, name: 'the café', rival: 'Dot' }, ...world.DOMINO_SPOTS.map(t => ({ ...t, name: `the ${t.name} porch` }))];
 
-// ---- Mini golf: the nine holes of minigolf.js side by side on a level-ish plot, their tees along the front
+// ---- Mini golf: a plot for the first nine holes (golfcourses.js) side by side on a level-ish plot, their tees along the front
 // with a strip of grass to walk along. The plot is the nearest to town that is clear all over (no trees,
 // water, paths or buildings), within 3 m of level, and away from the other places to play.
 // x, z is the middle of the front edge; yaw the way the lanes run (from tee to cup). Hole i's own frame (u, v)
 // sits at offset ox along the front, and its felt is laid level at y, just above the highest ground under it.
+// Every map's plot is found with the Fells' nine, whatever is played on it (GOLF_SITES, at the end), so that what was placed
+// round it stays where it is.
 export const MINIGOLF = (() => {
-  const GAP = 1.1, widths = GOLF.map(h => h.max[0] - h.min[0]);
-  const W = widths.reduce((a, b) => a + b) + GAP * (GOLF.length - 1), L = Math.max(...GOLF.map(h => h.max[1]));
+  const GAP = 1.1, widths = CLASSIC.map(h => h.max[0] - h.min[0]);
+  const W = widths.reduce((a, b) => a + b) + GAP * (CLASSIC.length - 1), L = Math.max(...CLASSIC.map(h => h.max[1]));
   let o = -W / 2;
-  const ox = GOLF.map((h, i) => { const at = o - h.min[0]; o += widths[i] + GAP; return at; });
+  const ox = CLASSIC.map((h, i) => { const at = o - h.min[0]; o += widths[i] + GAP; return at; });
   // Clear ground on a 4 m grid round the start, worked out as it is asked for.
   const R = 400, S = 4, N = Math.round(2 * R / S) + 1, ok = new Int8Array(N * N).fill(-1);
   const okAt = (x, z) => {
@@ -288,7 +290,7 @@ export const MINIGOLF = (() => {
   }
   if (!best) return null;
   const { x, z, yaw } = best, rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
-  const holes = GOLF.map((h, i) => {
+  const holes = CLASSIC.map((h, i) => {
     let top = -Infinity, low = Infinity;
     for (let u = h.min[0]; u <= h.max[0] + 0.01; u += 0.5) for (let v = h.min[1]; v <= h.max[1] + 0.01; v += 0.5) {
       const y = height(x + rx * (ox[i] + u) + fx * v, z + rz * (ox[i] + u) + fz * v);
@@ -541,3 +543,76 @@ export const STATION = (() => {
   world.findBar(avoid);
 }
 
+// ---- The mini golf courses there are on this map: the map's own (golfcourses.js) on the plot found above, first; and on
+// Four Winds one in each of its countries, laid by layGolf() once everything else has its place, so nothing moved.
+// Each: { course, x, z, yaw, width, length, holes: [{ ox, y, low }], toWorld(i, u, v) }, as MINIGOLF is. ----
+const PLOT_W = 33;                                         // metres across the plot that are known to be clear
+function laySite(course, x, z, yaw, room = PLOT_W) {
+  const H = course.holes, widths = H.map(h => h.max[0] - h.min[0]), sum = widths.reduce((a, b) => a + b);
+  const gap = Math.min(1.6, (room - sum) / (H.length - 1)), W = sum + gap * (H.length - 1), L = Math.max(...H.map(h => h.max[1]));
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
+  let o = -W / 2;
+  const holes = H.map((h, i) => {
+    const ox = o - h.min[0];
+    o += widths[i] + gap;
+    let top = -Infinity, low = Infinity;
+    for (let u = h.min[0]; u <= h.max[0] + 0.01; u += 0.5) for (let v = h.min[1]; v <= h.max[1] + 0.01; v += 0.5) {
+      const y = height(x + rx * (ox + u) + fx * v, z + rz * (ox + u) + fz * v);
+      top = Math.max(top, y); low = Math.min(low, y);
+    }
+    return { ox, y: top + 0.12, low };
+  });
+  return { course, x, z, yaw, width: W, length: L, holes, toWorld: (i, u, v) => [x + rx * (holes[i].ox + u) + fx * v, z + rz * (holes[i].ox + u) + fz * v] };
+}
+export const GOLF_SITES = MINIGOLF ? [laySite(GOLF_COURSES[MAP_ID] ?? GOLF_COURSES.fells, MINIGOLF.x, MINIGOLF.z, MINIGOLF.yaw)] : [];
+
+// The countries' courses. Their spots (at: [x, z, yaw] in golfcourses.js) were searched for with `search` (tools/golfspots.mjs): the
+// nearest level ground to `near` that is clear all over, 6 to 30 m from a path, and well away from everything in `keep`
+// ([x, z, metres]). One whose ground is no longer clear after a rebuild of the map is looked for again.
+const GOLF_GAP = 1.4;
+export function layGolf(keep = [], search = false) {
+  for (const c of Object.values(GOLF_COURSES)) {
+    if (c.map !== MAP_ID || c.id === MAP_ID) continue;
+    const W = c.holes.reduce((n, h) => n + h.max[0] - h.min[0], 0) + GOLF_GAP * (c.holes.length - 1), L = Math.max(...c.holes.map(h => h.max[1]));
+    const others = [...keep, ...GOLF_SITES.map(s => [s.x, s.z, 60])];
+    const fits = (x, z, yaw) => {                          // the ground's rise and fall over the plot, or null if something is in the way
+      const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw), mx = x + fx * L / 2, mz = z + fz * L / 2;
+      if (others.some(([px, pz, r]) => Math.hypot(px - mx, pz - mz) < r + W / 2 + 2)) return null;
+      let top = -Infinity, low = Infinity;
+      for (let a = -W / 2 - 1; a <= W / 2 + 1.01; a += (W + 2) / 12) for (let b = -2.5; b <= L + 1.01; b += (L + 3.5) / 9) {
+        const px = x + rx * a + fx * b, pz = z + rz * a + fz * b;
+        if (!clear(px, pz)) return null;
+        const y = height(px, pz); top = Math.max(top, y); low = Math.min(low, y);
+        const [d, path] = world.nearestPath(px, pz);
+        if (path && d - path.half < 1.5) return null;       // a rock trail's surface is the bare rock's, so clear() can't tell
+      }
+      return top - low;
+    };
+    let at = !search && c.at && fits(...c.at) !== null ? c.at : null;
+    if (!at) {
+      let best = null;
+      for (const [nx, nz] of c.near) for (let dx = -400; dx <= 400; dx += 8) for (let dz = -400; dz <= 400; dz += 8) {
+        const x = nx + dx, z = nz + dz, far = Math.hypot(dx, dz);
+        if (far > 400 || (best && far / 60 >= best.score) || !clear(x, z)) continue;
+        const [road] = world.nearestPath(x, z);
+        if (road < 6 || road > 30) continue;
+        for (let k = 0; k < 8; k++) {
+          const range = fits(x, z, k * Math.PI / 4);
+          if (range === null || range > 2.4) continue;
+          const score = far / 60 + range * 2;
+          if (!best || score < best.score) best = { score, at: [x, z, k * Math.PI / 4] };
+        }
+      }
+      at = best?.at;
+    }
+    if (!at) continue;
+    GOLF_SITES.push(laySite(c, ...at, W));
+  }
+  // No fern or bush grows up through the felt.
+  for (const { x: gx, z: gz, yaw, width, length } of GOLF_SITES) {
+    const s = Math.sin(yaw), k = Math.cos(yaw);
+    const off = ([x, z]) => { const a = (x - gx) * k - (z - gz) * s, b = (x - gx) * s + (z - gz) * k; return Math.abs(a) > width / 2 + 0.6 || b < -1.5 || b > length + 0.6; };
+    for (const list of [world.PLANTS, world.BUSHES]) { let n = 0; for (const p of list) if (off(p)) list[n++] = p; list.length = n; }
+  }
+  return GOLF_SITES;
+}
