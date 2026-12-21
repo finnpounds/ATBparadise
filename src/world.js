@@ -321,6 +321,29 @@ function tiles(list, reach) {
   return at;
 }
 const SITE_TILES = tiles(SITES, s => s[2] + 25), sitesAt = (x, z) => SITE_TILES.get(tile(x, z)) || NONE;
+// Lift stations' level pads and their solid parts (huts, roof posts, walls, towers): none until layLifts() (end of this file)
+// is called, once everything on the map has been placed, so nothing placed moved.
+let PAD_TILES = null, SOLIDS = [];
+const PAD_BLEND = 16;   // metres over which a pad's level ground eases back into the hillside
+// How much a pad holds (x, z) to its level: 1 on it, easing to 0 over PAD_BLEND round it.
+function padHold(p, x, z) {
+  const dx = x - p[0], dz = z - p[1], u = dx * p.ux + dz * p.uz, v = dx * p.uz - dz * p.ux;
+  const d = Math.hypot(Math.max(p.u0 - u, 0, u - p.u1), Math.max(Math.abs(v) - p.a, 0));
+  if (d >= PAD_BLEND) return 0;
+  const t = 1 - d / PAD_BLEND;
+  return t * t * (3 - 2 * t);
+}
+// The ground eased onto the pads near by: on a pad, exactly its level; between two pads' rims, a blend of both (a station can
+// sit near another one's, as where one lift sets you down by the next one's bottom).
+function padded(pads, x, z, h) {
+  let sum = 0, most = 0, y = 0;
+  for (const p of pads) {
+    const w = padHold(p, x, z);
+    if (w >= 1) return p.y;
+    sum += w; y += w * p.y; most = Math.max(most, w);
+  }
+  return sum ? h + (y / sum - h) * most : h;
+}
 await stage(0.12, 'Shaping lumps and hollows');
 // ---- Lumps and hollows: a little made-up roughness on top of the real ground ----
 // rough says how lumpy the ground is at each spot (2 m cells, 0 to 255): woods a lot, singletrack
@@ -447,6 +470,7 @@ export function height(x, z, deck = true) {
   for (const j of JUMP_TILES.get(tile(x, z)) || NONE) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   for (const j of DUG) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   if (BERMS.length) h += bermLift(x, z);
+  if (PAD_TILES) { const pads = PAD_TILES.get(tile(x, z)); if (pads) h = padded(pads, x, z, h); }
   return h;
 }
 
@@ -781,6 +805,16 @@ export function blocked(x, z, up = 0, y) {
     const dx = x - b.x, dz = z - b.z;
     const px = b.w / 2 + BIKE - Math.abs(dx), pz = b.d / 2 + BIKE - Math.abs(dz);
     if (px > 0 && pz > 0) return px < pz ? [Math.sign(dx) || 1, 0, px] : [0, Math.sign(dz) || 1, pz];
+  }
+  // A lift station's hut, roof posts and walls, and the lifts' towers (layLifts): boxes turned with their line.
+  for (let i = 0; i < SOLIDS.length; i++) {
+    const o = SOLIDS[i], dx = x - o.x, dz = z - o.z;
+    if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r) continue;
+    const u = dx * o.ux + dz * o.uz, v = dx * o.uz - dz * o.ux, pu = o.hd + BIKE - Math.abs(u), pv = o.hw + BIKE - Math.abs(v);
+    if (pu > 0 && pv > 0) {
+      const su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
+      return pu < pv ? [o.ux * su, o.uz * su, pu] : [o.uz * sv, -o.ux * sv, pv];
+    }
   }
   // A skinny's side, to a bike down beside it (y, when given, is the bike's own height): it can't be ridden
   // up onto from the side, only along from a ramp, or hopped onto.
@@ -2222,10 +2256,141 @@ export function clearLiftLines() {
   const under = (x, z) => late.some(l => {
     const [ax, az] = l.from, [bx, bz] = l.to, len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
     const t = (x - ax) * ux + (z - az) * uz;
-    return t > -9 && t < len + 9 && Math.abs((x - ax) * uz - (z - az) * ux) < (l.kind === 'gondola' ? 8 : 6.5);
+    return t > -9 && t < len + 9 && Math.abs((x - ax) * uz - (z - az) * ux) < (l.kind === 'gondola' ? 8 : l.kind === 'cable' ? 3 : 6.5);
   });
+  return dropTrees(under);
+}
+// Takes the trees standing where `where(x, z)` says out of TREES and out of the bike's collision buckets.
+function dropTrees(where) {
   const gone = new Set();
-  for (let i = TREES.length; i--;) if (under(TREES[i][0], TREES[i][1])) { gone.add(`${TREES[i][0]},${TREES[i][1]}`); TREES.splice(i, 1); }
-  for (const map of [buckets, rideBuckets]) for (const [k, list] of map) map.set(k, list.filter(s => !(s[3] === Infinity && gone.has(`${s[0]},${s[1]}`))));
+  for (let i = TREES.length; i--;) if (where(TREES[i][0], TREES[i][1])) { gone.add(`${TREES[i][0]},${TREES[i][1]}`); TREES.splice(i, 1); }
+  if (gone.size) for (const map of [buckets, rideBuckets]) for (const [k, list] of map) map.set(k, list.filter(s => !(s[3] === Infinity && gone.has(`${s[0]},${s[1]}`))));
   return gone.size;
+}
+
+// ---- Lift stations on level ground, solid where they look solid (Finn, 2026-12-20: "they don't have collision boxes in a way that
+// makes intuitive sense to ride over, and they don't exist on flat ground for the dropoff always") ----
+// Called once everything on the map has been placed (main.js, after clearLiftLines; check.mjs before its lift checks), so nothing
+// placed round the lifts moved. For each lift it works out, from its kind:
+//   stops:  the stations, { t (0 bottom to 1 top), x, z, y, at: 'from' | 'mid' | 'to', hut: [u, v] }. Each stands on a level pad
+//           (height() eases the hillside into it over PAD_BLEND), so the deck you ride across is flat and flush with the ground.
+//   towers: { t, x, z, y, tall }, the stations' own low ones first and last, the tall ones between moved a few metres along the
+//           line where they would stand on a path.
+//   exit:   where you are set down at the top, on its pad, facing on up the line; boards: where you get on (the bottom and a mid).
+// A long chair or gondola with no mid station gets one where a path crosses its line near the middle (`autoMid`), so the trail
+// that crosses under it can get on. Kinds: 'chair' (default), 'gondola', 'tbar' (you stay on the bike, pulled up the hill),
+// 'cable' (a bike elevator in the road, after Trondheim's Trampe: a foot plate in a rail pushes you up a steep street).
+export const LIFT_LOOK = {
+  chair: { end: 2.9, tall: 9, span: 40, pad: [4.5, 6.5], across: 1.7 },
+  gondola: { end: 4.2, tall: 13, span: 60, pad: [5.5, 8], across: 1.7 },
+  tbar: { end: 4.5, tall: 6.5, span: 45, pad: [4, 5.5], across: 1.8 },
+  cable: { end: 0, tall: 0, span: Infinity, pad: null, across: 0.9 },
+};
+export const liftKind = l => l.kind === 'gondola' || l.kind === 'tbar' || l.kind === 'cable' ? l.kind : 'chair';
+let liftsLaid = false;
+export function layLifts() {
+  if (liftsLaid) return;
+  liftsLaid = true;
+  const pads = [], gap = (x, z) => { const [d, p] = nearestPath(x, z); return p ? d - p.half : Infinity; };
+  for (const l of LIFTS) {
+    const kind = liftKind(l), look = LIFT_LOOK[kind], [ax, az] = l.from, [bx, bz] = l.to;
+    const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+    const along = t => [ax + (bx - ax) * t, az + (bz - az) * t], frame = (x, z, u, v) => [x + ux * u + uz * v, z + uz * u - ux * v];
+    Object.assign(l, { len, heading: Math.atan2(ux, uz), ux, uz });
+    if (!l.mid && kind !== 'tbar' && kind !== 'cable' && len > 380) {
+      let best = null, most = -Infinity;
+      for (let t = 0.3; t <= 0.72; t += 0.01) {
+        const [x, z] = along(t), g = gap(x, z);
+        if (g > 2.5) continue;
+        const ring = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].map(([o, w]) => frame(x, z, o, w));
+        if (ring.some(([px, pz]) => !inside(px, pz) || grid[cell(px, pz)] >= WATER0) || BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 10 && Math.abs(b.z - z) < b.d / 2 + 10)) continue;
+        if (height(bx, bz) - height(x, z) < 25 || height(x, z) - height(ax, az) < 15) continue;
+        const sc = -Math.abs(t - 0.5) * 100 - g;
+        if (sc > most) { most = sc; best = [Math.round(x * 10) / 10, Math.round(z * 10) / 10]; }
+      }
+      if (best) { l.mid = best; l.autoMid = true; }
+    }
+    // An end station stands wholly on dry ground: one whose deck would reach into a pond or stream moves up the line (the
+    // bottom) or down it (the top) until it doesn't, by up to 14 m.
+    const deck = look.pad ? [look.pad[0], look.pad[1] - 1] : [1, 1];
+    const wet = t => { const [x, z] = along(t); for (let u = -deck[1]; u <= deck[1]; u += 1.5) for (let v = -deck[0]; v <= deck[0]; v += 1.5) { const [px, pz] = frame(x, z, u, v); if (!inside(px, pz) || grid[cell(px, pz)] >= WATER0) return true; } return false; };
+    const shift = { from: 0, to: 1 };
+    for (const [end, dir] of [['from', 1], ['to', -1]]) for (let m = 0; m <= 14; m += 1) if (!wet(shift[end] + dir * m / len)) { shift[end] += dir * m / len; break; }
+    const tm = l.mid ? Math.max(0.05, Math.min(0.95, ((l.mid[0] - ax) * ux + (l.mid[1] - az) * uz) / len)) : null;
+    l.stops = [{ t: shift.from, at: 'from' }, ...(tm !== null ? [{ t: tm, at: 'mid' }] : []), { t: shift.to, at: 'to' }].map(s => {
+      const [x, z] = along(s.t);
+      return { ...s, x, z, y: height(x, z) };
+    });
+    if (look.pad) for (const s of l.stops) {
+      // The station is levelled to its trail: at the height of the nearest bit of path (if one is within 25 m), with a level
+      // way across to it, so you ride off the trail straight onto the deck and the trail keeps its own line.
+      const [a, u] = look.pad, near = pads.find(p => p.station && Math.hypot(p[0] - s.x, p[1] - s.z) < 30), [d, path, i] = nearestPath(s.x, s.z);
+      const px = path?.pts[i], pz = path?.pts[i + 1], joined = path && d - path.half < 25;
+      if (near) s.y = near.y;      // two stations side by side (one lift set down at the next one's bottom) share one level
+      else if (joined) s.y = height(px, pz);
+      pads.push(Object.assign([s.x, s.z], { ux, uz, a, u0: -u, u1: s.at === 'to' ? u + 4 : u, y: s.y, station: true }));
+      if (joined && d > 3) { const cx = (s.x + px) / 2, cz = (s.z + pz) / 2; pads.push(Object.assign([cx, cz], { ux: (px - s.x) / d, uz: (pz - s.z) / d, a: 2.5, u0: -d / 2, u1: d / 2, y: s.y })); }
+    }
+  }
+  PAD_TILES = tiles(pads, p => Math.max(p.a, -p.u0, p.u1) + PAD_BLEND + 1);
+  // No tree stands on a station's level ground (a meadow ribbon misses some, and late lifts have none).
+  const onPad = (x, z) => pads.some(p => { const dx = x - p[0], dz = z - p[1], u = dx * p.ux + dz * p.uz, v = dx * p.uz - dz * p.ux; return u > p.u0 - 2 && u < p.u1 + 2 && Math.abs(v) < p.a + 2; });
+  dropTrees(onPad);
+  // Nor in the earthworks round one, where the hillside was cut or filled under its limbs.
+  const T = PAD_TILES, moved = (x, z) => { const h = height(x, z); PAD_TILES = null; const g = height(x, z); PAD_TILES = T; return Math.abs(h - g); };
+  dropTrees((x, z) => PAD_TILES.has(tile(x, z)) && [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].some(([dx, dz]) => moved(x + dx, z + dz) > 0.3));
+  // Nor any rock, log or root: what is wholly or partly on a deck goes, from the drawing's lists and the bike's.
+  const gone = new Set(), logs = [];
+  for (let i = ROCKS.length; i--;) if (onPad(ROCKS[i][0], ROCKS[i][1])) { gone.add(`${ROCKS[i][0]},${ROCKS[i][1]}`); ROCKS.splice(i, 1); }
+  for (let i = LOGS.length; i--;) { const [x, z, a, n] = LOGS[i]; if ([-0.5, -0.25, 0, 0.25, 0.5].some(t => onPad(x + Math.sin(a) * n * t, z + Math.cos(a) * n * t))) logs.push(...LOGS.splice(i, 1)); }
+  for (let i = ROOTS.length; i--;) if (onPad((ROOTS[i][0] + ROOTS[i][2]) / 2, (ROOTS[i][1] + ROOTS[i][3]) / 2)) ROOTS.splice(i, 1);
+  const onLog = (x, z) => logs.some(([lx, lz, a, n]) => { const dx = x - lx, dz = z - lz, t = dx * Math.sin(a) + dz * Math.cos(a); return Math.abs(t) <= n / 2 + 0.01 && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 0.05; });
+  if (gone.size || logs.length) for (const map of [buckets, rideBuckets, bumps]) for (const [k, list] of map) map.set(k, list.filter(s => s[3] === Infinity || !(gone.has(`${s[0]},${s[1]}`) || onLog(s[0], s[1]))));
+  for (const [k, list] of roots) roots.set(k, list.filter(r => !onPad((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)));
+  const solid = (x, z, ux, uz, hw, hd) => SOLIDS.push({ x, z, ux, uz, hw, hd, r: Math.hypot(hw, hd) + BIKE + 0.1 });
+  for (const l of LIFTS) {
+    const kind = liftKind(l), look = LIFT_LOOK[kind], { ux, uz, len } = l, [ax, az] = l.from, [bx, bz] = l.to;
+    const frame = (x, z, u, v) => [x + ux * u + uz * v, z + uz * u - ux * v];
+    for (const s of l.stops) s.y = height(s.x, s.z);
+    // The hut goes where no path runs (a path crossing the deck mustn't meet it): the first of these clear spots.
+    for (const s of l.stops) {
+      if (kind === 'gondola' || kind === 'cable') continue;
+      const spots = kind === 'tbar' ? [[-3, -3.6], [3, -3.6], [-3, 4], [3, 4]] : [[0, 4.9], [0, -4.9], [-4, 5], [-4, -5], [4, 5], [4, -5]];
+      s.hut = spots.find(([u, v]) => { const [x, z] = frame(s.x, s.z, u, v); return gap(x, z) > 1.6 && !STASHES.some(q => Math.hypot(q.x - x, q.z - z) < 3); }) || spots[0];   // off the trail and any stash
+      const [hx, hz] = frame(s.x, s.z, ...s.hut);
+      solid(hx, hz, ux, uz, 1.1, 1.2);
+      if (kind === 'chair') for (const u of [-3.6, 3.6]) for (const v of [-3.1, 3.1]) solid(...frame(s.x, s.z, u, v), ux, uz, 0.13, 0.13);
+      if (kind === 'tbar') solid(...frame(s.x, s.z, s.at === 'from' ? -2.4 : 2.4, 0), ux, uz, 0.3, 0.3);
+    }
+    if (kind === 'gondola') for (const s of l.stops) for (const v of [-4.2, 4.2]) for (const u of [-4, 4]) solid(...frame(s.x, s.z, u, v), ux, uz, 0.2, 2);
+    // The towers: between each pair of stations, a span every `span` metres, each moved along the line off any path, water or stash.
+    l.towers = [];
+    if (kind !== 'cable') l.stops.forEach((s, i) => {
+      l.towers.push({ t: s.t, x: s.x, z: s.z, y: s.y, tall: look.end, station: s.at });
+      const next = l.stops[i + 1];
+      if (!next) return;
+      const run = (next.t - s.t) * len, n = Math.max(1, Math.round(run / look.span));
+      for (let k = 1; k < n; k++) {
+        let t = s.t + (next.t - s.t) * k / n;
+        for (const o of [0, 3, -3, 6, -6, 9, -9, 12, -12, 15, -15]) {
+          const tt = t + o / len, x = ax + (bx - ax) * tt, z = az + (bz - az) * tt;
+          if (gap(x, z) > 1.5 && inside(x, z) && grid[cell(x, z)] < WATER0 && !STASHES.some(q => Math.hypot(q.x - x, q.z - z) < 2.5)) { t = tt; break; }
+        }
+        const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+        l.towers.push({ t, x, z, y: height(x, z), tall: look.tall });
+        solid(x, z, ux, uz, 0.25, 0.25);
+      }
+    });
+    if (kind === 'cable') for (const s of l.stops) {   // the bike elevator's housings, at the road's edge beside each end of the rail
+      const [, p] = nearestPath(s.x, s.z), [hx, hz] = frame(s.x, s.z, s.at === 'from' ? -1.5 : 1.5, (p?.half ?? 2) + 0.7);
+      s.hut = [s.at === 'from' ? -1.5 : 1.5, (p?.half ?? 2) + 0.7];
+      solid(hx, hz, ux, uz, 0.35, 0.7);
+    }
+    // Where you get on, and where you are set down at the top: on the up side of the line, past the load line, facing on up it.
+    const side = look.across, top = l.stops[l.stops.length - 1];
+    const off = kind === 'cable' ? 2 : kind === 'tbar' ? 5 : kind === 'gondola' ? 8.5 : 3.5;
+    const [ex, ez] = frame(top.x, top.z, off, kind === 'gondola' ? 0 : side);
+    l.exit = { x: ex, z: ez, heading: l.heading };
+    l.boards = l.stops.filter(s => s.at !== 'to').map(s => { const [x, z] = frame(s.x, s.z, kind === 'gondola' ? 0 : kind === 'cable' ? 0 : 2.4, kind === 'gondola' ? 0 : side); return { x, z, t: s.t, at: s.at }; });
+  }
 }

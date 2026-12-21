@@ -262,14 +262,43 @@ for (const s of SUMMITS) expect(plain(surfaceAt(s.x, s.z)) && !blocked(s.x, s.z)
 let mud = 0;
 for (let x = -HALF; x < HALF; x++) for (let z = -HALF; z < HALF; z++) mud += surfaceAt(x, z) === 'mud';
 console.log(`${CAPS.length} caps; ${SEGMENTS.length} sprints from ${Math.round(Math.min(...SEGMENTS.map(s => s.length)))} to ${Math.round(Math.max(...SEGMENTS.map(s => s.length)))} m; summits at ${SUMMITS.map(s => s.asl).join(', ')} m above sea level (lowest ground ${BASE} m); ${mud} m² of mud`);
-// Chairlifts: you board at the bottom and are set down 6 m past the top, facing on up the line.
-for (const { name, from, to, mid } of world.LIFTS) {
-  const a = Math.atan2(to[0] - from[0], to[1] - from[1]), off = [to[0] + Math.sin(a) * 6, to[1] + Math.cos(a) * 6];
-  for (const [x, z] of [from, off, ...(mid ? [mid] : [])]) expect(surfaceAt(x, z) !== 'water' && !blocked(x, z), `${name}: an end at ${x.toFixed(0)}, ${z.toFixed(0)} is wet or blocked`);
-  if (mid) expect(Math.abs((mid[0] - from[0]) * (to[1] - from[1]) - (mid[1] - from[1]) * (to[0] - from[0])) / Math.hypot(to[0] - from[0], to[1] - from[1]) < 8 && height(...to) - height(...mid) > 20, `${name}: the mid station is off the line or too near the top`);
-  expect(height(...to) - height(...from) > 40, `${name} does not climb much`);
-  // The stations drawn at each end (main.js station(): up to 9 by 14 m round the end) stand clear of every building.
-  for (const [x, z] of [from, to]) expect(!world.BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 8 && Math.abs(b.z - z) < b.d / 2 + 8), `${name}: the station at ${x.toFixed(0)}, ${z.toFixed(0)} runs into a building`);
+// Lifts (world.js layLifts, called here as main.js calls it once everything is placed): each station stands on a level pad, its
+// deck flat and clear to ride across with only its hut, roof posts and walls in the way; you get on at the bottom (or a mid station)
+// and are set down at the top on dry, clear ground; towers stand off the paths.
+// Each station's trail, as ridden through it: where the ground's crest would throw a bike off it (the speed at which g no longer
+// holds it down over 3 m), before the stations were levelled and after. A station joins its trail flush, so it mustn't add a kicker.
+const stationTrails = world.LIFTS.flatMap(l => [['from', l.from], ['to', l.to], ['mid', l.mid]].filter(([, p]) => p).map(([at, p0]) => {
+  const [, p] = world.nearestPath(...p0), pts = [], s = [];
+  for (let j = 0; j < p.pts.length; j += 2) if (Math.hypot(p.pts[j] - p0[0], p.pts[j + 1] - p0[1]) < 30) pts.push([p.pts[j], p.pts[j + 1]]);
+  for (let k = 1; k < pts.length; k++) { const [a, b] = [pts[k - 1], pts[k]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d < L; d += 0.5) s.push([a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L]); }
+  return { l, at, s };
+}));
+const kicker = s => { let v = Infinity; for (let i = 3; i < s.length - 3; i++) { const k = (height(...s[i + 3]) - 2 * height(...s[i]) + height(...s[i - 3])) / 2.25; if (k < 0) v = Math.min(v, Math.sqrt(9.8 / -k)); } return v; };
+const kickBefore = stationTrails.map(t => kicker(t.s));
+world.layLifts();
+stationTrails.forEach((t, i) => { const v = kicker(t.s); expect(v >= Math.min(kickBefore[i], 5.5) - 0.3, `${t.l.name}: levelling the ${t.at} station made a crest on its trail that throws a bike at ${(v * 3.6).toFixed(0)} km/h (${(kickBefore[i] * 3.6).toFixed(0)} before)`); });
+{
+  const rows = [];
+  for (const l of world.LIFTS) {
+    const kind = world.liftKind(l), side = world.LIFT_LOOK[kind].across, top = l.stops[l.stops.length - 1];
+    for (const q of [l.exit, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
+    if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && height(...l.to) - height(...l.mid) > 20, `${l.name}: the mid station is off the line or too near the top`);
+    expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (kind === 'cable' ? 8 : kind === 'tbar' ? 25 : 40), `${l.name} does not climb much`);
+    let rough = 0;
+    for (const s of l.stops) {
+      expect(!world.BUILDINGS.some(b => Math.abs(b.x - s.x) < b.w / 2 + 8 && Math.abs(b.z - s.z) < b.d / 2 + 8), `${l.name}: the station at ${s.x.toFixed(0)}, ${s.z.toFixed(0)} runs into a building`);
+      if (kind === 'cable') continue;
+      // The deck is level, and the way across it on the chairs' side (where you wait and where you get off) is clear.
+      const hs = [];
+      for (let u = -4; u <= 4; u += 1) for (let v = -3; v <= 3; v += 1) { const x = s.x + l.ux * u + l.uz * v, z = s.z + l.uz * u - l.ux * v; if (surfaceAt(x, z) !== 'water') hs.push(height(x, z)); }
+      rough = Math.max(rough, Math.max(...hs) - Math.min(...hs));
+      for (let u = -4; u <= 4; u += 1) { const x = s.x + l.ux * u + l.uz * side, z = s.z + l.uz * u - l.ux * side; expect(!blocked(x, z), `${l.name}: the deck at ${s.at} is blocked ${u} m along`); }
+    }
+    expect(rough < 0.05, `${l.name}: a station's deck is not level (${rough.toFixed(2)} m)`);
+    for (const t of l.towers) if (!t.station) expect(world.nearestPath(t.x, t.z)[0] - world.nearestPath(t.x, t.z)[1].half > 0.9, `${l.name}: a tower at ${t.x.toFixed(0)}, ${t.z.toFixed(0)} stands on a path`);
+    rows.push(`${l.name} (${kind}${l.autoMid ? ', mid station where a trail crosses' : l.mid ? ', mid station' : ''}), ${(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z)).toFixed(0)} m up in ${l.len.toFixed(0)} m`);
+  }
+  if (rows.length) console.log(`Lifts: ${rows.join('; ')}`);
 }
 // Ferries: a dock at each end, dry and clear, with the bike set down 6 m on past the far one; the line between is over water.
 for (const { name, a: fa, b: fb } of world.FERRIES) {
@@ -280,7 +309,6 @@ for (const { name, a: fa, b: fb } of world.FERRIES) {
   expect(surfaceAt((fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2) === 'water', `${name} does not cross water`);
   console.log(`Ferry: ${name}, ${Math.hypot(fb[0] - fa[0], fb[1] - fa[1]).toFixed(0)} m across the water`);
 }
-if (world.LIFTS.length) console.log(`Chairlifts: ${world.LIFTS.map(l => `${l.name}, ${(height(...l.to) - height(...l.from)).toFixed(0)} m up in ${Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1]).toFixed(0)} m`).join('; ')}`);
 expect(CAPS.length > 200 && SEGMENTS.length >= 6 && SUMMITS.length >= 4, 'too few caps, sprints or summits');
 // Riding out of a reservoir: the bank is a sudden step up, and must not launch the bike.
 {

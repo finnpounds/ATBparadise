@@ -3559,6 +3559,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : null,
+    // You off the bike for a lift (lifts.js): stood at (x, y, z) facing yaw, or sat (a chair's seat 0.46 m up), or put away (null).
+    liftSeat(p) {
+      if (!p) { if (!mode && me.visible) { me.visible = false; meIdle(); } return; }
+      me.position.set(p.x, p.y, p.z); me.rotation.set(0, p.yaw, 0); me.visible = true; held.visible = false;
+      meDo.sit = !!p.sit; meDo.seatY = p.sit ? 0.46 : undefined; meDo.moving = 0; meDo.what = null; meDo.lift = 0;
+      poseMe();
+    },
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
     // Settings › Back to the bike: on it from wherever you walked to.
     backToBike() { if (mode?.kind !== 'foot') return false; getOn(); return true; },
