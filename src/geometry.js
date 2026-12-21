@@ -12,7 +12,7 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 // One half of the handlebar: a line of points from the stem clamp out to the +x end, measured from
 // the clamp. gripFrom is the point where the grip (or bar tape) starts; hand is where the palm rests.
-function barShape(b) {
+export function barShape(b) {
   const W = b.width / 2000;
   if (b.type === 'drop') {
     const f = Math.tan(rad(b.flare));            // flare pushes the drops outwards

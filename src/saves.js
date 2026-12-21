@@ -29,7 +29,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'load', 'pack',   // what rides on the bike and where it is packed (packing.js)
   'pantry', 'now', 'can', 'cig', 'bite', 'cup', 'high', 'fed',
   'mates',
-  'day', 'trophies', 'done'];   // awards.js: today's sheet, the trophy case, and everything done by map (the passport reads it)   // sesh.js: how well you know each rider, and what they've handed over this restock   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
+  'day', 'trophies', 'done', 'passport'];   // awards.js: today's sheet, the trophy case, and everything done by map (the passport reads it)   // sesh.js: how well you know each rider, and what they've handed over this restock   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
 // the disc bag they went into is the rider's.

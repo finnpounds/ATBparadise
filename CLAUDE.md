@@ -96,6 +96,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
 | `src/awards.js` | Daily awards and trophies: the day's sheet (`state.day`: 21 things to do, the steps Good day, Great day, Best day ever, True Best Day Ever), the Matt Clifford Award and other daily ones, the trophy case (`state.trophies`), and `state.done`, everything done by map (`logDone`; the passport reads it). No rendering. |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
+| `src/localbook.js` | The locals as words, no imports: `LOCALS` (51 areas on eleven islands, each with a person, three leads and maybe a collection), `BACKROOMS` (19 kinds of back room), the passport's ink colours. Its header says how a lead is written. |
+| `src/locals.js` | Locals and the passport, no rendering: where each local, board and hidden thing goes (worked out on first asking, on the finished ground, no dice), what a lead's `at` names (`place`), talking, leads done (`tick`), the stamps (`state.passport`). |
+| `src/localMesh.js` | How the locals' things look: twelve hidden curios and the board a collection hangs on, with the real parts. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
@@ -1844,6 +1847,19 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   photos, finds, nights...). Most things are read off the save as it changes (`SIGNALS`); the games with no counter call `did(id, n,
   detail)`. A new activity: an entry in `ACTS` and a `did()` or a `SIGNALS` reader. Today's sheet and the case are on the Book tab, today's
   count on the pause menu. Not felt by Finn; the day's length and the steps' numbers are guesses.
+- The locals and the passport (Finn, 2026-12-21: "an exploration-focused story ... a structure that sends you kind of like around the map ...
+  if the people there had quests ... pointed you to nice things to do in that area, or cool things that are hidden ... an old workshop up on
+  a hill with this guy who sells crazy old parts, or this person has an awesome collection"; "I do like the passport idea"). Every island but
+  Starling has four to six areas, each with a local by the trail (51 in all, 153 leads). Within 130 m you are told they're about; talk to them
+  (Enter, or on foot) and they send you to three things one at a time, the next coming the moment one is done, no riding back: a sight, a shed, a fire,
+  something to do (`act`, counted by awards.js), or something hidden (a gnome, a television in the woods: the star stands 34 m short, "you're
+  close" at 22 m, found within 4). Then back to them for their stamp. Talking to one tracks them (the star follows the lead). A lead with `back` opens that
+  shop's back room (`backRoom` in economy.js: six parts of its one kind a restock, on its Shop tab, only for someone sent). Twelve locals show a collection on a board, real parts, looks only.
+  Pay: 2 caps a lead, 10 a stamp, 25 a page, 250 the book. Passport (pause menu, and counted on the Book tab): a page an island, a stamp for each local,
+  one for eight different things done on the island (`state.done`), and Starling's with the rail pass; 63 on 12 pages. `state.passport` is the rider's save; `state.locals`, `backs`, `curios` the map's.
+  Story: on Four Winds three of Hal's steps now ask for one, two and four stamps; every other island's story is its own page (`VISIT_STORY`: meet
+  one, one stamp, two, all) instead of Hal's town story again. Story over, the objective line goes on to the nearest lead (`next`).
+  Nothing placed moved (hashed on all twelve). A new map needs its areas in `LOCALS` and an `INK`; check.mjs plays every lead. Seen headless on three islands; not played by Finn: pay, wording and how far apart leads are are guesses.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 

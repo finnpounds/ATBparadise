@@ -42,8 +42,10 @@ import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount } from './birds.j
 import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
+import { BACKROOMS } from './localbook.js';
+import { pages as passportPages, total as passportTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
-import { shelf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { shelf, backRoom, backOf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
@@ -297,7 +299,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     const box = unpack(peek.id);
     return normalise({ ...getBuild(), ...box }, (of, id) => owns(of, id) || box[of] === id);
   };
-  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state)];
+  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...backRoom(shop, state)];
   const shown = () => peek ? tryOn() : getBuild();
   function unpeek() {
     if (!peek) return;
@@ -361,6 +363,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     return head(story ? `Story · ${story.n < 0 ? story.chapter : STORY.slice(0, story.n + 1).filter(q => q.chapter).at(-1)?.chapter}` : 'Story · done')
       + (story ? li(story.goal + story.progress, `${story.who ? story.who + ': ' : ''}“${told}”`, null) : li('The story is done', 'Alleycats and the people who want bikes are still out there.', true))
       + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
+      + (() => {                              // the passport (locals.js): a row a page
+        const T = passportTotal(state);
+        return head(`Passport · ${T.got}/${T.of} stamps`) + li('Talk to the locals on every island', `Each has three things to send you to, then a stamp. Do ${LOCAL_ACTS} different things on an island for its own stamp (${Math.min(LOCAL_ACTS, actsHere(state).length)} here so far). The pause menu opens the passport itself.`, null)
+          + passportPages(state).map(p => li(`${p.name} · ${p.got}/${p.stamps.length}`, p.stamps.map(q => (q.at ? '✓ ' : '') + q.name).join(' · '), p.full || null)).join('');
+      })()
       + head(`Challenges · ${(state.challenges ?? []).length}/${CHALLENGES.length}`)
       + CHALLENGES.map(c => li(c.name, `${c.pay} caps`, (state.challenges ?? []).includes(c.id))).join('')
       + (() => {                              // today's sheet and the trophy case (awards.js)
@@ -614,6 +621,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       return outlook + (shop === 0 ? head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
           'Four workshops as checkpoints, any order, then back here inside the time. The checkpoints are new each time.' + (state.alleycat?.best ? ` Best ${Math.floor(state.alleycat.best / 60)}:${String(Math.round(state.alleycat.best % 60)).padStart(2, '0')}.` : '')) : '')
         + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')} · ${BENTS[bentOf(shop)].blurb}`) + (sale.join('') || none('Sold out until the next delivery.'))
+        + (state.backs?.includes(shop) && backOf(shop) ? head(`The back room: ${BACKROOMS[backOf(shop)].name.toLowerCase()}`) + (backRoom(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
+          `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id)).join('') || none('Nothing out the back until the next delivery.')) : '')
         + head('Lights') + (lamps.join('') || none('No lights in until the next delivery.'))
         + (W.kind === 'shop' ? head('Hydraulic disc brakes') + (discs.join('') || none('No brakes in until the next delivery.')) : '')
         + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')

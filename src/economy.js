@@ -5,6 +5,8 @@ import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, HIGH_LASTS, HIGH_MOST, 
 import { PARTS, slotsIn, colourway, BAGS, STOCK, why } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { CLOTHES } from './apparel.js';
+import { MAP_ID } from './maps.js';
+import { LOCALS, inBack } from './localbook.js';
 
 export const RESTOCK = 4000;        // metres ridden between restocks of every shelf, bin and notice board
 export const KIT_PRICE = 8, LUBE_PRICE = 4;   // caps
@@ -296,6 +298,24 @@ export function brakeRack(shop, state) {
     const lever = PARTS.levers.filter(q => q.hose === b.hose && !q.base && !(q.id in state.owned.levers)).sort((a, c) => (c.year ?? 0) - (a.year ?? 0))[0];
     const lkey = lever && `${restock(state)}-${shop}-levers-${lever.id}`;
     if (lever && !state.bought.includes(lkey) && !out.some(o => o.key === lkey)) out.push({ key: lkey, slot: 'levers', id: lever.id, condition: 1, price: charge(shop, 'levers', 1) });
+  }
+  return out;
+}
+
+// The back room (localbook.js BACKROOMS): a shed whose keeper a local has sent you to (state.backs) has a speciality out the back,
+// six pieces a restock, looked after, a little dearer than the shelf, kinds of part mixed as evenly as there are.
+export const backOf = shop => (LOCALS[MAP_ID] ?? []).flatMap(a => a.leads).find(l => l.back && l.at === `shop:${WORKSHOPS[shop].name}`)?.back ?? null;
+export const BACK_ROOM = 6;
+export function backRoom(shop, state) {
+  const id = backOf(shop);
+  if (!id || !state.backs?.includes(shop)) return [];
+  const roll = dice(shop * 677 + restock(state) * 9973 + 23), out = [], pool = inBack(id, PARTS).filter(([slot, p]) => !(p.id in (state.owned[slot] ?? {})));
+  const slots = [...new Set(pool.map(([slot]) => slot))];
+  for (let tries = 0; out.length < BACK_ROOM && tries < 80 && slots.length; tries++) {
+    const slot = slots[tries % slots.length], p = from(pool.filter(q => q[0] === slot), roll)[1], key = `${restock(state)}-${shop}-back-${slot}-${p.id}`;
+    if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
+    const condition = Math.round((0.75 + roll() * 0.25) * 100) / 100;
+    out.push({ key, slot, id: p.id, condition, price: charge(shop, slot, condition, 1.2) });
   }
   return out;
 }
