@@ -7,6 +7,8 @@ import * as cloud from './cloud.js';
 import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
+import { pages as passport, total as stampTotal, actsHere, LOCAL_ACTS } from './locals.js';
+import { INK, START_ISLE } from './localbook.js';
 import { canFull, isFull, iPhone, fullscreen } from './screen.js';
 
 const KEYS = [['W / ↑', 'Pedal'], ['S / ↓', 'Both brakes; held when stopped, back up'], ['C · X', 'Front brake · rear brake (held hard: skid)'], ['A D / ← →', 'Steer'], ['Enter', 'Talk to a shopkeeper; at a tee, the range or the kendama bench: a start card (Space or 1 · 2 · Esc); stopped anywhere else: hop off; in a race: give it up'], ['H', 'Hop off and walk (W A S D, J L look round); Tab, I or R opens the bag; Space by the bike gets back on'],
@@ -48,16 +50,37 @@ const WEAR_FAQ = [
   ['Putting it right', 'A tune-up kit makes any part as new (Triangle, or Tune up on its tile). Lube slows chain wear. Worn parts sell for less (a part at 15% fetches under half what it would new). Tick Wear % to see each part\'s condition on its tile, or open This bike in the parts screen to see the bike you ride.'],
 ];
 
+// One stamp, drawn: its shape, tilt and wear come from its place on the page, its ink from the island.
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+function stampSVG({ id, name, who, at }, i, page) {
+  const ink = INK[page.map] ?? '#8a4a12', shape = id === 'local' ? 3 : i % 3, tilt = at ? [-9, 6, -4, 11, -7, 4, -12][i % 7] : 0;
+  const line = at ? `stroke="${ink}" stroke-width="3.5"` : 'stroke="#b9b2a0" stroke-width="2" stroke-dasharray="5 5"', body = at ? ink : '#9a927f';
+  const ring = k => [`<circle cx="70" cy="60" r="${54 * k}"/>`, `<rect x="${70 - 64 * k}" y="${60 - 42 * k}" width="${128 * k}" height="${84 * k}" rx="8"/>`,
+    `<ellipse cx="70" cy="60" rx="${66 * k}" ry="${46 * k}"/>`, `<polygon points="${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `${70 + 58 * k * Math.sin((n + 0.5) * Math.PI / 4)},${60 + 58 * k * Math.cos((n + 0.5) * Math.PI / 4)}`).join(' ')}"/>`][shape];
+  const words = name.split(' '), half = words.length > 1 && name.length > 11 ? words.reduce((b, _, k) => Math.abs(words.slice(0, k).join(' ').length - name.length / 2) < Math.abs(words.slice(0, b).join(' ').length - name.length / 2) ? k : b, 1) : words.length;
+  const rows = [words.slice(0, half).join(' '), words.slice(half).join(' ')].filter(Boolean), size = Math.min(17, 150 / Math.max(...rows.map(r => r.length)));
+  const when = at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase() : who ? `see ${who}` : id === 'local' ? `do ${LOCAL_ACTS} things here` : 'the story';
+  return `<svg viewBox="0 0 140 120" class="${at ? 'got' : ''}" role="img" aria-label="${esc(name)}${at ? ', stamped' : ''}"><g transform="rotate(${tilt} 70 60)" fill="none" ${line}>${ring(1)}${at ? ring(0.88).replace('/>', ' stroke-width="1.2"/>') : ''}</g>`
+    + `<g transform="rotate(${tilt} 70 60)" fill="${body}" text-anchor="middle">${at ? `<text x="70" y="36" font-size="8" letter-spacing="1.5">${id === 'local' ? '★ LOCAL ★' : 'ALTBIKE'}</text>` : ''}`
+    + rows.map((r, k) => `<text x="70" y="${60 + size * 0.35 + (k - (rows.length - 1) / 2) * size * 1.1}" font-size="${size}" font-weight="800">${esc(at ? r.toUpperCase() : r)}</text>`).join('')
+    + `<text x="70" y="${at ? 88 : 86}" font-size="${at ? 8.5 : 10}">${esc(when)}</text></g></svg>`;
+}
+
 export function createSettings({ bike, sound, actions, triggers }) {
   const el = document.getElementById('settings');
   // Two cards: the pause menu (Esc or Options: resume, the map, missions, parts, settings, out of trouble) and the settings.
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="fullscreen">Full screen</button><button data-do="map">Map</button><button data-do="missions">Missions</button>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="fullscreen">Full screen</button><button data-do="map">Map</button><button data-do="missions">Missions</button><button data-do="passport">Passport</button>
       <button data-do="parts">Parts</button><button data-do="phone">Phone</button><button data-do="daybook">Day book</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
+  </div><div class="passport" hidden>
+    <div class="turn"><button data-do="pageBack" aria-label="The page before">‹</button><h2></h2><button data-do="pageOn" aria-label="The next page">›</button></div>
+    <div class="stamps"></div>
+    <small class="count"></small>
+    <button data-do="pause">Back</button>
   </div><div class="full" hidden>
     <h2>Settings</h2>
     <p class="pad"></p>
@@ -136,15 +159,26 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation or Xbox)', PAD)}</div>
     <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for the stick sliders, volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
   </div>`;
-  const status = el.querySelector('.pad'), pauseEl = el.querySelector('.paused'), fullEl = el.querySelector('.full');
-  const all = { pause: [...pauseEl.querySelectorAll('button')], full: [...fullEl.querySelectorAll('[data-opt], button')] };
+  const status = el.querySelector('.pad'), pauseEl = el.querySelector('.paused'), fullEl = el.querySelector('.full'), passEl = el.querySelector('.passport');
+  const all = { pause: [...pauseEl.querySelectorAll('button')], full: [...fullEl.querySelectorAll('[data-opt], button')], passport: [...passEl.querySelectorAll('button')] };
   const unstickBtns = el.querySelectorAll('[data-do="unstick"]');
   const opt = name => el.querySelector(`[data-opt=${name}]`);
   let open = false, focus = 0, view = 'pause', rows = all.pause;
+  // The passport (Finn, 2026-12-21: "I do like the passport idea"): a page an island, a stamp for each of its locals and one for
+  // the island itself (locals.js). A stamp not got yet is a dashed ring with who to see for it.
+  let leaf = 0;
+  const drawPage = () => {
+    const all = passport(state), p = all[leaf = (leaf + all.length) % all.length], t = stampTotal(state), here = p.map === MAP_ID;
+    passEl.querySelector('h2').textContent = p.name;
+    passEl.querySelector('.stamps').innerHTML = p.stamps.map((q, i) => stampSVG(q, i, p)).join('');
+    passEl.querySelector('.count').textContent = `Page ${leaf + 1} of ${all.length} · ${p.got} of ${p.stamps.length} here · ${t.got} of ${t.of} in the book`
+      + (p.map !== START_ISLE && !p.stamps.at(-1).at ? ` · ${actsHere(state, p.map).length} of ${LOCAL_ACTS} different things done for the island's own stamp` : '') + (here ? ' · you are here' : '');
+  };
   const showView = v => {
     cloudShow();
     all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
-    view = v; rows = all[v]; pauseEl.hidden = v !== 'pause'; fullEl.hidden = v !== 'full';
+    view = v; rows = all[v]; pauseEl.hidden = v !== 'pause'; fullEl.hidden = v !== 'full'; passEl.hidden = v !== 'passport';
+    if (v === 'passport') { leaf = Math.max(0, passport(state).findIndex(p => p.map === MAP_ID)); drawPage(); }
     const skip = pauseEl.querySelector('[data-do="skip"]');
     skip.hidden = !actions.learning?.();
     pauseEl.querySelector('[data-do="fullscreen"]').hidden = isFull() || !canFull() && !iPhone();   // nothing to offer a page already filling the screen
@@ -198,7 +232,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     el.querySelector('.dayNow').textContent = `${dm} min`;
     el.querySelector('.monthNow').textContent = `${monthDaysName(md)} (a month is ${Math.round(dm * md)} min)`;
     el.querySelector('.clockNow').textContent = state.settings.daynight ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` : 'off (always just after noon)';
-    for (const r of [...all.pause, ...all.full]) (r.closest('label') || r).classList.toggle('focus', r === rows[focus]);
+    for (const r of [...all.pause, ...all.full, ...all.passport]) (r.closest('label') || r).classList.toggle('focus', r === rows[focus]);
   };
   const set = (name, value) => {
     if (name === 'free') return actions.free(value), show();
@@ -239,6 +273,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
         : 'No controller seen. Pair it in System Settings › Bluetooth (hold the PS button with Create on a DualSense or Share on a DualShock 4, or the pair button on top of an Xbox pad, until the light flashes), then press any button on it with this window in front.';
       if (!pad) return;
       const n = pad.nav, row = rows[focus], name = row.dataset.opt;
+      if (view === 'passport') {      // L1 R1 or left and right turn the page; Circle or Cross goes back
+        if (n.l1 || n.left) act('pageBack'); else if (n.r1 || n.right) act('pageOn'); else if (n.circle || n.cross) act('pause');
+        return;
+      }
       const box = el.querySelector(':scope > div:not([hidden])');
       glide(box, pad.lookY, dt);      // the right stick scrolls the card; the d-pad or left stick moves the highlight
       if (n.up || n.down) {
@@ -350,6 +388,9 @@ export function createSettings({ bike, sound, actions, triggers }) {
       return void setTimeout(() => { location.href = location.pathname + location.search; }, 600);
     }
     if (what === 'import') return importFile();
+    if (what === 'passport') { showView('passport'); focus = 1; return show(); }
+    if (what === 'pageBack' || what === 'pageOn') { leaf += what === 'pageOn' ? 1 : -1; focus = what === 'pageOn' ? 1 : 0; drawPage(); return show(); }
+    if (what === 'pause') { showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === 'passport')); return show(); }
     if (what === 'settings') { showView('full'); focus = 0; return show(); }
     if (what === 'wear') { const faq = el.querySelector('.wearfaq'); faq.hidden = !faq.hidden; if (!faq.hidden) faq.scrollIntoView({ block: 'nearest' }); return; }
     if (what === 'fullscreen') {
@@ -364,6 +405,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
   el.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => act(b.dataset.do)));
   // The pause menu from the keyboard too: ↑ ↓ move, Enter picks.
   addEventListener('keydown', e => {
+    if (open && view === 'passport' && ['ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Backspace'].includes(e.code)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      return void (e.repeat || act(e.code === 'ArrowLeft' ? 'pageBack' : e.code === 'ArrowRight' ? 'pageOn' : 'pause'));
+    }
     if (!open || view !== 'pause' || e.repeat) return;
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); focus = (focus + (e.code === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length; show(); }
     if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); e.stopImmediatePropagation(); act(rows[focus].dataset.do); }
