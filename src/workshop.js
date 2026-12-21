@@ -21,7 +21,7 @@ import { PEOPLE } from './people.js';
 import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE } from './apparel.js';
-import { picture, want, drawSome, photoOf } from './thumbs.js';
+import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
 import { linkFor, cardFor } from './share.js';
 import { rideStats, testLoop, LOOP, feelOf, tuneFor } from './tune.js';
 import { lowestPost, layout, SPACERS_AT } from './geometry.js';
@@ -62,6 +62,7 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // onJob(job) is called when a delivery is taken, so the game can point the way.
 // onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
 export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed, sound, onJob, onAlleycat, friends = null }) {
+  useRenderer(renderer);   // the tiles' pictures are drawn by the game's renderer (thumbs.js)
   // Undo (Finn, 2026-12-20: "an option to like undo ... undo step"): each change to the bike, the garage, the wheel rack
   // or the parts bin keeps how things were just before, while the parts screen is open. Undo puts the bike, the garage,
   // the wheelsets and the bin back, and where each part was; how worn each part is stays as it is now. Buying, selling or
@@ -199,7 +200,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     ui.classList.toggle('home', on);
     room.visible = on;
     floor.visible = !on;
-    scene.background = on ? homeBg : studio;
+    scene.background = on ? homeBg : behind ?? studio;
     hemi.intensity = on ? 1.1 : 2.2;
     hemi.color.set(on ? 0xffe9cc : 0xffffff);
     hemi.groundColor.set(on ? 0x3a3029 : 0xb9bdb6);
@@ -207,6 +208,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     lamp.castShadow = !on;
   }
   const studio = scene.background;
+  let behind = null;   // where you paused, blurred (main.js pausedStill()): the backdrop instead of the studio's
+  function setStill(canvas) {
+    behind?.dispose();
+    behind = canvas ? new THREE.CanvasTexture(canvas) : null;
+    if (behind) behind.colorSpace = THREE.SRGBColorSpace;
+    ui.classList.toggle('still', !!behind);
+  }
 
   const ui = document.getElementById('workshop');
   ui.innerHTML = `
@@ -1561,7 +1569,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
 
   const api = {
     isOpen: () => open,
-    open(name, atWorkshop, tab, inGarage = false) {  // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail; tab: the tab to start on; inGarage: at your garage
+    open(name, atWorkshop, tab, inGarage = false, still = null) {  // atWorkshop: the workshop's number in world.WORKSHOPS, or -1 on the trail; tab: the tab to start on; inGarage: at your garage; still: a canvas of where you paused, for the backdrop
       mineOnly = el.mine.checked = !!state.settings.hideUnfound;   // the settings' "Hide parts not found yet", which the Owned only box and L3 also set
       where = name;
       undos.length = 0;   // undo covers this visit to the parts screen
@@ -1569,6 +1577,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
       shop = atWorkshop;
       garage = inGarage;
       if (garage && atWorkshop < 0) { pitch = 0.15; zoom = 0.85; } else { pitch = 0; zoom = 1; }
+      setStill(still);
       setHome(garage && atWorkshop < 0);
       if (tab) slot = tab;
       open = true;
@@ -1625,9 +1634,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
         if (play.t >= built + 0.4 && play.shown === order.length) { play.shown++; showChip('frame'); }
         if (play.t > built + 3) stopPlay();
       }
-      const w = innerWidth, h = innerHeight, panel = w > 720 && !play ? ui.querySelector('aside').offsetWidth : 0;
+      const w = innerWidth, h = innerHeight, side = ui.querySelector('aside'), panel = !play && side.offsetHeight > h * 0.7 ? side.offsetWidth : 0;   // the list beside the bike, not under it
       camera.aspect = w / h;
-      camera.setViewOffset(w, h, -panel / 2, -h * 0.03, w, h);   // centre the bike in the space beside the panel
+      camera.setViewOffset(w, h, -panel / 2, -h * (h <= 480 && w > h ? 0.09 : 0.03), w, h);   // centre the bike in the space beside the panel (a phone on its side: under the numbers)
       const rider = slot === 'kit' && !play, far = (rider ? 4.9 : 4.3) * Math.max(1, 1.15 / camera.aspect) * zoom;   // step back on narrow screens, and for the rider
       const lift = bike.position.y, up = Math.max(-0.6 - lift, Math.min(2.2, pitch));   // never under the floor
       camera.position.set(-Math.cos(view) * far, (rider ? 1.5 : 1.25) + lift + up, Math.sin(view) * far);
