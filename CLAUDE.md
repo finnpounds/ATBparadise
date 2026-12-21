@@ -753,6 +753,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `inView` in pad.js used to start a held d-pad's next move from the row in the middle whenever the highlight was half out of a small
   list, which it always is while the list is still gliding to the last move, so the highlight went back and forth; it now does that
   only after the right stick has scrolled the list. Not tried on a real iPhone from here.
+  A controller that drops out (Finn, 2026-12-21, an iPad and a DualSense on USB-C: "disconnecting ... freezing"; `pickPad`
+  in main.js): the pad used last is kept by its id; gone for a third of a second, every held button is let go (`padRelease`),
+  the ride pauses and a note asks for a button press once it is back; hiding the page lets go too. Rumble is one effect at a
+  time, 0.12 s apart at least (the slide and chatter asked for up to 14 a second), faint buzzes skipped on an iPad or iPhone,
+  and given up for the visit after three refusals. Checked with a fake pad in headless Chromium, not on an iPad.
 - Shop parts are tried on before buying (Finn, 2026-12-17): picking a part for sale or in the free bin (its row, or
   Cross) puts it on the bike on screen with its ride numbers; picking it again, or its Buy button, buys it. Changing
   tab or moving the highlight takes it off. Triangle tunes up the highlighted part, and says why when it can't.

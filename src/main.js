@@ -2775,8 +2775,38 @@ addEventListener('keydown', e => { if (e.isTrusted) helpFor(false); });
 let triWas = false, triAt = 0, triSlow = false, crossAt = 0, crossWas = false, cruise = false;   // the Triangle tap, and easy pedalling
 let legDownAt = 0, legUpWas = false, legHop = false;   // legs on the right stick: when it was last down, and a hop flicked from there
 let hopKept = 0, slideBuzz = 0;                          // a hop asked for just before landing; the slide rumble's clock
+// A controller that drops out (Finn, 2026-12-21: on an iPad over USB-C the DualSense "seems to be disconnecting ... and
+// like freezing"). The pad used last is kept by its id, so a second entry for the same controller (wired and Bluetooth
+// both listed while it hops over) or a slot that moved doesn't swap it for another. Gone for a third of a second, every
+// held button is let go (a brake, a lean, easy pedalling, a d-pad repeat would otherwise stay held from its last
+// snapshot), the ride pauses, and a note says to press a button once it is back. Hiding the page (the PS button's
+// system overlay, the app switcher) lets go of everything the same way.
+let padId = null, padLost = 0, padGone = false;
+function padRelease() {
+  padWas.length = 0; for (const k in padRepeat) delete padRepeat[k];
+  triWas = false; triSlow = false; crossWas = false; crossAt = 0; cruise = false;
+  viewSince = 0; viewDone = false; legUpWas = false; legHop = false; hopKept = 0;
+}
+addEventListener('visibilitychange', () => { if (document.hidden) padRelease(); });
+function pickPad() {
+  const pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected);
+  const pad = pads.find(p => p.id === padId) || pads.find(p => p.mapping === 'standard') || pads[0] || null;
+  const now = performance.now();
+  if (pad) {
+    if (padGone) { padGone = false; toast('Controller back.', 2.5); }
+    padId = pad.id; padLost = 0;
+  } else if (padId && !padGone) {
+    if (!padLost) padLost = now;
+    else if (now - padLost > 330) {
+      padGone = true; padRelease();
+      if (!settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !activities.busy()) settings.open();
+      toast('Controller dropped out. Press any button on it once it is back.', 6);
+    }
+  }
+  return pad;
+}
 function readPad() {
-  const pad = (navigator.getGamepads?.() || []).find(p => p && p.connected);
+  const pad = pickPad();
   padKindSeen(pad);
   if (!pad) return null;
   if (pad.buttons.some(b => b.pressed)) touch.padUsed();   // the on-screen controls make way for a controller as it is used
@@ -2878,7 +2908,21 @@ function readPad() {
     move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
     lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, pad };
 }
-const rumble = (pad, strong, weak, ms) => state.settings.rumble && pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
+// Rumble, kept gentle on the controller's link: one effect at a time and no closer than 0.12 s apart (the slide and the
+// trail's chatter used to ask up to 14 a second), a faint buzz dropped on Apple's browsers (each effect there starts
+// a haptics player over the wire), and given up for the visit if the pad refuses three in a row.
+const APPLE = /iPad|iPhone|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+let rumbleUntil = 0, rumbleFails = 0;
+function rumble(pad, strong, weak, ms) {
+  const act = pad?.vibrationActuator, now = performance.now();
+  if (!state.settings.rumble || !act?.playEffect || rumbleFails >= 3 || now < rumbleUntil) return;
+  if (APPLE && Math.max(strong, weak) < 0.3) return;
+  rumbleUntil = now + Math.max(120, ms);
+  try {
+    act.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })
+      ?.then?.(r => { if (r !== 'preempted') rumbleFails = 0; }, () => { rumbleFails++; });
+  } catch { rumbleFails++; }
+}
 
 const promptEl = document.getElementById('prompt');
 const legsEl = document.getElementById('legs'), legsFill = legsEl.querySelector('i'), legsGone = legsEl.querySelector('s');
