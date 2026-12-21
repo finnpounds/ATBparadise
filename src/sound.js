@@ -504,7 +504,7 @@ export function createSound() {
         }
       } else gritNext = 0;
       // Snow lying on the trail (winter, seasons.js) packs under the tyres with a squeaky crunch.
-      if ((b.snow || 0) > 0.15 && b.grounded && speed > 0.6 && has('crunch_snow')) {
+      if ((b.snow || 0) > (b.kept === 'trail' ? 0.08 : 0.15) && b.grounded && speed > 0.6 && has('crunch_snow')) {
         if (snowNext < now) snowNext = now + rnd(0, 0.02);
         for (; snowNext < ahead; snowNext += rnd(0.4, 1.6) / (1.6 * speed * Math.min(1, b.snow))) crunchAt(snowNext, 'snow', 0.03 * rnd(0.4, 1) * Math.min(1, 0.4 + speed / 8) * Math.min(1, b.snow * 1.5), 0.08);
       } else snowNext = 0;
