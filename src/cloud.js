@@ -11,7 +11,8 @@
 // When it syncs: on load, before the game reads the save (cloudboot.js), a cloud save written since this browser
 // last synced came from another device and is loaded (newest wins; this browser's progress is kept in
 // altbike.cloud.backup, and its own settings stay). While playing, every minute and when the page is hidden, the
-// save goes up if it has changed. The first time you sign in on a browser that has progress of its own while the
+// save goes up if it has changed, unless another device has saved since this one last did: then nothing goes up and a card
+// asks which save to keep (load that one, or keep this one and replace it). The first time you sign in on a browser that has progress of its own while the
 // cloud has some too, you are asked which to keep; with an empty account, whether to bring this browser's progress or start
 // a new game there.
 //
@@ -69,13 +70,29 @@ async function rest(path, init = {}) {
 // The cloud's row, or null if there is none yet.
 const pull = async () => (await rest('altbike_saves?select=save,updated_at'))[0] ?? null;
 
-// Sends the save up if it has changed since it was last sent. keepalive lets it finish as the page goes.
-export async function push(force = false, keepalive = false) {
+// Another device's save, seen on the account since this browser last synced (Finn, 2026-12-21: two devices at once must
+// not quietly write over each other). While it is set nothing goes up, until the player picks which save to keep.
+let clash = null, onClash = null;
+
+// Sends the save up if it has changed since it was last sent (force: even if not). keepalive lets it finish as the page goes.
+// First it asks the account when it was last saved: if that isn't the save this browser last saw, another device has
+// played since, and nothing is sent (overwrite: send all the same, once the player has said so).
+export async function push(force = false, keepalive = false, overwrite = false) {
   if (!session || !usable()) return false;
+  if (clash && !overwrite) return false;
   const save = exportSaves(localStorage, '');
   const { exported, ...same } = save;
   const sig = JSON.stringify(same);
   if (!force && sig === session.sent) return false;
+  if (!overwrite) {
+    const now = (await rest('altbike_saves?select=updated_at', { keepalive }))[0];
+    if (now && now.updated_at !== session.synced) {
+      clash = now;
+      last = 'Another device has saved to your account since: pick which save to keep.';
+      onClash?.();
+      return false;
+    }
+  }
   const rows = await rest('altbike_saves?on_conflict=user_id', { method: 'POST', keepalive, headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify({ user_id: me(), save }) });
   session.synced = rows?.[0]?.updated_at ?? session.synced;
   session.sent = sig;
@@ -129,7 +146,7 @@ export async function boot() {
   const row = await Promise.race([pull(), new Promise((_, no) => setTimeout(() => no(new Error('the cloud took too long')), 5000))])
     .catch(e => { last = `Couldn't reach the cloud (${e.message}); playing from this browser.`; return undefined; });
   if (row === undefined) return;
-  const up = () => push(true).catch(e => { last = `Couldn't save to the cloud: ${e.message}`; });
+  const up = () => push(true, false, true).catch(e => { last = `Couldn't save to the cloud: ${e.message}`; });
   if (!row) {
     // A new account. Nothing here: the new game goes up once it has started (start()). Progress here: bring it, or start afresh.
     if (!hasLocal()) { session.fresh = true; keep(); return; }
@@ -157,8 +174,27 @@ export async function boot() {
 }
 
 // Starts saving to the cloud while playing. save() writes the game to this browser first.
-export function start(save) {
+// freeze() stops the game writing its save, for when another device's save is loaded in its place.
+export function start(save, freeze) {
   if (!usable()) return;
+  let asking = false;
+  onClash = async () => {
+    if (asking) return;
+    asking = true;
+    try {
+      const row = await pull();
+      if (!row) { clash = null; return; }
+      let words;
+      try { words = readSaveFile(JSON.stringify(row.save)).summary.join('\n'); } catch { words = 'a save'; }
+      const pick = await choose('You\'ve played on another device since', `Your account now has:\n${words}\n\nThis browser has:\n${summaryHere()}`, [
+        ['Load that save', 'Picks up where the other device left off. This browser\'s progress is kept here as a backup.'],
+        ['Keep playing this one', 'This browser\'s progress replaces the save on your account.']]);
+      if (pick === 0) { freeze(); land(row); clash = null; location.reload(); return; }
+      clash = null; save();
+      await push(true, false, true);
+    } catch (e) { last = `Couldn't save to the cloud: ${e.message}`; }
+    finally { asking = false; }
+  };
   const up = keepalive => { if (!session) return; save(); push(false, keepalive).catch(e => { last = `Couldn't save to the cloud: ${e.message}`; }); };
   setInterval(() => up(false), 60e3);
   // A new game on a signed-in account goes up as soon as it is going, so another device finds it.
