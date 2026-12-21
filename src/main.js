@@ -123,7 +123,7 @@ venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf cour
 
 await stage(0.72, 'Building the town');
 
-if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
+if (!world.CREDIT.includes('OpenStreetMap')) document.getElementById('credit').textContent = '';   // only the maps made from real data owe a credit
 const SKY = 0xa8d4e6;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
