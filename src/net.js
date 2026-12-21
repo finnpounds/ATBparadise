@@ -144,6 +144,7 @@ export function host(me, on, code = roomCode()) {
     if (msg.t === 's') { on.state(pid, msg.p); toAll({ t: 's', id: pid, p: msg.p }, false, pid); }
     if (msg.t === 'drop') { const it = ground.drop(msg.item, pid); toAll({ t: 'drop', item: it }); on.drop(it); }
     if (msg.t === 'grab') grab(msg.key, pid);
+    if (msg.t === 'g' && p.who) on.play?.(pid, msg.m);        // a move in a game together (friendgames.js), for the referee
     if (msg.t === 'say') { toAll({ t: 'say', id: pid, text: msg.text }, true, pid); on.say?.(pid, msg.text); }
   }
   function grab(key, to) {
@@ -168,6 +169,7 @@ export function host(me, on, code = roomCode()) {
     drop(item) { const it = ground.drop(item, id); toAll({ t: 'drop', item: it }); on.drop(it); },
     grab(key) { grab(key, id); },
     say(text) { toAll({ t: 'say', id, text }); },
+    play(m, but = null) { toAll({ t: 'g', m }, true, but); },      // what the referee says, or one player's throw to the others
     close(away = false) { toAll({ t: 'end', away }); for (const pid of [...peers.keys()]) drop(pid); sig.close(); },
   };
 }
@@ -200,6 +202,7 @@ export function join(code, me, on) {
     if (msg.t === 'gone') on.gone(msg.key, msg.to);
     if (msg.t === 'bye') on.leave(msg.id);
     if (msg.t === 'say') on.say?.(msg.id, msg.text);
+    if (msg.t === 'g') on.play?.('h', msg.m);
     if (msg.t === 'end' && !ended) { ended = true; on.end(null, msg.away); }
   }
   function leave() { clearTimeout(quiet); sig.close(); try { pc?.close(); } catch { /* already */ } }
@@ -210,6 +213,7 @@ export function join(code, me, on) {
     drop(item) { l?.send({ t: 'drop', item }); },
     grab(key) { l?.send({ t: 'grab', key }); },
     say(text) { l?.send({ t: 'say', text }); },
+    play(m) { l?.send({ t: 'g', m }); },
     close() { ended = true; leave(); },
   };
 }
