@@ -149,11 +149,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - 3D low-poly in the browser; no physics engine; no build step.
 - Real brand and part names, as text only, no logos.
 - The world is real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
-  The OpenStreetMap credit must stay on screen.
+  The OpenStreetMap credit must stay on screen, on the Fells and Fells Island: one small line in the bottom right corner, under the
+  minimap. The other maps show no text there (Finn, 2026-12-21: "tuck that away in the corner ... otherwise, I don't need that text").
 - Four Winds is the map the game opens on (Finn, 2026-12-20: "make Four Winds the default map ... It's the flagship after all"):
   `MAP_ID` in maps.js, when no map was picked or asked for, in every browser (Finn, 2026-12-20: "again make four winds the default
   map"; a browser holding an old Fells save used to stay on the Fells). A map picked on the settings screen is kept; node (check.mjs,
-  the tools) still starts with the Fells. The made-up maps' credit is just their name and "made up".
+  the tools) still starts with the Fells. The made-up maps show no credit.
 - Paradise Valley (Finn, 2026-12-17: "how would you make the most fun possible map for this game?") is a
   second, made-up map beside the Fells, picked on the settings screen. Each map has its own save of what was found and done there
   (`altbike.save` stays the Fells'; others are `altbike.save.<map>`); the rider's part is shared (below). A made-up map brings its own
@@ -954,7 +955,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   iPadOS Safari read a Bluetooth DualShock 4 or DualSense through the Gamepad API, so the first button press (`gamepadconnected`, or
   `touch.padUsed()` from `readPad`) puts the controller UI up, and on a touch screen `body.padTouch` keeps the keyboard help hidden.
   On touch the first-ride lessons and the action prompt name the on-screen buttons (`say(pad, touch)` in story.js; "Act: hop off"); most
-  other hints still name keys. A phone on its side (under 480 px tall): the map credit goes top left, where it can be read, and the yellow
+  other hints still name keys. A phone on its side (under 480 px tall): the yellow
   card is narrower and higher. The buttons are hidden under the parts screen (Ride it closes it), the stick and grid under the map, and
   all of the top row but Menu under the pause card, and the stick and grid under the pause and settings cards too. On foot a finger dragged across the view looks round (and aims a slingshot): activities.js feeds it to the mouse look, and `body.touching` has `touch-action: none` (lists scroll all the same, being scrollers of their own); the on-foot and sitting hints name the on-screen buttons (a third entry in `CONTROLS`, `fingers()`; the grid on foot is Sit, Can, Use, Run, Hop). A start card's rows can be tapped or clicked (`tapped` in activities.js; on touch they say Tap, since there is no 2 or 3), the card is written only when its words change and lies over the found card; in a game off the bike the objective line is hidden on touch (`body.in-game`). The bag's tiles can be tapped or clicked too: once picks a tile, again uses it (`bagTap`), and Close, top right, shuts it (on a phone the bag lies over the Bag button). In a game off the bike the grid is that game's own buttons (`GAMES` in touch.js, `touch.layout(activities.game())` from main.js: disc golf Tilt ◀ ▶, Fore / back, Disc, Throw; mini golf Fine, Look, Guide, Behind, Hit; kendama Grip, Kenflip, Toss; the range Change, Fire; Sip and Drag, which are V and N; also dominoes, trail work, a break and camp; on foot Sip, Drag, Bite, Sit, Can, Use, Run, Hop, with the top row kept), the top row is only Menu, the games' hints name those buttons (`CONTROLS[kind][2]`) and go after twelve seconds, a disc's pull-back and mini golf's look-round follow their own finger (the other thumb may be on the stick), and a tap never locks the mouse. Headless touch only. The parts screen on a phone on its side (`max-height: 480px` in index.html): no rig row, the tabs in one row that scrolls sideways, smaller ride numbers, Play build beside Ride it.
 - A phone on its side with a controller (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun. So make it,

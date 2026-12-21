@@ -36,14 +36,12 @@ const STYLE = `
   body.touching #minimap { top: 56px; bottom: auto; width: 120px; height: 120px; }
   body.touching #hud, body.touching #info { left: 190px; }
   body.touching #legs, body.touching #power, body.touching #shift { left: 190px; }
-  body.touching #credit { bottom: auto; top: 182px; right: 10px; font-size: 9px; }
   body.touching #prompt { bottom: auto; top: 60px; }
   body.touching #goal { top: 104px; font-size: 13px; }
   body.touching #toast { top: 146px; }
-  /* A phone on its side is under 480 px tall: the button grid reaches up under the minimap, where the map credit was (it
-     has to stay readable), and the yellow card ran under the grid's left column. */
+  /* A phone on its side is under 480 px tall: the button grid reaches up under the minimap, and the yellow
+     card ran under the grid's left column. */
   @media (max-height: 480px) {
-    body.touching #credit { top: 6px; left: 8px; right: auto; max-width: 190px; text-align: left; }
     body.touching #found { top: 140px; max-width: calc(100vw - 552px); padding: 9px 16px 11px; }
     body.touching #found b { font-size: 19px; }
     body.touching #found span { font-size: 13px; }
