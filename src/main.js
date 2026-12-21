@@ -16,7 +16,7 @@ import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll
 import { createMinimap } from './minimap.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
-import { PARTS, SLOTS, PRESETS, title } from './catalogue.js';
+import { PARTS, SLOTS, PRESETS, WIDE, title } from './catalogue.js';
 import { buildItem, buildKeeper, buildStand, buildPerson, CLAMP } from './itemMesh.js';
 import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word, FRIEND, levelName } from './sesh.js';
 import { pose as poseHand, smokeAt } from './seshMesh.js';
@@ -244,6 +244,22 @@ function daylight() {
   return { h, elev, day: skyLight(elev * 0.94), dusk: Math.max(0, 1 - Math.abs(elev + 0.05) / 0.25) };
 }
 const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+// The tide (Fat Tire Island): two highs and two lows a day, low at 7:00 and 19:00, high at 1:00 and 13:00; with day and night off
+// it keeps the same pace by itself. Everything is laid out at high water, so what is found on first asking is asked for before
+// the first ebb.
+let tideHour = null, tideWas = 0;
+function tideNow(dt) {
+  if (tideHour === null) { locals(); tideHour = state.clock; }
+  tideHour = state.settings.daynight ? state.clock : (tideHour + dt * 24 / (dayMinutes(state.settings) * 60)) % 24;
+  const drop = world.TIDE * 0.5 * (1 - Math.cos(2 * Math.PI * (tideHour - 1) / 12));
+  world.setTide(drop); farLand?.level(drop);
+  world.WATERS.forEach((w, i) => { if (w.tidal && waterSheets[i]) waterSheets[i].position.y = w.y - 0.1; });
+  movingWater?.ebb(drop);
+  const k = drop / world.TIDE;                       // said once each way, and only while riding or walking about
+  if (k > 0.7 && tideWas <= 0.7 && tideWas > 0) toast('The tide is out: the sandbars are up. Wet sand is firm and fast.', 5);
+  if (k < 0.45 && tideWas >= 0.45) toast('The tide is coming in: the sandbars are going under. The bridges and the canoes stay.', 5);
+  tideWas = k;
+}
 function skyNow(dt, going) {
   awardsNow(dt);
   firesNow();
@@ -251,6 +267,7 @@ function skyNow(dt, going) {
     const c = state.clock + dt * 24 / (dayMinutes(state.settings) * 60);   // a day of the settings' length
     state.clock = clockOn(state, MAP_ID, c);     // a new rider's first morning waits until they have a light (isles.js)
   }
+  if (world.TIDE) tideNow(dt);
   const { h, elev, day, dusk } = daylight(), night = 1 - day;
   // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
   // (This is the horizon's colour and the fog's; sky.js darkens the dome overhead and adds the sun's glow on top.)
@@ -456,7 +473,7 @@ const LITTER = new THREE.Color(0x7d5a36), MOSS = new THREE.Color(0x5d7a3c), LEDG
 const GRASS = { summer: new THREE.Color(0x5f9a42), autumn: new THREE.Color(world.SURFACES.grass.color), spring: new THREE.Color(0x86b552), dormant: new THREE.Color(0x9a8f62) };
 const OLD_LITTER = new THREE.Color(0x5e4630), SHADE_LITTER = new THREE.Color(0x6a5a38);
 const SNOW = new THREE.Color(0xe2e8ef), PACKED = new THREE.Color(0xc9d0d8), SLUSH = new THREE.Color(0x9a9ea4);
-const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8], mud: [PACKED, 0.85], rock: [SNOW, 0.7], road: [SLUSH, 0.2], ice: [SNOW, 0.12], water: [SNOW, 0] };
+const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8], mud: [PACKED, 0.85], rock: [SNOW, 0.7], road: [SLUSH, 0.2], ice: [SNOW, 0.12], water: [SNOW, 0], sand: [SNOW, 0.95], wetsand: [SNOW, 0] };
 // Where the winter crews have been (plows.js): gravel shows through on a plowed road, and the ground through what is left on a
 // groomed trail, cut out between low banks.
 const KEPT_ON = { gravel: [PACKED, 0.25], trail: [PACKED, 0.4] };
@@ -508,7 +525,7 @@ function landTint(x, z, y, out) {
     out.copy(palette[name]);
     if (bio && bio[name] != null) out.lerp(farTint.setHex(bio[name]), much);
   }
-  const drift = Math.max(0, Math.min(1, look.snow * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
+  const drift = Math.max(0, Math.min(1, Math.max(look.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
   if (drift > 0) { const [white, k] = SNOW_ON[name]; out.lerp(white, drift * k); }
 }
 function makeTile(tx, tz, cell) {
@@ -535,9 +552,9 @@ function makeTile(tx, tz, cell) {
       if (bio.grass != null) grass = bioGrass.setHex(bio.grass).lerp(grassNow, 1 - m);
       if (bio.floor != null) floor = bioFloor.setHex(bio.floor).lerp(floor, 1 - m * 0.9);
     }
-    const drift = Math.max(0, Math.min(1, look.snow * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));   // patchy as it comes and goes
+    const drift = Math.max(0, Math.min(1, Math.max(look.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));   // patchy as it comes and goes
     for (const ox of [-d, d]) for (const oz of [-d, d]) {
-      const name = world.surfaceAt(x + ox, z + oz);
+      const on = world.surfaceAt(x + ox, z + oz), name = world.TIDE && on === 'water' ? 'wetsand' : on;   // the tide leaves the sea floor bare
       cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grass : floor) : palette[name]);
       if (bio && name !== 'grass' && bio[name] != null) cellColor.lerp(bioGround.setHex(bio[name]), much);   // a biome's own sand, lava or cinder (Volcano Isle)
       if ((name === 'dirt' || name === 'mud') && look.mud > 0) cellColor.multiplyScalar(1 - 0.25 * look.mud);
@@ -879,7 +896,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
 
 // Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.
 // A yard is built when the rider first comes near, since each bike is a few hundred pieces.
-const RIGS = Object.values(PRESETS), APRONS = [0x3f6b4f, 0x7a4b8a, 0x2f5d8a, 0x8a6a2f, 0x8a3b3b];
+const RIGS = Object.values(MAP_ID === 'fattire' ? WIDE : PRESETS), APRONS = [0x3f6b4f, 0x7a4b8a, 0x2f5d8a, 0x8a6a2f, 0x8a3b3b];
 const yards = world.WORKSHOPS.map(() => null);
 // Made over three frames (a bike, the other bike, the rest), so no frame carries all of it.
 function* buildYard(i) {
@@ -1351,6 +1368,22 @@ for (const br of world.BRIDGES) {
     g.position.set(br.a[0], br.ya, br.a[1]);
     g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
     g.traverse(o => { if (o.isMesh && o.geometry.parameters.width * o.geometry.parameters.height * o.geometry.parameters.depth < 0.004) o.castShadow = false; });
+    scene.add(bakeFlat(g));
+    continue;
+  }
+  if (br.style === 'boardwalk') {   // out over the shallows between the keys (Fat Tire Island): planks on beams, a white rope rail on posts, piles down to the sea bed
+    const n = Math.round(L / 0.9), bays = Math.max(2, Math.round(L / 7)), WOOD = [0xc2a878, 0xb59a6a, 0xcdb58a], AT = u => [br.a[0] + Math.sin(br.heading) * u, br.a[1] + Math.cos(br.heading) * u];
+    for (let i = 0; i < n; i++) part(W, 0.08, L / n - 0.05, WOOD[i * 7 % 3], 0, -0.04, (i + 0.5) * L / n);   // three planks to a piece: the gaps read the same and a long bridge stays light
+    for (const sd of [-1, 1]) part(0.18, 0.32, L, 0x7a6244, sd * (W / 2 - 0.35), -0.24, L / 2);
+    for (let i = 0; i <= bays; i++) {
+      const u = Math.min(L - 0.1, Math.max(0.1, L * i / bays)), [x, z] = AT(u), top = br.ya + (br.yb - br.ya) * u / L, down = Math.min(14, Math.max(0.6, top - world.bedAt(x, z) + 0.8));
+      for (const sd of [-1, 1]) { part(0.24, down, 0.24, 0x6b563c, sd * (W / 2 - 0.1), -down / 2, u); part(0.13, 1.15, 0.13, 0xf2efe6, sd * (W / 2 - 0.02), 0.55, u); }
+      part(W, 0.2, 0.2, 0x6b563c, 0, -0.45, u);
+      if (i < bays) for (const sd of [-1, 1]) for (const h of [0.98, 0.55]) part(0.05, 0.05, L / bays, 0xe9dcc0, sd * (W / 2 - 0.02), h, L * (i + 0.5) / bays);
+    }
+    g.position.set(br.a[0], br.ya, br.a[1]);
+    g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
+    g.traverse(o => { if (o.isMesh && o.geometry.parameters.width * o.geometry.parameters.height * o.geometry.parameters.depth < 0.03) o.castShadow = false; });
     scene.add(bakeFlat(g));
     continue;
   }
@@ -2059,6 +2092,7 @@ const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, ()
   const c = new THREE.Color(), WOODS = new THREE.Color(0x3f7a44), BARE_WOODS = new THREE.Color(0x6e6252), ICE = world.SURFACES.ice.color;
   const mapLook = L => minimap.paint(name => {
     if (name === 'water') return L.frozen ? c.setHex(ICE).lerp(SNOW, 0.5 * L.snow).getHex() : world.SURFACES.water.color;
+    if (name === 'cap') return SNOW.getHex();             // a glacier
     if (name === 'grass') c.copy(grassNow); else c.setHex(world.SURFACES[name].color);
     if (SNOW_ON[name]) c.lerp(SNOW_ON[name][0], L.snow * SNOW_ON[name][1] * 0.9);
     return c.getHex();

@@ -5,7 +5,7 @@
 // marks with no search, and the shore is looked for only a few times a second.
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { BOATS, ORU, stepBoat, sailing, windSide, launches, fleet, landing, putIn, afloat, hasOru } from './boats.js';
+import { BOATS, ORU, stepBoat, sailing, windSide, launches, fleet, landing, putIn, putNow, afloat, hasOru } from './boats.js';
 import { pieceAt, bankNear, WATER } from './fishing.js';
 import { windAt } from './wind.js';
 import { CLOTH } from './apparel.js';
@@ -435,9 +435,9 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   const launchHere = (x, z) => racks.find(r => Math.hypot(r.l.x - x, r.l.z - z) < 7 || Math.hypot(r.l.canoe[0] - x, r.l.canoe[1] - z) < 5)?.l
     ?? (() => { const c = left.find(c => Math.hypot(c.x - x, c.z - z) < 5); return c && { name: 'the water', left: c }; })();
   function takeCanoe(l) {
-    let at = l.put ? { x: l.put[0], z: l.put[1], heading: l.put[2], y: l.y } : null;
+    let at = l.put ? putNow(l) : null;
     if (l.left) { const spot = bankNear(l.left.x, l.left.z, 8); at = spot && putIn(spot, 'canoe'); if (at) { l.left.g.removeFromParent(); left.splice(left.indexOf(l.left), 1); } }
-    if (!at) return toast('No room to put in here.', 3);
+    if (!at) return toast(world.TIDE ? 'The tide is out: no water to put in here yet.' : 'No room to put in here.', 3);
     start('canoe', at);
   }
   // The hop-off card's option, stopped by water with the Oru on the bike: { label, note, go } or null.

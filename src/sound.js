@@ -20,12 +20,13 @@
 import * as kit from './soundkit.js';
 
 // Made-up tyre noise by surface, for when there are no recordings: [pitch of the rumble in Hz, loudness].
-const TYRE = { road: [1400, 0.05], gravel: [750, 0.17], dirt: [450, 0.1], grass: [300, 0.07], mud: [220, 0.1], water: [600, 0.15], rock: [1100, 0.08] };
+const TYRE = { road: [1400, 0.05], gravel: [750, 0.17], dirt: [450, 0.1], grass: [300, 0.07], mud: [220, 0.1], water: [600, 0.15], rock: [1100, 0.08], sand: [350, 0.09], wetsand: [420, 0.07] };
 // Which recording plays on each surface: [loop, speed it is played at, brightness in Hz, loudness].
 // Pavement has no recording (the one tried was all wind), so it uses the made-up noise.
 const ROLL = {
   gravel: ['roll_trail_2', 1.15, 9000, 1], dirt: ['roll_trail_1', 1, 7000, 0.85],
   grass: ['roll_trail_1', 0.82, 2500, 0.6], mud: ['roll_trail_2', 0.65, 1200, 0.8], water: ['roll_trail_2', 0.6, 900, 0.9],
+  sand: ['roll_trail_1', 0.7, 1900, 0.75], wetsand: ['roll_trail_1', 0.9, 2600, 0.5],   // a soft hiss, quieter where it is wet and firm
   // Made in soundkit.js (no recording of pavement worked): a soft roar with a fine crackle, coarser on slickrock.
   road: ['kit_road', 1, 5000, 0.12], rock: ['kit_rock', 1, 8000, 0.17], ice: ['kit_road', 0.7, 2500, 0.08],
 };
@@ -35,11 +36,11 @@ const CRUNCHES = { gravel: 2.2, dirt: 0.8, rock: 1, grass: 0.4, mud: 1, ice: 0.3
 // grain length in s, loudness]. Gravel crunches, dirt pops the odd twig, slickrock grits.
 const GRIT = {
   gravel: [5, 1800, 6500, 0.025, 0.035], dirt: [1.2, 700, 2600, 0.03, 0.03], rock: [1.5, 2500, 7000, 0.012, 0.018],
-  grass: [0.6, 1200, 3500, 0.04, 0.015], mud: [1.5, 250, 900, 0.06, 0.035],
+  grass: [0.6, 1200, 3500, 0.04, 0.015], sand: [3, 1500, 4500, 0.05, 0.012], mud: [1.5, 250, 900, 0.06, 0.035],
 };
 // How much the ground shakes the bike, by surface: drives the chain slapping the chainstay and the
 // bike rattling. 90s bikes have no clutch derailleur, so the chain bounces freely.
-const ROUGH = { road: 0.05, rock: 0.5, gravel: 0.8, dirt: 0.55, grass: 0.35, mud: 0.25, water: 0.2 };
+const ROUGH = { road: 0.05, rock: 0.5, gravel: 0.8, dirt: 0.55, grass: 0.35, mud: 0.25, water: 0.2, sand: 0.2, wetsand: 0.15 };
 const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
 const clamp01 = x => Math.max(0, Math.min(1, x));
 

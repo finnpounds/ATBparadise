@@ -5,7 +5,8 @@
 // (never one you can see) breaks down and waits by the trail for a while: stop, and the action button offers what you
 // can give (breakdowns.js NEEDS and helps). No rendering: main.js draws them.
 import { PATHS, height, HALF, SNUG } from './world.js';
-import { PRESETS, resolve } from './catalogue.js';
+import { MAP_ID } from './maps.js';
+import { PRESETS, WIDE, resolve } from './catalogue.js';
 import { NEED_KINDS, NEEDS } from './breakdowns.js';
 import { COURSES, RANGE, KENDAMA, CAFE, GOLF_SITES } from './venues.js';
 
@@ -34,7 +35,7 @@ export const ROSTER = [
 // lists the same way every load, so the trails feel busy. Far off they are drawn as one simple shape (main.js); close up,
 // like the seven above, as a whole bike and rider.
 const CROWD = ['Ari', 'Moss', 'Tess', 'Cal', 'Nina', 'Otis', 'Pia', 'Rob', 'Lou', 'Vic', 'Ida', 'Gus', 'Wren', 'Hank', 'Suki', 'Nell', 'Bo', 'Fern', 'Jules', 'Mack', 'Rue'];
-const CROWD_RIGS = ['My Fuji Sundance', 'My Hardrock', 'My Crust Romanceür', "Stock '92 Karakoram", 'Basket bike', 'Freewheel klunker', 'Drop-bar tourer', 'Singlespeed 1x1', 'Disc 2× monstercross', 'Track fixie'];
+const CROWD_RIGS = MAP_ID === 'fattire' ? Object.keys(WIDE) : ['My Fuji Sundance', 'My Hardrock', 'My Crust Romanceür', "Stock '92 Karakoram", 'Basket bike', 'Freewheel klunker', 'Drop-bar tourer', 'Singlespeed 1x1', 'Disc 2× monstercross', 'Track fixie'];
 const CROWD_SAYS = [['Hey!', 'Nice day for it.', 'Howdy.'], ['Morning!', 'On your left.', 'Good riding!'], ['Yo.', 'Cool bike.', 'Lovely out.']];
 const CROWD_CHAT = [
   ['Just out for a spin. No plan.', 'I come out here to think. Mostly I think about snacks.', 'The light under the oaks this time of day, though.', 'Somebody stuck a ruler in the ground smack in the middle of everything. Who measures the woods?'],
@@ -193,7 +194,7 @@ export function ways(places, off = 80) {
     return at.map(([b, db], j) => { const way = i !== j && out && db <= off ? walkBack(out.from, a, b) : null; return way && way.map(n => [...xz(n), PATHS[Math.floor(n / 65536)].surface]); });
   });
 }
-const ROLLING = { road: 0.006, gravel: 0.028, dirt: 0.02, rock: 0.015, grass: 0.05, sand: 0.06 };
+const ROLLING = { road: 0.006, gravel: 0.028, dirt: 0.02, rock: 0.015, grass: 0.05, sand: 0.06, wetsand: 0.02 };
 // The speed a rider makes at `wkg` up or down a grade on a surface: power against gravity and rolling (and the air, roughly),
 // capped where riders would be braking for bends.
 export const raceSpeed = (wkg, grade, surface) => {

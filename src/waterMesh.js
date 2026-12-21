@@ -98,7 +98,8 @@ function shores(scene, mat) {
   for (const body of BODIES) {
     if (body.kind === 'brook' || body.kind === 'river') continue;
     const sea = isSea(body), steps = sea ? [-4, 0, 1.5, 4, 8, 12] : [-0.6, 0, 0.8, 2.8, 6.5];
-    for (const { p, y } of body.pieces) {
+    for (const { p, y, i: nth } of body.pieces) {
+      const tidal = !!world.WATERS[nth].tidal;
       // Corners every 5 m or so round the shore, each with its way out over the water and how far it can go.
       const ring = [];
       let along = 0;
@@ -120,7 +121,7 @@ function shores(scene, mat) {
       for (let i = 0; i < N; i++) {
         const a = edge[i], b = edge[(i + 1) % N];
         if (!a || !b) continue;
-        const key = `${Math.floor(a.x / SQUARE)},${Math.floor(a.z / SQUARE)}`, sq = squares.get(key) ?? squares.set(key, { pos: [], wat: [], index: [] }).get(key), first = sq.pos.length / 3;
+        const key = `${Math.floor(a.x / SQUARE)},${Math.floor(a.z / SQUARE)},${tidal}`, sq = squares.get(key) ?? squares.set(key, { pos: [], wat: [], index: [], tidal }).get(key), first = sq.pos.length / 3;
         for (const q of [a, b]) for (const d of steps) {
           const e = d > 0 ? d / steps.at(-1) * q.far : d;   // and in under the bank: the ground hides what is not wanted
           sq.pos.push(q.x + q.nx * e, y - 0.06, q.z + q.nz * e); sq.wat.push(e, q === b && b.s < a.s ? along : q.s, sea ? 1 : 0, 1 - Math.max(0, d) / steps.at(-1));
@@ -132,7 +133,7 @@ function shores(scene, mat) {
   }
   return [...squares.values()].map(q => {
     const mesh = new THREE.Mesh(build(q.pos, q.wat, q.index, [0, 1, 0]), mat);
-    mesh.renderOrder = 1; mesh.matrixAutoUpdate = false;
+    mesh.renderOrder = 1; mesh.matrixAutoUpdate = false; mesh.userData.tidal = q.tidal;
     scene.add(mesh);
     return mesh;
   });
@@ -148,6 +149,10 @@ export function createMovingWater(scene) {
       U.wlClock.value = (U.wlClock.value + Math.min(dt, 0.1)) % 3600;
       U.wlIce.value = frozen ? 1 : 0;
       for (const m of edge) m.visible = !frozen;
+    },
+    // The tide's surf goes down with it, and out of sight under the sand once the water has drawn back past it.
+    ebb(drop) {
+      for (const m of edge) if (m.userData.tidal) { m.position.y = -drop; m.updateMatrix(); }
     },
   };
 }
