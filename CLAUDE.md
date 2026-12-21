@@ -95,6 +95,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/isles.js` | The archipelago: every map an island, Four Winds the home one; how each is reached (ferry or train), the far stations on Four Winds (one way out per side: a Loop Line halt or the Murmelsee Helipad for each island, by ferry, train, mountain railway or helicopter), departure lines, the ticket a crossing leaves for the next page load, the rail pass. No rendering; index.html draws the crossing as the loading screen. |
 | `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
 | `src/awards.js` | Daily awards and trophies: the day's sheet (`state.day`: 21 things to do, the steps Good day, Great day, Best day ever, True Best Day Ever), the Matt Clifford Award and other daily ones, the trophy case (`state.trophies`), and `state.done`, everything done by map (`logDone`; the passport reads it). No rendering. |
+| `src/daybook.js`, `src/daypage.js` | The day book: a page for each day. daybook.js, no rendering: what `state.page` gathers (the line ridden by island, trails, climbing, photos, finds), the finished pages (`state.daybook`, rider save, 60 kept), the day's name and words. daypage.js draws a page as one 1600 x 1000 picture, the same on screen and saved, and keeps a small chart of each island visited (IndexedDB `altbike.charts`). |
 | `src/story.js` | Story mode (chapters of steps told by Hal, Dana and Mo, each a test on the save), challenges (one-off goals on the Book tab) and the alleycat race. No rendering; main.js ticks it. |
 | `src/localbook.js` | The locals as words, no imports: `LOCALS` (51 areas on eleven islands, each with a person, three leads and maybe a collection), `BACKROOMS` (19 kinds of back room), the passport's ink colours. Its header says how a lead is written. |
 | `src/locals.js` | Locals and the passport, no rendering: where each local, board and hidden thing goes (worked out on first asking, on the finished ground, no dice), what a lead's `at` names (`place`), talking, leads done (`tick`), the stamps (`state.passport`). |
@@ -617,7 +618,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   a cap. A skid throws the hips in about a quarter of a second. Dirt, gravel, grit or splash fly from a sliding back tyre, and
   leaves fall under the trees, lie on the trail and blow up as a bike goes through (`trailfx.js`, looks only).
 - Day and night (Finn, 2026-12-18: "night mode also with flashlight on the bike. You can get different bike lights and stuff.
-  Make it like a toggle in settings that there's a day-night cycle"): a settings checkbox, off by default; off, it is always just
+  Make it like a toggle in settings that there's a day-night cycle"): a settings checkbox, off by default until 2026-12-21, on since (below); off, it is always just
   after noon and the lighting is exactly as before. On, a day takes 24 minutes (`state.clock`, hours, runs only while riding or
   playing); the sun rises in the east (+x), is south (+z) at noon, 54° up, and sets in the west; dusk turns the sky and clouds warm, night is
   moonlight, stars and a moon low in the north-west. `skyNow()` in main.js; the sun disc, moon, stars and clouds (Finn, 2026-12-18: "the
@@ -1860,6 +1861,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Story: on Four Winds three of Hal's steps now ask for one, two and four stamps; every other island's story is its own page (`VISIT_STORY`: meet
   one, one stamp, two, all) instead of Hal's town story again. Story over, the objective line goes on to the nearest lead (`next`).
   Nothing placed moved (hashed on all twelve). A new map needs its areas in `LOCALS` and an `INK`; check.mjs plays every lead. Seen headless on three islands; not played by Finn: pay, wording and how far apart leads are are guesses.
+- The day book, and day and night on by default (Finn, 2026-12-21: "I like a page for each day"; "definitely turn day and night on by
+  default"). A day ends as in awards.js (asleep, or two hours of play with no sleep); its 'day' event carries the sheet and where you
+  slept (`slept(place)` from camp.js), and main.js's `awardsNow` closes the page (`closePage`). After a sleep it opens by itself in the
+  morning; otherwise the card says it is in the day book. Pause menu › Day book: today so far and every page before it (← →, S saves a
+  PNG or opens a phone's share sheet, Esc; d-pad, □, ◯). A page: the map with the line ridden (up to three islands), numbers, a few
+  sentences, who you hung out with, finds, awards, what was done, up to four photos numbered on the map. Photos are looked up in the
+  album by id, so one deleted, or taken on another device, is left out; so is the chart of an island this browser has not kept (after 20 s
+  on it). A day under 300 m with nothing done leaves no page. A new thing to do needs a word in daybook.js's `LABELS` (or its unit is used).
+  The Fells and Fells Island pages carry the OpenStreetMap credit. Day and night: on in new saves, and turned on once in old ones
+  (`settings.dayAsked`; they had it off only as the default), said in a toast; turned off again it stays off. The stock bike has no light,
+  so on the starting island the clock holds at 16:30 until the rail pass (`LATE` in main.js; camping still brings the night).
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
