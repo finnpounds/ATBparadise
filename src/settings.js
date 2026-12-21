@@ -78,6 +78,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small class="leverNow"></small></label>
     <label><input type="checkbox" data-opt="legStick"> Legs on the right stick
       <small>While rolling, the right stick is your legs: down pushes into a dip (as Square held), letting it up sucks them up over a crest, and a flick from down to up is a hop (hold it up for a full one). Square and Circle still work. Left and right still turn the camera.</small></label>
+    <label>Stick dead zone <input type="range" min="0.04" max="0.3" step="0.02" data-opt="stickDead"> <b class="deadNow"></b>
+      <small>How far the left stick moves before the bike answers. Smaller is more direct; raise it if the bike drifts with your thumb off the stick.</small></label>
+    <label>Stick response <input type="range" min="1" max="2.4" step="0.2" data-opt="stickCurve"> <b class="curveNow"></b>
+      <small>Linear steers in step with the stick. Gentler gives fine control near the middle and saves the big leans for the end of the stick.</small></label>
     <label><input type="checkbox" data-opt="swapBrakes"> Swap brake levers
       <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
     <h3>View and sound</h3>
@@ -130,7 +134,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <small class="cloudNote"></small>
     <h3>Controls</h3>
     <div class="cols">${table('Keyboard', KEYS)}${table('Controller (PlayStation or Xbox)', PAD)}</div>
-    <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
+    <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for the stick sliders, volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
   </div>`;
   const status = el.querySelector('.pad'), pauseEl = el.querySelector('.paused'), fullEl = el.querySelector('.full');
   const all = { pause: [...pauseEl.querySelectorAll('button')], full: [...fullEl.querySelectorAll('[data-opt], button')] };
@@ -176,6 +180,10 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('discLine').checked = !!state.settings.discLine;
     opt('reflections').checked = state.settings.reflections !== false;
     opt('volume').value = state.settings.volume;
+    const sd = state.settings.stickDead ?? 0.12, sc = state.settings.stickCurve ?? 1.6;
+    opt('stickDead').value = sd; opt('stickCurve').value = sc;
+    el.querySelector('.deadNow').textContent = `${Math.round(sd * 100)}%${sd === 0.12 ? ' (as it came)' : ''}`;
+    el.querySelector('.curveNow').textContent = `${sc <= 1 ? 'linear' : sc < 1.5 ? 'a little gentle' : sc < 1.9 ? 'gentle' : 'very gentle'}${sc === 1.6 ? ' (as it came)' : ''}`;
     opt('view').value = state.settings.view ?? 'normal';
     opt('sharp').value = state.settings.sharp ?? 'full';
     opt('follow').value = state.settings.follow ?? 'soft';
@@ -210,7 +218,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     const name = e.target.dataset.opt;
     if (name === 'map') { save(); chooseMap(e.target.value); }
     else if (name === 'view' || name === 'sharp' || name === 'follow' || name === 'bikeCall' || name === 'seasons' || name === 'month') set(name, e.target.value);
-    else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' ? Number(e.target.value) : e.target.checked);
+    else if (name) set(name, name === 'volume' || name === 'clock' || name === 'dayMinutes' || name === 'monthDays' || name === 'stickDead' || name === 'stickCurve' ? Number(e.target.value) : e.target.checked);
   });
 
   const api = {
@@ -271,7 +279,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
       else if ((n.cross || n.left || n.right) && name === 'month') set('month', (Math.floor((((state.year ?? 7.5) % 12) + 12) % 12) + (n.left ? -1 : 1) + 12) % 12);
       else if ((n.left || n.right) && (name === 'dayMinutes' || name === 'monthDays')) set(name, Number(row.value) + (n.right ? 1 : -1));
       else if ((n.left || n.right) && name === 'clock') set('clock', (state.clock ?? 9) + (n.right ? 0.5 : -0.5));
-      else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays') set(name, !row.checked);
+      else if ((n.left || n.right) && (name === 'stickDead' || name === 'stickCurve')) set(name, Math.round(Math.max(Number(row.min), Math.min(Number(row.max), Number(row.value) + (n.right ? 1 : -1) * Number(row.step))) * 100) / 100);
+      else if (n.cross && name && name !== 'volume' && name !== 'clock' && name !== 'dayMinutes' && name !== 'monthDays' && name !== 'stickDead' && name !== 'stickCurve') set(name, !row.checked);
       if ((n.left || n.right) && name === 'volume') set('volume', Math.max(0, Math.min(1, state.settings.volume + (n.right ? 0.1 : -0.1))));
     },
   };
