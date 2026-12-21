@@ -873,6 +873,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // get back on, and they ride on.
   let nearby = null;                 // main.js: (x, z) => { name, go(x, z, yaw) } for a rider you could hang out with here
   let crowd = null;                  // main.js: (x, z) => the riders at a hangout within a few metres, who hand things round
+  let askLead = () => null;          // main.js: r => the option of following them down their favourite trail (meetups.js), or null
   const round = { t: 15, o: null };
   let sitPending = false;     // something held out to you by someone at a hangout
   function hangOnFoot(rival, done, x, z, quiet = false) {
@@ -990,6 +991,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     for (const d of trades(state, r, rs, r.i))
       opts.push({ label: `Swap your ${bare(d.give)} for ${r.name}'s ${bare(d.get)}`, note: 'A fair trade, they reckon', go: () => { done(); levelUp(r, doTrade(state, r, d, r.i)); toast(`Swapped. ${r.name}: “Pleasure doing business.”`, 3); if (d.give.what === 'beer') r.sesh = { hold: 'beer', id: d.give.id, left: 1 }; } });
     opts.push({ label: `Shoot cans with ${r.name}`, note: `${MATCH_SHOTS} shots each, ${r.name} first, most cans down wins · your ${sling().name}`, go: () => { done(); canMatch(v); } });
+    const lead = askLead(r);
+    if (lead) opts.push(lead);
     if (!seated) opts.push({ label: 'Sit down', note: `${r.name} stays and keeps you company`, go: () => { done(); v.sitNow = true; } });
     const m = mate(state, r.id);
     opts.push({ label: `About ${r.name}`, note: `${levelName(state, r.id)} · ${m.met} hangs`, go: () => { done(); toast(`${r.name}, from ${P.from}. Into ${P.into}. ${P.about ?? `Rides ${r.rig.replace(/^My /, 'a ')}.`} ${P.beer ? `Drinks ${BEERS[P.beer].short}` : "Doesn't drink"}, ${P.smoke ? `smokes ${SMOKES[P.smoke].name}` : "doesn't smoke"}${P.weed ? ', tokes' : ''}. You two: ${levelName(state, r.id).toLowerCase()}.`, 9); } });
@@ -2215,7 +2218,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   // The start card for a job: the tool's name and what it pays, or where to get the tool.
   function offerWork(job, has, hooks) {
-    const J = JOBS[job.kind], T = TOOLS[J.tool], what = J.verb[0].toUpperCase() + J.verb.slice(1);
+    const J = job.J ?? JOBS[job.kind], T = TOOLS[J.tool], what = J.verb[0].toUpperCase() + J.verb.slice(1);
     openMenu(`${what}${job.trail ? ` on ${job.trail}` : ''}`, has
       ? [{ label: `${what} with the ${T.name.split(' ').slice(-2).join(' ')}`, note: `${J.strokes} strokes: tap or hold ${'✕ or Space'} · +${J.pay} caps`, go: () => startWork(job, hooks) }]
       : [{ label: `It needs a ${T.name}`, note: `${T.price} caps at any workshop, with the supplies. ${T.note}.`, go: getOn }]);
@@ -4581,7 +4584,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     menu: openMenu,                // a start card for something that isn't a game here (people.js's buyers)
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
-    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; },
+    hangOnFoot, setNearby: f => { nearby = f; }, setCrowd: f => { crowd = f; }, setLead: f => { askLead = f; },
     // Your camp's fire, for friends who turn up at it (main.js): { x, z, sleep } or null.
     campFire: () => mode?.kind === 'camp' && !mode.home ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
     bring: () => mode?.kind === 'foot' ? bikeHere() : true,   // on foot: the bike brought to where you stand and you on it (false if there's no room)

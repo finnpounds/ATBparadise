@@ -185,6 +185,14 @@ export function routeBetween(ax, az, bx, bz, off = 80) {
   const out = search(a), way = walkBack(out.from, a, b);
   return way && way.map(n => [...xz(n), PATHS[Math.floor(n / 65536)].surface]);
 }
+// The ways between every two of some places ([[x, z]...]), one search a place: ways(places)[i][j] is as routeBetween gives (weekend.js's alleycat).
+export function ways(places, off = 80) {
+  const at = places.map(p => nearestNode(...p));
+  return at.map(([a, da], i) => {
+    const out = a != null && da <= off && search(a);
+    return at.map(([b, db], j) => { const way = i !== j && out && db <= off ? walkBack(out.from, a, b) : null; return way && way.map(n => [...xz(n), PATHS[Math.floor(n / 65536)].surface]); });
+  });
+}
 const ROLLING = { road: 0.006, gravel: 0.028, dirt: 0.02, rock: 0.015, grass: 0.05, sand: 0.06 };
 // The speed a rider makes at `wkg` up or down a grade on a surface: power against gravity and rolling (and the air, roughly),
 // capped where riders would be braking for bends.
@@ -475,12 +483,12 @@ export function createRiders(rand = Math.random) {
       heading: spot.heading, facing: spot.facing, face: spot.facing, stand: spot.stand, joined: false, snap: true, lie: spot.lie, dance: spot.dance };
   }
   // A race (quests.js, Kai's hill climb): r rides pts ([[x, z, surface]...]) flat out on `wkg` watts a kilo, with no thought for you;
-  // waits at the start until go(). At the end they stop there, off the bike, and wait (at), till let go with leave().
-  function race(r, pts, wkg) {
+  // side: metres right of the path's middle. Waits at the start until go(). At the end they stop there, off the bike, and wait (at), till let go with leave().
+  function race(r, pts, wkg, side = 0.6) {
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     Object.assign(r, { at: null, goal: null, broken: null, group: null, v: 0, x: pts[0][0], z: pts[0][1], y: height(pts[0][0], pts[0][1]) });
-    r.race = { pts, cum, s: 0, wkg, going: false, t: 0 };
+    r.race = { pts, cum, s: 0, wkg, side, going: false, t: 0 };
     r.heading = Math.atan2(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
     return cum[cum.length - 1];
   }
@@ -501,7 +509,7 @@ export function createRiders(rand = Math.random) {
     const yaw = dt ? angle(r.heading - was) / dt : 0;
     r.lean += (Math.max(-0.5, Math.min(0.5, Math.atan(-r.v * yaw / G))) - r.lean) * Math.min(1, dt * 6);
     r.steer = r.v > 0.5 ? Math.max(-0.5, Math.min(0.5, -yaw * 1.07 / r.v)) : 0;
-    r.x = a[0] + (b[0] - a[0]) * u + Math.cos(r.heading) * 0.6; r.z = a[1] + (b[1] - a[1]) * u - Math.sin(r.heading) * 0.6; r.y = height(r.x, r.z);
+    r.x = a[0] + (b[0] - a[0]) * u + Math.cos(r.heading) * R.side; r.z = a[1] + (b[1] - a[1]) * u - Math.sin(r.heading) * R.side; r.y = height(r.x, r.z);
     r.pitch = Math.atan(grade);
     r.pedalling = grade > -0.03; if (r.pedalling) r.crank += r.v / 0.335 / 2.2 * dt;
     r.metres += r.v * dt;

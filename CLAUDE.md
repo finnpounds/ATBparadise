@@ -72,6 +72,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/dominoes.js`, `src/dominoTable.js` | Dominoes at the café: the rules and Dot, the other player (ported from Finn's BoneSim), and the table screen, which is only loaded when you sit down. |
 | `src/breakdowns.js` | Breakdowns (flat, snapped chain, loose stem, broken spoke): when they happen, how they ride, the tool roll and its fixes, tubeless setups, and what a broken-down rider needs. No rendering. |
 | `src/hangouts.js`, `src/hubMesh.js` | Hangouts: the bar in each town (`world.BAR`, placed by `findBar` at the end of venues.js), the hubs riders chill at (its patio and fire pit, campsites, porches, five fires and lean-tos in the woods, `WOODS`), who goes where, and party nights. No rendering; hubMesh.js draws the bar's yard, the party and the fires, main.js the people. |
+| `src/weekend.js`, `src/meetups.js`, `src/weekendMesh.js` | What the riders do together: the weekend's crew dig, bike show and swap meet, the alleycat against other riders, a local's favourite trail. weekend.js is the rules (calendar, stalls and what a swap is worth, show themes and judges, the dig's job, the race planned), no rendering; meetups.js runs them in the game (cards, prompts, missions, marks), weekendMesh.js draws the blankets, boards and the crew's tools. |
 | `src/quests.js` | Favours and errands (the bar's card, a bonked rider's text): rumours, parts, photos, lending a bike, the sunset ride, the party run, lost and found, Kai's hill climb. No rendering; main.js runs and draws them. |
 | `src/riders.js` | Other riders on the trails: a roster on rigs, riding the path network through its junctions, saying hello, and now and then broken down by the trail. No rendering; main.js draws them. |
 | `src/sesh.js`, `src/seshMesh.js` | Seshing with riders: each rider's tastes and what they carry (`profile`), how well you know them (`state.mates`, levels Stranger to Best mates), offers, asks, swaps, passing a joint, their sips and drags (`having`, `sip`), what they hand round. No rendering. seshMesh.js is the arm and hand a standing person holds a can or a smoke in. |
@@ -1413,6 +1414,22 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   is tracked (an Errands mission, `outing`) and Enter by them there plays them as at any game. The bar and the woods' fires you've been near
   are on the maps (Hangouts in the key; 🍺, 🎶 on a party night, 🔥) with who's there now. Group-ride riders waiting at the co-op used to be
   sent off at once (they were `joined`, which main.js ends when no game is on); they now wait.
+- The weekend and the riders (Finn, 2026-12-21: "Add the Sunday swap meet. More to do with people. I love all of those"; `src/weekend.js`,
+  `src/meetups.js`). The days go round Friday, Saturday, Sunday (`state.week`, rider save), one meet each: with day and night on, a crew dig 11:00 to
+  18:00, the bike show 11:00 to 18:00, the swap meet 10:00 to 17:00; with it off, one every 14 minutes of riding, open 7. Announced once, a mission (The
+  weekend) and a mark on the maps, and pinned up on the co-op's Shop tab under What's on. None on Starling Island or during the first-ride lessons.
+  `?swap`, `?show` or `?dig` starts one for testing. The swap meet and show are hubs in the bar's yard (`kind: 'meet'`, `MEET.on` in hangouts.js) filled like a
+  party. Swap meet: six riders with four parts each on a blanket (the first has a frame, one meet in four a grail), part for part, no caps: your duplicates are
+  offered first, then spares; a swap must be worth 80% of theirs (`FAIR`, less for a mate), half as much again for the two kinds each seller is after; a
+  free box, one thing a meet. Bike show: eight themes by turns (nineties, errand bike, matchy, one gear, drop bars, klunker, steel and leather, parts-bin), five
+  riders' rigs and yours, three judges each with a taste: out of 10, four for the theme, the rest for upkeep, their taste and how far it is from
+  the starting bike; 12, 6, 3, 1 caps, ribbons (`state.ribbons`), the winner on the garage wall. Crew dig: four riders at a trail job near town
+  (`digSpot`), half the strokes with their McLeod, 3 caps more, then beers with them. Alleycat against other riders (the co-op's
+  Shop tab, second row): three checkpoints within 700 m, about 2.4 km round by the paths, five riders really racing it at 4.7 to 6.8 W/kg and
+  0.25 more each time you win (about 4 to 8 minutes); your place shows on the info line; first three paid 12, 6, 3; any line you like. Follow a local: on the card of anyone
+  you meet, down their favourite trail (`favourite`, by what they like and what is near); they wait at the top, then set the pace; the first time
+  with each pays 3 caps and sometimes a stash tip (`state.locals`, the map's save). Nothing of the world moved: no world.js or venues.js changes. Played through in a headless
+  browser; not felt by Finn: the race's pace, the swap values, the marks.
 - Seshing (Finn, 2026-12-21: "smoking and drinking with npc's should have them smoking and drinking as well, and option to pass and trade
   brews smokes spliffs etc. make chilling and seshing well developed ... offer spliff, offer cigarette, offer beer ... compete at can
   shooting ... Develop the players a little bit more"; `src/sesh.js` rules, `src/seshMesh.js` the hand). Every rider has a profile
