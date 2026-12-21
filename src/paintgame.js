@@ -61,7 +61,7 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
   rope.forEach(([x, z], i) => {
     const [qx, qz] = rope[(i + 1) % rope.length], a = V(x, floor(x, z) + 1.25, z), b = V(qx, floor(qx, qz) + 1.25, qz), d = b.clone().sub(a), L = d.length();
     box(props, 0.09, 1.7, 0.09, 0x7a5f42, x, a.y - 0.45, z);
-    const line = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, L), lam(0xe9e4d8)); line.position.copy(a).addScaledVector(d, 0.5); line.lookAt(field.localToWorld(b.clone())); props.add(line);
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, L), lam(0xe9e4d8)); line.position.copy(a).addScaledVector(d, 0.5); props.add(line); line.lookAt(field.localToWorld(b.clone()));   // on the field first, or it is turned as if it stood at the map's middle
     for (let k = 0; k < 7; k++) {
       const p = a.clone().addScaledVector(d, (k + 0.25) / 7), q = a.clone().addScaledVector(d, (k + 0.75) / 7), m = p.clone().lerp(q, 0.5), c = new THREE.Color(flags[(i * 7 + k) % 6]);
       m.y -= 0.3; flagGeo.push(...p.toArray(), ...q.toArray(), ...m.toArray()); for (let j = 0; j < 3; j++) flagCol.push(c.r, c.g, c.b);
