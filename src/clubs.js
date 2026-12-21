@@ -273,6 +273,16 @@ export function layClubs(herds = [], search = false) {
   }
 }
 
+// The ground the clubs shoot and trade on, as [x, z, room], for whoever stands about afterwards (locals.js).
+export function clubGround() {
+  const out = [CLUB.disc, CLUB.shop].filter(Boolean).map(s => [...s.door, 6]);
+  if (!CLUB.long) return out;
+  const { long, near, skeet: f } = CLUB, line = ([x, z], [tx, tz], r) => { const n = Math.ceil(Math.hypot(tx - x, tz - z) / 5); for (let i = 0; i <= n; i++) out.push([x + (tx - x) * i / n, z + (tz - z) * i / n, r]); };
+  for (const g of long.gongs) line(long.mat, [g.x, g.z], 6);
+  line(near.mat, [near.mat[0] + Math.sin(near.facing) * 55, near.mat[1] + Math.cos(near.facing) * 55], 9);
+  return [...out, [f.x, f.z, 24], [f.x + Math.sin(f.facing) * 30, f.z + Math.cos(f.facing) * 30, 24]];
+}
+
 // ---- Your own rifle or shotgun, anywhere (Finn, 2026-12-21: "absolutely have the rifles travel with you too") ----
 // Never towards anyone: how near a line from (x, z), `d` metres along a, comes to a building, a shopkeeper, a dominoes player or a hangout.
 const towards = (x, z, a, d) => {

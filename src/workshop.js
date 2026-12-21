@@ -42,8 +42,10 @@ import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount } from './birds.j
 import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES } from './venues.js';
+import { BACKROOMS } from './localbook.js';
+import { pages as passportPages, total as passportTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
-import { shelf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { shelf, backRoom, backOf, groupsets, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, drink, smoke } from './economy.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
@@ -298,7 +300,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     const box = unpack(peek.id);
     return normalise({ ...getBuild(), ...box }, (of, id) => owns(of, id) || box[of] === id);
   };
-  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state)];
+  const forSale = () => [...shelf(shop, state), ...groupsets(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...backRoom(shop, state)];
   const shown = () => peek ? tryOn() : getBuild();
   function unpeek() {
     if (!peek) return;
@@ -362,6 +364,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     return head(story ? `Story · ${story.n < 0 ? story.chapter : STORY.slice(0, story.n + 1).filter(q => q.chapter).at(-1)?.chapter}` : 'Story · done')
       + (story ? li(story.goal + story.progress, `${story.who ? story.who + ': ' : ''}“${told}”`, null) : li('The story is done', 'Alleycats and the people who want bikes are still out there.', true))
       + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
+      + (() => {                              // the passport (locals.js): a row a page
+        const T = passportTotal(state);
+        return head(`Passport · ${T.got}/${T.of} stamps`) + li('Talk to the locals on every island', `Each has three things to send you to, then a stamp. Do ${LOCAL_ACTS} different things on an island for its own stamp (${Math.min(LOCAL_ACTS, actsHere(state).length)} here so far). The pause menu opens the passport itself.`, null)
+          + passportPages(state).map(p => li(`${p.name} · ${p.got}/${p.stamps.length}`, p.stamps.map(q => (q.at ? '✓ ' : '') + q.name).join(' · '), p.full || null)).join('');
+      })()
       + head(`Challenges · ${(state.challenges ?? []).length}/${CHALLENGES.length}`)
       + CHALLENGES.map(c => li(c.name, `${c.pay} caps`, (state.challenges ?? []).includes(c.id))).join('')
       + (() => {                              // today's sheet and the trophy case (awards.js)
@@ -519,41 +526,43 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
     const carriedRows = () => {
       const list = packed(state, p), g = state.gear ?? {}, fs = state.fishing ?? freshFishing(), r = x => +x.toFixed(2);
       const kg = f => list.filter(f).reduce((n, t) => n + t.kg, 0).toFixed(1);
-      const icon = (e, bg) => `<i style="display:grid;place-items:center;font-size:40px;font-style:normal;${bg ? `background:#${bg.toString(16).padStart(6, '0')}` : ''}">${e}</i>`;
-      const tile = (attrs, e, name, note, on, bg) => `<li ${attrs} class="tile ${on ? 'on' : ''}">${icon(e, bg)}<b>${esc(name)}</b><small>${esc(note)}</small></li>`;
+      // A plain list (Finn, 2026-12-21: "just go for like list format ... keep some emojis, keep some stats for the disks"): each thing a
+      // row, what it holds indented under it, the one in hand ticked.
+      const row = (attrs, e, name, note, on) => `<li ${attrs} class="${on ? 'on' : ''}" style="padding-left:28px"><b>${e} ${esc(name)}${on ? ' ✓' : ''}</b><small>${esc(note)}</small></li>`;
+      const cap = s => s[0].toUpperCase() + s.slice(1);
       const cam = camerasOf(state), glass = glassesOf(state);
       const camNow = cam.includes(g.cam) ? g.cam : cam.at(-1), glassNow = glass.includes(g.bino) ? g.bino : glass.at(-1);
       const slingNow = (g.slings ?? []).includes(g.sling) ? g.sling : (g.slings ?? []).at(-1);
+      const L = locker(state), gun = L.rifles.length + L.shotguns.length === 1 ? RIFLES[L.rifles[0]] ?? SHOTGUNS[L.shotguns[0]] : null;   // a lone rifle or shotgun goes by its name
       const inside = t => {
-        if (t.key === 'rod') return fs.rods.filter(id => RODS[id]).map(id => tile(`data-carry="rod|${id}"`, '🎣', RODS[id].name, `${RODS[id].kind === 'spin' ? 'Spinning' : RODS[id].kind === 'fly' ? 'Fly rod' : 'Tenkara'}, ${RODS[id].line} lb line · ${RODS[id].note}`, id === fs.rod)).join('')
-          + Object.entries(fs.lures ?? {}).filter(([id, n]) => n > 0 && LURES[id]).map(([id, n]) => tile(`data-carry="lure|${id}"`, LURES[id].bait ? '🪱' : LURES[id].on === 'spin' ? '🪝' : '🪰', `${LURES[id].name} ×${n}`,
-            `${rodTakes(fs.rod, id) ? 'Fits the rod in hand' : `For a ${LURES[id].on === 'spin' ? 'spinning' : 'fly'} rod`} · ${LURES[id].note}`, id === fs.lure, LURES[id].color)).join('');
-        if (t.key === 'discs') return (g.discs ?? []).filter(id => DISCS[id]).map(id => tile(`data-carry="disc|${id}"`, '🥏', DISCS[id].name, `${DISCS[id].kind[0].toUpperCase() + DISCS[id].kind.slice(1)} · flight ${DISCS[id].flight}`, id === g.disc, DISCS[id].color)).join('');
-        if (t.key === 'slings') return (g.slings ?? []).filter(id => SLINGS[id]).map(id => tile(`data-carry="sling|${id}"`, slingIcon(SLINGS[id]), SLINGS[id].name, slingNote(SLINGS[id]), id === slingNow)).join('');
-        if (t.key === 'longguns') { const L = locker(state); return L.rifles.map(id => tile(`data-carry="rifle|${id}"`, '🎯', RIFLES[id].name, rifleNote(RIFLES[id]), id === inUse(L.rifles, L.rifle))).join('')
-          + L.shotguns.map(id => tile(`data-carry="shotgun|${id}"`, '🟠', SHOTGUNS[id].name, shotgunNote(SHOTGUNS[id]), id === inUse(L.shotguns, L.shotgun))).join(''); }
-        if (t.key === 'camera') return cam.map(id => tile(`data-carry="cam|${id}"`, '📷', CAMERAS[id].name, `${CAMERAS[id].kind[0].toUpperCase() + CAMERAS[id].kind.slice(1)}`, id === camNow)).join('');
-        if (t.key === 'glass') return glass.map(id => tile(`data-carry="glass|${id}"`, '🔭', BINOCULARS[id].name, BINOCULARS[id].kind[0].toUpperCase() + BINOCULARS[id].kind.slice(1), id === glassNow)).join('');
-        if (t.key === 'kendama') return tile('', '🪀', 'Kendama', 'Play it anywhere off the bike, from the bag or the hotbar', false);
-        if (t.key === 'trailtools') return [['saw', '🪚', 'Silky Pocketboy folding saw', 'Saws out deadfall'], ['mcleod', '⛏️', 'McLeod', 'Armours mud holes, digs jumps, berms and rollers'], ['axe', '🪓', 'Gränsfors Bruk Small Forest Axe', 'Fells a tree for firewood']]
-          .filter(([id]) => state.tools?.[id]).map(([, e, n, note]) => tile('', e, n, note, false)).join('');
-        if (t.key === 'tools') return tile('', '🧰', t.name, toolNote(), false);
-        if (t.part) return `<li class="tile">${pic(t.part.slot, t.part.id)}<b>${esc(t.name)}</b><small>Found out on the trails: left at the next workshop or home</small></li>`;
-        const e = { beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' }[t.key.split(':')[0]] ?? '🎒';
-        return tile('', e, t.name, `${r(t.size)} room · ${t.kg.toFixed(1)} kg`, false);
+        if (t.key === 'rod') return fs.rods.filter(id => RODS[id]).map(id => row(`data-carry="rod|${id}"`, '🎣', RODS[id].name, `${RODS[id].kind === 'spin' ? 'Spinning' : RODS[id].kind === 'fly' ? 'Fly rod' : 'Tenkara'}, ${RODS[id].line} lb line`, id === fs.rod)).join('')
+          + Object.entries(fs.lures ?? {}).filter(([id, n]) => n > 0 && LURES[id]).map(([id, n]) => row(`data-carry="lure|${id}"`, LURES[id].bait ? '🪱' : LURES[id].on === 'spin' ? '🪝' : '🪰', `${LURES[id].name} ×${n}`,
+            rodTakes(fs.rod, id) ? 'Fits the rod in hand' : `For a ${LURES[id].on === 'spin' ? 'spinning' : 'fly'} rod`, id === fs.lure)).join('');
+        if (t.key === 'discs') return (g.discs ?? []).filter(id => DISCS[id]).map(id => row(`data-carry="disc|${id}"`, '🥏', DISCS[id].name, `${cap(DISCS[id].kind)} · flight ${DISCS[id].flight}`, id === g.disc)).join('');
+        if (t.key === 'slings' && (g.slings ?? []).length > 1) return (g.slings ?? []).filter(id => SLINGS[id]).map(id => row(`data-carry="sling|${id}"`, slingIcon(SLINGS[id]), SLINGS[id].name, slingNote(SLINGS[id]), id === slingNow)).join('');
+        if (t.key === 'longguns' && L.rifles.length + L.shotguns.length > 1) return L.rifles.map(id => row(`data-carry="rifle|${id}"`, '🎯', RIFLES[id].name, rifleNote(RIFLES[id]), id === inUse(L.rifles, L.rifle))).join('')
+          + L.shotguns.map(id => row(`data-carry="shotgun|${id}"`, '🟠', SHOTGUNS[id].name, shotgunNote(SHOTGUNS[id]), id === inUse(L.shotguns, L.shotgun))).join('');
+        if (t.key === 'camera' && cam.length > 1) return cam.map(id => row(`data-carry="cam|${id}"`, '📷', CAMERAS[id].name, cap(CAMERAS[id].kind), id === camNow)).join('');
+        if (t.key === 'glass' && glass.length > 1) return glass.map(id => row(`data-carry="glass|${id}"`, '🔭', BINOCULARS[id].name, cap(BINOCULARS[id].kind), id === glassNow)).join('');
+        return '';
       };
+      // What a thing is called on its own row: a lone camera or pair of binoculars by its name.
+      const label = t => t.key === 'camera' && cam.length === 1 ? CAMERAS[cam[0]].name : t.key === 'glass' && glass.length === 1 ? BINOCULARS[glass[0]].name
+        : t.key === 'slings' && g.slings?.length === 1 && SLINGS[g.slings[0]] ? SLINGS[g.slings[0]].name
+        : t.key === 'longguns' && gun ? gun.name
+        : t.key === 'trailtools' ? [['saw', 'Pocketboy saw'], ['mcleod', 'McLeod'], ['axe', 'Small Forest Axe']].filter(([id]) => state.tools?.[id]).map(([, n]) => n).join(', ') : t.name;
+      const emoji = t => t.part ? '🔩' : ({ rod: '🎣', discs: '🥏', slings: '🪨', longguns: '🎯', camera: '📷', glass: '🔭', kendama: '🪀', trailtools: '🪓', tools: '🧰', beer: '🍺', smokes: '🚬', coffee: '☕', lube: '🧴', camp: '⛺', chair: '🪑', oru: '🛶', parcel: '📦' })[t.key.split(':')[0]] ?? '🎒';
       const thing = t => {
-        const to = otherSide(state, p, t.key), here = t.at === 'back' ? 'in the backpack' : t.at === 'pocket' ? 'in your pockets' : `in the ${placeName(t.at)}: ${title(p[t.at])}`;
-        return item(`data-hold="${esc(t.key)}"`, to ? onYou(t.at) ? 'Onto the bike' : 'Carry it' : '', true, `${t.name} · ${here}`,
-          `${r(t.size)} room · ${t.kg.toFixed(1)} kg${to ? '' : ' · no bag on the bike takes it'}${t.must && onYou(t.at) ? ' · in the backpack, since the bags are full' : ''}`) + inside(t);
+        const to = otherSide(state, p, t.key), here = t.at === 'back' ? 'Backpack' : t.at === 'pocket' ? 'Pocket' : cap(placeName(t.at));
+        return item(`data-hold="${esc(t.key)}"`, to ? onYou(t.at) ? 'Onto the bike' : 'Carry it' : '', true, `${emoji(t)} ${esc(label(t))}`,
+          `${here} · ${t.kg.toFixed(1)} kg${t.part ? ' · found: left at the next workshop or home' : ''}${to ? '' : ' · no bag on the bike takes it'}`) + inside(t);
       };
-      const mine = list.filter(t => onYou(t.at)), bags = bagsOn(p);
+      const mine = list.filter(t => onYou(t.at)), theirs = list.filter(t => !onYou(t.at)), bags = bagsOn(p);
       const fill = at => r(list.filter(t => t.at === at).reduce((n, t) => n + t.size, 0));
-      return head(`On you · ${kg(t => onYou(t.at))} kg`) + none(`Pockets ${fill('pocket')}/0.5${fill('back') ? ` · a backpack, ${fill('back')} room` : ''} · the phone always`)
+      return head(`On you · ${kg(t => onYou(t.at))} kg`)
         + (mine.length ? mine.map(thing).join('') : none('Nothing but the phone: it all rides on the bike.'))
         + head(`On the bike · ${kg(t => !onYou(t.at))} kg`)
-        + (bags.length ? bags.map(b => head(`${placeName(b.slot)[0].toUpperCase() + placeName(b.slot).slice(1)}: ${title(b.part)} · ${fill(b.slot)}/${b.room}`)
-          + (list.filter(t => t.at === b.slot).map(thing).join('') || none('Empty'))).join('')
+        + (bags.length ? none(bags.map(b => `${title(b.part)} ${fill(b.slot)}/${b.room}`).join(' · ')) + (theirs.map(thing).join('') || none('Nothing in the bags.'))
           : none('No racks or bags on this bike: everything rides on you. The Cargo tab puts bags on.'));
     };
     const bag = () => head(`Bags ${used}/${carry === Infinity ? '∞' : carry} · ${state.kits} kits · ${state.lube} lube${summary(state, p) ? ' · ' + summary(state, p) : ''}`)
@@ -621,6 +630,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, changed
           'Three checkpoints close by, any order, then back here before five of the riders you see about. Pays the first three home.')
           + (meetups?.board().length ? head("What's on") + none(meetups.board().join('<br>')) : '') : '')
         + head(KINDS[W.kind] ? `For sale: ${KINDS[W.kind].blurb.toLowerCase()}` : `For sale: ${W.sells.map(of => (TABS[of] ?? SLOTS[of]).toLowerCase()).join(', ')} · ${BENTS[bentOf(shop)].blurb}`) + (sale.join('') || none('Sold out until the next delivery.'))
+        + (state.backs?.includes(shop) && backOf(shop) ? head(`The back room: ${BACKROOMS[backOf(shop)].name.toLowerCase()}`) + (backRoom(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)),
+          `${SLOTS[o.slot]} · ${partOf(o.slot, o.id).year ?? 'undated'} · ${pct(o.condition)}`, o.slot, o.id)).join('') || none('Nothing out the back until the next delivery.')) : '')
         + head('Lights') + (lamps.join('') || none('No lights in until the next delivery.'))
         + (W.kind === 'shop' ? head('Hydraulic disc brakes') + (discs.join('') || none('No brakes in until the next delivery.')) : '')
         + (W.kind === 'shop' ? head('Groupsets') + (boxes.join('') || none('No boxes in until the next delivery.')) : '')

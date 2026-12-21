@@ -2537,6 +2537,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   save.owned.chain[STOCK.chain] = 0.5;
   const ride = { km: 1, climb: 0 }, said = [];
   let at = { x: 0, z: 0 }, steps = 0;
+  const L = await import('./src/locals.js');
   for (let guard = 0; guard < 80 && S.current(save); guard++) {
     const out = S.tick(save, at, ride);
     said.push(...out.filter(e => e.kind === 'say' && e.chapter !== 'Side quest'));
@@ -2548,6 +2549,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       hidden: () => save.known.push(WORKSHOPS.findIndex(w => w.hidden)), modern: () => { const l = PARTS.light.find(q => q.year >= 2005); save.build.light = l.id; save.owned.light[l.id] = 1; },
       book: () => save.book.push('x'), garage: () => save.garage.push({}), sell: () => { save.sold.x = {}; }, stashes: () => save.found.push(1, 2, 3), summits: () => save.summits.push(0, 1),
       gold: () => save.golds.push(P.person('mo').segment), tricks: () => { save.tricks += 10; }, alleycat: () => { save.alleycat = { won: 1 }; },
+      ...Object.fromEntries(['meet', 'stamp1', 'stamp2', 'stamp4', 'first', 'half', 'all'].map(step => [step, () => {      // the passport's steps: talk to locals, their leads marked done
+        const a = L.locals().find(q => !L.stamped(save, q)); L.talk(save, a); if (step !== 'meet') { save.areas[a.id].n = a.leads.length; L.talk(save, a); } }])),
       ...Object.fromEntries([['coffee', 'coffee'], ['cat', 'cat'], ['fish', 'fishing'], ['hang', 'hangout']].map(([step, id]) => [step, () => { const d = ((save.done ??= {})[MAP_ID] ??= {})[id] ??= { n: 0 }; d.n++; }])),
       light: () => { const l = PARTS.light.find(q => q.id !== 'none'); save.build.light = l.id; save.owned.light[l.id] = 1; } })[g.id]?.();
   }
@@ -3774,6 +3777,173 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`Places to stay: ${M.map(m => `${m.name} (${m.price} caps)`).join(', ')}`);
 }
 
+// The disc shop and the shooting club (clubs.js), laid last of all: every map but the starting island has both. Level ground clear of
+// paths and water, nothing of the map's under them, nothing in the lanes; with every rifle the scope's mark dead on a plate rings it,
+// with every bow each butt, with everything you can own each pop-up; and at every skeet station a clay led right breaks, one aimed at dead on
+// mostly doesn't (the lead is real), whichever shotgun.
+{
+  const C = await import('./src/clubs.js'), { findHerds, herdsKeepOff } = await import('./src/herds.js'), { biomeAt } = await import('./src/biomes.js'), { CAMPSITES } = await import('./src/camp.js');
+  const { SLINGS, RIFLES, SHOTGUNS } = await import('./src/gear.js'), { launch, step, sightIn, holdover, passBy } = await import('./src/throws.js'), venues = await import('./src/venues.js');
+  const built = world.BUILDINGS.length, trees = world.TREES.length, herds = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES)), t0 = performance.now();
+  const { disc, shop, long, near, skeet } = C.layClubs(herds), ms = performance.now() - t0;
+  if (MAP_ID === 'tutorial') expect(!disc && !shop, 'the starting island has a club');
+  else if (!expect2(disc && shop && long && near && skeet, 'no room found for the disc shop or the shooting club')) {
+    expect(world.BUILDINGS.length === built + 2, 'the two shops are not in BUILDINGS');
+    const off = (x, z) => { const [d, p] = world.nearestPath(x, z); return d - p.half; };
+    for (const s of [disc, shop]) {
+      const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [s.box.x + i * s.box.w / 2, s.box.z + j * s.box.d / 2]), ys = c.map(q => world.height(...q));
+      expect(Math.max(...ys) - Math.min(...ys) < 1 && c.every(q => off(...q) > 2 && world.surfaceAt(...q) !== 'water'), `${s.name} is on a slope, a path or water`);
+      expect(!world.blocked(s.x, s.z) && off(s.x, s.z) < 16, `${s.name}'s door can't be reached`);
+    }
+    // Things to find keep clear of the shops, the mats and the skeet field.
+    const spots = [[disc.box.x, disc.box.z, 5], [shop.box.x, shop.box.z, 5], [...long.mat, 2], [...near.mat, 2], ...skeet.stations.map(s => [...s, 2])];
+    for (const o of [...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.SIGHTS, ...world.DROP_SPOTS, ...world.WEEDS, ...world.MAILBOXES]) {
+      const [x, z] = Array.isArray(o) ? o : [o.x, o.z];
+      expect(!spots.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2]), `something to find lies in the way of a club at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    }
+    for (const [x, z] of [long.mat, near.mat, ...skeet.stations]) expect(!world.blocked(x, z) && world.surfaceAt(x, z) !== 'water', 'a place to shoot from is in something');
+    // A shot from the mat, aimed with the mark for the distance: how near its middle it goes.
+    const shoot = (mat, g, zero, o) => {
+      const ey = world.height(...mat) + C.EYE, flat = Math.hypot(o.x - mat[0], o.z - mat[1]), up = Math.atan2(o.y - ey, flat) + (o.dist === zero ? 0 : holdover(g, zero, o.dist));
+      const s = launch('stone', mat[0], ey, mat[1], Math.atan2(o.x - mat[0], o.z - mat[1]), sightIn(up, g, zero), 1, g);
+      let best = 9;
+      for (let k = 0; k < 9000 && !s.done; k++) { const a = [s.x, s.y, s.z]; step(s, 0.4 / Math.hypot(s.vx, s.vy, s.vz), world); best = Math.min(best, passBy(a, [s.x, s.y, s.z], [o.x, o.y, o.z])); }
+      return best;
+    };
+    const missed = [];
+    for (const [id, g] of Object.entries(RIFLES)) for (const o of long.gongs) if (shoot(long.mat, g, g.zero, o) > o.r * 0.6) missed.push(`${id} at the ${o.dist} m plate`);
+    for (const [id, g] of Object.entries(SLINGS)) {
+      if (g.type === 'bow') for (const o of near.butts) if (shoot(near.mat, g, 18, o) > C.BUTT[o.dist] * 0.3) missed.push(`${id} at the ${o.dist} m butt`);
+      for (const o of near.pops) if (shoot(near.mat, g, 15, o) > C.POP_R[0] * 0.8) missed.push(`${id} at the ${o.dist} m pop-up`);
+    }
+    expect(!missed.length, `the club's sights are off: ${missed.join(', ')}`);
+    expect(long.gongs.length >= 5 && long.gongs.at(-1).dist >= 190, `the long range is short (${long.gongs.map(g => g.dist).join(', ')} m)`);
+    expect([12, 25].every(n => C.ROUNDS[n].reduce((s, [, o]) => s + o.length, 0) === n), 'a skeet round has the wrong number of clays');
+    // Skeet: called, tracked for a while, then shot at where the clay will be when the shot gets there, or at where it is.
+    const clay = (st, house, gun, wait, lead) => {
+      const [x, z] = skeet.stations[st - 1], c = C.throwClay(house, 0, skeet), e = [x, world.height(x, z) + C.EYE, z];
+      for (let t = 0; t < wait; t += 1 / 60) C.stepSkeet([c], [], gun, 1 / 60);
+      let p = C.clayAt(c);
+      for (let k = 0; k < 4 && lead; k++) { const d = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]), t = (Math.exp(0.012 * d) - 1) / (0.012 * 365); p = C.clayAt({ ...c, s: c.s + 20 * t }); }
+      const s = C.shell(x, z, Math.atan2(p[0] - e[0], p[2] - e[2]), Math.atan2(p[1] - e[1], Math.hypot(p[0] - e[0], p[2] - e[2])));
+      for (let k = 0; k < 60 && !s.done; k++) C.stepSkeet([c], [s], gun, 1 / 60);
+      return c.out === 'hit';
+    };
+    const lost = [];
+    let led = 0, dead = 0, all = 0;
+    for (const gun of Object.values(SHOTGUNS)) for (let st = 1; st <= 8; st++) for (const h of 'HL') { const wait = st === 8 ? 0.35 : 0.75, ok = clay(st, h, gun, wait, true); all++; led += ok; if (!ok) lost.push(`${gun.name} ${st}${h}`); dead += clay(st, h, gun, wait, false); }
+    expect(led === all, `skeet: ${all - led} of ${all} clays led right are missed (${lost.join(', ')})`);
+    expect(dead < all * 0.6, `skeet: ${dead} of ${all} clays break with no lead`);
+    console.log(`\nClubs (laid in ${ms.toFixed(0)} ms, ${trees - world.TREES.length} trees out of the lanes): ${disc.name} by ${disc.course || 'the first course'}; ${shop.name}, steel at ${long.gongs.map(g => g.dist).join(', ')} m, butts at 18, 30 and 45 m, ${near.pops.length} pop-ups; `
+      + `skeet: ${led}/${all} led clays broken, ${dead}/${all} shot at dead on`);
+  }
+  // Your own rifle and shotgun at trail corners all over: steel each plate of which both rifles hit (setUpSteel shoots them), a trap with open
+  // sky, whose clays, led right, break.
+  {
+    const spots = [], t1 = performance.now();
+    for (const p of world.PATHS) for (let i = 0; i < p.pts.length - 1; i += 2) spots.push([p.pts[i], p.pts[i + 1]]);
+    const some = [...Array(40)].map((_, i) => spots[Math.floor((i + 0.5) * spots.length / 40)]), gun = Object.values(SHOTGUNS)[0];
+    let steel = 0, plates = 0, traps = 0, flown = 0, broke = 0, worst = 0;
+    some.forEach(([x, z], i) => {
+      const t = performance.now(), s = C.setUpSteel(x, z, i), trap = C.setUpTrap(x, z, i);
+      worst = Math.max(worst, performance.now() - t);
+      if (s.gongs.length) steel++;
+      plates += s.gongs.length;
+      expect(s.gongs.every(g => !world.blocked(g.x, g.z) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
+      if (!trap) return;
+      traps++;
+      for (const w of [-0.35, 0, 0.35]) {
+        const c = C.fieldClay(trap, w, 4.6), e = [x, world.height(x, z) + C.EYE, z];
+        for (let k = 0; k < 48; k++) C.stepSkeet([c], [], gun, 1 / 60);
+        let p = C.clayAt(c);
+        for (let k = 0; k < 4; k++) { const d = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]); p = C.clayAt({ ...c, s: c.s + 20 * (Math.exp(0.012 * d) - 1) / (0.012 * 365) }); }
+        const q = C.shell(x, z, Math.atan2(p[0] - e[0], p[2] - e[2]), Math.atan2(p[1] - e[1], Math.hypot(p[0] - e[0], p[2] - e[2])));
+        for (let k = 0; k < 60 && !q.done; k++) C.stepSkeet([c], [q], gun, 1 / 60);
+        flown++; broke += c.out === 'hit';
+      }
+    });
+    console.log(`  your own guns at ${some.length} trail corners: steel at ${steel} (${(plates / Math.max(1, steel)).toFixed(1)} plates each), room for clays at ${traps}, ${broke}/${flown} led clays broken; at most ${worst.toFixed(0)} ms to set up`);
+    expect(steel >= 10 && traps >= 8, `too few places to shoot your own rifle or shotgun (${steel}, ${traps} of ${some.length})`);
+    expect(broke === flown, `${flown - broke} of ${flown} clays off your own trap are missed when led right`);
+  }
+  // Scoring: ten rings, a plate by its distance and half when rung again, both kinds of trigger.
+  expect(C.ringScore(0, 0.3) === 10 && C.ringScore(0.29, 0.3) === 1 && C.ringScore(0.31, 0.3) === 0 && C.plateScore(200) === 80 && C.plateScore(200, 1) === 40, 'the club keeps the wrong score');
+  function expect2(ok, msg) { expect(ok, msg); return !ok; }
+}
+
+// The locals and the passport (localbook.js, locals.js; Finn, 2026-12-21: "a structure that sends you kind of like around the map").
+// On every island but the first: everyone in the book is placed, by a trail, on clear dry ground, each lead has its place, and the
+// hidden things are off the trails and out of everything's way; each area played through from the first hello to its stamp, by going
+// where the star says; the back rooms open only for someone sent, and are stocked; the collections are real parts; a full page and
+// a full book pay once. A save from before the passport carries on where it was.
+{
+  const L = await import('./src/locals.js'), { LOCALS, BACKROOMS, INK, inBack } = await import('./src/localbook.js'), E = await import('./src/economy.js');
+  const { MAPS } = await import('./src/maps.js'), { ACTS } = await import('./src/awards.js'), { ROSTER } = await import('./src/riders.js'), { PEOPLE } = await import('./src/people.js');
+  const S = await import('./src/story.js'), { RIDER } = await import('./src/saves.js');
+  const book = LOCALS[MAP_ID] ?? [], all = L.locals(), off = (x, z) => { const [d, p] = world.nearestPath(x, z); return d - p.half; };
+  const bad = [], open = (x, z) => !world.blocked(x, z) && world.surfaceAt(x, z) !== 'water';
+  const lanes = (await import('./src/clubs.js')).clubGround();
+  for (const [who, q] of all.flatMap(a => [[a.who, a], [`${a.who}'s board`, a.board], ...a.leads.map(l => [`${a.who}'s ${l.hide}`, l.curio])])) if (q && lanes.some(([x, z, r]) => Math.hypot(x - q.x, z - q.z) < r)) bad.push(`${who} is on the shooting club's ground`);
+  if (MAP_ID !== 'tutorial') expect(all.length === book.length && all.length >= 4, `only ${all.length} of ${book.length} locals have somewhere to stand`);
+  const taken = new Set([...ROSTER, ...PEOPLE].map(p => p.name));
+  for (const a of all) {
+    if (!open(a.x, a.z) || off(a.x, a.z) < 0.9 || off(a.x, a.z) > 41) bad.push(`${a.who} stands badly`);
+    if (taken.has(a.who)) bad.push(`there are two people called ${a.who}`);
+    if (a.show && (!a.board || !open(a.board.x, a.board.z) || off(a.board.x, a.board.z) < 0.6)) bad.push(`${a.who}'s board stands badly`);
+    if (a.show) for (const id of a.show.ids) if (!PARTS[a.show.slot].some(p => p.id === id)) bad.push(`${a.who}'s ${id} is no part`);
+    if (a.leads.length !== 3) bad.push(`${a.who} has ${a.leads.length} leads`);
+    for (const l of a.leads) {
+      if (!l.spot && !(l.act && !l.at)) bad.push(`${a.who}: "${l.go}" is nowhere`);
+      if (l.act && !ACTS.some(q => q.id === l.act)) bad.push(`${a.who}: no such thing to do as ${l.act}`);
+      if (l.back && (l.spot?.shop === undefined || !BACKROOMS[l.back])) bad.push(`${a.who}: "${l.go}" has no back room`);
+      if (l.curio && (!open(l.curio.x, l.curio.z) || off(l.curio.x, l.curio.z) < 8)) bad.push(`${a.who}: the ${l.hide} is not hidden well`);
+    }
+  }
+  expect(!bad.length, bad.join('; '));
+  // Played through: each area by doing what it says next, and nothing done from across the map.
+  const s = { caps: 0 }, far = { x: world.HALF * 4, z: world.HALF * 4 };
+  let leads = 0, warm = 0, rooms = 0;
+  for (const a of all) {
+    const was = s.caps;
+    expect(L.tick(s, a.x + 20, a.z).some(e => e.kind === 'hello' && e.area === a) || s.areas?.[a.id]?.seen, `nobody says ${a.who} is near`);
+    expect(!L.talk(s, a).stamp, `${a.who} stamps a stranger's passport`);
+    for (const l of a.leads) {
+      const w = L.want(s, a), id = l.spot?.shop, shut = l.back && !(s.backs ?? []).includes(id);
+      expect(w.lead === l && !L.tick(s, far.x, far.z).some(e => e.kind === 'lead'), `${a.who}: "${l.go}" is not the next thing, or is done from anywhere`);
+      if (l.act) for (let i = 0; i < (l.n ?? 1); i++) { const d = ((s.done ??= {})[MAP_ID] ??= {})[l.act] ??= { n: 0 }; d.n++; }
+      const at = l.curio ?? l.spot ?? far;
+      if (l.curio) warm += L.tick(s, at.x + 10, at.z).some(e => e.kind === 'warm');
+      const got = L.tick(s, at.x, at.z).find(e => e.kind === 'lead' && e.area === a);
+      expect(got, `${a.who}: "${l.go}" can't be done`);
+      leads += !!got;
+      if (l.back) {
+        const room = E.backRoom(id, { odo: 0, bought: [], owned: {}, backs: s.backs }), fits = inBack(l.back, PARTS);
+        expect(shut !== false && s.backs.includes(id) && room.length >= 4 && room.every(q => fits.some(([slot, p]) => slot === q.slot && p.id === q.id)), `the back room at ${WORKSHOPS[id].name} is wrong`);
+        rooms++;
+      }
+    }
+    const end = L.talk(s, a);
+    expect(end.stamp === a.name && L.stamped(s, a) && !L.want(s, a) && !L.talk(s, a).stamp && s.caps > was, `${a.who} won't stamp`);
+  }
+  for (const a of ACTS) ((s.done ??= {})[MAP_ID] ??= {})[a.id] ??= { n: 1 };
+  L.tick(s, far.x, far.z);
+  const page = L.pages(s).find(p => p.map === MAP_ID), again = L.tick(s, far.x, far.z).length;
+  if (all.length) expect(page.full && !again, `the ${MAPS[MAP_ID].name} page can't be filled`);
+  // The whole book, from a rail pass and a stamp at a time.
+  const b = { caps: 0, pass: true };
+  L.passStamp(b);
+  let last = null;
+  for (const p of L.pages(b)) for (const q of p.stamps) if (!q.at) last = L.stamp(b, p.map, q.id);
+  const t = L.total(b);
+  expect(last.book && last.pay >= L.BOOK_PAY && t.got === t.of && t.pages === t.all && !L.passStamp(b) && L.pages(b).every(p => INK[p.map]), 'the passport can not be filled');
+  expect(RIDER.includes('passport'), 'the passport is not the rider\'s');
+  // Old saves: with no step's name, on a step an island no longer has, and with the story finished.
+  const from = story => { const v = { learn: 99, caps: 0, jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, owned: {}, build: {}, story }; try { return S.current(v)?.id ?? 'done'; } catch (e) { return e.message; } };
+  const olds = [from({ step: 3, base: {} }), from({ step: 3, id: 'parcels', base: {} }), from({ step: 99, id: '#done', base: {} })];
+  if (all.length) expect(olds.slice(0, 2).every(id => id === 'done' || S.STORY.some(q => q.id === id)) && olds[2] === 'done', `an old save's story lands on ${olds.join(', ')}`);
+  console.log(`Locals: ${all.map(a => `${a.who} (${a.name})`).join(', ') || 'none here'}; ${leads} leads played, ${warm} hidden things, ${rooms} back rooms; passport ${t.of} stamps on ${t.all} pages; old saves land on ${olds.join(', ')}.`);
+}
+
 // Horses and cows (herds.js) and wildflowers (flowers.js): looks only, found last from the finished world with no dice of its own.
 // Every animal stands on open dry grass off the paths and clear of buildings; a made-up map has herds, Four Winds both kinds
 // in at least three of its quarters, the Fells none. Flowers grow only on grass, never in winter, and Four Winds' countries each
@@ -3882,100 +4052,6 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   expect(diamond && noLifts && rec?.n === 1 && recAll?.n === 5, 'awards: the True Best Day Ever, a map without lifts or the record by map is wrong');
   expect(new Set(A.trophyList().map(x => x.id)).size === A.TROPHY_COUNT, 'awards: trophy ids must be unique');
   A.reset();
-}
-
-// The disc shop and the shooting club (clubs.js), laid last of all: every map but the starting island has both. Level ground clear of
-// paths and water, nothing of the map's under them, nothing in the lanes; with every rifle the scope's mark dead on a plate rings it,
-// with every bow each butt, with everything you can own each pop-up; and at every skeet station a clay led right breaks, one aimed at dead on
-// mostly doesn't (the lead is real), whichever shotgun.
-{
-  const C = await import('./src/clubs.js'), { findHerds, herdsKeepOff } = await import('./src/herds.js'), { biomeAt } = await import('./src/biomes.js'), { CAMPSITES } = await import('./src/camp.js');
-  const { SLINGS, RIFLES, SHOTGUNS } = await import('./src/gear.js'), { launch, step, sightIn, holdover, passBy } = await import('./src/throws.js'), venues = await import('./src/venues.js');
-  const built = world.BUILDINGS.length, trees = world.TREES.length, herds = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES)), t0 = performance.now();
-  const { disc, shop, long, near, skeet } = C.layClubs(herds), ms = performance.now() - t0;
-  if (MAP_ID === 'tutorial') expect(!disc && !shop, 'the starting island has a club');
-  else if (!expect2(disc && shop && long && near && skeet, 'no room found for the disc shop or the shooting club')) {
-    expect(world.BUILDINGS.length === built + 2, 'the two shops are not in BUILDINGS');
-    const off = (x, z) => { const [d, p] = world.nearestPath(x, z); return d - p.half; };
-    for (const s of [disc, shop]) {
-      const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [s.box.x + i * s.box.w / 2, s.box.z + j * s.box.d / 2]), ys = c.map(q => world.height(...q));
-      expect(Math.max(...ys) - Math.min(...ys) < 1 && c.every(q => off(...q) > 2 && world.surfaceAt(...q) !== 'water'), `${s.name} is on a slope, a path or water`);
-      expect(!world.blocked(s.x, s.z) && off(s.x, s.z) < 16, `${s.name}'s door can't be reached`);
-    }
-    // Things to find keep clear of the shops, the mats and the skeet field.
-    const spots = [[disc.box.x, disc.box.z, 5], [shop.box.x, shop.box.z, 5], [...long.mat, 2], [...near.mat, 2], ...skeet.stations.map(s => [...s, 2])];
-    for (const o of [...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.SIGHTS, ...world.DROP_SPOTS, ...world.WEEDS, ...world.MAILBOXES]) {
-      const [x, z] = Array.isArray(o) ? o : [o.x, o.z];
-      expect(!spots.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2]), `something to find lies in the way of a club at ${x.toFixed(0)}, ${z.toFixed(0)}`);
-    }
-    for (const [x, z] of [long.mat, near.mat, ...skeet.stations]) expect(!world.blocked(x, z) && world.surfaceAt(x, z) !== 'water', 'a place to shoot from is in something');
-    // A shot from the mat, aimed with the mark for the distance: how near its middle it goes.
-    const shoot = (mat, g, zero, o) => {
-      const ey = world.height(...mat) + C.EYE, flat = Math.hypot(o.x - mat[0], o.z - mat[1]), up = Math.atan2(o.y - ey, flat) + (o.dist === zero ? 0 : holdover(g, zero, o.dist));
-      const s = launch('stone', mat[0], ey, mat[1], Math.atan2(o.x - mat[0], o.z - mat[1]), sightIn(up, g, zero), 1, g);
-      let best = 9;
-      for (let k = 0; k < 9000 && !s.done; k++) { const a = [s.x, s.y, s.z]; step(s, 0.4 / Math.hypot(s.vx, s.vy, s.vz), world); best = Math.min(best, passBy(a, [s.x, s.y, s.z], [o.x, o.y, o.z])); }
-      return best;
-    };
-    const missed = [];
-    for (const [id, g] of Object.entries(RIFLES)) for (const o of long.gongs) if (shoot(long.mat, g, g.zero, o) > o.r * 0.6) missed.push(`${id} at the ${o.dist} m plate`);
-    for (const [id, g] of Object.entries(SLINGS)) {
-      if (g.type === 'bow') for (const o of near.butts) if (shoot(near.mat, g, 18, o) > C.BUTT[o.dist] * 0.3) missed.push(`${id} at the ${o.dist} m butt`);
-      for (const o of near.pops) if (shoot(near.mat, g, 15, o) > C.POP_R[0] * 0.8) missed.push(`${id} at the ${o.dist} m pop-up`);
-    }
-    expect(!missed.length, `the club's sights are off: ${missed.join(', ')}`);
-    expect(long.gongs.length >= 5 && long.gongs.at(-1).dist >= 190, `the long range is short (${long.gongs.map(g => g.dist).join(', ')} m)`);
-    expect([12, 25].every(n => C.ROUNDS[n].reduce((s, [, o]) => s + o.length, 0) === n), 'a skeet round has the wrong number of clays');
-    // Skeet: called, tracked for a while, then shot at where the clay will be when the shot gets there, or at where it is.
-    const clay = (st, house, gun, wait, lead) => {
-      const [x, z] = skeet.stations[st - 1], c = C.throwClay(house, 0, skeet), e = [x, world.height(x, z) + C.EYE, z];
-      for (let t = 0; t < wait; t += 1 / 60) C.stepSkeet([c], [], gun, 1 / 60);
-      let p = C.clayAt(c);
-      for (let k = 0; k < 4 && lead; k++) { const d = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]), t = (Math.exp(0.012 * d) - 1) / (0.012 * 365); p = C.clayAt({ ...c, s: c.s + 20 * t }); }
-      const s = C.shell(x, z, Math.atan2(p[0] - e[0], p[2] - e[2]), Math.atan2(p[1] - e[1], Math.hypot(p[0] - e[0], p[2] - e[2])));
-      for (let k = 0; k < 60 && !s.done; k++) C.stepSkeet([c], [s], gun, 1 / 60);
-      return c.out === 'hit';
-    };
-    const lost = [];
-    let led = 0, dead = 0, all = 0;
-    for (const gun of Object.values(SHOTGUNS)) for (let st = 1; st <= 8; st++) for (const h of 'HL') { const wait = st === 8 ? 0.35 : 0.75, ok = clay(st, h, gun, wait, true); all++; led += ok; if (!ok) lost.push(`${gun.name} ${st}${h}`); dead += clay(st, h, gun, wait, false); }
-    expect(led === all, `skeet: ${all - led} of ${all} clays led right are missed (${lost.join(', ')})`);
-    expect(dead < all * 0.6, `skeet: ${dead} of ${all} clays break with no lead`);
-    console.log(`\nClubs (laid in ${ms.toFixed(0)} ms, ${trees - world.TREES.length} trees out of the lanes): ${disc.name} by ${disc.course || 'the first course'}; ${shop.name}, steel at ${long.gongs.map(g => g.dist).join(', ')} m, butts at 18, 30 and 45 m, ${near.pops.length} pop-ups; `
-      + `skeet: ${led}/${all} led clays broken, ${dead}/${all} shot at dead on`);
-  }
-  // Your own rifle and shotgun at trail corners all over: steel each plate of which both rifles hit (setUpSteel shoots them), a trap with open
-  // sky, whose clays, led right, break.
-  {
-    const spots = [], t1 = performance.now();
-    for (const p of world.PATHS) for (let i = 0; i < p.pts.length - 1; i += 2) spots.push([p.pts[i], p.pts[i + 1]]);
-    const some = [...Array(40)].map((_, i) => spots[Math.floor((i + 0.5) * spots.length / 40)]), gun = Object.values(SHOTGUNS)[0];
-    let steel = 0, plates = 0, traps = 0, flown = 0, broke = 0, worst = 0;
-    some.forEach(([x, z], i) => {
-      const t = performance.now(), s = C.setUpSteel(x, z, i), trap = C.setUpTrap(x, z, i);
-      worst = Math.max(worst, performance.now() - t);
-      if (s.gongs.length) steel++;
-      plates += s.gongs.length;
-      expect(s.gongs.every(g => !world.blocked(g.x, g.z) && world.surfaceAt(g.x, g.z) !== 'water'), 'a steel plate is set up in something');
-      if (!trap) return;
-      traps++;
-      for (const w of [-0.35, 0, 0.35]) {
-        const c = C.fieldClay(trap, w, 4.6), e = [x, world.height(x, z) + C.EYE, z];
-        for (let k = 0; k < 48; k++) C.stepSkeet([c], [], gun, 1 / 60);
-        let p = C.clayAt(c);
-        for (let k = 0; k < 4; k++) { const d = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]); p = C.clayAt({ ...c, s: c.s + 20 * (Math.exp(0.012 * d) - 1) / (0.012 * 365) }); }
-        const q = C.shell(x, z, Math.atan2(p[0] - e[0], p[2] - e[2]), Math.atan2(p[1] - e[1], Math.hypot(p[0] - e[0], p[2] - e[2])));
-        for (let k = 0; k < 60 && !q.done; k++) C.stepSkeet([c], [q], gun, 1 / 60);
-        flown++; broke += c.out === 'hit';
-      }
-    });
-    console.log(`  your own guns at ${some.length} trail corners: steel at ${steel} (${(plates / Math.max(1, steel)).toFixed(1)} plates each), room for clays at ${traps}, ${broke}/${flown} led clays broken; at most ${worst.toFixed(0)} ms to set up`);
-    expect(steel >= 10 && traps >= 8, `too few places to shoot your own rifle or shotgun (${steel}, ${traps} of ${some.length})`);
-    expect(broke === flown, `${flown - broke} of ${flown} clays off your own trap are missed when led right`);
-  }
-  // Scoring: ten rings, a plate by its distance and half when rung again, both kinds of trigger.
-  expect(C.ringScore(0, 0.3) === 10 && C.ringScore(0.29, 0.3) === 1 && C.ringScore(0.31, 0.3) === 0 && C.plateScore(200) === 80 && C.plateScore(200, 1) === 40, 'the club keeps the wrong score');
-  function expect2(ok, msg) { expect(ok, msg); return !ok; }
 }
 
 // The day book (daybook.js): a day's page from what was ridden, found and photographed; its line thinned, written and read back
