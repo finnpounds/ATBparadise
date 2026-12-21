@@ -3,7 +3,7 @@
 // with { hand: true } leaves the right arm out and carries this rig instead (`userData.hand`), turned with the body.
 import * as THREE from 'three';
 import { handItems, wear, joint, burnDown, smokeLook } from './riderMesh.js';
-import { BEERS, SMOKES, SNACKS, HOUSE_BEER, glassOf } from './snacks.js';
+import { BEERS, SMOKES, SNACKS, HOUSE_BEER, bottleGlass } from './snacks.js';
 
 const UP = new THREE.Vector3(0, 1, 0), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const S = V(-0.2, 1.36, 0), UPPER = 0.29, FORE = 0.27;          // the right shoulder, and the arm's two bones
@@ -42,7 +42,7 @@ export function pose(rig, h, lift) {
     } else if (what) {
       const B = BEERS[h.id] ?? BEERS[HOUSE_BEER], N = SNACKS[h.id];
       wear(rig.held, what === 'snack' ? { what: 'snack', color: N?.wrap ?? 0x1f5130, band: N?.color } : what === 'coffee' ? { what: 'can', color: 0xf5f0e6, band: 0xf26b21 }
-        : { what: 'can', color: B.bottle ? glassOf(B) : B.body, band: B.band });
+        : { what: 'can', color: B.bottle ? bottleGlass(B) : B.body, band: B.band });
     }
   }
   if (smoke) {
