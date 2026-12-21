@@ -1,19 +1,20 @@
 // The islands (Finn, 2026-12-21: the archipelago; "Four Winds should ultimately just like be an island ... the train is good ...
 // public transport"). Every map is an island of one archipelago, with Four Winds, the home island, in the middle. Going from one
 // to another is still a page load (one island in memory at a time); the crossing is a ferry or a train over a causeway, and
-// index.html draws it as the loading screen. On Four Winds the ferries leave from the harbours at two Loop Line halts as well as
-// from the town's station; everywhere else the station serves both. No rendering.
+// index.html draws it as the loading screen. On Four Winds every island also has a far station (Finn, 2026-12-21: "rough outer
+// islands with the far train stations that go to the other islands"): the Loop Line halt out on the side it lies, whose trains or
+// ferries go there and come back in there, as well as from the town's station; everywhere else the station serves both. No rendering.
 import { MAPS } from './maps.js';
 
-// by: how you get there ('ferry' or 'train', over a causeway). port: on Four Winds, the Loop Line halt whose harbour the ferry
-// to this island sails from, and where it comes back in. at: where the island lies on the world map, as a compass word.
+// by: how you get there ('ferry' or 'train', over a causeway). port: on Four Winds, the Loop Line halt (the far station) the train
+// or ferry to this island leaves from, and where it comes back in. at: where the island lies on the world map, as a compass word.
 export const ISLES = {
   fourwinds: { by: 'ferry', at: 'the middle', home: true },
-  fells: { by: 'train', at: 'the north-west', over: 'the causeway' },
-  ridgegap: { by: 'train', at: 'the north-east', over: 'the long trestle' },
+  fells: { by: 'train', at: 'the north-west', over: 'the causeway', port: 'Alm Halt' },
+  ridgegap: { by: 'train', at: 'the north-east', over: 'the long trestle', port: 'Shiosai Halt' },
   paradise: { by: 'ferry', at: 'the south-west', port: 'Driftwood Halt' },
   bridges: { by: 'ferry', at: 'the south-east', port: 'Shiosai Halt' },
-  tutorial: { by: 'train', at: 'the far south-west', over: 'the causeway from Starling Island' },
+  tutorial: { by: 'train', at: 'the far south-west', over: 'the causeway', port: 'Hoodoo Halt' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 
@@ -40,7 +41,7 @@ export function departures(here, port = null) {
     return ISLES[id].port === port;
   }).map(id => {
     const by = crossingBy(here, id), i = isle(id), m = MAPS[id];
-    const from = here === 'fourwinds' && by === 'ferry' && i.port && !port ? `, from the harbour at ${i.port.replace(' Halt', '')}` : '';
+    const from = here === 'fourwinds' && i.port && !port ? `, also from the far station at ${i.port.replace(' Halt', '')}` : '';
     return {
       id, by,
       label: by === 'train' ? `The train to ${m.name}` : `The ferry to ${m.name}`,

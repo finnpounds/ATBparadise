@@ -1281,8 +1281,8 @@ const atStation = () => STATION && Math.hypot(STATION.x - bike.x, STATION.z - bi
 function trainCard() {
   activities.menu(`${STATION.name}: trains and ferries`, [...loopStops(-1), ...crossings(null)]);
 }
-// The lines off this island (isles.js): every other island from the station, or from a harbour halt on Four Winds the ones
-// whose ferry docks there. Everything you carry comes along; this island keeps what you found here (main.js reads the
+// The lines off this island (isles.js): every other island from the station, or from a far station on Four Winds the ones
+// whose line comes in there. Everything you carry comes along; this island keeps what you found here (main.js reads the
 // ticket back in on the next page load, and index.html draws the crossing while the next island is made).
 function crossings(port) {
   if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
@@ -1329,7 +1329,7 @@ for (const h of LOOP) {
   q.fillStyle = '#7a1f1a'; q.fillRect(0, 0, 512, 128);
   q.fillStyle = '#f4f1e6'; q.textAlign = 'center'; q.textBaseline = 'middle';
   q.font = 'bold 50px sans-serif'; q.fillText(h.name, 256, 46);
-  q.font = '26px sans-serif'; q.fillText(departures(MAP_ID, h.name).length ? 'The Loop Line · Ferries' : 'The Loop Line', 256, 100);
+  q.font = '26px sans-serif'; q.fillText(departures(MAP_ID, h.name).length ? 'Loop Line · Far station' : 'The Loop Line', 256, 100);
   const face = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }), [bx, bz] = at(-2.6, 1.6);
   for (const turn of [0, Math.PI]) {
     const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), face);
@@ -1350,7 +1350,7 @@ function loopStops(from) {
   if (from >= 0 && STATION) out.unshift({ label: `The Loop Line to ${STATION.name}`, note: 'Back to town', go: go(...STATION.arrive, `Off the railcar at ${STATION.name}.`) });
   return out;
 }
-const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the harbour' : ''}`, [...loopStops(i), ...sea]); };
+const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the far station' : ''}`, [...loopStops(i), ...sea]); };
 // ---- Sending finds home (mail.js): the post office in town, blue boxes by the trails, and the phone, which calls a bike
 // messenger out to wherever you are. ----
 {
@@ -3133,7 +3133,7 @@ function mapMarks(full) {
   for (const l of flying.launches()) if (full || Math.hypot(l.x - bike.x, l.z - bike.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
   if (flying.pad() && (full || Math.hypot(flying.pad().x - bike.x, flying.pad().z - bike.z) < 250)) marks.push({ x: flying.pad().x, z: flying.pad().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && `${flying.pad().name}: the helicopter up to any glider launch` });
-  for (const h of LOOP) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? ', and the ferry from its harbour' : ''}` });
+  for (const h of LOOP) if (full || Math.hypot(h.x - bike.x, h.z - bike.z) < 200) marks.push({ x: h.x, z: h.z, color: '#7a1f1a', icon: '🚃', kind: 'places', label: full && `${h.name}: the Loop Line round the map${departures(MAP_ID, h.name).length ? `, and the far station to ${departures(MAP_ID, h.name).map(d => MAPS[d.id].name).join(' and ')}` : ''}` });
   for (const a of ANGLERS) if (full || Math.hypot(a.x - bike.x, a.z - bike.z) < 150)
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', icon: '🎣', label: full && `${a.name}, fishing ${a.body.name}: ask what's biting` });
   // Hangouts: the bar always; the fires in the woods once you've been near (the fog), each saying who's there now.
@@ -3629,14 +3629,14 @@ function doAction() {
   } else if (code) setTimeout(() => toast('That build link was cut short or is from another version: nothing to load.', 5), 1200);
 }
 // Off the train or the ferry from another island: the bike is set down on this island's platform, facing away from the track,
-// or on Four Winds at the harbour halt the ferry comes in to. Whoever has ridden anywhere but the starting island has a pass.
+// or on Four Winds at the far station (a Loop Line halt) that island's line comes in to. Whoever has ridden anywhere but the starting island has a pass.
 {
   const t = readTicket(sessionStorage.getItem('altbike.train'));
   sessionStorage.removeItem('altbike.train');
   const halt = t?.port ? LOOP.find(h => h.name === t.port) : null, came = t && (MAPS[t.from]?.name ?? 'the other island');
   if (halt) {
     putBike(halt.x, halt.z, halt.face + Math.PI / 2);   // along the platform, so the camera isn't in the railcar behind
-    setTimeout(() => toast(`Off the ferry from ${came} at the harbour by ${halt.name}, with the bike and everything you carry.`, 6), 300);
+    setTimeout(() => toast(`Off the ${t.by === 'train' ? 'train' : 'ferry'} from ${came} at the far station by ${halt.name}, with the bike and everything you carry.`, 6), 300);
   } else if (t && STATION) {
     putBike(...STATION.arrive);
     setTimeout(() => toast(`Off the ${t.by === 'ferry' ? 'ferry' : 'train'} from ${came} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
