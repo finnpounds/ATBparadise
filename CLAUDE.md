@@ -1120,6 +1120,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   yet" on the settings screen (`settings.hideUnfound`) is the parts screen's Owned only box, kept. The NiteRider's battery is a small pack
   strapped under the top tube (Finn: no big battery on the down tube). Jones H, Loop H and Surly
   Moloko bars are drawn with their extra loops (`shape` on the bar, `extra` lines in `barShape`).
+- Drillium (Finn, 2026-12-21: "add some drillium components"): 18 parts drilled out for lightness, 1970s style: Campagnolo Super Record,
+  XT M730 and Sugino 75 cranks, four chainring sets, a four-hole Record front mech, Huret Jubilee and Super Record rear mechs, a track cog, Mafac and
+  Dia-Compe 986 cantis, two road and two flat levers, a Cinelli 1A. Some were sold that way, the ones named "drilled out" are somebody's drill press; the
+  header over them in catalogue.js gives sources. A drilled part has `drilled: true` (partMesh.js cuts real holes through it), `saves` (grams, off
+  `mass` in tune.js: guesses, and too few to feel) and maybe `looks` (the id whose looks it borrows). All are `late`, so no stash moved; shops, bins
+  and drops have them. No drilled seatpost: the game has no seatpost slot.
 - Stems (Finn, 2026-12-17: "Why don't I get some stems in there?") are a slot on the Cockpit tab. Frames have a
   steerer (1" or 1⅛", threaded or threadless, by era); a quill needs a threaded steerer of its own size, a threadless
   stem fits a threaded one on an adapter, a 1⅛" threadless stem a 1" steerer with a shim, and a bar must not be fatter
