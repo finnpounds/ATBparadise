@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
 import { CLUB, SKEET, EYE, GONG_UP, LONG_SHOTS, ENDS, POP_TIME, ROUNDS, CLASSES, BUTT, POP_R, ringScore, plateScore, throwClay, clayAt, shell, stepSkeet, setUpSteel, setUpTrap, fieldClay } from './clubs.js';
+import { CULL } from './farland.js';
 import { SLINGS, RIFLES, SHOTGUNS, locker, longGuns, inUse, trigger, drift, shotSound } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, CLAY, patternAt } from './throws.js';
 
@@ -225,7 +226,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     camera.updateProjectionMatrix();
     standAt(...pos, 0);
     if (kind === 'long') {
-      const seen = gongs.filter(g => g.dist < camera.far * 0.94);
+      const seen = gongs.filter(g => g.dist < CULL.reach * 0.94);
       Object.assign(G, { left: LONG_SHOTS, hit: {}, seen }, face(...pos, gongs[0].x, gongs[0].y, gongs[0].z));
       if (seen.length < gongs.length) toast(`It is too thick to see past ${seen.at(-1)?.dist ?? 0} m just now${state.settings.view === 'far' ? '' : ' (Settings › View distance helps)'}.`, 4);
       useRifle();
@@ -249,7 +250,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     G = { kind, field: true, facing: at?.facing ?? yaw, pos: [x, z], yaw: at?.facing ?? yaw, pitch: 0.1, shots: [], draw: 0, full: 0, armed: false, cocked: true, cockT: 0, t: Math.random() * 9, still: 0, was: true, wasB: true, wasZ: true, kick: 0, sayT: 0, score: 0, wait: 0, over: false, zoom: 0, holds: [], wind: windAt(x, z) };
     standAt(x, z, G.yaw);
     if (steel) {
-      at.gongs.filter(g => g.dist < camera.far * 0.94).forEach(g => own.push(hang(g, at.facing, ownG)));
+      at.gongs.filter(g => g.dist < CULL.reach * 0.94).forEach(g => own.push(hang(g, at.facing, ownG)));
       Object.assign(G, { left: Infinity, hit: {}, seen: [...own, ...cans], knock, rung: 0 });
       const o = G.seen[0];
       if (o) Object.assign(G, face(x, z, o.x, o.y, o.z)); else G.pitch = 0;

@@ -29,8 +29,9 @@ import { resolve, bagRoom } from './catalogue.js';
 import { dressRider, bone, bone2, joint, burnDown, smokeLook } from './riderMesh.js';
 import { riderScale } from './apparel.js';
 import { LURES, freshFishing, pieceAt, tempOf } from './fishing.js';
-import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, BED, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
+import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
+import { nightHours, sunAt, lightAt } from './climate.js';
 import { buildSights } from './sightMesh.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf, lightWord, STORE as COUNTER, AISLES, JOINT_G, BOWL_G, GROW_G, pantry, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
@@ -2342,7 +2343,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   Object.assign(dusk.style, { position: 'fixed', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', display: 'none' });
   document.body.append(dusk);
   const hhmm = h => { const m = Math.floor(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-  const nightNow = () => { if (!state.settings.daynight) return 0; const e = Math.sin((state.clock - 6) / 24 * Math.PI * 2), t = Math.max(0, Math.min(1, (e + 0.35) / 0.6)); return 1 - t * t * (3 - 2 * t); };
+  const nightNow = () => state.settings.daynight ? 1 - lightAt(sunAt(state.clock, state.year).up) : 0;
   // How much the bags carry, worked out again only when the build changes.
   let carryOf = { build: null, n: 1 };
   const carry = () => { if (carryOf.build !== state.build) carryOf = { build: state.build, n: bagRoom(resolve(state.build)) }; return roomOf(state, carryOf.n); };
@@ -2481,7 +2482,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   // Off to bed: the view comes in and up to the sky, and the night goes by (campFrame, sleepView).
   function goToSleep() {
-    const hours = state.settings.daynight ? nightLength(state.clock) : 0;
+    const hours = state.settings.daynight ? nightLength(state.clock, state.year) : 0;
     mode.sleep = { t: 0, from: state.clock, hours, len: state.settings.daynight ? RISE + 5 + Math.min(hours, 14) * 0.5 : 2.5, rain: state.weather.raining || Math.random() < RAIN_CHANCE, yaw: mode.yaw + Math.PI, pitch: 0.1, lookX: 0, lookY: 0 };
   }
   // The fire: flames dance, embers float up and fade, smoke drifts; the light is a glow by day and the whole world by night.
@@ -2523,10 +2524,10 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     if (press('a')) {
       if (mode.morning) toast(mode.home ? 'You have slept. ◯ or Esc gets up.' : 'You have slept. ◯ or Esc packs up camp.', 3);
-      else if (sleepy(state.clock, state.settings.daynight)) goToSleep();
-      else toast(`Too early to sleep at ${hhmm(state.clock)}. Bed is from ${BED}:00: hold △ or 2 to let the evening go by.`, 4);
+      else if (sleepy(state.clock, state.settings.daynight, state.year)) goToSleep();
+      else toast(`Too early to sleep at ${hhmm(state.clock)}. Bed is from ${hhmm(nightHours(state.year).bed)}: hold △ or 2 to let the evening go by.`, 4);
     }
-    if (aim.b && state.settings.daynight && !mode.morning && !sleepy(state.clock, true)) state.clock = Math.min(BED, state.clock + dt * 0.5);   // half an hour a second, up to bed time
+    if (aim.b && state.settings.daynight && !mode.morning && !sleepy(state.clock, true, state.year)) state.clock = Math.min(nightHours(state.year).bed, state.clock + dt * 0.5);   // half an hour a second, up to bed time
     if (press('style') && !mode.cup) {
       const cup = what => { mode.cup = { what, t: 0 }; };
       if (state.beers > 0 && drink(state)) { sound.crack?.(); cup('beer'); toast(`A beer by the fire. ${state.beers} left.`, 3); }
@@ -2560,6 +2561,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // Lying beside the fire (or on the couch, at home), a little off the ground.
     // At home the couch is against the wall, so the view goes out to the yard in front of it, facing away from the shed.
     // (So does a motel's, from its lot.)
+    const S = sunAt(nightHours(state.year).wake, state.year), dawnAt = Math.atan2(S.east, S.south);   // where the sun comes up
     const F = mode.room?.face ?? world.GARAGE.face, out = Math.atan2(F[0], F[1]), wall = mode.home || mode.room;
     if (wall && !s.bed) s.yaw = out;
     if (mode.bed && !s.bed) s.bed = mode.bed.slice(0, 2);   // in the hammock, where it hangs
@@ -2568,8 +2570,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     // The camera comes from where it was to where you lie.
     const from = s.from3 ??= camera.position.clone(), eye = V3(bx, by, bz);
     const pos = from.clone().lerp(eye, e);
-    // Up to the sky, then round to the east (+x) and down to the horizon for the sunrise.
-    const east = wall && Math.cos(Math.PI / 2 - out) < -0.2 ? out : Math.PI / 2, turn = ((east - s.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    // Up to the sky, then round to where the sun rises and down to the horizon for the sunrise.
+    const east = wall && Math.cos(dawnAt - out) < -0.2 ? out : dawnAt, turn = ((east - s.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     const yaw = s.yaw + turn * d + s.lookX, pitch = (0.1 + 1.05 * e) * (1 - d) + 0.12 * d + s.lookY;
     const look = pos.clone().add(V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(8));
     follow(pos.x, pos.y, pos.z, look, dt, true);
@@ -3912,8 +3914,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (!mode?.seat) return [{ icon: '🪑', name: 'Sit down', note: ch ? `In your ${ch.name}, right here (C or R3 any time)` : 'On the ground, right here (C or R3 any time). Packable chairs: the workshops with camping gear', go: sitHere }];
     const s = mode.seat, food = meals(state), cooking = s.cook ? 'Something is on the stove' : '';
     const couch = s.couch ? [
-      { icon: '🛏️', name: 'Sleep in your own bed', note: sleepy(state.clock, state.settings.daynight) ? 'A full night, then up at sunrise, rested' : `Too early at ${hhmm(state.clock)}: bed is from ${BED}:00 (hold △ or 2 to let the evening go by)`,
-        go: sleepy(state.clock, state.settings.daynight) && (() => { standUp(); startHome(); goToSleep(); }) },
+      { icon: '🛏️', name: 'Sleep in your own bed', note: sleepy(state.clock, state.settings.daynight, state.year) ? 'A full night, then up at sunrise, rested' : `Too early at ${hhmm(state.clock)}: bed is from ${hhmm(nightHours(state.year).bed)} (hold △ or 2 to let the evening go by)`,
+        go: sleepy(state.clock, state.settings.daynight, state.year) && (() => { standUp(); startHome(); goToSleep(); }) },
       { icon: '☕', name: 'Coffee from the kitchen', note: cooking || (going('coffee') ? 'You have one going' : 'A mug, free at home'), go: !cooking && !going('coffee') && (() => {
         state.now.coffee = 'stove'; state.cup = 1; inHand('coffee'); toast(`A mug from the kitchen. ${HAND_KEY.coffee} or L3 takes a sip.`, 3); }) },
     ] : [];
@@ -3962,7 +3964,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     }
     if (s.couch) {                                   // the fire drum; △ held lets the evening go by, half an hour a second, up to bed time
       fireTick(s.t, 1, true, nightNow());
-      if (aim.b && state.settings.daynight && !sleepy(state.clock, true)) state.clock = Math.min(BED, state.clock + dt * 0.5);
+      if (aim.b && state.settings.daynight && !sleepy(state.clock, true, state.year)) state.clock = Math.min(nightHours(state.year).bed, state.clock + dt * 0.5);
     }
     // The stove: steam off the pot while something is on, and done after its time.
     if (s.stove) steam.forEach((m, i) => {
@@ -4096,7 +4098,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   // the tent to be able to sleep"): make camp where you stand with the tent, tarp or bivy; with none (or no room for it), sleep under
   // the stars by a fire. At night these come first in the bag. Then the fire: wood, lighting it, more on it, the axe.
   function nightTiles() {
-    const p = me.position, kit = pitchable(), night = sleepy(state.clock, state.settings.daynight) && state.settings.daynight;
+    const p = me.position, kit = pitchable(), night = sleepy(state.clock, state.settings.daynight, state.year) && state.settings.daynight;
     const tent = kit && campSpot(), stars = campSpot(undefined, false), site = siteAt(p.x, p.z, 14);
     const out = [
       kit && { icon: '⛺', name: 'Make camp', note: tent.why || `${site?.name ?? 'Right here'}: pitch the ${SHELTERS[kit].name}${tent.wood ? ', a fire going' : ''}, sleep till morning`, go: !tent.why && (() => startCamp()) },
@@ -4111,7 +4113,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
   }
   function bagItems() {
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
-    const night = state.settings.daynight && sleepy(state.clock, true) && !mode.seat?.couch;
+    const night = state.settings.daynight && sleepy(state.clock, true, state.year) && !mode.seat?.couch;
     return [
       ...(night ? nightTiles() : []),
       ...seatTiles(),

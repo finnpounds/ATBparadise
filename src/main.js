@@ -60,9 +60,10 @@ import { BOOK } from './buildbook.js';
 import { DISCS, SLINGS, freshGear, slingNote } from './gear.js';
 import { RODS, LURES, freshFishing, anglers, advice, pieceAt } from './fishing.js';
 import { resolve } from './catalogue.js';
-import { createSky } from './sky.js';
+import { createSky, LIGHT } from './sky.js';
+import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
-import { CLIMATE, auroraAt } from './climate.js';
+import { CLIMATE, auroraAt, sunAt, sunTimes, sunHour, lightAt as skyLight, hhmm } from './climate.js';
 import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
 import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
@@ -86,7 +87,7 @@ import { findHerds, herdsKeepOff } from './herds.js';
 import { layClubs } from './clubs.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
-import { biomeAt, biomeOf } from './biomes.js';
+import { biomeAt, biomeOf, groundAt, HOME } from './biomes.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
 import { stepWeather, rainHeavy, KINDS, SKIES } from './weather.js';
 import { stage, loaded } from './loading.js';
@@ -104,7 +105,7 @@ import { createFog } from './fog.js';
 import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
-  PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, SUNSET, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
+  PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
@@ -122,7 +123,7 @@ venues.layGolf(golfKeep());   // and after them Four Winds' extra mini golf cour
 
 await stage(0.72, 'Building the town');
 
-if (MAP_ID !== 'fells') document.getElementById('credit').textContent = world.CREDIT;   // the Fells keeps its OpenStreetMap credit
+if (!world.CREDIT.includes('OpenStreetMap')) document.getElementById('credit').textContent = '';   // only the maps made from real data owe a credit
 const SKY = 0xa8d4e6;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -191,7 +192,7 @@ if (/night/.test(location.search)) { state.settings.daynight = true; state.clock
 if (/party/.test(location.search)) { state.settings.daynight = true; state.clock = 22; state.partyTonight = true; }   // a party at the bar tonight (hangouts.js)
 state.clock ??= 9;
 const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xe0956a), sky = new THREE.Color();
-const HEMI_DAY = new THREE.Color(0xe2ebff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x667755), GROUND_NIGHT = new THREE.Color(0x1d2530);
+const HEMI_DAY = new THREE.Color(0xd3e1ff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x7d7a62), GROUND_NIGHT = new THREE.Color(0x1d2530);
 const SUN_DAY = new THREE.Color(0xffedc8), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
 const FLASH = new THREE.Color(0xd8d4ff), NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80), sunLight = new THREE.Color();
 const skyThings = createSky(scene, { thunder: (delay, near) => sound.thunder(delay, near) }), sunDir = new THREE.Vector3(), moonDir = MOON_AT.clone().normalize();
@@ -219,10 +220,11 @@ const lookDir = new THREE.Vector3(), lampPos = new THREE.Vector3();
 window.sky = skyThings;   // sky.wonder('aurora' | 'bow' | 'strike' | 'meteor') from the console   // for poking at from the browser console
 let darkSaid = false;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// How dark it is now, 0 (day) to 1 (night), and the sun's height (-1 midnight, 1 noon).
+// How light it is now, 0 (night) to 1 (day), and the sun's height (elev, about 0.94 of a radian to 1): the island's own sun for
+// the month (climate.js). With day and night off, always just after noon.
 function daylight() {
-  const h = state.settings.daynight ? state.clock : 12.5, elev = Math.sin((h - 6) / 24 * Math.PI * 2);
-  return { h, elev, day: smooth(-0.35, 0.25, elev), dusk: Math.max(0, 1 - Math.abs(elev + 0.05) / 0.25) };
+  const on = state.settings.daynight, h = on ? state.clock : 12.5, elev = on ? sunAt(h, state.year).up / 0.94 : 0.99;
+  return { h, elev, day: skyLight(elev * 0.94), dusk: Math.max(0, 1 - Math.abs(elev + 0.05) / 0.25) };
 }
 const timeOfDay = () => { const m = Math.floor(state.clock * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 function skyNow(dt, going) {
@@ -247,7 +249,7 @@ function skyNow(dt, going) {
     const W = state.weather, kind = W.raining ? 'rain' : SKIES[W.sky] ? W.sky : 'fair', pre = W.raining ? 0 : smooth(150, 20, W.next ?? 999);
     skyGoal.splice(0, 4, ...SKY_LOOKS[kind]);
     skyGoal[0] = Math.max(skyGoal[0], 0.85 * pre); skyGoal[1] = Math.max(skyGoal[1], 0.8 * pre); skyGoal[2] *= 1 - pre; skyGoal[3] *= 1 - pre;
-    if (state.settings.daynight) skyGoal[3] = Math.max(skyGoal[3], smooth(4, 5.5, h) * (1 - smooth(7.5, 9.5, h)) * (0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
+    if (state.settings.daynight) skyGoal[3] = Math.max(skyGoal[3], smooth(4, 5.5, sunHour(h, state.year)) * (1 - smooth(7.5, 9.5, sunHour(h, state.year))) * (0.35 + 0.4 * Math.max(W.wet || 0, W.puddles || 0)));
     for (let i = 0; i < 4; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
     skyFresh = false;
   }
@@ -262,15 +264,22 @@ function skyNow(dt, going) {
   // Every frame that draws the world comes through here (riding, on foot, the games, lifts, flights, boats, sleeping), and
   // the sky is scaled to the far end: if the camera's matrix kept an older, nearer far end, the dome, sun and stars were cut
   // off and the sky went flat (waking at sunrise, or fog lifting in a game, after the far end had come in).
-  const far = 320 * view() * (1 - 0.4 * deep) * scene.fog.far / fogFar;
+  // Far views (farland.js): on a clear day the haze is only the blue of distance and the whole island shows past the near land. Fog,
+  // rain and deep night close in as they always did; closed right in, the camera's far end is what it was.
+  const reach = 320 * view() * (1 - 0.4 * deep) * scene.fog.far / fogFar, open = state.settings.farViews === false ? 0 : (1 - smooth(0.02, 0.35, fogAmt)) * (1 - smooth(0, 0.7, shower)) * (1 - smooth(0.1, 0.9, deep));
+  const far = open > 0.02 ? HORIZON : reach;
+  CULL.far = open > 0.02 ? HORIZON : 0; CULL.reach = reach;
+  LIGHT.wlFar.value.set(open > 0.02 ? open : 0, 1 / (2600 - 1300 * cover), reach, 0);
+  if (state.wind) LIGHT.wlWind.value.set(...blowing(state.wind), state.wind.speed, state.wind.t % 36000);
+  farLand?.show(open);
   if (Math.abs(far - camera.far) > 0.01) { camera.far = far; camera.updateProjectionMatrix(); }
-  hemi.intensity = 1.7 * (0.06 + 0.94 * day) * (1 + 0.2 * skyLook[0]);   // a little blue: shade (and cloud shadow) is cool, sunlight warm Under a grey deck more of the light is from the sky.
+  hemi.intensity = 2.1 * (0.06 + 0.94 * day) * (1 + 0.2 * skyLook[0]);   // a little blue: shade (and cloud shadow) is cool, sunlight warm Under a grey deck more of the light is from the sky.
   hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
   hemi.groundColor.copy(GROUND_NIGHT).lerp(GROUND_DAY, day);
-  // The sun rises in the east (+x), is in the south (+z) at noon and sets in the west, 54° up at noon. With day and
-  // night off it stays where the light always came from. sunDir is where it really is, below the horizon at night;
+  // The sun rises toward the east (+x), is in the south (+z) at noon and sets toward the west, as high and as far round as
+  // the island's latitude and the month have it (climate.js). With day and night off it stays where the light always came from. sunDir is where it really is, below the horizon at night;
   // the light is held a little above the horizon until the moon (low in the north-west, faint) takes over.
-  const daynight = state.settings.daynight, a = daynight ? (h - 6) / 12 * Math.PI : Math.atan2(NOON.z, NOON.x);
+  const daynight = state.settings.daynight, S = daynight && sunAt(h, state.year), a = S ? Math.atan2(S.south, S.east) : Math.atan2(NOON.z, NOON.x);
   const up = daynight ? elev * 0.94 : Math.atan2(NOON.y, Math.hypot(NOON.x, NOON.z));
   sunDir.set(Math.cos(up) * Math.cos(a), Math.sin(up), Math.cos(up) * Math.sin(a));
   if (day > 0.3) {
@@ -367,6 +376,7 @@ const heldYear = () => {
 state.year = heldYear() ?? state.year ?? 7.5;
 let year = seasonAt(state.year, CLIMATE), lookKey = Math.round(state.year * 4) / 4, look = seasonAt(lookKey, CLIMATE);   // as this island has it (climate.js)
 window.setMonth = t => { state.year = t; };   // for poking at from the browser console (months from 1 March)
+let farLand = null;   // the whole island seen from afar (farland.js), once the trees are made
 const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redraw when the look changes (fn(look))
 setLying(look.snow > 0.3);
 world.setFrozen(look.frozen);   // with the look, so the ponds freeze as the ground is redrawn at the ice's level
@@ -415,9 +425,9 @@ const GRASS = { summer: new THREE.Color(0x5f9a42), autumn: new THREE.Color(world
 const OLD_LITTER = new THREE.Color(0x5e4630), SHADE_LITTER = new THREE.Color(0x6a5a38);
 const SNOW = new THREE.Color(0xe2e8ef), PACKED = new THREE.Color(0xc9d0d8), SLUSH = new THREE.Color(0x9a9ea4);
 const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8], mud: [PACKED, 0.85], rock: [SNOW, 0.7], road: [SLUSH, 0.2], ice: [SNOW, 0.12], water: [SNOW, 0] };
-// Where the winter crews have been (plows.js): gravel shows through on a plowed road, a groomed trail is packed smooth and bluer
-// than the snow beside it.
-const KEPT_ON = { gravel: [PACKED, 0.4], trail: [new THREE.Color(0xaebccb), 0.92] };
+// Where the winter crews have been (plows.js): gravel shows through on a plowed road, and the ground through what is left on a
+// groomed trail, cut out between low banks.
+const KEPT_ON = { gravel: [PACKED, 0.25], trail: [PACKED, 0.4] };
 const grassNow = new THREE.Color(), litterNow = new THREE.Color(), cellColor = new THREE.Color(), bioGrass = new THREE.Color(), bioFloor = new THREE.Color(), bioGround = new THREE.Color();
 function groundLook(L) {
   grassNow.copy(GRASS.summer).lerp(GRASS.autumn, L.turn).lerp(GRASS.dormant, 1 - L.leaves).lerp(GRASS.spring, L.fresh * L.leaves);
@@ -450,6 +460,25 @@ const roadGap = gapTo(['road', 'gravel']);
 // A trail's edge (Finn, 2026-12-21: "the trails just like have like nicer, kind of clearer boundaries"): the grass or leaf litter
 // in the first metre beside a dirt or rock trail is drawn as a darker, trodden lip, the line real singletrack wears at its sides.
 const trailGap = gapTo(['dirt', 'rock', 'mud']);
+// The far land's ground at (x, z) (farland.js), as makeTile colours it but by what lies round about, so a trail or a road is not a
+// dot of its own there.
+const farTint = new THREE.Color(), NARROW = new Set(['dirt', 'mud', 'gravel', 'road']);
+function landTint(x, z, y, out) {
+  let name = world.surfaceAt(x, z);
+  if (NARROW.has(name) && !(world.surfaceAt(x + 9, z + 4) === name && world.surfaceAt(x - 9, z - 4) === name && world.surfaceAt(x - 4, z + 9) === name)) name = 'grass';
+  const [bio, much] = groundAt(x, z, y), m = much * (0.9 - 0.25 * (1 - look.leaves));
+  if (name === 'grass') {
+    const open = !world.woodsAt(x, z);
+    out.copy(open ? grassNow : litterNow);
+    const own = open ? bio?.grass : bio?.floor;
+    if (own != null) out.lerp(farTint.setHex(own), m);
+  } else {
+    out.copy(palette[name]);
+    if (bio && bio[name] != null) out.lerp(farTint.setHex(bio[name]), much);
+  }
+  const drift = Math.max(0, Math.min(1, look.snow * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
+  if (drift > 0) { const [white, k] = SNOW_ON[name]; out.lerp(white, drift * k); }
+}
 function makeTile(tx, tz, cell) {
   const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
@@ -468,7 +497,7 @@ function makeTile(tx, tz, cell) {
     sum.setRGB(0, 0, 0);
     let floor = speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : litterNow, grass = grassNow;
     // A biome's own ground (biomes.js): its meadow and forest-floor colours come in toward its middle. Dormant grass still shows a little.
-    const [bio, much] = biomeAt(x, z, pos.getY(i));
+    const [bio, much] = groundAt(x, z, pos.getY(i));
     if (bio) {
       const m = much * (0.9 - 0.25 * (1 - look.leaves));
       if (bio.grass != null) grass = bioGrass.setHex(bio.grass).lerp(grassNow, 1 - m);
@@ -480,7 +509,7 @@ function makeTile(tx, tz, cell) {
       cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grass : floor) : palette[name]);
       if (bio && name !== 'grass' && bio[name] != null) cellColor.lerp(bioGround.setHex(bio[name]), much);   // a biome's own sand, lava or cinder (Volcano Isle)
       if ((name === 'dirt' || name === 'mud') && look.mud > 0) cellColor.multiplyScalar(1 - 0.25 * look.mud);
-      if (drift > 0) { const [white, k] = (name === 'gravel' || name === 'dirt' || name === 'mud') && KEPT_ON[keptAt(x + ox, z + oz)] || SNOW_ON[name]; cellColor.lerp(white, drift * k); }
+      if (drift > 0) { const [white, k] = (name === 'gravel' || name === 'dirt' || name === 'mud' || name === 'rock') && KEPT_ON[keptAt(x + ox, z + oz)] || SNOW_ON[name]; cellColor.lerp(white, drift * k); }
       sum.add(cellColor);
     }
     // A road's edge (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a
@@ -492,7 +521,11 @@ function makeTile(tx, tz, cell) {
     if (verge) pos.setY(i, pos.getY(i) - 0.2 + 0.5 * bank);
     sum.multiplyScalar(0.25);
     if (verge) sum.lerp(DITCH, 0.75).lerp(SNOW, bank);                        // cut earth
-    else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') { const t = trailGap(x, z); if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7)); }
+    else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') {
+      const t = trailGap(x, z), cut = drift > 0 && t > 0.2 && t < 1.4 && keptAt(x, z, 1) === 'trail' ? drift : 0;
+      if (cut) pos.setY(i, pos.getY(i) + 0.16 * cut);   // the snow the groomer has thrown to the side, looks only
+      if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7) * (1 - 0.8 * cut));
+    }
     sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 3);
   }
   // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
@@ -561,6 +594,7 @@ function retile(x, z, r) {
     for (let i = 0; i < w.p.length; i += 2) i ? shape.lineTo(w.p[i], w.p[i + 1]) : shape.moveTo(w.p[i], w.p[i + 1]);
     const sheet = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2), mat);
     sheet.position.y = w.y - 0.1;
+    sheet.userData.far = bigWater(w);   // lakes and the sea show from afar
     sheet.visible = !look.frozen;   // frozen, the ground is drawn at the ice's level in its colour instead
     waterSheets.push(sheet);
     scene.add(sheet);
@@ -617,7 +651,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
     // A cypress (planted tree kind 4, Strade Bianche): a short trunk and a tall, narrow flame of a crown, fattest a third of the way up.
     cypress: [new THREE.CylinderGeometry(0.1, 0.18, 1.6, 5).translate(0, 0.8, 0), new THREE.LatheGeometry([[0, 0.9], [0.62, 1.6], [0.82, 3.6], [0.7, 6.4], [0.38, 8.8], [0, 10.2]].map(([r, y]) => new THREE.Vector2(r, y)), 7)],
   };
-  const bark = flat(0x5f4630), white = Object.assign(flat(0xffffff), { defines: { LEAFY: '' } });   // LEAFY: crowns let the sun through from behind (sky.js)
+  const bark = Object.assign(flat(0x5f4630), { defines: { WL_SWAY: '', WL_TREE: '' } }), white = Object.assign(flat(0xffffff), { defines: { LEAFY: '', WL_SWAY: '', WL_TREE: '' } });   // LEAFY: crowns let the sun through from behind (sky.js)
   const m = new THREE.Object3D(), tint = new THREE.Color(), other = new THREE.Color();
   const needles = [0x2f6b3c, 0x285c36, 0x386f3a], bush = [0x4f7a3a, 0x6b7a35, 0x8a6a35];
   const autumn = [0xd8b23a, 0xc9a227, 0xe0bb4a, 0x9aa83a, 0x6f8f3a, 0xd9772b, 0xb5482a, 0xd8b23a];   // mostly gold, some green, some rust
@@ -635,7 +669,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       const branches = kind === 'leafy' ? new THREE.InstancedMesh(branchShape, bark, list.length) : null;
       const bios = [];                                             // each tree's biome (biomes.js), which shapes and colours it
       const base = list.map(([x, z, size], i) => {
-        const y = world.height(x, z), bio = bios[i] = kind === 'palms' || kind === 'cacti' || kind === 'cypress' ? null : biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
+        const y = world.height(x, z), bio = bios[i] = kind === 'palms' || kind === 'cacti' || kind === 'cypress' ? null : HOME ?? biomeOf(x, z, y), wide = size * (bio?.wide ?? 1);
         m.position.set(x, y - 0.15, z);
         m.rotation.y = x + z;
         m.scale.set(wide, size * (0.85 + 0.4 * speckle(z, x)) * (bio?.tall ?? 1), wide);
@@ -680,6 +714,8 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
           crowns.setMatrixAt(i, mat.copy(base[i]).multiply(lift.makeTranslation(0, 7.7, 0)).multiply(shrink.makeScale(r, r, r)).multiply(drop.makeTranslation(0, -7.7, 0)));
         }
         if (kind !== 'leafy') crowns.setMatrixAt(i, base[i]);
+        // No two trees quite the same green: a little warmer or cooler, lighter or darker (Finn, 2026-12-21: more natural beauty).
+        tint.offsetHSL(0.03 * (speckle(x * 2.3, z) - 0.5), 0.1 * (speckle(z * 1.9, x) - 0.5), 0).multiplyScalar(0.84 + 0.36 * speckle(x, z * 3.1));
         crowns.setColorAt(i, tint);
       });
       crowns.instanceMatrix.needsUpdate = true;
@@ -690,6 +726,9 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   };
   dress(look);
   seasonals.push(dress);
+  farLand = createFarLand(scene, { sets, landTint, water: skyThings.water, ice: palette.ice.clone().lerp(SNOW, 0.12) });
+  farLand.dress(look);
+  seasonals.push(farLand.dress);
   // Felling (Finn, 2026-12-21: "an axe where you could like get down a tree"): the standing tree's instances are scaled away (its
   // crown's base too, so the seasons keep it gone), and a copy of it, crown coloured as it was, goes over away from you, slowly
   // and then fast, and lies there until the next load. Out of the collision buckets too (world.fellTree). away: the way it falls.
@@ -1730,7 +1769,7 @@ function crewFrame(dt, now) {
   if (met && !crewMet.has(met.kind)) {
     crewMet.add(met.kind);
     const M = MACHINES[met.kind];
-    speak(M.who, M.what, met.kind === 'plow' ? '“Roads are salted and the gravel\'s plowed. Tuck in behind me if it\'s coming down.”' : '“The main trails are groomed, any tyre will do. The rest we leave deep, for the fat bikes.”', 6);
+    speak(M.who, M.what, met.kind === 'plow' ? '“Roads are salted and the gravel\'s plowed. Tuck in behind me if it\'s coming down.”' : '“The trails are groomed, any tyre will do. A few we leave deep, for the fat bikes.”', 6);
   }
   for (const m of crews.out) {
     if (!machines.has(m)) { const mesh = buildMachine(m.kind); scene.add(mesh.g); machines.set(m, mesh); }
@@ -2098,7 +2137,7 @@ window.boating = boating;
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
 const flying = createFlying({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), save: () => save(), menu: (...a) => activities.menu(...a), putBike: (...a) => putBike(...a), landed: () => { firstFrame = true; },
-  sun: () => thermalSun(daylight().h, state.weather.raining ? 'rain' : state.weather.sky) });
+  sun: () => thermalSun(state.settings.daynight ? sunHour(state.clock, state.year) : 12.5, state.weather.raining ? 'rain' : state.weather.sky) });
 window.flying = flying;
 // Riding a lift up (lifts.js): getting on, the ride sped up with the camera free to look round, getting off at the top.
 const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
@@ -2830,7 +2869,7 @@ function questMissions() {
     if (q.kind === 'party') Object.assign(m, q.got ? { title: `Take ${RUNS[q.run].name} to ${world.BAR.name}`, note: `Before the party starts at 21:00 · ${QUEST_KINDS.party.pay} caps`, at: { x: world.BAR.x, z: world.BAR.z } }
       : { title: `Pick up ${RUNS[q.run].name}`, note: `At ${RUNS[q.run].where()}, for the party tonight`, at: { x: RUNS[q.run].from().x, z: RUNS[q.run].from().z } });
     if (q.kind === 'bonk') Object.assign(m, { title: `Bring ${q.who} a snack`, note: `Bonked on the top, ${q.asl} m · ${BONK_PAY} caps`, at: { x: q.x, z: q.z } });
-    if (q.kind === 'sunset') Object.assign(m, { title: `Sunset ride with ${q.names}`, note: `Be on the top (${q.asl} m) before 18:00 · ${QUEST_KINDS.sunset.pay} caps`, at: { x: q.x, z: q.z } });
+    if (q.kind === 'sunset') Object.assign(m, { title: `Sunset ride with ${q.names}`, note: `Be on the top (${q.asl} m) before ${hhmm(sunTimes(state.year).set)} · ${QUEST_KINDS.sunset.pay} caps`, at: { x: q.x, z: q.z } });
     if (q.kind === 'climb') Object.assign(m, q.going ? { title: 'Race Kai to the top!', note: `${Math.round(q.gain)} m up`, at: { x: q.top.x, z: q.top.z } }
       : { title: "Kai's hill climb", note: `Meet Kai at the foot: ${Math.round(q.len / 10) * 10} m and ${Math.round(q.gain)} m up to the top`, at: { x: q.pts[0][0], z: q.pts[0][1] } });
     if (m.title) out.push(m);
@@ -2892,11 +2931,11 @@ function barMenu() {
       } })));
     } });
   }
-  if (ready(state, 'sunset') && state.settings.daynight && h >= 12 && h < 17.4) {
-    const minutes = (SUNSET - h) * dayMinutes(state.settings) / 24, top = sunsetTop(minutes * 60 * 6);
+  if (ready(state, 'sunset') && state.settings.daynight && h >= sunTimes(state.year).set - 6 && h < sunTimes(state.year).set - 0.6) {
+    const minutes = (sunTimes(state.year).set - h) * dayMinutes(state.settings) / 24, top = sunsetTop(minutes * 60 * 6);
     if (top) {
       const who = freeCrowd([], 0).slice(0, 2);
-      if (who.length) opts.push({ label: `Sunset ride with ${sayNames(who.map(r => r.name))}`, note: `Up on the top, ${top.asl} m, before the sun's down at 18:00 · ${Math.round(minutes)} minutes`, go() {
+      if (who.length) opts.push({ label: `Sunset ride with ${sayNames(who.map(r => r.name))}`, note: `Up on the top, ${top.asl} m, before the sun's down at ${hhmm(sunTimes(state.year).set)} · ${Math.round(minutes)} minutes`, go() {
         const q = startQuest(state, { kind: 'sunset', names: sayNames(who.map(r => r.name)), riders: who.map(r => r.id), x: top.x, z: top.z, asl: top.asl, placed: false });
         questTrack(q, { x: top.x, z: top.z });
         speak(who[0].name, 'Sunset ride', '“We\'re heading up to watch the sun go down. Meet you on the top?”', 7);
@@ -2978,11 +3017,11 @@ function questFrame(dt) {
       const who = q.riders.map(questRider).filter(Boolean);
       // They're up there waiting by the time you could be: put there once you're well off.
       if (!q.placed && Math.hypot(q.x - bike.x, q.z - bike.z) > 160) { q.placed = true; who.forEach((r, k) => { if (!r.at && !r.group && !r.race) waitAt(r, q.x + 2.5 * (k ? -1 : 1), q.z + 2, Math.PI * 1.5, k === 1); }); }
-      if (Math.hypot(q.x - me.x, q.z - me.z) < 18 && h < SUNSET + 0.1) {
+      if (Math.hypot(q.x - me.x, q.z - me.z) < 18 && h < sunTimes(state.year).set + 0.1) {
         endQuest(state, q); earn(QUEST_KINDS.sunset.pay, 'Made it up for the sunset.');
         speak(who[0]?.name ?? 'Sunset', 'Sunset', '“Right on time. Look at that.”', 7);
         setTimeout(() => who.forEach(letGo), 90e3);
-      } else if (h >= SUNSET + 0.25 || !state.settings.daynight) { endQuest(state, q, false); who.forEach(letGo); toast('The sun went down without you. Another evening.', 4); }
+      } else if (h >= sunTimes(state.year).set + 0.25 || !state.settings.daynight) { endQuest(state, q, false); who.forEach(letGo); toast('The sun went down without you. Another evening.', 4); }
     }
     if (q.kind === 'climb') {
       const kai = questRider('kai'), foot = q.pts[0], end = q.pts[q.pts.length - 1];
@@ -3080,7 +3119,7 @@ function weatherNow(dt) {
   if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
   W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
   bike.wet = Math.max(W.wet, year.mud);
-  // The crews' ways (plows.js) carry a fraction of it: roads salted, gravel plowed, the main trails groomed. On foot, where you stand.
+  // The crews' ways (plows.js) carry a fraction of it: roads salted, gravel plowed, nearly every trail groomed. On foot, where you stand.
   stepFresh(W, dt, snowing);
   const here = activities.standing() ?? bike;
   bike.kept = keptAt(here.x, here.z);
@@ -3961,7 +4000,7 @@ function talk(p) {
   const kept = state.garage ?? [];
   if (p.role === 'angler') {          // a tip for this water, now: the best the first time, the next best after
     const n = (state.anglerTips ??= {})[p.name] = (state.anglerTips[p.name] ?? -1) + 1;
-    return say(n ? 'Another thing' : p.line, advice(p.body, { hour: state.settings?.daynight ? state.clock : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state), month: state.year }));
+    return say(n ? 'Another thing' : p.line, advice(p.body, { hour: state.settings?.daynight ? sunHour(state.clock, state.year) : 12.5, rain: state.weather?.raining ? 1 : 0, ice: world.isFrozen?.() && world.surfaceAt(p.x + Math.sin(p.facing) * 3, p.z + Math.cos(p.facing) * 3) === 'ice', n, polar: polarOf(state), month: state.year }));
   }
   if (p.role === 'lost') {
     if (state.pete === 'carried') {

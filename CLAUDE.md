@@ -119,12 +119,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/stand.js` | Building a bike piece by piece in the stand at home: which places are empty (`state.off`), what goes on now and why not, fitting, taking off, leaving a half-built bike. No rendering; workshop.js shows it. |
 | `src/provenance.js` | Frame papers: each owned frame's serial, marks and history of owners, made again from a seed in `state.papers`. No rendering. |
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
-| `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom. Maps with none have New England's year. No rendering. |
+| `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom, latitude; and the sun (`sunAt`, `sunTimes`, `sunHour`, `lightAt`, `nightHours`). Maps with none have New England's year. No rendering. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/plows.js`, `src/crewMesh.js` | Winter crews: which ways are salted, plowed or groomed (`ways`, `keptAt`), the snow left on them (`snowAt`), and the plow truck and trail groomer that come by. plows.js has no rendering; crewMesh.js draws the two machines. |
 | `src/trailwork.js`, `src/trailworkMesh.js` | Trail work: the rules (tools, jobs, pay, what is done in the save) with no drawing, and how deadfall, armoured mud holes and flagged jump, berm and roller spots look. The places are at the end of world.js. |
 | `src/plants.js` | Looks only: the plants in `world.PLANTS` (ferns, blueberry, mountain laurel, witch hazel, shrub swamp, cattails, sedge, goldenrod, scrub oak), one mesh per near ground tile, hidden past 160 m. |
 | `src/biomes.js` | Looks only: a made-up map's `biomes` (patches of country, each an ellipse with a soft, wobbling rim and maybe a height band) and which one a place or a tree belongs to. main.js draws trees and ground by them. |
+| `src/farland.js` | Far views: the whole map as one coarse mesh past the near tiles, the open sea and the other islands on the horizon, and the rule that keeps everything else culled where it always was (`CULL`). Looks only. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/looks.js` | Cheap looks: lumpy rocks, ponds mirroring their shores (planar reflection, a setting), and `?fps`, a frame-rate readout (frames a second, milliseconds, draw calls and triangles). |
 | `src/mail.js` | Sending found parts home: the post office in each town (`world.POST`) and blue boxes by the trails (`world.MAILBOXES`), and the bike messenger called on the phone, who rides in over the paths, takes the load and rides off. No rendering; main.js draws them. |
@@ -149,11 +150,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - 3D low-poly in the browser; no physics engine; no build step.
 - Real brand and part names, as text only, no logos.
 - The world is real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
-  The OpenStreetMap credit must stay on screen.
+  The OpenStreetMap credit must stay on screen, on the Fells and Fells Island: one small line in the bottom right corner, under the
+  minimap. The other maps show no text there (Finn, 2026-12-21: "tuck that away in the corner ... otherwise, I don't need that text").
 - Four Winds is the map the game opens on (Finn, 2026-12-20: "make Four Winds the default map ... It's the flagship after all"):
   `MAP_ID` in maps.js, when no map was picked or asked for, in every browser (Finn, 2026-12-20: "again make four winds the default
   map"; a browser holding an old Fells save used to stay on the Fells). A map picked on the settings screen is kept; node (check.mjs,
-  the tools) still starts with the Fells. The made-up maps' credit is just their name and "made up".
+  the tools) still starts with the Fells. The made-up maps show no credit.
 - Paradise Valley (Finn, 2026-12-17: "how would you make the most fun possible map for this game?") is a
   second, made-up map beside the Fells, picked on the settings screen. Each map has its own save of what was found and done there
   (`altbike.save` stays the Fells'; others are `altbike.save.<map>`); the rider's part is shared (below). A made-up map brings its own
@@ -314,7 +316,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `land` in maps.js says which drawing of a map this is: a save from an earlier one lets go of what it kept by place and keeps
   the story, side quests and the rider (`relaid` in saves.js); put it up by one whenever a map is redrawn. Seen headless; not ridden by Finn.
   The first morning (Finn, 2026-12-21: "the day should start in the morning ... a little after sunrise ... one of the first ones you should do
-  should be like purchase a bike light or a headlamp ... then day night can be turned on"): a new game starts at 6:30, and on the island the
+  should be like purchase a bike light or a headlamp ... then day night can be turned on"): a new game starts at 7:00, and on the island the
   clock waits at 7:45 (`MORNING`, `clockOn` in isles.js) until a light is on the bike or a headlamp on your head. The story's fifth step
   (`light`, after Hal's first four) is to buy one at the co-op and fit it; Hal then says night will come: sleep on your couch, camp, or
   ride on. It took the place of the step that had you fit a found part.
@@ -954,7 +956,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   iPadOS Safari read a Bluetooth DualShock 4 or DualSense through the Gamepad API, so the first button press (`gamepadconnected`, or
   `touch.padUsed()` from `readPad`) puts the controller UI up, and on a touch screen `body.padTouch` keeps the keyboard help hidden.
   On touch the first-ride lessons and the action prompt name the on-screen buttons (`say(pad, touch)` in story.js; "Act: hop off"); most
-  other hints still name keys. A phone on its side (under 480 px tall): the map credit goes top left, where it can be read, and the yellow
+  other hints still name keys. A phone on its side (under 480 px tall): the yellow
   card is narrower and higher. The buttons are hidden under the parts screen (Ride it closes it), the stick and grid under the map, and
   all of the top row but Menu under the pause card, and the stick and grid under the pause and settings cards too. On foot a finger dragged across the view looks round (and aims a slingshot): activities.js feeds it to the mouse look, and `body.touching` has `touch-action: none` (lists scroll all the same, being scrollers of their own); the on-foot and sitting hints name the on-screen buttons (a third entry in `CONTROLS`, `fingers()`; the grid on foot is Sit, Can, Use, Run, Hop). A start card's rows can be tapped or clicked (`tapped` in activities.js; on touch they say Tap, since there is no 2 or 3), the card is written only when its words change and lies over the found card; in a game off the bike the objective line is hidden on touch (`body.in-game`). The bag's tiles can be tapped or clicked too: once picks a tile, again uses it (`bagTap`), and Close, top right, shuts it (on a phone the bag lies over the Bag button). In a game off the bike the grid is that game's own buttons (`GAMES` in touch.js, `touch.layout(activities.game())` from main.js: disc golf Tilt ◀ ▶, Fore / back, Disc, Throw; mini golf Fine, Look, Guide, Behind, Hit; kendama Grip, Kenflip, Toss; the range Change, Fire; Sip and Drag, which are V and N; also dominoes, trail work, a break and camp; on foot Sip, Drag, Bite, Sit, Can, Use, Run, Hop, with the top row kept), the top row is only Menu, the games' hints name those buttons (`CONTROLS[kind][2]`) and go after twelve seconds, a disc's pull-back and mini golf's look-round follow their own finger (the other thumb may be on the stick), and a tap never locks the mouse. Headless touch only. The parts screen on a phone on its side (`max-height: 480px` in index.html): no rig row, the tabs in one row that scrolls sideways, smaller ride numbers, Play build beside Ride it.
 - A phone on its side with a controller (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun. So make it,
@@ -980,6 +982,17 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   from a free bin, newest first, with how many km ago (`state.got`, written by `take()` in game.js).
 - The minimap (ahead is up) has N E S W round its rim, turning with it; the full map (north up) has them
   on its edges. North is red.
+- Scenery (Finn, 2026-12-21: "increase natural beauty and compelling landscape"; of seven pitched ideas "Go for all of it"). Looks only,
+  nothing placed moves. Far views (`src/farland.js`, the Far views setting, on by default): the haze used to be solid at 392 m, which hid
+  85 to 99% of the land in sight of a summit. On a clear day the camera's far end is now `FAR` (8 km) and the fog is the blue of distance
+  (`LIGHT.wlFar` in sky.js), but three still draws only what is within `CULL.reach` (the old far end) unless its `userData.far` is set (the far
+  land, waters over 2500 m²), so code that asked `camera.far` how far things are drawn asks `CULL.reach`. The far land is 20 m cells, 22 m
+  down near the camera, its woods rising as the real trees shrink away over the last fifth. A map with dry edges goes on past them and comes
+  down to a shore; the other islands (`FACES`) stand where isles.js says. Fog, rain and deep night close in as before, and then it isn't drawn.
+  Sway: materials with the `WL_SWAY` define (tree crowns and trunks with `WL_TREE` too, plants by their `swayUp`) lean and rock in the
+  vertex shader with wind.js's own gusts (`LIGHT.wlWind`); shadows don't. Shade: out in the world (`USE_FOG`) the tone mapping's toe is
+  half as deep and the sky fill brighter and bluer, since shade under trees went to near-black; every tree's colour differs a little; the
+  four older made-up maps have colours of their own (`HOMES` in biomes.js, asked by main.js only, through `groundAt` and `HOME`).
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
@@ -1794,6 +1807,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   winters. Volcano Isle: green all year, no northern lights. Every other map: New England's year as it was. `seasonAt(t, CLIMATE)`; `life` in it is the
   month frogs, fireflies, birds and flowers go by. Pond temperatures (`water`) set how fish feed. Looks and riding only: nothing placed reads
   the season on load. A new map with other weather wants an entry in `CLIMATES`. Not felt by Finn.
+  Day length (same ask): with day and night on, the sun goes where it would at the island's latitude (`lat`) that month, noon at 12:00, no summer
+  time. New England 15.1 h of day in June and 8.9 in December, Highland Isle 17.7 and 7.9 (its winter tilt is softened by `soft`; a real one is
+  about 6.5 h) with a low noon sun in winter, Volcano Isle 13.2 and 10.8 and the sun nearly overhead. Going by the sun now, not the clock: morning mist, thermals
+  and when fish feed (`sunHour`: sunrise is 6, sunset 18), bed time and waking (`nightHours`: an hour after sunset, 18:00 to 21:00; half an hour
+  after sunrise, 5:00 at the earliest), the sunset ride, where the view turns at dawn when you sleep. Still by the clock: the party, bar hours,
+  weekend meets, group rides, hatches. Settings shows the island's sunrise and sunset by the time slider. A new game starts at 7:00 (October's
+  sunrise is 6:38). With day and night off nothing changed.
 - Seasons (Finn, 2026-12-19: "Seasons are great"): the year turns while riding or playing, a month every 48 minutes by default (`state.year`,
   `seasons.js`); the settings screen can hold it at one season instead (`state.settings.seasons`); its Month row jumps to any month and its Time of day slider sets `state.clock` (and turns day and night on); Day length (6-96 min, `settings.dayMinutes`, default 24) and Month length (a third of a day, a season a day, up to 30 days; `settings.monthDays`, default 2, Finn's pick) set the speeds (`dayMinutes`, `monthMinutes` in seasons.js); `?season=winter` or `?month=10.5`
   hold it for testing. A new save starts in mid-October, which looks exactly as the game always did. The land is redrawn a quarter
@@ -1807,13 +1827,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
 - Winter crews (Finn, 2026-12-21: "have like some trail crews or plows ... some roads that are salted ... easier to still get around.
   You don't have to make a build with snow tires"; he likes the snow on the trails and wants the snow builds to matter): while snow lies, every
-  road is salted, every gravel road plowed, and the longest named dirt trails (up to half a map's dirt), bike park and flow lines are
-  groomed; they keep `KEEP` (8, 15, 20%) of the season's snow. All other trails are as deep as before. In mid-January, flat out, stock bike: salted
-  road 39 km/h (dry 40), plowed gravel 31 (35), groomed trail 33 (38), untouched trail 19 (38; the Pugsley 25). Fresh snow lies on the kept ways
-  too (half on salt) and is gone 2.5 minutes after it stops (untouched: 10). Now and then (oftener with fresh snow) a plow truck (Bev) or a
+  road is salted, every gravel road plowed and nearly every dirt and rock trail groomed; they keep `KEEP` (4, 8, 10%) of the season's snow.
+  It was only the longest half of the dirt, and more snow left, until later that day (Finn: "the snow kind of makes everything almost unrideably
+  slow. It would be nice if the trails were more cut out and regularly salted"). A tenth of a map's dirt at most (its shortest named trails of
+  300 m or more, `DEEP`) is left deep for the fat bikes, and snow anywhere drags a stock tyre about four tenths less than it did (`sink` in physics.js), a fat one more still. In
+  mid-January, flat out, stock bike: salted road 40 km/h (dry 40), plowed gravel 34 (35), groomed trail 36 (38), untouched trail 24 (it was 19; the Pugsley 31). Fresh
+  snow lies thinly on the kept ways (`FRESH`) and is gone a minute after it stops (untouched: 10). Now and then (oftener with fresh snow) a plow truck (Bev) or a
   snowmobile with a drag (Lars) comes along the way you are on; behind it the fresh snow is off at once. It slows and pulls over for you; the
-  bike passes through it, and it has no sound. Drawn: near-bare roads with a low snowbank in place of the ditch, gravel showing through, groomed
-  trails bluer. The trail sign, the full map's caption and the info line say plowed, groomed or not groomed. Nothing placed moved. Not felt by Finn.
+  bike passes through it, and it has no sound. Drawn: near-bare roads with a low snowbank in place of the ditch, the ground showing
+  through on gravel and groomed trails, which are cut out between low banks (looks only). The trail sign, the full map's caption and the info line say plowed, groomed or not groomed. Nothing placed moved. Not felt by Finn.
 - Cloud saves (Finn, 2026-12-21: "safely do game saves for people. Like just a little login screen ... simple, safe, easy";
   he picked the lowest-risk plan): optional, under Settings › Map and save. Sign in with Google only (no passwords kept anywhere;
   Apple needs a paid developer account). The game talks to Supabase Auth and PostgREST with fetch (cloud.js, PKCE), in its own

@@ -6,6 +6,7 @@ import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import * as cloud from './cloud.js';
 import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
+import { sunTimes, hhmm } from './climate.js';
 import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
 import { pages as passport, total as stampTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { INK, START_ISLE } from './localbook.js';
@@ -114,6 +115,8 @@ export function createSettings({ bike, sound, actions, triggers }) {
       <small>How hard the camera swings back behind you. Soft and Loose let it lag more when you ride slowly and tighten as you go faster; Firm is the old pull, the same at every speed.</small></label>
     <label>View distance <select data-opt="view">${Object.entries(VIEWS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>How far you can see before the haze. Far asks more of the computer.</small></label>
+    <label><input type="checkbox" data-opt="farViews"> Far views
+      <small>On a clear day the whole island shows past the haze, with the sea and the other islands beyond it. Rain, fog and deep night still close in.</small></label>
     <label>Sharpness <select data-opt="sharp">${Object.entries(SHARPS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>On a sharp screen (a Retina Mac, a phone) the game draws four dots for each one of a plain screen. Balanced draws about half of them and Fast a quarter: softer edges, a much easier frame. On a plain screen all three look the same.</small></label>
     <label><input type="checkbox" data-opt="reflections"> Pond reflections
@@ -212,6 +215,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('showWear').checked = !!state.settings.showWear;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;
+    opt('farViews').checked = state.settings.farViews !== false;
     opt('reflections').checked = state.settings.reflections !== false;
     opt('volume').value = state.settings.volume;
     const sd = state.settings.stickDead ?? 0.12, sc = state.settings.stickCurve ?? 1.6;
@@ -231,7 +235,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     opt('monthDays').value = Math.max(0, MONTH_DAYS.indexOf(md));
     el.querySelector('.dayNow').textContent = `${dm} min`;
     el.querySelector('.monthNow').textContent = `${monthDaysName(md)} (a month is ${Math.round(dm * md)} min)`;
-    el.querySelector('.clockNow').textContent = state.settings.daynight ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` : 'off (always just after noon)';
+    el.querySelector('.clockNow').textContent = state.settings.daynight ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')} (on ${MAPS[MAP_ID].name} the sun is up ${hhmm(sunTimes(state.year).rise)} to ${hhmm(sunTimes(state.year).set)})` : 'off (always just after noon)';
     for (const r of [...all.pause, ...all.full, ...all.passport]) (r.closest('label') || r).classList.toggle('focus', r === rows[focus]);
   };
   const set = (name, value) => {

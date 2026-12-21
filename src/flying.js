@@ -6,6 +6,7 @@ import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
 import { GLIDER, HELI, createGlide, stepGlide, createThermals, createHeli, stepHeli } from './flight.js';
 import { windAt } from './wind.js';
+import { CULL } from './farland.js';
 import { bakeFlat } from './partMesh.js';
 import { handItems, burnDown, smokeLook, wear } from './riderMesh.js';
 
@@ -225,7 +226,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     poseBike(m, bike);
     M.decompose(m.position, m.quaternion, S);
     // The cumulus over each thermal, at its top, brought in to the camera's reach at the size it looks from here.
-    const reach = camera.far * 0.85;
+    const reach = CULL.reach * 0.85;
     heaps.forEach((h, k) => {
       const t = thermals.list[k], grow = t ? thermals.grown(t) * Math.min(1, t.s / 2.5) : 0;
       h.visible = grow > 0.08;
