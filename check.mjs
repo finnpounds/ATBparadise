@@ -1675,6 +1675,28 @@ console.log('\nHandling:');
     for (let t = 0; t < 2; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0, rear: 1 }, DT, w); if (b.trick) got = b.trick; }
     console.log(`  rear pivot: front up at a walk, full steer for 1.2 s swings it ${(Math.abs(b.heading - h0) * 57.3).toFixed(0)}° (${got || 'no trick'})`);
     expect(Math.abs(b.heading - h0) > 1.4 && got === 'Rear pivot!', 'steering with the front wheel up at a walk should pivot the bike on its back wheel');
+    // Spins and fakie (2026-12-20): the hop held with the stick hard over is a 180 that lands rolling backwards; a tapped hop with
+    // the same stick is still a whip; a second one (a half cab) lands forwards again; a turnout or running out of speed ends it.
+    const spin = (held, steer, secs = 3) => { const w = flat('road'), b = createBike(0, 0, 0, w); b.vz = 6; const tricks = [];
+      const one = input => { stepBike(b, { pedal: 0, brake: 0, steer: 0, ...input }, DT, w); if (b.trick) { tricks.push(b.trick); b.trick = ''; } };
+      const go = (input, t) => { for (let i = 0; i < t / DT; i++) one(input); };
+      const hop = () => { one({ steer, hop: 1, hopHeld: 1 }); let flew = false; for (let i = 0; i < 200 && !(flew && b.grounded); i++) { one({ steer, hopHeld: held }); flew ||= !b.grounded; } };
+      const face = () => { const a = b.heading + b.flip, v = Math.hypot(b.vx, b.vz); return (Math.sin(a) * b.vx + Math.cos(a) * b.vz) / v; };   // 1 pointing the way it rolls, -1 backwards
+      hop(); go({}, secs); return { b, tricks, go, hop, face }; };
+    const one = spin(1, 1), whip = spin(0, 1);
+    const faceOne = one.face(), rolling = Math.hypot(one.b.vx, one.b.vz), ran = one.b.fakieRun;
+    one.hop(); one.go({}, 1); const cab = one.tricks.join(' '), faceCab = one.face(), fakieCab = one.b.fakie;
+    const out = spin(1, 1, 1); out.go({ lean: 1, steer: 1 }, 0.1); out.go({}, 0.6); const outFace = out.face();
+    const stop = spin(1, 1, 1), drawn = stop.b.heading + stop.b.flip; stop.go({ rear: 0.8 }, 6); const stopTurn = Math.cos(stop.b.heading + stop.b.flip - drawn);
+    console.log(`  180: hop held, stick over at 22 km/h: ${cab}; rolled ${ran.toFixed(0)} m backwards, still doing ${(rolling * 3.6).toFixed(0)} km/h after 3 s; tapped hop with the same stick: ${whip.tricks.join(' ') || 'nothing'}, ${whip.b.fakie ? 'fakie' : 'forwards'}${whip.b.looped ? ', down' : ''}; turnout: ${out.tricks.join(' ')}; braked to a stop in fakie it ${stop.b.fakie ? 'is still fakie' : 'ends, facing as it was'}`);
+    expect(cab === '180! Fakie! Half cab!' && faceOne < -0.9 && faceCab > 0.9 && !fakieCab && rolling > 3 && !one.b.looped, 'a held hop with the stick over should land a 180 rolling backwards, and a second one should land forwards');
+    expect(!whip.b.fakie && !whip.tricks.includes('180!') && whip.face() > 0.9 && !whip.b.looped, 'a tapped hop with the stick over should stay a whip');
+    expect(out.tricks.includes('Fakie turnout!') && !out.b.fakie && outFace > 0.9 && !stop.b.fakie && stopTurn > 0.9 && Math.hypot(stop.b.vx, stop.b.vz) < 1, 'fakie should end with a turnout (facing forwards) or at a stop (still facing back)');
+    // Rollback: a stoppie held to a stop, then the brake let go with the weight back, rolls away backwards.
+    const rw = flat('road'), rb = createBike(0, 0, 0, rw); rb.vz = 15 / 3.6; run(rb, { pedal: 0, brake: 0, steer: 0, front: 1, lean: -1 }, 0.9, rw); const noseAt = rb.nose;
+    run(rb, { pedal: 0, brake: 0, steer: 0, front: 0, lean: 1 }, 0.3, rw);
+    console.log(`  rollback: from a stoppie (back wheel up ${(noseAt * 57.3).toFixed(0)}°), brake off and weight back: ${rb.fakie ? `rolling backwards at ${(Math.hypot(rb.vx, rb.vz) * 3.6).toFixed(0)} km/h` : 'nothing'}`);
+    expect(rb.fakie && rb.trick === 'Rollback!' && Math.hypot(rb.vx, rb.vz) > 1.2, 'letting a stoppie go with the weight back should roll the bike backwards');
   }
   // A tap of the key (0.1 s) turns the bike a little, not a lot.
   const [tap, tapW] = at('dirt', 25);

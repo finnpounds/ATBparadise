@@ -1215,10 +1215,11 @@ export function poseBike(bike, b, pedalling, dt) {
   // tips it forward about the front tyre's.
   const tip = b.wheelie - (b.nose || 0), pz = tip >= 0 ? L.rear[2] : L.front[2];
   const back = pz * (1 - Math.cos(tip));
-  bike.position.set(b.x + Math.sin(b.heading) * back, b.y - pz * Math.sin(tip), b.z + Math.cos(b.heading) * back);
+  const face = b.heading + (b.flip || 0);            // riding fakie the bike points back the way it came (physics.js)
+  bike.position.set(b.x + Math.sin(face) * back, b.y - pz * Math.sin(tip), b.z + Math.cos(face) * back);
   // Out of the saddle and pedalling, the bike rocks from side to side under the rider with each stroke.
   u.stand += (b.stand - u.stand) * Math.min(1, dt * 10);
-  const vf = b.vx * Math.sin(b.heading) + b.vz * Math.cos(b.heading);
+  const vf = b.vx * Math.sin(face) + b.vz * Math.cos(face);
   // Backing up, the rider slides off the saddle, puts both feet down and waddles: one full
   // left-right pair of steps every 0.7 m, the bike and body swaying with them.
   u.waddle = (u.waddle || 0) + ((b.backing ? 1 : 0) - (u.waddle || 0)) * Math.min(1, dt * 8);
@@ -1229,7 +1230,8 @@ export function poseBike(bike, b, pedalling, dt) {
   u.footK = (u.footK || 0) + ((b.foot && !b.backing ? 1 : 0) - (u.footK || 0)) * Math.min(1, dt * 7);
   if (b.foot) u.footX = -b.foot;
   const rock = (pedalling && !b.walking ? 0.075 * u.stand * Math.sin(b.crank) : 0) + 0.035 * sway;
-  bike.rotation.set(-b.pitch - tip, b.heading, b.lean + (b.table || 0) + rock, 'YXZ');   // table: laid over in a tabletop
+  const turned = b.flip ? Math.cos(b.flip) : 1;      // turned round, the slope and the lean are the other way about to the bike
+  bike.rotation.set(-b.pitch * turned - tip, face, (b.lean + (b.table || 0)) * turned + rock, 'YXZ');   // table: laid over in a tabletop
 
   u.carryK = (u.carryK || 0) + ((b.carry ? 1 : 0) - (u.carryK || 0)) * Math.min(1, dt * 6);   // up on the shoulder, 0 to 1
   const rolling = 1 - u.carryK;                 // a carried bike's wheels stop turning

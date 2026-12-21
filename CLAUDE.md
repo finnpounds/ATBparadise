@@ -1329,7 +1329,16 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   been off forward since take-off (`b.airArmed`), so pedalling with the stick over a lip changes nothing. Rear pivot: the front up past
   17 degrees under 8 km/h, steering swings the bike round its back wheel (`b.swung`, a cap for 80 degrees), the mirror of the nose-pivot.
   A hop with the stick centred, and every other riding number in check.mjs, is unchanged. Keys have no weight forward (Z only leans
-  back). Not built: spins, fakie, stalls, lines, a trick list. Not felt by anyone yet.
+  back). Step two, spins and fakie: in the air with the hop still held and the stick more than 80% over, the bike keeps turning at
+  `SPIN_RATE` (4.6 rad/s: a held hop's 0.75 s is a 180; a 360 needs about 1.4 s of air) and, let go, settles to whichever of straight
+  or backwards is nearer; a tapped hop with the same stick is still the whip. Landed within 28 degrees of backwards it rides fakie
+  (`b.fakie`): to the physics the heading is the way it rolls, so steering, grip, brakes and the camera carry on, and the bike is drawn
+  turned by `b.flip` (bikeMesh.js `face`; net.js sends the drawn facing). In fakie the pedals do nothing, the cranks wind backwards,
+  steering is 0.7 as strong and the front brake is capped short of a stoppie. It ends at a stop or a walk (the bike stays facing as it
+  was), with a half cab (another 180), or a turnout: the stick back and to one side swings the front round. Rollback: stopped in a
+  stoppie, the brake let go with the stick back rolls it away backwards at 9 km/h. Each pays a cap (180!, Half cab!, 360!, 540!, Fakie!
+  after 10 m, Fakie turnout!, Rollback!). Not checked: a 360 (no test has the air), how fakie looks on screen. Not built: stalls,
+  lines, a trick list. Not felt by anyone yet.
 - Finn likes lumpy, varied trails and more extreme terrain, "within reason". He judges feel himself:
   report numbers, and say what you could not feel or hear.
 
