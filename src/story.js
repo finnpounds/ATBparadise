@@ -136,8 +136,8 @@ const VISIT_STORY = MAP_ID === 'fourwinds' || !areas ? null : [
 // tutorial missions are complete, you can just like get a pass to take the train"). Then (same day: "the errands and the
 // challenges and the exploration on this island ... should be like a story of sorts, and you complete something that sort of
 // introduces you to each task as you go around the island. Those missions should be prompted ... main quests, side quests"):
-// the story goes round the island, each step showing one thing the game is made of (a coffee off the bike, a cat, stashes and
-// fitting what you find, a summit and a shed up there, fishing with Walt, a parcel, the hidden kiosk, a rider to hang out with),
+// the story goes round the island, each step showing one thing the game is made of (a light bought and fitted before the first night
+// comes, a coffee off the bike, a cat, stashes, a summit and a shed up there, fishing with Walt, a parcel, the hidden kiosk, a rider to hang out with),
 // and ends with the rail pass. Side quests (ISLAND_SIDE, below) open as it goes, each from someone on the island, each the
 // first go at one of the games and pastimes.
 const home = MAPS.fourwinds.name;
@@ -150,17 +150,18 @@ const kiosk = WORKSHOPS.find(w => w.hidden);
 const walt = () => near(anglers(), keeper(coop));
 const isle = MAP_ID === 'tutorial';
 const ISLAND_STORY = !isle ? [] : [
-  ...TOWN_STORY.slice(0, 4),
+  ...TOWN_STORY.slice(0, 3),
+  { ...TOWN_STORY[3], pay: 8 },        // enough for the light and the coffee after it
+  { id: 'light', who: 'Hal', chapter: 'Before dark', goal: `Buy a light at ${coop.name} and fit it`, where: () => keeper(coop), pay: 3,
+    done: s => s.free || ['light', 'headlamp'].some(k => (s.build[k] ?? 'none') !== 'none'),
+    say: (pad, touch) => `First thing, get yourself a light: there's two on my Shop tab, for the bars or for your head. Buy one, then on the Cockpit tab ${B(pad, touch, 'Cross', 'tap', 'click')} it to put it on. Everything you find or buy goes on the bike like that.` },
   { id: 'coffee', who: 'Hal', chapter: 'Off the bike', goal: 'Get a coffee from the corner store and drink it', where: () => world.STORE, count: act('coffee'), pay: 2,
-    say: (pad, touch) => `Before you go anywhere: coffee. The corner store's across the street. Stop at its door and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')} to shop: a coffee to go is cheap. Then, stopped, ${B(pad, touch, 'tap Triangle', 'Act', 'Enter')} again hops you off, and the bag (${B(pad, touch, 'Square', 'Bag', 'Tab')}) has it. Hold the sip to drink. Coffee puts a bit of go in your legs.` },
+    say: (pad, touch) => `That's you set for later. Night will come round, it always does. You can sleep through it on the couch in your garage yard, or camp out, or stay up and ride: it's lovely out there with a light. Now, coffee. The corner store's across the street. Stop at its door and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')} to shop: a coffee to go is cheap. Then, stopped, ${B(pad, touch, 'tap Triangle', 'Act', 'Enter')} again hops you off, and the bag (${B(pad, touch, 'Square', 'Bag', 'Tab')}) has it. Hold the sip to drink. Coffee puts a bit of go in your legs.` },
   { id: 'cat', who: 'Hal', goal: 'Say hello to a cat', where: () => CATS[0] && { x: CATS[0].x, z: CATS[0].z }, count: act('cat'),
     say: `Every building on the island has a cat, and they're nosy. Stop by one and wait a moment: it'll come and say hello. The corner store sells treats, if you want a friend for the ride.` },
   { id: 'stashes', who: 'Hal', chapter: 'Round the island', goal: 'Find two stashes', count: more('stashes', 2, STASHES.length),
     where: s => { const st = near(STASHES.filter((q, i) => !s.found.includes(i) && !q.grail), keeper(coop)); return st && { x: st.x, z: st.z }; },
-    say: `Old riders hid parts all over this island and forgot where. The gold markers in the woods: ride up to one and it's yours. I've a fair idea where one is: follow the star. Find two.` },
-  { id: 'fit', who: 'Hal', goal: 'Fit a part you found or bought', pay: 3,
-    done: s => s.free || (s.got ?? []).some(g => s.build[g.slot] === g.id),
-    say: (pad, touch) => `What you find goes in your parts. Open them (${B(pad, touch, 'tap Create', 'Parts, along the top', 'I')}), find the tab for what you picked up, and ${B(pad, touch, 'Cross', 'tap', 'click')} it to put it on. The numbers on the right say how the bike rides with it. Anything that won't go on says why.` },
+    say: (pad, touch) => `Old riders hid parts all over this island and forgot where. The gold markers in the woods: ride up to one and it's yours, in your parts (${B(pad, touch, 'tap Create', 'Parts, along the top', 'I')}) to put on. I've a fair idea where one is: follow the star. Find two.` },
   ...(top ? [{ id: 'summits', who: 'Hal', goal: 'Reach the top of Lookout Hill', where: () => top, count: more('summits', 1, SUMMITS.length), pay: 3,
     say: (pad, touch) => `Now get up high. Lookout Hill is the big one: there's a cairn on top. The map (${B(pad, touch, 'hold Create', 'Map, along the top', 'M')}) shows the way. Sit down for the long climb and save your legs; stand for the steep bits.` }] : []),
   ...(hut ? [{ id: 'hut', who: 'Hal', goal: `Look in at ${hut.name}`, where: () => keeper(hut), near: () => keeper(hut), pay: 2,
@@ -291,6 +292,7 @@ const sayOf = (q, pad, touch) => typeof q.say === 'function' ? q.say(pad, touch)
 function story(s) {
   const st = s.story ??= { step: 0, base: tally(s), said: -1 };
   st.id ??= (isle ? ISLAND_WAS : TOWN_WAS)[st.step] ?? (st.step > 0 ? '#done' : null);
+  if (isle && st.id === 'fit') st.id = 'summits';   // a step the light's took the place of (2026-12-21)
   if (st.id && STORY[st.step]?.id !== st.id) {
     const k = st.id === '#done' ? STORY.length : STORY.findIndex(q => q.id === st.id);
     if (k >= 0) { st.step = k; st.said = k; }

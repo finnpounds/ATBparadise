@@ -39,7 +39,7 @@ import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
 import { MAP_ID, MAPS, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
-import { departures, ticket, readTicket, grantPass, mayLeave, PASS_NEEDED } from './isles.js';
+import { departures, ticket, readTicket, grantPass, mayLeave, clockOn } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
@@ -197,7 +197,6 @@ window.wornLamp = wornLamp;
 const lookDir = new THREE.Vector3(), lampPos = new THREE.Vector3();
 window.sky = skyThings;   // sky.wonder('aurora' | 'bow' | 'strike' | 'meteor') from the console   // for poking at from the browser console
 let darkSaid = false;
-const LATE = 16.5;                         // half past four, the hour the starting island holds at
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // How dark it is now, 0 (day) to 1 (night), and the sun's height (-1 midnight, 1 noon).
 function daylight() {
@@ -209,8 +208,7 @@ function skyNow(dt, going) {
   awardsNow(dt);
   if (state.settings.daynight) {
     const c = state.clock + dt * 24 / (dayMinutes(state.settings) * 60);   // a day of the settings' length
-    // A new rider still on the starting island has no light: the afternoon holds there until the rail pass (camping still brings the night).
-    state.clock = !state.pass && PASS_NEEDED.has(MAP_ID) && state.clock <= LATE && c > LATE ? LATE : c % 24;
+    state.clock = clockOn(state, MAP_ID, c);     // a new rider's first morning waits until they have a light (isles.js)
   }
   const { h, elev, day, dusk } = daylight(), night = 1 - day;
   // The sky: blue by day, a warm glow at sunrise and sunset, deep blue-black at night; grey in the rain.
