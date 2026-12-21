@@ -1279,6 +1279,20 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   toss from it to turn in onto the spike (Lunar, in). Freestyle: a line scores a point a move, two more each kenflip, one more for each
   move new to the line, kept as `kendamaBest.score` when put down clean (△/F). Goals added: Lunar, Lunar in, Double kenflip, five
   different moves in a line.
+- Kendama, seshable (Finn, 2026-12-21: small cup "keep the same grip on it, same as base cup, and turn the wrist around, kind of like
+  you're punching out a fist"; "incorporating juggles and lunars and swaps ... make it a little more seshable ... triangle for sara grip ...
+  a grip switch button"; facts from his kendama-trick-space GROUND_TRUTH.md). Small cup is the fist rolled half a turn about the forearm
+  (`FOREARM` in kendama.js), so the spike ends up pointing sideways, away from the arm, small cup up (it used to roll about the ken's own
+  barrel, spike still forward); the drawing rolls it that way, spike lifting over. △/F is the grip button: while it hangs, ken grip, sara
+  grip (the sarado held like a pen, spike down: centred base cup, forward big cup, back small cup; `sbase`, `sbig`, `ssmall` poses with
+  `hold`, the point in the hand), tama grip, round again; with something in the air it changes hands (a swap: let go of the ken and catch
+  the tama, the ken landing on it by the stick, or the other way); tapped on a cup, a toss onto the tama; tapped on a lighthouse, lunar or
+  airplane, a trade (stick back: Trade spike); held 0.45 s on a cup or stall it puts it down and banks the line. Toss again while a kenflip
+  turns is a juggle (the tama caught and thrown up again; □ after it flips again); a kenflip off the spike back onto it is a whirlwind;
+  in tama grip □ turns the ken a whole turn more (1 turn lighthouse, lighthouse flip, lunar flip, jumping stick). Lighthouses settle in
+  0.9 s (was 1.5). One trick at a time is called out on the panel with how it's done (`CALLS`), landing it pays 3 more points; points are a
+  move each, two a flip or turn, three a juggle, two a swap, one for a move new to the line. 24 goals (8 new). check.mjs lands each.
+  The hand eases to the part it catches in a swap (`handOff`). Not felt by Finn.
 - Sleeping till morning (Finn, 2026-12-20: "it pans up to the sky and then just fast forwards to the morning, like to the sunrise. And you
   should be able to look around"): by the fire or at home, the view comes down to where you lie (at home, out in the yard), tips up to the
   stars, the night runs on, slowly then fast, and the view turns east and down to the sunrise; the stick or W A S D looks round all along

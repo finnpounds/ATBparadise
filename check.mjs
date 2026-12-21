@@ -1396,6 +1396,10 @@ if (!process.env.MAP) {
   const tick = input => { const ev = k.step(DT, { x: 0, y: 0, toss: false, flip: false, alt: false, ...input }); events.push(...ev); return ev; };
   const balance = () => ({ x: Math.sign(k.lean + 0.35 * k.leanV) * (Math.abs(k.lean + 0.35 * k.leanV) > 0.02 ? 1 : 0) });
   const wait = s => { for (let t = 0; t < s; t += DT) tick(balance()); };
+  // The grip button: tapped while it hangs it goes to the next grip (ken, sara, tama); held on a cup or stall it puts it down.
+  const putDown = () => { for (let t = 0; t < 0.55; t += DT) tick({ alt: true }); tick({}); };
+  const nextGrip = () => { tick({ alt: true }); tick({}); };
+  const hangIn = g => { if (!k.state.endsWith('_grip')) putDown(); wait(1.5); for (let i = 0; i < 3 && k.state !== g; i++) nextGrip(); wait(1.5); };
   const STICK = { n: [0, 0], l: [-1, 0], r: [1, 0], fwd: [0, 1], back: [0, -1] };
   const last = () => { const e = events.filter(e => e.type === 'land' || e.type === 'miss').at(-1); return e?.type === 'land' ? e.name : `missed (${e?.why})`; };
   // One move: toss (or kenflip) with the stick where it goes; `late` keeps the stick centred until that many seconds before the catch.
@@ -1413,11 +1417,11 @@ if (!process.env.MAP) {
   wait(4);
   const said = [], say = (what, got) => said.push(`${what}: ${got}`);
   say('big cup', play('n')); say('small cup', play('l')); say('spike', play('back'));
-  tick({ alt: true }); tick({});
+  putDown();
   const at0 = events.length;
   say('Around the World', [play('n'), play('l'), play('fwd'), play('back')].join(' › '));
   const atw = events.slice(at0).some(e => e.type === 'line' && e.id === 'world');
-  tick({ alt: true }); tick({});
+  putDown();
   // Moshikame on a rhythm: each toss pressed 0.1 s before the landing it follows, kept until it lands.
   const before = events.length;
   play('n');
@@ -1434,21 +1438,20 @@ if (!process.env.MAP) {
   }
   const mosh = Math.max(...events.slice(before).filter(e => e.type === 'mosh').map(e => e.n), 0);
   while (k.phase === 'fly') tick({});
-  tick({ alt: true }); tick({}); wait(1);
+  hangIn('ken_grip');
   play('n'); play('l'); const japan = play('back'), aj = events.slice(-4).some(e => e.type === 'line' && e.id === 'japan');
   const earth = play('back');
-  tick({ alt: true }); tick({}); wait(3);
+  hangIn('ken_grip');
   const flip = play('n', { flip: true });
   const flip2 = play('n', { flip: true, flipIn: true });
-  tick({ alt: true }); tick({}); wait(3);
-  tick({ alt: true }); tick({}); wait(2);
+  hangIn('tama_grip');
   const gripNow = k.state;
   play('n'); wait(2);
   const house = events.filter(e => e.type === 'land').at(-1)?.name;
   const fall = play('n');
-  tick({ alt: true }); tick({}); wait(2);
+  hangIn('tama_grip');
   const plane = play('fwd');
-  tick({ alt: true }); tick({}); tick({ alt: true }); tick({}); wait(3);
+  hangIn('ken_grip');
   play('n');
   const tooLate = play('l', { late: 0.05 });
   wait(3); k.swing = 0.6; k.swingV = 0;
@@ -1462,9 +1465,34 @@ if (!process.env.MAP) {
   for (let i = 0; i < 400 && k.phase === 'fly'; i++) { tick({ flip: i % 2 === 0 }); mashMost = Math.max(mashMost, k.flips + Math.ceil(k.flip - 1e-6)); }
   const mashed = last(), squareAfter = k.flip === 0 && k.flipT === 0;
   // Lunar: tama grip, stick to the side pulls the ken up onto its side; held up with the stick, then tossed in onto the spike.
-  wait(1); tick({ alt: true }); tick({}); wait(2); if (k.state !== 'tama_grip') { tick({ alt: true }); tick({}); wait(3); }
+  wait(1); hangIn('tama_grip');
   play('r'); wait(2);
   const lunar = events.filter(e => e.type === 'land').at(-1)?.name, lunarIn = play('n');
+  // Lunar flip: from lunar, the kenflip button flips the ken a turn back onto it.
+  wait(1); let lunarFlip = 'nothing';
+  if (k.state === 'planed') { hangIn('tama_grip'); play('r'); wait(2); }
+  if (k.state === 'lunar_st') { play('r', { flip: true }); wait(1.2); lunarFlip = last(); }
+  // Sara grip: base cup centred, big cup with the stick forward.
+  hangIn('sara_grip');
+  const saraBase = play('n'), saraBig = play('fwd');
+  // A juggle: kenflip, then toss again while the ken turns; then swap to the tama in the air for a lighthouse, and trade back onto the spike.
+  hangIn('ken_grip'); play('n');
+  tick({ flip: true }); let jug = false;
+  for (let i = 0; i < 400 && k.phase === 'fly'; i++) { const go = !jug && k.vy < 0 && k.timeLeft() > 0.2; jug ||= go; tick({ toss: go }); }
+  for (let i = 0; i < 400 && k.phase === 'fly'; i++) tick({});
+  const juggle = last();
+  tick({ toss: true }); for (let i = 0; i < 6; i++) tick({}); tick({ alt: true }); tick({});
+  for (let i = 0; i < 400 && k.phase === 'fly'; i++) tick({});
+  wait(2); const swapLH = events.filter(e => e.type === 'land').at(-1)?.name;
+  tick({ alt: true, ...balance() }); tick({ x: 0, y: -1 });
+  for (let i = 0; i < 400 && k.phase === 'fly'; i++) tick({ x: 0, y: -1 });
+  const trade = last();
+  // Whirlwind: a kenflip off the spike back onto it.
+  const whirl = play('back', { flip: true });
+  console.log(`  ${lunarFlip}; ${saraBase}, ${saraBig}; ${juggle}; ${swapLH}, then ${trade}; ${whirl}; small cup's spike points ${K.POSES.small.y[0] < 0 ? 'left' : 'not left'}`);
+  expect(lunarFlip === 'Lunar flip' && saraBase === 'Sara base cup' && saraBig === 'Sara big cup' && juggle === 'Juggle big cup' && swapLH === 'Swap lighthouse'
+    && trade === 'Trade spike' && whirl === 'Whirlwind' && K.POSES.small.y[0] < 0 && K.CALLS.every(c => K.CALLS.filter(d => d.name === c.name).length === 1),
+    'kendama: a lunar flip, a sara grip catch, a juggle, a swap, a trade or a whirlwind cannot be landed, or small cup is not the fist rolled over');
   console.log(`\nKendama: ${said.join('; ')}; moshikame on a kept press ${mosh}; Around Japan ending ${japan}${aj ? ' (called)' : ''}; then ${earth}; ${flip}; ${flip2};`
     + ` ${gripNow.replace('_', ' ')}: ${house}, then ${fall}; ${plane}; turned 50 ms before the catch ${tooLate}; tama swinging ${swung}; flip pressed late ${halfFlip};`
     + ` kenflip mashed in the air: ${mashMost} turns at most, ${mashed}, ken ${squareAfter ? 'square' : 'left turned'} after; ${lunar}, then ${lunarIn}.`);

@@ -706,9 +706,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     disc: ['A D aim · W S aim up, down · Q E release angle · R backhand or forehand · 2 changes disc · Esc back on the bike',
       'Left stick or d-pad aim, up and down · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
       'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
-    kendama: ['Space tosses · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R kenflips · F or 2 swaps grip, or puts it down · Esc puts it away',
-      '✕ tosses · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ kenflips · △ swaps grip, or puts it down · ◯ puts it away',
-      'Toss tosses · the stick tips the ken: down spike up, up base cup up, left small cup, let go big cup · Kenflip kenflips · Grip swaps grip, or puts it down · Menu puts it away'],
+    kendama: ['Space tosses (again while the ken flips: a juggle) · the ken follows A D W S: S spike up, W base cup up, A small cup, let go big cup · R kenflips · F changes grip (ken, sara, tama), in the air swaps hands, held puts it down · Esc puts it away',
+      '✕ tosses (again while the ken flips: a juggle) · the stick tips the ken: back spike up, forward base cup up, left small cup, centred big cup · □ kenflips · △ changes grip (ken, sara, tama), in the air swaps hands, held puts it down · ◯ puts it away',
+      'Toss tosses (again while the ken flips: a juggle) · the stick tips the ken: down spike up, up base cup up, left small cup, let go big cup · Kenflip kenflips · Grip changes grip, in the air swaps hands, held puts it down · Menu puts it away'],
     golf: ['A D aim (Q held fine) · Space starts the meter, Space again hits · Esc cancels the shot (twice gives up the round) · J L I K or drag the mouse pans round, U O or the wheel zooms, C back behind · 2 looks over the hole · R shot guide',
       'Left stick aim (L1 held fine, d-pad 1°) · ✕ starts the meter, ✕ again hits · ◯ cancels the shot (twice gives up the round) · right stick pans round (R1 held: zoom), R3 back behind · △ looks over the hole · □ shot guide',
       'Stick aims (Fine held: finer) · Hit starts the meter, Hit again hits · Menu cancels the shot (twice gives up the round) · drag the view to look round, Behind puts it back · Look looks over the hole · Guide shows the shot'],
@@ -2327,13 +2327,13 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     kendamaDone(state);
     state.kendamaBest ??= { line: 0, mosh: 0 };
     kdm = window.kendama = KD.createKendama();   // window: for poking at from the browser console
-    getOff('kendama', { said: '', saidT: 0, sink: 0, lift: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, camUp: 0, facing });
+    getOff('kendama', { said: '', saidT: 0, sink: 0, lift: 0, pause: 0, shake: 0, pop: '', popT: 0, rope: false, q: null, hx: 0, hz: 0, dy: 0, camUp: 0, facing, holdY: 0, handOff: new THREE.Vector3(), swapT: 0, lastTama: null, lastKenHold: null, lastH: null });
     stand(x, z, facing);
     me.visible = false;                            // first person: just your hand and forearm
     kd.visible = true;
     cue.style.display = 'block';
     camera.fov = 55; camera.updateProjectionMatrix();
-    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. Square or R kenflips.', 5);
+    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. Square or R kenflips; toss again while it turns to juggle. Triangle or F changes grip, or swaps hands in the air.', 6);
   }
   const kSay = (what, long = 1.6) => { mode.said = what; mode.saidT = long; };
   function goal(id, name) {
@@ -2356,15 +2356,23 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
         if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1 }[spot] ?? 1);
         mode.pause = 0.06; mode.sink = 1; puff = true;
-        if (e.flips) pop(e.name + '!', 1.2, '#facc15');
+        if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
+        else if (e.flips || e.juggles || e.swap || /flip|turn|whirlwind|jumping/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
         else if (k.line.length > 1) pop(`${e.name} ×${k.line.length}`, 0.9);
         if (k.line.length > 1) state.kendamaFP = (state.kendamaFP ?? 0) + 1;
         kSay(e.name);
         goal(e.goal, e.name);
-        if (e.flips) goal('kenflip', 'Kenflip');
-        if (e.flips > 1) goal('double', 'Double kenflip');
+        for (const g of e.goals ?? []) goal(g, KD.GOALS.find(x => x[0] === g)?.[1] ?? g);
         if (e.kinds >= 5) goal('free5', 'Five different moves in one line');
       } else if (e.type === 'pop') { mode.lift = 1; mode.dy = mode.tamaY != null ? mode.tamaY - k.y : 0; }
+      else if (e.type === 'juggle') { sound.clack(1.4); mode.lift = 1; mode.dy = 0; kSay(e.n > 1 ? `Juggle ×${e.n}` : 'Juggle', 0.8); }
+      else if (e.type === 'swap') {
+        // The hand goes to the part it catches: it starts where that part was and eases back in front of you.
+        sound.tock(); mode.lift = 1; mode.swapT = 0.18; mode.dy = 0; mode.hx = mode.hz = 0;
+        const was = e.to === 'tama' ? mode.lastTama : mode.lastKenHold;
+        if (was && mode.lastH) mode.handOff.copy(was).sub(mode.lastH).add(mode.handOff);
+        kSay(e.to === 'tama' ? (e.atRest ? 'Toss' : 'Swap') : (e.atRest ? 'Trade' : 'Swap'), 0.8);
+      }
       else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; mode.dy = 0; }
       else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); pop(`${e.name}!`, 1.8, '#facc15'); goal(e.id, e.name); }
       else if (e.type === 'mosh') {
@@ -2377,7 +2385,8 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         // end (put down, not dropped) keeps it, and the best is kept.
         if (e.clean && e.moves > best.line) { if (e.moves >= 3) toast(`Kendama: a ${e.moves}-move line, your longest.`); best.line = e.moves; }
         if (e.clean && e.score > (best.score ?? 0)) { if (e.score >= 8) toast(`Kendama: ${e.score} points in one line (${e.kinds} different moves), your best.`, 4); best.score = e.score; }
-      } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? `Tama grip: toss for a lighthouse, stick forward for an airplane, to the side to pull up to lunar` : 'Ken grip');
+      } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? `Tama grip: toss for a lighthouse, stick forward for an airplane, to the side to pull up to lunar`
+        : e.state === 'sara_grip' ? 'Sara grip: held by the sarado, spike down. Toss for the base cup, tip forward for the big cup, back for the small' : 'Ken grip', 3);
     }
 
     // Your eyes, and your hand in front of your chest. It jumps up a little as it tosses and gives as it catches.
@@ -2388,22 +2397,38 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const H0 = hf(me.position, [0.14, 1.3, 0.44]);
     mode.sink = Math.max(0, mode.sink - dt / 0.25);
     mode.lift = Math.max(0, mode.lift - dt / 0.18);
-    const H = hf(H0, [0, 0.03 * Math.sin(Math.PI * mode.lift) - 0.03 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0), 0]);
+    mode.handOff.multiplyScalar(Math.exp(-11 * dt));
+    const H = hf(H0, [0, 0.03 * Math.sin(Math.PI * mode.lift) - 0.03 * Math.sin(Math.PI * (1 - mode.sink)) * (mode.sink > 0), 0]).add(mode.handOff);
     const st = KD.STATES[k.state], flying = k.phase === 'fly', tamaHeld = st.grip === 'tama';
+    mode.swapT = Math.max(0, mode.swapT - dt);
     // How the ken is turned: its own axes, given in the hand's frame, as a rotation in the world.
     const basisQ = (b, out) => out.setFromRotationMatrix(kM.makeBasis(hf(new THREE.Vector3(), b.x), hf(new THREE.Vector3(), b.y), hf(new THREE.Vector3(), b.z)));
     const UPRIGHT = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
     const ease = t => t * t * (3 - 2 * t);
     let kenAt, tamaAt;
     if (!tamaHeld) {
-      // Ken grip: the wrist turns the ken the way the rules have it, and a kenflip spins it over the hand.
-      basisQ(KD.POSES[k.prev], kq); basisQ(KD.POSES[k.pose], kq2);
-      kq.slerp(kq2, ease(k.poseT));
+      // Ken or sara grip: the wrist turns the ken the way the rules have it, and a kenflip spins it over the hand.
+      // Big cup to small cup is the fist rolled half a turn about the forearm, like punching out (Finn, 2026-12-21),
+      // the spike coming up and over to point left; the other turns go the shortest way.
+      const pair = new Set([k.prev, k.pose]);
+      if (pair.has('big') && pair.has('small') && k.prev !== k.pose) {
+        basisQ(KD.POSES.big, kq);
+        const axis = hf(new THREE.Vector3(), KD.FOREARM).normalize();
+        const t = ease(k.poseT), a = k.pose === 'small' ? t : 1 - t;
+        // Which way round: the one that lifts the spike on the way over.
+        const sgn = new THREE.Vector3(0, 1, 0).applyQuaternion(kq.clone().premultiply(kq2.setFromAxisAngle(axis, Math.PI / 2))).dot(U) >= 0 ? 1 : -1;
+        kq.premultiply(kq2.setFromAxisAngle(axis, sgn * Math.PI * a));
+      } else {
+        basisQ(KD.POSES[k.prev], kq); basisQ(KD.POSES[k.pose], kq2);
+        kq.slerp(kq2, ease(k.poseT));
+      }
       if (k.flip > 0 || k.flipT > 0) kq.premultiply(kq2.setFromAxisAngle(R, -2 * Math.PI * k.flipT));
       if (!mode.q) mode.q = kq.clone();
-      mode.q.slerp(kq, 1 - Math.exp(-30 * dt));
-      kenAt = H;
-      const target = KD.POSES[k.pose], spotNow = new THREE.Vector3(...target.local).applyQuaternion(mode.q);
+      mode.q.slerp(kq, 1 - Math.exp(-(mode.swapT > 0 ? 18 : 30) * dt));
+      // Where the hand holds it: the handle's end in ken grip, the sarado in sara grip.
+      mode.holdY += (KD.POSES[k.pose].hold[1] - mode.holdY) * Math.min(1, 14 * dt);
+      kenAt = H.clone().sub(new THREE.Vector3(0, mode.holdY, 0).applyQuaternion(mode.q));
+      const target = KD.POSES[k.pose], spotNow = new THREE.Vector3(...target.local).applyQuaternion(mode.q).add(kenAt).sub(H);
       if (flying) {
         // In the air the tama goes up and down; across, it drifts over the cup or spike coming up under it.
         const along = (v, d) => v.dot(d);
@@ -2411,9 +2436,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
         mode.hz += (along(spotNow, F) - mode.hz) * Math.min(1, 8 * dt);
         mode.dy *= Math.exp(-10 * dt);
         tamaAt = hf(H, [mode.hx, k.y + mode.dy, mode.hz]);
-      } else if (st.pose) tamaAt = H.clone().add(new THREE.Vector3(...KD.POSES[st.pose].local).applyQuaternion(mode.q));
+      } else if (st.pose) tamaAt = kenAt.clone().add(new THREE.Vector3(...KD.POSES[st.pose].local).applyQuaternion(mode.q));
       else {
-        const tie = H.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
+        const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
         tamaAt = tie.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING);
       }
       if (!flying) { const d = tamaAt.clone().sub(H); mode.hx = d.dot(R); mode.hz = d.dot(F); }
@@ -2434,7 +2459,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
       else if (k.state === 'lunar_st') { turn = Math.PI / 2 + k.lean; kenAt = H.clone().addScaledVector(U, 0.03).add(new THREE.Vector3(0, KD.KEN_SPOTS.lunar.at, 0).applyAxisAngle(F, -k.lean)); }
       else { turn = k.swing; kenAt = H.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING - KD.TIE); }
       kq.premultiply(kq2.setFromAxisAngle(F, -turn));
-      mode.q = kq.clone();
+      if (mode.swapT > 0 && mode.q) mode.q.slerp(kq, 1 - Math.exp(-18 * dt)); else mode.q = kq.clone();
       mode.hx = mode.hz = 0;
     }
     mode.tamaY = tamaAt.clone().sub(H).dot(U);
@@ -2442,7 +2467,9 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     kenG.quaternion.copy(mode.q);
     const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(mode.q));
     // Your fist round the handle (or round the tama), and the forearm back to the elbow, out of sight.
-    const fistAt = tamaHeld ? hf(H, [0, -0.04, 0]) : H.clone().add(new THREE.Vector3(0, -0.035, 0).applyQuaternion(mode.q));
+    const fistAt = tamaHeld ? hf(H, [0, -0.04, 0]) : kenAt.clone().add(new THREE.Vector3(0, mode.holdY - 0.035 * (1 - mode.holdY / KD.TIE), 0).applyQuaternion(mode.q));
+    mode.lastTama = tamaAt.clone(); mode.lastH = H.clone();
+    mode.lastKenHold = tamaHeld ? kenAt.clone() : null;
     fist.position.copy(fistAt);
     fist.quaternion.copy(tamaHeld ? KQ.identity() : mode.q);
     const elbow = hf(fistAt, [0.2, -0.24, -0.3]), arm2 = fistAt.clone().sub(elbow);
@@ -2472,7 +2499,7 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     const judge = flying ? k.judge() : null;
     ring.visible = flying && k.timeLeft() < 0.6;
     if (ring.visible) {
-      ring.position.copy(tamaHeld ? hf(H, [0, k.contact(), 0]) : H.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
+      ring.position.copy(tamaHeld ? hf(H, [0, k.contact(), 0]) : kenAt.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
       ring.quaternion.copy(camera.quaternion);
       ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b);
       ring.material.opacity = 0.9;
@@ -2502,24 +2529,33 @@ export function createActivities({ scene, camera, bike, state, save, earn, toast
     if (mode.popT > 0) cue.textContent = mode.pop;
     else if (tut) {
       cue.style.color = '#fff';
-      cue.textContent = flying ? (judge.ok ? '' : `${stick('Stick', 'Keys')} ${{ big: 'centred', small: 'left', spike: 'back', base: 'forward' }[k.aim]}…`)
+      cue.textContent = flying ? (judge.ok ? '' : `${stick('Stick', 'Keys')} ${{ big: 'centred', small: 'left', spike: 'back', base: 'forward', sbase: 'centred', sbig: 'forward', ssmall: 'back' }[k.aim]}…`)
         : k.phase !== 'rest' ? ''
         : k.state === 'ken_grip' ? `${btn} tosses it up`
         : k.state === 'on_big' ? `${btn}, and tip ${stick('the stick left', 'A')}: small cup`
         : k.state === 'on_small' ? `${btn}, and push ${stick('the stick forward', 'W')}: base cup`
         : k.state === 'on_base' ? `${btn}, and pull ${stick('the stick back', 'S')}: spike`
-        : k.state === 'spiked' ? `${btn} off the spike: earth turn · ${stick('△', 'F')} puts it down` : '';
+        : k.state === 'spiked' ? `${btn} off the spike: earth turn · hold ${stick('△', 'F')} to put it down` : '';
     } else cue.textContent = '';
 
     mode.saidT -= dt;
     const done = kendamaDone(state), next = KD.GOALS.find(g => !done.includes(g[0]));
-    const lineNames = k.line.map(m => KD.MOVES[m]?.name ?? KD.moveFor(...m.split('>')).name);
-    const map = k.state === 'lh_st' ? `${btn} falls in` : k.state === 'lunar_st' ? `${btn} turns it in` : tamaHeld ? `${stick('▲', 'W')} airplane · ${stick('◀ ▶', 'A D')} lunar · centred lighthouse` : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup`;
-    const doing = st.balance && k.steady < 1.5 ? `Hold it up: ${stick('stick', 'A D')} toward the way it leans`
-      : flying ? `${tamaHeld ? KD.MOVES[k.kenMove].name : KD.POSES[k.pose].name}${k.flip > 0 ? ' · flipping' : ''}…` : `${st.name} · ${map}`;
+    const lineNames = k.names;
+    const gripKey = stick('△', 'F'), flipKey = aim.pad ? '□' : tch ? 'Kenflip' : 'R';
+    const map = k.state === 'lh_st' ? `${btn} falls in · ${flipKey} lighthouse flip · tap ${gripKey} trades`
+      : k.state === 'lunar_st' ? `${btn} turns it in · ${flipKey} lunar flip · tap ${gripKey} trades`
+      : k.state === 'planed' ? `${flipKey} jumping stick · tap ${gripKey} trades`
+      : st.grip === 'tama' ? `${stick('▲', 'W')} airplane · ${stick('◀ ▶', 'A D')} lunar · centred lighthouse · ${flipKey} adds a turn · ${gripKey} next grip`
+      : st.grip === 'sara' ? `centred base cup · ${stick('▲', 'W')} big cup · ${stick('▼', 'S')} small cup${k.state === 'sara_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`
+      : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup${k.state === 'ken_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`;
+    const doing = st.balance && k.steady < 0.9 ? `Hold it up: ${stick('stick', 'A D')} toward the way it leans`
+      : flying ? `${tamaHeld ? KD.MOVES[k.kenMove].name : KD.POSES[k.pose].name}${k.flip > 0 ? ` · flipping (${btn} juggles)` : ''} · ${gripKey} swaps hands…` : `${st.name} · ${map}`;
+    // The trick called out to try, with how it's done in the buttons in use.
+    const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
-      lineNames.length ? `Line: ${lineNames.join(' › ')}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts (${stick('△', 'F')} puts it down and keeps them)` : ''}` : `Best line ${best.line} · best score ${best.score ?? 0} · best moshikame ${best.mosh}`,
-      next ? `Next to learn: ${next[1]} (${done.length}/${KD.GOALS.length})` : `All ${KD.GOALS.length} learned`].join('\n');
+      k.call ? `Try: ${k.call.name} (${how(k.call.how)}) +3` : '',
+      lineNames.length ? `Line: ${lineNames.slice(-4).join(' › ')}${lineNames.length > 4 ? ` (${lineNames.length})` : ''}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts (hold ${gripKey}: bank them)` : ''}` : `Best line ${best.line} · best score ${best.score ?? 0} · best moshikame ${best.mosh}`,
+      next ? `Next to learn: ${next[1]} (${done.length}/${KD.GOALS.length})` : `All ${KD.GOALS.length} learned`].filter(Boolean).join('\n');
   }
 
   // ---- Dominoes: sat at the café table across from Dot. The game itself (dominoTable.js) loads when you sit. ----
