@@ -1806,13 +1806,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Surly Pugsley (the only frame with `fatTyres`; tyres past 65 mm and fat rims need it), five hidden per map in appended stashes (seed 6600).
 - Winter crews (Finn, 2026-12-21: "have like some trail crews or plows ... some roads that are salted ... easier to still get around.
   You don't have to make a build with snow tires"; he likes the snow on the trails and wants the snow builds to matter): while snow lies, every
-  road is salted, every gravel road plowed, and the longest named dirt trails (up to half a map's dirt), bike park and flow lines are
-  groomed; they keep `KEEP` (8, 15, 20%) of the season's snow. All other trails are as deep as before. In mid-January, flat out, stock bike: salted
-  road 39 km/h (dry 40), plowed gravel 31 (35), groomed trail 33 (38), untouched trail 19 (38; the Pugsley 25). Fresh snow lies on the kept ways
-  too (half on salt) and is gone 2.5 minutes after it stops (untouched: 10). Now and then (oftener with fresh snow) a plow truck (Bev) or a
+  road is salted, every gravel road plowed and nearly every dirt and rock trail groomed; they keep `KEEP` (4, 8, 10%) of the season's snow.
+  It was only the longest half of the dirt, and more snow left, until later that day (Finn: "the snow kind of makes everything almost unrideably
+  slow. It would be nice if the trails were more cut out and regularly salted"). A tenth of a map's dirt at most (its shortest named trails of
+  300 m or more, `DEEP`) is left deep for the fat bikes, and snow anywhere drags a stock tyre about four tenths less than it did (`sink` in physics.js), a fat one more still. In
+  mid-January, flat out, stock bike: salted road 40 km/h (dry 40), plowed gravel 34 (35), groomed trail 36 (38), untouched trail 24 (it was 19; the Pugsley 31). Fresh
+  snow lies thinly on the kept ways (`FRESH`) and is gone a minute after it stops (untouched: 10). Now and then (oftener with fresh snow) a plow truck (Bev) or a
   snowmobile with a drag (Lars) comes along the way you are on; behind it the fresh snow is off at once. It slows and pulls over for you; the
-  bike passes through it, and it has no sound. Drawn: near-bare roads with a low snowbank in place of the ditch, gravel showing through, groomed
-  trails bluer. The trail sign, the full map's caption and the info line say plowed, groomed or not groomed. Nothing placed moved. Not felt by Finn.
+  bike passes through it, and it has no sound. Drawn: near-bare roads with a low snowbank in place of the ditch, the ground showing
+  through on gravel and groomed trails, which are cut out between low banks (looks only). The trail sign, the full map's caption and the info line say plowed, groomed or not groomed. Nothing placed moved. Not felt by Finn.
 - Cloud saves (Finn, 2026-12-21: "safely do game saves for people. Like just a little login screen ... simple, safe, easy";
   he picked the lowest-risk plan): optional, under Settings › Map and save. Sign in with Google only (no passwords kept anywhere;
   Apple needs a paid developer account). The game talks to Supabase Auth and PostgREST with fetch (cloud.js, PKCE), in its own

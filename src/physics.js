@@ -191,7 +191,7 @@ export function stepBike(b, input, dt, world) {
   // some grip; on pavement and rock it is packed to a glaze that only studs bite into. A frozen pond is
   // glass without studs; with them it holds about like wet grass.
   const snow = ice ? 0 : b.snow || 0, studs = T.studs || 0;
-  const sink = snow * (hard ? 0.25 : 2 * (1 - 0.6 * (T.snowFloat ?? 0.3)));
+  const sink = snow * (hard ? 0.25 : 1.25 * (1 - 0.75 * (T.snowFloat ?? 0.3)));
   // Off the trail under the trees (Finn, 2026-12-21: trails with "clearer boundaries ... but some bikes should be able to ride out"):
   // leaf litter, sticks and hidden roots. A crawl is no trouble; at speed it shakes the bike down, and a thin hard tyre far more than
   // a fat soft one (T.soft), so a trail is the fast way through the woods and a fat-tyred bike can still roam. A little less grip too.
