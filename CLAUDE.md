@@ -179,6 +179,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   fast, so the height smoothing alone took 1.5 s. Every top-level block in them is now a function called on the spot (`(() => { ... })();`),
   and the hot bare loops are wrapped the same way: same code, same answers (hashed), Four Winds' world in about 6 s in node and the
   2 km maps in 2 to 3 s. Keep heavy loops in these two files inside a function.
+  Quicker still (2026-12-21, with the islands, since every crossing is a load): `nearestPath` looks path corners up by 32 m square
+  (`NEAR`, ring by ring, ties to the earlier path and corner as before; `indexPath` for paths added later, as `layFlow` does), the
+  bar's search looks up what must be clear of its yard by 8 m square (it walked every tree for every cell: 5 s on Paradise), and
+  `dropTrees` keeps the trees in one pass instead of splicing each out. Every export of world.js and venues.js, 20,000
+  `nearestPath` answers and heights hash the same on all six maps; world and venues load in node 2 to 3 times quicker
+  (Four Winds 27 s to 11 s, Paradise 10.7 to 4.7, on a busy box).
   Gentler, with more lifts (Finn, 2026-12-20: "The islands are also like way too steep"; "dial down the steepness overall of everything.
   Like, still have some fun, like, steep sections you can skid down"; "add more like lifts ... ski lifts with mid-load stations ... going
   up any big climb with switchbacks"): the range is about three quarters as tall (393 m of relief), the hills and slickrock domes about two
