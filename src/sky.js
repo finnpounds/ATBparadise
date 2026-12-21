@@ -20,6 +20,7 @@ export const LIGHT = {
   wlGlow: { value: new THREE.Color(0, 0, 0) },
   wlCloud: { value: new THREE.Vector4(0, 0, 0.6, 0) },
   wlBow: { value: new THREE.Vector4(0, -1, 0, 0) },   // a rainbow: the point opposite the sun, and how strong
+  wlMirror: { value: 0 },                             // while a pond's reflection is drawn (looks.js), how far it reaches; else 0
 };
 // The rainbow is a ring of light round the point opposite the sun: the primary bow 40.4-42.6° from it, violet inside and red
 // outside, the sky inside it a little brighter, and a fainter secondary bow at 50.4-53.6° with its colours the other way
@@ -49,6 +50,7 @@ vec3 wlRainbow( vec3 d ) {
 	uniform vec3 wlGlow;
 	uniform vec4 wlCloud;
 	uniform vec4 wlBow;
+	uniform float wlMirror;
 	${HAZE}
 	float wlHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 	float wlNoise( vec2 p ) {
@@ -83,7 +85,10 @@ vec3 wlRainbow( vec3 d ) {
 #if ( NUM_RECT_AREA_LIGHTS`);
   swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor )', 'mix( gl_FragColor.rgb, fogColor + wlHaze( wlD ) + wlRainbow( wlD ), fogFactor )');
   swap('fog_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 wlD = normalize( vWorldLight - cameraPosition );');
-  // Every material gets the same three uniforms (shared objects, so setting LIGHT sets them all).
+  // In a pond's reflection the land fades out before its reach ends, and carries how much of it there is (its colour
+  // already times that), so tree edges blend into the water's own sky.
+  C.fog_fragment += '\n#ifdef USE_FOG\n\tif ( wlMirror > 0.0 ) gl_FragColor *= 1.0 - smoothstep( 0.75, 0.97, vFogDepth / wlMirror );\n#endif';
+  // Every material gets the same uniforms (shared objects, so setting LIGHT sets them all).
   THREE.Material.prototype.onBeforeCompile = function (shader) { Object.assign(shader.uniforms, LIGHT); };
 }
 
@@ -478,7 +483,12 @@ void main() {
 	vec3 sky = mix( horizon, zenith, pow( smoothstep( 0.0, 0.8, r.y ), 0.55 ) ) + wlHaze( r ) + wlRainbow( r );
 	float see = polar * smoothstep( 32.0, 6.0, far ) * ( 1.0 - fres );   // polarized: the glare cut close by, looking down
 	#ifdef REFLECT
-	if ( reflOn > 0.5 ) { vec4 rp = reflMat * vec4( vW + vec3( n.x, 0.0, n.z ) * 0.8, 1.0 ); vec4 m = texture2D( reflTex, rp.xy / rp.w ); sky = mix( sky, m.rgb, m.a * ( 1.0 - 0.8 * see ) ); }   // looks.js: the shore mirrored
+	if ( reflOn > 0.0 ) {   // looks.js: the shore mirrored, seen 30 m along the way the reflection leaves the water, rippled gently
+		vec3 rm = reflect( v, normalize( vec3( n.x * 0.05, 1.0, n.z * 0.05 ) ) );
+		vec4 rp = reflMat * vec4( vW + vec3( rm.x, max( rm.y, 0.0 ), rm.z ) * 30.0, 1.0 );
+		vec4 m = texture2D( reflTex, rp.xy / rp.w ) * reflOn * ( 1.0 - 0.8 * see );
+		sky = sky * ( 1.0 - m.a ) + m.rgb;
+	}
 	#endif
 	vec3 c = mix( deep, sky, clamp( fres * 1.1 + 0.08, 0.0, 1.0 ) * ( 1.0 - 0.6 * see ) );
 	float g = max( dot( r, glintDir ), 0.0 );

@@ -642,7 +642,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
         branches?.setMatrixAt(i, m.matrix);
         return m.matrix.clone();
       });
-      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js)
+      for (const mesh of [trunks, branches, crowns]) if (mesh) { mesh.castShadow = kind !== 'bushes'; if (kind !== 'bushes' && mesh !== branches) mesh.layers.enable(MIRROR); mesh.matrixAutoUpdate = false; scene.add(mesh); }   // trunks and crowns show in a pond (looks.js), and bare branches once the leaves are down (below)
       sets.push({ kind, list, base, crowns, branches, bios, trunks });
     }
   }
@@ -683,7 +683,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       crowns.instanceMatrix.needsUpdate = true;
       crowns.instanceColor.needsUpdate = true;
       crowns.computeBoundingSphere();
-      if (branches) { branches.visible = L.leaves < 0.97; branches.computeBoundingSphere(); }
+      if (branches) { branches.visible = L.leaves < 0.97; branches.layers[L.leaves < 0.5 ? 'enable' : 'disable'](MIRROR); branches.computeBoundingSphere(); }
     }
   };
   dress(look);
@@ -787,6 +787,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   }
   scene.add(bakeFlat(walls), bakeFlat(tops));
   walls.children.forEach(m => { m.receiveShadow = true; });
+  for (const g of [walls, tops]) g.traverse(o => o.layers.enable(MIRROR));   // in a pond's reflection (looks.js)
 }
 
 // Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.
@@ -1239,6 +1240,7 @@ function ferryOf(l) {
 }
 // Covered bridges: board walls with a long window strip, a pitched roof, gable ends over the portals,
 // a plank floor on the deck the bike rides (world.height), and stone abutments. The walls are solid.
+const beforeBridges = scene.children.length;
 for (const br of world.BRIDGES) {
   const g = new THREE.Group(), W = br.w, L = br.len, WALL = 2.9, pitch = 0.6, half = W / 2 + 0.6, peak = half * Math.tan(pitch);
   const part = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
@@ -1360,6 +1362,7 @@ for (const br of world.BRIDGES) {
   g.rotation.set(-Math.asin((br.yb - br.ya) / L), br.heading, 0, 'YXZ');
   scene.add(g);
 }
+for (const g of scene.children.slice(beforeBridges)) g.traverse(o => o.layers.enable(MIRROR));   // bridges in the water under them (looks.js)
 // The train station (venues.js STATION): a timber platform, a shelter with a bench, a sign with the station's name, and
 // a length of track with a buffer stop at each end and a coach waiting. Ridge and Gap's is its old depot on the rail
 // trail, so there it is only the sign and a bench. Looks only: Enter (d-pad left/right) beside the sign boards.
