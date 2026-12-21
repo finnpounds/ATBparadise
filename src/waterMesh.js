@@ -37,7 +37,7 @@ const FALL = `	{
 		} else {
 			float n = wlNoise( vec2( vWat.x * 0.7 + 3.0, vWat.y * 0.8 - t * 0.7 ) ) * wlNoise( vec2( vWat.x * 0.35 - t * 0.25, vWat.y * 0.4 - t * 0.35 ) );
 			diffuseColor.rgb = vec3( 1.0 );
-			diffuseColor.a = ( 1.0 - wlIce ) * min( 0.4, vWat.z * n * 1.5 );
+			diffuseColor.a = ( 1.0 - wlIce ) * min( 0.45, vWat.z * n * 2.0 ) * smoothstep( 1.5, 5.0, length( vWorldLight - cameraPosition ) );
 		}
 	}`;
 // wat of a shore: metres out from the water's edge, metres along it, 1 for the sea, 1 on the edge to 0 where the band ends.
@@ -82,7 +82,8 @@ function fallMesh(f, mat) {
       if (i && r) { const w = rows; quad(v - w - 1, v - 1, v - w, v); }
     }
   });
-  // Foam where it lands, thinning out down the pool, and spray standing over it: two soft curtains crossed.
+  // Foam where it lands, thinning out down the pool, and spray standing over it: one soft curtain (three
+  // crossed cost 5 ms a frame up close on Finn's Mac at 2048 x 1536; the falling sheet itself costs next to nothing).
   const feet = f.threads.map(t => t[1].at(-1)), fx = feet.reduce((s, p) => s + p[0], 0) / feet.length, fz = feet.reduce((s, p) => s + p[2], 0) / feet.length;
   const wide = half + 0.8, out = 2 + Math.min(5, f.drop * 0.35), c = put(fx + f.dx * out * 0.25, f.foot + 0.05, fz + f.dz * out * 0.25, f.dx, f.dz, 1, 1);
   for (let k = 0; k <= 18; k++) {
@@ -90,10 +91,10 @@ function fallMesh(f, mat) {
     const v = put(fx + px * w + f.dx * (l + out * 0.25), f.foot + 0.05, fz + pz * w + f.dz * (l + out * 0.25), f.dx, f.dz, 0, 1);
     if (k) index.push(c, v - 1, v);
   }
-  if (f.drop > 2.5) for (const [ax, az, w, off] of [[px, pz, half + 0.8, 0.9], [(px + f.dx) * 0.7, (pz + f.dz) * 0.7, half * 0.8 + 0.6, 1.4], [(px - f.dx) * 0.7, (pz - f.dz) * 0.7, half * 0.8 + 0.6, 1.4]]) {
-    const h = Math.min(9, 0.8 + f.drop * 0.42), base = pos.length / 3;
+  if (f.drop > 2.5) {
+    const w = half + 0.8, off = 0.9, h = Math.min(6, 0.8 + f.drop * 0.3), base = pos.length / 3;
     for (let j = 0; j <= 3; j++) for (let i = 0; i <= 4; i++) {
-      const s = i / 2 - 1, y = j / 3, v = put(fx + f.dx * off + ax * s * w, f.foot + y * h, fz + f.dz * off + az * s * w, s * w, y * h, (1 - s * s) * (1 - y) * (j ? 1 : 0.7), 2);
+      const s = i / 2 - 1, y = j / 3, v = put(fx + f.dx * off + px * s * w, f.foot + y * h, fz + f.dz * off + pz * s * w, s * w, y * h, (1 - s * s) * (1 - y) * (j ? 1 : 0.7), 2);
       if (i && j) quad(v - 6, v - 5, v - 1, v);
     }
   }
