@@ -2846,6 +2846,36 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(!wrong.length && built > 5 && halves === built && lent && early && gone.includes('bars') && gone.includes('grips') && stuck && fetched && rest && frameStays && healed && count(s) === n0, `building piece by piece is wrong ${[fetched, rest, frameStays, healed]}`);
   }
 
+  // Parts runs (partsrun.js): the town's common items are real, suit their shop (the bike shop's are parts still made, a few from before 2005); every slot has an aisle and its plain
+  // words; and any frame left bare in the stand can be made whole from what the town has, bought in one go and all of it used.
+  {
+    const S = await import('./src/stand.js'), R = await import('./src/partsrun.js'), E = await import('./src/economy.js'), { gain } = await import('./src/spares.js');
+    const town = ['coop', 'shop'].map(kind => WORKSHOPS.findIndex(w => w.kind === kind)), wrong = [];
+    const slots = [...Object.keys(SLOTS).filter(q => q !== 'paint'), 'drivetrain'], walked = R.AISLES.flatMap(([, , q]) => q);
+    for (const q of slots) { if (!R.PLAIN[q]) wrong.push(`no plain words for ${q}`); if (walked.filter(o => o === q).length !== (/Housing$/.test(q) ? 0 : 1)) wrong.push(`${q} is not in one aisle`); }
+    for (const i of town) for (const o of R.staples(i)) { const p = PARTS[o.slot].find(q => q.id === o.id); if (!p || !(o.price > 0) || !(WORKSHOPS[i].kind === 'shop' ? p.year == null || p.year >= 1999 : E.KINDS.coop.fits(p))) wrong.push(`${WORKSHOPS[i].kind} can't have ${o.slot} ${o.id}`); }
+    const caps = []; let ordered = 0, frames = 0;
+    for (const f of PARTS.frame.filter(q => !q.base && !q.custom && !q.bling && q.id !== STOCK.frame)) {
+      const s = { free: false, off: [], build: normalise(STOCK), garage: [], bought: [], odo: 0, caps: 999, owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])) };
+      s.owned.shiftHousing = s.owned.brakeHousing = { ...s.owned.brakeHousing, ...s.owned.shiftHousing };
+      s.owned.frame[f.id] = 1; frames++;
+      const no = S.startBare(s, f.id) || S.leave(s).no, run = R.runFor(s);
+      if (no || run?.bike.build.frame !== f.id) { wrong.push(`${f.id}: does not wait in the stand ${no}`); continue; }
+      const list = R.plan(s, run.at, town[frames % 2]);
+      for (const q of list) {
+        if (!q.offer) { if (!q.have) wrong.push(`${f.id}: no ${q.slot} in town`); continue; }
+        gain(s, q.slot, q.offer.id, 1);
+        if (q.offer.gotIn) ordered++;
+        if (!R.buyFor(s, q.slot, q.offer.id)) wrong.push(`${f.id}: the ${q.offer.id} does not go on`);
+      }
+      const left = R.plan(s, R.runFor(s).at).filter(q => !q.have).length, back = S.toStand(s, s.garage.indexOf(S.waiting(s))), rest = S.fitRest(s);
+      if (left || back || rest || s.off.length || list.some(q => q.offer && s.build[q.slot] !== q.offer.id)) wrong.push(`${f.id}: not built from what was bought ${back || rest || ''}`);
+      caps.push(list.reduce((n, q) => n + (q.offer?.price ?? 0), 0));
+    }
+    console.log(`Parts runs: ${R.staples(town[0]).length} common items at the co-op, ${R.staples(town[1]).length} at the bike shop; ${frames} bare frames built whole from the two for ${Math.min(...caps)} to ${Math.max(...caps)} caps (${ordered} parts got in specially): ${wrong.length ? wrong.slice(0, 8).join('; ') : 'yes'}.`);
+    expect(!wrong.length && frames > 50, `parts runs are wrong: ${wrong.length}`);
+  }
+
   // People: eight on every map, clear of the trees and the water, every buyer's kind in the build book.
   const { PEOPLE, BAG } = P;
   console.log(`People: ${PEOPLE.map(p => `${p.name}${p.kind ? ` (${p.kind.name})` : ''} by the ${p.segment}`).join('; ')}. Pete's bag ${BAG ? Math.round(Math.hypot(BAG.x - P.person('pete').x, BAG.z - P.person('pete').z)) + ' m from him' : 'nowhere'}.`);
@@ -4850,6 +4880,34 @@ function paintField(B, F, ROSTER) {
     expect(!SN.STORE.some(o => /^(snack\.(peach|cheese|oysters|popsicle|bun|melon|pie|salmon|maple|focaccia|shortbread)|coffee\.(hotcan|espresso))$/.test(o.key)), 'the corner store sells what only the stands have');
     console.log(`\nFills: ${mine.jumps.length} humps, tables and drops (${airs} give air at 32 km/h), ${mine.berms.length} berm, ${mine.skinnies.length} skinnies, ${mine.sprints.length} sprints, ${mine.sights.length} sights, ${stops.length + stands.length} of them stops; steepest ground under one ${(tilt * 100).toFixed(0)}%`);
   } else expect(world.JUMPS.length === was.jumps && world.SIGHTS.length === was.sights && world.SEGMENTS.length === was.segs && world.PATHS.length === paths, 'fills on a map that has none');
+}
+
+// The dares: every landmark one hangs on is there, each can be done (ridden and thrown on the game's own rules, tools/dareride.mjs), and doing it is seen and paid once.
+{
+  const D = await import('./src/dares.js'), P = await import('./tools/dareride.mjs'), { routeBetween } = await import('./src/riders.js'), { DISCS, SLINGS } = await import('./src/gear.js'), { ACT } = await import('./src/awards.js'), { TRICKS } = await import('./src/tricklist.js');
+  const list = D.layDares(world, MAP_ID);
+  expect(list.length === (D.DARES[MAP_ID] ?? []).length && new Set(list.map(d => d.id)).size === list.length, 'a dare hangs on a landmark that is not on the map, or two on one');
+  expect(list.every(d => D.asks(d) && !/undefined|NaN/.test(D.asks(d)) && (!d.act || ACT[d.act]) && (d.tricks ?? []).every(t => TRICKS.some(q => q[0] === t))), 'a dare asks for something the game does not know');
+  if (list.length) {
+    for (const { d, ok, say } of P.prove(world, list, { struck: D.struck, routeBetween, tools: [['disc', DISCS.buzzz], ['stone', SLINGS.stick]] })) expect(ok, `the dare "${d.title}" at ${d.id} can't be done as it stands: ${say}`);
+    const state = { caps: 0, done: {} }, won = [], of = k => list.find(d => d.kind === k), T = D.createDares({ world, map: MAP_ID, state, won: d => won.push(d.id) }), bike = (d, v) => ({ x: d.x, z: d.z, vx: v / 3.6, vz: 0, grounded: true });
+    const pace = of('pace'), air = of('air'), hit = list.find(d => d.kind === 'hit' && !d.n), dash = of('dash'), near = of('near'), land = of('land'), act = of('act');
+    const by = (d, v) => { T.tick(0.3, d, bike(d, v)); T.tick(0.3, d, bike(d, v)); };
+    by(pace, pace.kmh - 3); expect(!won.length, 'a dare is won too slowly');
+    by(pace, pace.kmh + 1); by(pace, pace.kmh + 1);
+    T.jump(air.x, air.z, air.x + air.m - 0.5, air.z); T.jump(air.x, air.z, air.x + air.m + 0.5, air.z);
+    const over = dy => [[hit.at[0] - 3, hit.at[1] + dy, hit.at[2]], [hit.at[0] + 3, hit.at[1] + dy, hit.at[2]]];
+    T.flew({}, ...over(0), [hit.x + hit.from - 5, hit.z], false); T.flew({}, ...over(hit.r + 0.3), [hit.x + hit.from + 5, hit.z], false);
+    expect(won.length === 2, 'a target counts from too near, or missed');
+    T.flew({}, ...over(0), [hit.x + hit.from + 5, hit.z], false);
+    T.rest(near.x + 1, near.z, [near.x + near.from + 2, near.z]);
+    T.touched(land.x + 5, land.z);
+    T.tick(0.3, act, null); T.tick(0.3, act, null); state.done[MAP_ID] = { [act.act]: { n: 1 } }; T.tick(0.3, act, null);
+    T.tick(0.3, dash, null); T.start(dash); const n = 40; for (let i = 0; i <= n; i++) { const at = { x: dash.x + (dash.to.x - dash.x) * i / n, z: dash.z + (dash.to.z - dash.z) * i / n }; T.tick(dash.par * 0.9 / n, at, null); }
+    expect(!T.run() && won.join() === [pace, air, hit, near, land, act, dash].map(d => d.id).join() && state.caps === 7 * D.PAY && T.count() === 7, `dares done are not seen or paid once: ${won.join(', ')}, ${state.caps} caps`);
+    T.start(dash); T.tick(1, dash, null); T.tick(1, { x: dash.x + 200, z: dash.z }, null); expect(!T.run(), 'fast travel goes on with a race between landmarks');
+    console.log(`\nDares: ${list.length} at the landmarks, each one possible (${Object.entries(list.reduce((o, d) => (o[d.kind] = (o[d.kind] ?? 0) + 1, o), {})).map(([k, n]) => `${n} ${k}`).join(', ')}).`);
+  }
 }
 
 // And the two bigger paintball courses, the very last thing laid: nothing that was there has moved, and nothing to find, do or meet is on them.

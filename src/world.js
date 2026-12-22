@@ -1311,7 +1311,7 @@ await stage(0.19, 'Timing the sprints');
 // ---- Sprints: timed runs along real named trails. pts is a point every 4 m or so; par is in seconds. ----
 // Par comes from the physics: a rider flat out on the plain bike, along the trail's own climbs, descents and
 // surfaces, braking only for bends too tight to take at speed; then a sixth more, for lines and gates.
-function parFor(pts) {
+export function parFor(pts) {
   const n = pts.length / 2, d = [0], h = [], sf = [], fast = [];
   for (let i = 0; i < n; i++) {
     const x = pts[2 * i], z = pts[2 * i + 1];
