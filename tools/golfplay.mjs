@@ -85,3 +85,23 @@ export function spray(h) {
   }
   return { aces, wet, lost, shots };
 }
+
+// The longest a ball stands still before the game says it is at rest, in seconds, over `n` shots from round the hole.
+export function longestWait(h, n) {
+  let seed = 11, worst = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < n;) {
+    const lie = [h.min[0] + rnd() * (h.max[0] - h.min[0]), h.min[1] + rnd() * (h.max[1] - h.min[1])];
+    if (!G.inside(h, ...lie) || G.surface(h, ...lie) === 'water' || h.rails.some(r => segd(lie, r) < G.BALL_R + 0.04)) continue;
+    k++;
+    const ball = G.ballAt(h, lie), dt = 1 / 60;
+    G.hit(ball, rnd() * 2 * Math.PI, rnd());
+    for (let t = 0, still = 0; G.moving(ball); t += dt) {
+      const { u, v } = ball;
+      G.roll(ball, h, dt, t);
+      still = ball.state === 'roll' && Math.hypot(ball.u - u, ball.v - v) < 0.04 * dt ? still + dt : 0;
+      worst = Math.max(worst, still);
+    }
+  }
+  return worst;
+}

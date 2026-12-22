@@ -1417,22 +1417,25 @@ const golfPlot = (site, G) => {
 };
 {
   const { GOLF_SITES } = await import('./src/venues.js'), { GOLF_COURSES, CLASSIC } = await import('./src/golfcourses.js');
-  const G = await import('./src/minigolf.js'), { perfect, spray } = await import('./tools/golfplay.mjs');
+  const G = await import('./src/minigolf.js'), { perfect, spray, longestWait } = await import('./tools/golfplay.mjs');
   const site = GOLF_SITES[0], { clear, lift } = golfPlot(site, G);
   console.log(`\nMini golf: ${site.course.name}, ${Math.round(Math.hypot(site.x - SPAWN.x, site.z - SPAWN.z))} m from the start, decks up to ${lift.toFixed(2)} m above the ground`);
   expect(clear && lift < 1.5, 'the mini golf course sits on a tree, water, a path or a building, or too high off the ground');
   const here = Object.values(GOLF_COURSES).filter(c => c.id === MAP_ID || c.map === MAP_ID);
   expect(here[0]?.id === site.course.id, 'the map does not have its own mini golf course');
   for (const c of here) {
-    let aces = 0, wet = 0, lost = 0, shots = 0, total = 0;
+    let aces = 0, wet = 0, lost = 0, shots = 0, total = 0, wait = 0;
     const line = c.holes.map((h, i) => {
       const s = spray(h), { n, done } = perfect(h, h.par);
       aces += s.aces; wet += s.wet; lost += s.lost; shots += s.shots; total += n;
+      const w = longestWait(h, 120);          // Finn, 2026-12-22: "Mini golf froze near the hole on hoodoo putt, hole 3"
+      wait = Math.max(wait, w);
+      expect(w < 4, `mini golf: a ball stands still ${w.toFixed(0)} s before it counts as at rest at ${c.name} hole ${i + 1} (${h.name})`);
       expect(done, `mini golf: ${c.name} hole ${i + 1} (${h.name}) cannot be holed within par`);
       return `${h.name} ${n} (par ${h.par})`;
     });
     console.log(`  ${c.name}, the best shot each time: ${line.join(', ')}; ${total} against par ${c.par}`);
-    console.log(`    ${shots} shots from the tees: ${(aces / shots * 100).toFixed(1)}% go in, ${(wet / shots * 100).toFixed(0)}% in the water, ${lost} off the felt`);
+    console.log(`    ${shots} shots from the tees: ${(aces / shots * 100).toFixed(1)}% go in, ${(wet / shots * 100).toFixed(0)}% in the water, ${lost} off the felt; the longest a ball stood still before the next shot ${wait.toFixed(1)} s`);
     expect(lost === 0, `a mini golf ball got off the felt at ${c.name}`);
     expect(aces / shots < 0.03, `too many random mini golf shots go in at ${c.name}`);
   }
