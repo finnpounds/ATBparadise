@@ -4,7 +4,7 @@ import { state, save, freeze } from './game.js';
 import { glide, inView } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import * as cloud from './cloud.js';
-import { MAPS, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
+import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { sunTimes, hhmm } from './climate.js';
 import { MONTHS, DAY_MINUTES, MONTH_DAYS, monthDaysName } from './seasons.js';
@@ -155,7 +155,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
     <button data-do="wear">How parts wear</button>
     <dl class="wearfaq" hidden>${WEAR_FAQ.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>
     <h3>Map and save</h3>
-    <label>Map <select data-opt="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${m.name}</option>`).join('')}</select>
+    <label>Map <select data-opt="map">${OPEN.map(id => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${MAPS[id].name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button><button data-do="newGame">Start a new game</button></div>
     <small class="saves">Progress is kept in this browser, in up to three saves (Main menu, on the pause menu). Export writes this save's progress on every map and your saved rigs to a file, to back up or to load on another computer or browser.</small>
@@ -302,7 +302,7 @@ export function createSettings({ bike, sound, actions, triggers }) {
       }
       if (n.circle) { if (view === 'full') { showView('pause'); focus = 0; return show(); } return api.close(); }   // from the settings, back to the pause menu
       if (n.cross && row.dataset.do) return act(row.dataset.do);
-      if (n.cross && name === 'map') { save(); const ids = Object.keys(MAPS); chooseMap(ids[(ids.indexOf(MAP_ID) + 1) % ids.length]); }
+      if (n.cross && name === 'map') { save(); chooseMap(OPEN[(OPEN.indexOf(MAP_ID) + 1) % OPEN.length]); }
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
         const ids = Object.keys(VIEWS), at = ids.indexOf(state.settings.view ?? 'normal');
         set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);

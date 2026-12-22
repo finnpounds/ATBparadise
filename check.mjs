@@ -1,7 +1,7 @@
 // Ride-feel and map numbers from the physics and world alone. Run: node check.mjs
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal } from './src/physics.js';
-import { MAPS, MAP_ID } from './src/maps.js';
+import { MAPS, OPEN, MAP_ID } from './src/maps.js';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -2244,7 +2244,7 @@ console.log('\nHandling:');
     const { sunAt, sunTimes, sunHour, nightHours, lightAt } = await import('./src/climate.js');
     for (const id of ['fells', ...Object.keys(CLIMATES)]) {
       const C = climateOf(id), len = t => { const { rise, set } = sunTimes(t, C); return set - rise; };
-      if (MAP_ID === 'fells') console.log(`  sun, ${C.name}: ${len(3.63).toFixed(1)} h in June, ${len(9.63).toFixed(1)} h in December; noon ${Math.round(sunAt(12, 3.63, C).up * 180 / Math.PI)}\u00b0 and ${Math.round(sunAt(12, 9.63, C).up * 180 / Math.PI)}\u00b0 up`);
+      if (MAP_ID === 'fourwinds') console.log(`  sun, ${C.name}: ${len(3.63).toFixed(1)} h in June, ${len(9.63).toFixed(1)} h in December; noon ${Math.round(sunAt(12, 3.63, C).up * 180 / Math.PI)}\u00b0 and ${Math.round(sunAt(12, 9.63, C).up * 180 / Math.PI)}\u00b0 up`);
       expect(Math.abs(len(0.63) - 12) < 0.01 && len(3.63) > 12.9 && len(9.63) < 11.2 && len(9.63) > 7.5, `climates: ${C.name}'s days are the wrong length`);
       for (let t = 0; t < 12; t += 0.5) {
         const { rise, set } = sunTimes(t, C), { bed, up, wake } = nightHours(t, C);
@@ -3902,14 +3902,15 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 {
   const I = await import('./src/isles.js');
   const out = I.departures(MAP_ID);
-  expect(out.length === Object.keys(MAPS).filter(id => id !== MAP_ID && id in I.ISLES).length && out.every(d => d.label && d.note && ['train', 'ferry', 'tunnel', 'heli', 'steamer', 'harbour', 'trawler', 'launch'].includes(d.by)), `${MAPS[MAP_ID].name}: a missing crossing`);
+  expect(OPEN.every(id => id in I.ISLES) && Object.keys(I.ISLES).every(id => OPEN.includes(id)), 'the islands and the maps there are to ride differ');
+  expect(out.length === OPEN.filter(id => id !== MAP_ID).length && out.every(d => d.label && d.note && ['train', 'ferry', 'tunnel', 'heli', 'steamer', 'harbour', 'trawler', 'launch'].includes(d.by)), `${MAPS[MAP_ID].name}: a missing crossing`);
   for (const d of out) { const t = I.readTicket(I.ticket(MAP_ID, d.id)); expect(t.from === MAP_ID && t.to === d.id && t.by === d.by && t.name === MAPS[d.id].name, `ticket to ${d.id}`); }
   if (MAP_ID === 'fourwinds') for (const id in I.ISLES) if (I.ISLES[id].port) expect([...world.LOOP, ...world.FAR].some(h => h.name === I.ISLES[id].port) && I.departures(MAP_ID, I.ISLES[id].port).some(d => d.id === id), `no far station at ${I.ISLES[id].port} for ${id}`);
   expect(I.readTicket('paradise').from === 'paradise', 'an old ticket');
   // One way out per side (Finn, 2026-12-21): the way home lands you where you left Four Winds from, the far station by default.
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
-  expect(home('fells').port === 'Murmelsee Helipad' && home('fells').by === 'heli' && home('fells', { isle: 'fells', port: null }).port === null
-    && home('fells', { isle: 'fells', port: null }).by === 'train' && home('ridgegap').by === 'tunnel' && home('paradise', { isle: 'fells', port: null }).port === 'Driftwood Halt', 'the way home');
+  expect(home('highland').port === 'Murmelsee Helipad' && home('highland').by === 'heli' && home('strade').port === 'Hoodoo Halt' && home('strade', { isle: 'strade', port: null }).port === null
+    && home('strade', { isle: 'strade', port: null }).by === 'train' && home('ridgegap').by === 'tunnel' && home('paradise', { isle: 'strade', port: null }).port === 'Driftwood Halt', 'the way home');
   if (MAP_ID === 'fourwinds') for (const h of world.FAR) expect(world.surfaceAt(h.x, h.z) !== 'water' && !world.blocked(h.x, h.z), `${h.name} is in the way of something`);
   if (MAP_ID === 'fourwinds') for (const h of world.FAR.filter(q => q.kind === 'dock')) expect(Array.from({ length: 32 }, (_, k) => k * Math.PI / 16).some(t => world.surfaceAt(h.x + Math.sin(t) * 40, h.z + Math.cos(t) * 40) === 'water'), `${h.name} has no water within 40 m for its landing stage`);
   expect(I.grantPass({ odo: 0 }, MAP_ID) === !I.PASS_NEEDED.has(MAP_ID) && I.grantPass({ odo: 400 }, 'tutorial') && !I.grantPass({ odo: 0 }, 'tutorial')
@@ -4283,6 +4284,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   for (const p of L.pages(b)) for (const q of p.stamps) if (!q.at) last = L.stamp(b, p.map, q.id);
   const t = L.total(b);
   expect(last.book && last.pay >= L.BOOK_PAY && t.got === t.of && t.pages === t.all && !L.passStamp(b) && L.pages(b).every(p => INK[p.map]), 'the passport can not be filled');
+  // The retired Fells: no page to fill, but stamps got there stay in, and the book fills without the rest.
+  L.stamp(b, 'fells', LOCALS.fells[0].id);
+  const kept = L.pages(b).find(p => p.map === 'fells'), t2 = L.total(b);
+  expect(MAPS.fells.retired && !OPEN.includes('fells') && kept?.full && kept.stamps.length === 1 && t2.got === t2.of && t2.all === t.all + 1, 'the retired map is still in the passport, or its stamps are lost');
   expect(RIDER.includes('passport'), 'the passport is not the rider\'s');
   // Old saves: with no step's name, on a step an island no longer has, and with the story finished.
   const from = story => { const v = { learn: 99, caps: 0, jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, owned: {}, build: {}, story }; try { return S.current(v)?.id ?? 'done'; } catch (e) { return e.message; } };
@@ -4815,11 +4820,11 @@ if (!process.env.MAP) {
 }
 
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
-// Run on its own, the check covers every map: the Fells here, then each other map in a fresh process.
+// Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process.
 let failed = fail.length > 0;
 if (!process.env.MAP) {
   const { spawnSync } = await import('child_process');
-  for (const id in MAPS) if (id !== MAP_ID) {
+  for (const id of OPEN) if (id !== MAP_ID) {
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }
