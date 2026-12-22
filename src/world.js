@@ -889,8 +889,8 @@ for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, f
 // { bridge, u (metres along from a), v (metres across, + to the right going a to b), y }.
 function onBridge(x, z, margin = 0) {
   for (const br of BRIDGES) {
-    const dx = x - br.a[0], dz = z - br.a[1];
-    if (Math.abs(dx) > br.len + 10 && Math.abs(dz) > br.len + 10) continue;
+    const dx = x - br.a[0], dz = z - br.a[1], far = br.len + br.w / 2 + margin;
+    if (Math.abs(dx) > far || Math.abs(dz) > far) continue;   // no part of it is that far from its end a (asked for every point of the ground drawn)
     const sx = Math.sin(br.heading), cz = Math.cos(br.heading), u = dx * sx + dz * cz, v = dx * cz - dz * sx;
     if (u < 0 || u > br.len || Math.abs(v) > br.w / 2 + margin) continue;
     const y = br.high ? deckAt(br, u) : br.ya + (br.yb - br.ya) * u / br.len;
