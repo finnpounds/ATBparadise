@@ -371,7 +371,7 @@ const HINTS = {
 
 export const THE_TECH = {
   hours: HOURS, hints: HINTS, small: SMALL,
-  map: 'wheelhouse', n: 2, name: 'The Tech', who: wen, orders: ORDERS, moves: MOVES, cast: CAST,
+  map: 'wheelhouse', n: 2, pages: 9, name: 'The Tech', who: wen, orders: ORDERS, moves: MOVES, cast: CAST,
   lifts: { 'Lake Gondola': 'gondola', 'North Gondola': 'north', 'Meadow Chair': 'meadow', 'Maple Chair': 'maple', 'Lantern Chair': 'lantern', 'West Chair': 'sides', 'East Chair': 'sides', 'Summit Chair': 'summit' },
   letter: { who: 'A letter', chapter: '', goal: `Island Transit Authority, ${TOWN} office`, text: `“Dear Tech.” You were a trainee when you got on the train. “Everything here goes up, or round, or both. At the moment it does neither. Ask at ${STORE}. Take your time, it's a nice town.” It isn't signed.` },
   meet: { who: '', chapter: 'The Tech', goal: `Find Wendell, at ${STORE} on Main Street`, where: () => SHOP(), pay: 10,
