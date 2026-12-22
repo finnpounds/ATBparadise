@@ -735,10 +735,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `DRAGS` 8), each worth its share; a meter (bottom right) shows what is left; Esc/◯ keeps the rest (`state.can`, `state.cig`) for next
   time; △/2 opens another once done. A held cigarette burns away in two minutes. In disc golf, mini golf, dominoes and shooting, V sips
   and N drags; on a controller L3 takes one of whichever is in hand, d-pad up and down pick which (`sideFrame` in activities.js).
-  Switching (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones"; the double L3 click kept taking sips): d-pad up and
+  Switching (Finn, 2026-12-21: "up and down on the D-pad to change between consumables ... Active ones"; the double L3 click had kept taking sips): d-pad up and
   down step through what is open (`nextHand`), sipping and opening nothing; anything not open comes out of the bag; L3 only consumes, open things
-  first (`handNow`). On foot, up and down do nothing else; in a game they aim until two things are open. Riding, they stay the front gears
-  unless the bike has one chainring; in the air and afloat they switch.
+  first (`handNow`). On foot, up and down do nothing else; in a game they aim until two things are open. Riding, they are always the front gears,
+  and L3 clicked twice switches (Finn, the same night: "just go with the double click on L3"; `rideClick`): with two open, a click takes nothing until it is
+  held 0.26 s or let go with no second one inside 0.4 s. In the air and afloat both work.
   Held (Finn, 2026-12-20: "instead of tapping to take a drag, it should be hold ... smoke the whole cig in one drag or do the whole sip in one
   beer"): every sip, drag or bite (on foot, sitting, in the games, on a break and riding) goes on while its button is held, a sip's worth every
   `MOUTH[what]` seconds at the lips, one at the least, so a tap is as before (`stepTake`, `takeLift`); a long drag is breathed out bigger.
