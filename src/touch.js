@@ -38,7 +38,7 @@ const STYLE = `
   body.touching #legs, body.touching #power, body.touching #shift { left: 190px; }
   body.touching #prompt { bottom: auto; top: 60px; }
   body.touching #goal { top: 104px; font-size: 13px; }
-  body.touching #toast { top: 146px; }
+  body.touching #toast { top: 146px; bottom: auto; } body.touching #found { top: 194px; }
   /* A phone on its side is under 480 px tall: the button grid reaches up under the minimap, and the yellow
      card ran under the grid's left column. */
   @media (max-height: 480px) {

@@ -26,7 +26,7 @@ import { fixed, orderBook } from './repairs.js';
 import { story, can as tooled, dealer, lean, tierOf, TIERS, TIER_COLOUR } from './loot.js';
 import * as OB from './ownbars.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
-import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
+import { KIT, CLOTH, CLOTHES, clothName, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
 import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
 import { clothMaterial } from './riderMesh.js';
 import { linkFor, cardFor } from './share.js';
@@ -890,7 +890,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const cables = reels.map(o => { const can = state.caps >= o.price, [of, id] = Object.entries(o.ids)[0];
         return `<li data-spool="${o.key}" class="tile ${can ? '' : 'locked'}">${pic(of, id)}<b>${o.name}</b><small>${o.again ? `Yours is ${Object.keys(o.ids).map(s => `${pct(state.owned[s][build[s]] ?? 1)} (${s === 'brakeHousing' ? 'brakes' : 'gears'})`).join(', ')}` : Object.keys(o.ids).length > 1 ? 'Brakes and gears' : 'brakeHousing' in o.ids ? 'Brakes only: no geared cables on this bike' : 'Gears only: no cable brakes on this bike'}</small>`
           + `<button data-recable="1" ${can ? '' : 'disabled'}>Recable · ${o.price}</button><button ${state.caps >= o.loose ? '' : 'disabled'}>Take home · ${o.loose}</button></li>`; });
-      const clipRows = clips.pedals.map(sell).concat(clips.shoes.map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, `${CLOTH[o.id].brand} ${CLOTH[o.id].name}`, 'Shoes with cleats, worn on clip-in pedals', 'kit', o.id)));
+      const clipRows = clips.pedals.map(sell).concat(clips.shoes.map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, clothName(CLOTH[o.id]), 'Shoes with cleats, worn on clip-in pedals', 'kit', o.id)));
       // Every workshop has the forecast pinned up: the next half hour or so of rain and the wind (weather.js).
       const outlook = head(`Forecast at ${W.name}`) + none(forecast(state.weather, state.wind, fromWord).join('<br>'));
       const alley = () => head('Alleycat') + item('data-alleycat="go"', 'Start', true, `Alleycat · ${state.alleycat?.won ?? 0} won`,
@@ -981,7 +981,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         ['cables', 'Cables', () => head('Cables and housing') + none(PLAIN.brakeHousing) + none(cables.length ? 'New housing cut to length for the bike you are on, brakes and gears together. Take home is the housing alone, to fit yourself.' : 'Nothing on this bike runs on a cable.') + cables.join('')],
         room && ['back', 'Back room', () => head(`The back room: ${BACKROOMS[room].name.toLowerCase()}`) + forWhich() + (backRoom(shop, state).map(o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), `${fits(o)}${SLOTS[o.slot]} · ${stockNote(o)}`, o.slot, o.id)).join('') || none('Nothing out the back until the next delivery.'))],
         RACKS[W.kind] && ['clothes', 'Clothes', () => head(RACKS[W.kind].blurb) + (rack(shop, state).map(o => item(`data-buycloth="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price,
-          `${CLOTH[o.id].brand === 'Thrifted' ? '' : CLOTH[o.id].brand + ' '}${CLOTH[o.id].name}`, `${KIT[CLOTH[o.id].slot]} · ${RACKS[W.kind].blurb === 'Thrift rack' ? 'used' : 'new'}`, 'kit', o.id)).join('') || none('Nothing your size until the next delivery.'))],
+          clothName(CLOTH[o.id]), `${KIT[CLOTH[o.id].slot]} · ${RACKS[W.kind].blurb === 'Thrift rack' ? 'used' : 'new'}`, 'kit', o.id)).join('') || none('Nothing your size until the next delivery.'))],
         ['supplies', 'Supplies', () => supplies],
         ['sell', 'Sell', () => head('Trade in') + (mine.join('') || none('You have nothing spare to sell.')) + dupeRows(true)],
       ].filter(Boolean);

@@ -11,7 +11,7 @@ import { buildHarbour } from './harbourMesh.js';
 import { packed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
-import { soil, CLOTH, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf, remarkOn } from './apparel.js';
+import { soil, CLOTH, clothName, KIT, someone, SKIN, HAIR_COLOR, riderScale, polarOf, remarkOn } from './apparel.js';
 // A rider's clothes and looks as the colours the simpler figures are drawn in (paintball, boats, gliders).
 const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOTH[kit.top]?.color ?? 0xd9603b, CLOTH[kit.bottoms]?.color ?? 0x2d3a4f,
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
@@ -4197,7 +4197,7 @@ function nextLine() {
   foundEl.innerHTML = '<small></small><b></b><span></span>';
   foundEl.querySelector('small').textContent = who;
   foundEl.querySelector('b').textContent = heading;
-  foundEl.querySelector('span').textContent = text;
+  foundEl.querySelector('span').textContent = text?.replace?.(/\bpress I\b/, padSeen ? 'tap Create' : touch.active ? 'tap Parts' : 'press I') ?? text;   // the parts screen's button, for whatever is in your hands
   foundEl.classList.add('show');
   speaking = setTimeout(nextLine, seconds * 1000);
 }
@@ -4445,7 +4445,7 @@ function handOver(s, more = '') {
     if (s.cloth) {                        // clothes: into the closet, or caps if you have them already
       const c = CLOTH[s.cloth], had = state.closet.includes(c.id);
       if (had) state.caps += 2; else { state.closet.push(c.id); carryHome(state, 'cloth', c.id); }
-      found(`${tier === 'iced' ? 'Iced out! ' : ''}${c.brand === 'Thrifted' ? '' : c.brand + ' '}${c.name}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · wear it now on the Rider tab (press I), or it goes home to your dresser with the parts'}${paid}`);
+      found(`${tier === 'iced' ? 'Iced out! ' : ''}${clothName(c)}`, `${KIT[c.slot]}${had ? ' · you have these, so 2 caps' : ' · wear it now on the Rider tab (press I), or it goes home to your dresser with the parts'}${paid}`);
     }
     else if (s.kits) { state.kits += s.kits; found('Tune-up kits', `${s.kits > 1 ? `${s.kits} of them, each makes` : 'One, makes'} one part as new${more}`); }
     else if (s.supply) {                  // tubeless sealant, valves or a spare tube someone dropped: into the tool roll
