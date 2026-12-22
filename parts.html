@@ -84,7 +84,7 @@ for (const slot of Object.keys(SLOTS)) {
   const grid = section(SLOTS[slot], slot);
   for (const part of PARTS[slot]) {
     if (part.id === 'none' || (part.base && !ask.has('colours'))) continue;   // ?colours shows every colourway, not just the first
-    const model = partModel(slot, part);
+    const model = partModel(slot, part, true);
     const obj = model.children.length && !ask.has('stash') ? model : buildItem(slot, part);   // ?stash shows them as found in the woods
     cell(grid, obj, title(part), SLOTS[slot]);
   }

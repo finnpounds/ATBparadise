@@ -29,7 +29,109 @@ export const TOOTH = 0.00202;       // pitch radius per tooth: a 12.7 mm chain p
 const SILVER = 0xc4c8cf, BLACK = 0x1c1c1e, STEEL = 0x8d9096, COPPER = 0xb87333, RUBBER = 0x26262a;
 
 // ---- small shape helpers ----
+// Fine drawing: rounder rounds, broken edges and the little parts, for what is seen close up (the bike you ride, the parts
+// screen, the gallery). Everything else (other people's bikes, parts lying in the woods) is drawn plainer.
+let FINE = false;
+export const isFine = () => FINE;
+export function fine(on, draw) {
+  const was = FINE;
+  FINE = on;
+  try { return draw(); } finally { FINE = was; }
+}
+const CORNER = Math.cos(34 * Math.PI / 180);
+// An extruded shape comes with every face flat, so its curves show as facets. This shades across any edge that turns less
+// than 34 degrees and leaves the sharper ones sharp. The triangles stay as they are.
+export function creased(geo) {
+  const p = geo.attributes.position.array, n = p.length / 9, face = new Float32Array(n * 3), unit = new Float32Array(n * 3), at = new Map(), nor = new Float32Array(p.length);
+  const key = i => (Math.round(p[i] * 5e4) + 65536) * 17179869184 + (Math.round(p[i + 1] * 5e4) + 65536) * 131072 + Math.round(p[i + 2] * 5e4) + 65536;
+  for (let f = 0; f < n; f++) {
+    const i = f * 9, ax = p[i + 3] - p[i], ay = p[i + 4] - p[i + 1], az = p[i + 5] - p[i + 2], bx = p[i + 6] - p[i], by = p[i + 7] - p[i + 1], bz = p[i + 8] - p[i + 2];
+    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = Math.hypot(x, y, z) || 1;
+    face.set([x, y, z], f * 3); unit.set([x / l, y / l, z / l], f * 3);
+    for (let c = 0; c < 3; c++) { const k = key(i + c * 3), list = at.get(k); if (list) list.push(f); else at.set(k, [f]); }
+  }
+  for (let f = 0; f < n; f++) for (let c = 0; c < 3; c++) {
+    const i = f * 9 + c * 3, u = f * 3;
+    let x = 0, y = 0, z = 0;
+    for (const o of at.get(key(i))) { const q = o * 3; if (unit[q] * unit[u] + unit[q + 1] * unit[u + 1] + unit[q + 2] * unit[u + 2] > CORNER) { x += face[q]; y += face[q + 1]; z += face[q + 2]; } }
+    const l = Math.hypot(x, y, z) || 1;
+    nor[i] = x / l; nor[i + 1] = y / l; nor[i + 2] = z / l;
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  return geo;
+}
+// A solid turned on a lathe, its axis along x: prof is [x, radius] pairs with x rising. Corners of 34 degrees and more stay
+// sharp, gentler ones are shaded round.
+function turnedGeo(prof, seg) {
+  const pos = [], nor = [], n = prof.length - 1, N = prof.slice(1).map(([x, r], i) => { const dx = x - prof[i][0], dr = r - prof[i][1], l = Math.hypot(dx, dr) || 1; return [-dr / l, dx / l]; });
+  const meet = (i, j) => { const a = N[i], b = N[j]; if (!b || a[0] * b[0] + a[1] * b[1] < CORNER) return a; const x = a[0] + b[0], r = a[1] + b[1], l = Math.hypot(x, r); return [x / l, r / l]; };
+  const cos = [], sin = [];
+  for (let k = 0; k <= seg; k++) { cos.push(Math.cos(k / seg * Math.PI * 2)); sin.push(Math.sin(k / seg * Math.PI * 2)); }
+  for (let i = 0; i < n; i++) {
+    const [x0, r0] = prof[i], [x1, r1] = prof[i + 1], a = meet(i, i - 1), b = meet(i, i + 1);
+    const p = (x, r, m, k) => { pos.push(x, r * cos[k], r * sin[k]); nor.push(m[0], m[1] * cos[k], m[1] * sin[k]); };
+    for (let k = 0; k < seg; k++) {
+      if (r0 > 0) { p(x0, r0, a, k); p(x0, r0, a, k + 1); p(x1, r1, b, k + 1); }
+      if (r1 > 0) { p(x0, r0, a, k); p(x1, r1, b, k + 1); p(x1, r1, b, k); }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return geo;
+}
+const many = seg => FINE && seg >= 8 ? Math.min(32, Math.round(seg * 1.4)) : seg;       // sides of a round thing
+const turned = (g, m, prof, at, seg = 16, turn) => put(g, turnedGeo(prof, many(seg)), m, at, turn);
+// A round bar's ends with their edges broken, from x0 to x1.
+const barrel = (r, x0, x1, r1 = r) => { const c = Math.min(0.0008, r * 0.14, (x1 - x0) * 0.25); return [[x0, 0], [x0, r - c], [x0 + c, r], [x1 - c, r1], [x1, r1 - c], [x1, 0]]; };
+// A box; fine ones have every edge broken, so machined and moulded edges catch the light.
+function boxGeo(w, h, d) {
+  const s = Math.min(w, h, d);
+  if (!FINE || s < 0.0022) return new THREE.BoxGeometry(w, h, d);
+  const c = Math.min(0.0014, s * 0.2), H = [w / 2, h / 2, d / 2], pos = [], nor = [];
+  const at = (sg, ax) => H.map((e, i) => sg[i] * (i === ax ? e : e - c)), dir = (sg, ax) => [0, 1, 2].map(i => i === ax ? sg[i] : 0);
+  const tri = (...q) => {                      // corners [signs, axis of the face it is on], turned to face out
+    const P = q.map(([sg, ax]) => at(sg, ax)), M = q.map(([sg, ax]) => dir(sg, ax)), a = P[1].map((e, i) => e - P[0][i]), b = P[2].map((e, i) => e - P[0][i]);
+    const out = [0, 1, 2].reduce((t, i) => t + (a[(i + 1) % 3] * b[(i + 2) % 3] - a[(i + 2) % 3] * b[(i + 1) % 3]) * (M[0][i] + M[1][i] + M[2][i]), 0);
+    for (const k of out > 0 ? [0, 1, 2] : [0, 2, 1]) { pos.push(...P[k]); nor.push(...M[k]); }
+  };
+  for (let ax = 0; ax < 3; ax++) for (const e of [-1, 1]) {
+    const S = (p, q) => { const o = [0, 0, 0]; o[ax] = e; o[(ax + 1) % 3] = p; o[(ax + 2) % 3] = q; return o; }, F = (p, q) => [S(p, q), ax];
+    tri(F(-1, -1), F(1, -1), F(1, 1)); tri(F(-1, -1), F(1, 1), F(-1, 1));                                  // the face
+    const o = (ax + 1) % 3;                                                                              // its two edges with the next axis's faces
+    for (const p of [-1, 1]) { const A = S(p, -1), B = S(p, 1); tri([A, ax], [B, ax], [B, o]); tri([A, ax], [B, o], [A, o]); }
+  }
+  for (let k = 0; k < 8; k++) { const sg = [k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1]; tri([sg, 0], [sg, 1], [sg, 2]); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return geo;
+}
+// A forged or moulded bar: a rounded section run through stations [centre, width, thickness], its width along `wide` and its
+// thickness square to that and to the way it runs. sq 2 is an ellipse, higher is squarer. Both ends are closed and rounded off.
+function loft(g, m, stations, wide = v(1, 0, 0), sq = 2.8, n = 14) {
+  if (!FINE) n = 8;
+  const ends = (a, b, k) => [a[0].clone().addScaledVector(a[0].clone().sub(b[0]).normalize(), Math.min(a[1], a[2]) * 0.22 * k), a[1] * (1 - 0.45 * k), a[2] * (1 - 0.45 * k)];
+  const st = FINE ? [ends(stations[0], stations[1], 1), ends(stations[0], stations[1], 0.6), ...stations, ends(stations.at(-1), stations.at(-2), 0.6), ends(stations.at(-1), stations.at(-2), 1)] : stations;
+  const pos = [], idx = [], pw = 2 / sq, bend = t => Math.sign(t) * Math.abs(t) ** pw, L = st.length;
+  st.forEach(([c, w, t], i) => {
+    const d = st[Math.min(L - 1, i + 1)][0].clone().sub(st[Math.max(0, i - 1)][0]).normalize(), x = wide.clone().addScaledVector(d, -wide.dot(d)).normalize(), y = d.clone().cross(x);
+    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, p = c.clone().addScaledVector(x, bend(Math.cos(a)) * w / 2).addScaledVector(y, bend(Math.sin(a)) * t / 2); pos.push(p.x, p.y, p.z); }
+    if (i) for (let k = 0; k < n; k++) { const a = (i - 1) * n + k, b = (i - 1) * n + (k + 1) % n; idx.push(a, b, b + n, a, b + n, a + n); }
+  });
+  for (let k = 1; k < n - 1; k++) { idx.push(0, k + 1, k); const e = (L - 1) * n; idx.push(e, e + k, e + k + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return put(g, geo, m);
+}
 function put(g, geometry, m, at = [0, 0, 0], turn = [0, 0, 0]) {
+  if (geometry.type === 'ExtrudeGeometry' && !geometry.userData.flat) creased(geometry);
+  else if (FINE && geometry.type === 'CylinderGeometry') {          // a round bar or disc: rounder, its ends' edges broken
+    const { radiusTop: a, radiusBottom: b, height: h, radialSegments: n, openEnded } = geometry.parameters;
+    if (!openEnded && n >= 8 && Math.min(a, b) > 0.0035) geometry = turnedGeo(barrel(b, -h / 2, h / 2, a), many(n)).rotateZ(Math.PI / 2);
+  }
   const o = new THREE.Mesh(geometry, m);
   o.position.set(...at);
   o.rotation.set(...turn);
@@ -37,8 +139,8 @@ function put(g, geometry, m, at = [0, 0, 0], turn = [0, 0, 0]) {
   g.add(o);
   return o;
 }
-const box = (g, m, [w, h, d], at, turn) => put(g, new THREE.BoxGeometry(w, h, d), m, at, turn);
-const ball = (g, m, r, at, seg = 8) => put(g, new THREE.SphereGeometry(r, seg, Math.max(4, seg - 2)), m, at);
+const box = (g, m, [w, h, d], at, turn) => put(g, boxGeo(w, h, d), m, at, turn);
+const ball = (g, m, r, at, seg = 8) => put(g, new THREE.SphereGeometry(r, many(seg), many(Math.max(4, seg - 2))), m, at);
 // A round rod from a to b (Vector3s); r2 tapers it.
 function rod(g, m, r, a, b, seg = 8, r2 = r) {
   const o = put(g, new THREE.CylinderGeometry(r2, r, a.distanceTo(b), seg), m);
@@ -124,7 +226,7 @@ export function housingTube(part, curve, segs, r) {
 
 // A flat bar from a to b: w wide across, t thick (t lies along `flat`, default x).
 function bar(g, m, w, t, a, b, flat = v(1, 0, 0)) {
-  const d = b.clone().sub(a), len = d.length(), o = put(g, new THREE.BoxGeometry(t, len, w), m);
+  const d = b.clone().sub(a), len = d.length(), o = put(g, boxGeo(t, len, w), m);
   o.position.copy(a).add(b).multiplyScalar(0.5);
   const y = d.normalize(), x = flat.clone().sub(y.clone().multiplyScalar(flat.dot(y))).normalize(), z = x.clone().cross(y);
   o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
@@ -133,7 +235,7 @@ function bar(g, m, w, t, a, b, flat = v(1, 0, 0)) {
 // A disc whose axis runs along x.
 const discX = (g, m, r, t, x = 0, y = 0, z = 0, seg = 14) => put(g, new THREE.CylinderGeometry(r, r, t, seg), m, [x, y, z], [0, 0, Math.PI / 2]);
 // A ring around the x axis.
-const hoopX = (g, m, R, r, at = [0, 0, 0], seg = 16) => put(g, new THREE.TorusGeometry(R, r, 5, seg), m, at, [0, Math.PI / 2, 0]);
+const hoopX = (g, m, R, r, at = [0, 0, 0], seg = 16) => put(g, new THREE.TorusGeometry(R, r, FINE ? 8 : 5, many(seg)), m, at, [0, Math.PI / 2, 0]);
 
 // A closed outline (Vector2s) with every corner rounded off, r metres back along each side (less on a short side).
 function softened(pts, r, n = 3) {
@@ -155,6 +257,7 @@ export function gearGeometry(teeth, inner, thick, windows = 0, ring = false) {
   for (let i = 0; i < teeth; i++) {
     const a = i * step, p = (r, t) => [Math.cos(a + t * step) * r, Math.sin(a + t * step) * r];
     if (ring) {
+      if (ring === 'cog' && i % 7 === 3) { s.lineTo(...p(pitch - h * 0.62, 0)); s.lineTo(...p(pitch + h * 0.12, 0.34)); s.lineTo(...p(pitch + h * 0.05, 0.62)); s.lineTo(...p(pitch - h * 0.62, 0.83)); continue; }   // a tooth cut short, where the chain climbs
       for (const [up, t] of [[-0.75, 0], [-0.62, 0.17], [0.25, 0.32], [0.95, 0.44], [0.95, 0.56], [0.25, 0.68], [-0.62, 0.83]]) (i || t ? s.lineTo : s.moveTo).apply(s, p(pitch + h * up, t));
       continue;
     }
@@ -193,6 +296,7 @@ export function gearGeometry(teeth, inner, thick, windows = 0, ring = false) {
   const geo = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 5 });
   geo.translate(0, 0, -thick / 2);
   geo.rotateY(Math.PI / 2);
+  geo.userData.flat = true;
   return geo;
 }
 
@@ -428,7 +532,7 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, wide = 0, bolts 
   // Bolt circles: 110/74 on the early triples, 94/58 once the granny went to 22 or less, 104/64 on 4-arm cranks.
   // The smallest ring of a triple, or of a double whose small ring is too small for the outer circle, bolts to
   // the inner circle behind the spider.
-  const std = arms === 4 ? 0.052 : n > 1 && rings[n - 1] <= 22 ? 0.047 : n === 1 ? 0.065 : 0.055;
+  const std = part.bcd < 90 ? part.bcd / 2000 : arms === 4 ? 0.052 : n > 1 && rings[n - 1] <= 22 ? 0.047 : n === 1 ? 0.065 : 0.055;
   const low = n > 1 && rings[n - 1] * TOOTH < std + 0.012, onOuter = low ? rings.slice(0, n - 1) : rings;
   const outer = Math.min(onOuter[onOuter.length - 1] * TOOTH - 0.012, std);
   const inner = arms === 4 ? 0.032 : n > 1 && rings[n - 1] <= 22 ? 0.029 : 0.037;
@@ -481,11 +585,11 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, wide = 0, bolts 
   if (direct) discX(g, cnc ? M(STEEL) : alloy, 0.026, 0.008, sx + 0.004, 0, 0, 16);   // direct mount: the ring bolts to a lockring, no spider
   else {
     if (st.arm !== 'cook') {                     // the spider, cast in one with the right arm: broad arms tapering out
-      const broad = st.arm === 'xtr' || st.arm === 'hollow4', wr = broad ? 0.011 : 0.0095, wt = broad ? 0.0075 : 0.0068, r0 = 0.021;
+      const broad = st.arm === 'xtr' || st.arm === 'hollow4', wr = broad ? 0.011 : 0.0095, wt = broad ? 0.0075 : 0.0068, r0 = Math.min(0.021, outer * 0.62);
       const sp = new THREE.Shape(), P = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
       for (let k = 0; k < arms; k++) {
         const a = (k / arms) * Math.PI * 2 + 0.3, pts = [];
-        pts.push(P(r0, a - wr / r0 - 0.25), P(r0 + 0.004, a - wr / (r0 + 0.004)), P(outer, a - wt / outer));
+        pts.push(P(r0, a - wr / r0 - 0.25), P(r0 + 0.004, a - wr / (r0 + 0.004)), P(Math.max(outer, r0 + 0.005), a - wt / outer));
         for (let j = 1; j < 6; j++) { const t = -Math.PI / 2 + j / 6 * Math.PI; pts.push([Math.cos(a) * outer + Math.cos(a + t) * wt, Math.sin(a) * outer + Math.sin(a + t) * wt]); }
         pts.push(P(outer, a + wt / outer), P(r0 + 0.004, a + wr / (r0 + 0.004)), P(r0, a + wr / r0 + 0.25));
         pts.forEach(([y, z], j) => (k === 0 && j === 0 ? sp.moveTo(z, y) : sp.lineTo(z, y)));
@@ -493,7 +597,7 @@ export function crankset(part, M, { crank = 0.17, armX = 0.072, wide = 0, bolts 
       sp.closePath();
       const spx = n > 1 ? (ringX(0) + ringX(1)) / 2 : ringX(0) + 0.0035;     // between the big ring and the next, where it shows
       plateYZ(g, alloy, sp.getPoints(1).map(p => [p.x, p.y]), spx, 0.0042);
-      discX(g, alloy, 0.024, 0.012, sx - 0.006, 0, 0, 28);                 // the boss where spider meets arm
+      discX(g, alloy, Math.min(0.024, outer - 0.0075), 0.012, sx - 0.006, 0, 0, 28);                 // the boss where spider meets arm
     }
     for (let k = 0; k < arms; k++) {          // the chainring bolts at the spider's tips
     const a = (k / arms) * Math.PI * 2 + 0.3, c = Math.cos(a), s = Math.sin(a);
@@ -688,8 +792,12 @@ export function pedal(part, M, s = 1) {
     }
     ends(0.009, c);
   } else {                                   // a platform: ribbed (MKS Lambda, Allways) or with pins and a window
-    const pins = style === 'pins', t = pins ? 0.014 : 0.016, a = w / 2, b = l / 2;
-    slab(c, oct(a, b, 0.009), t, 0, pins ? [oct(a * 0.62, b * 0.6, 0.008).reverse()] : []);
+    const pins = style === 'pins', pierced = style === 'pierced', t = pins ? 0.014 : 0.016, a = w / 2, b = l / 2;
+    // pierced: a plate full of round holes, big and small, like bubbles (SimWorks' Tiny Bubbly)
+    const bubble = [[-0.62, 0.55, 0.15], [-0.2, 0.62, 0.12], [0.22, 0.52, 0.17], [0.66, 0.62, 0.11], [-0.66, -0.55, 0.12], [-0.25, -0.52, 0.17], [0.2, -0.62, 0.12], [0.62, -0.53, 0.15]];
+    const round = ([x, z, r]) => Array.from({ length: FINE ? 16 : 8 }, (_, i, n = FINE ? 16 : 8) => [x * a + Math.cos(-i / n * Math.PI * 2) * r * w * 0.5, z * b + Math.sin(-i / n * Math.PI * 2) * r * w * 0.5]);
+    slab(c, oct(a, b, 0.009), pierced ? t * 0.7 : t, 0, pins ? [oct(a * 0.62, b * 0.6, 0.008).reverse()] : pierced ? bubble.map(round) : []);
+    if (pierced) discX(g, c, 0.0095, w * 0.95, 0, 0, 0, 12);
     if (pins) {
       discX(g, c, 0.0095, w * 0.62, 0, 0, 0, 12);                     // the spindle bulge across the window
       for (const z of [-1, 1]) box(g, c, [w, 0.004, 0.006], [0, 0, z * (b - 0.003)]);   // raised edges make it concave
@@ -697,7 +805,7 @@ export function pedal(part, M, s = 1) {
         for (let k = 0; k < 4; k++) for (const z of [-1, 1]) put(g, new THREE.CylinderGeometry(0.0016, 0.0016, 0.005, 5), steel, [-w * 0.36 + k * w * 0.24, y * (t / 2 + 0.0035), z * (b - 0.004)]);
         for (const e of [-1, 1]) put(g, new THREE.CylinderGeometry(0.0016, 0.0016, 0.005, 5), steel, [e * (a - 0.004), y * (t / 2 + 0.003), 0]);
       }
-    } else {
+    } else if (!pierced) {
       for (const z of [-1, 1]) reflector(z * (b + 0.0005), 0.45, 0.009);
       // Lambda's humped top: ridges across, highest over the spindle
       for (const y of [-1, 1]) for (let k = -3; k <= 3; k++) {
@@ -721,9 +829,21 @@ export function cogX(part, teeth) {
 export function cassette(part, M) {
   const g = new THREE.Group(), cogs = [...(part.cogs ?? [18])].sort((a, b) => b - a), n = cogs.length;
   const width = Math.min(0.04, n * 0.0045), c = M(part.color ?? SILVER);
-  cogs.forEach((t, i) => put(g, gearGeometry(t, 0.0165, 0.0018, part.drilled ? 'drilled' : t >= 30 ? 5 : 0), i % 2 && n > 6 ? M(STEEL) : c, [cogX(part, t), 0, 0]));
+  const grey = M(STEEL), carrier = part.color === 0x26262a ? grey : M(0x4a4c52);
+  cogs.forEach((t, i) => {
+    const x = cogX(part, t), big = n > 4 && t >= 24 && !part.drilled;
+    put(g, gearGeometry(t, big ? t * TOOTH - 0.0125 : 0.0165, 0.0018, part.drilled ? 'drilled' : 0, FINE && n > 1 ? 'cog' : FINE), i % 2 && n > 6 ? grey : c, [x, 0, 0]);
+    if (big) for (let k = 0; k < 5; k++) {       // the big cogs are riveted to the arms of a dark spider
+      const a = k / 5 * Math.PI * 2 + i * 0.12, r = t * TOOTH - 0.0105;
+      bar(g, carrier, 0.0085, 0.0024, v(x - 0.0006, Math.cos(a) * 0.014, Math.sin(a) * 0.014), v(x - 0.0006, Math.cos(a) * r, Math.sin(a) * r), v(1, 0, 0));
+      discX(g, grey, 0.0022, 0.0034, x - 0.0004, Math.cos(a) * (r - 0.0008), Math.sin(a) * (r - 0.0008), 6);
+    }
+  });
   if (n > 1) discX(g, M(part.kind === 'freewheel' ? BLACK : STEEL), 0.0175, width, -0.025 - width / 2, 0, 0, 12);   // the body the cogs sit on
-  hoopX(g, M(STEEL), 0.016, 0.0025, [n > 1 ? -0.026 - width : cogX(part, cogs[0]) - 0.003, 0, 0], 12);       // lockring
+  const lx = n > 1 ? -0.026 - width : cogX(part, cogs[0]) - 0.003, lock = n > 1 ? 0.0148 : 0.016;          // the lockring, splined inside for its tool
+  turned(g, grey, [[lx - 0.0018, 0.0112], [lx - 0.0018, lock - 0.0006], [lx - 0.0008, lock + 0.0012], [lx + 0.002, lock + 0.0016], [lx + 0.002, 0.0112]], [0, 0, 0], 16);
+  turned(g, M(BLACK), [[lx - 0.0008, 0], [lx - 0.0007, 0.0114]], [0, 0, 0], 12);
+  if (FINE) for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; box(g, grey, [0.0014, 0.0016, 0.002], [lx - 0.0011, Math.cos(a) * 0.0106, Math.sin(a) * 0.0106], [a, 0, 0]); }
   return bake(g);
 }
 
@@ -1017,16 +1137,19 @@ export function orient(group, dir, mirror = dir.x < 0, up = UP) {
 // a ball; hydraulic levers carry a master cylinder and a reservoir with a cap on top.
 export function lever(part, M) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), bright = M(0xd8dbe0);
-  put(g, new THREE.CylinderGeometry(0.0128, 0.0128, 0.014, 14, 1, true), c, [0, 0, 0], [0, 0, Math.PI / 2]);   // the band round the bar
-  box(g, c, [0.012, 0.01, 0.01], [0, -0.014, 0.004]);                                            // its ears, and the clamp bolt
-  discX(g, steel, 0.0026, 0.016, 0, -0.016, 0.004, 6);
+  turned(g, c, [[-0.0072, 0.0114], [-0.0072, 0.0134], [-0.006, 0.0146], [0.006, 0.0146], [0.0072, 0.0134], [0.0072, 0.0114]], [0, 0, 0], 16);   // the band round the bar
+  box(g, c, [0.0132, 0.0085, 0.013], [0, -0.0165, 0.003]);                                         // its ears, split, and the clamp bolt up through them
+  box(g, dark, [0.0136, 0.0088, 0.0012], [0, -0.0165, 0.0035]);
+  rod(g, steel, 0.0034, v(0, -0.017, -0.0036), v(0, -0.017, -0.0066), 10);
+  rod(g, dark, 0.0017, v(0, -0.017, -0.0064), v(0, -0.017, -0.0069), 6);
   // The body: a rounded casting from the band out to the pivot.
   const bs = new THREE.Shape(); bs.moveTo(-0.009, 0.006); bs.lineTo(0.009, 0.006); bs.quadraticCurveTo(0.013, 0.03, 0.006, 0.046);
   bs.quadraticCurveTo(0, 0.05, -0.006, 0.044); bs.quadraticCurveTo(-0.012, 0.03, -0.009, 0.006);
-  const bodyG = new THREE.ExtrudeGeometry(bs, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2, curveSegments: 6 });
+  const bodyG = new THREE.ExtrudeGeometry(bs, { depth: 0.0125, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.0034, bevelSegments: FINE ? 4 : 2, curveSegments: FINE ? 10 : 6 });
   bodyG.translate(0.002, 0, -0.007); bodyG.rotateX(Math.PI / 2); bodyG.translate(0, 0.003, 0);
   put(g, bodyG, c);
-  put(g, new THREE.CylinderGeometry(0.004, 0.004, 0.024, 8), steel, [0.006, -0.002, 0.04]);      // the pivot pin
+  rod(g, steel, 0.0046, v(0.006, -0.0132, 0.04), v(0.006, 0.0092, 0.04), 12);                      // the pivot bolt, its head on top
+  rod(g, dark, 0.0021, v(0.006, 0.009, 0.04), v(0.006, 0.0095, 0.04), 6);
   // The blade: a bowed strip, wider at its root, out over the grip and ending in a ball.
   const len = part.pull === 'long' ? 0.085 : 0.11, pts = [];
   // One smooth forged piece: its outline seen from above, swept down a little along its length.
@@ -1043,7 +1166,7 @@ export function lever(part, M) {
     h.absarc(x, z, (0.0085 - 0.0035 * t) * 0.45 + 0.0012, 0, Math.PI * 2, true);
     bl.holes.push(h);
   }
-  const bg = new THREE.ExtrudeGeometry(bl, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2 });
+  const bg = new THREE.ExtrudeGeometry(bl, { depth: 0.0034, bevelEnabled: true, bevelThickness: 0.0019, bevelSize: 0.0016, bevelSegments: FINE ? 4 : 2 });
   bg.translate(0, 0, -0.002);
   bg.rotateX(Math.PI / 2);                  // shape y becomes +z, thickness along y
   const q = bg.attributes.position;
@@ -1053,8 +1176,8 @@ export function lever(part, M) {
   ball(g, c, 0.0058, [pts[N].x, pts[N].y, pts[N].z]);
   if (part.hose) {                                                                               // master cylinder and reservoir
     put(g, new THREE.CylinderGeometry(0.0075, 0.0075, 0.038, 12), c, [-0.012, 0.012, 0.022], [0, 0, Math.PI / 2]);
-    box(g, c, [0.03, 0.01, 0.02], [-0.008, 0.022, 0.018]);
-    box(g, dark, [0.026, 0.003, 0.016], [-0.008, 0.0285, 0.018]);                                // the reservoir cap
+    put(g, new THREE.ExtrudeGeometry(new THREE.Shape(softened([[-0.024, 0.008], [0.009, 0.008], [0.009, 0.028], [-0.024, 0.028]].map(p => new THREE.Vector2(...p)), 0.006)), { depth: 0.008, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 2 }).rotateX(Math.PI / 2), c, [0, 0.0275, 0]);
+    box(g, dark, [0.027, 0.003, 0.015], [-0.0075, 0.0288, 0.018]);                                // the reservoir cap
     for (const x of [-0.019, 0.003]) discX(g, steel, 0.0018, 0.002, x, 0.03, 0.018, 6).rotation.set(0, 0, 0);
     rod(g, steel, 0.003, v(-0.03, 0.012, 0.022), v(-0.036, 0.012, 0.02), 6);                    // the banjo for the hose
     rod(g, steel, 0.0016, v(0.012, -0.004, 0.032), v(0.024, -0.004, 0.03), 5);                 // reach adjust screw
@@ -1178,30 +1301,44 @@ export function shifter(part, M) {
 // A flat-bar grip from x = 0 to x = len, radius r.
 export function grip(part, M, len = 0.13, r = 0.016) {
   const g = new THREE.Group(), c = M(part.color ?? RUBBER), style = GRIP[pid(part)] ?? 'plain';
-  const body = (rr, from = 0, to = len) => discX(g, c, rr, to - from, (from + to) / 2, 0, 0, 12);
-  if (style === 'mushroom') {
-    body(r * 0.9);
-    for (let x = 0.008; x < len - 0.004; x += 0.0065) discX(g, c, r * 1.12, 0.003, x, 0, 0, 10);
-    discX(g, c, r * 1.5, 0.006, 0.003, 0, 0, 12);                      // inboard flange
-  } else if (style === 'ribbed') {
-    body(r * 0.95);
-    for (let x = 0.01; x < len - 0.005; x += 0.009) hoopX(g, c, r * 0.97, 0.0022, [x, 0, 0], 10);
-    discX(g, c, r * 1.25, 0.006, 0.003, 0, 0, 12);
-  } else if (style === 'leather') {
-    body(r * 0.95);
+  const N = 14, plug = [[len, r * 0.72], [len - 0.0012, r * 0.66], [len - 0.0012, 0]];          // the end: a rolled lip round a sunk plug
+  const solid = (prof, end = len) => turned(g, c, [[0, 0.0112], ...prof, [end - 0.0016, r], [end - 0.0004, r * 0.92], ...plug], [0, 0, 0], N);
+  const body = (rr, from = 0, to = len) => discX(g, c, rr, to - from, (from + to) / 2, 0, 0, N);
+  // Ribs from x0 to x1, each `step` apart: lo between them, hi on them, `flat` of each step across the top.
+  const ribs = (x0, x1, step, lo, hi, flat = 0.4) => {
+    const out = [], n = Math.max(1, Math.round((x1 - x0) / step)), d = (x1 - x0) / n, s = (1 - flat) * 0.22;
+    for (let i = 0; i < n; i++) for (const [t, q] of [[0.02, lo], [0.5 - flat / 2 - s, lo], [0.5 - flat / 2, hi], [0.5 + flat / 2, hi], [0.5 + flat / 2 + s, lo]]) out.push([x0 + (i + t) * d, q]);
+    return out;
+  };
+  const flange = (R, w = 0.0055) => [[0, R * 0.95], [0.0009, R], [w - 0.0009, R], [w, R * 0.95]];
+  if (style === 'mushroom') solid([...flange(r * 1.5), [0.0056, r * 0.92], ...ribs(0.007, len - 0.004, FINE ? 0.0058 : 0.009, r * 0.9, r * 1.13, 0.36)]);
+  else if (style === 'ribbed') solid([...flange(r * 1.25), [0.0056, r * 0.95], ...ribs(0.007, len - 0.005, FINE ? 0.0062 : 0.0095, r * 0.93, r * 1.08, 0.44)]);
+  else if (style === 'leather') {
+    solid([[0.0004, r * 0.95], [len - 0.007, r * 0.95]]);
     box(g, M(0xe8dcc0), [len * 0.95, 0.0015, 0.0015], [len / 2, -r * 0.95, 0]);   // the stitched seam underneath
     discX(g, M(SILVER), r * 1.02, 0.005, len - 0.002, 0, 0, 12);       // end cap
   } else if (style === 'wing') {
-    body(r);
-    ball(g, c, 0.028, [len * 0.62, -0.002, -0.006], 10).scale.set(1.3, 0.38, 0.95);   // the palm wing
+    solid([[0.0005, r * 0.96], [0.002, r]]);
+    ball(g, c, 0.028, [len * 0.62, -0.002, -0.006], 14).scale.set(1.3, 0.38, 0.95);   // the palm wing
+    if (FINE) for (const x of [0.004]) turned(g, M(SILVER), [[x - 0.004, r * 1.02], [x - 0.0032, r * 1.09], [x + 0.0032, r * 1.09], [x + 0.004, r * 1.02]], [0, 0, 0], N);   // its clamp
   } else if (style === 'lockon') {
-    body(r * 1.02, 0.006, len - 0.006);
-    for (const x of [0.003, len - 0.003]) discX(g, M(BLACK), r * 1.05, 0.006, x, 0, 0, 12);
-    for (let x = 0.015; x < len - 0.01; x += 0.012) hoopX(g, c, r * 1.02, 0.0018, [x, 0, 0], 10);
-  } else if (style === 'foam') body(r * 1.3);
-  else if (style === 'chunky') body(r * 1.2);
-  else if (style === 'cork') { body(r * 1.05); discX(g, M(BLACK), r * 0.8, 0.004, len + 0.001, 0, 0, 10); }
-  else body(r);
+    solid([[0.006, r * 0.98], ...ribs(0.0075, len - 0.0085, FINE ? 0.0072 : 0.0115, r * 0.99, r * 1.1, 0.55), [len - 0.007, r]]);
+    for (const x of [0.0033, len - 0.0033]) {
+      turned(g, M(BLACK), [[x - 0.0033, r * 0.98], [x - 0.0025, r * 1.1], [x + 0.0025, r * 1.1], [x + 0.0033, r * 0.98]], [0, 0, 0], N);
+      box(g, M(BLACK), [0.0062, 0.006, 0.009], [x, -r * 1.05, 0]);                 // the clamp's ear and its little bolt
+      put(g, new THREE.CylinderGeometry(0.0016, 0.0016, 0.0012, 6), M(STEEL), [x, -r * 1.05, 0.005], [Math.PI / 2, 0, 0]);
+    }
+  } else if (style === 'foam') solid([[0.0005, r * 1.2], [0.004, r * 1.3], [len - 0.005, r * 1.3], [len - 0.002, r * 1.15]]);
+  else if (style === 'chunky') {              // Oury's square blocks, in rows round the grip
+    solid([[0.0006, r * 1.02], [0.003, r * 1.05], [len - 0.004, r * 1.05]]);
+    const n = FINE ? 9 : 0, rows = 7;
+    for (let k = 0; k < rows; k++) for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, x = 0.012 + (len - 0.024) * k / (rows - 1);
+      box(g, c, [0.0132, 0.0034, r * 0.62], [x, Math.cos(a) * r * 1.1, Math.sin(a) * r * 1.1], [a, 0, 0]);
+    }
+    if (!n) body(r * 1.2, 0.004, len - 0.004);
+  } else if (style === 'cork') { solid([[0.0005, r], [0.002, r * 1.05], [len - 0.003, r * 1.05]]); discX(g, M(BLACK), r * 0.8, 0.004, len + 0.001, 0, 0, 10); }
+  else solid([[0.0005, r * 0.96], [0.002, r]]);
   return bake(g);
 }
 
@@ -1215,10 +1352,11 @@ const NOWINDOW = { 'mafac-cantilever': true, 'tektro-cr720': true, 'dia-compe-98
 
 // A flat plate in the x-y plane (points [x, y]), t thick along z, centred on z, with optional holes.
 function plateXY(g, m, pts, z, t, holes = []) {
-  const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
-  for (const h of holes) sh.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
-  const geo = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 1 });
-  geo.translate(0, 0, z - t / 2);
+  const V2 = ([x, y]) => new THREE.Vector2(x, y), b = FINE ? 0.002 : 0.0012;
+  const sh = new THREE.Shape(softened(pts.map(V2), 0.0045, FINE ? 5 : 2));
+  for (const h of holes) sh.holes.push(new THREE.Path(h.length > 8 ? h.map(V2) : softened(h.map(V2), 0.003, FINE ? 4 : 2)));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: t - 2 * (b - 0.0012), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: 0.0012 - b, bevelSegments: FINE ? 3 : 1 });
+  geo.translate(0, 0, z - t / 2 + b - 0.0012);
   return put(g, geo, m);
 }
 const ring = (x, y, r) => Array.from({ length: 12 }, (_, i) => [x + Math.cos(-i / 6 * Math.PI) * r, y + Math.sin(-i / 6 * Math.PI) * r]);   // a drilled hole
@@ -1252,8 +1390,10 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
     put(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.02 + stand, 8), steel, [boss.x, boss.y, boss.z - 0.004 - stand / 2], [Math.PI / 2, 0, 0]);   // the boss, back to the blade or stay
     // The pad: a long black block in a holder, on a post through a stack of washers to the arm's eye.
     const longPad = !canti;
-    box(g, dark, [0.007, 0.011, longPad ? 0.052 : 0.04], [padAt.x, padAt.y, 0.004]);
-    if (longPad) box(g, bright, [0.004, 0.012, 0.056], [padAt.x + s * 0.0055, padAt.y, 0.004]);              // cartridge holder
+    // It follows the rim's curve, its ends rounded off.
+    const hl = longPad ? 0.029 : 0.021, follow = (x, w, h, l, ends = 0.72) => [-1, -0.93, -0.45, 0, 0.45, 0.93, 1].map((t, i) => [v(x, padAt.y - 1.8 * (t * l) ** 2, 0.004 + t * l), w * (i % 6 ? 1 : ends), h * (i % 6 ? 1 : ends)]);
+    loft(g, dark, follow(padAt.x, 0.0074, 0.0112, hl), v(1, 0, 0), 4.5, 12);
+    if (longPad) loft(g, bright, follow(padAt.x + s * 0.0046, 0.0046, 0.0128, hl + 0.0015, 0.8), v(1, 0, 0), 4, 12);              // cartridge holder
     const eyeX = canti ? X(s * (wide ? 0.05 : 0.046)) : X(s * 0.041), post = Math.max(0.012, Math.abs(eyeX - padAt.x) + 0.004);
     rod(g, steel, 0.0025, padAt, padAt.clone().add(v(s * post, 0, 0)), 6);
     for (const k of [0.009, 0.012]) if (k + 0.002 < post) rod(g, bright, 0.0055, padAt.clone().add(v(s * k, 0, 0)), padAt.clone().add(v(s * (k + 0.002), 0, 0)), 10);   // concave washers
@@ -1267,7 +1407,8 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
       plateXY(g, c, out, 0.004, 0.006, part.drilled ? [0.3, 0.5, 0.7].map(t => ring(boss.x + (tip.x - boss.x) * t + s * 0.002, tip.y * t + 0.001, 0.0042)) : NOWINDOW[pid(part)] || wide ? [] : [shrink(tri, 0.72)]);
       if (fin) bar(g, c, 0.004, 0.01, boss.clone().add(v(0, 0, 0.01)), tip.clone().add(v(0, 0, 0.01)), v(0, 0, 1));
       put(g, new THREE.CylinderGeometry(0.0055, 0.0055, 0.012, 10), steel, [eye.x, eye.y, 0.004], [0, 0, Math.PI / 2]);   // the pad eye bolt
-      ball(g, steel, 0.0045, [tip.x, tip.y, tip.z]);                                                                     // straddle wire's end
+      put(g, new THREE.CylinderGeometry(0.0052, 0.0052, 0.0125, 10), steel, [tip.x - s * 0.001, tip.y - 0.0015, 0.004], [Math.PI / 2, 0, 0]);   // the anchor through the arm's end
+      ball(g, steel, 0.0036, [tip.x, tip.y, tip.z]);                                                                     // straddle wire's end
       rod(g, wire, 0.0015, tip, yokeAt ?? v(0, wide ? 0.11 : 0.12, 0), 4);   // straddle wire across to the yoke
     } else {
       // Spring cup (a black cover over the spring) and the fixing bolt.
@@ -1279,6 +1420,8 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
       if (fin) bar(g, c, 0.004, 0.01, boss.clone().add(v(0, 0, 0.01)), v(X(s * 0.048), h, 0.01), v(0, 0, 1));
       if (PARALLEL[pid(part)]) for (const z of [-0.012, 0.012])                                                         // the parallel link
         bar(g, bright, 0.006, 0.003, v(X(s * 0.05), 0.016, z + 0.004), v(X(s * 0.044), 0.036, z + 0.004), v(0, 0, 1));
+      put(g, new THREE.CylinderGeometry(0.0062, 0.0062, 0.0095, 12), c, [eyeX + s * 0.004, PAD_UP, 0.004], [0, 0, Math.PI / 2]);        // the pad's eye through the arm, its nut outside
+      put(g, new THREE.CylinderGeometry(0.0046, 0.0046, 0.005, 6), steel, [eyeX + s * 0.0105, PAD_UP, 0.004], [0, 0, Math.PI / 2]);
       if (s < 0) {                                                                                                    // cable clamp
         put(g, new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 6), steel, [X(s * 0.048), h, 0.006], [Math.PI / 2, 0, 0]);
         put(g, new THREE.CylinderGeometry(0.006, 0.006, 0.002, 10), bright, [X(s * 0.048), h, 0.0105], [Math.PI / 2, 0, 0]);
@@ -1327,26 +1470,29 @@ export function saddle(part, M) {
     slot.closePath();
     sh.holes.push(slot);
   }
-  const leather = look.shape !== 'padded';
+  const leather = look.shape !== 'padded', kick = look.kick ?? 0;
   // A leather top is one hide stretched from the cantle plate to the nose: a shallow sag along the middle, the back a little proud, and
   // sides that turn down in one curve into a skirt, deepest beside the thighs (Brooks' B17 side on). Lofted from the outline: at each
   // place along it, a section from one skirt's hem over the top to the other's, with the hide's own thickness.
-  const hide = leather && sh.getSpacedPoints(120), wide = z => {   // half the hide's width at z
+  const hide = sh.getSpacedPoints(120), wide = z => {   // half the hide's width at z
     let m = 0.004;
     for (let i = 1; i < hide.length; i++) { const p = hide[i - 1], q = hide[i]; if ((p.y - z) * (q.y - z) <= 0 && p.y !== q.y) m = Math.max(m, p.x + (q.x - p.x) * (z - p.y) / (q.y - p.y)); }
     return m;
   };
-  const sag = z => { const t = (z + 0.127) / 0.275; return -0.009 * Math.sin(Math.PI * Math.min(1, t * 1.05)) - 0.012 * Math.max(0, t - 0.86) / 0.14; };
-  const hem = z => { const t = (z + 0.127) / 0.275; return 0.018 + 0.018 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.86))) ** 0.8; };
+  const sag = z => leather ? stretch(z) : (z < -0.03 ? (0.03 + z) ** 2 * kick * 9.5 : 0) - (z > 0.05 ? (z - 0.05) ** 2 * 0.95 : 0);      // a padded one's tail kicks up and its nose dips
+  const stretch = z => { const t = (z + 0.127) / 0.275; return -0.009 * Math.sin(Math.PI * Math.min(1, t * 1.05)) - 0.012 * Math.max(0, t - 0.86) / 0.14; };
+  const hem = z => { if (!leather) return (look.thin ? 0.019 : 0.0235) - 0.004 * Math.max(0, z) / 0.14; const t = (z + 0.127) / 0.275; return 0.018 + 0.018 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.86))) ** 0.8; };
   // How high the hide is at a point, for the rivets that sit on it.
   const onHide = (x, z) => sag(z) - (1 - Math.cos(Math.asin(Math.min(0.98, Math.abs(x) / wide(z))))) * Math.min(0.011, wide(z) * 0.45);
-  if (leather) {
-    const NZ = 22, NU = 16, ring = 2 * (NU + 1), pos = [], idx = [];
+  {
+    const NZ = FINE || leather ? 22 : 12, NU = FINE || leather ? 16 : 10, tuck = leather ? 0.1 : 0.17, puff = leather ? 0.45 : 0.6, crown = leather ? 0.011 : 0.0135, ring = 2 * (NU + 1), pos = [], idx = [];
     for (let i = 0; i <= NZ; i++) {
-      const e = 0.5 - 0.5 * Math.cos(Math.PI * i / NZ), z = -0.1265 + 0.274 * e, w2 = i === 0 ? w * 0.2 : i === NZ ? 0.006 : wide(z), y0 = sag(z), h = hem(z) * (i === 0 || i === NZ ? 0.75 : 1);
+      const e = 0.5 - 0.5 * Math.cos(Math.PI * i / NZ), z = -0.1265 + 0.274 * e, w2 = i === 0 ? w * 0.2 : i === NZ ? 0.006 : wide(z), h0 = hem(z);
+      const near = Math.min(1, Math.max(0, 1 - Math.min(z + 0.1265, 0.1475 - z) / 0.016)), roll = leather ? 0 : 1 - Math.sqrt(1 - near * near);     // a padded one's foam rolls over at the tail and nose, down to the shell
+      const y0 = sag(z) - roll * h0 * 0.5, h = leather ? h0 * (i === 0 || i === NZ ? 0.75 : 1) : h0 * (1 - roll * 0.8);
       for (const inner of [0, 1]) for (let j = 0; j <= NU; j++) {
         const u = (j / NU * 2 - 1) * (inner ? -1 : 1), a = Math.abs(u), over = Math.min(1, a / 0.62), down = Math.max(0, (a - 0.62) / 0.38);   // over the top, then down the skirt
-        const bend = Math.sin(over * Math.PI / 2), x = w2 * (bend - 0.1 * down * down), y = y0 - (1 - Math.cos(over * Math.PI / 2)) * Math.min(0.011, w2 * 0.45) - down * h;
+        const bend = Math.sin(over * Math.PI / 2), x = w2 * (bend - tuck * down * down), y = y0 - (1 - Math.cos(over * Math.PI / 2)) * Math.min(crown, w2 * puff) - down * h * (leather ? 1 : 0.62);
         pos.push(Math.sign(u) * Math.max(0, x - inner * 0.0035), y - inner * 0.0035 * (1 - down), z);
       }
     }
@@ -1358,40 +1504,33 @@ export function saddle(part, M) {
     const top3 = new THREE.BufferGeometry();
     top3.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); top3.setIndex(idx); top3.computeVertexNormals();
     put(g, top3, top);
-  } else {
-  const depth = look.thin ? 0.006 : 0.012;
-  const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 2, curveSegments: 6 });
-  geo.rotateX(Math.PI / 2);                 // shape y becomes +z, the extrusion goes down
-  geo.translate(0, -0.008, 0);
-  const p = geo.attributes.position;        // a racing saddle's tail kicks up and its nose dips a little
-  for (let i = 0; i < p.count; i++) {
-    const z = p.getZ(i);
-    if (z < -0.04) p.setY(i, p.getY(i) + (-0.04 - z) * (look.kick ?? 0));
-    if (z > 0.06) p.setY(i, p.getY(i) - (z - 0.06) * 0.12);
+    // The cover's two seams, where the top panel meets the sides.
+    if (!leather && FINE) for (const e of [-1, 1]) {
+      const q = Array.from({ length: 17 }, (_, i) => { const z = -0.112 + i / 16 * 0.236, w2 = wide(z); return v(e * w2 * 0.93, sag(z) - (1 - Math.cos(Math.asin(0.93))) * Math.min(crown, w2 * puff) + 0.0003, z); });
+      put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q), 32, 0.0007, 4), M(0x3d3d41));
+    }
   }
-  geo.computeVertexNormals();
-  put(g, geo, top);
-  }
-  const lift = z => z < -0.04 ? (-0.04 - z) * (look.kick ?? 0) : 0;
+  const lift = z => sag(z);
   if (!leather) {                          // the nylon shell under the cover, showing as a dark lip round the edge
     const shell = new THREE.ExtrudeGeometry(outline(w * 0.96), { depth: 0.003, bevelEnabled: false, curveSegments: 6 });
     shell.rotateX(Math.PI / 2);
     shell.scale(1, 1, 0.97);
     const q = shell.attributes.position;
-    for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) - 0.026 + lift(q.getZ(i)) - (q.getZ(i) > 0.06 ? (q.getZ(i) - 0.06) * 0.12 : 0));
-    shell.computeVertexNormals();
+    for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) - (look.thin ? 0.0225 : 0.0265) + lift(q.getZ(i)));
     put(g, shell, M(0x2a2a2e));
     if ((look.kick ?? 0) >= 0.3) for (const x of [-1, 1]) {   // WTB's scuff patches on the rear corners
-      const z = -0.095, o = box(g, M(0x6a6c70), [0.006, 0.014, 0.03], [x * w * 0.49, -0.014 + lift(z), z]);
-      o.rotation.set(0, x * 0.5, 0);
+      const z = -0.095, o = box(g, M(0x4a4c50), [0.004, 0.011, 0.026], [x * (wide(z) - 0.0015), -0.016 + lift(z), z]);
+      o.rotation.set(0.25, -x * 0.45, x * 0.12);
     }
   }
   // rails, from under the nose back to the cantle
   for (const x of [-1, 1]) {
-    rod(g, steel, 0.0035, v(x * 0.008, -0.03, 0.12), v(x * 0.024, -0.038, 0.0), 6);
-    rod(g, steel, 0.0035, v(x * 0.024, -0.038, 0.0), v(x * 0.03, -0.038, -0.07), 6);
-    rod(g, steel, 0.0035, v(x * 0.03, -0.038, -0.07), v(x * w * 0.3, -0.018, -0.1), 6);
+    const tail = leather ? -0.022 : lift(-0.1) - 0.024, nose = leather ? -0.028 : lift(0.115) - 0.024;
+    const line = new THREE.CatmullRomCurve3([v(x * 0.009, nose, 0.118), v(x * 0.012, nose - 0.004, 0.1), v(x * 0.02, -0.037, 0.055), v(x * 0.0235, -0.038, 0.025), v(x * 0.0245, -0.038, -0.045), v(x * 0.03, -0.036, -0.068), v(x * w * 0.28, tail - 0.002, -0.096), v(x * w * 0.29, tail + 0.004, -0.108)], false, 'centripetal');
+    put(g, new THREE.TubeGeometry(line, FINE ? 36 : 10, 0.0035, many(8) > 8 ? 12 : 6), steel);
+    if (!leather) box(g, M(0x2a2a2e), [0.014, 0.01, 0.018], [x * w * 0.285, tail + 0.001, -0.103], [0.25, 0, 0]);     // the socket moulded in the shell
   }
+  if (!leather) box(g, M(0x2a2a2e), [0.03, 0.009, 0.02], [0, lift(0.115) - 0.024, 0.114]);                         // and the nose's
   if (leather) {
     const plate = M(look.rivets === 'copper' ? COPPER : look.rivets ? 0xd8dbe0 : 0x2a2a2e);
     box(g, plate, [w * 0.44, 0.01, 0.003], [0, sag(-0.124) - 0.013, -0.128]);              // cantle plate, where the maker's name is stamped
@@ -1445,7 +1584,7 @@ export function hub(part, M, { rear = false, flangeX = 0.026, half = null, rotor
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), fr = FLANGE[pid(part)] ?? 0.027;
   // The shell turned between the flanges, each flange a flat plate with its edge taken off, the bearing seat outside it.
   const prof = SHELL[HUBLOOK[pid(part)] ?? 'cup'].map(([t, r]) => [t * flangeX, Math.min(r / 1000, fr * 0.66)]);
-  put(g, new THREE.LatheGeometry([...prof.slice(1).reverse().map(([x, r]) => new THREE.Vector2(r, -x)), ...prof.map(([x, r]) => new THREE.Vector2(r, x))], 18), c, [0, 0, 0], [0, 0, -Math.PI / 2]);
+  put(g, new THREE.LatheGeometry([...prof.slice(1).reverse().map(([x, r]) => new THREE.Vector2(r, -x)), ...prof.map(([x, r]) => new THREE.Vector2(r, x))], many(18)), c, [0, 0, 0], [0, 0, -Math.PI / 2]);
   for (const x of [-flangeX, flangeX]) { discX(g, c, fr, 0.0026, x, 0, 0, 24); discX(g, c, fr - 0.0009, 0.004, x, 0, 0, 24); discX(g, c, 0.0135, 0.0075, x, 0, 0, 14); }
   for (const x of [-flangeX, flangeX]) for (let k = 0; k < holes / 2; k++) {   // spoke holes show as dark dots round the flange
     const a = k / (holes / 2) * Math.PI * 2;
@@ -1566,19 +1705,29 @@ export function joint(g, m, kind, at, dirs, r, edge) {
 // A rear dropout at the axle, x = side: a flat plate between the stays' ends, slotted for the axle. forged ones
 // carry a derailleur hanger below on the drive side.
 export function dropout(g, m, at, chain, seat, style, hanger) {
-  const sh = new THREE.Shape(), c2 = [chain.z * 0.035, chain.y * 0.035], s2 = [seat.z * 0.035, seat.y * 0.035];
-  const w = style === 'plate' ? 0.014 : 0.011;
-  sh.moveTo(c2[0] - chain.y * w, c2[1] + chain.z * w);
-  sh.lineTo(c2[0] + chain.y * w, c2[1] - chain.z * w);
-  if (hanger) { sh.lineTo(0.004, -0.02); sh.lineTo(-0.012, -0.03); sh.lineTo(-0.016, -0.016); }
-  sh.absarc(0, 0, w, Math.PI * 1.15, Math.PI * (style === 'plate' ? 0.6 : 0.75), true);
-  sh.lineTo(s2[0] - seat.y * w, s2[1] + seat.z * w);
-  sh.lineTo(s2[0] + seat.y * w, s2[1] - seat.z * w);
-  sh.closePath();
-  const geo = new THREE.ExtrudeGeometry(sh, { depth: style === 'plate' ? 0.006 : 0.005, bevelEnabled: false, curveSegments: 5 });
-  geo.translate(0, 0, -0.0025);
+  const u = [chain.z, chain.y], w = [seat.z, seat.y], turn = Math.sign(u[0] * w[1] - u[1] * w[0]) || 1;      // w is to the left of u, or its mirror
+  const on = (d, t, q) => [d[0] * t - d[1] * q * turn, d[1] * t + d[0] * q * turn], plate = style === 'plate';
+  const R = plate ? 0.0145 : 0.0128, tab = plate ? 0.0066 : 0.0052, end = 0.034, half = [u[0] + w[0], u[1] + w[1]], hl = Math.hypot(...half);
+  // Two tongues, one into each stay, with a hollow between them, and a round eye behind for the axle.
+  const pts = [on(u, 0.012, -R * 0.94), on(u, end, -tab), on(u, end, tab), on(u, 0.024, tab), [half[0] / hl * 0.0185, half[1] / hl * 0.0185], on(w, 0.024, -tab), on(w, end, -tab), on(w, end, tab), on(w, 0.012, R * 0.94)];
+  const a0 = Math.atan2(w[1], w[0]) + turn * Math.PI / 2, a1 = Math.atan2(u[1], u[0]) - turn * Math.PI / 2 + (turn > 0 ? Math.PI * 2 : -Math.PI * 2), n = 10;
+  let hung = !hanger;
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + (a1 - a0) * i / n, p = [Math.cos(a) * R, Math.sin(a) * R];
+    if (Math.sin(a) < -0.62) {                 // the derailleur hanger, reaching down to its threaded eye
+      if (!hung) { hung = true; for (let k = 0; k <= 6; k++) { const e = -Math.PI - 0.25 + k / 6 * (Math.PI + 0.5); pts.push([Math.cos(turn > 0 ? e : -Math.PI - e) * 0.0092, -0.026 + Math.sin(turn > 0 ? e : -Math.PI - e) * 0.0092]); } }
+      if (hanger) continue;
+    }
+    pts.push(p);
+  }
+  const depth = plate ? 0.0062 : 0.0052, b = 0.0009, geo = new THREE.ExtrudeGeometry(new THREE.Shape(softened(pts.map(p => new THREE.Vector2(...p)), 0.003, FINE ? 3 : 1)), { depth: depth - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: FINE ? 2 : 1 });
+  geo.translate(0, 0, -depth / 2 + b);
   geo.rotateY(-Math.PI / 2);
   put(g, geo, m, [at.x, at.y, at.z]);
+  if (!plate) {                                // the eyelet for a rack or mudguard, behind the seat stay
+    const e = on(w, 0.0075, 0.0165), x = at.x;
+    discX(g, m, 0.0046, depth, x, at.y + e[1], at.z + e[0], 12);
+  }
 }
 
 // ---- disc brakes ----
@@ -1632,12 +1781,23 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
   k.rotation.x = Math.atan2(dir.z, dir.y);       // local y runs out along dir, z along the rotor's edge
   g.add(k);
   const y = R - 0.007, low = part.caliper === 'flat';
-  box(k, c, [0.011, 0.024, 0.05], [0.0085, y, 0]);          // outer half
-  box(k, c, [0.011, 0.024, 0.05], [-0.0085, y, 0]);         // inner half
-  box(k, c, [0.028, 0.008, 0.042], [0, y + 0.014, 0]);      // the bridge over the rotor's edge
+  // Two forged halves bolted together over the rotor: long, waisted, swelling round the pistons.
+  const half = [[-0.027, -0.005], [-0.021, -0.0125], [-0.008, -0.0135], [0.008, -0.0135], [0.021, -0.0125], [0.027, -0.005], [0.0265, 0.008], [0.019, 0.0135], [0.007, 0.0125], [-0.007, 0.0125], [-0.019, 0.0135], [-0.0265, 0.008]];
+  for (const e of [-1, 1]) {
+    const geo = new THREE.ExtrudeGeometry(new THREE.Shape(softened(half.map(p => new THREE.Vector2(...p)), 0.004)), { depth: 0.0085, bevelEnabled: true, bevelThickness: 0.0017, bevelSize: 0.0017, bevelOffset: -0.0012, bevelSegments: FINE ? 3 : 1 });
+    geo.translate(0, 0, -0.00425); geo.rotateY(-Math.PI / 2);
+    put(k, geo, c, [e * 0.0085, y, 0]);
+  }
+  loft(k, c, [-0.021, -0.017, 0, 0.017, 0.021].map((z, i) => [v(0, y + 0.0125, z), 0.026, i % 4 ? 0.0085 : 0.006]), v(1, 0, 0), 4);      // the bridge over the rotor's edge
+  for (const e of [-1, 1]) {                                                                     // the pads, their finned backs standing out through the bridge
+    box(k, M(0x8a5a3c), [0.0016, 0.017, 0.028], [e * 0.0018, y - 0.001, 0]);
+    if (FINE) for (let i = -3; i <= 3; i++) box(k, steel, [0.0024, 0.007, 0.0024], [e * 0.0032, y + 0.0192, i * 0.0042]);
+    box(k, steel, [0.0016, 0.006, 0.03], [e * 0.0032, y + 0.0185, 0]);
+  }
+  rod(k, steel, 0.0014, v(-0.013, y + 0.0165, 0), v(0.014, y + 0.0165, 0), 6);                   // the pin that holds them
   for (const z of [-0.013, 0.013]) discX(k, steel, 0.0025, 0.03, 0, y + 0.007, z, 6);   // the bolts that hold the halves
   if (part.hydraulic) {
-    for (const z of [-0.012, 0.012]) discX(k, c, 0.0085, 0.004, 0.015, y - 0.002, z, 12);   // piston caps
+    for (const z of [-0.012, 0.012]) { discX(k, c, 0.0085, 0.004, 0.015, y - 0.002, z, 14); discX(k, dark, 0.0038, 0.0008, 0.0172, y - 0.002, z, 6); }   // piston caps
     discX(k, steel, 0.0035, 0.008, 0.006, y + 0.02, 0.016, 6);                              // hose fitting and bleed nipple
     discX(k, steel, 0.0022, 0.006, 0.006, y + 0.02, -0.016, 6);
   } else {
@@ -1649,7 +1809,7 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
   // The mount on the frame side: a post-mount adapter, or IS tabs, or bolts up through a flat mount.
   if (low) for (const z of [-0.017, 0.017]) rod(k, steel, 0.0028, v(-0.0085, y - 0.012, z), v(-0.0085, y - 0.03, z), 6);
   else {
-    box(k, dark, [0.006, 0.03, 0.06], [-0.017, y - 0.012, 0]);
+    loft(k, dark, [-0.031, -0.024, 0, 0.024, 0.031].map((z, i) => [v(-0.017, y - 0.011, z), 0.0065, [0.018, 0.026, 0.017, 0.026, 0.018][i]]), v(1, 0, 0), 4);
     for (const z of [-0.022, 0.022]) discX(k, steel, 0.004, 0.012, -0.018, y - 0.004, z, 6);
   }
   return bake(g);
@@ -1782,7 +1942,9 @@ export function headset(part, M, { top, bottom, up, r = 0.021, threaded = true, 
   const g = new THREE.Group(), c = M(part?.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), king = part?.style === 'king', stack = part?.style === 'stack';
   const at = (p, d) => p.clone().addScaledVector(up, d);
   const ring = (p, a, b, rad, m, sides = 18) => rod(g, m, rad, at(p, a), at(p, b), sides);
-  ring(top, -0.004, king ? 0.008 : 0.006, r + 0.0016, c);                               // the top cup, its lip over the head tube
+  const spin = (p, prof, m) => turned(g, m, prof, [p.x, p.y, p.z], 20).quaternion.setFromUnitVectors(v(1, 0, 0), up);
+  const cup = king ? 0.008 : 0.006;                                                    // the top cup: a lip over the head tube, a waist, a rounded shoulder
+  spin(top, [[-0.0045, r - 0.002], [-0.0045, r + 0.0012], [-0.0035, r + 0.002], [-0.0012, r + 0.002], [0, r + 0.001], [cup * 0.45, r + 0.0008], [cup * 0.75, r + 0.0018], [cup - 0.0008, r + 0.0016], [cup, r + 0.0006], [cup, 0]], c);
   ring(top, king ? 0.0079 : 0.0059, king ? 0.0083 : 0.0063, r + 0.0006, dark);         // the seal's shadow line
   if (threaded) {
     ring(top, 0.0065, 0.0145, r - 0.0008, c, 8);                                       // the adjustable cup, its flats
@@ -1794,7 +1956,7 @@ export function headset(part, M, { top, bottom, up, r = 0.021, threaded = true, 
     if (king) ring(top, 0.0104, 0.0114, r - 0.0004, dark);                             // the GripNut's split ring
     if (stack) ring(top, 0.0063, 0.0085, r + 0.0002, c, 18);
   }
-  ring(bottom, -0.006, 0.004, r + 0.0016, c);                                          // the bottom cup (bottom is further down: up is negative there)
+  spin(bottom, [[-0.006, 0], [-0.006, r + 0.0006], [-0.0052, r + 0.0016], [-0.003, r + 0.0018], [-0.001, r + 0.0008], [0.0015, r + 0.001], [0.0028, r + 0.002], [0.0042, r + 0.0018], [0.0048, r + 0.001], [0.0048, r - 0.002]], c);                                          // the bottom cup (bottom is further down: up is negative there)
   ring(bottom, -0.0066, -0.006, r + 0.0006, dark);
   ring(bottom, -crown, -0.0066, r - 0.002, steel);                                     // the crown race, down to the crown
   return bake(g);
@@ -1821,19 +1983,23 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     rod(g, shaft, 0.0105, head, at(top, axis, -0.012), 10);                                         // the quill, down into the steerer
     rod(g, shaft, 0.0105, at(head, axis, -0.01), head, 10);                                          // the wedge below it
     if (!headset) rod(g, steel, 0.017, head, at(head, axis, 0.012), 12);                            // headset locknut (the bike draws its own headset)
-    rod(g, c, 0.0135, at(top, axis, -0.018), at(top, axis, 0.008), 12);                             // the boss on top of the quill
+    turned(g, c, [[-0.019, 0.0095], [-0.019, 0.0128], [-0.0175, 0.014], [0.0035, 0.0142], [0.0068, 0.0128], [0.0085, 0.0095], [0.0085, 0]], [top.x, top.y, top.z], 18).quaternion.setFromUnitVectors(v(1, 0, 0), axis);                             // the boss on top of the quill
     rod(g, dark, 0.007, at(top, axis, 0.008), at(top, axis, 0.0095), 8);                            // the expander bolt's recess
     rod(g, steel, 0.0035, at(top, axis, 0.007), at(top, axis, 0.0098), 6);
     const neck = at(clamp, out, -barR * 0.8);
     if (part.drilled) {                     // drillium: the extension with a row of holes right through it, side to side
       const d = neck.clone().sub(top), u = d.clone().normalize(), w = down.clone(), n = 5, P = (t, k) => { const q = at(top, d, t, w, k); return [q.z, q.y]; };
       plateYZ(g, c, [P(0, -0.0105), P(1, -0.0095), P(1, 0.0095), P(0, 0.0105)], 0, 0.017, Array.from({ length: n }, (_, i) => { const t = 0.27 + i * 0.6 / (n - 1); return [...P(t, 0), 0.0058 - 0.001 * t, 0.0058 - 0.001 * t, 0]; }));
-    } else bar(g, c, 0.021, 0.017, top, neck, axis);                                                        // the extension, broad and flat
-    if (!part.drilled) bar(g, c, 0.018, 0.014, at(top, axis, -0.006), at(neck, axis, -0.002), axis);                   // its deeper root
-    put(g, new THREE.CylinderGeometry(barR + 0.002, barR + 0.002, 0.034, 14), c, [clamp.x, clamp.y, clamp.z], [0, 0, Math.PI / 2]);   // bar clamp
+    } else {                                                                                               // the extension: forged, deep where it leaves the quill, slimming out to the clamp
+      const e = t => top.clone().lerp(neck, t);
+      loft(g, c, [[at(e(0), axis, -0.004), 0.0215, 0.029], [at(e(0.22), axis, -0.003), 0.0195, 0.026], [at(e(0.5), axis, -0.0015), 0.0175, 0.0225], [at(e(0.8), axis, -0.0005), 0.0175, 0.0205], [e(1.12), 0.022, 0.021]], side, 2.7, 18);
+    }
+    turned(g, c, [[-0.0175, barR - 0.004], [-0.0175, barR + 0.0008], [-0.0158, barR + 0.002], [0.0158, barR + 0.002], [0.0175, barR + 0.0008], [0.0175, barR - 0.004]], [clamp.x, clamp.y, clamp.z], 18);   // bar clamp
     const ear = at(clamp, down, barR + 0.004, out, 0.003);
-    box(g, c, [0.014, 0.009, 0.012], [ear.x, ear.y, ear.z]);                                        // the pinch ears
-    bolt(at(ear, out, 0.006), out, 0.0035);                                                         // and their bolt
+    const lug = box(g, c, [0.0145, 0.0125, 0.0135], [ear.x, ear.y, ear.z]), slit = at(ear, out, 0.0012);                     // the pinch ears, split between
+    lug.quaternion.setFromUnitVectors(v(0, 0, 1), out);
+    box(g, dark, [0.0149, 0.0129, 0.0012], [slit.x, slit.y + 0.0006, slit.z]).quaternion.copy(lug.quaternion);
+    bolt(at(ear, out, 0.0068), out, 0.0038);                                                         // and their bolt
   } else {
     const h = 0.04, big = part.clamp > 30;
     rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
@@ -1845,12 +2011,25 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     box(g, dark, [0.0015, h * 0.98, 0.006], [back.x, back.y, back.z]);                               // the split at the back
     for (const k of [-1, 1]) for (const e of [-1, 1]) bolt(at(back, axis, k * h * 0.25, side, e * 0.006, out, 0.003), side.clone().multiplyScalar(e), 0.003);   // pinch bolts
     const neck = clamp.clone().addScaledVector(out, -barR);
-    bar(g, c, big ? 0.03 : 0.026, 0.024, top, neck, axis);                                          // the extension
-    put(g, new THREE.CylinderGeometry(barR + 0.002, barR + 0.002, big ? 0.046 : 0.04, 14), c, [clamp.x, clamp.y, clamp.z], [0, 0, Math.PI / 2]);
-    const face = clamp.clone().addScaledVector(out, barR + 0.002);
-    const plate = box(g, c, [big ? 0.05 : 0.04, barR * 2 + 0.004, 0.006], [face.x, face.y, face.z]);   // faceplate
-    plate.quaternion.setFromUnitVectors(v(0, 0, 1), out);
-    for (const e of big ? [-1, 1] : [-1, 1]) for (const k of big ? [-1, 1] : [0]) bolt(at(face, side, e * (big ? 0.019 : 0.015), down, k * barR * 0.75, out, 0.003), out, 0.0032);
+    const e = t => top.clone().lerp(neck, t), H = big ? 0.033 : 0.028;                               // the extension
+    loft(g, c, [[e(0.1), 0.029, 0.036], [e(0.35), 0.0265, H], [e(0.7), 0.0265, H], [e(1.02), 0.033, H + 0.002]], side, 3.4, 18);
+    // The bar clamp: the stem's own half behind the bar, a separate faceplate in front with a gap above and below.
+    const W = big ? 0.046 : 0.038, R = barR + 0.0025, seat = new THREE.Quaternion().setFromUnitVectors(v(0, 0, 1), out), hug = (a0, a1, r0, r1, w) => {
+      const q = [], n = FINE ? 14 : 6;
+      for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; q.push(new THREE.Vector2(Math.cos(a) * r1, Math.sin(a) * r1)); }
+      for (let i = n; i >= 0; i--) { const a = a0 + (a1 - a0) * i / n; q.push(new THREE.Vector2(Math.cos(a) * r0, Math.sin(a) * r0)); }
+      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(q), { depth: w - 0.002, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelOffset: -0.001, bevelSegments: FINE ? 2 : 1 });
+      geo.translate(0, 0, -w / 2 + 0.001); geo.rotateY(-Math.PI / 2);                               // shape x runs forward, y up
+      put(g, geo, c, [clamp.x, clamp.y, clamp.z]).quaternion.copy(seat);
+    };
+    hug(Math.PI / 2 + 0.06, Math.PI * 1.5 - 0.06, barR - 0.004, R, W);
+    if (big && FINE) { for (const [a, b] of [[-1.42, -0.62], [0.62, 1.42]]) hug(a, b, barR - 0.004, R + 0.001, W); hug(-0.75, 0.75, barR - 0.004, R + 0.001, 0.012); }   // a windowed plate: top and bottom bands and a spine
+    else hug(-Math.PI / 2 + 0.12, Math.PI / 2 - 0.12, barR - 0.004, R + 0.001, W);
+    for (const e2 of [-1, 1]) for (const k of big ? [-1, 1] : [-1]) {                               // the bolts, each in its own lug
+      const p = at(clamp, side, e2 * (W / 2 - 0.0065), down, k * (R + 0.0012), out, 0.001);
+      rod(g, c, 0.0056, at(p, out, -0.009), at(p, out, -0.0008), 14); rod(g, c, 0.0056, p, at(p, out, 0.0075), 14);
+      bolt(at(p, out, 0.0066), out, 0.0036);
+    }
   }
   return bake(g);
 }
@@ -1954,10 +2133,10 @@ export function skewer(part, M, { half = 0.05, dir = v(0, 1, -0.4) } = {}) {
   if (part.style === 'qr') {
     discX(g, m, 0.0072, 0.009, half + 0.0045, 0, 0, 14);                     // the cam body
     discX(g, m, 0.0062, 0.003, half + 0.0095, 0, 0, 12);
-    const a = v(half + 0.0105, 0, 0).addScaledVector(d, 0.004), b = v(half + 0.0135, 0, 0).addScaledVector(d, 0.055);
-    bar(g, lever, 0.012, 0.0035, a, a.clone().lerp(b, 0.6), v(1, 0, 0));    // the lever, flaring out to a flat paddle
-    bar(g, lever, 0.016, 0.0035, a.clone().lerp(b, 0.6), b, v(1, 0, 0));
-    discX(g, lever, 0.008, 0.0035, b.x, b.y, b.z, 12);
+    // the lever: forged, narrow at the cam, curving out and back to a broad flat paddle
+    const st = (t, x, w, h) => [v(half + x, 0, 0).addScaledVector(d, t), w, h];
+    loft(g, lever, [st(-0.006, 0.0105, 0.0125, 0.005), st(0.006, 0.0112, 0.0115, 0.005), st(0.018, 0.0135, 0.0088, 0.0046), st(0.032, 0.0158, 0.0094, 0.0042), st(0.045, 0.0158, 0.0128, 0.0036), st(0.055, 0.0146, 0.0134, 0.003), st(0.0595, 0.014, 0.0112, 0.0027), st(0.0615, 0.0137, 0.007, 0.0022)], v(1, 0, 0).cross(d), 3.2);
+    turned(g, lever, [[0, 0.0066], [0.0016, 0.0062], [0.003, 0.0044], [0.0034, 0]], [half + 0.0125, 0, 0], 12);
     discX(g, m, 0.0068, 0.008, -half - 0.004, 0, 0, 10);                      // the adjusting nut, knurled
     for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2; box(g, m, [0.007, 0.0012, 0.0012], [-half - 0.004, Math.cos(t) * 0.0068, Math.sin(t) * 0.0068], [t, 0, 0]); }
   } else for (const s of [-1, 1]) {
