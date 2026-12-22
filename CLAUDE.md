@@ -112,6 +112,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js draws them and hands them over like stashes. |
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
 | `src/lifts.js` | Lifts drawn (towers, stations, cables, chairs with bike hooks, gondola cabins with a bike rack, T-bars, a bike lift's rail) from what `layLifts` in world.js laid out, and a ride up one: getting on, the line sped up with the camera free, getting off at the top. main.js's `liftFrame` while riding. |
+| `src/liftlines.js` | Where each lift's cable goes (`cableY`) and `fitLifts()`, the last thing laid: a tower on every brow a chair would touch, none in a hollow the cable can span, trees in the chairs' way felled. No rendering. |
 | `src/railway.js`, `src/trains.js` | The Loop Line's railway. railway.js, no rendering: four lines straight out from Hollis Central (over the town's station) to each halt, a height profile found by a search (viaducts, cuttings, tunnels, never low across a trail), rack lines past 8%, piers, portals, the shuttles' timetable (`shuttle`), the legs of a ride (`legs`). trains.js draws the track and trains and runs a ride (main.js's `railFrame`). |
 | `src/isles.js` | The archipelago: every map an island, Four Winds the home one; how each is reached (ferry or train), the far stations on Four Winds (one way out per side: a Loop Line halt or the Murmelsee Helipad for each island, by ferry, train, mountain railway or helicopter), departure lines, the ticket a crossing leaves for the next page load, the rail pass. No rendering; index.html draws the crossing as the loading screen. |
 | `src/tours.js` | Tours: a made-up map's strings of places to ride to (`world.TOURS`), one step open at a time, what reaching one pays. No rendering; main.js lists them as missions. |
@@ -1828,6 +1829,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   28; T-bars 6 + length/40, bike lifts 4 + length/30), ✕ / Space / Enter held hurries it threefold; the camera circles on the right
   stick, J L I K or a mouse drag, the wheel in and out; at the top you get off, the bike comes down and you are back on it on the deck
   (a T-bar or bike lift lets you go rolling). Ferries are still a jump. Not felt by Finn; no sound of the chairs yet.
+- Lift lines and riding both ways (Finn, 2026-12-22: the "bald knob chair makes you go straight through a mountain ... make sure that the
+  chairlift paths actually make sense"; "I can't get on it going both ways"). Towers used to stand every 40 m whatever the ground did, so on eight lifts the
+  cable went underground and on more a chair brushed the hill. `fitLifts()` (main.js and check.mjs, after `layBig`, no dice) fits every line to
+  the finished ground, roofs, trails under it and the railway's trains: on Four Winds 29 towers in, 15 out. Stations and lines did not move.
+  Every lift is got on at the bottom, the top or a mid station, and a mid station's card asks up or down. `l.boards` each have `up`; `l.exit` is `{ up, down }`. A ride down
+  is the same ride along the line turned round (`start` in lifts.js), T-bars and bike lifts too. Top stations are on both maps. check.mjs fails if a
+  cable is too low anywhere or an end can't be got on. Seen headless; not ridden by Finn.
 - Kinds of beer, smokes, snacks and coffee (same ask: "different kinds of beer ... cigarettes ... a convenience store ... snacks and
   coffee ... weed ... roll your own"; `src/snacks.js`): Narragansett and Marlboro Reds are the house kinds (what the workshops sell),
   six more beers (bottles and cans, a stronger one buzzes more), four more cigarette brands, eight snacks (bites give back the sprint legs

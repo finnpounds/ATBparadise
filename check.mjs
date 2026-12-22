@@ -319,7 +319,7 @@ stationTrails.forEach((t, i) => { const v = kicker(t.s); expect(v >= Math.min(ki
   const rows = [];
   for (const l of world.LIFTS) {
     const kind = world.liftKind(l), side = world.LIFT_LOOK[kind].across, top = l.stops[l.stops.length - 1];
-    for (const q of [l.exit, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
+    for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
     if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && height(...l.to) - height(...l.mid) > 20, `${l.name}: the mid station is off the line or too near the top`);
     expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (kind === 'cable' ? 8 : kind === 'tbar' ? 25 : 40), `${l.name} does not climb much`);
     let rough = 0;
@@ -4686,6 +4686,35 @@ if (MAP_ID !== 'tutorial') {
     for (const o of [...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.SIGHTS, ...world.DROP_SPOTS, ...world.MAILBOXES, ...CAMPSITES]) { const [x, z] = Array.isArray(o) ? o : [o.x, o.z], [u, v] = B.toField(F, x, z); expect(Math.abs(u) > F.c.hx || Math.abs(v) > F.c.hz, `${F.name}: something to find is inside it at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
   }
   console.log(`  the bigger two laid in ${ms.toFixed(0)} ms`);
+}
+
+// The lifts' lines (liftlines.js, fitted last of all as main.js does; Finn, 2026-12-22: a chair went "straight through a mountain"): nowhere does
+// a chair, its bike or a cabin touch the ground, a roof, a train or a rider on a trail under it, and no tower stands on a trail or in water.
+// And every lift is got on at either end, going up or down, and at a mid station either way, dry and clear on the finished ground.
+if (world.LIFTS.length) {
+  const { fitLifts, floorOf, cableY } = await import('./src/liftlines.js');
+  const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.SIGHTS, world.PATHS.length, world.BUILDINGS, world.PLATES, world.ROCKS]), before = keep(), t0 = performance.now(), { added, gone, felled } = fitLifts(), ms = performance.now() - t0;
+  expect(keep() === before, 'fitting the lifts moved something placed');
+  let high = 0, steep = 0;
+  for (const l of world.LIFTS) {
+    const kind = world.liftKind(l), T = l.towers;
+    for (const [up, at] of [[true, 'from'], [false, 'to'], ...(l.mid ? [[true, 'mid'], [false, 'mid']] : [])]) expect(l.boards.some(b => b.up === up && b.at === at), `${l.name}: you can't get on at ${at} going ${up ? 'up' : 'down'}`);
+    for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: on the finished ground you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
+    if (kind === 'cable') continue;
+    const floor = floorOf(l);
+    let low = 0, where = 0;
+    floor.forEach((f, m) => { const y = cableY(l, m / l.len), [x, z] = [l.from[0] + l.ux * m, l.from[1] + l.uz * m]; if (f - y > low) { low = f - y; where = m; } high = Math.max(high, y - height(x, z)); });
+    expect(low < 0.05, `${l.name}: ${where} m up its line the cable is ${low.toFixed(1)} m too low for what hangs from it`);
+    T.forEach((t, i) => {
+      if (i) steep = Math.max(steep, Math.abs(t.y + t.tall - T[i - 1].y - T[i - 1].tall) / (t.t - T[i - 1].t) / l.len);
+      if (t.station) return;
+      const [gap, p] = world.nearestPath(t.x, t.z);
+      expect(gap - p.half > 0.9 && surfaceAt(t.x, t.z) !== 'water' && Math.abs(height(t.x, t.z) - t.y) < 0.3, `${l.name}: a tower at ${t.x.toFixed(0)}, ${t.z.toFixed(0)} stands on a path, in water or off the ground`);
+      expect(t.tall < 45, `${l.name}: a tower ${t.tall.toFixed(0)} m tall`);
+    });
+  }
+  expect(steep < 1.3, `a lift's cable climbs at ${(steep * 100).toFixed(0)}%`);
+  console.log(`Lift lines: ${added} towers put in, ${gone} taken out, ${felled} trees felled; clear all the way, at most ${high.toFixed(0)} m up and ${(steep * 100).toFixed(0)}% steep; every lift ridden from either end (${ms.toFixed(0)} ms)`);
 }
 
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
