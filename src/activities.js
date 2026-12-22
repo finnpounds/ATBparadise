@@ -3994,6 +3994,7 @@ export function createActivities({ renderer, talked = () => {}, chat = () => nul
     me.position.y = from.y;
     afoot = true; rolls = vault = null;
     if (!openPara(from, true)) { getOn(); return false; }
+    Object.assign(bike, { flipOver: 0, flipDir: 0, flipped: 0 });   // opened part way round a flip: the wing rights you
     paraBike(true);
     return true;
   }

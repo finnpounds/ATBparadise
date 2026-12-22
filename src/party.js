@@ -70,6 +70,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     s.x += (t.vx ?? 0) * dt; s.z += (t.vz ?? 0) * dt;
     for (const f of ['x', 'y', 'z', 'pitch', 'lean', 'steer', 'wheelie', 'nose', 'stand', 'drift', 'table']) s[f] += ((t[f] ?? 0) - (s[f] ?? 0)) * k;
     s.heading = angle(s.heading, t.heading, k);
+    s.flipOver = angle(s.flipOver ?? 0, t.flipOver ?? 0, k);       // part way round a flip
     s.crank = angle(s.crank, t.crank, Math.min(1, dt * 20));
     for (const f of ['vx', 'vz', 'foot', 'ring', 'cog', 'grounded', 'walking', 'skid', 'backing', 'carry', 'onStand', 'pedalling']) s[f] = t[f];
     const foot = r.target.foot, has = r.target.has, to = has?.lift ?? 0;
