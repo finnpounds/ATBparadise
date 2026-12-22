@@ -536,7 +536,7 @@ function shape(b) {
 }
 function gradeBerm(b) {                                  // the height it stands on, along its line: the ground there without any berm
   shape(b);
-  b.base = softer(Array.from({ length: b.line.length / 2 }, (_, i) => height(b.line[2 * i], b.line[2 * i + 1], true, false)), 32);
+  b.base = softer(Array.from({ length: b.line.length / 2 }, (_, i) => height(b.line[2 * i], b.line[2 * i + 1], true, null)), 32);
 }
 // h: the ground without the berms. Gives it with them (or, with `bank`, only how much bank there is).
 function bermShape(x, z, h, bank = false) {
@@ -781,7 +781,7 @@ function wayGround(x, z, h) {
   return h;
 }
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
-// berms: false gives it without them.
+// berms: false gives it without them, null without them or the jumps (what a berm is graded on).
 export function height(x, z, deck = true, berms = true) {
   if (deck && BRIDGES.length) { const b = onBridge(x, z); if (b) return b.y; }
   if (!deck && FOOTBRIDGES.length) { const b = onBridge(x, z, 0.5); if (b && b.bridge.wet && b.u >= b.bridge.wet[0] && b.u <= b.bridge.wet[1]) return b.bridge.bed; }   // the stream bed under a footbridge
@@ -803,9 +803,11 @@ export function height(x, z, deck = true, berms = true) {
     if (d2 < 60) h += roller(d2);
   }
   if (flowRaster.length) h = flowGround(x, z, h);   // a flow zone's graded line and its jumps (layFlow, at the end of this file)
+  if (benched && berms && (BERMS.length || flowRaster.length)) h = bermShape(x, z, h);   // graded before the jumps, so one at a berm's end keeps its shape
+  if (berms === null) return h;
   for (const j of JUMP_TILES.get(tile(x, z)) || NONE) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
   for (const j of DUG) if (Math.abs(x - j[0]) < j[3] && Math.abs(z - j[1]) < j[3]) h += jumpHeight(x, z, j);
-  if (berms && (BERMS.length || flowRaster.length)) h = benched ? bermShape(x, z, h) : h + bermLift(x, z);
+  if (!benched && berms && (BERMS.length || flowRaster.length)) h += bermLift(x, z);
   if (PAD_TILES) { const pads = PAD_TILES.get(tile(x, z)); if (pads) h = padded(pads, x, z, h); }
   if (HOLD_TILES) {
     let most = 0, sum = 0, weight = 0;                   // stands that share a point share it by weight, each one's own flat staying its own

@@ -1076,7 +1076,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Up the bank the berm takes hold by itself (`grab` in physics.js), whatever the stick asks, unless it is steered out over the top. At 36 km/h with a light touch on the stick Four Winds' berms threw 69% of
   rides in the air, now 13%, those on kinked lines or falling ground; check.mjs fails if more than 15% of curved ones do.
   A little skid in one (Finn, the same day: "kick out a little skid, have it kick some dirt off the berm, and then proceed with the speed and stuff"; `b.bankKick`, `b.skidFor` in physics.js): locked for up to
-  about half a second it drags a third as hard and snaps back in line in 0.33 s, so half a second of it keeps 91 to 95% of the speed (0.9 s: 81 to 87%); a burst of dirt goes out over the bank (trailfx.js).
+  about half a second it drags a third as hard and snaps back in line in 0.33 s, so half a second of it keeps about 93% of the speed (0.9 s: 85%); held on and on it stops, in 10 to 17 m from 29 km/h; a burst of dirt goes out over the bank (trailfx.js).
   A berm dug by hand (`b.dug`) stands whole whatever is beside it. Not felt by Finn.
 - Flow zones by the lifts (Finn, 2026-12-20: "little fun lappable jib sections ... flowy, chill ... some berms, some little jumps and
   rollers, things that are predictable, nothing too spammy ... a nice kind of variety"): six on Four Winds' north side (`FLOW`, `layFlow`
