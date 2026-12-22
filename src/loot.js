@@ -125,7 +125,9 @@ export const PRIZES = {
     stunt: ['brakes', 'mafac-cantilever', 0.85], arches: ['rearMech', 'paul-powerglide-rd', 0.85], opener: ['bars', 'jones-loop-h-bar', 1], fogday: ['cargo', 'swift-zeitgeist', 1], pilot: ['skewers', 'ringle-twister', 0.9], limes: ['stem', 'paul-boxcar', 1],
     rush: ['cranks', 'cook-bros-e-cranks', 0.85], righthalf: ['rims', 'h-plus-son-archetype', 1], ontime: ['headset', 'chris-king-nothreadset', 0.95] },
   4: { wheel: ['cranks', 'middleburn-rs7', 1], stove: ['seatbag', 'ortlieb-saddle-bag-two', 1], stone: ['saddle', 'brooks-swift', 1], bus: ['headlamp', 'exposure-joystick', 1],
-    draff: ['grips', 'velo-orange-cloth-green', 1], bothynight: ['hubs', 'hope-pro-2-evo', 1], twelve: ['collar', 'hope-seat-clamp', 1], caber: ['bars', 'velo-orange-granola', 1] },
+    draff: ['grips', 'velo-orange-cloth-green', 1], bothynight: ['hubs', 'hope-pro-2-evo', 1], twelve: ['collar', 'hope-seat-clamp', 1], caber: ['bars', 'velo-orange-granola', 1],
+    walk: ['bell', 'crane-e-ne', 1], roof: ['cargo', 'velo-orange-porteur', 1], reel: ['light', 'soubitez-dynamo', 1], line: ['saddle', 'brooks-c17', 1],
+    slowrace: ['tyres', 'rene-herse-snoqualmie-pass', 1], echo: ['pedals', 'mks-allways', 1], whodunit: ['tail', 'soubitez-tail', 1], doubleblank: ['stem', 'nitto-technomic-26', 1] },
 };
 // A tool of the trade that comes with one, on top (the others are handed over in thetech.js): the bike shop's thanks for the pedals.
 const TOOL = { 2: { pedals: 'truing' } };
@@ -136,7 +138,7 @@ export const can = (s, what) => {
   const told = story(s), has = id => hasTrade(s, id);
   return { wheels: !told || has('truing'), draw: !told || has('grinder'), frames: told && has('grinder') && has('welder'), bars: told && has('bender') }[what];
 };
-const CHAPTER_OF = { tutorial: 1, wheelhouse: 2, fourwinds: 3, highland: 4 };
+const CHAPTER_OF = { tutorial: 1, wheelhouse: 2, fourwinds: 3, highland: 4, bridges: 4 };
 // A job is done: hands over what it gives, and says so ('find', as story.js's events). Also notes the second lift, when blue begins.
 export function prize(s, id, ev) {
   if (!story(s)) return;

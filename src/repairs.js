@@ -24,6 +24,7 @@ import { FIRST_DAY } from './firstday.js';
 import { THE_TECH } from './thetech.js';
 import { THE_CLOCK } from './theclock.js';
 import { LOCH_RING } from './lochring.js';
+import { OLD_CHAINSTAY } from './oldchainstay.js';
 import { locals } from './locals.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
@@ -32,7 +33,7 @@ import { pick } from './smalltalk.js';
 import { prize } from './loot.js';
 
 export const PLACES = world.REPAIRS ?? null;
-const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING];
+const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING, OLD_CHAINSTAY];
 export const CHAPTER = CHAPTERS.find(c => c.map === MAP_ID && c.orders.length) ?? null;
 // The islands the story is on now (map ids) besides this one: the stations put their lines first. A chapter can have several (longway.js), in
 // any order; one that is told is in s.late.
@@ -56,6 +57,16 @@ export const liftStopped = (s, l) => { const id = l.name === CHAPTER?.lift ? 'li
 const waits = (s, id, name) => !!id && !fixed(s, id) && !partOf(s, id).runs?.includes(name);
 export const lineStopped = (s, l) => waits(s, CHAPTER?.lines?.[l.name], l.name);
 export const middleShut = (s, l) => waits(s, CHAPTER?.middle?.[l.name], l.name);
+// A bridge that will not be hurried over (CHAPTER.slow), until its order is done: (x, z) to b is the bit just ridden. Over the middle faster than
+// its pace, this is what to say as it hands you back; otherwise null.
+export function sentBack(s, x, z, b) {
+  const w = CHAPTER?.slow, br = w && !fixed(s, w.order) && world.BRIDGES.find(q => q.name === w.bridge);
+  if (!br || Math.hypot(b.vx, b.vz) < w.pace) return null;
+  const c = Math.sin(br.heading), d = Math.cos(br.heading), u = (p, q) => (p - br.a[0]) * c + (q - br.a[1]) * d - br.len / 2, off = (b.x - br.a[0]) * d - (b.z - br.a[1]) * c;
+  if (Math.abs(off) > br.w / 2 || Math.abs(u(x, z)) > 3 || u(x, z) * u(b.x, b.z) > 0) return null;
+  const p = partOf(s, w.order), n = p.sent = (p.sent ?? 0) + 1;
+  return w.say[Math.min(n, w.say.length) - 1];
+}
 // The same for a machine of Wrenchberg's (machines.js asks): a lift by its line, anything else by the order it belongs to.
 export const machineWorks = (s, id) => { const l = Object.keys(CHAPTER?.lifts ?? {}).find(n => n.toLowerCase().replace(/ /g, '-') === id); return l ? !liftStopped(s, { name: l }) : fixed(s, CHAPTER?.machines?.[id]) || !!partOf(s, CHAPTER.machines[id]).runs?.includes(id); };
 export const partOf = (s, id) => (s.work.part[id] ??= {});
