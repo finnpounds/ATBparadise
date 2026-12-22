@@ -194,6 +194,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   for anything that lists or counts them. No menu, station, address (`?map=fells`) or friend's ride goes there; a save last on it opens on Four
   Winds and says so once. Its save (`altbike.save`) is kept and still exported, stamps already got there stay in the passport as a page of their own,
   and its two legends moved to Fells Island. `src/fells.js` stays for Fells Island's generator. `MAP=fells` still loads it in node, unchecked.
+- The islands' names (Finn, 2026-12-22): Four Winds is The Big Ring, `ridgegap` Clearanceville, `bridges` Old Chainstay, `driftless` Spindle Creek, `highland` Loch Ring, `redwood` Tallstem,
+  `volcano` Braze Peak, `strade` Monte Cassetta, `fattire` Pinch Flats; Paradise Valley and Fells Island kept theirs. Shown names only: map ids, files, saves, code comments and this document keep the old ones. A shown
+  name is written once, `name` in `MAPS` (maps.js); any words a player reads say `${MAPS[id].name}`, never the name itself. Towns, trails and landmarks keep their names. "The four winds" lives on as what riders
+  call The Big Ring's weather (`talk` in sesh.js), and in the Four Winds Tap, Frameworks and Paintball. The `name` and `credit` inside each generated map file are not shown.
 - The world was first real Fells land with a made-up town (on the Sheepfold meadow), workshops and stashes.
   The OpenStreetMap credit must stay on screen, on Fells Island: one small line in the bottom right corner, under the
   minimap. The other maps show no text there (Finn, 2026-12-21: "tuck that away in the corner ... otherwise, I don't need that text").
