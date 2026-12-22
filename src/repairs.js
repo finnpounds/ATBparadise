@@ -35,7 +35,7 @@ export const fixed = (s, id) => !on(s) || s.work.done.includes(id) || !ORDERS.so
 // Standing still for want of mending: a lift, until its order lets it run (its last step is the ride up).
 export const liftStopped = (s, l) => { const id = l.name === CHAPTER?.lift ? 'lift' : CHAPTER?.lifts?.[l.name]; return !!id && !fixed(s, id) && !(id === 'lift' ? partOf(s, id).step === 3 : partOf(s, id).runs?.includes(l.name)); };
 // The same for a machine of Wrenchberg's (machines.js asks): a lift by its line, anything else by the order it belongs to.
-export const machineWorks = (s, id) => { const l = Object.keys(CHAPTER?.lifts ?? {}).find(n => n.toLowerCase().replace(/ /g, '-') === id); return l ? !liftStopped(s, { name: l }) : fixed(s, CHAPTER?.machines?.[id]); };
+export const machineWorks = (s, id) => { const l = Object.keys(CHAPTER?.lifts ?? {}).find(n => n.toLowerCase().replace(/ /g, '-') === id); return l ? !liftStopped(s, { name: l }) : fixed(s, CHAPTER?.machines?.[id]) || !!partOf(s, CHAPTER.machines[id]).runs?.includes(id); };
 export const partOf = (s, id) => (s.work.part[id] ??= {});
 export const over = s => on(s) && s.work.end >= CHAPTER.after.length;
 const rest = s => ORDERS.filter(o => !o.last && !s.work.done.includes(o.id));

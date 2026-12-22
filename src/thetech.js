@@ -14,7 +14,7 @@ import { PEOPLE } from './people.js';
 import { STATION } from './venues.js';
 import { addWeed } from './snacks.js';
 import { machine, PLACES } from './machines.js';
-import { steps, clear, J, handOver } from './workorder.js';
+import { steps, clear, J, handOver, hasTrade } from './workorder.js';
 
 const HERE = MAP_ID === 'wheelhouse';
 const kept = new Map();
@@ -54,6 +54,38 @@ const STORE = 'Loose Screw Depot', FIRST = 'Little Ringham', BIG = MAPS.fourwind
 const WENDELL = { name: 'Wendell', where: () => SHOP() };
 const order = steps(WENDELL);
 const wen = 'Wendell';
+
+// The metro: Central's switchboard first, then the three far stations in any order, each line running as soon as its station is seen to. So the
+// long way out is only ever ridden once, and there is a train home from it.
+const CENTRAL = part('central', 'breaker', () => by(-366, 107, 0, 16));
+const FAR = [
+  { id: 'fog-shore-station', name: 'Fog Shore', label: 'pump the fog out', job: J(8, 'Pumping out the fog', 'hand'), say: () => `It comes up the stairs, all of it, and goes off along the beach in no hurry. At the bottom there's a hat stand, with one hat.` },
+  { id: 'lantern-shore-station', name: 'Lantern Shore', label: 'change the bulbs', job: J(8, 'Changing bulbs', 'hand'), say: s => has(s, 'lantern') ? `Thirty-one sockets, and Ambrose has been: there's a paper lantern in every other one. You do the ones between.` : `Thirty-one bulbs. Somebody took the last one out and hung a paper lantern there instead. You leave that one.` },
+  { id: 'lighthouse-station', name: 'Lighthouse', label: 'unstick the doors', job: J(8, 'Working the doors open'), say: s => has(s, 'light') ? `It was the sea air. Bram's been oiling them from the outside, every night, out of friendliness.` : `It was the sea air. On the top step there's a jar of buttons with a label on: TICKETS.` },
+].map(q => ({ ...q, at: part(q.id, 'breaker', () => { const m = machine(q.id); return by(m?.x ?? 0, m?.z ?? 0, 3, 24); }) }));
+const farLeft = p => FAR.filter(q => !p.runs?.includes(q.id));
+const byWay = (q, at) => { const w = q.at(); return at ? Math.hypot(w.x - at.x, w.z - at.z) : 0; };
+const METRO = {
+  id: 'metro', name: 'The metro', from: 2, pay: 8, on: 'The metro: four lines, and a train home from anywhere',
+  count: p => [p.runs?.length ?? 0, 4],
+  say: `There's a railway under the town. Four lines! One's under the lake, you look up and it's fish. It went quiet all at once. Start at Central, there's a switchboard. It's got little lamps on it.`,
+  goal: (s, p, at) => !p.runs ? hasTrade(s, 'cable') ? 'Splice the switchboard at Wrenchberg Central' : 'Ask Wendell for a cable splicing kit' : `Open the metro's far stations (${3 - farLeft(p).length}/3)`,
+  where: (s, p, at) => !p.runs ? hasTrade(s, 'cable') ? CENTRAL() : SHOP() : (farLeft(p).sort((a, b) => byWay(a, at) - byWay(b, at))[0] ?? FAR[0]).at(),
+  spots(s, p) {
+    if (!p.runs && !hasTrade(s, 'cable')) return [{ id: 'metro:cable', ...SHOP(), r: 4.5, label: 'ask Wendell for a cable splicing kit', do: (s, p, ev) => handOver(s, 'cable', ev) }];
+    if (!p.runs) { const at = CENTRAL(); return [{ id: 'metro:board', r: 5, ...at, label: 'splice the switchboard', job: J(9, 'Splicing the switchboard'), stand: at.stand, do(s, p, ev) {
+      p.runs = ['pier-station'];
+      ev.push({ kind: 'clunk' }, { kind: 'say', who: '', chapter: '', goal: 'One lamp comes on', text: `The Harbour Line. A long way off, something sits up and starts to roll. The other three lamps think about it. They want seeing to at the far ends, which is the trouble with far ends.` });
+    } }]; }
+    return farLeft(p).map(q => { const at = q.at(); return { id: `metro:${q.id}`, r: 5, ...at, label: q.label, job: q.job, stand: at.stand, do(s, p, ev) {
+      p.runs = [...p.runs, q.id];
+      ev.push({ kind: 'clunk' }, { kind: 'say', who: '', chapter: '', goal: `${q.name} is open`, text: `${q.say(s)} There's a train in. It would like to take you home.` });
+    } }; });
+  },
+  done: (s, p) => !!p.runs && !farLeft(p).length,
+  page: `Rode all four lines to see which was best. It was the bit in between.`,
+  theory: `Trains UNDER the ground. Under! What are they hiding from? The CLOUDS, that's what. I've done all four lines with a notebook. And one night I was stood on the bottom platform, last train gone, and I heard another one. Below me. There isn't a below.`,
+};
 
 const ORDERS = !HERE ? [] : [
   order({ id: 'gondola', name: 'The Lake Gondola', pay: 6, on: 'The Lake Gondola: over the water to the High Meadow',
@@ -109,6 +141,7 @@ const ORDERS = !HERE ? [] : [
       { goal: 'Tell Sunny', where: () => who('sunny'), r: 5, label: 'tell Sunny it’s the right way round', who: 'Sunny', head: 'The right way', say: `Far out. Hear that? That's roots. Here, that's last year's, it's very chill. Come by after dark some time. The field does a thing.`, then: s => { addWeed(s, 2, 7); } }],
     page: `Turned the pump round for the ducks. Eleven ducks.`,
     theory: `It's a HORSE MEAT farm. Don't look at me like that! Where do the horses go at night? I'll tell you, I followed them. The scarecrow walks them up to the good grass. I couldn't fault the grass.` }),
+  METRO,
   order({ id: 'north', name: 'The North Gondola', from: 2, pay: 6, on: 'The North Gondola: up to the junction, where three more lifts start',
     say: `The North Gondola goes to the junction, and there's three lifts start from there. A lift to more lifts. She used to say that was the whole idea. It's missing a gear about so big.`,
     list: [
@@ -174,6 +207,8 @@ const CAST = !HERE ? [] : [
 ];
 
 const Y = f => () => f().stand;
+// The sand by Fog Shore station: near the water if there is a place.
+const BEACH = once('beach', () => { const m = machine('fog-shore-station') ?? { x: -20, z: -800 }, wet = (u, v) => [0, 1, 2, 3, 4, 5, 6, 7].some(k => world.surfaceAt(u + Math.sin(k * 0.785) * 9, v + Math.cos(k * 0.785) * 9) === 'water'); return clear(m.x, m.z, 12, 90, wet) ?? clear(m.x, m.z, 10, 40); });
 const MOVES = !HERE ? [] : [
   { order: 'gondola', who: 'edie', with: 'frank', spot: beside(() => top('Lake Gondola')(), 'picnic', 12, 34), line: 'Edie and Frank went up on the gondola with a flask.', leaves: 'picnic', litter: [['bar', 1.5, 1.1]],
     ask: { id: 'picnic', goal: 'Fetch Edie and Frank’s picnic from the café', pay: 4,
@@ -199,6 +234,10 @@ const MOVES = !HERE ? [] : [
     ask: { id: 'harvest', goal: 'Take Sunny’s jars round: the record shop, the bar, the tea room', pay: 5,
       say: `Hey! It's so good out here now it's not a river. I've done some jars for people. Just three. They didn't ask, but, you know. They'd be glad they'd been asked. The record shop, the Slipped Chain, the tea room. Any order. I'd do it myself, but then I wouldn't be here.`,
       steps: [{ where: spot(-382, 34, 0, 10), r: 6, label: 'drop a jar at Slow Roll Records', who: 'Slow Roll Records', head: 'One', say: `They turn the record over without looking. “Is that from Sunny?” A long pause. It's the pause that was on the record. “Nice.”` }, { where: BAR, r: 7, label: 'drop a jar at the Slipped Chain', who: 'Mabel', head: 'Two', say: `“I never saw that,” says Mabel, and puts it on the shelf marked THAT.` }, { where: spot(-397, 34, 0, 10), r: 6, label: 'drop a jar at the Tandem Tea Room', who: 'The Tandem Tea Room', head: 'Three', say: `“Is it for the tea, or for the people having the tea?” It's a good question. They keep the jar.`, then: s => { addWeed(s, 3, 21); } }] } },
+  { order: 'metro', who: 'odile', new: { name: 'Odile', look: [0xc8553d, 0x2c3034, 0x8a5a3c, 0x1c1410, 0xf0e6cc], line: 'You go right to the end, and then you get out. That’s the whole trick to trains.' }, spot: () => BEACH()?.stand, line: 'Odile took the first train to the end of the line, with a towel.', leaves: 'towel', litter: [['wrap', 1.5, -0.6], ['soda', -1.4, 0.8]],
+    ask: { id: 'noodles', goal: 'Bring Odile noodles, on the train, while they’re hot', pay: 5,
+      say: `Twenty minutes I was in. It's freezing! It's marvellous. I can't feel anything from here down, and I've never felt better. You know what I'd like? Noodles. From Main Street. They'd never have got here hot before, would they? They will now.`,
+      steps: [{ where: spot(-455, 34, 0, 10), r: 6, label: 'pick up the noodles', who: 'Noodle Depot', head: 'Mind, it’s full', say: `“For the beach? We don't do the beach.” They look at the pot, and at the station, and at each other. “We do the beach.”` }, back('odile', 'give Odile the noodles', `Still steaming! Look at that. Under a hill, and out the other side, and it's still soup. Here, there's two pairs of chopsticks. There's always two pairs. Somebody at that shop is an optimist.`, { then: s => { s.beers = (s.beers ?? 0) + 1; } })] } },
   { order: 'north', who: 'oona', spot: beside(() => top('North Gondola')(), 'junction', 10, 30), new: { name: 'Oona', look: [0x3f77a8, 0x33363c, 0xf0d0b0, 0xb5653a, 0xd0452f], line: 'Bottom to top to bottom. Top’s just the bit where you turn round.' }, line: 'Oona rode the North Gondola nine times, to make up for it.', leaves: 'testbike', litter: [['gel', 1.3, 0.8], ['soda', -1.4, 0.6]],
     ask: { id: 'secondopinion', goal: 'Ride a sprint, and see what Oona’s stopwatch says', pay: 4, count: 'sprint',
       say: `I've been timing the way down. It's a different time every time! Either it's me or it's the hill. I need a second opinion. Ride a sprint, any one, green gate to red gate. Don't try. Or do. Then we'll know something.` } },
@@ -246,6 +285,8 @@ const HOURS = {
       { id: 'lanterns', needs: 'lantern', when: evening, spot: visit('lantern', 3.4), say: [`We came up to see one lantern. Frank's counted the rest, just in case.`] }] },
   posy: { home: [`I asked it for six and it dropped seven. You can't argue with it.`],
     places: [{ id: 'bar', needs: 'spring', when: evening, spot: visit('spring', 2.4), say: [`That's my tree in that glass. I've told everybody. I've told some of them twice.`, `It was nearly awful, she says. It was that close. That's how you know it's good.`] }] },
+  odile: { home: [`I've been in. I'm going in again. I'm just letting it think I've finished.`, `The last train waits for me now. I didn't ask. It just doesn't go until I've found my other shoe.`],
+    places: [{ id: 'noodles', when: (h, rain) => rain || evening(h), spot: close(() => spot(-455, 34, 0, 10)(), 2.4), say: [`I came to the noodles, for once. It seemed only fair.`, `Rained off. You can't swim in the rain, you'd get wet all over.`] }] },
   oona: { home: [`Same time twice. To the tenth. I'm quite upset.`, `I went down slowly today to see what I'd been missing. There's a bench.`],
     places: [{ id: 'hut', when: wet, spot: close(() => spot(76, -408, 2, 10)(), 4), say: [`Wet times don't count. I'm writing them down separately so they can not count together.`] }] },
   ambrose: { home: [`Nine tonight. There were eight when I started, and I only brought seven.`, `Somebody rode down with one on their handlebars. It stayed lit. I didn't know they'd do that.`],
@@ -293,7 +334,7 @@ export const THE_TECH = {
       say: `The big island. ${BIG}, they call it. It's got the lot: mountains, desert, a square with a clock in it. The train goes when you do. If you've left anything on the board here, it'll keep. It's kept this long.` }] : [])],
   last: { who: wen, chapter: 'The board is empty', goal: 'Everything in Wrenchberg goes round', say: `That's the board. I've turned it over. It's got a picture on the back, a boat. I never knew that. Well. Go for a ride.` },
   // The machines (machines.js) each order has stopped, besides its lifts.
-  machines: { 'river-mill': 'mill', brewery: 'spring', ironworks: 'works', 'weed-farm': 'farm', lighthouse: 'light' },
+  machines: { 'pier-station': 'metro', 'fog-shore-station': 'metro', 'lantern-shore-station': 'metro', 'lighthouse-station': 'metro', 'river-mill': 'mill', brewery: 'spring', ironworks: 'works', 'weed-farm': 'farm', lighthouse: 'light' },
   train: { who: 'Bram', goal: 'About that train', text: '“It slowed down. Did you see? It looked at the light, and it slowed down. It’s never done that for me.”' },
   // What a mended thing leaves out for whoever comes by: once a restock, free (fills.js stops).
   stops: !HERE ? [] : [
