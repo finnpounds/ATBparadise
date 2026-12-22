@@ -2325,6 +2325,33 @@ console.log('\nHandling:');
         expect(bed >= 18 && bed <= 21 && up > 2 && wake >= 5 && wake < 9 && lightAt(sunAt(wake, t, C).up) > 0.5, `climates: bed time or waking is wrong in ${C.name} at ${t}`);
       }
     }
+    // How the day goes by (clock.js): always the settings' length, most of it daylight and little of it dark; a frame's step and the
+    // minutes to an hour agree; and the year moves one stop a night, only at night.
+    {
+      const { hoursIn, minutesTo, turnYear, nextStop, wakeYear, monthSays, TURN } = await import('./src/clock.js'), { MONTHS } = await import('./src/seasons.js');
+      const split = (t, C) => { const o = { day: 0, gold: 0, dark: 0 }; for (let h = 0; h < 24; h += 0.05) { const up = sunAt(h + 0.025, t, C).up * 180 / Math.PI; o[up > 8 ? 'day' : up > -6 ? 'gold' : 'dark'] += minutesTo(h, h + 0.05, t, {}, C); } return o; };
+      for (const id of ['fourwinds', ...Object.keys(CLIMATES)]) {
+        const C = climateOf(id), S = [0.5, 3.5, 9.5].map(t => split(t, C));
+        if (MAP_ID === 'fourwinds') console.log(`  a day in ${C.name}, minutes of daylight, low sun and dark: ${S.map((o, i) => `${['March', 'June', 'December'][i]} ${o.day.toFixed(1)}, ${o.gold.toFixed(1)}, ${o.dark.toFixed(1)}`).join('; ')}`);
+        expect(S.every(o => Math.abs(o.day + o.gold + o.dark - 30) < 0.1 && o.dark < 9.5 && o.day + o.gold > 20) && S[0].dark < 6, `clock: ${C.name}'s day is the wrong shape`);
+      }
+      const s = { clock: 7, year: 7.5, settings: { daynight: true } }, seenAt = [], turns = [];
+      let secs = 0, moved = 0;
+      for (let d = 0; d < 12; ) {
+        const was = s.year, h0 = s.clock;
+        s.clock = (s.clock + hoursIn(0.05, s.clock, s.year, s.settings)) % 24; secs += 0.05;
+        if (turnYear(s)) turns.push(s.year);
+        if (s.year !== was && (s.clock < TURN[0] || s.clock > TURN[1] + 0.05)) moved++;
+        if (s.clock < h0) d++;
+        if (h0 < 12 && s.clock >= 12) seenAt.push(MONTHS[Math.floor(s.year)]);
+      }
+      console.log(`  a year at the default pace: ${(secs / 60).toFixed(0)} min for 12 midnights; at noon: ${seenAt.join(', ')}`);
+      expect(new Set(seenAt).size === 12 && seenAt[0] === 'October' && !moved && turns.length >= 11 && turns.every(t => Math.abs(t % 1 - 0.5) < 1e-9) && Math.abs(secs / 60 - 353) < 8, 'clock: a year should be twelve days, a month each, turning only at night');
+      for (const id of ['fourwinds', ...Object.keys(CLIMATES)]) if (MAP_ID === 'fourwinds') console.log(`  mornings, ${climateOf(id).name}: ${MONTHS.map((m, i) => monthSays((i + 11.5) % 12, i + 0.5, climateOf(id))).join(' / ')}`);
+      const night = { clock: 21, year: 7.5, settings: { daynight: true } }, late = { ...night, clock: 5, year: 8.5 };
+      expect(wakeYear(night) === 8.5 && wakeYear(late) === 8.5 && nextStop(7.93, {}) === 8.5 && nextStop(11.5, {}) === 0.5 && nextStop(7.5, { monthDays: 2 }) === 8 && wakeYear({ ...night, settings: { daynight: true, seasons: 'winter' } }) === 7.5, 'clock: the next month, or the held one, is not what it should be');
+      expect(NE.snow > 1.7 && NE.snow < 2.5, 'seasons: two of New England\'s twelve days should be winter');
+    }
     const pond = WATERS[0], [px, pz] = [pond.p[0], pond.p[1]];
     let wx = null, wz = null;
     for (let r = 1; r < 200 && wx === null; r++) for (let a = 0; a < 16; a++) { const x = px + r * Math.cos(a * 0.39), z = pz + r * Math.sin(a * 0.39); if (surfaceAt(x, z) === 'water') { wx = x; wz = z; break; } }
@@ -5198,6 +5225,23 @@ if (!process.env.MAP) {
   for (let r = 0; r < 12; r++) expect(C.bikes(shop, { odo: r * 4000 + 1, bought: [], owned, build: STOCK, garage: [] }).some(b => b.id === 'omnium-cargo'), `no Omnium at the bike shop at restock ${r}`);
   console.log(`Cargo bikes and mini velos: ${speeds.map(([id, r, t]) => `${id} ${r.road.toFixed(0)} km/h road, ${r.dirt.toFixed(0)} dirt, quick ${t.quick.toFixed(2)}`).join('; ')} (stock ${stock.road.toFixed(0)}, ${stock.dirt.toFixed(0)}, ${tuneFor(STOCK).quick.toFixed(2)})`);
   delete globalThis.document;
+}
+
+// The mission book (Finn, 2026-12-22: "a better mission UI"): every group a mission can be in has a tab of its own choosing, every challenge says
+// how it is done, and what is finished reads back off a save, a new one and one with everything done.
+{
+  const J = await import('./src/jobs.js'), S = await import('./src/story.js'), { readFileSync } = await import('fs'), tabs = J.TABS.flatMap(t => t[2]);
+  const groups = ['main', 'meetups', 'story', 'legends'].flatMap(f => [...readFileSync(new URL(`./src/${f}.js`, import.meta.url), 'utf8').matchAll(/group: ['"]([^'"]+)['"]/g)].map(m => m[1]));
+  for (const g of groups) expect(tabs.includes(g), `the mission book has no tab for "${g}"`);
+  const fresh = { golds: [], summits: [], found: [], plates: [], jobsDone: [], book: [], garage: [], records: {}, areas: {}, story: { step: 0 } };
+  for (const c of S.CHALLENGES) {
+    const e = J.entry({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `${c.pay} caps`, at: null }, { state: fresh });
+    expect(e.tab === 'challenges' && e.say, `the challenge "${c.name}" doesn't say how it is done`);
+  }
+  const all = J.finished({ ...fresh, story: { step: S.STORY.length }, challenges: S.CHALLENGES.map(c => c.id), side: { done: S.SIDE.map(q => q.id) } });
+  expect(!J.finished(fresh).length && all.filter(m => m.group === 'Challenges').length === S.CHALLENGES.length && all.filter(m => m.group === 'Story').flatMap(m => m.steps).length === S.STORY.length,
+    'the mission book\'s Done tab does not match the save');
+  console.log(`Mission book: ${new Set(groups).size} groups under ${J.TABS.length} tabs, ${all.length} lines on the Done tab with everything done`);
 }
 
 // The story's first chapter (Finn, 2026-12-22: "it should start for everyone with a new account on starling with the initial missions";
