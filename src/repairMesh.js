@@ -283,7 +283,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
 // and is gone by the other end. Runs for LONG seconds with the camera on the platform; any press ends it.
 const LONG = 11, CARS = 3, CAR = 11.5, V = 13.5;
 // Once you have gone to meet it (theclock.js), it stops: slowing over SLOW seconds to stand with its last car at the platform, its doors open for STAND, and off.
-const REST = (CARS - 1) * CAR - 4.5, SLOW = 5, STAND = 7, IN = 1 + (REST + 46 - V * SLOW / 2) / V;
+const REST = (CARS - 1) * CAR - 7, SLOW = 5, STAND = 7, IN = 1 + (REST + 46 - V * SLOW / 2) / V;
 const stopping = t => { const u = t - IN, a = Math.min(SLOW, Math.max(0, u)), off = Math.max(0, u - SLOW - STAND); return -46 + (Math.min(t, IN) - 1) * V + V * (a - a * a / (2 * SLOW)) + 1.3 * off * off; };
 const ajar = t => { const u = t - IN - SLOW, k = Math.max(0, Math.min(1, (u - 0.8) / 1.2, (STAND - 0.4 - u) / 1.2)); return k * k * (3 - 2 * k); };
 export function createGhostTrain({ scene, camera }) {
@@ -299,7 +299,7 @@ export function createGhostTrain({ scene, camera }) {
       const b = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); };
       b(CAR - 0.6, 2.3, 2.6, dark, 0, 2.05, 0); b(CAR - 0.4, 0.22, 2.8, roof, 0, 3.3, 0); b(CAR - 1.6, 0.25, 1.9, roof, 0, 3.5, 0); b(CAR - 1, 0.3, 2.2, iron, 0, 0.75, 0);
       for (const x of [-3.6, 3.6]) b(2.2, 0.6, 1.9, iron, x, 0.45, 0);
-      for (let k = 0; k < 6; k++) for (const s of [-1, 1]) b(1.05, 0.8, 0.03, i === CARS - 1 && k === 5 ? warm : pane, -4.2 + k * 1.68, 2.4, s * 1.31);
+      for (let k = 0; k < 6; k++) for (const s of [-1, 1]) if (!(stops && i === CARS - 1 && k === 4 && s < 0)) b(1.05, 0.8, 0.03, i === CARS - 1 && k === 5 ? warm : pane, -4.2 + k * 1.68, 2.4, s * 1.31);
       const leaves = [];
       if (stops && i === CARS - 1) {                       // the doors, on the platform's side, the light on behind them
         b(1.5, 1.95, 0.02, warm, 0.84 + 1.68, 1.95, -1.315);
