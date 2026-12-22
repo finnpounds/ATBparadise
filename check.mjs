@@ -5670,6 +5670,39 @@ if (MAP_ID === 'fourwinds') {
   reset();
 }
 
+// The story's cutscenes (Finn, 2026-12-22: "make little cutscenes for it"): each played with nothing drawn. The camera is never in the ground or
+// a wall and sees what it looks at, people walk on dry land, and none goes on too long. Every work order but the lift's plays one when it is done.
+if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
+  const first = !!world.REPAIRS, { SCENES, playable, clear, LANDING } = await import('./src/scenes.js'), { FIRST_DAY } = await import('./src/firstday.js'), long = [];
+  if (first) for (const o of FIRST_DAY.orders) expect(SCENES[o.id], `"${o.name}" has no cutscene`);
+  for (const [id, scene] of Object.entries(SCENES).filter(([id]) => playable(id))) {
+    let wet = 0, you = null;
+    const land = (x, z) => { if (surfaceAt(x, z) === 'water' && !world.CROSSINGS.some(c => Math.hypot(c.x - x, c.z - z) < 40)) wet++; }, nothing = () => {};
+    const someone = () => ({ along(path, d) { const [x, z] = path.at(d); land(x, z); }, stand: (x, z) => land(x, z), hide: nothing, act: nothing });
+    const thing = () => ({ at: nothing, rock: nothing, ramp: nothing, pull: nothing, lift: nothing, sweep: nothing, walk: nothing });
+    const def = scene({ show: {}, done: 1, here: world.SPAWN, place: nothing, sound: nothing, you: q => { you = q; }, train: nothing, ghost: nothing, person: someone, prop: thing }), sum = def?.shots.reduce((a, q) => a + q.s, 0);
+    expect(def, `the cutscene "${id}" can not be set`);
+    if (!def) continue;
+    long.push(`${id} ${sum.toFixed(0)}`);
+    expect(sum >= 5 && sum <= (id === 'train' ? 20 : 17.5), `the cutscene "${id}" is ${sum} s`);
+    def.shots.forEach((q, n) => {
+      q.start?.();
+      for (let t = 0; t <= q.s; t += 0.1) {
+        q.frame?.(t, 0.1);
+        const k = t / q.s, e = k * k * (3 - 2 * k), mix = (a, b = a) => a.map((v, i) => v + (b[i] - v) * e), at = mix(q.from, q.to), look = mix(q.look, q.lookTo), up = at[1] - height(at[0], at[2]);
+        expect([...at, ...look].every(Number.isFinite), `"${id}" shot ${n + 1} looks nowhere`);
+        expect(up > 0.4 && (up > 6 || !blocked(at[0], at[2])), `"${id}" shot ${n + 1}: the camera is in ${up > 0.4 ? blocked(at[0], at[2]) : 'the ground'} at ${at.map(v => v.toFixed(1))}`);
+        if (Math.hypot(at[0] - look[0], at[2] - look[2]) < 18) expect(clear(at, look, q.near), `"${id}" shot ${n + 1}: something is in the way at ${t.toFixed(1)} s`);
+      }
+    });
+    expect(!wet, `"${id}" has someone walk on water`);
+    if (id === 'arrive') expect(Math.hypot(you.x - world.SPAWN.x, you.z - world.SPAWN.z) < 0.5, 'you do not roll up to where the game begins');
+  }
+  if (first) for (let d = 0; d <= LANDING.ferry.len; d++) { const [x, z] = LANDING.ferry.at(d); expect(surfaceAt(x, z) === 'water', `the ferry is aground at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  if (first) for (let d = 0; d <= LANDING.ashore.len; d += 0.5) { const [x, z] = LANDING.ashore.at(d); expect(!blocked(x, z), `${blocked(x, z)} in the way off the ferry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  console.log(`Cutscenes: ${long.join(' s, ')} s`);
+}
+
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process.
 let failed = fail.length > 0;
