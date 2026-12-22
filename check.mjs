@@ -5017,8 +5017,8 @@ if (world.LIFTS.length) {
     for (const l of METRO.lines) {
       l.pts.forEach((p, i) => {
         const where = `${l.name}, ${p.s.toFixed(0)} m out`, [d, q] = world.nearestPath(p.x, p.z);
-        if (p.kind !== 'open') expect(p.wet || p.ground - p.y > 5, `${where}: only ${(p.ground - p.y).toFixed(1)} m under the ground`);
-        else if (d < q.half + 2) expect(p.y - p.ground > 4.5 || p.y < p.ground, `${where}: ${(p.y - p.ground).toFixed(1)} m over ${q.name}`);
+        if (p.kind !== 'open' && p.kind !== 'mouth') expect(p.wet || p.ground - p.y > 5, `${where}: only ${(p.ground - p.y).toFixed(1)} m under the ground`);
+        else if (d < q.half + 2.4) expect(p.y - p.ground > 4.5, `${where}: ${(p.y - p.ground).toFixed(1)} m over ${q.name}`);
         if (i) expect(Math.abs(p.y - l.pts[i - 1].y) / (p.s - l.pts[i - 1].s) < 0.08, `${where}: too steep for a train`);
       });
       for (let s = 1; s <= l.len; s++) { const a = along(l, s - 1), b = along(l, s); expect(Math.abs(Math.atan2(Math.sin(a.heading - b.heading), Math.cos(a.heading - b.heading))) < 0.05, `${l.name}: a kink ${s} m out`); }

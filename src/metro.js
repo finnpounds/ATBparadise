@@ -11,7 +11,7 @@ import { MAP_ID } from './maps.js';
 
 export const STEP = 4, HALL = 36, SPEED = 30;        // metres between a line's samples, of station at each end, and metres a second as ridden
 export const RAILS_TO_ROOF = 4.6;                    // from the rails to the top of a tunnel
-export const METRO = { stations: [], lines: [] };
+export const METRO = { stations: [], lines: [], piers: [] };
 
 // The stations: where each wants its way down, the colour of its tiles and what is on its walls.
 const STATIONS = [
@@ -22,7 +22,8 @@ const STATIONS = [
   { id: 'lighthouse-station', name: 'Lighthouse', x: 745, z: 60, tile: 0xf4f1ea, trim: 0x25406b },
 ];
 // The lines out from Central. `pts`: [x, z, y of the rails]; a line bends smoothly through them. `parts`: [from, to, kind] in shares of
-// its length where it is something other than plain tunnel. An 'open' part is out in the daylight.
+// its length where it is something other than plain tunnel. An 'open' part is out in the daylight,
+// a 'mouth' the few metres where a tunnel comes out of its hillside.
 const LINES = [
   { id: 'pier', name: 'The Harbour Line', to: 'pier-station', colour: 0x2f6f8f, pts: [[-348, 105, 10], [-440, 92, 8], [-545, 40, 7], [-640, 30, 7.5]], parts: [[0.34, 0.62, 'mural']] },
   { id: 'fog', name: 'The Fog Line', to: 'fog-shore-station', colour: 0x44665a, pts: [[-348, 105, 10], [-300, -90, 8], [-190, -330, 12], [-70, -560, 18], [-20, -800, 15]], parts: [[0.56, 0.74, 'cavern']] },
@@ -53,7 +54,7 @@ function lay(l, i) {
   for (const p of pts) {
     const g = world.height(p.x, p.z, false), wet = world.surfaceAt(p.x, p.z) === 'water', named = l.parts.find(([a, b]) => p.s >= a * len && p.s <= b * len);
     p.ground = g; p.wet = wet;
-    p.kind = p.s < HALL || p.s > len - HALL ? 'hall' : named ? named[2] : l.id === 'lake' && p.y > 19 && g < p.y + RAILS_TO_ROOF + 0.6 ? 'open' : wet && l.id === 'lake' ? 'glass' : 'tunnel';
+    p.kind = p.s < HALL || p.s > len - HALL ? 'hall' : named ? named[2] : l.id === 'lake' && p.y > 19 && g < p.y - 0.2 ? 'open' : l.id === 'lake' && p.y > 19 && g < p.y + 5.2 ? 'mouth' : wet && l.id === 'lake' ? 'glass' : 'tunnel';
   }
   return { ...l, i, len, pts };
 }
@@ -61,7 +62,7 @@ function lay(l, i) {
 // Called once everything else stands (main.js, check.mjs), before the machines: no dice; the only things that go are trees and plants
 // right where a way down stands or a train runs in the open.
 export function layMetro() {
-  METRO.stations.length = METRO.lines.length = 0;
+  METRO.stations.length = METRO.lines.length = METRO.piers.length = 0;
   if (MAP_ID !== 'wheelhouse') return METRO;
   METRO.lines.push(...LINES.map(lay));
   for (const s of STATIONS) {
@@ -70,8 +71,15 @@ export function layMetro() {
     METRO.stations.push({ ...s, ...spot, y: world.height(spot.x, spot.z) });
     world.addSolid(spot.x, spot.z, Math.sin(spot.yaw), Math.cos(spot.yaw), ENTRANCE.w / 2, ENTRANCE.d / 2);
   }
-  const open = METRO.lines.flatMap(l => l.pts.filter(p => p.kind === 'open'));
-  world.clearTrees((x, z) => METRO.stations.some(s => Math.hypot(s.x - x, s.z - z) < 5) || open.some(p => Math.hypot(p.x - x, p.z - z) < 5));
+  // The bridge over the lake: a pier every 24 m, stood off the trails, and nothing gets under the deck where it is too low to.
+  const out = METRO.lines.flatMap(l => l.pts.filter(p => p.kind === 'open' || p.kind === 'mouth')), off = (p, r) => { const [d, q] = world.nearestPath(p.x, p.z); return d > q.half + r; };
+  let last = -99;
+  for (const p of out) {
+    const h = along(METRO.lines.at(-1), p.s).heading, u = [Math.sin(h), Math.cos(h)];
+    if (p.kind === 'mouth' || !p.wet && p.y - 1.3 - p.ground < 2.4) world.addSolid(p.x, p.z, ...u, 2.2, STEP / 2 + 0.1);
+    else if (p.s - last >= 24 && off(p, 2)) { METRO.piers.push({ x: p.x, z: p.z, y: p.y, ground: p.ground, heading: h }); world.addSolid(p.x, p.z, ...u, 1.2, 0.8); last = p.s; }
+  }
+  world.clearTrees((x, z) => METRO.stations.some(s => Math.hypot(s.x - x, s.z - z) < 5) || out.some(p => Math.hypot(p.x - x, p.z - z) < 5));
   return METRO;
 }
 // A way down is 3.4 m across and 5.6 long, open at the front, where its stairs start.
