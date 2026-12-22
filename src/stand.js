@@ -88,6 +88,29 @@ function stopped(state, s, id) {
   if (on) return `goes on the ${say(on)}: fit ${/s$/.test(on) && on !== 'chain' ? 'those' : 'that'} first`;
   return complete({ ...state.build, [s]: id }, new Set([...looseOf(state)].filter(q => q !== s))) ? '' : clash(state, s, part);
 }
+// The same questions of a bike that isn't in the stand (a shop asks them of the one you left there, partsrun.js). at is
+// { build, off }, as state is. goesOn: whether a part goes with the ones on it, whatever has to go on first; clashes: why not;
+// put: the bike with it on.
+export const goesOn = (at, s, id) => !!complete({ ...at.build, [s]: id }, new Set([...looseOf(at)].filter(q => q !== s)));
+export const clashes = (at, s, id) => goesOn(at, s, id) ? '' : clash(at, s, partOf(s, id)).replace(/ \([^()]* off first\)$/, '');
+export function put(at, s, id) {
+  const next = complete({ ...at.build, [s]: id }, new Set([...looseOf(at)].filter(q => q !== s)));
+  if (!next) return null;
+  const out = { build: at.build, off: at.off };
+  settle(out, next, offOf(at).filter(q => q !== s));
+  return out;
+}
+// A kept bike with gaps as { build, off }.
+export function bench(bike) {
+  const gaps = missing(bike), next = { ...bike.build };
+  for (const s of gaps) if (OPTIONAL.includes(s)) next[s] = 'none';
+  const out = { build: next, off: [] };
+  settle(out, next, gaps.filter(s => !OPTIONAL.includes(s)));
+  return out;
+}
+// The bike left half built in the stand last, which is the one the shops have parts for, or null.
+export const waiting = state => { const half = state.free ? [] : (state.garage ?? []).filter(b => !b.rode && !whole(b)); return half.find(b => b.stand) ?? half.at(-1) ?? null; };
+
 // What it clashes with: the frame, or the first part on the bike that it can't be on a bike with.
 function clash(state, s, part) {
   const build = { ...state.build, [s]: part.id }, all = Object.keys(SLOTS).filter(q => q !== 'paint' && q !== 'headlamp' && !BAGS.includes(q) && q !== s);
@@ -215,10 +238,10 @@ function keep(state, mark = true) {
   if (mark && !came(state)) bike.rode = true;
   (state.garage ??= []).push(bike);
 }
-// A kept bike with nothing left on it is a frame again: back on the pile.
+// A kept bike with nothing left on it is a frame again: back on the pile. Not the one just left in the stand: that waits for its parts.
 function tidy(state) {
   state.garage = (state.garage ?? []).filter(b => {
-    if (b.parts.length !== 1 || b.parts[0][0] !== 'frame') return true;
+    if (b.stand || b.parts.length !== 1 || b.parts[0][0] !== 'frame') return true;
     gain(state, ...b.parts[0]);
     return false;
   });
@@ -238,13 +261,11 @@ export function startBare(state, frame) {
 // A kept bike with gaps, into the stand, its gaps still empty.
 export function toStand(state, i) {
   if (state.free) return 'Not in free build.';
-  const [bike] = state.garage.splice(i, 1), gaps = missing(bike);
+  const [bike] = state.garage.splice(i, 1), gaps = missing(bike), at = bench(bike);
   keep(state, !bike.rode);                          // the bike you came on itself, to mend it: the one it takes the place of is no bike to ride out
   for (const [s, id, c] of bike.parts) gain(state, s, id, c);
-  const next = { ...bike.build };
-  for (const s of gaps) if (OPTIONAL.includes(s)) next[s] = 'none';
-  state.build = next;
-  settle(state, next, gaps.filter(s => !OPTIONAL.includes(s)));
+  state.build = at.build;
+  state.off = at.off;
   for (const s in HANGS) if (HANGS[s].some(h => gaps.includes(h))) unfit(state, s);   // a stem taken off it since: its bars come off too
   tidy(state);
   return '';
@@ -266,6 +287,8 @@ export function leave(state) {
     }
     if (no) return { no, on };
     left = name;
+    for (const b of state.garage) delete b.stand;
+    state.garage[i].stand = true;
     back = had.map(([s]) => s).filter(s => !LIGHTS.includes(s) && !state.garage[i].parts.some(([t]) => t === s));
   }
   state.off = [];

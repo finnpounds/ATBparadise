@@ -295,6 +295,7 @@
   #workshop li.on { border-color: var(--orange); background: rgba(232, 116, 44, .2); }
   #workshop li.tile.on::after { content: '✓ On'; position: absolute; left: 50%; top: 0; transform: translate(-50%, -45%); padding: 2px 8px; border-radius: 999px; background: var(--orange); color: #fff; font: 800 10px/1.3 "Avenir Next", Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; }
   #workshop li.locked { opacity: .5; }
+  #workshop small em, #workshop .card small em { float: none; margin: 0; font: inherit; font-weight: 700; } #workshop small em.yes, #workshop .card small em.yes { color: #8fd694; } #workshop small em.no, #workshop .card small em.no { color: #ff9d85; }   /* at a shop: goes on the bike, or not */
   #workshop li.tile.locked { opacity: 1; background: rgba(255, 255, 255, .035); }
   #workshop li.tile.locked img { filter: grayscale(1); opacity: .5; }
   #workshop li.tile.locked b { color: #bdbfb8; } #workshop li.tile.locked small { color: #92968e; }
@@ -311,7 +312,7 @@
   #workshop li.lace button { float: none; margin: 0; }
   #workshop li.lace button.on { background: var(--orange); border-color: var(--orange); color: #fff; }
   #workshop li.gap { border: 2px dashed rgba(255, 255, 255, .25); }   /* an empty place on the bike in the stand */
-  #workshop li.gap small { flex: 0 0 100%; }
+  #workshop li:is(.gap, [data-grab], [data-aisle]) small { flex: 0 0 100%; }
   #workshop li.fitted img { width: 40px; height: 40px; border-radius: 6px; background: #d6d8d2; }
   #workshop li.fitted b small { display: block; font-weight: 400; }
   #workshop li.fitted b { flex: 1 1 70%; }

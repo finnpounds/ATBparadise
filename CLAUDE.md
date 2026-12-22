@@ -67,6 +67,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
 | `src/shopkeep.js` | What a shop does and has beyond its shelves: housing off the roll and recabling, the clip-in corner, the full service, which shops sell beer, what the shopkeeper says. No rendering; workshop.js shows it. |
+| `src/partsrun.js` | Parts runs: a shop's aisles (`AISLES`, every slot sold is in one), a plain sentence for each kind of part (`PLAIN`), the town's common items (`staples`), what the bike in your stand still needs and which shop has it (`plan`), whether a part goes on it (`misfit`), and buying for it (`buyFor`). No rendering; workshop.js shows it, main.js makes it a mission. |
 | `src/completes.js` | Complete bikes for sale: the list (28 named builds), which shop can have which, how many and for how much, and buying one. A new bike is a line in `COMPLETES`; check.mjs puts each together. No rendering; workshop.js shows them, main.js stands two in the shop's yard. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
 | `src/gear.js` | Discs and slingshots for the games off the bike: real names, flight numbers for show, and the multipliers the throw maths uses. How each is got (lost in the rough, a prize, sold at every other workshop). |
@@ -647,7 +648,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Fuller shops (Finn, 2026-12-20: the town's bike shops "should have like pretty much everything you need there to build a bike in
   different various categories ... more fleshed out inventory" at the others; `shelf` in economy.js). The co-op and the bike shop lay
   their shelf out by department (`DEPTS`: Frames, Wheels and tyres, Drivetrain, Brakes, Cockpit, Saddles and pedals, Bags and racks;
-  sub-headings on the Shop tab, which L2/R2 jump between) and stock by `FLOOR` (bike shop about 57 parts, co-op 38): a slot's first
+  the Shop tab's aisles are partsrun.js's now, below) and stock by `FLOOR` (bike shop about 57 parts, co-op 38): a slot's first
   part is picked to go on a house bike built from the ones before it (`why`), its second on a second house bike round the second
   frame, each drivetrain from one groupset where it can, so one of everything on the floor builds a bike (check.mjs builds it). The
   bike shop sells new parts (2005 on) and the undated classics still made (Nitto, Brooks, MKS: it used to have no bars, grips,
@@ -664,6 +665,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `clipless` in apparel.js. The rest was Claude's pick: the shopkeeper opens the Shop tab with what they notice about your bike; Service comes
   next (repairs, truing, wash; a full service at the co-op and bike shop: drivetrain and brakes as new, wheels trued, chain lubed);
   the bike shop and framebuilder sell no beer or cigarettes. Nothing placed moved. Prices not felt by Finn.
+- Shop aisles and parts runs (Finn, 2026-12-22: "more clear sections of, like, oh, this is the headset section ... common items ... you have a bike in your stand, you should be able to pop over to the
+  different shops and grab parts really quick and come back"; and "accessible for someone just wanting to kind of play the game"; `src/partsrun.js`). The Shop tab is walked an aisle at a time (the
+  strip on top; L2 R2, Z C or a click): Counter, Your build, Complete bikes, the part aisles (Bars and stems holds headsets, and so on), Cables, Clothes, Supplies, Sell. Each kind of part has its heading and one plain sentence, on the ordinary
+  part tabs too. The co-op and the bike shop always have the same common items (`staples`, never sold out, on top of the shelf that changes); a part the bike in your stand needs that nobody keeps is got in for it.
+  With a half-built bike in your stand a shop opens on Your build: that bike is the one on screen, Grab buys all it needs there at one press (as far as the caps go), and the other shops' share is listed. In the part aisles every part says ★ The one
+  to get, ✓ Goes on, or ✗ and why; Shopping for switches to the bike you ride. Bought parts are kept for that bike (`got` on it); at home Fit the rest puts them on. It is an Errands mission until
+  the bike is whole. A new slot needs a line in `PLAIN` and a place in `AISLES`; check.mjs builds every frame from the two town shops. Prices and which items are common are Claude's picks, not felt by Finn.
 - Complete bikes (Finn, 2026-12-21: "there should probably also be stores that sell like complete bikes too. Some like full builds";
   `src/completes.js`): top of the Shop tab's sales. A restock, the co-op has three (old, used; about 85 to 130 caps), the bike shop four (new;
   about 195 to 285), the framebuilder two full builds, and a shed that sells frames one in its bent. Priced as a share of the parts' price

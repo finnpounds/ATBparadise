@@ -2819,6 +2819,36 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(!wrong.length && built > 5 && halves === built && lent && early && gone.includes('bars') && gone.includes('grips') && stuck && fetched && rest && frameStays && healed && count(s) === n0, `building piece by piece is wrong ${[fetched, rest, frameStays, healed]}`);
   }
 
+  // Parts runs (partsrun.js): the town's common items are real, suit their shop (the bike shop's are parts still made, a few from before 2005); every slot has an aisle and its plain
+  // words; and any frame left bare in the stand can be made whole from what the town has, bought in one go and all of it used.
+  {
+    const S = await import('./src/stand.js'), R = await import('./src/partsrun.js'), E = await import('./src/economy.js'), { gain } = await import('./src/spares.js');
+    const town = ['coop', 'shop'].map(kind => WORKSHOPS.findIndex(w => w.kind === kind)), wrong = [];
+    const slots = [...Object.keys(SLOTS).filter(q => q !== 'paint'), 'drivetrain'], walked = R.AISLES.flatMap(([, , q]) => q);
+    for (const q of slots) { if (!R.PLAIN[q]) wrong.push(`no plain words for ${q}`); if (walked.filter(o => o === q).length !== (/Housing$/.test(q) ? 0 : 1)) wrong.push(`${q} is not in one aisle`); }
+    for (const i of town) for (const o of R.staples(i)) { const p = PARTS[o.slot].find(q => q.id === o.id); if (!p || !(o.price > 0) || !(WORKSHOPS[i].kind === 'shop' ? p.year == null || p.year >= 1999 : E.KINDS.coop.fits(p))) wrong.push(`${WORKSHOPS[i].kind} can't have ${o.slot} ${o.id}`); }
+    const caps = []; let ordered = 0, frames = 0;
+    for (const f of PARTS.frame.filter(q => !q.base && !q.custom && !q.bling && q.id !== STOCK.frame)) {
+      const s = { free: false, off: [], build: normalise(STOCK), garage: [], bought: [], odo: 0, caps: 999, owned: Object.fromEntries(Object.keys(SLOTS).map(q => [q, { [STOCK[q]]: 1 }])) };
+      s.owned.shiftHousing = s.owned.brakeHousing = { ...s.owned.brakeHousing, ...s.owned.shiftHousing };
+      s.owned.frame[f.id] = 1; frames++;
+      const no = S.startBare(s, f.id) || S.leave(s).no, run = R.runFor(s);
+      if (no || run?.bike.build.frame !== f.id) { wrong.push(`${f.id}: does not wait in the stand ${no}`); continue; }
+      const list = R.plan(s, run.at, town[frames % 2]);
+      for (const q of list) {
+        if (!q.offer) { if (!q.have) wrong.push(`${f.id}: no ${q.slot} in town`); continue; }
+        gain(s, q.slot, q.offer.id, 1);
+        if (q.offer.gotIn) ordered++;
+        if (!R.buyFor(s, q.slot, q.offer.id)) wrong.push(`${f.id}: the ${q.offer.id} does not go on`);
+      }
+      const left = R.plan(s, R.runFor(s).at).filter(q => !q.have).length, back = S.toStand(s, s.garage.indexOf(S.waiting(s))), rest = S.fitRest(s);
+      if (left || back || rest || s.off.length || list.some(q => q.offer && s.build[q.slot] !== q.offer.id)) wrong.push(`${f.id}: not built from what was bought ${back || rest || ''}`);
+      caps.push(list.reduce((n, q) => n + (q.offer?.price ?? 0), 0));
+    }
+    console.log(`Parts runs: ${R.staples(town[0]).length} common items at the co-op, ${R.staples(town[1]).length} at the bike shop; ${frames} bare frames built whole from the two for ${Math.min(...caps)} to ${Math.max(...caps)} caps (${ordered} parts got in specially): ${wrong.length ? wrong.slice(0, 8).join('; ') : 'yes'}.`);
+    expect(!wrong.length && frames > 50, `parts runs are wrong: ${wrong.length}`);
+  }
+
   // People: eight on every map, clear of the trees and the water, every buyer's kind in the build book.
   const { PEOPLE, BAG } = P;
   console.log(`People: ${PEOPLE.map(p => `${p.name}${p.kind ? ` (${p.kind.name})` : ''} by the ${p.segment}`).join('; ')}. Pete's bag ${BAG ? Math.round(Math.hypot(BAG.x - P.person('pete').x, BAG.z - P.person('pete').z)) + ' m from him' : 'nowhere'}.`);
