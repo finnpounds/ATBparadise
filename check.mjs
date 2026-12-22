@@ -633,7 +633,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
 { // Tyre clearance (Finn, 2026-12-20: a fat tyre drawn through an Appaloosa's fork crown and down tube): every tyre a frame
   // allows, on every rim width, clears the crown's underside and the down tube by 6 mm and the seat tube by 3, measured on the
   // drawn layout; every frame takes some tyre in its own size; and so do the framebuilder's frames in every size and head angle.
-  const { CROWN, room, spread, stayLine, stayOut, STAY_R, BLADE_R } = await import('./src/geometry.js'), FB = await import('./src/framebuild.js');
+  const { CROWN, room, spread, stayLine, stayOut, stayHalf, STAY_R, BLADE_R } = await import('./src/geometry.js'), FB = await import('./src/framebuild.js');
   const P = p => [p[1], p[2]], off = (a, b, p) => {
     const d = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2)));
     return Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1]);
@@ -655,7 +655,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
     let air = s.blade - BLADE_R - w - 0.002;
     for (const [which, to, end] of [['chain', L.bb, s.shell - 0.014], ['seat', top, 0.02]]) {
       const len = far(to, L.rear), line = stayLine(frame, which, len, end);
-      for (let d = 0; d <= Math.min(len, L.R + 0.02); d += 0.004) air = Math.min(air, Math.hypot(d - c, stayOut(line, d)) - w - 0.002 - STAY_R[which] * k);
+      for (let d = 0; d <= Math.min(len, L.R + 0.02); d += 0.004) air = Math.min(air, Math.hypot(d - c, stayOut(line, d)) - w - 0.002 - (which === 'chain' ? stayHalf(frame, len - d) : STAY_R.seat * k));   // a chain stay is squeezed flat beside the tyre
     }
     // the chain runs from a ring no farther in than 45 mm to a cog no farther in than its place on the hub: 1x on plus and fat frames
     if (frame.fatTyres || frame.plus) air = Math.min(air, s.wide + 0.045 - 0.004 - (L.R - Math.abs(L.bb[2] - L.rear[2]) + 0.06 > 0 ? Math.sqrt(Math.max(0, w * w - (Math.hypot(L.bb[1] - L.rear[1], L.bb[2] - L.rear[2]) - 0.075 - c) ** 2)) : 0));
@@ -1458,6 +1458,13 @@ console.log('\nRiding moves on flat pavement:');
   // Gear: each better disc flies farther than the last at full power on flat ground, and each better
   // slingshot drops less over the 18 m to the cans. Two lost discs lie on clear ground by the course.
   const { DISCS, SLINGS } = await import('./src/gear.js'), { LOST } = await import('./src/venues.js');
+  {                                              // every disc and everything to shoot with is in one group of the inventory, and one only
+    const G = await import('./src/gear.js'), arms = Object.keys({ ...SLINGS, ...G.RIFLES, ...G.SHOTGUNS });
+    const lost = [...Object.keys(DISCS).filter(id => G.DISC_GROUPS.filter(([, has]) => has(id)).length !== 1), ...arms.filter(id => G.ARM_GROUPS.filter(([, has]) => has(id)).length !== 1)];
+    const say = (groups, ids) => G.grouped(groups, ids).map(([n, l]) => `${l.length} ${n.toLowerCase()}`).join(', ');
+    console.log(`Inventory groups: ${say(G.DISC_GROUPS, Object.keys(DISCS))}; ${say(G.ARM_GROUPS, arms)}.`);
+    expect(!lost.length, `every disc and gun is in one inventory group (not: ${lost.join(', ')})`);
+  }
   const flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e4 };
   // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
   // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.
@@ -2722,7 +2729,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 // never the wrong kind, in several colours; clip-in pedals and shoes are at every shop but the framebuilder's, not on the shelves
 // or the clothes racks too; a service puts right what it says; every shop has something to say.
 {
-  const K = await import('./src/shopkeep.js'), E = await import('./src/economy.js'), A = await import('./src/apparel.js'), { why, STOCK } = await import('./src/catalogue.js');
+  const K = await import('./src/shopkeep.js'), E = await import('./src/economy.js'), A = await import('./src/apparel.js'), { why, STOCK, PRESETS } = await import('./src/catalogue.js');
   const save = (more = {}, c = 0.4) => { const build = normalise({ ...STOCK, ...more }), owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, { [build[s]]: c }]));
     owned.shiftHousing = owned.brakeHousing = { ...owned.brakeHousing, ...owned.shiftHousing };
     return { build, owned, free: false, odo: 0, lubed: 0, true: 0.7, caps: 100, bought: [], closet: [] }; };
@@ -2730,6 +2737,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   WORKSHOPS.forEach((w, i) => {
     for (let r = 0; r < 12; r++) {
       const st = { ...save(), odo: r * E.RESTOCK + 1 }, list = K.spools(i, st), c = K.clipIns(i, st);
+      if (list.some(o => !o.ids.brakeHousing || !o.ids.shiftHousing)) wrong.push(`${w.name} sells half a set of housing`);
       if (list.length < 4 || !list[0].again || new Set(list.map(o => o.key)).size !== list.length) few.push(w.name);
       for (const o of list) {
         for (const [slot, id] of Object.entries(o.ids)) { colours.add(id); const q = PARTS[slot].find(x => x.id === id), no = !q ? 'no such part' : slot === 'shiftHousing' && q.kind === 'brake' ? 'brake housing on the gears' : why(slot, q, st.build); if (no) wrong.push(`${w.name} ${id}: ${no}`); }
@@ -2746,6 +2754,16 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const same = save(); K.recable(same, K.spools(0, same)[0], (slot, id) => id in same.owned[slot]);
   const renewed = K.cabled(resolve(same.build)).every(slot => same.owned[slot][same.build[slot]] === 1) && same.build.brakeHousing === old && !K.spools(0, same).some(q => q.again);
   const hydro = PARTS.brakes.find(q => q.hydraulic), only = K.cabled({ brakes: hydro, shifters: { id: 'x' } }).join(), none = K.cabled({ brakes: { id: 'none' }, shifters: { id: 'none' } }).length;
+  // Housing is sold in full sets, brake and shift (Finn, 2026-12-22): hydraulic brakes, no gears or neither, you still get both halves.
+  const kinds = new Set(), halves = Object.values(PRESETS).map(preset => {
+    const s = save(preset), on = K.cabled(resolve(s.build)), q = K.spools(0, s).find(x => /jagwire/.test(x.ids.brakeHousing) && !x.again), before = { ...s.build };
+    if (on.length > 1 || kinds.has(on.join())) return true;
+    kinds.add(on.join());
+    K.recable(s, q, (slot, id) => id in s.owned[slot]);
+    return ['brakeHousing', 'shiftHousing'].every(slot => s.owned.brakeHousing[q.ids[slot]] === 1 && s.build[slot] === (on.includes(slot) ? q.ids[slot] : before[slot]));
+  });
+  const lone = PARTS.brakeHousing.filter(q => !(s => s && (s.brake === q.id || s.shift === q.id))(K.housingSet(q.id))).map(q => q.id);
+  expect(kinds.size > 1 && halves.every(Boolean) && !lone.length, `housing is not sold in full sets: ${[...kinds].join('; ')} ${halves.join()} ${lone.slice(0, 5).join()}`);
   const sv = save(), job = K.service(0, sv); K.serviced(sv, job);
   const well = sv.true === 1 && sv.lubed > 0 && job.parts.every(slot => sv.owned[slot][sv.build[slot]] === 1) && sv.owned.brakeHousing[old] === 0.4 && K.service(0, sv) === null;
   console.log(`Shop counters: ${colours.size} kinds and colours of housing over 12 restocks at ${WORKSHOPS.length} shops; a recabling is ${K.spools(0, save())[0].price} caps at the co-op, a full service of a worn-out bike ${job.price}.`);
@@ -3910,7 +3928,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     expect(lg.gz > 9, `the glider should touch down still going about 40 km/h (${Math.round(lg.gz * 3.6)})`);
     // The helicopter flown by hand (Finn, 2026-12-21): climbs off the pad, flies forward fast, turns the way it is steered,
     // hovers when let go, and comes down onto its skids and stops.
-    const { createHeli, stepHeli, HELI } = await import('./src/flight.js');
+    const { createHeli, stepHeli, flyHome, HELI } = await import('./src/flight.js');
     const hy = world.height(P.x, P.z), hc = createHeli(P.x, P.z, hy, 0), fly = (s, input) => { for (let i = 0; i < s * 60; i++) stepHeli(hc, 1 / 60, input, world.height, HALF); };
     fly(0.5, { pitch: 1 });
     expect(hc.onGround && Math.hypot(hc.x - P.x, hc.z - P.z) < 0.1, 'the helicopter should stay put on the pad until it climbs');
@@ -3926,6 +3944,32 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     for (let i = 0; i < 120 * 60 && !hc.onGround; i++) stepHeli(hc, 1 / 60, { up: -1 }, world.height, HALF);
     fly(2, {});
     expect(hc.onGround && Math.abs(hc.v) < 0.5, 'the helicopter should come down onto its skids and stop');
+    // Sent home by itself from all over the island (the tops, the far trails), it gets to its pad and never flies through a hill on the way.
+    const spot = { x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), y: hy, heading: 1 }, from = [...world.SUMMITS, ...world.PATHS.filter(p => p.name).map(p => ({ x: p.pts[0], z: p.pts[1] }))];
+    let slowest = 0;
+    for (const q of from) {
+      const h = createHeli(q.x, q.z, world.height(q.x, q.z), 2);
+      let t = 0, home = false, scraped = false;
+      while (!home && t < 240) { home = flyHome(h, 1 / 30, spot, world.height, HALF); t += 1 / 30; if (h.v > 15 && h.y < world.height(h.x, h.z) + 5) scraped = true; }
+      slowest = Math.max(slowest, t);
+      expect(home && !scraped, `the helicopter sent home from ${Math.round(q.x)}, ${Math.round(q.z)} ${home ? 'flew into the ground on the way' : 'never got there'}`);
+    }
+    console.log(`  sent home by itself from ${from.length} places, ${Math.round(slowest)} s at most`);
+    // In a story game it is grounded until enough of the island has been seen, then mended once (helifix.js); in Explore, and where it has
+    // already been flown, it is as it always was. Riding the named trails has to be plenty to get there.
+    const HF = await import('./src/helifix.js'), { createFog } = await import('./src/fog.js'), told = more => ({ chapter: 2, work: { on: true, done: [] }, ...more });
+    expect(!HF.grounded({}) && !HF.grounded({ chapter: 1 }) && !HF.grounded(told({ free: true })) && !HF.grounded(told({ glides: { heli: 1 } })) && HF.grounded(told({ glides: { n: 3 } })), 'the helicopter should be grounded in a story game that has not flown it, and nowhere else');
+    const hs = told(), chart = createFog(world, hs);
+    chart.reveal(world.SPAWN.x, world.SPAWN.z, 260);
+    const start = chart.share();
+    expect(HF.grounded(hs) && !HF.ready(hs, start) && HF.percent(start) < HF.needed, `the helicopter should not be ready to mend as you set out (${HF.percent(start)}% seen)`);
+    for (const p of world.PATHS) if (p.name) for (let i = 0; i < p.pts.length; i += 2) chart.reveal(p.pts[i], p.pts[i + 1]);
+    const ridden = chart.share(), [sx, sz] = HF.standBy({ x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), heading: P.face + Math.PI + 0.5 });
+    expect(HF.ready(hs, ridden) && ridden > 1.5 * HF.NEED && Math.abs(createFog(world, hs).share() - ridden) < 1e-9, `the named trails show ${HF.percent(ridden)}% of the island, and the helicopter needs ${HF.needed}%`);
+    expect(!world.blocked(sx, sz) && world.surfaceAt(sx, sz) !== 'water', 'no room to stand and mend the helicopter');
+    HF.fix(hs);
+    expect(!HF.grounded(hs), 'mended, the helicopter should fly');
+    console.log(`  in a story game: ${HF.percent(start)}% of the island seen at the start, ${HF.needed}% to mend it, ${HF.percent(ridden)}% along the named trails`);
     console.log(`  helicopter: ${Math.round(up8)} m up in 8 s, ${Math.round(fast * 3.6)} km/h flat out, down again in ${Math.round(hc.t)} s all told`);
   }
   if (world.TOURS.length) {
@@ -5451,7 +5495,7 @@ async function drawn() {
 // through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
 if (!process.env.MAP) {
   await drawn();
-  const { buildBike, fuse } = await import('./src/bikeMesh.js'), { spread } = await import('./src/geometry.js'), { still } = await import('./src/partMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
+  const { buildBike, fuse } = await import('./src/bikeMesh.js'), { still } = await import('./src/partMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
   const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
   for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);
   // The framebuilder's bends, each with each, on every kind of frame, small and extra large.
@@ -5468,10 +5512,60 @@ if (!process.env.MAP) {
   for (const b of own) rigs.push([`home-bent bars ${b.width}/${b.rise}/${b.sweep}`, normalise({ ...STOCK, bars: b.id })]);
   addFrames(bends);
   for (const r of rigs) if (r[2]) r[1] = normalise({ ...STOCK, frame: r[2].id, brakes: brake(r[3]) });
+  // Chainrings and chain stays (Finn, 2026-12-22: "sometimes the front chainrings intersect the chainstays ... make this not happen"):
+  // as drawn, nothing that turns with the cranks (teeth, bolts, arms) touches the frame or a run of housing on it, on every bike built
+  // here and with every crankset and swapped set of rings each frame takes. Both are cut into rings 2 mm wide round the bottom bracket:
+  // how far in the cranks come on each side there, and how far out the frame does.
+  const { crankset } = await import('./src/partMesh.js'), { crankOut, spread } = await import('./src/geometry.js'), { MeshBasicMaterial } = await import('./vendor/three.module.js');
+  const BINS = 100, binOf = r => Math.floor(r * 500), bare = new MeshBasicMaterial();
+  const each = (obj, on) => { obj.updateWorldMatrix(true, true); obj.traverse(o => {
+    if (!o.isMesh) return;
+    const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count, at = i => new Vector3().fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(o.matrixWorld);
+    for (let i = 0; i < n; i += 3) on(at(i), at(i + 1), at(i + 2));
+  }); };
+  // The inner face of what turns: [right, left], each the least distance out in each bin. A face covers every bin between its corners.
+  const inward = (obj, y, z) => {
+    const near = [0, 1].map(() => new Float32Array(BINS).fill(9));
+    each(obj, (...t) => {
+      const r = t.map(q => binOf(Math.hypot(q.y - y, q.z - z))), x = t.map(q => q.x), s = x[0] + x[1] + x[2] < 0 ? 0 : 1, least = Math.max(0, Math.min(...x.map(q => s ? q : -q)));
+      for (let b = Math.min(...r); b <= Math.max(...r) && b < BINS; b++) near[s][b] = Math.min(near[s][b], least);
+    });
+    return near;
+  };
+  const outward = (bike, y, z) => {
+    const far = [0, 1].map(() => new Float32Array(BINS).fill(-9)), put = q => { const b = binOf(Math.hypot(q.y - y, q.z - z)), s = q.x < 0 ? 0 : 1; if (b < BINS) far[s][b] = Math.max(far[s][b], Math.abs(q.x)); }, q = new Vector3();
+    for (const g of bike.userData.slots.frame) each(g, (a, b, c) => { for (const [m, n] of [[a, b], [b, c], [c, a]]) for (let i = 0, k = Math.ceil(m.distanceTo(n) / 0.002); i <= k; i++) put(q.lerpVectors(m, n, k ? i / k : 0)); });
+    for (const { r, pts } of bike.userData.housed.runs) for (let i = 1; i < pts.length; i++) for (let j = 0; j < 8; j++) { q.lerpVectors(pts[i - 1], pts[i], j / 8); q.x += Math.sign(q.x) * r; put(q); }
+    return far;
+  };
+  const air = (near, far, by = 0) => { let least = 9; for (const s of [0, 1]) for (let b = 16; b < BINS; b++) least = Math.min(least, near[s][b] + by - far[s][b]); return least; };   // from 32 mm out: nearer in, the arms' bosses are over the shell
+  const cranksets = new Map(), turning = (c, set) => {
+    const key = `${c.base ?? c.id} ${set?.id ?? ''}`;
+    if (!cranksets.has(key)) cranksets.set(key, inward(crankset(set ? { ...c, rings: set.teeth, ringColor: set.color, ringDrilled: !!set.drilled, guard: false } : c, () => bare), 0, 0));
+    return cranksets.get(key);
+  };
+  let cranked = 0, rub = [Infinity];
+  const swept = new Set(), crankCheck = (name, build, bike) => {
+    const L = bike.userData.L, [, y, z] = L.bb, far = outward(bike, y, z), own = air(inward(bike.userData.crank, y, z), far), say = (d, what) => { cranked++; if (d < rub[0]) rub = [d, `${name}, ${what}`]; };
+    say(own, 'as built');
+    const f = resolve(build).frame, key = `${f.id} ${f.wheel}`;
+    if (swept.has(key) || f.custom) return;
+    swept.add(key);
+    const len = Math.hypot(y - L.rear[1], z - L.rear[2]);
+    for (const c of PARTS.cranks) {
+      if (c.base && c.base !== c.id || why('cranks', c, build)) continue;
+      const on = { ...build, cranks: c.id };
+      for (const set of [null, ...PARTS.rings.filter(r => r.id !== 'none' && !(r.base && r.base !== r.id) && !why('rings', r, on))]) {
+        const by = spread(f).wide + crankOut(f, len, set?.teeth ?? c.rings);
+        say(air(turning(c, set), far, by), `${title(c)}${set ? ` with ${title(set)}` : ''}`);
+      }
+    }
+  };
   const tube = new Line3(), near = new Vector3();
   let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0;
   for (const [name, build] of rigs) {
-    const { housed, L } = buildBike(build, { rider: false, lite: true }).userData;
+    const bike = buildBike(build, { rider: false, lite: true }), { housed, L } = bike.userData;
+    crankCheck(name, build, bike);
     // A step-through's top tube runs on past the seat tube as two thin stays: the air between them and the widest tyre the frame takes.
     if (housed.low.length) {
       const tyre = spread(resolve(build).frame).tyre; lows++;
@@ -5495,6 +5589,9 @@ if (!process.env.MAP) {
       }
     }
   }
+  for (const f of PARTS.frame) if (f.wheel === '26' && !f.fatTyres && !f.custom) { const build = normalise({ ...STOCK, frame: f.id, wheel: '650b' }); crankCheck(`${f.id} on 650b`, build, buildBike(build, { rider: false, lite: true })); }
+  expect(rub[0] > 0.0004, `the cranks or chainrings ${rub[0] > 0 ? 'nearly touch' : 'cut into'} the frame (${(rub[0] * 1000).toFixed(1)} mm): ${rub[1]}`);
+  console.log(`Chainrings: ${cranked} bikes, cranksets and sets of rings, none touching a chain stay (closest ${(rub[0] * 1000).toFixed(1)} mm, ${rub[1]})`);
   // Every bag goes through what a bike ridden and a bike on show do (a stem bag's can holder, with no can in it, once stopped the game).
   for (const bag of PARTS.stembag) for (const done of [fuse, still]) try { done(buildBike(normalise({ ...STOCK, stembag: bag.id }), { rider: false, lite: true })); } catch (e) { expect(false, `a bike with ${bag.name} can not be drawn: ${e.message}`); }
   for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
@@ -5595,6 +5692,25 @@ if (!process.env.MAP) {
   const all = J.finished({ ...fresh, story: { step: S.STORY.length }, challenges: S.CHALLENGES.map(c => c.id), side: { done: S.SIDE.map(q => q.id) } });
   expect(!J.finished(fresh).length && all.filter(m => m.group === 'Challenges').length === S.CHALLENGES.length && all.filter(m => m.group === 'Story').flatMap(m => m.steps).length === S.STORY.length,
     'the mission book\'s Done tab does not match the save');
+  // The waypoint after a mission: on to the nearest other, a repair to another repair, and one put down by hand left alone.
+  const M = (id, x, more) => ({ id, at: x === null ? null : { x, z: 0 }, ...more }), at = { x: 0, z: 0 };
+  const goes = (why, w, tracked, was, list, to, star) => {
+    const a = J.carryOn(w, tracked, was, was, at), b = J.carryOn(a.waypoint, a.tracked, list, was, at);
+    expect((b.waypoint?.x ?? null) === to && b.tracked === star, `the waypoint, ${why}: at ${b.waypoint?.x ?? 'nowhere'}, following ${b.tracked}`);
+  };
+  const A = M('tip:1', 50), B = M('mo', 200), D = M('tour:a', -90), wants = M('buyer:x', 10, { later: true }), any = M('challenge:air', null), P = (x, name) => ({ x, z: 0, for: name });
+  goes('its mission done', P(50), 'tip:1', [A, B, D], [any, wants, B, D], -90, 'tour:a');
+  goes('the last mission done', P(50), 'tip:1', [A], [any, wants], null, null);
+  goes('its mission gone on to another place', P(50), 'tip:1', [A, B], [M('tip:1', 70), B], 70, 'tip:1');
+  goes('put down by hand', P(33), 'tip:1', [A, B], [B], 33, null);
+  goes('set to a mission not followed', P(50, 'tip:1'), null, [A, B], [B], 200, null);
+  goes('another mission done', P(200), 'mo', [A, B], [B], 200, 'mo');
+  const S1 = M('story', 40, { repair: 'lamps' }), S2 = M('story', 300, { repair: 'signs' }), W2 = M('work:signs', 300), W3 = M('work:lift', 120);
+  goes('a repair done', P(40), 'story', [S1, W2, W3, A], [S2, W3, A], 120, 'work:lift');
+  goes('a repair that comes onto the objective line', P(300), 'work:signs', [S1, W2, W3], [S2, W3], 300, 'story');
+  goes('the last repair done', P(40), 'story', [S1, A], [M('story', 500), A], 500, 'story');
+  goes('a meet on meanwhile', P(50, 'tip:1'), 'meet', [A, B, M('meet', 5)], [B, M('meet', 5)], 5, 'meet');
+  expect(J.carryOn(P(50, 'tip:1'), 'tip:1', [B], [], at).waypoint.x === 50, 'the waypoint goes before its mission has been heard of');
   console.log(`Mission book: ${new Set(groups).size} groups under ${J.TABS.length} tabs, ${all.length} lines on the Done tab with everything done`);
 }
 
