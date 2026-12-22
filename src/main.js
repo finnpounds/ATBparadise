@@ -42,7 +42,7 @@ import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
-import { MAP_ID, MAPS, chooseMap } from './maps.js';
+import { MAP_ID, MAPS, SAVE_TAG, CAME_FROM, mapKey, chooseMap } from './maps.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn } from './isles.js';
 import * as venues from './venues.js';
@@ -140,6 +140,7 @@ const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x,
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
 fitLifts();              // and on the finished ground, each lift's towers are fitted to it so no cable, chair or hung bike goes through a hill (liftlines.js)
+world.sprintsOffLifts();  // and a sprint that started in a lift's station starts just down its trail instead
 
 await stage(0.72, 'Building the town');
 
@@ -1647,7 +1648,7 @@ function loopStops(from) {
 }
 const loopCard = i => { const sea = MAP_ID === 'fourwinds' && departures(MAP_ID, LOOP[i].name).length ? crossings(LOOP[i].name) : []; activities.menu(`${LOOP[i].name}: the Loop Line${sea.length ? ' and the far station' : ''}`, [...loopStops(i), ...sea]); };
 // ---- Far stations that are not halts (world.FAR, isles.js FAR_PADS): the Murmelsee Helipad, a pad with a white H, a parked
-// helicopter and a sign, whose helicopter flies to the Fells and Highland Isle. Looks only, like the town's helipad; Enter there is its card. ----
+// helicopter and a sign, whose helicopter flies to Highland Isle. Looks only, like the town's helipad; Enter there is its card. ----
 const FAR = world.FAR;
 const farBoat = h => ({ ferry: 'harbour ferry', trawler: 'fishing boat', launch: 'island launch' })[h.boat] ?? 'sternwheeler';   // a dock's boat, as the prompts say it
 for (const h of FAR) {
@@ -2971,16 +2972,16 @@ function placeOnFoot(x, z) {
   if (qh) return put('A favour', qh.label, qh.go);
   const crew = meetups.here(x, z);
   if (crew) return put(crew.name, crew.label, crew.go);
+  const lines = liftsNear(x, z), [line] = lines;
+  if (lines.length > 1) return put(`The ${line.l.name}`, `rides it ${lines.every(o => o.i === line.i) ? 'up or down' : 'or another lift'}, bike and all`, () => activities.menu(`The ${line.l.name}`,
+    lines.map(o => ({ label: `${o.l.name}, ${o.way}`, note: 'Bike and all', go() { if (activities.bring()) rideLift(o.i, o.j); } }))));
+  if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line.i, line.j));
   if (pondlife.turtleHere(x, z)) return put('Box turtle', 'carries it over the trail, the way it was headed', () => pondlife.carry());
   if (shopDog.here(x, z)) return put(`${DOG.name}, the shop dog`, 'gives a pat', () => shopDog.pat());
   const kitty = animals.catHere(x, z);
   if (kitty) return put(kitty.c.name, state.treats > 0 ? 'gives a treat (up on your shoulders)' : 'says hello', () => toast(animals.toBasket(kitty), 3));
   const job = trailJob(x, z, true);
   if (job) return put(JOBS[job.kind].verb[0].toUpperCase() + JOBS[job.kind].verb.slice(1), 'gets to work', () => workHere(job));
-  const lines = liftsNear(x, z), [line] = lines;
-  if (lines.length > 1) return put(`The ${line.l.name}`, `rides it ${lines.every(o => o.i === line.i) ? 'up or down' : 'or another lift'}, bike and all`, () => activities.menu(`The ${line.l.name}`,
-    lines.map(o => ({ label: `${o.l.name}, ${o.way}`, note: 'Bike and all', go() { if (activities.bring()) rideLift(o.i, o.j); } }))));
-  if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line.i, line.j));
   if (STATION && Math.hypot(STATION.x - x, STATION.z - z) < BOARD) return carried(STATION.name, 'takes a train or ferry', trainCard);
   const halt = LOOP.findIndex(h => Math.hypot(h.x - x, h.z - z) < 6);
   if (halt >= 0) return carried(`${LOOP[halt].name} halt`, 'takes the Loop Line', () => loopCard(halt));
@@ -3589,12 +3590,12 @@ function readPad() {
     cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3, l3, undo: padUndo };
   padUndo = false;
   // Triangle: going, a foot down at once. Stopped or slow, a tap is the action button and held (0.25 s) it walks the bike.
-  // A tap never gives up a race: that stays on the d-pad.
+  // A tap never gives up a race: that stays on the d-pad. In a lift's station it is the lift, a sprint running or not.
   const tri = B(3) > 0.5, triNow = performance.now();
   // Twice within 0.35 s while rolling (up to a jog's pace and a bit): off the bike and running, the first tap's foot already down.
   if (tri && !triWas && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !activities.racing() && activities.hopOff()) { triWas = tri; triAt = 0; return null; }
   if (tri && !triWas) { triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && Math.hypot(bike.vx, bike.vz) < 2.5; }
-  if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !activities.racing()) doAction();
+  if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || liftsNear(bike.x, bike.z).length) && !alleycat && !meetups.racing() && !activities.racing()) doAction();
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
   triWas = tri;
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
@@ -4249,7 +4250,7 @@ let screenWas = false;   // the parts, the map or the settings were up last fram
 let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
 let pedalledUp = false;   // the front-wheel-up run so far was pedalled (a wheelie), not a manual
 let sprint = null;   // the sprint being ridden: { s: the segment, t: seconds so far, k: how far along its points }
-let declined = null; // the sprint just given up, which does not start again until you have left its gate
+const gateWas = { x: 0, z: 0 };   // where the bike was last frame: a sprint starts as it crosses the start line
 const learnEv = { stood: 0, pumps: 0, hops: 0, stops: 0, off: 0, on: 0 }, learnWas = {};   // the first ride's lessons (story.js)
 let alleycat = null; // the alleycat being ridden: { stops, got, t, par } (story.js)
 let sinceStory = 0;
@@ -4436,6 +4437,10 @@ function offersHere() {
   const add = (label, go, more) => all.push({ label, go, ...more });
   const racing = !out || alleycat || meetups.racing(), pals = party.invite();
   if (pals) return { list: [{ label: pals.label, go: pals.go }], ask: false };          // friends getting a game together: in
+  // In a lift's station the lift comes first, over a sprint too; fishing and the like wait until you are out of it.
+  const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
+  for (const { l, i, j, way } of lines) add(`${l.boat ? 'take' : 'ride'} the ${l.name} ${way}`, () => rideLift(i, j), { direct: true, where: `The ${l.name}` });
+  if (sprint && lines.length) return { list: all, ask: all.length > 1 };
   if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper', () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
   if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
   if (meetups.racing()) add('give up the alleycat', () => meetups.giveUp());
@@ -4462,19 +4467,18 @@ function offersHere() {
   if (stop) add(stopOffer(state, stop), () => useStopHere(stop), { note: stop.n, direct: true });
   if (inn) add(`${inn.name}: a room or a shower`, () => motelCard(inn), { card: true });
   if (canoe) add(`take a canoe out on ${canoe.name}`, () => boating.takeCanoe(canoe), { note: 'The bike goes across the thwarts' });
-  if (v < 3) for (const { l, i, j, way } of liftsNear(bike.x, bike.z)) add(`${l.boat ? 'take' : 'ride'} the ${l.name} ${way}`, () => rideLift(i, j), { direct: true, where: `The ${l.name}` });
   if (air) add(air.label, air.go, { card: /helicopter up$/.test(air.label) });
   if (out && atStation()) add('take a train or ferry', trainCard, { card: true });
   else if (out && haltHere() >= 0) add(departures(MAP_ID, LOOP[haltHere()].name).length ? 'take a train or ferry' : 'take the train', () => loopCard(haltHere()), { card: true });
   else if (out && far >= 0) add(`take the ${FAR[far].kind === 'dock' ? farBoat(FAR[far]) : 'helicopter'} off the island`, () => farCard(far), { card: true });
-  if (sprint) add('give up the race', () => { toast(`${sprint.s.name}: given up.`); declined = sprint.s; sprint = null; ghost.cancel(); });
+  if (sprint) add('give up the race', () => { toast(`${sprint.s.name}: given up.`); sprint = null; ghost.cancel(); });
   if (activities.racing()) add('give up the race', () => activities.giveUp());
   if (racing) return { list: all.slice(0, 1), ask: false };
   const job = trailJob();
   if (job) add(JOBS[job.kind].verb, () => workHere(job), { card: true });
   if (groupHere()) add(`join the ${gang.ride.name}`, groupMenu, { note: `With ${gang.names}`, card: true });
   if (groupStopHere()) add(`stop with ${gang.members[0].name} and the others`, groupStop);
-  all.push(...activities.offers());
+  all.push(...activities.offers().filter(o => o.card || !lines.length));
   const big = all.length;
   if (by) add(`hang out with ${by.name}`, () => hangOut(by), { small: true });
   const kitty = animals.catHere(), aboard = v < 1 && animals.inBasket();
@@ -4522,6 +4526,11 @@ function offerWords() {
     setTimeout(() => toast(`${offBy(t.by)} from ${came} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
   }
   grantPass(state, MAP_ID);
+  // This save was last on a map that has been retired: said once, and Four Winds is where it is from now on.
+  if (CAME_FROM) {
+    localStorage.setItem(mapKey(SAVE_TAG), MAP_ID);
+    setTimeout(() => toast(`${MAPS[CAME_FROM].name} has been retired, so you're on ${MAPS[MAP_ID].name} now, with your bikes, parts and caps. Fells Island, by the ferry from Long Wharf, has its trails.`, 9), 300);
+  }
 }
 
 await stage(0.9, 'First light');
@@ -4607,7 +4616,7 @@ renderer.setAnimationLoop(now => {
     if (activities.onFoot() || nearYou) campVisit(dt);
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       jump: held('Space') || !!aim.jump, act: held('Enter', 'NumpadEnter', 'KeyE') || !!aim.act, use: held('KeyF'),
-      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, put: held('KeyX'),
+      a: held('Space', 'Digit1', 'Enter', 'NumpadEnter') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('Digit2', 'KeyF') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR', 'Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, put: held('KeyX'),
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
     promptEl.classList.remove('show');
@@ -4826,7 +4835,7 @@ renderer.setAnimationLoop(now => {
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' || (trying && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
   const stuck = stuckFor > 3, offer = offerWords();
-  promptEl.textContent = offer ? `${pad ? (sprint || alleycat || meetups.racing() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
+  promptEl.textContent = offer ? `${pad ? ((sprint && !liftsNear(bike.x, bike.z).length) || alleycat || meetups.racing() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
   promptEl.classList.toggle('show', !!offer || stuck);
   moveChairs(now);
@@ -4835,9 +4844,10 @@ renderer.setAnimationLoop(now => {
 
   // Sprints: ride through a green gate to start the clock, follow the trail, stop it at the red gate.
   if (!sprint) {
-    const s = world.SEGMENTS.find(s => Math.hypot(s.pts[0] - bike.x, s.pts[1] - bike.z) < 5);
-    if (!s) declined = null;                          // a gate given up on starts again once you have left it
-    if (s && s !== declined && Math.hypot(bike.vx, bike.vz) > 1) {
+    // Through the gate, between its posts and going the sprint's way: riding about near one, or back out through it, starts
+    // nothing (Finn, 2026-12-22: "keep getting Alm Road Sprint when I'm near the gondola"). A jump of over 3 m is no ride.
+    const s = Math.hypot(bike.vx, bike.vz) > 1 && Math.hypot(bike.x - gateWas.x, bike.z - gateWas.z) < 3 && world.SEGMENTS.find(s => world.crossesStart(s, gateWas, bike));
+    if (s) {
       sprint = { s, t: 0, k: 0 };
       ghost.start(s.name);
       toast(`${s.name}: go! Par ${clock(s.par)}${s.name in state.best ? `, your best ${clock(state.best[s.name])}${state.ghosts[s.name] ? ': race your ghost' : ''}` : ''}. Enter or d-pad ◀ ▶ gives up.`);
@@ -4876,6 +4886,8 @@ renderer.setAnimationLoop(now => {
         `${s.name}: ${clock(t)}${par ? ', under par!' : cut ? ', cutting the course (par needs the trail)' : ''}${best == null ? '' : t < best ? ' A new best.' : ` Your best is ${clock(best)}.`}`);
     }
   }
+
+  gateWas.x = bike.x; gateWas.z = bike.z;
 
   // Chase camera. It follows where the bike is going rather than where it points, looks a little
   // into each corner, climbs and looks down the hill on descents, and never goes underground.

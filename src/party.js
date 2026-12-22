@@ -9,7 +9,7 @@ import { buildBike, poseBike, disposeBike, fuse } from './bikeMesh.js';
 import { buildItem, buildPerson, buildStand } from './itemMesh.js';
 import { PARTS, SLOTS, title } from './catalogue.js';
 import { spares } from './garage.js';
-import { MAP_ID, MAPS, chooseMap } from './maps.js';
+import { MAP_ID, MAPS, OPEN, chooseMap } from './maps.js';
 import { encode, decode } from './share.js';
 import { host, join, pack, unpack, fromLink, RATE, MAX } from './net.js';
 import { createReferee, NAMES, ROUND, clean } from './friendgames.js';
@@ -269,6 +269,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
   };
   // The host's world: their map (by train, the page starts again on it and rejoins), their time, season, weather and wind.
   function move(map, by) {
+    if (!OPEN.includes(map)) { end(); toast(`${by} is on a map this version of the game doesn't have. If you both reload the page, you can ride together.`, 8); return; }
     game = null; activities.friendsGone();
     sessionStorage.setItem(KEEP, net.code);
     toast(`Off to ${MAPS[map]?.name ?? 'the host’s map'}, where ${by} is riding...`, 4);

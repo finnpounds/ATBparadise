@@ -55,8 +55,8 @@ const PAD = [['Gear −', 'KeyQ', 'q'], ['Gear +', 'KeyE', 'e'], ['Act', 'Enter'
 const SIP = ['Sip', 'KeyV', 'v'], DRAG = ['Drag', 'KeyN', 'n'];
 const GAMES = {
   foot: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Sit', 'KeyC', 'c'], ['Can', 'KeyX', 'x'], ['Act', 'Enter', 'Enter'], ['Use', 'KeyF', 'f'], ['Run', 'ShiftLeft', 'Shift'], ['Hop', 'Space', ' ']],   // walking about: the top row stays
-  disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], null, ['Fore / back', 'KeyR', 'r'], ['Disc', 'KeyF', 'f'], null, SIP, DRAG, ['Throw', 'Space', ' ']],
-  golf: [['Fine', 'KeyQ', 'q'], ['Look', 'KeyF', 'f'], ['Guide', 'KeyR', 'r'], ['Behind', 'KeyC', 'c'], null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
+  disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], ['Fore / back', 'KeyR', 'r'], ['Step ◀', 'KeyZ', 'z'], ['Step ▶', 'KeyX', 'x'], ['Disc', 'KeyF', 'f'], SIP, DRAG, ['Throw', 'Space', ' ']],
+  golf: [['Fine', 'KeyQ', 'q'], ['Preview', 'KeyF', 'f'], ['Center', 'KeyC', 'c'], null, null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
   kendama: [null, null, null, ['Grip', 'KeyF', 'f'], ['Kenflip', 'KeyR', 'r'], null, null, null, ['Toss', 'Space', ' ']],
   shoot: [null, null, null, ['Change', 'KeyF', 'f'], null, null, SIP, DRAG, ['Fire', 'Space', ' ']],
   club: [null, null, null, ['Change', 'KeyF', 'f'], ['Zoom', 'KeyR', 'r'], null, SIP, DRAG, ['Fire', 'Space', ' ']],   // the shooting club's ranges
