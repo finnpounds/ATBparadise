@@ -1813,7 +1813,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   game with no bike"; "make all of that also translate equally well to playing in first person, including ... what the arms do ... arms and the
   fingers"). Wherever another entry says ✕/Space does something on foot, it is △ or E (Enter too) since this.
   Buttons: △/E does what is in front of you (the chip says it), ✕/Space only ever jumps, R2/click/F uses what is in hand, L1 (until you stop) or Shift held runs, d-pad or the
-  wheel picks what is in hand, □/Tab the bag, R1/X a can, R3/C sits, ◯/B the bike (gets on, or calls it). Create, the touchpad and Options are as on the
+  wheel picks what is in hand, □/Tab the bag, R1/X a can, R3/C sits (sat down: first person and back), ◯/B the bike (gets on, or calls it). Create, the touchpad and Options are as on the
   bike, and the maps follow you, not the bike. A slingshot or gun raised: R2 or F fires, ✕ still jumps. On touch there is an Act button and Hop.
   Moving (footwork.js): the stick strolls (1.7 m/s) up to a jog (4.2), L1 runs (6.4), with a little weight; a jump is 0.96 m held, less tapped, goes up to
   0.12 s after an edge or 0.14 s before landing. Rocks, logs and deadfall are stood on; a step of 0.45 m is walked up. `world.walkBlocked` is your own
@@ -1907,7 +1907,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   menu and like pull out a few things ... have the cig and have the beer ... at the same time. Put the camp stove out, cook food, make coffee"):
   on foot C or R3 sits you down where you stand (`mode.seat`, still the foot mode, so sips, drags, bites and the bag work), in your camp chair
   (`CHAIRS` in camp.js: Helinox Chair One, REI Flexlite Air, Crazy Creek Hex 2.0; `camp(state).chair`, sold under Camping, packed small) or on
-  the ground; either stick looks round; C, R3, Space or ✕ gets up. The bag is the sitting menu: set out the stove, brew a pot of beans into a mug
+  the ground; either stick looks round; Space or ✕ gets up, and C or R3 (View on touch) is first person and back while you sit
+  (`mode.seat.first`; it starts as View off the bike says). Third person stands 5.5 m back (`SEAT_BACK`; the couch 4.2), nearer where something is in the way (Finn, 2026-12-22: benches
+  "more zoomed out from third person, and then have the option to pop into first person"). You sit 13 cm forward on a bench (`BENCH_OUT`), clear of its back rest. The bag is the sitting menu: set out the stove, brew a pot of beans into a mug
   (`COFFEES.stove`, `BREW_TIME`) or cook camp food (`MEALS` in snacks.js, `pantry.meal`: Top Ramen, oatmeal, Annie's, Hormel chili; the corner
   store sells them and a stove), eaten from the pot in bites (`cook`, `canCook`). On foot a smoke goes in the left hand while the right holds a
   beer, coffee or a bite (`second`, `inHand` in activities.js; `meDo.left`, `liftL` in poseMe), each lifted on its own key.
