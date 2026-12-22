@@ -2549,6 +2549,15 @@ const workshop = createWorkshop(renderer, {
     missionsAt = -1;
     setWaypoint({ x: to.x, z: to.z });
   },
+  // A sip, a drag or a bite while you build, on the buttons it has everywhere (benchhand.js draws it).
+  hand: {
+    frame(dt, pad, at) {
+      const press = tap.drag || pad?.drag || null;
+      tap.drag = 0;
+      return activities.benchHand(dt, press, at, held('KeyN', 'KeyV', 'KeyY') || !!pad?.l3Held);
+    },
+    press() { tap.drag = 'hand'; }, word: () => activities.handWord(), look: () => personLook(state), done: () => activities.benchDone(),
+  },
   meetups: { race: () => meetups.startRace(), board: () => meetups.board() },
   // An alleycat, started from the co-op's Shop tab: the clock starts now.
   onAlleycat(race) {
@@ -4066,7 +4075,7 @@ function readPad() {
   const r3 = hit(11);
   if (r3 && !busy) bike.auto = true;
   if (r3 && bigmap.isOpen()) { bigmap.close(); jobs.open(); return null; }   // from the map to the mission book
-  const l3 = hit(10), drag = l3 && !busy && !settings.isOpen() ? 'hand' : 0;   // L3, riding: whatever is in hand (a drag, a sip, a bite), as in the games
+  const l3 = hit(10), drag = l3 && !bigmap.isOpen() && !settings.isOpen() ? 'hand' : 0;   // L3, riding: whatever is in hand (a drag, a sip, a bite), as in the games
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
   const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
@@ -4702,7 +4711,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG') bike.auto = true;
   // Riding, from the left hand (activities.js rideSmoke): N a drag on a cigarette, V a sip of beer, Y a bite of a snack, T a sip of coffee.
   const HAND_KEYS = { KeyN: 'smoke', KeyV: 'beer', KeyY: 'snack', KeyT: 'coffee' };
-  if (HAND_KEYS[e.code] && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
+  if (HAND_KEYS[e.code] && !e.repeat && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
   if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) unstick();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
