@@ -5408,7 +5408,7 @@ if (!process.env.MAP) {
   registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('./vendor/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
   const pen = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 100 }) : () => new Proxy({}, { get: () => () => {} }), set: (t, k, x) => (t[k] = x, true) });
   globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
-  const { buildBike } = await import('./src/bikeMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
+  const { buildBike, fuse } = await import('./src/bikeMesh.js'), { still } = await import('./src/partMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
   const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
   for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);
   // The framebuilder's bends, each with each, on every kind of frame, small and extra large.
@@ -5444,6 +5444,8 @@ if (!process.env.MAP) {
       }
     }
   }
+  // Every bag goes through what a bike ridden and a bike on show do (a stem bag's can holder, with no can in it, once stopped the game).
+  for (const bag of PARTS.stembag) for (const done of [fuse, still]) try { done(buildBike(normalise({ ...STOCK, stembag: bag.id }), { rider: false, lite: true })); } catch (e) { expect(false, `a bike with ${bag.name} can not be drawn: ${e.message}`); }
   for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
