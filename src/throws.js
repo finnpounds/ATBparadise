@@ -100,7 +100,7 @@ export function step(p, dt, world) {
     p.vz *= -0.15;
     p.vy = Math.min(p.vy, 0);
   }
-  if (Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 2 || p.t > 12) return p.done = 'gone';
+  if (Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 2 || p.t > (p.last ?? 12)) return p.done = 'gone';
   if (p.y <= ground) {
     p.y = ground;
     const surf = world.surfaceAt(p.x, p.z), h = Math.hypot(p.vx, p.vz);

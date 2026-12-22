@@ -4720,7 +4720,7 @@ function paintField(B, F, ROSTER) {
     const once = stops.map(s => !!F.useStop(st, s) && !F.useStop(st, s)); st.odo += 4000;
     expect(once.every(Boolean) && stops.every(s => F.treat(s) && F.stopOffer(st, s) && F.stopAt(s.x + 2, s.z) === s), 'a help-yourself stop gives twice, or never again');
     expect(!!F.useStop(st, stands[0]) && !st.trouble && st.lubed > 0 && !F.stopOffer(st, stands[0]), "a repair stand doesn't mend the bike");
-    expect(!SN.STORE.some(o => /^(snack\.(peach|cheese|oysters|popsicle|pie|salmon)|coffee\.hotcan)$/.test(o.key)), 'the corner store sells what only the stands have');
+    expect(!SN.STORE.some(o => /^(snack\.(peach|cheese|oysters|popsicle|pie|salmon|maple|focaccia|shortbread)|coffee\.(hotcan|espresso))$/.test(o.key)), 'the corner store sells what only the stands have');
     console.log(`\nFills: ${mine.jumps.length} humps, tables and drops (${airs} give air at 32 km/h), ${mine.berms.length} berm, ${mine.skinnies.length} skinnies, ${mine.sprints.length} sprints, ${mine.sights.length} sights, ${stops.length + stands.length} of them stops; steepest ground under one ${(tilt * 100).toFixed(0)}%`);
   } else expect(world.JUMPS.length === was.jumps && world.SIGHTS.length === was.sights && world.SEGMENTS.length === was.segs && world.PATHS.length === paths, 'fills on a map that has none');
 }
@@ -4820,6 +4820,36 @@ if (world.LIFTS.length) {
   for (const r of stones) if (world.standOn(r[0], r[1], height(r[0], r[1]) + 1) > height(r[0], r[1]) + 0.2) up++;
   expect(!through, `on foot: ran into ${through} trunks or walls`); expect(!stones.length || up > stones.length * 0.9, `on foot: only ${up} of ${stones.length} rocks can be stood on`);
   console.log(`On foot: ${speeds.map(v => v.toFixed(1)).join(', ')} m/s jogging, running, strolling; a jump of ${big[0].toFixed(2)} m held (${big[1].toFixed(2)} s), ${small[0].toFixed(2)} tapped; ${(walked / 1000).toFixed(1)} km of trail run without a snag; ${up} of ${stones.length} rocks to stand on`);
+}
+
+// The teleport disc (teleport.js): thrown on foot from along this map's trails in every direction, wherever it stops there is somewhere
+// to stand, inside the map, in nothing, from which you can walk off; and a teleport down the scout's line stops where the scout did.
+{
+  const { landAt, onLine, FLIES } = await import('./src/teleport.js'), F = await import('./src/footwork.js'), { DISCS } = await import('./src/gear.js'), { launch, step } = await import('./src/throws.js');
+  const land = { stand: world.standOn, blocked: world.walkBlocked }, edge = world.HALF - 3;
+  const fly = (x, z, yaw, id, power) => { const d = launch('disc', x, height(x, z) + 1.25, z, yaw, 0.2, power, DISCS[id], { wind: [2, 1] }); d.last = FLIES; for (let t = 0; t < FLIES + 10 && !d.done; t += DT) step(d, DT, world); return d; };
+  let thrown = 0, off = 0, wet = 0, moved = 0, most = 0, far = 0; const bad = [];
+  const spots = PATHS.filter(p => p.name).flatMap(p => [[p.pts[0], p.pts[1]], [p.pts[p.pts.length - 2], p.pts[p.pts.length - 1]]]);
+  const land1 = (d, from) => {
+    if (d.done === 'gone') { off++; return; }
+    const to = landAt(world, d.x, d.z), where = `${from}, stopped ${d.x.toFixed(0)}, ${d.z.toFixed(0)} (${d.done})`;
+    if (!d.done || !to) { bad.push(`${where}: nowhere to stand`); return; }
+    thrown++; if (d.done === 'water') wet++;
+    const y = height(to.x, to.z), away = Math.hypot(to.x - d.x, to.z - d.z);
+    if (away > 0) moved++; most = Math.max(most, away);
+    if (world.walkBlocked(to.x, to.z, y) || Math.abs(to.x) > edge || Math.abs(to.z) > edge) bad.push(`${where}: put inside something`);
+    if (d.done !== 'water' && surfaceAt(to.x, to.z) === 'water') bad.push(`${where}: put in the water`);
+    let free = 0;
+    for (let k = 0; k < 8 && free < 2; k++) { const w = F.createWalker(to.x, y, to.z), h = k * Math.PI / 4; for (let t = 0; t < 1.2; t += DT) F.stepWalker(w, { dx: Math.sin(h), dz: Math.cos(h), m: 1, run: false, jump: Math.abs(t - 0.5) < DT / 2, hold: true }, DT, land); free = Math.max(free, Math.hypot(w.x - to.x, w.z - to.z)); }
+    if (free < 2) bad.push(`${where}: shut in, ${free.toFixed(1)} m to walk`);
+  };
+  spots.filter((_, i) => i % Math.max(1, Math.floor(spots.length / 60)) === 0).forEach(([x, z], i) => { for (let k = 0; k < 8; k++) { const d = fly(x, z, k * Math.PI / 4 + i, 'aviar', k % 2 ? 1 : 0.6); far = Math.max(far, Math.hypot(d.x - x, d.z - z)); land1(d, `from ${x.toFixed(0)}, ${z.toFixed(0)}`); } });
+  for (const b of BUILDINGS) land1({ x: b.x, z: b.z, done: 'tree' }, `onto the building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`);
+  expect(!bad.length, `teleport disc: ${bad.length} bad landings: ${bad.slice(0, 6).join('; ')}`);
+  const [sx, sz] = spots[0], a = fly(sx, sz, 1, 'aviar', 0.8), b = fly(sx, sz, 1, 'aviar', 0.8), line = { from: [sx, sz], view: [1, 0.1], disc: 'aviar' };
+  expect(a.x === b.x && a.z === b.z, 'teleport disc: the same line stopped somewhere else');
+  expect(onLine(line, sx + 1, sz, 1.05 + 2 * Math.PI, 0.1, 'aviar') && !onLine(line, sx + 4, sz, 1, 0.1, 'aviar') && !onLine(line, sx, sz, 1.3, 0.1, 'aviar') && !onLine(line, sx, sz, 1, 0.1, 'buzzz') && !onLine(null, sx, sz, 1, 0, 'aviar'), 'teleport disc: the scout\'s line is kept or let go wrongly');
+  console.log(`Teleport disc: ${thrown} landings with room to walk off (${wet} in water, ${off} off the map), up to ${far.toFixed(0)} m; ${moved} moved clear, ${most.toFixed(1)} m at most`);
 }
 
 // Cable housing, on every bike there is a rig for and every frame with each kind of brake it takes: no sharp bend, and nothing run
