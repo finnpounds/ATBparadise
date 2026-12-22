@@ -142,6 +142,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 | `src/fills.js` | What fills Four Winds' empty stretches (`FILLS`: humps, a table, berms, skinnies, two sprints, sights), laid last of all (`layFills`, main.js and check.mjs), and the stops: sights that give a snack or coffee once a restock, or mend the bike. No rendering. |
 | `tools/quiet.mjs` | Counts a map's quiet stretches: 200 m or more of named trail with nothing to see, do or ride (`MAP=fourwinds node tools/quiet.mjs`, about 30 s). |
 | `tools/fillspots.mjs`, `tools/fillwishes.mjs` | What each empty stretch should get (the wishes, with their words) and the search for a spot where it can go, each hump tried on the physics; prints the lists for fills.js (`MAP=fourwinds node tools/fillspots.mjs`, about a minute). |
+| `src/islandfills.js`, `src/islandSights.js` | The same for the story islands: what fills their empty stretches (`ISLAND_FILLS`, spread into `FILLS`), and how their own kinds of sight look (`islandKinds`, a few an island; the help-yourself `stall` takes a row in `STALLS`). |
+| `tools/islandwishes.mjs`, `tools/fillmoved.mjs` | The story islands' wishes, with their words, for fillspots.mjs; and whether a map's fills moved anything that was there (`MAP=redwood node tools/fillmoved.mjs`, about 20 s). |
 | `src/viewpoints.js` | Viewpoints: each top's best way to look (`seen`, `bestSeat`), the trees in the way thinned and a bench facing it. Opened last of all (main.js, check.mjs), no dice. No rendering; activities.js draws the benches and sits you on them. |
 | `src/farland.js` | Far views: the whole map as one coarse mesh past the near tiles, the open sea and the other islands on the horizon, and the rule that keeps everything else culled where it always was (`CULL`). Looks only. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
@@ -989,6 +991,13 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   `give` (tune.js; 0 a hard 28 mm tyre, 0.33 stock, 1 a fat one) is how far the tyre gives: a wide soft one loses less over rocks and logs, rolls up taller ones at a walk, and pops a hop a little higher
   off a squashed tyre (`b.stored`). The bounce itself is drawn only (tyrespring.js): the front wheel goes up a log, then the back; the camera stays level (`b.perch`); fat tyres
   thump lower and buzz less. Nothing placed moved. Not felt by Finn. Steepest islands by share of path over 12%: Fells Island 42%, the Fells 31%, Volcano Isle 27%, Ridge and Gap 22%.
+- No more launches off small edges (Finn, 2026-12-22: "getting thrown in the air Off the covered bridges, just going through them", "sharp bumps that would cause you to
+  fly up in the air"). A step of a few cm was read in the one physics step that crossed it as a wall: 13 cm at a bridge's end threw the bike 2 m up at 30 km/h. `lipOf` (physics.js) counts
+  a sudden edge for no more than its rise over a wheelbase; a real lip or crest throws as before. In world.js, nothing placed moved: every deck meets the road as the land ended up
+  (the end of `layFootbridges`) and the last 10 m up to a bridge come in on the deck's line (`approach`); a map's own berms stop short of a road's or gravel road's tread (`offRoad`),
+  but for one that follows that road; roads and gravel are smoothed along their length by at most 0.35 m (`GRADED` in `benchTrails`); no footbridge's deck cuts across a road.
+  check.mjs rides edges of 5 to 22 cm, and every road bridge both ways at 30 and 45 km/h. Left as they are: humps where a lift station's pad meets a road (Alm Road, Headlands Road),
+  dirt trails' own bumps, built jumps. Not felt by Finn.
 - Tipping, progressive (Finn, 2026-12-20: throwing the stick back and forth gave "a glitchy, quick tilting ... make that way more
   progressive"; it also calms the first-person camera): the lean follows what is asked on a spring with no overshoot (`LEAN` 7 a second,
   `b.leanRate`, `ROLL` now 2.8 rad/s at most), so the tipping itself builds and dies away. A full stick lays the bike over in about
@@ -1060,6 +1069,12 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run (until you stop). Two settings: Easy
   pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake is touched at all, or a walk; Finn, 2026-12-20: "it only gets disrupted if you like tap the brakes at all"; since 2026-12-21 also "pressing X again cancels it": a third press pedals while held, then lets go of the lock; and since 2026-12-21 it holds a pace, not full power (`cruisePedal` in physics.js; Finn: "Make the flat pace like nice and high ... faster than the group for sure ... like 25 miles an hour"): 40 km/h asked for on the flat, never more than the all-day legs (`POWER`, never the reserve), so the stock bike holds 38.6 on the road and 35.6 on dirt, 24 up 5% and 16 up 10% (`1 - 6 x grade`), rolling free downhill; the stick or Cross still push harder) and, off by default, Swap
   brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
+- Lifts before sprints (Finn, 2026-12-22, at the Hollis Gondola's top: "keep getting Alm Road Sprint when I'm near the gondola. And I just want to do the
+  gondola"). On four maps 19 sprints started in or by a lift's station, some on the deck itself. `world.sprintsOffLifts()` (main.js calls it after
+  `fitLifts`; check.mjs too) moves such a start down its own trail to 16 m clear (`OFF_LIFT`) of every station and load line, its par worked out again (an
+  old best stands, from the longer course). A sprint starts only as the bike crosses its start line between the posts, going the sprint's way
+  (`crossesStart`; it was anywhere within 5 m). In a station the lift is first in `offersHere()` and Triangle takes it even with a sprint running; fishing
+  and the like aren't offered there. On foot the lift comes before cats, the dog and the turtle. Checked headless; not felt by Finn.
 - One button, several things (Finn, 2026-12-21: the evening ride's zone "is too large ... I can't select going to the shops"; by a canoe or
   someone to talk to "I just want to get off my bike"). `offersHere()` in main.js lists everything the action button could do where the bike is,
   shops first; the prompt and the button both read it, so a new thing to do on the bike is one `add(...)` there (it used to be two long
@@ -1172,6 +1187,15 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   Fire Road, the back of the Whaleback. Left empty for want of room: Alm Road by the station, the foot of Headlands Road, Harbour Road. Humps keep off every older sprint.
   Laid last with no dice, so nothing moved: only bushes and plants in front of a new sight are gone. After a Four Winds rebuild rerun fillspots.
   Not felt by Finn. Another island's empties: write its wishes, run the tool, add a `FILLS` entry.
+- The story islands filled (Finn, 2026-12-21, on the map check: "go ahead with all of it"), one at a time, as Four Winds was: `ISLAND_FILLS`, laid last with no dice, nothing placed moved.
+  Share of named trail in empty stretches of 200 m or more, before and after: Redwood Coast 32% to 7% (Bluff Road's longest was 1960 m; 355 m is now the longest anywhere): 28 sights, 9 runs of
+  rollers and a table, a skinny, a sprint (Bluff Road, 330 m), five stops (huckleberry pie, smoked salmon, a popsicle, two repair stands). Quiet on purpose there: the top of Lookout Fire Road, Sea Lion Rocks.
+  Covered Bridge Country, which had no landmarks at all, 19% to 2% (longest 935 m to 265 m): 32 sights (the village green's soldier, bandstand and cannon, the Moonlight Drive-In, Harold the Moose...), five runs of
+  rollers, a sprint (South Road, 300 m), four stops (cider doughnuts, maple candy, two repair stands). Quiet on purpose: the Corners Loop, the Bald Hill Descent.
+  Strade Bianche 26% to 6% (640 m to 325 m): 31 sights (sector stones, the Three Escapees, two giant fiaschi...), no humps (they are white roads), a sprint (La Piana, 320 m), four stops (schiacciata, espresso, two
+  repair stands). Quiet: the end of Pieve a Salti, the middle of Lucignano d'Asso. Highland Isle 14% to 4% (700 m to 275 m): 18 sights (passing places, a nessie, whisky casks, a caber...), one run of rollers, a sprint
+  (Coast Road, 300 m), three stops (shortbread, two repair stands). Quiet: Tarsuinn Shore, the Heather Loop.
+  To do another: wishes, `fillspots.mjs`, its lists into islandfills.js, then fillmoved.mjs and quiet.mjs. Seen headless; not felt by Finn.
 - View distance (Finn, 2026-12-17): Near / Normal / Far on the settings screen (`VIEWS` in main.js: 0.75, 1.4, 2 times the
   first view of fog 90-280 m, camera 320 m). Ground tiles within 200 m of the bike have 1 m cells, farther ones 4 m cells with a
   6 m skirt so seams show ground, not sky. Normal draws about as many triangles as the old 1x view did.
@@ -1341,7 +1365,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   closes in), let go to shoot; the aim drifts a little (less with a better slingshot, more after 1.5 s at full draw). Mouse aims once
   the view is clicked (pointer lock); R2 or the right stick pulled down (as in disc golf) draws too. Each miss says how far high/low/left/right; hit cans tumble,
   bounce and rattle; the last one goes in slow motion.
-  The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up does not restart until you leave its gate. Aim with A D W S or the left stick, hold Space or
+  The same button gives up the race being ridden (a sprint or the biathlon); a sprint given up starts again only when you ride through its gate again. Aim with A D W S or the left stick, hold Space or
   Cross to draw the power (it rises and falls), Esc or Circle to get back on. The bike waits while you are off it.
   Kendama by the water: a bench (`KENDAMA` in venues.js), after Finn's kendama projects (Trick Space ids, states, lines). First
   person since 2026-12-18 (Finn: "first-person kendama... a button for throwing the thing up... pull the stick back, it'll put spike
@@ -1815,7 +1839,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   game with no bike"; "make all of that also translate equally well to playing in first person, including ... what the arms do ... arms and the
   fingers"). Wherever another entry says ✕/Space does something on foot, it is △ or E (Enter too) since this.
   Buttons: △/E does what is in front of you (the chip says it), ✕/Space only ever jumps, R2/click/F uses what is in hand, L1 (until you stop) or Shift held runs, d-pad or the
-  wheel picks what is in hand, □/Tab the bag, R1/X a can, R3/C sits, ◯/B the bike (gets on, or calls it). Create, the touchpad and Options are as on the
+  wheel picks what is in hand, □/Tab the bag, R1/X a can, R3/C sits (sat down: first person and back), ◯/B the bike (gets on, or calls it). Create, the touchpad and Options are as on the
   bike, and the maps follow you, not the bike. A slingshot or gun raised: R2 or F fires, ✕ still jumps. On touch there is an Act button and Hop.
   Moving (footwork.js): the stick strolls (1.7 m/s) up to a jog (4.2), L1 runs (6.4), with a little weight; a jump is 0.96 m held, less tapped, goes up to
   0.12 s after an edge or 0.14 s before landing. Rocks, logs and deadfall are stood on; a step of 0.45 m is walked up. `world.walkBlocked` is your own
@@ -1909,7 +1933,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   menu and like pull out a few things ... have the cig and have the beer ... at the same time. Put the camp stove out, cook food, make coffee"):
   on foot C or R3 sits you down where you stand (`mode.seat`, still the foot mode, so sips, drags, bites and the bag work), in your camp chair
   (`CHAIRS` in camp.js: Helinox Chair One, REI Flexlite Air, Crazy Creek Hex 2.0; `camp(state).chair`, sold under Camping, packed small) or on
-  the ground; either stick looks round; C, R3, Space or ✕ gets up. The bag is the sitting menu: set out the stove, brew a pot of beans into a mug
+  the ground; either stick looks round; Space or ✕ gets up, and C or R3 (View on touch) is first person and back while you sit
+  (`mode.seat.first`; it starts as View off the bike says). Third person stands 5.5 m back (`SEAT_BACK`; the couch 4.2), nearer where something is in the way (Finn, 2026-12-22: benches
+  "more zoomed out from third person, and then have the option to pop into first person"). You sit 13 cm forward on a bench (`BENCH_OUT`), clear of its back rest. The bag is the sitting menu: set out the stove, brew a pot of beans into a mug
   (`COFFEES.stove`, `BREW_TIME`) or cook camp food (`MEALS` in snacks.js, `pantry.meal`: Top Ramen, oatmeal, Annie's, Hormel chili; the corner
   store sells them and a stove), eaten from the pot in bites (`cook`, `canCook`). On foot a smoke goes in the left hand while the right holds a
   beer, coffee or a bite (`second`, `inHand` in activities.js; `meDo.left`, `liftL` in poseMe), each lifted on its own key.

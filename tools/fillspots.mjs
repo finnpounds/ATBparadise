@@ -3,16 +3,25 @@
 // along it, tries spots outward from there on the finished map, and prints them as they stand in fills.js. A thing in the tread is
 // kept off every sprint's timed stretch (its par and ghosts stay true), off rocks, logs, roots and puddles, and ridden on the physics
 // first; a sight stands on level ground beside the trail. A wish that finds no place is said so.
+// The story islands' wishes are in islandwishes.mjs and go to islandfills.js.
 // `node tools/quiet.mjs` says which stretches are empty.
 const world = await import('../src/world.js');
 const { land, things } = await import('./quiet.mjs');
 const { golfKeep } = await import('../src/golfkeep.js');
 const { createBike, stepBike } = await import('../src/physics.js');
-import { WISHES } from './fillwishes.mjs';
+const { BIG_SPOTS, COURSES, PAINT } = await import('../src/paintball.js'), { MAP_ID } = await import('../src/maps.js');
+const V = await import('../src/venues.js'), { CAMPSITES } = await import('../src/camp.js');
+const { layLegends } = await import('../src/legends.js'), { biomeAt } = await import('../src/biomes.js'), { findHerds, herdsKeepOff } = await import('../src/herds.js');
+import { WISHES as HOME } from './fillwishes.mjs';
+import { WISHES as ISLANDS } from './islandwishes.mjs';
+const WISHES = MAP_ID === 'fourwinds' ? HOME : ISLANDS[MAP_ID] ?? [];
 await land({ fills: false });
 
 const keep = [...golfKeep(), ...[...world.DIGS, ...world.BERM_SPOTS, ...world.ROLL_SPOTS, ...world.MUD].map(d => [d.x, d.z, 22]), ...world.SKINNIES.flatMap(s => [[...s.a, 18], [...s.b, 18]]),
-  ...world.JUMPS.map(j => [j[0], j[1], j[3] / 2 + 15]), ...world.BERMS.map(b => [b.p[0], b.p[1], 14]), ...world.BUILDINGS.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 6])];
+  ...world.JUMPS.map(j => [j[0], j[1], j[3] / 2 + 15]), ...world.BERMS.map(b => [b.p[0], b.p[1], 14]), ...world.BUILDINGS.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 6]),
+  // The legends' own ground, and where the bigger paintball courses go after this: a thing on one would send it off the map.
+  ...layLegends(world, biomeAt, [...golfKeep(), ...findHerds(world, biomeAt, herdsKeepOff(V, CAMPSITES)).map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]).map(l => [l.x, l.z, 28]),
+  ...Object.entries(BIG_SPOTS[MAP_ID] ?? {}).map(([id, [x, z]]) => [x, z, Math.hypot(COURSES[id].hx, COURSES[id].hz) + 16])];
 const free = (x, z, r = 0) => keep.every(([kx, kz, kr]) => Math.abs(kx - x) > kr + r || Math.abs(kz - z) > kr + r || Math.hypot(kx - x, kz - z) > kr + r);
 const sprinted = [];
 for (const s of world.SEGMENTS) for (let i = 0; i < s.pts.length; i += 4) sprinted.push([s.pts[i], s.pts[i + 1]]);
@@ -21,13 +30,15 @@ const litter = [...world.ROCKS.map(r => [r[0], r[1], r[2] + 1.4]), ...world.LOGS
 const clean = (x, z) => litter.every(([a, b, r]) => Math.abs(a - x) > r || Math.abs(b - z) > r) && !world.blocked(x, z) && world.surfaceAt(x, z) !== 'water';
 const r1 = v => Math.round(v * 10) / 10, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-// The longest path of a name, as a point and heading at so many metres along it.
-function line(name) {
+// The longest path of a name (or, with `by`: [x, z], the one of that name passing nearest there), as a point and heading at so many metres along it.
+function line(name, by) {
+  const off = p => { let d = Infinity; for (let i = 0; i < p.pts.length; i += 2) d = Math.min(d, Math.hypot(p.pts[i] - by[0], p.pts[i + 1] - by[1])); return d; };
   let best = null;
   for (const p of world.PATHS) if (p.name === name) {
     const d = [0];
     for (let i = 2; i < p.pts.length; i += 2) d.push(d.at(-1) + Math.hypot(p.pts[i] - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]));
-    if (!best || d.at(-1) > best.length) best = { p, d, length: d.at(-1) };
+    const o = by ? off(p) : 0;
+    if (!best || (by ? o < best.o : d.at(-1) > best.length)) best = { p, d, length: d.at(-1), o };
   }
   const { p, d, length } = best, at = m => { let i = d.findIndex(v => v >= m); if (i < 1) i = 1; const t = (m - d[i - 1]) / (d[i] - d[i - 1] || 1); return [p.pts[2 * i - 2] + (p.pts[2 * i] - p.pts[2 * i - 2]) * t, p.pts[2 * i - 1] + (p.pts[2 * i + 1] - p.pts[2 * i - 1]) * t]; };
   return { p, length, at, hd: (m, r = 4) => { const a = at(Math.max(0, m - r)), b = at(Math.min(length, m + r)); return Math.atan2(b[0] - a[0], b[1] - a[1]); } };
@@ -139,7 +150,7 @@ const kinds = {
       if (!best || cost < best.cost) best = { cost, m, tilt, x, z, hold: tilt > 0.12 ? +(room + 0.4).toFixed(1) : undefined, a: +Math.atan2(px - x, pz - z).toFixed(3) };
     }
     if (!best) return;
-    const { t, m, w: what, reach, room: _, bare, view, ...rest } = w;
+    const { t, m, by, w: what, reach, room: _, bare, view, ...rest } = w;
     if (view) { let low = Infinity; for (let a = 0; a < 6.28; a += 0.2) { const y = world.height(best.x + Math.sin(a) * 40, best.z + Math.cos(a) * 40); if (y < low) { low = y; best.a = +a.toFixed(3); } } }   // facing down the hill
     const s = { k: w.k, n: w.n, x: best.x, z: best.z, a: best.a, r: 10, ...(best.hold && { hold: best.hold }), ...rest };
     out.sights.push(s); world.addFills({ sights: [s] }); keep.push([s.x, s.z, 16]);
@@ -151,7 +162,7 @@ const only = process.argv[2];                            // a trail's name: just
 for (const w of WISHES) {
   if (only && w.t !== only) continue;
   whys = {};
-  const L = line(w.t), got = kinds[w.w](w, L);
+  const L = line(w.t, w.by), got = kinds[w.w](w, L);
   if (!got) missed++;
   print.push(`${got ? '  ' : '✗ '}${w.w.padEnd(7)} ${w.t.padEnd(22)} ${String(w.m).padStart(5)}  ${got ?? `NO PLACE ${JSON.stringify(whys)}`}${w.say ? `  (${w.n})` : ''}`);
 }

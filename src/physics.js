@@ -38,6 +38,11 @@ const HOP = 3.7;        // m/s upward from a bunny hop
 const SPIN_RATE = 4.6;   // rad/s the bike turns in the air with the hop held and the stick hard over: a held hop's 0.75 s is a 180 and a bit
 const BUNNY = 1.12;     // a hop with the front pulled up first leaves this much faster (a quarter higher)
 const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too deep), the rider pushes it
+// How steeply the ground throws the bike (Finn, 2026-12-22: "getting thrown in the air off the covered bridges, just going through them").
+// A lip that curves up under the whole bike does, at its own slope. An edge a few centimetres high (a bridge's deck, two trails
+// meeting) read as a wall in the one step that crossed it, and 13 cm sent the bike 2 m up: the wheels roll over that one after
+// the other, so it counts for no more than its rise over the bike's own length. now: the slope over this step; long: over a wheelbase.
+const lipOf = (now, long) => { const sudden = now - long; return sudden < 0.15 ? now : long + 0.15 * Math.max(0, 1 - (sudden - 0.15) / 0.35); };
 const HUG = 0.06;       // m: how far the ground can drop away from a rolling bike before it counts as airborne
 const WADDLE = 1.0;     // m/s: backing up astride the bike, feet on the ground
 const STROLL = 1.8;     // m/s: walking beside the bike on purpose (input.walk), on firm flat ground
@@ -889,8 +894,8 @@ export function stepBike(b, input, dt, world) {
     b.y = ground;
     // The ground's rise rate, but never steeper than 45 degrees' worth: a sudden step (a kerb, the
     // bank of a reservoir) lifts the bike onto it instead of firing it into the sky.
-    const speed = Math.hypot(b.vx, b.vz), px = b.x - b.vx * dt, pz = b.z - b.vz * dt, rise = (ground - lift - world.height(px, pz)) / dt;   // the land's own rise: a rock or root's is soaked up by tyres and legs, not a launch
-    b.vy = Math.max(-speed, Math.min(speed, rise)) + hop * pop;
+    const speed = Math.hypot(b.vx, b.vz), px = b.x - b.vx * dt, pz = b.z - b.vz * dt, land = ground - lift, rise = (land - world.height(px, pz)) / dt;   // the land's own rise: a rock or root's is soaked up by tyres and legs, not a launch
+    b.vy = Math.max(-speed, Math.min(speed, speed > 1 ? speed * lipOf(rise / speed, (land - world.height(b.x - b.vx / speed * WHEELBASE, b.z - b.vz / speed * WHEELBASE)) / WHEELBASE) : rise)) + hop * pop;
     b.hopping = hop > 0;
     if (hop) { b.hopped = true; b.hopTip = pop > 1 ? 0.34 : 0.22; } else b.hopped = false;
   } else if (b.grounded && hop) {                      // a hop from that light contact
