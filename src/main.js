@@ -102,7 +102,7 @@ import { tick as awardsTick, did, summary as daySummary, today, STEPS as AWARD_S
 import { mark as markPage, rode, photographed, gathered, mended as markMended, came as markCame, pageNow, closePage, worth as pageWorth } from './daybook.js';
 import { createDayPage } from './daypage.js';
 import { createJobBook } from './jobbook.js';
-import { entry as jobEntry, finished } from './jobs.js';
+import { entry as jobEntry, finished, carryOn } from './jobs.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { flowersFor } from './flowers.js';
@@ -2256,7 +2256,7 @@ function missions(now = performance.now()) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i)), i = left.length ? left[0] : 0;
     out.push({ id: 'alleycat', group: 'Racing now', title: 'The alleycat', note: left.length ? `${left.length} checkpoint${left.length > 1 ? 's' : ''} to go` : 'Back to the co-op', at: { x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z } });
   }
-  if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target, who: g.who, say: g.say });
+  if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target, who: g.who, say: g.say, repair: repairs.isOpen(state, g.id) ? g.id : undefined });
   if (!learning(state)) out.push(...repairs.missions(state));
   out.push(...sideQuests(state));
   for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
@@ -2290,7 +2290,9 @@ function missions(now = performance.now()) {
   if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
   for (const o of tours.open(state, world.TOURS))
     out.push({ id: `tour:${o.tour.id}`, group: 'Round the map', title: o.step.go, note: `${o.tour.name} · ${o.n} of ${o.of} · ${o.tour.from} sent you`, at: { x: o.step.x, z: o.step.z } });
-  for (const d of dares.nearest(here().x, here().z)) out.push({ id: `dare:${d.id}`, group: 'Dares near you', title: d.title, note: asks(d), at: { x: d.x, z: d.z } });
+  const near = dares.nearest(here().x, here().z), kept = dares.list.find(d => [state.tracked, state.waypoint?.for].includes(`dare:${d.id}`));   // one you're after stays, however far off you ride
+  if (kept && dares.open(kept) && !near.includes(kept)) near.push(kept);
+  for (const d of near) out.push({ id: `dare:${d.id}`, group: 'Dares near you', title: d.title, note: asks(d), at: { x: d.x, z: d.z } });
   out.push(...questMissions(), ...legendMissions());
   for (const q of state.parcels ?? []) {
     const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
@@ -2298,13 +2300,16 @@ function missions(now = performance.now()) {
   }
   for (const p of PEOPLE) if (p.kind && !state.sold?.[p.id]) {
     const fit = (state.garage ?? []).find(b => whole(b) && p.kind.test(resolve(b.build)));
-    out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants ${aKind(p)}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z } });
+    out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants ${aKind(p)}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z }, later: !fit });
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
-  if (state.tracked && !out.some(m => m.id === state.tracked)) {   // done, or gone: the waypoint it set goes with it
-    const was = missionsWere.find(m => m.id === state.tracked)?.at, w = state.waypoint;
-    state.tracked = null;
-    if (was && w && Math.hypot(w.x - was.x, w.z - was.z) < 1) setWaypoint(null);
+  // The waypoint goes with its mission, and on to the next when that is done (jobs.js).
+  const go = carryOn(state.waypoint, state.tracked, out, missionsWere, here()), w = state.waypoint;
+  state.tracked = go.tracked;
+  if (go.waypoint !== w) {
+    const next = go.waypoint?.for !== w.for;
+    pointTo(go.waypoint);
+    if (next) save();                                  // not every step of a mission that moves
   }
   return missionsWere = out;
 }
@@ -2328,6 +2333,7 @@ function followed() {
 function pickMission(m) {
   state.tracked = state.tracked === m.id ? null : m.id;     // picked again, it is let go
   if (state.tracked && m.at) setWaypoint({ x: m.at.x, z: m.at.z });
+  else if (state.tracked && state.waypoint?.for) setWaypoint(null);   // nowhere to point to, and you've left the one it was for
   else if (!state.tracked && m.at && state.waypoint && Math.hypot(state.waypoint.x - m.at.x, state.waypoint.z - m.at.z) < 1) setWaypoint(null);
   missionsAt = -1;
   save();
@@ -2344,11 +2350,11 @@ function placeStoryPin(now) {
 // The waypoint set on the full map shows in the world as a tall beam of light.
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 90, 6), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.5, fog: false }));
 scene.add(beam);
-function setWaypoint(p) {
+function setWaypoint(p) { pointTo(p); save(); }
+function pointTo(p) {
   state.waypoint = p;
   beam.visible = !!p;
   if (p) beam.position.set(p.x, world.height(p.x, p.z) + 45, p.z);
-  save();
 }
 
 // How the bike rides right now: its parts, their condition, and a coffee if one is still working.
@@ -3292,7 +3298,6 @@ function collect(px, pz, v, marks = []) {
   if (bagMesh?.parent && Math.hypot(BAG.x - px, BAG.z - pz) < 2.6) {
     scene.remove(bagMesh);
     state.pete = 'carried';
-    if (state.waypoint && Math.hypot(state.waypoint.x - BAG.x, state.waypoint.z - BAG.z) < 1) state.waypoint = null;
     found("Pete's saddlebag", 'Take it back to Pete, by the start of the sprint');
     sound.pickup();
     save();
@@ -4348,7 +4353,7 @@ function localsNow(dt) {
       else speak(a.who, `Back to ${a.who}`, `That's all three. ${a.who} has your ${a.name} stamp.`, 7);
       sound.coin();
       const w = want(state, a);
-      if (state.tracked === `local:${a.id}`) setWaypoint(w?.x === undefined ? null : { x: w.x, z: w.z });
+      if (w && state.tracked === `local:${a.id}` && (!state.waypoint || state.waypoint.for === state.tracked)) setWaypoint(w.x === undefined ? null : { x: w.x, z: w.z });
     }
   }
   missionsAt = -1;
@@ -4554,16 +4559,19 @@ function travelSpots() {
   return spots.concat(activities.spots());
 }
 // What a click on the full map does: on a marker it travels there, on the waypoint it clears it,
-// anywhere else it sets one. Returns { spot } (somewhere to travel to), { clear: true } or { set: true }.
+// on a mission it follows that, anywhere else it sets one. Returns { spot } (somewhere to travel to), { clear: true }, { mission } or { set: true }.
 function mapTarget(p) {
   const near = (q, r) => Math.hypot(p.x - q.x, p.z - q.z) < r;
   if (state.waypoint && near(state.waypoint, 30)) return { clear: true };
   const spot = travelSpots().find(s => near(s.mark ? { x: s.mark[0], z: s.mark[1] } : s, 35));
-  return spot ? { spot } : { set: true };
+  if (spot) return { spot };
+  const far = m => Math.hypot(p.x - m.at.x, p.z - m.at.z), mission = !alleycat && missions().filter(m => m.at && far(m) < 30).sort((a, b) => far(a) - far(b))[0];
+  return mission ? { mission } : { set: true };
 }
 function mapClick(p) {
-  const { spot, clear } = mapTarget(p);
+  const { spot, clear, mission } = mapTarget(p);
   if (clear) return setWaypoint(null);
+  if (mission) { state.tracked = null; return pickMission(mission); }
   if (!spot) return setWaypoint(p);
   const foot = activities.backToBike();               // walking about: the bike comes too, and you are stood by it there
   putBike(spot.x, spot.z, spot.heading);
@@ -4828,7 +4836,7 @@ function talk(p) {
     }
     if (state.pete === 'returned') return say('Thanks again', 'Never riding with a rubber-band saddlebag again.');
     state.peteAsked = true;
-    setWaypoint(BAG);
+    setWaypoint({ x: BAG.x, z: BAG.z, for: 'pete' });
     return say('Find my saddlebag?', `${p.line} It'll be beside the trail somewhere past here. I've marked about where on your map.`);
   }
   if (p.role === 'racer') {
@@ -5171,7 +5179,7 @@ renderer.setAnimationLoop(now => {
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
       const t = mapTarget(mapCursor);
-      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : 'Set a waypoint';
+      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Waypoint: ${t.mission.title}` : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
     return bigmap.draw(here(), mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
