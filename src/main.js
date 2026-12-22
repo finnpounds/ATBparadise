@@ -102,7 +102,7 @@ import { tick as awardsTick, did, summary as daySummary, today, STEPS as AWARD_S
 import { mark as markPage, rode, photographed, gathered, mended as markMended, came as markCame, pageNow, closePage, worth as pageWorth } from './daybook.js';
 import { createDayPage } from './daypage.js';
 import { createJobBook } from './jobbook.js';
-import { entry as jobEntry, finished } from './jobs.js';
+import { entry as jobEntry, finished, carryOn } from './jobs.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor } from './plants.js';
 import { flowersFor } from './flowers.js';
@@ -1340,7 +1340,7 @@ const overSprint = () => liftsNear(bike.x, bike.z).length > 0 || (Math.hypot(bik
 function doOrder(q) {
   if (sprint) { sprint = null; ghost.cancel(); }
   const done = () => { storyEvents(repairs.act(state, q)); sound.pickup(); if (bridgeOrder >= 0 && !world.CROSSINGS[bridgeOrder].open) gapBridges.show(bridgeOrder, bridgeShare() * 0.99); };
-  if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job }, { finished: done });
+  if (q.job) activities.toWork({ at: [q.x, q.z], stand: q.stand, J: q.job, label: q.label }, { finished: done });
   else done();
 }
 // A small thing nobody asks for (repairs.js smalls), on foot.
@@ -2271,7 +2271,7 @@ function missions(now = performance.now()) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i)), i = left.length ? left[0] : 0;
     out.push({ id: 'alleycat', group: 'Racing now', title: 'The alleycat', note: left.length ? `${left.length} checkpoint${left.length > 1 ? 's' : ''} to go` : 'Back to the co-op', at: { x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z } });
   }
-  if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target, who: g.who, say: g.say });
+  if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target, who: g.who, say: g.say, repair: repairs.isOpen(state, g.id) ? g.id : undefined });
   if (!learning(state)) out.push(...repairs.missions(state));
   out.push(...sideQuests(state));
   for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
@@ -2308,7 +2308,9 @@ function missions(now = performance.now()) {
   const chopper = flying.toFix();           // the helicopter, once you have looked it over or it can be mended
   if (chopper) out.push({ id: 'helicopter', group: 'Round the map', title: chopper.ready ? 'Fix the helicopter' : "Fill in the helicopter's chart", note: chopper.ready ? `At the ${flying.pad().name} · ${HELI_PAY} caps, and it's yours to fly` : `Get about: ${chopper.got}% of the island seen, and it takes ${chopper.need}% to fly by`,
     count: chopper.ready ? null : [chopper.got, chopper.need, '%'], at: chopper.ready ? { x: flying.pad().x, z: flying.pad().z } : null });
-  for (const d of dares.nearest(here().x, here().z)) out.push({ id: `dare:${d.id}`, group: 'Dares near you', title: d.title, note: asks(d), at: { x: d.x, z: d.z } });
+  const near = dares.nearest(here().x, here().z), kept = dares.list.find(d => [state.tracked, state.waypoint?.for].includes(`dare:${d.id}`));   // one you're after stays, however far off you ride
+  if (kept && dares.open(kept) && !near.includes(kept)) near.push(kept);
+  for (const d of near) out.push({ id: `dare:${d.id}`, group: 'Dares near you', title: d.title, note: asks(d), at: { x: d.x, z: d.z } });
   out.push(...questMissions(), ...legendMissions());
   for (const q of state.parcels ?? []) {
     const w = world.WORKSHOPS[q.to], known = state.known.includes(q.to);   // marked exactly, found or not
@@ -2316,13 +2318,16 @@ function missions(now = performance.now()) {
   }
   for (const p of PEOPLE) if (p.kind && !state.sold?.[p.id]) {
     const fit = (state.garage ?? []).find(b => whole(b) && p.kind.test(resolve(b.build)));
-    out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants ${aKind(p)}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z } });
+    out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants ${aKind(p)}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z }, later: !fit });
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
-  if (state.tracked && !out.some(m => m.id === state.tracked)) {   // done, or gone: the waypoint it set goes with it
-    const was = missionsWere.find(m => m.id === state.tracked)?.at, w = state.waypoint;
-    state.tracked = null;
-    if (was && w && Math.hypot(w.x - was.x, w.z - was.z) < 1) setWaypoint(null);
+  // The waypoint goes with its mission, and on to the next when that is done (jobs.js).
+  const go = carryOn(state.waypoint, state.tracked, out, missionsWere, here()), w = state.waypoint;
+  state.tracked = go.tracked;
+  if (go.waypoint !== w) {
+    const next = go.waypoint?.for !== w.for;
+    pointTo(go.waypoint);
+    if (next) save();                                  // not every step of a mission that moves
   }
   return missionsWere = out;
 }
@@ -2346,27 +2351,36 @@ function followed() {
 function pickMission(m) {
   state.tracked = state.tracked === m.id ? null : m.id;     // picked again, it is let go
   if (state.tracked && m.at) setWaypoint({ x: m.at.x, z: m.at.z });
+  else if (state.tracked && state.waypoint?.for) setWaypoint(null);   // nowhere to point to, and you've left the one it was for
   else if (!state.tracked && m.at && state.waypoint && Math.hypot(state.waypoint.x - m.at.x, state.waypoint.z - m.at.z) < 1) setWaypoint(null);
   missionsAt = -1;
   save();
 }
 function placeStoryPin(now) {
-  const H = here(), g = !alleycat && followed()?.target, far = g && Math.hypot(g.x - H.x, g.z - H.z);
-  storyPin.visible = !!g && far > 25;
+  const H = here(), g = !alleycat && followed()?.target, y = g && world.height(g.x, g.z);
+  storyPin.visible = !!g && Math.hypot(g.x - H.x, y - (H.y ?? y), g.z - H.z) > 25;   // from high over it, it still shows
   if (!storyPin.visible) return;
-  const size = Math.max(1, far / 25);                  // grows with distance, so it stays about the same size on screen far off
+  // Grows with its distance from the camera (up as well as along), so it stays about the same size on screen however far off.
+  const size = Math.max(1, Math.hypot(g.x - camera.position.x, y - camera.position.y, g.z - camera.position.z) / 25);
   storyPin.scale.setScalar(size);
-  storyPin.position.set(g.x, world.height(g.x, g.z) + 2.5 + size * 0.6 + Math.sin(now / 400) * 0.25 * size, g.z);
+  storyPin.position.set(g.x, y + 2.5 + size * 0.6 + Math.sin(now / 400) * 0.25 * size, g.z);
   storyPin.rotation.y = now / 900;
+}
+// The objective line and its pin, from where you are now. Every way of getting about calls this each frame, once its camera is
+// placed: one that doesn't leaves the pin at the size it had when you set off, huge by the time you get there.
+function goalFrame(now) {
+  const g = followed(), H = here();
+  objectiveLine(g, g?.target && Math.round(Math.hypot(g.target.x - H.x, g.target.z - H.z)));
+  placeStoryPin(now);
 }
 // The waypoint set on the full map shows in the world as a tall beam of light.
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 90, 6), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.5, fog: false }));
 scene.add(beam);
-function setWaypoint(p) {
+function setWaypoint(p) { pointTo(p); save(); }
+function pointTo(p) {
   state.waypoint = p;
   beam.visible = !!p;
   if (p) beam.position.set(p.x, world.height(p.x, p.z) + 45, p.z);
-  save();
 }
 
 // How the bike rides right now: its parts, their condition, and a coffee if one is still working.
@@ -2579,13 +2593,14 @@ const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...
   seat: p => activities.liftSeat(p), save: () => save(), done: () => { sprint = null; ghost.cancel(); photo.cut(); firstFrame = true; } });
 window.liftRide = liftRide; window.lifts = lifts;
 // The Loop Line's trains (trains.js, railway.js): one going out and back on each line, and a ride on one, sped up, the camera free.
-const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a), stopped: l => repairs.lineStopped(state, l) });
-const metro = createMetro({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, sound });
+const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a), stopped: l => repairs.lineStopped(state, l),
+  seat: p => activities.liftSeat(p), carry: (...d) => activities.smoke.carry(...d) });
+const metro = createMetro({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, sound, look: () => personLook(state), smoke: () => activities.smoke });
 window.metro = metro;
 const machineThings = createMachineMesh({ scene, world });   // what stands at Wrenchberg's machines, moving while they run
 window.machineThings = machineThings;
 const railCue = document.createElement('div');
-railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
+railCue.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;width:max-content;max-width:94vw;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
 document.body.appendChild(railCue);
 window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
@@ -2729,7 +2744,9 @@ let airAt = [Infinity, 0], air = 1;
 function smokeNow(dt) {
   smokeLight.copy(hemi.color).multiplyScalar(hemi.intensity * 0.26).add(tmpLight.copy(sun.color).multiplyScalar(sun.intensity * 0.12)).addScalar(0.035);
   smokeLight.lerp(tmpLight.setScalar((smokeLight.r + smokeLight.g + smokeLight.b) / 3), 0.6);   // mostly grey, a little of the sky
+  if (metro.on()) smokeLight.setRGB(0.6, 0.57, 0.52);   // lit by the car's own lamps, and no wind in there
   activities.smoke.frame(dt, (x, z) => {
+    if (metro.on()) return [0, 0];
     if (Math.hypot(x - airAt[0], z - airAt[1]) > 4) { airAt = [x, z]; air = exposure(world, x, z); }
     return windAt(state.wind ?? freshWind(), x, z, air);
   }, smokeLight);
@@ -3240,9 +3257,7 @@ function footHud(dt, now) {
   leaveLoad(dt, w.x, w.z);
   storyFrame(dt, { x: w.x, z: w.z, vx: 0, vz: 0, grounded: !activities.para() });
   bobMarkers(now);
-  placeStoryPin(now);
-  const g = followed();
-  objectiveLine(g, g?.target && Math.round(Math.hypot(g.target.x - w.x, g.target.z - w.z)));
+  goalFrame(now);
 }
 function footWorld(dt, now) {
   const w = activities.standing();
@@ -3311,7 +3326,6 @@ function collect(px, pz, v, marks = []) {
   if (bagMesh?.parent && Math.hypot(BAG.x - px, BAG.z - pz) < 2.6) {
     scene.remove(bagMesh);
     state.pete = 'carried';
-    if (state.waypoint && Math.hypot(state.waypoint.x - BAG.x, state.waypoint.z - BAG.z) < 1) state.waypoint = null;
     found("Pete's saddlebag", 'Take it back to Pete, by the start of the sprint');
     sound.pickup();
     save();
@@ -3898,7 +3912,7 @@ function photoSubjects() {
 // ground drawn go by it, so walking off from the bike they come with you.
 function here() {
   const w = activities.standing();
-  return w ? { x: w.x, z: w.z, heading: activities.camYaw() } : bike;
+  return w ? { x: w.x, y: activities.walker()?.position.y, z: w.z, heading: activities.camYaw() } : bike;
 }
 // Moves the sunlight's shadows (and the detailed ground) to wherever the picture is being taken.
 function lightAt(x, y, z) {
@@ -4368,7 +4382,7 @@ function localsNow(dt) {
       else speak(a.who, `Back to ${a.who}`, `That's all three. ${a.who} has your ${a.name} stamp.`, 7);
       sound.coin();
       const w = want(state, a);
-      if (state.tracked === `local:${a.id}`) setWaypoint(w?.x === undefined ? null : { x: w.x, z: w.z });
+      if (w && state.tracked === `local:${a.id}` && (!state.waypoint || state.waypoint.for === state.tracked)) setWaypoint(w.x === undefined ? null : { x: w.x, z: w.z });
     }
   }
   missionsAt = -1;
@@ -4575,16 +4589,19 @@ function travelSpots() {
   return spots.concat(activities.spots());
 }
 // What a click on the full map does: on a marker it travels there, on the waypoint it clears it,
-// anywhere else it sets one. Returns { spot } (somewhere to travel to), { clear: true } or { set: true }.
+// on a mission it follows that, anywhere else it sets one. Returns { spot } (somewhere to travel to), { clear: true }, { mission } or { set: true }.
 function mapTarget(p) {
   const near = (q, r) => Math.hypot(p.x - q.x, p.z - q.z) < r;
   if (state.waypoint && near(state.waypoint, 30)) return { clear: true };
   const spot = travelSpots().find(s => near(s.mark ? { x: s.mark[0], z: s.mark[1] } : s, 35));
-  return spot ? { spot } : { set: true };
+  if (spot) return { spot };
+  const far = m => Math.hypot(p.x - m.at.x, p.z - m.at.z), mission = !alleycat && missions().filter(m => m.at && far(m) < 30).sort((a, b) => far(a) - far(b))[0];
+  return mission ? { mission } : { set: true };
 }
 function mapClick(p) {
-  const { spot, clear } = mapTarget(p);
+  const { spot, clear, mission } = mapTarget(p);
   if (clear) return setWaypoint(null);
+  if (mission) { state.tracked = null; return pickMission(mission); }
   if (!spot) return setWaypoint(p);
   const foot = activities.backToBike();               // walking about: the bike comes too, and you are stood by it there
   putBike(spot.x, spot.z, spot.heading);
@@ -4849,7 +4866,7 @@ function talk(p) {
     }
     if (state.pete === 'returned') return say('Thanks again', 'Never riding with a rubber-band saddlebag again.');
     state.peteAsked = true;
-    setWaypoint(BAG);
+    setWaypoint({ x: BAG.x, z: BAG.z, for: 'pete' });
     return say('Find my saddlebag?', `${p.line} It'll be beside the trail somewhere past here. I've marked about where on your map.`);
   }
   if (p.role === 'racer') {
@@ -4893,6 +4910,7 @@ function flyFrame(dt, pad, now) {
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
+  goalFrame(now);
   minimap.draw(bike, [...mapMarks(false), ...flying.marks()], []);
   fallNow(dt);
   trailFx.frame(dt, camera.position);
@@ -4903,19 +4921,31 @@ function flyFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 // On a lift (lifts.js): the right stick, J L I K or a mouse drag looks round, ✕, Space or Enter held hurries it.
+// What the train and the metro take from you: the view, hurrying, being there at once, and a sip, a drag or a bite on the way, as riding.
+function railHand(dt, pad, at) {
+  if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
+  const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, at, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
+  bike.smoke = bike.bagCan = null;                    // in your hand, not the bike's
+  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  return hand;
+}
+const railInput = (pad, hand) => ({ hand, sip: hand?.lift > 0, lookX: (pad?.lookX || 0) + held('KeyL') - held('KeyJ'), lookY: (pad?.lookY || 0) + held('KeyK') - held('KeyI'),
+  hurry: held('Space', 'Enter', 'NumpadEnter') || (pad?.pedal || 0) > 0.5, skip: held('KeyQ') || !!pad?.hopHeld,
+  cue: words => { railCue.textContent = `${words}\n${pad ? 'Right stick: look round · L3: a sip or a drag · hold ✕ to hurry · ◯: be there'
+    : touch.active ? 'Sip, Drag or Bite on the way · hold Hurry to go faster' : 'J L I K: look round · V: a sip · N: a drag · hold Space to hurry · Q: be there'}`; } });
 // On the Loop Line's train (trains.js): look round as on a lift; ✕, Space or Enter held hurries it, ◯ or Q puts you there.
 function railFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
-  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  const hand = railHand(dt, pad, activities.liftSmoke());
   weatherNow(dt);
   railCue.style.display = 'block';
-  trains.frame(dt, { lookX: (pad?.lookX || 0) + held('KeyL') - held('KeyJ'), lookY: (pad?.lookY || 0) + held('KeyK') - held('KeyI'), hurry: held('Space', 'Enter', 'NumpadEnter') || (pad?.pedal || 0) > 0.5,
-    skip: held('KeyQ') || !!pad?.hopHeld, cue: words => { railCue.textContent = `${words}\n${pad ? 'Right stick: look round · hold ✕ to hurry · ◯: be there' : 'J L I K: look round · hold Space to hurry · Q: be there'}`; } });
+  trains.frame(dt, railInput(pad, hand));
   if (!trains.on()) { railCue.style.display = 'none'; firstFrame = true; }
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
+  goalFrame(now);
   minimap.draw(bike, mapMarks(false), []);
   fallNow(dt);
   trailFx.frame(dt, camera.position);
@@ -4929,11 +4959,10 @@ function railFrame(dt, pad, now) {
 function metroFrame(dt, pad, now) {
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
-  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  const hand = railHand(dt, pad, metro.smokeAt());
   weatherNow(dt);
   railCue.style.display = 'block';
-  const seen = metro.frame(dt, { lookX: (pad?.lookX || 0) + held('KeyL') - held('KeyJ'), lookY: (pad?.lookY || 0) + held('KeyK') - held('KeyI'), hurry: held('Space', 'Enter', 'NumpadEnter') || (pad?.pedal || 0) > 0.5,
-    skip: held('KeyQ') || !!pad?.hopHeld, cue: words => { railCue.textContent = `${words}\n${pad ? 'Right stick: look round · hold ✕ to hurry · ◯: be there' : 'J L I K: look round · hold Space to hurry · Q: be there'}`; } }, now);
+  const seen = metro.frame(dt, railInput(pad, hand), now);
   if (!metro.on()) { railCue.style.display = 'none'; firstFrame = true; }
   sound.quiet();
   updateTiles(bike.x, bike.z);
@@ -4942,7 +4971,7 @@ function metroFrame(dt, pad, now) {
   seasonNow(dt);
   moveChairs(now);
   activities.golfTick(dt);
-  if (seen?.under) rain.visible = false;
+  if (seen?.under) { rain.visible = false; hemi.color.setRGB(1, 0.96, 0.88); hemi.groundColor.setRGB(0.5, 0.45, 0.38); hemi.intensity = Math.max(2, hemi.intensity); }   // by the car's lamps, whatever the hour up there
   if (seen?.far) { camera.far = seen.far; camera.updateProjectionMatrix(); }
   renderer.render(scene, camera);
 }
@@ -4961,6 +4990,7 @@ function liftFrame(dt, pad, now) {
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);
+  goalFrame(now);
   minimap.draw(bike, mapMarks(false), []);
   fallNow(dt);
   trailFx.frame(dt, camera.position);
@@ -4991,6 +5021,7 @@ function boatFrame(dt, pad, now) {
   sound.quiet();
   updateTiles(bike.x, bike.z);
   fog.step(bike.x, bike.z);                           // the full map's fog clears round the water you paddle too
+  goalFrame(now);
   minimap.draw(bike, mapMarks(false), []);
   fallNow(dt);
   trailFx.frame(dt, camera.position);
@@ -5195,7 +5226,7 @@ renderer.setAnimationLoop(now => {
       if (pad.nav.circle) bigmap.close();
       if (!bigmap.isOpen()) return;
       const t = mapTarget(mapCursor);
-      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : 'Set a waypoint';
+      mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Waypoint: ${t.mission.title}` : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
     return bigmap.draw(here(), mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
@@ -5216,7 +5247,7 @@ renderer.setAnimationLoop(now => {
   if (crash) return crashFrame(dt, pad);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); }
-  touch.layout(offBike ? activities.game() : null);   // the on-screen grid becomes that game's own buttons
+  touch.layout(offBike ? activities.game() : trains.on() || metro.on() ? 'rail' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());
   document.body.classList.toggle('in-game', offBike && !activities.onFoot());   // touch.js: on a phone a game's own lines want the objective line's room
@@ -5646,11 +5677,7 @@ renderer.setAnimationLoop(now => {
   hud.textContent = `${US.mph(speed)} mph · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${bike.surface}${year.snow > 0.3 && bike.kept ? `, ${CARE[bike.kept]}${bike.snow > 0.3 ? ', fresh snow' : ''}` : bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   trailSign(trail, dt, speed, !!sprint);
-  {
-    const g = followed(), far = g?.target && Math.round(Math.hypot(g.target.x - bike.x, g.target.z - bike.z));
-    objectiveLine(g, far);
-    placeStoryPin(now);
-  }
+  goalFrame(now);
   info.textContent = [sprint && `${sprint.s.name} ${clock(sprint.t)} (par ${clock(sprint.s.par)})`,
     alleycat && `Alleycat ${clock(alleycat.t).slice(0, -2)} / ${clock(alleycat.par).slice(0, -2)} · ${alleycat.got.length}/${alleycat.stops.length} checkpoints`, meetups.line(), activities.ride(dt), party.line(), trail, dateName(state.year) + (state.settings.daynight ? ` ${timeOfDay()}` : ''),
     state.waypoint && `waypoint ${US.far(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))}`,

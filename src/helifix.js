@@ -9,7 +9,7 @@ import { story } from './loot.js';
 // How much of an island it takes: a third. The Big Ring is four times the size of the others, so a fifth of it.
 export const NEED = MAP_ID === 'fourwinds' ? 0.2 : 1 / 3;
 export const PAY = 6;
-export const JOB = { tool: 'wrench', strokes: 24, doing: 'Putting the rotor head right', unit: 'turns' };
+export const JOB = { tool: 'wrench', strokes: 24, verb: 'fix the rotor', doing: 'Putting the rotor head right' };
 
 export const grounded = s => !!HELIPAD && story(s) && !s.glides?.fixed && !s.glides?.heli;
 export const ready = (s, share) => grounded(s) && share >= NEED;

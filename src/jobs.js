@@ -86,6 +86,32 @@ export function entry(m, { state: s, ride = {}, pad = false, touch = false, orde
   return out;
 }
 
+// Where the waypoint goes (Finn, 2026-12-22: "when you complete a mission that you set a waypoint to, have the waypoint change to the next
+// closest mission, or maybe just go away"). One set to a mission keeps its name (`for`) and goes along as its place changes; that mission
+// over, it goes to the nearest other with a place, a story repair to another first, or away if there is none. One put down by hand stays.
+// An order goes by its own name, on the objective line (`story`) or off it. `was` is the list before this one: a mission not in either has only
+// not been heard of yet, just after a load. `later` on a mission: you can't do it yet. Returns { waypoint, tracked }, the same waypoint if nothing changed.
+const nameOf = m => m.repair ? `work:${m.repair}` : m.id;
+export function carryOn(w, tracked, list, was, at) {
+  const on = list.find(m => m.id === tracked), far = m => Math.hypot(m.at.x - at.x, m.at.z - at.z);
+  if (w && !w.for && on?.at && Math.hypot(w.x - on.at.x, w.z - on.at.z) < 1) w.for = nameOf(on);
+  const asIs = { waypoint: w, tracked: on ? tracked : null };
+  if (!w?.for) return asIs;
+  let m = list.find(q => nameOf(q) === w.for);
+  if (!m) {
+    if (!was.some(q => nameOf(q) === w.for)) return asIs;
+    const open = list.filter(q => q.at && !q.later), story = list.find(q => q.id === 'story'), work = open.filter(q => q.repair || q.id.startsWith('work:'));
+    m = !/^(work:|story$)/.test(w.for) ? null : story?.at && !story.repair ? story : work.sort((a, b) => far(a) - far(b))[0];
+    m ??= open.sort((a, b) => far(a) - far(b))[0];
+  }
+  // What the star follows goes with it, unless that is something else (a meet that is on, a challenge).
+  const mine = tracked && (!on || nameOf(on) === w.for || on.id === 'story' || on.id.startsWith('work:'));
+  if (mine) tracked = m?.id ?? null;
+  if (!m?.at) return { waypoint: null, tracked };
+  const name = nameOf(m);
+  return { waypoint: name === w.for && m.at.x === w.x && m.at.z === w.z ? w : { x: m.at.x, z: m.at.z, for: name }, tracked };
+}
+
 // What is done on this map, newest kinds first: [{ id, group, title, note }].
 export function finished(s, orders = []) {
   const out = [], add = (group, id, title, note = '') => out.push({ id: `done:${id}`, tab: 'done', group, title, note, at: null, steps: [], done: true });

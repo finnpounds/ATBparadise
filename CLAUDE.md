@@ -578,7 +578,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   set through the bike's state (`vx`, `vz`), not physics.js. On a chairlift the rider sits 7 cm higher and back against the rest
   (they sat in the cushion), and sits down and gets up over about half a second (`liftSeat` in activities.js, `meDo.sitK` in `poseMe`). 🪂 and 🚁 on the maps. No sound of its own, no first-person view, not felt by Finn yet.
 - Fixing the helicopter (Finn, 2026-12-22: "I love using the helicopter, but you should have to fix it or explore some percentage of the island before being able to fix it and use it"; `src/helifix.js`): story games only, Explore is as it was.
-  On the four islands with a helipad it stands grounded, cowl off, till a third of the island's land has cleared on the full map (`fog.share()`; a fifth on The Big Ring, four times the size), then it is mended there (24 turns, no tool to buy, 6 caps) and flies for good
+  On the four islands with a helipad it stands grounded, cowl off, till a third of the island's land has cleared on the full map (`fog.share()`; a fifth on The Big Ring, four times the size), then it is mended there (no tool to buy, 6 caps) and flies for good
   (`state.glides.fixed`), up to stopped lifts too, which Finn likes. The prompt at the pad and the mission book say how far along you are; a card says once when it can be mended. An island where you have already flown it keeps it flying. No repair needs it. The shares are Claude's; not felt by Finn.
   Sending it home (Finn, the same day: "if you want to leave the helicopter behind, there should be an option where it flies back to the helipad"): the card by a parked helicopter, on the bike or on foot, in story games and Explore, has Fly it
   and Send it back; the pad's own card can call it in. `flyHome` in flight.js flies it over whatever lies between and down onto its pad (`homing` in flying.js), on the maps as it goes. Left alone, it still goes back once you are 700 m off.
@@ -1068,7 +1068,8 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   minimap.js, shared with bigmap.js). A gold ★ is what you're on now (`followed()`: the tracked mission, else the story's step): it pulses,
   points from the minimap's rim when far, and the gold pin floats over it in the world. Other missions with a place are ◆ diamonds (gold
   for the story when you track something else, silver for the rest; on the minimap only within 140 m, `near`); stashes a bought map or a
-  rider told you of are a ? in the stash's rarity colour. A rider's stash tip is a mission of its own (`state.tips`, Tips group) and is
+  rider told you of are a ? in the stash's rarity colour. The pin and the objective line are kept up by `goalFrame` (main.js), which every way of
+  getting about calls each frame: flying, boats, lifts and trains didn't, so the pin kept its size from take-off and filled the screen (Finn, 2026-12-22). A rider's stash tip is a mission of its own (`state.tips`, Tips group) and is
   tracked at once. The objective line sits top middle: ★, the goal, how far and which compass way, and an arrow
   turned to point at it from the camera's view (gone within 25 m).
 - First ride (same batch): six lessons before the story (`LESSONS` in story.js: ride 100 m, stand 4 s, pump three times, hop twice, brake to a
@@ -2096,6 +2097,10 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   deck, and nowhere else (`world.atStop`), and get off in there too. The hook is higher and a hung bike is held clear of the ground; check.mjs tries it all round every rope. V, N, Y, T or L3
   work on every lift as riding (`liftFrame`): from your own hands on a chair or stood in the cabin, whose windows are down (`OPEN_CABIN`), on the bike on T-bars and bike lifts. No grass, flowers or ferns
   through a station's floor (`world.onDeck`). Nothing placed moved. Seen headless; not felt by Finn.
+- Drinks and smokes on the train and the metro (Finn, 2026-12-22: "gotta be able to drink and smoke on the train"): V, N, Y, T or L3, as riding (`railHand`, `railInput` in main.js). The Loop Line train you ride
+  has its windows down (`trainMesh(rack, true)` in trains.js) and you sit in it with the bike across from you, all the ride (`SEAT`, `activities.liftSeat`); a sip or a drag brings the view in to your window for six seconds, then it goes back
+  out. On the metro it is your own hand coming up in front of you (`holdUp` in metroMesh.js), on layer `BELOW` like all that is drawn down there. `smoke.carry` moves the smoke along with the car. On touch both have a layout of their own (`rail` in touch.js).
+  Ferries have no ride to sit through: a jump on the map, or a loading screen. Seen headless with keys; not felt by Finn.
 - Lift stations on level ground (Finn, 2026-12-22: "any area with a gondola or something like that ... make sure. It's on a flat section that actually makes sense. It seems like the
   map was developed and then the gondolas were put in"). About half stood on 20 to 60% hillsides, dug in up to 15 m, with trails bent over their pads (the humps on Alm Road and Headlands
   Road). `LIFT_MOVES` (world.js, by map and lift) says where they stand now: level spots beside a trail found by `tools/liftspots.mjs`. `clearLiftLines()` applies it once everything is placed, so
@@ -2623,6 +2628,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   first, then "Yours, but not for this bike"; what you have not found is one row that opens (`unfoundRow`, or L3). A tap on the bike opens that part's place. A new slot goes in `AREAS`. Garage, Rider and Book show a heading at a
   time (`PAGED`), so a new `head()` there is a new page. Trophies have a row a thing to do, not one a medal; the garage's spares to bin fold by area. Saved builds have pictures. The bag on foot is four pages (`BAG`, `bagPages` in activities.js: Gear, Food and smokes, Discs and shooting, Camp; L1 R1 or Q E); it opens on Camp at night and sitting down.
   The longest parts list went from 31 screens to 4. The tree is Claude's design, not Finn's words. Seen headless with a fake pad and keys; not felt by Finn.
+- What a job's button says (Finn, 2026-12-22: "tap x to fix" or "something more specific. x for each stroke has gotta go"): the hint names the job, "Tap ✕ to saw out the deadfall" (`workHelp` in activities.js: a repair's own `label`, a trail job's `verb`, else "fix it"), and no stroke counts are shown; the bar says how far along. So a new repair's `label` must start with a verb. The tapping itself is unchanged.
 - Teleport disc (Finn, 2026-12-22: "works like the ender pearl ... in explore mode you should just always have one in your bag"; "throw a normal disk first ... and then commit to the same line
   with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1, X or
   Can switches it (`gear.warp`; a can is put down with anything else in hand), and the bag has a tile. Off, a throw is the scout and its line is kept (`scout` in activities.js, scatter and wind too). On, thrown from within 2.5 m
@@ -2720,6 +2726,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   ✕ or R2 records, L1 R1 zoom, d-pad focus and height, △ autofocus, □ lens. The green mark on the ring is where they are.
   A clip is not a video: it is where everything was, 30 times a second (about 100 kB), drawn again (`shoot`, `clipAt`), kept only until the card is closed. Played back, whoever is in it is put back where they stood (`spot`), with nothing in the other hand. The picture goes through one more pass (bend of a fisheye, blur by depth, each camera's look) only while you hold a camera or watch a clip; the target is
   marked `isXRRenderTarget` so no material is compiled again, and its `internalFormat` must stay `RGBA8` or the picture is black. Nothing placed moved. Seen headless with keys; not felt by Finn, nor measured on a real GPU.
+- The waypoint goes on (Finn, 2026-12-22: "when you complete a mission that you set a waypoint to, have the waypoint change to the next closest mission, or maybe just go away"; `carryOn` in jobs.js): a waypoint set to a mission
+  keeps its name (`state.waypoint.for`) and follows it from step to step; the mission over, it goes to the nearest other one you can do now (`later` on a mission: not yet), a story repair to another repair first, or away if there is none.
+  One put down by hand stays. A click on a mission's mark on the full map follows that mission. Story repairs carry `repair`, their order's id, since the one on the objective line is listed as `story`.
 - Small cards at the top (Finn, 2026-12-22: "item found notifications are too big, have a way to adjust their size on screen"; then "mission notifications are still too big and stay on the screen too long. put them at the top"): one card
   (`#found`, `nextLine` in main.js) says finds, missions and what people tell you, all at one small size, at the very top in the objective line's place (a race's line stays, the card under it; on touch under the top row of buttons). It stays as long as it takes to
   read (`readTime`): 3 to 8 seconds, never more than was asked for, up to 10 for someone you are talking to or a logbook page; the mission book has a mission's words after. The toast, dare sign, trail sign and prompt move under it (`--cards`, where it ends).
