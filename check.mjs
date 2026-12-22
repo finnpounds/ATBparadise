@@ -662,8 +662,21 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
     return air;
   };
   const frames = [...PARTS.frame.filter(f => !f.custom)];
+  const { tire: _, ...draft } = FB.DRAFT;       // the kinds older frames were drawn from, by a link
   for (const kind in FB.KINDS) for (const size in FB.SIZES) for (const head of ['slack', 'mid', 'steep'])
-    frames.push({ ...FB.makeFrame({ ...FB.DRAFT, kind, size, head }), id: `fb-${kind}-${size}-${head}`, dropout: 'vertical' });
+    frames.push({ ...FB.makeFrame({ ...draft, kind, size, head }), id: `fb-${kind}-${size}-${head}`, dropout: 'vertical' });
+  // Drawn up by the widest tyre (Finn, 2026-12-22): whatever else is picked, it takes that tyre and nothing wider. These are in the catalogue while they are tried.
+  const drawn = [];
+  for (const tire in FB.TIRES) for (const size in FB.SIZES) for (const head in FB.OPTIONS.head) for (const stays in FB.OPTIONS.stays) for (const tubing of ['light', 'stout'])
+    drawn.push(FB.makeFrame({ tire, size, head, stays, tubing }, { id: `own-tire-${tire}-${size}-${head}-${stays}-${tubing}` }));
+  (await import('./src/catalogue.js')).addFrames(drawn);
+  for (const f of drawn) {
+    const w = f.wheel, { most, tire } = FB.TIRES[f.design.tire], sold = PARTS.tyres.filter(t => t.fit[w] && !t.base);
+    const goes = t => PARTS.rims.some(r => { const b = { ...STOCK, frame: f.id, rims: r.id }; return !why('rims', r, b) && !why('tyres', t, b); });
+    const [lets, not] = [sold.filter(t => t.fit[w][1] <= most && t.fit[w][1] > most - 12), sold.filter(t => t.fit[w][1] > most)];
+    expect(lets.some(t => t.fit[w][1] === most) && lets.every(goes) && !not.some(goes), `${f.id} is drawn for ${tire}: refuses ${lets.filter(t => !goes(t)).map(title)}, takes ${not.filter(goes).map(title)}`);
+    if (f.design.stays === 'short' && f.design.tubing === 'stout') frames.push(PARTS.frame.find(q => q.id === f.id));   // the tightest, to be measured too
+  }
   const inners = [...new Set(PARTS.rims.map(r => r.inner))], catalogued = new Set(PARTS.frame);
   let tried = 0, worst = Infinity, tight = Infinity;
   for (const frame of frames) {
@@ -690,6 +703,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
       if (wheel === frame.wheel) expect(ok.length > 0, `no tyre clears ${title(frame)}`);
     }
   }
+  for (const f of drawn) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   // Makers' figures (TAKES in catalogue.js): the frames sold for 2.8s take the Ranger 2.8 on a 25 mm rim, the others don't, and nothing goes past a figure.
   const ranger = (id, wheel) => !why('tyres', PARTS.tyres.find(t => t.id === 'wtb-ranger-28'), { ...STOCK, frame: id, rims: 'velocity-cliffhanger', ...(wheel ? { wheel } : {}) });
   for (const id of ['crust-noreaster', 'crust-evasion', 'crust-scapegoat', 'crust-wombat', 'stridsland-beachcomber', 'stridsland-barge']) expect(ranger(id), `the ${id} does not take a Ranger 2.8`);
@@ -1016,13 +1030,15 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 { // Frame building at the framebuilder and paint jobs (Finn, 2026-12-20): each kind of frame drawn up there goes together
   // with the stock parts and rides the test loop; the choices change how it rides; a paint job is looks only.
   const FB = await import('./src/framebuild.js'), { testLoop } = await import('./src/tune.js'), C = await import('./src/catalogue.js');
-  const made = Object.keys(FB.KINDS).map((kind, i) => FB.makeFrame({ kind, size: ['S', 'M', 'L', 'XL'][i], joins: ['tig', 'fillet', 'lugs', 'tig'][i], mounts: ['rim', 'disc', 'both', 'rim'][i] },
-    { id: `own-check-${kind}`, builder: 'Check Frameworks' }));
-  const variants = [['steep', 'short', 'light'], ['slack', 'long', 'stout']].map(([head, stays, tubing]) => FB.makeFrame({ kind: 'trail', head, stays, tubing }, { id: `own-check-${head}`, builder: 'Check Frameworks' }));
+  const made = [...Object.keys(FB.KINDS).map(kind => ({ kind })), ...Object.keys(FB.TIRES).map(tire => ({ tire }))].map((of, i) => FB.makeFrame({ ...of, size: ['S', 'M', 'L', 'XL'][i % 4], joins: ['tig', 'fillet', 'lugs', 'tig'][i % 4], mounts: ['rim', 'disc', 'both', 'rim'][i % 4] },
+    { id: `own-check-${of.kind ?? of.tire}`, builder: 'Check Frameworks' }));
+  const variants = [['steep', 'short', 'light'], ['slack', 'long', 'stout']].map(([head, stays, tubing]) => FB.makeFrame({ tire: '26x2.35', head, stays, tubing }, { id: `own-check-${head}`, builder: 'Check Frameworks' }));
   C.addFrames([...made, ...variants]);
   const rides = made.map(f => { const b = normalise({ ...STOCK, frame: f.id }); return [f, b, resolve(b), testLoop(b)]; });
   console.log('Frames built at the framebuilder: ' + rides.map(([f, b, p, L]) => `${f.name} ${f.size} (${p.tyres.size}, ${p.brakes.name}) loop ${Object.values(L).reduce((n, x) => n + x.t, 0).toFixed(1)} s`).join('; '));
   expect(rides.every(([f, b, p, L]) => b.frame === f.id && p.frame.custom && Object.values(L).every(x => x.t > 0.1 && x.t < 80)), 'a frame built at the framebuilder does not go together and ride the loop');
+  const old = FB.makeFrame({ kind: 'niner' });    // a frame from before (its drawing goes in a link) comes out as it was
+  expect(old.wheel === '700c' && old.chainstay === 0.44 && old.stack === 0.6 && !old.takes && old.design.kind === 'niner' && !('tire' in old.design), 'an older drawing no longer makes the same frame');
   expect(rides.every(([f, b, p]) => !why('brakes', p.brakes, b) && !why('tyres', p.tyres, b)), 'a built frame gets brakes or tyres that do not fit');
   const [quick, calm] = variants.map(f => [tuneFor({ ...STOCK, frame: f.id }), testLoop({ ...STOCK, frame: f.id })]);
   console.log(`  steep head, short stays, thin-wall: quick ${quick[0].quick.toFixed(2)}, flex ${quick[0].flex.toFixed(2)}, flick ${quick[1].flick.t.toFixed(2)} s; slack, long, oversize: quick ${calm[0].quick.toFixed(2)}, flex ${calm[0].flex.toFixed(2)}, flick ${calm[1].flick.t.toFixed(2)} s`);
@@ -5441,9 +5457,9 @@ if (!process.env.MAP) {
   // The framebuilder's bends, each with each, on every kind of frame, small and extra large.
   const FB = await import('./src/framebuild.js'), { addFrames } = await import('./src/catalogue.js'), bends = [];
   let n = 0;
-  for (const kind of Object.keys(FB.KINDS)) for (const top of Object.keys(FB.OPTIONS.top)) for (const down of Object.keys(FB.OPTIONS.down)) for (const type of ['canti', 'v', 'disc']) {
-    const f = FB.makeFrame({ kind, top, down, back: n % 2 ? 'bow' : 'straight', fork: ['raked', 'sweep', 'straight'][n % 3], size: n % 4 < 2 ? 'S' : 'XL', tubing: n % 5 ? 'stout' : 'light', joins: 'lugs', lugs: Object.keys(FB.OPTIONS.lugs)[n % 5], mounts: type === 'disc' ? 'disc' : 'rim' }, { id: `own-check-${n++}` });
-    bends.push(f); rigs.push([`a built ${kind} ${f.design.size}, top ${top}, down ${down} (${type})`, null, f, type]);
+  for (const tire of Object.keys(FB.TIRES)) for (const top of Object.keys(FB.OPTIONS.top)) for (const down of Object.keys(FB.OPTIONS.down)) for (const type of ['canti', 'v', 'disc']) {
+    const f = FB.makeFrame({ tire, top, down, back: n % 2 ? 'bow' : 'straight', fork: ['raked', 'sweep', 'straight'][n % 3], size: n % 4 < 2 ? 'S' : 'XL', tubing: n % 5 ? 'stout' : 'light', joins: 'lugs', lugs: Object.keys(FB.OPTIONS.lugs)[n % 5], mounts: type === 'disc' ? 'disc' : 'rim' }, { id: `own-check-${n++}` });
+    bends.push(f); rigs.push([`a built ${tire} ${f.design.size}, top ${top}, down ${down} (${type})`, null, f, type]);
   }
   // Bars bent at home (ownbars.js), the widest and narrowest, flat and tall, straight and swept.
   const OB = await import('./src/ownbars.js'), { addBars } = await import('./src/catalogue.js'), own = [];
