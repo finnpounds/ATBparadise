@@ -2414,7 +2414,9 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   first and bigger, then tabs, headings and the rest, Ride it last; what can't be done now is dimmed, not gone. It is worded for whatever was used last, controller, keys or
   fingers (`using`), and its entries can be clicked or tapped. Write its buttons with PlayStation names. Keys work the whole screen (`key` in workshop.js, sent from main.js):
   arrows or W A S D, Enter, Q E tabs, Z C headings, T, L, P, O, U, Esc. Resting on a part shows what it would do to the numbers, in green and red (`preview`). Cross
-  tries a complete bike on before it can buy one. Tiles, headings and rows keep their old class names (`li.tile`, `li.head`, `item()`). Seen headless with a fake pad, keys, mouse and touch; not felt by Finn.
+  picks a complete bike before it can buy one. Resting on a complete bike, a colour of housing or a part puts it on the stand by itself after a quarter of a second (`preview`,
+  `previewOf`, `peek.rest`; Finn, 2026-12-22: "need like a preview option for the complete bikes ... as well as the parts"), after a move only, never for a list just opened or
+  redrawn; it buys and fits nothing, Cross picks it, Cross again buys, and R3 goes straight to the part. Left and right leave a tile with two buttons for the next one until it is picked (`passes`). Tiles, headings and rows keep their old class names (`li.tile`, `li.head`, `item()`). Seen headless with a fake pad, keys, mouse and touch; not felt by Finn.
 - Teleport disc (Finn, 2026-12-22: "works like the ender pearl ... in explore mode you should just always have one in your bag"; "throw a normal disk first ... and then commit to the same line
   with the teleport disk"; "have a button to switch on teleport mode for disks for traversal"; `src/teleport.js`). It is a mode of the discs you have, not another disc: on foot with one in hand, R1, X or
   Can switches it (`gear.warp`; a can is put down with anything else in hand), and the bag has a tile. Off, a throw is the scout and its line is kept (`scout` in activities.js, scatter and wind too). On, thrown from within 2.5 m
