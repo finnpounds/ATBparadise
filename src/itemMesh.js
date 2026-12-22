@@ -3,11 +3,10 @@
 // Every group's origin is on the ground; +z is its front.
 import * as THREE from 'three';
 import { hat, glasses, shoe, clothMaterial, grill } from './riderMesh.js';
-import { personHand } from './seshMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { BAGS } from './catalogue.js';
 import { cargoAlone } from './cargoMesh.js';
-import { bake, fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, housingMat, housingTube, cableEnd } from './partMesh.js';
+import { fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, housingMat, housingTube, cableEnd } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
 const mats = {};
@@ -362,59 +361,6 @@ const MAKE = {
 export function buildItem(slot, part = {}) {
   const g = new THREE.Group();
   (MAKE[slot] || (BAGS.includes(slot) ? MAKE.cargo : MAKE.kit))(g, part);
-  return g;
-}
-
-// The shopkeeper: beard, beanie, apron, and a tyre slung over one shoulder. About 1.75 m tall.
-// apron is the colour of the apron, so each shop's keeper looks a little different.
-export function buildKeeper(apron = 0x3f6b4f) {
-  const g = new THREE.Group(), skin = 0xd9a47a, hair = 0x6b4226;
-  for (const s of [-1, 1]) {
-    tube(g, v(s * 0.1, 0.08, 0), v(s * 0.1, 0.85, 0), 0.075, 0x3b4a66);                 // legs
-    block(g, 0.11, 0.08, 0.26, 0x4a3324, [s * 0.1, 0.04, 0.04]);                         // boots
-  }
-  tube(g, v(0, 0.82, 0), v(0, 1.42, 0), 0.2, 0xb5533c);                                   // flannel shirt
-  block(g, 0.34, 0.62, 0.03, apron, [0, 1.05, 0.19]);                                     // apron, down to the knees
-  add(g, new THREE.SphereGeometry(0.13, 12, 9), skin, [0, 1.62, 0]);
-  const beard = add(g, new THREE.SphereGeometry(0.125, 10, 8), hair, [0, 1.545, 0.045]);
-  beard.scale.set(1, 0.95, 0.85);
-  const hat = add(g, new THREE.SphereGeometry(0.135, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x2f5d8a, [0, 1.65, 0]);
-  hat.scale.y = 1.1;
-  for (const s of [-1, 1]) add(g, new THREE.SphereGeometry(0.016, 6, 5), 0x1c1c1e, [s * 0.05, 1.65, 0.118]);   // eyes
-  // Left hand on the hip; right arm crooked through the tyre hanging from that shoulder.
-  tube(g, v(-0.21, 1.38, 0), v(-0.3, 1.1, 0.02), 0.05, 0xb5533c);
-  tube(g, v(-0.3, 1.1, 0.02), v(-0.2, 0.95, 0.1), 0.045, skin);
-  tube(g, v(0.21, 1.38, 0), v(0.27, 1.1, 0.06), 0.05, 0xb5533c);
-  tube(g, v(0.27, 1.1, 0.06), v(0.24, 1.0, 0.24), 0.045, skin);
-  ring(g, 0.31, 0.036, RUBBER, [0.25, 1.1, 0.02], [0, Math.PI / 2, 0.12]);
-  ring(g, 0.288, 0.018, TAN, [0.25, 1.1, 0.02], [0, Math.PI / 2, 0.12]);
-  bake(g, true);     // they only ever turn on the spot: one mesh, the colours on its corners (partMesh.js)
-  return g;
-}
-
-// Someone standing about by the trail (people.js): shirt, trousers, skin, hair and a cap (or none), arms loose, the
-// right hand on the hip. About 1.72 m tall; faces +z.
-// hand: the right arm left out of the bake and drawn as seshMesh.js's rig (userData.hand), to hold and lift a beer or a smoke.
-export function buildPerson([shirt, legs, skin, hair, cap], { hand = false } = {}) {
-  const g = new THREE.Group();
-  for (const s of [-1, 1]) {
-    tube(g, v(s * 0.1, 0.08, 0), v(s * 0.11, 0.84, 0), 0.07, legs);
-    block(g, 0.1, 0.07, 0.25, 0x2b2b2e, [s * 0.1, 0.035, 0.04]);                         // shoes
-  }
-  tube(g, v(0, 0.8, 0), v(0, 1.4, 0), 0.18, shirt);
-  add(g, new THREE.SphereGeometry(0.12, 12, 9), skin, [0, 1.58, 0]);
-  const top = add(g, new THREE.SphereGeometry(0.127, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), cap ?? hair, [0, 1.6, -0.01]);
-  if (cap != null) block(g, 0.16, 0.015, 0.1, cap, [0, 1.61, 0.15]);                    // the peak
-  else top.scale.set(1, 0.8, 1.05);
-  for (const s of [-1, 1]) add(g, new THREE.SphereGeometry(0.015, 6, 5), 0x1c1c1e, [s * 0.045, 1.6, 0.11]);   // eyes
-  tube(g, v(0.2, 1.36, 0), v(0.26, 1.08, -0.02), 0.048, shirt);                          // left arm hangs
-  tube(g, v(0.26, 1.08, -0.02), v(0.27, 0.86, 0.04), 0.04, skin);
-  if (!hand) {
-    tube(g, v(-0.2, 1.36, 0), v(-0.32, 1.12, 0), 0.048, shirt);                          // right hand on the hip
-    tube(g, v(-0.32, 1.12, 0), v(-0.18, 0.95, 0.06), 0.04, skin);
-  }
-  bake(g, true);     // stood there in one piece: one mesh
-  if (hand) g.userData.hand = personHand(g, shirt, skin);
   return g;
 }
 
