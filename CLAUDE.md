@@ -2446,6 +2446,11 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   paid trick must be added to `TRICKS` there (check.mjs reads physics.js's trick names and fails otherwise). Seen in a headless
   browser: fakie, the foot off, the list. Not checked: a 360 (no test has the air), a stall entered with real buttons in a browser.
   Not built: a lesson for any of it, stalls on skinnies. Not felt by anyone yet.
+- Flips (Finn, 2026-12-22: "an option to do flips? like when you hold circle you can also go back and forward?"; physics.js, `FLIP_RATE`): in the air with Circle (Space) still held, the stick right back is a backflip and right forward a
+  front flip; hard over to the side is still the spin. One starts only after 0.1 s of asking and only if the bike will stay up long enough to get round (`airFor`: about a second of air left), so a hop on the flat never flips, and forward counts only once
+  the stick has been centred since take-off, as for the nose landing. Most park jumps have the air if you hop at the lip at 16 mph or more. Let go in the first 70 degrees and it comes back level; let go later it opens up and turns slower, and landed over 35 degrees short it is a crash
+  ("not quite round!", "landed upside down!"). About two seconds of air held is a double. 3 caps, a double 6; four lines in the trick list. Keys: Space held with Z back, W pressed forward. `b.flipOver` is how far over it is (+ back; never `b.over`, the corner's own timer): drawn about
+  the middle of bike and rider (bikeMesh.js, ragdoll.js), sent to friends in the spare flag bits, and the first-person view goes round with it. Seen headless; not felt by Finn: the turning speed, how much air it asks for.
 - Headlamp in the games, and a sky and weather pass (Finn, 2026-12-21: "The headlamp should be on your character when you're doing
   all mini games and activities ... shooting also, the headlamp should factor into that"; "a second pass on glitchiness with like weather
   and camera and looking to the sky"). `activities.lampFrom()` says where the worn headlamp shines from off the bike: you as drawn (the
