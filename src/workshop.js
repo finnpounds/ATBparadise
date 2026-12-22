@@ -2,7 +2,7 @@
 // parts for each slot, and saved rigs. It opens anywhere; picking a part flies the old one off and
 // the new one on. Opened at a workshop it also has a Shop tab: parts for sale, a free bin, supplies,
 // a notice board of delivery jobs, and trade-in.
-import { MAPS } from './maps.js';
+import { MAPS, OPEN } from './maps.js';
 import { caps, glide, inView, legend } from './pad.js';
 import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, BEERS, SMOKES, SNACKS } from './snacks.js';
 import { ROSTER } from './riders.js';
@@ -508,7 +508,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       }).join('')
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
-      + ((state.ruler ?? []).length ? li(`A mysterious ruler · ${state.ruler.length}/${Object.keys(MAPS).length} maps`, `A boxwood folding rule, thirteen inches to the foot. It stood at the very middle of ${state.ruler.map(m => MAPS[m]?.name ?? m).join(', ')}. There is only ever one in the bag`, state.ruler.length >= Object.keys(MAPS).length) : '')
+      + ((state.ruler ?? []).length ? li(`A mysterious ruler · ${OPEN.filter(m => state.ruler.includes(m)).length}/${OPEN.length} maps`, `A boxwood folding rule, thirteen inches to the foot. It stood at the very middle of ${state.ruler.map(m => MAPS[m]?.name ?? m).join(', ')}. There is only ever one in the bag`, OPEN.every(m => state.ruler.includes(m))) : '')
       + (SIGHTS.length ? li(`Sights · ${(state.sights ?? []).length}/${SIGHTS.length}`, 'Landmarks to come across: gates, shrines and lanterns, summit crosses and cairns, arches and hoodoos, a lighthouse, a wreck. A cap each, 15 more for them all'
         + ((state.sights ?? []).length ? ': ' + state.sights.join(', ') : ''), (state.sights ?? []).length === SIGHTS.length) : '')
       + li(`Litter picked up · ${(state.litter ?? []).length}/${LITTER.length}`, `Cans, bottles and wrappers just off the trails. A cap for every ${LITTER_EVERY}th, ${LITTER_SET} more for the lot`
