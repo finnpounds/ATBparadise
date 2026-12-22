@@ -65,12 +65,12 @@ export function createSwimHoles({ scene }) {
 
   return {
     drawn,   // for poking at from the browser console
-    // The leaves as the season has them (main.js's look: how much leaf, how far turned, how fresh).
-    dress(L) {
-      const key = [L.leaves, L.turn, L.fresh].join();
-      if (key === dressedAs) return;
-      dressedAs = key;
+    // The leaves as the season has them (main.js's look: how much leaf, how far turned, how fresh), each tree by where it stands.
+    dress(look) {
+      if (look === dressedAs) return;
+      dressedAs = look;
       for (const d of drawn) {
+        const L = look.at(d.h.x, d.h.z);
         d.leafM.color.copy(GREEN).lerp(FRESH, L.fresh * 0.8).lerp(GOLD, L.turn);
         d.bare = L.leaves < 0.08;
         d.leaves.children.forEach(m => { m.scale.setScalar(0.35 + 0.65 * L.leaves); m.updateMatrix(); });

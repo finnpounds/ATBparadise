@@ -1,6 +1,7 @@
 // Round minimap in the corner: the land around the bike, turned so "ahead" is up, with N E S W round the rim.
 import * as world from './world.js';
 import { RAIL } from './railway.js';
+import { ZONE, LEVELS, chillAt, levelAt } from './zones.js';
 import { METRO } from './metro.js';
 
 const SIZE = 170, RANGE = 140;   // CSS pixels across; metres from the centre to the rim
@@ -11,28 +12,41 @@ const css = hex => '#' + hex.toString(16).padStart(6, '0');
 // drawn at the rim, pointing the way.
 export function createMinimap() {
   // Paint the whole world, one pixel per metre. Each pixel's surface is kept, so the season (seasons.js) can
-  // repaint it from a palette: paint(colourOf, treeColour), where colourOf(surface name) gives a colour.
+  // repaint it from a palette: paint(colourOf, treeColour), where colourOf(surface name, level) gives a colour. Where the season
+  // differs over the map (zones.js) there is a palette for each level of it, looked up by 4 m squares; trees have a colour a level too.
   const map = document.createElement('canvas');
   map.width = map.height = 2 * world.HALF;
   const g = map.getContext('2d');
   const img = g.createImageData(map.width, map.height);
-  const names = [...Object.keys(world.SURFACES), 'cap'], under = new Uint8Array(map.width * map.height);
+  const names = [...Object.keys(world.SURFACES), 'cap'], under = new Uint16Array(map.width * map.height), LAND = names.length;
   for (let z = 0; z < map.height; z++) {
     for (let x = 0; x < map.width; x++) {
       const s = world.surfaceAt(x - world.HALF + 0.5, z - world.HALF + 0.5);
-      under[z * map.width + x] = names.indexOf(s === 'ice' ? 'water' : s === 'grass' && world.capAt(x - world.HALF, z - world.HALF) > 0.5 ? 'cap' : s);   // the water is painted as the season has it
+      const w = world.waterAt(x - world.HALF + 0.5, z - world.HALF + 0.5);
+      under[z * map.width + x] = w >= 0 && (s === 'water' || s === 'ice') ? LAND + w : names.indexOf(s === 'grass' && world.capAt(x - world.HALF, z - world.HALF) > 0.5 ? 'cap' : s);   // each water by its number, to be painted as the season has it
     }
   }
+  const pixels = new Uint32Array(img.data.buffer), Q = map.width >> 2;
+  const LEVEL = ZONE && Uint8Array.from({ length: Q * Q }, (_, i) => Math.round((chillAt(i % Q * 4 + 2 - world.HALF, Math.floor(i / Q) * 4 + 2 - world.HALF) + 1) * (LEVELS - 1) / 2));
   let as = [];                                         // how it was last painted, to paint it again
-  const paint = (colourOf = name => world.SURFACES[name]?.color ?? 0xe2e8ef, tree = 0x3f7a44) => {
-    as = [colourOf, tree];
-    const pal = names.map(colourOf);
-    for (let i = 0; i < under.length; i++) { const c = pal[under[i]]; img.data[i * 4] = c >> 16; img.data[i * 4 + 1] = c >> 8 & 255; img.data[i * 4 + 2] = c & 255; img.data[i * 4 + 3] = 255; }
+  const paint = (colourOf = name => world.SURFACES[name]?.color ?? 0xe2e8ef, treeOf = () => 0x3f7a44) => {
+    as = [colourOf, treeOf];
+    // A colour for each kind of ground and then each water, a row of them for each level, as the canvas keeps its pixels (blue first).
+    const ROW = LAND + world.WATERS.length, pal = new Uint32Array(LEVELS * ROW), W = map.width;
+    for (let l = 0; l < LEVELS; l++) for (let n = 0; n < ROW; n++) {
+      const c = colourOf(n < LAND ? names[n] : world.iced(n - LAND) ? 'ice' : 'water', l);
+      pal[l * ROW + n] = (0xff000000 | (c & 255) << 16 | c & 0xff00 | c >> 16) >>> 0;
+    }
+    for (let i = 0, z = 0; z < W; z++) for (let x = 0, row = 0; x < W; x++, i++) {
+      if (ZONE && x % 4 === 0) row = LEVEL[(z >> 2) * Q + (x >> 2)] * ROW;
+      pixels[i] = pal[row + under[i]];
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.putImageData(img, 0, 0);
     g.translate(world.HALF, world.HALF);
-    g.fillStyle = css(tree);
-    for (const [x, z] of world.TREES) g.fillRect(x - 1.5, z - 1.5, 3, 3);
+    const byLevel = Array.from({ length: LEVELS }, () => []);
+    for (const t of world.TREES) byLevel[levelAt(t[0], t[1])].push(t);
+    byLevel.forEach((trees, l) => { g.fillStyle = css(treeOf(l)); for (const [x, z] of trees) g.fillRect(x - 1.5, z - 1.5, 3, 3); });
     for (const b of world.BUILDINGS) {
       g.fillStyle = css(b.color);
       g.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);

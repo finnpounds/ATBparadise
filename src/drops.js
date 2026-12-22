@@ -10,6 +10,7 @@
 import { PARTS, colourway } from './catalogue.js';
 import { DROP_SPOTS, GRAILS } from './world.js';
 import { MAPS, MAP_ID } from './maps.js';
+import { CLOTHES } from './apparel.js';
 
 export const DROPS = 12;          // lying out at once
 export const EVERY = 3000;        // metres ridden that one drop lies before it moves on
@@ -35,6 +36,14 @@ const POOL = Object.fromEntries(SLOTS.map(s => [s, (PARTS[s] ?? []).filter(ok)])
 const FRAMES = PARTS.frame.filter(f => ok(f) && !GRAILS.includes(f.id));
 const SUPPLY = [['tubes', 1], ['sealant', 1], ['valves', 1]];
 
+// Clothes (Finn, 2026-12-22: "lots more clothes. Fun options"): one drop in nine is something somebody left behind, a third of those a piece
+// only this island has. Its own dice, so what every other drop holds is as it was. The sunglasses for fishing and the bike shop's own stay there.
+const WORN = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && !c.isle), LOCAL = CLOTHES.filter(c => c.isle === MAP_ID);
+function dropped(k, g) {
+  const roll = dice(MAP_NO * 500009 + k * 6007 + g * 15013 + 71);
+  return roll() < 0.11 ? from(LOCAL.length && roll() < 0.33 ? LOCAL : WORN, roll).id : null;
+}
+
 // Drop k's generation at a given distance ridden: drop k starts its first term k/DROPS of the way in, so they move in turn.
 export const generation = (k, odo) => Math.floor(((odo ?? 0) + k * EVERY / DROPS) / EVERY);
 
@@ -59,6 +68,8 @@ export function drop(k, g) {
   const at = order(k, Math.floor(g / group.length), group.length)[g % group.length], roll = dice(MAP_NO * 1000003 + k * 7919 + g * 104729 + 17);
   const { x, z, spot } = group[at], base = { key: `${k}:${g}`, k, g, x, z, spot }, r = roll();
   const condition = Math.round((0.3 + roll() * 0.65) * 100) / 100;
+  const cloth = dropped(k, g);
+  if (cloth && !(r >= 0.18 && r < 0.1867)) return { ...base, cloth };   // never in a grail's place
   if (r < 0.08) return { ...base, kits: 1 };
   if (r < 0.18) { const [supply, n] = from(SUPPLY, roll); return { ...base, supply, n }; }
   if (r < 0.1867) return { ...base, slot: 'frame', id: from(GRAILS, roll), condition, grail: true };

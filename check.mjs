@@ -203,8 +203,8 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
     expect(plain(surfaceAt(d.x, d.z)) && !blocked(d.x, d.z), `drop spot at ${d.x.toFixed(0)}, ${d.z.toFixed(0)} is not on open ground`);
     expect(toTrail(d.x, d.z) < 20 && STASHES.every(s => Math.hypot(s.x - d.x, s.z - d.z) >= 20), `drop spot at ${d.x.toFixed(0)}, ${d.z.toFixed(0)} is far from a trail or on a stash`);
   }
-  const seen = new Map(), spots = new Set(), tiers = {};
-  let moves = 0, last = D.live(0).map(d => d.key).join();
+  const seen = new Map(), spots = new Set(), tiers = {}, { CLOTH } = await import('./src/apparel.js');
+  let clothes = 0, moves = 0, last = D.live(0).map(d => d.key).join();
   for (let odo = 0; odo <= 60000; odo += 50) {
     const now = D.live(odo);
     expect(now.length === D.DROPS, `${now.length} drops lying out at ${odo} m`);
@@ -213,7 +213,8 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
       const prev = D.drop(d.k, d.g - 1);
       expect(!prev || prev.x !== d.x || prev.z !== d.z, `drop ${d.key} lies where it lay before`);
       if (d.slot) expect(ALL[d.slot]?.some(p => p.id === d.id) && d.condition > 0 && d.condition <= 1, `drop ${d.key} holds an unknown part: ${d.slot} ${d.id}`);
-      if (!seen.has(d.key)) { seen.set(d.key, d.slot ? `${d.slot}:${d.id.replace(/-[a-z]+$/, '')}` : d.kits ? 'kits' : d.supply); tiers[rarity(d)] = (tiers[rarity(d)] ?? 0) + 1; }
+      if (d.cloth) { clothes++; const c = CLOTH[d.cloth]; expect(c && !c.bling && !c.stock && (!c.isle || c.isle === MAP_ID), `drop ${d.key} holds ${d.cloth}, which should not lie about here`); }
+      if (!seen.has(d.key)) { seen.set(d.key, d.slot ? `${d.slot}:${d.id.replace(/-[a-z]+$/, '')}` : d.cloth ? `cloth:${d.cloth}` : d.kits ? 'kits' : d.supply); tiers[rarity(d)] = (tiers[rarity(d)] ?? 0) + 1; }
       spots.add(`${d.x},${d.z}`);
     }
     const keys = now.map(d => d.key).join();
@@ -222,6 +223,7 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   const held = [...seen.values()], twice = held.length - new Set(held).size;
   console.log(`Fresh drops: ${DROP_SPOTS.length} spots (${['in the woods', 'by the trail', 'by the water'].map(k => `${DROP_SPOTS.filter(d => d.spot === k).length} ${k}`).join(', ')}); over 60 km, ${seen.size} drops at ${spots.size} spots, moving ${moves} times (${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}), ${twice} of them something that dropped before`);
   expect(moves >= 60000 / (D.EVERY / D.DROPS) - 2 && spots.size >= DROP_SPOTS.length * 0.6 && twice > 0 && tiers.rare > 0 && tiers.kit > 0, 'the drops do not rotate round the map, or never repeat a part');
+  expect(clothes > 0, 'no clothes among the drops in 60 km');
   const one = D.live(10000)[0], after = D.live(10000, [one.key]);
   expect(after.length === D.DROPS - 1 && !after.some(d => d.key === one.key) && D.prune(10000 + D.EVERY, [one.key]).length === 0, 'a taken drop comes back, or its key is never let go');
 }
@@ -2394,6 +2396,34 @@ console.log('\nHandling:');
     world.setFrozen(false);
     console.log(`  a frozen ${pond.name ?? 'pond'}: the surface is ${iceAt[0]}, ${(iceAt[1] - wading).toFixed(2)} m above wading depth`);
     expect(iceAt[0] === 'ice' && Math.abs(iceAt[1] - (pond.y - 0.05)) < 0.01 && surfaceAt(wx, wz) === 'water', 'a frozen pond should be ice at the water level, and open again after');
+    // Seasons inside one map (zones.js, 2026-12-22): longer snow at its cold end and little at its warm one, the middle keeping the
+    // island's own year, no step between neighbours, and each water frozen or open by itself. Every other map has one season all over.
+    {
+      const Z = await import('./src/zones.js'), { CLIMATE } = await import('./src/climate.js');
+      const winter = (x, z) => { let n = 0; for (let t = 0; t < 12; t += 0.02) if (Z.seasonHere(t, x, z).snow > 0.3) n += 0.02; return n; };
+      const H = world.HALF, spots = [];
+      let step = 0;
+      for (let x = -H + 50; x < H; x += 100) for (let z = -H + 50; z < H; z += 100) { spots.push([Z.chillAt(x, z), x, z]); step = Math.max(step, Math.abs(Z.chillAt(x + 25, z) - Z.chillAt(x, z)), Math.abs(Z.chillAt(x, z + 25) - Z.chillAt(x, z))); }
+      spots.sort((a, b) => a[0] - b[0]);
+      const warm = spots[0], cold = spots.at(-1), [w, m, c] = [winter(warm[1], warm[2]), winter(world.SPAWN.x, world.SPAWN.z), winter(cold[1], cold[2])];
+      if (!Z.ZONE) expect(!warm[0] && !cold[0] && Z.LEVELS === 1 && [0, 3.3, 7.5, 10.5].every(t => JSON.stringify(Z.seasonHere(t, 500, -500)) === JSON.stringify(seasonAt(t, CLIMATE)) && Z.frozenNow(Z.seasonsAt(t)) === seasonAt(t, CLIMATE).frozen) && !Z.endsSay(0.5), 'zones: a map with one season should have it all over');
+      else {
+        const slight = MAP_ID === 'wheelhouse', say = Array.from({ length: 12 }, (_, i) => Z.endsSay(i + 0.5));
+        console.log(`  seasons by place: snow lies ${c.toFixed(1)} months at the cold end, ${m.toFixed(1)} at the start, ${w.toFixed(1)} at the warm end; chill changes at most ${step.toFixed(2)} in 25 m; ${say.filter(Boolean).length} mornings say so`);
+        expect(c > m + (slight ? 0.2 : 1.5) && w < m - (slight ? 0.05 : 1), 'zones: the cold end should have more winter than the start, and the warm end less');
+        expect(slight ? c - w < 1.6 : w < 0.1, 'zones: ' + (slight ? 'the ends should differ only slightly' : 'the warm end should have next to no snow'));
+        expect(step < 0.3, 'zones: the season jumps from one place to the next');
+        for (const t of [9.5, 10.5, 0.5]) {
+          const ice = Z.frozenNow(Z.seasonsAt(t));
+          world.setFrozen(ice);
+          let wrong = 0, n = 0;
+          for (let x = -H + 7; x < H; x += 23) for (let z = -H + 7; z < H; z += 23) { const s = surfaceAt(x, z), i = s === 'ice' || s === 'water' ? world.WATERS.findIndex(q => Math.abs(height(x, z, false) - (q.y - (s === 'ice' ? 0.05 : 0.6))) < 1e-6 && ice[world.WATERS.indexOf(q)] === (s === 'ice')) : 0; if (s === 'ice' || s === 'water') n++; if (i < 0) wrong++; }
+          expect(!wrong && n > 20 && world.WATERS.every((q, i) => !ice[i] || !Z.ZONE.open?.includes(q.name)), `zones: ${wrong} of ${n} wet spots at month ${t} are neither ice nor water at their own level, or the sea froze`);
+          world.setFrozen(false);
+        }
+        expect(!world.isFrozen() && say.filter(Boolean).length >= (slight ? 1 : 4), 'zones: the water should be open again after, and the mornings say where it differs');
+      }
+    }
     const part = (slot, id) => PARTS[slot].find(p => p.id === id);
     expect(why('tyres', part('tyres', 'surly-nate'), STOCK) && why('rims', part('rims', 'surly-marge-lite'), STOCK) && !why('rims', part('rims', 'surly-marge-lite'), fatRig) && !why('tyres', part('tyres', 'surly-nate'), fatRig),
       'fat tyres and rims should go on a fat bike and nothing else');
@@ -2717,11 +2747,35 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   let racksOk = true;
   for (let r = 0; r < 8; r++) {
     const st = { odo: r * 4000 + 1, bought: [], closet: [...Object.values(A.START)] }, c = rack(coop, st), n = rack(shopNo, st);
-    racksOk &&= c.length === 4 && c.every(o => !(A.CLOTH[o.id].year >= 2000) && !st.closet.includes(o.id)) && n.length === 5 && n[0].id === 'skoll' && n.every(o => A.CLOTH[o.id].price >= 6 && o.price > A.CLOTH[o.id].price);
+    // This island's own: its tee at the bike shop, the rest at the co-op, always, until owned; no other island's anywhere.
+    const own = A.CLOTHES.filter(q => q.isle === MAP_ID), tee = own.filter(q => q.id === `isle-${MAP_ID}`), loose = l => l.map(o => A.CLOTH[o.id]).filter(q => !q.isle && !q.stock);
+    racksOk &&= own.length > 1 && tee.length === 1 && loose(c).length === 8 && loose(c).every(q => !(q.year >= 2000)) && [...c, ...n].every(o => !st.closet.includes(o.id) && (!A.CLOTH[o.id].isle || A.CLOTH[o.id].isle === MAP_ID))
+      && own.every(q => (q === tee[0] ? n : c).some(o => o.id === q.id)) && loose(n).length === 8 && n.some(o => o.id === 'skoll') && loose(n).every(q => q.price >= 6) && n.every(o => o.price > A.CLOTH[o.id].price);
+    racksOk &&= !rack(shopNo, { ...st, closet: [...st.closet, tee[0].id] }).some(o => o.id === tee[0].id);
     racksOk &&= !rack(shopNo, { ...st, closet: [...st.closet, 'skoll'] }).some(o => o.id === 'skoll');   // the Sköll jacket hangs there until you own it
     racksOk &&= rack(1, st).length === 0 || WORKSHOPS[1].kind != null;
   }
   expect(racksOk, 'a clothes rack stocks the wrong things, or a shed sells clothes');
+  // The dresser (Finn, 2026-12-22): outfits kept by name and worn again, a layer over the top on you, round your waist or on the bike,
+  // clothes found riding home with the parts, and people saying something about what you have on.
+  {
+    const P = await import('./src/packing.js'), me = { kit: { ...A.START }, closet: [...new Set(Object.values(A.START))], load: [], owned: {}, build: { ...Object.values(PRESETS)[0] } };
+    const first = A.saveOutfit(me), hoodie = A.CLOTHES.find(q => q.slot === 'over');
+    me.closet.push(hoodie.id);
+    P.carryHome(me, 'cloth', hoodie.id);
+    expect(P.loadWords(me) === 'a piece of clothing' && P.things(me).some(t => t.kind === 'cloth'), `a hoodie found does not ride home: ${P.loadWords(me)}`);
+    me.kit = { ...me.kit, over: hoodie.id, layer: 'bike' };
+    P.settle(me);
+    expect(!me.load.length, 'a hoodie you have put on is still being carried home');
+    const second = A.saveOutfit(me);
+    expect(me.outfits.length === 2 && first.name !== second.name && !A.sameOutfit(first.kit, second.kit), `two outfits are kept as one, or under one name: ${first.name}, ${second.name}`);
+    A.wearOutfit(me, first);
+    expect(A.sameOutfit(me.kit, first.kit) && A.kitOf(me).over === 'none', 'an outfit put on is not the one kept');
+    for (let k = 0; k < 40; k++) { A.surprise(me, Math.random); expect(Object.entries(A.kitOf(me)).every(([s, id]) => s === 'layer' || id === 'none' || (A.CLOTH[id]?.slot === s && me.closet.includes(id))), 'Surprise me puts on something you do not own, or in the wrong place'); }
+    const says = CLOTH => { const kit = { ...A.START, top: CLOTH, over: 'none' }; return A.remarkOn({ kit, closet: [CLOTH] }, 0); };
+    expect(OPEN.every(id => A.CLOTH[`isle-${id}`] && says(`isle-${id}`)) , 'an island has no shirt of its own, or nobody says anything about it');
+    expect(/Shorts/.test(A.remarkOn({ kit: { ...A.START, bottoms: A.CLOTHES.find(q => q.slot === 'bottoms' && q.len < 0.6).id } }, 0, true) ?? ''), 'nobody respects shorts in the snow');
+  }
   const st = { dirt: 0 };
   A.soil(st, 1000, 'mud', 0, false);
   const muddy = st.dirt;

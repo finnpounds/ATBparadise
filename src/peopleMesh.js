@@ -82,7 +82,7 @@ export function person(who, { extra = null, rest = null } = {}) {
   const at = { [HIPS]: V(0, HIP * k, 0), [CHEST]: V(0, HIP * k, 0), [HEAD]: V(0, NECK * k, 0) };
   const under = (mesh, bone, m = mesh.matrixWorld) => take(mesh, bone, new THREE.Matrix4().makeTranslation(-at[bone].x, -at[bone].y, -at[bone].z).multiply(m));
   r.body.traverse(o => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || o.userData.decal) return;                 // the words on a shirt need their own picture: left off here
     let head = false;
     for (let q = o; q && q !== r.body; q = q.parent) if (r.hide.includes(q)) head = true;
     under(o, head ? HEAD : o.material === botM || o.material === botTrim ? HIPS : CHEST);

@@ -2,7 +2,7 @@
 // each workshop, and the repair stand beside them. All low-poly, built from a few primitives.
 // Every group's origin is on the ground; +z is its front.
 import * as THREE from 'three';
-import { hat, glasses, shoe, clothMaterial, grill } from './riderMesh.js';
+import { hat, glasses, shoe, clothMaterial, grill, wordsMaterial } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { BAGS } from './catalogue.js';
 import { cargoAlone } from './cargoMesh.js';
@@ -304,7 +304,7 @@ const MAKE = {
   cloth(g, c) {
     const m = clothMaterial(c), t = clothMaterial(c, true), put = (geo, mat, at, turn = [0, 0, 0]) => {
       const o = new THREE.Mesh(geo, mat); o.position.set(...at); o.rotation.set(...turn); o.castShadow = true; g.add(o); return o; };
-    if (c.slot === 'top') {
+    if (c.slot === 'top' || c.slot === 'over') {
       put(new THREE.BoxGeometry(0.3, 0.03, 0.36), m, [0, 0.015, 0]);
       const arm = c.sleeve > 0.6 ? 0.28 : c.sleeve > 0 ? 0.14 : 0;
       if (arm) for (const s of [-1, 1]) put(new THREE.BoxGeometry(arm, 0.025, 0.1), m, [s * (0.14 + arm / 2 * Math.cos(0.45)), 0.014, 0.12 - arm / 2 * Math.sin(0.45)], [0, s * 0.45, 0]);   // sleeves out and a little down, as a shirt lies
@@ -319,12 +319,22 @@ const MAKE = {
         put(new THREE.BoxGeometry(0.008, 0.004, 0.26), t, [0.02, 0.031, -0.045]);
         put(new THREE.BoxGeometry(0.014, 0.004, 0.014), new THREE.MeshLambertMaterial({ color: 0x2aa5dc }), [0.075, 0.031, 0.09]);
       }
+      if (c.says) put(new THREE.PlaneGeometry(0.2, 0.15), wordsMaterial(c), [0, 0.033, 0.0], [-Math.PI / 2, 0, Math.PI]);
+      if (c.kind === 'hoodie') { put(new THREE.SphereGeometry(0.08, 12, 8).scale(1.2, 0.4, 0.8), m, [0, 0.035, 0.17]); put(new THREE.BoxGeometry(0.16, 0.012, 0.08), m, [0, 0.032, -0.11]); }
+      if (c.kind === 'puffer') for (let i = 0; i < 5; i++) put(new THREE.CapsuleGeometry(0.036, 0.23, 3, 8), i === 4 ? t : m, [0, 0.03, -0.14 + i * 0.07], [0, 0, Math.PI / 2]);
+      if (['jacket', 'varsity', 'fringe', 'vest', 'robe'].includes(c.kind)) put(new THREE.BoxGeometry(0.01, 0.004, 0.32), t, [0, 0.032, -0.01]);
+      if (c.kind === 'fringe') for (let i = 0; i < 9; i++) put(new THREE.BoxGeometry(0.006, 0.004, 0.1), t, [(i - 4) * 0.03, 0.033, 0.02]);
+      if (c.kind === 'vest') for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.03, 0.004, 0.34), t, [s * 0.08, 0.032, 0]);
+      if (c.kind === 'tuxedo') put(new THREE.BoxGeometry(0.1, 0.004, 0.22), t, [0, 0.032, 0.05]);
+      if (c.kind === 'cape' || c.kind === 'hero') put(new THREE.CylinderGeometry(0.2, 0.2, 0.012, 20), m, [0, 0.03, -0.04]);
+      if (c.patch) put(new THREE.BoxGeometry(0.06, 0.004, 0.03), t, [0.07, 0.032, 0.09]);
       if (c.kind === 'pocket') put(new THREE.BoxGeometry(0.06, 0.004, 0.07), t, [0.06, 0.032, 0.07]);
     } else if (c.slot === 'bottoms') {
       const leg = Math.min(2, c.len ?? 0.6) * 0.2 + 0.06;
       put(new THREE.BoxGeometry(0.32, 0.035, 0.1), m, [0, 0.018, 0.12]);
       for (const s of [-1, 1]) {
         put(new THREE.BoxGeometry(0.15, 0.03, leg), m, [s * 0.085, 0.016, 0.07 - leg / 2], [0, s * 0.12, 0]);
+        if (c.kind === 'overalls' && s > 0) { put(new THREE.BoxGeometry(0.17, 0.03, 0.14), m, [0, 0.017, 0.23]); for (const q of [-1, 1]) put(new THREE.BoxGeometry(0.025, 0.02, 0.14), m, [q * 0.065, 0.012, 0.35], [0, q * 0.2, 0]); }
         if (c.trim) put(new THREE.BoxGeometry(0.15, 0.032, 0.02), t, [s * (0.085 + leg * 0.12), 0.017, 0.07 - leg], [0, s * 0.12, 0]);
       }
     } else if (c.slot === 'shoes' || c.slot === 'cleats') {
@@ -343,6 +353,15 @@ const MAKE = {
       if (c.kind === 'watch') put(new THREE.BoxGeometry(0.035, 0.012, 0.04), c.bling ? t : new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), [0, 0.02, 0.035]);
     } else if (c.slot === 'mouth') {
       const o = grill(c, 0.105, m, t); o.position.set(0, 0.06, -0.06); o.rotation.x = -0.5; g.add(o);
+    } else if (c.kind === 'boa' || c.kind === 'lei') {
+      const n = c.kind === 'lei' ? 20 : 15, r = c.kind === 'lei' ? 0.022 : 0.042;
+      for (let i = 0; i < n; i++) put(new THREE.SphereGeometry(r, 8, 6), i % 2 && c.trim ? t : m, [Math.sin(i / n * 6.283) * 0.13, r, Math.cos(i / n * 6.283) * 0.13]);
+    } else if (c.kind === 'scarf') {
+      for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.09, 0.02, 0.4), m, [s * 0.055, 0.01, s * 0.03], [0, s * 0.12, 0]);
+    } else if (c.kind === 'bowtie') {
+      for (const s of [-1, 1]) put(new THREE.ConeGeometry(0.05, 0.09, 4), m, [s * 0.045, 0.03, 0], [0, 0, s * Math.PI / 2]);
+    } else if (c.kind === 'bell') {
+      put(new THREE.CylinderGeometry(0.035, 0.065, 0.11, 4), m, [0, 0.055, 0]); put(new THREE.TorusGeometry(0.12, 0.01, 5, 18), t, [0, 0.01, 0.1], [Math.PI / 2, 0, 0]);
     } else if (c.kind === 'neckerchief') {
       put(new THREE.ConeGeometry(0.16, 0.01, 3), m, [0, 0.005, 0], [0, 0.4, 0]);
     } else {

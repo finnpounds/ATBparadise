@@ -98,9 +98,10 @@ export function plantsFor(tx, tz, size, season = null) {
     const s = SHAPES[kind], h = hash(x, z), turn = h * TAU, cos = Math.cos(turn), sin = Math.sin(turn);
     const sx = size * (0.85 + 0.3 * hash(z, x)), sy = size * (0.8 + 0.4 * hash(x + 1, z)), y = world.height(x, z) - 0.04;
     const main = s.main[Math.floor(h * 7.3 % 1 * s.main.length)].clone();
-    if (season) {
-      if (!EVERGREEN.has(kind)) main.lerp(GREEN, (1 - season.turn) * season.leaves).lerp(BARE, 1 - season.leaves).lerp(PALE, season.fresh * season.leaves);
-      main.lerp(SNOWED, 0.65 * season.snow);
+    const now = season?.at(x, z);                             // the season as it is just here (zones.js)
+    if (now) {
+      if (!EVERGREEN.has(kind)) main.lerp(GREEN, (1 - now.turn) * now.leaves).lerp(BARE, 1 - now.leaves).lerp(PALE, now.fresh * now.leaves);
+      main.lerp(SNOWED, 0.65 * now.snow);
     }
     for (let i = 0, v = 0; i < s.pos.length; i += 3, v++) {
       const px = s.pos[i] * sx, py = s.pos[i + 1] * sy, pz = s.pos[i + 2] * sx;

@@ -67,6 +67,7 @@ export function layDraws() {
     const run = side => { let r = D.br.w / 2 + 9; while (r < 170 && open(side * r)) r += 2; return r - 2; };
     D.reach = [-run(-1), run(1)];
     D.piece = pieceAt(cx + nx * 12, cz + nz * 12) ?? pieceAt(cx - nx * 12, cz - nz * 12);
+    D.br.water = D.piece?.i ?? -1;
     D.at = s => [cx + nx * s, cz + nz * s];
     // Its boats, astern of each other at whichever end is longer; dir: which way they go through next.
     const end = D.reach[1] >= -D.reach[0] ? 1 : -1, gap = V.len * (1 + APART);
@@ -154,11 +155,12 @@ export function barred(x, z, heading, reach = 5) {
 export const clearOf = (D, bodies) => !bodies.some(([x, z, y]) => { const s = Math.sin(D.br.heading), c = Math.cos(D.br.heading), dx = x - D.br.a[0], dz = z - D.br.a[1], u = dx * s + dz * c; return u > D.gates[0] - 0.8 && u < D.gates[1] + 0.8 && Math.abs(dx * c - dz * s) < D.br.w / 2 + 1 && !(y < D.br.ya - 1.5); });   // in a canoe underneath, you are not
 
 // A frame of every one of them. bodies: who might be on them. you: { x, z, sail: the sailboat you're sailing or not }. hush: nothing starts while you
-// race. still: the water is frozen, and the boats are laid up. Returns what happened, for its sounds and words: [{ kind, D }].
-export function stepDraws(dt, { bodies = [], you = null, hush = false, still = false } = {}) {
+// race. Returns what happened, for its sounds and words: [{ kind, D }].
+export function stepDraws(dt, { bodies = [], you = null, hush = false } = {}) {
   const out = [];
   heed(out);
   for (const D of DRAWS) {
+    const still = world.iced(D.br.water);              // frozen over, and the boats laid up
     if (still && D.phase === 'rest') { tell(D); continue; }
     const V = VESSELS[D.boat], lead = D.fleet.reduce((a, b) => b.s * D.dir > a.s * D.dir ? b : a), near = you ? Math.hypot(you.x - D.x, you.z - D.z) : Infinity;
     // You, sailing at it: it opens for your mast as for any other, and stays up while you are under it.

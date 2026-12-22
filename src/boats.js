@@ -30,7 +30,7 @@ for (const body of BODIES) if (WATER[body.kind].flow) {
     if (Math.max(a.box[0] - b.box[1], b.box[0] - a.box[1], a.box[2] - b.box[3], b.box[2] - a.box[3]) > 6) continue;
     let best = [Infinity];
     for (let k = 0; k < a.p.length; k += 2) for (let m = 0; m < b.p.length; m += 2) { const d = Math.hypot(a.p[k] - b.p[m], a.p[k + 1] - b.p[m + 1]); if (d < best[0]) best = [d, (a.p[k] + b.p[m]) / 2, (a.p[k + 1] + b.p[m + 1]) / 2]; }
-    if (best[0] < 6) JOINS.push([best[1], best[2], Math.min(7, 0.55 * Math.max(a.width, b.width, best[0] + 2))]);
+    if (best[0] < 6) JOINS.push([best[1], best[2], Math.min(7, 0.55 * Math.max(a.width, b.width, best[0] + 2)), a.i]);
   }
 }
 // On the water here: not frozen, and water by the land's own map (it holds under bridges), or a riffle between two pieces.
@@ -40,8 +40,10 @@ const wet = (x, z) => world.surfaceAt(x, z) === 'water';
 export const afloat = (x, z) => {
   if (Math.abs(x) > world.HALF - 3 || Math.abs(z) > world.HALF - 3) return false;   // a lake's outline can run off the map's edge
   if (wet(x, z)) return true;
-  if (world.isFrozen() || world.surfaceAt(x, z) === 'wetsand') return false;
-  return wet(x + 1, z) || wet(x - 1, z) || wet(x, z + 1) || wet(x, z - 1) || JOINS.some(([jx, jz, r]) => (x - jx) ** 2 + (z - jz) ** 2 < r * r) || !!pieceAt(x, z);
+  if (world.surfaceAt(x, z) === 'wetsand') return false;
+  if (wet(x + 1, z) || wet(x - 1, z) || wet(x, z + 1) || wet(x, z - 1) || JOINS.some(([jx, jz, r, i]) => (x - jx) ** 2 + (z - jz) ** 2 < r * r && !world.iced(i))) return true;
+  const piece = pieceAt(x, z);
+  return !!piece && !world.iced(piece.i);
 };
 // A hull of length len pointing at heading, centred on (x, z): its middle, bow and stern all on open water.
 export function room(x, z, heading, len, beam = 0.8) {

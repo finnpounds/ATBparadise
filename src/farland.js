@@ -97,7 +97,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     // Past the edge the trees are the mirrored cell's as well.
     const from = out ? at(Math.max(O, Math.min(N - 1 - O, mirrored(i))), Math.max(O, Math.min(N - 1 - O, mirrored(j)))) : v;
     if (trees[from] && !pool) up = Math.min(1, trees[from] / 2.5) * (3 + 6.5 * hash(x, z)) * size[from] / trees[from];
-    if (pool) { if (!out) bed.push([v, y, pool.y]); y = Math.min(y, pool.y) - 25; }
+    if (pool) { if (!out) bed.push([v, y, pool.y, world.WATERS.indexOf(pool)]); y = Math.min(y, pool.y) - 25; }
     if (out) {
       const k = ramp((out - 120 - 260 * hash(Math.floor(x / 300), Math.floor(z / 300))) / 800);
       y = y * (1 - k) + (sea - 30) * k; up *= 1 - k;
@@ -154,17 +154,18 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   const level = drop => { ocean.position.y = sea - 0.1 - drop; };   // the tide (world.js setTide)
 
   const c = new THREE.Color(), t = new THREE.Color(), TWIGS = new THREE.Color(0x6e5d4b), ROCK = new THREE.Color(0x8c8e89), WHITE = new THREE.Color(0xe2e8ef);
+  const seaIs = world.WATERS.findIndex(w => w.y === sea);   // the water that is the sea, or -1
   let was = null;
   // The colours for a time of year: the land's own, and where there are woods, a tree's that stands there.
   // A piece at a time: `for (const _ of dress(look));` does it all.
   function* dress(look) {
-    if (look.frozen !== was) {
-      was = look.frozen;
-      for (const [v, y, top] of bed) P.setY(v, look.frozen ? top - 0.1 : Math.min(y, top) - 25);
+    const ices = world.WATERS.map((w, i) => world.iced(i)).join();
+    if (ices !== was) {
+      was = ices;
+      for (const [v, y, top, i] of bed) P.setY(v, world.iced(i) ? top - 0.1 : Math.min(y, top) - 25);
       P.needsUpdate = true;
-      ocean.material = look.frozen ? frozenMat : water;
+      ocean.material = (seaIs < 0 ? look.frozen : world.iced(seaIs)) ? frozenMat : water;
     }
-    const bare = 1 - look.leaves;
     for (let v = 0; v < land; v++) {
       if (v % 1500 === 1499) yield;
       const [x, z, tree, wood] = src[v], y = pos[v * 3 + 1];
@@ -175,7 +176,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
       if (wood && tree) {
         const [set, k] = tree;
         t.fromArray(set.crowns.instanceColor.array, k * 3);
-        if (set.kind === 'leafy' && !set.bios[k]?.evergreen) t.lerp(TWIGS, bare);
+        if (set.kind === 'leafy' && !set.bios[k]?.evergreen) t.lerp(TWIGS, 1 - look.at(x, z).leaves);
         c.lerp(t, 0.88 * wood);
       }
       const rough = 0.12 + 0.16 * wood;   // the woods are lumpier than the grass
