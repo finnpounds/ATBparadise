@@ -59,6 +59,7 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, nearestPath }
       }
       if (f.sign) { at(things, 0, 0.05, 3.5, W - 1.2, 0.78, 0.14, IRON); signs.push({ text: f.sign, w: W - 1.4, at: where(0, 0.14), y: y + 3.5, turn: alongX ? (s > 0 ? 0 : Math.PI) : s * Math.PI / 2 }); }
     }
+    if (f.house && b.porch && !upper) for (const u of [-W * 0.22, W * 0.22]) pane(u, b.h - 0.68, 0.9, 0.62);     // small ones up under the eaves, over the porch roof
     if (upper) for (const u of [-W * 0.3, 0, W * 0.3]) {
       const up = b.h - 1.1;
       if (up - 0.7 < 4) { if (f.house) pane(u, up, 1, 1.1); continue; }
