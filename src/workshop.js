@@ -22,6 +22,7 @@ import { dupes, lose } from './spares.js';
 import { papers } from './provenance.js';
 import { PEOPLE } from './people.js';
 import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
+import { fixed, orderBook } from './repairs.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE } from './apparel.js';
 import { picture, want, drawSome, photoOf, useRenderer } from './thumbs.js';
@@ -36,7 +37,7 @@ import { forecast } from './weather.js';
 import { fromWord } from './wind.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
-import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACT, CLIFFORD } from './awards.js';
+import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
 import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
@@ -536,6 +537,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     return head(story ? `Story · ${story.n < 0 ? story.chapter : STORY.slice(0, story.n + 1).filter(q => q.chapter).at(-1)?.chapter}` : 'Story · done')
       + (story ? li(story.goal + story.progress, `${story.who ? story.who + ': ' : ''}“${told}”`, null) : li('The story is done', 'Alleycats and the people who want bikes are still out there.', true))
       + (done.length ? li(`Chapters done: ${done.length}`, done.join(' · '), true) : '')
+      + orderBook(state).map(o => li(o.name, o.done ? `${o.on} · “${o.page}”` : 'Still to do', o.done || null)).join('')
       + (() => {                              // the passport (locals.js): a row a page
         const T = passportTotal(state);
         return head(`Passport · ${T.got}/${T.of} stamps`) + li('Talk to the locals on every island', `Each has three things to send you to, then a stamp. Do ${LOCAL_ACTS} different things on an island for its own stamp (${Math.min(LOCAL_ACTS, actsHere(state).length)} here so far). The pause menu opens the passport itself.`, null)
@@ -561,8 +563,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + d.acts.map(a => li(`${a.icon} ${a.name}${a.need > 1 && !a.done ? ` · ${a.got}/${a.need}` : ''}`, a.how, a.done || null)).join('')
           + head(`Trophies · ${T.got.length}/${list.length}`)
           + (T.past?.length ? li('Days gone', T.past.map(p => `Day ${p.k}: ${p.n}/${p.all}${p.step ? ' ' + DAY_STEPS.find(st => st.id === p.step).medal : ''}${p.clifford ? ' ✨Clifford' : ''}`).join(' · '), null) : '')
-          + list.map(t => { const got = T.got.includes(t.id), n = t.act ? T.n[t.act] ?? 0 : null;
-            return li(`${got ? t.medal : '○'} ${t.name}`, `${t.act ? `${ACT[t.act].icon} ` : ''}${t.how}${!got && t.act ? ` · ${Math.floor(n).toLocaleString('en')} so far` : ''}${t.pay ? ` · ${t.pay} caps` : ''}`, got || false); }).join('');
+          // one row a thing to do: its three medals, and what the next one asks (each legend has its row under Legends)
+          + ACTS.map(a => { const all = list.filter(t => t.act === a.id), next = all.find(t => !T.got.includes(t.id)), n = Math.floor(T.n[a.id] ?? 0).toLocaleString('en');
+            return li(`${all.map(t => T.got.includes(t.id) ? t.medal : '○').join('')} ${a.icon} ${(next ?? all.at(-1)).name}`,
+              next ? `${next.need === 1 ? a.name : `${next.how.replace(/^./, c => c.toUpperCase())} · ${n} so far`} · ${next.pay} caps` : `All three · ${n} ${a.unit}`, next ? (next === all[0] ? false : null) : true); }).join('')
+          + list.filter(t => !t.act && !t.id.startsWith('legend:')).map(t => { const got = T.got.includes(t.id);
+            return li(`${got ? t.medal : '○'} ${t.name}`, `${t.how}${t.pay ? ` · ${t.pay} caps` : ''}`, got || false); }).join('');
       })()
       + head('People who want bikes')
       + PEOPLE.filter(q => q.kind).map(q => li(`${q.name}: ${q.kind.name}`, state.sold?.[q.id] ? `Sold them a ${state.sold[q.id].name}.` : `${q.kind.blurb} By the ${q.segment.replace(/ sprint$/, '')}.`, !!state.sold?.[q.id])).join('')
@@ -834,7 +840,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const sell = o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), fits(o) + stockNote(o), o.slot, o.id);
       const shelfName = of => SHELF[of] ?? SLOTS[of];
       const stock = [...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state)].filter(o => !always.has(`${o.slot}|${o.id}`))];
-      const board = jobs(shop, state).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
+      const board = (fixed(state, 'phone') ? jobs(shop, state) : []).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
         `Parcel for ${state.known.includes(j.to) ? WORKSHOPS[j.to].name : 'a shed you have not found yet'}`, `size ${j.size} · pays ${j.pay} caps · ${(j.metres / 1000).toFixed(1)} km away`));
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).filter(id => !Object.keys(SLOTS).some(s => (TWIN[s] ?? s) === of && build[s] === id) && id !== 'none')
         .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(state.owned[of][id])}`, of, id)));

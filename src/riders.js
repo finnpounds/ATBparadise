@@ -46,8 +46,8 @@ const CROWD_CHAT = [
 ];
 const LIKES = [{ dirt: 3, rock: 2, gravel: 1, road: 0.5 }, { gravel: 3, road: 2, dirt: 1, rock: 0.3 }, { dirt: 2, gravel: 2, road: 1, rock: 1 }, { road: 2, gravel: 3, dirt: 1, rock: 0.2 }];
 const DOES = [['coffee'], ['disc'], ['golf', 'coffee'], ['range'], ['kendama', 'coffee'], ['disc', 'golf']];
-CROWD.forEach((name, i) => ROSTER.push({
-  id: name.toLowerCase(), name, rig: CROWD_RIGS[i % CROWD_RIGS.length], skill: 0.3 + ((i * 37) % 50) / 100, does: DOES[i % DOES.length],
+CROWD.forEach((name, i) => ROSTER.push({      // Wren is the last Chief's name now (firstday.js); the rider keeps the id, which saves hold
+  id: name.toLowerCase(), name: name === 'Wren' ? 'Wyn' : name, rig: CROWD_RIGS[i % CROWD_RIGS.length], skill: 0.3 + ((i * 37) % 50) / 100, does: DOES[i % DOES.length],
   pace: 4.8 + ((i * 53) % 26) / 10, likes: LIKES[i % LIKES.length], says: CROWD_SAYS[i % 3], chat: CROWD_CHAT[(i + 1) % 3],
   has: [[], ['beer'], ['smoke'], ['beer', 'smoke']][i % 4], crowd: true,
 }));
@@ -360,7 +360,7 @@ export function createRiders(rand = Math.random) {
     const v = VENUES[r.goal];
     if (r.k + 2 * r.dir < 0 || r.k + 2 * r.dir > pts(r).length - 2) r.dir = -r.dir;   // the venue's point is a path's end: ride off back along it after
     if (v.hub) { const id = r.goal; r.goal = null; if (!onHub?.(r, id)) r.outing = 60; return; }   // hangouts.js finds them a spot
-    r.at = { venue: r.goal, spot: 0, t: 0, left: v.each * v.spots.length * (0.8 + 0.4 * rand()), walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading };
+    r.at = { venue: r.goal, spot: 0, t: 0, left: v.each * v.spots.length * (0.8 + 0.4 * rand()), walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading, off: 0 };
     r.goal = null; r.v = 0;
     r.visits = (r.visits || 0) + 1;
   }
@@ -435,19 +435,36 @@ export function createRiders(rand = Math.random) {
     // Playing with you, they stand a couple of metres off your spot and keep up with you from hole to hole.
     const spot = a.joined && a.venue !== 'hang' ? [at[0] + 2.2, at[1] + 1.2] : at, pace = a.joined && !a.hub ? 3 : 1.4;
     r.pedalling = false;
-    const walkTo = ([tx, tz]) => {
+    // The last few metres to where the bike goes are ridden (settle), then they swing a leg over and step off it, and back on when they go.
+    const beside = [a.bike[0] + Math.cos(a.heading) * 0.5, a.bike[1] - Math.sin(a.heading) * 0.5];
+    if (a.roll) {
+      const dx = a.bike[0] - r.x, dz = a.bike[1] - r.z, d = Math.hypot(dx, dz), turn = d > 1 ? Math.atan2(dx, dz) : a.heading;
+      r.v = Math.min(3, 0.6 + d);
+      const go = Math.min(1, r.v * dt / Math.max(d, 1e-6));
+      r.x += dx * go; r.z += dz * go; r.y = height(r.x, r.z);
+      r.heading += angle(turn - r.heading) * Math.min(1, dt * 6);
+      r.lean = r.steer = 0; a.walk = [r.x, r.z];
+      if (d < 0.05) { a.roll = false; r.v = 0; r.heading = a.heading; }
+      return;
+    }
+    if (a.off < 1) { a.off = Math.min(1, a.off + dt / 0.8); if (a.off === 1) a.walk = beside; return; }
+    const walkTo = ([tx, tz], near = 0.3) => {
       const dx = tx - a.walk[0], dz = tz - a.walk[1], d = Math.hypot(dx, dz);
-      if (d < 0.3) return true;
+      if (d < near) return true;
       if (a.joined && d > 40) { a.walk = [tx, tz]; return true; }   // you were put at the next tee: so are they
       a.walk = [a.walk[0] + dx / d * Math.min(d, pace * dt), a.walk[1] + dz / d * Math.min(d, pace * dt)];
       a.facing = Math.atan2(dx, dz);
       return false;
     };
     if (a.leaving) {
-      if (!walkTo(a.bike)) return;
+      if (!a.mount && !walkTo(beside, 0.03)) return;   // right up to it, or getting on starts with a jump
+      a.mount = (a.mount ?? 0) + dt / 0.7;
+      if (a.mount < 1) return;
+      const [x, z] = a.bike;
       r.at = null;
       if (a.snap) snap(r, a.bike);          // put somewhere off its path (a hub, a gathering): back onto the nearest path point
       place(r, 0);
+      if (a.snap && Math.hypot(x - r.x, z - r.z) < 15) r.slide = [x - r.x, z - r.z];   // drawn coming over to it, not put there (main.js drawRiders)
       if (a.next) headFor(r, a.next.id, a.next.at);
       return;
     }
@@ -466,7 +483,7 @@ export function createRiders(rand = Math.random) {
   const join = (r, on, hole = -1) => { if (r.at) { r.at.joined = on; if (!on) r.at.leaving = true; else if (hole >= 0) r.at.spot = Math.min(hole, VENUES[r.at.venue].spots.length - 1); } };
   // Helped, or given up on: they get going again.
   // Stopped beside you on the trail to hang out (a smoke, a beer, a chat): they lean the bike where they are and stand at `stand`.
-  const hang = (r, stand) => { r.at = { venue: 'hang', spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading, stand, joined: true }; r.v = 0; r.goal = null; };
+  const hang = (r, stand) => { r.at = { venue: 'hang', spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading, stand, joined: true, off: 0 }; r.v = 0; r.goal = null; };
   const mend = r => { r.broken = null; r.v = 0; place(r, 0); };
   // Waiting for a group ride: the bike leant where it was put (x, z), the rider standing at `stand` facing the others.
   const gather = (r, x, z, heading, stand) => {
@@ -489,9 +506,11 @@ export function createRiders(rand = Math.random) {
   }
   // At a hub at once, as if they'd been there a while: the bike leant or laid at spot.bike, the rider walking from it to their stand.
   function settle(r, spot) {
-    Object.assign(r, { x: spot.bike[0], z: spot.bike[1], y: height(...spot.bike), heading: spot.heading, v: 0, lean: 0, goal: null, broken: null, pedalling: false });
+    const roll = !r.at && !r.broken && Math.hypot(spot.bike[0] - r.x, spot.bike[1] - r.z) < 15;   // just ridden up: the last of it is ridden too
+    Object.assign(r, roll ? {} : { x: spot.bike[0], z: spot.bike[1], y: height(...spot.bike), heading: spot.heading });
+    Object.assign(r, { v: 0, lean: 0, goal: null, broken: null, pedalling: false });
     // Not `joined` (that is for a game with you, and ends with it): hangouts.js says when they go (leave).
-    r.at = { venue: 'hang', hub: spot.hub, standI: spot.standI, bikeI: spot.bikeI, spot: 0, t: 0, left: Infinity, walk: [...spot.bike], bike: [...spot.bike],
+    r.at = { venue: 'hang', hub: spot.hub, standI: spot.standI, bikeI: spot.bikeI, spot: 0, t: 0, left: Infinity, walk: roll ? [r.x, r.z] : [...spot.bike], bike: [...spot.bike], roll, off: 0,
       heading: spot.heading, facing: spot.facing, face: spot.facing, stand: spot.stand, joined: false, snap: true, lie: spot.lie, dance: spot.dance };
   }
   // A race (quests.js, Kai's hill climb): r rides pts ([[x, z, surface]...]) flat out on `wkg` watts a kilo, with no thought for you;
@@ -529,7 +548,7 @@ export function createRiders(rand = Math.random) {
     const t = R.t;
     r.race = null;
     const stand = [r.x + Math.sin(r.heading) * 1.5, r.z + Math.cos(r.heading) * 1.5];
-    r.at = { venue: 'hang', spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading + Math.PI, stand, joined: false, snap: true, raced: t };
+    r.at = { venue: 'hang', spot: 0, t: 0, left: Infinity, walk: [r.x, r.z], bike: [r.x, r.z], heading: r.heading, facing: r.heading + Math.PI, stand, joined: false, snap: true, raced: t, off: 0 };
     r.v = 0;
     return true;
   }
