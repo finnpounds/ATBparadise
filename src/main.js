@@ -4612,7 +4612,11 @@ function errand() {
 function talk(p) {
   const say = (heading, text) => speak(p.name, heading, text, 11, p);   // what they say goes when you ride off
   const asks = repairs.wants(state, p);
-  if (asks) return storyEvents(askSide(state, asks, padSeen, touch.active));
+  if (asks) {
+    storyEvents(askSide(state, asks, padSeen, touch.active));
+    if (!state.tracked && !storyNow(state, bike)) state.tracked = `side:${asks}`;   // nothing else on: the star goes to what they asked
+    return;
+  }
   const news = repairs.remark(state, p);
   if (news) { save(); return say(p.name, `“${news}”`); }
   if (p.role === 'visitor') return say(p.name, p.line);
@@ -5272,7 +5276,11 @@ renderer.setAnimationLoop(now => {
     sprint.off = gap(sprint.k) > 45 ? (sprint.off || 0) + dt : 0;
     sprint.ridden = (sprint.ridden || 0) + Math.hypot(bike.vx, bike.vz) * dt;
     if (sprint.s.length * sprint.k / end - sprint.ridden > Math.max(60, sprint.s.length / 8)) sprint.cut = true;
-    if (sprint.off > 4 && sprint.s.lap) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
+    // Off the course and going away from the gate is somebody riding somewhere else, not a short cut: a sprint set off by riding through
+    // its start would otherwise sit on the objective line all the way there.
+    sprint.gone = sprint.off > 0 && gap(end) > Math.hypot(p[end] - p[0], p[end + 1] - p[1]) + 40 ? (sprint.gone || 0) + dt : 0;
+    if (sprint.gone > 4 && !sprint.s.lap) { toast(`${sprint.s.name}: another time.`); sprint = null; ghost.cancel(); }
+    else if (sprint.off > 4 && sprint.s.lap) { toast(`${sprint.s.name}: left the course.`); sprint = null; ghost.cancel(); }
     else if (sprint.s.lap ? sprint.k >= end && gap(sprint.k) < 9 : sprint.away && gap(end) < 9) {
       const { s, t, cut } = sprint, best = state.best[s.name], par = t <= s.par && !cut, gold = par && !state.golds.includes(s.name);
       if (gold) state.golds.push(s.name);
