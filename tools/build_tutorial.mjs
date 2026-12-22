@@ -114,7 +114,7 @@ const TRAILS = [
   { n: 'Ledge Line', k: 'rock', w: 1.5, g: 0.12, c: 70, v: [mid('hut'), [290, -40], [318, -110], edge('ledge', 0.6, 1)] },
   { n: 'The Long Way Home', k: 'dirt', w: 1.6, g: 0.06, c: 45, sway: 1, roll: 1, v: [mid('beach'), [120, 190], [88, 150], [40, 176], [-12, 140], [-52, 92], 'Lamp Lane', [-98, 62]] },
   { n: 'Sunset Line', k: 'dirt', w: 1.6, g: 0.07, c: 50, run: [0.4, 18], sway: 1, roll: 1, v: ['Lamp Lane', [-122, 100], [-165, 101], [-222, 92], [-262, 62], [-292, 118], [-256, 150], 'Harbour Street', [-228, 178]] },
-  { n: 'Back Porch', k: 'dirt', w: 1.4, g: 0.07, c: 45, run: [0.25, 26], v: ['Pond Loop', bank(SP, -85), [70, -150], [40, -215], 'Shore Road', [60, -264]] },
+  { n: 'Back Porch', k: 'dirt', w: 1.4, g: 0.07, c: 45, run: [0.25, 40], v: ['Pond Loop', bank(SP, -85), [70, -150], [40, -215], 'Shore Road', [60, -264]] },
 ];
 const TURN = { road: 10, gravel: 9, dirt: 7, rock: 9 };  // the tightest corner each kind is rounded to, metres
 
@@ -406,15 +406,13 @@ function feature(p, gap, len, high, kind) {              // one every `gap` metr
   }
 }
 feature(named('First Air'), 24, 12, 0.9, 'table'); feature(named('Easy Does It'), 46, 7, 0.35, 'roll');
-const RING = Array.from({ length: 49 }, (_, i) => {           // the pump track: two straights and two round ends
-  const S = 26, R = 12, u = i / 48 * (2 * S + 2 * Math.PI * R), end = Math.PI * R;
+const RING = Array.from({ length: 46 }, (_, i) => {           // the pump track: two straights and two round ends
+  const S = 26, R = 12, u = i / 45 * (2 * S + 2 * Math.PI * R), end = Math.PI * R;
   const [x, z] = u < S ? [u - S / 2, -R] : u < S + end ? [S / 2 + Math.sin((u - S) / R) * R, -Math.cos((u - S) / R) * R] : u < 2 * S + end ? [S / 2 - (u - S - end), R] : [-S / 2 - Math.sin((u - 2 * S - end) / R) * R, Math.cos((u - 2 * S - end) / R) * R];
   return [-190 + x, 70 + z];
 }), LINE = [[-146, 86], [-146, 40]];
 {
-  const s = cum(RING);
-  let next = 4;
-  RING.forEach((q, i) => { if (s[i] >= next && s.at(-1) - s[i] > 4) { JUMPS.push([r1(q[0]), r1(q[1]), yawOf(RING[i - 1], RING[Math.min(48, i + 1)]), 5, 0.45, 'pump']); next += 8; } });
+  for (let i = 1; i < 45; i += 3) JUMPS.push([r1(RING[i][0]), r1(RING[i][1]), yawOf(RING[i - 1], RING[i + 1]), 5, 0.45, 'pump']);   // 15, evenly, all the way round
   for (const z of [78, 71, 64]) JUMPS.push([LINE[0][0], z, Math.PI, 5, 0.3, 'roll']);
   JUMPS.push([LINE[0][0], 50, Math.PI, 11, 0.7, 'table']);
 }
