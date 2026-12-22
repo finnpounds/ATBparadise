@@ -75,7 +75,7 @@ import { buildMachine } from './crewMesh.js';
 import { createPhoto, album } from './photo.js';
 import { bikeName, missing } from './garage.js';
 import { bikes as bikesFor } from './completes.js';
-import { heal, hidden } from './stand.js';
+import { heal, hidden, say as placeName } from './stand.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createRiders, VENUES, groupRoute, ROSTER } from './riders.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -4044,6 +4044,8 @@ function pausedStill() {
   return from;
 }
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
+// The bike left half built last, for the card at your shed: [[bike, its place in the garage]], or none.
+const unfinished = () => (state.free ? [] : (state.garage ?? []).map((b, i) => [b, i]).filter(([b]) => !whole(b)).slice(-1));
 function openParts(tab, atHome) {
   if (workshop.isOpen()) return workshop.close();
   const me = activities.standing(), at = me ? nearWorkshop(me.x, me.z) : nearWorkshop();   // on foot, the workshop you walked up to
@@ -4503,6 +4505,7 @@ function offersHere() {
   if (state.trouble && v < 1.5 && talkTo() < 0) add(`fix the ${troubleName(state.trouble)}`, fixMenu, { card: fixes(state).some(o => o.ok) });
   if (nearGarage()) add(toHang(state).length ? `hang ${legendNames()}` : 'your shed', () => activities.menu('Your shed', [
     ...(toHang(state).length ? [{ label: `Hang ${legendNames()}`, note: `Up on the wall in a gold frame · ${toHang(state).length * HANG_PAY} caps and a trophy${toHang(state).length > 1 ? ' each' : ''}`, go: hangUp }] : []),
+    ...unfinished().map(([b, i]) => ({ label: `Carry on with the ${b.name}`, note: `Half built: still to fit ${missing(b).map(placeName).join(', ')}`, go: () => { openParts('garage'); workshop.carryOn(i); } })),
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
     { label: 'Sit on the couch', note: 'By the fire drum, with the whole bag: a beer and a smoke, rolling one, the stove, coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
   ]), { card: true });
