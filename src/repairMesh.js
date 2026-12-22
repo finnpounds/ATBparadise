@@ -74,7 +74,7 @@ const SMALLS = {
   bell: g => { box(g, 0.5, 0.12, 0.5, 0xa9a596, 0, 0.06, 0); for (const s of [-1, 1]) rod(g, 0.045, 1.5, CREAM, s * 0.26, 0.85, 0); box(g, 0.68, 0.08, 0.12, CREAM, 0, 1.62, 0); box(g, 0.8, 0.05, 0.34, GREEN, 0, 1.7, 0);
     rod(g, 0.05, 0.1, 0xb98a2e, 0, 1.5, 0); rod(g, 0.12, 0.16, 0xc99a38, 0, 1.38, 0, 0, 0, 12); rod(g, 0.17, 0.06, 0xc99a38, 0, 1.27, 0, 0, 0, 12); rod(g, 0.009, 0.42, 0xd8cba6, 0, 1.06, 0, 0, 0, 5); },
   board: g => { for (const s of [-1, 1]) rod(g, 0.035, 1.9, IRON, s * 0.55, 0.95, 0); box(g, 1.3, 0.62, 0.08, 0x1d2422, 0, 1.6, 0); box(g, 1.38, 0.06, 0.16, GREEN, 0, 1.94, 0); for (let i = 0; i < 3; i++) box(g, 1.14, 0.13, 0.02, 0x2f3936, 0, 1.78 - i * 0.18, 0.05); },
-  depot: g => { box(g, 0.62, 0.42, 0.42, WOOD, 0, 0.21, 0); box(g, 0.54, 0.02, 0.34, 0x4a3826, 0, 0.415, 0); for (const y of [0.1, 0.32]) box(g, 0.64, 0.1, 0.44, 0xa07b4c, 0, y, 0); for (const s of [-1, 1]) rod(g, 0.03, 1.35, POST, s * 0.36, 0.67, -0.2); box(g, 1.02, 0.3, 0.04, WOOD, 0, 1.24, -0.2, 0, 0, 0.03); },
+  depot: g => { box(g, 0.62, 0.42, 0.42, WOOD, 0, 0.21, 0); box(g, 0.54, 0.02, 0.34, 0x4a3826, 0, 0.415, 0); for (const y of [0.1, 0.32]) box(g, 0.64, 0.1, 0.44, 0xa07b4c, 0, y, 0); for (const s of [-1, 1]) rod(g, 0.03, 1.35, POST, s * 0.36, 0.67, -0.25); box(g, 1.02, 0.3, 0.04, WOOD, 0, 1.24, -0.2, 0, 0, 0.03); },
   scope: g => { rod(g, 0.05, 1.15, IRON, 0, 0.57, 0); rod(g, 0.13, 0.06, IRON, 0, 0.03, 0, 0, 0, 10); rod(g, 0.085, 0.62, GREEN, 0, 1.26, 0.04, Math.PI / 2 - 0.08, 0, 12); rod(g, 0.1, 0.05, 0xb98a2e, 0, 1.24, 0.36, Math.PI / 2 - 0.08, 0, 12); rod(g, 0.04, 0.12, IRON, 0, 1.28, -0.32, Math.PI / 2 - 0.08, 0, 8); },
 };
 // Murph's recumbent: a long low bike with a whip aerial and a milk crate of photocopies, on its stand.
