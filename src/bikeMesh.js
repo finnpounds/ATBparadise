@@ -7,7 +7,9 @@ import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut }
 import { dressRider, bone, bone2, joint as bend, burnDown, smokeLook, clothMaterial, wear } from './riderMesh.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
-import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased } from './partMesh.js';
+import { crankset, pedal, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
+import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
+export { rounded };
 
 const UP = new THREE.Vector3(0, 1, 0);
 const V = p => new THREE.Vector3(p[0], p[1], p[2]);
@@ -55,17 +57,6 @@ function curved(parent, mat, radius, curve, segments = 24, r1 = radius, sides = 
   m.castShadow = true;
   parent.add(m);
   return m;
-}
-// A line through pts with its corners bent round, each bend starting `cut` metres before the corner (less on short pieces): bent tubing.
-export function rounded(pts, cut, closed = false) {
-  const path = new THREE.CurvePath(), n = pts.length, at = i => pts[(i + n) % n];
-  const toward = (a, b) => a.clone().lerp(b, Math.min(0.5, cut / a.distanceTo(b)));
-  for (let i = 0; i < (closed ? n : n - 1); i++) {
-    const a = at(i), b = at(i + 1), p = closed || i > 0 ? toward(a, b) : a, q = closed || i < n - 2 ? toward(b, a) : b;
-    if (p.distanceTo(q) > 1e-5) path.add(new THREE.LineCurve3(p, q));
-    if (closed || i < n - 2) path.add(new THREE.QuadraticBezierCurve3(q, b, toward(b, at(i + 2))));
-  }
-  return path;
 }
 const ball = (parent, mat, r, at) => shape(parent, new THREE.SphereGeometry(r, 14, 10), mat, at);
 // A unit vector square to d.
@@ -129,13 +120,6 @@ function decal(parent, text, a, b, r, t, out, color, cap = 0.6, edge = null, ser
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
   parent.add(mesh);
   return mesh;
-}
-
-// A flat rectangle of tubing, centred on c, w wide (x) and l long (z).
-function rect(parent, mat, r, c, w, l) {
-  const p = [v(-w / 2, 0, -l / 2), v(w / 2, 0, -l / 2), v(w / 2, 0, l / 2), v(-w / 2, 0, l / 2)].map(q => q.add(c));
-  p.forEach((q, i) => tube(parent, mat, r, q, p[(i + 1) % 4]));
-  return p;
 }
 
 export function disposeBike(bike) {
@@ -610,7 +594,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   if (light.mount === 'crown') {
     fit('light', fg, lamp(light, mat), relF(crown).add(v(0, -0.01, 0.018)));
     const top = relF(crown).add(bladeSide(-1)), tip = relF(front).add(bladeSide(-1));
-    fit('light', fg, bottleDynamo(light, mat), top.lerp(tip, 0.4).add(v(-0.02, 0, 0.012)));
+    fit('light', fg, bottleDynamo(light, mat), top.lerp(tip, 0.4).add(v(-0.012, 0, -0.03)));
   }
 
   // The bell, on the bar just right of the stem (a light sits on the left).
@@ -620,11 +604,15 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     fit('bell', steer, orient(bellMesh(parts.bell, mat), seg, false), at[i - 1].clone().addScaledVector(seg, (clamp.x - 0.055 - at[i - 1].x) / seg.x));
   }
   // The rear light: on the back of the seatpost under the saddle, or on the left seat stay.
+  let tailAt = null;
   if (parts.tail && parts.tail.id !== 'none') {
-    const t = tailLight(parts.tail, mat);
-    if (parts.tail.mount === 'stay') {
-      fit('tail', bike, t, onSS(1, 0.55).add(v(0.012, 0, -0.01)));
-    } else fit('tail', bike, t, along(cluster, V(L.saddle), 0.62).add(v(0, 0, -0.024)));
+    const bagged = ['seatpack', 'saddlebag', 'wedge', 'bikepacking'].includes(parts.seatbag?.type), racked = parts.tail.mount === 'rack' && parts.rack && parts.rack.id !== 'none';
+    const on = parts.tail.mount === 'stay' ? 'stay' : racked ? 'rack' : bagged ? 'bag' : 'post';
+    const t = tailLight(parts.tail, mat, { on, dir: onSS(1, 0.77).sub(onSS(1, 0.67)) });
+    if (on === 'stay') fit('tail', bike, t, onSS(1, 0.72).add(v(0.012, 0, -0.01)));
+    else if (on === 'rack') fit('tail', bike, t, v(0, 2 * L.R + 0.02, rear.z - 0.042 - (parts.rack.deck?.[1] ?? 340) / 2000));
+    else tailAt = fit('tail', bike, t, along(cluster, V(L.saddle), 0.5).add(v(0, 0, -0.024)));    // a seat bag moves it onto its back, below
+    if (on !== 'bag') tailAt = null;
   }
 
   // The kickstand: a leg (two for a double) on a pivot clamped to the left chain stay, folded back along the stay
@@ -1155,23 +1143,21 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   let stemCan = null;                // the open can in a stem bag (poseBike)
   const typeOf = t => carriers.some(([, q]) => q.type === t || (q.type === 'bikepacking' && ['seatpack', 'framebag', 'barroll'].includes(t)));
   const bagOf = t => carriers.find(([, q]) => q.type === t || (q.type === 'bikepacking' && ['seatpack', 'framebag', 'barroll'].includes(t)));
+  // How each looks is in cargoMesh.js; this says where on this bike it goes.
+  const downBlade = (s, t) => blades[s].getPointAt(t);
+  const barAt = x => {               // the handlebar's middle x to the left of the stem's clamp
+    const p = L.bar.line.map(q => clamp.clone().add(v(Math.sign(x) * q[0], q[1], q[2]))), i = Math.max(1, p.findIndex(q => Math.abs(q.x) >= Math.abs(x)));
+    return p[i - 1].clone().lerp(p[i], (Math.abs(x) - Math.abs(p[i - 1].x)) / (Math.abs(p[i].x) - Math.abs(p[i - 1].x) || 1));
+  };
   const front_ = carriers.find(([s]) => s === 'cargo')?.[1];
   if (front_ && (front_.type === 'porteur' || front_.type === 'basket')) {
-    const g = part('cargo', steer), c = rel(v(0, deckY, front.z + 0.03)), fm = front_.color != null ? mat(front_.color) : metal;
-    const basket = front_.type === 'basket', [w, l, tall] = (front_.deck ?? [360, 300, 120]).map(n => n / 1000);
-    const deck = rect(g, fm, basket ? 0.004 : 0.006, c, w, l);
-    for (const z of [-l / 4, 0, l / 4]) tube(g, fm, 0.004, c.clone().add(v(-w / 2, 0, z)), c.clone().add(v(w / 2, 0, z)));
-    if (basket) {                   // wire sides
-      const rim = rect(g, fm, 0.005, c.clone().add(v(0, tall, 0)), w + 0.03, l + 0.03);
+    const g = part('cargo', steer), c = rel(v(0, deckY, front.z + 0.03)), isBasket = front_.type === 'basket', [w, l, tall] = (front_.deck ?? [360, 300, 120]).map(n => n / 1000);
+    if (isBasket) {
+      basket(g, front_, mat, { c, blade: downBlade, bar: barAt });
       const seat = new THREE.Object3D();   // where a cat sits (animals.js): on the floor, a little back so its front paws are in
       seat.position.copy(c).add(v(0, 0.006, -0.08)); seat.userData.basket = true; g.add(seat);
-      deck.forEach((p, i) => {
-        for (const t of [0, 0.33, 0.66]) tube(g, fm, 0.003, along(p, deck[(i + 1) % 4], t), along(rim[i], rim[(i + 1) % 4], t));
-      });
-    } else if (front_.rail) rect(g, fm, 0.005, c.clone().add(v(0, 0.045, 0)), w, l);        // low rail
-    for (const s of [-1, 1]) tube(g, fm, 0.005, rel(front).add(v(s * (sp.blade + 0.01), 0, 0)), c.clone().add(v(s * w * 0.4, 0, 0)));
-    tube(g, fm, 0.005, rel(crown), c.clone().add(v(0, 0, -l / 2)));
-    decks.cargo = { parent: steer, at: c.clone().add(v(0, 0.006, 0)), w, l, walls: basket ? tall : front_.rail ? 0.045 : 0 };
+    } else frontRack(g, front_, mat, { c, crown: rel(crown), blade: downBlade });
+    decks.cargo = { parent: steer, at: c.clone().add(v(0, 0.006, 0)), w, l, walls: isBasket ? tall : front_.rail ? 0.045 : 0 };
   }
   if (cargo) {                      // the load bed (drawn with the frame), and where a cat sits on it: up at the front corner
     const { y, from, w, l } = cargo.bed, seat = new THREE.Object3D();
@@ -1180,72 +1166,30 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   }
   const back_ = carriers.find(([s]) => s === 'rack')?.[1];
   if (back_) {                      // a rear rack, with panniers hung off it if they came with it
-    const g = part('rack', bike), [rw, rl] = (back_.deck ?? [130, 340]).map(n => n / 2000), m = mat(back_.type === 'panniers' ? SILVER : back_.color ?? BLACK), c = v(0, deckY, rear.z - 0.03);
-    // Bent and brazed 10 mm tube: the deck one hoop with round corners, cross rungs, and each side's two legs one tube bent
-    // round an eyelet at the axle, running up into the hoop.
-    const deck = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => c.clone().add(v(x * rw, 0, z * rl)));
-    curved(g, m, 0.005, rounded(deck, 0.035, true), 40);
-    for (const z of [-0.41 * rl, 0.18 * rl, 0.7 * rl]) tube(g, m, 0.004, c.clone().add(v(-rw, 0, z)), c.clone().add(v(rw, 0, z)), 8);
-    for (const s of [-1, 1]) {
-      const axle = rear.clone().add(v(s * (sp.drop + 0.012), 0, 0)), top = z => c.clone().add(v(s * rw, 0, z)), low = z => axle.clone().add(v(0, 0.012, z));
-      curved(g, m, 0.005, rounded([top(-0.1), top(-0.135), low(-0.008), low(0.008), top(0.055), top(0.09)], 0.03), 36);
-      tube(g, m, 0.009, axle.clone().add(v(-0.0025, 0.004, 0)), axle.clone().add(v(0.0025, 0.004, 0)), 12);
-      tube(g, m, 0.004, s < 0 ? c.clone().add(v(0.01 - rw, 0, rl - 0.005)) : c.clone().add(v(rw - 0.01, 0, rl - 0.005)), cluster.clone().add(v(s * 0.015, -0.03, 0)));
-    }
-    if (back_.type === 'panniers') {   // two roll-top panniers, one each side, hooked on the rack's rail
-      const cloth = mat(back_.color ?? 0xd9a21b), dark = mat(0x1b1b1b);
-      for (const s of [-1, 1]) {
-        const at = c.clone().add(v(s * 0.115, -0.17, -0.02));
-        shape(g, new THREE.BoxGeometry(0.1, 0.3, 0.3), cloth, at);
-        shape(g, new THREE.BoxGeometry(0.06, 0.07, 0.29), cloth, at.clone().add(v(-s * 0.02, 0.17, 0)));   // the rolled top
-        shape(g, new THREE.BoxGeometry(0.104, 0.02, 0.06), dark, at.clone().add(v(0, 0.1, 0)));            // the buckle strap
-      }
-    }
-    decks.rack = { parent: bike, at: c.clone().add(v(0, 0.006, 0)), w: rw * 2, l: rl * 2, walls: 0 };
+    const g = part('rack', bike), [w, l] = (back_.deck ?? [130, 340]).map(n => n / 1000), c = v(0, deckY, rear.z - 0.03);
+    rearRack(g, back_, mat, { lit: parts.tail?.mount === 'rack', c, w, l, foot: rear.clone().add(v(sp.drop + 0.012, 0.012, 0)), stay: onSS(1, 0.8).add(v(0.012, 0, -0.004)) });
+    if (back_.type === 'panniers') for (const s of [-1, 1]) pannier(g, back_, mat, { c: c.clone().add(v(s * (w / 2 + 0.008), 0, -0.02)), s });
+    decks.rack = { parent: bike, at: c.clone().add(v(0, 0.006, 0)), w, l, walls: 0 };
   }
-
-  // Soft bags: a roll strapped under the saddle, a roll under the bars, a bag filling the main triangle; a Carradice hanging off the
-  // saddle's loops; a wedge under the rails; a stem pouch beside the stem and a top tube bag behind it. In the bag's colour, darker straps.
   if (carriers.length) {
-    const seatAt = V(L.saddle), strap = mat(0x151515), clothOf = t => mat(bagOf(t)?.[1].color ?? 0x2b2d2f);
-    const roll = (g, cloth, a, b, r1, r2) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, 1, 10), cloth); m.castShadow = true; g.add(m); return setTube(m, a, b); };
-    const band = (g, at, dir, r) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.006, 4, 12), strap); m.position.copy(at); m.quaternion.setFromUnitVectors(v(0, 0, 1), dir.clone().normalize()); g.add(m); };
-    if (typeOf('seatpack')) {
-      const g = part('seatbag', bike), a = seatAt.clone().add(v(0, -0.1, -0.05)), b = a.clone().add(v(0, 0.11, -0.38)), d = b.clone().sub(a);
-      roll(g, clothOf('seatpack'), a, b, 0.08, 0.045);
-      for (const t of [0.15, 0.55]) band(g, a.clone().addScaledVector(d, t), d, 0.072 - 0.02 * t);
-      tube(g, strap, 0.008, a.clone().add(v(0, -0.02, 0.03)), seatAt.clone().addScaledVector(seatDir, -0.16), 6);   // the strap round the seatpost
-    }
-    if (typeOf('barroll')) {
-      const g = part('cargo', steer), c = clamp.clone().add(v(0, -0.07, 0.08));
-      roll(g, clothOf('barroll'), c.clone().add(v(-0.17, 0, 0)), c.clone().add(v(0.17, 0, 0)), 0.07, 0.07);
-      for (const s of [-1, 1]) { band(g, c.clone().add(v(s * 0.08, 0, 0)), v(1, 0, 0), 0.073); tube(g, strap, 0.006, c.clone().add(v(s * 0.08, 0.07, 0)), clamp.clone().add(v(s * 0.08, 0, 0)), 5); }
-      for (const s of [-1, 1]) shape(g, new THREE.CircleGeometry(0.07, 10).rotateY(s * Math.PI / 2), strap, c.clone().add(v(s * 0.171, 0, 0)));   // rolled ends
-    }
+    const seat = V(L.saddle), post = seatDir.clone().negate(), its = t => bagOf(t)[1];
+    let hung = null;                  // the back of whatever bag is under the saddle: where a rear light clips on
+    if (typeOf('seatpack')) hung = seatPack(part('seatbag', bike), its('seatpack'), mat, { seat, post });
+    if (typeOf('barroll')) barRoll(part('cargo', steer), its('barroll'), mat, { c: clamp.clone().add(v(0, -0.085, 0.085)), bar: barAt });
     if (typeOf('framebag')) {
-      // The main triangle, pulled in 2.5 cm from the tubes: under the top tube, behind the head tube, above the down tube, ahead of the seat tube.
-      const pts = [along(bb, cluster, 0.45), (stepAt ?? cluster).clone().addScaledVector(seatDir, -0.04), ...(swoop ? [0.4, 0.7].map(t => onTop(t).add(v(0, -0.03, 0))) : []), onTop(0.92).add(v(0, -0.03, 0)), along(dtEnd, bb, 0.12), along(dtEnd, bb, 0.55)];
-      const mid = pts.reduce((s, p) => s.add(p), v(0, 0, 0)).multiplyScalar(1 / pts.length);
-      const shp = new THREE.Shape(pts.map(p => { const q = p.clone().lerp(mid, 0.12); return new THREE.Vector2(q.z, q.y); }));
-      const geo = new THREE.ExtrudeGeometry(shp, { depth: 0.06, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.03, 0, 0);
-      const m = new THREE.Mesh(geo, clothOf('framebag')); m.castShadow = true; part('framebag', bike).add(m);
+      // The main triangle, in from the tubes: under the top tube, behind the head tube, above the down tube, ahead of the seat tube.
+      const low = p => p.clone().add(v(0, -0.02 * k, 0)), inDT = t => along(bb, dtEnd, t).add(v(0, 0.026 * k, -0.018 * k)), inST = t => along(bb, stepAt ?? cluster, t).add(v(0, 0, 0.022 * k));
+      const pts = [inST(0.5), inST(0.9), ...(swoop ? [0.2, 0.45, 0.7] : [0.08]).map(t => low(onTop(t))), low(onTop(0.9)), inDT(0.86), inDT(0.42)].map(p => [p.z, p.y]);
+      const zipAt = t => { const p = low(onTop(t)); return [p.z, p.y - 0.026]; };
+      const dt = dtEnd.clone().sub(bb), tt = t => onTop(t + 0.02).sub(onTop(t - 0.02));
+      frameBag(part('framebag', bike), its('framebag'), mat, { pts, zip: [zipAt(0.84), zipAt(0.16)], straps: [...[0.2, 0.5, 0.8].map(t => [onTop(t), tt(t), 0.0152 * k]), [along(bb, dtEnd, 0.7), dt, 0.018 * k], [along(bb, stepAt ?? cluster, 0.68), seatDir, 0.0162 * k]] });
     }
-    if (typeOf('saddlebag')) {
-      const g = part('seatbag', bike), c = seatAt.clone().add(v(0, -0.16, -0.17)), cloth = clothOf('saddlebag');
-      shape(g, new THREE.BoxGeometry(0.3, 0.18, 0.17), cloth, c);
-      shape(g, new THREE.BoxGeometry(0.31, 0.02, 0.18), mat(0x1f2a1c), c.clone().add(v(0, 0.095, 0)));                  // the flap
-      for (const s of [-1, 1]) { shape(g, new THREE.BoxGeometry(0.08, 0.11, 0.07), cloth, c.clone().add(v(s * 0.19, -0.02, 0))); tube(g, strap, 0.006, c.clone().add(v(s * 0.06, 0.09, 0.05)), seatAt.clone().add(v(s * 0.04, -0.03, -0.1)), 5); }
-    }
-    if (typeOf('wedge')) {          // a little wedge under the rails, strapped to the post
-      const g = part('seatbag', bike), c = seatAt.clone().add(v(0, -0.075, -0.07)), cloth = clothOf('wedge');
-      const m = shape(g, new THREE.CylinderGeometry(0.045, 0.03, 0.16, 4, 1).rotateY(Math.PI / 4).rotateX(Math.PI / 2).scale(1.1, 0.8, 1), cloth, c);
-      m.rotation.x = -0.2;
-      tube(g, strap, 0.006, c.clone().add(v(0, 0.01, 0.075)), seatAt.clone().addScaledVector(seatDir, -0.1), 5);
-    }
-    if (typeOf('stembag')) {        // a stem pouch: a padded cylinder beside the stem, drive side, its top cinched
-      const g = part('stembag', steer), c = clamp.clone().add(v(0.07, -0.06, -0.05)), cloth = clothOf('stembag');
-      shape(g, new THREE.CylinderGeometry(0.045, 0.04, 0.13, 10), cloth, c);
-      shape(g, new THREE.CylinderGeometry(0.047, 0.047, 0.015, 10), strap, c.clone().add(v(0, 0.065, 0)));
+    if (typeOf('saddlebag')) hung = saddleBag(part('seatbag', bike), its('saddlebag'), mat, { c: seat.clone().add(v(0, -0.15, -0.185)), loops: s => seat.clone().add(v(s * 0.045, -0.028, -0.105)) });
+    if (typeOf('wedge')) hung = wedge(part('seatbag', bike), its('wedge'), mat, { seat, post });
+    if (hung && tailAt) tailAt.position.copy(hung);
+    if (typeOf('stembag')) {        // beside the stem, on the left of it
+      const g = part('stembag', steer), c = clamp.clone().add(v(0.07, -0.06, -0.05));
+      stemBag(g, its('stembag'), mat, { c, bar: barAt(0.07) });
       // The open can rides in it between sips (Finn, 2026-12-20: "the stem bags, so you can put like a beer or something in
       // that on the ride"): its top showing over the cinch. poseBike shows it (b.bagCan, from main.js) and the hand reaches down for it.
       const can = new THREE.Group(), lam = c => new THREE.MeshLambertMaterial({ color: c });
@@ -1257,12 +1201,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
       steer.add(can);
       stemCan = can;
     }
-    if (typeOf('toptube')) {        // a top tube bag, behind the stem
-      const g = part('stembag', bike), a = onTop(0.94), b = onTop(0.7), d = b.clone().sub(a), cloth = clothOf('toptube');
-      const m = shape(g, new THREE.BoxGeometry(0.05, 0.065, d.length()), cloth, a.clone().lerp(b, 0.5).add(v(0, 0.05, 0)));
-      m.rotation.x = Math.atan2(d.y, -d.z) * -1;
-      for (const t of [0.25, 0.75]) band(g, along(a, b, t).add(v(0, 0.02, 0)), d, 0.022);
-    }
+    if (typeOf('toptube')) tankBag(part('stembag', bike), its('toptube'), mat, { a: onTop(0.95), b: onTop(0.62), r: 0.0145 * k });
   }
 
   // Rider (riderMesh.js): torso, head and hat move as one when standing; arms and legs are re-aimed every frame.
