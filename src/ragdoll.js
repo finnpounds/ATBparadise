@@ -130,7 +130,7 @@ export function startCrash(b, v0, L, kind, { n = null, random = Math.random, wor
   TORSO.forEach((a, i) => TORSO.slice(i + 1).forEach(b => stick(R, a, b)));
   LIMBS.forEach(([a, b]) => stick(R, a, b));
   FOLD.forEach(([a, b, k]) => stick(R, a, b, 'least', k));
-  const B = body(BIKE_POINTS, frame, n => n === 'rear' || n === 'front' ? L.R : 0.03, spun(add(bv, [0, Math.max(0, v0[1] || 0) * 0.3, 0]), bspin, bpivot));
+  const B = body(BIKE_POINTS, frame, n => n === 'rear' ? L.R : n === 'front' ? L.Rf : 0.03, spun(add(bv, [0, Math.max(0, v0[1] || 0) * 0.3, 0]), bspin, bpivot));
   BIKE_POINTS.forEach((a, i) => BIKE_POINTS.slice(i + 1).forEach(b => stick(B, a, b)));
   // physics.js keeps only the bike's middle out of the trunk, so the front wheel and the rider's hands
   // start inside it: step each body back out, whole, before it moves.

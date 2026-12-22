@@ -566,6 +566,10 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   const gaps = (frame, width) => {
     const L = layout({ frame, tyres: { width }, bars: PARTS.bars[0], stem: null }), k = frame.fat ?? 1, s = L.steerer;
     const crown = [L.headBot[1] + s[1] * CROWN, L.headBot[2] + s[2] * CROWN], dtTop = [L.headBot[1] - s[1] * 0.02, L.headBot[2] - s[2] * 0.02];
+    if (L.cargo) {                          // the little wheel under a load bed: its own crown, and the bed's cross tubes over it instead of a down tube behind
+      const { bot, bed } = L.cargo;
+      return { crown: Math.hypot(bot[1] + s[1] * CROWN - L.front[1], bot[2] + s[2] * CROWN - L.front[2]) - L.Rf, down: bed.y - 0.032 - L.front[1] - L.Rf, seat: off(P(L.bb), P(L.cluster), P(L.rear)) - 0.016 * k - L.R };
+    }
     return { crown: Math.hypot(crown[0] - L.front[1], crown[1] - L.front[2]) - L.R, down: off(dtTop, P(L.bb), P(L.front)) - 0.018 * k - L.R,
       seat: off(P(L.bb), P(L.cluster), P(L.rear)) - 0.016 * k - L.R };
   };
@@ -4760,6 +4764,29 @@ if (!process.env.MAP) {
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube`);
+}
+
+// Cargo bikes and mini velos (Finn, 2026-12-22: "some playable omniums in the game"): an Omnium's bed is a place to pack things, and takes a
+// lot; its fork turns with its bars, the rod between keeping its length; the bike shop always has one for sale; and a 20" bike rides at a bike's pace.
+if (!process.env.MAP) {
+  const { STOCK, resolve, why } = await import('./src/catalogue.js'), C = await import('./src/completes.js'), K = await import('./src/packing.js'), { tuneFor, rideStats } = await import('./src/tune.js');
+  const { buildBike, turnBars } = await import('./src/bikeMesh.js'), { Vector3 } = await import('./vendor/three.module.js'), stock = rideStats(STOCK);
+  const speeds = ['omnium-cargo', 'omnium-mini-max', 'boom-boat', 'neutrino'].map(id => [id, rideStats(C.buildFor(id)), tuneFor(C.buildFor(id))]);
+  for (const [id, r] of speeds) expect(Math.abs(r.road - stock.road) < 5 && r.dirt > stock.dirt - 6, `${id}: ${r.road.toFixed(1)} km/h on the road where the stock bike does ${stock.road.toFixed(1)}`);
+  for (const id of ['omnium-cargo', 'omnium-mini-max']) {
+    const p = resolve(C.buildFor(id)), st = { build: C.buildFor(id), parcels: [1, 2, 3].map(key => ({ key, size: 2 })), load: [{ slot: 'frame', id: 'crust-evasion' }], owned: {} };
+    const on = K.packed(st, p).filter(t => /^(parcel|find)/.test(t.key));
+    expect(K.room(st, p) >= 7 && on.filter(t => t.at === 'cargo').length >= 3, `${id}: parcels go ${on.map(t => t.at)} with ${K.room(st, p)} of room`);
+    expect(why('cargo', PARTS.cargo.find(q => q.id === 'wald-137'), C.buildFor(id)), `${id}: a basket goes on where the load bed is`);
+    const bike = buildBike(C.buildFor(id), { rider: false, lite: true }), u = bike.userData, hub = () => { bike.updateMatrixWorld(true); return u.frontWheel.getWorldPosition(new Vector3()); };
+    const straight = hub(); turnBars(u, 0.4);
+    const turned = hub(), { on: [bars, fork], reach } = u.rod.userData, arm = ([g, q, at]) => q.clone().setX(reach).sub(at).applyMatrix4(g.matrix);
+    expect(turned.distanceTo(straight) < 0.05 && u.steerF.quaternion.angleTo(u.steer.quaternion) < 1e-6 && Math.abs(turned.x - straight.x) > 0.005, `${id}: the front wheel doesn't turn with the bars`);
+    for (const e of [bars, fork]) expect(arm(e).distanceTo(e[1].clone().add(u.rod.position)) < 1e-6, `${id}: the steering rod comes off an arm`);
+  }
+  const shop = WORKSHOPS.findIndex(W => W.kind === 'shop'), owned = Object.fromEntries(Object.keys(SLOTS).map(s => [s, {}]));
+  for (let r = 0; r < 12; r++) expect(C.bikes(shop, { odo: r * 4000 + 1, bought: [], owned, build: STOCK, garage: [] }).some(b => b.id === 'omnium-cargo'), `no Omnium at the bike shop at restock ${r}`);
+  console.log(`Cargo bikes and mini velos: ${speeds.map(([id, r, t]) => `${id} ${r.road.toFixed(0)} km/h road, ${r.dirt.toFixed(0)} dirt, quick ${t.quick.toFixed(2)}`).join('; ')} (stock ${stock.road.toFixed(0)}, ${stock.dirt.toFixed(0)}, ${tuneFor(STOCK).quick.toFixed(2)})`);
   delete globalThis.document;
 }
 

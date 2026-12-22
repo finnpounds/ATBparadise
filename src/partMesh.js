@@ -1864,6 +1864,7 @@ const FRAMELOOK = {
   // up and running on past it as a pair of curved stays that join the seat stays a third of the way up from the dropouts; an
   // arched seat-stay bridge; a fork whose blades sweep forward in one curve; a brass head badge; flat-mount calipers, the rear
   // on the chain stay; bosses: two sets on the down tube, one under the top tube, three on each fork blade.
+  'omnium-cargo': { drop: 0.09 }, 'omnium-mini-max': { drop: 0.09 },   // drop: how far down its tall head tube the top tube meets it (m)
   'crumbworks-chunk': { joins: 'fillet', edge: 0xc9a24a, step: 0.59, lowStays: 0.33, arch: true, sweptFork: true, badge: 0xc9a24a,
     caliper: 'chainstay', bosses: { down: 2, top: 1, fork: 3 } },
 };

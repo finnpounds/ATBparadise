@@ -270,7 +270,7 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
       riding = k; k.on = seat?.() ? 'basket' : 'shoulders'; k.state = 'basket'; k.away = true;
       sound.meow(); sound.purr(); ride(performance.now());
       const left = state.treats ? `${state.treats} treat${state.treats === 1 ? '' : 's'} left` : 'that was your last treat';
-      return k.on === 'basket' ? `${k.c.name} takes the treat and jumps in the basket (${left}).` : `${k.c.name} takes the treat and climbs up onto your shoulders (${left}).`;
+      return k.on === 'basket' ? `${k.c.name} takes the treat and jumps ${seat()?.userData.bed ? 'onto the load bed' : 'in the basket'} (${left}).` : `${k.c.name} takes the treat and climbs up onto your shoulders (${left}).`;
     },
     letOut() { if (!riding) return ''; const k = riding; hopOut(k); sound.meow(); return `${k.c.name} hops ${k.on === 'basket' ? 'out' : 'down'} and heads home.`; },
     ride: () => { const out = ride(performance.now()); if (out) toast?.(out); },

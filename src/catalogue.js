@@ -100,6 +100,12 @@
 // capacity, the V-GT's capacity, years on the Kooka, Grafton, Duopar and Ingrid, brake powers and shift scores, and the Beacon's colours
 // past black. The Maven runs mineral oil, so it takes only its own levers (`hose`).
 //
+// SMALL WHEELS (Finn, 2026-12-22: "Also add mini velos and cargo bikes. I'd like some omniums"): geometry read that day off the
+// makers' own charts: Omnium Cargo and Mini-Max V3 (M, 400 and 622 mm wheels, 298.5 mm forks, 2.15 tyres, beds 83 and 70 x 50 cm),
+// Stridsland Boom Boat (L, 20 x 2.8, 148 mm) and Velo Orange Neutrino (ML, sliding 135 mm ends). Omnium's whole bikes weigh about
+// 20 and 19 kg; the frame's share, the bed's height and where it starts (measured off the side-on photos) and its room are
+// guesses. Tyre sizes: Big Ben Plus, Big Apple, Marathon Winter, Billy Bonkers, DTH and Crown Gem in 20" are the makers' own.
+//
 // PEDALS (Finn, 2026-12-22: "add a few more pedals. I like the bear trap pedals a lot ... chill mountain bike platform pedals, low
 // profile ... clip pedals like SPDs"): sizes and thicknesses read that day on shops' and reviewers' pages: XC-III (100 x 90 mm and its
 // colours, Velo Orange), BM-7 (98 x 61, bike24), Aluminum pedal, Boomslang and Chester (blisterreview.com), Black Kat (singletracks.com),
@@ -257,6 +263,15 @@ export const PARTS = {
     // From The Radavist's pages (header, RADAVIST).
     { ...mtb, id: 'tumbleweed-sunliner', late: true, brand: 'Tumbleweed', name: 'Sunliner', year: 2024, size: 'L', color: 0x2f4a35, wheel: '700c', mounts: 'disc', fat: 1.15, plus: true, rear: 148, stack: 0.632, reach: 0.447, seatTube: 0.48, seatAngle: 73, headAngle: 69, headTube: 0.175, chainstay: 0.456, bbDrop: 0.065, rake: 0.055 },
     { ...mtb, id: 'hudski-dualist', late: true, brand: 'Hudski', name: 'Dualist', year: 2025, size: 'L', color: 0xb08a3c, wheel: '700c', mounts: 'disc', metal: 'aluminium', routing: 'internal', fat: 1.12, rear: 148, stack: 0.62, reach: 0.47, seatTube: 0.45, seatAngle: 74.5, headAngle: 67, headTube: 0.19, chainstay: 0.441, bbDrop: 0.07, rake: 0.044 },
+    // Mini velos and cargo bikes (header, SMALL WHEELS). wheelF: the front wheel's size where it is not the back's. bed: a load
+    // bed ahead of the bars, its fork steered by a rod (front: bottom bracket to front axle, level; fork: axle to crown; w and l
+    // the bed's size, from: how far ahead of the bottom bracket it starts and up: how far over it; carry: its room). kg: the frame's weight.
+    { ...mtb, id: 'omnium-cargo', late: true, brand: 'Omnium', name: 'Cargo V3', year: 2022, size: 'M', color: 0x4b49a6, wheel: '700c', wheelF: '20', mounts: 'disc', fat: 1.2, kg: 10, stack: 0.581, reach: 0.375, seatTube: 0.53, seatAngle: 74, headAngle: 75, headTube: 0.455, chainstay: 0.462, bbDrop: 0.081, rake: 0.045, routing: 'top',
+      bed: { front: 1.1572, fork: 0.2985, w: 0.5, l: 0.83, from: 0.465, up: 0.322, carry: 10 } },
+    { ...mtb, id: 'omnium-mini-max', late: true, brand: 'Omnium', name: 'Mini-Max V3', year: 2022, size: 'M', color: 0xb25a34, wheel: '700c', wheelF: '20', mounts: 'disc', fat: 1.15, kg: 9, stack: 0.5815, reach: 0.373, seatTube: 0.53, seatAngle: 73.3, headAngle: 73.6, headTube: 0.455, chainstay: 0.462, bbDrop: 0.081, rake: 0.045, routing: 'top',
+      bed: { front: 0.9402, fork: 0.2985, w: 0.5, l: 0.7, from: 0.378, up: 0.322, carry: 7 } },
+    { ...mtb, id: 'stridsland-boom-boat', late: true, brand: 'Stridsland', name: 'Boom Boat', year: 2024, size: 'L', color: 0xe8622a, wheel: '20', mounts: 'disc', fat: 1.1, plus: true, rear: 148, stack: 0.5916, reach: 0.4244, seatTube: 0.378, seatAngle: 74, headAngle: 72, headTube: 0.325, chainstay: 0.39, bbDrop: -0.035, rake: 0.03 },
+    { ...mtb, id: 'velo-orange-neutrino', late: true, brand: 'Velo Orange', name: 'Neutrino', year: 2021, size: 'ML', color: 0xa9c79a, wheel: '20', mounts: 'disc', fat: 1, dropout: 'horizontal', stack: 0.507, reach: 0.425, seatTube: 0.405, seatAngle: 73, headAngle: 71, headTube: 0.24, chainstay: 0.38, bbDrop: -0.03, rake: 0.025 },
   ],
 
   // fit: for each wheel size the tyre comes in, [size printed on the sidewall, width in mm].
@@ -266,10 +281,10 @@ export const PARTS = {
     { id: 'panaracer-smoke', brand: 'Panaracer', name: 'Smoke Classic', year: 1990, knob: 1, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'specialized-ground-control', brand: 'Specialized', name: 'Ground Control', year: 1988, knob: 0.9, wall: 'black', fit: { '26': ['26 × 1.95', 50] } },
     { id: 'wtb-velociraptor', brand: 'WTB', name: 'VelociRaptor', year: 1994, knob: 1, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
-    { id: 'schwalbe-billy-bonkers', brand: 'Schwalbe', name: 'Billy Bonkers', tubeless: true, knob: 0.5, wall: 'tan', fit: { '26': ['26 × 2.1', 54] } },
-    { id: 'maxxis-dth', brand: 'Maxxis', name: 'DTH', knob: 0.3, wall: 'tan', fit: { '26': ['26 × 2.15', 54] } },
+    { id: 'schwalbe-billy-bonkers', brand: 'Schwalbe', name: 'Billy Bonkers', tubeless: true, knob: 0.5, wall: 'tan', fit: { '26': ['26 × 2.1', 54], '20': ['20 × 2.0', 50] } },
+    { id: 'maxxis-dth', brand: 'Maxxis', name: 'DTH', knob: 0.3, wall: 'tan', fit: { '26': ['26 × 2.15', 54], '20': ['20 × 2.2', 56] } },
     { id: 'rene-herse-rat-trap-pass', brand: 'Rene Herse', name: 'Rat Trap Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '26': ['26 × 2.3', 54] } },
-    { id: 'schwalbe-big-apple', brand: 'Schwalbe', name: 'Big Apple', knob: 0.1, wall: 'black', fit: { '26': ['26 × 2.35', 60] } },
+    { id: 'schwalbe-big-apple', brand: 'Schwalbe', name: 'Big Apple', knob: 0.1, wall: 'black', fit: { '26': ['26 × 2.35', 60], '20': ['20 × 2.15', 55], '700c': ['28 × 2.15', 55] } },
     { id: 'panaracer-gravelking-sk', brand: 'Panaracer', name: 'GravelKing SK', tubeless: true, knob: 0.6, wall: 'tan', fit: { '26': ['26 × 2.1', 53], '650b': ['650b × 48', 48], '700c': ['700 × 43', 43] } },
     { id: 'ultradynamico-rose', brand: 'Ultradynamico', name: 'Rosé', tubeless: true, knob: 0.7, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
     { id: 'rene-herse-barlow-pass', brand: 'Rene Herse', name: 'Barlow Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '700c': ['700 × 38', 38] } },
@@ -308,7 +323,7 @@ export const PARTS = {
     { id: 'nokian-hakkapeliitta-w106', winter: true, brand: 'Nokian', name: 'Hakkapeliitta W106', knob: 0.45, studs: true, wall: 'black', fit: { '26': ['26 × 1.9', 50] } },
     { id: 'nokian-extreme-294', winter: true, brand: 'Nokian', name: 'Extreme 294', knob: 0.95, studs: true, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'schwalbe-ice-spiker-pro', winter: true, brand: 'Schwalbe', name: 'Ice Spiker Pro', tubeless: true, knob: 0.9, studs: true, wall: 'black', fit: { '26': ['26 × 2.1', 54], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.25', 57] } },
-    { id: 'schwalbe-marathon-winter', winter: true, brand: 'Schwalbe', name: 'Marathon Winter', knob: 0.3, studs: true, wall: 'black', fit: { '26': ['26 × 1.75', 47], '700c': ['700 × 42', 42] } },
+    { id: 'schwalbe-marathon-winter', winter: true, brand: 'Schwalbe', name: 'Marathon Winter', knob: 0.3, studs: true, wall: 'black', fit: { '26': ['26 × 1.75', 47], '700c': ['700 × 42', 42], '20': ['20 × 1.6', 42] } },
     { id: '45nrth-gravdal', winter: true, brand: '45NRTH', name: 'Gravdal', tubeless: true, year: 2016, knob: 0.35, studs: true, wall: 'black', fit: { '700c': ['700 × 38', 38] } },
     { id: 'surly-endomorph', winter: true, brand: 'Surly', name: 'Endomorph', year: 2005, knob: 0.35, wall: 'black', fit: { '26': ['26 × 3.7', 94] } },
     { id: 'surly-larry', winter: true, brand: 'Surly', name: 'Larry', year: 2007, knob: 0.55, wall: 'black', fit: { '26': ['26 × 3.8', 97] } },
@@ -334,6 +349,9 @@ export const PARTS = {
     { id: '45nrth-dillinger-5', late: true, brand: '45NRTH', name: 'Dillinger 5', tubeless: true, year: 2014, knob: 0.85, studs: true, wall: 'tan', fit: { '26': ['26 × 4.6', 108] } },
     { id: '45nrth-flowbeist', late: true, brand: '45NRTH', name: 'Flowbeist', tubeless: true, year: 2015, knob: 1, wall: 'black', fit: { '26': ['26 × 4.6', 108] } },
     { id: 'surly-bud', late: true, brand: 'Surly', name: 'Bud', year: 2013, knob: 1, wall: 'black', fit: { '26': ['26 × 4.8', 112] } },
+    // Small wheels (header, SMALL WHEELS).
+    { id: 'schwalbe-big-ben-plus', late: true, brand: 'Schwalbe', name: 'Big Ben Plus', knob: 0.1, wall: 'black', fit: { '20': ['20 × 2.15', 55], '26': ['26 × 2.15', 55], '650b': ['27.5 × 2.15', 55], '700c': ['28 × 2.15', 55] } },
+    { id: 'vee-crown-gem', late: true, brand: 'Vee Tire Co.', name: 'Crown Gem', tubeless: true, knob: 0.6, wall: 'black', fit: { '20': ['20 × 2.8', 71] } },
     // From The Radavist's pages (header, RADAVIST).
     { id: 'teravail-ehline', late: true, brand: 'Teravail', name: 'Ehline', tubeless: true, knob: 0.5, wall: 'black', fit: { '700c': ['29 × 2.5', 64], '650b': ['27.5 × 2.5', 64] } },
     { id: 'rene-herse-fleecer-ridge', late: true, brand: 'Rene Herse', name: 'Fleecer Ridge', tubeless: true, knob: 0.9, wall: 'tan', fit: { '700c': ['29 × 2.2', 55] } },
@@ -400,9 +418,9 @@ export const PARTS = {
     { id: 'ritchey-vantage-comp', brand: 'Ritchey', name: 'Vantage Comp', year: 1992, sizes: ['26'], holes: [32, 36], inner: 17, weight: 420, strength: 0.85, color: 0xb9bdc4 },
     { id: 'bontrager-clyde', brand: 'Bontrager', name: 'Clyde', year: 1993, sizes: ['26'], holes: [36], inner: 20, weight: 600, strength: 1.3, color: 0xc4c8cf },
     { id: 'sun-mistral', brand: 'Sun', name: 'Mistral', year: 1990, sizes: ['26'], holes: [36], inner: 17, weight: 520, strength: 0.9, color: 0xb9bdc4 },
-    { id: 'sun-rhyno-lite', brand: 'Sun', name: 'Rhyno Lite', year: 1996, sizes: ['26', '700c'], holes: [32, 36], inner: 22, weight: 590, strength: 1.35, color: 0x26262a },
+    { id: 'sun-rhyno-lite', brand: 'Sun', name: 'Rhyno Lite', year: 1996, sizes: ['26', '700c', '20'], holes: [32, 36], inner: 22, weight: 590, strength: 1.35, color: 0x26262a },
     { id: 'sun-cr18', brand: 'Sun', name: 'CR18', sizes: ['26', '650b', '700c'], holes: [36], inner: 18, weight: 540, strength: 0.95, color: 0xc4c8cf },
-    { id: 'velocity-cliffhanger', brand: 'Velocity', name: 'Cliffhanger', tubeless: true, year: 2004, sizes: ['26', '650b', '700c'], holes: [32, 36], inner: 25, weight: 600, strength: 1.15, color: 0x26262a },
+    { id: 'velocity-cliffhanger', brand: 'Velocity', name: 'Cliffhanger', tubeless: true, year: 2004, sizes: ['26', '650b', '700c', '20'], holes: [32, 36], inner: 25, weight: 600, strength: 1.15, color: 0x26262a },
     { id: 'velocity-dyad', brand: 'Velocity', name: 'Dyad', tubeless: true, sizes: ['650b', '700c'], holes: [32, 36], inner: 19, weight: 540, strength: 1.2, color: 0xc4c8cf },
     { id: 'mavic-a719', brand: 'Mavic', name: 'A719', sizes: ['700c'], holes: [32, 36], inner: 19, weight: 520, strength: 1.15, color: 0xc9cdd3 },
     { id: 'h-plus-son-archetype', brand: 'H Plus Son', name: 'Archetype', year: 2012, sizes: ['650b', '700c'], holes: [28, 32, 36], inner: 17, weight: 480, strength: 1, color: 0x1c1c1e },
@@ -1234,7 +1252,7 @@ const PLACE = { porteur: 'cargo', basket: 'cargo', barroll: 'cargo', rear: 'rack
   wedge: 'seatbag', bikepacking: 'seatbag', framebag: 'framebag', stembag: 'stembag', toptube: 'stembag' };
 export const placeOf = part => PLACE[part?.type] ?? null;
 // Room in every rack and bag on a resolved build (p from resolve()), or a pocket's worth with none.
-export const bagRoom = p => Math.max(1, BAGS.reduce((n, s) => n + (p[s] && p[s].id !== 'none' && placeOf(p[s]) === s ? p[s].carry : 0), 0));
+export const bagRoom = p => Math.max(1, BAGS.reduce((n, s) => n + (p[s] && p[s].id !== 'none' && placeOf(p[s]) === s ? p[s].carry : 0), p.frame.bed?.carry ?? 0));
 // Slots that are another slot's list and pile under a second name.
 export const TWIN = { shiftHousing: 'brakeHousing', rack: 'cargo', seatbag: 'cargo', framebag: 'cargo', stembag: 'cargo' };
 
@@ -1576,6 +1594,12 @@ export const PRESETS = {
   'Singlespeed 1x1': { frame: 'surly-1x1', tyres: 'maxxis-ardent', rims: 'velocity-cliffhanger', hubs: 'surly-ultra-new-135', cranks: 'surly-od-crankset',
     frontMech: 'none', rearMech: 'none', cassette: 'white-industries-eno-freewheel-18', chain: 'kmc-z510', shifters: 'none', bars: 'answer-hyperlite', grips: 'ergon-gp1',
     brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory' },
+  'Omnium Cargo': { frame: 'omnium-cargo', tyres: 'schwalbe-big-ben-plus', rims: 'velocity-cliffhanger', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-cues-u6000', bars: 'surly-truck-stop',
+    stem: 'salsa-guide', brakes: 'shimano-xt-m8120', levers: 'shimano-xt-m8100-levers', rotors: 'shimano-sm-rt86-180', headset: 'cane-creek-40', saddle: 'brooks-c17', pedals: 'mks-lambda',
+    grips: 'ergon-gp1', kickstand: 'ursus-jumbo', cargo: 'none', paint: 'factory' },
+  'Neutrino mini velo': { frame: 'velo-orange-neutrino', tyres: 'schwalbe-big-apple', rims: 'velocity-cliffhanger-silver', hubs: 'hope-pro-2-evo-silver', drivetrain: 'microshift-advent-x',
+    bars: 'nitto-b352-albatross', stem: 'velo-orange-threadless', brakes: 'trp-spyre', levers: 'paul-canti-lever', rotors: 'shimano-sm-rt56-160', headset: 'cane-creek-40', saddle: 'brooks-b17',
+    pedals: 'mks-lambda', grips: 'cork', cargo: 'wald-137', paint: 'factory' },
   ...WIDE,
 };
 
@@ -1632,7 +1656,7 @@ export const tyreRange = inner => inner >= 40 ? [Math.round(inner * 1.4), Math.r
 // Past 65 mm a tyre needs a frame made for it: a fat bike's (fatTyres) takes any, a plus bike's (plus) up to PLUS_MOST.
 export const PLUS_MOST = 84;
 // What makes a part one for a wide bike, in the slots where it matters (the shops on Fat Tire Island stock only these there).
-export const WIDE_PART = { frame: p => (p.plus || p.fatTyres) && p.mounts && p.mounts !== 'rim', tyres: p => Object.values(p.fit).some(([, w]) => w > 65), rims: p => p.inner >= 38,
+export const WIDE_PART = { frame: p => p.wheel !== '20' && (p.plus || p.fatTyres) && p.mounts && p.mounts !== 'rim', tyres: p => Object.entries(p.fit).some(([size, [, w]]) => w > 65 && size !== '20'), rims: p => p.inner >= 38,
   hubs: p => p.width >= 135 && !!p.disc, brakes: p => p.type === 'disc', rotors: p => p.id !== 'none' };
 const PLUS = ['surly-krampus', 'surly-bridge-club', 'crust-scapegoat', 'rivendell-gus-boots-willsen'];   // sold for 27.5+ or 29+ tyres, from memory
 PARTS.frame.forEach(f => { if (PLUS.includes(f.id)) f.plus = true; });
@@ -1658,7 +1682,7 @@ export const holesOf = (rim, hub) => Math.max(0, ...rim.holes.filter(h => hub.ho
 // ---- Compatibility. A part that physically can't go on is locked; one that goes on but works
 // badly is allowed, and gearing() says what goes wrong. ----
 const barKind = bars => bars.type === 'drop' ? 'drop' : 'flat';
-const wheelName = w => w === '26' ? '26"' : w;
+const wheelName = w => w === '26' || w === '20' ? `${w}"` : w;
 
 // Why this part can't go on this build, or null if it can. Rims come in wheel sizes (rim brakes are
 // set for one) and need a braking surface; a hub needs a rim drilled for the same number of spokes,
@@ -1684,7 +1708,8 @@ export function why(slot, part, build) {
     if (part.hydraulic && barKind(on('bars')) === 'drop') return 'hydraulic: its levers are for flat bars';
     return null;
   }
-  if (slot === 'rims') return !part.sizes.includes(wheelOf(frame, build)) ? `not made in ${wheelName(wheelOf(frame, build))}`
+  if (slot === 'rims') return frame.wheelF && !part.sizes.includes(frame.wheelF) ? `not made in ${wheelName(frame.wheelF)}, for the front wheel`
+    : !part.sizes.includes(wheelOf(frame, build)) ? `not made in ${wheelName(wheelOf(frame, build))}`
     : part.fat && !frame.fatTyres ? 'a fat bike rim: the frame and fork have no room for it'
     : !roomy(frame, wheelOf(frame, build), part.inner) ? `${part.inner} mm wide inside: every tyre it takes is too big for the ${frame.name} (up to ${room(frame, wheelOf(frame, build))} mm fits)`
     : part.track === false && !disc && on('brakes').id !== 'none' ? 'disc-only: no braking surface for rim brakes'
@@ -1700,7 +1725,8 @@ export function why(slot, part, build) {
   if (slot === 'tyres') {
     const wheel = wheelOf(frame, build);
     if (!(wheel in part.fit)) return `not made in ${wheelName(wheel)}`;
-    const w = part.fit[wheel][1], inner = on('rims').inner, [lo, hi] = tyreRange(inner);
+    if (frame.wheelF && !part.fit[frame.wheelF]) return `not made in ${wheelName(frame.wheelF)}, for the front wheel`;
+    const w = Math.max(part.fit[wheel][1], part.fit[frame.wheelF]?.[1] ?? 0), inner = on('rims').inner, [lo, hi] = tyreRange(inner);
     if (converted(frame, build) && w > CLEAR_26 - LIFT_650) return `too tall for a 26" frame on 650b wheels: it rubs the fork crown (up to ${Math.floor(CLEAR_26 - LIFT_650)} mm fits)`;
     if (tooFat(frame, w)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, far too wide for this frame`;
     const fits = room(frame, wheel), wide = w + 0.4 * (inner - 19);   // as wide as it stands on this rim (resolve)
@@ -1754,6 +1780,7 @@ export function why(slot, part, build) {
   if (BAGS.includes(slot) && part.id !== 'none') {
     const at = placeOf(part), set = on('seatbag').type === 'bikepacking' ? on('seatbag') : null;
     if (at !== slot) return `goes ${{ cargo: 'on the front', rack: 'on the back', seatbag: 'under the saddle', framebag: 'in the frame', stembag: 'by the stem' }[at]}`;
+    if (frame.bed && at === 'cargo') return 'the load bed is where it would go';
     if (set && (part.type === 'framebag' || part.type === 'barroll')) return `the ${set.brand} set has its own ${part.type === 'framebag' ? 'frame bag' : 'handlebar bag'}`;
   }
   return null;
@@ -1785,6 +1812,7 @@ export function normalise(build, has = () => true) {
     const at = placeOf(find(slot, out[slot]));
     if (out[slot] !== 'none' && at !== slot) { if (at && (slot === 'cargo' || out[at] === 'none')) out[at] = out[slot]; out[slot] = 'none'; }
   }
+  if (find('frame', out.frame).bed) out.cargo = 'none';   // a load bed takes the front rack's place
   if (find('seatbag', out.seatbag).type === 'bikepacking') {   // a whole bikepacking set brings its own frame bag and bar roll
     if (out.framebag !== 'none') out.framebag = 'none';
     if (find('cargo', out.cargo).type === 'barroll') out.cargo = 'none';
@@ -1819,6 +1847,10 @@ export function resolve(build) {
   // A tyre measures about 0.4 mm wider for each mm of rim width over the 19 mm it is sized on (Continental).
   const [size, nominal] = p.tyres.fit[p.frame.wheel], width = Math.round((nominal + 0.4 * (p.rims.inner - 19)) * 10) / 10;
   p.tyres = { ...p.tyres, size, width };
+  if (p.frame.wheelF) {                        // the small front wheel's own tyre
+    const [sizeF, w] = p.tyres.fit[p.frame.wheelF];
+    p.tyres.front = { size: sizeF, width: Math.round((w + width - nominal) * 10) / 10 };
+  }
   p.holes = holesOf(p.rims, p.hubs);
   // Swapped chainrings take the place of the crankset's own (drawn in their own colour).
   if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, ringDrilled: !!p.rings.drilled, nw: p.rings.nw, guard: false, swapped: true };
@@ -1934,9 +1966,9 @@ export function detail(slot, p, build) {
   const frame = find('frame', build.frame) ?? find('frame', STOCK.frame);
   const bits = p.id === 'none' ? () => [] : {
     frame: () => [p.year, p.size, mountsOf(p, build) === 'disc' ? 'disc only' : mountsOf(p, build) === 'both' ? 'disc or rim brakes' : null,
-      `${wheelName(p.wheel)} wheels${build.frame === p.id && wheelOf(p, build) !== p.wheel ? `, running ${wheelName(wheelOf(p, build))}` : ''}`,
-      modsOf(p, build).disc ? 'disc tabs brazed on' : null, modsOf(p, build).posts ? 'brake posts moved up' : null, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
-    tyres: () => [p.fit[wheelOf(frame, build)]?.[0] ?? Object.values(p.fit)[0][0], p.studs ? 'studded' : null, `${p.wall} wall`],
+      `${wheelName(p.wheel)} ${p.wheelF ? 'back wheel, 20" front' : 'wheels'}${build.frame === p.id && wheelOf(p, build) !== p.wheel ? `, running ${wheelName(wheelOf(p, build))}` : ''}`,
+      modsOf(p, build).disc ? 'disc tabs brazed on' : null, modsOf(p, build).posts ? 'brake posts moved up' : null, p.bed ? `${Math.round(p.bed.l * 100)} × ${Math.round(p.bed.w * 100)} cm load bed` : null, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
+    tyres: () => [p.fit[wheelOf(frame, build)]?.[0] ?? (p.fit['26'] ?? Object.values(p.fit).at(-1))[0], frame.wheelF && p.fit[frame.wheelF] ? `${p.fit[frame.wheelF][0]} front` : null, p.studs ? 'studded' : null, `${p.wall} wall`],
     bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),
     cranks: () => [p.year, p.rings.join('/'), p.spindle === 'external' ? 'external bearings' : 'square taper'],
