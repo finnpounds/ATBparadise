@@ -54,6 +54,24 @@ const foldingChair = color => group(g => {
 // What people leave about once a repair has let them get somewhere (repairs.js leavings; right and ahead of where they stand).
 const paper = (g, x, y, z, ry = 0) => box(g, 0.13, 0.004, 0.19, 0xf6f1e2, x, y, z, 0, ry);
 const LEAVES = {
+  cheese: g => {   // a plank on two boxes, wheels of cheese, a cowbell
+    for (const x of [-0.6, 0.6]) box(g, 0.36, 0.44, 0.36, WOOD, x + 0.2, 0.22, 1.1, 0, x); box(g, 1.7, 0.05, 0.42, POST, 0.2, 0.47, 1.1);
+    for (const [x, y, c] of [[-0.35, 0.56, 0xe3b94f], [-0.35, 0.7, 0xd9a93f], [0.12, 0.56, 0xe8c566]]) rod(g, 0.17, 0.12, c, x, y, 1.1, 0, 0, 16);
+    box(g, 0.16, 0.11, 0.12, 0xf2d98a, 0.52, 0.55, 1.1, 0, 0.5); rod(g, 0.07, 0.13, 0xb98a2e, 0.82, 0.565, 1.08, 0, 0, 8); box(g, 0.06, 0.05, 0.02, 0x7a4a2a, 0.82, 0.65, 1.08);
+  },
+  sofa: g => {     // nobody knows how
+    const C = 0xb5583a, D = 0x99462d;
+    box(g, 2.0, 0.26, 0.86, D, -1.7, 0.29, 0.2); box(g, 2.0, 0.6, 0.24, C, -1.7, 0.62, -0.2, -0.1); for (const s of [-1, 1]) box(g, 0.24, 0.42, 0.88, C, -1.7 + s * 1.02, 0.44, 0.2);
+    for (const s of [-0.45, 0.45]) box(g, 0.84, 0.15, 0.66, C, -1.7 + s, 0.48, 0.27); box(g, 0.36, 0.34, 0.12, 0xe8c547, -2.35, 0.7, 0.06, -0.3, 0, 0.3);
+    for (const x of [-2.6, -0.8]) for (const z of [-0.12, 0.52]) rod(g, 0.035, 0.16, IRON, x, 0.08, z);
+    box(g, 0.5, 0.3, 0.32, 0x3f77a8, -0.15, 0.15, 0.55, 0, 0.2); box(g, 0.52, 0.06, 0.34, CREAM, -0.15, 0.32, 0.55, 0, 0.2);
+  },
+  nets: g => {     // a net hung out to dry, floats, a basket
+    for (const x of [-2.2, -0.2]) rod(g, 0.035, 1.5, POST, x, 0.75, 1.3); rod(g, 0.025, 2.2, POST, -1.2, 1.4, 1.3, 0, Math.PI / 2);
+    for (let i = 0; i < 11; i++) rod(g, 0.007, 1.05, 0x4f8a7a, -2.1 + i * 0.18, 0.88, 1.32, 0, (i % 2 - 0.5) * 0.36, 4); for (let i = 0; i < 5; i++) rod(g, 0.007, 1.9, 0x4f8a7a, -1.2, 0.45 + i * 0.2, 1.32, 0, Math.PI / 2, 4);
+    for (let i = 0; i < 4; i++) rod(g, 0.07, 0.12, i % 2 ? 0xd9622b : 0xf0e6cc, -1.9 + i * 0.45, 0.33, 1.34, 0, Math.PI / 2, 10);
+    rod(g, 0.24, 0.3, 0xa87b4f, 0.85, 0.15, 0.7, 0, 0, 12); rod(g, 0.2, 0.05, 0x9aa7ae, 0.85, 0.3, 0.7, 0, 0, 12);
+  },
   rag: g => { box(g, 0.3, 0.02, 0.24, 0xb8442f, 0.75, 0.02, 0.5, 0, 0.5); rod(g, 0.035, 0.13, 0xe0c040, 1.0, 0.065, 0.35, 0, 0, 10); rod(g, 0.006, 0.08, 0xe0c040, 1.0, 0.16, 0.35, 0, 0, 5); box(g, 0.44, 0.05, 0.3, IRON, 0.85, 0.03, 0.05, 0, 0.1); for (let i = 0; i < 4; i++) rod(g, 0.008, 0.16, 0xb9bec4, 0.72 + i * 0.08, 0.065, 0.05, Math.PI / 2, 0, 5); },
   reading: (g, chair) => { chair(-0.75, -0.1, 0.1, 0x7a4f8f); box(g, 0.36, 0.3, 0.36, WOOD, -1.3, 0.15, 0.05); box(g, 0.15, 0.03, 0.21, 0x2f6f8f, -1.3, 0.32, 0.05, 0, 0.3); rod(g, 0.036, 0.1, 0xf0e6cc, -1.4, 0.35, -0.08, 0, 0, 10); },
   chalk: g => { for (let i = 0; i < 9; i++) box(g, 0.26, 0.008, 0.09, 0xf4f4ee, -1.2 + i * 0.3, 0.012, 1.7, 0, (i % 3 - 1) * 0.06); rod(g, 0.013, 1.2, 0xe8e4d8, 1.75, 0.6, 1.7, 0, 0, 6); box(g, 0.3, 0.2, 0.01, 0xf2c531, 1.91, 1.08, 1.7); },
@@ -175,6 +193,25 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     world.addSolid(q.at.x, q.at.z, Math.cos(g.rotation.y), Math.sin(g.rotation.y), q.prop === 'board' ? 0.6 : 0.2, 0.1);
   }
 
+  // The town clock's four faces, high on its tower, one to each wind, all at ten past four. A side's first order done, that face runs, a
+  // little wrong in a way of its own; the clock mended, they agree. Only in a game on the chapter (theclock.js).
+  const tower = CHAPTER.faces && on(state) && world.BUILDINGS.find(b => b.x === CHAPTER.tower[0] && b.z === CHAPTER.tower[1]), dials = [];
+  if (tower) {
+    const y = world.height(tower.x, tower.z) + tower.h - 2.3, w = tower.w / 2, hand = (size, thick) => { const pin = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(thick, size, 0.05), flat(IRON)); m.position.y = size * 0.4; pin.add(m); return pin; };
+    for (const [dx, dz] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {       // north, east, south, west: +x is east and +z south
+      const g = new THREE.Group(), hour = hand(0.95, 0.15), minute = hand(1.4, 0.1);
+      g.add(group(k => { rod(k, 1.75, 0.12, IRON, 0, 0, 0, Math.PI / 2, 0, 28); rod(k, 1.62, 0.16, CREAM, 0, 0, 0, Math.PI / 2, 0, 28); for (let i = 0; i < 12; i++) box(k, i % 3 ? 0.07 : 0.12, i % 3 ? 0.2 : 0.34, 0.03, IRON, Math.sin(i * Math.PI / 6) * 1.36, Math.cos(i * Math.PI / 6) * 1.36, 0.09, 0, 0, -i * Math.PI / 6); }));
+      hour.position.z = 0.13; minute.position.z = 0.18; g.add(hour, minute);
+      g.position.set(tower.x + dx * (w + 0.05), y, tower.z + dz * (w + 0.05)); g.rotation.y = Math.atan2(dx, dz);
+      scene.add(g); dials.push({ hour, minute });
+    }
+  }
+  const FOUR_TEN = 250, WRONG = [m => m + 4, m => m + 195 + 25 * Math.sin(m / 40), m => m * 0.94, m => FOUR_TEN - m];   // four minutes fast; odd; slow; backwards
+  const tell = () => dials.forEach((d, i) => {
+    const m = (state.clock ?? 12.5) * 60, at = fixed(state, CHAPTER.clock) ? m : fixed(state, CHAPTER.faces[i]) ? WRONG[i](m) : FOUR_TEN;
+    d.minute.rotation.z = -at / 60 * Math.PI * 2; d.hour.rotation.z = -at / 720 * Math.PI * 2;
+  });
+
   // Murph, by the last thing mended.
   const him = new THREE.Group(), bikeHis = recumbent(), body = person([0x8a8f3c, 0x5b4a3a, 0xd9a57c, 0x8c8c8c, 0xd97a1e]);
   bikeHis.position.set(1.05, 0, -0.5); bikeHis.rotation.y = 0.5; him.add(body, bikeHis); live(body, 0.016, { x: 0, y: 0, z: 0, face: 0 }); him.visible = false; scene.add(him);
@@ -225,6 +262,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     frame(t, dark, walker) {
       const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.side?.done]) : '-';
       if (key !== was) { was = key; dress(); }
+      tell();
       const had = on(state) ? partOf(state, 'lamps').had ?? [] : [], all = fixed(state, 'lamps');
       lamps.forEach(({ bulb, h, pool }, i) => {
         const lit = all || had.includes(i), k = lit ? dark : 0;
@@ -243,8 +281,13 @@ export function createRepairMesh({ scene, state, litterMesh }) {
 
 // The 4:10: an old dark train with one lamp in its last window, that comes out of nothing past the end of the platform, doesn't stop,
 // and is gone by the other end. Runs for LONG seconds with the camera on the platform; any press ends it.
-const LONG = 11, CARS = 3, CAR = 11.5;
+const LONG = 11, CARS = 3, CAR = 11.5, V = 13.5;
+// Once you have gone to meet it (theclock.js), it stops: slowing over SLOW seconds to stand with its last car at the platform, its doors open for STAND, and off.
+const REST = (CARS - 1) * CAR - 7, SLOW = 5, STAND = 7, IN = 1 + (REST + 46 - V * SLOW / 2) / V;
+const stopping = t => { const u = t - IN, a = Math.min(SLOW, Math.max(0, u)), off = Math.max(0, u - SLOW - STAND); return -46 + (Math.min(t, IN) - 1) * V + V * (a - a * a / (2 * SLOW)) + 1.3 * off * off; };
+const ajar = t => { const u = t - IN - SLOW, k = Math.max(0, Math.min(1, (u - 0.8) / 1.2, (STAND - 0.4 - u) / 1.2)); return k * k * (3 - 2 * k); };
 export function createGhostTrain({ scene, camera }) {
+  const stops = !!CHAPTER?.train?.stops, long = stops ? IN + SLOW + STAND + 4 : LONG;
   let t = -1, train = null, wait = 0;
   const f = STATION?.facing ?? 0, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
   const spot = (a, b) => [STATION.x + rx * a + fx * b, STATION.z + rz * a + fz * b];
@@ -256,10 +299,15 @@ export function createGhostTrain({ scene, camera }) {
       const b = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); };
       b(CAR - 0.6, 2.3, 2.6, dark, 0, 2.05, 0); b(CAR - 0.4, 0.22, 2.8, roof, 0, 3.3, 0); b(CAR - 1.6, 0.25, 1.9, roof, 0, 3.5, 0); b(CAR - 1, 0.3, 2.2, iron, 0, 0.75, 0);
       for (const x of [-3.6, 3.6]) b(2.2, 0.6, 1.9, iron, x, 0.45, 0);
-      for (let k = 0; k < 6; k++) for (const s of [-1, 1]) b(1.05, 0.8, 0.03, i === CARS - 1 && k === 5 ? warm : pane, -4.2 + k * 1.68, 2.4, s * 1.31);
+      for (let k = 0; k < 6; k++) for (const s of [-1, 1]) if (!(stops && i === CARS - 1 && k === 4 && s < 0)) b(1.05, 0.8, 0.03, i === CARS - 1 && k === 5 ? warm : pane, -4.2 + k * 1.68, 2.4, s * 1.31);
+      const leaves = [];
+      if (stops && i === CARS - 1) {                       // the doors, on the platform's side, the light on behind them
+        b(1.5, 1.95, 0.02, warm, 0.84 + 1.68, 1.95, -1.315);
+        for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.97, 0.04), mat(0x4c5963)); o.userData.s = s; o.position.set(2.52 + s * 0.38, 1.95, -1.345); g.add(o); leaves.push(o); }
+      }
       g.rotation.y = f; g.visible = false;
       scene.add(g);
-      cars.push({ g, mats });
+      cars.push({ g, mats, leaves });
     }
     return cars;
   }
@@ -271,18 +319,19 @@ export function createGhostTrain({ scene, camera }) {
     waiting(dt, free) { if (wait > 0 && free && (wait -= dt) <= 0) { wait = 0; t = 0; train ??= build(); return true; } return false; },
     frame(dt, skip) {
       t += dt;
-      const lead = -46 + (t - 1) * 13.5;
-      train.forEach(({ g, mats }, i) => {
+      const lead = stops ? stopping(t) : -46 + (t - 1) * V, open = stops ? ajar(t) : 0, still = stops && t > IN + SLOW && t < IN + SLOW + STAND;
+      train.forEach(({ g, mats, leaves }, i) => {
         const a = lead - i * CAR, [x, z] = spot(a, 6.4), k = Math.max(0, Math.min(1, (34 - Math.abs(a)) / 16));
         g.visible = k > 0.01;
-        g.position.set(x, world.height(...spot(Math.max(-14, Math.min(14, a)), 6.4)) + 0.1 + Math.sin(t * 9 + i) * 0.012, z);
+        g.position.set(x, world.height(...spot(Math.max(-14, Math.min(14, a)), 6.4)) + 0.1 + (still ? 0 : Math.sin(t * 9 + i) * 0.012), z);
+        for (const o of leaves) o.position.x = 2.52 + o.userData.s * (0.38 + 0.7 * open);
         for (const m of mats) m.opacity = k * 0.92;
       });
       // From the near end of the platform, turning slowly to follow it out.
-      const [cx, cz] = spot(-9.2, 1.2), [lx, lz] = spot(-6 + Math.min(16, t * 1.6), 9), y = world.height(cx, cz);
+      const [cx, cz] = spot(-9.2, 1.2), [lx, lz] = spot(stops ? -2 : -6 + Math.min(16, t * 1.6), 9), y = world.height(cx, cz);
       camera.position.set(cx, y + 2.15, cz);
       camera.lookAt(lx, y + 1.9, lz);
-      if (t > LONG || (skip && t > 0.6)) { t = -1; for (const { g } of train) g.visible = false; return true; }
+      if (t > long || (skip && t > 0.6)) { t = -1; for (const { g } of train) g.visible = false; return true; }
       return false;
     },
   };
