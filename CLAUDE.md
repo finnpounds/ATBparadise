@@ -31,6 +31,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 |---|---|
 | `src/world.js` | The land as data and maths: surfaces, height, trees, rocks, logs, buildings, workshops, stashes, caps, sprints, summits. No rendering. |
 | `tools/bikepark.mjs` | The made-up maps' bike park features: berms, park jumps, wide hairpins. |
+| `tools/bermride.mjs`, `tools/slam.mjs` | Rides every berm and a sample of plain corners on a map with the stick slammed over, as a player does, and says how many are got round (`MAP=fourwinds node tools/bermride.mjs`, about a minute; name an older physics file in `src/` to compare). check.mjs uses slam.mjs too. |
 | `tools/squeeze.mjs` | Draws a made-up map's 2 km plan in to a smaller square: a smooth, one-way map from the plan to the ground (`at`) and back (`plan`), by a few knots on each axis. Paradise Valley and Ridge and Gap use it. |
 | `tools/flowspots.mjs` | Searches Four Winds for flow zone spots (`layFlow({ search: true })`, about 30 s) and prints the `FLOW_SPOTS` line for world.js. |
 | `tools/latetrail.mjs` | Routes a late trail down from a lift's top (`MAP=fourwinds node tools/latetrail.mjs "Kasumi Chair" 0.16`, about 40 s) and prints its points for `LATE_TRAILS` in world.js. |
@@ -604,7 +605,7 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
 - Bike parks (Finn, 2026-12-19: "like Whistler Mountain Bike Park with some big berms and jumps"): each made-up map's lift hill has
   lift-served trails laid last in its generator with `park: 'jump'|'flow'|'berms'` (Paradise: Huckleberry, Roller Derby; Ridge and Gap:
   Freight Train, plus berms on the Lift Line; Covered Bridge: Barn Burner, Covered Wagon). `tools/bikepark.mjs` swings hairpins out wide,
-  berms every turn (`MAP.berms`, `bermLift` in world.js: a bank of about 30 degrees, built taller where the hillside falls away) and puts
+  berms every turn (`MAP.berms`, `bermLift` in world.js; gentler since 2026-12-22, see Chill berms) and puts
   tables, step-downs and rollers (`'wave'`) on the straights, from its own dice. physics.js lets a berm's bank add to grip,
   (grip + bank) / (1 - grip x bank), coming in as the stick goes over; off berms nothing changes. The Fells has no park (real land, no lift).
   Adding the trails reshuffled the made-up maps' stashes, caps and plates (the new paths change the tree loop's draws); the Fells' did not move.
@@ -1060,6 +1061,23 @@ frames and components. 3D, low-poly, runs in the browser. Finn's hobby project.
   hills", "fast through the woods is like 18 to 22"): `POWER` 5.8. Stock bike: seated flat out 40 km/h on the road (25 mph), 37 on dirt,
   35 gravel; a standing sprint tops out at 46 on the road (the stock top gear spins out there; a taller gear goes on), 43 on dirt; up 10%
   21 seated, 19.5 after two minutes; coasting 52 down 10% dirt, 66 down 15%, 77 down 20% (air drag only). Not felt by Finn.
+- Berms that carry you, and committing to a corner (Finn, 2026-12-22: "berms don't exactly work"; "not being able to turn sharp enough at the right time ... some maybe progressiveness of
+  turn"; "slam sideways on the stick and almost always kind of like, get around it ... a little sticky to the path ... And you can skid in it"). Berms: with the stick into the turn, the bike is steered
+  round the berm's own line (`bermLine`, `bermPoint` in world.js, `BERMS[i].p`), higher up the bank the faster it goes; none of it at a light touch, all from three quarters over (`b.rail`).
+  The bank holds up to 3 g (`RAIL_G`), the tyres stay on it (a hop still leaves it), a skid is carried round too, and a stick still held at the end eases back in over half a second.
+  Slammed over at 18 to 40 km/h, 87 to 95% of Four Winds' curved berms are got round where 16 to 26% were (skidding 68 to 87%, was 11 to 22%). A berm whose line turns 46 degrees or
+  more at one point is a kink and still loses about a third. So a berm's points must move with its trail. Everywhere: the stick held over for 0.1 to 0.3 s is a commitment (`b.commit`), and the bars carry more of the
+  turn, it is asked for half as hard again and loose ground holds 40% more: 90 degrees at 29 km/h on dirt in 1.4 s (1.9), 6.8 m of road (9.2). The bike tips no faster (`LEAN`, `ROLL` as they were), so a
+  tap or a stick thrown side to side is as calm as before. Not felt by Finn.
+- Chill berms (Finn, 2026-12-22, on the berms above: the turning "feels really good", but one "somehow didn't grab enough and launched me over the edge", and berms "should just be like more
+  chill ... now they're kind of like lumpy and too sharp"). Where older entries differ, this wins. From the benching on a berm is 0.8 to 1 m high (they were 1 to 3.2), rises over 4.2 m to about 20 degrees (40 to 50),
+  has a level shoulder and a 4 m back slope where it had a knife edge, and its line is rounded (`bermShape`, `shape`, `b.line`, `b.high` in world.js). A map's own, a fill's or a dug one is also graded
+  (`gradeBerm`: it stands on its line's height, smoothed, not on the bumps beside it). `bermLift` before the benching is still the old shape, since things were placed round it: nothing placed moved but three to five trees by a flow zone.
+  Up the bank the berm takes hold by itself (`grab` in physics.js), whatever the stick asks, unless it is steered out over the top. At 36 km/h with a light touch on the stick Four Winds' berms threw 69% of
+  rides in the air, now 13%, those on kinked lines or falling ground; check.mjs fails if more than 15% of curved ones do.
+  A little skid in one (Finn, the same day: "kick out a little skid, have it kick some dirt off the berm, and then proceed with the speed and stuff"; `b.bankKick`, `b.skidFor` in physics.js): locked for up to
+  about half a second it drags a third as hard and snaps back in line in 0.33 s, so half a second of it keeps about 93% of the speed (0.9 s: 85%); held on and on it stops, in 10 to 17 m from 29 km/h; a burst of dirt goes out over the bank (trailfx.js).
+  A berm dug by hand (`b.dug`) stands whole whatever is beside it. Not felt by Finn.
 - Flow zones by the lifts (Finn, 2026-12-20: "little fun lappable jib sections ... flowy, chill ... some berms, some little jumps and
   rollers, things that are predictable, nothing too spammy ... a nice kind of variety"): six on Four Winds' north side (`FLOW`, `layFlow`
   at the end of world.js; other maps have none). Each is a groomed dirt loop of about 190 m by a lift (Westgrat, Nordspitz, Sakura, Coast,
