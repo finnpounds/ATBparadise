@@ -443,9 +443,9 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   // The hop-off card's option, stopped by water with the Oru on the bike: { label, note, go } or null.
   let seen = { x: NaN, z: NaN, spot: null };
   function offer(x, z) {
-    if (!hasOru(state) || b || world.isFrozen()) return null;
+    if (!hasOru(state) || b) return null;
     if (!(Math.hypot(seen.x - x, seen.z - z) <= 0.4)) seen = { x, z, spot: bankNear(x, z, 14) };
-    const spot = seen.spot, at = spot && putIn(spot, 'oru');
+    const spot = seen.spot, at = spot && !world.iced(spot.piece.i) && putIn(spot, 'oru');
     if (!at) return null;
     const name = spot.body.name || `the ${WATER[spot.body.kind].name}`;
     return { where: name, label: 'Launch the Oru', note: `Unfold the kayak, lash the bike on the bow and paddle out on ${name}`, go: () => start('oru', at) };

@@ -1,6 +1,6 @@
 // Moving water drawn (Finn, 2026-12-21, of the pitched "waterfalls and shorelines"): each fall's sheet of water, the foam where it lands
 // (falls.js says where), and the edges of the lakes and the sea: pale shallows and, on the sea, foam running in and
-// drawing back. One mesh for each fall and for each 250 m square of shore, two materials for all of them. Looks only.
+// drawing back. One mesh for each fall and for each 250 m square of a water's shore, three materials for all of them. Looks only.
 import * as THREE from 'three';
 import * as world from './world.js';
 import { LIGHT } from './sky.js';
@@ -9,12 +9,12 @@ import { isSea } from './shore.js';
 import { falls } from './falls.js';
 
 const SQUARE = 250;
-const U = { wlClock: { value: 0 }, wlIce: { value: 0 } };
+const U = { wlClock: { value: 0 } };
 // A lit, fogged, see-through material whose colour and thinness `code` works out from `wat` (four numbers a corner).
-function watery(code, more = {}) {
+function watery(code, more = {}, ice = 0) {
   const m = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, ...more });
   m.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, LIGHT, U);
+    Object.assign(shader.uniforms, LIGHT, U, { wlIce: { value: ice } });
     shader.vertexShader = 'attribute vec4 wat;\nvarying vec4 vWat;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvWat = wat;');
     shader.fragmentShader = 'uniform float wlClock, wlIce;\nvarying vec4 vWat;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${code}`)
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;');   // lit the same from both sides
@@ -121,7 +121,7 @@ function shores(scene, mat) {
       for (let i = 0; i < N; i++) {
         const a = edge[i], b = edge[(i + 1) % N];
         if (!a || !b) continue;
-        const key = `${Math.floor(a.x / SQUARE)},${Math.floor(a.z / SQUARE)},${tidal}`, sq = squares.get(key) ?? squares.set(key, { pos: [], wat: [], index: [], tidal }).get(key), first = sq.pos.length / 3;
+        const key = `${Math.floor(a.x / SQUARE)},${Math.floor(a.z / SQUARE)},${nth}`, sq = squares.get(key) ?? squares.set(key, { pos: [], wat: [], index: [], tidal, nth }).get(key), first = sq.pos.length / 3;
         for (const q of [a, b]) for (const d of steps) {
           const e = d > 0 ? d / steps.at(-1) * q.far : d;   // and in under the bank: the ground hides what is not wanted
           sq.pos.push(q.x + q.nx * e, y - 0.06, q.z + q.nz * e); sq.wat.push(e, q === b && b.s < a.s ? along : q.s, sea ? 1 : 0, 1 - Math.max(0, d) / steps.at(-1));
@@ -133,22 +133,25 @@ function shores(scene, mat) {
   }
   return [...squares.values()].map(q => {
     const mesh = new THREE.Mesh(build(q.pos, q.wat, q.index, [0, 1, 0]), mat);
-    mesh.renderOrder = 1; mesh.matrixAutoUpdate = false; mesh.userData.tidal = q.tidal;
+    mesh.renderOrder = 1; mesh.matrixAutoUpdate = false; mesh.userData.tidal = q.tidal; mesh.userData.water = q.nth;
     scene.add(mesh);
     return mesh;
   });
 }
 
 export function createMovingWater(scene) {
-  const fallMat = watery(FALL), shoreMat = watery(SHORE, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
-  for (const f of falls()) scene.add(fallMesh(f, fallMat));
+  const fallMat = watery(FALL), fallIce = watery(FALL, {}, 1), shoreMat = watery(SHORE, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
+  const sheets = falls().map(f => { const mesh = fallMesh(f, fallMat); mesh.userData.water = f.water; scene.add(mesh); return mesh; });
   const edge = shores(scene, shoreMat);
   return {
-    // Each frame: the clock on (it starts again now and then, long before the numbers get coarse), and frozen or not.
-    frame(dt, frozen) {
+    // Each frame: the clock on (it starts again now and then, long before the numbers get coarse).
+    frame(dt) {
       U.wlClock.value = (U.wlClock.value + Math.min(dt, 0.1)) % 3600;
-      U.wlIce.value = frozen ? 1 : 0;
-      for (const m of edge) m.visible = !frozen;
+    },
+    // The waters have frozen or opened (world.js setFrozen).
+    freeze() {
+      for (const m of sheets) m.material = world.iced(m.userData.water) ? fallIce : fallMat;
+      for (const m of edge) m.visible = !world.iced(m.userData.water);
     },
     // The tide's surf goes down with it, and out of sight under the sand once the water has drawn back past it.
     ebb(drop) {

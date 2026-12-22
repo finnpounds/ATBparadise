@@ -80,6 +80,7 @@ import { createSky, LIGHT } from './sky.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
+import { ZONE, seasonHere, seasonsAt, frozenNow, endsSay } from './zones.js';
 import { CLIMATE, auroraAt, sunAt, sunTimes, sunHour, lightAt as skyLight, hhmm } from './climate.js';
 import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
 import { buildMachine } from './crewMesh.js';
@@ -400,8 +401,8 @@ function skyNow(dt, going) {
   // minute or so in summer, five a minute round mid-August, the Perseids; one in five minutes otherwise), a rainbow as a shower
   // clears with the sun out, and lightning in steady rain and in summer showers. Drawn by sky.js; the flash lights the world here.
   const t = year.t, W = state.weather;
-  meadow?.frame(camera.position, look, lookKey);          // grass round the camera (meadow.js)
-  movingWater?.frame(dt, look.frozen);                      // falls, foam and shallows (waterMesh.js)
+  meadow?.frame(camera.position, lookHere, lookKey);          // grass round the camera (meadow.js)
+  movingWater?.frame(dt);                                   // falls, foam and shallows (waterMesh.js)
   skyThings.water.uniforms.polar.value = polarOf(state);   // polarized glasses: see into the water near you
   const flash = skyThings.update({ camera, sunDir, moonDir, day, dusk, shower, dt, horizon: scene.background, light: sunLight.copy(sun.color).multiplyScalar(sun.intensity),
     wind: state.wind?.speed, blowing: state.wind ? blowing(state.wind) : undefined,
@@ -475,18 +476,20 @@ function skyNow(dt, going) {
 // Seasons (seasons.js): the time of year turns while you ride or play, a month a day, at night (clock.js), unless the
 // settings hold it at one season. year is what the calendar says now; look is the same rounded to a quarter
 // of a month, and the land (ground colours, snow, trees) is redrawn only when that changes, a tile a frame.
+// On a map in zones.js the season differs from place to place: year is what it is where you are, look.at(x, z) the look of a place
+// (look itself is the island's own), lookHere the look where you are.
 // ?season=winter (or spring, summer, autumn) or ?month=10.5 (months from 1 March) hold it there, for testing.
 const heldYear = () => {
   const m = /[?&]month=([\d.]+)/.exec(location.search)?.[1], name = /[?&]season=(\w+)/.exec(location.search)?.[1];
   return m ? +m : name in HOLD ? HOLD[name] : HOLD[state.settings.seasons ?? 'turn'] ?? null;
 };
 state.year = heldYear() ?? state.year ?? 7.5;
-let year = seasonAt(state.year, CLIMATE), lookKey = Math.round(state.year * 4) / 4, look = seasonAt(lookKey, CLIMATE);   // as this island has it (climate.js)
+let year = seasonAt(state.year, CLIMATE), lookKey = Math.round(state.year * 4) / 4, look = seasonsAt(lookKey), lookHere = look;   // as this island has it (climate.js)
 window.setMonth = t => { state.year = t; };   // for poking at from the browser console (months from 1 March)
 let farLand = null;   // the whole island seen from afar (farland.js), once the trees are made
 const waterSheets = [], seasonals = [];   // the ponds' surfaces; things to redraw when the look changes (fn(look), or a generator that does it a piece at a time)
-setLying(look.snow > 0.3);
-world.setFrozen(look.frozen);   // with the look, so the ponds freeze as the ground is redrawn at the ice's level
+setLying((x, z) => look.at(x, z).snow > 0.3);
+world.setFrozen(frozenNow(look));   // with the look, so the ponds freeze as the ground is redrawn at the ice's level
 // The month turns over in half a minute of the night, maybe with you riding: the redrawing is spread over frames, REDRAW ms in each,
 // so none of them waits for the whole island's trees. The first thing in `seasonals` (the ground's colours) is done at once.
 const REDRAW = 3;
@@ -498,21 +501,24 @@ function seasonNow(dt) {
   if (state.settings.daynight) {
     const from = monthFrom ?? state.year, turned = turnYear(state);   // every frame, so it knows the hour last seen
     if (held != null) { state.year = held; state.yearTo = monthFrom = null; }
-    else if (turned) { monthNews = monthSays(from, state.year); monthFrom = null; }
+    else if (turned) { monthNews = [monthSays(from, state.year), endsSay(state.year)].filter(Boolean).join(' '); monthFrom = null; }
     else monthFrom = state.yearTo == null ? null : from;
   } else { state.yearTo = monthFrom = null; state.year = held ?? (state.year + dt / (monthMinutes(state.settings) * 60)) % 12; }
-  year = seasonAt(state.year, CLIMATE);
+  const at = activities.standing() ?? bike;
+  year = seasonHere(state.year, at.x, at.z);
   const key = Math.round(state.year * 4) / 4;
   if (key !== lookKey) {
     const said = news(look, seasonAt(key, CLIMATE), CLIMATE);
     if (said && !(state.settings.daynight && (state.yearTo != null || monthNews))) toast(said, 8);
-    lookKey = key; look = seasonAt(key, CLIMATE);
-    world.setFrozen(look.frozen); setLying(look.snow > 0.3);
-    for (const w of waterSheets) w.visible = !look.frozen;
+    lookKey = key; look = seasonsAt(key);
+    world.setFrozen(frozenNow(look));
+    waterSheets.forEach((w, i) => { w.visible = !world.iced(i); });
+    movingWater?.freeze();
     redraw = redrawing(look); redraw.next(); mapOld = true;
   } else if (redraw) {
     for (const t = performance.now(); redraw && performance.now() - t < REDRAW;) if (redraw.next().done) redraw = null;
   } else if (mapOld && state.yearTo == null) { mapOld = false; mapSeason?.(); }
+  lookHere = ZONE ? seasonHere(lookKey, at.x, at.z) : look;
 }
 
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -548,10 +554,12 @@ const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8],
 // Where the winter crews have been (plows.js): gravel shows through on a plowed road, and the ground through what is left on a
 // groomed trail, cut out between low banks.
 const KEPT_ON = { gravel: [PACKED, 0.25], trail: [PACKED, 0.4] };
-const grassNow = new THREE.Color(), litterNow = new THREE.Color(), cellColor = new THREE.Color(), bioGrass = new THREE.Color(), bioFloor = new THREE.Color(), bioGround = new THREE.Color();
-function groundLook(L) {
-  grassNow.copy(GRASS.summer).lerp(GRASS.autumn, L.turn).lerp(GRASS.dormant, 1 - L.leaves).lerp(GRASS.spring, L.fresh * L.leaves);
-  litterNow.copy(SHADE_LITTER).lerp(LITTER, Math.max(L.turn, 1 - L.leaves)).lerp(OLD_LITTER, L.fresh * 0.7);
+const cellColor = new THREE.Color(), bioGrass = new THREE.Color(), bioFloor = new THREE.Color(), bioGround = new THREE.Color();
+function groundLook(look) {
+  for (const L of look.all) {
+    L.grass = new THREE.Color().copy(GRASS.summer).lerp(GRASS.autumn, L.turn).lerp(GRASS.dormant, 1 - L.leaves).lerp(GRASS.spring, L.fresh * L.leaves);
+    L.litter = new THREE.Color().copy(SHADE_LITTER).lerp(LITTER, Math.max(L.turn, 1 - L.leaves)).lerp(OLD_LITTER, L.fresh * 0.7);
+  }
 }
 groundLook(look);
 seasonals.push(groundLook);
@@ -586,17 +594,17 @@ const farTint = new THREE.Color(), NARROW = new Set(['dirt', 'mud', 'gravel', 'r
 function landTint(x, z, y, out) {
   let name = world.surfaceAt(x, z);
   if (NARROW.has(name) && !(world.surfaceAt(x + 9, z + 4) === name && world.surfaceAt(x - 9, z - 4) === name && world.surfaceAt(x - 4, z + 9) === name)) name = 'grass';
-  const [bio, much] = groundAt(x, z, y), m = much * (0.9 - 0.25 * (1 - look.leaves));
+  const [bio, much] = groundAt(x, z, y), L = look.at(x, z), m = much * (0.9 - 0.25 * (1 - L.leaves));
   if (name === 'grass') {
     const open = !world.woodsAt(x, z);
-    out.copy(open ? grassNow : litterNow);
+    out.copy(open ? L.grass : L.litter);
     const own = open ? bio?.grass : bio?.floor;
     if (own != null) out.lerp(farTint.setHex(own), m);
   } else {
     out.copy(palette[name]);
     if (bio && bio[name] != null) out.lerp(farTint.setHex(bio[name]), much);
   }
-  const drift = Math.max(0, Math.min(1, Math.max(look.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
+  const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));
   if (drift > 0) { const [white, k] = SNOW_ON[name]; out.lerp(white, drift * k); }
 }
 const PAVING = 0xb9b2a0;               // a square's stone (world.js PLAZAS)
@@ -612,27 +620,28 @@ function* tileSteps(tx, tz, cell) {
     let edge = x < tx || x > tx + TILE || z < tz || z > tz + TILE;   // a skirt vertex: under the tile's edge
     // Out on a frozen pond the skirt's dark wall showed through as lines along the tile edges: there, where the
     // ice is flat and goes on past the edge, the skirt lies out flat over the next tile's ice instead.
-    if (edge && look.frozen && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
+    if (edge && world.isFrozen() && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
     else if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
     pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
-    let floor = speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : litterNow, grass = grassNow;
+    const L = look.at(x, z);
+    let floor = speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : L.litter, grass = L.grass;
     // A biome's own ground (biomes.js): its meadow and forest-floor colours come in toward its middle. Dormant grass still shows a little.
     const [bio, much] = groundAt(x, z, pos.getY(i));
     if (bio) {
-      const m = much * (0.9 - 0.25 * (1 - look.leaves));
-      if (bio.grass != null) grass = bioGrass.setHex(bio.grass).lerp(grassNow, 1 - m);
+      const m = much * (0.9 - 0.25 * (1 - L.leaves));
+      if (bio.grass != null) grass = bioGrass.setHex(bio.grass).lerp(L.grass, 1 - m);
       if (bio.floor != null) floor = bioFloor.setHex(bio.floor).lerp(floor, 1 - m * 0.9);
     }
-    const drift = Math.max(0, Math.min(1, Math.max(look.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));   // patchy as it comes and goes
+    const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));   // patchy as it comes and goes
     for (const ox of [-d, d]) for (const oz of [-d, d]) {
       const on = world.surfaceAt(x + ox, z + oz), name = world.TIDE && on === 'water' ? 'wetsand' : on;   // the tide leaves the sea floor bare
       cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grass : floor) : palette[name]);
       if (name === 'road' && world.PLAZAS.length && world.pavedAt(x + ox, z + oz)) cellColor.setHex(PAVING);
       if (bio && name !== 'grass' && bio[name] != null) cellColor.lerp(bioGround.setHex(bio[name]), much);   // a biome's own sand, lava or cinder (Volcano Isle)
-      if ((name === 'dirt' || name === 'mud') && look.mud > 0) cellColor.multiplyScalar(1 - 0.25 * look.mud);
+      if ((name === 'dirt' || name === 'mud') && L.mud > 0) cellColor.multiplyScalar(1 - 0.25 * L.mud);
       if (drift > 0) { const [white, k] = (name === 'gravel' || name === 'dirt' || name === 'mud' || name === 'rock') && KEPT_ON[keptAt(x + ox, z + oz)] || SNOW_ON[name]; cellColor.lerp(white, drift * k); }
       sum.add(cellColor);
     }
@@ -671,7 +680,7 @@ function* tileSteps(tx, tz, cell) {
   const plants = cell === 1 && plantsFor(tx, tz, TILE, look);   // ferns, blueberry, laurel and the rest, on near tiles only, in the season's colours
   if (plants) tile.add(plants);
   yield;
-  const flowers = cell === 1 && flowersFor(tx, tz, TILE, look, biomeAt);   // and the season's wildflowers, by the country they grow in (flowers.js)
+  const flowers = cell === 1 && flowersFor(tx, tz, TILE, look.at(tx + TILE / 2, tz + TILE / 2), biomeAt);   // and the season's wildflowers, by the country they grow in (flowers.js)
   if (flowers) tile.add(flowers);
   scene.add(tile);
   return tile;
@@ -756,11 +765,12 @@ function retile(x, z, r) {
     const sheet = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2), mat);
     sheet.position.y = w.y - 0.1;
     sheet.userData.far = bigWater(w);   // lakes and the sea show from afar
-    sheet.visible = !look.frozen;   // frozen, the ground is drawn at the ice's level in its colour instead
+    sheet.visible = !world.iced(waterSheets.length);   // frozen, the ground is drawn at the ice's level in its colour instead
     waterSheets.push(sheet);
     scene.add(sheet);
   }
   movingWater = createMovingWater(scene);
+  movingWater.freeze();
   reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand, [hemi, sun, headlamp, wornLamp]);   // ponds mirror their shores (looks.js)
   for (const light of [hemi, sun, headlamp, wornLamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
@@ -852,9 +862,12 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   const lift = new THREE.Matrix4(), shrink = new THREE.Matrix4(), drop = new THREE.Matrix4(), mat = new THREE.Matrix4();
   const clamp01 = v => Math.max(0, Math.min(1, v));
   // Colours (and, for broadleaf trees, how much crown there is) for a time of year.
-  const dress = function* (L) {
+  const dress = function* (look) {
     for (const { kind, list, base, crowns, branches, bios } of sets) {
+      let least = 1;                                     // the leaves on the barest of them
       list.forEach(([x, z], i) => {
+        const L = look.at(x, z);
+        least = Math.min(least, L.leaves);
         const k = at(autumn, x, z), late = speckle(z * 0.7, x * 1.3), bio = bios[i];   // late: when this tree turns and drops, against the rest
         if (kind === 'pines') {
           const pal = bio?.needles ?? needles;
@@ -888,7 +901,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
       crowns.instanceMatrix.needsUpdate = true;
       crowns.instanceColor.needsUpdate = true;
       crowns.computeBoundingSphere();
-      if (branches) { branches.visible = L.leaves < 0.97; branches.layers[L.leaves < 0.5 ? 'enable' : 'disable'](MIRROR); branches.computeBoundingSphere(); }
+      if (branches) { branches.visible = least < 0.97; branches.layers[least < 0.5 ? 'enable' : 'disable'](MIRROR); branches.computeBoundingSphere(); }
       yield;
     }
   };
@@ -2086,7 +2099,7 @@ function drawbridgeFrame(dt, now) {
   if (!DRAWS.length) return;
   const at = activities.walker()?.position ?? bike, near = o => DRAWS.some(D => Math.abs(o.x - D.x) < D.br.len && Math.abs(o.z - D.z) < D.br.len);
   const bodies = [bike, at, ...riders.riders, ...crews.out, ...party.marks(false), ...(messenger ? [messenger] : [])].filter(o => o && near(o)).map(o => [o.x, o.z, o.y]);
-  const events = stepDraws(dt, { bodies, you: { x: at.x, z: at.z, sail: boating.on() && boating.sailing() }, hush: !!(sprint || alleycat || activities.racing() || meetups.racing() || dares.run()), still: world.isFrozen() });
+  const events = stepDraws(dt, { bodies, you: { x: at.x, z: at.z, sail: boating.on() && boating.sailing() }, hush: !!(sprint || alleycat || activities.racing() || meetups.racing() || dares.run()) });
   for (const { kind, D } of events) {
     if (kind === 'freed' || kind === 'stuck') { replan(); continue; }   // the story's doing: other riders think again
     const far = Math.hypot(D.x - at.x, D.z - at.z), vol = Math.max(0, 1 - far / 260);
@@ -2362,14 +2375,16 @@ const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, ()
 // Mid-October paints exactly the old map.
 {
   const c = new THREE.Color(), WOODS = new THREE.Color(0x3f7a44), BARE_WOODS = new THREE.Color(0x6e6252), ICE = world.SURFACES.ice.color;
-  const mapLook = L => minimap.paint(name => {
-    if (name === 'water') return L.frozen ? c.setHex(ICE).lerp(SNOW, 0.5 * L.snow).getHex() : world.SURFACES.water.color;
+  const mapLook = look => minimap.paint((name, level) => {
+    const L = look.all[level];
+    if (name === 'water') return world.SURFACES.water.color;
+    if (name === 'ice') return c.setHex(ICE).lerp(SNOW, 0.5 * L.snow).getHex();
     if (name === 'cap') return SNOW.getHex();             // a glacier
-    if (name === 'grass') c.copy(grassNow); else c.setHex(world.SURFACES[name].color);
+    if (name === 'grass') c.copy(L.grass); else c.setHex(world.SURFACES[name].color);
     if (SNOW_ON[name]) c.lerp(SNOW_ON[name][0], L.snow * SNOW_ON[name][1] * 0.9);
     return c.getHex();
-  }, c.copy(WOODS).lerp(BARE_WOODS, 1 - L.leaves).lerp(SNOW, 0.35 * L.snow).getHex());
-  if (look.snow || look.frozen || look.turn < 1 || Math.abs(lookKey - 7.5) > 0.01) mapLook(look);
+  }, level => { const L = look.all[level]; return c.copy(WOODS).lerp(BARE_WOODS, 1 - L.leaves).lerp(SNOW, 0.35 * L.snow).getHex(); });
+  if (ZONE || look.snow || look.frozen || look.turn < 1 || Math.abs(lookKey - 7.5) > 0.01) mapLook(look);
   mapSeason = () => mapLook(look);
 }
 setWaypoint(state.waypoint);
@@ -2569,10 +2584,10 @@ const shopDog = createDog({ scene, world, bike, state, sound, camera, earn: (...
 window.pondlife = pondlife; window.shopDog = shopDog;
 function smallLife(dt, now) {
   const { h, day } = daylight();
-  pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: shower, frozen: look.frozen });
+  pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: shower, frozen: lookHere.frozen });
   shopDog.frame(dt, now);
 }
-const trailFx = createTrailFx({ scene, world, bike, season: () => look, cherries: world.TREES.filter(isCherry) });
+const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry) });
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
@@ -3785,8 +3800,8 @@ function weatherNow(dt) {
   // Puddles don't fill with snow (it lies on them), and once the ponds freeze they are ice: slick patches in the
   // low spots of the trails, less of them showing under fresh powder.
   if (snowing) W.puddles = Math.max(0, puddlesBefore - dt / 900);
-  bike.puddleIce = look.frozen;
-  bike.puddles = look.frozen ? 0.7 * (1 - 0.7 * W.powder) * (bike.kept ? 0.3 : 1) : W.puddles || 0;   // sanded where the crews go
+  bike.puddleIce = lookHere.frozen;
+  bike.puddles = lookHere.frozen ? 0.7 * (1 - 0.7 * W.powder) * (bike.kept ? 0.3 : 1) : W.puddles || 0;   // sanded where the crews go
   // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
   // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
   state.wind ??= freshWind();
@@ -4659,7 +4674,7 @@ function listen() {
 function hearWorld(dt) {
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
   const { h, day } = daylight(), off = activities.busy() || crash;
-  sound.ambient(dt, { mix: mix({ ...heard, leaves: look.leaves, rain: shower, snowing: year.snowing, frozen: look.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
+  sound.ambient(dt, { mix: mix({ ...heard, leaves: lookHere.leaves, rain: shower, snowing: year.snowing, frozen: lookHere.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
     side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
 }
 

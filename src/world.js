@@ -176,19 +176,22 @@ for (const p of PATHS) if (p.surface === 'dirt' && !p.groomed) {
 export const woodsAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] === 0 && grid[cell(x, z)] === 0;   // under the trees
 export const openAt = (x, z) => inside(x, z) && keepClear[cell(x, z)] >= 2;   // meadow, park or garden rather than woods
 // In deep winter (seasons.js) the ponds freeze: the water is ice you can ride on, at the water's level.
-// The world is laid out with the water open; only the game, at run time, freezes it.
+// The world is laid out with the water open; only the game, at run time, freezes it: all of it (true), or some, a flag for each of
+// WATERS, on a map whose winters differ from end to end (zones.js).
 let frozen = false;
+export const iced = i => frozen === true || frozen !== false && frozen[i];   // the i-th of WATERS
 // Bridges over the gaps (layCrossings, at the end) leave the gully under them as it was, so what is at (x, z) depends on how high you are. While you
 // are being moved, main.js and activities.js say how high your wheels or feet are (`feetAt`): well below such a deck it isn't there, and on it the
 // ground is its boards. With nothing said the deck is there, and surfaceAt gives the ground beneath.
 let feet = null;
 const BELOW = 2.2;
 export const feetAt = y => { const was = feet; feet = y; return was; };
-// The gaps where a drawbridge is up (drawbridges.js): water, whatever is laid on the span.
+export const waterAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? g - WATER0 : -1; };   // which of WATERS lies here, or -1
+// The gaps where a drawbridge is up (drawbridges.js): water, whatever is laid on the span; br.water says which of WATERS.
 let gaps = [];
 export const setGaps = list => { gaps = list; };
-const gapAt = (x, z) => gaps.some(br => { const s = Math.sin(br.heading), c = Math.cos(br.heading), dx = x - br.a[0], dz = z - br.a[1], u = dx * s + dz * c; return u > br.hole[0] && u < br.hole[1] && Math.abs(dx * c - dz * s) < br.w / 2 + 1; });
-export const surfaceAt = (x, z) => { if (gaps.length && gapAt(x, z)) return frozen ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (frozen ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
+const gapAt = (x, z) => gaps.find(br => { const s = Math.sin(br.heading), c = Math.cos(br.heading), dx = x - br.a[0], dz = z - br.a[1], u = dx * s + dz * c; return u > br.hole[0] && u < br.hole[1] && Math.abs(dx * c - dz * s) < br.w / 2 + 1; });
+export const surfaceAt = (x, z) => { const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (iced(g - WATER0) ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -201,8 +204,8 @@ const bare = (w, x, z) => w.tidal && ground(x, z) > w.y - 0.2;
 export const alwaysWet = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 && !(WATERS[g - WATER0].tidal && ground(x, z) > WATERS[g - WATER0].high - TIDE - 0.7); };
 // Snow that never melts: a glacier (MAP.cap, the heights it begins at and is whole by). 0 bare to 1 deep, whatever the month.
 export function capAt(x, z) { return MAP.cap ? Math.max(0, Math.min(1, (ground(x, z) - MAP.cap[0]) / (MAP.cap[1] - MAP.cap[0]))) : 0; }
-export const setFrozen = on => { frozen = !!on; };
-export const isFrozen = () => frozen;
+export const setFrozen = on => { frozen = Array.isArray(on) ? on.some(Boolean) && on : !!on; };
+export const isFrozen = () => frozen !== false;                             // any of it
 const ROCK = NAMES.indexOf('rock');
 const dry = (x, z) => inside(x, z) && (grid[cell(x, z)] === 0 || grid[cell(x, z)] === ROCK);   // plain ground or bare rock: not water, not a path
 
@@ -838,7 +841,7 @@ export function height(x, z, deck = true, berms = true) {
   const g = inside(x, z) ? grid[cell(x, z)] : 0;
   if (g >= WATER0) {
     const w = WATERS[g - WATER0];
-    if (!w.tidal) return w.y - (frozen ? 0.05 : 0.6);   // the water is wading depth, or ice
+    if (!w.tidal) return w.y - (iced(g - WATER0) ? 0.05 : 0.6);   // the water is wading depth, or ice
     return Math.max(ground(x, z), deck ? w.y - 0.6 : w.high - TIDE - 2.5);   // tidal: the bed itself where it is shallower (or bare); drawn down to well under low water
   }
   let h = ground(x, z) + lumps(x, z);
