@@ -4,7 +4,7 @@
 import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
 import { PARTS, slotsIn, colourway, BAGS, TWIN, STOCK, why, WIDE_PART } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
-import { CLOTHES } from './apparel.js';
+import { CLOTHES, clipless } from './apparel.js';
 import { MAP_ID } from './maps.js';
 import { LOCALS, inBack } from './localbook.js';
 
@@ -25,7 +25,7 @@ export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stov
 export const BUILD_PRICE = 4, TRUE_PRICE = 1, COLDSET_PRICE = 5, BRAZE_PRICE = 15, POSTS_PRICE = 12;
 export const COFFEE_LASTS = 180;    // seconds of extra power from one coffee
 
-// Beer and cigarettes, sold at every workshop with the other supplies, used when stopped (Enter) or from the
+// Beer and cigarettes, sold with the other supplies at the co-op and the sheds (shopkeep.js fridge), used when stopped (Enter) or from the
 // parts screen. Timers run only while riding, as coffee's does.
 // A beer: tricks (wheelies, manuals, skids, tabletops, nose-pivots, big air) pay double while the buzz lasts,
 // and a thrown disc or a slingshot's aim wobbles more. Each beer adds four minutes, up to ten.
@@ -136,8 +136,8 @@ export const KINDS = {
 export const DEPTS = [
   ['Frames', ['frame']],
   ['Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
-  ['Drivetrain', ['cranks', 'rings', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'shiftHousing', 'ringBolts', 'crankCaps']],
-  ['Brakes', ['brakes', 'levers', 'rotors', 'brakeHousing', 'ferrules']],
+  ['Drivetrain', ['cranks', 'rings', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'ringBolts', 'crankCaps']],
+  ['Brakes', ['brakes', 'levers', 'rotors', 'ferrules']],
   ['Cockpit', ['bars', 'stem', 'headset', 'grips', 'bell', 'tail']],
   ['Saddles and pedals', ['saddle', 'collar', 'pedals']],
   ['Bags and racks', ['cargo', 'kickstand']],
@@ -151,10 +151,10 @@ const deptRank = slot => { const d = DEPTS.findIndex(([, slots]) => slots.includ
 export const FLOOR = {
   shop: [['frame', 3], ['bars', 3], ['brakes', 2], ['levers', 2], ['rims', 2], ['hubs', 2], ['tyres', 4], ['rotors', 1], ['spokes', 1],
     ['skewers', 1], ['cassette', 2], ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['rings', 1], ['crankCaps', 1], ['chain', 2],
-    ['shifters', 2], ['shiftHousing', 1], ['brakeHousing', 2], ['ferrules', 1], ['stem', 2], ['headset', 2], ['grips', 3], ['bell', 1],
+    ['shifters', 2], ['ferrules', 1], ['stem', 2], ['headset', 2], ['grips', 3], ['bell', 1],
     ['tail', 1], ['saddle', 3], ['collar', 1], ['pedals', 3], ['cargo', 2], ['kickstand', 1]],
   coop: [['frame', 2], ['bars', 2], ['brakes', 2], ['levers', 1], ['rims', 2], ['hubs', 2], ['tyres', 3], ...(WIDE_SHOPS ? [['rotors', 1]] : []), ['spokes', 1], ['cassette', 1],
-    ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['chain', 1], ['shifters', 2], ['brakeHousing', 1], ['stem', 2], ['headset', 1],
+    ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['chain', 1], ['shifters', 2], ['stem', 2], ['headset', 1],
     ['grips', 2], ['saddle', 3], ['pedals', 2], ['cargo', 2], ['kickstand', 1]],
 };
 // The sheds in the woods each have a bent (Finn, 2026-12-20: "more fleshed out inventory" at the other shops): what most of
@@ -167,16 +167,16 @@ export const BENTS = {
   modern: { fits: p => p.year >= NEW_FROM, condition: roll => 0.8 + roll() * 0.2, mark: 1.25, blurb: 'newer parts, barely ridden' },
   mixed: { fits: () => true, condition: roll => 0.55 + roll() * 0.45, mark: 1, blurb: 'a bit of everything' },
 };
-const MINOR = ['ringBolts', 'crankCaps', 'ferrules', 'nipples', 'skewers', 'collar', 'bell', 'tail', 'shiftHousing', 'light', 'headlamp'];   // small hardware, stocked less
+const MINOR = ['ringBolts', 'crankCaps', 'ferrules', 'nipples', 'skewers', 'collar', 'bell', 'tail', 'light', 'headlamp'];   // small hardware, stocked less
 const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 // The slots a workshop has something for, and the parts it can stock in one.
 // A part in several colours is stocked as one part, in a colour picked when it goes on the shelf (colourway).
-// Brake and shift housing are one list (TWIN): each is stocked under its own slot.
-const suits = (slot, p) => slot === 'shiftHousing' ? p.kind !== 'brake' : slot === 'brakeHousing' ? p.kind !== 'shift' : true;
+// Housing is sold off the spool and clip-in pedals from their own corner (shopkeep.js), so neither is on a shelf.
+const suits = (slot, p) => !(slot === 'pedals' && clipless(p));
 const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && suits(slot, p) && here(slot, p) && (!kindOf(shop) || kindOf(shop).fits(p)));
 const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom && suits(slot, p) && (p.id === 'none' || here(slot, p)));   // the iced-out frame is never sold
-const charge = (shop, slot, condition, mark = kindOf(shop)?.mark ?? 1) => Math.max(1, Math.round(price(slot, condition) * mark));
-const shedSlots = shop => sells(shop).filter(slot => slot !== 'light' && slot !== 'headlamp' && plain(slot).some(p => p.id !== 'none'));   // lights are on their own rack
+export const charge = (shop, slot, condition, mark = kindOf(shop)?.mark ?? 1) => Math.max(1, Math.round(price(slot, condition) * mark));
+const shedSlots = shop => sells(shop).filter(slot => !['light', 'headlamp', 'brakeHousing', 'shiftHousing'].includes(slot) && plain(slot).some(p => p.id !== 'none'));   // lights are on their own rack, housing on its spools
 export const bentOf = shop => {
   const W = WORKSHOPS[shop];
   if (W.kind) return null;
@@ -262,7 +262,7 @@ export const RACKS = {
 export function rack(shop, state) {
   const R = RACKS[WORKSHOPS[shop].kind];
   if (!R) return [];
-  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && R.fits(c));
+  const roll = dice(shop * 389 + restock(state) * 3253 + 11), out = [], stock = CLOTHES.filter(c => !c.bling && !c.tackle && !c.stock && c.slot !== 'cleats' && R.fits(c));   // clip-in shoes: shopkeep.js
   for (const c of CLOTHES) if (c.stock === WORKSHOPS[shop].kind && !state.closet?.includes(c.id)) out.push({ key: `${restock(state)}-${shop}-cloth-${c.id}`, id: c.id, price: R.price(c) });   // always in, besides the four
   const full = out.length + 4;
   for (let tries = 0; out.length < full && tries < 60; tries++) {
@@ -333,7 +333,7 @@ export function freeBin(shop, state) {
   if (state.bins[shop] === restock(state)) return null;
   const roll = dice(shop * 31 + restock(state) * 977 + 5);
   let slot, part;
-  do { slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'levers', 'hubs', 'chain', 'shifters', 'frontMech', 'rims', 'spokes', 'brakeHousing', 'stem', 'rotors', 'headset', 'ringBolts', 'crankCaps'], roll); part = from(plain(slot), roll); } while (part.id === 'none');
+  do { slot = from(['tyres', 'bars', 'grips', 'saddle', 'pedals', 'brakes', 'levers', 'hubs', 'chain', 'shifters', 'frontMech', 'rims', 'spokes', 'stem', 'rotors', 'headset', 'ringBolts', 'crankCaps'], roll); part = from(plain(slot), roll); } while (part.id === 'none');
   return { slot, id: colourway(slot, part.id, roll() * 97), condition: Math.round((0.25 + roll() * 0.25) * 100) / 100 };
 }
 
