@@ -2223,7 +2223,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       }
       const next = normalise({ ...b, wheel: want === '650b' ? '650b' : undefined }, owns);
       const swapped = Object.keys(SLOTS).filter(s => next[s] !== b[s]), lacking = swapped.filter(s => !owns(s, next[s]));
-      if (lacking.length) return say('Wheel builder', `${want === '650b' ? '650b' : '26"'} wheels need ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found${lacking.includes('tyres') && want === '650b' ? ` (a tyre no wider than ${mostOn650(partOf('frame', b.frame))} mm)` : ''}`);
+      if (lacking.length) return say('Wheel builder', `${want === '650b' ? '650b' : '26"'} wheels need ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found${lacking.includes('tyres') && want === '650b' ? ` (a tyre no wider than ${mostOn650(PARTS.frame.find(q => q.id === b.frame))} mm)` : ''}`);
       if (!state.free && shop < 0 && ownWheels()) state.true = 1;   // built on your own bench at home: free
       else if (!state.free) {
         if (shop < 0) return say('Wheel builder', garage ? NO_STAND : 'Wheels are built at a workshop or in your garage');
